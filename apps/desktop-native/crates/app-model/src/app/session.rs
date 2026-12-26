@@ -2,6 +2,7 @@
 
 use fdash_contracts::{Contract as _, Json, VfsPathDto, Wire as _, WireText};
 use fdash_domain::VfsPath;
+use fdash_json::{from_integer, to_integer};
 
 use super::App;
 use crate::catalogue::{field, items, text};
@@ -92,7 +93,11 @@ impl App {
         let locked = field(json, "locked") == Some(&Json::Bool(true));
         let folder = || Tab::of_folder(id.clone(), place(json, "place"), options(Some(json)), None);
         let content = match place(json, "text") {
-            Some(path) => TabContent::Text { path, opener: None },
+            Some(path) => TabContent::Text {
+                path,
+                opener: None,
+                place: byte(json, "at"),
+            },
             None => folder().content,
         };
         Tab {
@@ -106,7 +111,11 @@ impl App {
 fn tab_json(tab: &Tab) -> Json {
     let locked = ("locked", Json::Bool(tab.locked));
     match &tab.content {
-        TabContent::Text { path, .. } => object([("text", place_json(Some(path))), locked]),
+        TabContent::Text { path, place, .. } => object([
+            ("text", place_json(Some(path))),
+            ("at", Json::Number(from_integer(place.cast_signed()))),
+            locked,
+        ]),
         TabContent::Folder(folder) => {
             let mut fields = vec![("place", place_json(folder.place.as_ref())), locked];
             fields.extend(option_fields(folder.options));
@@ -159,6 +168,14 @@ fn place(json: &Json, name: &str) -> Place {
 
 fn number(json: &Json, name: &str) -> Option<f64> {
     field(json, name).and_then(Json::as_number)
+}
+
+/// A place in a file; its beginning when it is none.
+fn byte(json: &Json, name: &str) -> u64 {
+    let place = number(json, name).and_then(to_integer);
+    place
+        .and_then(|place| u64::try_from(place).ok())
+        .unwrap_or_default()
 }
 
 fn index_json(index: usize) -> Json {

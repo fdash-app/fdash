@@ -2,7 +2,7 @@
 
 use crate::folder::{FolderTab, RowName};
 use crate::panel::Panel;
-use crate::tab::{Tab, TabId};
+use crate::tab::{Tab, TabContent, TabId};
 
 /// Left or right.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -170,6 +170,29 @@ impl Workspace {
         if let Some((side, index)) = self.locate(id) {
             self.panel_mut(side).show(index);
             self.active = side;
+        }
+    }
+
+    fn text_mut(&mut self, id: &str) -> Option<(&mut Option<TabId>, &mut u64)> {
+        let (side, _) = self.locate(id)?;
+        let mut tabs = self.panel_mut(side).tabs_mut().iter_mut();
+        match &mut tabs.find(|tab| tab.id == id)?.content {
+            TabContent::Text { opener, place, .. } => Some((opener, place)),
+            TabContent::Folder(_) => None,
+        }
+    }
+
+    /// The tab a text is left for.
+    pub fn set_opener(&mut self, id: &str, by: TabId) {
+        if let Some((opener, _)) = self.text_mut(id) {
+            *opener = Some(by);
+        }
+    }
+
+    /// Where in its file a text is.
+    pub fn keep_place(&mut self, id: &str, byte: u64) {
+        if let Some((_, place)) = self.text_mut(id) {
+            *place = byte;
         }
     }
 

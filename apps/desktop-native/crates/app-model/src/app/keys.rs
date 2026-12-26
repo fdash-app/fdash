@@ -28,7 +28,7 @@ impl App {
             }
             return;
         }
-        if self.filter_key(press, &chord) {
+        if self.text_key(&chord) || self.filter_key(press, &chord) {
             return;
         }
         if chord == "Escape" && self.are_jobs_open {
@@ -45,6 +45,30 @@ impl App {
             KeyAction::Type(text) => self.filter(|query| Some(query + &text)),
             KeyAction::Ignore | KeyAction::Block => {}
         }
+    }
+
+    /// The keys of a text: its own, and those of the app that mean something there. `true` when a text has the focus.
+    fn text_key(&mut self, chord: &str) -> bool {
+        let side = self.workspace.active;
+        if !self.workspace.active_tab().is_text() {
+            return false;
+        }
+        if chord == "Escape" && self.are_jobs_open {
+            self.are_jobs_open = false;
+        } else if !self.text_mut(side).is_some_and(|text| text.key(chord)) {
+            let bound = self.catalogue.keymap.command(chord);
+            let command = match bound {
+                _ if chord == "Escape" => Some("viewer.close"),
+                // The key that opened it goes back and leaves it open.
+                Some("entry.view") => Some("viewer.back"),
+                Some(command) if is_for_texts(command) => Some(command),
+                _ => None,
+            };
+            if let Some(command) = command.map(str::to_owned) {
+                self.run(&command);
+            }
+        }
+        true
     }
 
     /// The keys that edit the typed filter. Everything else still moves through the narrowed list.
@@ -99,6 +123,15 @@ impl App {
             field.text = text;
         } else if let Some(path) = &mut self.path_edit {
             *path = text;
+        } else if let Some(viewer) = self.text_mut(self.workspace.active) {
+            viewer.edited(text);
         }
     }
+}
+
+/// What the app still does while a text has the focus (`page-keys.ts` of web-core).
+fn is_for_texts(command: &str) -> bool {
+    command.starts_with("tab.")
+        || command.starts_with("viewer.")
+        || matches!(command, "panel.focusOther" | "jobs.toggle")
 }

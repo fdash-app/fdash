@@ -5,6 +5,7 @@ use fdash_contracts::{
     UserSettingsTheme, WsServerMessage,
 };
 
+use super::texts::TextQuestion;
 use super::{App, MessageTone, ThemeChoice};
 use crate::core_call::{CoreCall, CoreFailure, CoreReply};
 use crate::folder::{RowName, SortKey};
@@ -12,7 +13,6 @@ use crate::format::DateStyle;
 use crate::jobs::error_text;
 use crate::path_dto::from_dto;
 use crate::tab::TabId;
-use crate::text_view::TextLines;
 
 /// What an answer is for.
 #[derive(Debug, Clone)]
@@ -20,7 +20,9 @@ pub(super) enum Waiting {
     Settings,
     Jobs,
     Folder(TabId),
-    Text(TabId),
+    Text(TabId, TextQuestion),
+    TextOptions,
+    SavedTextOption,
     /// The plan of what the open dialog asked for, and where the cursor goes when it is done.
     Plan {
         lands: Option<(TabId, RowName)>,
@@ -37,6 +39,7 @@ impl App {
         self.is_connected = true;
         self.call(CoreCall::Settings, Waiting::Settings);
         self.call(CoreCall::Jobs, Waiting::Jobs);
+        self.ask_text_options();
         self.refresh_shown();
     }
 
@@ -51,16 +54,9 @@ impl App {
                 self.listed(&tab, call, entries);
             }
             (Waiting::Folder(tab), Err(failure)) => self.not_listed(&tab, call, &failure),
-            (Waiting::Text(tab), result) => {
-                let content = match result {
-                    Ok(CoreReply::Text(text)) => Ok(TextLines::new(text)),
-                    Ok(_) => return,
-                    Err(failure) => Err(self.reason(&failure)),
-                };
-                if let Some(view) = self.file_texts.get_mut(&tab) {
-                    view.content = Some(content);
-                }
-            }
+            (Waiting::Text(tab, question), result) => self.text_answered(&tab, question, result),
+            (Waiting::TextOptions, result) => self.options_answered(result),
+            (Waiting::SavedTextOption, result) => self.option_saved(result),
             (Waiting::Plan { lands }, Ok(CoreReply::Plan(plan))) => {
                 self.call(CoreCall::Submit { plan }, Waiting::Submit { lands });
             }
@@ -102,6 +98,7 @@ impl App {
             WsServerMessage::SettingsChanged(_) => {
                 self.call(CoreCall::Settings, Waiting::Settings);
             }
+            WsServerMessage::PluginSettingsChanged(_) => self.ask_text_options(),
             message => {
                 let changes = self.jobs.apply(message, self.now);
                 self.jobs_changed(&changes);

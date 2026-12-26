@@ -64,6 +64,32 @@ impl App {
         self.workspace.close(id, Some(replacement));
     }
 
+    /// Leaves a text for the list; a locked one is not closed.
+    pub(super) fn close_viewer(&mut self, id: &str) {
+        if self.workspace.find(id).is_some_and(|tab| tab.locked) {
+            self.go_back_from(id);
+        } else {
+            self.close_tab(id);
+        }
+    }
+
+    /// Goes from a text to the tab it was opened from, else to its neighbour, else to a new one. It stays open.
+    pub(super) fn go_back_from(&mut self, id: &str) {
+        let Some((side, index)) = self.workspace.locate(id) else {
+            return;
+        };
+        let opener = self.workspace.find(id).and_then(Tab::opener);
+        let opener = opener.filter(|opener| self.workspace.find(opener).is_some());
+        let tabs = self.workspace.panel(side).tabs();
+        let neighbour = tabs
+            .get(index + 1)
+            .or_else(|| tabs.get(index.checked_sub(1)?));
+        match opener.or_else(|| neighbour.map(|tab| &tab.id)).cloned() {
+            Some(next) => self.workspace.activate(&next),
+            None => self.new_tab(side),
+        }
+    }
+
     pub(super) fn close_all(&mut self, side: Side) {
         let tabs = self.workspace.panel(side).tabs();
         let ids: Vec<_> = tabs.iter().map(|tab| tab.id.clone()).collect();

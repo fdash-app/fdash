@@ -15,6 +15,8 @@ pub enum TabContent {
     Text {
         path: VfsPath,
         opener: Option<TabId>,
+        /// The first byte that was seen, for the next start.
+        place: u64,
     },
 }
 

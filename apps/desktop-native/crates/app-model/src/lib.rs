@@ -21,7 +21,7 @@ mod rows;
 pub mod screen;
 mod sides;
 mod tab;
-mod text_view;
+pub mod text;
 mod texts;
 mod titles;
 pub mod view;
@@ -33,7 +33,7 @@ pub use app::{
 pub use catalogue::{Catalogue, Command, MenuKind};
 pub use chord::{KeyPress, canonical_chord};
 pub use core_call::{
-    CoreCall, CoreFailure, CoreReply, CoreRequest, Exchange, JobChange, TEXT_LIMIT,
+    ContentHead, CoreCall, CoreFailure, CoreReply, CoreRequest, Exchange, JobChange,
 };
 pub use dialog::{Button, Check, Choice, Dialog, DialogPart, Field, Purpose, Tone};
 pub use folder::{FolderTab, HISTORY_LIMIT, MarkMode, RowName, Sort, SortKey, ViewOptions};

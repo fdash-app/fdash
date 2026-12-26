@@ -12,6 +12,7 @@ use crate::folder::SortKey;
 use crate::listing::RowKind;
 use crate::place::Place;
 use crate::tab::TabId;
+use crate::text::TextBody;
 use crate::titles::TabTitle;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -56,7 +57,7 @@ pub struct ColumnView {
 }
 
 /// The middle of a panel.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub enum BodyView {
     List {
         rows: usize,
@@ -64,12 +65,8 @@ pub enum BodyView {
         /// Another number than before: bring the cursor into view.
         reveal: u64,
     },
-    /// The text of a file, line by line.
-    Text {
-        lines: usize,
-        top: usize,
-        reveal: u64,
-    },
+    /// The text of a file, as much of it as is seen.
+    Text(Box<TextBody>),
     /// Words instead of rows.
     Notice {
         text: String,

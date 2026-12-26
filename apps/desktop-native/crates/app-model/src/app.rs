@@ -13,6 +13,7 @@ mod replies;
 mod run;
 mod session;
 mod tabs;
+mod texts;
 
 use std::collections::{HashMap, HashSet};
 
@@ -31,7 +32,7 @@ use crate::panel::Panel;
 use crate::place::Place;
 use crate::sides::Sides;
 use crate::tab::{Tab, TabId};
-use crate::text_view::TextView;
+use crate::text::TextViewer;
 use crate::texts::Texts;
 use crate::workspace::{Side, Workspace};
 
@@ -87,7 +88,8 @@ pub struct App {
     run_id: String,
     pub(crate) workspace: Workspace,
     pub(crate) folders: HashMap<TabId, FolderView>,
-    pub(crate) file_texts: HashMap<TabId, TextView>,
+    texts_shown: HashMap<TabId, TextViewer>,
+    text_options: texts::SavedOptions,
     /// The tabs on screen after the last event, to see which came up.
     on_screen: Sides<TabId>,
     pub(crate) roots: Vec<Entry>,
@@ -135,7 +137,8 @@ impl App {
             run_id: setup.run_id,
             workspace: Workspace::new(tab("left"), tab("right")),
             folders: HashMap::new(),
-            file_texts: HashMap::new(),
+            texts_shown: HashMap::new(),
+            text_options: texts::SavedOptions::default(),
             on_screen: Sides::default(),
             roots: Vec::new(),
             home: None,
@@ -181,6 +184,8 @@ impl App {
                 self.tell(message, MessageTone::Error);
             }
             Event::Reply { call, result } => self.reply(call, result),
+            Event::Progress { call, progress } => self.progressed(call, progress),
+            Event::Text { side, act } => self.act_on_text(side, act),
             Event::Core(message) => self.told(*message),
             Event::Tick => {}
             Event::WindowFocused => self.refresh_shown(),
@@ -207,13 +212,7 @@ impl App {
             Event::DialogToggled => self.dialog_toggled(),
             Event::DialogClosed => self.close_dialog(),
             Event::MessageDismissed => self.message = None,
-            Event::RowsSeen { side, first, count } => {
-                *self.visible_rows.get_mut(side) = count.max(1);
-                let id = &self.workspace.panel(side).active().id;
-                if let Some(text) = self.file_texts.get_mut(id) {
-                    text.top = first;
-                }
-            }
+            Event::RowsSeen { side, count } => *self.visible_rows.get_mut(side) = count.max(1),
             Event::FieldPressed => {
                 if let Some(dialog) = &mut self.dialog {
                     dialog.focus = DialogPart::Field;
@@ -249,9 +248,11 @@ impl App {
     /// When a [`Event::Tick`] is due: something on screen ends then by itself.
     pub fn next_wake(&self) -> Option<u64> {
         let message = self.message.as_ref().and_then(|message| message.until);
+        let texts = Side::BOTH.into_iter().map(|side| self.text_of(side));
         message
             .into_iter()
             .chain(self.jobs.next_change(self.now))
+            .chain(texts.flatten().filter_map(TextViewer::next_wake))
             .min()
     }
 
