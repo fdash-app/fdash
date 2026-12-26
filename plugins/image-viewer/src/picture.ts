@@ -6,12 +6,12 @@ import {
   fileAccess,
 } from "@fdash-app/plugin-sdk/web";
 import { decoded } from "./decoded.ts";
+import { browserShows } from "./image-names.ts";
 import { SvgTooLarge, withOriginalUrl } from "./original-url.ts";
 import { decodePlaceholder, placeholderSize } from "./placeholder.ts";
 import type { RenditionStore } from "./rendition-store.ts";
 import {
   askAgain,
-  browserShows,
   firstSource,
   fittedSize,
   neededEdge,

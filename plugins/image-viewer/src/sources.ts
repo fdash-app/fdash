@@ -1,13 +1,11 @@
 import { defaultFittedEdge, fittedEdge, renditionPixelRatio } from "@fdash-app/plugin-sdk/web";
+import { browserShows } from "./image-names.ts";
 import type { Size } from "./zoom.ts";
 
 /**
  * Which image the viewer draws (pure, so it is tested without a page; ADR-0034, viewer use): a
  * rendition sized to the stage first, the original only when it is needed or costs no more.
  */
-
-/** File name endings the browser itself draws (the manifest's `extensions`). */
-const BROWSER_EXTENSIONS = [".jpg", ".jpeg", ".png", ".gif", ".webp", ".avif", ".bmp", ".svg", ".ico"];
 
 /**
  * Bytes per pixel of a screen-sized rendition: WebP at quality 80 of a photo takes about one to
@@ -16,12 +14,6 @@ const BROWSER_EXTENSIONS = [".jpg", ".jpeg", ".png", ".gif", ".webp", ".avif", "
 const RENDITION_BYTES_PER_PIXEL = 0.25;
 /** The share of a square a rendition of the bucket's long edge covers (a 4:3 photo). */
 const RENDITION_AREA_SHARE = 0.75;
-
-/** Whether the browser draws a file of this name itself; other formats only through renditions. */
-export function browserShows(name: string): boolean {
-  const lower = name.toLowerCase();
-  return BROWSER_EXTENSIONS.some((extension) => lower.length > extension.length && lower.endsWith(extension));
-}
 
 /**
  * A level of the setting "Image size", stored by name so the sizes behind it can change without changing

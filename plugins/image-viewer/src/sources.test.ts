@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
   askAgain,
-  browserShows,
   firstSource,
   fittedSize,
   LEVEL_EDGES,
@@ -107,8 +106,6 @@ describe("firstSource", () => {
   });
 
   it("always uses the rendition of a format the browser cannot draw", () => {
-    expect(browserShows("IMG_1.HEIC")).toBe(false);
-    expect(browserShows("a.JPG")).toBe(true);
     expect(firstSource(facts({ name: "IMG_1.heic", pixelSize: { width: 100, height: 100 } }))).toBe(
       "rendition",
     );

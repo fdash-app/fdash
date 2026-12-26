@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { imageSiblings, isImageName } from "./siblings.ts";
+import { imageSiblings } from "./siblings.ts";
 
 const entry = (displayName: string, kind = "file", isHidden = false) => ({
   path: displayName,
@@ -30,15 +30,5 @@ describe("imageSiblings", () => {
     expect(
       imageSiblings(entries, (each) => each.displayName === ".b.png").map((each) => each.displayName),
     ).toEqual([".b.png", "a.png"]);
-  });
-
-  it("names images by extension, case-insensitively", () => {
-    expect(["a.webp", "b.AVIF", "c.heic", "d.svg", ".gif"].map(isImageName)).toEqual([
-      true,
-      true,
-      false,
-      true,
-      false,
-    ]);
   });
 });
