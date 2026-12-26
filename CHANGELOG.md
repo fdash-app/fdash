@@ -48,6 +48,7 @@ break things, which "Breaking changes" then names first; a new patch version (0.
 ### Fixed
 
 - "Available" on the plugins page fits a phone and a narrow window: a long name, description or version no longer makes the page scroll sideways or pushes the buttons out of sight. In the list of versions the button says "Install", as its version stands beside it.
+- A move to another disk with checksums switched on no longer loses what you save into a file while fdash reads the copy to check it. The changed file now stays where it is, and the job says so.
 - The PDF viewer lets go of pages you have scrolled away from. A long document took more memory with every page seen, several hundred MB after 150 pages.
 - Large folders open faster and take less memory, in the browser and on the server: the list comes in parts, and the status line counts what has arrived. Over the network it is compressed, and a folder in which nothing changed is not sent again. The scrollbar reaches the last file also in folders of several hundred thousand files, and other touch sizes keep your place in the list.
 - Home, End and the other cursor keys show the cursor again when you scrolled away from it, also when it is on the first or last row already and stays there.

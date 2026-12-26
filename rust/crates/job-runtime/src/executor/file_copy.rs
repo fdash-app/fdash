@@ -90,40 +90,41 @@ impl ExecutionState<'_> {
             return Err(cycle(message, &entry.path, target));
         }
         if !ItemMark::of(entry).is_unchanged(&source) {
-            let message = "The source changed while it was moved; it was kept";
-            return Err(kept(message, &entry.path, "sourceChanged"));
+            return Err(source_changed(&entry.path));
         }
-        match self.verify_copy(&source, &copy, compared)? {
-            Comparison::Same => {}
-            Comparison::Different => {
-                let message = "The copy differs from the source; the source was kept";
-                return Err(kept(message, target, "verifyFailed"));
+        if !self.is_known_copy(&source, &copy, compared) {
+            match compare_contents(self.input, &source, &copy)? {
+                Comparison::Same => {}
+                Comparison::Different => {
+                    let message = "The copy differs from the source; the source was kept";
+                    return Err(kept(message, target, "verifyFailed"));
+                }
+                Comparison::Unreadable(error) => return Err(error),
             }
-            Comparison::Unreadable(error) => return Err(error),
+            // Reading both took long: what was saved into the source meanwhile is in no copy.
+            if !is_same_item(&source, &self.stat(&entry.path)?) {
+                return Err(source_changed(&entry.path));
+            }
         }
         self.provider(&entry.path)?.remove(&entry.path, false)?;
         Ok(copy)
     }
 
-    /// The copy has the same size, and the same checksum when configured. One made by an earlier
-    /// attempt must hold the same whatever the setting: it was `compared` before, and is again when one
-    /// of the two changed or was replaced since.
-    fn verify_copy(
+    /// Whether the copy needs no look at its contents: it has the same size, and no checksum is configured. One made by
+    /// an earlier attempt must hold the same whatever the setting: it was `compared` before, and is again when one of the
+    /// two changed or was replaced since.
+    fn is_known_copy(
         &self,
         source: &Entry,
         copy: &Entry,
         compared: Option<(&Entry, &Entry)>,
-    ) -> Result<Comparison, DomainError> {
-        let is_known = if let Some(compared) = compared {
+    ) -> bool {
+        if let Some(compared) = compared {
             is_same_item(compared.0, source) && is_same_item(compared.1, copy)
         } else {
             source.kind != EntryKind::File
                 || source.size == copy.size && !self.input.verify_checksum
-        };
-        if is_known {
-            return Ok(Comparison::Same);
         }
-        compare_contents(self.input, source, copy)
     }
 }
 
@@ -133,6 +134,11 @@ pub(super) fn cycle(message: &str, from: &VfsPath, to: &VfsPath) -> DomainError 
         ("from", from.to_string().into()),
         ("to", to.to_string().into()),
     ])
+}
+
+fn source_changed(path: &VfsPath) -> DomainError {
+    let message = "The source changed while it was moved; it was kept";
+    kept(message, path, "sourceChanged")
 }
 
 fn kept(message: &str, path: &VfsPath, reason: &str) -> DomainError {

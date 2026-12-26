@@ -483,9 +483,11 @@ fn a_step_never_goes_on_with_the_record_of_a_source_that_changed() {
     for take in [mv, copy] {
         let disks = Env::new(100_000);
         disks.media.seed_file_at("/a.txt", "a", 500);
-        let media = Arc::clone(&disks.media);
+        let (media, backup) = (Arc::clone(&disks.media), Arc::clone(&disks.backup));
         let env = disks.hooked(move |moment| {
-            if moment.call == Call::Read && moment.when == When::Before {
+            // Not again while the finished copy is checked.
+            let is_copied = backup.exists("/a.txt");
+            if moment.call == Call::Read && moment.when == When::Before && !is_copied {
                 media.seed_file_at("/a.txt", "changed", 900);
             }
             Ok(())
