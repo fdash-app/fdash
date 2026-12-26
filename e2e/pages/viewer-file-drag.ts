@@ -16,7 +16,7 @@ export class ViewerFileDrag {
   readonly #main: Locator;
 
   constructor(page: Page) {
-    this.#main = new Viewers(page).shownFrameElement.contentFrame().getByRole("main");
+    this.#main = new Viewers(page).shownMain;
   }
 
   /** Notes from now on what the page does with them. */

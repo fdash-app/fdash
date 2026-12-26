@@ -74,8 +74,8 @@ export function TextBody({ name, text, wordWrap, ref }: TextBodyProps) {
 
   const pressed = (event: KeyboardEvent) => {
     if (event.nativeEvent.isComposing) return;
-    // Tab goes through the controls, and never to the other panel.
-    if (event.key === "Tab") event.stopPropagation();
+    // Tab goes through the controls; only from the text it goes to the other panel, as from a list.
+    if (event.key === "Tab" && event.target !== scroller) event.stopPropagation();
     const chord = chordOf(event.nativeEvent)?.replace("Meta", "Ctrl");
     if (chord === undefined) return;
     if (event.target instanceof HTMLButtonElement && RUNS_BUTTON.has(chord)) return;
@@ -86,8 +86,8 @@ export function TextBody({ name, text, wordWrap, ref }: TextBodyProps) {
 
   const isLarge = view.down !== null && view.down.share === null;
   return (
-    // biome-ignore lint/a11y/noStaticElementInteractions: the keys of everything in it, as its buttons have shortcuts.
-    <div className="flex min-h-0 min-w-0 flex-1 flex-col" onKeyDown={pressed}>
+    // biome-ignore lint/a11y/useSemanticElements: a fieldset groups the controls of one form; this holds a whole viewer.
+    <div role="group" aria-label={name} className="flex min-h-0 min-w-0 flex-1 flex-col" onKeyDown={pressed}>
       <TextToolbar view={view} onTool={(tool) => act((logic) => logic.tool(tool))} />
       {view.panel === null ? null : (
         <TextPanel

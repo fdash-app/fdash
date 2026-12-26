@@ -1,4 +1,4 @@
-import { focusIsFree, StatusMessage, ViewerFrame } from "@fdash-app/ui-kit";
+import { focusFrameHeader, focusIsFree, StatusMessage, ViewerFrame } from "@fdash-app/ui-kit";
 import { VIEWER_HEADER_COMMANDS, type ViewerData, viewedName } from "@fdash-app/web-core";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useOpenText } from "../../features/shared-text/use-open-text.ts";
@@ -7,8 +7,14 @@ import { TEXT_FONT, TextBody } from "../../ui/shared-text/text-body.tsx";
 import { HeaderTools } from "../header-tools.tsx";
 import type { PageViewPlace } from "../page-view.tsx";
 
+export interface SharedTextViewProps extends PageViewPlace {
+  readonly data: ViewerData;
+  /** The `focusToken` the tab began with. */
+  readonly firstToken: number;
+}
+
 /** A tab with a text that fdash draws itself, with the logic it shares with the native app (a trial, ADR-0058). */
-export function SharedTextView(props: PageViewPlace & { readonly data: ViewerData }) {
+export function SharedTextView(props: SharedTextViewProps) {
   const { tab, form, active, focusToken, onFocus, data } = props;
   const { keepPlace } = useViewersView();
   const [measuring, setMeasuring] = useState<HTMLElement | null>(null);
@@ -20,21 +26,25 @@ export function SharedTextView(props: PageViewPlace & { readonly data: ViewerDat
   const [scroller, setScroller] = useState<HTMLElement | null>(null);
   const place = useCallback((element: HTMLElement | null) => setScroller(element), []);
 
-  const served = useRef(0);
-  const isFirst = useRef(true);
+  const isBegun = useRef(false);
+  const lastToken = useRef(props.firstToken);
+  const isWanted = useRef(false);
   // biome-ignore lint/correctness/useExhaustiveDependencies: a new token asks for the focus; `active` only counts then.
   useEffect(() => {
     const top = header.current;
-    if (top === null || focusToken === 0 || served.current === focusToken) return;
-    if (isFirst.current && !(active && focusIsFree(top))) {
-      served.current = focusToken;
-      isFirst.current = false;
-      return;
+    if (top === null) return;
+    const isAsked = lastToken.current !== focusToken;
+    const isFirst = !isBegun.current;
+    isBegun.current = true;
+    lastToken.current = focusToken;
+    if (focusToken !== 0 && (isAsked || (isFirst && active && focusIsFree(top)))) isWanted.current = true;
+    if (!isWanted.current) return;
+    // Until the text is there keys are not for the list that was left.
+    if (scroller === null) focusFrameHeader(top);
+    else {
+      isWanted.current = false;
+      scroller.focus({ preventScroll: true });
     }
-    if (scroller === null) return;
-    served.current = focusToken;
-    isFirst.current = false;
-    scroller.focus({ preventScroll: true });
   }, [focusToken, scroller]);
 
   return (

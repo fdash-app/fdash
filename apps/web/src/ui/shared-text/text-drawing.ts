@@ -16,9 +16,9 @@ const LINE = [
   "group-data-numbers/text:before:bg-list-bg group-data-numbers/text:before:text-right",
   "group-data-numbers/text:before:text-muted-fg",
 ].join(" ");
-const COUNTED = `${LINE} [counter-increment:line] before:content-[counter(line)/""]`;
-const UNCOUNTED = `${LINE} before:content-["·"/""]`;
-const CONTINUED = `${LINE} before:content-["↳"/""]`;
+const COUNTED = `${LINE} [counter-increment:line] group-data-numbers/text:before:content-[counter(line)/""]`;
+const UNCOUNTED = `${LINE} group-data-numbers/text:before:content-["·"/""]`;
+const CONTINUED = `${LINE} group-data-numbers/text:before:content-["↳"/""]`;
 
 interface DrawnBlock {
   readonly element: HTMLElement;

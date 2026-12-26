@@ -69,7 +69,7 @@ export class Viewers {
    */
   get shownFrameElement(): Locator {
     const page = this.#page.getByTestId("viewer-page");
-    return (SHARED_TEXT ? page.or(this.#page.getByRole("document")) : page).filter({ visible: true });
+    return (SHARED_TEXT ? page.or(this.#page.getByRole("region").getByRole("document")) : page).filter({ visible: true });
   }
 
   /** What scrolls in the viewer on screen. */
@@ -107,7 +107,7 @@ export class Viewers {
   /** The page inside the viewer's frame. */
   page(fileName: string, viewerTitle: string): FrameLocator {
     // A region has the same ways to find something in it as a frame.
-    if (isShared(viewerTitle)) return this.viewer(fileName) as unknown as FrameLocator;
+    if (isShared(viewerTitle)) return this.viewer(fileName).getByRole("group") as unknown as FrameLocator;
     return this.frameElement(fileName, viewerTitle).contentFrame();
   }
 
@@ -132,9 +132,8 @@ export class Viewers {
 
   /** The buttons of the viewer's header, the last at its end with no gap after it. */
   async expectHeaderButtons(fileName: string, names: readonly string[]): Promise<void> {
-    const buttons = this.viewer(fileName).getByRole("button");
     const labels = async () =>
-      Promise.all((await buttons.all()).map((button) => button.getAttribute("aria-label")));
+      Promise.all((await this.#headerButtons(fileName)).map((button) => button.getAttribute("aria-label")));
     await expect.poll(labels).toEqual(names);
     const last = await (await this.#headerEnd(fileName)).boundingBox();
     const header = await this.viewer(fileName).boundingBox();
@@ -164,7 +163,7 @@ export class Viewers {
     viewerTitle: string,
     name: string,
   ): Promise<{ readonly page: string; readonly app: string }> {
-    const page = await this.page(fileName, viewerTitle).getByRole("main").evaluate(rootTokenOf, name);
+    const page = await this.shownMain.evaluate(isShared(viewerTitle) ? tokenOf : rootTokenOf, name);
     const app = await this.frameElement(fileName, viewerTitle).evaluate(tokenOf, name);
     return { page, app };
   }
@@ -286,7 +285,11 @@ export class Viewers {
 
   /** The viewer's page has the focus, so keys go to it. */
   async expectPageFocused(fileName: string, viewerTitle: string): Promise<void> {
-    await expect(this.frameElement(fileName, viewerTitle)).toBeFocused();
+    const page = this.frameElement(fileName, viewerTitle);
+    if (!isShared(viewerTitle)) return expect(page).toBeFocused();
+    // A button of the text's own has it too, as in a frame.
+    const focused = this.#page.locator("*:focus");
+    await expect(this.viewer(fileName).getByRole("group").locator(focused)).toHaveCount(1);
   }
 
   /** The viewer's page was loaded from `origin` (the desktop app serves pages through `fdash:`). */
@@ -328,10 +331,17 @@ export class Viewers {
     return this.viewer(fileName).getByRole("heading", { name: fileName, exact: true });
   }
 
+  /** Those of the text itself, which are in the region in the trial of ADR-0058, come after them. */
+  async #headerButtons(fileName: string): Promise<Locator[]> {
+    const buttons = await this.viewer(fileName).getByRole("button").all();
+    const own = await this.viewer(fileName).getByRole("group").getByRole("button").count();
+    return buttons.slice(0, buttons.length - own);
+  }
+
   /** The last button of the viewer's header, beside its page; its heading where it has none (touch). */
   async #headerEnd(fileName: string): Promise<Locator> {
     await expect(this.header(fileName)).toBeVisible();
-    const buttons = await this.viewer(fileName).getByRole("button").all();
+    const buttons = await this.#headerButtons(fileName);
     return buttons.at(-1) ?? this.header(fileName);
   }
 

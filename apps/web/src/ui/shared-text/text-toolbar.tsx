@@ -55,6 +55,7 @@ export function TextToolbar({
           {note.text}
         </p>
       )}
+      {note?.isFailure === true ? <Button onClick={() => onTool("retry")}>Retry</Button> : null}
       <div className="ml-auto flex flex-wrap items-center gap-1">
         {tools.map((tool) => (
           <Tool key={tool.tool} view={tool} onTool={onTool} />
