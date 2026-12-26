@@ -26,6 +26,15 @@ pub struct WebViewOptions {
     pub scale: f64,
     /// The keys that the app wants even while a page has the focus. The page does not get them.
     pub is_app_key: Box<dyn Fn(&Key) -> bool>,
+    /// Linux with Wayland: the compositor lays the page below the window, which has to be transparent in its place.
+    pub is_below: bool,
+}
+
+/// A finished picture of the page: rows of blue, green, red, alpha.
+pub struct Picture {
+    pub width: u32,
+    pub height: u32,
+    pub bytes: Vec<u8>,
 }
 
 /// A key that went down in a page.
@@ -79,6 +88,14 @@ pub enum WebViewEvent {
     /// Tab went past the end of the page.
     FocusLeaves(Leaving),
     FocusWent,
+    /// Linux: what to draw in the place of the page. The next one comes after `WebView::drawn`.
+    Picture(Picture),
+    /// Linux: the pointer over the page looks like this, by its name in CSS.
+    Cursor(String),
+    /// Linux: a text field of the page has the focus, with its caret in the page, or none has it any more.
+    Typing(Option<Place>),
+    /// Linux: the process of the page ended. Loading starts another one.
+    Crashed(String),
     /// A process of the web view ended, or it could not start.
     Failed(String),
 }

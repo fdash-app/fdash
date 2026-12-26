@@ -53,10 +53,19 @@ impl Trial {
         cx: &mut Context<Self>,
     ) -> Self {
         let look = Look::of(false).unwrap_or_else(|error| stop(&error));
+        #[cfg(target_os = "linux")]
+        let own = WebArea::own(window, cx);
         let area = cx.new(|_| {
             // Alt alone, F6 and F10 belong to the app; a page of a plugin hands back the others itself.
             let is_app_key = |key: &Key| [ALT, F6, F10].contains(&key.code);
-            WebArea::new(Rc::new(core), folder.join("web-view"), look, is_app_key)
+            WebArea::new(
+                Rc::new(core),
+                folder.join("web-view"),
+                look,
+                is_app_key,
+                #[cfg(target_os = "linux")]
+                own,
+            )
         });
         cx.subscribe_in(&area, window, |trial, _, event, window, cx| match event {
             FromWeb::Log(text) => trial.say(text, cx),
@@ -110,9 +119,7 @@ impl Trial {
     }
 
     fn take_focus(&self, window: &mut Window, cx: &mut Context<Self>) {
-        if let Some(view) = self.area.read(cx).view() {
-            let _ = view.unfocus();
-        }
+        self.area.update(cx, WebArea::leave);
         self.focus.focus(window, cx);
     }
 
@@ -145,6 +152,7 @@ impl Trial {
             return;
         }
         match key {
+            "r" => self.area.update(cx, WebArea::load),
             "0" => self.area.update(cx, WebArea::close),
             "s" => self.area.update(cx, WebArea::rest),
             "m" | "f10" => self.lay(Some(Over::Menu), cx),
@@ -165,7 +173,7 @@ impl Trial {
                 } else {
                     Leaving::Forwards
                 };
-                self.area.update(cx, |area, cx| area.focus(way, cx));
+                self.area.update(cx, |area, cx| area.focus(way, window, cx));
             }
             _ => {}
         }
@@ -191,6 +199,7 @@ impl Render for Trial {
         };
         let colors = theme.colors;
         let has_page_focus = self.area.read(cx).has_focus;
+        let is_below = self.area.read(cx).is_below;
         let splitter = div()
             .id("splitter")
             .w(px(6.0))
@@ -207,6 +216,7 @@ impl Render for Trial {
             .flex_none()
             .p_2()
             .overflow_hidden()
+            .bg(colors.surface)
             .text_size(px(12.0))
             .child(guide(colors.muted_fg))
             .children(self.log.iter().cloned());
@@ -217,8 +227,9 @@ impl Render for Trial {
             .relative()
             .flex()
             .flex_col()
-            .font_family("Segoe UI")
-            .bg(colors.surface)
+            .font_family(if cfg!(windows) { "Segoe UI" } else { "Inter" })
+            // A page below the window shows only where nothing is drawn.
+            .when(!is_below, |trial| trial.bg(colors.surface))
             .text_color(colors.fg)
             .on_key_down(cx.listener(Self::key_pressed))
             .capture_any_mouse_down(cx.listener(|trial, _, window, cx| {
@@ -245,7 +256,11 @@ impl Render for Trial {
                     .flex()
                     .items_center()
                     .bg(colors.header_bg)
-                    .child("fdash: drawn by GPUI, the right side by WebView2"),
+                    .child(if is_below {
+                        "fdash: drawn by GPUI, the page by the web engine below the window"
+                    } else {
+                        "fdash: drawn by GPUI, the page by the web engine"
+                    }),
             )
             .child(
                 div()
@@ -258,9 +273,11 @@ impl Render for Trial {
                         div()
                             .flex_1()
                             .min_w_0()
-                            .p(px(2.0))
-                            .bg(colors.border)
-                            .when(has_page_focus, |frame| frame.bg(colors.focus_ring))
+                            .border_2()
+                            .border_color(colors.border)
+                            .when(has_page_focus, |frame| {
+                                frame.border_color(colors.focus_ring)
+                            })
                             .child(self.area.clone()),
                     ),
             )

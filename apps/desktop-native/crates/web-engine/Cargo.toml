@@ -1,0 +1,47 @@
+[package]
+name = "fdash-web-engine"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[features]
+# The program with WPE WebKit in it. It needs `wpe-webkit-2.0` and `wpe-platform-2.0`, 2.54 or newer, to be built.
+wpe = ["dep:gio", "dep:glib", "dep:soup3", "dep:wpe-jsc", "dep:wpe-platform", "dep:wpe-webkit"]
+# The same program with WebKitGTK instead (`webkit2gtk-4.1`, 2.40 or newer), for systems without WPE. `wpe` wins.
+gtk = ["dep:gio", "dep:glib", "dep:gtk", "dep:soup3", "dep:webkit2gtk"]
+
+[[bin]]
+name = "fdash-web-engine"
+path = "src/main.rs"
+
+[target.'cfg(target_os = "linux")'.dependencies]
+rustix.workspace = true
+gio = { version = "=0.22.11", optional = true }
+glib = { version = "=0.22.11", optional = true }
+gtk = { version = "=0.19.0", optional = true }
+soup3 = { version = "=0.9.0", optional = true }
+webkit2gtk = { version = "=3.1.0", features = ["v2_40"], optional = true }
+wpe-jsc = { version = "=2.54.3", optional = true }
+wpe-platform = { version = "=2.54.3", optional = true }
+wpe-webkit = { version = "=2.54.3", optional = true }
+
+[lints.rust]
+unsafe_code = "warn"
+unsafe_op_in_unsafe_fn = "deny"
+unused_must_use = "deny"
+
+[lints.clippy]
+all = { level = "deny", priority = -1 }
+allow_attributes = "deny"
+allow_attributes_without_reason = "deny"
+dbg_macro = "deny"
+expect_used = "deny"
+indexing_slicing = "deny"
+panic = "deny"
+print_stdout = "deny"
+todo = "deny"
+undocumented_unsafe_blocks = "deny"
+unwrap_used = "deny"

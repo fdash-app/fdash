@@ -3,8 +3,9 @@
 //! `fdash.yaml` with a root `media` and `drives: false`, and gets the core's data and the browser's.
 //!
 //! Keys, unless the page has the focus: 1 PDF page of the plugin, 2 text page of the plugin, 3 and 4 the PDF viewer of
-//! the browser with and without the core's headers, 5 a page that tries to break out, 0 closes it, S hides it and lets it rest or wakes it; M or F10 the menu, T
-//! a tooltip, D a dialog, L light and dark, W the wrong way (a menu without a hole), Tab into the page.
+//! the browser with and without the core's headers (Windows), 5 a page that tries to break out, 0 closes it, R loads it
+//! again, S hides it and lets it rest or wakes it; M or F10 the menu, T a tooltip, D a dialog, L light and dark, W the
+//! wrong way (a menu without a hole), Tab into the page.
 
 mod frame_host;
 mod guide;
@@ -13,14 +14,16 @@ mod pages;
 mod trial;
 mod web_area;
 
+use std::time::Duration;
+
 use fdash_app_model::Event;
 use fdash_core_link::{CoreLink, CoreSetup};
 use fdash_gpui_ui::theme::Themes;
 use futures::StreamExt as _;
 use futures::channel::mpsc;
 use gpui::{
-    App, AppContext as _, Bounds, SharedString, TitlebarOptions, WindowBounds, WindowOptions,
-    point, px, size,
+    App, AppContext as _, Bounds, Keystroke, SharedString, TitlebarOptions, Window, WindowBounds,
+    WindowOptions, point, px, size,
 };
 
 use trial::Trial;
@@ -53,9 +56,16 @@ fn main() -> Result<(), String> {
                 title: Some(SharedString::from("fdash web view trial")),
                 ..TitlebarOptions::default()
             }),
+            window_background: if std::env::var_os("FDASH_WEB_BELOW").is_some() {
+                gpui::WindowBackgroundAppearance::Transparent
+            } else {
+                gpui::WindowBackgroundAppearance::Opaque
+            },
+            app_id: Some("fdash-web-view-trial".to_owned()),
             ..WindowOptions::default()
         };
         let opened = cx.open_window(options, move |window, cx| {
+            play(window, cx);
             cx.new(|cx| {
                 cx.spawn(async move |trial, cx| {
                     while let Some(event) = events.next().await {
@@ -81,6 +91,23 @@ fn main() -> Result<(), String> {
         cx.activate(true);
     });
     Ok(())
+}
+
+/// Presses the keys of `FDASH_KEYS` ("1 m escape"), one in two seconds: a compositor without a screen has no keyboard.
+fn play(window: &Window, cx: &App) {
+    let keys: &str = std::env::var("FDASH_KEYS").unwrap_or_default().leak();
+    let keys: Vec<_> = keys
+        .split_whitespace()
+        .filter_map(|key| Keystroke::parse(key).ok())
+        .collect();
+    window
+        .spawn(cx, async move |cx| {
+            for key in keys {
+                cx.background_executor().timer(Duration::from_secs(2)).await;
+                let _ = cx.update(|window, cx| window.dispatch_keystroke(key, cx));
+            }
+        })
+        .detach();
 }
 
 #[expect(clippy::print_stderr, reason = "there is no window to say it in")]

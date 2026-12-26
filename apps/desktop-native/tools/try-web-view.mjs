@@ -2,6 +2,9 @@
  * Starts the trial of the web view for a look on a real screen: `node apps/desktop-native/tools/try-web-view.mjs`.
  * It has a data folder of its own below `.test-tmp/`, with a PDF and a text that are invented, and offers nothing else of
  * the computer. The window says what to look at. The folder is removed when the window is closed.
+ *
+ * On Linux it builds the web engine with WebKitGTK, or with WPE WebKit after `--wpe`; `--below` lets the compositor lay
+ * the page below the window instead of having GPUI draw it (docs/progress/native-web-view-linux.md, "Run it").
  */
 import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
@@ -12,7 +15,11 @@ import { fileURLToPath } from "node:url";
 const NATIVE = join(dirname(fileURLToPath(import.meta.url)), "..");
 const REPOSITORY = join(NATIVE, "../..");
 const FOLDER = join(REPOSITORY, ".test-tmp/web-view-look");
-const CORE = join(REPOSITORY, "rust/target/ship/release/fdash-server.exe");
+const IS_WINDOWS = process.platform === "win32";
+const PROGRAM = IS_WINDOWS ? ".exe" : "";
+const CORE = join(REPOSITORY, `rust/target/ship/release/fdash-server${PROGRAM}`);
+const ENGINE = process.argv.includes("--wpe") ? "wpe" : "gtk";
+const BELOW = process.argv.includes("--below") ? { FDASH_WEB_BELOW: "1" } : {};
 const PAGES = 40;
 
 function run(what, command, options = {}) {
@@ -68,17 +75,27 @@ async function makeFolder() {
   );
 }
 
-if (process.platform !== "win32") throw new Error("The web view of the trial is that of Windows");
+if (!IS_WINDOWS && process.platform !== "linux") throw new Error("There is no web view for this system");
 if (!existsSync(CORE)) run("Building the core, once", "pnpm build:rust");
 for (const plugin of ["pdf-viewer", "text-viewer"])
   if (!existsSync(join(REPOSITORY, "plugins", plugin, "dist/ui/index.html")))
     run(`Building ${plugin}, once`, `pnpm exec tsc -b && pnpm --filter ./plugins/${plugin} build`);
 run("Building the trial", "cargo build --release -p fdash-native --example web_view", { cwd: NATIVE });
+if (!IS_WINDOWS)
+  run("Building the web engine", `cargo build --release -p fdash-web-engine --features ${ENGINE}`, {
+    cwd: NATIVE,
+  });
 await makeFolder();
 process.stdout.write("The window says what to look at. Close it to end.\n");
-const { status } = spawnSync(join(NATIVE, "target/release/examples/web_view.exe"), [FOLDER], {
+const { status } = spawnSync(join(NATIVE, `target/release/examples/web_view${PROGRAM}`), [FOLDER], {
   stdio: "inherit",
-  env: { ...process.env, FDASH_SERVER: CORE, FDASH_APP_DIR: REPOSITORY },
+  env: {
+    ...process.env,
+    FDASH_SERVER: CORE,
+    FDASH_APP_DIR: REPOSITORY,
+    FDASH_WEB_ENGINE: join(NATIVE, "target/release/fdash-web-engine"),
+    ...BELOW,
+  },
 });
 // The browser lets go of its files a moment after the window is closed.
 await rm(FOLDER, { recursive: true, force: true, maxRetries: 20, retryDelay: 250 });

@@ -41,6 +41,23 @@ impl WebArea {
                 cx.notify();
             }
             WebViewEvent::FocusLeaves(way) => cx.emit(FromWeb::Leaves(way)),
+            #[cfg(target_os = "linux")]
+            WebViewEvent::Picture(picture) => self.pictured(picture, cx),
+            #[cfg(target_os = "linux")]
+            WebViewEvent::Cursor(name) => {
+                self.own.cursor = name;
+                cx.notify();
+            }
+            #[cfg(target_os = "linux")]
+            WebViewEvent::Typing(caret) => {
+                self.own.caret = caret;
+                cx.notify();
+            }
+            WebViewEvent::Crashed(why) => {
+                self.log(&format!("the page crashed: {why}; R loads it again"), cx);
+            }
+            #[cfg(not(target_os = "linux"))]
+            WebViewEvent::Picture(_) | WebViewEvent::Cursor(_) | WebViewEvent::Typing(_) => {}
             WebViewEvent::FocusWent => {
                 self.has_focus = false;
                 self.log("focus went", cx);
@@ -49,7 +66,7 @@ impl WebArea {
         }
     }
 
-    fn load(&mut self, cx: &mut Context<Self>) {
+    pub fn load(&mut self, cx: &mut Context<Self>) {
         let path = match self.shown {
             None => return,
             Some(Shown::Plugin(plugin, name)) => {

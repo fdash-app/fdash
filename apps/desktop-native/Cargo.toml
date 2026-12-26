@@ -17,6 +17,7 @@ fdash-app-model = { path = "crates/app-model" }
 fdash-core-link = { path = "crates/core-link" }
 fdash-contracts = { path = "../../rust/crates/contracts" }
 fdash-domain = { path = "../../rust/crates/domain" }
+fdash-web-engine = { path = "crates/web-engine" }
 fdash-web-view = { path = "crates/web-view" }
 fdash-json = { path = "../../rust/crates/json" }
 
@@ -36,6 +37,13 @@ gpui_platform = { version = "=0.3.0", default-features = false, features = ["fon
 # The web view of Windows (MIT), with the `windows` crate GPUI has (MIT or Apache-2.0).
 webview2-com = "=0.39.1"
 windows = "=0.62.2"
+# The web view of Linux: sockets, shared memory (Apache-2.0 or MIT) and Wayland (MIT); GPUI has all of them.
+rustix = { version = "=1.1.7", features = ["fs", "mm", "net"] }
+image = { version = "=0.25.10", default-features = false }
+smallvec = "=1.16.7"
+wayland-backend = { version = "=0.3.17", features = ["client_system"] }
+wayland-client = "=0.31.15"
+wayland-protocols = { version = "=0.32.13", features = ["client"] }
 
 [workspace.lints.rust]
 unsafe_code = "forbid"

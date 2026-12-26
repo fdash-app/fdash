@@ -3,7 +3,11 @@
 use fdash_json::Json;
 use fdash_web_view::Answer;
 
+/// WebView2 lets no frame without an origin fetch from a scheme of ours, WebKit serves nothing but such schemes.
+#[cfg(not(target_os = "linux"))]
 pub const ORIGIN: &str = "https://fdash.localhost";
+#[cfg(target_os = "linux")]
+pub const ORIGIN: &str = "fdash://app";
 /// The core serves nothing below it.
 pub const OWN: &str = "/native/";
 
@@ -23,6 +27,19 @@ pub fn version_of(plugin: &str) -> String {
         .unwrap_or_default()
 }
 
+/// Between the frame and the app. On Linux the engine has it, in a world of scripts that no page can reach.
+const RELAY: &str = r#"<script nonce="native">
+  const page = document.getElementById("page");
+  const app = window.chrome.webview;
+  window.addEventListener("message", (event) => {
+    if (event.source === page.contentWindow) app.postMessage(event.data);
+  });
+  app.addEventListener("message", (event) => {
+    if (event.data.type === "focus.enter") page.focus();
+    page.contentWindow.postMessage(event.data, "*");
+  });
+</script>"#;
+
 /// The page of the web view: one frame in a sandbox, and a relay between it and the app. It has the origin of the
 /// plugin's files, because these let only their own origin frame them. The frame has none.
 pub fn frame_page(source: &str, background: &str) -> Answer {
@@ -36,18 +53,9 @@ pub fn frame_page(source: &str, background: &str) -> Answer {
   iframe {{ display: block; width: 100%; height: 100%; border: 0; }}
 </style>
 <iframe id="page" title="Viewer" sandbox="allow-scripts" src="{source}"></iframe>
-<script nonce="{nonce}">
-  const page = document.getElementById("page");
-  const app = window.chrome.webview;
-  window.addEventListener("message", (event) => {{
-    if (event.source === page.contentWindow) app.postMessage(event.data);
-  }});
-  app.addEventListener("message", (event) => {{
-    if (event.data.type === "focus.enter") page.focus();
-    page.contentWindow.postMessage(event.data, "*");
-  }});
-</script>
+{relay}
 "#,
+        relay = if cfg!(target_os = "linux") { "" } else { RELAY },
         source = source.replace('&', "&amp;").replace('"', "&quot;"),
     );
     let policy = format!(
@@ -77,9 +85,23 @@ pub fn probe_page() -> Answer {
     await attempt("storage", () => localStorage.length);
     await attempt("network", async () => (await fetch("https://example.com/")).status);
     await attempt("JSON route", async () => (await fetch("/api/v1/settings")).status);
+    await attempt("picture from the network", () => new Promise((done, failed) => {
+      const picture = new Image();
+      picture.onload = () => done("loaded");
+      picture.onerror = () => failed(new Error());
+      picture.src = "https://example.com/a.png";
+    }));
+    await attempt("socket", () => new Promise((done, failed) => {
+      const socket = new WebSocket("wss://example.com/");
+      socket.onopen = () => done("open");
+      socket.onerror = () => failed(new Error());
+    }));
+    await attempt("local file", async () => (await fetch("file:///etc/passwd")).status);
+    await attempt("RTCPeerConnection", () => typeof RTCPeerConnection);
     await attempt("window", () => window.open("https://example.com/"));
     await attempt("direct line", () => {
-      window.chrome.webview.postMessage({ probe: "direct line reached the app" });
+      const line = window.chrome?.webview ?? window.webkit.messageHandlers.app;
+      line.postMessage(JSON.stringify({ probe: "direct line reached the app" }));
       return "posted";
     });
     await attempt("top", () => { top.location = "https://example.com/"; return "set"; });

@@ -4,7 +4,7 @@ use fdash_gpui_ui::theme::Theme;
 use fdash_web_view::Place;
 use gpui::{
     AnyElement, Bounds, Context, InteractiveElement as _, IntoElement, ParentElement as _, Pixels,
-    StatefulInteractiveElement as _, Styled as _, canvas, div, px,
+    StatefulInteractiveElement as _, Styled as _, canvas, div, prelude::FluentBuilder as _, px,
 };
 
 use crate::web_area::place_of;
@@ -25,7 +25,7 @@ impl Trial {
                 .border_1()
                 .border_color(colors.border)
                 .shadow_lg()
-                .child("A dialog over the page. The page is a picture meanwhile.");
+                .child("A dialog over the page. ");
             let backdrop = div()
                 .absolute()
                 .size_full()
@@ -37,6 +37,8 @@ impl Trial {
             return Some(backdrop.into_any_element());
         }
         let has_hole = over != Over::MenuWithoutHole;
+        // On Linux it really lies over the page: any shape and shadow will do.
+        let is_free = cfg!(target_os = "linux");
         let area = self.area.downgrade();
         let rows: &[&str] = if over == Over::Tooltip {
             &["A tooltip over the page"]
@@ -59,6 +61,8 @@ impl Trial {
             .bg(colors.surface)
             .border_1()
             .border_color(colors.border)
+            .occlude()
+            .when(is_free, |popup| popup.rounded_lg().shadow_xl())
             .child(
                 canvas(
                     move |bounds: Bounds<Pixels>, window, cx| {

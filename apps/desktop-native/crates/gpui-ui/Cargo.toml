@@ -36,5 +36,10 @@ fdash-domain.workspace = true
 fdash-web-view.workspace = true
 gpui = { workspace = true, features = ["test-support"] }
 
+# What GPUI wants a picture as, in the versions it has (MIT or Apache-2.0).
+[target.'cfg(target_os = "linux")'.dev-dependencies]
+image.workspace = true
+smallvec.workspace = true
+
 [lints]
 workspace = true

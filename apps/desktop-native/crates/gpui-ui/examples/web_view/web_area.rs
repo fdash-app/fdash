@@ -1,6 +1,10 @@
 //! A web view with what the app has to do for it: its place in the drawing, its requests to the core, the frame host of
 //! its page and the holes for what lies over it.
 
+#[cfg(target_os = "linux")]
+mod input;
+#[cfg(target_os = "linux")]
+mod pictures;
 mod served;
 mod told;
 
@@ -17,6 +21,7 @@ use futures::channel::{mpsc, oneshot};
 use gpui::{
     Bounds, Context, EventEmitter, Image, ImageFormat, IntoElement, ObjectFit, ParentElement as _,
     Pixels, Render, Styled as _, StyledImage as _, Task, Window, canvas, div, img,
+    prelude::FluentBuilder as _,
 };
 
 use crate::frame_host::FrameHost;
@@ -53,6 +58,10 @@ pub struct WebArea {
     picture: Option<Arc<Image>>,
     pub has_focus: bool,
     rests: bool,
+    /// Whether the compositor lays the page below the window, which leaves its place free then.
+    pub is_below: bool,
+    #[cfg(target_os = "linux")]
+    own: pictures::Own,
     _events: Task<()>,
 }
 
@@ -64,6 +73,7 @@ impl WebArea {
         user_data: PathBuf,
         look: Look,
         is_app_key: fn(&Key) -> bool,
+        #[cfg(target_os = "linux")] own: pictures::Own,
     ) -> Self {
         Self {
             core,
@@ -78,6 +88,9 @@ impl WebArea {
             picture: None,
             has_focus: false,
             rests: false,
+            is_below: std::env::var_os("FDASH_WEB_BELOW").is_some(),
+            #[cfg(target_os = "linux")]
+            own,
             _events: Task::ready(()),
         }
     }
@@ -101,6 +114,7 @@ impl WebArea {
             place,
             scale,
             is_app_key: Box::new(self.is_app_key),
+            is_below: self.is_below,
         };
         let opened = WebView::open(window, options, move |event| {
             // Nobody listens once the area is gone.
@@ -127,6 +141,8 @@ impl WebArea {
         self.picture = None;
         self.has_focus = false;
         self.rests = false;
+        #[cfg(target_os = "linux")]
+        self.forget_picture(cx);
         cx.notify();
     }
 
@@ -230,11 +246,23 @@ impl WebArea {
         .detach();
     }
 
-    pub fn focus(&mut self, way: Leaving, cx: &mut Context<Self>) {
-        if let Some(view) = &self.view {
+    pub fn focus(&mut self, way: Leaving, window: &mut Window, cx: &mut Context<Self>) {
+        if cfg!(target_os = "linux") {
+            self.enter(window, cx);
+        } else if let Some(view) = &self.view {
             self.act("focus", view.focus(way), cx);
         }
         self.post(&FrameHost::focus_enters(), cx);
+    }
+
+    /// The keyboard goes back to the app.
+    pub fn leave(&mut self, cx: &mut Context<Self>) {
+        if let Some(view) = &self.view {
+            let _ = view.unfocus();
+        }
+        // Windows tells it by an event.
+        self.has_focus &= !cfg!(target_os = "linux");
+        cx.notify();
     }
 
     fn post(&self, message: &str, cx: &mut Context<Self>) {
@@ -257,14 +285,28 @@ pub fn place_of(bounds: Bounds<Pixels>, scale: f32) -> Place {
     }
 }
 
+#[cfg(not(target_os = "linux"))]
+impl WebArea {
+    /// The page draws itself and takes its input.
+    #[expect(clippy::unused_self, reason = "as on Linux")]
+    fn over_the_page(&self, _: &Context<Self>) -> Option<gpui::Empty> {
+        None
+    }
+
+    /// The system tells when the page has the focus.
+    #[expect(clippy::unused_self, reason = "as on Linux")]
+    fn enter(&mut self, _: &mut Window, _: &mut Context<Self>) {}
+}
+
 impl Render for WebArea {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let area = cx.weak_entity();
+        let has_ground = !self.is_below || self.view.is_none();
         let place = Rc::clone(&self.place);
         div()
             .size_full()
             .relative()
-            .bg(self.look.background_color())
+            .when(has_ground, |area| area.bg(self.look.background_color()))
             .child(
                 canvas(
                     move |bounds, window, cx| {
@@ -287,5 +329,6 @@ impl Render for WebArea {
                     .clone()
                     .map(|picture| img(picture).size_full().object_fit(ObjectFit::Fill)),
             )
+            .children(self.over_the_page(cx))
     }
 }
