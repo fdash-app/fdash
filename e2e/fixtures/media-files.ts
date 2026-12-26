@@ -46,6 +46,22 @@ export function writeProbeFiles(): void {
   writeFileSync(join(folder, "photo.txt"), png(40, 30, [40, 160, 60]));
 }
 
+/** `/work/odd-images`: a GIF of two frames, an SVG that names no size, and a broken GIF. */
+export function writeOddImages(): void {
+  const folder = join(WORK_ROOT, "odd-images");
+  rmSync(folder, { recursive: true, force: true });
+  mkdirSync(folder, { recursive: true });
+  const header = "474946383961" + "02000200800000ff00000000ff" + "21ff0b4e45545343415045322e300301000000";
+  const frame = "21f904000a000000" + "2c00000000020002000002" + "0344025900";
+  const moving = Buffer.from(`${header}${frame}${frame}3b`, "hex");
+  writeFileSync(join(folder, "a-moving.gif"), moving);
+  writeFileSync(
+    join(folder, "b-no-size.svg"),
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 20"><rect width="40" height="20" fill="green"/></svg>\n',
+  );
+  writeFileSync(join(folder, "c-broken.gif"), moving.subarray(0, 13));
+}
+
 /** Sixty images in `/work/many` (`100.png` to `159.png`): more rows than a panel shows. */
 export function writeManyImages(): void {
   const folder = join(WORK_ROOT, "many");
