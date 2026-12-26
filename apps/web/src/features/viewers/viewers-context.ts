@@ -1,3 +1,4 @@
+import type { VfsPathDto, ViewState } from "@fdash-app/contracts";
 import {
   type BrowseContext,
   type Command,
@@ -6,7 +7,6 @@ import {
   type ViewerOption,
   workspaceReducer,
 } from "@fdash-app/web-core";
-import type { VfsPathDto, ViewState } from "@fdash-app/contracts";
 import { createContext, useContext } from "react";
 import type { WorkspaceStore } from "../workspace/workspace-store.ts";
 
@@ -69,6 +69,10 @@ export function commandsOnTab<Context extends BrowseContext>(options: {
       return registry.isEnabled(commandId, { ...now, workspace }) ? registry.get(commandId) : undefined;
     },
     keepPlace: (tabId, viewerId, path, state) =>
-      saveViewState({ workspace: store.getState(), dispatch: store.dispatch }, tabId, { viewerId, path, state }),
+      saveViewState({ workspace: store.getState(), dispatch: store.dispatch }, tabId, {
+        viewerId,
+        path,
+        state,
+      }),
   };
 }

@@ -14,7 +14,8 @@ const NAMED_BY_LABEL: ReadonlySet<ToolName> = new Set([
 const OPENS_PANEL: ReadonlySet<ToolName> = new Set(["find", "line"]);
 const SWITCHES: ReadonlySet<ToolName> = new Set(["numbers", "wrap", "follow", "matchCase"]);
 
-const BAR = "flex flex-wrap items-center gap-x-2 gap-y-1 border-b border-border bg-surface px-2 py-1 text-meta";
+const BAR =
+  "flex flex-wrap items-center gap-x-2 gap-y-1 border-b border-border bg-surface px-2 py-1 text-meta";
 
 function Tool({ view, onTool }: { readonly view: ToolView; readonly onTool: (tool: ToolName) => void }) {
   const { tool, text, label, key, isOn } = view;
@@ -81,7 +82,8 @@ export function TextPanel({
 }) {
   const field = useRef<HTMLInputElement>(null);
   useEffect(() => {
-    if (!isFieldUsed || field.current === null || field.current === document.activeElement) return;
+    if (!isFieldUsed || field.current === null || field.current === field.current.ownerDocument.activeElement)
+      return;
     field.current.focus();
     field.current.select();
   }, [isFieldUsed]);

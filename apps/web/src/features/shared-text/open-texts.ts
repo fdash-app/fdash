@@ -15,11 +15,7 @@ export interface OpenText {
 const texts = new Map<string, OpenText>();
 
 /** Opens the text of a tab, or takes it up again, to be drawn in the document. */
-export async function openText(
-  tabId: string,
-  key: string,
-  options: TextSessionOptions,
-): Promise<OpenText> {
+export async function openText(tabId: string, key: string, options: TextSessionOptions): Promise<OpenText> {
   const kept = texts.get(tabId);
   texts.delete(tabId);
   if (kept?.key === key) {
@@ -29,7 +25,7 @@ export async function openText(
   }
   kept?.session.end();
   const session = await TextSession.start(options);
-  const text = { key, session, drawing: new TextDrawing(document, session) };
+  const text = { key, session, drawing: new TextDrawing(session) };
   texts.set(tabId, text);
   for (const [other, { session }] of texts) {
     if (texts.size <= MOST) break;

@@ -60,9 +60,7 @@ export function SharedTextView(props: SharedTextViewProps) {
           <StatusMessage tone="error" text="The text viewer did not start" detail={error} />
         </div>
       )}
-      {text === undefined ? null : (
-        <TextBody key={text.key} name={name} text={text} ref={place} />
-      )}
+      {text === undefined ? null : <TextBody key={text.key} name={name} text={text} ref={place} />}
     </ViewerFrame>
   );
 }

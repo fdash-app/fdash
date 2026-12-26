@@ -99,13 +99,7 @@ export class TextLogic {
     this.#calls.open(place, options.wordWrap, options.lineNumbers, now);
   }
 
-  setOptions({
-    wordWrap,
-    lineNumbers,
-  }: {
-    readonly wordWrap: boolean;
-    readonly lineNumbers: boolean;
-  }): void {
+  setOptions({ wordWrap, lineNumbers }: { readonly wordWrap: boolean; readonly lineNumbers: boolean }): void {
     this.#calls.set_options(wordWrap, lineNumbers);
   }
 

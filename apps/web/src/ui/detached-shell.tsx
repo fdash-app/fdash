@@ -101,7 +101,11 @@ export function DetachedShell(props: DetachedShellProps) {
     run: (_tabId, id) => run(id),
     commandOn: (_tabId, id) => registry.get(id),
     keepPlace: (tabId, viewerId, path, state) =>
-      saveViewState({ workspace: store.getState(), dispatch: store.dispatch }, tabId, { viewerId, path, state }),
+      saveViewState({ workspace: store.getState(), dispatch: store.dispatch }, tabId, {
+        viewerId,
+        path,
+        state,
+      }),
   };
   const pages = useTabPages({
     store,

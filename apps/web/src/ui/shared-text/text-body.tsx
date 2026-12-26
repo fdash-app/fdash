@@ -1,6 +1,14 @@
 import { cn } from "@fdash-app/ui-kit";
 import { chordOf } from "@fdash-app/web-core";
-import { type KeyboardEvent, type Ref, useEffect, useId, useLayoutEffect, useState, useSyncExternalStore } from "react";
+import {
+  type KeyboardEvent,
+  type Ref,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import type { OpenText } from "../../features/shared-text/open-texts.ts";
 import type { TextLogic } from "../../infrastructure/text-logic/text-logic.ts";
 import { TextBar } from "./text-bar.tsx";

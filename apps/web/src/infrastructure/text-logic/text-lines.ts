@@ -1,6 +1,6 @@
 /** The loaded lines of a text in the document, and which character is where. The browser divides them into rows. */
 
-import type { LoadedBlock, Spots } from "../../infrastructure/text-logic/text-view.ts";
+import type { LoadedBlock, Spots } from "./text-view.ts";
 
 /** Behind a line, and before one that goes on a line of the file (`crates/text-model/src/places.rs`). */
 const [LINE_END, GOES_ON] = ["\u0002", "\u0003"];
@@ -49,7 +49,7 @@ export class TextLines {
   readonly #numbers = new WeakMap<Node, number>();
   readonly #range: Range;
 
-  constructor(document: Document) {
+  constructor() {
     this.root = document.createElement("pre");
     this.root.className = TEXT;
     this.#range = document.createRange();
@@ -188,7 +188,8 @@ export class TextLines {
     const point = this.#range;
     point.setStart(node, offset);
     point.collapse(true);
-    const isBehind = (element: Element | undefined) => element !== undefined && point.comparePoint(element, 0) >= 0;
+    const isBehind = (element: Element | undefined) =>
+      element !== undefined && point.comparePoint(element, 0) >= 0;
     for (const { children } of this.root.children) {
       const found = children[firstAt(children.length, (index) => isBehind(children[index]))];
       if (found !== undefined) return this.#spot(found, 0);

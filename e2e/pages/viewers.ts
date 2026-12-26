@@ -69,7 +69,9 @@ export class Viewers {
    */
   get shownFrameElement(): Locator {
     const page = this.#page.getByTestId("viewer-page");
-    return (SHARED_TEXT ? page.or(this.#page.getByRole("region").getByRole("document")) : page).filter({ visible: true });
+    return (SHARED_TEXT ? page.or(this.#page.getByRole("region").getByRole("document")) : page).filter({
+      visible: true,
+    });
   }
 
   /** What scrolls in the viewer on screen. */
@@ -208,8 +210,8 @@ export class Viewers {
   /** Marks the open viewer's document; `expectSamePage` tells whether it was loaded again since. */
   async markPage(): Promise<void> {
     await this.shownMain.evaluate((element: MarkedElement) => {
-        element.ownerDocument.fdashMarked = true;
-      });
+      element.ownerDocument.fdashMarked = true;
+    });
   }
 
   /** The viewer's page is as wide as the window. */

@@ -26,7 +26,7 @@ describe("a page that takes files", () => {
       pageOf: () => undefined,
       run: () => undefined,
       commandOn: () => undefined,
-    keepPlace: () => undefined,
+      keepPlace: () => undefined,
     };
     renderWithApp(
       <DropStateContext.Provider value={{ zones, highlight: null, dragging: true }}>

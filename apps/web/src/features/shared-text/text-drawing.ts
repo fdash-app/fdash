@@ -3,9 +3,9 @@
  * scrolls them, and which bytes are seen goes back. It stays as long as the text is open, also while its tab is not shown.
  */
 
+import { type Spot, TextLines } from "../../infrastructure/text-logic/text-lines.ts";
+import { mark } from "../../infrastructure/text-logic/text-marks.ts";
 import type { ShowView, Spots, TextView } from "../../infrastructure/text-logic/text-view.ts";
-import { mark } from "./text-marks.ts";
-import { type Spot, TextLines } from "./text-lines.ts";
 import type { TextSession } from "./text-session.ts";
 
 const same = (one: Spots | null | undefined, other: Spots | null | undefined) =>
@@ -35,9 +35,9 @@ export class TextDrawing {
   #readBack: Spots | null = null;
   #marked = "";
 
-  constructor(document: Document, session: TextSession) {
+  constructor(session: TextSession) {
     this.#session = session;
-    this.#lines = new TextLines(document);
+    this.#lines = new TextLines();
   }
 
   /** Shows the text in an element that scrolls, until what this answers is called. */
@@ -80,7 +80,8 @@ export class TextDrawing {
 
   scrollAcross(position: number): void {
     const scroller = this.#scroller;
-    if (scroller !== undefined) scroller.scrollLeft = position * (scroller.scrollWidth - scroller.clientWidth);
+    if (scroller !== undefined)
+      scroller.scrollLeft = position * (scroller.scrollWidth - scroller.clientWidth);
   }
 
   page(isAcross: boolean, isForward: boolean): void {

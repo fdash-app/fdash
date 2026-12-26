@@ -3,6 +3,7 @@
   "globalPassThroughEnv": [
     "FDASH_E2E_PORT",
     "FDASH_E2E_BUILT",
+    "FDASH_E2E_SHARED_TEXT",
     "SystemRoot",
     "FDASH_DESKTOP_EXECUTABLE",
     "FDASH_BUILT"
