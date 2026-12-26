@@ -20,6 +20,7 @@ function opened() {
       },
       isAhead: tabId === "slow",
       sendLast: () => say("last"),
+      comeBack: () => say("back"),
       start: (_carried: unknown, left: unknown) => say(left === undefined ? "start" : "go on"),
       close: (isGone: boolean) => say(isGone ? "gone" : "close"),
       endForNext: () => {
@@ -57,6 +58,8 @@ describe("the open screens", () => {
     expect(open.isAhead).toBe(false);
     open.sendLast();
     expect(take()).toEqual(["a last"]);
+    open.comeBack();
+    expect(take()).toEqual(["a back"]);
   });
 
   it("begin anew with another version of their plugin", () => {

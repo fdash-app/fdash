@@ -16,8 +16,8 @@ const MAINTENANCE_INTERVAL: Duration = Duration::from_mins(10);
 const PLUGIN_HOST_SWEEP: Duration = Duration::from_secs(30);
 /// Mounted archives nobody uses close after their grace period (brief 5.3); then their hosts may idle.
 const MOUNT_SWEEP: Duration = Duration::from_secs(15);
-/// Screens of plugins whose window is gone are closed (ADR-0050).
-const SCREEN_SWEEP: Duration = Duration::from_secs(30);
+/// Screens of plugins whose window is gone are closed (ADR-0050), those of a page that said so about 10 seconds later.
+const SCREEN_SWEEP: Duration = Duration::from_secs(5);
 /// Memory that is no longer used goes back to the system this often, so a server that listed one very large
 /// folder does not stay large.
 const MEMORY_RETURN: Duration = Duration::from_secs(10);

@@ -141,6 +141,11 @@ export class OpenScreens {
     for (const client of this.#all) client.sendLast();
   }
 
+  /** The page went away and is shown again as it was. */
+  comeBack(): void {
+    for (const client of this.#all) client.comeBack();
+  }
+
   get #all(): readonly ScreenClient[] {
     return [
       ...[...this.#clients.values()].map(({ client }) => client),

@@ -66,6 +66,7 @@ break things, which "Breaking changes" then names first; a new patch version (0.
 - The image viewer shows SVG files of up to 5 MB. It said that they could not be shown, in every browser.
 - The image viewer no longer calls a picture damaged that the browser shows, such as some animated GIFs in Safari.
 - The text and PDF viewers and plugin pages that read files work in Safari, where they said that the file could not be read. Pages of plugins from elsewhere that Safari has opened before work from their next version on, or after its cache is cleared. At an IPv6 address in place of a host name they still do not; behind a proxy that changes the `Host` header set `FDASH_PUBLIC_URL`.
+- Loading the page again several times within two minutes no longer uses up the memory of a plugin whose screen is open, which ended its process: the server closes the screen of a page that went away about 10 seconds later.
 
 ## 0.11.0 - 2026-12-26
 

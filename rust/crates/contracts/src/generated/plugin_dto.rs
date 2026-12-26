@@ -1088,16 +1088,19 @@ pub static REMOVE_PLUGIN_QUERY_DELETE_DATA_SCHEMA: Schema = Schema::Values(&[Lit
 pub struct SendScreenMessagesRequest {
     pub session: common::Id,
     pub messages: Vec<screen_message::ScreenMessage>,
+    pub leaving: Option<bool>,
 }
 
 wire_object!(SendScreenMessagesRequest = SEND_SCREEN_MESSAGES_REQUEST_SCHEMA, [], {
     required session "session",
     required messages "messages",
+    optional leaving "leaving",
 });
 
 pub static SEND_SCREEN_MESSAGES_REQUEST_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
     Field { name: "session", required: true, schema: &common::ID_SCHEMA },
     Field { name: "messages", required: true, schema: &Schema::List { item: &screen_message::SCREEN_MESSAGE_SCHEMA, checks: &[LengthCheck { bound: Bound::Max, limit: 500, message: None }] } },
+    Field { name: "leaving", required: false, schema: &Schema::Bool },
 ] };
 
 /// `SetPluginDataRequestSchema`.

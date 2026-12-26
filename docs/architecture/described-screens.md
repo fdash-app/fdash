@@ -27,7 +27,11 @@ another language it has to be written again, and the shared cases below say whet
    `screen.changed` with the session id to the windows of the same user; only the one that opened the session takes it.
 3. The user interface sends what happened with `POST ../messages`, numbered from 1 without a gap. `DELETE ../:screenId?session=`
    ends the session. One that nobody was heard of for 120 seconds is closed too; the user interface says every 45 seconds that it
-   is there.
+   is there. A page that goes away (loaded again, its window closed) says so in its last request (`leaving`), with what was typed
+   last; the core then closes the session 10 to 15 seconds later unless it hears of it again, as when "Back" shows the page as it
+   was. That page says it is there once more when all it sent before is answered, because the core keeps to the last it hears. So sessions of a page that is loaded again and again do not fill the memory of the plugin's process. Without that request
+   (the browser crashed, or the last words were too long for one that outlives its page) the 120 seconds hold. What the plugin
+   still works on when the session closes is cut.
 4. Closing the tab ends it. A tab behind another one goes on.
 
 Limits are in `SCREEN_LIMITS`: a description comes from plugin code, which may be broken. The core checks only the bytes; the
@@ -154,6 +158,17 @@ The SDK alone, with 100,000 rows sorted by a column (Node on the same machine): 
 an edited cell, as `SortedRows` keeps the order and puts back only the rows whose value changed. Sorting anew took about 450 ms each time.
 
 With other builds running on the machine the same took up to twice as long. The plugin's process was running already.
+
+Memory of one session in the plugin's process (the sample plugin, 2026-12-26): 4.1 MB of heap with 10,000 rows, 42 MB with 100,000, of which about 36 MB are the
+plugin's own rows and about 6 MB what the SDK keeps for each line. With 100,000 rows five reloads within some seconds still end the process.
+
+## Known next steps
+
+Both make a session with many rows smaller; neither is built.
+
+- **Rows that a plugin only reads are shared** by the sessions of its process, instead of being kept once for each.
+- **Lines are computed only for the visible window.** The SDK makes an object with its keys for each row of a list now, also with groups; it could find a
+  line by its number and keep only those that are sent.
 
 ## Not there, on purpose
 

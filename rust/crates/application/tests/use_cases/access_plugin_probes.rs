@@ -2,7 +2,7 @@
 
 use fdash_application::SettingsChange;
 use fdash_application::ports::{Clock as _, PluginPackageUpload, TextEncoding, UrlSigner as _};
-use fdash_application::screens::NewScreen;
+use fdash_application::screens::{NewScreen, SaidOnScreen};
 use fdash_application::testing::{FakeClock, FakeUrlSigner, test_path};
 use fdash_application::text_scans::TextAt;
 use fdash_application::use_cases::*;
@@ -69,7 +69,11 @@ probe!(OpenPluginScreen, |it, owner| {
 });
 probe!(SendScreenMessages, |it, owner| {
     let screen = (PLUGIN, SCREEN);
-    let sent = it.execute(owner, screen, OPEN_SCREEN, vec![(1, Json::Null)]);
+    let said = SaidOnScreen {
+        messages: vec![(1, Json::Null)],
+        is_leaving: false,
+    };
+    let sent = it.execute(owner, screen, OPEN_SCREEN, said);
     Seen::of(sent.await)
 });
 probe!(ClosePluginScreen, |it, owner| {

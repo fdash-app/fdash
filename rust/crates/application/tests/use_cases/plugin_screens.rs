@@ -2,7 +2,7 @@
 
 use fdash_application::plugins::{ManifestScreen, PluginCaller};
 use fdash_application::ports::{PluginGuestAnswer, PluginGuestCall};
-use fdash_application::screens::{MAX_SCREEN_UPDATE_BYTES, NewScreen};
+use fdash_application::screens::{MAX_SCREEN_UPDATE_BYTES, NewScreen, SaidOnScreen};
 use fdash_application::testing::{Recording, discovered, test_manifest};
 use fdash_application::{CoreEvent, ScreenChange};
 use fdash_domain::{DeviceKind, DomainError, DomainErrorCode, PluginSource, UserIdentity};
@@ -48,13 +48,38 @@ impl PluginCore {
     }
 
     fn send(&self, user: &UserIdentity, messages: &[u64]) -> Result<(), DomainError> {
+        self.say(user, messages, false)
+    }
+
+    /// The last words of a page that goes away.
+    fn leave(&self, messages: &[u64]) -> Result<(), DomainError> {
+        self.say(&self.owner, messages, true)
+    }
+
+    fn say(
+        &self,
+        user: &UserIdentity,
+        messages: &[u64],
+        is_leaving: bool,
+    ) -> Result<(), DomainError> {
         let messages = messages
             .iter()
             .map(|&number| (number, u32::try_from(number).unwrap().into()));
         let send = &self.use_cases.send_screen_messages;
-        let answer = self.run(send.execute(user, SCREEN, "one", messages.collect()));
+        let messages = messages.collect();
+        let said = SaidOnScreen {
+            messages,
+            is_leaving,
+        };
+        let answer = self.run(send.execute(user, SCREEN, "one", said));
         self.core.tasks.settle();
         answer
+    }
+
+    fn pass(&self, ms: i64) {
+        self.core.clock.advance(ms);
+        self.core.screens.sweep();
+        self.core.tasks.settle();
     }
 
     fn close(&self, user: &UserIdentity) {
@@ -212,6 +237,22 @@ fn closes_a_screen_nobody_was_heard_of_for_long() {
     test.core.clock.advance(30_000);
     test.core.screens.sweep();
     test.core.tasks.settle();
+    assert_eq!(test.told().len(), 1);
+}
+
+#[test]
+fn closes_the_screen_of_a_page_that_went_away_soon() {
+    let test = setup();
+    test.open("one", SCREEN.1).unwrap();
+    test.leave(&[1]).unwrap();
+    test.pass(10_000);
+    assert_eq!(test.told(), []);
+    // The page came back.
+    test.send(&test.owner, &[]).unwrap();
+    test.pass(100_000);
+    assert_eq!(test.told(), []);
+    test.leave(&[]).unwrap();
+    test.pass(10_001);
     assert_eq!(test.told().len(), 1);
 }
 

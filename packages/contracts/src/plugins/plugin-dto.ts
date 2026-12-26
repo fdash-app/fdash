@@ -322,6 +322,8 @@ export const SendScreenMessagesRequestSchema = z.object({
   session: IdSchema,
   /** Those with a number the core had already are left out, so a request may be repeated. */
   messages: z.array(ScreenMessageSchema).max(500),
+  /** The page goes away now: the core closes the session after about 10 seconds, unless it hears of it again. */
+  leaving: z.boolean().optional(),
 });
 
 export const ClosePluginScreenQuery = z.object({ session: IdSchema });

@@ -39,11 +39,13 @@ export function newOpening(options: OpeningOptions): Opening {
   const { session: id } = from;
   const carried = "said" in from ? from : undefined;
   const outbox = new Outbox(
-    (messages, outlivesPage = false) =>
-      client.sendScreenMessages(
-        { params: { id: pluginId, screenId }, body: { session: id, messages: [...messages] } },
-        { outlivesPage },
-      ),
+    (messages, isLast = false) => {
+      const body = { session: id, messages: [...messages], ...(isLast ? { leaving: true } : {}) };
+      return client.sendScreenMessages(
+        { params: { id: pluginId, screenId }, body },
+        { outlivesPage: isLast },
+      );
+    },
     schedule,
     options.onLost,
     (refused) => session.refused(refused),

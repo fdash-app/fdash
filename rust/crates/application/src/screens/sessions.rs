@@ -17,6 +17,8 @@ use crate::{CoreEvent, ScreenChange};
 pub const MAX_SCREEN_UPDATE_BYTES: usize = 512 * 1024;
 /// A session nobody was heard of for this long is closed: its window is gone. Open ones say something more often.
 const SILENT_MS: i64 = 120_000;
+/// So long one stays whose page said that it goes away: its last words are heard, and a page that comes back goes on.
+const LEAVING_MS: i64 = 10_000;
 /// Most sessions of all users at a time.
 const MOST_SESSIONS: usize = 200;
 /// Most updates of one screen within a second; the SDK gathers what a plugin tells by itself.
@@ -42,6 +44,15 @@ pub struct NewScreen {
     pub opening: Json,
 }
 
+/// What the window of an open screen says.
+#[derive(Debug, Clone)]
+pub struct SaidOnScreen {
+    /// Each with its number; none only says that somebody still looks.
+    pub messages: Vec<(u64, Json)>,
+    /// The page goes away now.
+    pub is_leaving: bool,
+}
+
 /// The opened screens (ADR-0050). Each one is a call into its plugin that runs as long as the screen is open; what the
 /// plugin tells becomes events for the user who opened it. Copies share the sessions.
 #[derive(Debug, Clone)]
@@ -58,7 +69,8 @@ struct Session {
     owner: UserId,
     screen: (String, String),
     link: Arc<ScreenLink>,
-    last_heard: i64,
+    /// It is closed after this time, unless something is heard of it before.
+    kept_until: i64,
 }
 
 /// How many updates came in the running second.
@@ -98,7 +110,7 @@ impl PluginScreens {
                 owner: caller.identity.id.clone(),
                 screen: (plugin_id.clone(), screen_id.clone()),
                 link: Arc::clone(&link),
-                last_heard: self.0.deps.clock.elapsed(),
+                kept_until: self.0.deps.clock.elapsed() + SILENT_MS,
             };
             sessions.insert(session.clone(), opened);
         }
@@ -130,7 +142,7 @@ impl PluginScreens {
         caller: &UserIdentity,
         screen: (&str, &str),
         session: &str,
-        messages: Vec<(u64, Json)>,
+        said: SaidOnScreen,
     ) -> Result<(), DomainError> {
         let mut sessions = self.0.sessions();
         let open = sessions.get_mut(session);
@@ -138,8 +150,13 @@ impl PluginScreens {
             let message = "This screen is not open any more";
             DomainError::new(DomainErrorCode::NotFound, message)
         })?;
-        open.last_heard = self.0.deps.clock.elapsed();
-        if !open.link.send(messages) {
+        let more = if said.is_leaving {
+            LEAVING_MS
+        } else {
+            SILENT_MS
+        };
+        open.kept_until = self.0.deps.clock.elapsed() + more;
+        if !open.link.send(said.messages) {
             open.link.close();
         }
         Ok(())
@@ -152,11 +169,11 @@ impl PluginScreens {
         }
     }
 
-    /// Closes the sessions nobody was heard of for long.
+    /// Closes the sessions whose page went away, or nobody was heard of for long.
     pub fn sweep(&self) {
-        let before = self.0.deps.clock.elapsed() - SILENT_MS;
+        let now = self.0.deps.clock.elapsed();
         let sessions = self.0.sessions();
-        for open in sessions.values().filter(|open| open.last_heard < before) {
+        for open in sessions.values().filter(|open| open.kept_until < now) {
             open.link.close();
         }
     }

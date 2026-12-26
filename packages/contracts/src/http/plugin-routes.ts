@@ -171,7 +171,7 @@ export const pluginRoutes = {
   /**
    * Opens a described screen of an enabled plugin (API 6.3, ADR-0050) under the `session` the client chose
    * (`ALREADY_EXISTS` for one in use). What it shows comes with the event `screen.changed`. The core closes a session
-   * it has not heard of for two minutes.
+   * it has not heard of for two minutes, and 10 to 15 seconds after its page said that it goes away (API 6.4).
    */
   openPluginScreen: {
     method: "POST",

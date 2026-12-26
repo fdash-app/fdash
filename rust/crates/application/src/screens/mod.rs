@@ -4,4 +4,6 @@ mod link;
 mod sessions;
 
 pub use link::ScreenLink;
-pub use sessions::{MAX_SCREEN_UPDATE_BYTES, NewScreen, PluginScreens, PluginScreensDeps};
+pub use sessions::{
+    MAX_SCREEN_UPDATE_BYTES, NewScreen, PluginScreens, PluginScreensDeps, SaidOnScreen,
+};

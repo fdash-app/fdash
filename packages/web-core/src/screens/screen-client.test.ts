@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { Bench, crash, OK, started } from "../testing/screen-bench.ts";
 
+/** Requests that are answered when the test says so, by their order. */
+function heldAnswers() {
+  const open: (() => void)[] = [];
+  const answers = () => new Promise<typeof OK>((resolve) => open.push(() => resolve(OK)));
+  return { answers, open };
+}
+
 describe("ScreenClient", () => {
   it("opens a session, hands on what the user does, and ends it", async () => {
     const bench = await started();
@@ -39,7 +46,79 @@ describe("ScreenClient", () => {
     bench.client.session?.change("0", "Ada");
     bench.client.sendLast();
     expect(bench.sent.map(({ messages }) => messages.map(({ n }) => n))).toEqual([[1], [1, 2]]);
+    expect(bench.sent.map(({ leaving }) => leaving)).toEqual([undefined, true]);
     expect(bench.outlived).toBe(1);
+  });
+
+  it("says that the page goes away also when nothing is left, and that it came back", async () => {
+    const bench = await started();
+    bench.client.sendLast();
+    bench.client.comeBack();
+    await bench.settle();
+    const word = { session: "s1", messages: [] };
+    // The second one, as nobody knows which of the first two the core heard last.
+    expect(bench.sent).toEqual([{ ...word, leaving: true }, word, word]);
+    bench.client.sendLast();
+    await bench.settle();
+    bench.client.comeBack();
+    await bench.settle();
+    expect(bench.sent.slice(3)).toEqual([{ ...word, leaving: true }, word]);
+  });
+
+  it("says that it came back once the request is answered that was on its way when the page went", async () => {
+    const bench = await started();
+    const { answers, open } = heldAnswers();
+    bench.answers = answers;
+    bench.client.session?.change("0", "Ada");
+    await bench.settle();
+    bench.client.sendLast();
+    open[1]?.();
+    await bench.settle();
+    bench.client.comeBack();
+    await bench.settle();
+    expect(bench.sent.map(({ leaving }) => leaving)).toEqual([undefined, true]);
+    open[0]?.();
+    await bench.settle();
+    expect(bench.sent[2]).toEqual({ session: "s1", messages: [] });
+  });
+
+  it("says that it came back once more when the word of the leaving arrives late", async () => {
+    const bench = await started();
+    const { answers, open } = heldAnswers();
+    bench.answers = answers;
+    bench.client.sendLast();
+    bench.client.comeBack();
+    await bench.settle();
+    open[1]?.();
+    await bench.settle();
+    expect(bench.sent).toHaveLength(2);
+    // Sent again until it arrived, after the word that the page is there.
+    open[0]?.();
+    await bench.settle();
+    expect(bench.sent.slice(2)).toEqual([{ session: "s1", messages: [] }]);
+  });
+
+  it("sends nothing after its last words, until the page is there again", async () => {
+    const bench = await started();
+    bench.client.session?.change("0", "Ada");
+    bench.client.sendLast();
+    await bench.settle();
+    await bench.pass(45_000);
+    expect(bench.sent.map(({ leaving }) => leaving)).toEqual([true]);
+    bench.client.comeBack();
+    await bench.settle();
+    expect(bench.sent[1]?.messages.map(({ n }) => n)).toEqual([1]);
+    expect(bench.sent).toHaveLength(2);
+  });
+
+  it("opens again when the page came back too late", async () => {
+    const bench = await started();
+    bench.client.sendLast();
+    bench.onSend = { ok: false, error: { kind: "api", code: "NOT_FOUND", message: "gone" } };
+    bench.client.comeBack();
+    await bench.settle();
+    await bench.pass(500);
+    expect(bench.opened.map(({ session }) => session)).toEqual(["s1", "s2"]);
   });
 
   it("sends what was typed before the core answered the opening, as the screen is drawn already", async () => {

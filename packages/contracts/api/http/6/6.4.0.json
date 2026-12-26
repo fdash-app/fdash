@@ -4692,6 +4692,9 @@
             "items": {
               "$ref": "#/types/ScreenMessage"
             }
+          },
+          "leaving": {
+            "type": "boolean"
           }
         },
         "required": ["session", "messages"]
