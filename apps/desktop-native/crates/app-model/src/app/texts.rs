@@ -26,9 +26,8 @@ pub(super) struct SavedOptions {
     pub options: TextOptions,
     /// Known once they are read.
     revision: Option<u64>,
-    /// The change under way, and whether another one waits for it.
+    /// The change under way.
     saving: Option<TextOption>,
-    next: Option<TextOption>,
 }
 
 impl App {
@@ -186,9 +185,8 @@ impl App {
     /// Switches an option at once; it goes back when it cannot be saved.
     fn toggle_option(&mut self, option: TextOption) {
         let is_on = self.text_options.options.toggle(option);
-        if self.text_options.saving.is_some() {
-            self.text_options.next = Some(option);
-        } else {
+        // One that comes while another is saved is saved after it.
+        if self.text_options.saving.is_none() {
             self.save_option(option, is_on);
         }
     }
@@ -220,16 +218,15 @@ impl App {
         let saved = self.text_options.saving.take();
         if let Ok(CoreReply::TextOptions { revision, options }) = result {
             self.text_options.revision = Some(revision);
-            match self.text_options.next.take() {
-                Some(option) => {
-                    let is_on = self.text_options.options.is_on(option);
-                    self.save_option(option, is_on);
-                }
-                None => self.text_options.options = options,
+            let wanted = self.text_options.options;
+            let unsaved = [TextOption::WordWrap, TextOption::LineNumbers]
+                .into_iter()
+                .find(|option| wanted.is_on(*option) != options.is_on(*option));
+            if let Some(option) = unsaved {
+                self.save_option(option, wanted.is_on(option));
             }
             return;
         }
-        self.text_options.next = None;
         if let Some(option) = saved {
             self.text_options.options.toggle(option);
         }

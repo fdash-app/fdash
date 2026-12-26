@@ -3,7 +3,8 @@
 use std::collections::HashMap;
 use std::io::Write;
 
-use fdash_app_model::{CoreCall, CoreFailure, Event, Exchange, TEXT_LIMIT};
+use fdash_app_model::text::ScanProgress;
+use fdash_app_model::{CoreCall, CoreFailure, Event, Exchange};
 use fdash_contracts::{
     API_VERSION, Contract as _, DesktopClientMessage, DesktopClientMessageEventsOpen,
     DesktopClientMessageEventsSend, DesktopCoreMessage, DesktopLinkClientMessage,
@@ -28,6 +29,8 @@ pub(super) enum Work {
         key: String,
         request: CoreCall,
     },
+    /// Nobody waits for the answer to that call.
+    Cancel(u64),
     Ask(
         RouteRequest,
         Box<dyn FnOnce(Result<Json, CoreFailure>) + Send>,
@@ -56,8 +59,15 @@ pub(super) struct Worker<F> {
 /// What a frame means, without the borrow of its bytes.
 enum Arrived {
     Message(DesktopLinkCoreMessage),
-    Bytes { stream: u32, count: usize },
-    End { stream: u32, is_whole: bool },
+    Bytes {
+        stream: u32,
+        count: usize,
+        progress: Option<(u64, ScanProgress)>,
+    },
+    End {
+        stream: u32,
+        is_whole: bool,
+    },
     Nothing,
 }
 
@@ -85,6 +95,10 @@ impl<F: FnMut(Event)> Worker<F> {
             Work::Call { call, key, request } => {
                 let request = self.exchanges.begin(call, Exchange::new(request, key));
                 self.send(request)
+            }
+            Work::Cancel(call) => {
+                let message = self.exchanges.cancel(call);
+                self.writer.message(&message)
             }
             Work::Ask(request, done) => {
                 let text = self.direct.ask(request, done);
@@ -143,11 +157,17 @@ impl<F: FnMut(Event)> Worker<F> {
                     }
                 }
                 LinkFrameEvent::Data { stream, bytes } => {
-                    let incoming = self.streams.entry(stream).or_default();
-                    incoming.bytes.extend_from_slice(bytes);
+                    let progress = if self.exchanges.is_content(stream) {
+                        self.exchanges.take(stream, bytes)
+                    } else {
+                        let incoming = self.streams.entry(stream).or_default();
+                        incoming.bytes.extend_from_slice(bytes);
+                        None
+                    };
                     Arrived::Bytes {
                         stream,
                         count: bytes.len(),
+                        progress,
                     }
                 }
                 LinkFrameEvent::End { stream } => Arrived::End {
@@ -169,15 +189,13 @@ impl<F: FnMut(Event)> Worker<F> {
     fn arrived(&mut self, arrived: Arrived) -> Result<(), String> {
         match arrived {
             Arrived::Nothing => Ok(()),
-            Arrived::Bytes { stream, count } => {
-                if let Some(call) = self.exchanges.content_of(stream)
-                    && self
-                        .streams
-                        .get(&stream)
-                        .is_some_and(|content| content.bytes.len() >= TEXT_LIMIT)
-                {
-                    self.writer.message(&Exchanges::cancel_content(call))?;
-                    return self.content_ended(call, stream);
+            Arrived::Bytes {
+                stream,
+                count,
+                progress,
+            } => {
+                if let Some((call, progress)) = progress {
+                    self.tell(Event::Progress { call, progress });
                 }
                 // Read as it comes: what arrived may be followed by as much.
                 self.writer.credit(stream, count)?;
@@ -189,8 +207,10 @@ impl<F: FnMut(Event)> Worker<F> {
                     .message(&DesktopLinkClientMessage::StreamCredit(credit))
             }
             Arrived::End { stream, is_whole } => {
-                if let Some(call) = self.exchanges.content_of(stream) {
-                    return self.content_ended(call, stream);
+                if self.exchanges.is_content(stream) {
+                    let reply = self.exchanges.finish(stream, is_whole);
+                    reply.into_iter().for_each(|reply| self.replied(reply));
+                    return Ok(());
                 }
                 if let Some(file) = self.direct.file_of(stream) {
                     let body = self.streams.remove(&stream).unwrap_or_default().bytes;
@@ -206,12 +226,19 @@ impl<F: FnMut(Event)> Worker<F> {
         }
     }
 
-    fn content_ended(&mut self, call: u64, stream: u32) -> Result<(), String> {
-        let content = self.streams.remove(&stream).unwrap_or_default();
-        if let Some(reply) = self.exchanges.finish(call, &content.bytes) {
+    /// The first bytes of a content, or all of them, may have come before its head was read.
+    fn catch_up(&mut self, stream: u32) {
+        let Some(early) = self.streams.remove(&stream) else {
+            return;
+        };
+        if let Some((call, progress)) = self.exchanges.take(stream, &early.bytes) {
+            self.tell(Event::Progress { call, progress });
+        }
+        if early.has_ended
+            && let Some(reply) = self.exchanges.finish(stream, !early.is_cut)
+        {
             self.replied(reply);
         }
-        Ok(())
     }
 
     fn told(&mut self, message: DesktopLinkCoreMessage) -> Result<(), String> {
@@ -229,23 +256,21 @@ impl<F: FnMut(Event)> Worker<F> {
                 self.read_texts()
             }
             DesktopLinkCoreMessage::SchemeHead(head) => {
-                if Direct::owns(head.id) {
-                    self.direct.head(&head);
-                } else if let Some(reply) = self.exchanges.head(&head) {
-                    self.replied(reply);
-                }
-                // The whole content may have come before its head was read.
                 let stream = head.body.map(stream_id);
-                let ended = |id: &u32| self.streams.get(id).is_some_and(|s| s.has_ended);
-                match stream.filter(ended) {
-                    Some(stream) if Direct::owns(head.id) => {
-                        let body = self.streams.remove(&stream).unwrap_or_default();
-                        self.direct.finish(head.id, body.bytes, !body.is_cut);
-                        Ok(())
-                    }
-                    Some(stream) => self.content_ended(head.id, stream),
-                    None => Ok(()),
+                if !Direct::owns(head.id) {
+                    let reply = self.exchanges.head(&head);
+                    reply.into_iter().for_each(|reply| self.replied(reply));
+                    stream.into_iter().for_each(|stream| self.catch_up(stream));
+                    return Ok(());
                 }
+                self.direct.head(&head);
+                // The whole file may have come before its head was read.
+                let ended = |id: &u32| self.streams.get(id).is_some_and(|s| s.has_ended);
+                if let Some(stream) = stream.filter(ended) {
+                    let body = self.streams.remove(&stream).unwrap_or_default();
+                    self.direct.finish(head.id, body.bytes, !body.is_cut);
+                }
+                Ok(())
             }
             DesktopLinkCoreMessage::StreamCredit(credit) => {
                 let bytes = usize::try_from(credit.bytes).unwrap_or(usize::MAX);

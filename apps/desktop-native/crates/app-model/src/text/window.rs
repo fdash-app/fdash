@@ -297,12 +297,6 @@ impl TextWindow {
             last.before = before;
         }
     }
-
-    pub fn clear(&mut self) {
-        self.blocks.clear();
-        self.top = 0;
-        self.hidden = 0.0;
-    }
 }
 
 /// So many rows that a number of them is exact.

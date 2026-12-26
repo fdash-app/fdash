@@ -1,12 +1,13 @@
-//! The calls under way: which exchange an answer belongs to, and the file contents being read.
+//! The calls under way: which exchange an answer belongs to, and the streams that carry content.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
-use fdash_app_model::{CoreFailure, CoreReply, CoreRequest, Exchange, TEXT_LIMIT};
+use fdash_app_model::text::ScanProgress;
+use fdash_app_model::{ContentHead, CoreFailure, CoreReply, CoreRequest, Exchange};
 use fdash_contracts::{
     DesktopClientMessage, DesktopClientMessageCall, DesktopClientMessageCallRequest,
     DesktopCoreMessageReplyOutcome, DesktopLinkClientMessage, DesktopLinkClientMessageSchemeCancel,
-    DesktopLinkClientMessageSchemeRequest, DesktopLinkCoreMessageSchemeHead, Wire as _,
+    DesktopLinkClientMessageSchemeRequest, DesktopLinkCoreMessageSchemeHead, Wire as _, WireText,
 };
 
 /// What to send for a call.
@@ -17,17 +18,20 @@ pub(crate) enum Outgoing {
     Message(DesktopLinkClientMessage),
 }
 
-/// The content of a file while it comes.
+/// Content while it comes.
 #[derive(Debug)]
 struct Content {
-    is_error: bool,
-    stream: Option<u32>,
+    call: u64,
+    exchange: Exchange,
 }
 
 #[derive(Debug, Default)]
 pub(crate) struct Exchanges {
     calls: HashMap<u64, Exchange>,
-    contents: HashMap<u64, Content>,
+    /// By the stream that carries it.
+    contents: HashMap<u32, Content>,
+    /// Streams nobody waits for any more; some of their bytes may still be on the way.
+    dropped: HashSet<u32>,
 }
 
 pub(crate) type Reply = (u64, Result<CoreReply, CoreFailure>);
@@ -58,46 +62,55 @@ impl Exchanges {
         }
     }
 
-    /// The head of a file's content; the reply at once when no body follows.
+    /// The head of a content and the stream of its body; the reply at once when no body follows.
     pub fn head(&mut self, head: &DesktopLinkCoreMessageSchemeHead) -> Option<Reply> {
-        let content = Content {
-            is_error: head.status >= 400,
-            stream: head.body.and_then(|stream| u32::try_from(stream).ok()),
+        let stream = head.body.and_then(|stream| u32::try_from(stream).ok());
+        let Some(mut exchange) = self.calls.remove(&head.id) else {
+            self.dropped.extend(stream);
+            return None;
         };
-        self.calls.remove(&head.id)?;
-        let has_body = content.stream.is_some();
-        self.contents.insert(head.id, content);
-        if has_body {
-            None
-        } else {
-            self.finish(head.id, &[])
-        }
+        let text = |text: &WireText| text.to_string_lossy().into_owned();
+        let headers = head.headers.iter();
+        exchange.begin(ContentHead {
+            status: u16::try_from(head.status).unwrap_or(500),
+            headers: headers
+                .map(|(name, value)| (text(name), text(value)))
+                .collect(),
+        });
+        let call = head.id;
+        let Some(stream) = stream else {
+            return Some((call, exchange.end(true)));
+        };
+        self.contents.insert(stream, Content { call, exchange });
+        None
     }
 
-    /// The call whose content a stream carries.
-    pub fn content_of(&self, stream: u32) -> Option<u64> {
+    /// Whether the bytes of a stream are content; those nobody waits for are too.
+    pub fn is_content(&self, stream: u32) -> bool {
+        self.contents.contains_key(&stream) || self.dropped.contains(&stream)
+    }
+
+    /// Takes a part of a content; how far its scan is when it tells so.
+    pub fn take(&mut self, stream: u32, bytes: &[u8]) -> Option<(u64, ScanProgress)> {
+        let content = self.contents.get_mut(&stream)?;
+        Some((content.call, content.exchange.take(bytes)?))
+    }
+
+    pub fn finish(&mut self, stream: u32, is_whole: bool) -> Option<Reply> {
+        self.dropped.remove(&stream);
+        let Content { call, exchange } = self.contents.remove(&stream)?;
+        Some((call, exchange.end(is_whole)))
+    }
+
+    /// Nobody waits for a content any more.
+    pub fn cancel(&mut self, call: u64) -> DesktopLinkClientMessage {
+        self.calls.remove(&call);
         let mut contents = self.contents.iter();
-        contents
-            .find(|(_, content)| content.stream == Some(stream))
-            .map(|(call, _)| *call)
-    }
-
-    /// A content is here, or as much of it as is shown.
-    pub fn finish(&mut self, call: u64, bytes: &[u8]) -> Option<Reply> {
-        let content = self.contents.remove(&call)?;
-        let text = String::from_utf8_lossy(bytes.get(..TEXT_LIMIT).unwrap_or(bytes)).into_owned();
-        let result = if content.is_error {
-            Err(CoreFailure {
-                code: String::new(),
-                message: text,
-            })
-        } else {
-            Ok(CoreReply::Text(text))
-        };
-        Some((call, result))
-    }
-
-    pub fn cancel_content(call: u64) -> DesktopLinkClientMessage {
+        let stream = contents.find(|(_, content)| content.call == call);
+        if let Some(stream) = stream.map(|(stream, _)| *stream) {
+            self.contents.remove(&stream);
+            self.dropped.insert(stream);
+        }
         DesktopLinkClientMessage::SchemeCancel(DesktopLinkClientMessageSchemeCancel { id: call })
     }
 }
@@ -109,13 +122,14 @@ fn request_of(call: u64, exchange: &Exchange) -> Outgoing {
             params,
             query,
             body,
+            base_revision,
             idempotency_key,
         } => {
             let request = DesktopClientMessageCallRequest {
                 params,
                 query,
                 body,
-                base_revision: None,
+                base_revision,
                 idempotency_key: idempotency_key.map(Into::into),
                 device: None,
             };
@@ -126,14 +140,22 @@ fn request_of(call: u64, exchange: &Exchange) -> Outgoing {
             };
             Outgoing::Text(DesktopClientMessage::Call(message).to_json_text())
         }
-        CoreRequest::Content { path } => {
-            let url = format!("fdash://app/api/v1/fs/content?path={}", query_text(&path));
+        CoreRequest::Content { path, query, range } => {
+            let mut url = format!("fdash://app/api/v1{path}");
+            for (at, (name, value)) in query.iter().enumerate() {
+                let sign = if at == 0 { '?' } else { '&' };
+                url.push_str(&format!("{sign}{name}={}", query_text(value)));
+            }
+            let range = range.map(|(from, to)| {
+                let last = to.saturating_sub(1);
+                ("range".into(), format!("bytes={from}-{last}").into())
+            });
             Outgoing::Message(DesktopLinkClientMessage::SchemeRequest(
                 DesktopLinkClientMessageSchemeRequest {
                     id: call,
                     method: "GET".into(),
                     url: url.into(),
-                    headers: Vec::new(),
+                    headers: range.into_iter().collect(),
                     body: None,
                 },
             ))
