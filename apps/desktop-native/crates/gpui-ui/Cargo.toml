@@ -30,6 +30,10 @@ jiff.workspace = true
 unicode-segmentation.workspace = true
 
 [dev-dependencies]
+# Of the example `web_view`.
+fdash-contracts.workspace = true
+fdash-domain.workspace = true
+fdash-web-view.workspace = true
 gpui = { workspace = true, features = ["test-support"] }
 
 [lints]
