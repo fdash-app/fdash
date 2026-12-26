@@ -113,9 +113,26 @@ apps\desktop-native\target\release\fdash-native.exe
 ```
 
 It finds the core beside itself or in `rust/target/ship/release`; `FDASH_SERVER` and `FDASH_NATIVE_DATA` name others.
-On Windows it was compiled and its tests pass, but **the window was never opened there**.
 
 ## Measurements
+
+### Windows
+
+On the owner's PC, Windows 11, with its graphics card, 2026-12-26: both apps with the same folders, private memory
+summed over all processes. The coordinating session measured them; this document only repeats its numbers.
+
+| What                                | Native | Electron |
+| ----------------------------------- | ------ | -------- |
+| Processes                           | 2      | 6        |
+| Idle, private memory                | 27 MB  | 126 MB   |
+| Folder of 100,000 `.txt` files open | 54 MB  | 365 MB   |
+| After scrolling in it               | 50 MB  | 508 MB   |
+| Longest frame                       | 17 ms  | 36 ms    |
+| Processor time                      | 0.33 s | 3.2 s    |
+
+With a real graphics driver the native app is also the cheaper one in processor time; in the container below it was not.
+
+### Linux
 
 Linux container (Debian packages, Xvfb, 1280 x 800, no GPU) on the workstation, both apps from commit `25187221` or with
 the same core, the same folders. **All drawing is software rendering**: GPUI on Mesa's lavapipe, Chromium on its own
@@ -140,8 +157,7 @@ How to read them:
 - Processor time and frame times say little about a real graphics card. Both keep 60 frames per second here; the native
   app costs more processor time, because a software Vulkan driver runs its shaders.
 - One wheel step moves fewer rows in the native app, so the two did not scroll equally far.
-- Of the native idle memory about 54 MB are LLVM and 29 MB frame buffers of the software driver. Memory on Windows with
-  Direct3D was not measured.
+- Of the native idle memory about 54 MB are LLVM and 29 MB frame buffers of the software driver.
 - The proportional numbers vary between runs with what else shares pages; resident memory counts shared pages of
   Chromium's processes several times. The truth for Electron lies between the two.
 - The start is until the first listing is on the screen, with a warm disk cache and window animations off.
