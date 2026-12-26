@@ -33,14 +33,17 @@ break things, which "Breaking changes" then names first; a new patch version (0.
 
 - A plugin's tab can move to a window of its own and back, as a viewer can: "Move to a new window" in its header or in the menu of its tab. What you were doing goes along, and previews of plans, questions and the progress of its jobs show in that window. Closing the window closes the plugin; "Attach back" returns it to its panel.
 - For plugin authors: in a window of its own `invokeCommand`, `startTask` and `cancelTask` now work, for viewers too. `openPath` and commands that open a page are still refused.
+- Text in the PDF viewer can be selected and copied, with the mouse, by a long press or with "Select all", over several pages too. A screen reader reads the text of the pages.
 
 ### Changed
 
 - A plugin's plan that is open for review in two windows is decided once: the other preview closes with a message, and fdash refuses to start the plan again with other choices.
 - Scrolling fast through a large folder is smoother: far fewer frames are late, on the desktop and on a phone.
+- The PDF viewer keeps your place in the page when you zoom, instead of going back to the top of the page.
 
 ### Fixed
 
+- The PDF viewer lets go of pages you have scrolled away from. A long document took more memory with every page seen, several hundred MB after 150 pages.
 - Large folders open faster and take less memory, in the browser and on the server: the list comes in parts, and the status line counts what has arrived. Over the network it is compressed, and a folder in which nothing changed is not sent again. The scrollbar reaches the last file also in folders of several hundred thousand files, and other touch sizes keep your place in the list.
 - Home, End and the other cursor keys show the cursor again when you scrolled away from it, also when it is on the first or last row already and stays there.
 - Rename (F2) and the menu of a file opened with the keyboard scroll to the file they are for. After you had scrolled away, the name was edited out of view.

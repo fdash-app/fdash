@@ -5,7 +5,7 @@ const TITLE = "PDF viewer";
 
 /**
  * The built-in PDF viewer's page (M5, M1-17) inside a viewer opened on `fileName`: each page a
- * picture named "Page N" (busy until drawn), the Page and Zoom statuses and its buttons.
+ * group named "Page N" (busy until drawn) of its picture and its text, the Page and Zoom statuses and its buttons.
  */
 export class PdfViewerPage {
   readonly #page: Page;
@@ -19,22 +19,27 @@ export class PdfViewerPage {
   }
 
   pdfPage(number: number): Locator {
-    return this.#frame.getByRole("img", { name: `Page ${String(number)}`, exact: true });
+    return this.#frame.getByRole("group", { name: `Page ${String(number)}`, exact: true });
+  }
+
+  /** What is drawn of page `number`, under its text. */
+  picture(number: number): Locator {
+    return this.pdfPage(number).getByTestId("pdf-page-picture");
   }
 
   /** Page `number` is drawn: its canvas is shown, no longer busy, and has pixels. */
   async expectDrawn(number: number): Promise<void> {
-    const canvas = this.pdfPage(number);
-    await expect(canvas).toBeVisible();
-    await expect(canvas).toHaveAttribute("aria-busy", "false");
+    const page = this.pdfPage(number);
+    await expect(page).toBeVisible();
+    await expect(page).toHaveAttribute("aria-busy", "false");
     expect(
-      await canvas.evaluate((element: { width: number; height: number }) => element.width),
+      await this.picture(number).evaluate((element: { width: number; height: number }) => element.width),
     ).toBeGreaterThan(0);
   }
 
   /** Whether page `number` has dark pixels (its text) beside the white paper. */
   async hasInk(number: number): Promise<boolean> {
-    return this.pdfPage(number).evaluate((element) => {
+    return this.picture(number).evaluate((element) => {
       const canvas = element as unknown as {
         width: number;
         height: number;

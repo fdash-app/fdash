@@ -1,9 +1,9 @@
 {
   "id": "pdf-viewer",
   "name": "PDF viewer",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "api": "^0.6.1",
-  "description": "Views PDF documents (F3) with pdf.js: pages are read and drawn as they scroll into view, fitted to the width or zoomed.",
+  "description": "Views PDF documents (F3) with pdf.js: pages are read and drawn as they scroll into view, fitted to the width or zoomed. Text can be selected and copied.",
   "capabilities": { "requires": ["frame.v2"], "uses": ["frame.state"] },
   "permissions": { "fs": "read", "network": [] },
   "contributes": {

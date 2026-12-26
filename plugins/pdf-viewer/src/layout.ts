@@ -69,3 +69,19 @@ export function pageInView(tops: readonly number[], scrollTop: number, stageHeig
 export function percent(scale: number): string {
   return `${String(Math.round(scale * 100))} %`;
 }
+
+/** Where a page lies in the stage. */
+export interface PagePlace {
+  readonly top: number;
+  readonly height: number;
+}
+
+/**
+ * How far the stage is scrolled after a page took another place or size, so that the same part of it is at the top. Above the
+ * page the distance to it stays.
+ */
+export function placeAfter(scrollTop: number, before: PagePlace, after: PagePlace): number {
+  const into = scrollTop - before.top;
+  if (into <= 0 || before.height <= 0) return after.top + into;
+  return after.top + (into * after.height) / before.height;
+}

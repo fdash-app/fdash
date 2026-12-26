@@ -197,8 +197,22 @@ Web side:
   own), reads the document through the capability URL in ranges, and uses its JavaScript image
   decoders (`useWasm: false`: the CSP compiles no WebAssembly). Its data files (character maps,
   Foxit standard fonts, the decoders) are copied by the build to `dist/ui/pdfjs/` under the names
-  pdf.js asks for (`src/pdf-data.ts`, `vite.config.ts`). Each page is a canvas drawn when it scrolls
-  into view (`aria-busy` until drawn); no text layer, links or forms yet.
+  pdf.js asks for (`src/pdf-data.ts`, `vite.config.ts`). The files of
+  its page: `main.ts` opens the document, `controls.ts` has the buttons and keys, `pdf-view.ts` the column of pages and the
+  zoom, `pdf-page.ts` one page. No links or forms yet.
+  - A page is a `role="group"` named "Page 3", `aria-busy` until it is drawn: a canvas, hidden from screen readers unless
+    the page has no text, and the text over it. It is drawn within one height of the view and lets its canvas go beyond three.
+    Its size is that of the first page until it is read; `keepPlace` then holds the page in view where it is
+    (`overflow-anchor: none`, as Safari has no scroll anchoring).
+  - The text layer (`page-layer.ts`) is the `TextLayer` of pdf.js, made when the page is idle after drawing. It scales with
+    `--total-scale-factor` alone, so a zoom keeps it and the selection in it. The styles it needs are in the page's own style,
+    from `web/pdf_viewer.css`.
+  - Selecting (`layer-selection.ts`): while the mouse selects, an element fills each layer under its text, or the selection would
+    jump to the end of the page between two lines. Chromium from 148 on and Firefox leave the selection alone over it; in older
+    Chromium and WebKit it moves along behind the text reached (the way of pdf.js). A press beside the text starts at the
+    nearest place in it (`place-beside.ts`). Copying gives plain text, as the styled one is transparent.
+  - Selected pages (`selected-pages.ts`) keep their text however far away they are, and those between that were never seen are
+    read, at most 100; when that is not all, the header says so.
 
 File types and icons (OQ-7):
 

@@ -1,6 +1,7 @@
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { crc32, deflateSync } from "node:zlib";
+import { pdf, writePdf } from "./pdf-files.ts";
 import { WORK_ROOT } from "./work-root.ts";
 
 /**
@@ -18,7 +19,10 @@ export function writeMediaFiles(folder: string = join(WORK_ROOT, "media")): void
     join(folder, "c-shape.svg"),
     '<svg xmlns="http://www.w3.org/2000/svg" width="120" height="80"><rect width="120" height="80" fill="green"/></svg>\n',
   );
-  writeFileSync(join(folder, "guide.pdf"), pdf(["fdash PDF page one", "fdash PDF page two"]));
+  writeFileSync(
+    join(folder, "guide.pdf"),
+    pdf([{ lines: ["fdash PDF page one"] }, { lines: ["fdash PDF page two"] }]),
+  );
   writeFileSync(join(folder, "song.mp3"), "not really audio");
   writeFileSync(join(folder, "backup.tar.gz"), "not really an archive");
   writeFileSync(join(folder, "data.bin"), Buffer.from([0, 1, 2, 3]));
@@ -130,43 +134,10 @@ function chunk(type: string, data: Buffer): Buffer {
 
 /** A PDF of ten pages that differ in height, the first the lowest, in `/work/mixed`. */
 export function writeMixedPdf(): void {
-  const folder = join(WORK_ROOT, "mixed");
-  rmSync(folder, { recursive: true, force: true });
-  mkdirSync(folder, { recursive: true });
   const heights = [200, 595, 900, 595, 1200, 595, 900, 595, 700, 300];
-  const pages = heights.map((height) => `A page ${String(height)} high`);
-  writeFileSync(join(folder, "mixed.pdf"), pdf(pages, heights));
-}
-
-/**
- * A PDF with one line of Helvetica text per page (A5 pages, or of the given heights), with a correct
- * cross-reference table.
- */
-function pdf(pages: readonly string[], heights: readonly number[] = []): Buffer {
-  const objects: string[] = [];
-  const pageIds = pages.map((_, index) => 4 + index * 2);
-  objects[1] = "<< /Type /Catalog /Pages 2 0 R >>";
-  objects[2] = `<< /Type /Pages /Kids [${pageIds.map((id) => `${String(id)} 0 R`).join(" ")}] /Count ${String(pages.length)} >>`;
-  objects[3] = "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>";
-  pages.forEach((text, index) => {
-    const id = pageIds[index] ?? 0;
-    const height = heights[index] ?? 595;
-    const stream = `BT /F1 18 Tf 40 ${String(height - 95)} Td (${text}) Tj ET`;
-    objects[id] =
-      `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 420 ${String(height)}] /Resources << /Font << /F1 3 0 R >> >> /Contents ${String(id + 1)} 0 R >>`;
-    objects[id + 1] = `<< /Length ${String(stream.length)} >>\nstream\n${stream}\nendstream`;
-  });
-  let out = "%PDF-1.4\n";
-  const offsets: number[] = [];
-  for (let id = 1; id < objects.length; id += 1) {
-    offsets[id] = Buffer.byteLength(out, "latin1");
-    out += `${String(id)} 0 obj\n${objects[id] ?? ""}\nendobj\n`;
-  }
-  const xref = Buffer.byteLength(out, "latin1");
-  out += `xref\n0 ${String(objects.length)}\n0000000000 65535 f \n`;
-  for (let id = 1; id < objects.length; id += 1) {
-    out += `${String(offsets[id] ?? 0).padStart(10, "0")} 00000 n \n`;
-  }
-  out += `trailer\n<< /Size ${String(objects.length)} /Root 1 0 R >>\nstartxref\n${String(xref)}\n%%EOF\n`;
-  return Buffer.from(out, "latin1");
+  writePdf(
+    "mixed",
+    "mixed.pdf",
+    heights.map((height) => ({ lines: [`A page ${String(height)} high`], height })),
+  );
 }

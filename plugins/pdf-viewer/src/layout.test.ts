@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { FIT_WIDTH, pageInView, percent, savedView, scaleOf, stepZoom } from "./layout.ts";
+import { FIT_WIDTH, pageInView, percent, placeAfter, savedView, scaleOf, stepZoom } from "./layout.ts";
 
 describe("layout", () => {
   it("fits the page width, up to twice the page's size", () => {
@@ -24,6 +24,14 @@ describe("layout", () => {
     expect(pageInView(tops, 1500, 600)).toBe(2);
     expect(pageInView([], 0, 600)).toBe(0);
     expect(percent(1.25)).toBe("125 %");
+  });
+
+  it("keeps the part of a page at the top of the view when the page moves or grows", () => {
+    // Into the page: the same part of it.
+    expect(placeAfter(150, { top: 100, height: 200 }, { top: 300, height: 400 })).toBe(400);
+    // The page begins further down: the distance to it stays.
+    expect(placeAfter(90, { top: 100, height: 200 }, { top: 300, height: 400 })).toBe(290);
+    expect(placeAfter(0, { top: 0, height: 0 }, { top: 0, height: 400 })).toBe(0);
   });
 
   it("reads a saved view back, and starts fitted on page one for anything else", () => {
