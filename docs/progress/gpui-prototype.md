@@ -9,13 +9,11 @@ draw of a plugin's screen is in [gpui-elements.md](gpui-elements.md). Nothing th
 `apps/desktop-native/` is a Cargo workspace of its own. The core's workspace (`rust/`) neither builds nor locks GPUI's
 dependencies (703 crates with ours), its rules about crates (`RUST_CRATES`) stay as they are, and deleting the folder
 removes the trial. It uses three crates of the core by path: `fdash-contracts`, `fdash-domain` and `fdash-json`.
-`pnpm check` lints its tools, does not build it and leaves out the generated `shared/`. Its own checks, run in that folder:
+`pnpm check` lints its tools, does not build it and leaves out the generated `shared/`. Its own check is one command, over every crate with all targets,
+tests and examples included:
 
 ```
-cargo fmt --check
-cargo clippy --workspace --all-targets --all-features
-cargo test --workspace
-node tools/export-shared.mjs --check     # needs `tsc -b` in the repository
+pnpm exec tsc -b && node apps/desktop-native/tools/check.mjs
 ```
 
 ## Architecture
@@ -88,10 +86,11 @@ Two panels with tabs (new, close, lock, move, saved between starts), folders and
 down, typed paths, sorting, hidden files, history, type to filter, marking with keys and mouse, status lines, menus,
 function keys, light and dark theme; copy, move, delete, rename and new folder as real jobs with progress, conflicts,
 questions put off, cancel, resume, the list of all jobs; drag and drop between the panels; the text and the image viewer
-("Text viewer", "Image viewer" below); described screens in an example program.
+("Text viewer", "Image viewer" below); on Windows the web pages of plugins, PDF among them ("Pages of plugins");
+described screens in an example program.
 
 Known differences from the web app: rename asks in a dialog; no clipboard for files, properties, bookmarks, settings
-pages, viewers of plugins, thumbnails, downloads and uploads; no splitter; links open as files; letter shortcuts follow
+pages, thumbnails, downloads and uploads; no splitter; links open as files; letter shortcuts follow
 the keyboard layout; two date styles and English texts only; an invalid name can only be put off; fields and cells of
 described screens are drawn but cannot be edited yet. Delete stays enabled in a read-only root; the core refuses it.
 
@@ -130,14 +129,48 @@ file itself.
   zoom steps, the choice of a rendition and the order of names are held to the plugin's own code by vectors
   (`tools/image-vectors.mjs`); stepping, moving and loading by tests of ours only.
 - **Differences from the web app:**
-  - GIF, BMP, AVIF, SVG and ICO have no rendition, so a message stands in place of the picture; the web app shows the
-    file itself;
+  - GIF, BMP, AVIF, SVG and ICO have no rendition: they open in the page of the plugin `image-viewer`, so a browser is
+    started for them, and stepping from a photo onto one shows a message in place of the picture;
   - past 2,048 pixels the picture is soft, and a line says so; the web app takes the file itself there;
-  - no blurred placeholder while a picture loads (it would need a small decoder of ours);
+  - no blurred placeholder while a picture loads (decided 2026-12-26). Nothing flashes without it: a step keeps the old
+    picture until the new one is decoded, and an image that opens has the background of the lists until then;
   - no square pixels at a large zoom: GPUI has only smooth scaling, on Windows and Linux;
   - no scrollbars, and no zoom with two fingers;
   - names are put in the same order whatever the language of the system; the web app follows that language.
 - **Needs the plugin `renditions` enabled;** the option is read from the plugin `image-viewer`.
+- **Open item:** renditions of GIF, BMP, AVIF, SVG and ICO, made by the core's plugin `renditions`. Then the web app gets
+  small pictures of them too, and the native viewer needs no page for them. The app itself gets no codec.
+
+## Pages of plugins
+
+A plugin's page works in a panel on Windows: PDF, images without a rendition, and tabs of their own that a plugin's
+command opens. The page is the built one of the web app, in the same sandboxed frame, over the same frame protocol 2.
+
+- **The host's side is in the app model** (`app-model/src/page/`, 1,420 lines, and 1,391 that connect it to tabs, focus, jobs,
+  plans and the core). It knows no browser: a drawing says that one is there, what the page said and where the focus is, and
+  gets messages to post and wishes for the focus. WebView2 and WebKit are the same to it.
+- **Held to the web app's host by shared cases:** `tools/page-cases.mjs` plays 38 sequences through `frame-host.ts` and writes
+  down every message and call: `init` with token and version, calls and refused calls, state, theme, settings, keys, focus,
+  tasks. Which pages stay loaded (80 cases), which viewer a file gets, keys, theme and settings are held by vectors. Which call a
+  page may make and what it carries comes from `FRAME_RPC` in the contracts, generated for Rust. Tabs, start limit, Retry, plans and
+  the focus between app and page are held by 20 tests of ours.
+- **Drawing:** `gpui-ui/src/web/` (550 lines) opens a web view for each page the model keeps, puts it where its panel is, answers
+  its requests from the core, cuts holes for menus, messages and the list of jobs, and shows a picture of the page below a dialog.
+  It uses only the interface of `crates/web-view`.
+- **Limits:** a page has 15 seconds to start, then the panel offers Retry. Shown pages stay loaded and one hidden page more; the
+  others are ended and come back at the state they saved. With the last page the browser ends.
+- **Keys:** the page hands back the app's keys, as in the web app. F6 and F10 give the focus back even when a page no longer
+  answers; Tab goes in again.
+- **Differences from the web app:**
+  - no "Open with…"; the stored choice of a viewer is respected. File types that plugins define are not read, only
+    extensions and MIME types;
+  - forms of plugins are not supported: the command is cancelled with a message. A proposed plan is shown with its first 8 operations, without
+    ticks to leave some out;
+  - only commands that open a page are offered, in the app menu, and their condition `when` is not looked at;
+  - files cannot be dragged onto a page, and what is dragged over it is hidden behind it;
+  - pages are told English.
+- **On Linux** the panel says that the page could not be shown and offers Retry, until the engine of
+  `proto/pdf-on-wayland` is connected.
 
 ## Run it
 
@@ -234,6 +267,30 @@ when the picture is closed. Electron shows the file itself at 100 %, the native 
 native app cannot be measured without a screen**; Electron's longest was 54 ms while dragging and 365 ms while stepping.
 Nobody has seen the viewer on Windows yet.
 
+#### Pages of plugins
+
+The same PC, still without a screen, 2026-12-26: an invented PDF of 40 pages in the plugin's page, one run of each app with the
+same keys. All processes, core and browser included, in MB as private working set (private bytes):
+
+| What                         | Native                           | Electron     |
+| ---------------------------- | -------------------------------- | ------------ |
+| The list, before the PDF     | 70 (111)                         | 153 (257)    |
+| The PDF open                 | 181 (286)                        | 207 (326)    |
+| The page closed, 2.5 s later | the browser is gone, 0 processes | not measured |
+
+Before the first page the app has no browser; with one it is a small gain only, as both then run Chromium. The first row is
+4 seconds after the start, when plugins had just been compiled, and is higher than under "Image viewer" for that reason, most likely.
+
+**Seen on Windows,** through messages posted to the windows and `PrintWindow`, as in the trial: PDF, a GIF in the image viewer's page
+and a trial page of ours (`tools/trial-plugin/`) with state, kept data and a message; Tab, Escape, F6 and a click give the focus over and back; a menu and a message in
+holes; a picture instead of the page below a dialog; the size of the window; the tab with its page back after a restart; the
+browser gone after the last page.
+
+**Open: a PDF that stays empty.** In 9 of 25 starts the picture of the window showed the toolbar and the frame of the page,
+but not the sheet, until something was drawn again (a new size, a picture for the debugger). The page itself had
+drawn it: its canvas was full. The example of the earlier trial, run again, looked the same in 2 of 10. Whether a person at a
+screen would see it is not known: this session has no screen, and `PrintWindow` may miss a layer. To be looked at first in step 1.
+
 ### Linux
 
 Linux container (Debian packages, Xvfb, 1280 x 800, no GPU) on the workstation, both apps from commit `25187221` or with
@@ -324,7 +381,7 @@ Tried so far, in a Debian 13 container without a graphics card (Mesa's lavapipe)
 | Fault found and fixed                     | texts were drawn in the font of the window: GPUI does not know `monospace`, so an installed font is chosen by name                    |
 | Fault found and fixed: two title bars     | our window buttons were drawn even where the system draws its own bar; see below                                                      |
 | Open: a keyboard that was just plugged in | with a new virtual keyboard for each key, some first keys were lost under sway; whether by GPUI, sway or the tool was not looked into |
-| Web view                                  | not in the app; being tried on Wayland on the branch `proto/pdf-on-wayland`, whose own document will hold the results                 |
+| Pages of plugins                          | X11 and Wayland: a PDF opens a tab that says that the viewer did not load, with Retry; Escape closes it. The engine is the next step  |
 
 **Two title bars.** The app asks for a window without the system's bar. The answer is the system's: sway gives a tiled window
 its bar anyway and leaves it off a floating one; on X11 GPUI itself falls back to the system's bar where no compositing
@@ -336,8 +393,8 @@ of sway, tiled and floating; GNOME, KDE and X11 with a compositing manager were 
 **What the container cannot show:** real graphics drivers, GNOME and KDE, drag and drop between apps, several monitors,
 scaling, input methods. A real Linux computer is needed before a Linux release.
 
-Lines of code without blank lines and comments: `app-model` 11,178 (tests 2,566), `core-link` 1,067 (429), `gpui-ui` 4,522
-(360), `text-ui` 297 (48), `web-view` 1,025 (127), the trial of the web view 1,324, tools 813. For comparison: `web-core` about
+Lines of code without blank lines and comments: `app-model` 14,254 (tests 3,661), `core-link` 1,083 (345), `gpui-ui` 5,216
+(337), `text-ui` 302 (47), `web-view` 1,154 with its tests, tools 1,564. For comparison: `web-core` about
 11,700, `ui-kit` 6,200, `apps/web` 16,800, with far more features.
 
 ## What is missing to replace Electron
@@ -356,12 +413,12 @@ Lines of code without blank lines and comments: `app-model` 11,178 (tests 2,566)
 | Installer, signing      | nothing; the present installer is made by electron-builder            | nothing; AppImage or packages to be made                           |
 | High DPI                | GPUI follows the scale of the window; not tried                       | the same; tried only at 1x                                         |
 | Old or missing graphics | Direct3D 11; its software fallback was not checked                    | Vulkan or a software driver of the system, which must be installed |
-| Web pages of plugins    | WebView2, tried, see "Web view"                                       | being tried on Wayland (`proto/pdf-on-wayland`)                    |
+| Web pages of plugins    | in the app, with WebView2, see "Pages of plugins"                     | tried on Wayland with WebKit (`proto/pdf-on-wayland`), next step   |
 
-**Plugins.** A plugin's own web page needs a web view. On Windows that works ("Web view" below); on Linux one is being
-tried on Wayland (branch `proto/pdf-on-wayland`). Text and images are drawn natively, and what becomes a described screen needs no web view at all.
+**Plugins.** A plugin's own web page needs a web view. On Windows it is there; on Linux it was tried on Wayland and is to
+be connected. Text and images are drawn natively, and what becomes a described screen needs no web view at all.
 
-**GPUI itself** is before 1.0 and breaks its API between versions; both crates are pinned. The drawing is 4,522 lines, so
+**GPUI itself** is before 1.0 and breaks its API between versions; both crates are pinned. The drawing is 5,216 lines, so
 an upgrade or another framework touches those and not the model.
 
 ## Licences
@@ -377,7 +434,8 @@ A shipped app would need its notices in `THIRD-PARTY-NOTICES.md`.
 
 The owner stays with GPUI (2026-12-26): text and images get native viewers, PDF and the pages of plugins a web view. This
 trial asks whether that works on Windows. Code: `crates/web-view` (the web view as a part of a window, nothing of fdash
-in it) and the example `web_view` of `gpui-ui`. The app itself does not use it yet.
+in it) and an example that is gone since the app itself shows pages ("Pages of plugins" above). What follows was measured with
+that example.
 
 **Answer: it works, with one real cost.** The web view is a window of its own above everything GPUI draws, so each menu,
 tooltip or dialog over it needs a hole cut into it. The rest is as in the web app: the same built pages, the same frame
@@ -447,12 +505,26 @@ A runtime of Windows 11, it is not shipped with us; on older systems without it 
 
 ### Linux, from documentation only
 
-Written before the trial on the branch `proto/pdf-on-wayland`, whose own document will hold what was really found.
+Written before the trial on the branch `proto/pdf-on-wayland`, whose own document (`native-web-view-linux.md` there) says what
+was really found: WebKit in a helper process works under Wayland, with the page as a layer below the window and no holes.
 Nothing was built or tried for this section. Child web views of WebKitGTK are X11 only; on Wayland the view needs a GTK window and GTK's
 loop beside GPUI's, and GPUI has no GTK. WPE WebKit looks better: its platform API (stable since 2.54) hands over finished
 frames, which GPUI could draw as a texture with input forwarded by us; menus over it would then need no holes. Open: whether
 GPUI can take such frames without a copy, and distribution: Debian 13 has 2.48, too old, so we would have to ship it. There are reports of
 crashes with some NVIDIA cards. Until then a Linux build could open PDF and plugin pages in the browser or the web app.
+
+**What differs between the two sides of the interface** (`crates/web-view` here and at 70e3a877 there), to be joined in
+step 5 of the next steps. The methods, the events, the origin and the relay page are the same but for this:
+
+| There, on Linux                                                                               | Here                                                     |
+| --------------------------------------------------------------------------------------------- | -------------------------------------------------------- |
+| option `is_below`: the page as a layer below the window, which must then be transparent there | the window's root paints its background everywhere       |
+| events `Picture`, `Cursor`, `Typing`, `Crashed`                                               | none; a crash is `Failed`                                |
+| methods `drawn`, `pointer`, `scroll`, `key`, `text`: the app forwards all input               | the browser's window takes mouse and keys itself         |
+| `cut` does nothing, menus simply lie over the page                                            | holes, and a picture of the page below a dialog          |
+| `focus` does not look at the direction                                                        | first or last element                                    |
+| based on an older state: no `Place::between`, `Place::within`, `Request::bound_range`         | added since                                              |
+| the drawing of pictures and the input are in the example `web_view`                           | the example is gone; they belong into `gpui-ui/src/web/` |
 
 ### Recommendation
 
@@ -471,19 +543,28 @@ several web views at once; frame rate of the app while a page is open.
 
 Each one leaves a usable app.
 
-1. **Look at the trial on a real screen,** with real keys, mouse and a second monitor. Half an hour with the owner; it
-   confirms or changes the choice above. `node apps/desktop-native/tools/try-web-view.mjs` starts it: invented files in
-   a folder of its own below `.test-tmp/`, removed at the end; the window says what to do and what to look at.
-2. **Native text viewer:** done ("Text viewer" above), but for a look at it on a real screen.
-3. **Native image viewer:** done ("Image viewer" above), but for a look at it on a real screen.
-4. **Frame protocol in the app model:** what the trial has in its example, held to web-core's `frame-host` by vectors.
-5. **PDF in a tab:** the web view in the real window, holes from the kit's menu, tooltip and dialog, closed after a while unseen.
-6. **Other pages of plugins:** the calls for tabs, jobs and settings; then Shelve's page if it is still one.
-7. **Described screens that can be edited:** fields and cells.
+1. **Look at it on a real screen,** with real keys, mouse and a second monitor. Half an hour with the owner; it
+   confirms or changes the choice above. `node apps/desktop-native/tools/try-web-view.mjs` starts the app with invented files in
+   a folder of its own below `.test-tmp/`, removed at the end, and says what to look at.
+2. **Native text viewer:** done, but for that look.
+3. **Native image viewer:** done, but for that look.
+4. **Pages of plugins on Windows,** PDF among them: done ("Pages of plugins" above), but for that look.
+5. **Merge `proto/pdf-on-wayland`** (decided 2026-12-26; its documents are `native-web-view-linux.md` and
+   `native-web-view-windows.md`):
+   - Linux: WebKitGTK 4.1 of the distribution in a helper process, the page as a layer below the window, WPE WebKit as a
+     second build;
+   - Windows: the browser keeps its child window and GPUI draws above it, through a patched copy of its renderer. Holes and the
+     picture below a dialog stay as the fallback. A check has to fail when that copy and the locked GPUI differ;
+   - text in a transparent window is grey instead of ClearType: try a window that is transparent only while it shows a page;
+   - a guard for an engine that never asks for its page, and all pages closed before the app quits: the browser's processes
+     outlive the app for a while otherwise.
+6. **Described screens that can be edited** (before the next one, decided 2026-12-26): fields, cells, choices, several rows and
+   undo as in the web app, so that a plugin made of described screens alone can really be used in a panel.
+7. **More of plugins:** "Open with…", their commands in menus with `when`, forms, plans with ticks, files dropped on a page.
 8. **Files in and out:** drop, drag out, clipboard.
 9. **Settings, bookmarks, properties.**
 10. **Shipping on Windows:** installer with a check for WebView2, updates, tray, signing.
-11. **Linux:** a page of a plugin on Wayland is being tried on `proto/pdf-on-wayland`; decide with its results.
+11. **Shipping on Linux:** after a look on a real Linux desktop.
 
 ## Opinion
 

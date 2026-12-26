@@ -28,12 +28,17 @@ The drawing has to stay small and replaceable without making it hard to read.
    the core through the app and not over the network.
 8. The web view is a crate of its own that knows nothing of fdash. On Windows it is WebView2 in a child window, started
    with the first page and ended with the last. What GPUI draws over it gets a hole cut into it.
+   Decided to follow: GPUI draws above that window, with a patched renderer, and holes stay as the fallback.
 9. Windows is the first version (owner, 2026-12-26). Every finished part is also built, tested and started on Linux as we
    go, in a container without a graphics card, so that faults do not pile up. A small fault that only Linux has is fixed
-   at once, a larger one is written down with what a user would see. A plugin's page in the native window on Wayland, with
-   PDF as its first example, is being tried on the branch `proto/pdf-on-wayland`; its own document will hold the results.
+   at once, a larger one is written down with what a user would see. A plugin's page on Linux is drawn by the WebKitGTK 4.1 of
+   the distribution in a helper process and shown as a layer below the window, with WPE WebKit as a second build (tried on the
+   branch `proto/pdf-on-wayland`).
 10. The native image viewer shows only the renditions the core makes (ADR-0034). The app brings no image decoder beyond
     those GPUI has already.
+
+11. The host's side of a plugin's page (the frame protocol) is in the app model and knows no browser. It is held to the web
+    app's host by cases played through both.
 
 ## Alternatives considered
 
@@ -54,17 +59,17 @@ The drawing has to stay small and replaceable without making it hard to read.
 
 ## Consequences
 
-- Another framework or a phone app is a new drawing: about 4,500 lines in GPUI, 300 as text.
+- Another framework or a phone app is a new drawing: about 5,200 lines in GPUI, 300 as text.
 - The crate runs in tests without a window, and compiles to WebAssembly without imports (0.67 MB compressed).
 - While both exist, a change of a rule in web-core needs the same change in the crate; the vectors show only what they
   cover.
 - An open page costs a browser: 6 processes and 150 to 180 MB on Windows, given back when it closes. Described screens
   (ADR-0050) cost none and stay the better way for plugins.
 - Holes are rectangles with hard edges, and every new kind of popup has to use them.
-- The app has no web view on Linux yet; one is being tried (decision 9).
-- Image formats without a rendition (GIF, BMP, AVIF, SVG, ICO) have no picture in the native viewer, and nothing is
-  sharper than the largest rendition, 2,048 pixels.
-- The trial ran without a screen; a look at it on a real one comes before the web view goes into the app.
+- The app has no web view on Linux yet; one was tried and works (decision 9).
+- Image formats without a rendition (GIF, BMP, AVIF, SVG, ICO) open in the image viewer's page and so cost a browser, until
+  the core's plugin `renditions` makes renditions of them. Nothing is sharper than the largest rendition, 2,048 pixels.
+- Pages of plugins were built into the app without a screen; a look on a real one comes before a release.
 - The container shows that the app builds, starts, draws and takes keys on X11 and Wayland. It does not show real graphics
   drivers, GNOME and KDE, drag and drop between apps, several monitors, scaling or input methods: a real Linux computer
   is needed before a Linux release.

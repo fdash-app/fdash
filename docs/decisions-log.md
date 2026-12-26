@@ -1124,3 +1124,9 @@ Significant decisions get an ADR in `adr/` instead.
 - 2026-12-26: Images in hidden tabs of the native app hold no picture. Reason: memory stays bounded by what is on the screen; coming back reads one cached rendition.
 - 2026-12-26: The native app draws its window buttons only where the system draws none. Reason: sway and X11 without a compositing manager put their own bar above ours, and the buttons were there twice.
 - 2026-12-26: Memory of the native app on Windows is told as private working set and private bytes, both with the core. Reason: 27 MB and 82 MB were told for the same app because the kinds were mixed.
+- 2026-12-26: The blurred placeholder stays out of the native image viewer. Reason: nothing flashes without it, as the old picture stays and the background is that of the lists.
+- 2026-12-26: The method, parameters and results of the frame calls (`FRAME_RPC`) are generated for Rust too. Reason: the native host checks what pages say with the same rules as the web app, without a second list.
+- 2026-12-26: The native app opens a text or an image natively only when the plugin's viewer would have been chosen, and an image only when a rendition of it can exist. Reason: the user's choice of a viewer counts in every app, and a GIF is better in a page than as a message.
+- 2026-12-26: The native app keeps one hidden page of a plugin loaded, and ends the others. Reason: a page holds the memory of a browser's document, and pages save their state.
+- 2026-12-26: The native app offers a plugin's command in its app menu, and only those that open a page. Reason: it has no palette, and other places need the conditions of commands first.
+- 2026-12-26: `node apps/desktop-native/tools/check.mjs` is the one check of the native workspace, with clippy over all targets. Reason: a test that no longer compiled had passed unnoticed.
