@@ -46,7 +46,7 @@ export class TextDrawing {
     scroller.append(this.#lines.root);
     // The browser kept nothing of an element that was away.
     if (this.#anchor !== undefined) this.#anchor = { ...this.#anchor, scrolled: scroller.scrollTop };
-    this.#fitted(this.#session.view());
+    if (!this.#fitted(this.#session.view())) this.#keep(scroller, this.#anchor);
     scroller.scrollLeft = this.#left;
     const unsubscribe = this.#session.subscribe(() => this.#draw(this.#session.view()));
     this.#session.resume();
@@ -169,8 +169,7 @@ export class TextDrawing {
       if (fraction >= 1) scroller.scrollTop = scroller.scrollHeight;
       else if (this.#lines.isFirst(spot)) scroller.scrollTop = 0;
       else scroller.scrollTop += below - fraction * height;
-      const under = (this.#lines.topOf(spot) ?? box.top) - box.top;
-      this.#anchor = under > -1 && under < 1 ? { spot, under, scrolled: scroller.scrollTop } : undefined;
+      this.#anchor = undefined;
     }
     const wanted = isAcross ? this.#lines.rangeOf(place)?.getClientRects()[0] : undefined;
     if (wanted === undefined) return;

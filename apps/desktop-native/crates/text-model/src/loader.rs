@@ -203,7 +203,8 @@ fn around(target: Target, file: &mut TextFile) -> Result<VecDeque<Block>, Missin
 
 /// Lets go what is far away, and adds one block where it is missing most; `false` when all is there.
 fn step(file: &mut TextFile, loaded: &mut Loaded, to_end: bool) -> Result<bool, Missing> {
-    if !file.is_small() {
+    // On the way to the end what is not seen yet is wanted.
+    if !file.is_small() && !to_end {
         drop_far(loaded);
     }
     let (Some(first), Some(last)) = (loaded.blocks.front(), loaded.blocks.back()) else {

@@ -12,7 +12,8 @@
 )]
 
 use fdash_text_model::{
-    KeyDone, RangeAnswer, Scroll, Spot, TextAct, TextAsk, TextOptions, TextViewer, lines_of,
+    KeyDone, RangeAnswer, Scroll, Spot, TextAct, TextAsk, TextOptions, TextTool, TextViewer,
+    lines_of,
 };
 
 const WRAPPED: TextOptions = TextOptions {
@@ -22,8 +23,12 @@ const WRAPPED: TextOptions = TextOptions {
 
 /// Answers all that is asked until there is nothing more to do.
 fn settle(text: &mut TextViewer, file: &str) {
+    settle_at(text, file, 0);
+}
+
+fn settle_at(text: &mut TextViewer, file: &str, now: u64) {
     for _ in 0..200 {
-        for ask in text.settle(0) {
+        for ask in text.settle(now) {
             let TextAsk::Range(range) = ask else { continue };
             let bytes = file.as_bytes();
             let part = |at: u64| usize::try_from(at).unwrap().min(bytes.len());
@@ -156,4 +161,19 @@ fn the_lines_of_a_block_are_marked() {
     };
     let drawn = lines_of(&block, fdash_text_model::TextEncoding::default());
     assert_eq!(drawn, "\u{3}a\n\u{2}b\u{2400}cd\u{2}");
+}
+
+#[test]
+fn all_that_a_followed_file_grew_by_is_shown() {
+    let mut file = long();
+    let mut text = opened(&file);
+    text.act(TextAct::Tool(TextTool::Follow));
+    settle(&mut text, &file);
+    let end = file.len() as u64;
+    text.act(TextAct::Seen(end - 4000, end));
+    file.push_str(&long()[..250_000]);
+    for second in 1..5 {
+        settle_at(&mut text, &file, second * 1000);
+    }
+    assert_eq!(loaded(&text).1, file.len() as u64);
 }

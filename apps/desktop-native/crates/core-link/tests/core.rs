@@ -335,7 +335,7 @@ fn reads_counts_and_searches_a_large_text_through_a_real_core() {
         text_rows(app).contains(&large_line(1_234_567))
     });
     desk.until("the count", |app| {
-        let panel = text_body(app).and_then(|text| text.panel);
+        let panel = text_body(app).and_then(|text| text.frame.panel);
         panel.is_some_and(|panel| panel.outcome == "1 of 1")
     });
     drop(desk);

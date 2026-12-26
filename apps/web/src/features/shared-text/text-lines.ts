@@ -27,7 +27,7 @@ const BEGINS = `${LINE} [counter-increment:line] group-data-numbers/text:before:
 const GOES = `${LINE} group-data-numbers/text:before:content-["↳"/""]`;
 
 /** So many pixels of a row do not count: rounding. */
-const EDGE = 1;
+const EDGE = 2;
 
 export type Spot = readonly [block: number, line: number, unit: number];
 
