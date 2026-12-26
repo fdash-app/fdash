@@ -71,6 +71,8 @@ impl Page {
 }
 
 impl Layout for Page {
+    const AT_ONCE: usize = 1;
+
     fn fit(&mut self, fit: Fit) {
         self.wraps = fit.wraps;
         browser::fit(fit.wraps, fit.numbers);

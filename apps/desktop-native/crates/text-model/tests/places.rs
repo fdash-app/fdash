@@ -29,6 +29,8 @@ impl Odd {
 }
 
 impl Layout for Odd {
+    const AT_ONCE: usize = 1;
+
     fn fit(&mut self, fit: Fit) {
         self.each = if fit.wraps { 1.5 } else { 3.0 };
     }

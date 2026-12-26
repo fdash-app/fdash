@@ -48,6 +48,9 @@ pub enum PointerAct {
 }
 
 pub trait Layout: fmt::Debug + Default {
+    /// How many blocks are laid out between two answers to the user.
+    const AT_ONCE: usize;
+
     /// From now on lines are laid out for this; blocks that are laid out already are asked for again.
     fn fit(&mut self, fit: Fit);
 

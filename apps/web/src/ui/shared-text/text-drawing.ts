@@ -41,7 +41,12 @@ export class TextDrawing {
   /** Where the browser scrolled to, in rows and columns. */
   scrolled(): readonly [rows: number, columns: number] {
     const { row, column } = this.#layout;
-    return [this.#scroller.scrollTop / row, this.#scroller.scrollLeft / column];
+    return [Math.max(0, this.#scroller.scrollTop - this.#space) / row, this.#scroller.scrollLeft / column];
+  }
+
+  /** The space over the first line, in pixels, which is only seen at the very beginning. */
+  get #space(): number {
+    return Number.parseFloat(getComputedStyle(this.#scroller).paddingTop) || 0;
   }
 
   /** The browser moved the text away from where the logic has it. */
@@ -54,7 +59,7 @@ export class TextDrawing {
   draw(view: TextView): void {
     const isChanged = this.#layout.show(view.blocks);
     if (this.isScrolledBeside(view)) {
-      this.#scroller.scrollTop = view.scrolled * this.#layout.row;
+      this.#scroller.scrollTop = view.scrolled === 0 ? 0 : view.scrolled * this.#layout.row + this.#space;
       this.#scroller.scrollLeft = view.left * this.#layout.column;
     }
     this.#mark(view, isChanged);

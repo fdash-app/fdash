@@ -100,7 +100,7 @@ export function TextBody({ name, text, wordWrap, ref }: TextBodyProps) {
           // biome-ignore lint/a11y/noNoninteractiveTabindex: a scrolling region takes the focus so the keyboard scrolls it.
           tabIndex={0}
           className={cn(
-            "min-w-0 overflow-y-auto bg-list-bg outline-none [overflow-anchor:none]",
+            "min-w-0 overflow-y-auto bg-list-bg pt-2 outline-none [overflow-anchor:none]",
             "[&::highlight(found)]:bg-selected-bg [&::highlight(found)]:text-fg",
             "[&::highlight(current)]:bg-accent [&::highlight(current)]:text-accent-fg",
             wordWrap ? "overflow-x-clip" : "overflow-x-auto",

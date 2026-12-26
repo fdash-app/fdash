@@ -17,8 +17,6 @@ const MOST_AHEAD: u64 = 1024 * 1024;
 const MOST_BYTES: u64 = 4 * 1024 * 1024;
 /// More than this is not added at the end but gone to.
 const MOST_ADDED: u64 = 256 * 1024;
-/// How many blocks are laid out between two answers to the user.
-const AT_ONCE: usize = 4;
 
 /// Where to go: `byte` is shown at `fraction` of the height of the view, 0 at its top and 1 at its bottom.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -140,17 +138,22 @@ impl Loader {
     }
 
     /// Does what can be done with the bytes that are here.
-    pub fn work(&mut self, file: &mut TextFile, window: &mut TextWindow<impl Layout>) -> Work {
+    pub fn work<L: Layout>(&mut self, file: &mut TextFile, window: &mut TextWindow<L>) -> Work {
         self.try_work(file, window).unwrap_or(Work::Waiting)
     }
 
-    fn try_work(&mut self, file: &mut TextFile, window: &mut TextWindow<impl Layout>) -> Result<Work, Missing> {
+    fn try_work<L: Layout>(
+        &mut self,
+        file: &mut TextFile,
+        window: &mut TextWindow<L>,
+    ) -> Result<Work, Missing> {
         if let Some(target) = self.opening {
             file.open(target.byte)?;
             window.take_encoding(file.encoding);
             self.going = Some(target);
             self.opening = None;
         }
+        let has_gone = self.going.is_some();
         while let Some(target) = self.going {
             go(target, file, window)?;
             if target.fraction >= 1.0 {
@@ -159,7 +162,11 @@ impl Loader {
             self.going = self.dragged.take();
         }
         self.is_dragging = false;
-        for _ in 0..AT_ONCE {
+        if has_gone {
+            // It is drawn before more is read.
+            return Ok(Work::More);
+        }
+        for _ in 0..L::AT_ONCE {
             if let Some(end) = self.pursued {
                 // Text under the view may be loaded already, and more is only read when the view is near its end.
                 window.scroll_to(f64::INFINITY);

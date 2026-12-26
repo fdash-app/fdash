@@ -15,7 +15,10 @@ const LINES =
   "m-0 px-2 whitespace-pre group-data-wraps/text:whitespace-pre-wrap group-data-wraps/text:wrap-anywhere";
 const TEXT = `${LINES} w-max min-w-full group-data-wraps/text:w-auto`;
 const MEASURING = `${LINES} invisible absolute inset-x-0 top-0 h-0 overflow-hidden`;
-const BLOCK = "w-max group-data-wraps/text:w-auto [counter-reset:line_var(--before)]";
+const BLOCK = "w-max group-data-wraps/text:w-auto [counter-reset:line_var(--before)] [contain-intrinsic-size:var(--width)_var(--height)]";
+/** Its size is known, so the browser lays out only the blocks near the view. */
+const SHOWN = "[content-visibility:auto]";
+const MEASURED = "[content-visibility:visible]";
 /** The number is drawn, not written, so it is never selected, copied or found, and a screen reader does not read it. */
 const LINE = [
   "min-h-[1lh]",
@@ -120,12 +123,19 @@ export class PageLayout implements TextLayout {
   }
 
   heightOf(id: number): number {
-    return (this.#blocks.get(id)?.getBoundingClientRect().height ?? 0) / this.row;
+    const block = this.#blocks.get(id);
+    if (block === undefined) return 0;
+    const isShown = block.classList.replace(SHOWN, MEASURED);
+    const { width, height } = block.getBoundingClientRect();
+    if (isShown) block.classList.replace(MEASURED, SHOWN);
+    block.style.setProperty("--width", `${String(width)}px`);
+    block.style.setProperty("--height", `${String(height)}px`);
+    return height / this.row;
   }
 
   widthOf(id: number): number {
-    const width = this.#blocks.get(id)?.getBoundingClientRect().width ?? 0;
-    return Math.max(0, width / this.column - this.#numberColumns);
+    const width = Number.parseFloat(this.#blocks.get(id)?.style.getPropertyValue("--width") ?? "");
+    return Math.max(0, (width || 0) / this.column - this.#numberColumns);
   }
 
   forget(id: number): void {
@@ -187,6 +197,7 @@ export class PageLayout implements TextLayout {
       block.style.setProperty("--number", before === null ? '"·"' : "counter(line)");
       if (block === next) next = next.nextElementSibling;
       else {
+        block.classList.add(SHOWN);
         this.#text.insertBefore(block, next);
         isChanged = true;
       }

@@ -36,6 +36,8 @@ impl Grid {
 }
 
 impl Layout for Grid {
+    const AT_ONCE: usize = 4;
+
     fn fit(&mut self, fit: Fit) {
         self.fit = fit;
     }
