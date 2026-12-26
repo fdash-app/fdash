@@ -14,14 +14,20 @@ export function showControls(text: string): string {
   return text.replace(CONTROLS, picture);
 }
 
-/** Whether the start of a file is binary: a NUL byte, or more than one in ten bytes a control. */
+/** The share of control characters above which bytes are not text; a single one is allowed in any. */
+const MOST_CONTROLS = 0.01;
+
+/**
+ * Whether the start of a file is binary: a NUL byte or more than a few controls. It is the text test of fdash
+ * (`looks_like_text` in `content_probe.rs`); `tooling/architecture/src/text-test.test.ts` holds both to the same answers.
+ */
 export function looksBinary(start: Uint8Array): boolean {
   let controls = 0;
   for (const byte of start) {
     if (byte === 0) return true;
-    if ((byte < 0x09 || (byte > 0x0d && byte < 0x20)) && byte !== 0x1b) controls += 1;
+    if (byte < 0x09 || (byte > 0x0d && byte < 0x20 && byte !== 0x1b) || byte === 0x7f) controls += 1;
   }
-  return start.length > 0 && controls * 10 > start.length;
+  return controls > Math.max(1, start.length * MOST_CONTROLS);
 }
 
 const sizeFormat = new Intl.NumberFormat(undefined, { maximumFractionDigits: 1 });
