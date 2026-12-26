@@ -281,6 +281,9 @@ GPUI would need for the same on Windows.
 
 ### Recommendation
 
+**Changed on 2026-12-26:** the child window goes below GPUI's drawing and no holes are cut, see
+[native-web-view-windows.md](native-web-view-windows.md). Before that trial:
+
 Go on with WebView2 in a child window. Show PDF with the page of the plugin, not with Edge's viewer: one behaviour with the
 web app, its keys and look, less memory. Cut holes for menus, tooltips and dialogs, from one place in the kit. Look at
 composition hosting only if the hard edges or a late hole disturb on a real screen.

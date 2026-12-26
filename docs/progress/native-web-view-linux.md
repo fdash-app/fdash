@@ -12,7 +12,8 @@ window under Wayland, and how should it show PDF? The Windows side is in [gpui-p
    that have it: better at 150 %, but Ubuntu and Fedora have no package and Debian does not patch the one of its stable release.
 3. **On the screen: a layer below the window** (a Wayland subsurface), with "GPUI draws the picture" as the way for
    compositors or sessions where that fails.
-4. **Windows stays with WebView2,** and could get the same layer below the window with one small change in GPUI (see "Windows").
+4. **Windows stays with WebView2,** and gets the page below the window with one small change in GPUI
+   ([native-web-view-windows.md](native-web-view-windows.md)).
 5. **PDF by a library of ours: not now.** Possible and light, but a second PDF viewer to keep.
 
 Confidence: high that it works and in the choice of WebKit (seen on Debian sid and on a stock Ubuntu 24.04); medium in the
@@ -75,8 +76,8 @@ Mutter 51 (GNOME) and KWin 6.7.4 (KDE), without a screen, ran the WPE build both
 picture of them could be taken, so nobody saw it there.
 
 **A fault seen once.** In about 250 openings one page stayed empty: the engine said it was ready and never asked for the page. It
-was the first page after a start, with the layer below the window. 180 openings made to repeat it did not. The cause is unknown. The real app
-needs a guard: no request within a second or two, then a new engine.
+was the first page after a start, with the layer below the window. 180 openings made to repeat it did not. The cause is unknown. The trial
+has a guard since: no request within 5 seconds, then a new engine ([native-web-view-windows.md](native-web-view-windows.md)).
 
 ### Costs
 
@@ -144,6 +145,9 @@ DMA-BUF, 60 to 158 pictures a second on real screens under sway), [a fork of Zed
 browser with WPE and Servo). The second one is the evidence that the layer below stays smooth on real hardware.
 
 ## Windows
+
+Tried afterwards: [native-web-view-windows.md](native-web-view-windows.md). It found a simpler way than the one below, with the browser's own window
+under GPUI's drawing and no input to hand on. What follows was written before.
 
 **How much could be shared:** the interface of the crate, the idea of a layer below, the relay page, the forwarding of the
 mouse, and menus without holes. Not shared: the engine and the code of the layer. Keys differ too: with composition
