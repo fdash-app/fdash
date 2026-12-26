@@ -373,11 +373,10 @@ fn a_file_opens_beside_and_closes_back() {
     let mut desk = in_work();
     desk.keys(&["End", "F3"]);
     assert_eq!(desk.app.active_side(), Side::Right);
-    assert_eq!(desk.app.text_lines(Side::Right, 1..9), ["second", "third"]);
-    assert!(matches!(
-        desk.app.body(Side::Right),
-        BodyView::Text { lines: 3, .. }
-    ));
+    let BodyView::Text(text) = desk.app.body(Side::Right) else {
+        panic!("a text")
+    };
+    assert_eq!(text.rows.len(), 3);
     desk.keys(&["Alt+W"]);
     assert_eq!(desk.app.active_side(), Side::Left);
     assert_eq!(cursor(&desk), "readme.md");

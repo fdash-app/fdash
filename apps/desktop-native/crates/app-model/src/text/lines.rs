@@ -29,8 +29,8 @@ pub fn break_after(bytes: &[u8], start: usize, encoding: TextEncoding) -> Option
         return Some(start + rest.iter().position(|byte| byte == feed)? + 1);
     }
     let first = start + start % 2;
-    let pairs = bytes.get(first..)?.chunks_exact(2);
-    let found = pairs.into_iter().position(|pair| pair == feed)?;
+    let (pairs, _) = bytes.get(first..)?.as_chunks::<2>();
+    let found = pairs.iter().position(|pair| pair == feed)?;
     Some(first + 2 * found + 2)
 }
 
@@ -41,16 +41,18 @@ pub fn break_before(bytes: &[u8], end: usize, encoding: TextEncoding) -> Option<
     if let [feed] = feed {
         return Some(part.iter().rposition(|byte| byte == feed)? + 1);
     }
-    let pairs = part.chunks_exact(2);
-    let count = pairs.len();
-    let back = pairs.rev().position(|pair| pair == feed)?;
-    Some(2 * (count - back))
+    let (pairs, _) = part.as_chunks::<2>();
+    let last = pairs.iter().rposition(|pair| pair == feed)?;
+    Some(2 * last + 2)
 }
 
 pub fn count_breaks(bytes: &[u8], encoding: TextEncoding) -> usize {
     match line_feed(encoding) {
         [feed] => bytes.iter().filter(|byte| *byte == feed).count(),
-        feed => bytes.chunks_exact(2).filter(|pair| *pair == feed).count(),
+        feed => {
+            let (pairs, _) = bytes.as_chunks::<2>();
+            pairs.iter().filter(|pair| *pair == feed).count()
+        }
     }
 }
 

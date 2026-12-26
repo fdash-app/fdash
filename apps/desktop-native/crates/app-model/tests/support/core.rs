@@ -1,10 +1,13 @@
-//! A core in memory: folders of names, and jobs that end at once unless a name is taken.
+//! A core in memory: folders of names, files of text, and jobs that end at once unless a name is taken.
 
 #![expect(
     clippy::unwrap_used,
     reason = "tests end where their own setup is wrong"
 )]
 #![allow(dead_code, reason = "each test file uses a part")]
+
+#[path = "texts.rs"]
+pub mod texts;
 
 use std::collections::BTreeMap;
 
@@ -13,6 +16,7 @@ use fdash_app_model::{
 };
 use fdash_json::Json;
 use jiff::tz::TimeZone;
+use texts::Contents;
 
 /// Entries by the text of their folder; the name of a folder in it ends with a slash.
 pub type Folders = BTreeMap<String, Vec<String>>;
@@ -21,16 +25,22 @@ pub struct Desk {
     pub app: App,
     pub now: u64,
     pub folders: Folders,
+    pub contents: Contents,
     pub calls: Vec<CoreCall>,
     pub copied: Option<String>,
     pub session: Option<String>,
     /// Answers are kept back while it is on.
     pub is_slow: bool,
     pub waiting: Vec<Event>,
+    pub cancelled: Vec<u64>,
 }
 
 impl Desk {
     pub fn new(session: Option<String>) -> Self {
+        Self::with(session, sample_folders(), Contents::default())
+    }
+
+    pub fn with(session: Option<String>, folders: Folders, contents: Contents) -> Self {
         let read = |text: &str| Json::parse(text).unwrap();
         let app = App::new(Setup {
             commands: read(include_str!("../../../../shared/commands.json")),
@@ -42,12 +52,14 @@ impl Desk {
         let mut desk = Self {
             app: app.unwrap(),
             now: 1000,
-            folders: sample_folders(),
+            folders,
+            contents,
             calls: Vec::new(),
             copied: None,
             session: None,
             is_slow: false,
             waiting: Vec::new(),
+            cancelled: Vec::new(),
         };
         desk.send(Event::Connected);
         desk
@@ -60,9 +72,13 @@ impl Desk {
                 match effect {
                     Effect::CopyText(text) => self.copied = Some(text),
                     Effect::SaveSession(text) => self.session = Some(text),
+                    Effect::Cancel(call) => {
+                        self.cancelled.push(call);
+                        self.waiting.retain(|event| !matches!(event, Event::Reply { call: waiting, .. } if *waiting == call));
+                    }
                     Effect::Call { call, key, request } => {
                         self.calls.push(request.clone());
-                        let result = answer(&self.folders, request, key);
+                        let result = answer(&self.folders, &mut self.contents, request, key);
                         let reply = Event::Reply { call, result };
                         if self.is_slow {
                             self.waiting.push(reply)
@@ -73,6 +89,19 @@ impl Desk {
                 }
             }
         }
+    }
+
+    /// Lets time go on, waking the app when it wants to be.
+    pub fn wait(&mut self, ms: u64) {
+        let end = self.now + ms;
+        while let Some(next) = self.app.next_wake().filter(|next| *next <= end) {
+            self.now = next.max(self.now + 1).min(end.max(self.now));
+            self.send(Event::Tick);
+            if self.now >= end {
+                break;
+            }
+        }
+        self.now = end;
     }
 
     pub fn answer_waiting(&mut self) {
@@ -95,10 +124,24 @@ impl Desk {
 }
 
 /// What the core in memory says to a call.
-pub fn answer(folders: &Folders, request: CoreCall, key: String) -> Result<CoreReply, CoreFailure> {
+pub fn answer(
+    folders: &Folders,
+    contents: &mut Contents,
+    request: CoreCall,
+    key: String,
+) -> Result<CoreReply, CoreFailure> {
     let mut exchange = Exchange::new(request.clone(), key);
-    let CoreRequest::Route { query, .. } = exchange.request() else {
-        return Ok(CoreReply::Text("first\nsecond\nthird".to_owned()));
+    let (query, body) = match exchange.request() {
+        CoreRequest::Route { query, body, .. } => (query, body),
+        CoreRequest::Content { path, query, range } => {
+            let (head, body) = contents.answer(path, &query, range);
+            exchange.begin(head);
+            // In parts, as they come over a link.
+            for part in body.chunks(1000) {
+                exchange.take(part);
+            }
+            return exchange.end(true);
+        }
     };
     let json = match request {
         // Not needed here: the app keeps its defaults.
@@ -112,10 +155,14 @@ pub fn answer(folders: &Folders, request: CoreCall, key: String) -> Result<CoreR
                 return Err(CoreFailure {
                     code: "NOT_FOUND".to_owned(),
                     message: "gone".to_owned(),
+                    reason: String::new(),
                 });
             };
             listing(&path, names)
         }
+        CoreCall::TextToken(path) => contents.token(&path.to_string()),
+        CoreCall::TextOptions => contents.options(None),
+        CoreCall::SaveTextOption { .. } => contents.options(body.as_ref()),
         CoreCall::Submit { .. } => job("j1", "succeeded", ""),
         CoreCall::ChangeJob { .. } | CoreCall::AnswerJob { .. } => job("j1", "running", ""),
         _ => return Ok(CoreReply::Plan("plan".to_owned())),

@@ -12,17 +12,18 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use fdash_app_model::view::BodyView;
-use fdash_app_model::{App as Model, CoreCall, Event, Side};
+use fdash_app_model::{App as Model, Event, Side};
 use fdash_gpui_ui::theme::Themes;
-use fdash_gpui_ui::{Root, Shell};
+use fdash_gpui_ui::{CoreAsk, Root, Shell};
 use gpui::{AppContext as _, Entity, Modifiers, TestAppContext, VisualTestContext, point, px};
 
-type Calls = Rc<RefCell<Vec<(u64, String, CoreCall)>>>;
+type Calls = Rc<RefCell<Vec<CoreAsk>>>;
 
 struct Desk<'a> {
     shell: Entity<Shell>,
     calls: Calls,
     folders: core::Folders,
+    contents: core::texts::Contents,
     cx: &'a mut VisualTestContext,
 }
 
@@ -34,7 +35,7 @@ fn desk(cx: &mut TestAppContext) -> Desk<'_> {
     let shell = cx.update(|cx| {
         cx.new(|_| {
             let mut shell = Shell::new(None).unwrap();
-            shell.ask(move |call, key, request| asked.borrow_mut().push((call, key, request)));
+            shell.ask(move |ask| asked.borrow_mut().push(ask));
             shell
         })
     });
@@ -47,6 +48,7 @@ fn desk(cx: &mut TestAppContext) -> Desk<'_> {
         shell,
         calls,
         folders,
+        contents: core::texts::Contents::default(),
         cx,
     };
     desk.send(Event::Connected);
@@ -68,8 +70,11 @@ impl Desk<'_> {
             if calls.is_empty() {
                 return;
             }
-            for (call, key, request) in calls {
-                let result = core::answer(&self.folders, request, key);
+            for ask in calls {
+                let CoreAsk::Call { call, key, request } = ask else {
+                    continue;
+                };
+                let result = core::answer(&self.folders, &mut self.contents, request, key);
                 self.shell.update(self.cx, |shell, cx| {
                     shell.send(Event::Reply { call, result }, cx)
                 });
