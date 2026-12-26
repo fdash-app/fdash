@@ -10,11 +10,12 @@ use fdash_core_link::CoreLink;
 use fdash_gpui_ui::theme::Themes;
 use fdash_web_view::{Key, Leaving};
 use gpui::{
-    AppContext as _, Context, Entity, FocusHandle, InteractiveElement as _, IntoElement,
-    KeyDownEvent, MouseButton, MouseMoveEvent, MouseUpEvent, ParentElement as _, Pixels, Render,
-    SharedString, Styled as _, Window, div, prelude::FluentBuilder as _, px,
+    AppContext as _, Context, Entity, FocusHandle, FontWeight, Hsla, InteractiveElement as _,
+    IntoElement, KeyDownEvent, MouseButton, MouseMoveEvent, MouseUpEvent, ParentElement as _,
+    Pixels, Render, SharedString, Styled as _, Window, div, prelude::FluentBuilder as _, px,
 };
 
+use crate::guide::STEPS;
 use crate::look::Look;
 use crate::stop;
 use crate::web_area::{FromWeb, Shown, WebArea};
@@ -103,7 +104,7 @@ impl Trial {
     pub fn say(&mut self, text: &str, cx: &mut Context<Self>) {
         eprintln!("{:6} {text}", self.start.elapsed().as_millis());
         self.log.push(SharedString::from(text.to_owned()));
-        let first = self.log.len().saturating_sub(26);
+        let first = self.log.len().saturating_sub(12);
         self.log.drain(..first);
         cx.notify();
     }
@@ -131,8 +132,8 @@ impl Trial {
         let key = event.keystroke.key.as_str();
         self.say(&format!("key {key} in the app"), cx);
         let shown = match key {
-            "1" => Some(Shown::Plugin("pdf-viewer", "1.4.0", "Report.pdf")),
-            "2" => Some(Shown::Plugin("text-viewer", TEXT_VIEWER, "Notes.txt")),
+            "1" => Some(Shown::Plugin("pdf-viewer", "Report.pdf")),
+            "2" => Some(Shown::Plugin("text-viewer", "Notes.txt")),
             "3" => Some(Shown::Pdf("Report.pdf", true)),
             "4" => Some(Shown::Pdf("Report.pdf", false)),
             "5" => Some(Shown::Probe),
@@ -171,7 +172,15 @@ impl Trial {
     }
 }
 
-const TEXT_VIEWER: &str = "1.4.0";
+fn guide(muted: Hsla) -> impl IntoElement {
+    let steps = STEPS.iter().map(|(act, look)| {
+        div()
+            .pb_1()
+            .child(div().font_weight(FontWeight::BOLD).child(*act))
+            .child(div().text_color(muted).child(*look))
+    });
+    div().flex_none().pb_2().children(steps)
+}
 
 impl Render for Trial {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
@@ -199,6 +208,7 @@ impl Render for Trial {
             .p_2()
             .overflow_hidden()
             .text_size(px(12.0))
+            .child(guide(colors.muted_fg))
             .children(self.log.iter().cloned());
         div()
             .id("trial")

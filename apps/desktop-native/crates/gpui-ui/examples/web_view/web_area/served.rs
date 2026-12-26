@@ -6,7 +6,7 @@ use futures::channel::oneshot;
 use gpui::Context;
 
 use super::{Shown, WebArea};
-use crate::pages::{ORIGIN, OWN, frame_page, probe_page};
+use crate::pages::{ORIGIN, OWN, frame_page, probe_page, version_of};
 
 /// The most of a file in one answer: WebView2 wants the whole body at once, so an open range is cut.
 const PART: u64 = 4 * 1024 * 1024;
@@ -21,9 +21,10 @@ impl WebArea {
         let path = request.url.strip_prefix(ORIGIN).unwrap_or_default();
         let path = path.split('#').next().unwrap_or_default().to_owned();
         let own = match (path.strip_prefix(OWN), self.shown) {
-            (Some("page"), Some(Shown::Plugin(plugin, version, _))) => Some(frame_page(
+            (Some("page"), Some(Shown::Plugin(plugin, _))) => Some(frame_page(
                 &format!(
-                    "{ORIGIN}/api/v1/plugins/{plugin}/{version}/assets/dist/ui/index.html{}",
+                    "{ORIGIN}/api/v1/plugins/{plugin}/{}/assets/dist/ui/index.html{}",
+                    version_of(plugin),
                     self.look.fragment()
                 ),
                 &self.look.background_text(),

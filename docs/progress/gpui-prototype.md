@@ -298,7 +298,8 @@ several web views at once; frame rate of the app while a page is open.
 Each one leaves a usable app.
 
 1. **Look at the trial on a real screen,** with real keys, mouse and a second monitor. Half an hour with the owner; it
-   confirms or changes the choice above.
+   confirms or changes the choice above. `node apps/desktop-native/tools/try-web-view.mjs` starts it: invented files in
+   a folder of its own below `.test-tmp/`, removed at the end; the window says what to do and what to look at.
 2. **Native text viewer:** large files, search, wrapping, the state of the tab.
 3. **Native image viewer:** fit, zoom, next and previous.
 4. **Frame protocol in the app model:** what the trial has in its example, held to web-core's `frame-host` by vectors.

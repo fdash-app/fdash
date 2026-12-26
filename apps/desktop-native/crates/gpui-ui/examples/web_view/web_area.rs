@@ -25,8 +25,8 @@ use crate::pages::ORIGIN;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Shown {
-    /// A page of a plugin: its id, its version and the file it shows.
-    Plugin(&'static str, &'static str, &'static str),
+    /// A page of a plugin: its id and the file it shows.
+    Plugin(&'static str, &'static str),
     /// A PDF in the viewer of the browser itself, with the headers of the core or without its sandbox.
     Pdf(&'static str, bool),
     Probe,

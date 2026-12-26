@@ -10,6 +10,7 @@
         "tooling/startup/*.mjs",
         "tooling/desktop/*.mjs",
         "apps/desktop-native/tools/export-shared.mjs",
+        "apps/desktop-native/tools/try-web-view.mjs",
         "rust/crates/*/tests/fixtures/**/*.{js,mjs}",
         "vitest.conformance.config.ts",
         "vitest.rust-plugins.config.ts"

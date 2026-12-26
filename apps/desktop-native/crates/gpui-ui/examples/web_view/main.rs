@@ -1,5 +1,5 @@
 //! A trial: pages of plugins and a PDF in a web view that is a part of a GPUI window, with everything served by the core
-//! (docs/progress/gpui-prototype.md, "Web view"). `cargo run --example web_view -- <folder>`; the folder has a
+//! (docs/progress/gpui-prototype.md, "Web view"). `tools/try-web-view.mjs` starts it; its folder has a
 //! `fdash.yaml` with a root `media` and `drives: false`, and gets the core's data and the browser's.
 //!
 //! Keys, unless the page has the focus: 1 PDF page of the plugin, 2 text page of the plugin, 3 and 4 the PDF viewer of
@@ -7,6 +7,7 @@
 //! a tooltip, D a dialog, L light and dark, W the wrong way (a menu without a hole), Tab into the page.
 
 mod frame_host;
+mod guide;
 mod look;
 mod pages;
 mod trial;

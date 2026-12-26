@@ -1,10 +1,27 @@
 //! What the app itself serves: the page around a plugin's page, and a page that tries what it must not do.
 
+use fdash_json::Json;
 use fdash_web_view::Answer;
 
 pub const ORIGIN: &str = "https://fdash.localhost";
 /// The core serves nothing below it.
 pub const OWN: &str = "/native/";
+
+/// The version of a plugin as it was when the trial was built.
+pub fn version_of(plugin: &str) -> String {
+    let manifest = if plugin == "pdf-viewer" {
+        include_str!("../../../../../../plugins/pdf-viewer/manifest.json")
+    } else {
+        include_str!("../../../../../../plugins/text-viewer/manifest.json")
+    };
+    let version = Json::parse(manifest).ok();
+    let version = version.as_ref().and_then(Json::as_object);
+    let version = version.and_then(|fields| fields.get("version"));
+    version
+        .and_then(Json::as_text)
+        .map(|text| text.to_string_lossy().into_owned())
+        .unwrap_or_default()
+}
 
 /// The page of the web view: one frame in a sandbox, and a relay between it and the app. It has the origin of the
 /// plugin's files, because these let only their own origin frame them. The frame has none.

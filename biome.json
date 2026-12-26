@@ -103,6 +103,7 @@
         "apps/*/src/main.ts",
         "apps/desktop/src/main/main.ts",
         "tooling/**",
+        "apps/desktop-native/tools/**",
         "spikes/**",
         "*.config.ts",
         "*.config.mjs"

@@ -52,7 +52,7 @@ impl WebArea {
     fn load(&mut self, cx: &mut Context<Self>) {
         let path = match self.shown {
             None => return,
-            Some(Shown::Plugin(plugin, _, name)) => {
+            Some(Shown::Plugin(plugin, name)) => {
                 self.host = self.host_of(plugin, name);
                 format!("{OWN}page")
             }
@@ -92,7 +92,7 @@ impl WebArea {
     }
 
     fn ask_file_url(&self, call: u64, cx: &Context<Self>) {
-        let Some(Shown::Plugin(plugin, _, name)) = self.shown else {
+        let Some(Shown::Plugin(plugin, name)) = self.shown else {
             return;
         };
         let request = RouteRequest {
