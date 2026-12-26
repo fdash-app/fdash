@@ -41,6 +41,8 @@ export class PdfPage {
   #canvas: HTMLCanvasElement | undefined;
   #drawing: Drawing | undefined;
   #drawnAt: number | undefined;
+  /** What it is drawn at, once its text was read too. */
+  #doneAt: number | undefined;
   #layer: PageLayer | undefined;
   #reading: Promise<PageLayer | undefined> | undefined;
   /** Which reading counts: another one after the text was let go. */
@@ -69,7 +71,7 @@ export class PdfPage {
     style.setProperty("--page-height", `${String(Math.floor(height * scale))}px`);
     // The name pdf.js gives it in the styles it writes.
     style.setProperty("--total-scale-factor", String(scale * userUnit));
-    if (this.#drawnAt !== scale) this.element.setAttribute("aria-busy", "true");
+    this.#sayBusy();
   }
 
   /** Draws it at its scale and lays its text over it, unless that is done already. */
@@ -91,7 +93,8 @@ export class PdfPage {
       // Cancelled, or it cannot be drawn: then it is tried again when it comes near the view again.
       if (this.#drawing === drawing) this.#drawing = undefined;
     }
-    if (this.#drawnAt === this.#scale) this.element.setAttribute("aria-busy", "false");
+    this.#doneAt = this.#drawnAt;
+    this.#sayBusy();
   }
 
   /** Lets its picture go; its size and its text stay. */
@@ -99,13 +102,18 @@ export class PdfPage {
     this.#drawing?.task?.cancel();
     this.#drawing = undefined;
     this.#drawnAt = undefined;
+    this.#doneAt = undefined;
+    this.#sayBusy();
     if (this.#canvas === undefined) return;
     // Safari keeps the memory of a canvas that is only taken out.
     this.#canvas.width = 0;
     this.#canvas.remove();
     this.#canvas = undefined;
-    this.element.setAttribute("aria-busy", "true");
     void this.#owner.load(this.#index).then((page) => page.cleanup());
+  }
+
+  #sayBusy(): void {
+    this.element.setAttribute("aria-busy", String(this.#doneAt !== this.#scale));
   }
 
   /** The text of the page, over it; `undefined` when it cannot be read. */
@@ -126,21 +134,22 @@ export class PdfPage {
 
   async #read(): Promise<PageLayer | undefined> {
     const mine = this.#readings;
+    let layer: PageLayer;
     try {
       const page = await this.#owner.load(this.#index);
       this.#learnShape(page);
-      const layer = await PageLayer.make(page, await pageContent(page));
-      // Let go meanwhile.
-      if (this.#readings !== mine) return undefined;
-      this.#layer = layer;
-      this.element.append(layer.element);
-      this.#nameCanvas();
-      this.#owner.onLayer(layer, true);
-      return layer;
+      layer = await PageLayer.make(page, await pageContent(page));
     } catch {
       if (this.#readings === mine) this.#reading = undefined;
       return undefined;
     }
+    // Let go meanwhile.
+    if (this.#readings !== mine) return undefined;
+    this.#layer = layer;
+    this.element.append(layer.element);
+    this.#nameCanvas();
+    this.#owner.onLayer(layer, true);
+    return layer;
   }
 
   async #render(page: PDFPageProxy, drawing: Drawing): Promise<void> {

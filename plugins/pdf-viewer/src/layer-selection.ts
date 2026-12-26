@@ -8,7 +8,7 @@
  * Mozilla Foundation, Apache License 2.0), changed: a page the selection has not reached yet is filled as well.
  */
 
-import { placeBeside } from "./place-beside.ts";
+import { placeBeside, type SeenPiece } from "./place-beside.ts";
 
 const SELECTING = "selecting";
 
@@ -138,13 +138,20 @@ function startBeside({ target, clientX, clientY }: MouseEvent): Start | undefine
   if (layer === null || layer === undefined || target.closest(".textLayer span") !== null) return undefined;
   const pieces = [...layer.querySelectorAll("span")].filter(({ firstChild }) => firstChild !== null);
   const place = placeBeside(
-    pieces.map((piece) => piece.getBoundingClientRect()),
+    pieces.map((piece) => seen(piece, Number(layer.getAttribute("data-main-rotation") ?? 0))),
     clientX,
     clientY,
   );
   const text = place === undefined ? undefined : pieces[place.index]?.firstChild;
   if (place === undefined || !(text instanceof Text)) return undefined;
   return { text, offset: place.isAfter ? text.length : 0 };
+}
+
+function seen(piece: HTMLElement, turn: number): SeenPiece {
+  const { left, right, top, bottom } = piece.getBoundingClientRect();
+  // As pdf.js writes them: turned against the page in degrees.
+  const own = Number.parseFloat(piece.style.getPropertyValue("--rotate")) || 0;
+  return { left, right, top, bottom, turn: turn + own, isRtl: piece.dir === "rtl" };
 }
 
 function isSteady(): boolean {

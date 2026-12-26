@@ -18,8 +18,8 @@ const REPORT: readonly PdfPage[] = Array.from({ length: 40 }, (_, index) => {
   return { lines };
 });
 
-async function view(page: Page, pages = REPORT) {
-  writePdf("pdf", FILE, pages);
+async function view(page: Page, pages = REPORT, look: Parameters<typeof writePdf>[3] = {}) {
+  writePdf("pdf", FILE, pages, look);
   const app = new FdashApp(page);
   await app.open();
   await app.left.goTo("/work/pdf");
@@ -100,4 +100,106 @@ test("Find says that a document has no text, as a scan", async ({ page }) => {
   await viewer.button("Find").click();
   await viewer.find.field.fill("meadow");
   await expect(viewer.find.outcome).toHaveText("This document has no text to search");
+});
+
+test("Find searches the other pages when one is damaged, and says so", async ({ page }) => {
+  const { viewer } = await view(page, [
+    { lines: ["The first lantern"] },
+    { lines: ["The last lantern"] },
+    { lines: [], isDamaged: true },
+  ]);
+  await viewer.button("Find").click();
+  const { field, outcome } = viewer.find;
+  await field.fill("lantern");
+  await expect(outcome).toHaveText("1 of 2, 1 page could not be read");
+  // Back over the damaged page.
+  await field.press("Shift+Enter");
+  await expect(outcome).toHaveText("2 of 2, 1 page could not be read");
+  await viewer.expectMarked({ current: ["lantern"], found: [] });
+  await field.fill("elephant");
+  await expect(outcome).toHaveText("Not found, 1 page could not be read");
+});
+
+test("Find shows a match at the left edge of a page that is wider than the view", async ({ page }) => {
+  const { viewer } = await view(page, [{ lines: ["lantern"], width: 1600, height: 700 }]);
+  for (let step = 0; step < 6; step += 1) await viewer.button("Zoom in").click();
+  await viewer.expectDrawn(1);
+  await viewer.button("Find").click();
+  await viewer.find.field.fill("lantern");
+  await expect(viewer.find.outcome).toHaveText("1 of 1");
+  await viewer.expectMarked({ current: ["lantern"], found: [] });
+});
+
+test("Find knows a word that is broken by a soft hyphen", async ({ page }) => {
+  const { viewer } = await view(page, [{ lines: ["The har~", "bour"] }], {
+    letters: { "~": "\u00ad" },
+  });
+  await viewer.button("Find").click();
+  await viewer.find.field.fill("harbour");
+  await expect(viewer.find.outcome).toHaveText("1 of 1");
+  await viewer.expectMarked({ current: ["harbour"], found: [] });
+});
+
+test("going fast through the matches leaves no text on pages far away", async ({ page }) => {
+  // So far apart that none is near the view while another is shown.
+  const pages = Array.from({ length: 300 }, (_, index) => ({
+    lines: [`Sheet ${String(index + 1)}`, index % 10 === 0 ? "lantern" : "Meadow"],
+  }));
+  const { viewer } = await view(page, pages);
+  await viewer.button("Find").click();
+  await viewer.find.field.fill("lantern");
+  await expect(viewer.find.outcome).toHaveText("1 of 30");
+  await viewer.hurryOn(25);
+  await expect(viewer.find.outcome).toHaveText("26 of 30");
+  await viewer.expectDrawn(251);
+  await viewer.expectMarked({ current: ["lantern"], found: [] });
+  await expect.poll(() => viewer.texts("lantern")).toEqual(["251: 1"]);
+});
+
+test("more matches than a call takes arguments are marked, and no text is there twice", async ({ page }) => {
+  const line = "e".repeat(170);
+  const lines = ["Meadow", ...Array.from({ length: 108 }, () => line)];
+  const { viewer } = await view(
+    page,
+    Array.from({ length: 12 }, () => ({ lines })),
+    {
+      fontSize: 4,
+      leading: 4.5,
+    },
+  );
+  for (let step = 0; step < 7; step += 1) await viewer.button("Zoom out").click();
+  await viewer.expectDrawn(4);
+  await viewer.button("Find").click();
+  await viewer.find.field.fill("e");
+  await expect(viewer.find.outcome).toHaveText(/ of 220,332$/, { timeout: 15_000 });
+  await viewer.button("Zoom in").click();
+  await viewer.expectDrawn(1);
+  await viewer.expectDrawn(4);
+  expect((await viewer.texts("Meadow")).slice(0, 4)).toEqual(["1: 1", "2: 1", "3: 1", "4: 1"]);
+});
+
+test("Retry during a search goes on with it, and the page is said again", async ({ page }) => {
+  writePdf("pdf", FILE, [
+    { lines: ["Meadow"] },
+    { lines: ["Bridge"], padding: 200_000 },
+    { lines: ["Harbour"] },
+  ]);
+  const app = new FdashApp(page);
+  await app.open();
+  await app.left.goTo("/work/pdf");
+  // A part within the second page, which opening the document does not need.
+  const content = await app.traffic.dropContentReads(140_000);
+  await app.left.cursorTo(FILE);
+  await app.left.list.press("F3");
+  const viewer = new PdfViewerPage(page, FILE);
+  await viewer.expectDrawn(1);
+  await viewer.button("Find").click();
+  await viewer.find.field.fill("meadow");
+  await expect(viewer.note).toHaveText("This document could not be read: fdash did not answer.");
+  await expect(viewer.find.outcome).not.toHaveText("1 of 1");
+  await content.restore();
+  await viewer.button("Retry").click();
+  await expect(viewer.find.outcome).toHaveText("1 of 1");
+  await expect(viewer.position).toHaveText("Page 1 of 3");
+  await expect(viewer.note).toBeHidden();
 });

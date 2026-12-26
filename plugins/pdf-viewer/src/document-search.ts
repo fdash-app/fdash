@@ -11,8 +11,8 @@ export interface FoundMatch extends TextSpan {
 /** The document as far as the search needs it. */
 export interface SearchedDocument {
   readonly pages: number;
-  /** The text of a page; the first time it takes a while. */
-  readonly textOf: (page: number) => Promise<string>;
+  /** The text of a page, `undefined` when it cannot be read; the first time it takes a while. */
+  readonly textOf: (page: number) => Promise<string | undefined>;
   /** The page the reader is at, where the first search of a query starts. */
   readonly place: () => number;
   /** Brings a match into view. */
@@ -25,6 +25,7 @@ export interface SearchedDocument {
 const NONE: Query = { query: "", matchCase: false };
 /** How often the growing count is said. */
 const SAID_MS = 250;
+const FAILED = "The search failed";
 const numberFormat = new Intl.NumberFormat();
 
 export class DocumentSearch {
@@ -36,6 +37,8 @@ export class DocumentSearch {
   #last: FoundMatch | undefined;
   /** How many matches the pages have that were counted, from the first on. */
   #counts: number[] = [];
+  /** Pages that cannot be read; they are searched as empty ones. */
+  readonly #unread = new Set<number>();
   /** The number of the current match among those of its page. */
   #inPage = 0;
   /** The reader stopped the counting; not counted again for this query. */
@@ -113,17 +116,17 @@ export class DocumentSearch {
       if (match === undefined) {
         const hasText = await this.#hasText();
         if (this.#expression === expression)
-          this.#say(hasText ? "Not found" : "This document has no text to search");
+          this.#sayOfAll(hasText ? "Not found" : "This document has no text to search");
         return;
       }
       this.#sayNumber();
       await this.#searched.show(match);
       // The reader may search for something else by now.
       if (this.#expression === expression) await this.#count(expression);
-    } catch (error) {
+    } catch {
       if (finding.signal.aborted || this.#expression !== expression) return;
       this.#finding = undefined;
-      this.#fail(error);
+      this.#say(FAILED);
     }
   }
 
@@ -158,7 +161,10 @@ export class DocumentSearch {
 
   async #read(page: number, signal: AbortSignal): Promise<string> {
     await this.#searched.step();
-    return signal.aborted ? "" : this.#searched.textOf(page);
+    if (signal.aborted) return "";
+    const text = await this.#searched.textOf(page);
+    if (text === undefined) this.#unread.add(page);
+    return text ?? "";
   }
 
   /** Counts the matches of the whole document once. */
@@ -181,10 +187,10 @@ export class DocumentSearch {
       }
       this.#counting = undefined;
       if (this.#finding === undefined) this.#sayNumber();
-    } catch (error) {
+    } catch {
       if (signal.aborted) return;
       this.#counting = undefined;
-      this.#fail(error);
+      this.#say(FAILED);
     }
   }
 
@@ -197,19 +203,22 @@ export class DocumentSearch {
       this.#say(`${numberFormat.format(all)} found so far`);
     else {
       const number = sum(this.#counts.slice(0, current.page)) + this.#inPage + 1;
-      this.#say(`${numberFormat.format(number)} of ${numberFormat.format(all)}`);
+      this.#sayOfAll(`${numberFormat.format(number)} of ${numberFormat.format(all)}`);
     }
   }
 
   /** Asked when every page was read. */
   async #hasText(): Promise<boolean> {
     for (let page = 0; page < this.#searched.pages; page += 1)
-      if ((await this.#searched.textOf(page)).trim() !== "") return true;
+      if ((await this.#searched.textOf(page))?.trim()) return true;
     return false;
   }
 
-  #fail(error: unknown): void {
-    this.#say(`Could not search: ${error instanceof Error ? error.message : String(error)}`);
+  /** Says what holds for the whole document, but for the pages that could not be read. */
+  #sayOfAll(outcome: string): void {
+    const { size } = this.#unread;
+    const pages = size === 1 ? "1 page" : `${numberFormat.format(size)} pages`;
+    this.#say(size === 0 ? outcome : `${outcome}, ${pages} could not be read`);
   }
 
   #end(): void {

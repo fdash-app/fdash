@@ -23,7 +23,23 @@ describe("what a query finds in the text of a page", () => {
   it("takes the end of a line for a space", () => {
     expect(found("the copper\nlantern", "copper lantern")).toEqual(["copper\nlantern"]);
     expect(found("copper  \n lantern", "copper lantern")).toEqual(["copper  \n lantern"]);
-    expect(found("copper\nlantern", "copperlantern")).toEqual([]);
+    expect(found("copper lantern", "copperlantern")).toEqual([]);
+  });
+
+  it("takes the end of the page for a space at the end of the query, and its beginning for one before it", () => {
+    expect(found("the lantern", "lantern ")).toEqual(["lantern"]);
+    expect(found("lantern x lanterns", "lantern ")).toEqual(["lantern "]);
+    expect(found("lantern x", " lantern")).toEqual(["lantern"]);
+    expect(found("a lantern", " lantern")).toEqual([" lantern"]);
+  });
+
+  it("finds a word that is broken without a hyphen: a soft one that pdf.js left out, or Chinese", () => {
+    expect(found("har\nbour", "harbour")).toEqual(["har\nbour"]);
+    expect(found("\u65e5\n\u672c\u8a9e", "\u65e5\u672c\u8a9e")).toEqual(["\u65e5\n\u672c\u8a9e"]);
+    // Two words cannot be told from it.
+    expect(found("foo\nbar", "foobar")).toEqual(["foo\nbar"]);
+    expect(found("har\n\nbour 1\n2", "harbour")).toEqual([]);
+    expect(found("1\n2", "12")).toEqual([]);
   });
 
   it("finds a word that a hyphen breaks at the end of a line, and one with a hyphen of its own", () => {

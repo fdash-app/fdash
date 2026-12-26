@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { DocumentSearch, type FoundMatch } from "./document-search.ts";
 
 /** A search over pages of text, whose clock goes on by a millisecond with each page. */
-function searchOf(texts: readonly string[], options: { readonly place?: number } = {}) {
+function searchOf(texts: readonly (string | undefined)[], options: { readonly place?: number } = {}) {
   const shown: string[] = [];
   const reads: number[] = [];
   const said: string[] = [];
@@ -16,7 +16,7 @@ function searchOf(texts: readonly string[], options: { readonly place?: number }
       reads.push(page);
       now += 1;
       onRead(page);
-      return texts[page] ?? "";
+      return texts[page];
     },
     place: () => options.place ?? 0,
     show: async ({ page, at }: FoundMatch) => {
@@ -133,14 +133,33 @@ describe("searching a document", () => {
     expect(search.outcome).toBe("1 of 1");
   });
 
-  it("says why it could not search", async () => {
+  it("searches the other pages when some cannot be read, and says how many", async () => {
+    const { search, shown } = searchOf(["one", undefined, "one one"]);
+    search.reset(query("one"));
+    const outcomes: string[] = [];
+    for (const back of [false, false, true, true]) {
+      await search.find(back);
+      outcomes.push(search.outcome);
+    }
+    expect(shown).toEqual(["0:0", "2:0", "0:0", "2:4"]);
+    expect(outcomes).toEqual(["1", "2", "1", "3"].map((at) => `${at} of 3, 1 page could not be read`));
+    search.reset(query("two"));
+    await search.find();
+    expect(search.outcome).toBe("Not found, 1 page could not be read");
+    const lost = searchOf([undefined, undefined, ""]).search;
+    lost.reset(query("one"));
+    await lost.find();
+    expect(lost.outcome).toBe("This document has no text to search, 2 pages could not be read");
+  });
+
+  it("ends when it fails, without the words of the error", async () => {
     const { search, whenRead } = searchOf(["a", "b"]);
     search.reset(query("one"));
     whenRead(() => {
-      throw new Error("no connection");
+      throw new Error("Cannot read properties of undefined");
     });
     await search.find();
-    expect(search.outcome).toBe("Could not search: no connection");
+    expect(search.outcome).toBe("The search failed");
     expect(search.isBusy).toBe(false);
   });
 });

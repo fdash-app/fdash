@@ -14,19 +14,26 @@ const PRINTED: Readonly<Record<string, string>> = {
   "-": "[-\u00ad\u2010\u2011]",
 };
 
-/** A word that is broken at the end of a line: the hyphen that is only there. */
-const BROKEN = `(?:${PRINTED["-"] ?? ""} ?\\n)?`;
-const LETTER = /^\p{L}$/u;
+/**
+ * The end of a line within a word, with the hyphen that is only there, or without: pdf.js leaves out a soft one, and Chinese
+ * and Japanese have none.
+ */
+const BROKEN = `(?:(?:${PRINTED["-"] ?? ""} ?)?\\n)?`;
+/** With the marks some scripts write after a letter. */
+const LETTER = /^[\p{L}\p{M}]$/u;
 
 /**
- * The query as an expression over the text of `joinPieces`. A space also means the end of a line, and a word broken by a hyphen at
- * the end of a line is found whole. Case is ignored by the simple case folding of Unicode, as fdash does it in a text file; an
- * accent never is.
+ * The query as an expression over the text of `joinPieces`. A space also means the end of a line, and at either end of the
+ * query that of the page. A word broken at the end of a line is found whole, with a hyphen there or without; so are two words,
+ * one at the end of a line and one at the beginning of the next, when they are typed as one. Case is ignored by the simple
+ * case folding of Unicode, as fdash does it in a text file; an accent never is.
  */
 export function expressionOf({ query, matchCase }: Query): RegExp | undefined {
   if (query.trim() === "") return undefined;
   const signs = [...query.normalize("NFC").replaceAll(/\s+/g, " ")];
   const source = signs.map((sign, index) => {
+    if (sign === " " && index === 0) return "(?:^|\\s+)";
+    if (sign === " " && index === signs.length - 1) return "(?:\\s+|$)";
     if (sign === " ") return "\\s+";
     const next = signs[index + 1] ?? "";
     if (LETTER.test(sign) && LETTER.test(next)) return sign + BROKEN;

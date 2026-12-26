@@ -3,7 +3,16 @@
 import type { FramePage } from "@fdash-app/plugin-sdk/web";
 import type { PDFDocumentProxy, PDFPageProxy } from "pdfjs-dist";
 import { LayerSelection } from "./layer-selection.ts";
-import { FIT_WIDTH, pageInView, placeAfter, savedView, scaleOf, stepZoom, type Zoom } from "./layout.ts";
+import {
+  FIT_WIDTH,
+  middleAfter,
+  pageInView,
+  placeAfter,
+  savedView,
+  scaleOf,
+  stepZoom,
+  type Zoom,
+} from "./layout.ts";
 import type { PageLayer } from "./page-layer.ts";
 import { type PageShape, PdfPage, shapeOf } from "./pdf-page.ts";
 import { type PageSpan, SelectedPages } from "./selected-pages.ts";
@@ -131,6 +140,11 @@ export class PdfView {
     return this.#pages[index]?.readText();
   }
 
+  /** Lets the text of a page go that was read for one moment, unless something else needs it. */
+  dropText(index: number): void {
+    if (!this.#kept.has(index) && !this.#selected.has(index)) this.#pages[index]?.dropText();
+  }
+
   layerOf(index: number): PageLayer | undefined {
     return this.#pages[index]?.layer;
   }
@@ -167,6 +181,12 @@ export class PdfView {
     return element.offsetTop - this.#stage.offsetTop;
   }
 
+  #boxOf(page: PdfPage) {
+    const { offsetLeft, offsetWidth, offsetHeight } = page.element;
+    const left = offsetLeft - this.#stage.offsetLeft;
+    return { top: this.#topOf(page), left, width: offsetWidth, height: offsetHeight };
+  }
+
   /** The page in view stays where it is while pages above it, or itself, take another size. */
   #keepPlace(change: () => void): void {
     const page = this.#pages[this.#current];
@@ -174,12 +194,14 @@ export class PdfView {
       change();
       return;
     }
-    const { scrollTop } = this.#stage;
-    const before = { top: this.#topOf(page), height: page.element.offsetHeight };
+    const { scrollTop, scrollLeft, clientWidth } = this.#stage;
+    const before = this.#boxOf(page);
     change();
-    const after = { top: this.#topOf(page), height: page.element.offsetHeight };
+    const after = this.#boxOf(page);
     const place = placeAfter(scrollTop, before, after);
     if (place !== scrollTop) this.#stage.scrollTop = place;
+    if (after.width !== before.width)
+      this.#stage.scrollLeft = middleAfter(scrollLeft, clientWidth, before, after);
   }
 
   #draw(entries: readonly IntersectionObserverEntry[]): void {
@@ -202,7 +224,6 @@ export class PdfView {
 
   /** Lets go the texts that were only kept as they were selected. */
   #dropTexts({ first, last }: PageSpan): void {
-    for (let index = first; index <= last; index += 1)
-      if (!this.#kept.has(index) && !this.#selected.has(index)) this.#pages[index]?.dropText();
+    for (let index = first; index <= last; index += 1) this.dropText(index);
   }
 }

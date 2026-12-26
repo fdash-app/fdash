@@ -64,6 +64,12 @@ function isSame(one: Range, other: Range | undefined): boolean {
 function mark(name: "current" | "found", ranges: readonly Range[]): void {
   // Not every browser has them; there the current match is selected when the search is closed.
   if (!("highlights" in CSS)) return;
-  if (ranges.length === 0) CSS.highlights.delete(name);
-  else CSS.highlights.set(name, new Highlight(...ranges));
+  if (ranges.length === 0) {
+    CSS.highlights.delete(name);
+    return;
+  }
+  const highlight = new Highlight();
+  // One by one: a call takes only so many arguments.
+  for (const range of ranges) highlight.add(range);
+  CSS.highlights.set(name, highlight);
 }

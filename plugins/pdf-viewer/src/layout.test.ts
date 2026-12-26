@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { FIT_WIDTH, pageInView, percent, placeAfter, savedView, scaleOf, stepZoom } from "./layout.ts";
+import {
+  FIT_WIDTH,
+  middleAfter,
+  pageInView,
+  percent,
+  placeAfter,
+  savedView,
+  scaleOf,
+  stepZoom,
+} from "./layout.ts";
 
 describe("layout", () => {
   it("fits the page width, up to twice the page's size", () => {
@@ -41,5 +50,14 @@ describe("layout", () => {
     for (const state of [undefined, null, "x", [], { page: -1, zoom: { kind: "scale", scale: 900 } }]) {
       expect(savedView(state)).toEqual({ page: 0, zoom: FIT_WIDTH });
     }
+  });
+});
+
+describe("the place to the side after a zoom", () => {
+  it("keeps the middle of the view on the same part of the page", () => {
+    // It fitted the view, and is twice as wide now.
+    expect(middleAfter(0, 400, { left: 10, width: 380 }, { left: 10, width: 760 })).toBe(190);
+    expect(middleAfter(300, 400, { left: 10, width: 1000 }, { left: 10, width: 2000 })).toBe(790);
+    expect(middleAfter(190, 400, { left: 10, width: 760 }, { left: 100, width: 200 })).toBe(0);
   });
 });

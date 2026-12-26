@@ -18,12 +18,14 @@
       #pages {
         display: flex;
         flex-direction: column;
-        align-items: center;
+        align-items: flex-start;
         gap: 0.75rem;
         padding: 0.75rem;
         background: var(--fd-list-bg, Canvas);
         /* The page keeps its place itself, in every browser alike. */
         overflow-anchor: none;
+        /* Of what is marked on the paper, which is white in the dark theme too: the accent of the light one. */
+        --paper-mark: #1a52c4;
       }
       /* "Select all" is for the document; between its pages is nothing a drag could reach. */
       #tools,
@@ -34,6 +36,8 @@
       .page {
         position: relative;
         flex: none;
+        /* In the middle; one wider than the view begins at its left edge, so all of it can be scrolled to. */
+        margin-inline: auto;
         width: var(--page-width);
         height: var(--page-height);
         box-shadow: 0 0 0 1px var(--fd-border, GrayText);
@@ -91,9 +95,9 @@
         font-size: calc(var(--text-scale-factor) * var(--font-height));
         transform: rotate(var(--rotate)) scaleX(var(--scale-x)) scale(var(--min-font-size-inv));
       }
-      /* The text is that of the picture under it, so it has to be seen through: black on it keeps more than 7:1. */
+      /* The text is that of the picture under it, so it has to be seen through: black on it keeps 8:1. */
       .textLayer ::selection {
-        background: color-mix(in srgb, var(--fd-accent, Highlight) 40%, transparent);
+        background: color-mix(in srgb, var(--paper-mark) 40%, transparent);
         color: transparent;
       }
       .textLayer br::selection {
@@ -176,15 +180,15 @@
         border-color: var(--fd-accent, Highlight);
         background: var(--fd-selected-bg, Highlight);
       }
-      /* The letters are those of the picture under the marks, which tint them too: up to one half they keep AA (5:1). */
+      /* The letters are those of the picture under the marks, which tint them too: up to one half they keep AA (5.9:1). */
       ::highlight(found) {
-        background: color-mix(in srgb, var(--fd-accent, Highlight) 20%, transparent);
+        background: color-mix(in srgb, var(--paper-mark) 30%, transparent);
         color: transparent;
       }
       ::highlight(current) {
-        background: color-mix(in srgb, var(--fd-accent, Highlight) 50%, transparent);
+        background: color-mix(in srgb, var(--paper-mark) 50%, transparent);
         color: transparent;
-        text-decoration: underline 0.12em var(--fd-accent, Highlight);
+        text-decoration: underline 0.12em var(--paper-mark);
       }
     </style>
     <script type="module" src="../src/main.ts"></script>

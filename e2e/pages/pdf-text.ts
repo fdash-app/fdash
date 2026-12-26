@@ -105,6 +105,13 @@ export class PdfText {
     }).toPass({ timeout: 10_000 });
   }
 
+  /** How far down the screen a word begins. */
+  async topOf(number: number, word: string): Promise<number> {
+    const left = await this.edgeOf(number, word, "left");
+    const { top, bottom } = await this.#boxOf(this.#viewer.pdfPage(number), word);
+    return left.y - (bottom - top) / 2;
+  }
+
   /** The point at the left edge of a word on the screen, or at its right one. */
   async edgeOf(number: number, word: string, edge: "left" | "right") {
     const page = this.#viewer.pdfPage(number);

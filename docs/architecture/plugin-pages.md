@@ -210,17 +210,23 @@ Web side:
   - Selecting (`layer-selection.ts`): while the mouse selects, an element fills each layer under its text, or the selection would
     jump to the end of the page between two lines. Chromium from 148 on and Firefox leave the selection alone over it; in older
     Chromium and WebKit it moves along behind the text reached (the way of pdf.js). A press beside the text starts at the
-    nearest place in it (`place-beside.ts`). Copying gives plain text, as the styled one is transparent.
+    nearest place in it (`place-beside.ts`), found in the direction the text there is read: from right to left, or on a turned
+    page. Beside text that stands aslant the browser decides. Copying gives plain text, as the styled one is transparent.
   - Selected pages (`selected-pages.ts`) keep their text however far away they are, and those between that were never seen are
     read, at most 100; when that is not all, the header says so.
   - Search looks and answers as in the text viewer (`search-panel.ts`); `search-tool.ts` joins it to the document.
     `document-search.ts` goes through the pages from the one in view on and then counts, with a pause every 8 ms of work
-    (`pace.ts`), and ends when the query changes. The text of a page (`document-texts.ts`) is read once and kept.
+    (`pace.ts`), and ends when the query changes. The text of a page (`document-texts.ts`) is read once and kept, up
+    to 16 million characters; beyond that those used longest ago are read again. A damaged page counts as empty, and what is
+    said of the whole document says it: "1 of 4, 1 page could not be read".
     `find-text.ts` makes the query an expression over the pieces of a page joined with line ends (`page-text.ts`): case is
-    ignored, accents are not, a space is also a line end, a word broken by a hyphen at a line end is found, and typed quotes
-    find printed ones. Not found: what goes over the end of a page, and text in pictures.
+    ignored, accents are not, a space is also a line end or the end of the page, a word broken at a line end is found
+    with a hyphen there or without one, and typed quotes find printed ones. Without one, as pdf.js leaves out a soft hyphen and
+    Chinese and Japanese have none; so "foobar" also finds a line that ends in "foo" before one that begins with "bar", which
+    is accepted. Not found: what goes over the end of a page, and text in pictures.
   - Matches (`found-marks.ts`) are custom highlights (`found`, `current`) in the text layer, which is made at once for the page
-    of the current match. Closing "Find" selects that match.
+    of the current match and let go when another one is shown, unless the page is near the view or selected. Like the selection
+    they have a colour of their own (`--paper-mark`), the same in both themes, as the paper is white in both. Closing "Find" selects that match.
 
 File types and icons (OQ-7):
 

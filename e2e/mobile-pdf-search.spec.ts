@@ -27,3 +27,22 @@ test("on a phone Find goes to a match on a page that was not seen yet", async ({
   await button("Close").tap();
   await expect(row).toBeHidden();
 });
+
+test("on a phone Find shows a match at the left edge of a page that is wider than the view", async ({
+  page,
+}) => {
+  writePdf("pdf", FILE, [{ lines: ["lantern"] }]);
+  const app = new FdashApp(page);
+  await app.open();
+  await app.single.goTo("/work/pdf");
+  await app.single.tapRow(FILE);
+  await app.viewers.expectOpen(FILE, "PDF viewer");
+  const viewer = new PdfViewerPage(page, FILE);
+  await viewer.expectDrawn(1);
+  for (let step = 0; step < 5; step += 1) await viewer.button("Zoom in").tap();
+  await viewer.expectDrawn(1);
+  await viewer.button("Find").tap();
+  await viewer.find.field.fill("lantern");
+  await expect(viewer.find.outcome).toHaveText("1 of 1");
+  await viewer.expectMarked({ current: ["lantern"], found: [] });
+});

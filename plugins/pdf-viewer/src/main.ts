@@ -58,12 +58,12 @@ const find = new SearchPanel(
 /** The document being opened or shown, and the transport of its ranges (none for a whole read). */
 let loading: PDFDocumentLoadingTask | undefined;
 let ranges: { retryFailed(): void } | undefined;
-/** The document is shown: a failed part is asked again on Retry, not the whole document. */
-let shown = false;
+/** The document once it is shown: a failed part is asked again on Retry, not the whole document. */
+let shown: PdfView | undefined;
 
 /** Shows why the document is not (fully) shown; `retry` offers Retry (it may work later). */
 function fail(text: string, retry = false): void {
-  chrome.fail(text, shown ? { retry } : { retry, status: "" });
+  chrome.fail(text, shown !== undefined ? { retry } : { retry, status: "" });
 }
 
 /** fdash or the connection is gone (a restart, a dropped connection): Retry may help (m6-plan item 16). */
@@ -91,7 +91,7 @@ async function open(access: FileAccess, page: FramePage): Promise<void> {
     bindSearch(pdf, view, find);
     pages.addEventListener("scroll", () => view.update(), { passive: true });
     new ResizeObserver(() => view.layout()).observe(pages);
-    shown = true;
+    shown = view;
     view.restore(page);
   } catch (error) {
     if (error instanceof PasswordException) {
@@ -114,8 +114,13 @@ async function start(): Promise<void> {
   const access = fileAccess(opened.page, opened.file.path);
   chrome.onRetry(() => {
     access.forget();
-    if (shown) ranges?.retryFailed();
-    else void open(access, opened.page);
+    if (shown === undefined) {
+      void open(access, opened.page);
+      return;
+    }
+    ranges?.retryFailed();
+    // The status says the page again, not "Reading…".
+    shown.update();
   });
   await open(access, opened.page);
 }

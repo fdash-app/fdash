@@ -23,6 +23,58 @@ export class PdfViewerPage {
     return this.#frame.getByRole("group", { name: `Page ${String(number)}`, exact: true });
   }
 
+  /** The pages whose text is there, by their numbers, and how often it is. */
+  async texts(marker: string): Promise<readonly string[]> {
+    const pages = await this.#frame.getByRole("group", { name: /^Page \d+$/ }).allTextContents();
+    return pages.flatMap((text, index) => {
+      const times = text.split(marker).length - 1;
+      return times === 0 ? [] : [`${String(index + 1)}: ${String(times)}`];
+    });
+  }
+
+  /** Keys pressed before the browser draws the page again. */
+  async pressAtOnce(...keys: readonly string[]): Promise<void> {
+    await this.#frame.getByRole("main").evaluate((element, pressed) => {
+      const { defaultView: view } = (element as unknown as { ownerDocument: { defaultView: View } })
+        .ownerDocument;
+      interface View {
+        KeyboardEvent: new (type: string, init: { key: string }) => object;
+        dispatchEvent(event: object): void;
+      }
+      for (const key of pressed) view.dispatchEvent(new view.KeyboardEvent("keydown", { key }));
+    }, keys);
+  }
+
+  /** Presses "Next" of "Find" again as soon as the match before is said, when the text of its page is not there yet. */
+  async hurryOn(times: number): Promise<void> {
+    const next = await this.find.button("Next").elementHandle();
+    await this.find.outcome.evaluate(
+      async (element, { button, count }) => {
+        interface View {
+          MutationObserver: new (
+            seen: () => void,
+          ) => {
+            observe(target: unknown, what: { childList: boolean }): void;
+            disconnect(): void;
+          };
+        }
+        const { defaultView: view } = (element as unknown as { ownerDocument: { defaultView: View } })
+          .ownerDocument;
+        for (let time = 0; time < count; time += 1) {
+          await new Promise<void>((resolve) => {
+            const said = new view.MutationObserver(() => {
+              said.disconnect();
+              resolve();
+            });
+            said.observe(element, { childList: true });
+            (button as unknown as { click(): void }).click();
+          });
+        }
+      },
+      { button: next, count: times },
+    );
+  }
+
   /** What is drawn of page `number`, under its text. */
   picture(number: number): Locator {
     return this.pdfPage(number).getByTestId("pdf-page-picture");
