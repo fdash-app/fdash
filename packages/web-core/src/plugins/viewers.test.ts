@@ -1,7 +1,7 @@
 import type { PluginDto, PluginViewerDto } from "@fdash-app/contracts";
 import { describe, expect, it } from "vitest";
 import { fileTypeTable } from "./file-types.ts";
-import { viewerById, viewersFor } from "./viewers.ts";
+import { opensByName, viewerById, viewersFor } from "./viewers.ts";
 
 function plugin(
   id: string,
@@ -54,6 +54,49 @@ describe("viewerById", () => {
     expect(found("text.v1", "coarse")).toBeUndefined();
     expect(found("text.v0", "coarse")).toBe("text.v0");
     expect(found("off.v0", "fine")).toBeUndefined();
+  });
+});
+
+describe("opensByName", () => {
+  it("says what the viewer opens, also when another one is the default or the page is only for a mouse", () => {
+    const plugins = [
+      plugin("logs", [{ extensions: [".log"] }]),
+      plugin("text", [{}, { fileTypes: ["text"], mimeTypes: ["image/*"], mobile: false }]),
+    ];
+    const opens = opensByName(plugins, "text.v1", types);
+    expect(["a.log", "b.TXT", "c.png", "d.bin", "README"].map(opens)).toEqual([
+      true,
+      true,
+      true,
+      false,
+      false,
+    ]);
+    expect(opensByName(plugins, "gone", types)("a.log")).toBe(false);
+  });
+
+  it("answers for every name as viewersFor does, whatever was asked before", () => {
+    const plugins = [plugin("packed", [{ extensions: [".tar.gz", ".png"], mimeTypes: ["text/*"] }])];
+    const opens = opensByName(plugins, "packed.v0", types);
+    const names = [
+      ...["a.gz", "a.tar.gz", "b.TAR.GZ", "b.x.tar.gz", "tar.gz", ".tar.gz", "x.tar.gz.png", "x.tar.png.gz"],
+      ...[
+        "png",
+        ".png",
+        "a.png",
+        "a..png",
+        "a.",
+        "a",
+        "",
+        ".",
+        "..",
+        "2024.05.01.png",
+        "2024.05.01",
+        "a.txt",
+      ],
+    ];
+    for (const name of [...names, ...names.toReversed()]) {
+      expect([name, opens(name)]).toEqual([name, ids(plugins, name).length > 0]);
+    }
   });
 });
 
@@ -122,6 +165,7 @@ describe("viewersFor", () => {
       settings: false,
       takesFiles: false,
       tasks: false,
+      neighbours: false,
     });
   });
 });

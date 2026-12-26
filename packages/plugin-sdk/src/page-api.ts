@@ -2,6 +2,7 @@ import type {
   ErrorBody,
   FRAME_RPC,
   FrameJob,
+  FrameNeighbours,
   FrameRpcMethod,
   HostToFrame,
   JsonValue,
@@ -122,6 +123,18 @@ export interface FramePage {
    * {@link FrameCallError} for a file outside the folder the viewer was opened in.
    */
   showing(path: FrameFile["path"]): Promise<boolean>;
+  /**
+   * The files before and after `path`, a file of the viewer's folder, and the first and the last (plugin API 0.6.2,
+   * capability `frame.viewer.neighbours`, listed in the manifest's `capabilities.uses`): those this viewer opens, as the
+   * user sees them in the list it was opened from, with its order, its hidden files and its filter. `path` always
+   * counts. Ask after each step and when {@link onNeighboursChanged} says so; no more than four files are told at once,
+   * so a large folder costs no more than a small one. Resolves to `undefined` without asking when fdash does not offer
+   * it. Rejects with {@link FrameCallError}: `NOT_FOUND` when the file is gone, `PERMISSION_DENIED` for one outside
+   * the folder. Needs `permissions.fs: "read"`.
+   */
+  neighbours(path: FrameFile["path"]): Promise<FrameNeighbours | undefined>;
+  /** Called when {@link neighbours} may answer something else, once the page has asked it. */
+  onNeighboursChanged(listener: () => void): void;
   /**
    * A rendition of an image file for showing it `edge` device pixels long (CSS pixels times
    * `devicePixelRatio`); fdash picks the nearest size it makes (`edge` of the answer). Resolves to

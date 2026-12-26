@@ -315,6 +315,31 @@ describe("connect", () => {
     await expect(outside).rejects.toBeInstanceOf(FrameCallError);
   });
 
+  it("asks for the files around one only of an fdash offering it, and hears when to ask again", async () => {
+    const older = fakeWindow();
+    const connectingOlder = connect(older.view);
+    older.fromParent(INIT);
+    await expect((await connectingOlder).neighbours(PATH)).resolves.toBeUndefined();
+    expect(older.sent).toHaveLength(1);
+
+    const page = fakeWindow();
+    const connecting = connect(page.view);
+    page.fromParent({ ...INIT, capabilities: ["frame.viewer.neighbours"] });
+    const connected = await connecting;
+    let changes = 0;
+    connected.onNeighboursChanged(() => {
+      changes += 1;
+    });
+    const asked = connected.neighbours(PATH);
+    expect(page.sent.at(-1)).toMatchObject({ method: "viewer.neighbours", params: { path: PATH } });
+    const file = { path: PATH, displayName: "a.txt" };
+    const around = { index: 0, count: 1, first: file, last: file };
+    page.fromParent({ type: "rpc.result", id: 0, result: around });
+    await expect(asked).resolves.toEqual(around);
+    page.fromParent({ type: "neighbours.changed" });
+    expect(changes).toBe(1);
+  });
+
   it("asks for renditions only of an fdash offering them, the opened file's first from init", async () => {
     const older = fakeWindow();
     const connectingOlder = connect(older.view);

@@ -5,10 +5,12 @@ import {
   type DeviceStateStore,
   HIDDEN_FRAMES,
   keymapOf,
+  nameCollator,
   pageById,
   viewerById,
 } from "@fdash-app/web-core";
 import { useCallback, useEffect, useMemo, useRef } from "react";
+import { useTranslation } from "react-i18next";
 import { FrameDeskProvider } from "../features/frames/frame-desk-context.ts";
 import { FrameLayer } from "../features/frames/frame-layer.tsx";
 import { useJobActions } from "../features/jobs/use-jobs.ts";
@@ -18,6 +20,7 @@ import { useLayout } from "../features/layout/use-layout.ts";
 import { createFormatters } from "../features/panel/format.ts";
 import { usePluginList } from "../features/plugins/use-plugin-list.ts";
 import { ScreensProvider } from "../features/screens/screens-context.ts";
+import { useTabDefaults } from "../features/settings/use-tab-defaults-sync.ts";
 import { jobContext } from "../features/shell/job-context.ts";
 import type { RunExtra } from "../features/shell/use-shell-context.ts";
 import { useTabPages } from "../features/viewers/use-tab-pages.ts";
@@ -92,6 +95,13 @@ export function DetachedShell(props: DetachedShellProps) {
   );
   useKeyboard({ platform, keymap, run, isEnabled, workspace, onType: () => undefined });
 
+  // The lists are in the app's window, so a viewer steps through its folder as a new tab would show it.
+  const { language } = useTranslation().i18n;
+  const tabDefaults = useTabDefaults(settings);
+  const lists = useMemo(
+    () => ({ collator: nameCollator(language), tabDefaults, narrowing: () => null }),
+    [language, tabDefaults],
+  );
   const view: ViewersView = {
     loaded: plugins !== undefined,
     // Only a window for a mouse gets here; a page that needs one stays when the pointer changes.
@@ -122,6 +132,7 @@ export function DetachedShell(props: DetachedShellProps) {
       isAttended: state.isAttended,
       openFolder: () => false,
       rowsOfTab: () => undefined,
+      lists,
       startTask: state.startTask,
       jobs: data.knownJobs,
     },

@@ -104,6 +104,20 @@ export const FrameJobSchema = z.object({
   error: ErrorBodySchema.optional(),
 });
 
+/**
+ * Where a file is among those of its folder that its viewer opens, in the order the user sees them (capability
+ * `frame.viewer.neighbours`). At the ends `previous` or `next` is absent; `first` and `last` may be the file itself.
+ */
+export const FrameNeighboursSchema = z.object({
+  /** From 0. */
+  index: z.int().nonnegative(),
+  count: z.int().positive(),
+  first: FrameFileSchema,
+  previous: FrameFileSchema.optional(),
+  next: FrameFileSchema.optional(),
+  last: FrameFileSchema,
+});
+
 /** Core calls a plugin page may make: params and result of each, validated on both sides. */
 export const FRAME_RPC = {
   listDirectory: {
@@ -148,6 +162,17 @@ export const FRAME_RPC = {
    * panel's cursor on it; any other path is refused (`PERMISSION_DENIED`).
    */
   "viewer.showing": { params: z.strictObject({ path: VfsPathSchema }), result: z.null() },
+  /**
+   * The files around `path`, a file of the folder the viewer was opened in (plugin API 0.6.2, capability
+   * `frame.viewer.neighbours`): those the viewer opens by their names, in the order, and with the hidden files and the
+   * filter, of the list it was opened from; without that list, as a new tab would show the folder. `path` itself always
+   * counts. `NOT_FOUND` when the folder does not have it any more. Needs `permissions.fs: "read"`. A page that asked
+   * hears by `neighbours.changed` when to ask again.
+   */
+  "viewer.neighbours": {
+    params: z.strictObject({ path: VfsPathSchema }),
+    result: FrameNeighboursSchema,
+  },
   /**
    * A rendition of a file the page may read, for an image shown `edge` device pixels long (its
    * CSS size times `devicePixelRatio`); fdash picks the nearest size it makes (capability
@@ -227,6 +252,7 @@ export const FRAME_RPC_METHODS = Object.keys(FRAME_RPC) as [FrameRpcMethod, ...F
  */
 export const FRAME_CALL_CAPABILITIES = {
   "viewer.showing": "frame.viewer.showing",
+  "viewer.neighbours": "frame.viewer.neighbours",
   "rendition.url": "frame.renditions",
   "settings.get": "frame.settings",
   "settings.set": "frame.settings.set",
@@ -321,6 +347,11 @@ export const HostToFrameSchema = z.discriminatedUnion("type", [
    * the page gets those fdash still has, so a page that was loaded again finds the task it left.
    */
   z.object({ type: z.literal("job.changed"), job: FrameJobSchema }),
+  /**
+   * What `viewer.neighbours` answered may be different now: the folder, the order of its list or what that shows changed.
+   * Only a page that asked hears it.
+   */
+  z.object({ type: z.literal("neighbours.changed") }),
   /** Files and folders were dragged from a list and dropped on the page (slot `tab`, capability `frame.drop`). */
   z.object({ type: z.literal("files.dropped"), files: z.array(HandedFileSchema).min(1) }),
   /** `result` is validated against `FRAME_RPC[method].result` of the call with this `id`. */
@@ -354,6 +385,7 @@ export const FrameToHostSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("focus.leave"), token: FrameTokenSchema }),
 ]);
 
+export type FrameNeighbours = z.infer<typeof FrameNeighboursSchema>;
 export type FrameJob = z.infer<typeof FrameJobSchema>;
 export type HostToFrame = z.infer<typeof HostToFrameSchema>;
 export type FrameToHost = z.infer<typeof FrameToHostSchema>;

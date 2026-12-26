@@ -64,6 +64,7 @@ pub(crate) const SCHEMAS: &[(&str, &Schema, Normalize)] = &[
     ("FormValuesSchema", &FORM_VALUES_SCHEMA, rewrite::<FormValuesDto>),
     ("FrameFileSchema", &FRAME_FILE_SCHEMA, rewrite::<FrameFile>),
     ("FrameJobSchema", &FRAME_JOB_SCHEMA, rewrite::<FrameJob>),
+    ("FrameNeighboursSchema", &FRAME_NEIGHBOURS_SCHEMA, rewrite::<FrameNeighbours>),
     ("FrameRenditionSchema", &FRAME_RENDITION_SCHEMA, rewrite::<FrameRendition>),
     ("FrameThemeSchema", &FRAME_THEME_SCHEMA, rewrite::<FrameTheme>),
     ("FrameToHostSchema", &FRAME_TO_HOST_SCHEMA, rewrite::<FrameToHost>),

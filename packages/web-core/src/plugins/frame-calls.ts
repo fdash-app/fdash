@@ -46,6 +46,8 @@ export interface FrameCalls {
   showMessage(level: "info" | "warning" | "error", text: string): Promise<FrameCallResult>;
   /** A viewer shows another file of its folder now (checked by the host before this is reached). */
   showing(path: VfsPathDto): Promise<FrameCallResult>;
+  /** The files around one of the viewer's folder (`viewer.neighbours`; checked by the host before this is reached). */
+  neighbours(path: VfsPathDto): Promise<FrameCallResult>;
   /**
    * A rendition of the file for an image `edge` device pixels long (ADR-0034, viewer use); with
    * `facts`, the core makes the file's smallest rendition first when it knows no placeholder.

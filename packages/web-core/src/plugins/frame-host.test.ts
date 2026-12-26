@@ -56,6 +56,12 @@ function setup(
     openPath: answer("openPath", null),
     showMessage: answer("showMessage", null),
     showing: answer("showing", null),
+    neighbours: answer("neighbours", {
+      index: 0,
+      count: 1,
+      first: { path: PATH, displayName: "a.txt" },
+      last: { path: PATH, displayName: "a.txt" },
+    }),
     settings: answer("settings", { size: "auto" }),
     saveSettings: answer("saveSettings", { size: "small" }),
     saveState: answer("saveState", null),
@@ -139,6 +145,7 @@ describe("FrameHost", () => {
         file: { path: PATH, displayName: "a.txt", size: 5 },
         capabilities: [
           "frame.viewer.showing",
+          "frame.viewer.neighbours",
           "frame.renditions",
           "frame.settings",
           "frame.settings.set",
@@ -522,6 +529,39 @@ describe("FrameHost", () => {
   });
 
   // The contract promises only what fdash does (M5-8): no arguments, `null` once the command is taken.
+  it("tells the files around one only of the viewer's folder, and later that they may be others", async () => {
+    const ask = (id: number, path: unknown) => ({
+      type: "rpc.call",
+      token: TOKEN,
+      id,
+      method: "viewer.neighbours",
+      params: { path },
+    });
+    const { host, posted, called, settle, ready } = setup();
+    ready();
+    // A page that never asked hears nothing.
+    host.neighboursChanged();
+    expect(posted).toEqual([]);
+    host.receive(ask(0, PATH));
+    await settle();
+    expect(posted).toMatchObject([{ type: "rpc.result", id: 0, result: { index: 0, count: 1 } }]);
+    host.neighboursChanged();
+    expect(posted.at(-1)).toEqual({ type: "neighbours.changed" });
+    host.receive(ask(1, { ...PATH, segments: ["elsewhere", "deeper", "a.txt"] }));
+    await settle();
+    expect(posted.at(-1)).toMatchObject({ type: "rpc.error", error: { code: "PERMISSION_DENIED" } });
+    expect(called).toEqual(["neighbours"]);
+    host.close();
+    host.neighboursChanged();
+    expect(posted).toHaveLength(3);
+
+    const blind = setup(false);
+    blind.ready();
+    blind.host.receive(ask(0, PATH));
+    await blind.settle();
+    expect(blind.posted).toMatchObject([{ type: "rpc.error", error: { code: "PERMISSION_DENIED" } }]);
+  });
+
   it("runs the plugin's own command without arguments and answers null", async () => {
     const { host, posted, called, settle, ready } = setup();
     ready();

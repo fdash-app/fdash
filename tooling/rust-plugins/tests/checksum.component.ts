@@ -17,7 +17,7 @@ const harness = (files = {}) => createPluginHarness(plugin, { manifest, files, c
 describe("checksum plugin", () => {
   it("declares in its handshake what its manifest declares", async () => {
     expect(await harness().hello("task")).toEqual({
-      apiVersion: "0.6.1",
+      apiVersion: "0.6.2",
       requires: manifest.capabilities.requires,
       uses: manifest.capabilities.uses,
     });

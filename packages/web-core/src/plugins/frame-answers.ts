@@ -25,6 +25,7 @@ const FILE_METHODS: ReadonlySet<FrameRpcMethod> = new Set([
   "file.url",
   "text.url",
   "rendition.url",
+  "viewer.neighbours",
 ]);
 const TASK_METHODS: ReadonlySet<FrameRpcMethod> = new Set(["task.start", "task.cancel"]);
 
@@ -32,7 +33,8 @@ const TASK_METHODS: ReadonlySet<FrameRpcMethod> = new Set(["task.start", "task.c
  * What fdash answers a plugin page's calls: each call's params and result are validated against its
  * `FRAME_RPC` entry. File calls need the plugin's `permissions.fs` and answer viewers only: a page in a tab of
  * its own hands its files to a task of its plugin. `invokeCommand` reaches only the plugin's own commands, and
- * `viewer.showing` is taken only from a viewer and only for a file of the folder it was opened in (OQ-12).
+ * `viewer.showing` and `viewer.neighbours` are taken only from a viewer and only for a file of the folder it was opened
+ * in (OQ-12).
  */
 export class FrameAnswers {
   readonly #deps: FrameHostDeps;
@@ -144,14 +146,15 @@ export class FrameAnswers {
         return calls.openPath(params.path as VfsPathDto);
       case "showMessage":
         return calls.showMessage(params.level as "info" | "warning" | "error", params.text as string);
-      case "viewer.showing": {
+      case "viewer.showing":
+      case "viewer.neighbours": {
         const path = params.path as VfsPathDto;
         const opened = slot === "viewer" ? this.#deps.start.file?.path : undefined;
         if (opened === undefined) return failure("PERMISSION_DENIED", "Only a viewer shows a file");
         if (!inFolderOf(path, opened)) {
           return failure("PERMISSION_DENIED", "A viewer shows only files of the folder it was opened in");
         }
-        return calls.showing(path);
+        return method === "viewer.showing" ? calls.showing(path) : calls.neighbours(path);
       }
       case "rendition.url":
         return this.#renditionUrl(params.path as VfsPathDto, params.edge as number);

@@ -1,6 +1,6 @@
 /**
- * The images of the folder an image is in, for Next and Previous (pure). The page lists the folder
- * through fdash (`listDirectory`); this picks the files the viewer shows, in name order (numbers
+ * The images of a folder for Next and Previous on an fdash that does not tell them (before plugin API 0.6.2;
+ * `image-steps.ts`): the page lists the folder itself, and this picks the files the viewer shows, in name order (numbers
  * by value, so `img2` comes before `img10`), keeping the shown file even when it is hidden.
  */
 
@@ -33,12 +33,4 @@ export function imageSiblings<P>(
     .filter((entry) => entry.kind === "file" && isImageName(entry.displayName))
     .filter((entry) => !entry.isHidden || isCurrent(entry))
     .sort((a, b) => collator.compare(a.displayName, b.displayName));
-}
-
-/** The index after a step, staying at the ends (no wrap: the end of the folder is felt). */
-export function stepIndex(index: number, count: number, step: -1 | 1 | "first" | "last"): number {
-  if (count === 0) return -1;
-  if (step === "first") return 0;
-  if (step === "last") return count - 1;
-  return Math.min(count - 1, Math.max(0, index + step));
 }

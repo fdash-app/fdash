@@ -30,8 +30,8 @@ Server side (brief 8.7, 14.1 item 6):
   preflight for `Range`. A restart ends every token. The token is in the query because it carries
   the path and may be longer than a path parameter.
 - `GET /plugins` lists each plugin's `viewers` and `fileTypes` (icons sanitised by the discovery
-  with the command icon sanitiser, ADR-0026). The host offers capabilities `frame.v2` and
-  `frame.viewer.showing` (plugin API 0.4, OQ-12); `frame.v1` (frame protocol 1) is withdrawn (M5-7).
+  with the command icon sanitiser, ADR-0026). The host offers capabilities `frame.v2`,
+  `frame.viewer.showing` (plugin API 0.4, OQ-12) and `frame.viewer.neighbours` (0.6.2) among others; `frame.v1` (frame protocol 1) is withdrawn (M5-7).
 
 Web side:
 
@@ -182,13 +182,23 @@ Web side:
   without a call on an older fdash), `FrameHost` takes it only from a viewer and only for a file of
   the folder the viewer was opened in, and web-core `followShownFile` changes the file of the viewer's tab (its
   name and the frame's follow, the page stays loaded) and puts the cursor of the tab it came from on it when that tab lists it, so closing the viewer leaves the cursor there.
+- Which file comes next is fdash's answer, not the page's: the frame call `viewer.neighbours` (plugin API 0.6.2, capability
+  `frame.viewer.neighbours`) names the files around one, the first, the last, its place and the count, never the whole folder.
+  The rule is web-core only. `steppedList` (`tab-kinds/`) says whose list counts: that of the tab the viewer came from
+  while it shows the file's folder, with its sort, hidden files and narrowing; else the folder as a new tab would show it.
+  `folderView` (`listing/`) sorts it once for the panel and the viewer. `fileNeighbours` leaves out folders and files the
+  viewer does not open (`opensByName`: by the manifest, not by content) and looks the file up, so a step does not
+  go through the folder again. A file the list hides counts at the place its sort gives it, only while it is the one asked for.
+- apps/web `useNeighbours` keeps the folders of the viewers in sight loaded. When what the answer is made of changes (order,
+  hidden files, narrowing, the files), `FrameHost` tells a page that has asked before `neighbours.changed`, and it asks again.
 - `plugins/text-viewer` is a page only (no server entry) that shows a text file of any size: [text-viewer.md](text-viewer.md).
 - `plugins/image-viewer` is a page too: each image is a `Picture` (`src/picture.ts`) drawn in one
   layout box: the ThumbHash placeholder (`src/placeholder.ts`), a rendition sized to the stage,
   the original from a capability URL when zoom needs it or at once when it is not larger
   (`src/sources.ts`); fit and zoom (`src/zoom.ts`), pointer gestures (`src/gestures.ts`: swipe,
-  drag, pinch; the picture area has `touch-action: none`), and Next and Previous among the
-  folder's images, which it lists itself through `listDirectory` (`src/siblings.ts`), with their
+  drag, pinch; the picture area has `touch-action: none`), and Next and Previous in the
+  order of `viewer.neighbours` (`src/image-steps.ts`; an fdash without it: the folder's images by name, which the page lists
+  itself through `listDirectory`, `src/siblings.ts`), with their
   renditions fetched ahead (`src/rendition-store.ts`, at most three held). fdash's dialog keeps
   the opened file's title (OQ-12).
   An SVG file comes as plain bytes, which no browser draws, so the page reads it and gives it to the `<img>` as an SVG

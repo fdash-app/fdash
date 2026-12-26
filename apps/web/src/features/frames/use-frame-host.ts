@@ -27,6 +27,11 @@ export interface FrameHostOptions {
   readonly settings?: boolean;
   /** Its plugin's jobs, for a page of a plugin that uses `frame.tasks`; absent for any other. */
   readonly jobs?: readonly FrameJob[];
+  /**
+   * What the files around the shown one depend on, for a viewer in sight that asks for them: the page hears when one
+   * of these is another.
+   */
+  readonly neighbours?: readonly unknown[];
   readonly calls: FrameCalls;
   /** A forwarded app key (`Escape`, `F3`). */
   readonly onKey: (chord: string) => void;
@@ -120,6 +125,16 @@ export function useFrameHost(options: FrameHostOptions) {
   }, [contextKey]);
 
   useEffect(() => host.current?.host.jobsChanged(options.jobs ?? []), [options.jobs]);
+
+  const { neighbours } = options;
+  const around = useRef(neighbours);
+  useEffect(() => {
+    if (neighbours === undefined) return;
+    const known = around.current;
+    around.current = neighbours;
+    if (known?.length === neighbours.length && known.every((each, at) => each === neighbours[at])) return;
+    host.current?.host.neighboursChanged();
+  }, [neighbours]);
 
   /** Tells the page it has the focus now (the frame element got it, m6-accessibility item 14). */
   const focusEntered = useCallback(() => host.current?.host.focusEntered(), []);

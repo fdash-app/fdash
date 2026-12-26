@@ -1,0 +1,119 @@
+import { formatPathText, type VfsPathDto } from "@fdash-app/contracts";
+import {
+  type FileList,
+  type FrameCallResult,
+  fileNeighbours,
+  findTab,
+  opensByName,
+  type Row,
+  type SteppedList,
+  steppedList,
+  type TabDefaults,
+  type TabState,
+  viewerData,
+} from "@fdash-app/web-core";
+import { useQueries, useQueryClient } from "@tanstack/react-query";
+import { useMemo, useRef } from "react";
+import { CoreCallError } from "../core-call.ts";
+import { useCoreClient } from "../core-client-context.tsx";
+import { folderListingQuery } from "../panel/listing-queries.ts";
+import type { NarrowingOf } from "../panel/use-panel-view.ts";
+import { useFileTypes } from "../plugins/use-file-types.ts";
+import { usePluginList } from "../plugins/use-plugin-list.ts";
+import type { WorkspaceStore } from "../workspace/workspace-store.ts";
+import { frameAnswer } from "./frame-answer.ts";
+
+/** How the lists of this window show a folder. */
+export interface ListLooks {
+  readonly collator: Intl.Collator;
+  /** What a new tab starts with. */
+  readonly tabDefaults: TabDefaults;
+  readonly narrowing: NarrowingOf;
+}
+
+const GONE: FrameCallResult = {
+  ok: false,
+  error: { code: "NOT_FOUND", message: "The folder does not have this file any more" },
+};
+
+/**
+ * The files around the one a viewer shows (frame call `viewer.neighbours`), in the list it was opened from (web-core
+ * `steppedList`, `fileNeighbours`). The folders of the viewers in `shown` stay loaded, so the pages hear of changes.
+ */
+export function useNeighbours(store: WorkspaceStore, shown: readonly TabState[], looks: ListLooks) {
+  const client = useCoreClient();
+  const queryClient = useQueryClient();
+  const plugins = usePluginList().data;
+  const fileTypes = useFileTypes();
+  /** Of each viewer the same function while the plugins are the same. */
+  const opensOf = useMemo(() => {
+    const byViewer = new Map<string, FileList["opens"]>();
+    return (viewerId: string) => {
+      const opens = byViewer.get(viewerId) ?? opensByName(plugins ?? [], viewerId, fileTypes);
+      byViewer.set(viewerId, opens);
+      return opens;
+    };
+  }, [plugins, fileTypes]);
+  const latest = useRef({ looks, opensOf });
+  latest.current = { looks, opensOf };
+
+  const listOf = (tabId: string) => steppedList(store.getState(), tabId, latest.current.looks.tabDefaults);
+  const fileList = (
+    tabId: string,
+    { sort, showHidden, tab }: SteppedList,
+    rows: readonly Row[],
+  ): FileList => {
+    const { looks: now, opensOf: opensNow } = latest.current;
+    const viewer = findTab(store.getState(), tabId);
+    const data = viewer === undefined ? undefined : viewerData(viewer);
+    return {
+      rows,
+      options: { sort, showHidden, collator: now.collator },
+      narrowing: tab === null ? null : now.narrowing(tab),
+      opens: opensNow(data?.viewerId ?? ""),
+    };
+  };
+
+  const folders = new Map(
+    shown.flatMap(({ id }) => {
+      const list = listOf(id);
+      return list === undefined ? [] : [[formatPathText(list.folder), list.folder] as const];
+    }),
+  );
+  const listings = useQueries({
+    queries: [...folders.values()].map((folder) => ({
+      ...folderListingQuery(client, queryClient, folder),
+      // The panel that lists it has asked already; this observer counts too by then.
+      refetchOnMount: (query: { getObserversCount(): number }) => query.getObserversCount() <= 1,
+    })),
+  });
+  const rowsOf = new Map([...folders.keys()].map((text, at) => [text, listings[at]?.data?.rows] as const));
+
+  return {
+    /** What the answer for a viewer in sight is made of; `undefined` for any other tab. */
+    madeOf: (tabId: string): readonly unknown[] | undefined => {
+      const list = shown.some(({ id }) => id === tabId) ? listOf(tabId) : undefined;
+      if (list === undefined) return undefined;
+      const rows = rowsOf.get(formatPathText(list.folder));
+      const { options, narrowing, opens } = fileList(tabId, list, rows ?? []);
+      const { sort, showHidden, collator } = options;
+      return [rows, sort.key, sort.dir, showHidden, collator, narrowing, opens];
+    },
+    neighbours: async (tabId: string, path: VfsPathDto): Promise<FrameCallResult> => {
+      const asked = listOf(tabId);
+      const name = path.segments.at(-1);
+      if (asked === undefined || name === undefined) return GONE;
+      try {
+        const { rows } = await queryClient.ensureQueryData(
+          folderListingQuery(client, queryClient, asked.folder),
+        );
+        // The order may have changed while the folder was read.
+        const found = fileNeighbours(fileList(tabId, listOf(tabId) ?? asked, rows), name);
+        return found === undefined ? GONE : { ok: true, value: found };
+      } catch (error) {
+        if (error instanceof CoreCallError) return frameAnswer({ ok: false, error: error.error });
+        throw error;
+      }
+    },
+  };
+}

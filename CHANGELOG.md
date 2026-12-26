@@ -34,10 +34,12 @@ break things, which "Breaking changes" then names first; a new patch version (0.
 - A plugin's tab can move to a window of its own and back, as a viewer can: "Move to a new window" in its header or in the menu of its tab. What you were doing goes along, and previews of plans, questions and the progress of its jobs show in that window. Closing the window closes the plugin; "Attach back" returns it to its panel.
 - For plugin authors: in a window of its own `invokeCommand`, `startTask` and `cancelTask` now work, for viewers too. `openPath` and commands that open a page are still refused.
 - Text in the PDF viewer can be selected and copied, with the mouse, by a long press or with "Select all", over several pages too. A screen reader reads the text of the pages.
+- For plugin authors: a viewer can ask fdash which file comes before and after the one it shows, in the order of the user's list (`page.neighbours(path)`, plugin API 0.6.2), and hears when that order changes.
 - "Find" (Ctrl+F) in the PDF viewer searches the whole document, marks the matches on the pages, counts them and goes from one to the next. A document without text, such as a scan, says so.
 
 ### Changed
 
+- Next and Previous in the image viewer follow the list you opened the image from: its order and direction, its hidden files when they are shown, and only what its filter leaves. When you sort or filter the list while an image is open, they follow at once. Before, they always went by name and left hidden files out.
 - A plugin's plan that is open for review in two windows is decided once: the other preview closes with a message, and fdash refuses to start the plan again with other choices.
 - Scrolling fast through a large folder is smoother: far fewer frames are late, on the desktop and on a phone.
 - The PDF viewer keeps your place in the page when you zoom, instead of going back to the top of the page.

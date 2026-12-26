@@ -38,6 +38,8 @@ export class FrameHost {
   #closed = false;
   readonly #answers: FrameAnswers;
   readonly #jobs: FrameJobs;
+  /** The page asked for the files around the shown one: it hears when they may be others. */
+  #askedNeighbours = false;
   /** Counts the changes of the context: only the newest is told. */
   #change = 0;
   /** Dropped on the page before it said `ready`: told right after `init`. */
@@ -187,6 +189,11 @@ export class FrameHost {
     this.#jobs.changed(jobs);
   }
 
+  /** The folder of the viewer's file, the order of its list or what that shows changed. */
+  neighboursChanged(): void {
+    if (this.#askedNeighbours && !this.#closed) this.#deps.post({ type: "neighbours.changed" });
+  }
+
   /** Files and folders were dropped on the page (capability `frame.drop`). */
   filesDropped(files: FrameFiles): void {
     if (!this.#started) this.#dropped = [...this.#dropped, ...files];
@@ -200,6 +207,7 @@ export class FrameHost {
 
   /** Answers a call, whatever happens: a page waits for every one. */
   async #call(id: number, method: FrameRpcMethod, params: unknown): Promise<void> {
+    if (method === "viewer.neighbours") this.#askedNeighbours = true;
     const answer = await this.#answers.answer(method, params);
     if (this.#closed) return;
     if (answer.ok && this.#deps.usesSettings === true && SETTINGS_METHODS.has(method)) {

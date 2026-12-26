@@ -1,4 +1,4 @@
-import { mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { crc32, deflateSync } from "node:zlib";
 import { pdf, writePdf } from "./pdf-files.ts";
@@ -68,6 +68,29 @@ export function writeManyImages(): void {
   rmSync(folder, { recursive: true, force: true });
   mkdirSync(folder, { recursive: true });
   for (let n = 100; n < 160; n += 1) writeFileSync(join(folder, `${n}.png`), png(40, 30, [n, 160, 60]));
+}
+
+/**
+ * Images in `/work/order` whose order by name, by size and by date all differ: `a.png`, `b.png`, `c.png` and the hidden
+ * `.d.png`. By size (smallest first) they are b, d, a, c; by date (oldest first) c, a, d, b.
+ */
+export function writeOrderedImages(): void {
+  const folder = join(WORK_ROOT, "order");
+  rmSync(folder, { recursive: true, force: true });
+  mkdirSync(folder, { recursive: true });
+  const images = [
+    { name: "a.png", padding: 3000, day: 2 },
+    { name: "b.png", padding: 1000, day: 4 },
+    { name: "c.png", padding: 4000, day: 1 },
+    { name: ".d.png", padding: 2000, day: 3 },
+  ];
+  for (const { name, padding, day } of images) {
+    const path = join(folder, name);
+    // Decoders stop at the end of the picture.
+    writeFileSync(path, Buffer.concat([png(40, 30, [40, 160, 60]), Buffer.alloc(padding)]));
+    const time = new Date(2024, 0, day);
+    utimesSync(path, time, time);
+  }
 }
 
 /** Photos for the image viewer's renditions (ADR-0034, viewer use): their own size, in pixels. */
