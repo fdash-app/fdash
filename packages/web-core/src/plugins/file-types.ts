@@ -100,7 +100,7 @@ export type FileTypeDecision =
     };
 
 /**
- * The one place a file's type is decided (row icons, the viewer choice, Info, thumbnails): a type
+ * The one place a file's type is decided (row icons, the viewer choice, Info): a type
  * the content probe named (`probed`), else the type by name (`resolveFileType`), else none. A
  * probed id that no enabled plugin declares any more falls back to the name.
  */

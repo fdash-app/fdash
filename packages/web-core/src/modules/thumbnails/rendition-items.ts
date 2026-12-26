@@ -2,7 +2,7 @@ import type { PluginDto, VfsPathDto } from "@fdash-app/contracts";
 import type { Row } from "../../listing/listing-view.ts";
 import { needsProbe } from "../../plugins/file-hints.ts";
 import { matchedExtension } from "../../plugins/file-match.ts";
-import { decideFileType, type FileTypeTable } from "../../plugins/file-types.ts";
+import type { FileTypeTable } from "../../plugins/file-types.ts";
 
 /**
  * The longest edge asked for list thumbnails, in device pixels: the largest row icon (32 CSS px)
@@ -22,17 +22,19 @@ export interface RenditionItem {
   readonly rendition: true;
 }
 
-/** Whether an enabled rendition plugin names the file, by extension or by its type. */
+/**
+ * Whether an enabled rendition plugin names the file, by its extension or by any of the types that claim it, as the
+ * core decides it for a file it has not probed (`file_roles.rs`; `rust/vectors/rendition-names.json` has cases for both).
+ */
 export function mayHaveRendition(name: string, plugins: readonly PluginDto[], table: FileTypeTable): boolean {
-  const decided = decideFileType(name, table);
-  const typeId = decided.pending ? undefined : decided.fileType?.id;
+  const claiming = table.types.filter((type) => matchedExtension(name, type.extensions) !== undefined);
   return plugins.some(
     (plugin) =>
       plugin.status === "enabled" &&
       (plugin.renditions ?? []).some(
         (role) =>
           matchedExtension(name, role.extensions) !== undefined ||
-          (typeId !== undefined && role.fileTypes.includes(typeId)),
+          claiming.some((type) => role.fileTypes.includes(type.id)),
       ),
   );
 }

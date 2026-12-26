@@ -11,6 +11,10 @@ replay them.
 (`docs/progress/remove-node-core.md`). Nothing can make them again, and they are never made from the Rust core: that would
 test the code against itself.
 
+**Written by people**: `rendition-names.json`, the files whose thumbnail may be asked for, with the declarations of plugins
+that decide it. The core (`crates/application/tests/use_cases/rendition_names.rs`) and `mayHaveRendition` of `web-core`
+(`tooling/architecture/src/rendition-names.test.ts`) answer the same.
+
 ## Where the fixed files come from
 
 - `domain/`: `packages/domain` at commit `f62fd08c` of the branch `backup/dev-before-final-squash` ("test: take the lists and limits the domain shares from the

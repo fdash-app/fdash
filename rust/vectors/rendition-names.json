@@ -1,0 +1,28 @@
+{
+  "fileTypes": [
+    { "id": "text", "extensions": [".txt", ".ts"], "mimeTypes": ["text/plain"] },
+    { "id": "video", "extensions": [".mkv", ".ts"], "mimeTypes": [] },
+    { "id": "backup", "extensions": [".old", ".jpg.old"], "mimeTypes": [] },
+    { "id": "web-image", "extensions": [], "mimeTypes": ["image/webp"] }
+  ],
+  "renditions": { "fileTypes": ["video", "web-image"], "extensions": [".jpg", ".cbz.bak"] },
+  "names": [
+    ["a.jpg", true],
+    ["A.JPG", true],
+    ["a.txt", false],
+    ["a.mkv", true],
+    ["Film.MKV", true],
+    ["both.ts", true],
+    ["a.webp", false],
+    [".jpg", false],
+    [".mkv", false],
+    ["..mkv", true],
+    ["jpg", false],
+    ["a.jpg.old", false],
+    ["a.cbz.bak", true],
+    ["a.bak", false],
+    ["a.jpgx", false],
+    ["README", false],
+    ["é 1.jpg", true]
+  ]
+}

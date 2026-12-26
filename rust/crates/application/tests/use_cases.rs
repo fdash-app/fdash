@@ -28,6 +28,7 @@ mod use_cases {
     pub(crate) mod plugin_tasks;
     pub(crate) mod plugins;
     pub(crate) mod read;
+    pub(crate) mod rendition_names;
     pub(crate) mod renditions;
     pub(crate) mod retry_job;
     pub(crate) mod settings;
