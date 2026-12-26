@@ -10,6 +10,7 @@ switched off or removed without touching the rest (AGENTS.md "Features are modul
 | web-core  | `packages/web-core/src/modules/<name>/` (pure state, commands, contributions)                                           | `modules/registry.ts` (`MODULE_REGISTRY`, with the `enabled` flag) and `modules/index.ts` |
 | apps/web  | `apps/web/src/modules/<name>/` (the `WebModule`: strings and an instance with commands, state and UI)                   | `modules/registry.ts` (`WEB_MODULES`)                                                     |
 | contracts | `packages/contracts/src/modules/<name>/` (its `defineUserData` declaration; only a module with per-user data, ADR-0032) | `modules/registry.ts` (`USER_DATA_REGISTRY`) and `modules/index.ts`                       |
+| core      | `rust/modules/<name>/` (a crate: routes, use cases, I/O; only a module with a larger part in the core, ADR-0056)        | `server/src/modules.rs` (`MODULES`), two `Cargo.toml` and `RUST_MODULES`                  |
 
 - A web-core module (`CoreModule`) contributes default keys (merged into `DEFAULT_DESKTOP_KEYMAP`),
   entries of the phone's action bar lists (`withModuleEntries`, placed after a named item, into
@@ -21,11 +22,10 @@ switched off or removed without touching the rest (AGENTS.md "Features are modul
   `jobs/job-actions.ts`), groups of plugin commands (`pluginCommandGroups`, read
   by `pluginCommands`; menus show a group as a submenu), a drawer swipe of the single layout's
   pager (`drawerSwipe`: whether a swipe to the right pulls in the places drawer instead of turning
-  to the previous tab, read by `swipeOpensDrawer`), settings of this device (`deviceSettings`:
-  on/off choices with a default and a label key, `ComposedModules.deviceSettings`; the settings
-  dialog lists them among the device's settings, stored as `DeviceSettings.modules`
-  `<module id>.<key>` only once changed, read through `moduleSetting`; values of a module that is
-  switched off or removed stay untouched), members of the web app manifest (`webManifest`, merged in module order into
+  to the previous tab, read by `swipeOpensDrawer`), settings (`settings`: on/off choices with a
+  label key, a category and a section, `ComposedModules.settings`; their type and default are declared in
+  contracts with `defineModuleSettings`, their values are the user's settings `modules["<module id>.<key>"]`,
+  read through `moduleSetting`; values of a module that is switched off or removed stay untouched), members of the web app manifest (`webManifest`, merged in module order into
   `ComposedModules.webManifest` and read when the app is built, see [PWA](pwa.md)) and a command factory. A command on one of a module's own
   items gets it as the generic `targetItem` (an id the module chooses); a job action gets its job as
   `targetJobId`. Only enabled modules contribute
@@ -49,7 +49,7 @@ switched off or removed without touching the rest (AGENTS.md "Features are modul
   the page has no tabs), `pluginsHeading(page)` (above the installed plugins) and `installedPlugin({ ...page, plugin })` (in the
   entry of an installed plugin), where `page` has the plugins, the formatters, `onStaged`, which hands a staged package to the page's
   confirmation, and `onFirst`, which names the plugins to list first (`orderedPlugins`; taken once for each reading of an index), `rowDecorator(props)` (a component
-  every file list renders with its rows, the blocks in view and the module's device settings; it
+  every file list renders with its rows, the blocks in view and the module's settings; it
   draws nothing and reports through the bound `report` what to draw in place of rows' icons, ui-kit
   `FileListRow.leading`, the first module's decoration of a row wins; `Modules.rowDecorators`,
   given to the lists by `RowDecorationsProvider` and read by `useRowDecorations`), `start()` (run once the shell is up
@@ -69,8 +69,9 @@ switched off or removed without touching the rest (AGENTS.md "Features are modul
   (`modules-isolated`). `pnpm check:module-removal <name>` (`tooling/check/module-removal.mjs`)
   copies the tree to `.test-tmp/`, deletes the module's folders, its registry lines and its e2e
   specs (`e2e/*-<name>.spec.ts`, also in `e2e/electron/`) and page objects (`e2e/pages/<name>-*.ts`), generates what
-  Rust has from the contracts (`pnpm gen:rust-contracts`, needed when the module declares user data), and runs the type
-  build, the dependency rules and the unit and web suites on the rest. It does not build the Rust workspace.
+  Rust has from the contracts (`pnpm gen:rust-contracts`), and runs the type
+  build, the dependency rules and the unit and web suites on the rest. Of a module with a part in the core it also deletes the crate, its
+  lines and its conformance cases (`cases/<name>*.ts`, `harness/<name>*.ts`), and runs clippy and the tests of the whole Rust workspace.
 - No file outside a module names its commands: `tooling/architecture/src/module-leaks.test.ts`
   takes the module folders from both registries and the command ids from the web-core modules,
   and fails on a string literal in any other source, test or e2e file that is such an id or starts
@@ -113,8 +114,8 @@ switched off or removed without touching the rest (AGENTS.md "Features are modul
 - Plugin repositories (`plugin-repositories`, ADR-0047): web-core `modules/plugin-repositories/` holds what a repository's plugin offers
   (`availablePlugins`: install, update, or replace one from elsewhere), what it says about an installed one (`installedOrigin`), the
   versions to choose from (`versionChoices`) and the texts of problems; apps/web `modules/plugin-repositories/` holds the tab
-  "Available", the check for updates and the update in an installed plugin's entry. The server's half is not a module: the routes
-  `/plugin-repositories` are part of the core.
+  "Available", the check for updates and the update in an installed plugin's entry. Its routes and wire types are in contracts
+  `modules/plugin-repositories/`, its part of the core is the crate `rust/modules/plugin-repositories/` ([Modules of the core](core-modules.md)).
 - Job times (`job-times`): web-core `modules/job-times/` holds `jobTime` (when a job ran: ended,
   started or created, owner decision 2026-12-21); apps/web `modules/job-times/` adds it to each
   job row's second line through `jobDetail`, written short by `Formatters.shortDate`.

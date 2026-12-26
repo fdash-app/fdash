@@ -1,12 +1,12 @@
 import { cn, Splitter, StatusBand, StatusLineEnd } from "@fdash-app/ui-kit";
 import { activeFolder } from "@fdash-app/web-core";
 import { useTranslation } from "react-i18next";
+import { JobsCorner } from "../jobs-corner.tsx";
 import type { LayoutProps } from "../layout-props.ts";
 import { ShellFrame } from "../shell-frame.tsx";
 import { JobsLineButton, PanelStatusLine, statusLineMessages } from "../status-line-slot.tsx";
 import { DesktopHeader } from "./desktop-header.tsx";
 import { FunctionKeys } from "./function-keys.tsx";
-import { JobsCorner } from "./jobs-corner.tsx";
 import { Panel } from "./panel.tsx";
 import { PanelTabs } from "./panel-tabs.tsx";
 import { SPLIT_COLUMNS, STATUS_BAND_SPAN, STATUS_COLUMNS } from "./split-columns.ts";
@@ -23,7 +23,7 @@ import { useSplit } from "./use-split.ts";
 export function DualLayout({ frame, header, workspace: model, bar, status, jobs }: LayoutProps) {
   const { t } = useTranslation();
   const { workspace, views, signals } = model;
-  const split = useSplit(model.deviceSettings, model.saveDeviceSettings, model.viewportWidth);
+  const split = useSplit(model.deviceState, model.saveDeviceState, model.viewportWidth);
   const panelName = (panel: 0 | 1) => (panel === 0 ? t("panel.left") : t("panel.right"));
   const statusAt = (panel: 0 | 1) => (
     <PanelStatusLine

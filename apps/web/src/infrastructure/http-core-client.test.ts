@@ -1,3 +1,4 @@
+import { USER_SETTINGS_DEFAULTS } from "@fdash-app/contracts";
 import { describe, expect, it } from "vitest";
 import { createHttpCoreClient } from "./http-core-client.ts";
 import type { FetchFunction } from "./http-route-transport.ts";
@@ -54,6 +55,20 @@ describe("HttpCoreClient", () => {
     expect(server.calls[0]?.init.method).toBe("GET");
   });
 
+  it("lets a request go on without the page only when it is asked to and short enough", async () => {
+    const server = respond(200, null);
+    const client = createHttpCoreClient({ fetch: server.fetch });
+    const params = { id: "demo", screenId: "demo.one" };
+    const typed = (value: string) => ({
+      params,
+      body: { session: "s1", messages: [{ type: "change" as const, id: "0", seen: 1, n: 1, value }] },
+    });
+    await client.sendScreenMessages(typed("Ada"));
+    await client.sendScreenMessages(typed("Ada"), { outlivesPage: true });
+    await client.sendScreenMessages(typed("x".repeat(30_000)), { outlivesPage: true });
+    expect(server.calls.map(({ init }) => init.keepalive)).toEqual([undefined, true, undefined]);
+  });
+
   it("lists a directory with the path encoded strictly in the query", async () => {
     const listing = { path: { rootId: "media", segments: ["a+b"] }, entries: [], complete: true };
     const server = respond(200, listing);
@@ -67,6 +82,50 @@ describe("HttpCoreClient", () => {
     expect(client.contentUrl("/media/x y", "inline")).toBe(
       "/api/v1/fs/content?path=%2Fmedia%2Fx%20y&disposition=inline",
     );
+  });
+
+  it("reads a listing in parts, each line checked", async () => {
+    const lines = [
+      { type: "start", path: { rootId: "media", segments: [] } },
+      { type: "part", names: ["a"], kinds: "f", sizes: [1], times: [0] },
+      { type: "end", count: 1, tag: "t1" },
+    ];
+    const text = lines.map((line) => `${JSON.stringify(line)}\n`);
+    const server = respond(200, text.join(""));
+    const client = createHttpCoreClient({ fetch: server.fetch });
+    const items: unknown[] = [];
+    const read = await client.readListing({ path: "/media", hidden: "true", known: "t0" }, (item) =>
+      items.push(item),
+    );
+    expect(read).toEqual({ ok: true, value: null });
+    expect(items).toEqual(lines);
+    expect(server.calls[0]?.url).toBe("/api/v1/fs/list/parts?path=%2Fmedia&hidden=true&known=t0");
+
+    const strange = createHttpCoreClient({ fetch: respond(200, `${text[0]}{"type":"news"}\n`).fetch });
+    const failed = await strange.readListing({ path: "/media" }, () => undefined);
+    expect(failed).toMatchObject({ ok: false, error: { kind: "protocol" } });
+    const error = { error: { code: "NOT_FOUND", message: "No such folder" } };
+    const missing = createHttpCoreClient({ fetch: respond(404, error).fetch });
+    expect(await missing.readListing({ path: "/media/x" }, () => undefined)).toEqual({
+      ok: false,
+      error: { kind: "api", ...error.error },
+    });
+  });
+
+  it("ends a listing in parts that its reader gives up on", async () => {
+    const start = '{"type":"start","path":{"rootId":"media","segments":[]}}\n';
+    const fetch: FetchFunction = (_url, { signal }) => {
+      const body = new ReadableStream<Uint8Array>({
+        start(controller) {
+          controller.enqueue(new TextEncoder().encode(start));
+          signal?.addEventListener("abort", () => controller.error(new Error("aborted")));
+        },
+      });
+      return Promise.resolve(new Response(body));
+    };
+    const given = new AbortController();
+    const read = createHttpCoreClient({ fetch }).readListing({ path: "/media" }, () => given.abort(), given);
+    expect(await read).toMatchObject({ ok: false, error: { kind: "network" } });
   });
 
   it("reports a contract mismatch as a protocol error", async () => {
@@ -116,22 +175,20 @@ describe("HttpCoreClient", () => {
     });
   });
 
+  it("says on a phone that it is one, asked at each call, and nothing elsewhere", async () => {
+    const { fetch, calls } = respond(200, { nonsense: true });
+    let device: "phone" | undefined = "phone";
+    const client = createHttpCoreClient({ fetch, device: () => device });
+    await client.getSettings();
+    device = undefined;
+    await client.getSettings();
+    const sent = calls.map(({ init }) => (init.headers as Record<string, string>)["x-fdash-device"]);
+    expect(sent).toEqual(["phone", undefined]);
+  });
+
   it("accepts responses with fields added by a newer server (G34)", async () => {
-    const settings = {
-      theme: "dark",
-      dateFormat: "iso",
-      sizeFormat: "binary",
-      keymap: {},
-      defaultConflictPolicy: "ask",
-      newTabLocation: "home",
-      defaultViewMode: "details",
-      defaultSort: { key: "name", dir: "asc" },
-      showHidden: false,
-      actionBar: { browsing: [], selection: [] },
-      defaultViewers: {},
-      fontSize: 14,
-    };
-    const { fetch } = respond(200, { revision: 2, settings, syncedAt: 1 });
+    const settings = { ...USER_SETTINGS_DEFAULTS, fontSize: 14 };
+    const { fetch } = respond(200, { revision: 2, settings, sets: { phone: {}, tablet: {} }, syncedAt: 1 });
     const result = await createHttpCoreClient({ fetch }).getSettings();
     expect(result.ok && result.value.revision).toBe(2);
   });

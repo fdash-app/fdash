@@ -1,5 +1,7 @@
 //! The `plan_json` column of the `jobs` table.
 
+use std::collections::BTreeSet;
+
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD;
 use fdash_contracts::{
@@ -7,15 +9,19 @@ use fdash_contracts::{
     ReadError, Schema, TaggedOption, VFS_PATH_SCHEMA, VfsPathDto, Wire,
 };
 use fdash_core_api::wire::{
-    from_path_dto, operation_from_dto, operation_to_dto, plain_text, to_path_dto,
+    count_from_dto, count_to_dto, from_path_dto, operation_from_dto, operation_to_dto, plain_text,
+    to_path_dto,
 };
 use fdash_domain::{
-    ConflictPolicy, DomainError, DomainErrorCode, FileContent, Operation, Plan, PlanId, PlanOrigin,
-    RootId,
+    ConflictPolicy, DomainError, DomainErrorCode, FileContent, Operation, Plan, PlanChoices,
+    PlanId, PlanOrigin, RootId,
 };
 use fdash_json::{Json, WireText};
 
-use crate::server::storage::stored::{NOT_EMPTY, Named, StoredName, TEXT, list, object, required};
+use super::file_edit_codec::{StoredEdit, edit_from_stored, edit_to_stored};
+use crate::server::storage::stored::{
+    NOT_EMPTY, Named, StoredName, TEXT, WHOLE, list, object, required,
+};
 use crate::server::storage::versioned_format::VersionedFormat;
 
 /// Paths as stored: structured, names as segments, so names that are not UTF-8 never become lone
@@ -46,6 +52,7 @@ static OPERATION: Schema = tagged!("type":
     "rename" => [required("path", &VFS_PATH_SCHEMA), required("newName", &PATH_SEGMENT_SCHEMA)],
     "delete" => [required("path", &VFS_PATH_SCHEMA)],
     "writeFile" => [required("path", &VFS_PATH_SCHEMA), required("contentBase64", &TEXT)],
+    "editFile" => [required("edit", StoredEdit::SCHEMA)],
     "pluginOperation" => [
         required("pluginId", &TEXT),
         required("operationId", &TEXT),
@@ -67,11 +74,18 @@ stored_object! {
     }
 }
 
-/// An operation as stored: the wire form, but `writeFile` keeps its content, which the wire form
-/// leaves out (P-13).
+stored_object! {
+    struct StoredEditFile ["type" = "editFile"] {
+        required edit "edit": StoredEdit = StoredEdit::SCHEMA,
+    }
+}
+
+/// An operation as stored: the wire form, but `writeFile` keeps its content and an edit all of itself,
+/// which the wire form leaves out (P-13).
 #[derive(Debug, Clone, PartialEq)]
 enum StoredOperation {
     WriteFile(StoredWriteFile),
+    EditFile(StoredEditFile),
     Other(OperationDto),
 }
 
@@ -81,16 +95,23 @@ impl Wire for StoredOperation {
         if kind == Some(&"writeFile".into()) {
             return StoredWriteFile::read(json).map(Self::WriteFile);
         }
+        if kind == Some(&"editFile".into()) {
+            return StoredEditFile::read(json).map(Self::EditFile);
+        }
         OperationDto::read(json).map(Self::Other)
     }
 
     fn write<S: JsonSink>(&self, sink: &mut S) {
         match self {
             Self::WriteFile(operation) => operation.write(sink),
+            Self::EditFile(operation) => operation.write(sink),
             Self::Other(operation) => operation.write(sink),
         }
     }
 }
+
+/// Places of operations in the plan as it was proposed.
+static INDEXES: Schema = list(&WHOLE);
 
 stored_object! {
     struct StoredPlan {
@@ -100,6 +121,8 @@ stored_object! {
         required operations "operations": Vec<StoredOperation> = &list(&OPERATION),
         required conflict_policy "conflictPolicy": Named<ConflictPolicy> = ConflictPolicy::SCHEMA,
         optional disks "disks": Vec<String> = &list(&TEXT),
+        optional excluded "excluded": Vec<u64> = &INDEXES,
+        optional separated "separated": Vec<u64> = &INDEXES,
     }
 }
 
@@ -110,7 +133,23 @@ static FORMAT: VersionedFormat = VersionedFormat {
     migrations: &[],
 };
 
-pub(super) fn plan_to_column(plan: &Plan, disks: &[(RootId, u64)]) -> String {
+/// What the column holds.
+#[derive(Default)]
+pub(super) struct PlanOfJob {
+    /// The disks it is for (`e:305419896`, ADR-0044).
+    pub(super) disks: Vec<(RootId, u64)>,
+    pub(super) choices: PlanChoices,
+}
+
+pub(super) fn plan_to_column(
+    plan: &Plan,
+    disks: &[(RootId, u64)],
+    choices: &PlanChoices,
+) -> String {
+    let indexes = |chosen: &BTreeSet<usize>| {
+        let chosen = chosen.iter().map(|index| count_to_dto(*index));
+        (chosen.len() > 0).then(|| chosen.collect())
+    };
     let stored_disk = |(root, number): &(RootId, u64)| format!("{root}:{number}");
     let origin = match &plan.origin {
         PlanOrigin::Core => PlanOriginDto::Core,
@@ -127,11 +166,13 @@ pub(super) fn plan_to_column(plan: &Plan, disks: &[(RootId, u64)]) -> String {
         operations: plan.operations.iter().map(operation_to_stored).collect(),
         conflict_policy: Named(plan.conflict_policy),
         disks: (!disks.is_empty()).then(|| disks.iter().map(stored_disk).collect()),
+        excluded: indexes(&choices.excluded),
+        separated: indexes(&choices.separate_links),
     })
 }
 
-/// The stored plan with the disks it is for (`e:305419896`, ADR-0044), or why it cannot be read.
-pub(super) fn plan_from_column(text: &str) -> Result<(Plan, Vec<(RootId, u64)>), String> {
+/// The stored plan with what belongs to it, or why it cannot be read.
+pub(super) fn plan_from_column(text: &str) -> Result<(Plan, PlanOfJob), String> {
     let stored = FORMAT.decode_text(text)?;
     from_stored(stored).map_err(|error| format!("job-plan: {}", error.message))
 }
@@ -142,11 +183,22 @@ fn operation_to_stored(operation: &Operation) -> StoredOperation {
             path: to_path_dto(path),
             content: STANDARD.encode(content.as_bytes()),
         }),
+        Operation::EditFile(edit) => StoredOperation::EditFile(StoredEditFile {
+            edit: edit_to_stored(edit),
+        }),
         other => StoredOperation::Other(operation_to_dto(other)),
     }
 }
 
-fn from_stored(stored: StoredPlan) -> Result<(Plan, Vec<(RootId, u64)>), DomainError> {
+fn from_stored(stored: StoredPlan) -> Result<(Plan, PlanOfJob), DomainError> {
+    let indexes = |chosen: &Option<Vec<u64>>| -> BTreeSet<usize> {
+        let chosen = chosen.iter().flatten();
+        chosen.map(|index| count_from_dto(*index)).collect()
+    };
+    let choices = PlanChoices {
+        excluded: indexes(&stored.excluded),
+        separate_links: indexes(&stored.separated),
+    };
     let operations = stored.operations.iter().map(operation_from_stored);
     let disk = |text: &String| {
         let (root, number) = text.split_once(':')?;
@@ -170,7 +222,7 @@ fn from_stored(stored: StoredPlan) -> Result<(Plan, Vec<(RootId, u64)>), DomainE
         },
         conflict_policy: stored.conflict_policy.0,
     };
-    Ok((plan, disks))
+    Ok((plan, PlanOfJob { disks, choices }))
 }
 
 fn operation_from_stored(stored: &StoredOperation) -> Result<Operation, DomainError> {
@@ -185,6 +237,10 @@ fn operation_from_stored(stored: &StoredOperation) -> Result<Operation, DomainEr
                 content: FileContent::new(content),
             })
         }
-        StoredOperation::Other(operation) => operation_from_dto(operation, None),
+        StoredOperation::EditFile(stored) => {
+            let edit = edit_from_stored(&stored.edit)?;
+            Ok(Operation::EditFile(Box::new(edit)))
+        }
+        StoredOperation::Other(operation) => operation_from_dto(operation, None, None),
     }
 }

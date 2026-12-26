@@ -114,6 +114,8 @@ impl FrameHost {
             file_url: None,
             rendition: None,
             capabilities: Some(vec!["frame.v2".into(), "frame.state".into()]),
+            device: None,
+            shown: Some(true),
         }
     }
 

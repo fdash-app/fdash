@@ -5,12 +5,15 @@ import { type FrameShellCalls, frameCalls } from "./frame-calls.ts";
 
 const PATH = { rootId: "media", segments: ["photo.jpg"] };
 
+const NO_SETTINGS = { settings: vi.fn(), saveSettings: vi.fn() };
+
 function calls(fileHints: CoreClient["fileHints"]) {
   const client = {
     fileHints,
     renditionUrl: (token: string) => `http://fdash/api/v1/fs/rendition?token=${token}`,
   } as unknown as CoreClient;
   return frameCalls({
+    settings: NO_SETTINGS,
     client,
     pluginId: "image-viewer",
     file: () => PATH,
@@ -21,30 +24,11 @@ function calls(fileHints: CoreClient["fileHints"]) {
   });
 }
 
-describe("frameCalls in a window of its own", () => {
-  it("refuses what needs the shell, with a message for the user", async () => {
-    const refused = frameCalls({
-      client: {} as CoreClient,
-      pluginId: "text-viewer",
-      file: () => PATH,
-      shell: { refusal: "Attach the tab back" },
-      showMessage: () => undefined,
-      showing: () => undefined,
-      saveState: () => undefined,
-    });
-    const refusal = { ok: false, error: { code: "UNSUPPORTED", message: "Attach the tab back" } };
-    expect(await refused.invokeCommand("text-viewer.count")).toEqual(refusal);
-    expect(await refused.openPath(PATH)).toEqual(refusal);
-    expect(await refused.startTask({ taskId: "scan", input: null })).toEqual(refusal);
-    expect(await refused.cancelTask("j1")).toEqual(refusal);
-    expect(await refused.showMessage("info", "Still here")).toEqual({ ok: true, value: null });
-  });
-});
-
 describe("frameCalls the shell could not do", () => {
   it("are refused with the shell's reason", async () => {
     const error = { code: "CONFLICT", message: "Full" } as const;
     const full = frameCalls({
+      settings: NO_SETTINGS,
       client: {} as CoreClient,
       pluginId: "organizer",
       file: () => undefined,
@@ -104,6 +88,7 @@ describe("frameCalls tasks (ADR-0045)", () => {
     cancelJob: CoreClient["cancelJob"] = vi.fn<CoreClient["cancelJob"]>(),
   ) =>
     frameCalls({
+      settings: NO_SETTINGS,
       client: { cancelJob } as unknown as CoreClient,
       pluginId: "board",
       file: () => undefined,
@@ -148,10 +133,11 @@ describe("frameCalls findJob", () => {
     ];
     const getJob = vi.fn(async () => answers.shift());
     const { findJob } = frameCalls({
+      settings: NO_SETTINGS,
       client: { getJob } as unknown as CoreClient,
       pluginId: "board",
       file: () => undefined,
-      shell: { refusal: "Attach the tab back" },
+      shell: { runOnFile: () => null, openFolder: () => null, startTask: vi.fn() },
       showMessage: () => undefined,
       showing: () => undefined,
       saveState: () => undefined,
@@ -167,14 +153,15 @@ describe("frameCalls findJob", () => {
 });
 
 describe("frameCalls data (ADR-0046)", () => {
-  it("reach the store of the page's own plugin, also from a window of its own", async () => {
+  it("reach the store of the page's own plugin", async () => {
     const getPluginData = vi.fn(async () => ({ ok: true as const, value: { value: 1 } }));
     const setPluginData = vi.fn(async () => ({ ok: true as const, value: undefined }));
     const { data } = frameCalls({
+      settings: NO_SETTINGS,
       client: { getPluginData, setPluginData } as unknown as CoreClient,
       pluginId: "board",
       file: () => undefined,
-      shell: { refusal: "Attach the tab back" },
+      shell: { runOnFile: () => null, openFolder: () => null, startTask: vi.fn() },
       showMessage: () => undefined,
       showing: () => undefined,
       saveState: () => undefined,

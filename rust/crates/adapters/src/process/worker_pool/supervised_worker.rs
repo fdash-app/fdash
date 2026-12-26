@@ -20,7 +20,9 @@ use super::announced_partials::AnnouncedPartials;
 use super::compiled_forms::CompiledForms;
 use super::download_stream::DownloadStream;
 use super::handle::{Command, WorkerLink};
-use super::messages::{answer_message, log_level, step_started, steps_intended, worker_result};
+use super::messages::{
+    answer_message, folders_changed, log_level, step_started, steps_intended, worker_result,
+};
 use super::options::WorkerPoolOptions;
 use super::plugin_jobs::serve_store_request;
 use super::recorded_steps::RecordedStepPager;
@@ -143,8 +145,11 @@ impl SupervisedWorker {
             Command::Stop => self.stop.restart(&**process),
             Command::Kill => process.kill(KillSignal::Kill),
             Command::Answer(answer) => send(&**process, &answer_message(answer)),
-            Command::IntentsRecorded { batch } => {
-                let recorded = SupervisorToWorkerIntentsRecorded { batch };
+            Command::IntentsRecorded { batch, stored } => {
+                let recorded = SupervisorToWorkerIntentsRecorded {
+                    batch,
+                    failed: !stored,
+                };
                 send(&**process, &SupervisorToWorker::IntentsRecorded(recorded));
             }
         }
@@ -236,6 +241,9 @@ impl SupervisedWorker {
                 }
                 self.link.emit(WorkerEvent::StepsDone(steps));
             }
+            WorkerToSupervisor::FoldersChanged(message) => {
+                self.link.emit(folders_changed(&message)?);
+            }
             WorkerToSupervisor::StepsIntended(message) => {
                 self.link.emit(steps_intended(&message)?);
             }
@@ -257,6 +265,13 @@ impl SupervisedWorker {
             WorkerToSupervisor::Download(message) => {
                 let file = self.download.announce(message.stream)?;
                 self.hand_on(file);
+            }
+            WorkerToSupervisor::TextProgress(_)
+            | WorkerToSupervisor::TextSteps(_)
+            | WorkerToSupervisor::TextPlace(_)
+            | WorkerToSupervisor::TextMatches(_)
+            | WorkerToSupervisor::TextParts(_) => {
+                return Err(protocol_error("A job sent what only a scan reports"));
             }
         }
         Ok(())

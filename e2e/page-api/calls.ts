@@ -19,6 +19,16 @@ async function fileUrl({ api }: Opened): Promise<void> {
   expect(await api.read(url)).toMatchObject({ status: 200, text: "other" });
 }
 
+async function textUrl({ api }: Opened): Promise<void> {
+  const { url } = await api.call("text.url", { path: at("media", "other.api") });
+  const asked = `${url.replace("?", "/lines?")}&encoding=utf-8&line=2`;
+  const line = '{"type":"line","line":1,"byte":0,"lines":1}';
+  expect(await api.read(asked)).toMatchObject({ status: 200, text: `${line}\n{"type":"end","size":5}\n` });
+  const all = `${url.replace("?", "/matches?")}&encoding=utf-8&query=A&limit=0`;
+  expect(await api.read(all)).toMatchObject({ status: 200 });
+  expect(await api.read(url.replace("/fs/text?", "/fs/cap?"))).toMatchObject({ status: 403 });
+}
+
 async function invokeCommand({ app, api }: Opened): Promise<void> {
   await api.focus();
   expect(await api.call("invokeCommand", { commandId: "e2e-api.say" })).toBeNull();
@@ -55,6 +65,18 @@ async function renditionUrl({ api }: Opened): Promise<void> {
 async function settingsGet({ api }: Opened): Promise<void> {
   // The secret setting `key` never reaches a page.
   expect(await api.call("settings.get", {})).toEqual({ greeting: "Hello" });
+}
+
+async function settingsSet({ api }: Opened): Promise<void> {
+  expect(await api.call("settings.set", { values: { greeting: "Hi" } })).toEqual({ greeting: "Hi" });
+  expect(await api.call("settings.get", {})).toEqual({ greeting: "Hi" });
+  // Neither a secret nor a field the plugin does not have; nothing changes then.
+  for (const field of ["key", "other"]) {
+    const values = { greeting: "No", [field]: "x" };
+    expect(await api.refused("settings.set", { values })).toBe("VALIDATION_ERROR");
+  }
+  // The server keeps it for the cases after this one.
+  expect(await api.call("settings.set", { values: { greeting: "Hello" } })).toEqual({ greeting: "Hello" });
 }
 
 async function stateSave({ page, api }: Opened): Promise<void> {
@@ -110,12 +132,14 @@ export const CALLS: Readonly<Record<FrameRpcMethod, PageCase>> = {
   listDirectory: { slot: "viewer", run: listDirectory },
   stat: { slot: "viewer", run: stat },
   "file.url": { slot: "viewer", run: fileUrl },
+  "text.url": { slot: "viewer", run: textUrl },
   invokeCommand: { slot: "viewer", run: invokeCommand },
   openPath: { slot: "tab", run: openPath },
   showMessage: { slot: "viewer", run: showMessage },
   "viewer.showing": { slot: "viewer", run: viewerShowing },
   "rendition.url": { slot: "viewer", run: renditionUrl },
   "settings.get": { slot: "viewer", run: settingsGet },
+  "settings.set": { slot: "viewer", run: settingsSet },
   "state.save": { slot: "viewer", run: stateSave },
   "task.start": { slot: "tab", run: taskStart },
   "task.cancel": { slot: "tab", run: taskCancel },

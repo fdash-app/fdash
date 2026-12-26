@@ -15,6 +15,7 @@ mod use_cases {
     pub(crate) mod draft_races;
     pub(crate) mod drafts;
     pub(crate) mod jobs;
+    pub(crate) mod listing_parts;
     pub(crate) mod plans;
     pub(crate) mod plugin_columns;
     pub(crate) mod plugin_commands;
@@ -22,7 +23,7 @@ mod use_cases {
     pub(crate) mod plugin_data;
     pub(crate) mod plugin_packages;
     pub(crate) mod plugin_pages;
-    pub(crate) mod plugin_repositories;
+    pub(crate) mod plugin_screens;
     pub(crate) mod plugin_settings;
     pub(crate) mod plugin_tasks;
     pub(crate) mod plugins;
@@ -32,6 +33,7 @@ mod use_cases {
     pub(crate) mod settings;
     pub(crate) mod start_draft;
     pub(crate) mod support;
+    pub(crate) mod text_scans;
     pub(crate) mod upload_file;
     pub(crate) mod upload_jobs;
     pub(crate) mod upload_stops;

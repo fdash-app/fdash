@@ -9,6 +9,7 @@ mod clock;
 mod download_scheduler;
 mod drives;
 mod event_publisher;
+mod file_replacement;
 mod http_client;
 mod id_generator;
 mod identity_provider;
@@ -22,11 +23,9 @@ mod plugin_asset_reader;
 mod plugin_discovery;
 mod plugin_guest;
 mod plugin_host_pool;
-mod plugin_index_store;
 mod plugin_kv_store;
 mod plugin_package_manager;
 mod plugin_registry;
-mod plugin_repository_client;
 mod plugin_settings_repository;
 mod plugin_state_repository;
 mod plugin_vfs_provider_factory;
@@ -34,6 +33,7 @@ mod process_launcher;
 mod rendition_cache;
 mod root_registry;
 mod task_spawner;
+mod text_scanner;
 mod upload_scheduler;
 mod url_signer;
 mod user_data_store;
@@ -44,13 +44,14 @@ mod worker_pool;
 
 pub use access_policy::{AccessAction, AccessPolicy, AccessResource};
 pub use application_lifecycle::ApplicationLifecycle;
-pub use blocking_vfs::{BlockingRoots, BlockingVfs};
+pub use blocking_vfs::{BlockingRoots, BlockingVfs, ListingReader};
 pub use byte_source::{ByteReader, ByteSource, BytesReader, FileWriter, byte_source};
 pub use cancellation::{CancelOnDrop, CancelSignal, CancelSource};
 pub use clock::Clock;
 pub use download_scheduler::{DownloadFile, DownloadScheduler};
 pub use drives::{Drive, DrivePlace, Drives, Volume};
 pub use event_publisher::EventPublisher;
+pub use file_replacement::{FileReplacement, NewTime, NotCarried, OriginalFile};
 pub use http_client::{HttpClient, HttpRequest, HttpResponse};
 pub use id_generator::IdGenerator;
 pub use identity_provider::{IdentityProvider, RequestMeta};
@@ -71,23 +72,19 @@ pub use plugin_discovery::{DiscoveredPlugin, PluginDiscovery, UnreadablePackage}
 pub use plugin_guest::{
     Activate, CloseMount, ComputeColumn, GuestBytes, GuestExport, InvokeCommand, ListMount,
     OpenMount, PluginColumnEntry, PluginGuestAnswer, PluginGuestCall, PluginRendition, ReadMount,
-    Render, StatMount,
+    Render, RunScreen, StatMount,
 };
 pub use plugin_host_pool::{
     HOST_UNAVAILABLE, PluginHelloAnswer, PluginHostCall, PluginHostEvent, PluginHostExitReason,
     PluginHostListener, PluginHostPool, PluginHostSpec,
 };
-pub use plugin_index_store::{PluginIndexStore, StoredIndex};
 pub use plugin_kv_store::{PluginKvScope, PluginKvStore};
 pub use plugin_package_manager::{
     AppliedPluginChange, PackageOrigin, PendingPluginChange, PluginChangeEffect,
     PluginPackageManager, PluginPackageUpload, StagedPluginPackage,
 };
 pub use plugin_registry::PluginRegistry;
-pub use plugin_repository_client::{IndexAnswer, PluginRepositoryClient, RepositoryProblem};
-pub use plugin_settings_repository::{
-    PluginSettingsChange, PluginSettingsRepository, PluginSettingsValues,
-};
+pub use plugin_settings_repository::PluginSettingsRepository;
 pub use plugin_state_repository::{DisabledBy, PluginStateRecord, PluginStateRepository};
 pub use plugin_vfs_provider_factory::{MountOpenRequest, PluginVfsProviderFactory};
 pub use process_launcher::{
@@ -97,6 +94,11 @@ pub use process_launcher::{
 pub use rendition_cache::{CachedRendition, Placeholder, RenditionCache, RenditionInfo};
 pub use root_registry::RootRegistry;
 pub use task_spawner::TaskSpawner;
+pub use text_scanner::{
+    CountedSteps, OTHER_BEGINNING, SOURCE_CHANGED, ScannedFile, TextEncoding, TextMatch, TextPart,
+    TextScanEvent, TextScanEvents, TextScanRequest, TextScanTask, TextScanner, TextSearch,
+    TextTail, WantedMatches,
+};
 pub use upload_scheduler::{UploadFileOutcome, UploadFileTicket, UploadScheduler};
 pub use url_signer::UrlSigner;
 pub use user_data_store::{
@@ -104,8 +106,8 @@ pub use user_data_store::{
 };
 pub use user_settings_repository::UserSettingsRepository;
 pub use vfs_provider::{
-    ByteRange, ListOptions, OpenedContent, OpenedFile, ReadOptions, RenameOptions, VfsProvider,
-    WriteOptions,
+    ByteRange, EntryParts, ListOptions, OpenedContent, OpenedFile, ReadOptions, RenameOptions,
+    VfsProvider, WriteOptions,
 };
 pub use waiting_lines::WaitingLines;
 pub use worker_pool::{

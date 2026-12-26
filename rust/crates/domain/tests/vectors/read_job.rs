@@ -5,7 +5,7 @@ use std::sync::Arc;
 use fdash_domain::{
     ClipboardMode, DomainError, DomainErrorCode, Job, JobDraft, JobId, JobKind, JobLabel,
     JobLabelItems, JobPhase, JobProgress, JobReport, JobResult, JobStatus, JobTask, NewJob,
-    PlanTemplateDraft, TemplateOperation, TransferDraft, UserId,
+    PlanChoices, PlanTemplateDraft, TemplateOperation, TransferDraft, UserId,
 };
 use fdash_json::Json;
 
@@ -134,6 +134,7 @@ pub(crate) fn task(json: &Json) -> JobTask {
         input: field(json, "input").clone(),
         plugin_version: text_of(json, "pluginVersion"),
         is_quiet: false,
+        device: None,
     }
 }
 
@@ -157,6 +158,7 @@ pub(crate) fn job(json: &Json) -> Job {
         owner_id: UserId::parse(&text_of(json, "ownerId")).expect("a valid id"),
         label: label(field(json, "label")),
         plan: option(json, "plan").map(plan).map(Arc::new),
+        choices: PlanChoices::default(),
         disks: Vec::new(),
         draft: option(json, "draft").map(draft).map(Arc::new),
         task: option(json, "task").map(task).map(Arc::new),
@@ -169,5 +171,7 @@ pub(crate) fn job(json: &Json) -> Job {
         attempt: count(field(json, "attempt")),
         not_resumable: option(json, "notResumable").map(|reason| text_of(reason, "reason")),
         retried_as: option(json, "retriedAs").map(|id| job_id(&text(id))),
+        undoes: None,
+        keeps_marks: true,
     }
 }

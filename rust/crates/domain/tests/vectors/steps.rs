@@ -90,6 +90,7 @@ fn entry(json: &Json) -> Entry {
         identity: mark.identity,
         born: mark.born,
         born_uncertain: mark.born_uncertain,
+        links: None,
     }
 }
 
@@ -103,6 +104,8 @@ fn step(json: &Json) -> JobStep {
         status: value(JobStepStatus::from_text, field(json, "status")),
         bytes: count(field(json, "bytes")),
         error_code: None,
+        ending: None,
+        made: None,
     }
 }
 
@@ -120,10 +123,12 @@ fn mark(json: &Json) -> ItemMark {
 fn intent(json: &Json) -> StepIntent {
     StepIntent {
         source: mark(field(json, "source")),
+        replaced: false,
         lookalike: option(json, "lookalike").is_some(),
         emptied: option(json, "emptied").is_some(),
         copied: option(json, "copied").is_some(),
         proof: Proof::weak_if(option(json, "weak").is_some()),
+        edit: None,
     }
 }
 

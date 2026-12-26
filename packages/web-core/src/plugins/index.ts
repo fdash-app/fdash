@@ -36,12 +36,25 @@ export {
   PANEL_FULL,
 } from "./frame-calls.ts";
 export { FrameHost } from "./frame-host.ts";
-export type { FrameContext, FrameHostDeps, FrameStart } from "./frame-host-deps.ts";
+export type { FrameContext, FrameHostDeps, FrameSituation, FrameStart } from "./frame-host-deps.ts";
 export { frameJob, frameJobs } from "./frame-jobs.ts";
 export { type FrameRenditionAnswer, frameRendition } from "./frame-rendition.ts";
 export { FRAME_THEME_TOKENS } from "./frame-theme-tokens.ts";
 export { mayOpenAsFolder } from "./mount-match.ts";
-export { pageSettings } from "./page-settings.ts";
+export { OpenDialogs } from "./open-dialogs.ts";
+export { pageSettings, pageSettingsProblem } from "./page-settings.ts";
+export { editedBytes, editOf, linkedEdits } from "./plan-edits.ts";
+export {
+  isPlanRowIn,
+  type PlanChange,
+  type PlanFilter,
+  type PlanFilterId,
+  type PlanGroup,
+  type PlanNotice,
+  type PlanRow,
+  planFilters,
+  planRows,
+} from "./plan-outline.ts";
 export {
   newlyAutoDisabled,
   orderedPlugins,
@@ -65,6 +78,7 @@ export {
   pluginColumns,
 } from "./plugin-columns.ts";
 export {
+  opensTab,
   type PluginCall,
   type PluginCommand,
   type PluginCommandContext,
@@ -88,6 +102,8 @@ export { reportCells, reportTsv } from "./report.ts";
 export { VIEWER_COMMANDS, type ViewerCommandContext } from "./viewer-commands.ts";
 export {
   pageById,
+  type ScreenOption,
+  screenById,
   type ViewerMatches,
   type ViewerOption,
   type ViewerQuery,

@@ -9,9 +9,10 @@ use fdash_application::ports::{
     RecordedStepPageRequest,
 };
 use fdash_domain::{
-    ClipboardMode, DomainError, DomainErrorCode, Entry, EntryKind, IntendedStep, ItemMark, Job,
-    JobDraft, JobPhase, JobProgress, JobResult, JobStatus, JobStep, JobStepStatus, Proof,
-    RecordedOutcome, RecordedStep, RootId, StepIntent, StepRef, TransferDraft, UserId,
+    ClipboardMode, DomainError, DomainErrorCode, EditMarks, Entry, EntryKind, IntendedStep,
+    ItemMark, Job, JobDraft, JobPhase, JobProgress, JobResult, JobStatus, JobStep, JobStepStatus,
+    PlanChoices, Proof, RecordedOutcome, RecordedStep, RootId, StepIntent, StepRef, TransferDraft,
+    UserId,
 };
 
 use crate::folder::code;
@@ -36,6 +37,8 @@ fn step(seq: u64, file: &str, status: JobStepStatus) -> JobStep {
         status,
         bytes: 10,
         error_code: None,
+        ending: None,
+        made: None,
     }
 }
 
@@ -55,10 +58,12 @@ fn intended(index: usize) -> IntendedStep {
                 born: None,
                 born_uncertain: false,
             },
+            replaced: false,
             lookalike: false,
             emptied: false,
             copied: false,
             proof: Proof::Strong,
+            edit: None,
         },
     }
 }
@@ -470,10 +475,15 @@ fn what_a_step_was_about_to_do_is_kept_until_the_step_ends() {
             target: target.clone(),
             intent: StepIntent {
                 source: source.clone(),
+                replaced: false,
                 lookalike: true,
                 emptied: false,
                 copied: true,
                 proof: Proof::Weak,
+                edit: Some(EditMarks {
+                    result: [0xab; 32],
+                    old: source.clone(),
+                }),
             },
         };
         let recorded = async || {
@@ -513,6 +523,7 @@ fn what_a_step_was_about_to_do_is_kept_until_the_step_ends() {
             identity: source.identity,
             born: source.born,
             born_uncertain: source.born_uncertain,
+            links: None,
         };
         assert!(!intent.has_landed(Some(&same), None));
 
@@ -527,11 +538,11 @@ fn what_a_step_was_about_to_do_is_kept_until_the_step_ends() {
             status: JobStepStatus::Failed,
             bytes: 0,
             error_code: Some(DomainErrorCode::PermissionDenied),
+            ending: None,
+            made: None,
         };
-        db.jobs
-            .save_steps(&job, slice::from_ref(&failed))
-            .await
-            .unwrap();
+        let ended = slice::from_ref(&failed);
+        db.jobs.save_steps(&job, ended).await.unwrap();
         assert_eq!(recorded().await, begun);
         assert_eq!(db.jobs.steps(&job).await.unwrap(), slice::from_ref(&failed));
 
@@ -541,17 +552,15 @@ fn what_a_step_was_about_to_do_is_kept_until_the_step_ends() {
             error_code: None,
             ..failed
         };
-        db.jobs
-            .save_steps(&job, slice::from_ref(&done))
-            .await
-            .unwrap();
+        let ended = slice::from_ref(&done);
+        db.jobs.save_steps(&job, ended).await.unwrap();
         assert!(recorded().await.is_done());
         assert_eq!(db.jobs.steps(&job).await.unwrap(), [done]);
     });
 }
 
 #[test]
-fn a_done_step_keeps_what_it_was_about_to_do_only_when_it_had_no_source() {
+fn a_resume_reads_what_a_done_step_was_about_to_do_only_when_it_had_no_source() {
     run(async {
         let db = JobDatabase::new();
         let job = id("j1");
@@ -659,10 +668,14 @@ fn only_old_finished_jobs_are_pruned_never_drafts() {
 }
 
 #[test]
-fn keeps_the_disks_that_a_plan_is_for() {
+fn keeps_the_disks_that_a_plan_is_for_and_what_the_user_chose_in_it() {
     let db = JobDatabase::new();
     let job = Job {
         disks: vec![(RootId::parse("e").unwrap(), u64::from(u32::MAX))],
+        choices: PlanChoices {
+            excluded: [0, 7].into(),
+            separate_links: [3].into(),
+        },
         ..plan_job("j1")
     };
     run(async {

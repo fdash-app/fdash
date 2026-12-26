@@ -21,6 +21,11 @@ export interface RouteContract {
    * has no schema; it does not answer 204.
    */
   readonly streaming?: "request" | "response";
+  /**
+   * Of a `"response"` route that answers JSON values, one on each line, as they come (`application/x-ndjson`): what
+   * each of them is. The last one says how it ended; a body that ends without it was cut off.
+   */
+  readonly items?: z.ZodType;
   /** True for requests that change state; they require the CSRF header and an Origin check. */
   readonly mutating: boolean;
   /**
@@ -88,6 +93,9 @@ export type RouteRequest<C extends RouteContract> = RequestPart<"params", Input<
 export type RouteResponse<C extends RouteContract> = C["response"] extends z.ZodType
   ? z.output<C["response"]>
   : null;
+
+/** One JSON value of the answer of a route that has `items`, as the client receives it after validation. */
+export type RouteItem<C extends RouteContract> = C["items"] extends z.ZodType ? z.output<C["items"]> : never;
 
 /**
  * Optional header of mutating requests (B3): a client-chosen key, unique per user action. A repeat

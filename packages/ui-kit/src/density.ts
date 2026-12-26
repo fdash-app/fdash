@@ -4,7 +4,7 @@
  * classes; `tooling/architecture/src/density-tokens.test.ts` compares both, so a size is changed in both places of one commit.
  *
  * Density follows the input (brief 11.3): fine input (a mouse) is the compact desktop; coarse
- * input (a finger) is `compact` by default or `comfortable` (a device setting, owner decision
+ * input (a finger) is `compact` by default or `comfortable` (a setting, owner decision
  * 2026-12-20). Only token values differ between densities.
  */
 
@@ -54,6 +54,9 @@ export const ACTION_BAR_SLOT_PX = 44;
  * mode also Done and the selected count.
  */
 export const ACTION_BAR_RESERVED_PX = { browsing: 16, selection: 140 };
+
+/** Height of a record table's row with a picture (`--fd-picture-row` and its margin), on any input. */
+export const PICTURE_ROW_HEIGHT_PX = 56;
 
 /** The list sizes for an input and density. */
 export function listMetrics(input: "fine" | "coarse", density: Density): ListMetrics {

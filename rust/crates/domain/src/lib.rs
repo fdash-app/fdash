@@ -5,15 +5,19 @@ mod macros;
 
 mod conflict;
 mod content_probe;
+mod device_kind;
 mod download_job;
 mod entry;
 mod entry_name;
 mod errors;
 mod file_content;
+mod file_edit;
+mod file_edit_rules;
 mod identity;
 mod ids;
 mod job;
 mod job_factory;
+mod job_folder;
 mod job_label;
 mod job_retry;
 mod job_state_machine;
@@ -43,6 +47,7 @@ pub use content_probe::{
     CONTENT_PROBE_BYTES, ContentCandidate, ContentRule, ContentTest, MagicBytes, hex_bytes,
     looks_like_text, probe_content,
 };
+pub use device_kind::DeviceKind;
 pub use download_job::{
     DownloadInterruption, DownloadRun, MAX_DOWNLOAD_ITEMS, create_download_job, download_file_name,
     download_interrupted, download_label, download_plan,
@@ -51,22 +56,25 @@ pub use entry::{DirectoryListing, Entry, EntryKind, Symlink};
 pub use entry_name::{EntryName, readable_text};
 pub use errors::{DomainError, DomainErrorCode};
 pub use file_content::FileContent;
+pub use file_edit::{EditChange, EditPiece, ExpectedFile, FileEdit, FilePart, Sha256Sum};
+pub use file_edit_rules::{MAX_EDIT_CHANGES, MAX_EDIT_PIECES, MAX_EDIT_TEXT, MAX_PLAN_EDIT_BYTES};
 pub use identity::UserIdentity;
 pub use ids::{JobId, PlanId, ProviderId, RootId, UserId};
 pub use job::{
     ClipboardMode, Job, JobDraft, JobKind, JobPhase, JobProgress, JobReport, JobResult, JobStatus,
-    JobTask, NewJob, PlanTemplateDraft, TemplateOperation, TransferDraft,
+    JobTask, NewJob, PlanChoices, PlanTemplateDraft, TemplateOperation, TransferDraft,
 };
 pub use job_factory::{
     MAX_DRAFT_SOURCES, add_to_draft, consume_draft, create_draft_job, create_plan_job,
     create_plugin_task_job,
 };
+pub use job_folder::{FolderChange, JobFolder};
 pub use job_label::{
     JobLabel, JobLabelItems, MAX_LABEL_NAMES, draft_label, label_items, plan_label,
 };
 pub use job_retry::{build_retry_plan, check_retryable, mark_retried, remaining_plan};
 pub use job_state_machine::transition_job;
-pub use job_step::{JobStep, JobStepStatus, StepRef};
+pub use job_step::{JobStep, JobStepStatus, StepEnding, StepRef};
 pub use mount::{mount_chain, path_lineage};
 pub use name_filter::NameFilter;
 pub use name_rules::{
@@ -97,8 +105,8 @@ pub use rendition_size_policy::{
 pub use root::{Root, RootCapabilities};
 pub use semver::{SemanticVersion, VersionRange, satisfies_range};
 pub use step_intent::{
-    FolderAtSource, IntendedStep, ItemMark, Proof, RecordedOutcome, RecordedStep, StepIntent,
-    ended_outcome, is_same_item, looks_copied,
+    EditMarks, FolderAtSource, IntendedStep, ItemMark, Proof, RecordedOutcome, RecordedStep,
+    StepIntent, ended_outcome, is_same_item, looks_copied,
 };
 pub use upload_job::{
     MAX_UPLOAD_ITEMS, UploadConflictPolicy, UploadFileSpec, UploadInterruption, UploadRun,

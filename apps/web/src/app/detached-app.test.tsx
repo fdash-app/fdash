@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 
 import type { AppToDetached } from "@fdash-app/contracts";
-import type { CoreClient, WindowOwnerLink } from "@fdash-app/web-core";
+import { type CoreClient, NO_LUGGAGE, type WindowOwnerLink } from "@fdash-app/web-core";
 import { act, cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { createI18n } from "../i18n/i18n.ts";
@@ -46,7 +46,12 @@ it("says no more that it has no tab once a busy main window sent it", async () =
     <DetachedApp
       client={client}
       platform={fakePlatform().platform}
-      deviceSettings={{ load: () => undefined, save: () => undefined }}
+      deviceState={{
+        load: () => undefined,
+        save: () => undefined,
+        areSettingsTakenOver: () => true,
+        rememberSettingsTakenOver: () => undefined,
+      }}
       link={link}
       i18n={createI18n()}
     />,
@@ -60,7 +65,13 @@ it("says no more that it has no tab once a busy main window sent it", async () =
     state: null,
   };
   await act(async () => {
-    send({ type: "tab", windowId: "w1", tab: { kind: "viewer", dataVersion: 2, data } });
+    send({
+      type: "tab",
+      until: Number.MAX_SAFE_INTEGER,
+      windowId: "w1",
+      tab: { kind: "viewer", dataVersion: 2, data },
+      luggage: NO_LUGGAGE,
+    });
     await vi.advanceTimersByTimeAsync(100);
   });
   expect(screen.getByRole("region", { name: "notes.txt" })).toBeTruthy();

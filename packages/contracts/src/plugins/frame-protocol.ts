@@ -117,6 +117,15 @@ export const FRAME_RPC = {
     result: z.strictObject({ url: z.string().min(1), expiresInSeconds: z.int().positive().max(3600) }),
   },
   /**
+   * A capability URL for asking about the text of one file without reading it (plugin API 0.6.1, capability
+   * `frame.text`, ADR-0051): the SDK's `page.text` makes the addresses of the questions from it. Valid like
+   * that of `file.url`, with the same rules.
+   */
+  "text.url": {
+    params: z.strictObject({ path: VfsPathSchema }),
+    result: z.strictObject({ url: z.string().min(1), expiresInSeconds: z.int().positive().max(3600) }),
+  },
+  /**
    * Runs one of the page's own plugin commands, like a menu does, on the file the page shows.
    * Fire and forget: `null` says fdash took the call, not that the command succeeded; its outcome
    * (a message, a plan to confirm, a job) shows in fdash as from a menu (M5-8).
@@ -153,9 +162,16 @@ export const FRAME_RPC = {
    * The page's own plugin's settings for the user (capability `frame.settings`): the values of
    * the fields that are not secret, as the plugins page shows them (a field never saved has its
    * default); secrets never reach a page. A page reads them when it starts and hears of a change
-   * by `context.changed`.
+   * by `context.changed`. The values are those for the device the page is shown on (ADR-0053).
    */
   "settings.get": { params: z.strictObject({}), result: FormValuesSchema },
+  /**
+   * Changes settings of the page's own plugin (plugin API 0.6.1, capability `frame.settings.set`, ADR-0052):
+   * only the named fields, declared ones that are not secret; anything else is `VALIDATION_ERROR` and changes
+   * nothing. On a phone the values are for the phone, elsewhere for everywhere (ADR-0053). Answers all values,
+   * as `settings.get` does.
+   */
+  "settings.set": { params: z.strictObject({ values: FormValuesSchema }), result: FormValuesSchema },
   /**
    * A viewer saves where the user is in `path`, the file it shows (capability `frame.state`, ADR-0038), at most
    * `VIEW_STATE_MAX_BYTES` (`VALIDATION_ERROR` beyond that; `checkViewState` is the check of `state`, as a
@@ -213,6 +229,8 @@ export const FRAME_CALL_CAPABILITIES = {
   "viewer.showing": "frame.viewer.showing",
   "rendition.url": "frame.renditions",
   "settings.get": "frame.settings",
+  "settings.set": "frame.settings.set",
+  "text.url": "frame.text",
   "state.save": "frame.state",
   "task.start": "frame.tasks",
   "task.cancel": "frame.tasks",
@@ -221,6 +239,14 @@ export const FRAME_CALL_CAPABILITIES = {
   "kv.delete": "frame.kv",
   "kv.list": "frame.kv",
 } as const satisfies Partial<Record<FrameRpcMethod, string>>;
+
+/** What a page cannot find out by itself (plugin API 0.6.1); absent from older hosts. */
+const PAGE_SITUATION = {
+  /** `phone` (ADR-0053); treat anything else as a computer: other kinds may come. */
+  device: z.string().min(1).optional(),
+  /** Whether the page is on the screen, not behind another tab (ADR-0052). */
+  shown: z.boolean().optional(),
+};
 
 export const HostToFrameSchema = z.discriminatedUnion("type", [
   z.object({
@@ -273,12 +299,13 @@ export const HostToFrameSchema = z.discriminatedUnion("type", [
      * built for an older plugin API accepts names it does not know.
      */
     capabilities: z.array(z.string().min(1)).optional(),
+    ...PAGE_SITUATION,
   }),
   z.object({ type: z.literal("theme"), theme: FrameThemeSchema }),
   /**
    * Something `init` or `settings.get` said has changed while the page lives on (a tab may stay open for
    * hours). The message is the whole context as it is now, not what changed: the language, the keys
-   * fdash owns and, for a page that uses `frame.settings`, its plugin's settings (absent only when
+   * fdash owns, the kind of device, whether the page is shown and, for a page that uses `frame.settings`, its plugin's settings (absent only when
    * fdash could not read them). A page built for a plugin API that does not know the message drops it; no
    * capability announces it, as the page asks for nothing and cannot do otherwise without it.
    */
@@ -287,6 +314,7 @@ export const HostToFrameSchema = z.discriminatedUnion("type", [
     locale: z.string().min(2),
     appKeys: z.array(KeyChordSchema),
     settings: FormValuesSchema.optional(),
+    ...PAGE_SITUATION,
   }),
   /**
    * A job of the page's own plugin is new to the page or changed (capability `frame.tasks`). Right after `init`

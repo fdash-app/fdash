@@ -1,14 +1,14 @@
 //! Starts the tasks of plugins: for a command, and for a plugin's page (ADR-0045).
 
 use fdash_domain::{
-    DomainError, DomainErrorCode, JobId, JobLabel, JobTask, NewJob, UserIdentity,
-    create_plugin_task_job,
+    DomainError, DomainErrorCode, JobId, JobLabel, JobTask, NewJob, create_plugin_task_job,
 };
 use fdash_json::{Json, WireText, from_integer};
 
 use super::UseCaseDeps;
+use super::plugin_screens::SCREENS;
 use crate::JobView;
-use crate::plugins::PluginView;
+use crate::plugins::{PluginCaller, PluginView};
 use crate::ports::AccessAction;
 
 /// The capability a plugin declares for pages that run its tasks (ADR-0020, ADR-0045).
@@ -31,13 +31,13 @@ pub(super) struct NewPluginTask<'a> {
 /// Queues the job of a plugin's task.
 pub(super) async fn start_plugin_task(
     deps: &UseCaseDeps,
-    identity: &UserIdentity,
+    caller: &PluginCaller,
     task: NewPluginTask<'_>,
     label: JobLabel,
 ) -> Result<JobView, DomainError> {
     let new = NewJob {
         id: JobId::parse(&deps.ids.next())?,
-        owner_id: identity.id.clone(),
+        owner_id: caller.identity.id.clone(),
         now: deps.clock.now(),
     };
     let plugin = &task.plugin.plugin;
@@ -47,6 +47,7 @@ pub(super) async fn start_plugin_task(
         input: task.input,
         plugin_version: plugin.version.clone(),
         is_quiet: task.is_quiet,
+        device: caller.device,
     };
     let job = create_plugin_task_job(new, task, label);
     Ok(deps.scheduler.submit(job).await?.into())
@@ -54,24 +55,26 @@ pub(super) async fn start_plugin_task(
 
 use_case! {
     /// Starts a task of a plugin for one of its pages (ADR-0045), as a quiet job. Only for an enabled plugin
-    /// that declares `frame.tasks`. Of the input only its size and depth are checked; without a title the job is named
-    /// after the plugin.
+    /// that declares `frame.tasks` or `screens`. Of the input only its size and depth are checked; without a
+    /// title the job is named after the plugin.
     StartPluginTask
 }
 
 impl StartPluginTask {
     pub async fn execute(
         &self,
-        identity: &UserIdentity,
+        caller: &PluginCaller,
         plugin_id: &str,
         task_name: String,
         input: Json,
         title: Option<WireText>,
     ) -> Result<JobView, DomainError> {
-        let deps = &self.deps;
+        let (deps, identity) = (&self.deps, &caller.identity);
         let action = AccessAction::Control;
         deps.check_plugin(identity, action, plugin_id).await?;
-        let plugin = deps.plugin_of_page(plugin_id, FRAME_TASKS).await?;
+        let plugin = deps
+            .plugin_of_page(plugin_id, &[FRAME_TASKS, SCREENS])
+            .await?;
         check_input(&input)?;
         let label = JobLabel::Plugin {
             plugin_id: plugin_id.to_owned(),
@@ -85,7 +88,7 @@ impl StartPluginTask {
             input,
             is_quiet: true,
         };
-        start_plugin_task(deps, identity, task, label).await
+        start_plugin_task(deps, caller, task, label).await
     }
 }
 

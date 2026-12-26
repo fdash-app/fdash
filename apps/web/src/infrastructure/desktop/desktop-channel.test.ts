@@ -79,6 +79,16 @@ describe("the desktop channel (CoreClient over IPC)", () => {
     expect(versions).toEqual([VERSIONS]);
   });
 
+  it("says that the device is a phone with each call", async () => {
+    const channel = new DesktopChannel();
+    const core = fakePort();
+    channel.attach(core.port);
+    const transport = new PortRouteTransport(channel, unusedBytes, () => "phone");
+    void createHttpCoreClient({ baseUrl: "", transport }).getSettings();
+    await tick();
+    expect(core.sent[0]).toMatchObject({ route: "getSettings", request: { device: "phone" } });
+  });
+
   it("maps error bodies, sends revisions and idempotency keys, and resends a call lost in a restart", async () => {
     const channel = new DesktopChannel();
     const first = fakePort();
@@ -111,7 +121,7 @@ describe("the desktop channel (CoreClient over IPC)", () => {
     expect(!result.ok && result.error).toMatchObject({ kind: "api", code: "CONFLICT" });
   });
 
-  it("waits for the first port, ignores messages that break the protocol, and hands raw bodies to the scheme", async () => {
+  it("waits for the first port, ignores messages that break the protocol, and hands raw bodies and answers in parts to the scheme", async () => {
     const channel = new DesktopChannel();
     const sentRaw: string[] = [];
     const bytes: RouteTransport = {
@@ -136,7 +146,8 @@ describe("the desktop channel (CoreClient over IPC)", () => {
     expect(await health).toEqual({ ok: true, value: { status: "ok", version: "0.9.0" } });
     const file = new File(["abc"], "a.txt");
     await client.sendUploadFile("job-1", 0, file);
-    expect(sentRaw).toEqual(["/jobs/:id/files/:index"]);
+    await client.readListing({ path: "/media" }, () => undefined);
+    expect(sentRaw).toEqual(["/jobs/:id/files/:index", "/fs/list/parts"]);
     expect(core.sent).toHaveLength(1);
   });
 

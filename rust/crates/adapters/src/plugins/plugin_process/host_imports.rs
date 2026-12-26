@@ -2,13 +2,17 @@
 
 use std::fmt;
 use std::sync::Arc;
+use std::time::Duration;
 
 use fdash_application::plugins::{
     PluginStoreAccess, PluginStoreCaller, PluginStoreRequest, StoreScope,
 };
-use fdash_contracts::plugin_runtime::{ErrorCode, KvScope, PluginError, SourceReadParams};
+use fdash_contracts::plugin_runtime::{
+    ErrorCode, KvScope, PluginError, ScreenNextParams, SourceReadParams,
+};
 use fdash_domain::PluginId;
 use fdash_json::Json;
+use tokio::time::timeout;
 
 use super::{Imports, PluginProcess, Shared};
 use crate::plugins::host_calls::HostCall;
@@ -35,6 +39,9 @@ pub(super) async fn serve(shared: Arc<Shared>, call: HostCall) -> Result<Json, P
     if let HostCall::SourceRead(read) = &call {
         return read_source(&shared, read).await;
     }
+    if let HostCall::ScreenNext(next) = &call {
+        return next_messages(&shared, next).await;
+    }
     match &shared.imports {
         Imports::Store(store) => serve_store(&shared, &**store, call).await,
         Imports::Job(imports) => {
@@ -57,12 +64,16 @@ async fn serve_store(
         .acts_for()
         .and_then(|id| shared.state().callers.get(&id).cloned());
     let request = store_request(call).ok_or_else(|| unsupported(method))?;
-    let user_id = caller.ok_or_else(|| {
+    let caller = caller.ok_or_else(|| {
         let message = "The call this request acts for is not running";
         runtime_error(ErrorCode::InvalidInput, message)
     })?;
     let plugin_id = PluginId::parse(&shared.plugin_id).map_err(|error| to_runtime_error(&error))?;
-    let caller = PluginStoreCaller { plugin_id, user_id };
+    let caller = PluginStoreCaller {
+        plugin_id,
+        user_id: caller.identity.id,
+        device: caller.device,
+    };
     let answer = store.handle(&caller, request).await;
     let answer = answer.map_err(|error| to_runtime_error(&error))?;
     Ok(answer.unwrap_or(Json::Null))
@@ -95,6 +106,20 @@ fn store_request(call: HostCall) -> Option<PluginStoreRequest> {
         HostCall::SettingsGet(_) => PluginStoreRequest::SettingsGet,
         _ => return None,
     })
+}
+
+/// The messages of a screen, as the answer to its running call.
+async fn next_messages(shared: &Shared, next: &ScreenNextParams) -> Result<Json, PluginError> {
+    let link = shared.state().screens.get(&next.call).cloned();
+    let closed = || runtime_error(ErrorCode::Cancelled, "The screen is closed".to_owned());
+    let link = link.ok_or_else(closed)?;
+    let messages = match next.wait_ms {
+        Some(wait) => timeout(Duration::from_millis(wait), link.next())
+            .await
+            .unwrap_or_else(|_| Some(Vec::new())),
+        None => link.next().await,
+    };
+    messages.map(Json::List).ok_or_else(closed)
 }
 
 /// A range of an open mount's source file, on a new stream toward the plugin.

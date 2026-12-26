@@ -15,14 +15,16 @@ use fdash_application::plugins::{
 };
 use fdash_application::ports::{
     AccessPolicy, ApplicationLifecycle, Clock, EventPublisher, IdGenerator, JobRepository, Logger,
-    PlanStore, RenditionCache, RootRegistry, TaskSpawner, UserDataKey, UserDataShape,
+    PlanStore, RenditionCache, RootRegistry, TaskSpawner, TextScanner, UserDataKey, UserDataShape,
     UserDataStore, UserSettingsRepository, WorkerPool,
 };
+use fdash_application::screens::{PluginScreens, PluginScreensDeps};
 use fdash_application::use_cases::{UseCaseDeps, UseCaseLimits, UseCases};
 use fdash_application::{
     CoreEvent, InstanceConfig, MountsClosedReason, RestartCoordinator, RestartCoordinatorDeps,
 };
 use fdash_contracts::{USER_DATA_DEFINITIONS, UserDataDefinition};
+use fdash_core_api::wire::default_settings;
 use fdash_domain::{DomainError, RenditionLimits, UserIdentity};
 
 use super::plugin_adapters::PluginAdapters;
@@ -47,6 +49,7 @@ pub(super) struct CoreDeps {
     pub(super) plugins: PluginAdapters,
     pub(super) pool: Arc<dyn WorkerPool>,
     pub(super) rendition_cache: Arc<dyn RenditionCache>,
+    pub(super) text_scanner: Arc<dyn TextScanner>,
     pub(super) roots: Arc<dyn RootRegistry>,
     pub(super) settings: Arc<dyn UserSettingsRepository>,
     pub(super) tasks: Arc<dyn TaskSpawner>,
@@ -63,19 +66,13 @@ pub(super) struct Core {
     pub(super) plugin_hosts: PluginHostCoordinator,
     /// Configured and mounted roots.
     pub(super) mounts: RootResolver,
+    pub(super) screens: PluginScreens,
 }
 
 impl Core {
     pub(super) fn new(deps: CoreDeps, config: &InstanceConfig) -> Self {
-        let plugins = Arc::new(PluginManager::new(PluginManagerDeps {
-            discovery: Arc::clone(&deps.plugins.discovery),
-            state: Arc::clone(&deps.plugins.state),
-            events: Arc::clone(&deps.events),
-            logger: Arc::clone(&deps.logger),
-            offer: deps.plugins.offer.clone(),
-            packages: Some(Arc::clone(&deps.plugins.packages)),
-            kv: Some(Arc::clone(&deps.plugins.kv)),
-        }));
+        let plugins = Arc::new(plugin_manager(&deps));
+        deps.plugins.store.connect(plugins.clone());
         // An auto-disable or a handshake failure stops the plugin's work like a disable (M5-6).
         let directory = Arc::new(StoppingPluginDirectory::new(
             plugins.clone(),
@@ -122,7 +119,9 @@ impl Core {
         });
         let maintenance = maintenance(&deps, config, &coordinator);
         let restart = restart(&deps, &coordinator, &plugins);
+        let screens = screens(&deps, &plugin_hosts);
         let use_cases = UseCases::new(UseCaseDeps {
+            screens: screens.clone(),
             access: deps.access,
             clock: deps.clock,
             ids: deps.ids,
@@ -137,6 +136,7 @@ impl Core {
             roots: deps.roots,
             resolver: mounts.clone(),
             settings: deps.settings,
+            settings_defaults: default_settings(),
             user_data: deps.user_data,
             user_data_keys: user_data_keys(),
             plans: deps.plans,
@@ -148,12 +148,13 @@ impl Core {
             plugins: plugins.clone(),
             plugin_hosts: Arc::new(plugin_hosts.clone()),
             packages: Some(deps.plugins.packages),
-            repositories: Some(deps.plugins.repositories),
             plugin_store: deps.plugins.store,
             plugin_settings: deps.plugins.settings,
             plugin_assets: deps.plugins.assets,
             url_signer: deps.plugins.url_signer,
             rendition_cache: deps.rendition_cache,
+            text_scanner: deps.text_scanner,
+            job_plugins: plugins.clone(),
         });
         Self {
             use_cases,
@@ -162,6 +163,7 @@ impl Core {
             plugins,
             plugin_hosts,
             mounts,
+            screens,
         }
     }
 
@@ -172,6 +174,28 @@ impl Core {
         self.plugins.load().await?;
         self.coordinator.start().await
     }
+}
+
+fn plugin_manager(deps: &CoreDeps) -> PluginManager {
+    PluginManager::new(PluginManagerDeps {
+        discovery: Arc::clone(&deps.plugins.discovery),
+        state: Arc::clone(&deps.plugins.state),
+        events: Arc::clone(&deps.events),
+        logger: Arc::clone(&deps.logger),
+        offer: deps.plugins.offer.clone(),
+        packages: Some(Arc::clone(&deps.plugins.packages)),
+        kv: Some(Arc::clone(&deps.plugins.kv)),
+    })
+}
+
+fn screens(deps: &CoreDeps, plugin_hosts: &PluginHostCoordinator) -> PluginScreens {
+    PluginScreens::new(PluginScreensDeps {
+        hosts: Arc::new(plugin_hosts.clone()),
+        events: Arc::clone(&deps.events),
+        clock: Arc::clone(&deps.clock),
+        tasks: Arc::clone(&deps.tasks),
+        logger: Arc::clone(&deps.logger),
+    })
 }
 
 fn job_limits(config: &InstanceConfig) -> JobCoordinatorLimits {

@@ -10,8 +10,8 @@ assistive technology). Finger gestures go through the `web-core` tracker (direct
 exclusion, long-press, pull to refresh); taps are clicks with pointer type `touch`. A finger's drag
 (dnd-kit, owner decision 2026-12-21) stays in the shown list: its folder rows and the strip's tabs
 are drop targets, a tab held `SPRING_LOAD_MS` opens, the list scrolls near its edges, and the drop
-asks "Copy here" or "Move here" in a menu at the drop point unless the device setting "Drop on
-touch" (`DeviceSettings.touchDrop`) says always; paging is off while items are dragged. The page itself never
+asks "Copy here" or "Move here" in a menu at the drop point unless the setting "Drop on
+touch" (`touchDrop`) says always; paging is off while items are dragged. The page itself never
 scrolls: only lists, tab strips, dialogs and the jobs panel do (`docs/testing.md`).
 
 **Places drawer** (owner decision 2026-12-22). On the single layout the places view ("Bookmarks":
@@ -229,7 +229,14 @@ on a desktop, "Jobs" on a phone, always there) runs `jobs.toggle`.
 
 **A list that is not on screen** keeps its place: ui-kit `useListPlace` stores the row at the top of a
 tab's list when it goes away (`ListPlacesProvider`, above the layouts, while the page lives) and brings it
-back, whichever component draws it then. A cursor that moved meanwhile comes into view. While a viewer is
+back, whichever component draws it then. A cursor that moved meanwhile comes into view.
+Its rows are formatted as they are drawn (`FileList` asks `rowAt(index)`), so a folder's size costs nothing there.
+The scrollbar stands for all rows. Browsers cannot draw an element of any height (Chromium cuts it at 2^25 pixels of the
+device, so zoom lowers the limit), so above 6 million pixels, fewer where more than five of the device make one
+(`useMostDrawn` follows zoom), `scroll-scale.ts` lets one pixel of the thumb's way stand for more of the rows. A wheel or a
+finger still moves them one to one, and the thumb is put right when scrolling ends. Within eight views of an end the thumb
+moves as the rows do, so no step is cut short there; that puts it off by less than a pixel of the scrollbar. A step longer
+than the view is the thumb's, unless the wheel or a finger scrolls (`RowScroll.startedBy`): then frames were left out. Only `RowScroll` reads or sets the `scrollTop` of a list or record table. While a viewer is
 a panel's active tab, the panel keeps the listing of the tab it was opened from, or of the one it covers when the
 other panel shows that already (`usePanelViews`), so live events reach that list and closing the viewer requests nothing.
 
@@ -276,7 +283,7 @@ the layouts.
 
 **Mouse** (owner decision 2026-12-20, brief 11.6): the file lists report mouse and pen buttons
 (`FileList` `onListPointer`, left clicks through `onRowClick`); `useListMouse` feeds them to the
-web-core pointer policy in the mode of the device setting "Mouse selection" and runs its intents:
+web-core pointer policy in the mode of the setting "Mouse selection" and runs its intents:
 workspace actions, the file menu at the pointer (`useShellMenus`; its `MenuScope` puts
 `menuScope` into the command context, so file commands and Properties act on the cursor row alone
 when the menu was opened on an unmarked row), or `entry.openInNewTab` (middle click on a folder).
@@ -296,7 +303,7 @@ its `hold` slot, which fills by a CSS transition).
 
 **Panel splitter** (dual layout only): the ui-kit `Splitter` reports pixels and keys,
 `dual/use-split.ts` turns them into a ratio with `web-core/layout/split.ts` (minimum panel width
-`PANEL_MIN_WIDTH_PX`, equal to `--fd-panel-min-width`) and saves it in `DeviceSettings.split`; the
+`PANEL_MIN_WIDTH_PX`, equal to `--fd-panel-min-width`) and keeps it in this browser (`DeviceState.split`); the
 layout passes it to its grid as `--split`.
 
 **Inline rename** (owner decision 2026-12-22, Total Commander style). The rename command

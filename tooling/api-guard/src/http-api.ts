@@ -20,6 +20,7 @@ function httpApiShape(): ApiShape {
     "header of a change": `${contracts.CSRF_HEADER}: ${contracts.CSRF_HEADER_VALUE}`,
     "header of a repeated change": `${contracts.IDEMPOTENCY_KEY_HEADER}: ${contracts.IDEMPOTENCY_KEY_PATTERN.source}`,
     "header of a revision": `if-match: ${contracts.revisionTag(7)}`,
+    "header of the kind of device": `${contracts.DEVICE_KIND_HEADER}: ${contracts.DEVICE_KIND_PATTERN.source}`,
     "headers of versions": `${contracts.API_VERSION_HEADER}, ${contracts.BUILD_VERSION_HEADER}`,
   };
   const takes: Record<string, JsonSchema> = {};
@@ -32,6 +33,7 @@ function httpApiShape(): ApiShape {
     if (route.bodyLimitBytes !== undefined)
       takes[`${name}, body in bytes`] = { maximum: route.bodyLimitBytes };
     if (route.response !== null) gives[`${name}, answer`] = schemas.read(route.response);
+    if (route.items !== undefined) gives[`${name}, each line of the answer`] = schemas.read(route.items);
   }
   // The routes carry them as any JSON.
   for (const { key, limits, schema, shape } of contracts.USER_DATA_DEFINITIONS) {
@@ -48,8 +50,10 @@ function httpApiShape(): ApiShape {
 }
 
 /** What a client must know of a route besides its schemas. */
-function routeText({ identity, mutating, response, revision, streaming }: contracts.RouteContract): string {
-  const answer = streaming === "response" ? "bytes" : response === null ? "nothing" : "JSON";
+function routeText(route: contracts.RouteContract): string {
+  const { identity, items, mutating, response, revision, streaming } = route;
+  const bytes = items === undefined ? "bytes" : "JSON lines";
+  const answer = streaming === "response" ? bytes : response === null ? "nothing" : "JSON";
   return [
     mutating ? "a change" : "a question",
     ...(streaming === "request" ? ["takes bytes"] : []),

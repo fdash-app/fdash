@@ -15,50 +15,26 @@ import {
   PlanSchema as RuntimePlanSchema,
   ReportSchema as RuntimeReportSchema,
 } from "../generated/plugin-runtime-schemas.ts";
+import { TextEncodingSchema } from "../http/text-scans.ts";
 import { JobProgressSchema, JobQuestionSchema, JobResultSchema } from "../jobs.ts";
 import { PlanSchema } from "../plans.ts";
 import { CompiledPluginSchema } from "../plugins/runtime-envelope.ts";
+import {
+  ScannedFileSchema,
+  TextMatchesSchema,
+  TextPartsSchema,
+  TextPlaceSchema,
+  TextProgressSchema,
+  TextScanSchema,
+  TextStepsSchema,
+} from "./text-scan-protocol.ts";
+import { Sha256Schema, WorkerFileEditSchema, WriteFileStreamSchema } from "./worker-written-files.ts";
 
 /**
  * Messages between the server (supervisor side) and a job worker process over their link.
  * Both sides validate every message; an invalid message is a protocol error and the worker is killed.
  */
-export const WORKER_PROTOCOL_VERSION = 17;
-
-/**
- * The `protocolVersion` a peer announces in its first message (`ready` from the worker, `start`
- * from the supervisor), read before full validation (G19), so a peer of another version is told so
- * instead of getting a generic protocol error. `undefined` for any other message.
- */
-export function announcedWorkerProtocolVersion(raw: unknown, type: "ready" | "start"): unknown {
-  if (typeof raw !== "object" || raw === null) return undefined;
-  const message = raw as { readonly type?: unknown; readonly protocolVersion?: unknown };
-  return message.type === type ? message.protocolVersion : undefined;
-}
-
-/**
- * The details of an `incompatibleWorkerProtocol` failure (G19), the same shape whichever side
- * notices it (R-B5): each side's protocol version as JSON text, so a version of any type the peer
- * announced is kept as it was sent.
- */
-export function incompatibleWorkerProtocolDetails(versions: {
-  readonly worker: unknown;
-  readonly server: unknown;
-}): {
-  readonly reason: "incompatibleWorkerProtocol";
-  readonly workerVersion: string;
-  readonly serverVersion: string;
-} {
-  return {
-    reason: "incompatibleWorkerProtocol",
-    workerVersion: versionText(versions.worker),
-    serverVersion: versionText(versions.server),
-  };
-}
-
-function versionText(version: unknown): string {
-  return JSON.stringify(version) ?? String(version);
-}
+export const WORKER_PROTOCOL_VERSION = 18;
 
 /**
  * Recorded steps per message on resume (F-07): a job resumed after millions of copied
@@ -66,20 +42,27 @@ function versionText(version: unknown): string {
  */
 export const RECORDED_STEPS_PAGE_SIZE = 1000;
 
+/** What an item looked like at one moment (domain `ItemMark`). */
+const ItemMarkSchema = z.object({
+  kind: z.enum(["file", "directory", "symlink", "other"]),
+  size: z.number().nonnegative().optional(),
+  mtimeMs: z.number(),
+  identity: z.string().optional(),
+  born: z.string().optional(),
+  bornUncertain: z.literal(true).optional(),
+});
+
 /** What a step was about to do, recorded before it began (domain `StepIntent`). */
 const StepIntentSchema = z.object({
-  source: z.object({
-    kind: z.enum(["file", "directory", "symlink", "other"]),
-    size: z.number().nonnegative().optional(),
-    mtimeMs: z.number(),
-    identity: z.string().optional(),
-    born: z.string().optional(),
-    bornUncertain: z.literal(true).optional(),
-  }),
+  source: ItemMarkSchema,
+  /** The step puts its item in the place of another one, which is lost. */
+  replaced: z.literal(true).optional(),
   lookalike: z.literal(true).optional(),
   emptied: z.literal(true).optional(),
   copied: z.literal(true).optional(),
   weak: z.literal(true).optional(),
+  /** Only of an edit (ADR-0049): the checksum of the whole new file, and the old one. */
+  edit: z.object({ result: Sha256Schema, old: ItemMarkSchema }).optional(),
 });
 
 /** What earlier attempts recorded about a step (domain `RecordedStep`). */
@@ -108,15 +91,6 @@ export const WorkerIntendedStepSchema = z.object({
   source: VfsPathSchema,
   target: VfsPathSchema,
   intent: StepIntentSchema,
-});
-
-/**
- * Where the content of one `writeFile` operation comes (P-13, protocol 6): the plan names only its
- * size and digest; the supervisor writes the bytes on binary stream `stream` right after `start`.
- */
-export const WriteFileStreamSchema = z.object({
-  operationIndex: z.int().nonnegative(),
-  stream: z.int().nonnegative(),
 });
 
 /**
@@ -219,6 +193,8 @@ export const WorkerJobSchema = z.discriminatedUnion("kind", [
     plan: PlanSchema,
     /** One stream per `writeFile` operation of `plan`, carrying its content (P-13). */
     writeFileStreams: z.array(WriteFileStreamSchema),
+    /** One entry per `writeFile` operation with an `edit`. */
+    fileEdits: z.array(WorkerFileEditSchema),
     roots: z.array(WorkerRootSchema).min(1),
     /** Code of the plugins whose providers or operations the plan uses. */
     plugins: z.array(WorkerPluginCodeSchema),
@@ -305,6 +281,29 @@ export const WorkerJobSchema = z.discriminatedUnion("kind", [
     hello: WorkerHelloSchema,
     caller: RuntimeCallerSchema,
   }),
+  /**
+   * A scan of one text file (ADR-0051), which is no job of the user: nobody stores it and it ends with who asked for
+   * it. The worker reads and answers numbers, never text. It reads `file` up to its `size`, whatever was added since.
+   */
+  z.strictObject({
+    kind: z.literal("textScan"),
+    id: IdSchema,
+    attempt: z.int().positive(),
+    file: ScannedFileSchema,
+    /** The outermost archive that `file` lies in. */
+    archive: ScannedFileSchema.optional(),
+    encoding: TextEncodingSchema,
+    stepBytes: z.int().positive(),
+    /** What the file had before `end` when it was smaller (`textSteps`): otherwise it did not only grow. */
+    tail: z.object({ end: z.int().nonnegative(), digest: z.string().min(1) }).optional(),
+    scan: TextScanSchema,
+    roots: z.array(WorkerRootSchema).min(1),
+    /** The providers of the mounts `file` lies in, with what starts them. */
+    plugins: z.array(WorkerPluginCodeSchema),
+    sandbox: WorkerPluginSandboxSchema.optional(),
+    hello: WorkerHelloSchema.optional(),
+    caller: RuntimeCallerSchema.optional(),
+  }),
 ]);
 
 export const SupervisorToWorkerSchema = z.discriminatedUnion("type", [
@@ -323,8 +322,15 @@ export const SupervisorToWorkerSchema = z.discriminatedUnion("type", [
     steps: z.array(WorkerRecordedStepSchema).max(RECORDED_STEPS_PAGE_SIZE),
     more: z.boolean(),
   }),
-  /** The steps of `stepsIntended { batch }` are stored: the worker may begin them. */
-  z.object({ type: z.literal("intentsRecorded"), batch: z.int().nonnegative() }),
+  /**
+   * The steps of `stepsIntended { batch }` are stored: the worker may begin them. `failed`: they could not be
+   * stored, and a step that a resumed job could not recognise without its record must not begin.
+   */
+  z.object({
+    type: z.literal("intentsRecorded"),
+    batch: z.int().nonnegative(),
+    failed: z.literal(true).optional(),
+  }),
   z.object({
     type: z.literal("answer"),
     questionId: z.string().min(1),
@@ -351,6 +357,18 @@ export const WorkerStepSchema = z.object({
   status: z.enum(["done", "skipped", "failed"]),
   bytes: z.number().nonnegative(),
   errorCode: ErrorCodeSchema.optional(),
+  /** How a copied, moved or renamed item came to its target (domain `StepEnding`), where that is known. */
+  ending: z.enum(["renamed", "copied", "walked"]).optional(),
+  /** What the step made, as it was found right after it: of a written file and a move between disks. */
+  made: ItemMarkSchema.optional(),
+});
+
+/** A folder a job made or removed besides its steps (domain `JobFolder`). */
+export const WorkerJobFolderSchema = z.object({
+  operationIndex: z.int().nonnegative(),
+  path: VfsPathSchema,
+  /** The folder it made; absent when it removed one. */
+  made: ItemMarkSchema.optional(),
 });
 
 export const WorkerToSupervisorSchema = z.discriminatedUnion("type", [
@@ -373,6 +391,8 @@ export const WorkerToSupervisorSchema = z.discriminatedUnion("type", [
     partial: VfsPathSchema.optional(),
   }),
   z.object({ type: z.literal("stepsDone"), steps: z.array(WorkerStepSchema).min(1) }),
+  /** Nobody waits for it: a folder that is not recorded is one that no undo touches (ADR-0055). */
+  z.object({ type: z.literal("foldersChanged"), folders: z.array(WorkerJobFolderSchema).min(1) }),
   /**
    * Steps about to begin (brief 7.4). The worker changes nothing for them until the supervisor has
    * stored them and answered `intentsRecorded` with the same `batch`.
@@ -389,6 +409,11 @@ export const WorkerToSupervisorSchema = z.discriminatedUnion("type", [
    */
   z.object({ type: z.literal("download"), stream: z.int().nonnegative() }),
   z.object({ type: z.literal("question"), question: JobQuestionSchema }),
+  TextProgressSchema,
+  TextStepsSchema,
+  TextPlaceSchema,
+  TextMatchesSchema,
+  TextPartsSchema,
   z.object({
     type: z.literal("log"),
     level: z.enum(["debug", "info", "warn", "error"]),

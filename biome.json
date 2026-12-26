@@ -16,7 +16,8 @@
       "!.test-tmp",
       "!.preview-data",
       "!apps/desktop-native/shared",
-      "!.claude"
+      "!.claude",
+      "!packages/contracts/screens/sessions"
     ]
   },
   "formatter": {
@@ -86,7 +87,8 @@
         "**/vite.config.ts",
         "**/vite.*.config.ts",
         "eslint.config.mjs",
-        "templates/plugin/src/server.ts"
+        "templates/plugin/src/server.ts",
+        "tooling/sample-screens/src/plugin.mjs"
       ],
       "linter": {
         "rules": {

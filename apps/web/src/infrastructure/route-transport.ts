@@ -13,6 +13,8 @@ export interface RouteExchange {
   readonly raw?: Blob | undefined;
   /** The idempotency key of a mutating request (ADR-0017). */
   readonly key: string | undefined;
+  /** The page goes away now, and the request should go on without it. */
+  readonly outlivesPage: boolean;
 }
 
 /** What a transport got back: nothing (the request may not have reached the core) or an answer. */
@@ -28,6 +30,8 @@ export type TransportReply =
       readonly versions: ServerVersions | undefined;
       /** The answer's JSON value; rejects when it cannot be read. */
       readonly json: () => Promise<unknown>;
+      /** The answer's JSON values as they come, of a route that has `items`; throws when the answer ends in between. */
+      readonly items?: (() => AsyncIterable<unknown>) | undefined;
     };
 
 /**

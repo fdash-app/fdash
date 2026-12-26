@@ -78,6 +78,44 @@ export class CoreTraffic {
   }
 
   /**
+   * Lets a test cut the connection with the core, that of the browser's other windows too (call before {@link open}): `lose` ends
+   * the live event connections and fails every request until `restore`.
+   */
+  async interceptEverything(): Promise<{ readonly lose: () => Promise<void>; readonly restore: () => void }> {
+    const context = this.#page.context();
+    const open = new Set<WebSocketRoute>();
+    let isLost = false;
+    await context.route("**/api/v1/**", (route) => (isLost ? route.abort() : route.fallback()));
+    await context.routeWebSocket(/\/api\/v1\/events$/, (socket) => {
+      if (isLost) {
+        void socket.close({ code: 1011, reason: "dropped by test" });
+        return;
+      }
+      open.add(socket);
+      const server = socket.connectToServer();
+      socket.onMessage((message) => server.send(message));
+      server.onMessage((message) => socket.send(message));
+      socket.onClose(() => {
+        open.delete(socket);
+        void server.close();
+      });
+      server.onClose(() => {
+        open.delete(socket);
+        void socket.close({ code: 1011, reason: "closed by the core" });
+      });
+    });
+    return {
+      lose: async () => {
+        isLost = true;
+        for (const socket of [...open]) await socket.close({ code: 1011, reason: "dropped by test" });
+      },
+      restore: () => {
+        isLost = false;
+      },
+    };
+  }
+
+  /**
    * Holds the page's requests to the core API path `path` (for example `/plans/transfer`): they
    * get no answer, like a stuck proxy or a hung mount, until `release`.
    */
@@ -130,6 +168,18 @@ export class CoreTraffic {
     );
   }
 
+  /** Every request of the page takes `latencyMs` longer from now on, as over a slow network. */
+  async slowDown(latencyMs: number): Promise<void> {
+    const session = await this.#page.context().newCDPSession(this.#page);
+    await session.send("Network.enable");
+    await session.send("Network.emulateNetworkConditions", {
+      offline: false,
+      latency: latencyMs,
+      downloadThroughput: -1,
+      uploadThroughput: -1,
+    });
+  }
+
   /**
    * Slows the page's uploads to about `bytesPerSecond` (Chromium's network throttling), so a test
    * can act while a file is on its way; `restore` lifts it.
@@ -163,6 +213,18 @@ export class CoreTraffic {
   async dropContentReads(): Promise<{ readonly restore: () => Promise<void> }> {
     const matches = (url: URL) => url.pathname === "/api/v1/fs/cap";
     const drop = (route: Route) => route.abort("connectionreset");
+    await this.#page.route(matches, drop);
+    return { restore: () => this.#page.unroute(matches, drop) };
+  }
+
+  /**
+   * Fails the changes (`PATCH`) sent to the core API path `path` as a lost connection would, until `restore`; reading
+   * works on.
+   */
+  async dropChanges(path: string): Promise<{ readonly restore: () => Promise<void> }> {
+    const matches = (url: URL) => url.pathname === `/api/v1${path}`;
+    const drop = (route: Route) =>
+      route.request().method() === "PATCH" ? route.abort("connectionreset") : route.continue();
     await this.#page.route(matches, drop);
     return { restore: () => this.#page.unroute(matches, drop) };
   }

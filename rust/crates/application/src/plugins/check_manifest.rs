@@ -40,7 +40,7 @@ pub fn check_manifest(manifest: &PluginManifestInfo, offer: &PluginHostOffer) ->
     problems
 }
 
-pub(crate) fn missing_capability_names<'a>(
+pub fn missing_capability_names<'a>(
     requires: &'a [String],
     offer: &PluginHostOffer,
 ) -> impl Iterator<Item = &'a str> {
@@ -84,6 +84,7 @@ fn check_ids(manifest: &PluginManifestInfo, problems: &mut Vec<String>) {
         ids!(contributes, "reports", reports),
         ids!(contributes, "viewers", viewers),
         ids!(contributes, "pages", pages),
+        ids!(contributes, "screens", screens),
     ];
     let prefix = format!("{}.", manifest.id);
     for Ids { kind, ids } in &qualified {
@@ -168,9 +169,13 @@ fn check_pages(manifest: &PluginManifestInfo, problems: &mut Vec<String>) {
     if !contributes.pages.is_empty() && !names_capability(manifest, "frame.tab") {
         problems.push("pages are declared without the capability frame.tab".to_owned());
     }
+    if !contributes.screens.is_empty() && !names_capability(manifest, "screens") {
+        problems.push("screens are declared without the capability screens".to_owned());
+    }
     for command in &contributes.commands {
         if let Some(page) = &command.page
             && !contributes.pages.iter().any(|own| own.id == *page)
+            && !contributes.screens.iter().any(|own| own.id == *page)
         {
             let id = &command.id;
             problems.push(format!(

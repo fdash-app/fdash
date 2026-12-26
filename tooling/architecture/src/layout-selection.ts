@@ -37,15 +37,23 @@ export const INPUT_ALLOW_LIST: AllowList = {
     "decides the input (`decideInput`, `InputMode`, `DEFAULT_INPUT`) and what follows from it alone (`needsTouchLayout`)",
   "packages/web-core/src/commands/inline-rename.ts":
     "decides where a rename is edited on each input (`renameUi`): inline or in the dialog",
+  "packages/web-core/src/screens/table-selection.ts":
+    "decides what a click selects in a table (`rowClick`): a finger ticks boxes, so a tap must not drop them",
   "packages/web-core/src/ports/platform.ts": "declares `Platform.coarsePointer`, the policy's input",
   "packages/ui-kit/src/ui-root.tsx":
     "defines the input context (`data-input` for the tokens, `useInputDensity`)",
   "packages/ui-kit/src/modal.tsx":
     "a bottom sheet on touch, a dialog with a mouse: different elements, not styles",
+  "packages/ui-kit/src/settings-frame.tsx":
+    "the focus starts in the search with a mouse and on the heading with a finger, whose keyboard would cover the page",
   "packages/ui-kit/src/menu.tsx":
     "a bottom sheet on touch, a dropdown or dialog with a mouse: different elements",
   "packages/ui-kit/src/file-list.tsx":
     "the virtualised list needs its row height as a number (`listMetrics`)",
+  "packages/ui-kit/src/record-table.tsx":
+    "the virtualised table needs its row height as a number (`listMetrics`); a tap opens what a double-click does",
+  "packages/ui-kit/src/use-is-dark.ts": "asks for the dark theme, not for the input",
+  "packages/ui-kit/src/use-most-drawn.ts": "asks how many pixels of the device make one, not for the input",
   "packages/ui-kit/src/density.ts": "the row heights of each input as numbers, checked against the tokens",
   "apps/web/src/features/layout/use-layout.ts":
     "runs the input policy (`decideInput`) from the primary pointer",

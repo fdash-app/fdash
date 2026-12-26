@@ -3,17 +3,18 @@
 use std::sync::Arc;
 
 use fdash_domain::RenditionLimits;
+use fdash_json::JsonObject;
 
 use crate::RestartControl;
 use crate::mounts::RootResolver;
-use crate::plugins::{PluginAdmin, PluginHosts, PluginStoreAccess};
+use crate::plugins::{JobPluginDirectory, PluginAdmin, PluginHosts, PluginStoreAccess};
 use crate::ports::{
     AccessPolicy, Clock, DownloadScheduler, EventPublisher, IdGenerator, JobRepository,
     JobScheduler, Logger, PlanStore, PluginAssetReader, PluginPackageManager,
-    PluginSettingsRepository, RenditionCache, RootRegistry, TaskSpawner, UploadScheduler,
-    UrlSigner, UserDataKey, UserDataStore, UserSettingsRepository,
+    PluginSettingsRepository, RenditionCache, RootRegistry, TaskSpawner, TextScanner,
+    UploadScheduler, UrlSigner, UserDataKey, UserDataStore, UserSettingsRepository,
 };
-use crate::repositories::PluginRepositories;
+use crate::screens::PluginScreens;
 
 /// Everything the use cases need. They share one instance; each takes from it what it uses.
 #[derive(Debug, Clone)]
@@ -33,6 +34,8 @@ pub struct UseCaseDeps {
     pub resolver: RootResolver,
 
     pub settings: Arc<dyn UserSettingsRepository>,
+    /// What each personal setting is until the user chooses (ADR-0053).
+    pub settings_defaults: JsonObject,
     pub user_data: Arc<dyn UserDataStore>,
     /// The keys the modules of the app declared (ADR-0032).
     pub user_data_keys: Vec<UserDataKey>,
@@ -52,8 +55,6 @@ pub struct UseCaseDeps {
     pub plugin_hosts: Arc<dyn PluginHosts>,
     /// Without it installing and removing plugins is `UNSUPPORTED`.
     pub packages: Option<Arc<dyn PluginPackageManager>>,
-    /// Without it there are no plugin repositories (ADR-0047).
-    pub repositories: Option<Arc<PluginRepositories>>,
     pub plugin_settings: Arc<dyn PluginSettingsRepository>,
     /// What plugins stored, for their pages (ADR-0046).
     pub plugin_store: Arc<dyn PluginStoreAccess>,
@@ -61,8 +62,14 @@ pub struct UseCaseDeps {
     pub plugin_assets: Arc<dyn PluginAssetReader>,
     /// Signs capability URLs for file content (C-33).
     pub url_signer: Arc<dyn UrlSigner>,
+    /// The opened screens of plugins (ADR-0050).
+    pub screens: PluginScreens,
     /// Renditions and their placeholders (ADR-0034).
     pub rendition_cache: Arc<dyn RenditionCache>,
+    /// Counts the lines of text files (ADR-0051).
+    pub text_scanner: Arc<dyn TextScanner>,
+    /// The code of the plugins that open the archives a scan reads from.
+    pub job_plugins: Arc<dyn JobPluginDirectory>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

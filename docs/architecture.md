@@ -64,6 +64,14 @@ category.
 | `fdash-wasm-host`      | Runs and compiles WebAssembly plugins in wasmtime (ADR-0042).                                           |
 | `fdash-server`         | The executable: composition, HTTP and WebSocket transport, desktop core, worker, WebAssembly plugins.   |
 
+A feature of the core that can be removed is a crate of its own in `rust/modules/<name>/` (ADR-0056), with the layers as folders inside:
+`rules/` (rules, use cases and ports; no I/O), `wire.rs`, `api/` and `io/`. Only `fdash-server` depends on it. So far that is
+`fdash-plugin-repositories`. How one is built and wired in: [Modules of the core](architecture/core-modules.md).
+
+The files of the crates above belong to domains too: files, settings, jobs, plugins, and what all of them share. `rust-domains.ts` beside
+`RUST_CRATES` says which file belongs where and which domain may use which. The places that break it are listed in its test, and the
+list may only get shorter.
+
 | Package            | Role                                                                                                           |
 | ------------------ | -------------------------------------------------------------------------------------------------------------- |
 | `contracts`        | zod schemas for every wire format (HTTP, WebSocket, IPC, plugin RPC, manifest, `fdash.yaml`); the Rust source. |
@@ -90,7 +98,8 @@ What each crate and package contains in detail: [architecture/packages.md](archi
    never leave the adapter.
 5. A listing (`GET /fs/list?path=<encodeQuery of the text form, /media/a/b>`) is parsed strictly
    (canonical text form only), then `ListDirectory` asks the `AccessPolicy`,
-   resolves the provider through `RootResolver` and `LocalVfs` lists the open folder. File
+   resolves the provider through `RootResolver` and `LocalVfs` lists the open folder. The app itself takes
+   the same entries in parts ([listings](architecture/listings.md)). File
    content is the only response that is not JSON: it streams from the provider straight into the
    HTTP response, opened only when the body is read.
 
@@ -112,7 +121,7 @@ What each crate and package contains in detail: [architecture/packages.md](archi
   incompatible API major version (ADR-0015).
 - Mutating routes accept `Idempotency-Key`; the core API replays the stored outcome of a repeat
   (ADR-0017). Every use case checks `AccessPolicy` (ADR-0016); the core API's tests run every route
-  under a deny-all policy (`tests/api/dispatcher.rs`).
+  under a deny-all policy (`tests/api/dispatcher.rs`), and each module of the core its own (`route_problems`).
 - Paths cross HTTP as structured DTOs in bodies and as escaped text in query strings; mapping is in
   `fdash-core-api` (`mapping/`, `wire/`).
 - Mutating HTTP routes require `X-Fdash: 1` and a matching `Origin` (the full origin of
@@ -216,6 +225,7 @@ touch input over CDP.
 
 - [Current state (M6: hardening and release)](architecture/milestones.md): What each milestone added, M1 to M6 (the current state is `docs/progress/STATUS.md`).
 - [Features are modules](architecture/modules.md): Optional features as modules: the folders per side, the registries and `enabled` flags, the extension points the shell offers (commands, typed text, listing narrowing, footer slots, places sections, strings, manifest members) and how each module uses them; ADR-0031 and ADR-0032.
+- [Modules of the core](architecture/core-modules.md): a feature's crate in `rust/modules/`, its layers, and what to do for a new one (ADR-0056).
 - [Plugin lifecycle and restart](architecture/plugin-lifecycle.md): Staged install, upgrade and removal (`PluginPackageManager`), immediate enable and disable, and the controlled restart that applies staged changes (ADR-0012).
 - [Plugin manager and plugin hosts (M5, layer 1)](architecture/plugin-hosts.md): Discovery of manifests, activation, one plugin host process per active plugin, its sandbox, crash limits and the handshake (ADR-0003, ADR-0013, ADR-0020).
 - [Plugin commands and tasks (M5, layer 3)](architecture/plugin-commands.md): Plugin commands, their answers (message, task, plan, form, page), `pluginTask` jobs in plugin sandboxes, forms, settings and columns.
@@ -223,11 +233,16 @@ touch input over CDP.
 - [Mounted roots and plugin operations](architecture/mounted-roots.md): Archives opened as folders (mounted roots in structured paths, ADR-0004), VFS providers in plugins and plugin operations that produce plans.
 - [Downloads of folders and selections (ADR-0033)](architecture/folder-downloads.md): Folders and selections downloaded as one file a plugin operation packs while the browser receives it (ADR-0033).
 - [Renditions and the content probe (ADR-0034, phase 1)](architecture/renditions.md): `POST /fs/hints`: the content probe and renditions (thumbnails, ThumbHash), the rendition cache and signed rendition URLs (ADR-0034).
+- [Listings of folders (ADR-0057)](architecture/listings.md): How a folder of any size reaches the app in parts, how an unchanged one is told, and compression over HTTP.
+- [The text viewer](architecture/text-viewer.md): How the built-in viewer shows a text file of any size: the window, its bar, encodings, selection.
+- [Scans of text files (ADR-0051)](architecture/text-scans.md): Line numbers and search in a large text file for a plugin page: a process for each scan, the line index, the token and the two streaming routes.
 - [Plugin pages and viewers (M5, layer 5)](architecture/plugin-pages.md): Plugin pages and viewers in sandboxed frames: asset serving, the frame host and its calls, capability URLs and the viewer rules (brief 8.7).
-- [Tabs in windows of their own](architecture/detached-windows.md): Moving a viewer's tab to its own window and back: who owns the tab, the messages, `window.html` and Electron (ADR-0038).
+- [Tabs in windows of their own](architecture/detached-windows.md): Moving the tab of a viewer or a plugin to its own window and back: who owns the tab, what goes along, the messages, `window.html` and Electron (ADR-0038).
+- [Described screens](architecture/described-screens.md): Screens of plugins that fdash draws from a description, without a web page (ADR-0050): the parts, the messages, the layer that knows no framework, the drawing, and what a drawing in another framework has to do. [How the notation was chosen](architecture/described-screens-notation.md).
 - [Plugin runtime interface (M5)](architecture/plugin-runtime.md): The plugin runtime interface defined once in WIT (`packages/contracts/wit`, ADR-0023) and the generated types and schemas.
 - [WebAssembly plugins (M5, layer 8)](architecture/wasm-plugins.md): Plugins built as WebAssembly components, run by the same plugin host (ADR-0037).
 - [File jobs](architecture/file-jobs.md): How copies, moves and resumed jobs never lose a file: identities of items, open folders, steps recorded before they begin, groups of steps synced before a source is removed, disks that hang or sleep.
+- [Settings](architecture/settings.md): The settings window, its rows as data, Everywhere and Phone, saving at once and the search (ADR-0053).
 - [Stored state](architecture/stored-state.md): Stored formats: versioned JSON state files, user settings with revisions, the generic per-user data store, the SQLite schema and the retention rules (ADR-0018, ADR-0019, ADR-0032).
 - [PWA (M4)](architecture/pwa.md): The generated web app manifest, the service worker, installation, share target and updates (OQ-9).
 - [Addresses and browser history (M4)](architecture/addresses.md): The address of the active tab's folder and Back and Forward over the folder changes of all tabs (brief 11.12).

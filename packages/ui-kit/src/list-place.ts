@@ -1,4 +1,5 @@
-import { type RefObject, useLayoutEffect, useRef } from "react";
+import { useLayoutEffect, useRef } from "react";
+import type { RowScroll } from "./row-scroll.ts";
 
 /** Where a list was scrolled to. */
 export interface ListPlace {
@@ -23,60 +24,84 @@ export interface ListPlaceOptions {
   readonly places: ListPlaces;
 }
 
+/** What the list was when its place was last looked after. */
+interface Drawn {
+  readonly id: string | undefined;
+  readonly content: string;
+  readonly loaded: boolean;
+  readonly cursorIndex: number;
+  readonly height: number;
+  readonly rowHeight: number;
+}
+
 /**
  * Keeps the cursor row in view, and with `place` brings a list that is shown again back to where it
  * was, also when it was drawn by another component meanwhile. A cursor that has not moved since stays
- * where it is, even out of view; one that has comes into view.
+ * where it is, even out of view; one that has comes into view. So a list that only gets another height (a
+ * bar appears, the window or the rows change their size) follows its cursor only when that was in view.
  */
 export function useListPlace(options: {
-  readonly viewport: RefObject<HTMLElement | null>;
+  readonly scroll: RowScroll;
   readonly place: ListPlaceOptions | undefined;
   readonly loaded: boolean;
   readonly cursorIndex: number;
   readonly height: number;
   readonly rowHeight: number;
-  /** The list was scrolled here, before the browser reports it. */
-  readonly onScrolled: (scrollTop: number) => void;
 }): void {
-  const { viewport, place, loaded, cursorIndex, height, rowHeight, onScrolled } = options;
+  const { scroll, place, loaded, cursorIndex, height, rowHeight } = options;
   const id = place?.id;
   const places = place?.places;
   const content = place?.content ?? "";
   /** The place to return to once the rows are there. */
   const awaited = useRef<ListPlace | undefined>(undefined);
-  /** The place as last drawn: when the list goes away, its element may have changed already. */
-  const last = useRef<ListPlace | undefined>(undefined);
+  const drawn = useRef<Drawn | undefined>(undefined);
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: `viewport` is a ref; only another list counts.
   useLayoutEffect(() => {
-    if (id === undefined || places === undefined) return undefined;
+    if (id === undefined || places === undefined) return;
     awaited.current = places.get(id);
-    const element = viewport.current;
-    if (element !== null && awaited.current === undefined) element.scrollTop = 0;
-    return () => {
-      if (last.current !== undefined) places.set(id, last.current);
-    };
-  }, [id, places]);
+    if (awaited.current === undefined) scroll.moveTo(0);
+  }, [id, places, scroll]);
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: `viewport` is a ref; `id` is another list, whose cursor may have the same index.
   useLayoutEffect(() => {
-    const element = viewport.current;
-    if (element === null || height === 0) return;
+    if (height === 0) return;
     const saved = awaited.current?.content === content ? awaited.current : undefined;
     if (saved !== undefined && !loaded) return;
     awaited.current = undefined;
-    if (saved !== undefined) element.scrollTop = saved.row * rowHeight;
-    if (cursorIndex >= 0 && saved?.cursorIndex !== cursorIndex) {
+    const before = drawn.current;
+    drawn.current = { id, content, loaded, cursorIndex, height, rowHeight };
+    let offset = saved === undefined ? scroll.offset() : saved.row * rowHeight;
+    const isLeft =
+      saved === undefined
+        ? before !== undefined &&
+          isSame(before, { id, content, loaded, cursorIndex }) &&
+          !wasInView(before, offset / rowHeight)
+        : saved.cursorIndex === cursorIndex;
+    if (cursorIndex >= 0 && !isLeft) {
       const top = cursorIndex * rowHeight;
-      if (top < element.scrollTop) element.scrollTop = top;
-      else if (top + rowHeight > element.scrollTop + height) element.scrollTop = top + rowHeight - height;
+      offset = Math.min(offset, top);
+      offset = Math.max(offset, top + rowHeight - height);
     }
-    onScrolled(element.scrollTop);
-  }, [id, content, loaded, cursorIndex, height, rowHeight, onScrolled]);
+    scroll.moveTo(offset);
+  }, [id, content, loaded, cursorIndex, height, rowHeight, scroll]);
 
+  // Every time it is drawn: when the list goes away, its element may have changed already.
   useLayoutEffect(() => {
-    const element = viewport.current;
-    if (element === null) return;
-    last.current = awaited.current ?? { content, row: element.scrollTop / rowHeight, cursorIndex };
+    if (id === undefined) return;
+    places?.set(id, awaited.current ?? { content, row: scroll.offset() / rowHeight, cursorIndex });
   });
+}
+
+/** The same list with the same cursor: only sizes changed. */
+function isSame(before: Drawn, now: Pick<Drawn, "id" | "content" | "loaded" | "cursorIndex">): boolean {
+  return (
+    before.id === now.id &&
+    before.content === now.content &&
+    before.loaded === now.loaded &&
+    before.cursorIndex === now.cursorIndex
+  );
+}
+
+/** Whether the cursor's row, or a part of it, was in view with `row` at the top. */
+function wasInView({ cursorIndex, height, rowHeight }: Drawn, row: number): boolean {
+  return cursorIndex >= Math.floor(row) && cursorIndex < row + height / rowHeight;
 }

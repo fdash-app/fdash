@@ -28,23 +28,21 @@ export function rawNames(folder: string): string[] {
     .sort();
 }
 
-/** Changes the stored settings over the API, as another device would. */
+/** Changes the stored settings over the API, as another device would: for every device, or for phones only. */
 export async function patchSettings(
   request: APIRequestContext,
   patch: Record<string, unknown>,
+  set?: "phone",
 ): Promise<void> {
   const current = await request.get("/api/v1/me/settings");
-  const response = await request.patch("/api/v1/me/settings", {
+  const response = await request.patch(`/api/v1/me/settings${set === undefined ? "" : `?set=${set}`}`, {
     headers: { "x-fdash": "1", "if-match": current.headers().etag ?? "" },
     data: patch,
   });
   if (response.status() !== 200) throw new Error(`Settings not changed: ${response.status()}`);
 }
 
-/**
- * The settings every test starts with: the server's defaults (`DEFAULT_USER_SETTINGS`), without a
- * home folder (`null` removes one a test set, API 5.2.0).
- */
+/** The settings every test starts with: the core's defaults, without a home folder (`null` removes it). */
 const DEFAULT_SETTINGS = {
   homeFolder: null,
   theme: "system",
@@ -58,27 +56,39 @@ const DEFAULT_SETTINGS = {
   showHidden: false,
   actionBar: { browsing: [], selection: [] },
   defaultViewers: {},
+  layout: "auto",
+  input: "auto",
+  density: "compact",
+  mouseSelection: "totalCommander",
+  rightButton: "marks",
+  newTabStart: "currentFolder",
+  touchDrop: "ask",
 };
 
-/** Puts the stored settings back to the defaults (a test may have changed them). */
+/** `null` for each of them, which puts it back. */
+const cleared = (values: object) => Object.fromEntries(Object.keys(values).map((key) => [key, null]));
+
+/** Puts the stored settings back to the defaults and empties what phones have of their own. */
 export async function resetSettings(request: APIRequestContext): Promise<void> {
-  await patchSettings(request, DEFAULT_SETTINGS);
+  const { settings, sets } = (await (await request.get("/api/v1/me/settings")).json()) as {
+    settings: { modules: object };
+    sets: { phone: { modules?: object } };
+  };
+  await patchSettings(request, { ...DEFAULT_SETTINGS, modules: cleared(settings.modules) });
+  const { modules, ...own } = sets.phone;
+  if (modules === undefined && Object.keys(own).length === 0) return;
+  await patchSettings(request, { ...cleared(own), modules: cleared(modules ?? {}) }, "phone");
 }
 
-/** The plugin whose settings the plugin settings specs change (`make-e2e-root.mjs`). */
-const SETTINGS_PLUGIN = "e2e-demo";
-
-/** Puts the demo plugin's settings back to their defaults (secrets removed). */
-export async function resetPluginSettings(request: APIRequestContext): Promise<void> {
-  const url = `/api/v1/plugins/${SETTINGS_PLUGIN}/settings`;
-  const current = await request.get(url);
-  if (current.status() !== 200) throw new Error(`Plugin settings not read: ${current.status()}`);
-  const { schema } = (await current.json()) as { schema: { properties: Record<string, unknown> } };
-  const response = await request.patch(url, {
-    headers: { "x-fdash": "1", "if-match": current.headers().etag ?? "" },
-    data: { values: Object.fromEntries(Object.keys(schema.properties).map((key) => [key, null])) },
-  });
-  if (response.status() !== 200) throw new Error(`Plugin settings not reset: ${response.status()}`);
+/** The settings as the core has them: those of every device, and what phones have of their own. */
+export async function storedSettings(
+  request: APIRequestContext,
+): Promise<{ readonly settings: unknown; readonly sets: unknown }> {
+  const { settings, sets } = (await (await request.get("/api/v1/me/settings")).json()) as {
+    settings: unknown;
+    sets: unknown;
+  };
+  return { settings, sets };
 }
 
 /** Removes every job (clipboard drafts included) through the API, cancelling those still running. */
@@ -147,6 +157,39 @@ export function writeComputerFile(name: string, bytes: number): string {
 /** The names in a folder of the work root, sorted, temporary upload files (`.fdash-upload-*`) too. */
 export function workNames(folder: string): string[] {
   return readdirSync(join(WORK_ROOT, folder)).sort();
+}
+
+/** `work/screens` with a file whose menu offers the sample screens; `name`: another one, for those of a copy. */
+export function writeScreensFile(name = "sample.screens"): void {
+  mkdirSync(join(WORK_ROOT, "screens"), { recursive: true });
+  writeFileSync(join(WORK_ROOT, "screens", name), "");
+}
+
+/** How many lines `writeHugeText` writes, and how many bytes each has. */
+export const HUGE_LINES = 150_000;
+export const HUGE_LINE_BYTES = 27;
+
+/** A line of `huge.txt`: it says its own number. */
+export const hugeLine = (line: number) => `Line ${String(line).padStart(6, "0")} of a huge file`;
+
+/** Writes a file of `work/texts` anew, or adds to its end as a program does that writes a log. */
+export function writeText(name: string, content: string, how: "anew" | "append" = "anew"): void {
+  writeFileSync(join(WORK_ROOT, "texts", name), content, { flag: how === "append" ? "a" : "w" });
+}
+
+/** `work/texts/wide.txt`: numbered lines as in `huge.txt`, each followed by 60 words (9 MB). */
+export function writeWideText(): void {
+  writeViewerFiles();
+  const words = " and words that need more than one row".repeat(8);
+  const lines = Array.from({ length: 30_000 }, (_, index) => `${hugeLine(index + 1)}${words}\n`);
+  writeFileSync(join(WORK_ROOT, "texts", "wide.txt"), lines.join(""));
+}
+
+/** `work/texts/huge.txt`, too large for the text viewer to load all of it (4 MB of numbered lines). */
+export function writeHugeText(): void {
+  writeViewerFiles();
+  const lines = Array.from({ length: HUGE_LINES }, (_, index) => `${hugeLine(index + 1)}\n`);
+  writeFileSync(join(WORK_ROOT, "texts", "huge.txt"), lines.join(""));
 }
 
 /**

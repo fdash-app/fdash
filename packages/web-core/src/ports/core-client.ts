@@ -1,6 +1,7 @@
 import type {
   ErrorCode,
   JsonRouteName,
+  ListingItem,
   RouteContract,
   RouteRequest,
   RouteResponse,
@@ -45,6 +46,8 @@ export interface CallSignal {
  */
 export interface CallOptions {
   readonly signal?: CallSignal;
+  /** The page goes away now: the request goes on without it, as far as the environment can do that. */
+  readonly outlivesPage?: boolean;
 }
 
 export type ClientResult<T> =
@@ -55,7 +58,7 @@ export type ClientResult<T> =
  * plugin file route answers a token the client turns into a URL. Every other JSON route is a
  * derived method ({@link RouteCalls}).
  */
-export const HAND_WRITTEN_ROUTES = ["pluginFileUrl"] as const;
+export const HAND_WRITTEN_ROUTES = ["pluginFileUrl", "pluginTextUrl"] as const;
 
 /** A JSON route the client calls by its name with its request (B7). */
 export type CallableRouteName = Exclude<JsonRouteName, (typeof HAND_WRITTEN_ROUTES)[number]>;
@@ -81,7 +84,7 @@ export type RouteCalls = { [N in CallableRouteName]: RouteCall<Routes[N]> };
  * The only way the web UI talks to the core (brief 14). The browser implementation uses HTTP and a
  * WebSocket; the desktop app the same client over a message port. Every method validates the
  * response against its contract and never throws for expected failures. Besides the derived route
- * calls it holds what is not a JSON call: URLs the browser loads itself, raw uploads, live events.
+ * calls it holds what is not a JSON call: URLs the browser loads itself, raw uploads, listings in parts, live events.
  */
 export interface CoreClient extends RouteCalls {
   /**
@@ -91,6 +94,15 @@ export interface CoreClient extends RouteCalls {
   onServerVersions(listener: (versions: ServerVersions) => void): void;
   /** The locations inside mounts the tabs show (`mounts.inUse`), sent again after a reconnect. */
   reportMountsInUse(paths: readonly VfsPathDto[]): void;
+  /**
+   * Lists a whole folder in parts (ADR-0057): `onItem` gets every line of the answer as it comes. It is complete only
+   * after `end` or `same`; an answer that was cut off has neither.
+   */
+  readListing(
+    query: RouteRequest<Routes["listDirectoryParts"]>["query"],
+    onItem: (item: ListingItem) => void,
+    options?: CallOptions,
+  ): Promise<ClientResult<null>>;
   /** URL that downloads a file (or shows it inline in a viewer); the browser streams it. */
   contentUrl(path: string, disposition: "inline" | "attachment"): string;
   /**
@@ -110,6 +122,14 @@ export interface CoreClient extends RouteCalls {
    * read files.
    */
   pluginFileUrl(
+    pluginId: string,
+    path: string,
+  ): Promise<ClientResult<{ readonly url: string; readonly expiresInSeconds: number }>>;
+  /**
+   * An absolute URL from which the plugin SDK makes the addresses of `textLines` and `textMatches` for the file at
+   * `path` (ADR-0051), with the rules of {@link pluginFileUrl}.
+   */
+  pluginTextUrl(
     pluginId: string,
     path: string,
   ): Promise<ClientResult<{ readonly url: string; readonly expiresInSeconds: number }>>;

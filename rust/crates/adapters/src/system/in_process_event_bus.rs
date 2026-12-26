@@ -108,8 +108,10 @@ fn event_type(event: &CoreEvent) -> &'static str {
         CoreEvent::JobProgress { .. } => "job.progress",
         CoreEvent::JobQuestion { .. } => "job.question",
         CoreEvent::PluginsChanged => "plugins.changed",
+        CoreEvent::PluginSettingsChanged { .. } => "plugin.settings.changed",
         CoreEvent::SettingsChanged { .. } => "settings.changed",
         CoreEvent::UserDataChanged { .. } => "userData.changed",
+        CoreEvent::ScreenChanged { .. } => "screen.changed",
         CoreEvent::Restart(_) => "system.restart",
         CoreEvent::MountsClosed { .. } => "mounts.closed",
     }

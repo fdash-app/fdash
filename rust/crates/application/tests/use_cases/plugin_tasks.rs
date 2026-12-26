@@ -26,7 +26,7 @@ impl PluginCore {
     fn start_with(&self, input: Json, title: Option<WireText>) -> Result<JobView, DomainError> {
         let start = &self.use_cases.start_plugin_task;
         let task = "scan".to_owned();
-        self.run(start.execute(&self.owner, "shelf", task, input, title))
+        self.run(start.execute(&(&self.owner).into(), "shelf", task, input, title))
     }
 }
 
@@ -37,6 +37,11 @@ fn label(title: &str) -> JobLabel {
         title: title.into(),
         items: None,
     }
+}
+
+#[test]
+fn a_described_screen_starts_tasks_without_the_capability_of_frames() {
+    setup(&["screens"]).start(None).unwrap();
 }
 
 #[test]

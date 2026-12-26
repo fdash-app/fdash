@@ -4,7 +4,7 @@
 use fdash_application::ports::CancelSource;
 use fdash_application::testing::test_path;
 use fdash_application::use_cases::*;
-use fdash_application::{Answer, JobAnswer, RestartMode, UserSettingsPatch};
+use fdash_application::{Answer, JobAnswer, RestartMode, SettingsChange};
 use fdash_domain::{
     ClipboardMode, ConflictPolicy, ConflictResolution, DomainError, DomainErrorCode, PlanId,
     UploadConflictPolicy, UploadFileSpec, UploadRun, UserIdentity,
@@ -88,6 +88,9 @@ probe!(ListDirectory, |it, owner| {
     };
     Seen::of(it.execute(owner, &test_path("/media"), options).await)
 });
+probe!(ListDirectoryParts, |it, owner| Seen::of(
+    it.execute(owner, &test_path("/media"), true).await
+));
 probe!(StatEntry, |it, owner| Seen::of(
     it.execute(owner, &test_path(FILE)).await
 ));
@@ -96,11 +99,9 @@ probe!(ReadContent, |it, owner| {
 });
 probe!(GetSettings, |it, owner| Seen::of(it.execute(owner).await));
 probe!(UpdateSettings, |it, owner| {
-    let patch = UserSettingsPatch {
-        show_hidden: Some(true),
-        ..UserSettingsPatch::default()
-    };
-    Seen::of(it.execute(owner, &patch, 0).await)
+    let shown = [("showHidden", Json::Bool(true))].into_iter().collect();
+    let change = SettingsChange::of(None, shown);
+    Seen::of(it.execute(owner, change, 0).await)
 });
 probe!(GetUserData, |it, owner| Seen::of(
     it.execute(owner, "notes").await
@@ -126,7 +127,8 @@ probe!(DiscardPlan, |it, owner| Seen::of(
     it.execute(owner, &plan_id()).await
 ));
 probe!(SubmitPlan, |it, owner| Seen::of(
-    it.execute(owner, &plan_id(), &[]).await
+    it.execute(owner, &plan_id(), &fdash_domain::PlanChoices::default())
+        .await
 ));
 probe!(ListJobs, |it, owner| Seen::count(
     it.execute(owner, None).await,

@@ -3,7 +3,7 @@
 A plugin adds commands, file types, viewers, archive formats and long-running tasks to fdash
 without changing fdash. It is a folder with a `manifest.json`, optional server code (one ES module
 built with `@fdash-app/plugin-sdk`, or a WebAssembly component) and optional HTML pages. This guide goes from an empty folder to an
-installed plugin and then describes every part. It matches plugin API 0.6.0.
+installed plugin and then describes every part. It matches plugin API 0.6.1.
 
 Plugins run in their own processes and never change files themselves: they return plans that fdash
 previews, checks and runs. Process isolation is not a security sandbox, so fdash installs only
@@ -26,6 +26,7 @@ plugins its owner trusts (brief 8.8).
 - [HTTP and the network allowlist](#http-and-the-network-allowlist)
 - [Viewers and frame pages](#viewers-and-frame-pages)
 - [Pages in tabs](#pages-in-tabs)
+- [Described screens](#described-screens)
 - [WebAssembly plugins](#webassembly-plugins)
 - [Testing with the harness](#testing-with-the-harness)
 - [Building, packaging and installing](#building-packaging-and-installing)
@@ -37,7 +38,7 @@ plugins its owner trusts (brief 8.8).
 1. Copy `templates/plugin` from the fdash repository to a folder of your own. It holds a working
    plugin, "Word count": a command, a task that returns a report and a viewer page.
 2. In its `package.json`, set the SDK dependency to the version you build against:
-   `"@fdash-app/plugin-sdk": "^0.6.0"` (inside the fdash repository it reads `workspace:^`).
+   `"@fdash-app/plugin-sdk": "^0.6.1"` (inside the fdash repository it reads `workspace:^`).
 3. Choose a plugin id (lower case letters, digits and `-`, at most 64 characters) and replace
    `word-count` with it in `manifest.json`, in the command and viewer ids and in `src/`.
 4. Install and check: `npm install`, `npm test` (the contract test), `npm run typecheck`.
@@ -135,7 +136,7 @@ default; arrays default to empty.
 | `id`                                               | yes      | Plugin id: `^[a-z0-9][a-z0-9-]{0,63}$`. Also the folder name and the prefix of contribution ids. Built-in ids cannot be installed.                                                                                                                 |
 | `name`                                             | yes      | Name shown in fdash.                                                                                                                                                                                                                               |
 | `version`                                          | yes      | Semantic version of the plugin (`1.2.0`). An upgrade needs a different version.                                                                                                                                                                    |
-| `api`                                              | yes      | Versions of the plugin API the plugin works with, as an npm range (`^0.6.0`, `>=0.6.1 <0.8.0`). Checked at install and at every start.                                                                                                             |
+| `api`                                              | yes      | Versions of the plugin API the plugin works with, as an npm range (`^0.6.1`, `>=0.6.1 <0.8.0`). Checked at install and at every start.                                                                                                             |
 | `description`                                      |          | One or two sentences, shown on the plugins page and in the install dialog.                                                                                                                                                                         |
 | `entry`                                            |          | Server code.                                                                                                                                                                                                                                       |
 | `entry.server`                                     |          | The server module, relative (`dist/server.js`); `.js`, `.mjs` or `.wasm`. Without it the plugin is declarative only.                                                                                                                               |
@@ -222,6 +223,9 @@ default; arrays default to empty.
 | `contributes.pages[].title`                        | yes      | The name of the tab and of the page's frame.                                                                                                                                                                                                       |
 | `contributes.pages[].page`                         | yes      | The built HTML page, in a folder of its own (`dist/ui/index.html`).                                                                                                                                                                                |
 | `contributes.pages[].mobile`                       | yes      | Whether the page works on touch screens; `false` disables its commands there.                                                                                                                                                                      |
+| `contributes.screens`                              |          | Screens that fdash draws from a description ([Described screens](#described-screens)). They need the capability `screens`.                                                                                                                         |
+| `contributes.screens[].id`                         | yes      | `<plugin id>.<name>`; a command opens it with `page`.                                                                                                                                                                                              |
+| `contributes.screens[].title`                      | yes      | The name of the tab.                                                                                                                                                                                                                               |
 | `contributes.renditions`                           |          | Smaller images of files (thumbnails, previews; capability `renditions`, ADR-0034), made by `renditions` handlers.                                                                                                                                  |
 | `contributes.renditions[].id`                      | yes      | Rendition id, not prefixed; the key in `definePlugin({ renditions })`.                                                                                                                                                                             |
 | `contributes.renditions[].fileTypes`               |          | File type ids it renders (a type found by content counts too).                                                                                                                                                                                     |
@@ -250,13 +254,26 @@ the form from the schema, checks every change against it (`PATCH /plugins/:id/se
 revision) and stores the values in `<config>/plugin-data/<id>/settings.json`. A `secret` string
 (an API key) is write-only: the browser only learns whether one is stored, and the settings page
 can replace or remove it. The plugin reads its stored values, secrets included, with
-`ctx.settings()`; a field never saved is absent, so the plugin applies its own default.
+`ctx.settings()`; a field never saved is absent, so the plugin applies its own default. The user may choose other values
+for the phone, except of secrets, and each call gets those of the device it comes from (a task those of the device that
+started it). So read them in every call and never keep them from one call for the next.
 
 A page reads its plugin's settings with `page.settings()` (capability `frame.settings` in
 `capabilities.uses`): the values of the fields that are not secret, as the settings page shows them
 (a field never saved has its default); secrets never reach a page. fdash reads them while the page
 loads, so the first call answers at once. Read them at start, and take a change made while the page is
 open from `page.onContext`. It resolves `undefined` on an fdash without the capability.
+
+A page changes them with `page.saveSettings({ wrap: true })` (plugin API 0.6.1, capability `frame.settings.set` in
+`capabilities.uses`), for a switch in the viewer itself, say. Name only the fields to change; the answer is
+all of them, as `page.settings()` gives them. A field that `contributes.settings` does not declare, a `secret` one or a
+value the field does not take is refused with `VALIDATION_ERROR`, and then nothing changes. fdash tells every other open page
+of the plugin, also in other windows and on other devices.
+
+**One value for every device, and one for the phone.** The user can give any setting that is not secret another value on phones.
+You declare one field and do nothing more: a page gets the values for the device it is on, what it saves on a phone holds
+on phones and what it saves elsewhere holds everywhere the phone has no value of its own. Do not declare a second field
+for small screens.
 
 ### When clauses
 
@@ -303,11 +320,15 @@ never reused.
 | `columns`              | column values (plugin API 0.5)              |
 | `renditions`           | rendition handlers (thumbnails, previews)   |
 | `frame.settings`       | `page.settings()` in a page                 |
+| `frame.settings.set`   | `page.saveSettings(values)` in a page       |
+| `frame.text`           | `page.text(path)` in a viewer               |
 | `frame.state`          | `page.saveState(state)` in a page           |
 | `frame.tab`            | `contributes.pages`: pages in tabs          |
+| `screens`              | `contributes.screens`: described screens    |
 | `frame.drop`           | `page.onFilesDropped` in a page in a tab    |
 | `frame.tasks`          | `page.startTask()`, `page.onJob()`          |
 | `frame.kv`             | `page.kv` in a page                         |
+| `plan.edit`            | the operation `editFile` (plugin API 0.6.1) |
 
 ### Renditions
 
@@ -505,11 +526,54 @@ A plan is `{ title, operations, conflictPolicy }`; `conflictPolicy` is `ask`, `o
 | `rename`          | `{ path, newName }` (a segment)                   |
 | `delete`          | `{ path }`                                        |
 | `writeFile`       | `{ path, content }`, `content` `{ tag: "text"     | "base64", val }` |
+| `editFile`        | see [Changing a file](#changing-a-file)           |
 | `pluginOperation` | `{ operationId, input, inputs, declaredOutputs }` |
 
 A command returns a plan with `actions.submitPlan(plan)`, a task as `{ plan }`. fdash validates
 every operation (roots, permissions, targets), always shows the preview for a plugin's plan (each
 operation can be deselected) and runs it as a job.
+
+### Changing a file
+
+`editFile` (plugin API 0.6.1, capability `plan.edit`, range `^0.6.1`) changes a part of an existing file, such as the tags
+of a song. Your plugin still writes nothing: it says what the whole new file is, as pieces, and fdash makes it, compares it and puts it in
+the place of the old one.
+
+| Field      | Content                                                                                                                                                                                                          |
+| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `path`     | the file; no link, and no file in an archive                                                                                                                                                                     |
+| `expected` | `size`, `mtimeMs`, and `parts` (`offset`, `length`, `sha256`) of what you read                                                                                                                                   |
+| `pieces`   | the new file in order: `old` (a range that stays), `new` (bytes), `zeros`, `file` (a range of another file)                                                                                                      |
+| `changes`  | `{ label, before?, after? }` for the preview, in words for the user; give the same thing the same `label` in every file: what most files of a folder share is said once, and a file with another value is marked |
+| `keepTime` | keep the modification time; a backup that compares size and time then misses the change, so say `false`                                                                                                          |
+
+- `old` pieces go forward and never overlap. **Every byte that you drop must lie in one of `parts`**, so nothing goes that you did not read.
+- A plan carries at most 1 MiB of new bytes per file and 32 MiB in all. A larger picture comes as a `file` piece.
+- When the file is not the expected one at the moment of writing, it stays and the job warns. Never repeat the plan by yourself then: read the file again.
+- **Read the result before you return it.** `editedFile` gives your own parser the new file before it exists. Compare the
+  tags, and that the sound begins with the same bytes.
+- **Leave padding.** This version of fdash copies the whole file for each edit. A later one is to change a file of unchanged layout in place,
+  without a copy. Use the padding of the format first, and grow by several KiB at once, in multiples of 4 KiB.
+
+```ts
+import { editedFile, expectedFile, fileReader, newPiece, pluginError } from "@fdash-app/plugin-sdk/server";
+
+// `readTag` and `makeTag` are yours: they know the format. The tag stands at the start and is `tag.length` long.
+const { size, mtimeMs } = await t.files.stat(path);
+const file = fileReader(t.files, path, size);
+const tag = await readTag(file);
+const pieces = [
+  newPiece(makeTag({ ...tag.fields, title: "New" }, tag.length)),
+  { tag: "old", val: { offset: tag.length, length: size - tag.length } },
+] as const;
+if ((await readTag(editedFile(file, pieces))).fields.title !== "New")
+  throw pluginError("invalidInput", "The new tag does not read back");
+const expected = await expectedFile(file, mtimeMs, [{ offset: 0, length: tag.length }]);
+const changes = [{ label: "Title", before: tag.fields.title, after: "New" }];
+operations.push({ tag: "editFile", val: { path, expected, pieces, changes, keepTime: false } });
+```
+
+In Rust the module `edits` of the SDK has the same: `HostFile`, `EditedFile`, `new_piece`, `file_part`, `expected_file`.
 
 ## Plugin operations and the download role
 
@@ -597,7 +661,8 @@ const page = await connect(window); // theme applied, fdash's keys forwarded
 const file = page.file; // { path, displayName, size?, mimeType? }
 const { url } = await page.fileUrl(file.path); // short-lived capability URL, supports Range (the first call answers at once)
 const response = await fetch(url);
-page.onContext(({ locale, settings }) => apply(locale, settings)); // all of it, when a part changed
+page.onContext(({ locale, settings, shown }) => apply(locale, settings, shown)); // all of it, when a part changed
+const isPhone = page.device === "phone"; // anything else: treat it as a computer
 page.onFocus(() => element.focus());
 page.giveBackFocus();
 await page.showing(otherPath); // viewer moved to another file of its folder
@@ -611,11 +676,11 @@ plan to confirm, a job) shows in fdash, not in the page. Call it when the user p
 they are elsewhere it rejects with the code `CONFLICT`, and a form or a plan that comes after they left is discarded. The SDK checks every call's params before
 sending (a `FrameCallError` with `VALIDATION_ERROR` otherwise), and fdash checks them again.
 
-The user may move a viewer to a window of its own. fdash's dialogs, jobs and folders are not there, so
-`invokeCommand` and `openPath` reject with a `FrameCallError` with the code `UNSUPPORTED`; its message tells the user
-to attach the tab back, so show it. `page.detached` (plugin API 0.6) is `true` in such a window: a page can hide the buttons
-that need these calls. All other calls work as always. The page is loaded again when it moves, and gets what it saved
-with `page.saveState`.
+The user may move a viewer, or a [page in a tab](#pages-in-tabs), to a window of its own. Forms, previews of plans, questions of jobs and messages
+show there. The panels do not, so `openPath`, and `invokeCommand` with a command that opens a page or a screen, reject with a
+`FrameCallError` with the code `UNSUPPORTED`; fdash tells the user to attach the tab back. `page.detached` (plugin API 0.6) is
+`true` in such a window: a page can hide the buttons that need these calls. The page is loaded again when it moves, and gets
+what it saved with `page.saveState`. An older fdash refuses every `invokeCommand` and `startTask` there.
 
 The channel belongs to the document that connected (frame protocol 2): fdash sends a random token
 in its first message and answers only messages that carry it, which the SDK does for you. If the
@@ -706,12 +771,44 @@ first call for it answers without a round trip when that size covers the ask. `p
 resolves `undefined` on an fdash without the capability. Load the original (`fileUrl`) only when
 zoom draws more pixels than the rendition has, as the built-in image viewer does.
 
-fdash asks the opened file's rendition with `defaultFittedEdge(stage, devicePixelRatio,
-pixelSize)` (the SDK exports it, with `fittedEdge`, `fitScale` and `isSmallStage`): the picture
-fitted to the frame, at a pixel ratio of at most 2 (`MAX_RENDITION_PIXEL_RATIO`), at most 1024
-(`SMALL_STAGE_EDGE`) on a stage whose longer edge is at most 1000 CSS pixels
-(`SMALL_STAGE_CSS_EDGE`). When it knows the source's pixel size, the rendition in `init` is sized
+fdash asks the opened file's rendition with `fittedEdge(stage, devicePixelRatio, pixelSize)`: the picture
+fitted to the frame, at a pixel ratio of at most 2 (`MAX_RENDITION_PIXEL_RATIO`). On a phone it asks with
+`defaultFittedEdge`, which is the same but at most 1024 (`SMALL_STAGE_EDGE`) on a stage whose longer edge is at most 1000 CSS
+pixels (`SMALL_STAGE_CSS_EDGE`). The SDK exports both, with `fitScale` and `isSmallStage`. When it knows the source's pixel size, the rendition in `init` is sized
 by it, and it answers the page's first `rendition` call for the file whatever size that asks.
+
+A viewer that shows only a part of a large text file asks fdash for what needs all of it (plugin API 0.6.1, capability
+`frame.text`, needs `permissions.fs`; ADR-0051). `page.text(path).lines(at, { encoding })` finds the line that holds
+a byte (`{ byte }`) or where a line starts (`{ line }`, the first is 1; past the end the last one):
+
+```ts
+const text = page.text(file.path);
+const stop = new AbortController();
+const { line, byte, lines, size } = await text.lines(
+  { line: 120_000 },
+  {
+    encoding: "utf-8", // or "windows-1252", "utf-16le", "utf-16be": fdash does not guess
+    signal: stop.signal, // ends the scan in fdash too
+    onProgress: (progress) => show(progress), // "waiting" or { read, of } in bytes
+  },
+);
+```
+
+`matches` finds a plain text of one line, at most 1,000 characters, ignoring case unless `matchCase` is set (letter for letter as Unicode folds them, in every
+language alike: `ß` finds `ẞ` but not `ss`, and the Turkish `İ` and `ı` are no `i`); `countMatches` says how often it is there, in
+all and in each part of the file (1 MiB, larger in a file over 8 GiB):
+
+```ts
+const options = { encoding: "utf-8", signal: stop.signal } as const;
+const next = await text.matches({ query: "error", from: 5_000, limit: 1 }, options);
+const before = await text.matches({ query: "error", to: 5_000, limit: 1, back: true }, options);
+next.matches[0]; // { byte, bytes }: where it begins and how many bytes of the file it has
+const { matches, parts } = await text.countMatches({ query: "error" }, options);
+```
+
+Places are bytes of the file: read what stands there with a range of `fileUrl`. Matches do not overlap, and one answer has at most 10,000. A line ends with a line feed. `lines`, the number of all of them, is there once fdash has counted the whole file. The first question reads the file up
+to that place, later ones take some milliseconds. fdash runs four such scans at a time, so give up what the user no longer waits for. A failure is a
+`FrameCallError`; with `details.reason` `sourceChanged` the file was changed meanwhile: ask again.
 
 A viewer that is loaded again can be where it was (plugin API 0.6): list `frame.state` in `capabilities.uses`
 and call `page.saveState(state)` at every change of the user's place (its page, its zoom), with any JSON
@@ -725,7 +822,7 @@ the file it shows: after `page.showing` of another file fdash has none, so save 
 then. fdash keeps it on the device with the tab, does not look into it, and hands it to a later version of
 your plugin as well, so check its shape. Do not save file content or secrets in it. On an fdash without
 the capability `saveState` does nothing. Save a place that holds in a window of another size: the text
-viewer saves the number of characters above the first line in view, not pixels.
+viewer saves the byte of the file at the top of the view, not pixels.
 
 A page never waits forever: a call fdash has not answered within 20 s
 (`FRAME_CALL_TIMEOUT_MS`) rejects with a `FrameCallError` (`IO_ERROR`), and fdash shows the
@@ -738,7 +835,7 @@ viewers do, rather than leaving "Loading…" on screen. Give your own reads a ti
 The calls (`FRAME_RPC`): `listDirectory`, `stat` and `file.url` (need `permissions.fs`; in viewers only),
 `invokeCommand` (the plugin's own commands), `openPath`, `showMessage`, `viewer.showing`
 (capability `frame.viewer.showing`; `page.showing` resolves `false` when fdash does not offer
-it), `rendition.url` (capability `frame.renditions`, needs `permissions.fs`) and `state.save` (capability
+it), `rendition.url` (capability `frame.renditions`, needs `permissions.fs`), `text.url` (capability `frame.text`, needs `permissions.fs`; behind `page.text`) and `state.save` (capability
 `frame.state`). File content never travels in messages: read it from `fileUrl`, which stays valid for
 `expiresInSeconds` (at most an hour). fdash passes its theme as `--fd-*` CSS custom properties
 (`--fd-fg`, `--fd-list-bg`, `--fd-font-sans`, ...) at start and on every change; give each a
@@ -750,9 +847,10 @@ button and text field of a viewer a key of its own, and name it in the tooltip. 
 of its own and in pages in tabs, Tab moves through the page as usual. A viewer is a tab and may stay open for hours, so listen to `page.onContext` (plugin API 0.6) if
 the page depends on the language or on the plugin's settings. The listener gets the whole context as it
 is now, whichever part changed, so it may repeat what the page knows; `settings` is absent for a plugin
-without `frame.settings` in `capabilities.uses`, and when fdash could not read them. Settings saved in
-another window or on another device are not announced: the page has them with the next change made in
-its own window, or when it is loaded again. No capability tells whether fdash calls the listener; an older
+without `frame.settings` in `capabilities.uses`, and when fdash could not read them. Since plugin API 0.6.1 it also has
+`device` (`phone` or `computer`) and `shown`, whether the page is on the screen and not behind another tab: a page that
+asks for something again and again stops while it is not (`document.visibilityState` does not tell). `page.device` and
+`page.shown` are what they were at the start. Settings saved in another window or on another device are announced too. No capability tells whether fdash calls the listener; an older
 one never does. The SDK also refuses files dropped on the page, which the browser would open in place of
 fdash; a page that takes them calls `preventDefault()` on `dragover` and `drop` itself. The SDK then
 leaves the event alone, so the page also sets `dataTransfer.dropEffect` in `dragover`. Mark the viewer `"mobile": true` only when it works with
@@ -817,7 +915,6 @@ What a page in a tab cannot do:
 - **Read files.** `listDirectory`, `stat`, `fileUrl` and `rendition` reject with a `FrameCallError` with the
   code `UNSUPPORTED`, whatever `permissions.fs` says. Reading belongs to a [task](#tasks) of the plugin, where it can
   be watched and cancelled: the page [starts one](#tasks-of-a-page) with the paths of its files.
-- **Move to a window of its own.** fdash does not offer it for these tabs, so `page.detached` is always `false`.
 
 Escape is the page's own: use it for the page's details and dialogs. fdash's other keys (tabs, the other panel, the
 jobs) are forwarded as in a viewer. `openPath` shows the folder and leaves the page open. `invokeCommand` runs a
@@ -858,7 +955,7 @@ await page.cancelTask(jobId);
   left to look at, and stays when it failed (ADR-0045). fdash forgets it some minutes later, so keep results in
   `ctx.kv`, not in the job.
 - `startTask` rejects with a `FrameCallError`: `PERMISSION_DENIED` when the manifest does not list `frame.tasks`,
-  `UNSUPPORTED` in a viewer moved to a window of its own, `VALIDATION_ERROR` for an input over the limits.
+  `UNSUPPORTED` on an fdash that does not offer it, `VALIDATION_ERROR` for an input over the limits.
 
 ### Data of a page
 
@@ -880,6 +977,210 @@ await page.kv.delete(`found/${id}`);
 - A page never reaches the scope `global` nor secret settings. It does reach everything in the scope `user`, so do not
   keep a token there: declare a secret setting.
 
+## Described screens
+
+A plugin can show a screen without a web page (plugin API 0.6.1, ADR-0050; like the whole plugin API it may still change before 1.0): the server code
+says what is on it, fdash draws it. So it needs no HTML, CSS or page build, looks like fdash in every theme, works on a phone, and will
+work in a fdash that is no web app. Take a [page](#pages-in-tabs) for what the elements below cannot say.
+
+```ts
+import { definePlugin } from "@fdash-app/plugin-sdk/server";
+import { screen, ui } from "@fdash-app/plugin-sdk/screen";
+
+const greeting = screen(async ({ kv }) => {
+  let name = await kv.get("name", "");
+  return () => [
+    ui.textField("Your name", name, (typed) => {
+      name = typed;
+    }),
+    ui.button("Save", () => kv.set("name", name), { style: "primary" }),
+  ];
+});
+
+export default definePlugin({
+  requires: ["screens"],
+  uses: ["kv.user"],
+  screens: { "hello.greeting": greeting },
+});
+```
+
+```json
+"capabilities": { "requires": ["commands", "screens"], "uses": ["kv.user"] },
+"contributes": {
+  "commands": [{ "id": "hello.open", "title": "Greeting…", "placements": ["contextMenu"], "page": "hello.greeting" }],
+  "screens": [{ "id": "hello.greeting", "title": "Greeting" }]
+}
+```
+
+### The state and the view
+
+The function given to `screen` runs once when a screen opens. **Its variables are the state.** It answers the view, a function that
+says what the screen shows now, and which runs again after everything that happened. A handler stands at its element and just
+changes the variables. There is nothing to subscribe to and nothing to update.
+
+- The order is always label, value, handler, options.
+- A handler may be `async`. Its button is busy until it ends. What it throws stands at the button or the field, so throw an
+  `Error` with a sentence for the user.
+- `false` and `undefined` in a list are nothing: `isWrong && ui.banner("...")`.
+- The view only reads. What is expensive belongs into a variable that a handler sets.
+- An element is known by its type, its label and its place. Give a `key` to what comes from a list, and to a button whose label
+  changes ("Move 3 files"). Give each step of a flow its own `ui.step(name, parts)`.
+- fdash hears of the answers of its own functions. After a `setTimeout` or a promise of your own call `redraw()`, or use `after(ms, run)`.
+
+### Elements
+
+| Element                                                   | For                                                                                                                                             |
+| --------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `text`, `banner`, `facts`, `image`, `link`                | Something to read. A banner has a tone and may have buttons; facts are names with values                                                        |
+| `button`                                                  | `style: "primary"` for the main one, `"danger"`, `confirm` for a question first, `rare` to keep it in the menu, `shortcut` for undo, redo, done |
+| `textField`, `numberField`, `checkbox`, `select`          | Fields. `multiline`, `suggestions`, `mixed` for several values, `onSubmit` for Enter                                                            |
+| `snippets`                                                | Texts that go into a field at its cursor, such as `{artist}` of a template                                                                      |
+| `filter`                                                  | Up to seven choices that all show, each with a count                                                                                            |
+| `table`                                                   | Rows and columns; measured with 100,000 rows, more may be slow                                                                                  |
+| `cards`                                                   | Things to choose from with a picture and more to say; the keys 1 to 9 choose                                                                    |
+| `progress`                                                | A task, with Cancel                                                                                                                             |
+| `toolbar`, `footer`, `section`, `split`, `step`, `dialog` | How parts belong together                                                                                                                       |
+
+You never say where something stands, how large it is or what happens on a small screen. fdash makes bars of buttons and grids of fields from their
+order. A `split` shows details beside the list, or over it where there is no room.
+
+**One main button.** Give `style: "primary"` to the one thing the user came for. When there are several, only that of the open dialog, else of the details,
+else of the footer is drawn as the main one.
+
+### Tables
+
+```ts
+ui.table("Contacts", contacts, {
+  rowKey: (contact) => contact.id,
+  columns: [
+    { title: "Name", value: (contact) => contact.name, sort: true },
+    {
+      title: "Phone",
+      value: (contact) => contact.phone,
+      narrow: "below",
+      onEdit: (contact, typed) => {
+        contact.phone = typed;
+      },
+    },
+  ],
+  actions: (contact) => [ui.button("Call", () => call(contact))],
+  empty: "Nobody yet.",
+});
+```
+
+- Give all rows; fdash asks for those in view. `rowKey` is a lasting text or number, never the index. For a file use the `key` it came with.
+- A handler gets the row. Compare rows by their key: after an `await` they may be other objects.
+- **Edit** with `onEdit`: Enter, F2 or typing begins, Tab goes to the next cell, and what is pasted from a spreadsheet goes into several.
+  `editable(row)` leaves cells out. `onEdited(rows)` runs once after each step of the user: the place to save, or to keep a step to undo.
+- **Select** with `selected(row)` and `onSelect(rows, isSelected)`. Rows have boxes to tick; `selection: "rows"` selects as in a file list, and
+  `menu` has the buttons for the selected rows. There a plain click selects its row alone, Ctrl and Shift take more, and a finger ticks boxes. `selected` answers `undefined` for a row that cannot be selected.
+- **Widths**: `width: "wide"` for the column that matters most, `"fit"` for short ones. Every column keeps a width it can be read in. When they do not fit, texts in
+  `fit` columns are cut first, then columns go: those with `narrow: "hide"`, then those with `narrow: "below"` (they stand on a second line), then the others, which stand
+  below too. The last one goes first, and the first column always stays, so put what names the row there.
+- **Groups**: `{ groups: [{ key, title, info, rows, collapsed, onCollapse, actions }] }` in place of the rows. A heading selects its whole group. Sorting stays
+  within a group.
+- **Details of a row**: put the table into `ui.split([table], current && { key: current.id, title, parts, open, onClose })` and set `current` in `onCursor`. Set `open` only in
+  `onOpen`, and back to `false` in `onClose`: with little room the details cover the list, and moving the cursor should not do that.
+- **`key` says which record the details are of**: the key of the row, or the keys of all rows they are of (`chosen.map(({ id }) => id)`, in any order). What
+  is typed before the details of the next row are here goes into that row once they are; what comes too late for its own record never goes into
+  another one, and fdash says so with the text. Set what `key` is made of at once in `onCursor` and `onSelect`, before any `await`; the log of the plugin warns otherwise.
+  What is typed in the moment after a button that leads to another record by itself is told as not stored, because nobody knows whom it was meant for.
+- **`key` must not contain what is edited.** A file whose name the user types keeps its path as it was read, not as it will be: with a new `key` after each letter
+  the fields are those of another record, so the user is thrown out of them. The log of the plugin warns when typing changes `key`. The same goes for `rowKey`.
+- Fields of a record in a dialog or in the screen itself need the same: put them into `ui.step(record.id, parts)` when the record can change under the user.
+- What a table costs was measured with 100,000 rows sorted by a column: about 430 ms for the first sort, then 20 to 45 ms for a step of the user. Rows that
+  come from a new array each time are compared again, so keep them in a variable.
+- When the user answers a row and it no longer fits the filter, leave it there until they choose the filter again. A row that jumps away under
+  the cursor makes them lose their place.
+
+### Tasks, plans and files
+
+A screen changes no files. It starts a [task](#tasks), which may propose a plan, and fdash asks the user.
+
+- `await runTask(id, input, title)` starts one and waits for its end, so the button is busy; it throws when the task failed.
+- `task = await startTask(id, input, title)` answers at once, for `ui.progress(task)`; wait with `await task.done`. A task has no result: let it write to `kv` and read
+  that after it.
+- `cancelTask(jobId)` cancels a task of your plugin. The job of a plan belongs to the user and is refused with `NOT_FOUND`.
+- `onPlan((planId, state) => ...)` says what became of the preview: `shown`, `waiting`, `closed` or `started`. `onJob` hears of all jobs of the plugin.
+- `files` are the marked ones, as for a page. `chooseFiles()` lets the user choose a folder, `showFile(path)` puts the cursor on a file in the other panel, and
+  `onFilesDropped` hears of files dragged onto the screen. `chooseFiles`, `showFile` and `openSettings` take the user elsewhere, so they are refused with an
+  error while the user is not in the screen.
+- The user may move the screen to a window of its own and back. You need not do anything: the screen goes on where it was, and previews, questions and
+  progress show in that window. `showFile` and `openSettings` need the main window, so there they are refused with an error, which fdash shows at the button.
+
+### Limits
+
+| What                                                                               | At most                    |
+| ---------------------------------------------------------------------------------- | -------------------------- |
+| What changes on the screen in one step, and the input of a task (as JSON in UTF-8) | 512 KiB                    |
+| Changes within a second                                                            | 200 (the SDK gathers them) |
+| Elements of a screen, inside each other                                            | 2,000, 12 deep             |
+| Items of cards, facts, snippets, options of a `select`; choices of a `filter`      | 1,000; 7                   |
+| Rows and columns of a table                                                        | 1,000,000 and 24           |
+| Rows of one paste                                                                  | 2,000                      |
+| Letters of a label, a title or a cell; of a field or a long text; of a key         | 1,000; 20,000; 8,000       |
+| `savedState`                                                                       | 16 KiB                     |
+
+Only the rows in view are sent, so a long table is no matter; a long list of texts is, and so is a task that gets thousands of paths. Let the task find them itself, or
+put them into `kv` and give it the key. When a step shows too much, the screen stays as it was with the reason above it, a button whose task got too much says so,
+and the log of the plugin has the size and the limit.
+
+### Dialogs
+
+`ui.dialog` stands in front of the screen. fdash writes the name of the plugin below it and closes it itself as soon as the user wants that; take it out of
+the view in `onClose`, or it comes back with the next button they press. One that appears without a press of the user does not get the focus on its main
+button.
+
+### What survives
+
+The variables are gone when the tab closes, and when the process of the plugin ends (an update, a restart, a crash). fdash opens the screen
+again then. `const saved = savedState({ step: "source", address: "" })` is an object that comes back as it was: change its properties. It holds at most
+16 KiB; put more into `kv`. Keep the `jobId` of work that must not run twice there and go on with `followTask(jobId)`. Its status is `unknown` when fdash
+has forgotten it: look at what it did before you offer it again.
+
+### Pictures
+
+`{ from: "asset", path: "logo.svg", dark: "logo-dark.svg" }` is a file in the folder `assets/` of the package, `{ from: "kv", key }` one that a task stored
+with `kv` as a `data:` URL (`data:image/...`, at most 64 KiB). fdash loads those in view and never recolours them. Say with `pictures: "portrait"`
+which room they get, or the rows move while pictures come.
+
+### Testing a screen
+
+`openScreen` opens it without fdash. Things are found by what the user reads, and an error says what is there instead.
+
+```ts
+import { createPluginHarness, openScreen } from "@fdash-app/plugin-sdk/testing";
+
+const test = await openScreen(greeting, { kv: { name: "Ada" } });
+await test.type("Your name", "Grace");
+await test.press("Save");
+expect(test.kv.get("name")).toBe("Grace");
+```
+
+- `rows()`, `element(type, label)` and `texts` say what shows; `open`, `edit`, `select`, `cursor`, `collapse` and `dismiss` do what the user does.
+- With `harness: createPluginHarness(plugin, ...)` the tasks the screen starts really run in it, and both have the same `kv`.
+- `onCall` answers what the screen asks of fdash, such as `chooseFiles`; what it throws the screen gets as an error.
+- `openScreen(greeting, { state: test.state })` is the screen after a restart. No test waits for a clock: `pass(ms)`.
+
+### Looking at a screen
+
+Write down which screens to show with which data; a sample is what `openScreen` takes, so a test can use it too:
+
+```ts
+import type { ScreenPreviews } from "@fdash-app/plugin-sdk/testing";
+import { greeting } from "./greeting.ts";
+
+export const previews = {
+  Greeting: { screen: greeting, samples: { empty: {}, "a name": { kv: { name: "Ada" } } } },
+} satisfies ScreenPreviews;
+```
+
+`pnpm preview:screens <that file>` in a checkout of the fdash repository shows them in the browser, drawn by the web app's own components, with a
+choice of the sample, the theme and the size. It draws again after each save. Tasks run in the `harness` of a sample, or are answered by its
+`onCall`. Pictures from `assets/` are not shown yet. There is no preview without the checkout yet.
+
+Larger examples are in `packages/plugin-sdk/src/screen/samples/` of the fdash repository.
+
 ## WebAssembly plugins
 
 Server code may be a WebAssembly component instead of JavaScript (OQ-6, ADR-0037), written in Rust
@@ -888,7 +1189,7 @@ with the same handshake, capabilities, calls, limits and crash handling as a Jav
 the rest of fdash cannot tell them apart. Pages stay HTML and JavaScript. fdash's own plugins with server code are
 such components (`plugins/`); the example in JavaScript is `templates/plugin`.
 
-**The interface** is the WIT package `fdash:plugin@0.6.0` in `packages/contracts/wit` of the fdash
+**The interface** is the WIT package `fdash:plugin@0.6.1` in `packages/contracts/wit` of the fdash
 repository, the same definition the SDK's TypeScript types are generated from. A component imports
 any of the host interfaces of the world `base` (`log`, `kv`, `settings`, `source`, `files`,
 `outputs`, `job`, `http`, `bytes`), exports `lifecycle` and the guest interfaces it contributes:
@@ -897,9 +1198,9 @@ any of the host interfaces of the world `base` (`log`, `kv`, `settings`, `source
 package acme:word-count;
 
 world plugin {
-  include fdash:plugin/base@0.6.0;
-  export fdash:plugin/commands@0.6.0;
-  export fdash:plugin/tasks@0.6.0;
+  include fdash:plugin/base@0.6.1;
+  export fdash:plugin/commands@0.6.1;
+  export fdash:plugin/tasks@0.6.1;
 }
 ```
 
@@ -1034,12 +1335,12 @@ is installed already.
   package's name carries it); the template's `package.json` has none, and fdash's built-in plugins
   are checked to have none (`plugin-pages.test.ts`).
 - **The plugin API** is what fdash guarantees to plugins: the server interface (`fdash:plugin`), the messages of
-  pages, the manifest's meaning. It has one version (`PLUGIN_API_VERSION`, 0.6.0) and is experimental
+  pages, the manifest's meaning. It has one version (`PLUGIN_API_VERSION`, 0.6.1) and is experimental
   (`PLUGIN_API_STABILITY`) until 1.0. The version of fdash says nothing about plugins: a change they can notice
   always raises the version of the API.
 - **`api` in the manifest** is the range of API versions your plugin works with. fdash refuses a plugin whose range
-  contains none of the versions it implements (`PLUGIN_API_VERSIONS`: 0.6.0), at install and at start. The range
-  starts at the API version your SDK names: `^0.6.0`, or `^0.6.2` with an SDK made for 0.6.2. The harness and the
+  contains none of the versions it implements (`PLUGIN_API_VERSIONS`: 0.6.1), at install and at start. The range
+  starts at the API version your SDK names: `^0.6.1`, or `^0.6.2` with an SDK made for 0.6.2. The harness and the
   package script refuse another start and a pre-release, which the API never has. A plugin with pages only is protected by its range alone, as it has no server
   code that could report a version.
 - **An SDK** only helps to develop against one version of the API, which it names (`PLUGIN_API_VERSION` in

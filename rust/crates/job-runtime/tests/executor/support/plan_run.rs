@@ -9,9 +9,9 @@ use fdash_application::Question;
 use fdash_application::ports::{BlockingRoots, CancelSource, Clock};
 use fdash_application::testing::Recording;
 use fdash_domain::{
-    ConflictPolicy, ConflictResolution, DomainErrorCode, IntendedStep, JobId, JobProgress, JobStep,
-    JobStepStatus, Operation, Plan, PlanId, PlanOrigin, RecordedOutcome, StepRef, VfsPath,
-    ended_outcome,
+    ConflictPolicy, ConflictResolution, DomainErrorCode, IntendedStep, JobFolder, JobId,
+    JobProgress, JobStep, JobStepStatus, Operation, Plan, PlanId, PlanOrigin, RecordedOutcome,
+    StepRef, VfsPath, ended_outcome,
 };
 use fdash_job_runtime::executor::{
     ConflictAnswer, ExecutionInput, ExecutionOutcome, ExecutionReporter, ExecutionStatus, Mounts,
@@ -53,6 +53,8 @@ pub(crate) struct RunOptions<'a> {
     pub(crate) cancel: CancelSource,
     /// Called with each question, while the job waits for its answer.
     pub(crate) on_asked: &'a (dyn Fn() + Send + Sync),
+    /// Whether the store takes what is recorded before a step.
+    pub(crate) records_steps: bool,
     /// Called before steps begin.
     pub(crate) on_intended: GoesOn<'a, [IntendedStep]>,
     /// Called after each reported step, before the report is stored.
@@ -70,6 +72,7 @@ impl Default for RunOptions<'_> {
             verify_checksum: false,
             cancel: CancelSource::new(),
             on_asked: &|| (),
+            records_steps: true,
             on_intended: &always,
             on_ended: &always,
             plugins: None,
@@ -86,6 +89,7 @@ pub(crate) struct PlanRun {
     /// The temporary files of the started steps.
     pub(crate) partials: Vec<VfsPath>,
     pub(crate) steps: Vec<JobStep>,
+    pub(crate) folders: Vec<JobFolder>,
     pub(crate) intended: Vec<IntendedStep>,
     pub(crate) questions: Vec<Question>,
     pub(crate) warnings: Vec<String>,
@@ -138,6 +142,7 @@ struct Reporter<'a> {
     progress: Recording<JobProgress>,
     partials: Recording<VfsPath>,
     steps: Recording<JobStep>,
+    folders: Recording<JobFolder>,
     intended: Recording<IntendedStep>,
     questions: Recording<Question>,
     warnings: Recording<String>,
@@ -196,9 +201,13 @@ impl ExecutionReporter for Reporter<'_> {
         }
     }
 
-    fn steps_intended(&self, steps: &[IntendedStep], _: WhenCancelled) {
-        if self.is_cut() {
-            return;
+    fn folder_changed(&self, folder: &JobFolder) {
+        self.folders.push(folder.clone());
+    }
+
+    fn steps_intended(&self, steps: &[IntendedStep], _: WhenCancelled) -> bool {
+        if self.is_cut() || !self.options.records_steps {
+            return false;
         }
         for step in steps {
             self.intended.push(step.clone());
@@ -208,6 +217,7 @@ impl ExecutionReporter for Reporter<'_> {
         if !(self.options.on_intended)(steps) {
             self.cut();
         }
+        true
     }
 
     fn ask(&self, question: Question) -> Option<ConflictAnswer> {
@@ -253,6 +263,7 @@ pub(crate) fn run_on(
         progress: Recording::default(),
         partials: Recording::default(),
         steps: Recording::default(),
+        folders: Recording::default(),
         intended: Recording::default(),
         questions: Recording::default(),
         warnings: Recording::default(),
@@ -276,6 +287,7 @@ pub(crate) fn run_on(
         progress: reporter.progress.take(),
         partials: reporter.partials.take(),
         steps: reporter.steps.take(),
+        folders: reporter.folders.take(),
         intended: reporter.intended.take(),
         questions: reporter.questions.take(),
         warnings: reporter.warnings.take(),

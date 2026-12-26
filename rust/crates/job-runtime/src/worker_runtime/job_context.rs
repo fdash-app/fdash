@@ -12,7 +12,7 @@ use fdash_contracts::{
     WorkerToSupervisorStepStarted,
 };
 use fdash_core_api::wire::{progress_to_dto, to_path_dto};
-use fdash_domain::{IntendedStep, JobProgress, JobStep, StepRef, VfsPath};
+use fdash_domain::{IntendedStep, JobFolder, JobProgress, JobStep, StepRef, VfsPath};
 
 use super::outbox::Outbox;
 use super::pending_questions::PendingQuestions;
@@ -136,8 +136,12 @@ impl ExecutionReporter for JobContext {
         self.steps.ended(step);
     }
 
-    fn steps_intended(&self, steps: &[IntendedStep], when_cancelled: WhenCancelled) {
-        self.steps.intended(steps, when_cancelled);
+    fn folder_changed(&self, folder: &JobFolder) {
+        self.steps.folder_changed(folder);
+    }
+
+    fn steps_intended(&self, steps: &[IntendedStep], when_cancelled: WhenCancelled) -> bool {
+        self.steps.intended(steps, when_cancelled)
     }
 
     fn ask(&self, question: Question) -> Option<ConflictAnswer> {

@@ -13,6 +13,7 @@ mod plugin_downloads;
 mod plugin_tasks;
 mod scripted_sandbox;
 mod supervisor;
+mod text_scans;
 
 use std::sync::Arc;
 
@@ -40,7 +41,7 @@ fn start_job(job: &str) -> String {
 /// A plan job; `more` are further fields of it.
 fn plan_job(operations: &str, streams: &str, steps: &str, more: &str) -> String {
     format!(
-        r#"{{"kind":"plan","id":"j1","attempt":1,"plan":{{"id":"p1","title":"Copy","origin":{{"kind":"core"}},"operations":{operations},"conflictPolicy":"ask","requiresConfirmation":false}},"roots":{ROOTS},"writeFileStreams":{streams},"plugins":[],"recordedSteps":{steps},"verifyCrossDeviceMoveWithChecksum":false{more}}}"#
+        r#"{{"kind":"plan","id":"j1","attempt":1,"plan":{{"id":"p1","title":"Copy","origin":{{"kind":"core"}},"operations":{operations},"conflictPolicy":"ask","requiresConfirmation":false}},"roots":{ROOTS},"writeFileStreams":{streams},"fileEdits":[],"plugins":[],"recordedSteps":{steps},"verifyCrossDeviceMoveWithChecksum":false{more}}}"#
     )
 }
 

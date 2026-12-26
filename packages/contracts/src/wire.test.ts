@@ -3,14 +3,17 @@ import { ApiErrorSchema, ERROR_CODES, VfsPathSchema } from "./common.ts";
 import { EntrySchema } from "./entries.ts";
 import { routes } from "./http/routes.ts";
 import {
-  announcedWorkerProtocolVersion,
-  incompatibleWorkerProtocolDetails,
   SupervisorToWorkerSchema,
   WORKER_PROTOCOL_VERSION,
   WorkerToSupervisorSchema,
 } from "./ipc/worker-protocol.ts";
+import {
+  announcedWorkerProtocolVersion,
+  incompatibleWorkerProtocolDetails,
+} from "./ipc/worker-protocol-version.ts";
 import { JobLabelSchema } from "./job-label.ts";
 import { JobSchema } from "./jobs.ts";
+import { USER_SETTINGS_DEFAULTS } from "./modules/index.ts";
 import { PlanSchema } from "./plans.ts";
 import { parsePluginManifest } from "./plugins/manifest.ts";
 import { ListPluginsResponseSchema, PluginSchema } from "./plugins/plugin-dto.ts";
@@ -257,6 +260,7 @@ describe("worker IPC protocol", () => {
         attempt: 1,
         plan,
         writeFileStreams: [{ operationIndex: 1, stream: 1 }],
+        fileEdits: [],
         roots: [
           {
             id: "media",
@@ -455,19 +459,8 @@ describe("response enums (decisions log, G34)", () => {
   it("tolerate added fields but refuse an unknown enum value, which needs a new API major version", () => {
     const stored = {
       revision: 1,
-      settings: {
-        theme: "dark",
-        dateFormat: "iso",
-        sizeFormat: "binary",
-        keymap: {},
-        defaultConflictPolicy: "ask",
-        newTabLocation: "home",
-        defaultViewMode: "details",
-        defaultSort: { key: "name", dir: "asc" },
-        showHidden: false,
-        actionBar: { browsing: ["view.refresh"], selection: [] },
-        defaultViewers: { ".log": "text-viewer.text" },
-      },
+      settings: { ...USER_SETTINGS_DEFAULTS, theme: "dark", defaultViewers: { ".log": "text-viewer.text" } },
+      sets: { phone: { density: "comfortable" } },
     };
     expect(UserSettingsResponseSchema.safeParse({ ...stored, addedLater: 1 }).success).toBe(true);
     expect(

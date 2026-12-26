@@ -8,7 +8,9 @@ use fdash_core_api::{
 };
 use fdash_json::{Json, JsonObject};
 
-use super::fixture::{COMMAND, FILE, NEW_PACKAGE, PLUGIN, STAGED_TOKEN, TestApi, json};
+use super::fixture::{
+    COMMAND, FILE, NEW_PACKAGE, OPEN_SCREEN, PLUGIN, SCREEN, STAGED_TOKEN, TestApi, json,
+};
 
 /// A valid request for the seeded core.
 #[derive(Debug, Default)]
@@ -177,7 +179,7 @@ pub(crate) fn probe(name: RouteName) -> Probe {
         RouteName::ListMountProviders => probe.query(&format!(r#"{{"source":"{FILE}"}}"#)),
         RouteName::OpenMount => probe.body(r#"{"source":{file}}"#),
         RouteName::GetRoot | RouteName::Stat | RouteName::Content => probe.path_query(),
-        RouteName::ListDirectory => probe.query(r#"{"path":"/media"}"#),
+        RouteName::ListDirectory | RouteName::ListDirectoryParts => probe.query(r#"{"path":"/media"}"#),
         RouteName::Upload => probe
             .query(r#"{"dir":"/media/out","name":"u.txt"}"#)
             .bytes("u"),
@@ -218,6 +220,18 @@ pub(crate) fn probe(name: RouteName) -> Probe {
         RouteName::CapabilityContent => probe.query(&token_query(
             r#"{"v":1,"p":"FILE","u":"owner","g":"PLUGIN","e":9007199254740991}"#,
         )),
+        RouteName::TextLines => {
+            let query = token_query(
+                r#"{"v":1,"p":"FILE","u":"owner","g":"PLUGIN","e":9007199254740991,"k":"text"}"#,
+            );
+            probe.query(&query.replace('}', r#","encoding":"utf-8","line":"1"}"#))
+        }
+        RouteName::TextMatches => {
+            let query = token_query(
+                r#"{"v":1,"p":"FILE","u":"owner","g":"PLUGIN","e":9007199254740991,"k":"text"}"#,
+            );
+            probe.query(&query.replace('}', r#","encoding":"utf-8","query":"a","limit":"0"}"#))
+        }
         RouteName::FileHints => {
             probe.body(r#"{"items":[{"path":{file},"probe":true,"rendition":true}],"edge":128}"#)
         }
@@ -232,8 +246,10 @@ pub(crate) fn probe(name: RouteName) -> Probe {
 fn plugin_probe(name: RouteName) -> Probe {
     let probe = Probe::default();
     let plugin = format!(r#"{{"id":"{PLUGIN}"}}"#);
+    let screen = format!(r#"{{"id":"{PLUGIN}","screenId":"{SCREEN}"}}"#);
     match name {
         RouteName::ListPlugins => probe.listed("plugins"),
+        RouteName::ListPluginSettings => probe.listed("items"),
         RouteName::EnablePlugin
         | RouteName::DisablePlugin
         | RouteName::RemovePlugin
@@ -249,19 +265,21 @@ fn plugin_probe(name: RouteName) -> Probe {
             .params(&plugin)
             .body(r#"{"values":{"greeting":"Hi"}}"#)
             .revision(0),
-        RouteName::ListPluginRepositories => probe.listed("repositories"),
-        RouteName::RefreshPluginRepository => {
-            probe.params(r#"{"id":"fdash"}"#).body(r#"{"when":"now"}"#)
-        }
-        RouteName::DownloadPlugin => probe
-            .params(r#"{"id":"fdash"}"#)
-            .body(r#"{"pluginId":"tidy","version":"1.0.0"}"#),
         RouteName::InvokePluginCommand => probe
             .params(&format!(r#"{{"id":"{PLUGIN}","commandId":"{COMMAND}"}}"#))
             .body(r#"{"selection":[{file}],"layout":"dual","pointer":"fine"}"#),
         RouteName::StartPluginTask => probe
             .params(&format!(r#"{{"id":"{PLUGIN}","taskId":"scan"}}"#))
             .body(r#"{"input":{"folder":"a"}}"#),
+        RouteName::OpenPluginScreen => probe
+            .params(&screen)
+            .body(r#"{"session":"session-new","opening":{"locale":"en"}}"#),
+        RouteName::SendScreenMessages => probe.params(&screen).body(&format!(
+            r#"{{"session":"{OPEN_SCREEN}","messages":[{{"n":1,"type":"repeat"}}]}}"#
+        )),
+        RouteName::ClosePluginScreen => probe
+            .params(&screen)
+            .query(&format!(r#"{{"session":"{OPEN_SCREEN}"}}"#)),
         RouteName::GetPluginData | RouteName::DeletePluginData => {
             probe.params(&plugin).query(r#"{"key":"a"}"#)
         }
@@ -281,7 +299,7 @@ fn plugin_probe(name: RouteName) -> Probe {
         RouteName::PluginAsset => probe.params(&format!(
             r#"{{"id":"{PLUGIN}","version":"1.0.0","*":"ui/index.html"}}"#
         )),
-        RouteName::PluginFileUrl => probe.params(&plugin).path_query(),
+        RouteName::PluginFileUrl | RouteName::PluginTextUrl => probe.params(&plugin).path_query(),
         _ => panic!("{name:?} has no probe"),
     }
 }

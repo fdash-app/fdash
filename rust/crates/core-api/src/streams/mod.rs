@@ -4,12 +4,15 @@ mod content_answer;
 mod content_headers;
 mod downloads;
 mod http_range;
+mod json_lines;
+mod listing_parts;
 mod pages;
 mod renditions;
 mod request;
 mod response;
 mod security_headers;
 mod started_source;
+mod text_scans;
 mod upload_attempts;
 mod uploads;
 
@@ -36,6 +39,9 @@ pub(crate) fn is_stream_route(name: RouteName) -> bool {
             | RouteName::CapabilityContent
             | RouteName::PluginAsset
             | RouteName::RenditionContent
+            | RouteName::ListDirectoryParts
+            | RouteName::TextLines
+            | RouteName::TextMatches
             | RouteName::DownloadJob
             | RouteName::Upload
             | RouteName::SendUploadFile
@@ -51,6 +57,9 @@ pub(crate) async fn respond(api: &Arc<Context>, request: StreamRequest) -> Strea
         RouteName::CapabilityContent => pages::capability_content(api, request).boxed(),
         RouteName::PluginAsset => pages::plugin_asset(api, request).boxed(),
         RouteName::RenditionContent => renditions::rendition(api, request).boxed(),
+        RouteName::ListDirectoryParts => listing_parts::listing_parts(api, request).boxed(),
+        RouteName::TextLines => text_scans::text_lines(api, request).boxed(),
+        RouteName::TextMatches => text_scans::text_matches(api, request).boxed(),
         RouteName::DownloadJob => downloads::download(api, request).boxed(),
         RouteName::Upload => uploads::upload(api, request).boxed(),
         RouteName::SendUploadFile => uploads::upload_job_file(api, request).boxed(),

@@ -44,7 +44,8 @@ Web side:
   the key of View; a locked viewer is only left), `switchViewer` and `followShownFile`. Which tabs are on screen
   says `tabsOnScreen` (web-core `layout/`).
 - The header of a viewer has the buttons of `VIEWER_HEADER_COMMANDS` that can run (`ViewersView.commandOn`): another viewer,
-  a window of its own, back from it. No X: its tab has one (owner decision 2026-12-25). The header of a plugin's own page has only its name.
+  a window of its own, back from it. No X: its tab has one (owner decision 2026-12-25). The header of a plugin's own tab
+  has the last two (`PAGE_HEADER_COMMANDS`).
 - Where a viewer or a plugin's page opens is one function, `openBeside` (`tab-kinds/open-beside.ts`; owner decision
   2026-12-25): at the end of the panel opposite the tab it came from, so that stays in view, or right behind it in the
   single layout. A full panel is said and nothing opens. When such a tab goes, its panel shows the tab it covered
@@ -67,7 +68,7 @@ Web side:
   the folder, the opener, the files it was opened with and its saved state. The files are never stored; the first saved
   state replaces them. `tab-page.ts` (`features/viewers`) is the one place that says what differs between a viewer's page
   and an own one. `FrameHost` refuses file calls of the slot `tab` with `UNSUPPORTED`. Escape is the page's, Back
-  (`page.back`) shows the list and leaves the page open, and the kind has no window of its own (`detached: null`).
+  (`page.back`) shows the list and leaves the page open. Its tab can move to a [window of its own](detached-windows.md).
 - Files dropped on such a page (capability `frame.drop`): `PageView` registers the page's place in `DropZones`, web-core
   `dropAt` answers `hand`, and the items go through `FrameDesk.giveFiles` to the page's `FrameHost` (message `files.dropped`)
   and, by `handFiles`, to the tab's files.
@@ -107,7 +108,7 @@ Web side:
   The SDK validates a call's params before posting it (M5-26). `init` carries the theme
   (`FRAME_THEME_TOKENS`), the locale, the file and the keys the app keeps (web-core `pageKeys`: those of the
   tab's kind (Escape, F3 and, with two panels, Tab), and those for tabs, the other panel, the buttons and the jobs). The page lives as long as its tab, so
-  `context.changed` tells it a changed language, keys or settings; file content comes from `file.url`
+  `context.changed` tells it a changed language, keys, settings, kind of device or whether it is shown; file content comes from `file.url`
   (`CoreClient.pluginFileUrl`, an absolute capability URL). A viewer's `FrameHost` asks for the
   opened file's URL when it is made, while the frame loads: `init.fileUrl` carries it when it came
   by `ready`, else it answers the page's first `file.url` for that file; either way it is used
@@ -123,11 +124,16 @@ Web side:
   theme to the root element, forwards the announced keys and offers `call`, `fileUrl` (its first
   call for the opened file answers with `init.fileUrl` without a message), `onFocus`,
   `onContext` (message `context.changed`: always the whole context, so `FrameHost` reads the settings
-  when the app does not know them and sends only the newest; the image viewer follows its size setting),
+  when the app does not know them, sends only the newest and nothing the page knows already; the image viewer follows its size setting),
   `giveBackFocus`, `showing`, `rendition` (capability `frame.renditions`; its first call for
   the opened file answers with `init.rendition` by `preloadedRenditionFits`) and `settings`
   (capability `frame.settings`, frame call `settings.get`: the plugin's settings without secrets,
-  read by the host while the page loads).
+  read by the host while the page loads) and `saveSettings` (capability `frame.settings.set`, frame call
+  `settings.set`, ADR-0052).
+- The settings of a plugin with an open page that uses them are a query of `useTabPages`, which `plugin.settings.changed` reloads
+  by revision. `pagePluginSettings` (`apps/web/src/features/plugins/`) reads and saves them for the page: one change after the other, to the set of this
+  kind of device, on `CONFLICT` once more from the newest. web-core `pageSettings` gives the values that hold on the device and
+  `pageSettingsProblem` refuses secret and undeclared fields before anything is sent.
 - **View state** (ADR-0038, capability `frame.state`): a viewer's page saves where the user is with the frame
   call `state.save` (`page.saveState`, throttled by the SDK's `StateSaver`, which names the file), any JSON of at most
   `VIEW_STATE_MAX_BYTES`. `checkViewState` (contracts) is the one check, used once by each of the SDK,
@@ -135,8 +141,8 @@ Web side:
   (`CHECKED_JSON_MAX_DEPTH`) and at the size, so nothing a page sends can make it fail. A stored tab whose state
   is refused keeps the tab. `ViewerData.state` holds it, `saveViewState` sets it, and a change of the file or of
   the viewer drops it (`viewer-tabs.ts`). A frame made for the tab hands it over as `init.state`; a page that
-  lives on is told nothing. The built-in viewers save: text the number of characters above the first line
-  (`text-place.ts`, which reads on up to that place, at most 16 MiB), pdf the page and the zoom, image a chosen
+  lives on is told nothing. The built-in viewers save: text the byte at the top of the view
+  ([text-viewer.md](text-viewer.md)), pdf the page and the zoom, image a chosen
   scale of the image's own size.
 - **Tasks of a page** (ADR-0045, capability `frame.tasks`): the frame call `task.start` reaches the shell
   (`usePageTasks`), which posts `startPluginTask` and remembers the tab that asked. The core's use case
@@ -167,16 +173,15 @@ Web side:
   (`fittedEdge`, `defaultFittedEdge`, `preloadedRenditionFits`), shared by `FrameHost` (its first
   ask, from `FrameConnection.frameSize()`, with the hints item's `facts` so the core makes the
   smallest rendition when no placeholder is cached, whether or not the `thumbnails` module runs;
-  again at the fitted size once the pixel size is known)
-  and the image viewer (its settings `auto`, and the zoom steps 1024, 2048, original).
+  again at the fitted size once the pixel size is known; at most 1024 on a phone only, not in a small panel)
+  and the image viewer (its setting `auto`, by the same rule, and the zoom steps 1024, 2048, original).
 - A viewer page that steps through its folder (the image viewer's Next and Previous) reports the
   file it shows with the frame call `viewer.showing` (OQ-12): `init.capabilities` tells the page
   whether the host answers it (`FRAME_CALL_CAPABILITIES`; the SDK's `showing` resolves `false`
   without a call on an older fdash), `FrameHost` takes it only from a viewer and only for a file of
   the folder the viewer was opened in, and web-core `followShownFile` changes the file of the viewer's tab (its
   name and the frame's follow, the page stays loaded) and puts the cursor of the tab it came from on it when that tab lists it, so closing the viewer leaves the cursor there.
-- `plugins/text-viewer` is the first built-in viewer, a page only (no server entry): see
-  decisions-log for its reading and decoding rules.
+- `plugins/text-viewer` is a page only (no server entry) that shows a text file of any size: [text-viewer.md](text-viewer.md).
 - `plugins/image-viewer` is a page too: each image is a `Picture` (`src/picture.ts`) drawn in one
   layout box: the ThumbHash placeholder (`src/placeholder.ts`), a rendition sized to the stage,
   the original from a capability URL when zoom needs it or at once when it is not larger

@@ -6,8 +6,8 @@ use std::sync::Arc;
 use fdash_application::ports::{BlockingVfs, ListOptions};
 use fdash_application::{Question, list_all_entries_blocking};
 use fdash_domain::{
-    DomainError, DomainErrorCode, Entry, EntryName, IntendedStep, JobStep, JobStepStatus, StepRef,
-    VfsPath, partial_file_name,
+    DomainError, DomainErrorCode, Entry, EntryKind, EntryName, FolderChange, IntendedStep,
+    ItemMark, JobFolder, JobStep, JobStepStatus, StepEnding, StepRef, VfsPath, partial_file_name,
 };
 use fdash_json::{Json, WireText};
 
@@ -16,6 +16,7 @@ use super::folder_markers::FolderMarkers;
 use super::folder_views::FolderViews;
 use super::kept_sources::KeptSources;
 use super::progress_tracker::ProgressTracker;
+use super::replace_file::LostParts;
 use super::step_window::StepWindow;
 use super::target_names::NameAnswers;
 use super::types::{ConflictAnswer, ExecutionInput, WhenCancelled};
@@ -41,6 +42,8 @@ pub(super) struct ExecutionState<'a> {
     /// Steps recorded as done whose result is gone.
     pub(super) repeated: HashSet<StepRef>,
     pub(super) warnings: Vec<WireText>,
+    /// Told at the end, once for each kind.
+    pub(super) lost_parts: LostParts,
     /// Operations whose folder could not be checked against its target in the scan phase.
     pub(super) unmarked: HashSet<usize>,
     pub(super) items_skipped: u64,
@@ -51,7 +54,7 @@ pub(super) struct ExecutionState<'a> {
 #[derive(Debug, Clone)]
 pub(super) struct StartedStep {
     seq: u64,
-    operation_index: usize,
+    pub(super) operation_index: usize,
     step_ref: StepRef,
     /// The temporary file of a step that writes; `None` also when its target is a root.
     pub(super) partial: Option<VfsPath>,
@@ -66,11 +69,13 @@ pub(super) enum SkipReason {
     Kept,
 }
 
-/// What is recorded of an ended step.
+/// What is recorded of an ended step: where it took its item, where it put it, and how.
 #[derive(Debug, Clone, Copy, Default)]
 pub(super) struct StepPaths<'p> {
     pub(super) source: Option<&'p VfsPath>,
     pub(super) target: Option<&'p VfsPath>,
+    pub(super) ending: Option<StepEnding>,
+    pub(super) made: Option<&'p Entry>,
 }
 
 impl<'p> StepPaths<'p> {
@@ -78,7 +83,18 @@ impl<'p> StepPaths<'p> {
         Self {
             source: Some(source),
             target: Some(target),
+            ..Self::default()
         }
+    }
+
+    pub(super) fn ending(self, ending: impl Into<Option<StepEnding>>) -> Self {
+        let ending = ending.into();
+        Self { ending, ..self }
+    }
+
+    /// `made` as it was found after the step, `None` when that cannot be told.
+    pub(super) fn made(self, made: Option<&'p Entry>) -> Self {
+        Self { made, ..self }
     }
 }
 
@@ -95,6 +111,7 @@ impl<'a> ExecutionState<'a> {
             kept: KeptSources::new(input),
             repeated: HashSet::new(),
             warnings: Vec::new(),
+            lost_parts: LostParts::default(),
             unmarked: HashSet::new(),
             items_skipped: 0,
             seq: 0,
@@ -128,12 +145,31 @@ impl<'a> ExecutionState<'a> {
     }
 
     /// Records steps before they begin (brief 7.4). `CANCELLED` when the job was cancelled meanwhile:
-    /// then they may not begin.
-    pub(super) fn intend(&self, steps: &[IntendedStep]) -> Result<(), DomainError> {
-        self.input
-            .reporter
-            .steps_intended(steps, WhenCancelled::GiveUp);
-        self.check_cancelled()
+    /// then they may not begin. Answers whether they are recorded.
+    ///
+    /// Without any record a resumed job finds the files as they are and judges by those, so they may begin all the
+    /// same. But where an earlier attempt recorded one of them, that record would stay and be taken for what this
+    /// attempt did, by a later one and by an undo (ADR-0055): then they fail.
+    pub(super) fn intend(&self, steps: &[IntendedStep]) -> Result<bool, DomainError> {
+        let reporter = self.input.reporter;
+        let is_recorded = reporter.steps_intended(steps, WhenCancelled::GiveUp);
+        self.check_cancelled()?;
+        let earlier = self.input.recorded_steps;
+        if !is_recorded && steps.iter().any(|it| earlier.contains_key(&it.step_ref)) {
+            return Err(not_recorded());
+        }
+        Ok(is_recorded)
+    }
+
+    /// Records a step that must not begin without its record: a resumed job could do it a second time.
+    pub(super) fn intend_for_certain(&self, step: IntendedStep) -> Result<(), DomainError> {
+        let reporter = self.input.reporter;
+        let is_recorded = reporter.steps_intended(&[step], WhenCancelled::GiveUp);
+        self.check_cancelled()?;
+        if is_recorded {
+            return Ok(());
+        }
+        Err(not_recorded())
     }
 
     /// Asks the user, after the steps decided before ran: the answer may take long.
@@ -242,6 +278,31 @@ impl<'a> ExecutionState<'a> {
             status,
             bytes,
             error_code,
+            ending: paths.ending,
+            made: paths.made.map(ItemMark::of),
+        });
+    }
+
+    /// Records the folder that operation `operation_index` has just made at `path`. One that cannot be looked up
+    /// is not recorded: an undo then leaves it.
+    pub(super) fn folder_made(&self, operation_index: usize, path: &VfsPath) {
+        if let Ok(folder) = self.stat(path)
+            && folder.kind == EntryKind::Directory
+        {
+            let change = FolderChange::Made(ItemMark::of(&folder));
+            self.report_folder(operation_index, path, change);
+        }
+    }
+
+    pub(super) fn folder_removed(&self, operation_index: usize, path: &VfsPath) {
+        self.report_folder(operation_index, path, FolderChange::Removed);
+    }
+
+    fn report_folder(&self, operation_index: usize, path: &VfsPath, change: FolderChange) {
+        self.input.reporter.folder_changed(&JobFolder {
+            operation_index,
+            path: path.clone(),
+            change,
         });
     }
 
@@ -288,6 +349,12 @@ pub(super) fn is_case_sensitive(input: &ExecutionInput<'_>, path: &VfsPath) -> b
         Some(_) => None,
     };
     provider.is_none_or(|provider| provider.capabilities().case_sensitive)
+}
+
+pub(super) fn not_recorded() -> DomainError {
+    let message = "What the job is about to do could not be stored, so it did not do it";
+    let error = DomainError::new(DomainErrorCode::IoError, message);
+    error.with_details([("reason", "notRecorded".into())])
 }
 
 pub(super) fn cancelled() -> DomainError {

@@ -9,7 +9,7 @@ use fdash_json::{Json, Record, WireText};
 
 use super::{
     ColumnType, FileSignature, ManifestContentRule, ManifestPage, ManifestRendition,
-    ManifestViewer, PluginCommandPlacement, PluginDownloadRole, PluginPermissions,
+    ManifestScreen, ManifestViewer, PluginCommandPlacement, PluginDownloadRole, PluginPermissions,
 };
 
 /// A change staged for the next start (brief 8.4).
@@ -27,6 +27,17 @@ pub enum PluginSourceKnown {
     Upload,
     /// The id of the repository.
     Repository(String),
+}
+
+impl PluginSourceKnown {
+    /// Whether a package from `repository` (`None`: an upload) takes the place of one from elsewhere.
+    pub fn is_other_than(&self, repository: Option<&str>) -> bool {
+        match self {
+            Self::Nothing => false,
+            Self::Upload => repository.is_some(),
+            Self::Repository(known) => repository != Some(known),
+        }
+    }
 }
 
 /// A plugin as listed to the owner: its status plus what the manifest says about it. A plugin with an
@@ -51,6 +62,7 @@ pub struct PluginView {
     pub viewers: Vec<ManifestViewer>,
     /// Pages for tabs of their own (ADR-0038).
     pub pages: Vec<ManifestPage>,
+    pub screens: Vec<ManifestScreen>,
     /// File types with icons it contributes (OQ-7).
     pub file_types: Vec<PluginFileTypeDeclaration>,
     /// Download formats: its operations with the download role (ADR-0033).

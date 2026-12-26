@@ -1,6 +1,6 @@
 {
   "name": "fdash",
-  "version": "0.10.0",
+  "version": "0.11.0",
   "license": "AGPL-3.0-or-later",
   "private": true,
   "type": "module",
@@ -31,6 +31,7 @@
     "build": "tsc -b && turbo run build",
     "dev": "node --conditions=@fdash-app/source tooling/dev/src/dev.ts",
     "format": "biome check --write .",
+    "preview:screens": "node tooling/screen-preview/preview.mjs",
     "icons": "node tooling/icon/generate-icons.mjs",
     "gen:plugin-runtime": "node tooling/wit-codegen/src/cli.ts",
     "gen:rust-contracts": "node --conditions=@fdash-app/source tooling/rust-codegen/src/cli.ts",
@@ -45,6 +46,7 @@
     "measure:startup": "node tooling/startup/measure-startup.mjs",
     "measure:plugin-memory": "node tooling/startup/measure-plugin-host-memory.mjs",
     "build:rust": "node tooling/rust/build-release.mjs",
+    "size:core": "node tooling/rust/size-core.mjs",
     "bench:core": "node --conditions=@fdash-app/source tooling/bench/src/cli.ts"
   },
   "devDependencies": {

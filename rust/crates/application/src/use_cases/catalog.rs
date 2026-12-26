@@ -4,19 +4,21 @@ use std::sync::Arc;
 
 use super::{
     AddToDraft, AnswerJob, CancelJob, CancelPluginChange, CancelPluginForm, CancelRestart,
-    ClearFinishedJobs, ComputePluginColumn, ConfirmPluginInstall, CreateDownloadJob, CreateDraft,
-    CreateFileUrl, CreateUploadJob, DeleteUserDataItem, DisablePlugin, DiscardJob, DiscardPlan,
-    DownloadPlugin, EnablePlugin, GetFileHints, GetJob, GetJobReport, GetPlan, GetPluginSettings,
-    GetRestartState, GetRoot, GetSettings, GetUserData, InvokePluginCommand, ListDirectory,
-    ListJobs, ListMountProviders, ListPluginRepositories, ListPlugins, ListRoots, OpenDownload,
-    OpenMount, PasteDraft, PreparePlan, ReadContent, ReadContentByCapability, ReadPluginAsset,
-    ReadRendition, RefreshPluginRepository, RemovePlugin, RequestRestart, ResumeJob, RetryJob,
-    SaveUserDataItem, SaveUserDocument, SendUploadFile, StagePluginInstall, StartDraft,
-    StartPluginTask, StatEntry, SubmitPlan, SubmitPluginForm, UpdatePluginSettings, UpdateSettings,
-    UploadFile, UseCaseDeps, UsePluginData,
+    ClearFinishedJobs, ClosePluginScreen, ComputePluginColumn, ConfirmPluginInstall,
+    CreateDownloadJob, CreateDraft, CreateFileUrl, CreateTextUrl, CreateUploadJob,
+    DeleteUserDataItem, DisablePlugin, DiscardJob, DiscardPlan, EnablePlugin, GetFileHints, GetJob,
+    GetJobReport, GetPlan, GetPluginSettings, GetRestartState, GetRoot, GetSettings, GetUserData,
+    InvokePluginCommand, ListDirectory, ListDirectoryParts, ListJobs, ListMountProviders,
+    ListPluginSettings, ListPlugins, ListRoots, OpenDownload, OpenMount, OpenPluginScreen,
+    PasteDraft, PreparePlan, ReadContent, ReadContentByCapability, ReadPluginAsset, ReadRendition,
+    ReadTextLines, ReadTextMatches, RemovePlugin, RequestRestart, ResumeJob, RetryJob,
+    SaveUserDataItem, SaveUserDocument, SendScreenMessages, SendUploadFile, StagePluginInstall,
+    StartDraft, StartPluginTask, StatEntry, SubmitPlan, SubmitPluginForm, UpdatePluginSettings,
+    UpdateSettings, UploadFile, UseCaseDeps, UsePluginData,
 };
 use crate::plugins::PendingForms;
 use crate::renditions::RenditionRenderer;
+use crate::text_scans::TextScans;
 
 /// Every use case of the core, built from the same dependencies. Transports reach use cases only through
 /// this object. The access test takes it apart without `..`, so a new use case does not compile until it
@@ -28,6 +30,7 @@ pub struct UseCases {
     pub list_mount_providers: ListMountProviders,
     pub open_mount: OpenMount,
     pub list_directory: ListDirectory,
+    pub list_directory_parts: ListDirectoryParts,
     pub stat_entry: StatEntry,
     pub read_content: Arc<ReadContent>,
     pub get_settings: GetSettings,
@@ -64,11 +67,11 @@ pub struct UseCases {
     pub confirm_plugin_install: ConfirmPluginInstall,
     pub remove_plugin: RemovePlugin,
     pub cancel_plugin_change: CancelPluginChange,
-    pub list_plugin_repositories: ListPluginRepositories,
-    pub refresh_plugin_repository: RefreshPluginRepository,
-    pub download_plugin: DownloadPlugin,
     pub invoke_plugin_command: Arc<InvokePluginCommand>,
     pub start_plugin_task: StartPluginTask,
+    pub open_plugin_screen: OpenPluginScreen,
+    pub send_screen_messages: SendScreenMessages,
+    pub close_plugin_screen: ClosePluginScreen,
     pub use_plugin_data: UsePluginData,
     pub compute_plugin_column: Arc<ComputePluginColumn>,
     pub get_file_hints: Arc<GetFileHints>,
@@ -79,6 +82,10 @@ pub struct UseCases {
     pub read_plugin_asset: ReadPluginAsset,
     pub create_file_url: CreateFileUrl,
     pub read_content_by_capability: ReadContentByCapability,
+    pub create_text_url: CreateTextUrl,
+    pub read_text_lines: ReadTextLines,
+    pub read_text_matches: ReadTextMatches,
+    pub list_plugin_settings: ListPluginSettings,
     pub get_plugin_settings: GetPluginSettings,
     pub update_plugin_settings: UpdatePluginSettings,
     pub get_restart_state: GetRestartState,
@@ -98,12 +105,15 @@ impl UseCases {
         let invoke_plugin_command = Arc::new(InvokePluginCommand::new(&deps, &forms));
         // One renderer: it serialises renders per plugin and shares a render between equal requests.
         let renditions = Arc::new(RenditionRenderer::new(&deps));
+        // One set of scans: it limits how many run and remembers the lines they counted.
+        let text_scans = Arc::new(TextScans::new(Arc::clone(&deps.text_scanner)));
         Self {
             list_roots: ListRoots::new(&deps),
             get_root: GetRoot::new(&deps),
             list_mount_providers: ListMountProviders::new(&deps),
             open_mount: OpenMount::new(&deps),
             list_directory: ListDirectory::new(&deps),
+            list_directory_parts: ListDirectoryParts::new(&deps),
             stat_entry: StatEntry::new(&deps),
             get_settings: GetSettings::new(&deps),
             update_settings: UpdateSettings::new(&deps),
@@ -138,10 +148,10 @@ impl UseCases {
             confirm_plugin_install: ConfirmPluginInstall::new(&deps),
             remove_plugin: RemovePlugin::new(&deps),
             cancel_plugin_change: CancelPluginChange::new(&deps),
-            list_plugin_repositories: ListPluginRepositories::new(&deps),
-            refresh_plugin_repository: RefreshPluginRepository::new(&deps),
-            download_plugin: DownloadPlugin::new(&deps),
             start_plugin_task: StartPluginTask::new(&deps),
+            open_plugin_screen: OpenPluginScreen::new(&deps),
+            send_screen_messages: SendScreenMessages::new(&deps),
+            close_plugin_screen: ClosePluginScreen::new(&deps),
             use_plugin_data: UsePluginData::new(&deps),
             compute_plugin_column: Arc::new(ComputePluginColumn::new(&deps)),
             get_file_hints: Arc::new(GetFileHints::new(&deps, &renditions)),
@@ -152,6 +162,10 @@ impl UseCases {
             read_plugin_asset: ReadPluginAsset::new(&deps),
             create_file_url: CreateFileUrl::new(&deps),
             read_content_by_capability: ReadContentByCapability::new(&deps, &read_content),
+            create_text_url: CreateTextUrl::new(&deps),
+            read_text_lines: ReadTextLines::new(&deps, &text_scans),
+            read_text_matches: ReadTextMatches::new(&deps, &text_scans),
+            list_plugin_settings: ListPluginSettings::new(&deps),
             get_plugin_settings: GetPluginSettings::new(&deps),
             update_plugin_settings: UpdatePluginSettings::new(&deps),
             get_restart_state: GetRestartState::new(&deps),

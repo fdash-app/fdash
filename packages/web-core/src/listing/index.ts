@@ -31,6 +31,7 @@ export {
   narrowingChange,
   narrowView,
 } from "./narrowing.ts";
+export { partRows } from "./part-rows.ts";
 export {
   holdTick,
   IDLE_POINTER,
@@ -41,6 +42,7 @@ export {
   type MouseSelection,
   type MouseSettings,
   menuScopeFor,
+  mouseSettings,
   type PointerIntent,
   type PointerState,
   type PointerStep,

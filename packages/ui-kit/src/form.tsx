@@ -1,9 +1,10 @@
-import type {
-  InputHTMLAttributes,
-  ReactNode,
-  Ref,
-  SelectHTMLAttributes,
-  TextareaHTMLAttributes,
+import {
+  type InputHTMLAttributes,
+  type ReactNode,
+  type Ref,
+  type SelectHTMLAttributes,
+  type TextareaHTMLAttributes,
+  useId,
 } from "react";
 import { cn } from "./cn.ts";
 import { FOCUS_RING } from "./focus-ring.ts";
@@ -25,11 +26,32 @@ export interface InputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 
   /** Text-like types only; a checkbox is {@link Checkbox}, a button is `Button`. */
   readonly type?: "text" | "search" | "url" | "password";
   readonly ref?: Ref<HTMLInputElement>;
+  /** Values offered while one types, by the browser's own list; any other text is as good. */
+  readonly suggestions?: readonly string[];
 }
 
 /** A one-line text field. */
-export function Input({ className, type = "text", ...props }: InputProps) {
-  return <input type={type} className={cn(FIELD_CONTROL, className)} {...props} />;
+export function Input({ className, type = "text", suggestions, ...props }: InputProps) {
+  const list = useId();
+  const input = (
+    <input
+      type={type}
+      className={cn(FIELD_CONTROL, className)}
+      {...(suggestions === undefined ? {} : { list })}
+      {...props}
+    />
+  );
+  if (suggestions === undefined) return input;
+  return (
+    <>
+      {input}
+      <datalist id={list}>
+        {suggestions.map((value) => (
+          <option key={value} value={value} />
+        ))}
+      </datalist>
+    </>
+  );
 }
 
 export interface TextAreaProps extends TextareaHTMLAttributes<HTMLTextAreaElement> {
@@ -55,21 +77,34 @@ export interface CheckboxProps {
   readonly checked: boolean;
   readonly onCheckedChange: (checked: boolean) => void;
   readonly disabled?: boolean;
+  /** More about the choice, below the label and its text. */
+  readonly description?: ReactNode;
 }
 
 /** A checkbox with its label; the whole label is the target. */
-export function Checkbox({ label, checked, onCheckedChange, disabled }: CheckboxProps) {
-  return (
+export function Checkbox({ label, checked, onCheckedChange, disabled, description }: CheckboxProps) {
+  const descriptionId = useId();
+  const control = (
     <label className="flex min-h-control items-center gap-2 coarse:min-h-hit">
       <input
         type="checkbox"
         checked={checked}
         disabled={disabled}
+        aria-describedby={description === undefined ? undefined : descriptionId}
         onChange={(event) => onCheckedChange(event.target.checked)}
         className="size-4 shrink-0 accent-accent coarse:size-5"
       />
       {label}
     </label>
+  );
+  if (description === undefined) return control;
+  return (
+    <div>
+      {control}
+      <div id={descriptionId} className="pl-6 coarse:pl-7">
+        {description}
+      </div>
+    </div>
   );
 }
 

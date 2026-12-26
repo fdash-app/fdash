@@ -1,5 +1,6 @@
 //! The commands of plugins, one test for each kind of answer.
 
+use fdash_application::JobView;
 use fdash_application::plugins::{
     ManifestCommand, ManifestOperation, MessageLevel, PluginAction, PluginCommandContext,
     PluginCommandPlacement, PluginFormRequest, PluginManifestInfo, PluginPlanDraft,
@@ -11,10 +12,10 @@ use fdash_application::ports::{
 use fdash_application::testing::{test_manifest, test_path as p};
 use fdash_application::use_cases::{PluginCommandOutcome, PluginFormView};
 use fdash_domain::{
-    ConflictPolicy, DomainError, DomainErrorCode, EntryName, FormFieldKind, FormSchema, FormValue,
-    Job, JobDraft, JobId, JobKind, JobLabel, JobLabelItems, JobStatus, JobTask, NewJob,
-    NumberField, Operation, OutputKind, PlanOrigin, TemplateOperation, TextField, UserIdentity,
-    create_plugin_task_job,
+    ConflictPolicy, DomainError, DomainErrorCode, EditPiece, EntryName, ExpectedFile, FileContent,
+    FileEdit, FilePart, FormFieldKind, FormSchema, FormValue, Job, JobDraft, JobId, JobKind,
+    JobLabel, JobLabelItems, JobStatus, JobTask, NewJob, NumberField, Operation, OutputKind, Plan,
+    PlanOrigin, TemplateOperation, TextField, UserIdentity, create_plugin_task_job,
 };
 use fdash_json::{Json, WireText};
 
@@ -66,7 +67,7 @@ fn context() -> PluginCommandContext {
 impl PluginCore {
     fn invoke(&self, command_id: &str) -> Result<PluginCommandOutcome, DomainError> {
         let invoke = &self.use_cases.invoke_plugin_command;
-        self.run(invoke.execute(&self.owner, "checksum", command_id, context()))
+        self.run(invoke.execute(&(&self.owner).into(), "checksum", command_id, context()))
     }
 
     /// The command and context of the last call into the plugin.
@@ -88,7 +89,7 @@ impl PluginCore {
     ) -> Result<PluginCommandOutcome, DomainError> {
         let values = Json::Object(values.iter().cloned().collect());
         let submit = &self.use_cases.submit_plugin_form;
-        self.run(submit.execute(user, plugin_id, form_id, &values))
+        self.run(submit.execute(&user.into(), plugin_id, form_id, &values))
     }
 
     /// The form the command opens.
@@ -150,6 +151,7 @@ fn starts_a_task_as_a_job_with_the_version_of_the_plugin() {
         input: 1.into(),
         plugin_version: "3.1.0".to_owned(),
         is_quiet: false,
+        device: None,
     };
     assert_eq!(job.task.as_deref(), Some(&task));
 }
@@ -183,6 +185,74 @@ fn stores_a_proposed_plan_for_the_preview_and_never_runs_it() {
     let found = test.run(plans.get(&stored.plan.id, &test.owner.id));
     assert_eq!(found, Ok(stored));
     assert!(test.core.scheduler.submitted.is_empty());
+}
+
+fn retag(path: &str) -> Operation {
+    let expected = ExpectedFile {
+        size: 1,
+        mtime_ms: 1,
+        parts: vec![FilePart {
+            offset: 0,
+            length: 1,
+            sha256: [0; 32],
+        }],
+    };
+    let pieces = vec![EditPiece::New { length: 3 }];
+    let content = FileContent::new(*b"new");
+    let edit = FileEdit::new(p(path), expected, pieces, content, Vec::new(), false);
+    Operation::EditFile(Box::new(edit))
+}
+
+fn change_files(paths: &[&str]) -> PluginAction {
+    PluginAction::SubmitPlan(PluginPlanDraft {
+        title: "Change".into(),
+        operations: paths.iter().map(|path| retag(path)).collect(),
+        conflict_policy: ConflictPolicy::Skip,
+    })
+}
+
+/// Of each edit of a plan: the names of its file, and whether the user agreed to separate them.
+fn links(plan: &Plan) -> Vec<(Option<u64>, bool)> {
+    let edits = plan.edits();
+    edits
+        .map(|(_, edit)| (edit.links, edit.may_separate_links))
+        .collect()
+}
+
+#[test]
+fn an_edit_tells_the_names_of_its_file_and_separates_them_only_when_chosen() {
+    let action = change_files(&["/media/docs/a.txt", "/media/docs/b.txt", "/media/gone"]);
+    let test = setup(action, &[]);
+    test.core.media.seed_file("/docs/b.txt", "b");
+    test.core.media.set_links("/docs/b.txt", 2);
+    let submit = |separate_links: &[usize]| {
+        let Ok(PluginCommandOutcome::Plan(stored)) = test.invoke(COMMAND) else {
+            panic!("not a plan");
+        };
+        // One that is gone is left out by the job.
+        let shown = [(Some(1), false), (Some(2), false), (None, false)];
+        assert_eq!(links(&stored.plan), shown);
+        assert!(stored.plan.requires_confirmation());
+        let choices = fdash_domain::PlanChoices {
+            separate_links: separate_links.iter().copied().collect(),
+            ..fdash_domain::PlanChoices::default()
+        };
+        let submit = &test.use_cases.submit_plan;
+        test.run(submit.execute(&test.owner, &stored.plan.id, &choices))
+    };
+    let chosen = |job: JobView| links(job.job.plan.as_deref().unwrap());
+    let kept = chosen(submit(&[]).unwrap());
+    assert_eq!(kept.get(1), Some(&(Some(2), false)));
+    let separated = chosen(submit(&[1]).unwrap());
+    assert_eq!(separated.get(1), Some(&(Some(2), true)));
+    let unknown = code(&submit(&[3]));
+    assert_eq!(unknown, Some(DomainErrorCode::ValidationError));
+}
+
+#[test]
+fn refuses_to_edit_what_is_no_file() {
+    let folder = refusal(change_files(&["/media/docs"]));
+    assert_eq!(folder, Some(DomainErrorCode::ValidationError));
 }
 
 fn template(operation: &str, input: &str) -> PluginPlanTemplate {
@@ -277,6 +347,7 @@ fn gives_the_report_of_a_job_to_its_owner_only() {
         input: Json::Null,
         plugin_version: "1.0.0".to_owned(),
         is_quiet: false,
+        device: None,
     };
     let job = create_plugin_task_job(new, task, label("Hash", None));
     let report = ReportTable {

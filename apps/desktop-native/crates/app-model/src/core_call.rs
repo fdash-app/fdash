@@ -202,6 +202,7 @@ impl Exchange {
                 let request = SubmitJobRequest {
                     plan_id: plan.clone(),
                     excluded_operations: None,
+                    separate_hard_links: None,
                 };
                 change(RouteName::SubmitJob, None, Some(request.to_json()))
             }

@@ -1,5 +1,5 @@
 import type { PlanDto } from "@fdash-app/contracts";
-import type { CoreClientError } from "@fdash-app/web-core";
+import { type CoreClientError, linkedEdits, type OpenDialogs } from "@fdash-app/web-core";
 import { useQueryClient } from "@tanstack/react-query";
 import type { TFunction } from "i18next";
 import { useCallback, useRef, useState } from "react";
@@ -34,16 +34,26 @@ function refusalText(t: TFunction, error: CoreClientError): string {
  * changed since: submitting the plan again answers that job (ADR-0017). So the preview closes and the user is
  * told to look at the jobs. A preview that is open is never replaced: what is under the pointer stays.
  */
-export function usePlanPreview(t: TFunction, setNotice: PostMessage) {
+export function usePlanPreview(
+  t: TFunction,
+  setNotice: PostMessage,
+  onJobStarted: (jobId: string, taskId?: string) => void,
+  openDialogs: Pick<OpenDialogs, "set">,
+) {
   const client = useCoreClient();
   const queryClient = useQueryClient();
   const [preview, setPreview] = useState<ShownPlan | null>(null);
   /** What is shown now, also between two renders. */
   const latest = useRef<ShownPlan | null>(null);
-  const put = useCallback((next: ShownPlan | null) => {
-    latest.current = next;
-    setPreview(next);
-  }, []);
+  const put = useCallback(
+    (next: ShownPlan | null) => {
+      latest.current = next;
+      // That it is closed is said once the screens know (`useScreens`): one that left before would never hear of it.
+      if (next !== null) openDialogs.set("preview", true);
+      setPreview(next);
+    },
+    [openDialogs],
+  );
 
   /**
    * Runs the previewed plan as a job without the operations the user unticked (`true`), or discards it
@@ -68,8 +78,13 @@ export function usePlanPreview(t: TFunction, setNotice: PostMessage) {
         if (latest.current?.plan.id === plan.id) put(next);
       };
       settle({ ...preview, sending: true, refusal: null });
-      const request =
-        excluded.length === 0 ? { planId: plan.id } : { planId: plan.id, excludedOperations: [...excluded] };
+      // They were not ticked at first, so the user chose them.
+      const separated = linkedEdits(plan).filter((index) => !excluded.includes(index));
+      const request = {
+        planId: plan.id,
+        ...(excluded.length === 0 ? {} : { excludedOperations: [...excluded] }),
+        ...(separated.length === 0 ? {} : { separateHardLinks: separated }),
+      };
       void client.submitJob({ body: request }).then((result) => {
         if (!result.ok && result.error.kind === "api") {
           settle({ ...preview, sending: false, refusal: refusalText(t, result.error) });
@@ -81,12 +96,13 @@ export function usePlanPreview(t: TFunction, setNotice: PostMessage) {
           return setNotice(t("plugins.planUnknown", { title: plan.title, reason }), "error");
         }
         answered();
+        onJobStarted(result.value.id, pageTaskId);
         rememberStarted(queryClient, result.value, () =>
           setNotice(t("plugins.planSubmitted", { title: plan.title })),
         );
       });
     },
-    [client, preview, put, queryClient, setNotice, t],
+    [client, onJobStarted, preview, put, queryClient, setNotice, t],
   );
 
   return {
@@ -101,5 +117,12 @@ export function usePlanPreview(t: TFunction, setNotice: PostMessage) {
       [put],
     ),
     decide,
+    /** The plan was answered in another window: its preview closes. */
+    dropPlan: useCallback(
+      (planId: string) => {
+        if (latest.current?.plan.id === planId) put(null);
+      },
+      [put],
+    ),
   };
 }

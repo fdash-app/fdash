@@ -35,7 +35,7 @@ Part of the [architecture overview](../architecture.md).
   `zune-jpeg` for JPEG, the crate `png`, Google's libwebp for WebP both ways, `fast_image_resize`.
 - **Web (feature module `thumbnails`, C-127).** The file lists' row decorator extension point
   (`FileListRow.leading`, the visible 50-row blocks of `useVisibleBlocks`) runs the module's
-  `ThumbnailsDecorator`, which calls `useThumbnails`: with the module's device setting `shown` on,
+  `ThumbnailsDecorator`, which calls `useThumbnails`: with the module's setting `shown` on,
   one hints request per block (web-core `renditionItems`: files an enabled rendition plugin may
   cover, by extension or by type, with `probe` where the extension is missing or ambiguous), cached
   per file revision for one token step, and per row a `thumbnailLeading` (rendition URL from
@@ -68,9 +68,11 @@ Part of the [architecture overview](../architecture.md).
   content rules (priority first) and explains them.
 - **Web.** `TabList` takes the visible 50-row blocks (`useVisibleBlocks`) for plugin columns, the
   content probe (`useContentProbe`: web-core `probedFiles`, rows' probed icons, the neutral icon
-  until the answer) and the row decorators of feature modules.
+  until the answer) and the row decorators of feature modules. What they answer, and the selection, is put
+  on a row as it is drawn (`FileList` `drawnRow`), never on all rows, so an answer costs the same in a
+  folder of any size; the blocks stay the same array while the list scrolls within them.
 - **List thumbnails are the feature module `thumbnails`** (follow-up a, ADR-0031): web-core
-  `modules/thumbnails` (`THUMBNAILS_MODULE` declares the device setting `shown`, on by default;
+  `modules/thumbnails` (`THUMBNAILS_MODULE` declares the setting `shown`, on by default;
   `renditionItems`, `mayHaveRendition`, `LIST_THUMBNAIL_EDGE`), apps/web `modules/thumbnails`
   (its `rowDecorator` asks one hints request per block with `rendition` while the setting is on,
   cached per file revision; `placeholderImage` decodes the ThumbHash; its string "Thumbnails in the

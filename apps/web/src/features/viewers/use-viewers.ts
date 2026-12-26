@@ -8,6 +8,7 @@ import {
   type OpenBesideContext,
   openViewer,
   pageById,
+  screenById,
   switchViewer,
   type ViewedFile,
   type ViewerControls,
@@ -36,7 +37,8 @@ export interface ViewerDeps {
   readonly t: TFunction;
   readonly plugins: readonly PluginDto[];
   readonly input: InputMode;
-  readonly saveDefaultViewers: (defaultViewers: Readonly<Record<string, string>>, done: string) => void;
+  /** Remembers a viewer for these extensions, whatever is chosen for others. */
+  readonly saveDefaultViewers: (chosen: Readonly<Record<string, string>>, done: string) => void;
   /** Downloads a file ("Download" in "Open with…"). */
   readonly download: (path: VfsPathDto) => void;
   readonly store: WorkspaceStore;
@@ -126,12 +128,12 @@ export function useViewers(deps: ViewerDeps) {
       const { extension } = question.matches;
       if (always && extension !== "") {
         saveDefaultViewers(
-          { ...(choices ?? {}), [extension]: viewer.id },
+          { [extension]: viewer.id },
           t("viewers.remembered", { viewer: viewer.title, extension }),
         );
       }
     },
-    [question, show, store, choices, saveDefaultViewers, t],
+    [question, show, store, saveDefaultViewers, t],
   );
 
   /** Downloads the file of the question ("Download" in "Open with…"). */
@@ -157,6 +159,8 @@ export function useViewers(deps: ViewerDeps) {
     viewerOf: useCallback((id: string) => viewerById(plugins, id, openInput), [plugins, openInput]),
     /** The page of a plugin's own with an id (web-core `pageById`). */
     pageOf: useCallback((id: string) => pageById(plugins, id, openInput), [plugins, openInput]),
+    /** The described screen with an id, which a plugin offers in place of a page (web-core `screenById`). */
+    screenOf: useCallback((id: string) => screenById(plugins, id), [plugins]),
     /** The theme the pages follow; a change is sent to the open pages. */
     themeKey: settings?.theme ?? "system",
   };

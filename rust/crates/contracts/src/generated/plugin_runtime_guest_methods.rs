@@ -4,7 +4,7 @@
 use crate::plugins::RuntimeMethod;
 use crate::schema::{Bound, Field, NumberCheck, OtherFields, Schema};
 use fdash_json::WireText;
-use super::{plugin_runtime_host_methods, plugin_runtime_schemas};
+use super::{plugin_runtime_host_methods, plugin_runtime_plan_schemas, plugin_runtime_schemas};
 
 pub static GUEST_METHODS: &[RuntimeMethod] = &[
     RuntimeMethod { name: "lifecycle.hello", params: &LIFECYCLE_HELLO_PARAMS_SCHEMA, result: Some(&plugin_runtime_schemas::HELLO_REPLY_SCHEMA) },
@@ -20,6 +20,7 @@ pub static GUEST_METHODS: &[RuntimeMethod] = &[
     RuntimeMethod { name: "vfs.close", params: &VFS_CLOSE_PARAMS_SCHEMA, result: Some(&VFS_CLOSE_RESULT_SCHEMA) },
     RuntimeMethod { name: "operations.run", params: &OPERATIONS_RUN_PARAMS_SCHEMA, result: Some(&OPERATIONS_RUN_RESULT_SCHEMA) },
     RuntimeMethod { name: "renditions.render", params: &RENDITIONS_RENDER_PARAMS_SCHEMA, result: Some(&plugin_runtime_schemas::RENDITION_SCHEMA) },
+    RuntimeMethod { name: "screens.run", params: &SCREENS_RUN_PARAMS_SCHEMA, result: Some(&SCREENS_RUN_RESULT_SCHEMA) },
 ];
 
 /// `ColumnsComputeParamsSchema`.
@@ -43,9 +44,9 @@ pub static COLUMNS_COMPUTE_PARAMS_SCHEMA: Schema = Schema::Object { others: Othe
 ] };
 
 /// `ColumnsComputeResultSchema`.
-pub type ColumnsComputeResult = Vec<plugin_runtime_schemas::JsonValue>;
+pub type ColumnsComputeResult = Vec<plugin_runtime_plan_schemas::JsonValue>;
 
-pub static COLUMNS_COMPUTE_RESULT_SCHEMA: Schema = Schema::List { item: &plugin_runtime_schemas::JSON_VALUE_SCHEMA, checks: &[] };
+pub static COLUMNS_COMPUTE_RESULT_SCHEMA: Schema = Schema::List { item: &plugin_runtime_plan_schemas::JSON_VALUE_SCHEMA, checks: &[] };
 
 /// `CommandsInvokeParamsSchema`.
 #[derive(Debug, Clone, PartialEq)]
@@ -149,6 +150,28 @@ pub static RENDITIONS_RENDER_PARAMS_SCHEMA: Schema = Schema::Object { others: Ot
     Field { name: "request", required: true, schema: &plugin_runtime_schemas::RENDITION_REQUEST_SCHEMA },
 ] };
 
+/// `ScreensRunParamsSchema`.
+#[derive(Debug, Clone, PartialEq)]
+pub struct ScreensRunParams {
+    pub call: plugin_runtime_schemas::CallInfo,
+    pub request: plugin_runtime_schemas::ScreenRequest,
+}
+
+wire_object!(ScreensRunParams = SCREENS_RUN_PARAMS_SCHEMA, [], {
+    required call "call",
+    required request "request",
+});
+
+pub static SCREENS_RUN_PARAMS_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
+    Field { name: "call", required: true, schema: &plugin_runtime_schemas::CALL_INFO_SCHEMA },
+    Field { name: "request", required: true, schema: &plugin_runtime_schemas::SCREEN_REQUEST_SCHEMA },
+] };
+
+/// `ScreensRunResultSchema`.
+pub type ScreensRunResult = ();
+
+pub static SCREENS_RUN_RESULT_SCHEMA: Schema = Schema::Null;
+
 /// `TasksRunParamsSchema`.
 #[derive(Debug, Clone, PartialEq)]
 pub struct TasksRunParams {
@@ -193,7 +216,7 @@ pub static VFS_CLOSE_RESULT_SCHEMA: Schema = Schema::Null;
 pub struct VfsListDirParams {
     pub call: plugin_runtime_schemas::CallInfo,
     pub mount: plugin_runtime_schemas::MountId,
-    pub path: Vec<plugin_runtime_schemas::PathSegment>,
+    pub path: Vec<plugin_runtime_plan_schemas::PathSegment>,
     pub cursor: Option<WireText>,
 }
 
@@ -207,7 +230,7 @@ wire_object!(VfsListDirParams = VFS_LIST_DIR_PARAMS_SCHEMA, [], {
 pub static VFS_LIST_DIR_PARAMS_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
     Field { name: "call", required: true, schema: &plugin_runtime_schemas::CALL_INFO_SCHEMA },
     Field { name: "mount", required: true, schema: &plugin_runtime_schemas::MOUNT_ID_SCHEMA },
-    Field { name: "path", required: true, schema: &Schema::List { item: &plugin_runtime_schemas::PATH_SEGMENT_SCHEMA, checks: &[] } },
+    Field { name: "path", required: true, schema: &Schema::List { item: &plugin_runtime_plan_schemas::PATH_SEGMENT_SCHEMA, checks: &[] } },
     Field { name: "cursor", required: false, schema: &Schema::Text { format: None, checks: &[] } },
 ] };
 
@@ -233,7 +256,7 @@ pub static VFS_OPEN_PARAMS_SCHEMA: Schema = Schema::Object { others: OtherFields
 pub struct VfsReadParams {
     pub call: plugin_runtime_schemas::CallInfo,
     pub mount: plugin_runtime_schemas::MountId,
-    pub path: Vec<plugin_runtime_schemas::PathSegment>,
+    pub path: Vec<plugin_runtime_plan_schemas::PathSegment>,
     pub offset: Option<u64>,
     pub length: Option<u64>,
 }
@@ -249,7 +272,7 @@ wire_object!(VfsReadParams = VFS_READ_PARAMS_SCHEMA, [], {
 pub static VFS_READ_PARAMS_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
     Field { name: "call", required: true, schema: &plugin_runtime_schemas::CALL_INFO_SCHEMA },
     Field { name: "mount", required: true, schema: &plugin_runtime_schemas::MOUNT_ID_SCHEMA },
-    Field { name: "path", required: true, schema: &Schema::List { item: &plugin_runtime_schemas::PATH_SEGMENT_SCHEMA, checks: &[] } },
+    Field { name: "path", required: true, schema: &Schema::List { item: &plugin_runtime_plan_schemas::PATH_SEGMENT_SCHEMA, checks: &[] } },
     Field { name: "offset", required: false, schema: &Schema::Number { whole: true, checks: &[NumberCheck { bound: Bound::Min, limit: 0.0, inclusive: true }] } },
     Field { name: "length", required: false, schema: &Schema::Number { whole: true, checks: &[NumberCheck { bound: Bound::Min, limit: 0.0, inclusive: true }] } },
 ] };
@@ -259,7 +282,7 @@ pub static VFS_READ_PARAMS_SCHEMA: Schema = Schema::Object { others: OtherFields
 pub struct VfsStatParams {
     pub call: plugin_runtime_schemas::CallInfo,
     pub mount: plugin_runtime_schemas::MountId,
-    pub path: Vec<plugin_runtime_schemas::PathSegment>,
+    pub path: Vec<plugin_runtime_plan_schemas::PathSegment>,
 }
 
 wire_object!(VfsStatParams = VFS_STAT_PARAMS_SCHEMA, [], {
@@ -271,7 +294,7 @@ wire_object!(VfsStatParams = VFS_STAT_PARAMS_SCHEMA, [], {
 pub static VFS_STAT_PARAMS_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
     Field { name: "call", required: true, schema: &plugin_runtime_schemas::CALL_INFO_SCHEMA },
     Field { name: "mount", required: true, schema: &plugin_runtime_schemas::MOUNT_ID_SCHEMA },
-    Field { name: "path", required: true, schema: &Schema::List { item: &plugin_runtime_schemas::PATH_SEGMENT_SCHEMA, checks: &[] } },
+    Field { name: "path", required: true, schema: &Schema::List { item: &plugin_runtime_plan_schemas::PATH_SEGMENT_SCHEMA, checks: &[] } },
 ] };
 
 /// `CommandsInvokeResultSchema`.

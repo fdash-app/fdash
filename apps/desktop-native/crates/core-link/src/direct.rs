@@ -81,6 +81,7 @@ impl Direct {
                 body: None,
                 base_revision: None,
                 idempotency_key: None,
+                device: None,
             },
         };
         DesktopClientMessage::Call(message).to_json_text()

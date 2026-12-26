@@ -1,10 +1,12 @@
 //! A job: what it runs, its state, its progress and the drafts that wait for Start.
 
+use std::collections::BTreeSet;
 use std::sync::Arc;
 
 use fdash_json::{Json, WireText};
 
 use crate::conflict::ConflictPolicy;
+use crate::device_kind::DeviceKind;
 use crate::entry_name::EntryName;
 use crate::errors::DomainError;
 use crate::ids::{JobId, PlanId, RootId, UserId};
@@ -133,6 +135,8 @@ pub struct JobTask {
     pub plugin_version: String,
     /// A plugin's page started it (ADR-0045).
     pub is_quiet: bool,
+    /// The kind of device it was started on: its settings hold for the task (ADR-0053).
+    pub device: Option<DeviceKind>,
 }
 
 /// What a finished job produced.
@@ -152,6 +156,30 @@ pub struct JobReport {
     pub rows: u64,
 }
 
+/// What the user chose in the preview of a plan, by the indexes of its operations.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct PlanChoices {
+    /// Left out.
+    pub excluded: BTreeSet<usize>,
+    /// Edits that may separate a file from its other names; without it such a file stays as it is.
+    pub separate_links: BTreeSet<usize>,
+}
+
+impl PlanChoices {
+    /// Whether the same runs with both: what is left out separates nothing.
+    pub fn is_same_as(&self, other: &Self) -> bool {
+        let separated = |choices: &Self| -> BTreeSet<usize> {
+            let left_out = &choices.excluded;
+            choices
+                .separate_links
+                .difference(left_out)
+                .copied()
+                .collect()
+        };
+        self.excluded == other.excluded && separated(self) == separated(other)
+    }
+}
+
 /// Background execution of a plan or plugin task. Times are milliseconds since the Unix epoch. What
 /// can be large (up to 50,000 operations) is shared, so a copy with another status is cheap.
 #[derive(Debug, Clone, PartialEq)]
@@ -163,6 +191,9 @@ pub struct Job {
     /// What the job does, as data the client renders (`job_label.rs`).
     pub label: JobLabel,
     pub plan: Option<Arc<Plan>>,
+    /// What the user chose when the plan was submitted; `plan` has it already. The same plan submitted again with
+    /// other choices is refused.
+    pub choices: PlanChoices,
     /// The disks that were in the drives of the plan's paths when the job was made (ADR-0044), by their
     /// numbers. A drive has the same path whatever disk is in it, and the plan is for that disk only.
     pub disks: Vec<(RootId, u64)>,
@@ -182,6 +213,11 @@ pub struct Job {
     /// Set on a failed job the user retried: the id of the new job that runs its plan again
     /// (`job_retry.rs`). The failed job stays in the history; the jobs bar shows only the retry.
     pub retried_as: Option<JobId>,
+    /// The finished job this one takes back (ADR-0055). Nothing creates such a job yet.
+    pub undoes: Option<JobId>,
+    /// Whether all its attempts recorded what an undo has to know. Not of a job that an older version made, nor of
+    /// a retry of one. What could not be stored is missing all the same: the job goes on without it.
+    pub keeps_marks: bool,
 }
 
 impl Job {
@@ -213,6 +249,7 @@ impl NewJob {
             owner_id: self.owner_id,
             label,
             plan: None,
+            choices: PlanChoices::default(),
             disks: Vec::new(),
             draft: None,
             task: None,
@@ -225,6 +262,8 @@ impl NewJob {
             attempt: 1,
             not_resumable: None,
             retried_as: None,
+            undoes: None,
+            keeps_marks: true,
         }
     }
 }

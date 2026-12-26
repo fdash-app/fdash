@@ -56,7 +56,11 @@
   "job-failed-bg": "#fdececff",
   "job-failed-border": "#b3261eff",
   "job-partial-bg": "#fff4d6ff",
-  "job-partial-fg": "#805200ff"
+  "job-partial-fg": "#805200ff",
+  "tone-info": "#1a52c4ff",
+  "tone-success": "#17602eff",
+  "tone-warning": "#805200ff",
+  "tone-error": "#b3261eff"
  },
  "dark": {
   "fg": "#e1e5eaff",
@@ -115,7 +119,11 @@
   "job-failed-bg": "#3d2224ff",
   "job-failed-border": "#f2b8b5ff",
   "job-partial-bg": "#3d3420ff",
-  "job-partial-fg": "#e5b454ff"
+  "job-partial-fg": "#e5b454ff",
+  "tone-info": "#6aa8ffff",
+  "tone-success": "#7fd497ff",
+  "tone-warning": "#e5b454ff",
+  "tone-error": "#f2b8b5ff"
  },
  "sizes": {
   "font-size": 14,
@@ -143,6 +151,14 @@
   "screen-inset": 14,
   "text-area-height": 63,
   "extra-column-width": 98,
+  "field-min-width": 168,
+  "fill-min-height": 196,
+  "card-min-width": 252,
+  "prose-width": 616,
+  "picture-row": 48,
+  "picture-card": 72,
+  "picture-small": 96,
+  "picture-large": 220,
   "line-pad-y": 2.8,
   "key-pad": 4.2,
   "banner-pad-y": 5.6,
@@ -158,6 +174,19 @@
   "embedded-hit": 28,
   "job-chip-height": 26,
   "job-chip-min": 128,
-  "job-chip-max": 208
+  "job-chip-max": 208,
+  "settings-nav-width": 210,
+  "settings-nav-item-height": 30.1,
+  "settings-header-height": 45.5,
+  "settings-strip-height": 36.4,
+  "settings-control-height": 28,
+  "setting-row-height": 46.9,
+  "setting-keys-height": 33.6,
+  "setting-reset-width": 28,
+  "setting-control-width": 196,
+  "plugin-row-height": 44.8,
+  "switch-width": 32.2,
+  "switch-height": 18.2,
+  "switch-thumb": 11.2
  }
 }

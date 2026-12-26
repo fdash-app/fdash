@@ -84,35 +84,32 @@ export function TabList(props: TabListProps) {
   const { folder, view } = props;
   const formats = useFormatters(props.formats);
   const fileTypes = useFileTypes();
-  // Formatting every row is the costly part; it does not depend on the selection, which changes
-  // with every Space or Insert. Marking selected rows afterwards is a cheap pass.
-  const cells = useMemo(
-    () =>
-      view.rows.map(
-        (row): FileListRow =>
-          toFileListRow(row, formats, fileTypes, {
-            readOnly: t("panel.readOnly"),
-            parent: t("panel.parentRow"),
-            folder: (count, formatted) =>
-              count === undefined ? t("panel.rowFolder") : t("panel.rowFolderItems", { count, formatted }),
-          }),
-      ),
-    [view.rows, formats, fileTypes, t],
-  );
+  // Formatting every row is the costly part, done once per listing. What changes while it is shown
+  // (selection, thumbnails, plugins' answers) is put on the drawn rows alone (`drawnRow`).
+  const rowAt = useMemo(() => {
+    const texts = {
+      readOnly: t("panel.readOnly"),
+      parent: t("panel.parentRow"),
+      folder: (count: number | undefined, formatted: string) =>
+        count === undefined ? t("panel.rowFolder") : t("panel.rowFolderItems", { count, formatted }),
+    };
+    return (index: number): FileListRow | undefined => {
+      const row = view.rows[index];
+      return row === undefined ? undefined : toFileListRow(row, formats, fileTypes, texts);
+    };
+  }, [view.rows, formats, fileTypes, t]);
   const { blocks, onVisibleRange } = useVisibleBlocks();
   const { withColumns, extraColumns } = usePluginColumnCells(view.rows, props.variant, formats, blocks);
-  const withProbedIcons = useContentProbe(view.rows, blocks);
+  const withProbedIcon = useContentProbe(view.rows, blocks);
   const { decorators, leadingOf } = useRowDecorations(view.rows, blocks);
-  const rows = useMemo(() => {
-    const shown = withProbedIcons(withColumns(cells)).map((cell, index) => {
-      const leading = leadingOf(index);
-      return leading === undefined ? cell : { ...cell, leading };
-    });
-    if (folder.selection.length === 0) return shown;
-    const selected = new Set(folder.selection.map(nameKey));
-    return shown.map((cell) => (selected.has(cell.id) ? { ...cell, selected: true } : cell));
-  }, [cells, withColumns, withProbedIcons, leadingOf, folder.selection]);
-  const cursorIndex = cursorIndexOf(view.rows, folder.cursor);
+  const selected = useMemo(() => new Set(folder.selection.map(nameKey)), [folder.selection]);
+  const drawnRow = (cell: FileListRow, index: number): FileListRow => {
+    const shown = withProbedIcon(withColumns(cell, index), index);
+    const leading = leadingOf(index);
+    const decorated = leading === undefined ? shown : { ...shown, leading };
+    return selected.has(cell.id) ? { ...decorated, selected: true } : decorated;
+  };
+  const cursorIndex = useMemo(() => cursorIndexOf(view.rows, folder.cursor), [view.rows, folder.cursor]);
   const editor = useInlineEditor()(props.tabId, view.rows);
   const places = useListPlaces();
   const { viewportRef, onListElement } = props;
@@ -124,6 +121,8 @@ export function TabList(props: TabListProps) {
     },
     [viewportRef, onListElement],
   );
+  // Rows of a narrowed view are others: a place among them is none in the whole folder, and the cursor comes into view.
+  const listed = `${textOf(folder.location)}${view.narrowed === null ? "" : " narrowed"}`;
   const folderName = crumbsOf(folder.location, props.roots, t("panel.roots")).at(-1)?.label ?? "";
 
   if (view.status === "error") {
@@ -146,7 +145,9 @@ export function TabList(props: TabListProps) {
       {decorators}
       <FileList
         label={folder.location === null ? t("panel.roots") : t("panel.files", { folder: folderName })}
-        rows={rows}
+        count={view.rows.length}
+        rowAt={rowAt}
+        drawnRow={drawnRow}
         cursorIndex={cursorIndex}
         active={props.active}
         columns={{
@@ -170,7 +171,7 @@ export function TabList(props: TabListProps) {
         extraColumns={extraColumns}
         onVisibleRange={onVisibleRange}
         editor={editor}
-        {...(places === null ? {} : { place: { id: props.tabId, content: textOf(folder.location), places } })}
+        {...(places === null ? {} : { place: { id: props.tabId, content: listed, places } })}
       />
     </>
   );
@@ -256,43 +257,66 @@ export function PanelCount({ folder, view, label, message, ...props }: PanelCoun
   const formats = useFormatters(props.formats);
   const summary = selectionSummary(view.rows, folder?.selection ?? []);
   if (folder === undefined) {
+    return <CountLine label={label}>{message}</CountLine>;
+  }
+  if (view.status === "loading") {
+    const { total } = view;
+    const counted = t("panel.loadingItems", { count: total, formatted: formats.count(total) });
     return (
-      <p className="m-0 truncate" role="status" aria-label={label}>
-        {message}
-      </p>
+      <CountLine label={label} seen={total > 0 ? counted : undefined}>
+        {t("panel.loading")}
+      </CountLine>
     );
   }
   // The parent row is not an item of the folder.
   const items = itemCount(view.rows);
   return (
-    <p className="m-0 truncate" role="status" aria-label={label}>
-      {view.status === "loading"
-        ? t("panel.loading")
-        : message !== null
-          ? message
-          : summary.count > 0
-            ? t("panel.selection", {
-                count: summary.count,
-                selected: formats.count(summary.count),
-                total: formats.count(items),
-                size: formats.size(summary.bytes),
-              })
-            : view.narrowed !== null
-              ? view.narrowed.of === null
-                ? t("panel.matching", { count: items, formatted: formats.count(items) })
-                : t("panel.itemsOf", {
-                    count: view.narrowed.of,
-                    shown: formats.count(items),
-                    formatted: formats.count(view.narrowed.of),
-                  })
-              : items === 0 && view.status === "ready"
-                ? folder.location === null
-                  ? t("panel.noRoots")
-                  : t("panel.empty")
-                : t("panel.items", {
-                    count: items,
-                    formatted: formats.count(items),
-                  })}
+    <CountLine label={label}>
+      {message !== null
+        ? message
+        : summary.count > 0
+          ? t("panel.selection", {
+              count: summary.count,
+              selected: formats.count(summary.count),
+              total: formats.count(items),
+              size: formats.size(summary.bytes),
+            })
+          : view.narrowed !== null
+            ? view.narrowed.of === null
+              ? t("panel.matching", { count: items, formatted: formats.count(items) })
+              : t("panel.itemsOf", {
+                  count: view.narrowed.of,
+                  shown: formats.count(items),
+                  formatted: formats.count(view.narrowed.of),
+                })
+            : items === 0 && view.status === "ready"
+              ? folder.location === null
+                ? t("panel.noRoots")
+                : t("panel.empty")
+              : t("panel.items", {
+                  count: items,
+                  formatted: formats.count(items),
+                })}
+    </CountLine>
+  );
+}
+
+/**
+ * The text of a {@link PanelCount} in its live region. `seen` takes its place on the screen only: a number that changes
+ * with every part of a folder would be read out each time.
+ */
+function CountLine(props: {
+  readonly label: string;
+  readonly seen?: string | undefined;
+  readonly children: ReactNode;
+}) {
+  const { label, seen, children } = props;
+  return (
+    <p className="m-0 truncate">
+      <span role="status" aria-label={label} className={seen === undefined ? undefined : "sr-only"}>
+        {children}
+      </span>
+      {seen === undefined ? null : <span aria-hidden="true">{seen}</span>}
     </p>
   );
 }

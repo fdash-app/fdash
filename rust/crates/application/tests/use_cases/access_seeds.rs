@@ -4,7 +4,7 @@ use std::sync::{Arc, Mutex};
 
 use fdash_application::plugins::{
     ColumnType, ManifestColumn, ManifestCommand, ManifestOperation, ManifestRendition,
-    ManifestViewer, PluginAction, PluginCommandContext, PluginCommandPlacement,
+    ManifestScreen, ManifestViewer, PluginAction, PluginCommandContext, PluginCommandPlacement,
     PluginContributions, PluginDownloadRole, PluginFileAccess, PluginFormRequest,
     PluginManifestInfo, ReportCell, ReportColumn, ReportTable,
 };
@@ -13,9 +13,9 @@ use fdash_application::ports::{
     PluginGuestAnswer, PluginGuestCall, PluginPackageManager as _, PluginPackageUpload,
     PluginRendition, UploadScheduler as _, UserDataStore as _, byte_source,
 };
+use fdash_application::screens::NewScreen;
 use fdash_application::testing::{
-    FixedAccessPolicy, InMemoryPluginPackageManager, TestCore, indexed_plugin, offered_version,
-    plugin_index, test_manifest, test_path,
+    FixedAccessPolicy, InMemoryPluginPackageManager, TestCore, test_manifest, test_path,
 };
 use fdash_application::use_cases::PluginCommandOutcome;
 use fdash_domain::{
@@ -24,6 +24,8 @@ use fdash_domain::{
     TextField, UploadConflictPolicy, UploadFileSpec, UploadRun, UserIdentity, create_download_job,
     create_draft_job, create_plan_job, create_upload_job,
 };
+
+use fdash_json::Json;
 
 use super::plugin_core::{PluginCore, builtin};
 use super::support::{bytes, job_id, name};
@@ -45,6 +47,8 @@ pub(crate) const COLUMN: &str = "checksum.size";
 pub(crate) const RENDITION: &str = "text";
 pub(crate) const FORM: &str = "plan-000001";
 pub(crate) const NEW_PACKAGE: &str = "new.fdplug";
+pub(crate) const SCREEN: &str = "checksum.screen";
+pub(crate) const OPEN_SCREEN: &str = "session-open";
 pub(crate) const STAGED_TOKEN: &str = "staged-token-0001";
 
 fn new_job(id: &str) -> NewJob {
@@ -59,15 +63,7 @@ fn new_job(id: &str) -> NewJob {
 pub(crate) fn seeded(access: FixedAccessPolicy) -> PluginCore {
     let mut core = TestCore::new(access);
     let mut packages = InMemoryPluginPackageManager::default();
-    packages.packages = [
-        (NEW_PACKAGE.to_owned(), test_manifest("newplug")),
-        ("tidy-1.0.0.fdplug".to_owned(), test_manifest("tidy")),
-    ]
-    .into();
-    core.index_store.seed(plugin_index(vec![indexed_plugin(
-        "tidy",
-        vec![offered_version("1.0.0", "^0.6.0")],
-    )]));
+    packages.packages = [(NEW_PACKAGE.to_owned(), test_manifest("newplug"))].into();
     packages.installed = Mutex::new([(PLUGIN.to_owned(), "1.0.0".to_owned())].into());
     core.packages = Arc::new(packages);
     let location = format!("/plugins/{PLUGIN}");
@@ -90,6 +86,7 @@ fn plugin() -> PluginManifestInfo {
         "renditions",
         "frame.tasks",
         "frame.kv",
+        "screens",
     ]
     .map(str::to_owned)
     .into();
@@ -140,6 +137,10 @@ fn plugin() -> PluginManifestInfo {
             mime_types: Vec::new(),
             mobile: true,
         }],
+        screens: vec![ManifestScreen {
+            id: SCREEN.to_owned(),
+            title: "Screen".into(),
+        }],
         ..PluginContributions::default()
     };
     manifest
@@ -173,6 +174,7 @@ fn answer(call: &PluginGuestCall) -> PluginGuestAnswer {
             placeholder: None,
             bytes: GuestBytes(byte_source(vec![1])),
         }),
+        PluginGuestCall::RunScreen(_) => PluginGuestAnswer::RunScreen(()),
         other => panic!("no probe leads to {other:?}"),
     }
 }
@@ -200,11 +202,19 @@ async fn seed_waiting(test: &PluginCore) -> Result<(), DomainError> {
     assert_eq!(packages.stage_install(upload).await?.token, STAGED_TOKEN);
     packages.stage_remove(PLUGIN, false).await?;
     let invoke = &test.use_cases.invoke_plugin_command;
-    let opened = invoke.execute(&test.owner, PLUGIN, COMMAND, command_context());
+    let caller = (&test.owner).into();
+    let opened = invoke.execute(&caller, PLUGIN, COMMAND, command_context());
     // Under the policy that refuses everything there is no form.
     if let Ok(PluginCommandOutcome::Form(form)) = opened.await {
         assert_eq!(form.id, FORM);
     }
+    let screen = NewScreen {
+        session: OPEN_SCREEN.to_owned(),
+        plugin_id: PLUGIN.to_owned(),
+        screen_id: SCREEN.to_owned(),
+        opening: Json::Null,
+    };
+    test.core.screens.open(&(&test.owner).into(), screen)?;
     Ok(())
 }
 

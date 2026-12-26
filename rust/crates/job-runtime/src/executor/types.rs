@@ -7,8 +7,8 @@ use std::sync::Arc;
 use fdash_application::Question;
 use fdash_application::ports::{BlockingRoots, BlockingVfs, ByteReader, CancelSignal, Clock};
 use fdash_domain::{
-    ConflictResolution, DomainError, IntendedStep, JobId, JobProgress, JobResult, JobStep,
-    OutputKind, Plan, PluginOperation, RecordedOutcome, RootKey, StepRef, VfsPath,
+    ConflictResolution, DomainError, IntendedStep, JobFolder, JobId, JobProgress, JobResult,
+    JobStep, OutputKind, Plan, PluginOperation, RecordedOutcome, RootKey, StepRef, VfsPath,
 };
 use fdash_json::JsonObject;
 
@@ -48,10 +48,13 @@ pub trait ExecutionReporter: fmt::Debug + Send + Sync {
         partial: Option<&VfsPath>,
     );
     fn step_done(&self, step: &JobStep);
+    /// The job made or removed a folder, after it did.
+    fn folder_changed(&self, folder: &JobFolder);
     /// Returns when the steps are recorded durably, so they may begin, or, with
     /// [`WhenCancelled::GiveUp`], when the job is cancelled (check that before going on). Until then
-    /// nothing of them may change a file.
-    fn steps_intended(&self, steps: &[IntendedStep], when_cancelled: WhenCancelled);
+    /// nothing of them may change a file. False when they are not recorded: a step that a resumed job does not
+    /// recognise without its record must not begin.
+    fn steps_intended(&self, steps: &[IntendedStep], when_cancelled: WhenCancelled) -> bool;
     /// Asks the user about a conflict or a name and waits; `None` when the job is cancelled meanwhile.
     fn ask(&self, question: Question) -> Option<ConflictAnswer>;
     fn warn(&self, message: &str, fields: Option<JsonObject>);

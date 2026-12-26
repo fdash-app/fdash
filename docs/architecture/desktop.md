@@ -29,7 +29,8 @@ renderer (apps/web build, sandboxed, context isolation)
   what Electron left open in it (`close_inherited_files`): `spawn` passes on every descriptor without `CLOEXEC`. `LinkRelay` passes the windows' texts and the scheme's requests between Electron and the link; it knows
   neither Electron nor the process, so it can move out of the main process. When the core is gone it closes the windows'
   channels, which fails their pending calls. At most 64 requests of the scheme are open at once
-  (`MAX_OPEN_SCHEME_REQUESTS`), more wait: each may hold 1 MiB while its page does not read. A start that another program's hold on a pipe
+  (`MAX_OPEN_SCHEME_REQUESTS`), more wait: each may hold 1 MiB while its page does not read. Listings in parts have
+  64 places of their own, so entering a folder never waits for pictures, media or downloads. A start that another program's hold on a pipe
   prevented (`EBUSY`, Windows) is tried up to 5 times.
 - **The core's side.** `run_desktop` (`rust/crates/server/src/desktop/`,
   [ADR-0041](../adr/0041-desktop-app-with-a-native-core.md)) starts the same `start_core` as the server. The app says
@@ -104,5 +105,5 @@ renderer (apps/web build, sandboxed, context isolation)
   app's own `CoreProcess` and the real executable under plain Node, and an end-to-end test driving Electron
   (`e2e/electron`, `pnpm test:e2e:desktop`, docs/testing.md "Desktop app"). Measurements:
   `tooling/startup/measure-desktop.mjs`, results in docs/progress/m6-performance.md "Desktop".
-- **Viewers in windows of their own** (ADR-0038) work as in a browser: [detached windows](detached-windows.md).
+- **Viewers and plugins in windows of their own** (ADR-0038) work as in a browser: [detached windows](detached-windows.md).
 - **Not yet.** Auto-update, signing with a developer identity and the other Electron fuses (M6-28).

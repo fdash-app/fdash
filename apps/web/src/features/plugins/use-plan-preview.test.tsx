@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import type { PlanDto } from "@fdash-app/contracts";
-import type { CoreClient } from "@fdash-app/web-core";
+import { type CoreClient, OpenDialogs } from "@fdash-app/web-core";
 import { act, cleanup } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createI18n } from "../../i18n/i18n.ts";
@@ -30,17 +30,33 @@ function setup() {
   const submitJob = vi.fn(() => new Promise((resolve) => void answers.push(resolve)));
   const discardPlan = vi.fn(async () => ({ ok: true, value: null }));
   const notice = vi.fn();
+  const onStarted = vi.fn();
+  const dialogs = new OpenDialogs(() => () => undefined);
   const discardJob = vi.fn(async () => ({ ok: true, value: null }));
   const client = { submitJob, discardPlan, discardJob } as unknown as Partial<CoreClient>;
-  const { result } = renderHookWithApp(() => usePlanPreview(t, notice), client);
+  const { result } = renderHookWithApp(() => usePlanPreview(t, notice, onStarted, dialogs), client);
   act(() => void result.current.showPlan(plan));
   const decide = (run: boolean, excluded?: readonly number[]) =>
     act(() => result.current.decide(run, excluded));
   const answer = (value: object) => act(async () => answers.shift()?.(value));
-  return { result, submitJob, discardPlan, discardJob, notice, decide, answer };
+  return { onStarted, result, submitJob, discardPlan, discardJob, notice, decide, answer };
 }
 
 describe("usePlanPreview", () => {
+  it("names the files with other names that the user ticked, which the core leaves alone otherwise", async () => {
+    const { result, submitJob, decide, answer } = setup();
+    const costs = { oldSize: 1, newBytes: 1, bytesToWrite: 1 };
+    const edit = { ...costs, hardLinks: 2, takesFrom: [], changes: [], keepsTime: false };
+    const path = { rootId: "media", segments: ["a.mp3"] };
+    const operation = { type: "writeFile" as const, path, size: 1, sha256: "0".repeat(64), edit };
+    decide(false);
+    act(() => void result.current.showPlan({ ...plan, operations: [operation, operation] }));
+    decide(true, [1]);
+    const body = { planId: "plan-1", excludedOperations: [1], separateHardLinks: [0] };
+    expect(submitJob.mock.calls).toEqual([[{ body }]]);
+    await answer(started);
+  });
+
   it("keeps the plan with the reason when the core refuses it, and closes it once the job started", async () => {
     const { result, submitJob, notice, decide, answer } = setup();
     decide(true, [0]);
@@ -60,7 +76,7 @@ describe("usePlanPreview", () => {
   });
 
   it("ends the page's task once its plan runs or is discarded, not while it is refused", async () => {
-    const { result, discardJob, decide, answer } = setup();
+    const { result, discardJob, onStarted, decide, answer } = setup();
     decide(false);
     act(() => void result.current.showPlan(plan, { pageTaskId: "task-1" }));
     decide(true);
@@ -69,6 +85,8 @@ describe("usePlanPreview", () => {
     decide(true);
     await answer(started);
     expect(discardJob.mock.calls).toEqual([[{ params: { id: "task-1" } }]]);
+    // The job belongs to the tab whose task proposed the plan.
+    expect(onStarted.mock.calls).toEqual([["plan-1", "task-1"]]);
     act(() => void result.current.showPlan({ ...plan, id: "plan-2" }, { pageTaskId: "task-2" }));
     decide(false);
     expect(discardJob).toHaveBeenLastCalledWith({ params: { id: "task-2" } });

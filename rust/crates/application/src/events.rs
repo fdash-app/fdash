@@ -2,13 +2,15 @@
 
 use std::sync::Arc;
 
-use fdash_domain::{Job, JobId, JobProgress, UserId, VfsPath, text_enum};
+use fdash_domain::{DomainError, Job, JobId, JobProgress, UserId, VfsPath, text_enum};
+use fdash_json::Json;
 
 use crate::{JobQuestion, RestartView};
 
 /// Events the core publishes. The transport forwards each only to the clients allowed to see it
 /// (G23): job, settings and per-user data events to their owner's connections, `MountsClosed` to
-/// connections that hold one of the roots in use, and `PluginsChanged` and `Restart` to everyone.
+/// connections that hold one of the roots in use, and `PluginsChanged`, `PluginSettingsChanged` and
+/// `Restart` to everyone.
 #[derive(Debug, Clone, PartialEq)]
 pub enum CoreEvent {
     JobUpdated {
@@ -36,6 +38,11 @@ pub enum CoreEvent {
         user_id: UserId,
         revision: u64,
     },
+    /// The settings of a plugin changed (ADR-0052): they are the same for every user, and the event says no value.
+    PluginSettingsChanged {
+        plugin_id: String,
+        revision: u64,
+    },
     /// A feature's per-user data changed (ADR-0032): a document (`revision`), an item stored (`id` and
     /// `revision`) or deleted (`id` only).
     UserDataChanged {
@@ -43,6 +50,12 @@ pub enum CoreEvent {
         key: String,
         id: Option<String>,
         revision: Option<u64>,
+    },
+    /// A screen of a plugin tells what changed, or ended (ADR-0050).
+    ScreenChanged {
+        owner_id: UserId,
+        session: String,
+        change: ScreenChange,
     },
     /// The restart was scheduled, cancelled or is starting (brief 8.4); sent to every client.
     Restart(RestartView),
@@ -53,6 +66,15 @@ pub enum CoreEvent {
         roots: Vec<VfsPath>,
         reason: MountsClosedReason,
     },
+}
+
+/// What a plugin's screen tells.
+#[derive(Debug, Clone, PartialEq)]
+pub enum ScreenChange {
+    /// The description of what changed, as the plugin sent it.
+    Update(Json),
+    /// Nothing more comes; with the error of the plugin when it was not closed.
+    Ended(Option<DomainError>),
 }
 
 text_enum! {

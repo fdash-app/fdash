@@ -24,11 +24,14 @@ Part of the [architecture overview](../architecture.md).
 - **Host imports.** The host and the sandbox serve `log`, `kv` (scopes `global` and the caller's
   `user`) and `settings` (read); `files` (read-only), `job.progress` and `job.ask` only in a task.
   `kv` and `settings` always reach the server's `PluginStore` (SQLite `plugin_kv`,
-  `<config>/plugin-data/<id>/settings.json`, format 2 with a revision); the worker forwards them
+  `<config>/plugin-data/<id>/settings.json`, format 3 with a revision and sets, ADR-0053); the worker forwards them
   (`storeRequest`). The owner edits the settings through `GetPluginSettings` and
   `UpdatePluginSettings` (`GET`/`PATCH /plugins/:id/settings`, API 5.1.0): the manifest's form
   schema is checked by the domain (`plugin_form.rs`), a change is partial and based on a revision
-  (ADR-0019), and `secret` fields are answered only as set or not. The web app draws the form with
+  (ADR-0019), and `secret` fields are answered only as set or not. `?set=phone` changes what differs on a
+  phone, never a secret; `settings.get` answers the values of the device the user called from
+  (`PluginCaller`, from `x-fdash-device`): remembered with the call in `PluginProcess`, stored with the task of a job
+  (`JobTask.device`), part of the key of cached column values. Renditions and mounts use Everywhere. `ListPluginSettings` answers all at once and leaves out what cannot be read. The web app draws the form with
   the ui-kit `FormFields` from web-core's `formFields`/`formAnswer`. Every host
   capability is one the core offers; a context that cannot serve an import answers
   `unsupported`.
@@ -54,7 +57,8 @@ Part of the [architecture overview](../architecture.md).
   and icons, `fromPlugin`) and listed in the file menu and in More (`MenuState.pluginCommandIds`)
   while their `when` clause holds; `usePlugins` runs them and shows the plan preview (Run or
   Cancel; `usePlanPreview` keeps it open until the core took the plan, with the reason when it refuses; a lost answer closes it, as the job may exist; its
-  operations are a ui-kit `LongList`) and a task's report (`job.showReport`, a `DataTable` with Copy).
+  operations are a ui-kit `LongList` whose rows and filters are web-core `planRows` and `planFilters`: an edited file takes
+  one line, a folder says once what most of its files have in common, and counts lead to what needs a look) and a task's report (`job.showReport`, a `DataTable` with Copy).
 - **When clauses** (ADR-0025). The language (parser with positioned errors, total evaluator, the
   key names `WHEN_CONTEXT_KEYS`) is in `contracts/src/when/`, used by the discovery (a clause that
   does not parse fails the plugin; unknown keys are logged once per plugin) and by web-core, which

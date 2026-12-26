@@ -1,13 +1,4 @@
-import {
-  type PointerEvent,
-  type Ref,
-  useCallback,
-  useEffect,
-  useId,
-  useLayoutEffect,
-  useRef,
-  useState,
-} from "react";
+import { type PointerEvent, type Ref, useCallback, useEffect, useId, useRef } from "react";
 import { NO_BROWSER_MENU } from "./browser-menu-guard.ts";
 import { Button } from "./button.tsx";
 import { cn } from "./cn.ts";
@@ -17,6 +8,7 @@ import { focusIsFree } from "./focus-return.ts";
 import type { InlineNameEditorProps } from "./inline-name-editor.tsx";
 import { useKeyedFocus } from "./keyed-focus.ts";
 import { type ListPlaceOptions, useListPlace } from "./list-place.ts";
+import { useRowWindow } from "./row-window.ts";
 import { useDensity, useInputDensity } from "./ui-root.tsx";
 
 export type { FileListRow } from "./file-row.tsx";
@@ -55,7 +47,14 @@ export interface FileListEditor extends InlineNameEditorProps {
 export interface FileListProps {
   /** Accessible name of the list, e.g. "Files in Movies". */
   readonly label: string;
-  readonly rows: readonly FileListRow[];
+  readonly count: number;
+  /** One row, asked for as it is drawn, so a folder of any size costs only the rows in view. */
+  readonly rowAt: (index: number) => FileListRow | undefined;
+  /**
+   * What changes while the list is shown (selection, thumbnails, plugins' cells), put on a row as it is
+   * drawn. It is called for the drawn rows only, so such a change costs the same in a folder of any size.
+   */
+  readonly drawnRow?: (row: FileListRow, index: number) => FileListRow;
   /** Index of the row under the cursor; -1 when there is none. */
   readonly cursorIndex: number;
   /**
@@ -104,11 +103,6 @@ export interface FileListProps {
   readonly place?: ListPlaceOptions;
 }
 
-/** Rows rendered above and below the visible part. */
-const OVERSCAN = 10;
-/** Rows rendered when the viewport has no measured height yet (tests, first paint). */
-const FALLBACK_VISIBLE = 40;
-
 /**
  * The file list of a tab (brief 11.6, 11.7, 11.8, 11.10): a listbox whose options are the entries.
  * Focus stays on the listbox and `aria-activedescendant` names the cursor row, so the cursor works
@@ -116,7 +110,7 @@ const FALLBACK_VISIBLE = 40;
  * the DOM, so 10,000 entries scroll smoothly. Keys are handled by the app's keymap, not here.
  */
 export function FileList(props: FileListProps) {
-  const { rows, cursorIndex } = props;
+  const { count, rowAt, cursorIndex } = props;
   const twoLine = props.variant === "compact";
   const metrics = listMetrics(useInputDensity(), useDensity());
   const rowHeight = twoLine ? metrics.twoLineRowHeight : metrics.rowHeight;
@@ -133,27 +127,14 @@ export function FileList(props: FileListProps) {
   );
   // The row a pointer went down on, until the press reaches the list itself (it bubbles there).
   const pressedRow = useRef<number | null>(null);
-  const [scrollTop, setScrollTop] = useState(0);
-  const [height, setHeight] = useState(0);
-
-  useLayoutEffect(() => {
-    const element = viewport.current;
-    if (element === null) return undefined;
-    const measure = () => setHeight(element.clientHeight);
-    measure();
-    if (typeof ResizeObserver === "undefined") return undefined;
-    const observer = new ResizeObserver(measure);
-    observer.observe(element);
-    return () => observer.disconnect();
-  }, []);
-
-  const pageRows = height > 0 ? Math.max(1, Math.floor(height / rowHeight)) : FALLBACK_VISIBLE;
+  const rowWindow = useRowWindow({ viewport, rowHeight, count, cursorIndex });
+  const { scroll, height, pageRows, first, last, rendered } = rowWindow;
   const { onPageSize } = props;
   useEffect(() => onPageSize(pageRows), [pageRows, onPageSize]);
 
-  const loaded = rows.length > 0;
+  const loaded = count > 0;
   const { place } = props;
-  useListPlace({ viewport, place, loaded, cursorIndex, height, rowHeight, onScrolled: setScrollTop });
+  useListPlace({ scroll, place, loaded, cursorIndex, height, rowHeight });
 
   const { focusToken, active } = props;
   const requested = useRef(false);
@@ -179,23 +160,15 @@ export function FileList(props: FileListProps) {
     wasEditing.current = editing;
   }, [editing]);
 
-  const first = Math.max(0, Math.floor(scrollTop / rowHeight) - OVERSCAN);
-  const last = Math.min(rows.length, first + pageRows + 2 * OVERSCAN);
   const { onVisibleRange } = props;
   useEffect(() => {
     onVisibleRange?.(first, last);
   }, [first, last, onVisibleRange]);
   const extraCount = twoLine ? 0 : (props.extraColumns?.length ?? 0);
   const rowId = (index: number) => `${id}-row-${index}`;
-  const cursorRow = rows[cursorIndex];
-  // The cursor row is always rendered, so `aria-activedescendant` never names a missing element
-  // (the viewport may not have scrolled to it yet).
-  const rendered: number[] = [];
-  if (cursorRow !== undefined && cursorIndex < first) rendered.push(cursorIndex);
-  for (let index = first; index < last; index += 1) rendered.push(index);
-  if (cursorRow !== undefined && cursorIndex >= last) rendered.push(cursorIndex);
+  const hasCursor = cursorIndex >= 0 && cursorIndex < count;
   const { editor } = props;
-  const editorRow = editor === undefined ? undefined : rows[editor.index];
+  const editorRow = editor === undefined ? undefined : rowAt(editor.index);
   const cursor = props.active ? "active" : "inactive";
   const { onListPointer } = props;
   const keyed = useKeyedFocus();
@@ -211,10 +184,10 @@ export function FileList(props: FileListProps) {
     }
     const box = element.getBoundingClientRect();
     const inside = event.clientY >= box.top && event.clientY < box.bottom;
-    const at = Math.floor((event.clientY - box.top + element.scrollTop) / rowHeight);
+    const at = Math.floor((event.clientY - box.top + scroll.offset()) / rowHeight);
     onListPointer({
       phase,
-      index: inside && at >= 0 && at < rows.length ? at : null,
+      index: inside && at >= 0 && at < count ? at : null,
       button: event.button,
       ctrl: event.ctrlKey || event.metaKey,
       x: event.clientX,
@@ -250,30 +223,31 @@ export function FileList(props: FileListProps) {
           role="listbox"
           aria-label={props.label}
           aria-multiselectable="true"
-          aria-activedescendant={cursorRow === undefined ? undefined : rowId(cursorIndex)}
+          aria-activedescendant={hasCursor ? rowId(cursorIndex) : undefined}
           tabIndex={0}
           {...keyed.props}
           className="group/list min-h-0 touch-pan-y touch-pinch-zoom overflow-x-hidden overflow-y-auto overscroll-y-contain bg-list-bg outline-none"
-          style={{ "--list-height": `${rows.length * rowHeight}px` }}
+          style={{ "--list-height": `${rowWindow.listHeight}px` }}
           onFocus={props.onFocus}
-          onScroll={(event) => setScrollTop(event.currentTarget.scrollTop)}
+          onScroll={rowWindow.onScroll}
+          onScrollEnd={rowWindow.onScrollEnd}
           onPointerDown={pointer("down")}
           onPointerMove={pointer("move")}
           onPointerUp={pointer("up")}
           onPointerCancel={pointer("cancel")}
         >
-          <div className="relative h-(--list-height)">
+          <div className={cn("relative h-(--list-height)", rowWindow.isScaled && "overflow-clip")}>
             {rendered.map((index) => {
-              const row = rows[index];
+              const row = rowAt(index);
               if (row === undefined) return null;
               return (
                 <FileRow
                   key={row.id}
                   id={rowId(index)}
-                  row={row}
+                  row={props.drawnRow?.(row, index) ?? row}
                   index={index}
-                  top={index * rowHeight}
-                  count={rows.length}
+                  top={rowWindow.topOf(index)}
+                  count={count}
                   twoLine={twoLine}
                   cursor={index === cursorIndex ? cursor : "none"}
                   dropTarget={index === props.dropIndex}
@@ -290,8 +264,8 @@ export function FileList(props: FileListProps) {
         {editor === undefined || editorRow === undefined ? null : (
           <div className="pointer-events-none absolute inset-0 overflow-hidden">
             <FileRowEditor
-              row={editorRow}
-              top={editor.index * rowHeight - scrollTop}
+              row={props.drawnRow?.(editorRow, editor.index) ?? editorRow}
+              top={editor.index * rowHeight - rowWindow.offset}
               twoLine={twoLine}
               editor={editor}
             />

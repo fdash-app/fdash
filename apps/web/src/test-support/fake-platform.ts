@@ -19,11 +19,14 @@ export function fakePlatform(overrides: Partial<Platform> = {}) {
     pickFiles: () => Promise.resolve([]),
     sharedFiles: noShares,
     vibrate: () => undefined,
+    onLeaving: () => () => undefined,
     coarsePointer: () => coarse,
     onCoarsePointerChange: (listener) => {
       pointerListeners.add(listener);
       return () => pointerListeners.delete(listener);
     },
+    deviceScreen: () => ({ touch: false, width: 1920, height: 1080 }),
+    onDeviceScreenChange: () => () => undefined,
     walkButtons: () => undefined,
     onWindowSignal: (listener) => {
       windowListeners.add(listener);
@@ -40,7 +43,7 @@ export function fakePlatform(overrides: Partial<Platform> = {}) {
     themeTokens: () => ({}),
     desktopVersion: undefined,
     followTheme: () => undefined,
-    rememberTheme: () => undefined,
+    showTheme: () => undefined,
     connectFrame: () => ({
       token: "fake-frame-token-0123456789",
       post: () => undefined,

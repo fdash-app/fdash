@@ -24,15 +24,19 @@ export const PLUGIN_RUNTIMES = ["js", "wasm"] as const;
 /** What both forms of the plugin do: commands, and tasks that a command starts. */
 const TWIN_COMMANDS = [
   ...["echo", "crash", "hang"],
-  ...["sizes", "plan", "ask", "crash", "hang"].map((task) => `start-${task}`),
+  ...["sizes", "plan", "retag", "ask", "crash", "hang"].map((task) => `start-${task}`),
 ];
 
 interface AddedPlugin {
   readonly commands?: readonly string[];
   readonly fs?: "none" | "read";
   readonly network?: readonly string[];
+  /** The fields of its settings, as a form's schema has them. */
+  readonly settings?: Readonly<Record<string, object>>;
   /** Capabilities beyond the first ones. */
   readonly uses?: readonly string[];
+  /** Described screens, by their names. */
+  readonly screens?: readonly string[];
   /** Other code than the current one, relative to the repository. */
   readonly code?: string;
   /** The version of the plugin API it was made for; the current one by default. */
@@ -47,7 +51,15 @@ export async function addPlugin(
   plugins: string,
   id: string,
   runtime: (typeof PLUGIN_RUNTIMES)[number],
-  { commands = TWIN_COMMANDS, fs = "read", network = [], uses = [], ...made }: AddedPlugin = {},
+  {
+    commands = TWIN_COMMANDS,
+    fs = "read",
+    network = [],
+    uses = [],
+    screens = [],
+    settings,
+    ...made
+  }: AddedPlugin = {},
 ): Promise<void> {
   const folder = join(plugins, id);
   await mkdir(folder, { recursive: true });
@@ -64,7 +76,13 @@ export async function addPlugin(
     ...{ id, name: id, version: "1.0.0", api: `^${made.api ?? PLUGIN_API_VERSION}`, entry },
     capabilities: { requires: [], uses: makes ? [...uses, "operation.streams"] : uses },
     permissions: { fs, network },
-    contributes: { commands: commands.map(command), operations },
+    contributes: {
+      ...{ commands: commands.map(command), operations },
+      ...(screens.length === 0
+        ? {}
+        : { screens: screens.map((name) => ({ id: `${id}.${name}`, title: name })) }),
+      ...(settings === undefined ? {} : { settings: { type: "object", properties: settings } }),
+    },
   };
   await writeFile(join(folder, "manifest.json"), JSON.stringify(manifest));
 }

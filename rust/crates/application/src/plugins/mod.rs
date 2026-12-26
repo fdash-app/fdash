@@ -3,6 +3,7 @@
 mod admin;
 mod api_version;
 mod applied_changes;
+mod caller;
 mod catalog;
 mod check_manifest;
 mod compatibility;
@@ -24,8 +25,8 @@ mod types;
 
 pub use admin::{PluginAdmin, PluginHosts, PluginLease};
 pub use api_version::{ComponentApi, ComponentInterfaces};
-pub use check_manifest::check_manifest;
-pub(crate) use check_manifest::missing_capability_names;
+pub use caller::PluginCaller;
+pub use check_manifest::{check_manifest, missing_capability_names};
 pub use compatibility::incompatibility;
 pub use crash_policy::{CrashPolicy, CrashVerdict, record_failure};
 pub use host_coordinator::{PluginHostCoordinator, PluginHostCoordinatorDeps, PluginHostLimits};
@@ -34,11 +35,12 @@ pub use manifest::{
     ColumnType, FileSignature, ManifestCategory, ManifestColumn, ManifestCommand,
     ManifestCommandVariant, ManifestContentRule, ManifestFileType, ManifestForm, ManifestIcon,
     ManifestMagic, ManifestOperation, ManifestPage, ManifestRendition, ManifestReport,
-    ManifestVfsProvider, ManifestViewer, PluginCapabilities, PluginCommandPlacement,
-    PluginContributions, PluginDownloadRole, PluginEntry, PluginFileAccess, PluginHostOffer,
-    PluginManifestInfo, PluginPermissions, PluginRuntime,
+    ManifestScreen, ManifestVfsProvider, ManifestViewer, PluginCapabilities,
+    PluginCommandPlacement, PluginContributions, PluginDownloadRole, PluginEntry, PluginFileAccess,
+    PluginHostOffer, PluginManifestInfo, PluginPermissions, PluginRuntime,
 };
 pub use pending_forms::{NewForm, PendingForm, PendingForms};
+pub(crate) use plan_plugins::mount_plugins_launch;
 pub use shutdown::{PluginShutdownDeps, StoppingPluginDirectory, stop_plugin_work};
 pub use store::{
     MAX_PLUGIN_KEY_UNITS, MAX_PLUGIN_STORE_BYTES, MAX_PLUGIN_VALUE_BYTES, PluginStore,

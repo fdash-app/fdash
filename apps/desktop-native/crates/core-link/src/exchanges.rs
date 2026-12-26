@@ -117,6 +117,7 @@ fn request_of(call: u64, exchange: &Exchange) -> Outgoing {
                 body,
                 base_revision: None,
                 idempotency_key: idempotency_key.map(Into::into),
+                device: None,
             };
             let message = DesktopClientMessageCall {
                 id: call,

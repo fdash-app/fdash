@@ -10,10 +10,11 @@ wit_bindgen::generate!({
         package fdash:test-plugin;
 
         world test-plugin {
-            include fdash:plugin/base@0.6.0;
-            export fdash:plugin/commands@0.6.0;
-            export fdash:plugin/tasks@0.6.0;
-            export fdash:plugin/operations@0.6.0;
+            include fdash:plugin/base@0.6.1;
+            export fdash:plugin/commands@0.6.1;
+            export fdash:plugin/tasks@0.6.1;
+            export fdash:plugin/operations@0.6.1;
+            export fdash:plugin/screens@0.6.1;
         }
     "#,
     path: "../../packages/contracts/wit",
@@ -25,18 +26,21 @@ use exports::fdash::plugin::{
     commands::{self, Action, CommandRequest, Message, MessageLevel, TaskStart},
     lifecycle::{self, Activation, HelloReply, HostHello},
     operations::{self, OperationRequest},
+    screens::{self, ScreenRequest},
     tasks::{self, TaskRequest, TaskResult},
 };
 use fdash::plugin::job::{self, Choice, ProgressUpdate, Question};
 use fdash::plugin::kv::{self, KvScope};
 use fdash::plugin::types::{
-    CallInfo, ColumnKind, ConflictPolicy, ErrorCode, MkdirOp, MountStep, Operation, PathSegment, Plan,
+    CallInfo, ColumnKind, ConflictPolicy, EditChange, EditFileOp, EditPiece, ErrorCode, ExpectedFile,
+    FileContent, FilePart, MkdirOp, MountStep, OldPiece, Operation, PathSegment, Plan,
     PluginError, PluginOperationOp, Report, ReportColumn, TransferOp, VfsPath,
 };
 use fdash::plugin::log::{self, LogLevel};
 use fdash::plugin::http::{self, HttpRequest};
-use fdash::plugin::{bytes, files, outputs, settings, source};
+use fdash::plugin::{bytes, files, outputs, screen, settings, source};
 use serde_json::{Value, json};
+use sha2::{Digest as _, Sha256};
 use std::cell::Cell;
 
 struct Plugin;
@@ -62,7 +66,7 @@ fn hog() -> ! {
 
 // Imports called without waiting for them, which the bindings do not offer: the memory they share is the plugin's,
 // but the host has a copy for each call.
-#[link(wasm_import_module = "fdash:plugin/bytes@0.6.0")]
+#[link(wasm_import_module = "fdash:plugin/bytes@0.6.1")]
 unsafe extern "C" {
     #[link_name = "[async-lower]open"]
     fn begin_open(call: u32, result: *mut u8) -> i32;
@@ -95,7 +99,7 @@ fn pile_reads() -> ! {
     hang()
 }
 
-#[link(wasm_import_module = "fdash:plugin/kv@0.6.0")]
+#[link(wasm_import_module = "fdash:plugin/kv@0.6.1")]
 unsafe extern "C" {
     #[link_name = "[async-lower]get"]
     fn begin_get(call: u32, scope: u32, key: *const u8, length: usize, result: *mut u8) -> i32;
@@ -243,7 +247,7 @@ fn report(title: Option<&str>, columns: &[(&str, &str, ColumnKind)], rows: Value
 
 impl lifecycle::Guest for Plugin {
     async fn hello(_hello: HostHello) -> Result<HelloReply, PluginError> {
-        Ok(HelloReply { api_version: "0.6.0".into(), requires: vec![], uses: vec![] })
+        Ok(HelloReply { api_version: "0.6.1".into(), requires: vec![], uses: vec![] })
     }
 
     async fn activate(_activation: Activation) -> Result<(), PluginError> {
@@ -338,6 +342,49 @@ async fn hash(call: &CallInfo, selection: &[VfsPath]) -> Result<TaskResult, Plug
     progress(call, total, total, None);
     let columns = [("name", "Name", ColumnKind::Text), ("size", "Size", ColumnKind::Number)];
     Ok(report(Some("Sizes"), &columns, Value::Array(rows)))
+}
+
+/// Puts another title between the first `<` and `>` of each file, and keeps every other byte.
+async fn retag(call: &CallInfo, selection: &[VfsPath]) -> Result<TaskResult, PluginError> {
+    let mut operations = vec![];
+    for path in selection {
+        let entry = files::stat(call.id, path.clone()).await?;
+        let size = entry.size.unwrap_or_default();
+        let stream = files::read(call.id, path.clone(), Some(0), Some(64)).await?;
+        let mut head = vec![];
+        loop {
+            let chunk = bytes::read(stream, 64).await?;
+            if chunk.is_empty() {
+                break;
+            }
+            head.extend(chunk);
+        }
+        let at = |mark: u8| {
+            let place = head.iter().position(|byte| *byte == mark);
+            place.ok_or_else(|| error(ErrorCode::InvalidInput, "no title"))
+        };
+        let (start, end) = (at(b'<')? + 1, at(b'>')?);
+        let digest = Sha256::digest(&head[..end]);
+        let part = FilePart {
+            offset: 0,
+            length: end as u64,
+            sha256: digest.iter().map(|byte| format!("{byte:02x}")).collect(),
+        };
+        let expected = ExpectedFile { size, mtime_ms: entry.mtime_ms.unwrap_or_default(), parts: vec![part] };
+        let after = "new title".to_string();
+        let pieces = vec![
+            EditPiece::Old(OldPiece { offset: 0, length: start as u64 }),
+            EditPiece::New(FileContent::Text(after.clone())),
+            EditPiece::Old(OldPiece { offset: end as u64, length: size - end as u64 }),
+        ];
+        let before = String::from_utf8_lossy(&head[start..end]).into_owned();
+        let changes = vec![EditChange { label: "Title".into(), before: Some(before), after: Some(after) }];
+        let edit = EditFileOp { path: path.clone(), expected, pieces, changes, keep_time: false };
+        operations.push(Operation::EditFile(edit));
+    }
+    let title = "Change titles".to_string();
+    let plan = Plan { title, operations, conflict_policy: ConflictPolicy::Skip };
+    Ok(TaskResult { plan: Some(plan), report: None })
 }
 
 /// Whether each folder can be changed.
@@ -436,6 +483,7 @@ fn code_name(code: ErrorCode) -> &'static str {
         ErrorCode::NoSpace => "noSpace",
         ErrorCode::Busy => "busy",
         ErrorCode::Changed => "changed",
+        ErrorCode::Cancelled => "cancelled",
         _ => "another error",
     }
 }
@@ -536,6 +584,10 @@ async fn functions(call: &CallInfo, selection: &[VfsPath], url: &str) -> Result<
     let begun = outputs::begin(call.id, file.clone(), output, None).await;
     bytes::abort(output);
     tell("outputs.begin", told(begun, |_| "done".into()));
+    // Only for an opened screen, which this task is not.
+    tell("screen.next", told(screen::next(call.id, Some(1)).await, |said| said.len().to_string()));
+    screen::update(call.id, "{}");
+    tell("screen.update", "told".into());
     tell("source.read", told(source::read(call.id, 1, 0, 1).await, |_| "a stream".into()));
     let columns = [("function", "Function", ColumnKind::Text), ("answer", "Answer", ColumnKind::Text)];
     Ok(report(None, &columns, Value::Array(rows)))
@@ -557,6 +609,7 @@ impl tasks::Guest for Plugin {
                     VfsPath { root_id: at.root_id.clone(), mounts: vec![], segments: vec![PathSegment::Text("from-task".into())] };
                 Ok(TaskResult { plan: Some(mkdir_plan("Create from-task", path)), report: None })
             }
+            "retag" => retag(&call, &selection).await,
             "functions" => functions(&call, &selection, input["url"].as_str().unwrap_or_default()).await,
             "codes" => Ok(codes(&call, &selection).await),
             "ends" => {
@@ -600,6 +653,35 @@ impl operations::Guest for Plugin {
         let mut inside = folder.ok_or_else(|| error(ErrorCode::InvalidInput, "no output"))?;
         inside.segments.push(PathSegment::Text("inside".into()));
         outputs::mkdir(call.id, inside).await
+    }
+}
+
+/// Shows what it was opened with and every message it got, as the JavaScript plugin `screens` of the conformance suite does.
+impl screens::Guest for Plugin {
+    async fn run(call: CallInfo, request: ScreenRequest) -> Result<(), PluginError> {
+        let mut version = 0;
+        let mut show = |id: &str, said: Value, answers: &Value| {
+            version += 1;
+            let element = json!({ "type": "text", "id": id, "text": said.to_string() });
+            let update = json!({ "version": version, "answers": answers, "elements": [element] });
+            screen::update(call.id, &update.to_string());
+        };
+        let none = screen::next(call.id, Some(10)).await?;
+        let opening: Value = serde_json::from_str(&request.opening).unwrap_or_default();
+        show("opened", json!({ "screenId": request.screen_id, "opening": opening, "none": none }), &json!(0));
+        loop {
+            for said in screen::next(call.id, None).await? {
+                let message: Value = serde_json::from_str(&said).unwrap_or_default();
+                show("said", message.clone(), &message["n"]);
+                match (message["type"].as_str(), message["id"].as_str()) {
+                    (Some("press"), Some("crash")) => panic!("crash requested"),
+                    (Some("press"), Some("fail")) => return Err(error(ErrorCode::NotFound, "No more")),
+                    (Some("press"), Some("hang")) => std::future::pending::<()>().await,
+                    (Some("press"), Some("end")) => return Ok(()),
+                    _ => {}
+                }
+            }
+        }
     }
 }
 
