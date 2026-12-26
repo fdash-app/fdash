@@ -17,6 +17,10 @@ features and may break things, which "Breaking changes" then names first; a new 
   path = 'D:\Media'
   ```
 
+### Changed
+
+- **Going back to 0.3 needs a step by hand:** 0.3 does not start any more once this version has run, because this version upgrades the job database (`fdash.db`) at its first start. Back up the folder `core` in the app's data folder before you update; to go back, stop fdash and restore that backup.
+
 ## 0.3.0 - 2026-12-26
 
 ### Added

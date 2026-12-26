@@ -18,7 +18,9 @@ const plugin = (title: string): JobLabelDto => ({ kind: "plugin", pluginId: "p",
 
 /** The glyph an enabled module's job action puts at the start of the job's tile, if any (Retry). */
 function moduleLead(target: JobDto, label: string) {
-  const action = ENABLED_MODULES.jobActions.find((candidate) => candidate.lead?.applies?.(target) === true);
+  const action = ENABLED_MODULES.jobActions.find(
+    (candidate) => candidate.lead?.applies?.(target, [target]) === true,
+  );
   if (action?.lead === undefined) return {};
   const { icon, tone } = action.lead;
   return { lead: { id: action.commandId, label: t(action.labelKey, { label }), icon, tone } };
@@ -39,7 +41,7 @@ function job(status: JobDto["status"], extra: Partial<JobDto> = {}): JobDto {
 
 describe("job items", () => {
   it("make an outcome card with the actions that apply, named after the job", () => {
-    const card = jobCardItem(t, job("succeeded"), (commandId) => commandId === "job.dismissCard");
+    const card = jobCardItem(t, job("succeeded"), [], (commandId) => commandId === "job.dismissCard");
     expect(card).toMatchObject({ status: "Done", failed: false, showProgress: false });
     expect(card.actions).toEqual([
       { id: "job.dismissCard", text: "Dismiss", label: 'Dismiss Copy "a.txt" to /work/dst' },
@@ -49,7 +51,7 @@ describe("job items", () => {
   it("draw a failed job's card as an error with its reason, the modules' card actions, then Dismiss", () => {
     const failed = job("failed", { error: { code: "NO_SPACE", message: "x" } });
     const cardActions = ENABLED_MODULES.jobActions.filter((action) => action.card === true);
-    const card = jobCardItem(t, failed, (commandId) =>
+    const card = jobCardItem(t, failed, [], (commandId) =>
       [...cardActions.map((action) => action.commandId), "job.dismissCard"].includes(commandId),
     );
     expect(card).toMatchObject({
@@ -99,7 +101,8 @@ describe("job items", () => {
       corner,
       [running, copy, cut],
       () => undefined,
-      (commandId, jobId) => (commandId === "job.start" ? jobId === "d2" : commandId === "job.cancel"),
+      (commandId, jobId) =>
+        jobId === (commandId === "job.start" ? "d2" : commandId === "job.cancel" ? "r" : undefined),
       at,
     );
     const [pending, finished] = model.sections;
@@ -150,7 +153,7 @@ describe("job items", () => {
     const sections = jobsSections(
       t,
       [report, failed, cancelled],
-      (commandId) => commandId !== "job.reviewPlan",
+      (commandId, jobId) => jobId === "f" || ["job.showReport", "job.remove"].includes(commandId),
       at,
     );
     expect(sections.map((section) => section.items.map((item) => item.id))).toEqual([["f"], ["rep", "c"]]);
@@ -210,6 +213,39 @@ describe("job items", () => {
       tone: "muted",
       detail: 'Copy "a.txt" to /work/dst · Cancelled · 2 skipped · @1',
     });
+  });
+
+  it("offer in a row's second line what no glyph of the row runs already", () => {
+    const interrupted = job("interrupted", { id: "i" });
+    const [pending] = jobsSections(t, [job("running", { id: "r" }), interrupted], () => true, at);
+    const texts = pending?.items.map((item) => [
+      item.end?.id,
+      item.actions.some((a) => a.id === "job.cancel"),
+    ]);
+    expect(texts).toEqual([
+      ["job.remove", true],
+      ["job.cancel", false],
+    ]);
+  });
+
+  it("name a job that takes another one back after it, and one that does it again", () => {
+    const jobs = [
+      job("succeeded", { id: "a", createdAt: 1 }),
+      job("succeeded", { id: "b", createdAt: 2, undoes: "a" }),
+      job("succeeded", { id: "c", createdAt: 3, undoes: "b" }),
+    ];
+    const [, finished] = jobsSections(
+      t,
+      jobs,
+      () => false,
+      () => [],
+    );
+    expect(finished?.items.map((item) => item.text)).toEqual([
+      "Redo: Copy · a.txt",
+      "Undo: Copy · a.txt",
+      "Copy · a.txt",
+    ]);
+    expect(finished?.items[1]?.label).toBe('Undo: Copy "a.txt" to /work/dst');
   });
 
   it("put the item being worked on and the counts on a running row's second line", () => {

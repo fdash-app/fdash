@@ -9,17 +9,23 @@ import { ENABLED_MODULES } from "../modules/registry.ts";
 
 /**
  * The core's job actions: Start and Answer as the glyph at a tile's start (Start filled, Answer in
- * the accent), Discard, Cancel and Remove as its X, a plugin task's Report and Review and Dismiss
+ * the accent), Discard, Cancel and Remove as its X (Cancel is a text button on the row of an interrupted job, whose X removes it), a plugin task's Report and Review and Dismiss
  * as text buttons, in the order an outcome card shows them (`card`).
  */
 export const CORE_JOB_ACTIONS: readonly JobActionContribution[] = [
   { commandId: "job.start", labelKey: "jobs.startHereJob", lead: { icon: "start", tone: "primary" } },
   { commandId: "job.answer", labelKey: "jobs.answerJob", lead: { icon: "answer", tone: "accent" } },
   { commandId: "job.discard", labelKey: "jobs.discardJob" },
-  { commandId: "job.cancel", labelKey: "jobs.cancelJob" },
+  { commandId: "job.cancel", textKey: "jobs.cancel", labelKey: "jobs.cancelJob", row: true },
   { commandId: "job.remove", labelKey: "jobs.removeJob" },
-  { commandId: "job.showReport", textKey: "jobs.report", labelKey: "jobs.reportJob", card: true },
-  { commandId: "job.reviewPlan", textKey: "jobs.reviewPlan", labelKey: "jobs.reviewPlanJob", card: true },
+  { commandId: "job.showReport", textKey: "jobs.report", labelKey: "jobs.reportJob", row: true, card: true },
+  {
+    commandId: "job.reviewPlan",
+    textKey: "jobs.reviewPlan",
+    labelKey: "jobs.reviewPlanJob",
+    row: true,
+    card: true,
+  },
   { commandId: "job.dismissCard", textKey: "jobs.dismiss", labelKey: "jobs.dismissJob", card: true },
 ];
 

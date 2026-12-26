@@ -129,6 +129,9 @@ export const EN = {
     items_one: "{{count}} item",
     items_other: "{{count}} items",
     quoted: '"{{name}}"',
+    /** A job that takes another one back, or does it again; `label` is that job's. */
+    undo: "Undo: {{label}}",
+    redo: "Redo: {{label}}",
     short: {
       copy: "Copy · {{what}}",
       move: "Move · {{what}}",

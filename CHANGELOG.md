@@ -31,6 +31,10 @@ break things, which "Breaking changes" then names first; a new patch version (0.
 
 ### Added
 
+- Undo of finished jobs: a job that moved, renamed or made folders or small files can be taken back, whether you started it or a plugin proposed it. Press Undo on the job's chip or in the list of jobs, or Ctrl+Z in a file list for the last job that can go back (if a newer one cannot, the preview says so). A preview first says what goes back, what stays as it is and why, and nothing changes before you confirm.
+- An undo never overwrites or deletes what you did after the job: a file that changed, a place that is taken or an item that fdash cannot recognise stays, and the preview or the result tells you. An undo is a job like any other: it can be stopped and resumed, and undone itself. A folder that goes back takes along what is in it; it stays when something in it is newer than the job, but a file that keeps its old time when you move it there can go unnoticed and then go back with the folder.
+- Deleted and replaced files, copies, changes inside files and files made by a plugin do not go back. Jobs that ran before this version cannot be undone, and their rows say so. "Clear finished" also clears what an undo needs.
+- An interrupted job has Cancel in the list of jobs. It then counts as ended, stays in the list, and what it did can be undone.
 - A plugin's tab can move to a window of its own and back, as a viewer can: "Move to a new window" in its header or in the menu of its tab. What you were doing goes along, and previews of plans, questions and the progress of its jobs show in that window. Closing the window closes the plugin; "Attach back" returns it to its panel.
 - For plugin authors: in a window of its own `invokeCommand`, `startTask` and `cancelTask` now work, for viewers too. `openPath` and commands that open a page are still refused.
 - Text in the PDF viewer can be selected and copied, with the mouse, by a long press or with "Select all", over several pages too. A screen reader reads the text of the pages.
@@ -44,6 +48,7 @@ break things, which "Breaking changes" then names first; a new patch version (0.
 - A plugin's plan that is open for review in two windows is decided once: the other preview closes with a message, and fdash refuses to start the plan again with other choices.
 - Scrolling fast through a large folder is smoother: far fewer frames are late, on the desktop and on a phone.
 - The PDF viewer keeps your place in the page when you zoom, instead of going back to the top of the page.
+- **Going back to fdash 0.11 needs a step by hand:** fdash 0.11 does not start any more once this version has run, because this version upgrades the job database (`fdash.db`) at its first start. Back up `/config` before you update; to go back, stop fdash and restore that backup.
 
 ### Fixed
 

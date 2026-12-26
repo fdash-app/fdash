@@ -38,6 +38,14 @@ const MARKERS: Partial<Record<JobsBarItem["kind"], NonNullable<JobTileItem["mark
   cancelled: "cancelled",
 };
 
+/** The command at the tile's start; a module's (it says where it `applies`) only in a window that has the module. */
+function shownLead(item: JobsBarItem, isEnabled: JobCommandEnabled): string | undefined {
+  const { leadCommandId, jobId } = item;
+  if (leadCommandId === undefined || jobAction(leadCommandId).lead?.applies === undefined)
+    return leadCommandId;
+  return isEnabled(leadCommandId, jobId) ? leadCommandId : undefined;
+}
+
 /**
  * A job's tile (web-core `JobsBarItem`) as ui-kit draws it, a chip of the jobs bar or a row of the
  * jobs list (owner decision 2026-12-21): the short label it shows ("Copy · a.txt") and the long
@@ -52,7 +60,7 @@ export function jobTileItem(
   isEnabled: JobCommandEnabled,
   withDetails: boolean,
 ): JobTileItem {
-  const { short, long: label } = jobLabelTexts(t, item.label);
+  const { short, long: label } = jobLabelTexts(t, item.label, item.undoKind);
   // A tile action's id is the command it runs (`jobs.run` in the layouts maps it back); its name and
   // glyph are its job action's (web-core `jobAction`).
   const button = (commandId: string): TileAction => ({
@@ -60,7 +68,8 @@ export function jobTileItem(
     label: t(jobAction(commandId).labelKey, { label }),
     ...(isEnabled(commandId, item.jobId) ? {} : { disabled: true }),
   });
-  const { leadCommandId, endCommandId, kind } = item;
+  const { endCommandId, kind } = item;
+  const leadCommandId = shownLead(item, isEnabled);
   const marker = MARKERS[kind];
   const note = kind === "partlyDone" && job !== undefined ? noteText(t, job) : undefined;
   return {

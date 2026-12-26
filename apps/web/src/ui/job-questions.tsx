@@ -80,7 +80,7 @@ export function JobQuestions(props: JobQuestionsProps) {
     statuses.current = jobStatuses(jobs);
     if (ended.length === 0) return;
     onNotice(
-      ended.map((job) => endedText(t, job)).join(" "),
+      ended.map((job) => endedText(t, job, jobs)).join(" "),
       ended.some((job) => job.status === "failed") ? "error" : "info",
     );
   }, [jobs, elsewhere, props.loaded, onNotice, t]);

@@ -58,7 +58,7 @@ const LISTS: Readonly<Record<string, readonly string[]>> = {
   "function keys": FUNCTION_KEY_ENTRIES.map((entry) => entry.commandId),
   "waiting job": WAITING_JOB_COMMAND_IDS,
   "job card": JOB_CARD_COMMAND_IDS,
-  "job row": [...JOB_ROW_EXTRA_COMMAND_IDS, "job.answer", "job.cancel", "job.remove"],
+  "job row": [...JOB_ROW_EXTRA_COMMAND_IDS, "job.answer", "job.remove"],
   // A module's job action is the glyph at a tile's start and a button of the row and card.
   "job actions of modules": ENABLED_MODULES.jobActions.map((action) => action.commandId),
   "jobs list": ["jobs.togglePin"],
