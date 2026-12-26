@@ -87,8 +87,8 @@ Not verified: the web app was not connected to the WebAssembly module, no UniFFI
 Two panels with tabs (new, close, lock, move, saved between starts), folders and roots, breadcrumbs with the way back
 down, typed paths, sorting, hidden files, history, type to filter, marking with keys and mouse, status lines, menus,
 function keys, light and dark theme; copy, move, delete, rename and new folder as real jobs with progress, conflicts,
-questions put off, cancel, resume, the list of all jobs; drag and drop between the panels; the text viewer ("Text
-viewer" below); described screens in an example program.
+questions put off, cancel, resume, the list of all jobs; drag and drop between the panels; the text and the image viewer
+("Text viewer", "Image viewer" below); described screens in an example program.
 
 Known differences from the web app: rename asks in a dialog; no clipboard for files, properties, bookmarks, settings
 pages, viewers of plugins, thumbnails, downloads and uploads; no splitter; links open as files; letter shortcuts follow
@@ -111,6 +111,33 @@ F3 or Enter on a text opens it in the other panel, as in the web app, for files 
   over 2 MiB is not copied but answered with a message; the width of a line is counted in columns of a fixed font; Tab in a panel of the viewer stays in
   its field; no tooltips, the key is in the accessible name; a screen reader gets the header and the status, not the text.
 - **Needs the plugin `text-viewer` enabled:** its token is what the core's scans are asked with.
+
+## Image viewer
+
+F3 or Enter on an image opens it in the other panel. All pictures are renditions the core makes (ADR-0034), none is the
+file itself.
+
+- **Works as the plugin's page:** fitted at first and never enlarged for it, `+`, `-`, `0` and `1`, double click, dragging,
+  the wheel and the arrow keys for an image larger than the panel, a swipe sideways; the images of the folder with Page Up,
+  Page Down, Space, Home, End and the arrows, `2 of 9 · name` and `Fit · 16 %` in the header; the stored option "Image size".
+  The cursor of the list follows, and the tab opens again at its image and zoom.
+- **Memory is bounded:** the shown picture is decoded, the encoded renditions of its two neighbours are held, nothing
+  else. The neighbours are read only after the shown one is decoded, and a step cancels what nobody waits for any more. The
+  old picture stays until the next one is decoded. Images in hidden tabs hold nothing.
+- **A larger zoom asks for a sharper rendition,** up to the largest one of 2,048 pixels.
+- **Where it is:** `app-model/src/image/` (1,042 lines) and 229 more that connect it to the app and the core; the drawing
+  is 326 lines, which decode away from the window's thread with the decoders GPUI brings and paint one rectangle. Sizes,
+  zoom steps, the choice of a rendition and the order of names are held to the plugin's own code by vectors
+  (`tools/image-vectors.mjs`); stepping, moving and loading by tests of ours only.
+- **Differences from the web app:**
+  - GIF, BMP, AVIF, SVG and ICO have no rendition, so a message stands in place of the picture; the web app shows the
+    file itself;
+  - past 2,048 pixels the picture is soft, and a line says so; the web app takes the file itself there;
+  - no blurred placeholder while a picture loads (it would need a small decoder of ours);
+  - no square pixels at a large zoom: GPUI has only smooth scaling, on Windows and Linux;
+  - no scrollbars, and no zoom with two fingers;
+  - names are put in the same order whatever the language of the system; the web app follows that language.
+- **Needs the plugin `renditions` enabled;** the option is read from the plugin `image-viewer`.
 
 ## Run it
 
@@ -163,9 +190,49 @@ the viewer on Windows yet. An invented text of 5 GiB; private memory of all proc
 | After 400 wheel steps                             | 105 MB | 362 MB       |
 | After jumps to the end and dragging the scrollbar | 105 MB | 410 MB       |
 
-This was the build that draws without a pause for the frame times. The plain build, one run: 82 MB with two panels, 84 MB
-with the text open, 75 MB at its end. Both start higher than the 27 MB above. Not explained; one possible reason is that
-without a screen Windows draws in software.
+This was a build that drew without a pause for the frame times. The plain build, one run: 82 MB with two panels, 84 MB
+with the text open, 75 MB at its end.
+
+#### Why the numbers do not compare: two kinds of private memory
+
+The table with 27 MB and this one do not measure the same. Windows tells two numbers: the **private working set** (what is
+really in memory now; the column "Memory" of the task manager) and **private bytes** (all that is reserved, in memory or
+not). The build of the first measurement (`fc0a548d`) and the present one, measured twice in turn on the same day, idle with
+two panels:
+
+| MB                                 | First build   | Present build |
+| ---------------------------------- | ------------- | ------------- |
+| The app alone, private working set | 28.0 and 27.9 | 28.0 and 28.1 |
+| The app alone, private bytes       | 59.8 and 68.5 | 68.6 and 68.7 |
+| App and core, private working set  | 38.8 and 39.0 | 38.8 and 38.9 |
+| App and core, private bytes        | 71.7 and 81.0 | 81.4 and 81.2 |
+
+So the app did not grow. 27 MB fits the private working set of the app without the core, 82 MB is private bytes with it.
+Which kind the first table used was not written down, so this is the likely explanation, not a proven one. Drawing in
+software is not the reason: the driver of the graphics card is loaded, not Windows' software one. **Compare only within
+one table**; the one below has both kinds.
+
+#### Image viewer
+
+The same PC, still without a screen, 2026-12-26. 37 invented pictures, most of 12 megapixels (JPEG, PNG, WebP), nothing
+cached; one run of each app with the same keys. All processes, core and its plugin included, in MB as private working set
+(private bytes):
+
+| What                              | Native    | Electron  |
+| --------------------------------- | --------- | --------- |
+| The list, before a picture        | 39 (81)   | 151 (291) |
+| A picture open, fitted            | 67 (107)  | 235 (489) |
+| Four pictures on                  | 78 (126)  | 250 (441) |
+| At 100 %                          | 107 (174) | 251 (447) |
+| 20 pictures further               | 114 (154) | 258 (547) |
+| 132 more steps through the folder | 114 (167) | not done  |
+| Closed                            | 112 (155) | 257 (512) |
+
+About 46 MB of the native numbers are the process of the core that makes the renditions; the app itself has 57 MB (its
+private working set). With 132 more steps it stayed there, so memory is bounded; it does not give all of it back at once
+when the picture is closed. Electron shows the file itself at 100 %, the native app the largest rendition. **Frame times of the
+native app cannot be measured without a screen**; Electron's longest was 54 ms while dragging and 365 ms while stepping.
+Nobody has seen the viewer on Windows yet.
 
 ### Linux
 
@@ -191,6 +258,8 @@ How to read them:
 
 - Processor time and frame times say little about a real graphics card. Both keep 60 frames per second here; the native
   app costs more processor time, because a software Vulkan driver runs its shaders.
+- The longest native frame of 48 ms is probably not one: the counter of that day added pauses of that length ("Text viewer"
+  below). It was not measured again.
 - One wheel step moves fewer rows in the native app, so the two did not scroll equally far.
 - Of the native idle memory about 54 MB are LLVM and 29 MB frame buffers of the software driver.
 - The proportional numbers vary between runs with what else shares pages; resident memory counts shared pages of
@@ -213,10 +282,33 @@ the native app once. **Not to be compared with the numbers of Windows.** Proport
 | After 400 wheel steps                            | 186 MB        | 459 to 462 MB                   |
 | After jumps and dragging the scrollbar           | 187 MB        | 525 to 528 MB                   |
 | Time between frames with the wheel, median, 95 % | 16.0, 16.0 ms | 16.7, 16.8 ms                   |
-| Longest frame with the wheel                     | 48 ms         | 33 ms                           |
+| Longest frame with the wheel                     | 16 ms         | 33 ms                           |
 
-The native app draws a frame every 48 ms while nothing happens, so its longest frame may be only the pause before the
-first step; the measurement cannot tell the two apart. Counting 119 matches in the 5 GiB took less than 6 seconds.
+The frames of the native app were measured again with a window manager, in one run. The first time it gave 48 ms, and a
+frame every 48 ms while nothing happened. Both came from the measurement: it asked for the next frame for ever, and GPUI
+draws a window that is not active only at every third tick of 16 ms (`gpui-0.3.0/src/window.rs`,
+`inactive_frame_interval`); without a window manager no window is ever active. Now only real frames are counted, and
+**an idle window draws none**: 0 frames in 10 s on X11, 0 in 5 s on Wayland, 0.04 s of processor time in 20 s with the core.
+Counting 119 matches in the 5 GiB took less than 6 seconds.
+
+#### Image viewer
+
+The same container and software drawing, 2026-12-26, the same pictures, nothing cached; one run of each app. **Not to be
+compared with the numbers of Windows.** Proportional memory of all processes:
+
+| What                                             | Native        | Electron      |
+| ------------------------------------------------ | ------------- | ------------- |
+| Processes with a picture open                    | 3             | 9             |
+| The list, before a picture                       | 172 MB        | 381 MB        |
+| A picture open, fitted                           | 218 MB        | 462 MB        |
+| At 100 %                                         | 323 MB        | 528 MB        |
+| 20 pictures further                              | 334 MB        | 625 MB        |
+| Closed                                           | 319 MB        | 437 MB        |
+| Time between frames while dragging, median, 95 % | 16.0, 16.0 ms | 16.7, 16.7 ms |
+| Longest frame while dragging                     | 16 ms         | 67 ms         |
+
+Two pauses of the native run are left out: they are waits of the script before and after the button goes down. The native
+app draws only when something changes, so there is no longest frame for stepping: the pauses between the keys are in it.
 
 ### Tried on Linux
 
@@ -228,16 +320,24 @@ Tried so far, in a Debian 13 container without a graphics card (Mesa's lavapipe)
 | Build, tests of the native workspace      | all pass                                                                                                                              |
 | X11 (Xvfb, with and without openbox)      | starts, opens the 5 GiB text, jumps, searches, wraps, closes the viewer and the app                                                   |
 | Wayland (sway without a screen, wtype)    | the same keys and pictures, five runs of five alike; the window closes with exit code 0                                               |
+| Image viewer, X11 and Wayland             | opens, steps, zooms, closes; dragging on X11 only                                                                                     |
 | Fault found and fixed                     | texts were drawn in the font of the window: GPUI does not know `monospace`, so an installed font is chosen by name                    |
-| Open: two title bars                      | openbox and sway draw their own above ours; how GNOME and KDE do it is not known                                                      |
+| Fault found and fixed: two title bars     | our window buttons were drawn even where the system draws its own bar; see below                                                      |
 | Open: a keyboard that was just plugged in | with a new virtual keyboard for each key, some first keys were lost under sway; whether by GPUI, sway or the tool was not looked into |
-| No web view                               | PDF and pages of plugins come last                                                                                                    |
+| Web view                                  | not in the app; being tried on Wayland on the branch `proto/pdf-on-wayland`, whose own document will hold the results                 |
+
+**Two title bars.** The app asks for a window without the system's bar. The answer is the system's: sway gives a tiled window
+its bar anyway and leaves it off a floating one; on X11 GPUI itself falls back to the system's bar where no compositing
+manager runs (`gpui_platform_linux-0.3.0/src/linux/x11/window.rs`), as with openbox here. Our fault was that we drew our own
+buttons in any case. Now they are drawn only where the system draws none, so a window has them once. Where the system
+insists on a bar it stays above our row of tabs, as with other programs that have tabs there. Seen on pictures of openbox and
+of sway, tiled and floating; GNOME, KDE and X11 with a compositing manager were not tried.
 
 **What the container cannot show:** real graphics drivers, GNOME and KDE, drag and drop between apps, several monitors,
 scaling, input methods. A real Linux computer is needed before a Linux release.
 
-Lines of code without blank lines and comments: `app-model` 9,792 (tests 2,020), `core-link` 1,067 (379), `gpui-ui` 4,147
-(286), `text-ui` 269 (48), `web-view` 1,025 (130), the trial of the web view 1,324, tools 690. For comparison: `web-core` about
+Lines of code without blank lines and comments: `app-model` 11,178 (tests 2,566), `core-link` 1,067 (429), `gpui-ui` 4,522
+(360), `text-ui` 297 (48), `web-view` 1,025 (127), the trial of the web view 1,324, tools 813. For comparison: `web-core` about
 11,700, `ui-kit` 6,200, `apps/web` 16,800, with far more features.
 
 ## What is missing to replace Electron
@@ -256,12 +356,12 @@ Lines of code without blank lines and comments: `app-model` 9,792 (tests 2,020),
 | Installer, signing      | nothing; the present installer is made by electron-builder            | nothing; AppImage or packages to be made                           |
 | High DPI                | GPUI follows the scale of the window; not tried                       | the same; tried only at 1x                                         |
 | Old or missing graphics | Direct3D 11; its software fallback was not checked                    | Vulkan or a software driver of the system, which must be installed |
-| Web pages of plugins    | WebView2, tried, see "Web view"                                       | open, see "Web view"                                               |
+| Web pages of plugins    | WebView2, tried, see "Web view"                                       | being tried on Wayland (`proto/pdf-on-wayland`)                    |
 
-**Plugins.** A plugin's own web page needs a web view. On Windows that works ("Web view" below); on Linux it is open. Text is
-drawn natively, images will be, and what becomes a described screen needs no web view at all.
+**Plugins.** A plugin's own web page needs a web view. On Windows that works ("Web view" below); on Linux one is being
+tried on Wayland (branch `proto/pdf-on-wayland`). Text and images are drawn natively, and what becomes a described screen needs no web view at all.
 
-**GPUI itself** is before 1.0 and breaks its API between versions; both crates are pinned. The drawing is 4,147 lines, so
+**GPUI itself** is before 1.0 and breaks its API between versions; both crates are pinned. The drawing is 4,522 lines, so
 an upgrade or another framework touches those and not the model.
 
 ## Licences
@@ -347,7 +447,8 @@ A runtime of Windows 11, it is not shipped with us; on older systems without it 
 
 ### Linux, from documentation only
 
-Nothing was built or tried. Child web views of WebKitGTK are X11 only; on Wayland the view needs a GTK window and GTK's
+Written before the trial on the branch `proto/pdf-on-wayland`, whose own document will hold what was really found.
+Nothing was built or tried for this section. Child web views of WebKitGTK are X11 only; on Wayland the view needs a GTK window and GTK's
 loop beside GPUI's, and GPUI has no GTK. WPE WebKit looks better: its platform API (stable since 2.54) hands over finished
 frames, which GPUI could draw as a texture with input forwarded by us; menus over it would then need no holes. Open: whether
 GPUI can take such frames without a copy, and distribution: Debian 13 has 2.48, too old, so we would have to ship it. There are reports of
@@ -374,7 +475,7 @@ Each one leaves a usable app.
    confirms or changes the choice above. `node apps/desktop-native/tools/try-web-view.mjs` starts it: invented files in
    a folder of its own below `.test-tmp/`, removed at the end; the window says what to do and what to look at.
 2. **Native text viewer:** done ("Text viewer" above), but for a look at it on a real screen.
-3. **Native image viewer:** fit, zoom, next and previous.
+3. **Native image viewer:** done ("Image viewer" above), but for a look at it on a real screen.
 4. **Frame protocol in the app model:** what the trial has in its example, held to web-core's `frame-host` by vectors.
 5. **PDF in a tab:** the web view in the real window, holes from the kit's menu, tooltip and dialog, closed after a while unseen.
 6. **Other pages of plugins:** the calls for tabs, jobs and settings; then Shelve's page if it is still one.
@@ -382,7 +483,7 @@ Each one leaves a usable app.
 8. **Files in and out:** drop, drag out, clipboard.
 9. **Settings, bookmarks, properties.**
 10. **Shipping on Windows:** installer with a check for WebView2, updates, tray, signing.
-11. **Linux:** build and try WPE WebKit, then decide.
+11. **Linux:** a page of a plugin on Wayland is being tried on `proto/pdf-on-wayland`; decide with its results.
 
 ## Opinion
 
