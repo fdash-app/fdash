@@ -4,6 +4,8 @@
 //! It is a window of the system above the drawing of the app (`WS_CHILD`). What the app draws in its place is hidden, so
 //! the app moves it ([`WebView::place`]), cuts holes for what lies over it ([`WebView::cut`]) or hides it.
 
+#[cfg(any(windows, test))]
+mod rules;
 mod types;
 #[cfg(windows)]
 #[expect(

@@ -183,14 +183,7 @@ impl WebArea {
     /// Cuts holes for what lies over it, in pixels of the window.
     pub fn cut(&self, over: &[Place]) {
         let (own, _) = self.place.get();
-        let holes: Vec<_> = over
-            .iter()
-            .map(|place| Place {
-                x: place.x - own.x,
-                y: place.y - own.y,
-                ..*place
-            })
-            .collect();
+        let holes: Vec<_> = over.iter().map(|place| place.within(own)).collect();
         if let Some(view) = &self.view {
             view.cut(&holes);
         }
@@ -245,16 +238,9 @@ impl WebArea {
 }
 
 pub fn place_of(bounds: Bounds<Pixels>, scale: f32) -> Place {
-    #[expect(clippy::cast_possible_truncation, reason = "pixels of a screen")]
-    let pixels = |length: Pixels| (length.as_f32() * scale).round() as i32;
-    let (left, top) = (pixels(bounds.left()), pixels(bounds.top()));
-    Place {
-        x: left,
-        y: top,
-        // From edge to edge, so that rounding leaves no gap.
-        width: pixels(bounds.right()) - left,
-        height: pixels(bounds.bottom()) - top,
-    }
+    let [left, top, right, bottom] =
+        [bounds.left(), bounds.top(), bounds.right(), bounds.bottom()].map(|edge| edge.as_f32());
+    Place::between(left, top, right, bottom, scale)
 }
 
 impl Render for WebArea {

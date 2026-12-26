@@ -13,6 +13,30 @@ pub struct Place {
     pub height: i32,
 }
 
+impl Place {
+    /// The pixels between edges given in units of the app, each rounded on its own, so that neighbours leave no gap.
+    pub fn between(left: f32, top: f32, right: f32, bottom: f32, scale: f32) -> Self {
+        #[expect(clippy::cast_possible_truncation, reason = "pixels of a screen")]
+        let pixels = |length: f32| (length * scale).round() as i32;
+        let (x, y) = (pixels(left), pixels(top));
+        Self {
+            x,
+            y,
+            width: pixels(right) - x,
+            height: pixels(bottom) - y,
+        }
+    }
+
+    /// The same place from the corner of `outer`, as [`crate::WebView::cut`] wants it.
+    pub fn within(self, outer: Self) -> Self {
+        Self {
+            x: self.x - outer.x,
+            y: self.y - outer.y,
+            ..self
+        }
+    }
+}
+
 pub struct WebViewOptions {
     /// Where the web view keeps its files. Its processes belong to this folder.
     pub user_data: PathBuf,
@@ -52,6 +76,32 @@ pub struct Request {
     pub headers: Vec<(String, String)>,
 }
 
+impl Request {
+    /// Makes the asked range end after `most` bytes, one without an end too: an answer is one whole body in memory,
+    /// and the browser asks for the rest. What is no range of this form stays for the core to judge.
+    pub fn bound_range(&mut self, most: u64) {
+        for (name, value) in &mut self.headers {
+            if !name.eq_ignore_ascii_case("range") {
+                continue;
+            }
+            if let Some(range) = bounded(value, most) {
+                *value = range;
+            }
+        }
+    }
+}
+
+fn bounded(range: &str, most: u64) -> Option<String> {
+    let (first, last) = range.strip_prefix("bytes=")?.split_once('-')?;
+    let first: u64 = first.parse().ok()?;
+    let end = first.saturating_add(most.saturating_sub(1));
+    let last = match last {
+        "" => end,
+        last => last.parse::<u64>().ok()?.min(end),
+    };
+    Some(format!("bytes={first}-{last}"))
+}
+
 /// What a page gets for a request.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct Answer {
@@ -81,4 +131,69 @@ pub enum WebViewEvent {
     FocusWent,
     /// A process of the web view ended, or it could not start.
     Failed(String),
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn neighbours_leave_no_gap_at_any_scale() {
+        for scale in [1.0, 1.25, 1.5, 1.75, 2.0] {
+            let left = Place::between(0.0, 10.3, 333.3, 400.7, scale);
+            let right = Place::between(333.3, 10.3, 800.0, 400.7, scale);
+            assert_eq!(left.x + left.width, right.x, "at {scale}");
+            assert_eq!((left.y, left.height), (right.y, right.height));
+        }
+    }
+
+    #[test]
+    fn a_place_is_told_from_the_corner_of_the_web_view() {
+        let place = |x, y| Place {
+            x,
+            y,
+            width: 30,
+            height: 40,
+        };
+        assert_eq!(place(110, 60).within(place(100, 80)), place(10, -20));
+    }
+
+    fn range(value: &str) -> String {
+        let mut request = Request {
+            method: "GET".to_owned(),
+            url: String::new(),
+            headers: vec![
+                ("Accept".to_owned(), "bytes=0-".to_owned()),
+                ("Range".to_owned(), value.to_owned()),
+            ],
+        };
+        request.bound_range(100);
+        assert_eq!(request.headers[0].1, "bytes=0-", "another header stays");
+        request.headers.remove(1).1
+    }
+
+    #[test]
+    fn a_range_ends_after_the_most_of_an_answer() {
+        assert_eq!(range("bytes=0-"), "bytes=0-99");
+        assert_eq!(range("bytes=50-1000"), "bytes=50-149");
+        assert_eq!(range("bytes=50-60"), "bytes=50-60");
+        let last = u64::MAX;
+        assert_eq!(
+            range(&format!("bytes={last}-")),
+            format!("bytes={last}-{last}")
+        );
+    }
+
+    #[test]
+    fn what_is_no_plain_range_stays() {
+        for value in [
+            "bytes=-500",
+            "bytes=0-9,20-29",
+            "bytes=a-b",
+            "items=0-9",
+            "",
+        ] {
+            assert_eq!(range(value), value);
+        }
+    }
 }

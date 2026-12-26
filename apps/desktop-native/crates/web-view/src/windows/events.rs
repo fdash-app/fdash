@@ -22,6 +22,7 @@ use windows::Win32::UI::Input::KeyboardAndMouse::{
 use windows::core::{Interface as _, PWSTR, Result, w};
 
 use super::requests::{Responder, request_of};
+use crate::rules::{is_of_origin, may_load};
 use crate::{Answer, Key, Leaving, WebViewEvent, WebViewOptions};
 
 type OnEvent = Rc<dyn Fn(WebViewEvent)>;
@@ -34,7 +35,7 @@ pub(super) fn listen(
     controller: &ICoreWebView2Controller,
     view: &ICoreWebView2,
 ) -> Result<()> {
-    let origin = format!("{}/", options.origin);
+    let origin = options.origin;
     pages(on_event, &origin, view)?;
     requests(on_event, origin, environment, view)?;
     refuse(on_event, view)?;
@@ -49,8 +50,7 @@ fn pages(on_event: &OnEvent, origin: &str, view: &ICoreWebView2) -> Result<()> {
                 return Ok(());
             };
             let url = url_of(&arguments)?;
-            // The browser's PDF viewer makes itself a frame out of an empty one.
-            if !url.starts_with(&origin) && url != "about:blank" {
+            if !may_load(&origin, &url) {
                 // SAFETY: called while the event is told.
                 unsafe { arguments.SetCancel(true) }?;
                 on_event(WebViewEvent::Refused(url));
@@ -124,7 +124,7 @@ fn requests(
         };
         let request = request_of(&arguments)?;
         let responder = Responder::new(environment.clone(), arguments)?;
-        if request.url.starts_with(&origin) {
+        if is_of_origin(&origin, &request.url) {
             on_event(WebViewEvent::Requested(request, responder));
         } else {
             let answer = Answer {

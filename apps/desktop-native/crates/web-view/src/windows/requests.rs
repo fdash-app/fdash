@@ -7,6 +7,7 @@ use webview2_com::take_pwstr;
 use windows::Win32::UI::Shell::SHCreateMemStream;
 use windows::core::{HSTRING, PWSTR, Result};
 
+use crate::rules::header_lines;
 use crate::{Answer, Request};
 
 /// Answers one request. Dropped without an answer, the request fails.
@@ -36,13 +37,6 @@ impl Responder {
     }
 
     fn set(&self, answer: &Answer) -> Result<()> {
-        let headers = answer.headers.iter();
-        // A header with a line break would be two.
-        let headers =
-            headers.filter(|(name, value)| !format!("{name}{value}").contains(['\r', '\n']));
-        let headers: Vec<_> = headers
-            .map(|(name, value)| format!("{name}: {value}"))
-            .collect();
         // SAFETY: on the thread of the web view, as all of this crate; the stream copies the bytes.
         unsafe {
             let body = (!answer.body.is_empty()).then(|| SHCreateMemStream(Some(&answer.body)));
@@ -50,7 +44,7 @@ impl Responder {
                 body.flatten().as_ref(),
                 i32::from(answer.status),
                 &HSTRING::from(if answer.status < 400 { "OK" } else { "Error" }),
-                &HSTRING::from(headers.join("\r\n")),
+                &HSTRING::from(header_lines(&answer.headers)),
             )?;
             self.arguments.SetResponse(&response)
         }

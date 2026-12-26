@@ -8,7 +8,7 @@ use gpui::Context;
 use super::{Shown, WebArea};
 use crate::pages::{ORIGIN, OWN, frame_page, probe_page, version_of};
 
-/// The most of a file in one answer: WebView2 wants the whole body at once, so an open range is cut.
+/// The most of a file in one answer: WebView2 wants the whole body at once, so a longer range is cut.
 const PART: u64 = 4 * 1024 * 1024;
 
 impl WebArea {
@@ -43,18 +43,14 @@ impl WebArea {
         let path = bare.map_or(path, |name| {
             format!("/api/v1/fs/content?path=/media/{name}&disposition=inline")
         });
-        let mut headers = request.headers.clone();
-        for (name, value) in &mut headers {
-            if name.eq_ignore_ascii_case("range") {
-                *value = bounded(value);
-            }
-        }
+        let mut request = request.clone();
+        request.bound_range(PART);
         let (told, answer) = oneshot::channel();
         if own.is_none() {
             let request = FileRequest {
-                method: request.method.clone(),
+                method: request.method,
                 path: path.clone(),
-                headers,
+                headers: request.headers,
             };
             self.core.fetch(request, move |answer| {
                 let _ = told.send(answer);
@@ -90,16 +86,4 @@ impl WebArea {
             })
         })
     }
-}
-
-/// A range without an end, or a long one, ends after [`PART`]; the browser asks for the rest.
-fn bounded(range: &str) -> String {
-    let parsed = || {
-        let (first, last) = range.strip_prefix("bytes=")?.split_once('-')?;
-        let first: u64 = first.parse().ok()?;
-        let most = first.saturating_add(PART - 1);
-        let last = last.parse().map_or(most, |last: u64| last.min(most));
-        Some(format!("bytes={first}-{last}"))
-    };
-    parsed().unwrap_or_else(|| range.to_owned())
 }

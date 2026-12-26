@@ -5,7 +5,7 @@ use std::sync::OnceLock;
 
 use windows::Win32::Foundation::{COLORREF, HWND, LPARAM, LRESULT, RECT, WPARAM};
 use windows::Win32::Graphics::Gdi::{
-    CombineRgn, CreateRectRgn, CreateSolidBrush, DeleteObject, FillRect, HDC, InvalidateRect,
+    CombineRgn, CreateRectRgn, CreateSolidBrush, DeleteObject, FillRect, HDC, HRGN, InvalidateRect,
     RGN_DIFF, SetWindowRgn,
 };
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
@@ -19,6 +19,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
 use windows::core::{Error, PCWSTR, Result, w};
 
 use crate::Place;
+use crate::rules::color_number;
 
 const CLASS: PCWSTR = w!("FdashWebView");
 
@@ -57,8 +58,8 @@ impl Container {
         self.window
     }
 
-    pub fn color(&self, [red, green, blue]: [u8; 3]) {
-        let color = isize::from(red) | isize::from(green) << 8 | isize::from(blue) << 16;
+    pub fn color(&self, color: [u8; 3]) {
+        let color = color_number(color) as isize;
         // SAFETY: our window; the number is a colour and never read as a pointer.
         unsafe {
             SetWindowLongPtrW(self.window, GWLP_USERDATA, color);
@@ -96,17 +97,7 @@ impl Container {
             }
             let mut client = RECT::default();
             let _ = GetClientRect(self.window, &raw mut client);
-            let region = CreateRectRgn(0, 0, client.right, client.bottom);
-            for hole in holes {
-                let hole = CreateRectRgn(
-                    hole.x,
-                    hole.y,
-                    hole.x.saturating_add(hole.width),
-                    hole.y.saturating_add(hole.height),
-                );
-                CombineRgn(Some(region), Some(region), Some(hole), RGN_DIFF);
-                let _ = DeleteObject(hole.into());
-            }
+            let region = region_without(client.right, client.bottom, holes);
             if SetWindowRgn(self.window, Some(region), true) == 0 {
                 let _ = DeleteObject(region.into());
             }
@@ -124,6 +115,25 @@ impl Drop for Container {
     fn drop(&mut self) {
         // SAFETY: our window. It fails when the parent is gone, and with it this one.
         let _ = unsafe { DestroyWindow(self.window) };
+    }
+}
+
+/// All of an area but the holes. The caller deletes it or gives it away.
+fn region_without(width: i32, height: i32, holes: &[Place]) -> HRGN {
+    // SAFETY: plain calls; each hole is deleted here.
+    unsafe {
+        let region = CreateRectRgn(0, 0, width, height);
+        for hole in holes {
+            let hole = CreateRectRgn(
+                hole.x,
+                hole.y,
+                hole.x.saturating_add(hole.width),
+                hole.y.saturating_add(hole.height),
+            );
+            CombineRgn(Some(region), Some(region), Some(hole), RGN_DIFF);
+            let _ = DeleteObject(hole.into());
+        }
+        region
     }
 }
 
@@ -178,4 +188,28 @@ unsafe extern "system" fn procedure(
     }
     // SAFETY: the arguments are passed on as they came.
     unsafe { DefWindowProcW(window, message, wide, long) }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use windows::Win32::Graphics::Gdi::PtInRegion;
+
+    #[test]
+    fn holes_are_left_out_also_where_they_overlap_or_reach_past_the_edge() {
+        let hole = |x, y, width, height| Place {
+            x,
+            y,
+            width,
+            height,
+        };
+        let region = region_without(100, 80, &[hole(10, 10, 20, 20), hole(20, 20, 200, 20)]);
+        // SAFETY: the region is ours and deleted once.
+        let is_in = |x, y| unsafe { PtInRegion(region, x, y) }.as_bool();
+        assert!(is_in(0, 0) && is_in(9, 10) && is_in(30, 19) && is_in(99, 40));
+        assert!(!is_in(10, 10) && !is_in(25, 25) && !is_in(99, 39));
+        assert!(!is_in(100, 0) && !is_in(120, 30));
+        // SAFETY: as above.
+        let _ = unsafe { DeleteObject(region.into()) };
+    }
 }
