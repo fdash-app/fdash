@@ -1,4 +1,4 @@
-import { expect, type Locator, type Page } from "@playwright/test";
+import { expect, type Locator, type Page, type Route } from "@playwright/test";
 
 /**
  * The browser around the app: its address, Back and Forward (the mouse buttons and a phone's
@@ -18,6 +18,31 @@ export class BrowserHistory {
   async open(address: string): Promise<void> {
     await this.#page.goto(address);
     await expect(this.#lists.or(this.#page.getByRole("alert"))).not.toHaveCount(0);
+  }
+
+  /**
+   * Opens `address` on a slow server: `key` is pressed in the page shown before, after the browser asked for the new one.
+   * (Nothing can be looked for in a page that waits for another one.)
+   */
+  async openAndPress(address: string, key: string): Promise<void> {
+    await this.#whenAsked(address, async (route) => {
+      await this.#page.keyboard.press(key);
+      await route.continue();
+    });
+    await this.open(address);
+  }
+
+  /** As {@link openAndPress}, but the server has nothing to show, so the page stays. */
+  async stayAndPress(address: string, key: string): Promise<void> {
+    await this.#whenAsked(address, async (route) => {
+      await this.#page.keyboard.press(key);
+      await route.fulfill({ status: 204 });
+    });
+    await expect(this.#page.goto(address)).rejects.toThrow("net::ERR_ABORTED");
+  }
+
+  async #whenAsked(address: string, answer: (route: Route) => Promise<void>): Promise<void> {
+    await this.#page.route((url) => `${url.pathname}${url.search}` === address, answer, { times: 1 });
   }
 
   /** Loads the page again and waits for a list. */

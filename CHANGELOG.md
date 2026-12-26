@@ -49,6 +49,8 @@ break things, which "Breaking changes" then names first; a new patch version (0.
 - Home, End and the other cursor keys show the cursor again when you scrolled away from it, also when it is on the first or last row already and stays there.
 - Rename (F2) and the menu of a file opened with the keyboard scroll to the file they are for. After you had scrolled away, the name was edited out of view.
 - Files that appear, go or change above what you are looking at no longer move the list or make it jump to the cursor, also when the file under the cursor itself is deleted.
+- On a phone, going back from the details of a plugin's screen shows the list at once. A key pressed right after it was lost while the plugin answered.
+- An address, bookmark or reload that is still loading is no longer cancelled when a dialog or menu closes meanwhile.
 - A list no longer jumps back to the cursor when only its height changes: another window size, a turned phone, a bar that appears under it.
 - On Windows no process of fdash stays behind when fdash ends just as it starts a plugin or a job. Such a process did nothing, but it kept the program's file in use until you ended it or restarted the computer.
 - The image viewer shows SVG files of up to 5 MB. It said that they could not be shown, in every browser.

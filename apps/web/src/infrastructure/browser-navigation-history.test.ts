@@ -5,6 +5,7 @@ import { BrowserNavigationHistory, type HistoryWindow } from "./browser-navigati
 function fakeWindow(pathname: string, search = "") {
   const calls: unknown[][] = [];
   const listeners = new Set<(event: PopStateEvent) => void>();
+  const signals = new Map<string, () => void>();
   const location = { pathname, search, hash: "" };
   const window: HistoryWindow = {
     history: {
@@ -14,10 +15,15 @@ function fakeWindow(pathname: string, search = "") {
       go: (delta?: number) => void calls.push(["go", delta]),
     },
     location,
-    addEventListener: (_type, listener) => void listeners.add(listener),
+    // The history's own listeners, which stay as long as the page, are the ones that take part in the capture.
+    addEventListener: (type: string, listener: (event: PopStateEvent) => void, options?: object) => {
+      if (type === "beforeunload" || options !== undefined) signals.set(type, listener as () => void);
+      else listeners.add(listener);
+    },
     removeEventListener: (_type, listener) => void listeners.delete(listener),
   };
-  return { window, calls, listeners, location };
+  const happens = (type: string) => signals.get(type)?.();
+  return { window, calls, listeners, location, happens };
 }
 
 describe("BrowserNavigationHistory", () => {
@@ -58,6 +64,30 @@ describe("BrowserNavigationHistory", () => {
     stop();
     expect(fake.listeners.size).toBe(0);
     expect(seen).toEqual([{ address: "/?path=/work", state: { s: 1 } }]);
+  });
+
+  it("does not move while the page is about to go, as that would cancel the load of the next one", () => {
+    const fake = fakeWindow("/");
+    const history = new BrowserNavigationHistory(fake.window, "x");
+    fake.happens("beforeunload");
+    // The key that closes a dialog, whose entry goes then.
+    fake.happens("keydown");
+    history.go(-1);
+    expect(fake.calls).toEqual([]);
+  });
+
+  it.each(["keydown", "pointerdown", "popstate"])("makes up for it when the page stays: %s", (next) => {
+    const fake = fakeWindow("/");
+    const history = new BrowserNavigationHistory(fake.window, "x");
+    fake.happens("beforeunload");
+    history.go(-1);
+    fake.happens(next);
+    fake.happens(next);
+    history.go(-2);
+    expect(fake.calls).toEqual([
+      ["go", -1],
+      ["go", -2],
+    ]);
   });
 
   it("gives every page load its own id", () => {

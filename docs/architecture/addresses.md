@@ -49,4 +49,6 @@ folder changes of all tabs.
   (`Platform.history`); `features/shell/use-navigation.ts` creates the controller (in `App`) and
   runs it from `AppShell` with the selection back entry; `App` wraps the shell in ui-kit's
   `BackEntryProvider`, so ui-kit `Dialog`, `Sheet` and the dropdown `Menu` add a back entry while
-  open (`useBackEntry`) and close on Back first.
+  open (`useBackEntry`) and close on Back first. While the page is about to go (`beforeunload`) the adapter keeps a `go` back, because it
+  would cancel the load; when the page stays after all, the next key, press or Back finds it done. A load that begins in the few
+  milliseconds between a `go` and its `popstate` is still cancelled by the browser.

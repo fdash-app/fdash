@@ -1081,6 +1081,7 @@ ui.table("Contacts", contacts, {
   within a group.
 - **Details of a row**: put the table into `ui.split([table], current && { key: current.id, title, parts, open, onClose })` and set `current` in `onCursor`. Set `open` only in
   `onOpen`, and back to `false` in `onClose`: with little room the details cover the list, and moving the cursor should not do that.
+  fdash uncovers the list itself as soon as the user goes back, before `onClose` has answered.
 - **`key` says which record the details are of**: the key of the row, or the keys of all rows they are of (`chosen.map(({ id }) => id)`, in any order). What
   is typed before the details of the next row are here goes into that row once they are; what comes too late for its own record never goes into
   another one, and fdash says so with the text. Set what `key` is made of at once in `onCursor` and `onSelect`, before any `await`; the log of the plugin warns otherwise.
