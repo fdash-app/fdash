@@ -17,10 +17,10 @@
 // budget.
 //
 // Usage: pnpm measure:startup [runs]
-import { spawn } from "node:child_process";
 import { appendFileSync, existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
-import { createServer } from "node:net";
 import { join, resolve } from "node:path";
+import { launch } from "../bench/src/core-target.ts";
+import { freePort } from "../bench/src/free-port.ts";
 import { repositoryServer } from "../dev/src/repository-core.ts";
 import { buildRelease } from "../rust/build-release.mjs";
 import { openWebMeter } from "./measure-web.mjs";
@@ -68,74 +68,37 @@ function prepareFolder() {
   for (let index = 0; index < ENTRIES; index += 1) writeFileSync(join(folder, `file-${index}.txt`), "");
 }
 
-function freePort() {
-  return new Promise((resolvePort, reject) => {
-    const server = createServer();
-    server.once("error", reject);
-    server.listen(0, "127.0.0.1", () => {
-      const address = server.address();
-      server.close(() => resolvePort(typeof address === "object" && address ? address.port : 0));
-    });
-  });
-}
-
-const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
-
 async function measureOnce(run, web) {
   const configDir = join(workDir, `config-${run}`);
-  rmSync(configDir, { recursive: true, force: true });
-  mkdirSync(configDir, { recursive: true });
-  const port = await freePort();
-  const origin = `http://127.0.0.1:${port}`;
-  const base = `${origin}/api/v1`;
-  const started = performance.now();
-  const server = spawn(command[0], command.slice(1), {
-    cwd: repo,
-    stdio: ["ignore", "ignore", "pipe"],
-    env: {
-      ...process.env,
-      ...env,
-      NODE_ENV: "production",
-      FDASH_CONFIG: join(configDir, "fdash.toml"),
-      FDASH_ROOTS: `media=${mediaDir}:ro`,
-      FDASH_HOST: "127.0.0.1",
-      FDASH_PORT: String(port),
-      FDASH_LOG_LEVEL: "warn",
-      FDASH_WEB_DIR: webDir,
+  const { instance } = await launch(
+    {
+      kind: "start",
+      command,
+      cwd: repo,
+      port: await freePort(),
+      extraEnv: { ...env, FDASH_ROOTS: `media=${mediaDir}:ro`, FDASH_WEB_DIR: webDir },
     },
-  });
-  let stderr = "";
-  server.stderr.on("data", (chunk) => {
-    stderr += chunk;
-  });
-  const exited = new Promise((done) => server.once("exit", (code, signal) => done({ code, signal })));
+    configDir,
+    [],
+    TIMEOUT_MS,
+  );
+  const health = performance.now() - instance.spawnedAt;
   try {
-    let health;
-    while (health === undefined) {
-      if (server.exitCode !== null) throw new Error(`the server exited early:\n${stderr}`);
-      if (performance.now() - started > TIMEOUT_MS) throw new Error("the server did not become healthy");
-      const response = await fetch(`${base}/health`).catch(() => undefined);
-      if (response?.ok) health = performance.now() - started;
-      else await sleep(5);
-    }
-    const listing = await fetch(`${base}/fs/list?path=${encodeURIComponent(`/media/${folderName}`)}`);
+    const path = encodeURIComponent(`/media/${folderName}`);
+    const listing = await fetch(`${instance.origin}/api/v1/fs/list?path=${path}`);
     const body = await listing.json();
     if (!listing.ok || body.entries?.length !== ENTRIES) {
       throw new Error(`unexpected listing: ${listing.status} ${JSON.stringify(body).slice(0, 300)}`);
     }
-    const firstListing = performance.now() - started;
-    const webFirstListing = await web.measure(origin, `/media/${folderName}`, "file-");
+    const firstListing = performance.now() - instance.spawnedAt;
+    const webFirstListing = await web.measure(instance.origin, `/media/${folderName}`, "file-");
     if (!STOPS_ON_SIGTERM) return { health, firstListing, webFirstListing };
-    const stopping = performance.now();
-    server.kill("SIGTERM");
-    const exit = await exited;
-    const stop = performance.now() - stopping;
-    if (exit.code !== 0) throw new Error(`SIGTERM ended the server with ${JSON.stringify(exit)}:\n${stderr}`);
-    return { health, firstListing, webFirstListing, stop };
+    const { stopMs, exitCode } = await instance.stop();
+    if (exitCode !== 0) throw new Error(`SIGTERM ended the server with ${exitCode}:\n${instance.log()}`);
+    return { health, firstListing, webFirstListing, stop: stopMs };
   } finally {
-    server.kill("SIGKILL");
     // Windows keeps the folder of a running process's files locked.
-    await exited;
+    await instance.stop();
     rmSync(configDir, { recursive: true, force: true });
   }
 }

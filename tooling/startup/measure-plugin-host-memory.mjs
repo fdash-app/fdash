@@ -8,17 +8,16 @@
 // the private part (USS).
 //
 // Usage: node tooling/startup/measure-plugin-host-memory.mjs [hosts]   (after `tsc -b`)
-import { spawn } from "node:child_process";
-import { once } from "node:events";
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
+import { launch } from "../bench/src/core-target.ts";
+import { freePort } from "../bench/src/free-port.ts";
 import { repositoryServer } from "../dev/src/repository-core.ts";
 import { stageBuiltinPlugins } from "../docker/stage-plugins.mjs";
 import { buildDebug } from "../rust/cargo.mjs";
 
 const repo = resolve(".");
 const hosts = Number(process.argv[2] ?? 4);
-const port = 18089;
 const workDir = join(repo, ".test-tmp/plugin-host-memory");
 const pluginsDir = join(workDir, "plugins");
 if (process.platform !== "linux") {
@@ -89,31 +88,24 @@ for (const id of ["checksum", "archive-zip"]) {
 }
 
 const start = repositoryServer(repo);
-const server = spawn(start.command[0], start.command.slice(1), {
-  stdio: ["ignore", "ignore", "inherit"],
-  env: {
-    ...process.env,
-    ...start.env,
-    FDASH_CONFIG: join(workDir, "config/fdash.toml"),
-    FDASH_BUILTIN_PLUGINS_DIR: pluginsDir,
-    FDASH_ROOTS: `media=${join(workDir, "media")}`,
-    FDASH_HOST: "127.0.0.1",
-    FDASH_PORT: String(port),
-    FDASH_LOG_LEVEL: "warn",
+const { instance } = await launch(
+  {
+    kind: "start",
+    command: start.command,
+    cwd: repo,
+    port: await freePort(),
+    extraEnv: { ...start.env, FDASH_BUILTIN_PLUGINS_DIR: pluginsDir },
+    onStderr: (text) => process.stderr.write(text),
   },
-});
-const ended = once(server, "exit");
-const base = `http://127.0.0.1:${port}/api/v1`;
+  join(workDir, "config"),
+  [{ id: "media", dir: join(workDir, "media") }],
+  30_000,
+);
 const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
 const rows = [];
 try {
-  const deadline = Date.now() + 30_000;
-  while (!(await fetch(`${base}/health`).catch(() => undefined))?.ok) {
-    if (server.exitCode !== null || Date.now() > deadline) throw new Error("the core did not start");
-    await sleep(20);
-  }
   for (const { id, command } of commands) {
-    const response = await fetch(`${base}/plugins/${id}/commands/${command}`, {
+    const response = await fetch(`${instance.origin}/api/v1/plugins/${id}/commands/${command}`, {
       method: "POST",
       headers: { "x-fdash": "1", "content-type": "application/json" },
       body: JSON.stringify({ selection: [], layout: "dual", pointer: "fine" }),
@@ -122,10 +114,9 @@ try {
   }
   // Let start-up garbage settle, as an idle host would.
   await sleep(2_000);
-  for (const { id } of commands) rows.push({ plugin: id, ...memoryOf(hostPid(server.pid, id)) });
+  for (const { id } of commands) rows.push({ plugin: id, ...memoryOf(hostPid(instance.pid, id)) });
 } finally {
-  server.kill("SIGTERM");
-  await ended;
+  await instance.stop();
   rmSync(workDir, { recursive: true, force: true });
 }
 
