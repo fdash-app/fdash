@@ -5,6 +5,8 @@ use std::collections::VecDeque;
 
 use crate::bytes::Missing;
 use crate::file::{BLOCK_BYTES, TextFile};
+use crate::layout::Layout;
+use crate::lines::Edge;
 use crate::window::{LaidBlock, TextWindow};
 
 /// How many rows are kept over and under what is seen, or this many views if that is more.
@@ -110,7 +112,7 @@ impl Loader {
     }
 
     /// Goes to the end of the file; what is missing of it is only added when it is little.
-    pub fn go_to_end(&mut self, file: &TextFile, window: &TextWindow) {
+    pub fn go_to_end(&mut self, file: &TextFile, window: &TextWindow<impl Layout>) {
         let missing = file.end().saturating_sub(window.to());
         if window.blocks.is_empty() || missing > MOST_ADDED || self.is_going() {
             self.go_to(Target::END);
@@ -126,7 +128,7 @@ impl Loader {
 
     /// Whether the text is scrolled down to `end`, which was reached once, or to the end the file has now. What was
     /// added since may be loaded under it without the reader having moved.
-    pub fn is_at(&self, file: &TextFile, window: &TextWindow, end: u64) -> bool {
+    pub fn is_at(&self, file: &TextFile, window: &TextWindow<impl Layout>, end: u64) -> bool {
         if self.is_going() {
             return false;
         }
@@ -138,11 +140,11 @@ impl Loader {
     }
 
     /// Does what can be done with the bytes that are here.
-    pub fn work(&mut self, file: &mut TextFile, window: &mut TextWindow) -> Work {
+    pub fn work(&mut self, file: &mut TextFile, window: &mut TextWindow<impl Layout>) -> Work {
         self.try_work(file, window).unwrap_or(Work::Waiting)
     }
 
-    fn try_work(&mut self, file: &mut TextFile, window: &mut TextWindow) -> Result<Work, Missing> {
+    fn try_work(&mut self, file: &mut TextFile, window: &mut TextWindow<impl Layout>) -> Result<Work, Missing> {
         if let Some(target) = self.opening {
             file.open(target.byte)?;
             window.take_encoding(file.encoding);
@@ -178,18 +180,41 @@ impl Loader {
     }
 }
 
-/// Shows another place once all that is seen there is here.
-fn go(target: Target, file: &mut TextFile, window: &mut TextWindow) -> Result<(), Missing> {
+/// Shows another place once all that is seen there is here. The rest of a small file is added later, as when the reader
+/// scrolls.
+fn go<L: Layout>(
+    target: Target,
+    file: &mut TextFile,
+    window: &mut TextWindow<L>,
+) -> Result<(), Missing> {
     let edge = file.edge_at(target.byte)?;
-    let (end, byte) = (file.end(), target.byte.min(file.end()));
-    let height = window.height;
-    let is_all = file.is_small();
-    let mut room = if is_all { u64::MAX } else { MOST_BYTES };
+    let byte = target.byte.min(file.end());
     let mut blocks = VecDeque::new();
+    let is_here = around(target, edge, file, window, &mut blocks);
+    if is_here.is_err() {
+        window.forget(blocks);
+        return is_here;
+    }
+    window.replace(blocks, byte, target.fraction * window.height);
+    window.take_encoding(file.encoding);
+    Ok(())
+}
+
+/// The blocks that fill the view with the target in its place.
+fn around(
+    target: Target,
+    edge: Edge,
+    file: &mut TextFile,
+    window: &mut TextWindow<impl Layout>,
+    blocks: &mut VecDeque<LaidBlock>,
+) -> Result<(), Missing> {
+    let byte = target.byte.min(file.end());
+    let height = window.height;
+    let mut room = MOST_BYTES;
     let (mut above, mut below) = (0.0, 0.0);
     let under = (1.0 - target.fraction) * height;
     let mut from = edge;
-    while (is_all && from.at < end) || (room > 0 && (from.at <= byte || below < under)) {
+    while room > 0 && (from.at <= byte || below < under) {
         let Some(block) = file.block_after(from)? else {
             break;
         };
@@ -203,7 +228,7 @@ fn go(target: Target, file: &mut TextFile, window: &mut TextWindow) -> Result<()
     // At the end of the file there may be less under the place than wanted, so more is seen over it.
     let over = target.fraction * height + (under - below).max(0.0);
     let mut to = edge.at;
-    while is_all || (room > 0 && above < over) {
+    while room > 0 && above < over {
         let Some(block) = file.block_before(to)? else {
             break;
         };
@@ -213,13 +238,11 @@ fn go(target: Target, file: &mut TextFile, window: &mut TextWindow) -> Result<()
         above += before;
         blocks.push_front(laid);
     }
-    window.replace(blocks, byte, target.fraction * height);
-    window.take_encoding(file.encoding);
     Ok(())
 }
 
 /// Lets go what is far away, and adds one block where it is missing most; `false` when all is there.
-fn step(file: &mut TextFile, window: &mut TextWindow) -> Result<bool, Missing> {
+fn step<L: Layout>(file: &mut TextFile, window: &mut TextWindow<L>) -> Result<bool, Missing> {
     if !file.is_small() {
         while drop_one(window) {}
     }
@@ -231,7 +254,7 @@ fn step(file: &mut TextFile, window: &mut TextWindow) -> Result<bool, Missing> {
     let block = if last.is_open && file.end() > last.to {
         // Its last line went on since.
         let block = file.block_after(last.edge())?;
-        block.map(|block| (TextWindow::replace_last as Add, block))
+        block.map(|block| (TextWindow::replace_last as Add<L>, block))
     } else {
         let margin = wanted_margin(file, window);
         let needs_below = margins.below < margin && last.to < file.end();
@@ -243,10 +266,10 @@ fn step(file: &mut TextFile, window: &mut TextWindow) -> Result<bool, Missing> {
         let needs_above = margins.above < above && first.from > file.start;
         if needs_below && (!needs_above || margins.below <= margins.above) {
             let block = file.block_after(last.behind(file.encoding))?;
-            block.map(|block| (TextWindow::append as Add, block))
+            block.map(|block| (TextWindow::append as Add<L>, block))
         } else if needs_above {
             let block = file.block_before(first.from)?;
-            block.map(|block| (TextWindow::prepend as Add, block))
+            block.map(|block| (TextWindow::prepend as Add<L>, block))
         } else {
             None
         }
@@ -259,13 +282,13 @@ fn step(file: &mut TextFile, window: &mut TextWindow) -> Result<bool, Missing> {
     Ok(true)
 }
 
-type Add = fn(&mut TextWindow, crate::file::Block);
+type Add<L> = fn(&mut TextWindow<L>, crate::file::Block);
 
-fn full_margin(window: &TextWindow) -> f64 {
+fn full_margin(window: &TextWindow<impl Layout>) -> f64 {
     MARGIN_ROWS.max(MARGIN_VIEWS * window.height)
 }
 
-fn wanted_margin(file: &TextFile, window: &TextWindow) -> f64 {
+fn wanted_margin(file: &TextFile, window: &TextWindow<impl Layout>) -> f64 {
     if file.is_small() {
         f64::INFINITY
     } else if window.loaded() + BLOCK_BYTES <= MOST_AHEAD {
@@ -276,7 +299,7 @@ fn wanted_margin(file: &TextFile, window: &TextWindow) -> f64 {
     }
 }
 
-fn drop_one(window: &mut TextWindow) -> bool {
+fn drop_one(window: &mut TextWindow<impl Layout>) -> bool {
     if window.blocks.len() < 2 {
         return false;
     }
@@ -296,12 +319,12 @@ fn drop_one(window: &mut TextWindow) -> bool {
         is_held(window.blocks.back()),
     ];
     let [first, last] = [window.blocks.front(), window.blocks.back()]
-        .map(|laid| laid.map_or(0.0, |laid| crate::window::rows(laid.rows.len())));
+        .map(|laid| laid.map_or(0.0, |laid| laid.extent.height));
     if !holds_last && margins.below - last > margin {
-        window.blocks.pop_back();
+        window.drop_last();
         true
     } else if !holds_first && margins.above - first > margin {
-        window.blocks.pop_front();
+        window.drop_first();
         true
     } else {
         false

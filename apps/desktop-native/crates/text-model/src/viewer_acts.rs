@@ -1,5 +1,6 @@
 //! What the user does with a text: keys, the mouse, the bars and the buttons.
 
+use crate::layout::{Layout, PointerAct};
 use crate::loader::Target;
 use crate::options::TextOption;
 use crate::positions::target_of;
@@ -57,23 +58,12 @@ pub enum TextAct {
         rows: f64,
         columns: f64,
     },
-    /// The loaded lines are so many columns wide, where the drawing knows better than the count.
-    Wide(usize),
     /// A finger began to scroll, or it and its momentum ended.
     Touched(bool),
     /// The user selected these bytes in the drawing.
     Selected(Option<(u64, u64)>),
     Bar(TextAxis, BarAct),
-    Pressed {
-        row: f64,
-        column: f64,
-        clicks: usize,
-    },
-    Dragged {
-        row: f64,
-        column: f64,
-    },
-    Released,
+    Pointer(PointerAct),
     Tool(TextTool),
     /// The user went into the field of the panel with the mouse.
     FieldPressed,
@@ -81,7 +71,7 @@ pub enum TextAct {
     TextFocused,
 }
 
-impl TextViewer {
+impl<L: Layout> TextViewer<L> {
     pub fn act(&mut self, act: TextAct) {
         match act {
             TextAct::Sized { rows, columns } => {
@@ -98,7 +88,6 @@ impl TextViewer {
                     self.left = columns.max(0.0);
                 }
             }
-            TextAct::Wide(columns) => self.window.widest = self.window.widest.max(columns),
             TextAct::Touched(is_touched) => self.window.is_touched = is_touched,
             TextAct::Selected(range) => {
                 self.news = None;
@@ -109,30 +98,17 @@ impl TextViewer {
                 self.window.held = self.selection.range();
             }
             TextAct::Bar(axis, act) => self.move_bar(axis, act),
-            TextAct::Pressed {
-                row,
-                column,
-                clicks,
-            } => {
-                self.is_field_used = false;
-                self.news = None;
-                let column = self.text_column(column);
-                self.selection.press(&self.window, row, column, clicks);
+            TextAct::Pointer(act) => {
+                if matches!(act, PointerAct::Pressed { .. }) {
+                    self.is_field_used = false;
+                    self.news = None;
+                }
+                L::pointed(self, act);
             }
-            TextAct::Dragged { row, column } => {
-                let column = self.text_column(column);
-                self.selection.drag(&self.window, row, column);
-            }
-            TextAct::Released => self.selection.dragged = None,
             TextAct::Tool(tool) => self.press_tool(tool),
             TextAct::FieldPressed => self.is_field_used = self.panel.is_some(),
             TextAct::TextFocused => self.is_field_used = false,
         }
-    }
-
-    /// A column of the view as one of the row.
-    fn text_column(&self, column: f64) -> f64 {
-        column - rows(self.numbers.columns()) + self.left
     }
 
     fn scroll(&mut self, by: f64) {
@@ -171,7 +147,7 @@ impl TextViewer {
                 if axis == TextAxis::Across {
                     self.left = position * self.most_left();
                 } else if self.file.is_small() {
-                    let most = rows(self.window.row_count()) - self.height;
+                    let most = self.window.total() - self.height;
                     self.window.scroll_to(position * most.max(0.0));
                 } else {
                     let (byte, fraction) = target_of(position, self.file.start, self.file.end());

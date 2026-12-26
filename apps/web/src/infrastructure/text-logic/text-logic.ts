@@ -6,12 +6,18 @@
 import wasmUrl from "./text-logic.wasm?url";
 import type { TextView, ToolName } from "./text-view.ts";
 
-/** The browser as the judge of widths, asked while the logic works. */
-export interface TextMeasure {
-  /** How many columns a character takes beside any other one; below zero when only the text around it tells. */
-  columnsOf(character: number): number;
-  /** Where the rows of each line behind the first begin, counted in characters. */
-  breakLines(lines: readonly string[], columns: number): readonly (readonly number[])[];
+/** What the logic asks of the document while it works. Heights are in rows, widths in columns; blocks have numbers. */
+export interface TextLayout {
+  fit(wraps: boolean, numbers: number): void;
+  /** Lays out a new block, whose lines have marks between them, and answers how high it is. */
+  lay(block: number, text: string): number;
+  heightOf(block: number): number;
+  widthOf(block: number): number;
+  forget(block: number): void;
+  /** Where the row begins that is so far under the top of a block. */
+  rowAt(block: number, under: number): readonly [line: number, unit: number];
+  topOf(block: number, line: number, unit: number): number;
+  leftOf(block: number, line: number, unit: number): number;
 }
 
 interface Exports {
@@ -20,10 +26,9 @@ interface Exports {
   output_length(): number;
   open(place: number, wordWrap: boolean, lineNumbers: boolean, now: number): void;
   set_options(wordWrap: boolean, lineNumbers: boolean): void;
-  fonts_changed(): void;
+  laid_anew(): void;
   sized(rows: number, columns: number): void;
   scrolled_to(rows: number, columns: number): void;
-  wide(columns: number): void;
   touched(isTouched: boolean): void;
   selected(block: number, line: number, unit: number, toBlock: number, toLine: number, toUnit: number): void;
   unselected(): void;
@@ -45,7 +50,6 @@ interface Exports {
   found_counts(scan: number, all: number): void;
   scan_failed(scan: number, why: number): void;
   settle(now: number): number;
-  block(id: number): number;
   copied(): number;
 }
 
@@ -58,6 +62,9 @@ function compile(): Promise<WebAssembly.Module> {
   });
   return compiled;
 }
+
+/** A line and a unit of it as one number (`crates/text-web/src/page.rs`). */
+const UNITS = 65_536;
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
@@ -74,16 +81,21 @@ export class TextLogic {
     compile().catch(() => undefined);
   }
 
-  static async start(measure: TextMeasure): Promise<TextLogic> {
+  static async start(layout: TextLayout): Promise<TextLogic> {
     let logic: TextLogic | undefined;
     const imports = {
       page: {
-        columns_of: (character: number) => measure.columnsOf(character),
-        break_lines: (from: number, length: number, columns: number) => {
-          const lines = logic?.read(from, length).split("\n") ?? [];
-          const answer = measure.breakLines(lines, columns).flatMap((places) => [places.length, ...places]);
-          logic?.write(new Uint8Array(Uint32Array.from(answer).buffer));
+        fit: (wraps: number, numbers: number) => layout.fit(wraps !== 0, numbers),
+        lay: (id: number, from: number, length: number) => layout.lay(id, logic?.read(from, length) ?? ""),
+        height_of: (id: number) => layout.heightOf(id),
+        width_of: (id: number) => layout.widthOf(id),
+        forget: (id: number) => layout.forget(id),
+        row_at: (id: number, under: number) => {
+          const [line, unit] = layout.rowAt(id, under);
+          return line * UNITS + unit;
         },
+        top_of: (id: number, line: number, unit: number) => layout.topOf(id, line, unit),
+        left_of: (id: number, line: number, unit: number) => layout.leftOf(id, line, unit),
       },
     };
     const instance = await WebAssembly.instantiate(await compile(), imports);
@@ -130,10 +142,9 @@ export class TextLogic {
     this.#calls.set_options(wordWrap, lineNumbers);
   }
 
-  fontsChanged = () => this.#calls.fonts_changed();
+  laidAnew = () => this.#calls.laid_anew();
   sized = (rows: number, columns: number) => this.#calls.sized(rows, columns);
   scrolledTo = (rows: number, columns: number) => this.#calls.scrolled_to(rows, columns);
-  wide = (columns: number) => this.#calls.wide(columns);
   touched = (isTouched: boolean) => this.#calls.touched(isTouched);
   selected = (spots: readonly [number, number, number, number, number, number]) =>
     this.#calls.selected(...spots);
@@ -210,11 +221,6 @@ export class TextLogic {
 
   settle(now: number): TextView {
     return JSON.parse(this.#taken(this.#calls.settle(now)) ?? "null") as TextView;
-  }
-
-  /** The lines of a block, with marks between them (`text-lines.ts`). */
-  block(id: number): string {
-    return this.#taken(this.#calls.block(id)) ?? "";
   }
 
   copied(): string | undefined {

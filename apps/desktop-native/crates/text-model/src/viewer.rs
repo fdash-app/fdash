@@ -12,14 +12,13 @@ use crate::options::{TextOption, TextOptions};
 use crate::scans::{ScanAsk, ScanWish, Scans};
 use crate::search::Search;
 use crate::selection::{Selection, copied};
+use crate::grid::Grid;
+use crate::layout::{Fit, Layout};
 use crate::viewer_acts::TextAxis;
 use crate::window::{TextWindow, rows};
 
 /// How long the text has to stand still until its place is kept with the tab.
 const REST_MS: u64 = 500;
-/// How often the text moves while the pointer is dragged past its edge.
-const PULL_MS: u64 = 30;
-const MOST_PULLED: f64 = 3.0;
 const TRIES: u32 = 3;
 
 /// What the app shall do for a text.
@@ -47,10 +46,11 @@ pub enum Failure {
     NotRead(String),
 }
 
+/// `L` is how its drawing lays lines out.
 #[derive(Debug)]
-pub struct TextViewer {
+pub struct TextViewer<L = Grid> {
     pub(super) file: TextFile,
-    pub(super) window: TextWindow,
+    pub(super) window: TextWindow<L>,
     pub(super) loader: Loader,
     pub(super) follow: Follow,
     pub(super) numbers: LineNumbers,
@@ -84,14 +84,13 @@ pub struct TextViewer {
     pub(super) asks: Vec<TextAsk>,
     pub(super) now: u64,
     has_more: bool,
-    pull_due: Option<u64>,
     /// The place last seen, when it is kept, and the kept one.
     seen: u64,
     rest_due: Option<u64>,
     kept: u64,
 }
 
-impl TextViewer {
+impl<L: Layout> TextViewer<L> {
     /// Shows the text from the byte `place` on.
     pub fn new(place: u64, options: TextOptions, now: u64) -> Self {
         let mut viewer = Self {
@@ -123,7 +122,6 @@ impl TextViewer {
             asks: Vec::new(),
             now,
             has_more: false,
-            pull_due: None,
             seen: place,
             rest_due: None,
             kept: place,
@@ -153,15 +151,23 @@ impl TextViewer {
         self.file.bytes.rest();
     }
 
+    /// The drawing has another width or font: nothing it said of the text holds.
+    pub fn laid_anew(&mut self) {
+        self.window.lay_again();
+    }
+
     /// The columns the text has beside the numbers.
     pub(super) fn text_columns(&self) -> usize {
         self.width.saturating_sub(self.numbers.columns()).max(1)
     }
 
     fn lay_out(&mut self) {
-        let columns = self.options.word_wrap.then(|| self.text_columns());
-        self.window
-            .lay_out(self.file.encoding, columns, self.height);
+        let fit = Fit {
+            wraps: self.options.word_wrap,
+            columns: self.text_columns(),
+            numbers: self.numbers.columns(),
+        };
+        self.window.lay_out(self.file.encoding, fit, self.height);
     }
 
     /// Does all that can be done now, and says what to ask for the rest.
@@ -170,7 +176,7 @@ impl TextViewer {
         if self.find_bar.is_due(now) {
             self.find(false);
         }
-        self.pull();
+        L::pull(self);
         self.lay_out();
         self.has_more = false;
         if self.failure.is_none() && !self.is_stalled {
@@ -232,23 +238,7 @@ impl TextViewer {
         if self.options.word_wrap {
             return 0.0;
         }
-        rows(self.window.widest().saturating_sub(self.text_columns()))
-    }
-
-    /// Moves the text while the pointer is dragged past its edge.
-    fn pull(&mut self) {
-        let Some((row, column)) = self.selection.dragged else {
-            self.pull_due = None;
-            return;
-        };
-        let past = row.min(0.0) + (row - self.height).max(0.0);
-        if past == 0.0 {
-            self.pull_due = None;
-        } else if self.pull_due.is_none_or(|due| due <= self.now) {
-            self.pull_due = Some(self.now + PULL_MS);
-            self.window.scroll_by(past.clamp(-MOST_PULLED, MOST_PULLED));
-            self.selection.drag(&self.window, row, column);
-        }
+        (self.window.widest() - rows(self.text_columns())).max(0.0)
     }
 
     fn keep_place(&mut self) {
@@ -276,7 +266,7 @@ impl TextViewer {
             follow,
             self.numbers.due().filter(|_| self.is_shown),
             self.find_bar.due(),
-            self.pull_due,
+            self.window.layout.pull_due(),
             self.rest_due.filter(|_| is_quiet),
         ]
         .into_iter()

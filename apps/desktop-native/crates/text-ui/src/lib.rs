@@ -107,21 +107,21 @@ fn image_lines(image: &ImageBody) -> Vec<String> {
 
 /// The header of a text, its open panel, and its rows.
 fn text_lines(text: &TextBody) -> Vec<String> {
-    let note = text.note.as_ref().map(|note| format!("  {}", note.text));
+    let note = text.frame.note.as_ref().map(|note| format!("  {}", note.text));
     let mut lines = vec![format!(
         "{}  {}{}",
-        text.status,
-        text.place,
+        text.frame.status,
+        text.frame.place,
         note.unwrap_or_default()
     )];
     lines.extend(
-        text.panel
+        text.frame.panel
             .as_ref()
             .map(|panel| format!("{}: {}_  {}", panel.label, panel.text, panel.outcome)),
     );
     lines.extend(text.rows.iter().map(|row| {
         let number = row.number.as_deref().unwrap_or_default();
-        let width = text.number_columns.saturating_sub(2);
+        let width = text.frame.number_columns.saturating_sub(2);
         let mut line = if width > 0 {
             format!("{number:>width$}  ")
         } else {

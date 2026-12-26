@@ -40,8 +40,8 @@ export interface BarView {
 /** Two places in the loaded text: block, line and unit of the first, then of the one behind the last. */
 export type Spots = readonly [number, number, number, number, number, number];
 
-/** A loaded block: its id, its rows and how many lines of the file begin before it. */
-export type LoadedBlock = readonly [id: number, rows: number, before: number | null];
+/** A loaded block: its id and how many lines of the file begin before it. */
+export type LoadedBlock = readonly [id: number, before: number | null];
 
 export type TextOption = "wordWrap" | "lineNumbers";
 
@@ -69,7 +69,6 @@ export interface TextView {
   /** Rows of the loaded text over the view, and columns beside it. */
   readonly scrolled: number;
   readonly left: number;
-  readonly widest: number;
   readonly numberColumns: number;
   readonly status: string;
   readonly place: string;

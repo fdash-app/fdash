@@ -25,11 +25,10 @@ const byteOf = (state: ViewState | null): number => {
   return typeof byte === "number" && Number.isSafeInteger(byte) && byte > 0 ? byte : 0;
 };
 
-/** The text of a viewer's tab, drawn with the font of `place`; `undefined` until it is there. */
+/** The text of a viewer's tab; `undefined` until it is there. */
 export function useOpenText(
   tabId: string,
   data: ViewerData,
-  place: HTMLElement | null,
   keepPlace: (path: VfsPathDto, state: ViewState) => void,
 ): { readonly text: OpenText | undefined; readonly options: Options; readonly error: string | undefined } {
   const client = useCoreClient();
@@ -46,7 +45,7 @@ export function useOpenText(
   useEffect(() => TextLogic.prepare(), []);
 
   const key = JSON.stringify([data.viewerId, data.path]);
-  const isReady = place !== null && !saved.isPending;
+  const isReady = !saved.isPending;
   useEffect(() => {
     if (!isReady) return undefined;
     const { path, state } = latest.current.data;
@@ -78,7 +77,7 @@ export function useOpenText(
       later = setTimeout(keep, KEEP_MS);
     };
     let opened: OpenText | undefined;
-    openText(tabId, key, place, {
+    openText(tabId, key, {
       client,
       pluginId: PLUGIN,
       path,
@@ -102,7 +101,7 @@ export function useOpenText(
       opened?.session.rest();
       setText(undefined);
     };
-  }, [tabId, key, isReady, place, client, queryClient]);
+  }, [tabId, key, isReady, client, queryClient]);
 
   useEffect(() => {
     text?.session.act((logic) => logic.setOptions({ wordWrap, lineNumbers }));

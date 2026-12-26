@@ -8,7 +8,7 @@
 
 mod support;
 
-use fdash_app_model::text::{BarAct, BarView, PieceMark, TextAct, TextAxis, TextBody, TextTool};
+use fdash_app_model::text::{BarAct, BarView, PieceMark, PointerAct, TextAct, TextAxis, TextBody, TextTool};
 use fdash_app_model::view::BodyView;
 use fdash_app_model::{Event, Side};
 use support::core::Desk;
@@ -78,11 +78,11 @@ fn marked(desk: &Desk, mark: PieceMark) -> Vec<String> {
 }
 
 fn down(desk: &Desk) -> BarView {
-    body(desk).down.unwrap()
+    body(desk).frame.down.unwrap()
 }
 
 fn outcome(desk: &Desk) -> String {
-    body(desk).panel.unwrap().outcome
+    body(desk).frame.panel.unwrap().outcome
 }
 
 fn lines(count: u64) -> String {
@@ -98,10 +98,10 @@ fn large(line: u64) -> String {
 fn a_small_text_is_shown_with_an_exact_bar() {
     let mut desk = with_text(lines(100));
     let text = body(&desk);
-    assert_eq!(text.status, "792 B · UTF-8");
+    assert_eq!(text.frame.status, "792 B · UTF-8");
     assert_eq!(rows(&desk)[..2], ["line 1", "line 2"]);
     assert_eq!(text.rows.len(), 10);
-    assert_eq!(text.down.unwrap().share, Some(0.1));
+    assert_eq!(text.frame.down.unwrap().share, Some(0.1));
     desk.keys(&["End"]);
     assert_eq!(rows(&desk).last().unwrap(), "line 100");
     assert_eq!(down(&desk).position, 1.0);
@@ -117,7 +117,7 @@ fn long_lines_wrap_or_scroll_across() {
     assert_eq!(rows(&desk).len(), 4);
     desk.keys(&["Alt+Z"]);
     assert_eq!(rows(&desk).len(), 2);
-    assert!(body(&desk).across.is_some());
+    assert!(body(&desk).frame.across.is_some());
     // Saved as the setting of the plugin, for the web app too.
     assert_eq!(desk.contents.options, (false, false));
     desk.keys(&["ArrowRight"]);
@@ -132,8 +132,8 @@ fn an_option_that_cannot_be_saved_goes_back() {
     desk.contents.is_saving_refused = true;
     desk.keys(&["Alt+N"]);
     let text = body(&desk);
-    assert_eq!(text.number_columns, 0);
-    assert_eq!(text.note.unwrap().text, "The setting could not be saved.");
+    assert_eq!(text.frame.number_columns, 0);
+    assert_eq!(text.frame.note.unwrap().text, "The setting could not be saved.");
 }
 
 #[test]
@@ -165,7 +165,7 @@ fn the_bar_of_a_large_file_goes_to_any_place_of_it() {
         (middle - 10..=middle + 1).any(|line| large(line) == first),
         "{first}"
     );
-    assert!(body(&desk).place.starts_with("50 %"));
+    assert!(body(&desk).frame.place.starts_with("50 %"));
     let count = 5 * GIB / 64;
     move_bar(&mut desk, BarAct::Drag(1.0));
     assert_eq!(rows(&desk)[9], large(count));
@@ -209,7 +209,7 @@ fn numbers_and_a_line_of_a_large_file_come_from_the_core() {
     assert!(rows(&desk)[0].starts_with("line 00040000000 "));
     let text = body(&desk);
     assert_eq!(text.rows[0].number.as_deref(), Some("40000000"));
-    assert!(text.panel.is_none());
+    assert!(text.frame.panel.is_none());
 }
 
 #[test]
@@ -231,7 +231,7 @@ fn searching_marks_counts_and_goes_round() {
     assert_eq!(outcome(&desk), "Not found");
     // The first Escape closes the panel, the second one the text.
     desk.keys(&["Escape"]);
-    assert!(body(&desk).panel.is_none());
+    assert!(body(&desk).frame.panel.is_none());
     desk.keys(&["Escape"]);
     assert_eq!(desk.app.active_side(), Side::Left);
 }
@@ -297,7 +297,7 @@ fn a_file_that_became_another_one_is_told() {
     let mut desk = with_large();
     desk.contents.put(NOTES, "short");
     desk.keys(&["End"]);
-    let note = body(&desk).note.unwrap();
+    let note = body(&desk).frame.note.unwrap();
     assert_eq!(
         (note.text.as_str(), note.is_failure),
         ("The file has changed.", true)
@@ -309,15 +309,15 @@ fn a_file_that_became_another_one_is_told() {
 #[test]
 fn the_mouse_selects_and_the_keys_copy() {
     let mut desk = with_text("alpha beta\ngamma delta\n");
-    let pressed = |clicks| TextAct::Pressed {
+    let pressed = |clicks| TextAct::Pointer(PointerAct::Pressed {
         row: 0.5,
         column: 7.2,
         clicks,
-    };
-    let to = TextAct::Dragged {
+    });
+    let to = TextAct::Pointer(PointerAct::Dragged {
         row: 1.5,
         column: 5.0,
-    };
+    });
     let mut copies = |acts: &[TextAct], keys: &[&str]| {
         for wanted in acts {
             act(&mut desk, *wanted);
@@ -325,7 +325,7 @@ fn the_mouse_selects_and_the_keys_copy() {
         desk.keys(keys);
         desk.copied.take().unwrap()
     };
-    let end = TextAct::Released;
+    let end = TextAct::Pointer(PointerAct::Released);
     assert_eq!(copies(&[pressed(1), to, end], &["Ctrl+C"]), "eta\ngamma");
     assert_eq!(copies(&[pressed(2), end], &["Ctrl+C"]), "beta");
     assert_eq!(copies(&[pressed(3), end], &["Ctrl+C"]), "alpha beta\n");
@@ -338,7 +338,7 @@ fn too_much_is_not_copied() {
     let mut desk = with_large();
     desk.keys(&["Ctrl+A", "Ctrl+C"]);
     assert_eq!(desk.copied, None);
-    assert!(body(&desk).note.unwrap().text.contains("up to 2 MiB"));
+    assert!(body(&desk).frame.note.unwrap().text.contains("up to 2 MiB"));
 }
 
 #[test]
@@ -386,15 +386,15 @@ fn other_encodings_and_bytes_that_are_no_text() {
     utf16.extend("Ahoj\nsvěte 😀".encode_utf16().flat_map(u16::to_le_bytes));
     let desk = with_text(utf16);
     assert_eq!(rows(&desk), ["Ahoj", "světe 😀"]);
-    assert!(body(&desk).status.contains("UTF-16"));
+    assert!(body(&desk).frame.status.contains("UTF-16"));
 
     let desk = with_text(b"caf\xe9\n".to_vec());
     assert_eq!(rows(&desk)[0], "café");
-    assert!(body(&desk).note.unwrap().text.contains("Windows-1252"));
+    assert!(body(&desk).frame.note.unwrap().text.contains("Windows-1252"));
 
     let desk = with_text(b"a\0b\x01".to_vec());
     assert_eq!(rows(&desk), ["a\u{2400}b\u{2401}"]);
-    assert!(body(&desk).note.unwrap().text.contains("binary"));
+    assert!(body(&desk).frame.note.unwrap().text.contains("binary"));
 
-    assert_eq!(body(&with_text("")).status, "0 B · UTF-8");
+    assert_eq!(body(&with_text("")).frame.status, "0 B · UTF-8");
 }

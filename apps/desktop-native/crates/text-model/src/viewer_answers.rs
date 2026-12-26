@@ -1,12 +1,13 @@
 //! What comes back to a text from the core: bytes, the token of the scans, what they found.
 
 use crate::bytes::{News, RangeAnswer};
+use crate::layout::Layout;
 use crate::loader::Target;
 use crate::scans::{ScanAnswer, ScanFailure, ScanProgress};
 use crate::search::Searched;
 use crate::viewer::{Failure, Panel, TextViewer};
 
-impl TextViewer {
+impl<L: Layout> TextViewer<L> {
     pub fn ranged(&mut self, id: u64, answer: Result<RangeAnswer, String>) {
         match answer {
             Ok(answer) => match self.file.bytes.take(id, answer) {

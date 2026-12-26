@@ -1,16 +1,16 @@
 //! Searching from the place that is seen, and bringing what was found into view.
 
+use crate::layout::Layout;
 use crate::loader::Target;
 use crate::scans::TextMatch;
 use crate::search::Searched;
 use crate::viewer::TextViewer;
 use crate::window::rows;
-use crate::wrap::columns_of;
 
 /// Where in the view a match is shown that was not seen: with some of the text before it.
 const FOUND_AT: f64 = 0.3;
 
-impl TextViewer {
+impl<L: Layout> TextViewer<L> {
     pub(super) fn find(&mut self, back: bool) {
         self.find_bar.take(&mut self.search, &mut self.scans);
         let is_seen = |found: &TextMatch| {
@@ -52,15 +52,12 @@ impl TextViewer {
 
     /// Scrolls across when a loaded match is out of sight there.
     fn show_across(&mut self, found: TextMatch) {
-        let Some((block, row)) = self.window.row_of(found.byte) else {
+        let Some(laid) = self.window.block_of(found.byte) else {
             return;
         };
-        let Some(laid) = self.window.blocks.get(block) else {
-            return;
-        };
-        let begins = laid.place(row);
-        let columns = |to| rows(columns_of(laid.block.slice(begins, to), self.file.encoding));
-        let (from, to) = (columns(found.byte), columns(found.byte + found.bytes));
+        let laid = laid.asked(self.file.encoding);
+        let [from, to] = [found.byte, found.byte + found.bytes]
+            .map(|byte| self.window.layout.left_of(laid, byte));
         let width = rows(self.text_columns());
         if from < self.left || to > self.left + width {
             let left = from - (width * FOUND_AT).min((width - (to - from)).max(0.0));

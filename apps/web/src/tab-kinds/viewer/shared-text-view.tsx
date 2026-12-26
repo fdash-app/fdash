@@ -3,7 +3,7 @@ import { VIEWER_HEADER_COMMANDS, type ViewerData, viewedName } from "@fdash-app/
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useOpenText } from "../../features/shared-text/use-open-text.ts";
 import { useViewersView } from "../../features/viewers/viewers-context.ts";
-import { TEXT_FONT, TextBody } from "../../ui/shared-text/text-body.tsx";
+import { TextBody } from "../../ui/shared-text/text-body.tsx";
 import { HeaderTools } from "../header-tools.tsx";
 import type { PageViewPlace } from "../page-view.tsx";
 
@@ -17,8 +17,7 @@ export interface SharedTextViewProps extends PageViewPlace {
 export function SharedTextView(props: SharedTextViewProps) {
   const { tab, form, active, focusToken, onFocus, data } = props;
   const { keepPlace } = useViewersView();
-  const [measuring, setMeasuring] = useState<HTMLElement | null>(null);
-  const { text, options, error } = useOpenText(tab.id, data, measuring, (path, state) =>
+  const { text, options, error } = useOpenText(tab.id, data, (path, state) =>
     keepPlace(tab.id, data.viewerId, path, state),
   );
   const name = viewedName(data);
@@ -64,11 +63,6 @@ export function SharedTextView(props: SharedTextViewProps) {
       {text === undefined ? null : (
         <TextBody key={text.key} name={name} text={text} wordWrap={options.wordWrap} ref={place} />
       )}
-      <pre
-        ref={setMeasuring}
-        aria-hidden="true"
-        className={`invisible m-0 h-0 overflow-hidden whitespace-pre-wrap wrap-anywhere ${TEXT_FONT}`}
-      />
     </ViewerFrame>
   );
 }

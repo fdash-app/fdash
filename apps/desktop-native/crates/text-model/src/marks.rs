@@ -5,6 +5,7 @@ use fdash_contracts::TEXT_MATCHES_MAX;
 
 use crate::scans::{MatchesQuestion, Query, ScanQuestion, Scans, TextMatch};
 use crate::search::Search;
+use crate::layout::Layout;
 use crate::window::TextWindow;
 
 /// How far around the view matches are asked for, in views, so that not every step of scrolling asks.
@@ -50,7 +51,7 @@ impl FoundMarks {
     }
 
     /// To be called when other text is seen or another match is the current one: asks for what is missing.
-    pub fn look(&mut self, search: &Search, window: &TextWindow, size: u64, scans: &mut Scans) {
+    pub fn look(&mut self, search: &Search, window: &TextWindow<impl Layout>, size: u64, scans: &mut Scans) {
         let current = search.current();
         if current.is_none() || *search.query() != self.query || size != self.size {
             if let Some(asked) = self.asked.take() {

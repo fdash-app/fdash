@@ -4,7 +4,7 @@
 //!
 //! Texts and bytes go in through [`input`]: the page asks for room, writes there and calls the function that takes it.
 
-mod judge;
+mod page;
 mod view;
 
 use std::cell::RefCell;
@@ -14,13 +14,15 @@ use fdash_text_model::{
     Spot, TextAct, TextAxis, TextMatch, TextOptions, TextViewer,
 };
 
+type Text = TextViewer<page::Page>;
+
 thread_local! {
-    static TEXT: RefCell<Option<TextViewer>> = const { RefCell::new(None) };
+    static TEXT: RefCell<Option<Text>> = const { RefCell::new(None) };
     static INPUT: RefCell<Vec<u8>> = const { RefCell::new(Vec::new()) };
     static OUTPUT: RefCell<String> = const { RefCell::new(String::new()) };
 }
 
-fn with<T: Default>(act: impl FnOnce(&mut TextViewer) -> T) -> T {
+fn with<T: Default>(act: impl FnOnce(&mut Text) -> T) -> T {
     TEXT.with_borrow_mut(|text| text.as_mut().map(act).unwrap_or_default())
 }
 
@@ -91,9 +93,7 @@ pub extern "C" fn open(place: f64, word_wrap: bool, line_numbers: bool, now: f64
         word_wrap,
         line_numbers,
     };
-    let mut text = TextViewer::new(whole(place), options, whole(now));
-    text.measure_by(Box::new(judge::Page));
-    TEXT.set(Some(text));
+    TEXT.set(Some(Text::new(whole(place), options, whole(now))));
 }
 
 #[unsafe(no_mangle)]
@@ -106,9 +106,10 @@ pub extern "C" fn set_options(word_wrap: bool, line_numbers: bool) {
     });
 }
 
+/// The view has another width, or the text another font.
 #[unsafe(no_mangle)]
-pub extern "C" fn fonts_changed() {
-    with(|text| text.measure_by(Box::new(judge::Page)));
+pub extern "C" fn laid_anew() {
+    with(TextViewer::laid_anew);
 }
 
 #[unsafe(no_mangle)]
@@ -119,11 +120,6 @@ pub extern "C" fn sized(rows: f64, columns: usize) {
 #[unsafe(no_mangle)]
 pub extern "C" fn scrolled_to(rows: f64, columns: f64) {
     with(|text| text.act(TextAct::ScrolledTo { rows, columns }));
-}
-
-#[unsafe(no_mangle)]
-pub extern "C" fn wide(columns: usize) {
-    with(|text| text.act(TextAct::Wide(columns)));
 }
 
 #[unsafe(no_mangle)]
@@ -141,14 +137,15 @@ pub extern "C" fn selected(
     to_line: usize,
     to_unit: usize,
 ) {
-    let spot = |block, line, unit| Spot {
-        block: whole(block),
-        line,
-        unit,
-    };
     with(|text| {
-        let from = text.byte_of(spot(block, line, unit));
-        let to = text.byte_of(spot(to_block, to_line, to_unit));
+        let from = text.byte_of(whole(block), Spot { line, unit });
+        let to = text.byte_of(
+            whole(to_block),
+            Spot {
+                line: to_line,
+                unit: to_unit,
+            },
+        );
         text.act(TextAct::Selected(from.zip(to)));
     });
 }
@@ -325,15 +322,9 @@ pub extern "C" fn settle(now: f64) -> *const u8 {
     give(with(|text| Some(view::settled(text, whole(now)))))
 }
 
-/// The lines of a loaded block.
-#[unsafe(no_mangle)]
-pub extern "C" fn block(id: f64) -> *const u8 {
-    give(with(|text| text.text_of_block(whole(id))))
-}
-
 /// The selected text.
 #[unsafe(no_mangle)]
 pub extern "C" fn copied() -> *const u8 {
-    give(with(TextViewer::copied))
+    give(with(Text::copied))
 }
 

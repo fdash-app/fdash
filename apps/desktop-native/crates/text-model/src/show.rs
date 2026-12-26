@@ -3,7 +3,7 @@
 use crate::positions::{position_of, target_of};
 use crate::viewer::{Failure, Panel, TextViewer};
 use crate::viewer_acts::{TextAxis, TextTool};
-use crate::window::rows;
+use crate::layout::Layout;
 use crate::sizes::Sizes;
 
 /// A button of the header or of a panel.
@@ -34,33 +34,6 @@ pub struct ToolPanelView {
     pub outcome: String,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum PieceMark {
-    Selected,
-    /// The match gone to.
-    Current,
-    Found,
-}
-
-/// Characters beside each other that look the same; each takes as many columns.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct TextPiece {
-    /// From the first column that is seen.
-    pub column: usize,
-    pub text: String,
-    /// 2 for characters that take two columns.
-    pub columns_each: usize,
-    /// All of them together.
-    pub columns: usize,
-    pub mark: Option<PieceMark>,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct TextRowView {
-    pub number: Option<String>,
-    pub pieces: Vec<TextPiece>,
-}
-
 #[derive(Debug, Clone, PartialEq)]
 pub struct BarView {
     /// How far through the text it is, from 0 to 1.
@@ -72,7 +45,8 @@ pub struct BarView {
 }
 
 #[derive(Debug, Clone, PartialEq)]
-pub struct TextBody {
+/// All that is around the lines.
+pub struct TextFrame {
     /// How much fits, as it was told last: rows and columns.
     pub size: (f64, usize),
     pub status: String,
@@ -83,26 +57,13 @@ pub struct TextBody {
     pub panel: Option<ToolPanelView>,
     /// The columns of the numbers; 0 without them.
     pub number_columns: usize,
-    /// Which part of the first row is scrolled out of sight.
-    pub hidden: f64,
-    /// Which part of the first column is.
-    pub hidden_across: f64,
-    pub rows: Vec<TextRowView>,
     pub down: Option<BarView>,
     pub across: Option<BarView>,
 }
 
-impl TextViewer {
-    pub fn body(&self, sizes: Sizes) -> TextBody {
-        TextBody {
-            rows: self.shown_rows(),
-            ..self.frame(sizes)
-        }
-    }
-
-    /// All but the rows, for a drawing that holds the loaded text itself.
-    pub fn frame(&self, sizes: Sizes) -> TextBody {
-        TextBody {
+impl<L: Layout> TextViewer<L> {
+    pub fn frame(&self, sizes: Sizes) -> TextFrame {
+        TextFrame {
             size: (self.height, self.width),
             status: self.status(sizes),
             place: self.place_text(sizes),
@@ -110,9 +71,6 @@ impl TextViewer {
             tools: self.tools(),
             panel: self.panel_view(),
             number_columns: self.numbers.columns(),
-            hidden: self.window.hidden(),
-            hidden_across: self.left.fract(),
-            rows: Vec::new(),
             down: self.down_bar(sizes),
             across: self.across_bar(),
         }
@@ -259,7 +217,7 @@ impl TextViewer {
     fn down_bar(&self, sizes: Sizes) -> Option<BarView> {
         let held = self.held_at(TextAxis::Down);
         if self.file.is_small() {
-            let (count, height) = (rows(self.window.row_count()), self.window.height);
+            let (count, height) = (self.window.total(), self.window.height);
             let most = count - height;
             return (most > 0.0).then(|| BarView {
                 position: held.unwrap_or(self.window.scrolled() / most),
@@ -278,7 +236,7 @@ impl TextViewer {
         let most = self.most_left();
         (most > 0.0).then(|| BarView {
             position: self.held_at(TextAxis::Across).unwrap_or(self.left / most),
-            share: Some(1.0 - most / rows(self.window.widest())),
+            share: Some(1.0 - most / self.window.widest()),
             label: None,
         })
     }

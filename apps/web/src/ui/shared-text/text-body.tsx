@@ -1,15 +1,12 @@
 import { cn } from "@fdash-app/ui-kit";
 import { chordOf } from "@fdash-app/web-core";
-import { type KeyboardEvent, type Ref, useEffect, useId, useMemo, useState, useSyncExternalStore } from "react";
+import { type KeyboardEvent, type Ref, useEffect, useId, useLayoutEffect, useMemo, useState, useSyncExternalStore } from "react";
 import type { OpenText } from "../../features/shared-text/open-texts.ts";
 import type { TextLogic } from "../../infrastructure/text-logic/text-logic.ts";
 import { TextBar } from "./text-bar.tsx";
 import { TextDrawing } from "./text-drawing.ts";
 import { TextPanel, TextToolbar } from "./text-toolbar.tsx";
 import { useTextEvents } from "./use-text-events.ts";
-
-/** How the text and what is measured for it look. Rows are all as high, whatever font a character is from. */
-export const TEXT_FONT = "font-mono leading-tight [tab-size:4]";
 
 export interface TextBodyProps {
   readonly name: string;
@@ -24,46 +21,34 @@ const RUNS_BUTTON: ReadonlySet<string> = new Set(["Enter", "Space", "NumpadEnter
 
 /** An open text: the line over it, its panel, the text itself and the bars. */
 export function TextBody({ name, text, wordWrap, ref }: TextBodyProps) {
-  const { session, measure } = text;
+  const { session, layout } = text;
   const view = useSyncExternalStore(session.subscribe, session.view);
   const [scroller, setScroller] = useState<HTMLDivElement | null>(null);
-  const [lines, setLines] = useState<HTMLPreElement | null>(null);
   const id = useId();
   const act = (tell: (logic: TextLogic) => void) => session.act(tell);
 
   const drawing = useMemo(
-    () =>
-      scroller === null || lines === null
-        ? undefined
-        : new TextDrawing({ scroller, text: lines }, measure, (block) => session.logic.block(block)),
-    [scroller, lines, measure, session],
+    () => (scroller === null ? undefined : new TextDrawing(scroller, layout)),
+    [scroller, layout],
   );
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (drawing === undefined || scroller === null) return undefined;
-    const resized = new ResizeObserver(() =>
-      session.act((logic) => {
-        // Another theme or density comes with another font, and always with another size.
-        if (measure.fontChanged()) logic.fontsChanged();
-        logic.sized(...drawing.size());
-      }),
-    );
+    scroller.append(layout.root);
+    const fitted = (logic: TextLogic) => {
+      // Another theme or density comes with another font, and always with another size.
+      if (layout.isAnother()) logic.laidAnew();
+      logic.sized(...drawing.size());
+    };
+    const unsubscribe = session.subscribe(() => drawing.draw(session.view()));
+    session.resume(fitted);
+    const resized = new ResizeObserver(() => session.act(fitted));
     resized.observe(scroller);
     return () => {
       resized.disconnect();
+      unsubscribe();
       drawing.end();
     };
-  }, [drawing, scroller, session, measure]);
-  useEffect(() => {
-    if (drawing === undefined) return undefined;
-    const draw = () => {
-      const now = session.view();
-      drawing.draw(now, wordWrap);
-      const widest = wordWrap ? 0 : drawing.widest(now);
-      if (widest > now.widest) session.act((logic) => logic.wide(widest));
-    };
-    draw();
-    return session.subscribe(draw);
-  }, [drawing, session, wordWrap]);
+  }, [drawing, scroller, session, layout]);
   useTextEvents(scroller, session, drawing);
 
   const { isFieldUsed } = view;
@@ -122,12 +107,7 @@ export function TextBody({ name, text, wordWrap, ref }: TextBodyProps) {
             isLarge && "[scrollbar-width:none]",
           )}
           onFocus={() => isFieldUsed && act((logic) => logic.focused(false))}
-        >
-          <pre
-            ref={setLines}
-            className={cn("group/text m-0 px-2 whitespace-pre", TEXT_FONT, wordWrap ? "w-full" : "w-max min-w-[max(100%,calc(var(--widest,0px)+var(--spacing)*4))]")}
-          />
-        </div>
+        />
         {isLarge && view.down !== null ? (
           <TextBar
             isAcross={false}

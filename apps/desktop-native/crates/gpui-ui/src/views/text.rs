@@ -33,8 +33,8 @@ pub fn text(
     cx: &Context<Root>,
 ) -> impl IntoElement + use<> {
     let bars = [
-        (TextAxis::Down, body.down.clone()),
-        (TextAxis::Across, body.across.clone()),
+        (TextAxis::Down, body.frame.down.clone()),
+        (TextAxis::Across, body.frame.across.clone()),
     ];
     let [down, across] =
         bars.map(|(axis, view)| view.map(|view| bar::bar(side, axis, view, theme, cx)));
@@ -44,7 +44,7 @@ pub fn text(
         .flex_col()
         .child(header(side, &body, theme, cx))
         .children(
-            body.panel
+            body.frame.panel
                 .as_ref()
                 .map(|panel| tool_panel(root, side, panel, theme, cx)),
         )
@@ -76,7 +76,7 @@ fn header(side: Side, body: &TextBody, theme: &Theme, cx: &Context<Root>) -> imp
         key: None,
         is_on: false,
     };
-    let note = body.note.as_ref().map(|note| {
+    let note = body.frame.note.as_ref().map(|note| {
         let color = if note.is_failure {
             colors.danger
         } else {
@@ -96,11 +96,11 @@ fn header(side: Side, body: &TextBody, theme: &Theme, cx: &Context<Root>) -> imp
             .children(retry)
     });
     tool_line(theme)
-        .child(muted(&body.status))
-        .child(muted(&body.place))
+        .child(muted(&body.frame.status))
+        .child(muted(&body.frame.place))
         .children(note)
         .child(div().flex_1())
-        .children(body.tools.iter().map(|view| tool(side, view, theme, cx)))
+        .children(body.frame.tools.iter().map(|view| tool(side, view, theme, cx)))
 }
 
 fn tool(side: Side, view: &ToolView, theme: &Theme, cx: &Context<Root>) -> impl IntoElement {

@@ -3,6 +3,7 @@
 //! before (`line-numbers.ts` of the web app's text viewer).
 
 use crate::scans::{FoundLine, ScanProgress, ScanQuestion, Scans};
+use crate::layout::Layout;
 use crate::window::{LaidBlock, TextWindow};
 
 /// How long a place has to stay before its number is asked for: a drag passes many.
@@ -65,7 +66,7 @@ impl LineNumbers {
     /// Works out what follows from what is known, and asks for the rest.
     pub fn look(
         &mut self,
-        window: &mut TextWindow,
+        window: &mut TextWindow<impl Layout>,
         start: u64,
         end: u64,
         now: u64,
@@ -114,7 +115,7 @@ impl LineNumbers {
         self.widen(window, end);
     }
 
-    pub fn answered(&mut self, found: FoundLine, window: &mut TextWindow) {
+    pub fn answered(&mut self, found: FoundLine, window: &mut TextWindow<impl Layout>) {
         let Some((byte, _)) = self.asked.take() else {
             return;
         };
@@ -139,12 +140,11 @@ impl LineNumbers {
     }
 
     /// What the header says: the line at the top, or how far counting is.
-    pub fn detail(&self, window: &TextWindow) -> Option<String> {
+    pub fn detail(&self, window: &TextWindow<impl Layout>) -> Option<String> {
         if !self.is_on {
             return None;
         }
-        let line = window.row_of(window.top()).and_then(|(block, _)| {
-            let laid = window.blocks.get(block)?;
+        let line = window.block_of(window.top()).and_then(|laid| {
             Some(laid.before? + beginning(laid, window.top() + 1))
         });
         match line {
@@ -160,7 +160,7 @@ impl LineNumbers {
         clippy::cast_sign_loss,
         reason = "a number of lines, of which only the digits count"
     )]
-    fn widen(&mut self, window: &TextWindow, end: u64) {
+    fn widen(&mut self, window: &TextWindow<impl Layout>, end: u64) {
         let lines: u64 = window
             .blocks
             .iter()
@@ -178,7 +178,7 @@ impl LineNumbers {
 }
 
 /// The loaded block in which a line begins at `byte`.
-fn holder(window: &mut TextWindow, byte: u64) -> Option<&mut LaidBlock> {
+fn holder(window: &mut TextWindow<impl Layout>, byte: u64) -> Option<&mut LaidBlock> {
     let mut blocks = window.blocks.iter_mut();
     blocks.find(|laid| {
         let mut lines = laid.block.lines.iter();
@@ -194,7 +194,7 @@ pub fn beginning(laid: &LaidBlock, byte: u64) -> u64 {
 }
 
 /// From a block that is known to all the others.
-fn spread(window: &mut TextWindow) {
+fn spread(window: &mut TextWindow<impl Layout>) {
     let Some(from) = window.blocks.iter().position(|laid| laid.before.is_some()) else {
         return;
     };

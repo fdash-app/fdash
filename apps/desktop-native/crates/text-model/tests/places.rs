@@ -1,48 +1,78 @@
-//! The text for a drawing that holds it as lines of its own, with widths that something else knows.
+//! The text for a drawing that lays its lines out itself: heights that are no whole rows, and places in its lines.
 
 #![allow(
     clippy::unwrap_used,
     clippy::indexing_slicing,
+    clippy::cast_precision_loss,
+    clippy::cast_possible_truncation,
+    clippy::cast_sign_loss,
     clippy::allow_attributes,
     reason = "a test may fail loudly"
 )]
 
 use fdash_text_model::{
-    Measure, RangeAnswer, Spot, TextAct, TextAsk, TextOptions, TextViewer,
+    Extent, Fit, Laid, Layout, RangeAnswer, Spot, TextAct, TextAsk, TextOptions, TextViewer,
+    lines_of,
 };
 
-/// Counts `é` as two columns, and says of lines with a `*` that a row begins at every third character.
-#[derive(Debug)]
-struct Odd;
+/// Each line is one and a half rows high, or three without a wrap; blocks that are let go are not asked about.
+#[derive(Debug, Default)]
+struct Odd {
+    each: f64,
+    laid: Vec<u64>,
+}
 
-impl Measure for Odd {
-    fn columns(&self, character: char) -> Option<usize> {
-        match character {
-            'é' => Some(2),
-            '…' => None,
-            _ => Some(1),
-        }
-    }
-
-    fn breaks(&self, lines: &str, _columns: usize) -> Vec<Vec<usize>> {
-        let each = |line: &str| (3..line.chars().count()).step_by(3).collect();
-        lines.split('\n').map(each).collect()
+impl Odd {
+    fn line_of(laid: Laid, byte: u64) -> f64 {
+        laid.block.lines.partition_point(|line| line.to <= byte) as f64
     }
 }
 
-/// A text that is loaded whole, eight columns wide.
-fn opened(file: &str) -> TextViewer {
-    let options = TextOptions {
-        word_wrap: true,
-        line_numbers: false,
-    };
-    let mut text = TextViewer::new(0, options, 0);
-    text.measure_by(Box::new(Odd));
-    text.act(TextAct::Sized {
-        rows: 20.0,
-        columns: 8,
-    });
-    for _ in 0..10 {
+impl Layout for Odd {
+    fn fit(&mut self, fit: Fit) {
+        self.each = if fit.wraps { 1.5 } else { 3.0 };
+    }
+
+    fn lay(&mut self, laid: Laid) -> Extent {
+        assert!(!self.laid.contains(&laid.id));
+        self.laid.push(laid.id);
+        self.extent(laid)
+    }
+
+    fn extent(&mut self, laid: Laid) -> Extent {
+        assert!(self.laid.contains(&laid.id));
+        Extent {
+            height: laid.block.lines.len() as f64 * self.each,
+            width: 0.0,
+        }
+    }
+
+    fn forget(&mut self, id: u64) {
+        let at = self.laid.iter().position(|laid| *laid == id);
+        self.laid.remove(at.unwrap());
+    }
+
+    fn row_at(&self, laid: Laid, under: f64) -> u64 {
+        let line = laid.block.lines.get((under / self.each) as usize);
+        line.map_or(laid.block.to, |line| line.from)
+    }
+
+    fn top_of(&self, laid: Laid, byte: u64) -> f64 {
+        Self::line_of(laid, byte) * self.each
+    }
+
+    fn left_of(&self, _laid: Laid, _byte: u64) -> f64 {
+        0.0
+    }
+}
+
+const WRAPPED: TextOptions = TextOptions {
+    word_wrap: true,
+    line_numbers: false,
+};
+
+fn settle(text: &mut TextViewer<Odd>, file: &str) {
+    for _ in 0..100 {
         for ask in text.settle(0) {
             let TextAsk::Range(range) = ask else { continue };
             let bytes = file.as_bytes();
@@ -55,46 +85,38 @@ fn opened(file: &str) -> TextViewer {
             text.ranged(range.id, Ok(answer));
         }
     }
+}
+
+fn opened(file: &str) -> TextViewer<Odd> {
+    let mut text = TextViewer::new(0, WRAPPED, 0);
+    text.act(TextAct::Sized {
+        rows: 20.0,
+        columns: 80,
+    });
+    settle(&mut text, file);
     text
-}
-
-fn drawn(text: &TextViewer) -> String {
-    let blocks = text.loaded_blocks();
-    blocks
-        .filter_map(|block| text.text_of_block(block.id))
-        .collect()
-}
-
-#[test]
-fn rows_are_broken_where_the_measure_says() {
-    let text = opened("éééééé\nab…defgh\nplain");
-    // Two columns each: four in a row of eight. The line only the judge knows has rows of three.
-    assert_eq!(
-        drawn(&text),
-        "éééé\u{1}éé\n\u{2}ab…\u{1}def\u{1}gh\n\u{2}plain\u{2}"
-    );
-    let rows: usize = text.loaded_blocks().map(|block| block.rows).sum();
-    assert_eq!(rows, 6);
 }
 
 #[test]
 fn a_place_in_the_drawing_is_a_byte_and_back() {
-    let file = "aé𝄞b\r\nnext";
-    let text = opened(file);
+    let text = opened("aé𝄞b\r\nnext");
     let block = text.loaded_blocks().next().unwrap().id;
     // The units are those of UTF-16: the clef has two.
-    for (line, unit, byte) in [(0, 0, 0), (0, 1, 1), (0, 2, 3), (0, 4, 7), (0, 5, 8), (1, 0, 10)] {
-        let spot = Spot { block, line, unit };
-        assert_eq!(text.byte_of(spot), Some(byte), "{spot:?}");
-        assert_eq!(text.spot_of(byte), Some(spot), "{byte}");
+    for (line, unit, byte) in [
+        (0, 0, 0),
+        (0, 1, 1),
+        (0, 2, 3),
+        (0, 4, 7),
+        (0, 5, 8),
+        (1, 0, 10),
+    ] {
+        let spot = Spot { line, unit };
+        assert_eq!(text.byte_of(block, spot), Some(byte), "{spot:?}");
+        assert_eq!(text.spot_of(byte), Some((block, spot)), "{byte}");
     }
     // Behind the line feed is the next line.
-    let behind = Spot {
-        block,
-        line: 0,
-        unit: 6,
-    };
-    assert_eq!(text.byte_of(behind), Some(10));
+    let behind = Spot { line: 0, unit: 6 };
+    assert_eq!(text.byte_of(block, behind), Some(10));
 }
 
 #[test]
@@ -106,16 +128,72 @@ fn what_is_selected_in_the_drawing_is_copied_with_line_feeds() {
     assert_eq!(text.copied(), None);
 }
 
+/// Lines of 100 bytes, more of them than are kept loaded.
+fn long() -> String {
+    (0..60_000)
+        .map(|line| format!("{line:099}\n"))
+        .collect()
+}
+
 #[test]
-fn a_block_has_another_id_once_its_rows_are_others() {
-    let mut text = opened("one two three four");
-    let before: Vec<_> = text.loaded_blocks().collect();
-    text.act(TextAct::Sized {
-        rows: 20.0,
-        columns: 30,
+fn the_same_text_stays_at_the_top_when_blocks_come_and_go() {
+    let file = long();
+    let mut text = opened(&file);
+    let mut seen = 0;
+    for _ in 0..200 {
+        let (scrolled, _) = text.scrolled();
+        text.act(TextAct::ScrolledTo {
+            rows: scrolled + 90.0,
+            columns: 0.0,
+        });
+        settle(&mut text, &file);
+        // 90 rows are 60 lines.
+        seen += 60 * 100;
+        let (_, spot) = text.spot_of(seen).unwrap();
+        assert_eq!(spot.unit, 0);
+        text.settle(1_000);
+        text.settle(2_000);
+        assert_eq!(text.place(), seen);
+    }
+}
+
+#[test]
+fn the_same_text_stays_at_the_top_when_its_rows_are_others() {
+    let file = long();
+    let mut text = opened(&file);
+    text.act(TextAct::ScrolledTo {
+        rows: 150.0,
+        columns: 0.0,
     });
-    text.settle(1);
-    let after: Vec<_> = text.loaded_blocks().collect();
-    assert_ne!(before[0].id, after[0].id);
-    assert!(after[0].rows < before[0].rows);
+    settle(&mut text, &file);
+    text.set_options(TextOptions {
+        word_wrap: false,
+        ..WRAPPED
+    });
+    settle(&mut text, &file);
+    assert_eq!(text.scrolled().0, 300.0);
+}
+
+#[test]
+fn the_lines_of_a_block_are_marked() {
+    let block = fdash_text_model::Block {
+        from: 0,
+        to: 6,
+        lines: vec![
+            fdash_text_model::Piece {
+                from: 0,
+                to: 2,
+                starts_line: false,
+            },
+            fdash_text_model::Piece {
+                from: 2,
+                to: 6,
+                starts_line: true,
+            },
+        ],
+        is_open: true,
+        bytes: b"a\nb\0cd".to_vec(),
+    };
+    let drawn = lines_of(&block, fdash_text_model::TextEncoding::default());
+    assert_eq!(drawn, "\u{3}a\n\u{2}b\u{2400}cd\u{2}");
 }

@@ -1,23 +1,74 @@
 //! The rows of a text that are seen, as pieces of one look each: what is selected, found or gone to is marked.
 
 use crate::scans::TextMatch;
-use crate::show::{PieceMark, TextPiece, TextRowView};
+use crate::show::TextFrame;
+use crate::sizes::Sizes;
 use crate::viewer::TextViewer;
-use crate::wrap::cells;
+use crate::grid::whole;
+use crate::grid::wrap::cells;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PieceMark {
+    Selected,
+    /// The match gone to.
+    Current,
+    Found,
+}
+
+/// Characters beside each other that look the same; each takes as many columns.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TextPiece {
+    /// From the first column that is seen.
+    pub column: usize,
+    pub text: String,
+    /// 2 for characters that take two columns.
+    pub columns_each: usize,
+    /// All of them together.
+    pub columns: usize,
+    pub mark: Option<PieceMark>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TextRowView {
+    pub number: Option<String>,
+    pub pieces: Vec<TextPiece>,
+}
+
+/// All that is drawn of a text on the grid.
+#[derive(Debug, Clone, PartialEq)]
+pub struct TextBody {
+    pub frame: TextFrame,
+    /// Which part of the first row is scrolled out of sight.
+    pub hidden: f64,
+    /// Which part of the first column is.
+    pub hidden_across: f64,
+    pub rows: Vec<TextRowView>,
+}
 
 impl TextViewer {
-    pub(super) fn shown_rows(&self) -> Vec<TextRowView> {
-        let Some((mut block, mut row)) = self.window.row_of(self.window.top()) else {
+    pub fn body(&self, sizes: Sizes) -> TextBody {
+        TextBody {
+            frame: self.frame(sizes),
+            hidden: self.window.scrolled().fract(),
+            hidden_across: self.left.fract(),
+            rows: self.shown_rows(),
+        }
+    }
+
+    fn shown_rows(&self) -> Vec<TextRowView> {
+        let Some((mut block, under)) = self.window.block_at(self.window.scrolled()) else {
             return Vec::new();
         };
+        let mut row = whole(under);
         let mut seen = Vec::new();
-        let mut height = -self.window.hidden();
+        let mut height = -under.fract();
         while height < self.window.height
             && let Some(laid) = self.window.blocks.get(block)
         {
-            let begun = laid.rows.iter().take(row).filter(|row| row.starts_line);
+            let divided = self.window.layout.rows(laid.id);
+            let begun = divided.iter().take(row).filter(|row| row.starts_line);
             let mut line = laid.before.map(|before| before + begun.count() as u64);
-            for (at, drawn) in laid.rows.iter().enumerate().skip(row) {
+            for drawn in divided.iter().skip(row) {
                 if height >= self.window.height {
                     break;
                 }
@@ -25,7 +76,7 @@ impl TextViewer {
                 line = line.map(|line| line + u64::from(drawn.starts_line));
                 seen.push(TextRowView {
                     number: line.filter(|_| is_numbered).map(|line| line.to_string()),
-                    pieces: self.pieces(laid.place(at), laid.bytes_of(*drawn)),
+                    pieces: self.pieces(drawn.place(&laid.block), drawn.bytes_in(&laid.block)),
                 });
                 height += 1.0;
             }
@@ -36,12 +87,7 @@ impl TextViewer {
 
     /// The part of a row that is seen.
     fn pieces(&self, begins: u64, bytes: &[u8]) -> Vec<TextPiece> {
-        #[expect(
-            clippy::cast_possible_truncation,
-            clippy::cast_sign_loss,
-            reason = "columns of a row, never below zero"
-        )]
-        let left = self.left as usize;
+        let left = whole(self.left);
         // One more on each side may be seen in part.
         let end = left + self.text_columns() + 1;
         let mut looks = Looks::new(self, begins);
@@ -99,9 +145,12 @@ impl TextViewer {
     fn is_break_selected(&self, at: u64) -> bool {
         let is_selected = |(from, to): (u64, u64)| (from..to).contains(&at);
         self.selection.range().is_some_and(is_selected) && {
-            let row = self.window.row_of(at);
+            let laid = self.window.block_of(at);
             // Else the next row goes on with the same line.
-            row.and_then(|(block, row)| Some(self.window.blocks.get(block)?.place(row))) != Some(at)
+            laid.is_none_or(|laid| {
+                let rows = self.window.layout.rows(laid.id);
+                rows.iter().all(|row| row.place(&laid.block) != at)
+            })
         }
     }
 }

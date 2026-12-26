@@ -1,47 +1,87 @@
 //! The loaded text for a drawing that holds it as lines of its own (a web page): what is loaded, and where a byte is in it.
 
 use crate::bytes::index;
-use crate::encoding::steps;
-use crate::lines::text_of;
-use crate::measure::{Judge, Measure};
+use crate::encoding::{TextEncoding, steps};
+use crate::file::Block;
+use crate::layout::Layout;
+use crate::lines::{break_length, text_of};
 use crate::scans::TextMatch;
 use crate::selection::{MOST_COPIED, copied};
 use crate::viewer::TextViewer;
-use crate::window::LaidBlock;
 
-/// Behind a row that is not the last one of its line.
-const ROW_END: char = '\u{1}';
 /// Behind a line; its own line feed, when it has one, is before it.
 const LINE_END: char = '\u{2}';
 /// Before a line that goes on one of the file.
 const GOES_ON: char = '\u{3}';
 
-/// A loaded block, whose text is asked for once.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct LoadedBlock {
     pub id: u64,
-    pub rows: usize,
     /// How many lines of the file begin before it, when that is known.
     pub before: Option<u64>,
 }
 
-/// A place in the loaded text: a block, a line of it, and units of UTF-16 in that line.
+/// A place in the text of a block: a line of it, and units of UTF-16 in that line.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Spot {
-    pub block: u64,
     pub line: usize,
     pub unit: usize,
 }
 
-impl TextViewer {
-    pub fn measure_by(&mut self, judge: Box<dyn Measure>) {
-        self.window.measure_by(Judge(judge));
+/// The lines of a block, with marks between them that no text has: controls are shown as pictures.
+pub fn lines_of(block: &Block, encoding: TextEncoding) -> String {
+    let mut text = String::with_capacity(block.bytes.len() + 2 * block.lines.len());
+    for line in &block.lines {
+        if !line.starts_line {
+            text.push(GOES_ON);
+        }
+        let bytes = block.slice(line.from, line.to);
+        text.push_str(&text_of(bytes, encoding));
+        if break_length(bytes, encoding) > 0 {
+            text.push('\n');
+        }
+        text.push(LINE_END);
     }
+    text
+}
 
+/// Where a byte is in a block; its end for one behind it.
+pub fn spot_of(block: &Block, encoding: TextEncoding, byte: u64) -> Option<Spot> {
+    let line = block.lines.partition_point(|line| line.to <= byte);
+    let line = line.min(block.lines.len().checked_sub(1)?);
+    let piece = block.lines.get(line)?;
+    let before = block.slice(piece.from, byte.clamp(piece.from, piece.to));
+    let units = if before.is_ascii() && !encoding.is_utf16() {
+        before.len() - break_length(before, encoding)
+    } else {
+        text_of(before, encoding).encode_utf16().count()
+    };
+    let unit = units + usize::from(break_length(before, encoding) > 0);
+    Some(Spot { line, unit })
+}
+
+/// The byte at a place of a block.
+pub fn byte_of(block: &Block, encoding: TextEncoding, spot: Spot) -> Option<u64> {
+    let piece = block.lines.get(spot.line)?;
+    let bytes = block.slice(piece.from, piece.to);
+    let content = bytes.len() - break_length(bytes, encoding);
+    let mut units = 0;
+    for (at, step) in steps(bytes.get(..content)?, encoding) {
+        if units >= spot.unit {
+            return Some(piece.from + at as u64);
+        }
+        units += step.character.map_or(1, char::len_utf16);
+    }
+    // Behind the text of the line, or behind its break too.
+    let is_before_break = units >= spot.unit;
+    let end = if is_before_break { content } else { bytes.len() };
+    Some(piece.from + end as u64)
+}
+
+impl<L: Layout> TextViewer<L> {
     pub fn loaded_blocks(&self) -> impl Iterator<Item = LoadedBlock> + '_ {
         self.window.blocks.iter().map(|laid| LoadedBlock {
             id: laid.id,
-            rows: laid.rows.len(),
             before: laid.before.filter(|_| self.numbers.is_on),
         })
     }
@@ -51,81 +91,16 @@ impl TextViewer {
         (self.window.scrolled(), self.left)
     }
 
-    /// The columns of the widest loaded line, where lines are not wrapped.
-    pub fn widest(&self) -> usize {
-        self.window.widest()
+    /// The block with a byte and where it is there; the end of the loaded text for one behind it.
+    pub fn spot_of(&self, byte: u64) -> Option<(u64, Spot)> {
+        let laid = self.window.block_of(byte.max(self.window.from()))?;
+        let spot = spot_of(&laid.block, self.file.encoding, byte)?;
+        Some((laid.id, spot))
     }
 
-    /// The lines of a block, with marks between them that no text has: controls are shown as pictures.
-    pub fn text_of_block(&self, id: u64) -> Option<String> {
-        let laid = self.window.blocks.iter().find(|laid| laid.id == id)?;
-        let mut text = String::with_capacity(laid.block.bytes.len() + 2 * laid.rows.len());
-        let mut rows = laid.rows.iter().peekable();
-        for line in &laid.block.lines {
-            if !line.starts_line {
-                text.push(GOES_ON);
-            }
-            let to = line.to - laid.block.from;
-            let mut is_first = true;
-            while let Some(row) = rows.next_if(|row| u64::from(row.from) < to) {
-                if !std::mem::take(&mut is_first) {
-                    text.push(ROW_END);
-                }
-                text.push_str(&text_of(laid.bytes_of(*row), self.file.encoding));
-            }
-            let bytes = laid.block.slice(line.from, line.to);
-            if crate::lines::break_length(bytes, self.file.encoding) > 0 {
-                text.push('\n');
-            }
-            text.push(LINE_END);
-        }
-        Some(text)
-    }
-
-    /// Where a byte is; the end of the loaded text for one behind it.
-    pub fn spot_of(&self, byte: u64) -> Option<Spot> {
-        let last = self.window.blocks.back()?;
-        let byte = byte.max(self.window.from());
-        let laid = self.window.blocks.iter().find(|laid| byte < laid.block.to);
-        let laid = laid.unwrap_or(last);
-        let lines = &laid.block.lines;
-        let line = lines.partition_point(|line| line.to <= byte);
-        let line = line.min(lines.len().checked_sub(1)?);
-        let piece = lines.get(line)?;
-        let before = laid.block.slice(piece.from, byte.min(piece.to));
-        Some(Spot {
-            block: laid.id,
-            line,
-            unit: self.units_of(before),
-        })
-    }
-
-    fn units_of(&self, bytes: &[u8]) -> usize {
-        text_of(bytes, self.file.encoding).encode_utf16().count()
-            + usize::from(crate::lines::break_length(bytes, self.file.encoding) > 0)
-    }
-
-    /// The byte at a place.
-    pub fn byte_of(&self, spot: Spot) -> Option<u64> {
-        let is_it = |laid: &&LaidBlock| laid.id == spot.block;
-        let laid = self.window.blocks.iter().find(is_it)?;
-        let piece = laid.block.lines.get(spot.line)?;
-        let bytes = laid.block.slice(piece.from, piece.to);
-        let content = bytes.len() - crate::lines::break_length(bytes, self.file.encoding);
-        let mut units = 0;
-        for (at, step) in steps(bytes.get(..content)?, self.file.encoding) {
-            if units >= spot.unit {
-                return Some(piece.from + at as u64);
-            }
-            units += step.character.map_or(1, char::len_utf16);
-        }
-        // Behind the text of the line, or behind its break too.
-        let end = if units >= spot.unit {
-            content
-        } else {
-            bytes.len()
-        };
-        Some(piece.from + end as u64)
+    pub fn byte_of(&self, block: u64, spot: Spot) -> Option<u64> {
+        let laid = self.window.blocks.iter().find(|laid| laid.id == block)?;
+        byte_of(&laid.block, self.file.encoding, spot)
     }
 
     /// The selected bytes.
@@ -170,7 +145,7 @@ impl TextViewer {
                 if low < high {
                     let bytes = laid.block.slice(low, high);
                     text.push_str(&text_of(bytes, self.file.encoding));
-                    if crate::lines::break_length(bytes, self.file.encoding) > 0 {
+                    if break_length(bytes, self.file.encoding) > 0 {
                         text.push('\n');
                     }
                 }

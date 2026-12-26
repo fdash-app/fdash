@@ -1,6 +1,6 @@
 import type { VfsPathDto } from "@fdash-app/contracts";
 import type { CoreClient } from "@fdash-app/web-core";
-import { TextLogic, type TextMeasure } from "../../infrastructure/text-logic/text-logic.ts";
+import { TextLogic, type TextLayout } from "../../infrastructure/text-logic/text-logic.ts";
 import { TextSource } from "../../infrastructure/text-logic/text-source.ts";
 import type { TextOption, TextView } from "../../infrastructure/text-logic/text-view.ts";
 
@@ -8,7 +8,7 @@ export interface TextSessionOptions {
   readonly client: CoreClient;
   readonly pluginId: string;
   readonly path: VfsPathDto;
-  readonly measure: TextMeasure;
+  readonly layout: TextLayout;
   /** Where it was left. */
   readonly byte: number;
   readonly options: Readonly<Record<TextOption, boolean>>;
@@ -27,8 +27,8 @@ export class TextSession {
   #view: TextView;
   #wake: ReturnType<typeof setTimeout> | undefined;
   #isEnded = false;
-  /** Not drawn now: what comes meanwhile waits, as nothing can be measured. */
-  #isResting = false;
+  /** Not in the document now: what comes meanwhile waits, as nothing can be laid out. */
+  #isResting = true;
 
   private constructor(logic: TextLogic, options: TextSessionOptions) {
     this.logic = logic;
@@ -41,7 +41,7 @@ export class TextSession {
   }
 
   static async start(options: TextSessionOptions): Promise<TextSession> {
-    return new TextSession(await TextLogic.start(options.measure), options);
+    return new TextSession(await TextLogic.start(options.layout), options);
   }
 
   readonly subscribe = (listener: () => void): (() => void) => {
@@ -63,9 +63,10 @@ export class TextSession {
     clearTimeout(this.#wake);
   }
 
-  resume(): void {
+  /** Its lines are in the document (again), where `fitted` tells the logic how much room there is. */
+  resume(fitted: (logic: TextLogic) => void): void {
     this.#isResting = false;
-    this.#settle();
+    this.act(fitted);
   }
 
   end(): void {

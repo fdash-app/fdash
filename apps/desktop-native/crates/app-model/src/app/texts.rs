@@ -8,7 +8,7 @@ use crate::core_call::{CoreCall, CoreFailure, CoreReply};
 use crate::jobs::error_text;
 use crate::tab::{FileView, TabContent, TabId};
 use crate::text::{
-    ScanFailure, ScanProgress, TextAct, TextAsk, TextOption, TextOptions, TextViewer,
+    PointerAct, ScanFailure, ScanProgress, TextAct, TextAsk, TextOption, TextOptions, TextViewer,
 };
 use crate::workspace::Side;
 
@@ -161,7 +161,7 @@ impl App {
     pub(super) fn act_on_text(&mut self, side: Side, act: TextAct) {
         if matches!(
             act,
-            TextAct::Pressed { .. } | TextAct::Tool(_) | TextAct::FieldPressed
+            TextAct::Pointer(PointerAct::Pressed { .. }) | TextAct::Tool(_) | TextAct::FieldPressed
         ) {
             self.focus(side);
             self.path_edit = None;
