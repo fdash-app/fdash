@@ -8,7 +8,9 @@
 
 mod support;
 
-use fdash_app_model::text::{BarAct, BarView, PieceMark, PointerAct, TextAct, TextAxis, TextBody, TextTool};
+use fdash_app_model::text::{
+    BarAct, BarView, PieceMark, PointerAct, TextAct, TextAxis, TextBody, TextTool,
+};
 use fdash_app_model::view::BodyView;
 use fdash_app_model::{Event, Side};
 use support::core::Desk;
@@ -78,7 +80,7 @@ fn marked(desk: &Desk, mark: PieceMark) -> Vec<String> {
 }
 
 fn down(desk: &Desk) -> BarView {
-    body(desk).frame.down.unwrap()
+    body(desk).down.unwrap()
 }
 
 fn outcome(desk: &Desk) -> String {
@@ -101,7 +103,7 @@ fn a_small_text_is_shown_with_an_exact_bar() {
     assert_eq!(text.frame.status, "792 B · UTF-8");
     assert_eq!(rows(&desk)[..2], ["line 1", "line 2"]);
     assert_eq!(text.rows.len(), 10);
-    assert_eq!(text.frame.down.unwrap().share, Some(0.1));
+    assert_eq!(text.down.unwrap().share, Some(0.1));
     desk.keys(&["End"]);
     assert_eq!(rows(&desk).last().unwrap(), "line 100");
     assert_eq!(down(&desk).position, 1.0);
@@ -117,7 +119,7 @@ fn long_lines_wrap_or_scroll_across() {
     assert_eq!(rows(&desk).len(), 4);
     desk.keys(&["Alt+Z"]);
     assert_eq!(rows(&desk).len(), 2);
-    assert!(body(&desk).frame.across.is_some());
+    assert!(body(&desk).across.is_some());
     // Saved as the setting of the plugin, for the web app too.
     assert_eq!(desk.contents.options, (false, false));
     desk.keys(&["ArrowRight"]);
@@ -133,7 +135,10 @@ fn an_option_that_cannot_be_saved_goes_back() {
     desk.keys(&["Alt+N"]);
     let text = body(&desk);
     assert_eq!(text.frame.number_columns, 0);
-    assert_eq!(text.frame.note.unwrap().text, "The setting could not be saved.");
+    assert_eq!(
+        text.frame.note.unwrap().text,
+        "The setting could not be saved."
+    );
 }
 
 #[test]
@@ -309,11 +314,13 @@ fn a_file_that_became_another_one_is_told() {
 #[test]
 fn the_mouse_selects_and_the_keys_copy() {
     let mut desk = with_text("alpha beta\ngamma delta\n");
-    let pressed = |clicks| TextAct::Pointer(PointerAct::Pressed {
-        row: 0.5,
-        column: 7.2,
-        clicks,
-    });
+    let pressed = |clicks| {
+        TextAct::Pointer(PointerAct::Pressed {
+            row: 0.5,
+            column: 7.2,
+            clicks,
+        })
+    };
     let to = TextAct::Pointer(PointerAct::Dragged {
         row: 1.5,
         column: 5.0,
@@ -390,7 +397,14 @@ fn other_encodings_and_bytes_that_are_no_text() {
 
     let desk = with_text(b"caf\xe9\n".to_vec());
     assert_eq!(rows(&desk)[0], "café");
-    assert!(body(&desk).frame.note.unwrap().text.contains("Windows-1252"));
+    assert!(
+        body(&desk)
+            .frame
+            .note
+            .unwrap()
+            .text
+            .contains("Windows-1252")
+    );
 
     let desk = with_text(b"a\0b\x01".to_vec());
     assert_eq!(rows(&desk), ["a\u{2400}b\u{2401}"]);

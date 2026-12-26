@@ -4,9 +4,7 @@ use std::ops::Range;
 
 use unicode_width::UnicodeWidthChar as _;
 
-use crate::encoding::{TextEncoding, steps};
-use crate::file::Block;
-use crate::lines::{break_length, shown};
+use fdash_text_model::{Block, TextEncoding, break_length, shown, steps};
 
 pub const TAB_COLUMNS: usize = 4;
 

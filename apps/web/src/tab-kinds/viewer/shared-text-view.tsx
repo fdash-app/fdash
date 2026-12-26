@@ -17,7 +17,7 @@ export interface SharedTextViewProps extends PageViewPlace {
 export function SharedTextView(props: SharedTextViewProps) {
   const { tab, form, active, focusToken, onFocus, data } = props;
   const { keepPlace } = useViewersView();
-  const { text, options, error } = useOpenText(tab.id, data, (path, state) =>
+  const { text, error } = useOpenText(tab.id, data, (path, state) =>
     keepPlace(tab.id, data.viewerId, path, state),
   );
   const name = viewedName(data);
@@ -61,7 +61,7 @@ export function SharedTextView(props: SharedTextViewProps) {
         </div>
       )}
       {text === undefined ? null : (
-        <TextBody key={text.key} name={name} text={text} wordWrap={options.wordWrap} ref={place} />
+        <TextBody key={text.key} name={name} text={text} ref={place} />
       )}
     </ViewerFrame>
   );

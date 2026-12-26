@@ -3,8 +3,8 @@
 use crate::bytes::index;
 use crate::encoding::{TextEncoding, steps};
 use crate::file::Block;
-use crate::layout::Layout;
 use crate::lines::{break_length, text_of};
+use crate::loaded::LoadedBlock;
 use crate::scans::TextMatch;
 use crate::selection::{MOST_COPIED, copied};
 use crate::viewer::TextViewer;
@@ -13,13 +13,6 @@ use crate::viewer::TextViewer;
 const LINE_END: char = '\u{2}';
 /// Before a line that goes on one of the file.
 const GOES_ON: char = '\u{3}';
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct LoadedBlock {
-    pub id: u64,
-    /// How many lines of the file begin before it, when that is known.
-    pub before: Option<u64>,
-}
 
 /// A place in the text of a block: a line of it, and units of UTF-16 in that line.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -74,33 +67,53 @@ pub fn byte_of(block: &Block, encoding: TextEncoding, spot: Spot) -> Option<u64>
     }
     // Behind the text of the line, or behind its break too.
     let is_before_break = units >= spot.unit;
-    let end = if is_before_break { content } else { bytes.len() };
+    let end = if is_before_break {
+        content
+    } else {
+        bytes.len()
+    };
     Some(piece.from + end as u64)
 }
 
-impl<L: Layout> TextViewer<L> {
-    pub fn loaded_blocks(&self) -> impl Iterator<Item = LoadedBlock> + '_ {
-        self.window.blocks.iter().map(|laid| LoadedBlock {
-            id: laid.id,
-            before: laid.before.filter(|_| self.numbers.is_on),
-        })
+impl TextViewer {
+    pub fn blocks(&self) -> impl Iterator<Item = &LoadedBlock> {
+        self.loaded.blocks.iter()
     }
 
-    /// How far the view is from the first loaded row, and from the first column.
-    pub fn scrolled(&self) -> (f64, f64) {
-        (self.window.scrolled(), self.left)
+    /// How many lines of the file begin before a block, when numbers are shown and it is known.
+    pub fn lines_before(&self, block: &LoadedBlock) -> Option<u64> {
+        block.before.filter(|_| self.numbers.is_on)
+    }
+
+    /// How many columns the numbers take; 0 without them.
+    pub fn number_columns(&self) -> usize {
+        self.numbers.columns()
+    }
+
+    pub fn encoding(&self) -> TextEncoding {
+        self.file.encoding
+    }
+
+    /// The lines of a block, for a drawing that has another text of it.
+    pub fn lines_of(&self, id: u64) -> Option<String> {
+        let found = self.blocks().find(|loaded| loaded.id == id)?;
+        Some(lines_of(&found.block, self.file.encoding))
     }
 
     /// The block with a byte and where it is there; the end of the loaded text for one behind it.
     pub fn spot_of(&self, byte: u64) -> Option<(u64, Spot)> {
-        let laid = self.window.block_of(byte.max(self.window.from()))?;
-        let spot = spot_of(&laid.block, self.file.encoding, byte)?;
-        Some((laid.id, spot))
+        let loaded = self.loaded.block_of(byte.max(self.loaded.from()))?;
+        let spot = spot_of(&loaded.block, self.file.encoding, byte)?;
+        Some((loaded.id, spot))
     }
 
     pub fn byte_of(&self, block: u64, spot: Spot) -> Option<u64> {
-        let laid = self.window.blocks.iter().find(|laid| laid.id == block)?;
-        byte_of(&laid.block, self.file.encoding, spot)
+        let loaded = self
+            .loaded
+            .blocks
+            .iter()
+            .find(|loaded| loaded.id == block)?;
+        byte_of(&loaded.block, self.file.encoding, spot)
     }
 
     /// The selected bytes.
@@ -112,9 +125,7 @@ impl<L: Layout> TextViewer<L> {
     pub fn marked(&self) -> (Option<TextMatch>, &[TextMatch]) {
         let current = self.search.current();
         let found = self.marks.matches();
-        let height = self.window.height;
-        let from = self.window.byte_at(-height);
-        let to = self.window.byte_at(2.0 * height);
+        let (from, to) = self.loaded.around(1);
         let first = found.partition_point(|each| each.byte + each.bytes <= from);
         let last = found.partition_point(|each| each.byte < to);
         (current, found.get(first..last).unwrap_or_default())
@@ -135,15 +146,15 @@ impl<L: Layout> TextViewer<L> {
 
     /// What is shown is here, whether its bytes are still kept or not.
     fn copied_from_blocks(&self, from: u64, to: u64) -> Option<String> {
-        if from < self.window.from() || to > self.window.to() {
+        if from < self.loaded.from() || to > self.loaded.to() {
             return None;
         }
         let mut text = String::with_capacity(index(to - from));
-        for laid in &self.window.blocks {
-            for line in &laid.block.lines {
+        for loaded in &self.loaded.blocks {
+            for line in &loaded.block.lines {
                 let (low, high) = (from.max(line.from), to.min(line.to));
                 if low < high {
-                    let bytes = laid.block.slice(low, high);
+                    let bytes = loaded.block.slice(low, high);
                     text.push_str(&text_of(bytes, self.file.encoding));
                     if break_length(bytes, self.file.encoding) > 0 {
                         text.push('\n');

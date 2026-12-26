@@ -87,7 +87,7 @@ pub fn page(
     let measured = Rc::clone(&look);
     let root = cx.entity();
     let told = root.clone();
-    let known = body.frame.size;
+    let known = body.size;
     canvas(
         move |bounds, window, cx| {
             let grid = Grid::of(bounds, &measured, window);
@@ -253,7 +253,12 @@ fn listen(root: &Entity<Root>, side: Side, grid: Grid, hitbox: Hitbox, window: &
         if phase.bubble() && owner.read(cx).text_hold == Some(TextHold::Selecting(side)) {
             if event.pressed_button == Some(MouseButton::Left) {
                 let (row, column) = grid.at(event.position);
-                send(&owner, side, TextAct::Pointer(PointerAct::Dragged { row, column }), cx);
+                send(
+                    &owner,
+                    side,
+                    TextAct::Pointer(PointerAct::Dragged { row, column }),
+                    cx,
+                );
             } else {
                 // Let go outside of the window.
                 release(&owner, side, cx);

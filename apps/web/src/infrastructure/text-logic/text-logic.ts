@@ -4,21 +4,7 @@
  */
 
 import wasmUrl from "./text-logic.wasm?url";
-import type { TextView, ToolName } from "./text-view.ts";
-
-/** What the logic asks of the document while it works. Heights are in rows, widths in columns; blocks have numbers. */
-export interface TextLayout {
-  fit(wraps: boolean, numbers: number): void;
-  /** Lays out a new block, whose lines have marks between them, and answers how high it is. */
-  lay(block: number, text: string): number;
-  heightOf(block: number): number;
-  widthOf(block: number): number;
-  forget(block: number): void;
-  /** Where the row begins that is so far under the top of a block. */
-  rowAt(block: number, under: number): readonly [line: number, unit: number];
-  topOf(block: number, line: number, unit: number): number;
-  leftOf(block: number, line: number, unit: number): number;
-}
+import type { Spots, TextView, ToolName } from "./text-view.ts";
 
 interface Exports {
   readonly memory: WebAssembly.Memory;
@@ -26,15 +12,12 @@ interface Exports {
   output_length(): number;
   open(place: number, wordWrap: boolean, lineNumbers: boolean, now: number): void;
   set_options(wordWrap: boolean, lineNumbers: boolean): void;
-  laid_anew(): void;
-  sized(rows: number, columns: number): void;
-  scrolled_to(rows: number, columns: number): void;
+  block(id: number): number;
+  seen(...spots: Spots): void;
   touched(isTouched: boolean): void;
-  selected(block: number, line: number, unit: number, toBlock: number, toLine: number, toUnit: number): void;
+  selected(...spots: Spots): void;
   unselected(): void;
-  bar_dragged(isAcross: boolean, position: number): void;
-  bar_dropped(isAcross: boolean): void;
-  bar_paged(isAcross: boolean, forward: boolean): void;
+  bar_held(position: number): void;
   tool(): void;
   focused(isField: boolean): void;
   key(): number;
@@ -63,8 +46,9 @@ function compile(): Promise<WebAssembly.Module> {
   return compiled;
 }
 
-/** A line and a unit of it as one number (`crates/text-web/src/page.rs`). */
-const UNITS = 65_536;
+/** What became of a key; to scroll is the browser's work. */
+export type KeyDone = "notMine" | "done" | "scrolls";
+const KEYS: readonly KeyDone[] = ["notMine", "done", "scrolls"];
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
@@ -81,26 +65,9 @@ export class TextLogic {
     compile().catch(() => undefined);
   }
 
-  static async start(layout: TextLayout): Promise<TextLogic> {
-    let logic: TextLogic | undefined;
-    const imports = {
-      page: {
-        fit: (wraps: number, numbers: number) => layout.fit(wraps !== 0, numbers),
-        lay: (id: number, from: number, length: number) => layout.lay(id, logic?.read(from, length) ?? ""),
-        height_of: (id: number) => layout.heightOf(id),
-        width_of: (id: number) => layout.widthOf(id),
-        forget: (id: number) => layout.forget(id),
-        row_at: (id: number, under: number) => {
-          const [line, unit] = layout.rowAt(id, under);
-          return line * UNITS + unit;
-        },
-        top_of: (id: number, line: number, unit: number) => layout.topOf(id, line, unit),
-        left_of: (id: number, line: number, unit: number) => layout.leftOf(id, line, unit),
-      },
-    };
-    const instance = await WebAssembly.instantiate(await compile(), imports);
-    logic = new TextLogic(instance.exports as unknown as Exports);
-    return logic;
+  static async start(): Promise<TextLogic> {
+    const instance = await WebAssembly.instantiate(await compile());
+    return new TextLogic(instance.exports as unknown as Exports);
   }
 
   read(from: number, length: number): string {
@@ -142,16 +109,15 @@ export class TextLogic {
     this.#calls.set_options(wordWrap, lineNumbers);
   }
 
-  laidAnew = () => this.#calls.laid_anew();
-  sized = (rows: number, columns: number) => this.#calls.sized(rows, columns);
-  scrolledTo = (rows: number, columns: number) => this.#calls.scrolled_to(rows, columns);
+  /** The lines of a block, with marks between them. */
+  block = (id: number) => this.#taken(this.#calls.block(id)) ?? "";
+  /** From the first row that is seen to the one behind the last. */
+  seen = (spots: Spots) => this.#calls.seen(...spots);
   touched = (isTouched: boolean) => this.#calls.touched(isTouched);
-  selected = (spots: readonly [number, number, number, number, number, number]) =>
-    this.#calls.selected(...spots);
+  selected = (spots: Spots) => this.#calls.selected(...spots);
   unselected = () => this.#calls.unselected();
-  barDragged = (isAcross: boolean, position: number) => this.#calls.bar_dragged(isAcross, position);
-  barDropped = (isAcross: boolean) => this.#calls.bar_dropped(isAcross);
-  barPaged = (isAcross: boolean, forward: boolean) => this.#calls.bar_paged(isAcross, forward);
+  /** The thumb of the bar is held at this part of its way, or let go. */
+  barHeld = (position: number | null) => this.#calls.bar_held(position ?? -1);
   focused = (isField: boolean) => this.#calls.focused(isField);
 
   tool(name: ToolName): void {
@@ -159,9 +125,9 @@ export class TextLogic {
     this.#calls.tool();
   }
 
-  key(chord: string): boolean {
+  key(chord: string): KeyDone {
     this.#say(chord);
-    return this.#calls.key() !== 0;
+    return KEYS[this.#calls.key()] ?? "notMine";
   }
 
   edited(text: string): void {

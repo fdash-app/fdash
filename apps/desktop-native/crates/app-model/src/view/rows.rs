@@ -6,10 +6,10 @@ use super::{BodyView, ColumnView, RowView, StatusView};
 use crate::app::App;
 use crate::folder::SortKey;
 use crate::folder_view::Listing;
-use fdash_text_model::count;
 use crate::listing::RowKind;
 use crate::tab::TabContent;
 use crate::workspace::Side;
+use fdash_text_model::count;
 
 impl App {
     pub fn columns(&self, side: Side) -> Vec<ColumnView> {

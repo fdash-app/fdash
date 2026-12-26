@@ -107,7 +107,11 @@ fn image_lines(image: &ImageBody) -> Vec<String> {
 
 /// The header of a text, its open panel, and its rows.
 fn text_lines(text: &TextBody) -> Vec<String> {
-    let note = text.frame.note.as_ref().map(|note| format!("  {}", note.text));
+    let note = text
+        .frame
+        .note
+        .as_ref()
+        .map(|note| format!("  {}", note.text));
     let mut lines = vec![format!(
         "{}  {}{}",
         text.frame.status,
@@ -115,7 +119,8 @@ fn text_lines(text: &TextBody) -> Vec<String> {
         note.unwrap_or_default()
     )];
     lines.extend(
-        text.frame.panel
+        text.frame
+            .panel
             .as_ref()
             .map(|panel| format!("{}: {}_  {}", panel.label, panel.text, panel.outcome)),
     );

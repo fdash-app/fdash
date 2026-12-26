@@ -1,13 +1,13 @@
 /** The texts this window has open. Those behind other tabs keep their place, search and selection, the last few of them. */
 
-import { PageLayout } from "../../infrastructure/text-logic/page-layout.ts";
+import { TextDrawing } from "./text-drawing.ts";
 import { TextSession, type TextSessionOptions } from "./text-session.ts";
 
 const MOST = 4;
 
 export interface OpenText {
   readonly key: string;
-  readonly layout: PageLayout;
+  readonly drawing: TextDrawing;
   readonly session: TextSession;
 }
 
@@ -18,7 +18,7 @@ const texts = new Map<string, OpenText>();
 export async function openText(
   tabId: string,
   key: string,
-  options: Omit<TextSessionOptions, "layout">,
+  options: TextSessionOptions,
 ): Promise<OpenText> {
   const kept = texts.get(tabId);
   texts.delete(tabId);
@@ -28,8 +28,8 @@ export async function openText(
     return kept;
   }
   kept?.session.end();
-  const layout = new PageLayout(document);
-  const text = { key, layout, session: await TextSession.start({ ...options, layout }) };
+  const session = await TextSession.start(options);
+  const text = { key, session, drawing: new TextDrawing(document, session) };
   texts.set(tabId, text);
   for (const [other, { session }] of texts) {
     if (texts.size <= MOST) break;

@@ -33,8 +33,8 @@ pub fn text(
     cx: &Context<Root>,
 ) -> impl IntoElement + use<> {
     let bars = [
-        (TextAxis::Down, body.frame.down.clone()),
-        (TextAxis::Across, body.frame.across.clone()),
+        (TextAxis::Down, body.down.clone()),
+        (TextAxis::Across, body.across.clone()),
     ];
     let [down, across] =
         bars.map(|(axis, view)| view.map(|view| bar::bar(side, axis, view, theme, cx)));
@@ -44,7 +44,8 @@ pub fn text(
         .flex_col()
         .child(header(side, &body, theme, cx))
         .children(
-            body.frame.panel
+            body.frame
+                .panel
                 .as_ref()
                 .map(|panel| tool_panel(root, side, panel, theme, cx)),
         )
@@ -100,7 +101,12 @@ fn header(side: Side, body: &TextBody, theme: &Theme, cx: &Context<Root>) -> imp
         .child(muted(&body.frame.place))
         .children(note)
         .child(div().flex_1())
-        .children(body.frame.tools.iter().map(|view| tool(side, view, theme, cx)))
+        .children(
+            body.frame
+                .tools
+                .iter()
+                .map(|view| tool(side, view, theme, cx)),
+        )
 }
 
 fn tool(side: Side, view: &ToolView, theme: &Theme, cx: &Context<Root>) -> impl IntoElement {

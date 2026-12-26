@@ -1,4 +1,5 @@
-//! The text for a drawing that lays its lines out itself: heights that are no whole rows, and places in its lines.
+//! The text for a drawing that lays its lines out itself: places in its lines, and blocks that come and go with what it says
+//! is seen.
 
 #![allow(
     clippy::unwrap_used,
@@ -11,70 +12,17 @@
 )]
 
 use fdash_text_model::{
-    Extent, Fit, Laid, Layout, RangeAnswer, Spot, TextAct, TextAsk, TextOptions, TextViewer,
-    lines_of,
+    KeyDone, RangeAnswer, Scroll, Spot, TextAct, TextAsk, TextOptions, TextViewer, lines_of,
 };
-
-/// Each line is one and a half rows high, or three without a wrap; blocks that are let go are not asked about.
-#[derive(Debug, Default)]
-struct Odd {
-    each: f64,
-    laid: Vec<u64>,
-}
-
-impl Odd {
-    fn line_of(laid: Laid, byte: u64) -> f64 {
-        laid.block.lines.partition_point(|line| line.to <= byte) as f64
-    }
-}
-
-impl Layout for Odd {
-    const AT_ONCE: usize = 1;
-
-    fn fit(&mut self, fit: Fit) {
-        self.each = if fit.wraps { 1.5 } else { 3.0 };
-    }
-
-    fn lay(&mut self, laid: Laid) -> Extent {
-        assert!(!self.laid.contains(&laid.id));
-        self.laid.push(laid.id);
-        self.extent(laid)
-    }
-
-    fn extent(&mut self, laid: Laid) -> Extent {
-        assert!(self.laid.contains(&laid.id));
-        Extent {
-            height: laid.block.lines.len() as f64 * self.each,
-            width: 0.0,
-        }
-    }
-
-    fn forget(&mut self, id: u64) {
-        let at = self.laid.iter().position(|laid| *laid == id);
-        self.laid.remove(at.unwrap());
-    }
-
-    fn row_at(&self, laid: Laid, under: f64) -> u64 {
-        let line = laid.block.lines.get((under / self.each) as usize);
-        line.map_or(laid.block.to, |line| line.from)
-    }
-
-    fn top_of(&self, laid: Laid, byte: u64) -> f64 {
-        Self::line_of(laid, byte) * self.each
-    }
-
-    fn left_of(&self, _laid: Laid, _byte: u64) -> f64 {
-        0.0
-    }
-}
 
 const WRAPPED: TextOptions = TextOptions {
     word_wrap: true,
     line_numbers: false,
 };
 
-fn settle(text: &mut TextViewer<Odd>, file: &str) {
-    for _ in 0..100 {
+/// Answers all that is asked until there is nothing more to do.
+fn settle(text: &mut TextViewer, file: &str) {
+    for _ in 0..200 {
         for ask in text.settle(0) {
             let TextAsk::Range(range) = ask else { continue };
             let bytes = file.as_bytes();
@@ -89,12 +37,8 @@ fn settle(text: &mut TextViewer<Odd>, file: &str) {
     }
 }
 
-fn opened(file: &str) -> TextViewer<Odd> {
+fn opened(file: &str) -> TextViewer {
     let mut text = TextViewer::new(0, WRAPPED, 0);
-    text.act(TextAct::Sized {
-        rows: 20.0,
-        columns: 80,
-    });
     settle(&mut text, file);
     text
 }
@@ -102,7 +46,7 @@ fn opened(file: &str) -> TextViewer<Odd> {
 #[test]
 fn a_place_in_the_drawing_is_a_byte_and_back() {
     let text = opened("aé𝄞b\r\nnext");
-    let block = text.loaded_blocks().next().unwrap().id;
+    let block = text.blocks().next().unwrap().id;
     // The units are those of UTF-16: the clef has two.
     for (line, unit, byte) in [
         (0, 0, 0),
@@ -132,48 +76,62 @@ fn what_is_selected_in_the_drawing_is_copied_with_line_feeds() {
 
 /// Lines of 100 bytes, more of them than are kept loaded.
 fn long() -> String {
-    (0..60_000)
-        .map(|line| format!("{line:099}\n"))
-        .collect()
+    (0..60_000).map(|line| format!("{line:099}\n")).collect()
+}
+
+fn loaded(text: &TextViewer) -> (u64, u64) {
+    let from = text.blocks().next().unwrap().block.from;
+    (from, text.blocks().last().unwrap().block.to)
 }
 
 #[test]
-fn the_same_text_stays_at_the_top_when_blocks_come_and_go() {
+fn text_is_loaded_around_what_is_seen_and_let_go_far_from_it() {
     let file = long();
     let mut text = opened(&file);
-    let mut seen = 0;
-    for _ in 0..200 {
-        let (scrolled, _) = text.scrolled();
-        text.act(TextAct::ScrolledTo {
-            rows: scrolled + 90.0,
-            columns: 0.0,
-        });
+    assert_eq!(text.take_show().unwrap().target.byte, 0);
+    for view in 0..1000 {
+        let (top, bottom) = (view * 5000, view * 5000 + 4000);
+        text.act(TextAct::Seen(top, bottom));
         settle(&mut text, &file);
-        // 90 rows are 60 lines.
-        seen += 60 * 100;
-        let (_, spot) = text.spot_of(seen).unwrap();
-        assert_eq!(spot.unit, 0);
-        text.settle(1_000);
-        text.settle(2_000);
-        assert_eq!(text.place(), seen);
+        let (from, to) = loaded(&text);
+        assert!(from <= top.saturating_sub(60_000), "{from} {top}");
+        assert!(to >= bottom + 60_000, "{to} {bottom}");
+        assert!(to - from < 1_000_000, "{from} {to}");
+        // Nothing is to be brought into view: the drawing keeps the text where it is.
+        assert_eq!(text.take_show(), None);
     }
 }
 
 #[test]
-fn the_same_text_stays_at_the_top_when_its_rows_are_others() {
+fn a_small_file_stays_loaded_whole() {
+    let file = &long()[..500_000];
+    let mut text = opened(file);
+    assert!(text.is_whole());
+    for top in [0, 400_000, 0] {
+        text.act(TextAct::Seen(top, top + 4000));
+        settle(&mut text, file);
+        assert_eq!(loaded(&text), (0, 500_000));
+    }
+}
+
+#[test]
+fn selected_text_stays_loaded() {
     let file = long();
     let mut text = opened(&file);
-    text.act(TextAct::ScrolledTo {
-        rows: 150.0,
-        columns: 0.0,
-    });
-    settle(&mut text, &file);
-    text.set_options(TextOptions {
-        word_wrap: false,
-        ..WRAPPED
-    });
-    settle(&mut text, &file);
-    assert_eq!(text.scrolled().0, 300.0);
+    text.act(TextAct::Selected(Some((100, 200))));
+    for view in 0..200 {
+        text.act(TextAct::Seen(view * 5000, view * 5000 + 4000));
+        settle(&mut text, &file);
+    }
+    assert_eq!(loaded(&text).0, 0);
+}
+
+#[test]
+fn the_drawing_scrolls_by_keys() {
+    let mut text = opened("one\ntwo\n");
+    assert_eq!(text.key("PageDown"), KeyDone::Scroll(Scroll::Pages(1)));
+    assert_eq!(text.key("Home"), KeyDone::Done);
+    assert_eq!(text.key("F5"), KeyDone::NotMine);
 }
 
 #[test]

@@ -3,13 +3,12 @@
 
 use fdash_contracts::TEXT_MATCHES_MAX;
 
+use crate::loaded::Loaded;
 use crate::scans::{MatchesQuestion, Query, ScanQuestion, Scans, TextMatch};
 use crate::search::Search;
-use crate::layout::Layout;
-use crate::window::TextWindow;
 
 /// How far around the view matches are asked for, in views, so that not every step of scrolling asks.
-const ASKED_VIEWS: f64 = 4.0;
+const ASKED_VIEWS: u64 = 4;
 /// More marks than this are not drawn: only lines of many KiB have so many near the view.
 const MOST_MARKS: usize = 20_000;
 
@@ -51,7 +50,7 @@ impl FoundMarks {
     }
 
     /// To be called when other text is seen or another match is the current one: asks for what is missing.
-    pub fn look(&mut self, search: &Search, window: &TextWindow<impl Layout>, size: u64, scans: &mut Scans) {
+    pub fn look(&mut self, search: &Search, loaded: &Loaded, size: u64, scans: &mut Scans) {
         let current = search.current();
         if current.is_none() || *search.query() != self.query || size != self.size {
             if let Some(asked) = self.asked.take() {
@@ -64,11 +63,11 @@ impl FoundMarks {
         let Some(current) = current.filter(|_| self.asked.is_none()) else {
             return;
         };
-        let height = window.height;
         // A match may begin before the first of these bytes.
-        let from = window.byte_at(-height).saturating_sub(current.bytes);
-        let to = window.byte_at(2.0 * height);
-        let least = from.min(window.byte_at(-ASKED_VIEWS * height));
+        let (from, to) = loaded.around(1);
+        let from = from.saturating_sub(current.bytes);
+        let (least, far) = loaded.around(ASKED_VIEWS);
+        let least = least.min(from);
         let known = self.known.as_ref();
         let near = known.filter(|known| (known.from..=known.to).contains(&from));
         let (from, goes_on) = match near {
@@ -76,7 +75,7 @@ impl FoundMarks {
             Some(known) if known.to < to && known.matches.len() < MOST_MARKS => (known.to, true),
             Some(_) => return,
         };
-        let to = window.byte_at((1.0 + ASKED_VIEWS) * height);
+        let to = far;
         let question = ScanQuestion::Matches(MatchesQuestion {
             query: self.query.clone(),
             from: Some(from),
@@ -84,7 +83,7 @@ impl FoundMarks {
             back: false,
             limit: TEXT_MATCHES_MAX,
         });
-        let scan = scans.ask(question, window.encoding());
+        let scan = scans.ask(question, loaded.encoding());
         self.asked = Some(Asked {
             scan,
             from,

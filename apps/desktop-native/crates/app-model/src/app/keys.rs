@@ -170,7 +170,7 @@ impl App {
         } else if let Some(path) = &mut self.path_edit {
             *path = text;
         } else if let Some(viewer) = self.text_mut(self.workspace.active) {
-            viewer.edited(text);
+            viewer.text.edited(text);
         }
     }
 }

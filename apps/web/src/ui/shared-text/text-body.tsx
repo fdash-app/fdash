@@ -1,17 +1,15 @@
 import { cn } from "@fdash-app/ui-kit";
 import { chordOf } from "@fdash-app/web-core";
-import { type KeyboardEvent, type Ref, useEffect, useId, useLayoutEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { type KeyboardEvent, type Ref, useEffect, useId, useLayoutEffect, useState, useSyncExternalStore } from "react";
 import type { OpenText } from "../../features/shared-text/open-texts.ts";
 import type { TextLogic } from "../../infrastructure/text-logic/text-logic.ts";
 import { TextBar } from "./text-bar.tsx";
-import { TextDrawing } from "./text-drawing.ts";
 import { TextPanel, TextToolbar } from "./text-toolbar.tsx";
 import { useTextEvents } from "./use-text-events.ts";
 
 export interface TextBodyProps {
   readonly name: string;
   readonly text: OpenText;
-  readonly wordWrap: boolean;
   /** The text, which takes the focus. */
   readonly ref: Ref<HTMLDivElement>;
 }
@@ -20,35 +18,15 @@ const COPIES: ReadonlySet<string> = new Set(["Ctrl+C", "Ctrl+Insert"]);
 const RUNS_BUTTON: ReadonlySet<string> = new Set(["Enter", "Space", "NumpadEnter"]);
 
 /** An open text: the line over it, its panel, the text itself and the bars. */
-export function TextBody({ name, text, wordWrap, ref }: TextBodyProps) {
-  const { session, layout } = text;
+export function TextBody({ name, text, ref }: TextBodyProps) {
+  const { session, drawing } = text;
   const view = useSyncExternalStore(session.subscribe, session.view);
+  const across = useSyncExternalStore(drawing.subscribe, drawing.across);
   const [scroller, setScroller] = useState<HTMLDivElement | null>(null);
   const id = useId();
   const act = (tell: (logic: TextLogic) => void) => session.act(tell);
 
-  const drawing = useMemo(
-    () => (scroller === null ? undefined : new TextDrawing(scroller, layout)),
-    [scroller, layout],
-  );
-  useLayoutEffect(() => {
-    if (drawing === undefined || scroller === null) return undefined;
-    scroller.append(layout.root);
-    const fitted = (logic: TextLogic) => {
-      // Another theme or density comes with another font, and always with another size.
-      if (layout.isAnother()) logic.laidAnew();
-      logic.sized(...drawing.size());
-    };
-    const unsubscribe = session.subscribe(() => drawing.draw(session.view()));
-    session.resume(fitted);
-    const resized = new ResizeObserver(() => session.act(fitted));
-    resized.observe(scroller);
-    return () => {
-      resized.disconnect();
-      unsubscribe();
-      drawing.end();
-    };
-  }, [drawing, scroller, session, layout]);
+  useLayoutEffect(() => (scroller === null ? undefined : drawing.attach(scroller)), [drawing, scroller]);
   useTextEvents(scroller, session, drawing);
 
   const { isFieldUsed } = view;
@@ -67,12 +45,12 @@ export function TextBody({ name, text, wordWrap, ref }: TextBodyProps) {
     // The browser copies the text; the app would copy the files that are marked in a list.
     if (COPIES.has(chord)) event.stopPropagation();
     if (event.target instanceof HTMLButtonElement && RUNS_BUTTON.has(chord)) return;
-    if (!session.act((logic) => logic.key(chord))) return;
-    event.preventDefault();
+    const done = session.act((logic) => logic.key(chord));
+    if (done === "notMine") return;
     event.stopPropagation();
+    if (done === "done") event.preventDefault();
   };
 
-  const isLarge = view.down !== null && view.down.share === null;
   return (
     // biome-ignore lint/a11y/useSemanticElements: a fieldset groups the controls of one form; this holds a whole viewer.
     <div role="group" aria-label={name} className="flex min-h-0 min-w-0 flex-1 flex-col" onKeyDown={pressed}>
@@ -100,34 +78,34 @@ export function TextBody({ name, text, wordWrap, ref }: TextBodyProps) {
           // biome-ignore lint/a11y/noNoninteractiveTabindex: a scrolling region takes the focus so the keyboard scrolls it.
           tabIndex={0}
           className={cn(
-            "min-w-0 overflow-y-auto bg-list-bg pt-2 outline-none [overflow-anchor:none]",
+            "min-w-0 overflow-y-auto bg-list-bg outline-none [overflow-anchor:none]",
             "[&::highlight(found)]:bg-selected-bg [&::highlight(found)]:text-fg",
             "[&::highlight(current)]:bg-accent [&::highlight(current)]:text-accent-fg",
-            wordWrap ? "overflow-x-clip" : "overflow-x-auto",
-            isLarge && "[scrollbar-width:none]",
+            view.wordWrap ? "overflow-x-clip" : "overflow-x-auto",
+            view.bar !== null && "[scrollbar-width:none]",
           )}
           onFocus={() => isFieldUsed && act((logic) => logic.focused(false))}
         />
-        {isLarge && view.down !== null ? (
+        {view.bar === null ? null : (
           <TextBar
             isAcross={false}
-            view={view.down}
+            view={view.bar}
             controls={id}
-            onDrag={(position) => act((logic) => logic.barDragged(false, position))}
-            onDrop={() => act((logic) => logic.barDropped(false))}
-            onPage={(forward) => act((logic) => logic.barPaged(false, forward))}
+            onDrag={(position) => act((logic) => logic.barHeld(position))}
+            onDrop={() => act((logic) => logic.barHeld(null))}
+            onPage={(isForward) => drawing.page(false, isForward)}
           />
-        ) : null}
-        {isLarge && view.across !== null ? (
+        )}
+        {view.bar === null || across === null ? null : (
           <TextBar
             isAcross
-            view={view.across}
+            view={{ position: across, label: null }}
             controls={id}
-            onDrag={(position) => act((logic) => logic.barDragged(true, position))}
-            onDrop={() => act((logic) => logic.barDropped(true))}
-            onPage={(forward) => act((logic) => logic.barPaged(true, forward))}
+            onDrag={(position) => drawing.scrollAcross(position)}
+            onDrop={() => undefined}
+            onPage={(isForward) => drawing.page(true, isForward)}
           />
-        ) : null}
+        )}
       </div>
     </div>
   );

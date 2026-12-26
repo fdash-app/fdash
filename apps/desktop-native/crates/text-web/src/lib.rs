@@ -4,25 +4,22 @@
 //!
 //! Texts and bytes go in through [`input`]: the page asks for room, writes there and calls the function that takes it.
 
-mod page;
 mod view;
 
 use std::cell::RefCell;
 
 use fdash_text_model::{
-    BarAct, Counts, CountsPart, FoundLine, RangeAnswer, ScanAnswer, ScanFailure, ScanProgress,
-    Spot, TextAct, TextAxis, TextMatch, TextOptions, TextViewer,
+    Counts, CountsPart, FoundLine, KeyDone, RangeAnswer, ScanAnswer, ScanFailure, ScanProgress,
+    Spot, TextAct, TextMatch, TextOptions, TextViewer,
 };
 
-type Text = TextViewer<page::Page>;
-
 thread_local! {
-    static TEXT: RefCell<Option<Text>> = const { RefCell::new(None) };
+    static TEXT: RefCell<Option<TextViewer>> = const { RefCell::new(None) };
     static INPUT: RefCell<Vec<u8>> = const { RefCell::new(Vec::new()) };
     static OUTPUT: RefCell<String> = const { RefCell::new(String::new()) };
 }
 
-fn with<T: Default>(act: impl FnOnce(&mut Text) -> T) -> T {
+fn with<T: Default>(act: impl FnOnce(&mut TextViewer) -> T) -> T {
     TEXT.with_borrow_mut(|text| text.as_mut().map(act).unwrap_or_default())
 }
 
@@ -56,12 +53,14 @@ const fn whole(number: f64) -> u64 {
     number as u64
 }
 
-const fn axis(is_across: bool) -> TextAxis {
-    if is_across {
-        TextAxis::Across
-    } else {
-        TextAxis::Down
-    }
+/// Two places in the loaded lines as bytes: block, line and unit of each.
+fn bytes_of(
+    text: &TextViewer,
+    from: (f64, usize, usize),
+    to: (f64, usize, usize),
+) -> Option<(u64, u64)> {
+    let byte = |(block, line, unit)| text.byte_of(whole(block), Spot { line, unit });
+    byte(from).zip(byte(to))
 }
 
 fn numbers(bytes: &[u8]) -> Vec<u64> {
@@ -93,7 +92,7 @@ pub extern "C" fn open(place: f64, word_wrap: bool, line_numbers: bool, now: f64
         word_wrap,
         line_numbers,
     };
-    TEXT.set(Some(Text::new(whole(place), options, whole(now))));
+    TEXT.set(Some(TextViewer::new(whole(place), options, whole(now))));
 }
 
 #[unsafe(no_mangle)]
@@ -106,20 +105,28 @@ pub extern "C" fn set_options(word_wrap: bool, line_numbers: bool) {
     });
 }
 
-/// The view has another width, or the text another font.
+/// The lines of a block, with marks between them (`fdash_text_model`'s `places.rs`).
 #[unsafe(no_mangle)]
-pub extern "C" fn laid_anew() {
-    with(TextViewer::laid_anew);
+pub extern "C" fn block(id: f64) -> *const u8 {
+    give(with(|text| text.lines_of(whole(id))))
 }
 
+/// What is seen: from the place of the first row to the one behind the last.
 #[unsafe(no_mangle)]
-pub extern "C" fn sized(rows: f64, columns: usize) {
-    with(|text| text.act(TextAct::Sized { rows, columns }));
-}
-
-#[unsafe(no_mangle)]
-pub extern "C" fn scrolled_to(rows: f64, columns: f64) {
-    with(|text| text.act(TextAct::ScrolledTo { rows, columns }));
+pub extern "C" fn seen(
+    block: f64,
+    line: usize,
+    unit: usize,
+    to_block: f64,
+    to_line: usize,
+    to_unit: usize,
+) {
+    with(|text| {
+        if let Some((from, to)) = bytes_of(text, (block, line, unit), (to_block, to_line, to_unit))
+        {
+            text.act(TextAct::Seen(from, to));
+        }
+    });
 }
 
 #[unsafe(no_mangle)]
@@ -138,15 +145,8 @@ pub extern "C" fn selected(
     to_unit: usize,
 ) {
     with(|text| {
-        let from = text.byte_of(whole(block), Spot { line, unit });
-        let to = text.byte_of(
-            whole(to_block),
-            Spot {
-                line: to_line,
-                unit: to_unit,
-            },
-        );
-        text.act(TextAct::Selected(from.zip(to)));
+        let range = bytes_of(text, (block, line, unit), (to_block, to_line, to_unit));
+        text.act(TextAct::Selected(range));
     });
 }
 
@@ -155,19 +155,11 @@ pub extern "C" fn unselected() {
     with(|text| text.act(TextAct::Selected(None)));
 }
 
+/// The thumb of the bar is held at this part of its way; below zero it was let go.
 #[unsafe(no_mangle)]
-pub extern "C" fn bar_dragged(is_across: bool, position: f64) {
-    with(|text| text.act(TextAct::Bar(axis(is_across), BarAct::Drag(position))));
-}
-
-#[unsafe(no_mangle)]
-pub extern "C" fn bar_dropped(is_across: bool) {
-    with(|text| text.act(TextAct::Bar(axis(is_across), BarAct::Drop)));
-}
-
-#[unsafe(no_mangle)]
-pub extern "C" fn bar_paged(is_across: bool, forward: bool) {
-    with(|text| text.act(TextAct::Bar(axis(is_across), BarAct::Page { forward })));
+pub extern "C" fn bar_held(position: f64) {
+    let position = (position >= 0.0).then_some(position);
+    with(|text| text.act(TextAct::BarHeld(position)));
 }
 
 /// A button, by its name in the input.
@@ -190,13 +182,19 @@ pub extern "C" fn focused(is_field: bool) {
     });
 }
 
-/// A key, as the chord in the input; whether it was for the text.
+/// A key, as the chord in the input: 0 when it was not for the text, 1 when it was done, 2 when the browser scrolls.
 #[unsafe(no_mangle)]
-pub extern "C" fn key() -> bool {
+pub extern "C" fn key() -> u32 {
     let chord = taken_text();
     // The browser copies what is selected by itself, and asks `copied`; Tab goes through the controls.
-    let is_browsers = ["Ctrl+C", "Ctrl+Insert", "Tab", "Shift+Tab"].contains(&chord.as_str());
-    !is_browsers && with(|text| text.key(&chord))
+    if ["Ctrl+C", "Ctrl+Insert", "Tab", "Shift+Tab"].contains(&chord.as_str()) {
+        return 0;
+    }
+    with(|text| match text.key(&chord) {
+        KeyDone::NotMine => 0,
+        KeyDone::Done => 1,
+        KeyDone::Scroll(_) => 2,
+    })
 }
 
 #[unsafe(no_mangle)]
@@ -325,6 +323,5 @@ pub extern "C" fn settle(now: f64) -> *const u8 {
 /// The selected text.
 #[unsafe(no_mangle)]
 pub extern "C" fn copied() -> *const u8 {
-    give(with(Text::copied))
+    give(with(TextViewer::copied))
 }
-

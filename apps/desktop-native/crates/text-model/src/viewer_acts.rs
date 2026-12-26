@@ -1,27 +1,26 @@
 //! What the user does with a text: keys, the mouse, the bars and the buttons.
 
-use crate::layout::{Layout, PointerAct};
-use crate::loader::Target;
+use crate::loaded::Target;
 use crate::options::TextOption;
 use crate::positions::target_of;
 use crate::selection::MOST_COPIED;
 use crate::viewer::{Panel, TextAsk, TextViewer};
-use crate::window::rows;
 
+/// How far a key scrolls. The drawing does it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum TextAxis {
-    Down,
-    Across,
+pub enum Scroll {
+    Rows(i8),
+    /// A little less than what is seen.
+    Pages(i8),
+    Columns(i8),
 }
 
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub enum BarAct {
-    /// The thumb was dragged to this part of its way.
-    Drag(f64),
-    /// The thumb was let go.
-    Drop,
-    /// The bar was pressed beside the thumb.
-    Page { forward: bool },
+/// What became of a key.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum KeyDone {
+    NotMine,
+    Done,
+    Scroll(Scroll),
 }
 
 /// A button of the header or of a panel.
@@ -41,29 +40,18 @@ pub enum TextTool {
     Close,
 }
 
-/// What a drawing tells of a text. Places are counted in rows and columns from the first ones that are seen.
+/// What a drawing tells of a text. Places are bytes of the file.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum TextAct {
-    /// How much fits, the numbers of the lines included.
-    Sized {
-        rows: f64,
-        columns: usize,
-    },
-    Scrolled {
-        rows: f64,
-        columns: f64,
-    },
-    /// The drawing scrolls itself: so many rows from the first loaded one, and columns, are over and beside the view.
-    ScrolledTo {
-        rows: f64,
-        columns: f64,
-    },
+    /// The first byte that is seen, and the one behind the last.
+    Seen(u64, u64),
     /// A finger began to scroll, or it and its momentum ended.
     Touched(bool),
-    /// The user selected these bytes in the drawing.
     Selected(Option<(u64, u64)>),
-    Bar(TextAxis, BarAct),
-    Pointer(PointerAct),
+    /// The text was pressed with the mouse.
+    Pressed,
+    /// The thumb of the bar is held at this part of its way, or let go.
+    BarHeld(Option<f64>),
     Tool(TextTool),
     /// The user went into the field of the panel with the mouse.
     FieldPressed,
@@ -71,89 +59,52 @@ pub enum TextAct {
     TextFocused,
 }
 
-impl<L: Layout> TextViewer<L> {
+impl TextViewer {
     pub fn act(&mut self, act: TextAct) {
         match act {
-            TextAct::Sized { rows, columns } => {
-                (self.height, self.width) = (rows.max(1.0), columns.max(1));
-            }
-            TextAct::Scrolled { rows, columns } => {
-                self.scroll(rows);
-                self.left = (self.left + columns).clamp(0.0, self.most_left());
-            }
-            TextAct::ScrolledTo { rows, columns } => {
+            TextAct::Seen(top, bottom) => {
                 if self.is_shown && !self.loader.is_going() {
-                    self.loader.stay();
-                    self.window.scroll_to(rows);
-                    self.left = columns.max(0.0);
+                    self.loaded.seen = (top, bottom.max(top));
                 }
             }
-            TextAct::Touched(is_touched) => self.window.is_touched = is_touched,
+            TextAct::Touched(is_touched) => self.loaded.is_touched = is_touched,
             TextAct::Selected(range) => {
                 self.news = None;
                 match range {
                     Some((from, to)) => self.selection.set(from, to),
                     None => self.selection.clear(),
                 }
-                self.window.held = self.selection.range();
+                self.loaded.held = self.selection.range();
             }
-            TextAct::Bar(axis, act) => self.move_bar(axis, act),
-            TextAct::Pointer(act) => {
-                if matches!(act, PointerAct::Pressed { .. }) {
-                    self.is_field_used = false;
-                    self.news = None;
-                }
-                L::pointed(self, act);
+            TextAct::Pressed => {
+                self.is_field_used = false;
+                self.news = None;
             }
+            TextAct::BarHeld(position) => self.hold_bar(position),
             TextAct::Tool(tool) => self.press_tool(tool),
             TextAct::FieldPressed => self.is_field_used = self.panel.is_some(),
             TextAct::TextFocused => self.is_field_used = false,
         }
     }
 
-    fn scroll(&mut self, by: f64) {
-        if by == 0.0 {
-            return;
-        }
+    fn scroll(&mut self, by: Scroll) -> KeyDone {
         self.loader.stay();
-        if self.is_shown {
-            self.window.scroll_by(by);
-        } else {
+        if !self.is_shown {
             // Who scrolls before the text is there wants its beginning.
             self.loader.go_to(Target::top(0));
         }
+        KeyDone::Scroll(by)
     }
 
-    fn page(&self) -> f64 {
-        (self.height - 1.0).max(1.0)
-    }
-
-    fn move_bar(&mut self, axis: TextAxis, act: BarAct) {
-        match act {
-            BarAct::Drop => self.held = None,
-            BarAct::Page { forward } => {
-                let way = if forward { 1.0 } else { -1.0 };
-                if axis == TextAxis::Down {
-                    self.scroll(way * self.page());
-                } else {
-                    let left = self.left + way * rows(self.text_columns());
-                    self.left = left.clamp(0.0, self.most_left());
-                }
-            }
-            BarAct::Drag(position) => {
-                let position = position.clamp(0.0, 1.0);
-                self.held = Some((axis, position));
-                self.loader.stay();
-                if axis == TextAxis::Across {
-                    self.left = position * self.most_left();
-                } else if self.file.is_small() {
-                    let most = self.window.total() - self.height;
-                    self.window.scroll_to(position * most.max(0.0));
-                } else {
-                    let (byte, fraction) = target_of(position, self.file.start, self.file.end());
-                    self.loader.drag_to(Target { byte, fraction });
-                }
-            }
+    fn hold_bar(&mut self, position: Option<f64>) {
+        self.held = position.map(|position| position.clamp(0.0, 1.0));
+        if let Some(position) = self.held {
+            let (byte, fraction) = target_of(position, self.file.start, self.file.end());
+            self.loader.drag_to(Target {
+                byte,
+                until: byte,
+                fraction,
+            });
         }
     }
 
@@ -192,7 +143,7 @@ impl<L: Layout> TextViewer<L> {
             self.is_stalled = false;
         } else {
             self.follow.start(self.now);
-            self.loader.go_to_end(&self.file, &self.window);
+            self.loader.go_to_end(&self.file, &self.loaded);
         }
     }
 
@@ -262,8 +213,8 @@ impl<L: Layout> TextViewer<L> {
         }
     }
 
-    /// A key while the text or its panel has the focus; `true` when it was for them.
-    pub fn key(&mut self, chord: &str) -> bool {
+    /// A key while the text or its panel has the focus.
+    pub fn key(&mut self, chord: &str) -> KeyDone {
         match chord {
             "Escape" if self.panel.is_some() => self.close_panel(),
             "Ctrl+F" => self.open_panel(Panel::Find),
@@ -273,42 +224,49 @@ impl<L: Layout> TextViewer<L> {
             "Alt+N" => self.toggle(TextOption::LineNumbers),
             "Alt+O" => self.toggle_follow(),
             "Ctrl+G" => self.open_panel(Panel::Line),
-            "Ctrl+A" => self.selection.set(self.file.start, self.file.end()),
+            "Ctrl+A" => self.act(TextAct::Selected(Some((self.file.start, self.file.end())))),
             "Ctrl+C" | "Ctrl+Insert" => self.copy(),
-            "ArrowUp" => self.scroll(-1.0),
-            "ArrowDown" => self.scroll(1.0),
-            "PageUp" | "Shift+Space" => self.scroll(-self.page()),
-            "PageDown" | "Space" => self.scroll(self.page()),
-            "ArrowLeft" => self.left = (self.left - 4.0).max(0.0),
-            "ArrowRight" => self.left = (self.left + 4.0).min(self.most_left()),
-            "Home" | "Ctrl+Home" => {
-                self.left = 0.0;
-                self.loader.stay();
-                if self.window.from() <= self.file.start && !self.loader.is_going() {
-                    self.window.scroll_to(0.0);
-                } else {
-                    self.loader.go_to(Target::top(0));
-                }
-            }
+            "ArrowUp" => return self.scroll(Scroll::Rows(-1)),
+            "ArrowDown" => return self.scroll(Scroll::Rows(1)),
+            "PageUp" | "Shift+Space" => return self.scroll(Scroll::Pages(-1)),
+            "PageDown" | "Space" => return self.scroll(Scroll::Pages(1)),
+            "ArrowLeft" => return self.scroll(Scroll::Columns(-4)),
+            "ArrowRight" => return self.scroll(Scroll::Columns(4)),
+            "Home" | "Ctrl+Home" => self.go(self.file.start),
             "End" | "Ctrl+End" => {
                 // The end the file has now, not when it was looked at last.
                 self.is_end_wanted = true;
                 self.file.bytes.refresh();
             }
-            _ => return false,
+            _ => return KeyDone::NotMine,
         }
-        true
+        KeyDone::Done
     }
 
-    fn field_key(&mut self, chord: &str) -> bool {
+    /// Goes to the beginning of a line.
+    pub(super) fn go(&mut self, byte: u64) {
+        let target = Target {
+            until: byte + 1,
+            ..Target::top(byte)
+        };
+        self.loader.stay();
+        let is_loaded = (self.loaded.from()..self.loaded.to()).contains(&byte);
+        if is_loaded && byte <= self.file.start && !self.loader.is_going() {
+            self.loaded.show(target, false);
+        } else {
+            self.loader.go_to(target);
+        }
+    }
+
+    fn field_key(&mut self, chord: &str) -> KeyDone {
         match (chord, self.panel) {
             ("Enter" | "NumpadEnter", Some(Panel::Line)) => self.press_tool(TextTool::Go),
             ("Enter" | "NumpadEnter", _) => self.find(false),
             ("Shift+Enter", Some(Panel::Find)) => self.find(true),
             ("Tab" | "Shift+Tab" | "Shift+Enter", _) => {}
-            _ => return false,
+            _ => return KeyDone::NotMine,
         }
-        true
+        KeyDone::Done
     }
 
     fn copy(&mut self) {

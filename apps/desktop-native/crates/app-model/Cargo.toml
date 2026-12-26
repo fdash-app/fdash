@@ -14,6 +14,7 @@ fdash-domain.workspace = true
 fdash-json.workspace = true
 icu_collator.workspace = true
 jiff.workspace = true
+fdash-text-grid.workspace = true
 fdash-text-model.workspace = true
 
 [lints]

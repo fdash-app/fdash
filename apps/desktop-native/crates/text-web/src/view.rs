@@ -1,10 +1,9 @@
 //! What a text asks and what is drawn of it, as JSON.
 
-use crate::Text;
 use fdash_json::Json;
 use fdash_text_model::{
-    BarView, MatchesQuestion, ScanAsk, ScanQuestion, Sizes, Spot, TextAsk, TextMatch, TextOption,
-    TextTool, ToolPanelView, ToolView,
+    BarView, MatchesQuestion, ScanAsk, ScanQuestion, Show, Sizes, Spot, TextAsk, TextMatch,
+    TextOption, TextTool, TextViewer, ToolPanelView, ToolView,
 };
 
 const TOOLS: [(TextTool, &str); 12] = [
@@ -53,12 +52,12 @@ fn maybe<T>(value: Option<T>, make: impl FnOnce(T) -> Json) -> Json {
     value.map_or(Json::Null, make)
 }
 
-pub fn settled(text: &mut Text, now: u64) -> String {
+pub fn settled(text: &mut TextViewer, now: u64) -> String {
     let asks = text.settle(now).into_iter().map(ask).collect();
     let body = text.frame(Sizes { is_binary: true });
-    let (scrolled, left) = text.scrolled();
-    let blocks = text.loaded_blocks().map(|block| {
-        let before = maybe(block.before, number);
+    let show = text.take_show();
+    let blocks = text.blocks().map(|block| {
+        let before = maybe(text.lines_before(block), number);
         Json::List(vec![number(block.id), before])
     });
     let (current, found) = text.marked();
@@ -69,8 +68,9 @@ pub fn settled(text: &mut Text, now: u64) -> String {
         ("wake", maybe(text.next_wake(), number)),
         ("byte", number(text.place())),
         ("blocks", Json::List(blocks.collect())),
-        ("scrolled", Json::Number(scrolled)),
-        ("left", Json::Number(left)),
+        ("isBeginning", Json::Bool(text.has_beginning())),
+        ("show", maybe(show, |show| self::show(text, show))),
+        ("wordWrap", Json::Bool(text.options().word_wrap)),
         ("numberColumns", count(body.number_columns)),
         ("status", body.status.into()),
         ("place", body.place.into()),
@@ -85,8 +85,7 @@ pub fn settled(text: &mut Text, now: u64) -> String {
         ),
         ("tools", tools(&body.tools)),
         ("panel", maybe(body.panel, panel)),
-        ("down", maybe(body.down, bar)),
-        ("across", maybe(body.across, bar)),
+        ("bar", maybe(body.bar, bar)),
         ("isFieldUsed", Json::Bool(text.is_field_used())),
         (
             "selected",
@@ -98,8 +97,23 @@ pub fn settled(text: &mut Text, now: u64) -> String {
     .to_text()
 }
 
+fn show(
+    text: &TextViewer,
+    Show {
+        target,
+        is_seen_enough,
+    }: Show,
+) -> Json {
+    object([
+        ("place", spots(text, target.byte, target.until)),
+        ("isAcross", Json::Bool(target.until > target.byte)),
+        ("fraction", Json::Number(target.fraction)),
+        ("isSeenEnough", Json::Bool(is_seen_enough)),
+    ])
+}
+
 /// Two places in the loaded text, as numbers.
-fn spots(text: &Text, from: u64, to: u64) -> Json {
+fn spots(text: &TextViewer, from: u64, to: u64) -> Json {
     let spot = |spot: Option<(u64, Spot)>| {
         let (block, spot) = spot?;
         Some([number(block), count(spot.line), count(spot.unit)])
@@ -135,7 +149,6 @@ fn panel(panel: ToolPanelView) -> Json {
 fn bar(bar: BarView) -> Json {
     object([
         ("position", Json::Number(bar.position)),
-        ("share", maybe(bar.share, Json::Number)),
         ("label", maybe(bar.label, Json::from)),
     ])
 }

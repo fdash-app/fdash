@@ -1,11 +1,10 @@
 //! The rows of a text that are seen, as pieces of one look each: what is selected, found or gone to is marked.
 
-use crate::scans::TextMatch;
-use crate::show::TextFrame;
-use crate::sizes::Sizes;
-use crate::viewer::TextViewer;
-use crate::grid::whole;
-use crate::grid::wrap::cells;
+use fdash_text_model::{Sizes, TextFrame, TextMatch};
+
+use crate::bars::BarView;
+use crate::wrap::cells;
+use crate::{GridViewer, whole};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum PieceMark {
@@ -37,7 +36,11 @@ pub struct TextRowView {
 /// All that is drawn of a text on the grid.
 #[derive(Debug, Clone, PartialEq)]
 pub struct TextBody {
+    /// How much fits, as it was told last: rows and columns.
+    pub size: (f64, usize),
     pub frame: TextFrame,
+    pub down: Option<BarView>,
+    pub across: Option<BarView>,
     /// Which part of the first row is scrolled out of sight.
     pub hidden: f64,
     /// Which part of the first column is.
@@ -45,42 +48,43 @@ pub struct TextBody {
     pub rows: Vec<TextRowView>,
 }
 
-impl TextViewer {
+impl GridViewer {
     pub fn body(&self, sizes: Sizes) -> TextBody {
+        let frame = self.text.frame(sizes);
         TextBody {
-            frame: self.frame(sizes),
-            hidden: self.window.scrolled().fract(),
+            size: (self.height, self.width),
+            down: self.down(frame.bar.clone()),
+            across: self.across(),
+            frame,
+            hidden: self.hidden,
             hidden_across: self.left.fract(),
             rows: self.shown_rows(),
         }
     }
 
     fn shown_rows(&self) -> Vec<TextRowView> {
-        let Some((mut block, under)) = self.window.block_at(self.window.scrolled()) else {
-            return Vec::new();
-        };
-        let mut row = whole(under);
         let mut seen = Vec::new();
-        let mut height = -under.fract();
-        while height < self.window.height
-            && let Some(laid) = self.window.blocks.get(block)
-        {
-            let divided = self.window.layout.rows(laid.id);
-            let begun = divided.iter().take(row).filter(|row| row.starts_line);
-            let mut line = laid.before.map(|before| before + begun.count() as u64);
-            for drawn in divided.iter().skip(row) {
-                if height >= self.window.height {
-                    break;
-                }
-                let is_numbered = self.numbers.is_on && drawn.starts_line;
-                line = line.map(|line| line + u64::from(drawn.starts_line));
-                seen.push(TextRowView {
-                    number: line.filter(|_| is_numbered).map(|line| line.to_string()),
-                    pieces: self.pieces(drawn.place(&laid.block), drawn.bytes_in(&laid.block)),
-                });
-                height += 1.0;
+        let (from, mut before) = (whole(self.scrolled()), 0);
+        let to = from + whole((self.hidden + self.height).ceil());
+        for loaded in self.text.blocks() {
+            let rows = self.rows(loaded.id);
+            let (first, last) = (from.saturating_sub(before), to.saturating_sub(before));
+            before += rows.len();
+            if first >= rows.len() || last == 0 {
+                continue;
             }
-            (block, row) = (block + 1, 0);
+            let begun = rows.iter().take(first).filter(|row| row.starts_line);
+            let line = self.text.lines_before(loaded);
+            let mut line = line.map(|before| before + begun.count() as u64);
+            for row in rows.iter().take(last).skip(first) {
+                line = line.map(|line| line + u64::from(row.starts_line));
+                seen.push(TextRowView {
+                    number: line
+                        .filter(|_| row.starts_line)
+                        .map(|line| line.to_string()),
+                    pieces: self.pieces(row.place(&loaded.block), row.bytes_in(&loaded.block)),
+                });
+            }
         }
         seen
     }
@@ -93,7 +97,7 @@ impl TextViewer {
         let mut looks = Looks::new(self, begins);
         let mut pieces: Vec<TextPiece> = Vec::new();
         let mut column = 0;
-        for cell in cells(bytes, self.file.encoding) {
+        for cell in cells(bytes, self.text.encoding()) {
             let at = column;
             column += cell.columns;
             if column <= left && cell.columns > 0 {
@@ -144,13 +148,11 @@ impl TextViewer {
     /// Whether the line break behind a row is selected.
     fn is_break_selected(&self, at: u64) -> bool {
         let is_selected = |(from, to): (u64, u64)| (from..to).contains(&at);
-        self.selection.range().is_some_and(is_selected) && {
-            let laid = self.window.block_of(at);
+        self.text.selected().is_some_and(is_selected) && {
             // Else the next row goes on with the same line.
-            laid.is_none_or(|laid| {
-                let rows = self.window.layout.rows(laid.id);
-                rows.iter().all(|row| row.place(&laid.block) != at)
-            })
+            let row = self.row_at(whole(self.rows_before(at)));
+            row.and_then(|(loaded, row)| Some(self.row_of(loaded, row)?.place(&loaded.block)))
+                != Some(at)
         }
     }
 }
@@ -163,12 +165,12 @@ struct Looks<'a> {
 }
 
 impl<'a> Looks<'a> {
-    fn new(viewer: &'a TextViewer, begins: u64) -> Self {
-        let found = viewer.marks.matches();
+    fn new(viewer: &'a GridViewer, begins: u64) -> Self {
+        let (current, found) = viewer.text.marked();
         let behind = found.partition_point(|found| found.byte + found.bytes <= begins);
         Self {
-            selected: viewer.selection.range(),
-            current: viewer.search.current(),
+            selected: viewer.text.selected(),
+            current,
             found: found.get(behind..).unwrap_or_default(),
         }
     }

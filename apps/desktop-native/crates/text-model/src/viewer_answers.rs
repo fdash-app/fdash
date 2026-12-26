@@ -1,13 +1,11 @@
 //! What comes back to a text from the core: bytes, the token of the scans, what they found.
 
 use crate::bytes::{News, RangeAnswer};
-use crate::layout::Layout;
-use crate::loader::Target;
 use crate::scans::{ScanAnswer, ScanFailure, ScanProgress};
 use crate::search::Searched;
 use crate::viewer::{Failure, Panel, TextViewer};
 
-impl<L: Layout> TextViewer<L> {
+impl TextViewer {
     pub fn ranged(&mut self, id: u64, answer: Result<RangeAnswer, String>) {
         match answer {
             Ok(answer) => match self.file.bytes.take(id, answer) {
@@ -24,17 +22,14 @@ impl<L: Layout> TextViewer<L> {
 
     fn refreshed(&mut self) {
         if std::mem::take(&mut self.is_end_wanted) {
-            self.loader.go_to_end(&self.file, &self.window);
+            self.loader.go_to_end(&self.file, &self.loaded);
         }
         if self.follow.is_asking() {
             self.follow.answered();
             self.is_stalled = false;
             // The reader may have scrolled up meanwhile.
-            if self
-                .loader
-                .is_at(&self.file, &self.window, self.follow.shown())
-            {
-                self.loader.go_to_end(&self.file, &self.window);
+            if self.loader.is_at(&self.loaded, self.follow.shown()) {
+                self.loader.go_to_end(&self.file, &self.loaded);
             }
         }
     }
@@ -101,11 +96,10 @@ impl<L: Layout> TextViewer<L> {
         match answer {
             ScanAnswer::Matches(matches) if self.marks.owns(scan) => self.marks.answered(matches),
             ScanAnswer::Line(found) if self.numbers.owns(scan) => {
-                self.numbers.answered(found, &mut self.window);
+                self.numbers.answered(found, &mut self.loaded);
             }
             ScanAnswer::Line(found) if self.line_bar.owns(scan) => {
-                self.loader.go_to(Target::top(found.byte));
-                self.left = 0.0;
+                self.go(found.byte);
                 self.numbers.learn(found);
                 if self.line_bar.answered(found) && self.panel == Some(Panel::Line) {
                     self.close_panel();

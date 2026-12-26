@@ -1,10 +1,9 @@
 //! What is drawn of a text: its header, the open panel, the rows that are seen as pieces of one look, and the bars.
 
 use crate::positions::{position_of, target_of};
-use crate::viewer::{Failure, Panel, TextViewer};
-use crate::viewer_acts::{TextAxis, TextTool};
-use crate::layout::Layout;
 use crate::sizes::Sizes;
+use crate::viewer::{Failure, Panel, TextViewer};
+use crate::viewer_acts::TextTool;
 
 /// A button of the header or of a panel.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -35,11 +34,10 @@ pub struct ToolPanelView {
 }
 
 #[derive(Debug, Clone, PartialEq)]
+/// The bar of a file that is not loaded whole; the drawing knows itself where it is in any other.
 pub struct BarView {
     /// How far through the text it is, from 0 to 1.
     pub position: f64,
-    /// Which part of the text is seen; a file that is not loaded whole does not tell.
-    pub share: Option<f64>,
     /// What the position is called while the thumb is held.
     pub label: Option<String>,
 }
@@ -47,8 +45,6 @@ pub struct BarView {
 #[derive(Debug, Clone, PartialEq)]
 /// All that is around the lines.
 pub struct TextFrame {
-    /// How much fits, as it was told last: rows and columns.
-    pub size: (f64, usize),
     pub status: String,
     /// Where the reader is.
     pub place: String,
@@ -57,22 +53,19 @@ pub struct TextFrame {
     pub panel: Option<ToolPanelView>,
     /// The columns of the numbers; 0 without them.
     pub number_columns: usize,
-    pub down: Option<BarView>,
-    pub across: Option<BarView>,
+    pub bar: Option<BarView>,
 }
 
-impl<L: Layout> TextViewer<L> {
+impl TextViewer {
     pub fn frame(&self, sizes: Sizes) -> TextFrame {
         TextFrame {
-            size: (self.height, self.width),
             status: self.status(sizes),
             place: self.place_text(sizes),
             note: self.note(),
             tools: self.tools(),
             panel: self.panel_view(),
             number_columns: self.numbers.columns(),
-            down: self.down_bar(sizes),
-            across: self.across_bar(),
+            bar: self.bar(sizes),
         }
     }
 
@@ -89,8 +82,8 @@ impl<L: Layout> TextViewer<L> {
 
     /// Exactly 0 at the beginning and 1 at the end.
     fn position(&self) -> f64 {
-        let bottom = self.window.byte_at(self.window.height);
-        position_of(self.window.top(), bottom, self.file.start, self.file.end())
+        let (top, bottom) = self.loaded.seen;
+        position_of(top, bottom, self.file.start, self.file.end())
     }
 
     fn name_of(&self, position: f64, sizes: Sizes) -> String {
@@ -103,7 +96,7 @@ impl<L: Layout> TextViewer<L> {
             return String::new();
         }
         let place = (!self.file.is_small()).then(|| self.name_of(self.position(), sizes));
-        let parts = place.into_iter().chain(self.numbers.detail(&self.window));
+        let parts = place.into_iter().chain(self.numbers.detail(&self.loaded));
         parts.collect::<Vec<_>>().join(" · ")
     }
 
@@ -135,7 +128,7 @@ impl<L: Layout> TextViewer<L> {
             return Some("This file is not valid UTF-8: shown as Windows-1252.".to_owned());
         }
         let broken = "Some bytes are no valid text: shown as \u{fffd}.";
-        self.window.has_broken().then(|| broken.to_owned())
+        self.loaded.has_broken().then(|| broken.to_owned())
     }
 
     fn tools(&self) -> Vec<ToolView> {
@@ -214,35 +207,11 @@ impl<L: Layout> TextViewer<L> {
         })
     }
 
-    fn down_bar(&self, sizes: Sizes) -> Option<BarView> {
-        let held = self.held_at(TextAxis::Down);
-        if self.file.is_small() {
-            let (count, height) = (self.window.total(), self.window.height);
-            let most = count - height;
-            return (most > 0.0).then(|| BarView {
-                position: held.unwrap_or(self.window.scrolled() / most),
-                share: Some(height / count),
-                label: None,
-            });
-        }
-        self.is_shown.then(|| BarView {
-            position: held.unwrap_or_else(|| self.position()),
-            share: None,
-            label: held.map(|position| self.name_of(position, sizes)),
+    fn bar(&self, sizes: Sizes) -> Option<BarView> {
+        let is_large = self.is_shown && !self.file.is_small();
+        is_large.then(|| BarView {
+            position: self.held.unwrap_or_else(|| self.position()),
+            label: self.held.map(|position| self.name_of(position, sizes)),
         })
-    }
-
-    fn across_bar(&self) -> Option<BarView> {
-        let most = self.most_left();
-        (most > 0.0).then(|| BarView {
-            position: self.held_at(TextAxis::Across).unwrap_or(self.left / most),
-            share: Some(1.0 - most / self.window.widest()),
-            label: None,
-        })
-    }
-
-    fn held_at(&self, axis: TextAxis) -> Option<f64> {
-        let held = self.held.filter(|(held, _)| *held == axis);
-        held.map(|(_, position)| position)
     }
 }

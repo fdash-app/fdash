@@ -19,11 +19,6 @@ impl Selection {
         self.range.filter(|(from, to)| from < to)
     }
 
-    /// Whether the user began to select, be it nothing yet.
-    pub fn is_begun(&self) -> bool {
-        self.range.is_some()
-    }
-
     pub fn set(&mut self, from: u64, to: u64) {
         self.range = Some((from, to));
     }

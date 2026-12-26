@@ -49,7 +49,7 @@ impl App {
                 .into_iter()
                 .any(|side| *self.on_screen.get(side) == id);
             if let Some(text) = self.texts_shown.get_mut(&id).filter(|_| !is_shown) {
-                text.rest();
+                text.text.rest();
             }
         }
         let options = self.text_options.options;
@@ -80,7 +80,7 @@ impl App {
             let text = text.or_insert_with(|| TextViewer::new(place, options, now));
             text.set_options(options);
             let asks = text.settle(now);
-            let kept = text.place();
+            let kept = text.text.place();
             let view = FileView::Text { place: kept };
             self.workspace.keep_view(&id, path.clone(), view);
             for ask in asks {
@@ -127,15 +127,15 @@ impl App {
         };
         match (question, result) {
             (TextQuestion::Range(ask), Ok(CoreReply::Range(answer))) => {
-                text.ranged(ask, Ok(answer))
+                text.text.ranged(ask, Ok(answer))
             }
-            (TextQuestion::Range(ask), Err(failure)) => text.ranged(ask, Err(said(&failure))),
+            (TextQuestion::Range(ask), Err(failure)) => text.text.ranged(ask, Err(said(&failure))),
             (TextQuestion::Token, Ok(CoreReply::TextToken { token, seconds })) => {
-                text.token(Ok((token, seconds)));
+                text.text.token(Ok((token, seconds)));
             }
-            (TextQuestion::Token, Err(failure)) => text.token(Err(said(&failure))),
+            (TextQuestion::Token, Err(failure)) => text.text.token(Err(said(&failure))),
             (TextQuestion::Scan(scan), Ok(CoreReply::Scan(answer))) => {
-                text.scanned(scan, Ok(answer));
+                text.text.scanned(scan, Ok(answer));
             }
             (TextQuestion::Scan(scan), Err(failure)) => {
                 let why = match (failure.code.as_str(), failure.reason.as_str()) {
@@ -143,7 +143,7 @@ impl App {
                     ("PERMISSION_DENIED", _) => ScanFailure::Token,
                     _ => ScanFailure::Lasting,
                 };
-                text.scanned(scan, Err((why, said(&failure))));
+                text.text.scanned(scan, Err((why, said(&failure))));
             }
             // An answer of another kind than asked cannot come: the exchange made it.
             _ => {}
@@ -154,7 +154,7 @@ impl App {
         if let Some(Waiting::Text(id, TextQuestion::Scan(scan))) = self.waiting.get(&call)
             && let Some(text) = self.texts_shown.get_mut(id)
         {
-            text.progressed(*scan, progress);
+            text.text.progressed(*scan, progress);
         }
     }
 
@@ -229,7 +229,7 @@ impl App {
         // Another window may have changed them.
         self.ask_text_options();
         if let Some(text) = self.text_mut(self.workspace.active) {
-            text.tell("The setting could not be saved.");
+            text.text.tell("The setting could not be saved.");
         } else {
             self.tell(
                 "The setting could not be saved.".to_owned(),

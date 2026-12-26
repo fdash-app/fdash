@@ -30,7 +30,7 @@ export function useOpenText(
   tabId: string,
   data: ViewerData,
   keepPlace: (path: VfsPathDto, state: ViewState) => void,
-): { readonly text: OpenText | undefined; readonly options: Options; readonly error: string | undefined } {
+): { readonly text: OpenText | undefined; readonly error: string | undefined } {
   const client = useCoreClient();
   const queryClient = useQueryClient();
   const device = useDeviceKind();
@@ -106,5 +106,5 @@ export function useOpenText(
   useEffect(() => {
     text?.session.act((logic) => logic.setOptions({ wordWrap, lineNumbers }));
   }, [text, wordWrap, lineNumbers]);
-  return { text, options: { wordWrap, lineNumbers }, error };
+  return { text, error };
 }

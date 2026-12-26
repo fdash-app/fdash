@@ -5,17 +5,14 @@ use crate::file::TextFile;
 use crate::find_bar::FindBar;
 use crate::follow::Follow;
 use crate::line_bar::LineBar;
-use crate::loader::{Loader, Target, Work};
+use crate::loaded::{Loaded, Show, Target};
+use crate::loader::{Loader, Work};
 use crate::marks::FoundMarks;
 use crate::numbers::LineNumbers;
 use crate::options::{TextOption, TextOptions};
 use crate::scans::{ScanAsk, ScanWish, Scans};
 use crate::search::Search;
 use crate::selection::{Selection, copied};
-use crate::grid::Grid;
-use crate::layout::{Fit, Layout};
-use crate::viewer_acts::TextAxis;
-use crate::window::{TextWindow, rows};
 
 /// How long the text has to stand still until its place is kept with the tab.
 const REST_MS: u64 = 500;
@@ -46,11 +43,10 @@ pub enum Failure {
     NotRead(String),
 }
 
-/// `L` is how its drawing lays lines out.
 #[derive(Debug)]
-pub struct TextViewer<L = Grid> {
+pub struct TextViewer {
     pub(super) file: TextFile,
-    pub(super) window: TextWindow<L>,
+    pub(super) loaded: Loaded,
     pub(super) loader: Loader,
     pub(super) follow: Follow,
     pub(super) numbers: LineNumbers,
@@ -63,14 +59,9 @@ pub struct TextViewer<L = Grid> {
     pub(super) panel: Option<Panel>,
     /// The keys go to the field of the panel, not to the text.
     pub(super) is_field_used: bool,
-    /// What fits, as the drawing told it: rows, and columns with those of the numbers.
-    pub(super) height: f64,
-    pub(super) width: usize,
     pub(super) options: TextOptions,
-    /// How many columns are scrolled out of sight.
-    pub(super) left: f64,
-    /// Where the thumb of a bar is held.
-    pub(super) held: Option<(TextAxis, f64)>,
+    /// Where the thumb of the bar of the file is held.
+    pub(super) held: Option<f64>,
     pub(super) failure: Option<Failure>,
     /// Nothing is read until the file that is followed can be read again.
     pub(super) is_stalled: bool,
@@ -90,12 +81,12 @@ pub struct TextViewer<L = Grid> {
     kept: u64,
 }
 
-impl<L: Layout> TextViewer<L> {
+impl TextViewer {
     /// Shows the text from the byte `place` on.
     pub fn new(place: u64, options: TextOptions, now: u64) -> Self {
         let mut viewer = Self {
             file: TextFile::default(),
-            window: TextWindow::default(),
+            loaded: Loaded::default(),
             loader: Loader::default(),
             follow: Follow::default(),
             numbers: LineNumbers::default(),
@@ -107,10 +98,7 @@ impl<L: Layout> TextViewer<L> {
             selection: Selection::default(),
             panel: None,
             is_field_used: false,
-            height: 25.0,
-            width: 80,
             options,
-            left: 0.0,
             held: None,
             failure: None,
             is_stalled: false,
@@ -135,9 +123,6 @@ impl<L: Layout> TextViewer<L> {
         if self.options.line_numbers != options.line_numbers {
             self.numbers.switch(options.line_numbers, &mut self.scans);
         }
-        if self.options.word_wrap != options.word_wrap {
-            self.left = 0.0;
-        }
         self.options = options;
     }
 
@@ -151,36 +136,15 @@ impl<L: Layout> TextViewer<L> {
         self.file.bytes.rest();
     }
 
-    /// The drawing has another width or font: nothing it said of the text holds.
-    pub fn laid_anew(&mut self) {
-        self.window.lay_again();
-    }
-
-    /// The columns the text has beside the numbers.
-    pub(super) fn text_columns(&self) -> usize {
-        self.width.saturating_sub(self.numbers.columns()).max(1)
-    }
-
-    fn lay_out(&mut self) {
-        let fit = Fit {
-            wraps: self.options.word_wrap,
-            columns: self.text_columns(),
-            numbers: self.numbers.columns(),
-        };
-        self.window.lay_out(self.file.encoding, fit, self.height);
-    }
-
     /// Does all that can be done now, and says what to ask for the rest.
     pub fn settle(&mut self, now: u64) -> Vec<TextAsk> {
         self.now = now;
         if self.find_bar.is_due(now) {
             self.find(false);
         }
-        L::pull(self);
-        self.lay_out();
         self.has_more = false;
         if self.failure.is_none() && !self.is_stalled {
-            let work = self.loader.work(&mut self.file, &mut self.window);
+            let work = self.loader.work(&mut self.file, &mut self.loaded);
             self.has_more = work == Work::More;
             if !self.loader.is_going() {
                 self.is_shown = true;
@@ -217,41 +181,53 @@ impl<L: Layout> TextViewer<L> {
     fn look(&mut self) {
         let (start, end) = (self.file.start, self.file.end());
         self.numbers
-            .look(&mut self.window, start, end, self.now, &mut self.scans);
-        self.lay_out();
+            .look(&mut self.loaded, start, end, self.now, &mut self.scans);
         self.marks
-            .look(&self.search, &self.window, end, &mut self.scans);
+            .look(&self.search, &self.loaded, end, &mut self.scans);
         if self.follow.is_on() && !self.loader.is_going() && !self.loader.is_ending() {
-            let is_at_end = self
-                .loader
-                .is_at(&self.file, &self.window, self.follow.shown());
+            let is_at_end = self.loader.is_at(&self.loaded, self.follow.shown());
             self.is_stalled &= is_at_end;
             if self.failure.is_none() && self.follow.asks(self.now, is_at_end) {
                 self.file.bytes.refresh();
             }
         }
-        self.left = self.left.min(self.most_left());
-    }
-
-    /// How far the text can be scrolled across.
-    pub(super) fn most_left(&self) -> f64 {
-        if self.options.word_wrap {
-            return 0.0;
-        }
-        (self.window.widest() - rows(self.text_columns())).max(0.0)
     }
 
     fn keep_place(&mut self) {
         if !self.is_shown || self.loader.is_going() {
             return;
         }
-        if self.window.top() != self.seen {
-            self.seen = self.window.top();
+        if self.loaded.seen.0 != self.seen {
+            self.seen = self.loaded.seen.0;
             self.rest_due = Some(self.now + REST_MS);
         }
         if self.rest_due.take_if(|due| *due <= self.now).is_some() {
             self.kept = self.seen;
         }
+    }
+
+    /// The bytes that are seen, as the drawing said last.
+    pub fn seen(&self) -> (u64, u64) {
+        self.loaded.seen
+    }
+
+    /// Whether the file is small enough to be loaded whole, so the drawing knows how high it is.
+    pub fn is_whole(&self) -> bool {
+        self.file.is_small()
+    }
+
+    pub fn options(&self) -> TextOptions {
+        self.options
+    }
+
+    /// Whether the first loaded line is the first of the file.
+    pub fn has_beginning(&self) -> bool {
+        self.loaded.from() <= self.file.start
+    }
+
+    /// What the drawing has to bring into view, said once.
+    pub fn take_show(&mut self) -> Option<Show> {
+        self.loaded.show.take()
     }
 
     /// When [`Self::settle`] has something to do without an answer or an act of the user.
@@ -266,7 +242,6 @@ impl<L: Layout> TextViewer<L> {
             follow,
             self.numbers.due().filter(|_| self.is_shown),
             self.find_bar.due(),
-            self.window.layout.pull_due(),
             self.rest_due.filter(|_| is_quiet),
         ]
         .into_iter()
@@ -298,7 +273,7 @@ impl<L: Layout> TextViewer<L> {
     pub(super) fn retry(&mut self) {
         self.is_stalled = false;
         if self.failure.take() == Some(Failure::Changed) {
-            self.loader.open(Target::top(self.window.top()));
+            self.loader.open(Target::top(self.loaded.seen.0));
         }
     }
 }

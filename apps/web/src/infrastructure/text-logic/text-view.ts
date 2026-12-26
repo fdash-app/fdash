@@ -32,8 +32,7 @@ export interface PanelView {
 export interface BarView {
   /** From 0 to 1. */
   readonly position: number;
-  /** Which part is seen; `null` for a file that is not loaded whole. */
-  readonly share: number | null;
+  /** What the position is called while the thumb is held. */
   readonly label: string | null;
 }
 
@@ -42,6 +41,17 @@ export type Spots = readonly [number, number, number, number, number, number];
 
 /** A loaded block: its id and how many lines of the file begin before it. */
 export type LoadedBlock = readonly [id: number, before: number | null];
+
+/** What is to be brought into view. */
+export interface ShowView {
+  readonly place: Spots | null;
+  /** All of the place is to be seen sideways too. */
+  readonly isAcross: boolean;
+  /** At which part of the height of the view: 0 at its top, 1 at its bottom. */
+  readonly fraction: number;
+  /** It stays where it is when it is seen already. */
+  readonly isSeenEnough: boolean;
+}
 
 export type TextOption = "wordWrap" | "lineNumbers";
 
@@ -66,17 +76,19 @@ export interface TextView {
   /** The place that is kept with the tab. */
   readonly byte: number;
   readonly blocks: readonly LoadedBlock[];
-  /** Rows of the loaded text over the view, and columns beside it. */
-  readonly scrolled: number;
-  readonly left: number;
+  /** Whether the first loaded line is the first of the file. */
+  readonly isBeginning: boolean;
+  /** Said once. */
+  readonly show: ShowView | null;
+  readonly wordWrap: boolean;
   readonly numberColumns: number;
   readonly status: string;
   readonly place: string;
   readonly note: { readonly text: string; readonly isFailure: boolean } | null;
   readonly tools: readonly ToolView[];
   readonly panel: PanelView | null;
-  readonly down: BarView | null;
-  readonly across: BarView | null;
+  /** The bar of a file that is not loaded whole. */
+  readonly bar: BarView | null;
   readonly isFieldUsed: boolean;
   readonly selected: Spots | null;
   readonly current: Spots | null;
