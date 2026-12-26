@@ -20,6 +20,10 @@ const COUNTED = `${LINE} [counter-increment:line] group-data-numbers/text:before
 const UNCOUNTED = `${LINE} group-data-numbers/text:before:content-["·"/""]`;
 const CONTINUED = `${LINE} group-data-numbers/text:before:content-["↳"/""]`;
 
+/** Its height is known, so the browser lays out only the blocks near the view. */
+const BLOCK =
+  "[counter-reset:line_var(--before)] [content-visibility:auto] [contain-intrinsic-block-size:calc(var(--rows)*var(--row))]";
+
 interface DrawnBlock {
   readonly element: HTMLElement;
   readonly before: number | null;
@@ -77,7 +81,9 @@ export class TextDrawing {
     const { paddingLeft, paddingRight } = getComputedStyle(this.#text);
     const sides = Number.parseFloat(paddingLeft) + Number.parseFloat(paddingRight);
     const { row, column } = this.#measure;
-    return [clientHeight / row, Math.max(1, Math.floor((clientWidth - sides) / column + 0.01))];
+    const columns = Math.max(1, Math.floor((clientWidth - sides) / column + 0.01));
+    this.#measure.spare = Math.max(0, clientWidth - sides - columns * column);
+    return [clientHeight / row, columns];
   }
 
   /** Where the browser scrolled to, in rows and columns. */
@@ -97,6 +103,9 @@ export class TextDrawing {
     this.#text.toggleAttribute("data-numbers", view.numberColumns > 0);
     this.#text.style.setProperty("--numbers", `${String(view.numberColumns * this.#measure.column)}px`);
     this.#text.style.setProperty("--row", `${String(this.#measure.row)}px`);
+    // Blocks that are not laid out do not say how wide they are.
+    const columns = isWrapped ? 0 : view.widest + view.numberColumns;
+    this.#text.style.setProperty("--widest", `${String(columns * this.#measure.column)}px`);
     const isChanged = this.#drawBlocks(view.blocks);
     if (isChanged || this.isScrolledBeside(view)) this.#scroll(view, isWrapped);
     this.#mark(view, isChanged);
@@ -127,7 +136,7 @@ export class TextDrawing {
       isChanged = true;
     }
     let next = this.#text.firstElementChild;
-    for (const [id, , before] of blocks) {
+    for (const [id, rows, before] of blocks) {
       const drawn = this.#blocks.get(id);
       if (drawn !== undefined && (drawn.before === null) === (before === null)) {
         if (drawn.before !== before) {
@@ -137,7 +146,7 @@ export class TextDrawing {
         next = drawn.element.nextElementSibling;
         continue;
       }
-      const element = this.#drawBlock(id, before);
+      const element = this.#drawBlock(id, rows, before);
       if (drawn === undefined) this.#text.insertBefore(element, next);
       else {
         drawn.element.replaceWith(element);
@@ -149,10 +158,11 @@ export class TextDrawing {
     return isChanged;
   }
 
-  #drawBlock(id: number, before: number | null): HTMLElement {
+  #drawBlock(id: number, rows: number, before: number | null): HTMLElement {
     const document = this.#text.ownerDocument;
     const element = document.createElement("div");
-    element.className = "[counter-reset:line_var(--before)] contain-content";
+    element.className = BLOCK;
+    element.style.setProperty("--rows", String(rows));
     element.style.setProperty("--before", String(before ?? 0));
     const lines = this.#textOf(id).split(LINE_END);
     lines.pop();

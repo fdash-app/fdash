@@ -9,7 +9,7 @@ import { TextPanel, TextToolbar } from "./text-toolbar.tsx";
 import { useTextEvents } from "./use-text-events.ts";
 
 /** How the text and what is measured for it look. Rows are all as high, whatever font a character is from. */
-export const TEXT_FONT = "font-mono leading-normal [font-variant-ligatures:none] [tab-size:4]";
+export const TEXT_FONT = "font-mono leading-tight [tab-size:4]";
 
 export interface TextBodyProps {
   readonly name: string;
@@ -19,6 +19,7 @@ export interface TextBodyProps {
   readonly ref: Ref<HTMLDivElement>;
 }
 
+const COPIES: ReadonlySet<string> = new Set(["Ctrl+C", "Ctrl+Insert"]);
 const RUNS_BUTTON: ReadonlySet<string> = new Set(["Enter", "Space", "NumpadEnter"]);
 
 /** An open text: the line over it, its panel, the text itself and the bars. */
@@ -78,6 +79,8 @@ export function TextBody({ name, text, wordWrap, ref }: TextBodyProps) {
     if (event.key === "Tab" && event.target !== scroller) event.stopPropagation();
     const chord = chordOf(event.nativeEvent)?.replace("Meta", "Ctrl");
     if (chord === undefined) return;
+    // The browser copies the text; the app would copy the files that are marked in a list.
+    if (COPIES.has(chord)) event.stopPropagation();
     if (event.target instanceof HTMLButtonElement && RUNS_BUTTON.has(chord)) return;
     if (!session.act((logic) => logic.key(chord))) return;
     event.preventDefault();
@@ -122,7 +125,7 @@ export function TextBody({ name, text, wordWrap, ref }: TextBodyProps) {
         >
           <pre
             ref={setLines}
-            className={cn("group/text m-0 px-2 whitespace-pre", TEXT_FONT, wordWrap ? "w-full" : "w-max min-w-full")}
+            className={cn("group/text m-0 px-2 whitespace-pre", TEXT_FONT, wordWrap ? "w-full" : "w-max min-w-[max(100%,calc(var(--widest,0px)+var(--spacing)*4))]")}
           />
         </div>
         {isLarge && view.down !== null ? (

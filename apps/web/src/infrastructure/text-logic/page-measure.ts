@@ -1,17 +1,15 @@
 /**
- * The browser as the judge of widths, for the shared text logic. Most characters are one or two columns of its font, which is
- * measured once for each. Lines with any other one (joined characters, emoji, fonts with a width of their own) are laid
- * out by the browser itself, which then says where it broke them.
+ * The browser as the judge of widths, for the shared text logic. Letters of Europe are one column of its font, which is
+ * measured once for each. Lines with any other character (joined ones, emoji, another width, Chinese or Korean with rules
+ * of their own for the ends of rows) are laid out by the browser itself, which then says where it broke them.
  */
 
 import type { TextMeasure } from "./text-logic.ts";
 
-/** Characters that look the same beside any other one. */
-const ALONE =
-  /^[\p{Script=Latin}\p{Script=Greek}\p{Script=Cyrillic}\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}\p{Script=Common}]$/u;
-const JOINS = /^[\p{M}\p{Cf}\p{Extended_Pictographic}\p{Emoji_Modifier}\p{Regional_Indicator}\p{Cs}\p{Co}\p{Cn}]$/u;
-/** Old Hangul letters join into syllables. */
-const isJamo = (character: number) => character >= 0x1100 && character <= 0x11ff;
+/** Characters that look the same beside any other one, and end a row only as letters do. */
+const ALONE = /^[\p{Script=Latin}\p{Script=Greek}\p{Script=Cyrillic}\p{Script=Common}]$/u;
+/** They join with their neighbours, or a row may end beside them. */
+const JOINS = /^[\p{P}\p{Z}\p{M}\p{Cf}\p{Extended_Pictographic}\p{Emoji_Modifier}\p{Regional_Indicator}\p{Cs}\p{Co}\p{Cn}]$/u;
 
 const CLOSE_ENOUGH = 0.01;
 
@@ -21,6 +19,8 @@ export class PageMeasure implements TextMeasure {
   /** The width of a column and the height of a row, in pixels. */
   column = 8;
   row = 16;
+  /** What the view is wider than its whole columns, in pixels. */
+  spare = 0;
   /** Whether every ASCII character has the same width: else nothing can be counted. */
   isEven = true;
   /** How often and how long the browser was asked to lay lines out. */
@@ -48,7 +48,7 @@ export class PageMeasure implements TextMeasure {
     this.column = this.#widthOf("0".repeat(100)) / 100 || 8;
     this.row = Number.parseFloat(lineHeight) || 16;
     const ascii = Array.from({ length: 95 }, (_, index) => String.fromCharCode(32 + index));
-    this.isEven = ascii.every((character) => this.#columns(character) === 1);
+    this.isEven = ascii.every((character) => this.#isColumn(character));
     return before !== `${canvas?.font ?? ""} ${String(this.column)} ${String(this.row)}`;
   }
 
@@ -56,22 +56,19 @@ export class PageMeasure implements TextMeasure {
     return this.#canvas?.measureText(text).width ?? 0;
   }
 
-  #columns(text: string): number {
-    const columns = this.#widthOf(text) / this.column;
-    const whole = Math.round(columns);
-    return (whole === 1 || whole === 2) && Math.abs(columns - whole) <= CLOSE_ENOUGH * whole ? whole : -1;
+  #isColumn(text: string): boolean {
+    return Math.abs(this.#widthOf(text) / this.column - 1) <= CLOSE_ENOUGH;
   }
 
   columnsOf(character: number): number {
     const text = String.fromCodePoint(character);
-    if (!ALONE.test(text) || JOINS.test(text) || isJamo(character)) return -1;
-    return this.#columns(text);
+    return ALONE.test(text) && !JOINS.test(text) && this.#isColumn(text) ? 1 : -1;
   }
 
   breakLines(lines: readonly string[], columns: number): readonly (readonly number[])[] {
     const begun = performance.now();
     const place = this.#place;
-    place.style.setProperty("--measured", `${String(columns * this.column)}px`);
+    place.style.setProperty("--measured", `${String(columns * this.column + this.spare)}px`);
     const document = place.ownerDocument;
     const drawn = lines.map((line) => {
       const element = document.createElement("div");
@@ -80,7 +77,7 @@ export class PageMeasure implements TextMeasure {
       return element;
     });
     place.replaceChildren(...drawn);
-    const breaks = drawn.map((element, index) => this.#breaksOf(element, lines[index] ?? ""));
+    const breaks = drawn.map((element, index) => this.#breaksOf(element, lines[index] ?? "", columns));
     place.replaceChildren();
     this.asked.lines += lines.length;
     this.asked.milliseconds += performance.now() - begun;
@@ -88,26 +85,38 @@ export class PageMeasure implements TextMeasure {
   }
 
   /** The characters at which the rows behind the first one begin. */
-  #breaksOf(element: HTMLElement, line: string): number[] {
+  #breaksOf(element: HTMLElement, line: string, columns: number): number[] {
     const text = element.firstChild;
-    const { top, height } = element.getBoundingClientRect();
+    const { top, left, height } = element.getBoundingClientRect();
     const rows = Math.round(height / this.row);
     if (text === null || rows <= 1) return [];
     const range = element.ownerDocument.createRange();
-    const rowOf = (unit: number) => {
+    /** The row a character is in, and how many columns are before it there. */
+    const placeOf = (unit: number) => {
       range.setStart(text, unit);
       range.setEnd(text, unit + 1);
       const box = range.getClientRects()[0] ?? range.getBoundingClientRect();
-      return Math.floor((box.top + box.height / 2 - top) / this.row);
+      return {
+        row: Math.floor((box.top + box.height / 2 - top) / this.row),
+        columns: Math.max(1, Math.round((box.left - left) / this.column)),
+      };
     };
     const breaks: number[] = [];
     let [from, counted, characters] = [0, 0, 0];
     for (let row = 1; row < rows; row++) {
       let [low, high] = [from, line.length];
-      while (low < high) {
-        const middle = (low + high) >> 1;
-        if (rowOf(middle) < row) low = middle + 1;
-        else high = middle;
+      // The first guess is a full row; a place in the next row then says how far its beginning is.
+      let guess = from + columns;
+      for (let tries = 0; low < high; tries++) {
+        const at = tries > 4 ? (low + high) >> 1 : Math.min(high - 1, Math.max(low, guess));
+        const place = placeOf(at);
+        if (place.row < row) {
+          low = at + 1;
+          guess = low;
+        } else {
+          high = at;
+          guess = at - (place.row === row ? place.columns : 1);
+        }
       }
       if (low >= line.length) break;
       // Never within a character of two units.

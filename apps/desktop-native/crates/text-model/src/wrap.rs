@@ -176,13 +176,16 @@ fn wrap(
     let mut last_break = None;
     // Before a wide character and behind one a row may end too.
     let mut was_wide = false;
+    let mut previous = None;
     let mut offset = 0;
     while offset < content.len() {
         let rest = content.get(offset..).unwrap_or_default();
         let begun = offset;
         for cell in cells_by(rest, encoding, |each| judge.columns(each)) {
             let at = begun + cell.at;
-            if (was_wide || cell.columns == 2) && at > start {
+            let is_behind_sign = previous.is_some_and(|sign| ends_row(sign, cell.character));
+            previous = Some(cell.character);
+            if (was_wide || cell.columns == 2 || is_behind_sign) && at > start {
                 last_break = Some(at);
             }
             was_wide = cell.columns == 2;
@@ -195,7 +198,8 @@ fn wrap(
                 let end = last_break.take().unwrap_or(at);
                 add(start..end);
                 // The rest of the row is counted again, as a tab stop may be elsewhere now.
-                (start, column, offset, was_wide) = (end, 0, end, false);
+                (start, column, offset) = (end, 0, end);
+                (was_wide, previous) = (false, None);
                 break;
             }
             column += cell.columns;
@@ -205,6 +209,15 @@ fn wrap(
         }
     }
     add(start..content.len());
+}
+
+/// Whether a row may end between a sign inside of a word and what follows, as browsers have it.
+fn ends_row(sign: char, next: char) -> bool {
+    match sign {
+        '-' => next.is_alphabetic() || matches!(next, '(' | '[' | '{' | '<'),
+        '?' => next.is_alphanumeric() || next == '<',
+        _ => false,
+    }
 }
 
 fn short(place: usize) -> u32 {
