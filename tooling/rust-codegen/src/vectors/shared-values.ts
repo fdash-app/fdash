@@ -10,6 +10,7 @@ const SHARED = {
   jobStatuses: contracts.JobStatusSchema.options,
   pluginStatuses: contracts.PluginStatusSchema.options,
   renditionFormats: contracts.pluginRuntime.RasterFormatSchema.options,
+  contentProbeBytes: contracts.CONTENT_PROBE_BYTES,
   maxLabelNames: contracts.MAX_JOB_LABEL_NAMES,
   maxPlanSources: contracts.MAX_PLAN_SOURCES,
 };

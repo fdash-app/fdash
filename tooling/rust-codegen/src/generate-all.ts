@@ -6,6 +6,7 @@ import { Registry } from "./registry.ts";
 import { REPOSITORY_ROOT } from "./sources.ts";
 import { contractFunctionVectors } from "./vectors/contract-functions.ts";
 import { jsonVectors } from "./vectors/json-vectors.ts";
+import { manifestProblemVectors } from "./vectors/manifest-problems.ts";
 import { patternTexts } from "./vectors/pattern-texts.ts";
 import { schemaList, schemaVectors } from "./vectors/schema-vectors.ts";
 import { sharedValues } from "./vectors/shared-values.ts";
@@ -25,6 +26,7 @@ export async function generateAll(valuesPerSchema = VALUES_PER_SCHEMA): Promise<
     ...schemaVectors(registry, patterns, valuesPerSchema),
     jsonVectors(valuesPerSchema * 10),
     contractFunctionVectors(registry, patterns, valuesPerSchema * 5),
+    manifestProblemVectors(valuesPerSchema * 5),
     sharedValues(),
   ];
 }

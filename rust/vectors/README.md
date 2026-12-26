@@ -4,7 +4,7 @@ One JSON list per line: a schema or function, its input, and what the TypeScript
 replay them.
 
 **Generated** from `packages/contracts` by `pnpm gen:rust-contracts`: `contracts/`, `contract-functions.jsonl`,
-`json.jsonl` and `shared-values.jsonl`. `pnpm check` fails while they are stale. Change the contract, never the file.
+`json.jsonl`, `manifest-problems.jsonl` and `shared-values.jsonl`. `pnpm check` fails while they are stale. Change the contract, never the file.
 
 **Fixed**, listed with checksums in `fixed.sha256`: `domain/`, `name-filter.json` and
 `../crates/adapters/tests/server/node_state.snap`. They say what the Node core answered, before it left the repository

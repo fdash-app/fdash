@@ -4,7 +4,7 @@ use std::collections::HashMap;
 
 use fdash_json::Json;
 
-use crate::files::{folder, lines, text};
+use super::files::{folder, lines, text};
 
 /// Expects `answer` to give for each call of the file what the TypeScript function gave.
 pub(crate) fn replay(file: &str, answer: impl Fn(&str, &Json) -> Json) {

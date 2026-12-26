@@ -1,4 +1,4 @@
-import { type PluginManifest, parsePluginManifest } from "@fdash-app/contracts";
+import { manifestProblems, type PluginManifest, parsePluginManifest } from "@fdash-app/contracts";
 import { apiRangeProblem } from "./api-range.ts";
 
 type Checked = { readonly manifest: PluginManifest } | { readonly problem: string };
@@ -12,6 +12,8 @@ export function checkedManifest(raw: unknown): Checked {
     );
     return { problem: `The manifest is not valid:\n${issues.join("\n")}` };
   }
+  const problems = manifestProblems(result.data);
+  if (problems.length > 0) return { problem: `The manifest is not valid:\n${problems.join("\n")}` };
   const range = apiRangeProblem(result.data.api);
   if (range !== undefined) return { problem: `The manifest does not fit this SDK:\n${range}` };
   return { manifest: result.data };

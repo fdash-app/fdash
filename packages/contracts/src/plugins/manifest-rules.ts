@@ -1,0 +1,140 @@
+import { checkWhen, formatWhenError } from "../when/when-check.ts";
+import type { PluginManifest } from "./manifest.ts";
+
+/**
+ * The rules of a manifest that its schema cannot say, because they relate fields to each other. The core has them in
+ * `check_manifest.rs`, beside those that need the running fdash (its API versions and capabilities); the vectors in
+ * `rust/vectors/manifest-problems.jsonl` hold both to the same answers and texts.
+ */
+
+/** How many bytes of a file its content rules may read. */
+export const CONTENT_PROBE_BYTES = 8192;
+
+/** What is wrong with a manifest the schema accepts; empty when nothing is. A broken when clause is named alone. */
+export function manifestProblems(manifest: PluginManifest): readonly string[] {
+  const when = whenProblem(manifest);
+  if (when !== undefined) return [when];
+  return [
+    ...idProblems(manifest),
+    ...fileTypeProblems(manifest),
+    ...renditionProblems(manifest),
+    ...pageProblems(manifest),
+    ...downloadProblems(manifest),
+    ...entryProblems(manifest),
+  ];
+}
+
+/** The first when clause with an error, after its field. */
+function whenProblem({ contributes }: PluginManifest): string | undefined {
+  for (const [index, command] of contributes.commands.entries()) {
+    const field = `contributes.commands.${index}`;
+    const clauses = [
+      { at: `${field}.when`, source: command.when },
+      ...command.variants.map(({ when }, at) => ({ at: `${field}.variants.${at}.when`, source: when })),
+    ];
+    for (const { at, source } of clauses) {
+      const checked = source === undefined ? undefined : checkWhen(source);
+      if (source !== undefined && checked?.ok === false)
+        return `${at}: ${formatWhenError(source, checked.error)}`;
+    }
+  }
+  return undefined;
+}
+
+type Kind = readonly [kind: string, items: readonly { readonly id: string }[]];
+
+function idProblems({ id: pluginId, contributes }: PluginManifest): string[] {
+  const { commands, columns, forms, reports, viewers, pages, screens = [] } = contributes;
+  const { fileTypes, vfsProviders, operations } = contributes;
+  const qualified = Object.entries({ commands, columns, forms, reports, viewers, pages, screens });
+  const prefix = `${pluginId}.`;
+  return [
+    ...qualified.flatMap(([kind, items]) =>
+      items
+        .filter(({ id }) => !id.startsWith(prefix))
+        .map(({ id }) => `${kind} id '${id}' must start with '${prefix}'`),
+    ),
+    ...[...qualified, ...Object.entries({ fileTypes, vfsProviders, operations })].flatMap(declaredTwice),
+  ];
+}
+
+function declaredTwice([kind, items]: Kind): string[] {
+  const seen = new Set<string>();
+  return items.flatMap(({ id }) => {
+    if (seen.has(id)) return [`${kind} id '${id}' is declared twice`];
+    seen.add(id);
+    return [];
+  });
+}
+
+function fileTypeProblems({ contributes: { fileTypes } }: PluginManifest): string[] {
+  return [
+    ...fileTypes
+      .filter(({ extensions, mimeTypes }) => extensions.length === 0 && mimeTypes.length === 0)
+      .map(({ id }) => `file type '${id}' needs an extension or a MIME type`),
+    ...fileTypes.flatMap(({ id, content }) =>
+      content.flatMap(({ magic, text }) => {
+        const rule = `a content rule of file type '${id}'`;
+        if ((magic !== undefined) === (text === true))
+          return [`${rule} needs either magic or text, not both or neither`];
+        const isBeyond = magic?.some(({ offset, hex }) => offset + hex.length / 2 > CONTENT_PROBE_BYTES);
+        return isBeyond ? [`${rule} reads past the first ${CONTENT_PROBE_BYTES} bytes`] : [];
+      }),
+    ),
+  ];
+}
+
+function renditionProblems(manifest: PluginManifest): string[] {
+  const { renditions } = manifest.contributes;
+  if (renditions.length === 0) return [];
+  return [
+    ...(manifest.entry.server === undefined ? ["renditions need server code (entry.server)"] : []),
+    ...(namesCapability(manifest, "renditions")
+      ? []
+      : ["renditions are declared without the capability renditions"]),
+    ...declaredTwice(["renditions", renditions]),
+  ];
+}
+
+function pageProblems(manifest: PluginManifest): string[] {
+  const { commands, viewers, pages, screens = [] } = manifest.contributes;
+  const opened = new Set([...pages, ...screens].map(({ id }) => id));
+  return [
+    ...[...viewers, ...pages]
+      .filter(({ page }) => !page.includes("/"))
+      .map(({ id, page }) => `page '${page}' of '${id}' must be in a folder (such as 'ui/')`),
+    ...(pages.length > 0 && !namesCapability(manifest, "frame.tab")
+      ? ["pages are declared without the capability frame.tab"]
+      : []),
+    ...(screens.length > 0 && !namesCapability(manifest, "screens")
+      ? ["screens are declared without the capability screens"]
+      : []),
+    ...commands.flatMap(({ id, page }) =>
+      page === undefined || opened.has(page)
+        ? []
+        : [`command '${id}' opens the page '${page}', which is not declared`],
+    ),
+  ];
+}
+
+function downloadProblems(manifest: PluginManifest): string[] {
+  const packing = manifest.contributes.operations.filter(({ download }) => download !== undefined);
+  return packing.flatMap(({ id, output }) => {
+    const role = `operation '${id}' has the download role`;
+    return [
+      ...(output === "file" ? [] : [`${role} but does not write one file`]),
+      ...(namesCapability(manifest, "operation.download")
+        ? []
+        : [`${role} without the capability operation.download`]),
+    ];
+  });
+}
+
+function entryProblems({ entry: { server, runtime } }: PluginManifest): string[] {
+  if (server === undefined || server.endsWith(".wasm") === (runtime === "wasm")) return [];
+  return [`server entry '${server}' does not match runtime '${runtime}'`];
+}
+
+function namesCapability({ capabilities }: PluginManifest, name: string): boolean {
+  return capabilities.requires.includes(name) || capabilities.uses.includes(name);
+}

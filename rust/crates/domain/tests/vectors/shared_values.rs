@@ -2,9 +2,9 @@
 //! `tooling/rust-codegen/src/vectors/shared-values.ts`.
 
 use fdash_domain::{
-    ConflictPolicy, ConflictResolution, DomainErrorCode, JobStatus, MAX_DOWNLOAD_ITEMS,
-    MAX_DRAFT_SOURCES, MAX_LABEL_NAMES, MAX_TEMPLATE_OPERATIONS, MAX_UPLOAD_ITEMS, PluginStatus,
-    RenditionFormat,
+    CONTENT_PROBE_BYTES, ConflictPolicy, ConflictResolution, DomainErrorCode, JobStatus,
+    MAX_DOWNLOAD_ITEMS, MAX_DRAFT_SOURCES, MAX_LABEL_NAMES, MAX_TEMPLATE_OPERATIONS,
+    MAX_UPLOAD_ITEMS, PluginStatus, RenditionFormat,
 };
 use fdash_json::Json;
 
@@ -24,6 +24,7 @@ fn shared(name: &str) -> Json {
         "jobStatuses" => JobStatus::ALL.json(),
         "pluginStatuses" => PluginStatus::ALL.json(),
         "renditionFormats" => RenditionFormat::ALL.json(),
+        "contentProbeBytes" => CONTENT_PROBE_BYTES.json(),
         "maxLabelNames" => MAX_LABEL_NAMES.json(),
         "maxPlanSources" => {
             // Every list of items that a request may bring has the one limit of the plan routes.

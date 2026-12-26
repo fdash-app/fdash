@@ -4,5 +4,6 @@
 ["jobStatuses",null,["draft","queued","running","waitingInput","cancelling","succeeded","failed","cancelled","interrupted"]]
 ["pluginStatuses",null,["enabled","disabled","autoDisabled","failed"]]
 ["renditionFormats",null,["webp","jpeg","png"]]
+["contentProbeBytes",null,8192]
 ["maxLabelNames",null,2]
 ["maxPlanSources",null,50000]

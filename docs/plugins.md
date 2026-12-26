@@ -1331,7 +1331,7 @@ Plugins are built with Vite (ADR-0035), like fdash's built-in plugins:
   and the SDK's page files copied next to the page.
 
 `npm run build` runs both. `npm run package` (`scripts/package-plugin.mjs`)
-checks the manifest as the harness does and that every file it names exists, and writes `<id>-<version>.fdplug` with
+checks the manifest as the harness does (the same rules as fdash) and that every file it names exists, and writes `<id>-<version>.fdplug` with
 `manifest.json`, `dist/`, `icons/`, `assets/`, `README.md` and `LICENSE`; sources and tests stay
 out. Install it on the plugins page as described [above](#from-zero-to-an-installed-plugin).
 Install refuses a package whose manifest is invalid, whose `api` range fdash does not implement,

@@ -9,7 +9,8 @@ Part of the [architecture overview](../architecture.md).
 - **Catalog and state.** `PluginManager` (application, implements `PluginRegistry`) builds the
   catalog (`catalog.rs`): it checks each manifest against what this fdash offers
   (`check_manifest.rs`: id prefixes, duplicates, `api` range against `PLUGIN_API_VERSIONS`, required host
-  capabilities) and merges the stored state from `PluginStateRepository`
+  capabilities; the rules that need no running fdash are also `manifestProblems` of `contracts`, for the SDK's harness and
+  packaging, held together by `rust/vectors/manifest-problems.jsonl`) and merges the stored state from `PluginStateRepository`
   (`<config>/plugins/state.json`, versioned, with a revision). A new plugin is enabled; a built-in
   plugin wins over an installed one with the same id. Statuses are `enabled`, `disabled` (by the
   owner), `autoDisabled` (after crashes, stored) and `failed` (recomputed at each start, never

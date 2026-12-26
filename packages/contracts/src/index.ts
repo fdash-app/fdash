@@ -31,6 +31,7 @@ export * from "./plugins/command-categories.ts";
 export * from "./plugins/frame-protocol.ts";
 export * from "./plugins/handshake.ts";
 export * from "./plugins/manifest.ts";
+export * from "./plugins/manifest-rules.ts";
 export * from "./plugins/network-allowlist.ts";
 export * from "./plugins/page-data.ts";
 export * from "./plugins/physical-key.ts";

@@ -13,6 +13,8 @@ mod host_pool;
 mod icons;
 mod leftover_hosts;
 mod manifest;
+#[cfg(test)]
+mod manifest_vectors;
 pub mod mapping;
 mod open_reads;
 pub mod package;

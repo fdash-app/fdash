@@ -6,7 +6,7 @@ import { FormSchemaSchema } from "./manifest-forms.ts";
  * reports, viewers and pages are prefixed with the plugin id (`movie-organizer.organize`); VFS
  * provider and operation ids are joined with it by the core (`<plugin>.<id>`); file type ids are
  * shared between plugins (`text`, `archive`), so a viewer of one plugin can open a type another
- * declares. The prefix and uniqueness rules are checked by the core after parsing, because they
+ * declares. The prefix and uniqueness rules are checked after parsing (`manifest-rules.ts`), because they
  * relate fields to each other.
  */
 

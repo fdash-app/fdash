@@ -6,8 +6,9 @@ import { ContributionsSchema, PLUGIN_ID_PATTERN, pluginFile } from "./manifest-c
  * prefixed with `x-`. `manifestVersion` names the format: a later fdash reads older versions, and a
  * manifest of a newer version than this build knows is refused with a clear message.
  *
- * What a schema cannot say (contribution id prefixes, duplicates, a supported API range, the entry
- * matching the runtime) is checked by the core after parsing (`checkManifest` in the application).
+ * What a schema cannot say (contribution id prefixes, duplicates, the entry matching the runtime) is in
+ * `manifest-rules.ts`; the core checks it after parsing, with what needs a running fdash (a supported API range,
+ * the required capabilities).
  */
 
 export { KeyChordSchema, PLUGIN_ID_PATTERN } from "./manifest-contributions.ts";
