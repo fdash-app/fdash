@@ -167,3 +167,25 @@ test("the files in view stay when the one under a cursor out of view is deleted"
   expect(await scrollbar.topRow()).toBe(row - 1);
   expect((await scrollbar.names()).get(row - 1)).toBe(nameOf(row));
 });
+
+test("the files in view stay when others come above a cursor that is out of view below them", async ({
+  page,
+}) => {
+  const scrollbar = await openLarge(page);
+  const app = new FdashApp(page);
+  const focus = new WindowFocus(page);
+  await scrollbar.expectReal(ROWS);
+  await app.press("End");
+  await scrollbar.expectAtEnd(ROWS);
+  await scrollbar.dragTo(0.5);
+  await scrollbar.expectReal(ROWS);
+  const row = await scrollbar.topRow();
+
+  await focus.lose();
+  // They sort before all others, so the cursor's row gets another number.
+  for (let index = 0; index < 5; index += 1) writeFileSync(join(WORK_ROOT, "many", `early-${index}.txt`), "");
+  await focus.regain();
+  await scrollbar.expectReal(ROWS + 5);
+  expect(await scrollbar.topRow()).toBe(row + 5);
+  expect((await scrollbar.names()).get(row + 5)).toBe(nameOf(row));
+});
