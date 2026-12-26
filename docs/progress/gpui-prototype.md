@@ -154,9 +154,8 @@ command opens. The page is the built one of the web app, in the same sandboxed f
   tasks. Which pages stay loaded (80 cases), which viewer a file gets, keys, theme and settings are held by vectors. Which call a
   page may make and what it carries comes from `FRAME_RPC` in the contracts, generated for Rust. Tabs, start limit, Retry, plans and
   the focus between app and page are held by 20 tests of ours.
-- **Drawing:** `gpui-ui/src/web/` (550 lines) opens a web view for each page the model keeps, puts it where its panel is, answers
-  its requests from the core, cuts holes for menus, messages and the list of jobs, and shows a picture of the page below a dialog.
-  It uses only the interface of `crates/web-view`.
+- **Drawing:** `gpui-ui/src/web/` opens a web view for each page the model keeps, puts it where its panel is, answers
+  its requests from the core and keeps its place free in the drawing. It uses only the interface of `crates/web-view`.
 - **Limits:** a page has 15 seconds to start, then the panel offers Retry. Shown pages stay loaded and one hidden page more; the
   others are ended and come back at the state they saved. With the last page the browser ends.
 - **Keys:** the page hands back the app's keys, as in the web app. F6 and F10 give the focus back even when a page no longer
@@ -169,8 +168,32 @@ command opens. The page is the built one of the web app, in the same sandboxed f
   - only commands that open a page are offered, in the app menu, and their condition `when` is not looked at;
   - files cannot be dragged onto a page, and what is dragged over it is hidden behind it;
   - pages are told English.
-- **On Linux** the panel says that the page could not be shown and offers Retry, until the engine of
-  `proto/pdf-on-wayland` is connected.
+
+### Pages below the drawing
+
+Since the merge of `proto/pdf-on-wayland` (2026-12-26) the page lies **below** what GPUI draws, on both systems. Menus, messages,
+the jobs and dialogs lie over it with round corners and shadows, and a dialog dims it. No holes, no picture in its place.
+
+| System        | How                                                                                                      | Fallback, `FDASH_WEB_ABOVE=1`       |
+| ------------- | -------------------------------------------------------------------------------------------------------- | ----------------------------------- |
+| Windows       | WebView2's own window below; GPUI draws above it through our copy of its renderer (`vendor/`, one value) | holes, and a picture below a dialog |
+| Linux Wayland | WebKitGTK in `fdash-web-engine`, a layer below the window (subsurface)                                   | GPUI draws the engine's pictures    |
+| Linux X11     | X11 has no such layer: GPUI draws the engine's pictures, so everything lies over them all the same       | the same                            |
+
+- **The window is transparent only while a page is shown.** The rest of the window has its background painted around the page's place
+  (`web/below.rs`). **The cost:** all text in the window changes from coloured (ClearType) to grey smoothing while a page is shown, and
+  back. Counted in GPUI's own drawing of four rows: 896 of 994 pixels of text are coloured without a page, 0 of 802 with one. A
+  person has to say whether the change disturbs; the other choice is grey text always.
+- **Mouse on Windows:** the browser has it. While a menu or a dialog is open the app takes it for the whole window, so a click beside
+  a menu closes it. On Linux the app hands on mouse, wheel, keys and typed text (`web/input.rs`).
+- **An engine that never asks for its page** is replaced after 5 seconds, twice at most (`web/guard.rs`).
+- **Closing the window closes the pages first,** so no process of a browser outlives the app.
+- **A copy that no longer fits GPUI** fails `tools/check.mjs`; cargo would only warn, and all menus over a page would be hidden.
+- **When the engine on Linux crashes** the panel offers Retry. Found on the way: WebKit's processes had inherited the socket, so the
+  app did not notice.
+- **Open, Linux:** the image viewer's page says that a GIF or an SVG could not be shown. The picture is loaded, with its size, but
+  WebKitGTK 2.54.5 refuses `image.decode()` ("Decoding error."), which the plugin takes for a broken file. It would have to accept a
+  picture that is complete and has a size. The same is to be expected in the web app in such a browser, not tried.
 
 ## Run it
 
@@ -278,18 +301,65 @@ same keys. All processes, core and browser included, in MB as private working se
 | The PDF open                 | 181 (286)                        | 207 (326)    |
 | The page closed, 2.5 s later | the browser is gone, 0 processes | not measured |
 
-Before the first page the app has no browser; with one it is a small gain only, as both then run Chromium. The first row is
-4 seconds after the start, when plugins had just been compiled, and is higher than under "Image viewer" for that reason, most likely.
+Before the first page the app has no browser; with one it is a small gain only, as both then run Chromium. This was measured with
+holes; with the page below, the browser had 176 to 183 MB and the app 64 to 98 MB (private bytes, another run).
+
+##### Why 70 MB here and 39 MB under "Image viewer"
+
+**Not the plugins that were compiled, as was written here before, but the driver of the graphics card.** It compiles the shaders of
+the app when its cache is empty, and the app keeps that memory. The trial has a home folder of its own, so the first start always has
+an empty cache (`AppData/Local/AMD/DxCache`). Private working set (private bytes) in MB; the numbers hardly move with time:
+
+| Seconds after the start          | 2        | 8 to 10  | 30       | 60       |
+| -------------------------------- | -------- | -------- | -------- | -------- |
+| Empty folder: app                | 59 (99)  | 59 (99)  | 59 (99)  | 59 (98)  |
+| Empty folder: core               | 10 (12)  | 10 (12)  | 10 (12)  | 10 (12)  |
+| Empty folder: all with `conhost` | 70 (111) | 70 (111) | 70 (111) | 70 (111) |
+| Second start: app                | 28 (69)  | 28 (69)  | 28 (69)  | 28 (69)  |
+| Second start: core               | 10 (11)  | 10 (12)  | 10 (12)  | 10 (11)  |
+| Second start: all                | 39 (81)  | 39 (82)  | 39 (81)  | 39 (81)  |
+
+The sample asked for at 4 seconds of the first run came at 8, because the question to Windows took that long. No plugin host runs
+until something needs one. Which of the two it is was tried one by one, 3 seconds after the start:
+
+| Removed before the start  | App | Core |
+| ------------------------- | --- | ---- |
+| Only the driver's cache   | 59  | 10   |
+| Only the compiled plugins | 28  | 11   |
+| Nothing                   | 28  | 10   |
+
+- **It does not go back** within 60 seconds of the same run, only at the next start.
+- **On a real computer** it should happen at the first start and whenever the driver throws its cache away (a new driver, a new
+  version of our shaders). That is expected, not measured.
+- **The compiler of plugins** is a process for each plugin, one after another, from 2.2 to about 3 seconds after the start: 0.1 to 0.5 s each
+  and up to 96 MB of private bytes, then gone. It leaves nothing in the core.
 
 **Seen on Windows,** through messages posted to the windows and `PrintWindow`, as in the trial: PDF, a GIF in the image viewer's page
-and a trial page of ours (`tools/trial-plugin/`) with state, kept data and a message; Tab, Escape, F6 and a click give the focus over and back; a menu and a message in
-holes; a picture instead of the page below a dialog; the size of the window; the tab with its page back after a restart; the
-browser gone after the last page.
+and a trial page of ours (`tools/trial-plugin/`) with state, kept data and a message; Tab, Escape, F6 and a click give the focus over and back; a menu, a
+dialog and the list of jobs over the page, and clicks on and beside them; the size of the window; the tab with its page back after a restart; the
+browser gone after the last page. The pictures of the whole are put together by us from the browser's part and GPUI's own drawing.
 
-**Open: a PDF that stays empty.** In 9 of 25 starts the picture of the window showed the toolbar and the frame of the page,
-but not the sheet, until something was drawn again (a new size, a picture for the debugger). The page itself had
-drawn it: its canvas was full. The example of the earlier trial, run again, looked the same in 2 of 10. Whether a person at a
-screen would see it is not known: this session has no screen, and `PrintWindow` may miss a layer. To be looked at first in step 1.
+**Open: a PDF that stays empty in `PrintWindow`.** The toolbar and the frame of the page are there, the sheet is not, and it does not come
+within 8 seconds. It has nothing to do with the order of the layers. Each number is a series of starts, the picture taken 4.5 seconds after F3:
+
+| Way                                                | Empty               |
+| -------------------------------------------------- | ------------------- |
+| Page below the drawing                             | 2, 5 of 25; 6 of 20 |
+| Holes, before the merge and after                  | 9 of 25; 3 of 20    |
+| Below, Windows' occlusion check of the browser off | 4 of 25             |
+| Below, browser without the graphics card           | 3 of 25             |
+
+- **The browser has the sheet.** Asked for a picture of its own (`CapturePreview`), it gave the full sheet in the empty cases too; once it did not answer
+  within a second.
+- **It also hands it to Windows.** One empty and one full start were recorded in the browser: in both, every frame, the last one too, was drawn
+  and presented (`DXGISwapChainImageBacking::Present`, then the commit of DirectComposition). One recording of each is little.
+- **A new size of the window heals it:** all 6 of 6 empty ones below, 2 of 3 with holes.
+- So the picture is lost **after** the browser: in Windows' composition, or only in `PrintWindow`, which may read an older frame while
+  no screen is connected. This looks like the fault told of in zed 66368 (a resting page stays empty until resized), but that one follows a fault of
+  the graphics card, and none was seen here.
+- **Not known:** whether a person at a screen would ever see it. No timer or forced repaint was added. Two minutes at a real screen decide it:
+  open a PDF twenty times with `tools/try-web-view.mjs`. If it is ever empty, one change of the size by a pixel after the page has
+  drawn would be the remedy to try.
 
 ### Linux
 
@@ -372,16 +442,19 @@ app draws only when something changes, so there is no longest frame for stepping
 The owner decided on 2026-12-26: Windows is the first version, and each finished part is tried on Linux as we go.
 Tried so far, in a Debian 13 container without a graphics card (Mesa's lavapipe):
 
-| What                                      | Result                                                                                                                                |
-| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| Build, tests of the native workspace      | all pass                                                                                                                              |
-| X11 (Xvfb, with and without openbox)      | starts, opens the 5 GiB text, jumps, searches, wraps, closes the viewer and the app                                                   |
-| Wayland (sway without a screen, wtype)    | the same keys and pictures, five runs of five alike; the window closes with exit code 0                                               |
-| Image viewer, X11 and Wayland             | opens, steps, zooms, closes; dragging on X11 only                                                                                     |
-| Fault found and fixed                     | texts were drawn in the font of the window: GPUI does not know `monospace`, so an installed font is chosen by name                    |
-| Fault found and fixed: two title bars     | our window buttons were drawn even where the system draws its own bar; see below                                                      |
-| Open: a keyboard that was just plugged in | with a new virtual keyboard for each key, some first keys were lost under sway; whether by GPUI, sway or the tool was not looked into |
-| Pages of plugins                          | X11 and Wayland: a PDF opens a tab that says that the viewer did not load, with Retry; Escape closes it. The engine is the next step  |
+| What                                      | Result                                                                                                                                                     |
+| ----------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Build, tests of the native workspace      | all pass                                                                                                                                                   |
+| X11 (Xvfb, with and without openbox)      | starts, opens the 5 GiB text, jumps, searches, wraps, closes the viewer and the app                                                                        |
+| Wayland (sway without a screen, wtype)    | the same keys and pictures, five runs of five alike; the window closes with exit code 0                                                                    |
+| Image viewer, X11 and Wayland             | opens, steps, zooms, closes; dragging on X11 only                                                                                                          |
+| Fault found and fixed                     | texts were drawn in the font of the window: GPUI does not know `monospace`, so an installed font is chosen by name                                         |
+| Fault found and fixed: two title bars     | our window buttons were drawn even where the system draws its own bar; see below                                                                           |
+| Open: a keyboard that was just plugged in | with a new virtual keyboard for each key, some first keys were lost under sway; whether by GPUI, sway or the tool was not looked into                      |
+| Pages of plugins, Wayland                 | a PDF in the panel; menu, dialog and jobs over it, clicks on and beside them, wheel, keys, F6, a second page and back, Escape; also with `FDASH_WEB_ABOVE` |
+| Pages of plugins, X11 (Xvfb)              | a PDF in the panel, a dialog over it, click, key and wheel                                                                                                 |
+| Open: GIF and SVG in the page             | WebKitGTK refuses `image.decode()`, see "Pages below the drawing"                                                                                          |
+| Open: the first press after the start     | the first right click of a run under sway was lost once; whether by GPUI, sway or the tool was not looked into                                             |
 
 **Two title bars.** The app asks for a window without the system's bar. The answer is the system's: sway gives a tiled window
 its bar anyway and leaves it off a floating one; on X11 GPUI itself falls back to the system's bar where no compositing
@@ -393,8 +466,8 @@ of sway, tiled and floating; GNOME, KDE and X11 with a compositing manager were 
 **What the container cannot show:** real graphics drivers, GNOME and KDE, drag and drop between apps, several monitors,
 scaling, input methods. A real Linux computer is needed before a Linux release.
 
-Lines of code without blank lines and comments: `app-model` 14,254 (tests 3,661), `core-link` 1,083 (345), `gpui-ui` 5,216
-(337), `text-ui` 302 (47), `web-view` 1,154 with its tests, tools 1,564. For comparison: `web-core` about
+Lines of code without blank lines and comments: `app-model` 14,273, `core-link` 1,004, `gpui-ui` 5,864,
+`text-ui` 302, `web-view` 2,118, `web-engine` 1,539, without their tests. For comparison: `web-core` about
 11,700, `ui-kit` 6,200, `apps/web` 16,800, with far more features.
 
 ## What is missing to replace Electron
@@ -413,10 +486,9 @@ Lines of code without blank lines and comments: `app-model` 14,254 (tests 3,661)
 | Installer, signing      | nothing; the present installer is made by electron-builder            | nothing; AppImage or packages to be made                           |
 | High DPI                | GPUI follows the scale of the window; not tried                       | the same; tried only at 1x                                         |
 | Old or missing graphics | Direct3D 11; its software fallback was not checked                    | Vulkan or a software driver of the system, which must be installed |
-| Web pages of plugins    | in the app, with WebView2, see "Pages of plugins"                     | tried on Wayland with WebKit (`proto/pdf-on-wayland`), next step   |
+| Web pages of plugins    | in the app, with WebView2, see "Pages of plugins"                     | in the app, with the WebKitGTK of the system                       |
 
-**Plugins.** A plugin's own web page needs a web view. On Windows it is there; on Linux it was tried on Wayland and is to
-be connected. Text and images are drawn natively, and what becomes a described screen needs no web view at all.
+**Plugins.** A plugin's own web page needs a web view. On Windows it is part of the system, on Linux a package of the distribution. Text and images are drawn natively, and what becomes a described screen needs no web view at all.
 
 **GPUI itself** is before 1.0 and breaks its API between versions; both crates are pinned. The drawing is 5,216 lines, so
 an upgrade or another framework touches those and not the model.
@@ -505,26 +577,12 @@ A runtime of Windows 11, it is not shipped with us; on older systems without it 
 
 ### Linux
 
-Written before the trial on the branch `proto/pdf-on-wayland`, whose own document (`native-web-view-linux.md` there) says what
-was really found: WebKit in a helper process works under Wayland, with the page as a layer below the window and no holes.
+Written before the trial that [native-web-view-linux.md](native-web-view-linux.md) tells of, which says what was really found: WebKit in a helper process works under Wayland, with the page as a layer below the window and no holes.
 Nothing was built or tried for this section. Child web views of WebKitGTK are X11 only; on Wayland the view needs a GTK window and GTK's
 loop beside GPUI's, and GPUI has no GTK. WPE WebKit looks better: its platform API (stable since 2.54) hands over finished
 frames, which GPUI could draw as a texture with input forwarded by us; menus over it would then need no holes. Open: whether
 GPUI can take such frames without a copy, and distribution: Debian 13 has 2.48, too old, so we would have to ship it. There are reports of
 crashes with some NVIDIA cards. Until then a Linux build could open PDF and plugin pages in the browser or the web app.
-
-**What differs between the two sides of the interface** (`crates/web-view` here and at 70e3a877 there), to be joined in
-step 5 of the next steps. The methods, the events, the origin and the relay page are the same but for this:
-
-| There, on Linux                                                                               | Here                                                     |
-| --------------------------------------------------------------------------------------------- | -------------------------------------------------------- |
-| option `is_below`: the page as a layer below the window, which must then be transparent there | the window's root paints its background everywhere       |
-| events `Picture`, `Cursor`, `Typing`, `Crashed`                                               | none; a crash is `Failed`                                |
-| methods `drawn`, `pointer`, `scroll`, `key`, `text`: the app forwards all input               | the browser's window takes mouse and keys itself         |
-| `cut` does nothing, menus simply lie over the page                                            | holes, and a picture of the page below a dialog          |
-| `focus` does not look at the direction                                                        | first or last element                                    |
-| based on an older state: no `Place::between`, `Place::within`, `Request::bound_range`         | added since                                              |
-| the drawing of pictures and the input are in the example `web_view`                           | the example is gone; they belong into `gpui-ui/src/web/` |
 
 ### Recommendation
 
@@ -552,22 +610,13 @@ Each one leaves a usable app.
 2. **Native text viewer:** done, but for that look.
 3. **Native image viewer:** done, but for that look.
 4. **Pages of plugins on Windows,** PDF among them: done ("Pages of plugins" above), but for that look.
-5. **Merge `proto/pdf-on-wayland`** (decided 2026-12-26; its documents are `native-web-view-linux.md` and
-   `native-web-view-windows.md`):
-   - Linux: WebKitGTK 4.1 of the distribution in a helper process, the page as a layer below the window, WPE WebKit as a
-     second build;
-   - Windows: the browser keeps its child window and GPUI draws above it, through a patched copy of its renderer. Holes and the
-     picture below a dialog stay as the fallback. A check has to fail when that copy and the locked GPUI differ;
-   - text in a transparent window is grey instead of ClearType: try a window that is transparent only while it shows a page;
-   - a guard for an engine that never asks for its page, and all pages closed before the app quits: the browser's processes
-     outlive the app for a while otherwise.
-6. **Described screens that can be edited** (before the next one, decided 2026-12-26): fields, cells, choices, several rows and
-   undo as in the web app, so that a plugin made of described screens alone can really be used in a panel.
-7. **More of plugins:** "Open with…", their commands in menus with `when`, forms, plans with ticks, files dropped on a page.
-8. **Files in and out:** drop, drag out, clipboard.
-9. **Settings, bookmarks, properties.**
-10. **Shipping on Windows:** installer with a check for WebView2, updates, tray, signing.
-11. **Shipping on Linux:** after a look on a real Linux desktop.
+5. **Merge `proto/pdf-on-wayland`:** done ("Pages below the drawing"), but for that look.
+
+**After that nothing new is written for the native app alone** (owner, 2026-12-26): no logic twice. The text and image viewers become
+components of ours that a plugin describes, with one logic in Rust (WebAssembly in the web app) and a thin renderer for each side; then the
+rest of the app's logic follows. The trial of it starts with `app-model/src/text/` on a branch of its own. What was planned here
+waits for it: described screens that can be edited, "Open with…", conditions of commands and forms of plugins, files in and out, settings,
+bookmarks, properties, shipping on Windows, then on Linux.
 
 ## Opinion
 

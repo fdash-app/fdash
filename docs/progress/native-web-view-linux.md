@@ -36,7 +36,7 @@ because its windowless way needs GTK 3 (see "Risks"). A look on a real Linux des
 - WPE gives its pictures through its platform API (stable since 2.54). WebKitGTK gives them through an offscreen window
   of GTK 3: the compositor saw no window of it.
 
-Two ways to the screen, both built (`FDASH_WEB_BELOW=1` is the second):
+Two ways to the screen, both built. The app takes the second where it can and the first otherwise, or when `FDASH_WEB_ABOVE` is set:
 
 |                                  | GPUI draws the picture                            | Layer below the window                                 |
 | -------------------------------- | ------------------------------------------------- | ------------------------------------------------------ |
@@ -46,7 +46,7 @@ Two ways to the screen, both built (`FDASH_WEB_BELOW=1` is the second):
 | The app's CPU while scrolling    | 48 to 50 % of a core                              | 3 to 4 %                                               |
 | The app's own memory with a page | 132 to 138 MB                                     | 97 to 99 MB                                            |
 | Change in GPUI                   | none                                              | none                                                   |
-| Where                            | Wayland, tried; X11 should do, not tried          | Wayland only                                           |
+| Where                            | Wayland and X11, tried                            | Wayland only                                           |
 
 GPUI 0.3.0 on Linux offers no way to draw a texture of someone else (`paint_surface` is for Apple only), so the first way
 always copies. In the second one, pictures could stay on the graphics card (DMA-BUF) with no change in GPUI.
@@ -225,11 +225,12 @@ screen), and after a virtual keyboard without a layout (`wayland/client.rs`, an 
 On a Linux desktop with Rust, Node, pnpm and the development packages of WebKitGTK (Debian: `libwebkit2gtk-4.1-dev`), or of WPE
 (`libwpewebkit-2.0-dev`, 2.54):
 
-    node apps/desktop-native/tools/try-web-view.mjs            # WebKitGTK, GPUI draws the picture
-    node apps/desktop-native/tools/try-web-view.mjs --below    # the layer below the window
+    node apps/desktop-native/tools/try-web-view.mjs            # WebKitGTK, the layer below the window
+    node apps/desktop-native/tools/try-web-view.mjs --above    # GPUI draws the picture
     node apps/desktop-native/tools/try-web-view.mjs --wpe      # WPE WebKit instead
 
-The window says what to look at; the files are invented and live below `.test-tmp/`. `FDASH_KEYS="1 m"` presses keys by itself.
+It says what to look at; the files are invented and live below `.test-tmp/`. The example this trial was made with is gone: since
+2026-12-26 the native app itself shows pages this way, see [gpui-prototype.md](gpui-prototype.md), "Pages below the drawing".
 
 ## New third-party code
 

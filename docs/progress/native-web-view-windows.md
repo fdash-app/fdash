@@ -39,7 +39,7 @@ needs nothing. Below the page lies a layer in the colour of the theme (`ground.r
 ## The change in GPUI
 
 `CreateTargetForHwnd(hwnd, false)` becomes `true` in `gpui_renderer_d3d11`, one call. Here it depends on the variable
-`GPUI_ABOVE_CHILD_WINDOWS`, so that all ways run with one build.
+`FDASH_WEB_ABOVE` (the old order when it is set), so that the fallback runs with the same build.
 
 - **Form:** a copy of that one crate as published in `apps/desktop-native/vendor/gpui_renderer_d3d11` (Apache-2.0, 166 KB, 5 source
   files) and a `[patch.crates-io]` entry. No fork of GPUI and no other crate.
@@ -48,7 +48,7 @@ needs nothing. Below the page lies a layer in the colour of the theme (`ground.r
   [zed 66368](https://github.com/zed-industries/zed/pull/66368) (2026-11-02), so it can change again; the option is what we would want.
 - **Cost at each update of GPUI:** copy the crate of the new version, change the call again, look whether upstream has it. Minutes, as
   long as the file is alike. **A trap:** when the versions differ, cargo only warns that the patch is not used, and every menu over a page
-  is hidden. If the copy stays, a check has to hold that the lock file has this crate without a `source`.
+  is hidden. `apps/desktop-native/tools/check.mjs` fails then: the lock file must have this crate without a `source` and with GPUI's version.
 
 ## What was tried
 
@@ -113,8 +113,11 @@ One of about 250 openings on Linux stayed empty without an error. The trial now 
 after two new ones (`web_area/guard.rs`). Key 6 leaves out the first loading: the page was there 5.3 seconds after the key, with both ways on Windows. The
 guard was built on Linux but not run there, and the fault itself was not seen again.
 
-## Run it
+## In the app
 
-    node apps/desktop-native/tools/try-web-view.mjs                  # holes
-    node apps/desktop-native/tools/try-web-view.mjs --below-window   # recommended
-    node apps/desktop-native/tools/try-web-view.mjs --below          # layer without a window
+Since 2026-12-26 the native app does it this way, see [gpui-prototype.md](gpui-prototype.md), "Pages below the drawing". The
+example of this trial is gone. The layer without a window is still in `crates/web-view` (`is_layer`), used by nobody; it goes once a
+person has seen the page below on a real screen.
+
+    node apps/desktop-native/tools/try-web-view.mjs            # the page below
+    node apps/desktop-native/tools/try-web-view.mjs --above    # holes, the fallback

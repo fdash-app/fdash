@@ -1130,3 +1130,6 @@ Significant decisions get an ADR in `adr/` instead.
 - 2026-12-26: The native app keeps one hidden page of a plugin loaded, and ends the others. Reason: a page holds the memory of a browser's document, and pages save their state.
 - 2026-12-26: The native app offers a plugin's command in its app menu, and only those that open a page. Reason: it has no palette, and other places need the conditions of commands first.
 - 2026-12-26: `node apps/desktop-native/tools/check.mjs` is the one check of the native workspace, with clippy over all targets. Reason: a test that no longer compiled had passed unnoticed.
+- 2026-12-26: The native app's window is transparent only while a page of a plugin is shown. Reason: a transparent window smooths all text in grey, and most of the time no page is open.
+- 2026-12-26: One variable, `FDASH_WEB_ABOVE`, takes the native app back to pages above its drawing (holes on Windows, drawn pictures on Linux). Reason: the page below was never seen on a real screen, and a way back must not need another build.
+- 2026-12-26: The check of the native workspace fails when `vendor/gpui_renderer_d3d11` is not what the lock file uses or has another version than GPUI. Reason: cargo only warns, and menus over a page would be hidden.
