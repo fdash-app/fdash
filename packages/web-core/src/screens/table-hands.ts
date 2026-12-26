@@ -301,6 +301,7 @@ export class TableHands {
       this.#askForCursor();
       return;
     }
+    if (step.do === "show") this.#askForCursor();
     if (step.do === "all") this.#act({ type: "select", id: this.#id, selected: step.selected });
     if (row === undefined) return;
     if (step.do === "open") this.#act({ type: "open", id: this.#id, row: row.key });

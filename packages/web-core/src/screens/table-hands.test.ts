@@ -89,6 +89,36 @@ it("asks for the cursor for a cell that is edited and for the menu of a row", ()
   expect(hands.cursorAsked).toBe(3);
 });
 
+it("shows the row under the cursor when it is not known, before anything is done to it", () => {
+  const { said, session, hands } = songs({ selection: "rows" });
+  const rows = [{ key: "b", cells: ["B"], selected: false }];
+  // Scrolled far away: the plugin tells of the rows in view alone.
+  session.update({
+    version: 2,
+    answers: 0,
+    elements: [
+      {
+        type: "table",
+        id: "0",
+        label: "Songs",
+        rowCount: 5_000,
+        selection: "rows",
+        columns: [{ key: "Title", title: "Title", editable: true }],
+      },
+    ],
+  });
+  session.cursorTo("0", 0);
+  session.showRows("0", 3_000, 3_020);
+  session.update({ version: 3, answers: said.length, rows: [{ table: "0", from: 3_000, rows }] });
+  expect(session.view.screen.rows.get("0")?.has(0)).toBe(false);
+  for (const [times, key] of ["Enter", "F2", "Insert"].entries()) {
+    expect(hands.key({ ...ENTER, key }, 10)).toEqual({ is: "mine" });
+    expect(hands.cursorAsked).toBe(times + 1);
+    expect(hands.editor).toBeUndefined();
+  }
+  expect(said.some(({ type }) => type === "select" || type === "open")).toBe(false);
+});
+
 it("asks for the cursor when a tick goes on to the next row, also from the last one", () => {
   const { said, hands } = songs({ selection: "rows" });
   hands.key({ ...ENTER, key: "Insert" }, 10);

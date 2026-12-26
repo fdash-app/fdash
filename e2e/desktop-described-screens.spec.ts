@@ -259,3 +259,21 @@ test("it has no accessibility violations", async ({ page }, info) => {
   await library.press(TRACKS, "F2");
   await scan.expectNoViolations("an edited cell");
 });
+
+test("a key for a row that is scrolled far away shows it first, and acts when pressed again", async ({
+  page,
+}) => {
+  const app = new FdashApp(page);
+  const library = new DescribedScreen(page, "Library");
+  await app.open();
+  await library.openFromList(app);
+  await library.cell(TRACKS, "Track 0").click();
+  await expect(library.details("Track 0")).toBeVisible();
+  await app.mouse.wheelOver(library.table(TRACKS), 3000);
+  await expect(library.row(TRACKS, "Track 0")).toHaveCount(0);
+  await library.press(TRACKS, "F2");
+  await expect(library.cell(TRACKS, "Track 0")).toBeInViewport();
+  await expect(library.editor(TRACKS, "Title")).toBeHidden();
+  await library.press(TRACKS, "F2");
+  await expect(library.editor(TRACKS, "Title")).toBeFocused();
+});

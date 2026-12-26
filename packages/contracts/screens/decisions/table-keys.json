@@ -167,18 +167,6 @@
       "step": null
     },
     {
-      "what": "no row is known under the cursor",
-      "press": {
-        "key": "Enter",
-        "ctrl": false,
-        "shift": false
-      },
-      "shape": {
-        "row": null
-      },
-      "step": null
-    },
-    {
       "what": "Space ticks",
       "press": {
         "key": " ",
@@ -1096,6 +1084,48 @@
         "row": null
       },
       "step": null
+    },
+    {
+      "what": "Enter for a row that is not known shows it first",
+      "press": { "key": "Enter", "ctrl": false, "shift": false },
+      "shape": { "row": null },
+      "step": { "do": "show" }
+    },
+    {
+      "what": "Insert too",
+      "press": { "key": "Insert", "ctrl": false, "shift": false },
+      "shape": { "row": null },
+      "step": { "do": "show" }
+    },
+    {
+      "what": "F2 where cells are edited",
+      "press": { "key": "F2", "ctrl": false, "shift": false },
+      "shape": { "row": null, "columns": [{ "key": "a", "editable": true }] },
+      "step": { "do": "show" }
+    },
+    {
+      "what": "a letter there",
+      "press": { "key": "x", "ctrl": false, "shift": false },
+      "shape": { "row": null, "columns": [{ "key": "a", "editable": true }] },
+      "step": { "do": "show" }
+    },
+    {
+      "what": "F2 elsewhere is for others",
+      "press": { "key": "F2", "ctrl": false, "shift": false },
+      "shape": { "row": null },
+      "step": null
+    },
+    {
+      "what": "Ctrl+Enter still is for the main button",
+      "press": { "key": "Enter", "ctrl": true, "shift": false },
+      "shape": { "row": null },
+      "step": null
+    },
+    {
+      "what": "the cursor moves without knowing its row",
+      "press": { "key": "ArrowDown", "ctrl": false, "shift": false },
+      "shape": { "row": null },
+      "step": { "do": "move", "at": 6, "column": 0 }
     }
   ]
 }

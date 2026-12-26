@@ -46,6 +46,8 @@ interface Shown {
   readonly content?: string;
   readonly rows?: number;
   readonly cursor?: number;
+  /** The row the cursor is meant for, when that is another one than under it. */
+  readonly cursorFor?: string;
   readonly twoLine?: boolean;
   readonly asked?: number;
   /** The rows by name; without it `rows` of them, "row 0" and on. */
@@ -78,6 +80,7 @@ function app() {
           )}
           cursorIndex={shown.cursor ?? 0}
           cursorAsked={shown.asked ?? 0}
+          cursorFor={shown.cursorFor}
           active
           columns={{ name: "Name", ext: "Ext", size: "Size", mtime: "Modified" }}
           sort={{ key: "name", dir: "asc" }}
@@ -240,6 +243,48 @@ describe("the place of a list", () => {
     expect(it.top()).toBe(41.5);
   });
 
+  it("does not travel with the row at the top when that one moves away itself", () => {
+    const it = app();
+    it.show({ id: "a", cursor: 5 });
+    it.userScrollsTo(40);
+    const first = ["row 40", ...NAMES.toSpliced(40, 1)];
+    it.show({ id: "a", cursor: 6, names: first });
+    expect(it.top()).toBe(40);
+    // No two agree on another place.
+    it.show({ id: "a", cursor: 5 });
+    it.show({ id: "a", cursor: 6, names: ["row 41", ...NAMES.toSpliced(41, 1)] });
+    expect(it.top()).toBe(40);
+  });
+
+  it("stays when the row at the top goes together with ten above it", () => {
+    const it = app();
+    it.show({ id: "a", cursor: 5 });
+    it.userScrollsTo(40);
+    it.show({ id: "a", cursor: 5, names: NAMES.toSpliced(30, 11) });
+    // "row 41" is the second one in view, as before.
+    expect(it.top()).toBe(29);
+  });
+
+  it("leaves a cursor out of view there when its row goes and the next one takes its place", () => {
+    const it = app();
+    it.show({ id: "a", cursor: 5, cursorFor: "row 5" });
+    it.userScrollsTo(40);
+    const names = NAMES.toSpliced(3, 3);
+    // Drawn once before the app has moved the cursor, and once after.
+    it.show({ id: "a", cursor: 3, cursorFor: "row 5", names });
+    expect(it.top()).toBe(37);
+    it.show({ id: "a", cursor: 3, cursorFor: "row 6", names });
+    expect(it.top()).toBe(37);
+  });
+
+  it("shows a cursor that is put on a new row at the same number", () => {
+    const it = app();
+    it.show({ id: "a", cursor: 5, cursorFor: "row 5" });
+    it.userScrollsTo(40);
+    it.show({ id: "a", cursor: 5, cursorFor: "new", names: NAMES.toSpliced(5, 0, "new") });
+    expect(it.top()).toBe(5);
+  });
+
   it("stays at its start when rows come there", () => {
     const it = app();
     it.show({ id: "a", cursor: 0 });
@@ -258,12 +303,13 @@ describe("the place of a list", () => {
     expect(it.top()).toBe(60 + 1 - VISIBLE);
   });
 
-  it("keeps the row at its number when it went away itself, and shows the cursor in another order", () => {
+  it("keeps the rows after one at the top that went away, and shows the cursor in another order", () => {
     const it = app();
     it.show({ id: "a", cursor: 5 });
     it.userScrollsTo(40);
+    // The rows after it stay where they are.
     it.show({ id: "a", cursor: 5, names: NAMES.toSpliced(40, 1) });
-    expect(it.top()).toBe(40);
+    expect(it.top()).toBe(39);
     it.show({ id: "a", cursor: 94, content: "folder, turned around", names: NAMES.toReversed() });
     expect(it.top()).toBe(94 + 1 - VISIBLE);
   });

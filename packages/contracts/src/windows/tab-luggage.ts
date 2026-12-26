@@ -24,7 +24,7 @@ export type CarriedText = z.infer<typeof CarriedTextSchema>;
 const CarriedPlaceSchema = z.object({
   content: z.string(),
   row: z.number(),
-  topId: z.string().optional(),
+  topIds: z.array(z.string()).optional(),
   cursorIndex: z.int(),
   cursorId: z.string().optional(),
 });

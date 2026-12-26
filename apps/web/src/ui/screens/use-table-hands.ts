@@ -62,7 +62,12 @@ export function useTableHands(options: {
     };
   return {
     hands,
-    cursor: { index: cursor.at, column: cursor.column, asked: hands.cursorAsked },
+    cursor: {
+      index: cursor.at,
+      row: view.tables.get(table.id)?.cursor.row,
+      column: cursor.column,
+      asked: hands.cursorAsked,
+    },
     editor,
     openMenu,
     onKey: (event: KeyboardEvent, pageRows: number) => {

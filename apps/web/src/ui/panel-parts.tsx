@@ -14,7 +14,6 @@ import {
 } from "@fdash-app/ui-kit";
 import {
   crumbsOf,
-  cursorIndex as cursorIndexOf,
   type FolderData,
   isWithin,
   itemCount,
@@ -30,6 +29,7 @@ import { useInlineEditor } from "../features/files/inline-editor-context.tsx";
 import { createFormatters, type Formatters } from "../features/panel/format.ts";
 import { useListPlaces } from "../features/panel/list-places-context.tsx";
 import { useRowDecorations } from "../features/panel/row-decorations-context.tsx";
+import { useCursorIndex } from "../features/panel/use-cursor-index.ts";
 import type { PanelView } from "../features/panel/use-panel-view.ts";
 import { useContentProbe } from "../features/plugins/use-content-probe.ts";
 import { useFileTypes } from "../features/plugins/use-file-types.ts";
@@ -109,7 +109,6 @@ export function TabList(props: TabListProps) {
     const decorated = leading === undefined ? shown : { ...shown, leading };
     return selected.has(cell.id) ? { ...decorated, selected: true } : decorated;
   };
-  const cursorIndex = useMemo(() => cursorIndexOf(view.rows, folder.cursor), [view.rows, folder.cursor]);
   const editor = useInlineEditor()(props.tabId, view.rows);
   const places = useListPlaces();
   const { viewportRef, onListElement } = props;
@@ -125,6 +124,7 @@ export function TabList(props: TabListProps) {
   // cursor comes into view.
   const { key, dir } = folder.sort;
   const listed = `${textOf(folder.location)} ${key} ${dir}${view.narrowed === null ? "" : " narrowed"}`;
+  const cursorIndex = useCursorIndex(`${props.tabId} ${listed}`, view.rows, folder.cursor);
   const folderName = crumbsOf(folder.location, props.roots, t("panel.roots")).at(-1)?.label ?? "";
 
   if (view.status === "error") {
@@ -152,6 +152,8 @@ export function TabList(props: TabListProps) {
         drawnRow={drawnRow}
         cursorIndex={cursorIndex}
         cursorAsked={folder.cursorAsked}
+        // Empty: the user has not put it anywhere.
+        cursorFor={folder.cursor === null ? "" : nameKey(folder.cursor)}
         active={props.active}
         columns={{
           name: t("columns.name"),

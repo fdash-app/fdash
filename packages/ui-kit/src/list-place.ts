@@ -7,12 +7,15 @@ export interface ListPlace {
   readonly content: string;
   /** The row at its top, with the hidden part of it as a fraction: row heights differ between layouts. */
   readonly row: number;
-  /** That row, so that it is found again when rows were added or removed above it; unknown where it was not loaded. */
-  readonly topId?: string | undefined;
+  /** That row and the next ones, as far as they are known: by them it is found again when rows came or went above it. */
+  readonly topIds?: string[] | undefined;
   readonly cursorIndex: number;
   /** The row under the cursor. */
   readonly cursorId?: string | undefined;
 }
+
+/** So many rows are remembered from the top. Two of them have to agree on where they are now: one alone may have moved itself. */
+const TOP_ROWS = 3;
 
 /** How far from its old place the row at the top is looked for: a reload brings a few new files, and each look costs. */
 const FAR = 200;
@@ -38,6 +41,7 @@ interface Drawn {
   readonly loaded: boolean;
   readonly cursorIndex: number;
   readonly cursorId: string | undefined;
+  readonly cursorFor: string | undefined;
   readonly cursorAsked: number;
   readonly height: number;
   readonly rowHeight: number;
@@ -57,11 +61,13 @@ export function useListPlace(options: {
   /** Which row stands at an index; `undefined` where none is known. */
   readonly rowIdAt: (index: number) => string | undefined;
   readonly cursorIndex: number;
+  /** The row that the cursor is meant for, also when it is gone and another one stands in for it, or when it is not known yet. */
+  readonly cursorFor: string | undefined;
   readonly cursorAsked: number;
   readonly height: number;
   readonly rowHeight: number;
 }): void {
-  const { scroll, place, loaded, rowIdAt, cursorIndex, cursorAsked, height, rowHeight } = options;
+  const { scroll, place, loaded, rowIdAt, cursorIndex, cursorFor, cursorAsked, height, rowHeight } = options;
   const cursorId = rowIdAt(cursorIndex);
   const latestIdAt = useRef(rowIdAt);
   latestIdAt.current = rowIdAt;
@@ -94,58 +100,85 @@ export function useListPlace(options: {
     if (saved !== undefined && !loaded) return;
     awaited.current = undefined;
     const before = drawn.current;
-    const now = { id, content, loaded, cursorIndex, cursorId, cursorAsked, height, rowHeight };
+    const now = { id, content, loaded, cursorIndex, cursorId, cursorFor, cursorAsked, height, rowHeight };
     drawn.current = now;
     let offset = saved === undefined ? scroll.offset() : rowNow(saved, latestIdAt.current) * rowHeight;
     const isLeft =
       saved === undefined
-        ? before !== undefined && isSame(before, now) && !wasInView(before, last.current?.place.row ?? 0)
-        : isSameCursor(saved, now);
+        ? before !== undefined &&
+          isSame(before, now, latestIdAt.current) &&
+          !wasInView(before, last.current?.place.row ?? 0)
+        : isSameCursor(
+            { ...saved, cursorId: saved.cursorId, cursorFor: saved.cursorId },
+            now,
+            latestIdAt.current,
+          );
     if (cursorIndex >= 0 && !isLeft) {
       const top = cursorIndex * rowHeight;
       offset = Math.min(offset, top);
       offset = Math.max(offset, top + rowHeight - height);
     }
     scroll.moveTo(offset);
-  }, [id, content, loaded, cursorIndex, cursorId, cursorAsked, height, rowHeight, scroll]);
+  }, [id, content, loaded, cursorIndex, cursorId, cursorFor, cursorAsked, height, rowHeight, scroll]);
 
   // Every time it is drawn: when the list goes away, its element may have changed already.
   useLayoutEffect(() => {
     const row = scroll.offset() / rowHeight;
-    const now = { content, row, topId: rowIdAt(Math.floor(row)), cursorIndex, cursorId };
+    const topIds = idsFrom(Math.floor(row), rowIdAt);
+    const now = { content, row, topIds, cursorIndex, cursorId: cursorFor ?? cursorId };
     last.current = { id, place: now };
     if (id !== undefined) places?.set(id, awaited.current ?? now);
   });
 }
 
-/** Where the row that was at the top is now, with its hidden part. A list at its start stays there and shows what is new. */
-function rowNow({ row, topId }: ListPlace, rowIdAt: (index: number) => string | undefined): number {
+type IdAt = (index: number) => string | undefined;
+
+function idsFrom(top: number, rowIdAt: IdAt): string[] {
+  const ids: string[] = [];
+  for (let id = rowIdAt(top); id !== undefined && ids.length < TOP_ROWS; id = rowIdAt(top + ids.length))
+    ids.push(id);
+  return ids;
+}
+
+/**
+ * Where the rows that were at the top are now, with the hidden part of the first. A list at its start stays there and shows
+ * what is new; so does one whose rows went different ways.
+ */
+function rowNow({ row, topIds = [] }: ListPlace, rowIdAt: IdAt): number {
   const top = Math.floor(row);
-  if (topId === undefined || row === 0) return row;
+  if (topIds.length < 2 || row === 0) return row;
+  const areAt = (first: number) => topIds.filter((id, at) => rowIdAt(first + at) === id).length >= 2;
   for (let far = 0; far <= FAR; far += 1) {
-    if (rowIdAt(top + far) === topId) return row + far;
-    if (rowIdAt(top - far) === topId) return row - far;
+    if (areAt(top + far)) return row + far;
+    if (areAt(top - far)) return Math.max(0, row - far);
   }
   return row;
 }
 
-/** The cursor did not move. At the same index another row is under it when its own went away. */
-function isSameCursor(
-  before: Pick<ListPlace, "cursorIndex" | "cursorId">,
-  now: Pick<ListPlace, "cursorIndex" | "cursorId">,
-): boolean {
-  if (before.cursorIndex === now.cursorIndex) return true;
-  return before.cursorId !== undefined && before.cursorId === now.cursorId;
+type Cursor = Pick<Drawn, "cursorIndex" | "cursorId" | "cursorFor">;
+
+/** The cursor did not move: it is meant for the same row, stands on it, or stands in the place of one that is gone. */
+function isSameCursor(before: Cursor, now: Cursor, rowIdAt: IdAt): boolean {
+  if (before.cursorFor !== undefined && before.cursorFor === now.cursorFor) return true;
+  if (before.cursorId !== undefined && before.cursorId === now.cursorId) return true;
+  return before.cursorIndex === now.cursorIndex && !isNear(before.cursorId, now.cursorIndex, rowIdAt);
+}
+
+function isNear(id: string | undefined, index: number, rowIdAt: IdAt): boolean {
+  if (id === undefined) return false;
+  for (let far = 0; far <= FAR; far += 1)
+    if (rowIdAt(index + far) === id || rowIdAt(index - far) === id) return true;
+  return false;
 }
 
 /** The same list with the same cursor: only sizes changed, or rows around it. */
-function isSame(before: Drawn, now: Drawn): boolean {
+function isSame(before: Drawn, now: Drawn, rowIdAt: IdAt): boolean {
   return (
     before.id === now.id &&
     before.content === now.content &&
     before.loaded === now.loaded &&
-    isSameCursor(before, now) &&
-    before.cursorAsked === now.cursorAsked
+    before.cursorAsked === now.cursorAsked &&
+    isSameCursor(before, now, rowIdAt)
   );
 }
 

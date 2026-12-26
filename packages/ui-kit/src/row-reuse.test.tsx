@@ -165,7 +165,12 @@ describe.each(VIEWS)("rows drawn in used elements: $variant, $input", (view) => 
     const [near, far] = [it.row(500), it.row(505)];
     it.scrollTo(503);
     expect(it.row(505)).toBe(far);
-    it.show({ rowAt: (index) => (index === 0 ? { ...rowAt(0), id: "new" } : rowAt(index - 1)), count: 1001 });
+    // The cursor stays on its file.
+    it.show({
+      rowAt: (index) => (index === 0 ? { ...rowAt(0), id: "new" } : rowAt(index - 1)),
+      count: 1001,
+      cursorIndex: 1,
+    });
     expect(it.row(501)).toBe(near);
     expect(it.row(506)).toBe(far);
   });

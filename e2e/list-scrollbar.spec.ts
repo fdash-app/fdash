@@ -150,3 +150,20 @@ test("the thumb follows a folder that was loaded again with other files", async 
   await scrollbar.expectReal(ROWS);
   await scrollbar.expectAtEnd(ROWS);
 });
+
+test("the files in view stay when the one under a cursor out of view is deleted", async ({ page }) => {
+  const scrollbar = await openLarge(page);
+  const app = new FdashApp(page);
+  const focus = new WindowFocus(page);
+  await scrollbar.expectReal(ROWS);
+  await app.press("Home", "ArrowDown", "ArrowDown", "ArrowDown", "ArrowDown", "ArrowDown", "ArrowDown");
+  await scrollbar.dragTo(0.5);
+  await scrollbar.expectReal(ROWS);
+  const row = await scrollbar.topRow();
+  await focus.lose();
+  rmSync(join(WORK_ROOT, "many", nameOf(6)));
+  await focus.regain();
+  await scrollbar.expectReal(ROWS - 1);
+  expect(await scrollbar.topRow()).toBe(row - 1);
+  expect((await scrollbar.names()).get(row - 1)).toBe(nameOf(row));
+});

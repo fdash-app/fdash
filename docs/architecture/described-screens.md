@@ -91,7 +91,7 @@ These are in the shared cases. Reading them is the quickest way to begin another
 - **One main button at a time**: that of the open dialog, else of the details, else of the footer, else of the rest (`arranged`). Others with
   `style: "primary"` are drawn as usual ones.
 - **Bars and grids come from the order**: buttons that follow each other are a bar, fields that follow each other a grid (`blocksOf`).
-- **What keys do** is `tableStep`, `shortcutOf`, `numberedCards` and `buttonOfEnter`; clicks are `rowClick`: where rows are selected as in a file list
+- **What keys do** is `tableStep`, `shortcutOf`, `numberedCards` and `buttonOfEnter`; a key for a row that is not known, as it is scrolled far away, shows it first (`show`), and the next press acts; clicks are `rowClick`: where rows are selected as in a file list
   a plain click selects its row and nothing else, whatever the device setting "Mouse selection" says, and a tap leaves what was ticked. A drawing asks and does what the answer says. In a table `TableHands` does it: where a range begins, which cell is edited, paste and
   fill. An edited cell stays with its row, by the row's key.
 - **Escape** goes to the innermost: an open editor, a selection of rows, the dialog, then the details that cover the list. The details take
