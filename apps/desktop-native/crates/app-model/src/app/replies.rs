@@ -1,0 +1,146 @@
+//! The core's answers and news.
+
+use fdash_contracts::{
+    UserSettingsDateFormat, UserSettingsDefaultSortDir, UserSettingsDto, UserSettingsSizeFormat,
+    UserSettingsTheme, WsServerMessage,
+};
+
+use super::{App, MessageTone, ThemeChoice};
+use crate::core_call::{CoreCall, CoreFailure, CoreReply};
+use crate::folder::{RowName, SortKey};
+use crate::format::DateStyle;
+use crate::jobs::error_text;
+use crate::path_dto::from_dto;
+use crate::tab::TabId;
+use crate::text_view::TextLines;
+
+/// What an answer is for.
+#[derive(Debug, Clone)]
+pub(super) enum Waiting {
+    Settings,
+    Jobs,
+    Folder(TabId),
+    Text(TabId),
+    /// The plan of what the open dialog asked for, and where the cursor goes when it is done.
+    Plan {
+        lands: Option<(TabId, RowName)>,
+    },
+    Submit {
+        lands: Option<(TabId, RowName)>,
+    },
+    JobChange,
+    Answer,
+}
+
+impl App {
+    pub(super) fn connected(&mut self) {
+        self.is_connected = true;
+        self.call(CoreCall::Settings, Waiting::Settings);
+        self.call(CoreCall::Jobs, Waiting::Jobs);
+        self.refresh_shown();
+    }
+
+    pub(super) fn reply(&mut self, call: u64, result: Result<CoreReply, CoreFailure>) {
+        let Some(waiting) = self.waiting.remove(&call) else {
+            return;
+        };
+        match (waiting, result) {
+            (Waiting::Settings, Ok(CoreReply::Settings(settings))) => self.use_settings(&settings),
+            (Waiting::Jobs, Ok(CoreReply::Jobs(jobs))) => self.jobs.replace_all(jobs),
+            (Waiting::Folder(tab), Ok(CoreReply::Entries(entries))) => {
+                self.listed(&tab, call, entries);
+            }
+            (Waiting::Folder(tab), Err(failure)) => self.not_listed(&tab, call, &failure),
+            (Waiting::Text(tab), result) => {
+                let content = match result {
+                    Ok(CoreReply::Text(text)) => Ok(TextLines::new(text)),
+                    Ok(_) => return,
+                    Err(failure) => Err(self.reason(&failure)),
+                };
+                if let Some(view) = self.file_texts.get_mut(&tab) {
+                    view.content = Some(content);
+                }
+            }
+            (Waiting::Plan { lands }, Ok(CoreReply::Plan(plan))) => {
+                self.call(CoreCall::Submit { plan }, Waiting::Submit { lands });
+            }
+            (Waiting::Submit { lands }, Ok(CoreReply::Job(job))) => {
+                self.dialog = None;
+                self.submitted(*job, lands);
+            }
+            (Waiting::Plan { .. } | Waiting::Submit { .. } | Waiting::Answer, Err(failure)) => {
+                self.dialog_failed(&failure);
+            }
+            (Waiting::Answer, Ok(CoreReply::Job(job))) => {
+                self.dialog = None;
+                self.job_changed(*job);
+            }
+            (Waiting::JobChange, Ok(CoreReply::Job(job))) => self.job_changed(*job),
+            (Waiting::JobChange, Err(failure)) => {
+                let message = self.reason(&failure);
+                let text = self
+                    .texts
+                    .fill("jobs.actionFailed", &[("message", &message)]);
+                self.tell(text, MessageTone::Error);
+            }
+            (Waiting::Settings | Waiting::Jobs, Err(failure)) => {
+                self.tell(self.reason(&failure), MessageTone::Error);
+            }
+            // An answer of another kind than asked cannot come: the exchange made it.
+            (_, Ok(_)) => {}
+        }
+    }
+
+    pub(super) fn reason(&self, failure: &CoreFailure) -> String {
+        error_text(&failure.code, &failure.message, &self.texts)
+    }
+
+    pub(super) fn told(&mut self, message: WsServerMessage) {
+        match message {
+            // Something was missed: ask again.
+            WsServerMessage::Resync(_) => self.connected(),
+            WsServerMessage::SettingsChanged(_) => {
+                self.call(CoreCall::Settings, Waiting::Settings);
+            }
+            message => {
+                let changes = self.jobs.apply(message, self.now);
+                self.jobs_changed(&changes);
+            }
+        }
+    }
+
+    fn use_settings(&mut self, settings: &UserSettingsDto) {
+        self.theme = match settings.theme {
+            UserSettingsTheme::System => ThemeChoice::System,
+            UserSettingsTheme::Light => ThemeChoice::Light,
+            UserSettingsTheme::Dark => ThemeChoice::Dark,
+        };
+        self.formats.dates = match settings.date_format {
+            UserSettingsDateFormat::Locale => DateStyle::DayFirst,
+            UserSettingsDateFormat::Iso => DateStyle::Iso,
+        };
+        self.formats.is_binary = settings.size_format == UserSettingsSizeFormat::Binary;
+        self.defaults.show_hidden = settings.show_hidden;
+        self.defaults.sort.descending =
+            settings.default_sort.dir == UserSettingsDefaultSortDir::Desc;
+        if let Some(key) = SortKey::from_text(settings.default_sort.key.as_str()) {
+            self.defaults.sort.key = key;
+        }
+        if let Some(home) = settings
+            .home_folder
+            .as_ref()
+            .and_then(|path| from_dto(path).ok())
+        {
+            self.home = Some(home);
+        }
+        for (command, chords) in &settings.keymap {
+            let chords: Vec<_> = chords
+                .iter()
+                .map(|chord| chord.to_string_lossy().into_owned())
+                .collect();
+            self.catalogue
+                .keymap
+                .bind(command.to_string_lossy().into_owned(), &chords);
+        }
+    }
+}

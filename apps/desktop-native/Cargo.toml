@@ -1,0 +1,55 @@
+# The native desktop app, a prototype (docs/progress/gpui-prototype.md, ADR-0054). A workspace of its own: nothing that
+# ships depends on it, and the core's workspace (`rust/`) neither builds nor locks GPUI's dependencies.
+[workspace]
+resolver = "3"
+members = ["crates/*"]
+
+[workspace.package]
+version = "0.0.0"
+edition = "2024"
+rust-version = "1.100"
+license = "AGPL-3.0-or-later"
+repository = "https://github.com/fdash-app/fdash"
+publish = false
+
+[workspace.dependencies]
+fdash-app-model = { path = "crates/app-model" }
+fdash-core-link = { path = "crates/core-link" }
+fdash-contracts = { path = "../../rust/crates/contracts" }
+fdash-domain = { path = "../../rust/crates/domain" }
+fdash-json = { path = "../../rust/crates/json" }
+
+base64 = "=0.23.1"
+# Compares names as the browser does; its data is built in.
+icu_collator = "=2.4.1"
+# Local time; the version GPUI has.
+jiff = "=0.2.46"
+# GPUI, the official crates of zed-industries/gpui (Apache-2.0). Both have one version and move together.
+futures = "=0.3.34"
+unicode-segmentation = "=1.14.0"
+gpui = { version = "=0.3.0", default-features = false }
+gpui_platform = { version = "=0.3.0", default-features = false, features = ["font-kit", "wayland", "x11"] }
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+unused_must_use = "deny"
+
+[workspace.lints.clippy]
+all = { level = "deny", priority = -1 }
+allow_attributes = "deny"
+allow_attributes_without_reason = "deny"
+dbg_macro = "deny"
+expect_used = "deny"
+indexing_slicing = "deny"
+panic = "deny"
+print_stdout = "deny"
+todo = "deny"
+unwrap_used = "deny"
+
+[profile.release]
+codegen-units = 1
+lto = "thin"
+strip = "symbols"
+
+[profile.dev.package."*"]
+opt-level = 1

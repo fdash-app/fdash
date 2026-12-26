@@ -1,0 +1,19 @@
+[package]
+name = "fdash-app-model"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+base64.workspace = true
+fdash-contracts.workspace = true
+fdash-domain.workspace = true
+fdash-json.workspace = true
+icu_collator.workspace = true
+jiff.workspace = true
+
+[lints]
+workspace = true
