@@ -28,6 +28,8 @@ jiff = "=0.2.46"
 # GPUI, the official crates of zed-industries/gpui (Apache-2.0). Both have one version and move together.
 futures = "=0.3.34"
 unicode-segmentation = "=1.14.0"
+# How many columns a character takes (MIT or Apache-2.0); GPUI has it too.
+unicode-width = "=0.2.3"
 raw-window-handle = "=0.6.2"
 gpui = { version = "=0.3.0", default-features = false }
 gpui_platform = { version = "=0.3.0", default-features = false, features = ["font-kit", "wayland", "x11"] }

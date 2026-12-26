@@ -92,11 +92,21 @@ impl App {
                 is_focused: dialog.focus == DialogPart::Field,
             });
         }
-        self.path_edit.as_ref().map(|text| EditedText {
-            label: self.texts.get("panel.pathInput"),
-            text: text.clone(),
+        if let Some(text) = &self.path_edit {
+            return Some(EditedText {
+                label: self.texts.get("panel.pathInput"),
+                text: text.clone(),
+                selected: 0..text.len(),
+                is_focused: true,
+            });
+        }
+        let viewer = self.text_of(self.workspace.active)?;
+        let (label, text) = viewer.field()?;
+        Some(EditedText {
+            label: label.to_owned(),
+            text: text.to_owned(),
             selected: 0..text.len(),
-            is_focused: true,
+            is_focused: viewer.is_field_used(),
         })
     }
 

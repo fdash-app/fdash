@@ -1500,6 +1500,7 @@ dependencies = [
  "fdash-json",
  "icu_collator",
  "jiff",
+ "unicode-width",
 ]
 
 [[package]]

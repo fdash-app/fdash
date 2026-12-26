@@ -2,10 +2,12 @@
 //! `ArrowDown`, `Ctrl+A`, or a character), `=text` fills the field in use, and the screen follows. An empty line ends.
 
 use std::io::{BufRead as _, Write as _};
-use std::sync::mpsc::channel;
+use std::sync::mpsc::{Sender, channel};
 use std::time::{Duration, Instant};
 
-use fdash_app_model::{App, Effect, Event, KeyPress, Setup};
+use fdash_app_model::text::TextAct;
+use fdash_app_model::view::BodyView;
+use fdash_app_model::{App, Effect, Event, KeyPress, Setup, Side};
 use fdash_core_link::{CoreLink, CoreSetup};
 use fdash_json::Json;
 use fdash_text_ui::draw;
@@ -26,7 +28,7 @@ fn main() -> Result<(), String> {
         session: None,
     })?;
     let (told, events) = channel();
-    let keys = told.clone();
+    let (keys, fits) = (told.clone(), told.clone());
     let setup = CoreSetup::from_environment(env!("CARGO_PKG_VERSION"))?;
     let link = CoreLink::start(&setup, move |event| {
         let _ = told.send(Some(event));
@@ -55,19 +57,37 @@ fn main() -> Result<(), String> {
             Ok(None) => return Ok(()),
             Ok(Some(event)) => {
                 for effect in app.handle(event, now()) {
-                    if let Effect::Call { call, key, request } = effect {
-                        link.call(call, key, request);
+                    match effect {
+                        Effect::Call { call, key, request } => link.call(call, key, request),
+                        Effect::Cancel(call) => link.cancel(call),
+                        Effect::CopyText(_) | Effect::SaveSession(_) => {}
                     }
                 }
                 is_drawn = false;
             }
             Err(_) if is_drawn => {}
             Err(_) => {
+                fit_texts(&app, &fits);
                 let screen = draw(&app, now(), WIDTH, ROWS);
                 let mut output = std::io::stdout().lock();
                 writeln!(output, "{screen}").map_err(|error| error.to_string())?;
                 is_drawn = true;
             }
+        }
+    }
+}
+
+/// Tells the texts how much of them the panels show; what they ask for more comes with the next screen.
+fn fit_texts(app: &App, told: &Sender<Option<Event>>) {
+    let size = (ROWS as f64, WIDTH.saturating_sub(1) / 2);
+    for side in Side::BOTH {
+        if let BodyView::Text(text) = app.body(side)
+            && text.size != size
+        {
+            let (rows, columns) = size;
+            let act = TextAct::Sized { rows, columns };
+            // Heard by the loop that draws.
+            let _ = told.send(Some(Event::Text { side, act }));
         }
     }
 }

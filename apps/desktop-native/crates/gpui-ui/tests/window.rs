@@ -2,6 +2,7 @@
 
 #![expect(
     clippy::unwrap_used,
+    clippy::panic,
     reason = "tests end where their own setup is wrong"
 )]
 
@@ -11,18 +12,20 @@ mod core;
 use std::cell::RefCell;
 use std::rc::Rc;
 
+use fdash_app_model::text::TextBody;
 use fdash_app_model::view::BodyView;
-use fdash_app_model::{App as Model, CoreCall, Event, Side};
+use fdash_app_model::{App as Model, Event, Side};
 use fdash_gpui_ui::theme::Themes;
-use fdash_gpui_ui::{Root, Shell};
+use fdash_gpui_ui::{CoreAsk, Root, Shell};
 use gpui::{AppContext as _, Entity, Modifiers, TestAppContext, VisualTestContext, point, px};
 
-type Calls = Rc<RefCell<Vec<(u64, String, CoreCall)>>>;
+type Calls = Rc<RefCell<Vec<CoreAsk>>>;
 
 struct Desk<'a> {
     shell: Entity<Shell>,
     calls: Calls,
     folders: core::Folders,
+    contents: core::texts::Contents,
     cx: &'a mut VisualTestContext,
 }
 
@@ -34,7 +37,7 @@ fn desk(cx: &mut TestAppContext) -> Desk<'_> {
     let shell = cx.update(|cx| {
         cx.new(|_| {
             let mut shell = Shell::new(None).unwrap();
-            shell.ask(move |call, key, request| asked.borrow_mut().push((call, key, request)));
+            shell.ask(move |ask| asked.borrow_mut().push(ask));
             shell
         })
     });
@@ -47,6 +50,7 @@ fn desk(cx: &mut TestAppContext) -> Desk<'_> {
         shell,
         calls,
         folders,
+        contents: core::texts::Contents::default(),
         cx,
     };
     desk.send(Event::Connected);
@@ -68,8 +72,11 @@ impl Desk<'_> {
             if calls.is_empty() {
                 return;
             }
-            for (call, key, request) in calls {
-                let result = core::answer(&self.folders, request, key);
+            for ask in calls {
+                let CoreAsk::Call { call, key, request } = ask else {
+                    continue;
+                };
+                let result = core::answer(&self.folders, &mut self.contents, request, key);
                 self.shell.update(self.cx, |shell, cx| {
                     shell.send(Event::Reply { call, result }, cx)
                 });
@@ -164,4 +171,102 @@ fn a_page_is_as_long_as_the_list(cx: &mut TestAppContext) {
     desk.keys("end enter home pagedown");
     // 800 px without the bars leave 23 whole rows.
     assert_eq!(desk.cursor(), Some(22));
+}
+
+fn text(desk: &Desk) -> TextBody {
+    desk.model(|model| match model.body(Side::Right) {
+        BodyView::Text(text) => *text,
+        other => panic!("a text, not {other:?}"),
+    })
+}
+
+fn first_row(desk: &Desk) -> String {
+    let row = text(desk).rows.into_iter().next().unwrap();
+    row.pieces.into_iter().map(|piece| piece.text).collect()
+}
+
+/// A text of 1000 lines in the right panel.
+fn desk_with_text(cx: &mut TestAppContext) -> Desk<'_> {
+    let mut desk = desk(cx);
+    let lines: String = (1..=1000).map(|line| format!("line {line}\n")).collect();
+    desk.contents.put("/work/Notes.txt", lines);
+    desk.keys("end enter down down f3");
+    assert_eq!(first_row(&desk), "line 1");
+    desk
+}
+
+#[gpui::test]
+fn a_text_knows_how_much_of_it_fits(cx: &mut TestAppContext) {
+    let desk = desk_with_text(cx);
+    let (rows, columns) = text(&desk).size;
+    assert!((20.0..50.0).contains(&rows), "{rows}");
+    assert!((40..200).contains(&columns), "{columns}");
+}
+
+#[gpui::test]
+fn the_keys_of_a_text_reach_it_past_its_field(cx: &mut TestAppContext) {
+    let mut desk = desk_with_text(cx);
+    desk.keys("down");
+    assert_eq!(first_row(&desk), "line 2");
+    desk.keys("ctrl-f");
+    desk.cx.simulate_input("line 50");
+    desk.keys("enter");
+    let outcome = |desk: &Desk| text(desk).panel.unwrap().outcome;
+    // 50, and 500 to 509.
+    assert_eq!(outcome(&desk), "1 of 11");
+    desk.keys("enter shift-enter shift-enter");
+    assert!(outcome(&desk).starts_with("11 of 11"), "{}", outcome(&desk));
+    desk.keys("home backspace");
+    assert_eq!(text(&desk).panel.unwrap().text, "line 50");
+    desk.keys("escape escape");
+    assert_eq!(desk.model(Model::active_side), Side::Left);
+}
+
+#[gpui::test]
+fn the_mouse_scrolls_selects_and_holds_the_bar(cx: &mut TestAppContext) {
+    let mut desk = desk_with_text(cx);
+    let wheel = gpui::ScrollEvent {
+        position: point(px(900.0), px(400.0)),
+        delta: gpui::ScrollDelta::Lines(point(0.0, -3.0)),
+        ..Default::default()
+    };
+    desk.cx.simulate_event(wheel);
+    desk.settle();
+    assert_eq!(first_row(&desk), "line 4");
+
+    // The thumb stands at the top right; it goes down to the end with the pointer.
+    let from = point(px(1272.0), px(110.0));
+    let button = Some(gpui::MouseButton::Left);
+    desk.cx
+        .simulate_mouse_down(from, gpui::MouseButton::Left, Modifiers::none());
+    desk.settle();
+    let to = point(px(1272.0), px(790.0));
+    desk.cx.simulate_mouse_move(to, button, Modifiers::none());
+    desk.settle();
+    assert_eq!(text(&desk).down.unwrap().position, 1.0);
+    desk.cx
+        .simulate_mouse_up(to, gpui::MouseButton::Left, Modifiers::none());
+    desk.settle();
+    // Let go, it stays.
+    desk.cx.simulate_mouse_move(from, None, Modifiers::none());
+    desk.settle();
+    assert_eq!(text(&desk).down.unwrap().position, 1.0);
+
+    desk.click(900.0, 400.0);
+    let place = point(px(900.0), px(400.0));
+    desk.cx.simulate_event(gpui::MouseDownEvent {
+        position: place,
+        button: gpui::MouseButton::Left,
+        click_count: 3,
+        ..Default::default()
+    });
+    desk.cx
+        .simulate_mouse_up(place, gpui::MouseButton::Left, Modifiers::none());
+    desk.settle();
+    desk.keys("ctrl-c");
+    let copied = desk.cx.read_from_clipboard().unwrap().text().unwrap();
+    assert!(
+        copied.starts_with("line ") && copied.ends_with('\n'),
+        "{copied:?}"
+    );
 }

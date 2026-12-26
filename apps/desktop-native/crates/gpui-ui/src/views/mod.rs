@@ -10,6 +10,7 @@ mod menu;
 mod panel;
 mod root;
 mod screen;
+mod text;
 
-pub use root::{Root, ui_font};
+pub use root::Root;
 pub use screen::ScreenView;

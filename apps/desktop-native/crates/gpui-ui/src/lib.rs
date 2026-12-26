@@ -2,6 +2,7 @@
 //! views; what a key, a click or an answer means is not decided here.
 
 pub mod assets;
+mod fonts;
 #[cfg(feature = "frame-times")]
 pub mod frame_times;
 mod keys;
@@ -10,5 +11,6 @@ mod shell;
 pub mod theme;
 mod views;
 
-pub use shell::{Shell, StoredSession};
-pub use views::{Root, ScreenView, ui_font};
+pub use fonts::ui_font;
+pub use shell::{CoreAsk, Shell, StoredSession};
+pub use views::{Root, ScreenView};

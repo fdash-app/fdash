@@ -1,4 +1,4 @@
-//! The middle of a panel: rows of a folder, lines of a text, or a notice. Only what is on screen is made.
+//! The middle of a panel: rows of a folder, a text, or a notice. Only what is on screen is made.
 
 use std::ops::Range;
 
@@ -7,39 +7,37 @@ use fdash_app_model::{Event, PointerButton, RowKind, RowPress, Side};
 use gpui::{
     AnyElement, AppContext as _, Context, Div, InteractiveElement as _, IntoElement,
     ListSizingBehavior, MouseButton, MouseDownEvent, ParentElement as _, Pixels, Render, Role,
-    ScrollStrategy, SharedString, Stateful, StatefulInteractiveElement as _, Styled as _,
-    UniformListScrollHandle, Window, div, prelude::FluentBuilder as _, uniform_list,
+    SharedString, Stateful, StatefulInteractiveElement as _, Styled as _, UniformListScrollHandle,
+    Window, div, prelude::FluentBuilder as _, uniform_list,
 };
 
 use super::Root;
 use super::panel::COLUMNS;
+use super::text;
 use crate::kit::{icon, scrollbar};
 use crate::theme::Theme;
 
-/// What the model wants to see: the number of the wish, the row, and where it goes.
-pub fn scroll_wish(body: &BodyView) -> Option<(u64, usize, ScrollStrategy)> {
+/// What the model wants to see: the number of the wish and the row.
+pub fn scroll_wish(body: &BodyView) -> Option<(u64, usize)> {
     match body {
         BodyView::List {
             cursor: Some(cursor),
             reveal,
             ..
-        } => Some((*reveal, *cursor, ScrollStrategy::Nearest)),
-        BodyView::Text { top, reveal, .. } => Some((*reveal, *top, ScrollStrategy::Top)),
+        } => Some((*reveal, *cursor)),
         _ => None,
     }
 }
 
-/// The first row on screen and how many whole ones fit; nothing before the list was drawn.
+/// How many whole rows fit; nothing before the list was drawn.
 #[expect(
     clippy::cast_possible_truncation,
     clippy::cast_sign_loss,
     reason = "whole rows, never below zero"
 )]
-pub fn rows_seen(scroll: &UniformListScrollHandle, row: Pixels) -> Option<(usize, usize)> {
-    let state = scroll.0.borrow();
-    let view = state.last_item_size?.item.height;
-    let first = (-state.base_handle.offset().y / row).round().max(0.0);
-    Some((first as usize, (view / row).floor().max(0.0) as usize))
+pub fn rows_seen(scroll: &UniformListScrollHandle, row: Pixels) -> Option<usize> {
+    let view = scroll.0.borrow().last_item_size?.item.height;
+    Some((view / row).floor().max(0.0) as usize)
 }
 
 /// Rows on their way to another panel.
@@ -115,29 +113,7 @@ pub fn body(
         .with_sizing_behavior(ListSizingBehavior::Auto)
         .size_full()
         .into_any_element(),
-        BodyView::Text { lines, .. } => uniform_list(
-            ("text", side as usize),
-            lines,
-            cx.processor(move |root: &mut Root, range: Range<usize>, window, cx| {
-                let sizes = root.theme(window, cx).sizes;
-                let lines = root.model(cx).text_lines(side, range).into_iter();
-                lines
-                    .map(|line| {
-                        div()
-                            .h(sizes.row)
-                            .px_2()
-                            .flex()
-                            .items_center()
-                            .font_family(MONOSPACE)
-                            .whitespace_nowrap()
-                            .child(line)
-                    })
-                    .collect::<Vec<_>>()
-            }),
-        )
-        .track_scroll(&scroll)
-        .size_full()
-        .into_any_element(),
+        BodyView::Text(body) => return frame.child(text::text(root, side, *body, theme, cx)),
     };
     frame
         .role(Role::ListBox)
@@ -152,12 +128,6 @@ pub fn body(
         .child(content)
         .child(scrollbar(scroll, theme))
 }
-
-const MONOSPACE: &str = if cfg!(windows) {
-    "Consolas"
-} else {
-    "monospace"
-};
 
 fn row(
     view: RowView,

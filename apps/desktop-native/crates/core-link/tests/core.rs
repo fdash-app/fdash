@@ -8,10 +8,12 @@
 )]
 
 use std::fs;
+use std::io::Write as _;
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{Receiver, channel};
 use std::time::{Duration, Instant};
 
+use fdash_app_model::text::{TextAct, TextBody};
 use fdash_app_model::view::BodyView;
 use fdash_app_model::{App, Effect, Event, JobKind, KeyPress, Setup, Side};
 use fdash_contracts::RouteName;
@@ -54,7 +56,8 @@ impl Desk {
         let setup = CoreSetup {
             executable,
             state_dir: folder.join("state"),
-            app_dir: folder.join("app"),
+            // The plugins that were built here, for the scans of a text.
+            app_dir: repository(),
             home_dir: folder.join("home"),
             node: "node".to_owned(),
             version: "0.0.0".to_owned(),
@@ -81,8 +84,10 @@ impl Desk {
     fn send(&mut self, event: Event) {
         let now = u64::try_from(self.start.elapsed().as_millis()).unwrap();
         for effect in self.app.handle(event, now) {
-            if let Effect::Call { call, key, request } = effect {
-                self.link.call(call, key, request);
+            match effect {
+                Effect::Call { call, key, request } => self.link.call(call, key, request),
+                Effect::Cancel(call) => self.link.cancel(call),
+                Effect::CopyText(_) | Effect::SaveSession(_) => {}
             }
         }
     }
@@ -98,6 +103,15 @@ impl Desk {
         }
     }
 
+    fn chord(&mut self, code: &str, key: &str) {
+        self.send(Event::Key(KeyPress {
+            code: code.to_owned(),
+            key: key.to_owned(),
+            ctrl: true,
+            ..KeyPress::default()
+        }));
+    }
+
     /// Takes in what the core says until `holds`.
     fn until(&mut self, what: &str, holds: impl Fn(&App) -> bool) {
         let end = Instant::now() + PATIENCE;
@@ -111,6 +125,24 @@ impl Desk {
             self.send(event);
         }
     }
+}
+
+fn repository() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../..")
+}
+
+/// The text in the right panel.
+fn text_body(app: &App) -> Option<TextBody> {
+    match app.body(Side::Right) {
+        BodyView::Text(text) => Some(*text),
+        _ => None,
+    }
+}
+
+fn text_rows(app: &App) -> Vec<String> {
+    let rows = text_body(app).into_iter().flat_map(|text| text.rows);
+    rows.map(|row| row.pieces.into_iter().map(|piece| piece.text).collect())
+        .collect()
 }
 
 fn names(app: &App) -> Vec<String> {
@@ -190,10 +222,7 @@ fn copies_asks_reads_and_deletes_through_a_real_core() {
 
     // Its text, in the other panel.
     desk.keys(&["F3"]);
-    desk.until("the text", |app| {
-        matches!(app.body(Side::Right), BodyView::Text { lines: 1, .. })
-    });
-    assert_eq!(desk.app.text_lines(Side::Right, 0..1), ["other"]);
+    desk.until("the text", |app| text_rows(app) == ["other"]);
 
     desk.keys(&["Tab", "F8", "Enter"]);
     desk.until("the file gone", |app| names(app) == ["..", "target"]);
@@ -247,6 +276,66 @@ fn answers_what_is_asked_past_the_model() {
             );
         }
     }
+    drop(desk);
+    fs::remove_dir_all(&folder).unwrap();
+}
+
+/// 40 MiB of numbered lines, far more than the viewer keeps.
+const LARGE: u64 = 40 * 1024 * 1024 / 32;
+
+fn large_line(number: u64) -> String {
+    format!("{:.<31}", format!("line {number:08} of a file"))
+}
+
+#[test]
+#[expect(clippy::print_stderr, reason = "says that it was skipped")]
+fn reads_counts_and_searches_a_large_text_through_a_real_core() {
+    let plugin = repository().join("plugins/text-viewer/dist/ui/index.html");
+    let Some(executable) = core_executable().filter(|_| plugin.is_file()) else {
+        eprintln!("skipped: no fdash-server, or the text viewer is not built (`pnpm build`)");
+        return;
+    };
+    let folder = folder("text");
+    let mut desk = Desk::new(&folder, executable);
+    let mut file = std::io::BufWriter::new(fs::File::create(folder.join("media/a.txt")).unwrap());
+    for number in 1..=LARGE {
+        writeln!(file, "{}", large_line(number)).unwrap();
+    }
+    file.into_inner().unwrap();
+    desk.until("the root", |app| names(app) == ["media"]);
+    desk.keys(&["Enter"]);
+    desk.until("the folder", |app| names(app).len() == 3);
+    desk.keys(&["End", "F3"]);
+    desk.until("the text", |app| !text_rows(app).is_empty());
+    let act = TextAct::Sized {
+        rows: 10.0,
+        columns: 60,
+    };
+    let side = Side::Right;
+    desk.send(Event::Text { side, act });
+    assert_eq!(text_rows(&desk.app)[0], large_line(1));
+
+    desk.keys(&["End"]);
+    desk.until("the end", |app| {
+        text_rows(app).last() == Some(&large_line(LARGE))
+    });
+    // The line in the middle, counted by the core.
+    desk.chord("KeyG", "g");
+    desk.send(Event::TextEdited("600000".to_owned()));
+    desk.keys(&["Enter"]);
+    desk.until("the line", |app| {
+        text_rows(app).first() == Some(&large_line(600_000))
+    });
+    desk.chord("KeyF", "f");
+    desk.send(Event::TextEdited("LINE 01234567".to_owned()));
+    desk.keys(&["Enter"]);
+    desk.until("the match", |app| {
+        text_rows(app).contains(&large_line(1_234_567))
+    });
+    desk.until("the count", |app| {
+        let panel = text_body(app).and_then(|text| text.panel);
+        panel.is_some_and(|panel| panel.outcome == "1 of 1")
+    });
     drop(desk);
     fs::remove_dir_all(&folder).unwrap();
 }

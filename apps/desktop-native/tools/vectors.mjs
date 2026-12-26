@@ -1,5 +1,7 @@
 /** What web-core's rules answer for chosen inputs: the Rust layer's tests ask it the same (`shared/vectors.json`). */
 
+import { textVectors } from "./text-vectors.mjs";
+
 const NAMES = [
   "file2.txt",
   "file10.txt",
@@ -293,6 +295,7 @@ export async function vectors(core, load) {
   const local = core.createDateFormat({ dateFormat: "locale", locale: "en-GB", timeZone: "UTC" });
   return {
     sorting: sorting(core),
+    texts: await textVectors(load),
     keys: keys(core),
     chords: CHORDS.map((text) => [text, core.canonicalChord(text)]),
     titles: titles(core),

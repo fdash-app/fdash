@@ -8,6 +8,7 @@ use crate::core_call::{CoreCall, CoreFailure, CoreReply};
 use crate::folder::SortKey;
 use crate::place::Place;
 use crate::tab::TabId;
+use crate::text::{ScanProgress, TextAct};
 use crate::workspace::Side;
 
 /// What happened, from the user, the core or the clock.
@@ -22,6 +23,11 @@ pub enum Event {
     Reply {
         call: u64,
         result: Result<CoreReply, CoreFailure>,
+    },
+    /// How far the scan of that call is.
+    Progress {
+        call: u64,
+        progress: ScanProgress,
     },
     /// Something the core tells on its own.
     Core(Box<WsServerMessage>),
@@ -65,11 +71,15 @@ pub enum Event {
     DialogToggled,
     DialogClosed,
     MessageDismissed,
-    /// The rows a panel shows now: the first, and how many whole ones there is room for.
+    /// How many whole rows a list has room for.
     RowsSeen {
         side: Side,
-        first: usize,
         count: usize,
+    },
+    /// Something done to the text a panel shows.
+    Text {
+        side: Side,
+        act: TextAct,
     },
     /// The user went into the dialog's field with the mouse.
     FieldPressed,
@@ -90,6 +100,8 @@ pub enum Effect {
         key: String,
         request: CoreCall,
     },
+    /// Nobody waits for the answer to that call any more.
+    Cancel(u64),
     CopyText(String),
     /// Stores the session, given back at the next start.
     SaveSession(String),

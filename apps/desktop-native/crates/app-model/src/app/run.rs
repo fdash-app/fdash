@@ -39,7 +39,7 @@ impl App {
             "path.copy" | "navigate.home" | "tab.previous" | "tab.next" | "tab.toggleLock"
             | "tab.duplicate" | "tab.copyToOther" | "tab.moveToOther" | "tab.setHome" => true,
             "cursor.up" | "cursor.down" | "cursor.pageUp" | "cursor.pageDown" | "cursor.first"
-            | "cursor.last" => is_ready || folder.is_none(),
+            | "cursor.last" => is_ready,
             "entry.open" => is_ready && kind().is_some(),
             "entry.view" => is_in_folder && kind().is_some_and(|kind| kind == RowKind::File),
             "entry.openInNewTab" => is_ready && kind().is_some_and(RowKind::is_folder),
@@ -53,7 +53,8 @@ impl App {
             | "selection.all"
             | "selection.invert" => is_in_folder,
             "selection.clear" => folder.is_some_and(|folder| !folder.marked.is_empty()),
-            "tab.close" | "viewer.close" => !tab.locked,
+            "tab.close" => !tab.locked,
+            "viewer.close" | "viewer.back" => active.is_text(),
             "tab.closeOthers" | "tab.closeAll" => tabs(side) > 1 || tabs(side.other()) > 1,
             "tab.moveLeft" => self.workspace.locate(&tab.id).is_some_and(|(_, at)| at > 0),
             "tab.moveRight" => {
@@ -176,7 +177,9 @@ impl App {
             return;
         };
         match command {
-            "tab.close" | "viewer.close" => self.close_tab(tab),
+            "tab.close" => self.close_tab(tab),
+            "viewer.close" => self.close_viewer(tab),
+            "viewer.back" => self.go_back_from(tab),
             "tab.closeOthers" => self.workspace.close_others(tab),
             "tab.closeAll" => {
                 self.close_all(side.other());
@@ -204,16 +207,7 @@ impl App {
 
     fn step(&mut self, by: isize) {
         let side = self.workspace.active;
-        let id = &self.workspace.active_tab().id;
-        if let Some(text) = self.file_texts.get_mut(id) {
-            let lines = text
-                .content
-                .as_ref()
-                .and_then(|content| content.as_ref().ok());
-            let last = lines.map_or(0, |lines| lines.len().saturating_sub(1));
-            text.top = text.top.saturating_add_signed(by).min(last);
-            self.reveal(side);
-        } else if let Some(row) = self.cursor_row(side) {
+        if let Some(row) = self.cursor_row(side) {
             self.put_cursor(side, row.saturating_add_signed(by));
         }
     }

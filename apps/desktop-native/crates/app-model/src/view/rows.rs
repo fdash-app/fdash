@@ -51,19 +51,9 @@ impl App {
             detail: Some(message.clone()),
         };
         let TabContent::Folder(folder) = &tab.content else {
-            let view = self.file_texts.get(&tab.id);
-            return match view.and_then(|view| Some((view, view.content.as_ref()?))) {
+            return match self.text_of(side) {
                 None => notice("panel.loading"),
-                Some((_, Err(message))) => {
-                    let values = [("message", message.as_str())];
-                    let text = self.texts.fill("viewers.fileUrlFailed", &values);
-                    BodyView::Notice { text, detail: None }
-                }
-                Some((view, Ok(lines))) => BodyView::Text {
-                    lines: lines.len(),
-                    top: view.top,
-                    reveal,
-                },
+                Some(text) => BodyView::Text(Box::new(text.body(&self.formats))),
             };
         };
         let Some(view) = self.folders.get(&tab.id) else {
@@ -128,18 +118,6 @@ impl App {
             }
         };
         range.map(row).collect()
-    }
-
-    /// The lines of the text a panel shows.
-    pub fn text_lines(&self, side: Side, range: Range<usize>) -> Vec<String> {
-        let view = self.file_texts.get(&self.workspace.panel(side).active().id);
-        let Some(Ok(lines)) = view.and_then(|view| view.content.as_ref()) else {
-            return Vec::new();
-        };
-        let range = range.start..range.end.min(lines.len());
-        range
-            .map(|index| lines.line(index).replace('\t', "    "))
-            .collect()
     }
 
     pub fn status(&self, side: Side) -> StatusView {

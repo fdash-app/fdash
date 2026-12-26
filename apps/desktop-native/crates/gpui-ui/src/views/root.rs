@@ -5,13 +5,15 @@ use std::time::Duration;
 
 use fdash_app_model::{App as Model, Event, PointerButton, RowPress, Side, Sides, ThemeChoice};
 use gpui::{
-    AppContext as _, Context, Entity, FocusHandle, Focusable as _, InteractiveElement as _,
+    AppContext as _, Context, Entity, FocusHandle, Focusable as _, Font, InteractiveElement as _,
     IntoElement, KeyDownEvent, MouseButton, ParentElement as _, Pixels, Point, Render, Role,
-    SharedString, StatefulInteractiveElement as _, Styled as _, Task, UniformListScrollHandle,
-    Window, WindowAppearance, div,
+    ScrollStrategy, SharedString, StatefulInteractiveElement as _, Styled as _, Task,
+    UniformListScrollHandle, Window, WindowAppearance, div,
 };
 
+use super::text::TextHold;
 use super::{bars, dialog, header, jobs, list, menu, panel};
+use crate::fonts::{fixed_font, ui_font};
 use crate::keys::press_of;
 use crate::kit::{TextField, TextFieldEvent};
 use crate::shell::Shell;
@@ -27,7 +29,7 @@ pub struct ListPlace {
     /// The wish of the model carried out last.
     revealed: u64,
     /// The rows told to the model last.
-    seen: (usize, usize),
+    seen: usize,
 }
 
 pub struct Root {
@@ -35,6 +37,7 @@ pub struct Root {
     themes: Themes,
     focus: FocusHandle,
     font: SharedString,
+    pub(super) fixed_font: Font,
     pub(super) lists: Sides<ListPlace>,
     /// The field in use with its label, which tells one use from the next.
     pub(super) field: Option<(String, Entity<TextField>)>,
@@ -42,6 +45,7 @@ pub struct Root {
     pub(super) pointer: Option<Point<Pixels>>,
     /// The row the right button is held on, until the menu comes.
     held: Option<(RowPress, Task<()>)>,
+    pub(super) text_hold: Option<TextHold>,
 }
 
 impl Root {
@@ -74,10 +78,12 @@ impl Root {
             themes,
             focus,
             font: ui_font(&cx.text_system().all_font_names()),
+            fixed_font: fixed_font(cx.text_system()),
             lists: Sides::default(),
             field: None,
             pointer: None,
             held: None,
+            text_hold: None,
         }
     }
 
@@ -139,11 +145,11 @@ impl Root {
         for side in Side::BOTH {
             let wish = list::scroll_wish(&self.model(cx).body(side));
             let place = self.lists.get_mut(side);
-            if let Some((reveal, row, strategy)) = wish
+            if let Some((reveal, row)) = wish
                 && reveal != place.revealed
             {
                 place.revealed = reveal;
-                place.scroll.scroll_to_item(row, strategy);
+                place.scroll.scroll_to_item(row, ScrollStrategy::Nearest);
             }
         }
         self.follow_field(window, cx);
@@ -203,16 +209,7 @@ impl Root {
         if chord == "Alt+F4" {
             return;
         }
-        let is_for_field = self
-            .model(cx)
-            .edited_text()
-            .is_some_and(|edited| edited.is_focused)
-            && self.model(cx).menu().is_none()
-            && !matches!(
-                chord.as_str(),
-                "Escape" | "Enter" | "NumpadEnter" | "Tab" | "Shift+Tab"
-            );
-        if is_for_field {
+        if self.model(cx).is_for_field(&chord) {
             return;
         }
         cx.stop_propagation();
@@ -231,8 +228,7 @@ impl Root {
             };
             if seen != place.seen {
                 place.seen = seen;
-                let (first, count) = seen;
-                self.send(Event::RowsSeen { side, first, count }, cx);
+                self.send(Event::RowsSeen { side, count: seen }, cx);
             }
         }
     }
@@ -264,21 +260,6 @@ impl Root {
             self.send(Event::Row(press), cx);
         }
     }
-}
-
-/// GPUI has only one weight of the font it takes by itself on Linux, so the first known one there is taken by name.
-pub fn ui_font(installed: &[String]) -> SharedString {
-    let known = [
-        "Segoe UI",
-        "Noto Sans",
-        "Ubuntu",
-        "Cantarell",
-        "DejaVu Sans",
-    ];
-    let found = known
-        .into_iter()
-        .find(|name| installed.iter().any(|font| font == name));
-    found.unwrap_or(".SystemUIFont").into()
 }
 
 impl Render for Root {

@@ -1,5 +1,6 @@
 //! The link to a running core.
 
+mod window;
 mod worker;
 
 use std::io::Read;
@@ -71,6 +72,11 @@ impl CoreLink {
     pub fn call(&self, call: u64, key: String, request: CoreCall) {
         // Without the core nobody waits for the answer any more: `Disconnected` told so.
         let _ = self.work.send(Work::Call { call, key, request });
+    }
+
+    /// Nobody waits for the answer to that call any more; the core stops working on it.
+    pub fn cancel(&self, call: u64) {
+        let _ = self.work.send(Work::Cancel(call));
     }
 
     /// Asks a JSON route past the model. `done` hears the answer on a thread of the link, or is dropped with it.

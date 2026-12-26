@@ -1,5 +1,6 @@
 //! A second, small drawing of the same view models, as text. It proves that nothing of the app hides in the GPUI one.
 
+use fdash_app_model::text::TextBody;
 use fdash_app_model::view::{BodyView, PathView, RowView};
 use fdash_app_model::{App, Dialog, DialogPart, JobTile, Side};
 
@@ -71,7 +72,7 @@ fn panel(app: &App, side: Side, width: usize, rows: usize) -> Vec<String> {
     let mut lines = vec![tabs.collect(), path];
     let mut body = match app.body(side) {
         BodyView::Notice { text, detail } => [Some(text), detail].into_iter().flatten().collect(),
-        BodyView::Text { top, .. } => app.text_lines(side, top..top + rows),
+        BodyView::Text(text) => text_lines(&text),
         BodyView::List { cursor, .. } => {
             let first = cursor.unwrap_or(0).saturating_sub(rows.saturating_sub(1));
             let shown = app.rows(side, first..first + rows);
@@ -82,6 +83,34 @@ fn panel(app: &App, side: Side, width: usize, rows: usize) -> Vec<String> {
     lines.append(&mut body);
     lines.push(status.text + &filter);
     lines.iter().map(|line| fit(line, width)).collect()
+}
+
+/// The header of a text, its open panel, and its rows.
+fn text_lines(text: &TextBody) -> Vec<String> {
+    let note = text.note.as_ref().map(|note| format!("  {}", note.text));
+    let mut lines = vec![format!(
+        "{}  {}{}",
+        text.status,
+        text.place,
+        note.unwrap_or_default()
+    )];
+    lines.extend(
+        text.panel
+            .as_ref()
+            .map(|panel| format!("{}: {}_  {}", panel.label, panel.text, panel.outcome)),
+    );
+    lines.extend(text.rows.iter().map(|row| {
+        let number = row.number.as_deref().unwrap_or_default();
+        let width = text.number_columns.saturating_sub(2);
+        let mut line = if width > 0 {
+            format!("{number:>width$}  ")
+        } else {
+            String::new()
+        };
+        line.extend(row.pieces.iter().map(|piece| piece.text.as_str()));
+        line
+    }));
+    lines
 }
 
 fn list_row(row: &RowView, width: usize) -> String {

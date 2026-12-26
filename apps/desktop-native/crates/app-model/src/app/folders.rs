@@ -19,17 +19,18 @@ impl App {
     pub(super) fn settle_folders(&mut self) {
         let is_open = |id: &TabId| self.workspace.find(id).is_some();
         self.folders.retain(|id, _| is_open(id));
-        self.file_texts.retain(|id, _| is_open(id));
+        self.texts_shown.retain(|id, _| is_open(id));
+        self.cancel_closed_texts();
+        let before = Side::BOTH.map(|side| self.on_screen.get(side).clone());
         for side in Side::BOTH {
             let id = self.workspace.panel(side).active().id.clone();
             let came_up = *self.on_screen.get(side) != id;
             self.on_screen.get_mut(side).clone_from(&id);
             if self.workspace.folder(side).is_some() {
                 self.settle_folder(side, &id, came_up);
-            } else if !self.file_texts.contains_key(&id) {
-                self.load_text(&id);
             }
         }
+        self.settle_texts(before);
     }
 
     fn settle_folder(&mut self, side: Side, id: &TabId, came_up: bool) {
@@ -221,12 +222,14 @@ impl App {
             |tab: &&Tab| matches!(&tab.content, TabContent::Text { path: at, .. } if *at == path);
         let shown = self.workspace.tabs().find(shows).map(|tab| tab.id.clone());
         if let Some(id) = shown {
+            self.workspace.set_opener(&id, opener);
             self.workspace.activate(&id);
             return;
         }
         let content = TabContent::Text {
             path,
             opener: Some(opener),
+            place: 0,
         };
         let tab = Tab {
             id: self.new_tab_id(),
@@ -237,17 +240,6 @@ impl App {
             self.workspace.active = side.other();
         } else {
             self.tell_full(side.other());
-        }
-    }
-
-    fn load_text(&mut self, id: &TabId) {
-        let content = self.workspace.find(id).map(|tab| &tab.content);
-        if let Some(TabContent::Text { path, .. }) = content
-            && self.is_connected
-        {
-            let request = CoreCall::Text(path.clone());
-            self.file_texts.insert(id.clone(), Default::default());
-            self.call(request, Waiting::Text(id.clone()));
         }
     }
 
