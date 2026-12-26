@@ -16,7 +16,7 @@ const RUNTIME = /^plugin_runtime_/;
 const IMPORTS: readonly (readonly [string, readonly string[]])[] = [
   ["crate::codec", ["Contract", "Fields", "ReadError", "Wire", "normalize"]],
   ["crate::http", ["HttpMethod", "RevisionRule", "Route", "Streaming"]],
-  ["crate::plugins", ["RuntimeMethod"]],
+  ["crate::plugins", ["FrameCall", "RuntimeMethod"]],
   [
     "crate::schema",
     [

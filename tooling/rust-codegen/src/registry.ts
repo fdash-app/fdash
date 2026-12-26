@@ -48,6 +48,7 @@ export class Registry {
       ...userDataValues(this.values, known),
       ...moduleSettings(this.values, known),
       ...routeParts(known),
+      ...frameCallParts(this.values, known),
     ];
     this.files = new Map([...main.files, ...runtime.files]);
     const keys = new Map<ZodSchema, string>();
@@ -151,6 +152,19 @@ function routeParts(known: ReadonlySet<ZodSchema>): NamedSchema[] {
       if (!isZodSchema(schema) || known.has(schema)) return [];
       const type = typeName(`${route}-${part}`);
       return [{ key: `route.${type}`, exportName: type, module: ROUTES_MODULE, type, schema }];
+    }),
+  );
+}
+
+/** The params and results of the frame calls written in place, beside the list of these calls. */
+function frameCallParts(values: readonly NamedValue[], known: ReadonlySet<ZodSchema>): NamedSchema[] {
+  const list = values.find(({ value }) => value === contracts.FRAME_RPC);
+  if (list === undefined) throw new Error("FRAME_RPC is not exported");
+  return Object.entries(contracts.FRAME_RPC).flatMap(([method, call]: [string, object]) =>
+    Object.entries(call).flatMap(([part, schema]: [string, unknown]) => {
+      if (!isZodSchema(schema) || known.has(schema)) return [];
+      const type = typeName(`frame-${method.replace(".", "-")}-${part}`);
+      return [{ key: `frame.${type}`, exportName: type, module: list.module, type, schema }];
     }),
   );
 }

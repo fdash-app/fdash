@@ -145,10 +145,530 @@
 ["HostToFrameSchema",{"type":"init","protocolVersion":2,"token":"中\n\"aaé0﻿\ud8000\\中 \\Z😀a\\中\udc80é﻿","pluginId":"/","slot":"viewer","theme":{"--fd-name\udc80":"/😀"},"locale":"/Z/--Z","appKeys":[".\\J6d8lz","Alt+Meta+>"],"file":{"path":{"segments":[],"rootId":"51zd--"},"displayName":" ZZa ","size":14359856,"mimeType":"\\\\中\\"},"files":[{"kind":"symlink","displayName":"0","path":{"rootId":"o_62t","segments":["/Z00Z",{"bytes":"YQ=="}]}},{"path":{"another":1,"segments":[{"bytes":""}," "],"mount":{"providerId":"i-u--2--q-.5-o-l83-4","source":{"segments":[],"mount":{"source":{"segments":[],"rootId":"t8"},"providerId":"o9-i-.4--4"},"rootId":"88-9r8o_-h"}},"rootId":"1-4-6d3_"},"displayName":"中","size":61970863,"kind":"file"}],"detached":true,"rendition":{"url":"0 Z /Z","edge":8,"pixelSize":{"width":39422,"height":-1},"placeholder":{"format":" a0","value":"0aZ"}},"capabilities":["Z","\\","Z"]},null,[["theme.--fd-name�","Invalid key in record"],["files.1.path.segments.0.bytes","Too small: expected string to have >=1 characters"],["files.1.path","Unrecognized key: \"another\""],["rendition.pixelSize.height","Too small: expected number to be >0"]]]
 ["HostToFrameSchema",{"job":{"jobId":"rCT3---j9","taskId":"a","planId":"-dU_-N-I","status":"queued","progress":{"x":1}},"type":"job.changed"},null,[["job.kind","Invalid option: expected one of \"task\"|\"plan\""],["job.progress.phase","Invalid option: expected one of \"scanning\"|\"working\""],["job.progress.bytesDone","Invalid input: expected number, received undefined"],["job.progress.itemsDone","Invalid input: expected number, received undefined"]]]
 ["HostToFrameSchema",{"type":"files.dropped"},null,[["files","Invalid input: expected array, received undefined"]]]
-["HostToFrameSchema",{"type":"init","protocolVersion":2,"token":"𐂀\u0000\ud800\\éé😀\"\ud800\"😀éé😀\ud800中😀Z\"/","pluginId":"é0\u0000 \n","slot":"tab","theme":{"--fd--29-i-p--2-":"\udc80a\ud800é😀\ud800","--fd-tot1":"\ud800﻿0a","--fd-an-1-3a0r-78":"/ZZa "},"locale":"😀\ud800","appKeys":["Meta+3bVt){$=@]","Ctrl+Alt+3phxRz6a","EzsOwnPro"],"file":{"path":{"segments":[],"mount":{"providerId":"i-u--2--q-.5-o-l83-4","source":{"rootId":"88-9r8o_-h","mount":{"source":{"rootId":"4-__3-_","segments":[]},"providerId":"o9-i-.4--4"},"segments":["0Z- Z","a00/Z "]}},"rootId":"6b"},"displayName":"\udc80","mimeType":"\udcff中\udcff"},"files":[{"kind":"symlink","mimeType":"/-","displayName":"\"","path":{"rootId":"9vfdlleref","segments":["Z\udcff\u0000\ud800\ud800",{"bytes":"YWJj"},"/ 0"]}}],"state":"😀","detached":true,"fileUrl":{"url":"\\","expiresInSeconds":2154},"rendition":{"placeholder":{"format":" -\\-\u0000Z","value":"ZZZ/Za0a- Z /-Za/ZZ--ZZ0- /Z/Z-a/--aZ/Z--aaa//aa -a0aaZ00--a00ZZa a/000a//a00a/a/aZaaZ-///0/ Z/ Z0-ZZ-0  - 0 -a 0aa  0 a-Z00/a0a/ -0a/aa00 00a00--aZ  -a aa --a- /--aa0a0-a- -00-  ZZ- a--/-a Z-  - -aZ-a//0a -Z/--Za/00a-000 aZ-/-Z Z/Z-a0---//0/ a/a 0-/aa0-Za"},"pixelSize":{"height":3928,"width":64540}},"device":"Z","shown":false},{"type":"init","protocolVersion":2,"token":"𐂀\u0000\ud800\\éé😀\"\ud800\"😀éé😀\ud800中😀Z\"/","pluginId":"é0\u0000 \n","slot":"tab","theme":{"--fd--29-i-p--2-":"\udc80a\ud800é😀\ud800","--fd-tot1":"\ud800﻿0a","--fd-an-1-3a0r-78":"/ZZa "},"locale":"😀\ud800","appKeys":["Meta+3bVt){$=@]","Ctrl+Alt+3phxRz6a","EzsOwnPro"],"file":{"path":{"rootId":"6b","mount":{"source":{"rootId":"88-9r8o_-h","mount":{"source":{"rootId":"4-__3-_","segments":[]},"providerId":"o9-i-.4--4"},"segments":["0Z- Z","a00/Z "]},"providerId":"i-u--2--q-.5-o-l83-4"},"segments":[]},"displayName":"\udc80","mimeType":"\udcff中\udcff"},"files":[{"path":{"rootId":"9vfdlleref","segments":["Z\udcff\u0000\ud800\ud800",{"bytes":"YWJj"},"/ 0"]},"displayName":"\"","mimeType":"/-","kind":"symlink"}],"state":"😀","detached":true,"fileUrl":{"url":"\\","expiresInSeconds":2154},"rendition":{"pixelSize":{"width":64540,"height":3928},"placeholder":{"format":" -\\-\u0000Z","value":"ZZZ/Za0a- Z /-Za/ZZ--ZZ0- /Z/Z-a/--aZ/Z--aaa//aa -a0aaZ00--a00ZZa a/000a//a00a/a/aZaaZ-///0/ Z/ Z0-ZZ-0  - 0 -a 0aa  0 a-Z00/a0a/ -0a/aa00 00a00--aZ  -a aa --a- /--aa0a0-a- -00-  ZZ- a--/-a Z-  - -aZ-a//0a -Z/--Za/00a-000 aZ-/-Z Z/Z-a0---//0/ a/a 0-/aa0-Za"}},"device":"Z","shown":false}]
-["HostToFrameSchema",{"type":"rpc.result","id":2047866,"result":{}}]
-["HostToFrameSchema",{"locale":"0Z0a","settings":{"Z":1e+300,"0a/// ":"","😀":true},"device":"0/aZZ/","shown":true},null,[["type","Invalid discriminator value. Expected 'init' | 'theme' | 'context.changed' | 'job.changed' | 'files.dropped' | 'rpc.result' | 'rpc.error' | 'focus.enter'"]]]
-["HostToFrameSchema",{"type":"files.dropped","files":[{"kind":"symlink","mimeType":"\udc80é0 é","displayName":"Z0a","path":{"rootId":"94___25-2","segments":[]}}]},{"type":"files.dropped","files":[{"path":{"rootId":"94___25-2","segments":[]},"displayName":"Z0a","mimeType":"\udc80é0 é","kind":"symlink"}]}]
-["HostToFrameSchema",{"type":"context.changed","locale":"\" \udcff﻿/😀","appKeys":[],"settings":{"-// a-a":"a0","/ --":false,"Z0-//Z/":5183690980449.665},"device":"a Z","shown":true,"another":1},{"type":"context.changed","locale":"\" \udcff﻿/😀","appKeys":[],"settings":{"-// a-a":"a0","/ --":false,"Z0-//Z/":5183690980449.665},"device":"a Z","shown":true}]
-["HostToFrameSchema",{"type":"rpc.result","id":4899862867968,"result":{}}]
-["HostToFrameSchema",{"type":"rpc.error","id":61573,"error":{"details":{"a 0/0":9007199254740992,"true":[null]},"message":"é\udcff","code":"OUTSIDE_ROOT"},"é\ud800":[null]},{"type":"rpc.error","id":61573,"error":{"code":"OUTSIDE_ROOT","message":"é\udcff","details":{"a 0/0":9007199254740992,"true":[null]}}}]
+["HostToFrameSchema",{"type":"init","protocolVersion":2,"token":"𐂀\u0000\ud800\\éé😀\"\ud800\"😀éé😀\ud800中😀Z\"/","pluginId":"é0\u0000 \n","slot":"tab","theme":{"--fd--29-i-p--2-":"\udc80a\ud800é😀\ud800","--fd-tot1":"\ud800﻿0a","--fd-an-1-3a0r-78":"/ZZa "},"locale":"😀\ud800","appKeys":["Meta+3bVt){$=@]","Ctrl+Alt+3phxRz6a","EzsOwnPro"],"file":{"path":{"segments":[],"mount":{"providerId":"i-u--2--q-.5-o-l83-4","source":{"rootId":"88-9r8o_-h","mount":{"source":{"rootId":"4-__3-_","segments":[]},"providerId":"o9-i-.4--4"},"segments":["0Z- Z","a00/Z "]}},"rootId":"6b"},"displayName":"\udc80","mimeType":"\udcff中\udcff"},"files":[{"kind":"symlink","mimeType":"/-","displayName":"\"","path":{"rootId":"9vfdlleref","segments":["Z\udcff\u0000\ud800\ud800",{"bytes":"YWJj"},"/ 0"]}}],"state":"😀","detached":true,"fileUrl":{"expiresInSeconds":223,"url":"\\é\udcff\né/"},"rendition":{"pixelSize":{"width":33791,"height":65535},"edge":280041290,"url":"😀 Za0 "},"capabilities":[],"device":" /-Za","shown":true},{"type":"init","protocolVersion":2,"token":"𐂀\u0000\ud800\\éé😀\"\ud800\"😀éé😀\ud800中😀Z\"/","pluginId":"é0\u0000 \n","slot":"tab","theme":{"--fd--29-i-p--2-":"\udc80a\ud800é😀\ud800","--fd-tot1":"\ud800﻿0a","--fd-an-1-3a0r-78":"/ZZa "},"locale":"😀\ud800","appKeys":["Meta+3bVt){$=@]","Ctrl+Alt+3phxRz6a","EzsOwnPro"],"file":{"path":{"rootId":"6b","mount":{"source":{"rootId":"88-9r8o_-h","mount":{"source":{"rootId":"4-__3-_","segments":[]},"providerId":"o9-i-.4--4"},"segments":["0Z- Z","a00/Z "]},"providerId":"i-u--2--q-.5-o-l83-4"},"segments":[]},"displayName":"\udc80","mimeType":"\udcff中\udcff"},"files":[{"path":{"rootId":"9vfdlleref","segments":["Z\udcff\u0000\ud800\ud800",{"bytes":"YWJj"},"/ 0"]},"displayName":"\"","mimeType":"/-","kind":"symlink"}],"state":"😀","detached":true,"fileUrl":{"url":"\\é\udcff\né/","expiresInSeconds":223},"rendition":{"url":"😀 Za0 ","edge":280041290,"pixelSize":{"width":33791,"height":65535}},"capabilities":[],"device":" /-Za","shown":true}]
+["HostToFrameSchema",{"type":"job.changed","job":{"kind":"plan","status":"succeeded"}},null,[["job.jobId","Invalid input: expected string, received undefined"],["job.progress","Invalid input: expected object, received undefined"]]]
+["HostToFrameSchema",{"protocolVersion":2,"token":"Za a/000a//a00a/a/aZaa","pluginId":"\n\udcff﻿ 😀 ","slot":"tab","theme":{"--fd----":"a \n00"},"locale":"-Z00/a","appKeys":["Meta+__defineGet",false,"Alt+Meta+~Hy"],"state":"7","rendition":{"edge":null,"pixelSize":{"width":59379,"height":0}},"device":"Z- a-","shown":false},null,[["type","Invalid discriminator value. Expected 'init' | 'theme' | 'context.changed' | 'job.changed' | 'files.dropped' | 'rpc.result' | 'rpc.error' | 'focus.enter'"]]]
+["HostToFrameSchema",{"type":"rpc.result","result":true},null,[["id","Invalid input: expected number, received undefined"]]]
+["HostToFrameSchema",{"type":"rpc.result","id":0,"result":"7"}]
+["HostToFrameSchema",{"type":"init","protocolVersion":2,"token":"é\udc80\udcff\\\udcff Z\udc80-😀\"\ud800a0\né-aé﻿é","pluginId":"Z","slot":"viewer","theme":{"--fd-7--3fcc2-":"\\-","--fd-ap":"/Z/"},"locale":"0 a/ a","appKeys":[],"files":[{"path":{"rootId":"6b","mount":{"source":{"rootId":"6-😀09","mount":{"source":{"rootId":"a__0o_02","segments":[]},"providerId":"63.j1655"},"segments":[]},"providerId":"tv.n-5"},"segments":["/","- \\/\u0000",{"x":1}]},"displayName":"0a0-","size":22145714479104,"kind":"other"},{"path":{"rootId":"3a","segments":[{"bytes":"YQ=="},"/0-// a","a"]},"displayName":" é\né-\ud800","mimeType":"0","kind":"other"},{"path":{"rootId":"t8","segments":["\\"]},"displayName":"Za//0-","mimeType":"\udc80\u0000/","kind":"other"}],"state":false,"detached":true,"fileUrl":{"url":"aZ﻿\u0000","expiresInSeconds":1227,"other":1.5},"rendition":{"placeholder":{"format":"-\ud800/\n-\udc80\"","value":"--😀中﻿﻿\n  \udc80\ud800 \u0000\udc80 -\\\\é\udc80﻿é0Z-\ud800\ud800\n\\中\"/ZZ𐃿\"\udcff\\\udcff\u0000中/0\udcffé﻿\ud800﻿é\n𐃿\"\na0中\"𐃿\\﻿é😀-﻿a/\udcff﻿é\"é\" \u0000﻿Z﻿\ud800\nZ\\\n﻿\ud800😀é😀\né\ud800Z\u0000é\"\"﻿ 0😀a😀\u0000é\\\n\"\udc80\udc80\" éa\ud800\ud800\"\udcffé\n😀﻿\udc80\udc80 aé\u0000-\\Zé﻿😀é0é\udc80😀\udcff-\udcfféé Z\udcff-\\\\\udcffé/\n\u0000中 中\u0000aa  Z00\u0000\udcff\udc80\udc80-﻿\u0000\udcff\"//\udcff\udc80中a﻿\n0\udcffa\" é﻿éé😀-\ud8000é\udc80中é //a\ud800😀aZ\"\n 中éééé/😀\ud800é\"é a\udcff\n\udc80    \\\udcff\udc80\udcff0﻿a\\\udc80 aé"},"pixelSize":{"width":10383,"height":65534},"edge":931,"url":" Z  a/"},"capabilities":["\n"],"shown":false},null,[["files.0.path.mount.source.rootId","Invalid string: must match pattern /^[a-z0-9][a-z0-9_-]{0,31}$/"],["files.0.path.segments.2","Invalid input"],["fileUrl","Unrecognized key: \"other\""],["rendition.placeholder.value","Too big: expected string to have <=256 characters"]]]
+["HostToFrameSchema",{"type":"context.changed","locale":"/-","appKeys":["x","Alt+Meta+~Hy"],"device":0},null,[["device","Invalid input: expected string, received number"]]]
+["HostToFrameSchema",{"result":"😀","id":280927536414720,"type":"rpc.result"},{"type":"rpc.result","id":280927536414720,"result":"😀"}]
+["frame.FrameListDirectoryParams",{"path":{"segments":["a",{"bytes":""}],"mount":{"source":{"rootId":"g__72ou8---","mount":{"source":{"rootId":"3s85-2","mount":{"source":{"rootId":"a__0o_02","segments":[]},"providerId":"4yvv5d9.4w"},"segments":[]},"providerId":"f.tj0"},"segments":[]},"providerId":"o9-i-.4--4"},"rootId":"9i_ul-_3"},"cursor":"/"},null,[["path.segments.1.bytes","Too small: expected string to have >=1 characters"]]]
+["frame.FrameListDirectoryParams",{"path":{"segments":1e+300,"mount":{"source":{"rootId":"lc","mount":{"providerId":"o9-i-.4--4","source":0},"segments":["\udcffZ\u0000-","- Z"]},"providerId":"1-e--a1-.j92k-3---d5"},"rootId":"3"}},null,[["path.mount.source.mount.source","Invalid input: expected object, received number"],["path.segments","Invalid input: expected array, received number"]]]
+["frame.FrameListDirectoryParams",{"path":null},null,[["path","Invalid input: expected object, received null"]]]
+["frame.FrameListDirectoryParams",{"path":{"another":1,"segments":[0],"rootId":"b-3q36b_\n"}},null,[["path.rootId","Invalid string: must match pattern /^[a-z0-9][a-z0-9_-]{0,31}$/"],["path.segments.0","Invalid input"],["path","Unrecognized key: \"another\""]]]
+["frame.FrameListDirectoryParams",{"path":{"segments":[],"mount":{"source":{"rootId":"f","segments":["aZ/Z0","/é\"\n/",{"bytes":""}]},"providerId":"4yvv5d9.4w"},"rootId":"lc"},"cursor":"Z"},null,[["path.mount.source.segments.2.bytes","Too small: expected string to have >=1 characters"]]]
+["frame.FrameListDirectoryParams",{"path":{"rootId":"-09","segments":[]}},null,[["path.rootId","Invalid string: must match pattern /^[a-z0-9][a-z0-9_-]{0,31}$/"]]]
+["frame.FrameListDirectoryParams",{"path":[null],"cursor":"a-/Z "},null,[["path","Invalid input: expected object, received array"]]]
+["frame.FrameListDirectoryParams",{"path":{"rootId":"1-e_a","segments":["-",{"bytes":"YQ==YQ=="},"😀"]},"cursor":[]},null,[["path.segments.1.bytes","Invalid base64-encoded string"],["cursor","Invalid input: expected string, received array"],["cursor","Too small: expected array to have >=1 items"]]]
+["frame.FrameListDirectoryParams",{"path":{"rootId":"a__0o_02","mount":{"providerId":"3-.31-","source":{"rootId":"88-9r8o_-h","segments":[{"bytes":""}]}},"segments":[{"bytes":""},"Z/0"]}},null,[["path.mount.source.segments.0.bytes","Too small: expected string to have >=1 characters"],["path.segments.0.bytes","Too small: expected string to have >=1 characters"]]]
+["frame.FrameListDirectoryParams",{"path":{"segments":[{"bytes":"YWJjZA=="},"é",{"bytes":"YWJj"}],"mount":{"source":{"rootId":"f","segments":[]},"providerId":"9vf0struct.b2nm"}}},null,[["path.rootId","Invalid input: expected string, received undefined"]]]
+["frame.FrameListDirectoryParams",{"path":{"rootId":"6b","mount":[],"segments":["-"]},"cursor":"﻿"},null,[["path.mount","Invalid input: expected object, received array"]]]
+["frame.FrameListDirectoryParams",{"7":1.5,"cursor":"- 0Z"},null,[["path","Invalid input: expected object, received undefined"],["","Unrecognized key: \"7\""]]]
+["frame.FrameListDirectoryParams",{"path":{"rootId":"lc","segments":[]}}]
+["frame.FrameListDirectoryParams",{"path":{"rootId":"b-3q36b_\n","mount":{"source":{"segments":[{"bytes":"YR=="},{"bytes":""}],"mount":{"source":{"rootId":"a__0o_02","mount":{"source":{"rootId":"94___25-2","segments":[]},"providerId":"8-19rc-m07.b-409w----4"},"segments":[]},"providerId":"3.zbi-2x-"},"rootId":"b-3q36b_"},"providerId":"3-9--f.18-"},"segments":[" ","\ud800- ","Z"]}},null,[["path.rootId","Invalid string: must match pattern /^[a-z0-9][a-z0-9_-]{0,31}$/"],["path.mount.source.segments.1.bytes","Too small: expected string to have >=1 characters"]]]
+["frame.FrameListDirectoryParams",{"cursor":"\"\" \n ","path":{"rootId":"lc","segments":""}},null,[["path.segments","Invalid input: expected array, received string"]]]
+["frame.FrameListDirectoryParams",{"path":{"rootId":"94___25-2","mount":{"source":{"7":1e+300,"rootId":{"x":1},"mount":{"source":{"rootId":"6-\n09","mount":null,"segments":[],"x-other":0},"providerId":"8-19rc-m07.b-409w----4"}},"providerId":false},"segments":[],"another":1}},null,[["path.mount.source.rootId","Invalid input: expected string, received object"],["path.mount.source.mount.source.rootId","Invalid string: must match pattern /^[a-z0-9][a-z0-9_-]{0,31}$/"],["path.mount.source.mount.source.mount","Invalid input: expected object, received null"],["path.mount.source.mount.source","Unrecognized key: \"x-other\""],["path.mount.source.segments","Invalid input: expected array, received undefined"],["path.mount.source","Unrecognized key: \"7\""],["path.mount.providerId","Invalid input: expected string, received boolean"],["path","Unrecognized key: \"another\""]]]
+["frame.FrameListDirectoryParams",{"path":{"rootId":"4-__3-_","mount":{"source":{"rootId":"6b","mount":{"source":{"rootId":"3s85-2","mount":{"source":{"rootId":"88-9r8o_-h","segments":[]},"providerId":"p--y-r.71i4"},"segments":[]},"providerId":"f.tj0"},"segments":[{"bytes":"YWJjZA=="},"Z/a/ Z-",{"bytes":"YQ=="}]},"providerId":"7-fd-x-w.x"},"segments":[{"bytes":""}]}},null,[["path.segments.0.bytes","Too small: expected string to have >=1 characters"]]]
+["frame.FrameListDirectoryParams",{"path":{"segments":[],"mount":{"source":{"rootId":"9i_ul-_3","mount":{"source":{"segments":[],"rootId":"3"},"providerId":"f.tj0"},"segments":[{"bytes":"YR=="}]},"providerId":"tv.n-5"},"rootId":"p--9-_"},"cursor":"/"},{"path":{"rootId":"p--9-_","mount":{"source":{"rootId":"9i_ul-_3","mount":{"source":{"rootId":"3","segments":[]},"providerId":"f.tj0"},"segments":[{"bytes":"YR=="}]},"providerId":"tv.n-5"},"segments":[]},"cursor":"/"}]
+["frame.FrameListDirectoryParams",{"path":{"segments":[-9007199254740992,{"bytes":"YQ="}]},"cursor":"\n/\n\naé","another":1},null,[["path.rootId","Invalid input: expected string, received undefined"],["path.segments.0","Invalid input"],["path.segments.1.bytes","Invalid base64-encoded string"],["","Unrecognized key: \"another\""]]]
+["frame.FrameListDirectoryParams",{"cursor":"a😀\\","path":"7"},null,[["path","Invalid input: expected object, received string"]]]
+["frame.FrameListDirectoryParams",{"path":{"rootId":"a__0o_02","mount":{"source":{"rootId":"1-e_a","mount":{"source":{"rootId":"3","mount":{"source":{"rootId":"94___25-2","segments":[]},"providerId":"a1o-0-m-.9c"},"segments":[]},"providerId":"3.zbi-2x-"},"segments":[" /Z0/-"]},"providerId":"6-0-.noty"},"segments":["😀a \udc80 Z"," é\udc80 ",{"bytes":"YWI="}]}}]
+["frame.FrameListDirectoryParams",{"path":{"rootId":"7_5--b0_","mount":{"source":{"rootId":"4-__3-_","mount":{"providerId":"9vf0struct.b2nm","source":{"rootId":"9vfdlleref","mount":"x","segments":[]}},"segments":true},"providerId":"ll.9l-62w"},"segments":[]}},null,[["path.mount.source.mount.source.mount","Invalid input: expected object, received string"],["path.mount.source.segments","Invalid input: expected array, received boolean"]]]
+["frame.FrameListDirectoryParams",1e+300,null,[["","Invalid input: expected object, received number"]]]
+["frame.FrameListDirectoryParams",{"path":{"segments":["a/ --00"],"mount":-9007199254740992,"rootId":"6-\n09"}},null,[["path.rootId","Invalid string: must match pattern /^[a-z0-9][a-z0-9_-]{0,31}$/"],["path.mount","Invalid input: expected object, received number"]]]
+["frame.FrameStatParams",{"path":{"rootId":"o_62t","mount":{"source":{"segments":[],"mount":{"providerId":"p--y-r.71i4","source":{"rootId":"88-9r8o_-h","mount":{"source":{"rootId":"o_62t","segments":[]},"providerId":"6-0-.noty"},"segments":[]}},"rootId":"g__72ou8---"},"providerId":"f.tj0"},"segments":["\"\"\\\udcff\\\ud800",{"bytes":"YWJj"},{"bytes":"YWJj"}]}},{"path":{"rootId":"o_62t","mount":{"source":{"rootId":"g__72ou8---","mount":{"source":{"rootId":"88-9r8o_-h","mount":{"source":{"rootId":"o_62t","segments":[]},"providerId":"6-0-.noty"},"segments":[]},"providerId":"p--y-r.71i4"},"segments":[]},"providerId":"f.tj0"},"segments":["\"\"\\\udcff\\\ud800",{"bytes":"YWJj"},{"bytes":"YWJj"}]}}]
+["frame.FrameStatParams",{"path":{"rootId":"o_62t","segments":[{"bytes":"YQ"},"\ud800é-中",{"bytes":"YWJj"}]},"another":1},null,[["path.segments.0.bytes","Invalid base64-encoded string"],["","Unrecognized key: \"another\""]]]
+["frame.FrameStatParams",{"path":{"segments":[{"bytes":"YR=="}],"mount":{"source":{"segments":[],"mount":{"source":{"segments":[],"mount":{"source":{"rootId":"4-__3-_","segments":[]},"providerId":"9c---mp-2.1c"},"rootId":-9007199254740992},"providerId":"2-px4.7--5c-0-ac"},"rootId":"51zd--"},"providerId":"7-fd-x-w.x"}}},null,[["path.rootId","Invalid input: expected string, received undefined"],["path.mount.source.mount.source.rootId","Invalid input: expected string, received number"]]]
+["frame.FrameStatParams",{"7":1e+300,"path":{"rootId":"b-3q 36b_","segments":[]}},null,[["path.rootId","Invalid string: must match pattern /^[a-z0-9][a-z0-9_-]{0,31}$/"],["","Unrecognized key: \"7\""]]]
+["frame.FrameStatParams",{"path":{"segments":[],"mount":{"source":{"rootId":"3s85-2","mount":{"source":{"rootId":"6-09","segments":[]},"providerId":"5f1-3a.35"},"segments":[]},"providerId":"gs--u-837-3.f0wzppj9-"},"rootId":"o_62t"}},{"path":{"rootId":"o_62t","mount":{"source":{"rootId":"3s85-2","mount":{"source":{"rootId":"6-09","segments":[]},"providerId":"5f1-3a.35"},"segments":[]},"providerId":"gs--u-837-3.f0wzppj9-"},"segments":[]}}]
+["frame.FrameStatParams",{"path":{"rootId":"1-e_a","segments":[{"bytes":"YQ=="},"-",{"bytes":"YWI="}]}}]
+["frame.FrameStatParams",{"é\ud800":[null],"path":{"rootId":"a__0o_02"}},null,[["path.segments","Invalid input: expected array, received undefined"],["","Unrecognized key: \"é�\""]]]
+["frame.FrameStatParams",{},null,[["path","Invalid input: expected object, received undefined"]]]
+["frame.FrameStatParams",{"path":{"rootId":"51zd--","segments":[{"bytes":"YQ=="},{"bytes":"YWJj"}]}}]
+["frame.FrameStatParams",{"path":{"rootId":9007199254740992,"mount":{"source":{"rootId":"9i_ul-_3","segments":[]},"providerId":"3-9--f.18-"},"segments":[{"bytes":"YWI="},"a--0-/"]}},null,[["path.rootId","Invalid input: expected string, received number"]]]
+["frame.FrameStatParams",{"path":{"segments":[],"mount":{"source":{"rootId":1.5,"segments":["aa/","éé","/Za a-"]},"providerId":"5f1-3a.35"},"rootId":"2w-_-"}},null,[["path.mount.source.rootId","Invalid input: expected string, received number"]]]
+["frame.FrameStatParams",{"path":{"7":false,"rootId":null,"mount":{"providerId":"6-0- .noty","source":{"rootId":9007199254740992,"mount":{"providerId":"7e-v--y.a","source":null},"segments":[]}}}},null,[["path.rootId","Invalid input: expected string, received null"],["path.mount.source.rootId","Invalid input: expected string, received number"],["path.mount.source.mount.source","Invalid input: expected object, received null"],["path.mount.providerId","Invalid string: must match pattern /^[a-z0-9][a-z0-9-]{0,63}\\.[a-z0-9][a-z0-9-]{0,63}$/"],["path.segments","Invalid input: expected array, received undefined"],["path","Unrecognized key: \"7\""]]]
+["frame.FrameStatParams",{"path":{"rootId":"1-4-6d3_","mount":{"providerId":"3.zbi-2x-","source":{"rootId":"a__0o_02","mount":{"providerId":"90z55--6.2","source":{"rootId":"9i_ul-_3","segments":[]}},"segments":[{"bytes":"YWJj"}]}},"segments":[" a",{"bytes":"YQ=="},{"bytes":"YWJj"}]}},{"path":{"rootId":"1-4-6d3_","mount":{"source":{"rootId":"a__0o_02","mount":{"source":{"rootId":"9i_ul-_3","segments":[]},"providerId":"90z55--6.2"},"segments":[{"bytes":"YWJj"}]},"providerId":"3.zbi-2x-"},"segments":[" a",{"bytes":"YQ=="},{"bytes":"YWJj"}]}}]
+["frame.FrameStatParams",{"path":{"rootId":"ijp-206-5-","segments":[{"bytes":"YWJj"},"a\" é"," /"]}}]
+["frame.FrameStatParams",{"path":{"segments":[{"7":"\udc80","bytes":"YW Jj"}],"mount":{"providerId":"3.zbi-2x-","source":{"rootId":"3","mount":{"providerId":"2-px4.7--5c-0-ac","source":[]},"segments":["﻿中😀\udc80\\é",""]}},"rootId":"6-09"}},null,[["path.mount.source.mount.source","Invalid input: expected object, received array"],["path.mount.source.segments.1","Too small: expected string to have >=1 characters"],["path.segments.0.bytes","Invalid base64-encoded string"],["path.segments.0","Unrecognized key: \"7\""]]]
+["frame.FrameStatParams",null,null,[["","Invalid input: expected object, received null"]]]
+["frame.FrameStatParams",{"path":{"rootId":"p--9-_","segments":["﻿﻿"]}}]
+["frame.FrameStatParams",{"path":{"rootId":"g__72ou8---","mount":{"source":{"rootId":"t8","segments":[]},"providerId":"90z55--6.2"},"segments":[{"bytes":"YR=="},{"bytes":"YQ=="}]}}]
+["frame.FrameStatParams",{"path":{"rootId":"2w-_-","segments":["0- Z/0",9007199254740992,"0"]}},null,[["path.segments.1","Invalid input"]]]
+["frame.FrameStatParams",9007199254740992,null,[["","Invalid input: expected object, received number"]]]
+["frame.FrameStatParams",{"path":{"segments":["Z ",{"bytes":"YR=="},{"bytes":"YWJj"}],"mount":{"providerId":"90z55--6.2","source":{"rootId":"6b","mount":{"providerId":"b7e-v--y.a","source":{"rootId":"o_62t","mount":{"source":{"segments":[],"rootId":"b-3q36b_"},"providerId":"i-u--2--q-.5-o-l83-4"},"segments":[]}},"segments":[{"bytes":"YWJj"},{"bytes":"YQ=="}]}},"rootId":"ijp-206-5-"}},{"path":{"rootId":"ijp-206-5-","mount":{"source":{"rootId":"6b","mount":{"source":{"rootId":"o_62t","mount":{"source":{"rootId":"b-3q36b_","segments":[]},"providerId":"i-u--2--q-.5-o-l83-4"},"segments":[]},"providerId":"b7e-v--y.a"},"segments":[{"bytes":"YWJj"},{"bytes":"YQ=="}]},"providerId":"90z55--6.2"},"segments":["Z ",{"bytes":"YR=="},{"bytes":"YWJj"}]}}]
+["frame.FrameStatParams",{"7":"","path":{"segments":[],"rootId":"b-3q 36b_"}},null,[["path.rootId","Invalid string: must match pattern /^[a-z0-9][a-z0-9_-]{0,31}$/"],["","Unrecognized key: \"7\""]]]
+["frame.FrameStatParams",{"path":{"another":1,"segments":[{"bytes":""},{"bytes":""}],"rootId":"p--9-_"}},null,[["path.segments.0.bytes","Too small: expected string to have >=1 characters"],["path.segments.1.bytes","Too small: expected string to have >=1 characters"],["path","Unrecognized key: \"another\""]]]
+["frame.FrameStatParams",{"path":-9007199254740992},null,[["path","Invalid input: expected object, received number"]]]
+["frame.FrameFileUrlParams",{"path":{"rootId":"1-4-6d3_","mount":{"source":{"rootId":"4-__3-_","mount":{"source":{"segments":[],"mount":{"providerId":"3-9--f.18-","source":{"rootId":"6-09","segments":[]}},"rootId":"g__72ou8---"},"providerId":"1km01.8-8wd-3-j"},"segments":["aZ-aaa"]},"providerId":"ll.9l-62w"},"segments":[{"bytes":"YQ=="}," ",{"bytes":"YWJjZA=="}]}},{"path":{"rootId":"1-4-6d3_","mount":{"source":{"rootId":"4-__3-_","mount":{"source":{"rootId":"g__72ou8---","mount":{"source":{"rootId":"6-09","segments":[]},"providerId":"3-9--f.18-"},"segments":[]},"providerId":"1km01.8-8wd-3-j"},"segments":["aZ-aaa"]},"providerId":"ll.9l-62w"},"segments":[{"bytes":"YQ=="}," ",{"bytes":"YWJjZA=="}]}}]
+["frame.FrameFileUrlParams",{"path":{"rootId":"1-4-6d3_","segments":[{"bytes":"YWI="},{"bytes":"YQ=="},{"bytes":"YWJjZA=="}],"other":true}},null,[["path","Unrecognized key: \"other\""]]]
+["frame.FrameFileUrlParams",{},null,[["path","Invalid input: expected object, received undefined"]]]
+["frame.FrameFileUrlParams",{"path":false,"é\ud800":-9007199254740992},null,[["path","Invalid input: expected object, received boolean"],["","Unrecognized key: \"é�\""]]]
+["frame.FrameFileUrlParams",{"path":{"segments":[{"bytes":"YWJj"}],"mount":{"source":{"segments":[{"bytes":""}," ",{"bytes":"YWJj"}],"rootId":"6b"},"providerId":"3.zbi-2x-"},"rootId":"3"}},null,[["path.mount.source.segments.0.bytes","Too small: expected string to have >=1 characters"]]]
+["frame.FrameFileUrlParams",{"path":{"rootId":[null],"segments":[{"bytes":"YR=="},{"bytes":"YR=="}]}},null,[["path.rootId","Invalid input: expected string, received array"]]]
+["frame.FrameFileUrlParams",{"path":{"rootId":"3s85-2","mount":9007199254740992,"segments":["é\\","a/"]}},null,[["path.mount","Invalid input: expected object, received number"]]]
+["frame.FrameFileUrlParams",{"path":{"segments":[],"mount":-1,"rootId":"6-😀09"}},null,[["path.rootId","Invalid string: must match pattern /^[a-z0-9][a-z0-9_-]{0,31}$/"],["path.mount","Invalid input: expected object, received number"]]]
+["frame.FrameFileUrlParams",{"path":{"rootId":"7_5--b0_","mount":{"source":{"rootId":"o_62t","segments":[{"bytes":"YWJj"}]},"providerId":"p--y-r.71i4"},"segments":["-",{"bytes":"YR=="},"/0\"é中\""]}}]
+["frame.FrameFileUrlParams",{"path":{"segments":[{"bytes":"YR=="}],"mount":{"source":false},"rootId":"p--9-_"}},null,[["path.mount.source","Invalid input: expected object, received boolean"],["path.mount.providerId","Invalid input: expected string, received undefined"]]]
+["frame.FrameFileUrlParams",{"path":{"rootId":"6- 09","mount":{"source":{"another":1,"segments":["中\udc80/","Z-Z0-","a"],"rootId":"9vfdlleref"},"providerId":"f.tj0"},"segments":["Z"]}},null,[["path.rootId","Invalid string: must match pattern /^[a-z0-9][a-z0-9_-]{0,31}$/"],["path.mount.source","Unrecognized key: \"another\""]]]
+["frame.FrameFileUrlParams",{"path":{"x":1}},null,[["path.rootId","Invalid input: expected string, received undefined"],["path.segments","Invalid input: expected array, received undefined"],["path","Unrecognized key: \"x\""]]]
+["frame.FrameFileUrlParams",{"path":{"rootId":"3","mount":{"source":{"rootId":"lc","mount":{"source":{"rootId":"g__72ou8---","mount":{"source":{"rootId":"2w-_-","segments":[]},"providerId":"8-19rc-m07.b-409w----4"},"segments":[]},"providerId":"3-.31-"},"segments":["Z",{"bytes":""},"\udc80"]},"providerId":"o9-i-.4--4"},"segments":[]}},null,[["path.mount.source.segments.1.bytes","Too small: expected string to have >=1 characters"]]]
+["frame.FrameFileUrlParams",{"path":{"rootId":"4-__3-_","mount":{"source":{"segments":[" ",{"bytes":""},{"bytes":"YWJj"}],"rootId":"3a"},"providerId":"b7e-v--y.a"},"segments":[{"bytes":"YQ=="},"-Za0 Z","\\\n\\中"]}},null,[["path.mount.source.segments.1.bytes","Too small: expected string to have >=1 characters"]]]
+["frame.FrameFileUrlParams",{"path":{"rootId":"t8","mount":{"providerId":"o9-i-.4--4","source":{"rootId":"3a","mount":{"source":{"segments":[]},"providerId":"63.j1655"},"segments":[],"another":1}},"segments":[]}},null,[["path.mount.source.mount.source.rootId","Invalid input: expected string, received undefined"],["path.mount.source","Unrecognized key: \"another\""]]]
+["frame.FrameFileUrlParams","7",null,[["","Invalid input: expected object, received string"]]]
+["frame.FrameFileUrlParams",{"path":{"segments":[{"bytes":"YWI="}],"mount":{"source":{"rootId":"ijp-206-5-","segments":[{"bytes":"YWJjZA=="},{"bytes":""}]},"providerId":"9vf0struct.b2nm"},"rootId":"9vfdlleref"}},null,[["path.mount.source.segments.1.bytes","Too small: expected string to have >=1 characters"]]]
+["frame.FrameFileUrlParams",{"path":{"rootId":"88-9r8o_-h","mount":{"source":{"rootId":"9i_ul-_3","segments":[]},"providerId":"6-0-.noty","x-other":-1},"segments":["ZZ"]}},null,[["path.mount","Unrecognized key: \"x-other\""]]]
+["frame.FrameFileUrlParams",{"path":{"rootId":"51zd--","mount":0,"segments":[{"bytes":""},"﻿aa\udc80",{"bytes":"YQ="}]}},null,[["path.mount","Invalid input: expected object, received number"],["path.segments.0.bytes","Too small: expected string to have >=1 characters"],["path.segments.2.bytes","Invalid base64-encoded string"]]]
+["frame.FrameFileUrlParams",{"path":1.5},null,[["path","Invalid input: expected object, received number"]]]
+["frame.FrameFileUrlParams",{"path":{"segments":[{"bytes":"YR=="}," ",{"bytes":"YQ=="}],"rootId":"3s85-2"}},{"path":{"rootId":"3s85-2","segments":[{"bytes":"YR=="}," ",{"bytes":"YQ=="}]}}]
+["frame.FrameFileUrlParams",{"path":{"rootId":"g__72ou8---","mount":{"source":{"rootId":"ijp-206-5-","segments":[{"bytes":"YWJjZA=="}]},"providerId":"2-px4.7--5c-0-ac"},"segments":[{"bytes":"YR=="},"0"]}}]
+["frame.FrameFileUrlParams",{"path":"😀"},null,[["path","Invalid input: expected object, received string"]]]
+["frame.FrameFileUrlParams",{"path":{},"another":1},null,[["path.rootId","Invalid input: expected string, received undefined"],["path.segments","Invalid input: expected array, received undefined"],["","Unrecognized key: \"another\""]]]
+["frame.FrameFileUrlResult",{"url":"/","expiresInSeconds":998}]
+["frame.FrameFileUrlResult",{"url":" \u0000é😀","expiresInSeconds":-1},null,[["expiresInSeconds","Too small: expected number to be >0"]]]
+["frame.FrameFileUrlResult",{"expiresInSeconds":0},null,[["url","Invalid input: expected string, received undefined"],["expiresInSeconds","Too small: expected number to be >0"]]]
+["frame.FrameFileUrlResult",{"url":"","expiresInSeconds":3600.5},null,[["url","Too small: expected string to have >=1 characters"],["expiresInSeconds","Invalid input: expected int, received number"]]]
+["frame.FrameFileUrlResult",{"url":" é","expiresInSeconds":496}]
+["frame.FrameFileUrlResult",{"expiresInSeconds":1932,"url":"0/Z-a"},{"url":"0/Z-a","expiresInSeconds":1932}]
+["frame.FrameFileUrlResult",{"expiresInSeconds":2145,"url":" Z//"},{"url":" Z//","expiresInSeconds":2145}]
+["frame.FrameFileUrlResult",{"expiresInSeconds":1463,"url":""},null,[["url","Too small: expected string to have >=1 characters"]]]
+["frame.FrameFileUrlResult",{"expiresInSeconds":0,"url":"/"},null,[["expiresInSeconds","Too small: expected number to be >0"]]]
+["frame.FrameFileUrlResult",{"expiresInSeconds":3600,"url":"Z0 a/"},{"url":"Z0 a/","expiresInSeconds":3600}]
+["frame.FrameFileUrlResult",{"url":"a\n","expiresInSeconds":3599}]
+["frame.FrameFileUrlResult",{"url":"﻿","expiresInSeconds":1246,"x-other":{"x":1}},null,[["","Unrecognized key: \"x-other\""]]]
+["frame.FrameFileUrlResult",{"expiresInSeconds":1104,"url":" é \u0000\n"},{"url":" é \u0000\n","expiresInSeconds":1104}]
+["frame.FrameFileUrlResult",{"expiresInSeconds":3239,"url":"a0  0"},{"url":"a0  0","expiresInSeconds":3239}]
+["frame.FrameFileUrlResult",{"url":"\\中\n0 é","expiresInSeconds":3002}]
+["frame.FrameFileUrlResult",[null],null,[["","Invalid input: expected object, received array"]]]
+["frame.FrameFileUrlResult",{"url":" Z\\\ud800","expiresInSeconds":729}]
+["frame.FrameFileUrlResult",{"url":" 0 //0","expiresInSeconds":801}]
+["frame.FrameFileUrlResult",{"expiresInSeconds":0,"url":"\udcff﻿"},null,[["expiresInSeconds","Too small: expected number to be >0"]]]
+["frame.FrameFileUrlResult",{"expiresInSeconds":1876,"url":" Z/"},{"url":" Z/","expiresInSeconds":1876}]
+["frame.FrameFileUrlResult",{"url":" -Z  /","expiresInSeconds":2322}]
+["frame.FrameFileUrlResult",{"expiresInSeconds":2543,"url":" 0a"},{"url":" 0a","expiresInSeconds":2543}]
+["frame.FrameFileUrlResult",{"url":" ","expiresInSeconds":0.5},null,[["expiresInSeconds","Invalid input: expected int, received number"]]]
+["frame.FrameFileUrlResult",{"url":"\udc80é","expiresInSeconds":3403}]
+["frame.FrameTextUrlParams",{"path":{"rootId":"ijp-206-5-","mount":{"source":{"segments":[{"bytes":""},"a  a-",{"bytes":"YR=="}],"mount":{"providerId":"ll.9l-62w","source":{"rootId":"b-3q36b_","mount":{"source":{"rootId":"1-e_a","segments":[]},"providerId":"o9-i-.4--4"},"segments":[]}},"rootId":"1-4-6d3_"},"providerId":"p--y-r.71i4"},"segments":[{"bytes":"YWI="}," 0//Z","\udcff"]}},null,[["path.mount.source.segments.0.bytes","Too small: expected string to have >=1 characters"]]]
+["frame.FrameTextUrlParams",{"path":{"rootId":"p--9-_","mount":{"source":{"rootId":"88-9r8o_-h","mount":{"source":{"rootId":"6-09","mount":{"source":{"rootId":"6-09","segments":[],"x-other":-1},"providerId":"90z55--6.2"},"segments":[]},"providerId":"o9-i-.4--4"},"segments":["0\udcffa\udc80Z","  "]},"providerId":"p--y-r.71i4"},"segments":[]}},null,[["path.mount.source.mount.source.mount.source","Unrecognized key: \"x-other\""]]]
+["frame.FrameTextUrlParams",{"path":{"rootId":"p--9-_","mount":{"source":{"rootId":"4-__3-_","segments":["",{"bytes":"YWJj"}]},"providerId":"tv.n-5"},"segments":[{"bytes":"YWJj\n"},{"bytes":0}]}},null,[["path.mount.source.segments.0","Too small: expected string to have >=1 characters"],["path.segments.0.bytes","Invalid base64-encoded string"],["path.segments.1","Invalid input"]]]
+["frame.FrameTextUrlParams",{"path":{"segments":[" -",{},{"bytes":"YWJj\n"}],"rootId":9007199254740992}},null,[["path.rootId","Invalid input: expected string, received number"],["path.segments.1","Invalid input"],["path.segments.2.bytes","Invalid base64-encoded string"]]]
+["frame.FrameTextUrlParams",{"path":{"rootId":"7_5--b0_","segments":[]}}]
+["frame.FrameTextUrlParams",{"path":{"rootId":"3a","mount":{"source":{"segments":[{"bytes":"YQ=="},{"bytes":"YR=="}," 0-Z0Za"],"mount":{"providerId":"ll.9l-62w","source":{"rootId":"2w-_-","mount":{"source":{"segments":[],"rootId":"9vfdlleref"},"providerId":"b7e-v--y.a"},"segments":[]}},"rootId":"a__0o_02"},"providerId":"6-0-.noty"},"segments":[{"bytes":"YWJj"},"///  ",{"bytes":""}]}},null,[["path.segments.2.bytes","Too small: expected string to have >=1 characters"]]]
+["frame.FrameTextUrlParams",{"path":"\udc80","another":1},null,[["path","Invalid input: expected object, received string"],["","Unrecognized key: \"another\""]]]
+["frame.FrameTextUrlParams",{"path":{"segments":"x","mount":{"another":1,"providerId":"1km01.8-8wd-3-j","source":{"segments":[1e+300],"mount":{"7":[null],"source":{"rootId":true,"mount":1.5,"segments":"x","another":1}},"rootId":"x"}},"rootId":"b-3q36b_\udc80"},"another":1},null,[["path.rootId","Invalid string: must match pattern /^[a-z0-9][a-z0-9_-]{0,31}$/"],["path.mount.source.mount.source.rootId","Invalid input: expected string, received boolean"],["path.mount.source.mount.source.mount","Invalid input: expected object, received number"],["path.mount.source.mount.source.segments","Invalid input: expected array, received string"],["path.mount.source.mount.source","Unrecognized key: \"another\""],["path.mount.source.mount.providerId","Invalid input: expected string, received undefined"],["path.mount.source.mount","Unrecognized key: \"7\""],["path.mount.source.segments.0","Invalid input"],["path.mount","Unrecognized key: \"another\""],["path.segments","Invalid input: expected array, received string"],["","Unrecognized key: \"another\""]]]
+["frame.FrameTextUrlParams",{"path":{"segments":["0",{"bytes":"YR=="},"/ "],"rootId":"a__0o_02"}},{"path":{"rootId":"a__0o_02","segments":["0",{"bytes":"YR=="},"/ "]}}]
+["frame.FrameTextUrlParams",{"path":{"rootId":"6-09","segments":[{"bytes":"YWJjZA=="},{"bytes":""}]}},null,[["path.segments.1.bytes","Too small: expected string to have >=1 characters"]]]
+["frame.FrameTextUrlParams",{"path":{"rootId":"o_62t","segments":[{"bytes":"YWJj"}]}}]
+["frame.FrameTextUrlParams",{"another":1,"path":{"rootId":"9vfdlleref","mount":{"source":{"rootId":"-09","mount":{"source":{"rootId":"lc"},"providerId":"tv.n-5"},"segments":["\udcff\n"],"another":1},"providerId":"7"},"segments":[{"bytes":"YWJjZA=="},{"bytes":"YW Jj"},1.5]}},null,[["path.mount.source.rootId","Invalid string: must match pattern /^[a-z0-9][a-z0-9_-]{0,31}$/"],["path.mount.source.mount.source.segments","Invalid input: expected array, received undefined"],["path.mount.source","Unrecognized key: \"another\""],["path.mount.providerId","Invalid string: must match pattern /^[a-z0-9][a-z0-9-]{0,63}\\.[a-z0-9][a-z0-9-]{0,63}$/"],["path.segments.1.bytes","Invalid base64-encoded string"],["path.segments.2","Invalid input"],["","Unrecognized key: \"another\""]]]
+["frame.FrameTextUrlParams",{"path":{"rootId":"p--9-_","mount":{"providerId":"8-19rc-m07.b-409w----4","source":{"segments":[{"bytes":"YWI="}],"mount":{"providerId":"f.tj0","source":{"rootId":"o_62t","mount":{"providerId":"gs--u-837-3.f0wzppj9-","source":{"rootId":"2w-_-","segments":[]}},"segments":[]}},"rootId":"6b"}},"segments":["/中\udc80\\\u0000\n\\"]}},{"path":{"rootId":"p--9-_","mount":{"source":{"rootId":"6b","mount":{"source":{"rootId":"o_62t","mount":{"source":{"rootId":"2w-_-","segments":[]},"providerId":"gs--u-837-3.f0wzppj9-"},"segments":[]},"providerId":"f.tj0"},"segments":[{"bytes":"YWI="}]},"providerId":"8-19rc-m07.b-409w----4"},"segments":["/中\udc80\\\u0000\n\\"]}}]
+["frame.FrameTextUrlParams",{"path":{"rootId":"3","mount":{"source":{"rootId":"3s85-2","segments":[]},"providerId":"o9-i-.4--4"},"segments":["-Z"]}}]
+["frame.FrameTextUrlParams",{"path":{"rootId":"😀","mount":{"source":"\udc80","providerId":"\udc80"},"segments":[],"é\ud800":"😀"}},null,[["path.rootId","Invalid string: must match pattern /^[a-z0-9][a-z0-9_-]{0,31}$/"],["path.mount.source","Invalid input: expected object, received string"],["path.mount.providerId","Invalid string: must match pattern /^[a-z0-9][a-z0-9-]{0,63}\\.[a-z0-9][a-z0-9-]{0,63}$/"],["path","Unrecognized key: \"é�\""]]]
+["frame.FrameTextUrlParams","😀",null,[["","Invalid input: expected object, received string"]]]
+["frame.FrameTextUrlParams",{"path":{"segments":[],"mount":{"source":{"segments":["\ud800",{"bytes":"YWJjZA=="},"/Z"],"mount":{"source":{"segments":[],"mount":{"source":{"segments":[],"rootId":"f"},"providerId":"1-e--a1-.j92k-3---d5"},"rootId":"1-e_a"},"providerId":"1-e--a1-.j92k-3---d5"},"rootId":"6-09"},"providerId":"6-0-.noty"},"rootId":"t8"}},{"path":{"rootId":"t8","mount":{"source":{"rootId":"6-09","mount":{"source":{"rootId":"1-e_a","mount":{"source":{"rootId":"f","segments":[]},"providerId":"1-e--a1-.j92k-3---d5"},"segments":[]},"providerId":"1-e--a1-.j92k-3---d5"},"segments":["\ud800",{"bytes":"YWJjZA=="},"/Z"]},"providerId":"6-0-.noty"},"segments":[]}}]
+["frame.FrameTextUrlParams",{"another":1,"path":{"another":1,"segments":[" Z","- a","\u0000"],"rootId":"94___25-2"}},null,[["path","Unrecognized key: \"another\""],["","Unrecognized key: \"another\""]]]
+["frame.FrameTextUrlParams",{},null,[["path","Invalid input: expected object, received undefined"]]]
+["frame.FrameTextUrlParams",{"7":false,"path":{"rootId":[],"mount":{"source":true,"providerId":{"x":1}},"segments":[-9007199254740992],"x-other":"x"}},null,[["path.rootId","Invalid input: expected string, received array"],["path.mount.source","Invalid input: expected object, received boolean"],["path.mount.providerId","Invalid input: expected string, received object"],["path.segments.0","Invalid input"],["path","Unrecognized key: \"x-other\""],["","Unrecognized key: \"7\""]]]
+["frame.FrameTextUrlParams",{"path":{"rootId":"9i_ul-_3","mount":{"providerId":"2-px4.7--5c-0-ac","source":{"segments":[{"bytes":"YR=="},"-0--0 -","/0 -Za"],"rootId":"3"}},"segments":["\udc80 ﻿é\néZ"]}},{"path":{"rootId":"9i_ul-_3","mount":{"source":{"rootId":"3","segments":[{"bytes":"YR=="},"-0--0 -","/0 -Za"]},"providerId":"2-px4.7--5c-0-ac"},"segments":["\udc80 ﻿é\néZ"]}}]
+["frame.FrameTextUrlParams",{"path":{"segments":[{"bytes":"YR=="},"﻿"],"rootId":"88-9r8o_-h"}},{"path":{"rootId":"88-9r8o_-h","segments":[{"bytes":"YR=="},"﻿"]}}]
+["frame.FrameTextUrlParams",{"path":{"rootId":"o_62t","mount":"","segments":["aZaa0/","-"]}},null,[["path.mount","Invalid input: expected object, received string"]]]
+["frame.FrameTextUrlParams",{"path":{"rootId":-1,"segments":1e+300,"other":"","another":1},"another":1},null,[["path.rootId","Invalid input: expected string, received number"],["path.segments","Invalid input: expected array, received number"],["path","Unrecognized keys: \"other\", \"another\""],["","Unrecognized key: \"another\""]]]
+["frame.FrameTextUrlResult",{"url":"0\udc80","expiresInSeconds":2535}]
+["frame.FrameTextUrlResult",{"url":"é","expiresInSeconds":583,"é\ud800":false},null,[["","Unrecognized key: \"é�\""]]]
+["frame.FrameTextUrlResult",{"url":1e+300,"expiresInSeconds":2087},null,[["url","Invalid input: expected string, received number"]]]
+["frame.FrameTextUrlResult",{"url":"\u0000a-😀éZ","expiresInSeconds":-1},null,[["expiresInSeconds","Too small: expected number to be >0"]]]
+["frame.FrameTextUrlResult",{"url":"-/","expiresInSeconds":963}]
+["frame.FrameTextUrlResult",{"expiresInSeconds":1780,"url":"a"},{"url":"a","expiresInSeconds":1780}]
+["frame.FrameTextUrlResult",{"expiresInSeconds":2262,"url":" //"},{"url":" //","expiresInSeconds":2262}]
+["frame.FrameTextUrlResult",{"expiresInSeconds":1354,"url":"\udcff😀😀0\ud800/"},{"url":"\udcff😀😀0\ud800/","expiresInSeconds":1354}]
+["frame.FrameTextUrlResult",{"url":"Z","expiresInSeconds":1459}]
+["frame.FrameTextUrlResult",{"url":"-\"é\"\\","expiresInSeconds":2376,"other":[null]},null,[["","Unrecognized key: \"other\""]]]
+["frame.FrameTextUrlResult",{"url":" -ZaZ","expiresInSeconds":2577}]
+["frame.FrameTextUrlResult",{"url":"","expiresInSeconds":"😀"},null,[["url","Too small: expected string to have >=1 characters"],["expiresInSeconds","Invalid input: expected number, received string"]]]
+["frame.FrameTextUrlResult",{"url":"0-ZZ--","expiresInSeconds":467}]
+["frame.FrameTextUrlResult",{"expiresInSeconds":0},null,[["url","Invalid input: expected string, received undefined"],["expiresInSeconds","Too small: expected number to be >0"]]]
+["frame.FrameTextUrlResult",{"expiresInSeconds":2228},null,[["url","Invalid input: expected string, received undefined"]]]
+["frame.FrameTextUrlResult",{"expiresInSeconds":2322,"url":"\udc80中中\"a"},{"url":"\udc80中中\"a","expiresInSeconds":2322}]
+["frame.FrameTextUrlResult",{"expiresInSeconds":976,"url":"-é\n\udcffZ "},{"url":"-é\n\udcffZ ","expiresInSeconds":976}]
+["frame.FrameTextUrlResult",{"url":"\u0000-/﻿ \udcff"},null,[["expiresInSeconds","Invalid input: expected number, received undefined"]]]
+["frame.FrameTextUrlResult",{"another":1,"é\ud800":{"x":1},"expiresInSeconds":408,"url":"Za"},null,[["","Unrecognized keys: \"another\", \"é�\""]]]
+["frame.FrameTextUrlResult",{"url":"\udc80中\u0000","expiresInSeconds":3600}]
+["frame.FrameTextUrlResult",{"url":"/中\"éé","expiresInSeconds":1356}]
+["frame.FrameTextUrlResult",{"url":"\u00000a😀Z","expiresInSeconds":3600}]
+["frame.FrameTextUrlResult",{"url":"Z   ","expiresInSeconds":3599}]
+["frame.FrameTextUrlResult",{"url":"\n","expiresInSeconds":-1},null,[["expiresInSeconds","Too small: expected number to be >0"]]]
+["frame.FrameInvokeCommandParams",{"commandId":"\n\n\\\\-"}]
+["frame.FrameInvokeCommandParams",{"commandId":"-"}]
+["frame.FrameInvokeCommandParams",{"commandId":"0-"}]
+["frame.FrameInvokeCommandParams",{},null,[["commandId","Invalid input: expected string, received undefined"]]]
+["frame.FrameInvokeCommandParams",{"commandId":"\u0000\\\n"}]
+["frame.FrameInvokeCommandParams",{"commandId":"\\ Z\udc80\udc80\n"}]
+["frame.FrameInvokeCommandParams",{"commandId":"-0ZZ0/"}]
+["frame.FrameInvokeCommandParams",{"commandId":[null]},null,[["commandId","Invalid input: expected string, received array"]]]
+["frame.FrameInvokeCommandParams",{"commandId":"\udc80/\u0000中"}]
+["frame.FrameInvokeCommandParams",{"commandId":"-  ZZ"}]
+["frame.FrameInvokeCommandParams",{"commandId":"","é\ud800":[]},null,[["commandId","Too small: expected string to have >=1 characters"],["","Unrecognized key: \"é�\""]]]
+["frame.FrameInvokeCommandParams",{"commandId":"\udcff\udc80 \u0000\udcff\u0000"}]
+["frame.FrameInvokeCommandParams",{"commandId":"a\u0000Z😀/\n"}]
+["frame.FrameInvokeCommandParams",{"commandId":"\"Z \udc80中\""}]
+["frame.FrameInvokeCommandParams",{"commandId":"--/0"}]
+["frame.FrameInvokeCommandParams",{"commandId":{"x":1}},null,[["commandId","Invalid input: expected string, received object"]]]
+["frame.FrameInvokeCommandParams",{"commandId":"/ Z// "}]
+["frame.FrameInvokeCommandParams",{"commandId":"0"}]
+["frame.FrameInvokeCommandParams",{"commandId":"\udc80"}]
+["frame.FrameInvokeCommandParams",{"commandId":1.5},null,[["commandId","Invalid input: expected string, received number"]]]
+["frame.FrameInvokeCommandParams",{"commandId":" Z-Za-"}]
+["frame.FrameInvokeCommandParams",{"commandId":"a"}]
+["frame.FrameInvokeCommandParams",{"commandId":"/","other":"\udc80"},null,[["","Unrecognized key: \"other\""]]]
+["frame.FrameInvokeCommandParams",{"commandId":9007199254740992},null,[["commandId","Invalid input: expected string, received number"]]]
+["frame.FrameInvokeCommandResult",null]
+["frame.FrameInvokeCommandResult","7",null,[["","Invalid input: expected null, received string"]]]
+["frame.FrameInvokeCommandResult",9007199254740992,null,[["","Invalid input: expected null, received number"]]]
+["frame.FrameInvokeCommandResult",-1,null,[["","Invalid input: expected null, received number"]]]
+["frame.FrameOpenPathParams",{"path":{"segments":[{"bytes":"YWJj"},"Z/0Z/","\udc80﻿\udcff"],"rootId":"p--9-_"}},{"path":{"rootId":"p--9-_","segments":[{"bytes":"YWJj"},"Z/0Z/","\udc80﻿\udcff"]}}]
+["frame.FrameOpenPathParams",{"path":{"rootId":"2w-_-","mount":{"source":{"rootId":"7_5--b0_","mount":{"source":{"rootId":"x","segments":[]},"providerId":"3-.31-"},"segments":["中\\"]},"providerId":"7-fd-x-w.x"},"segments":[{"bytes":"YWJjZA=="},{"bytes":"YWI="},"\""]}}]
+["frame.FrameOpenPathParams",{"path":{"segments":[true,"0 "],"rootId":"-09"}},null,[["path.rootId","Invalid string: must match pattern /^[a-z0-9][a-z0-9_-]{0,31}$/"],["path.segments.0","Invalid input"]]]
+["frame.FrameOpenPathParams",{"path":{"mount":9007199254740992,"segments":[" "],"é\ud800":-9007199254740992},"another":1},null,[["path.rootId","Invalid input: expected string, received undefined"],["path.mount","Invalid input: expected object, received number"],["path","Unrecognized key: \"é�\""],["","Unrecognized key: \"another\""]]]
+["frame.FrameOpenPathParams",{"path":{"rootId":"3","segments":[{"bytes":"YQ=="},{"bytes":""},{"bytes":"YR=="}]}},null,[["path.segments.1.bytes","Too small: expected string to have >=1 characters"]]]
+["frame.FrameOpenPathParams",{"path":{"segments":["-\udcff\udc80"],"rootId":"3"}},{"path":{"rootId":"3","segments":["-\udcff\udc80"]}}]
+["frame.FrameOpenPathParams",{"path":{"rootId":"4-__3-_","segments":[{"bytes":"YWJjZA=="}]},"another":1},null,[["","Unrecognized key: \"another\""]]]
+["frame.FrameOpenPathParams",[null],null,[["","Invalid input: expected object, received array"]]]
+["frame.FrameOpenPathParams",{"path":{"rootId":"lc","mount":{"source":{"rootId":"4-__3-_","segments":["/\udcff \u0000"]},"providerId":"o9-i-.4--4"},"segments":[{"bytes":"YWI="},{"bytes":"YWJjZA=="},{"bytes":"YWJj"}]}}]
+["frame.FrameOpenPathParams",{"path":{"segments":[],"rootId":true}},null,[["path.rootId","Invalid input: expected string, received boolean"]]]
+["frame.FrameOpenPathParams",{"path":{"rootId":"94___25-2","segments":["😀0😀\n-é\\",{"bytes":"YR=="}]}}]
+["frame.FrameOpenPathParams",{"path":"7"},null,[["path","Invalid input: expected object, received string"]]]
+["frame.FrameOpenPathParams",{"path":{"segments":[],"rootId":"p--9-_"}},{"path":{"rootId":"p--9-_","segments":[]}}]
+["frame.FrameOpenPathParams",{"path":{"rootId":"4-__3-_","mount":{"source":{"rootId":"6-\n09","mount":{"source":{"rootId":"b-3q😀36b_","mount":{"source":{"segments":[],"rootId":"1-4-6d3_"},"providerId":"p--y-r.71i4","another":1},"segments":[]}},"segments":["-"]},"providerId":"b7e-v--y.a\n"},"segments":[]}},null,[["path.mount.source.rootId","Invalid string: must match pattern /^[a-z0-9][a-z0-9_-]{0,31}$/"],["path.mount.source.mount.source.rootId","Invalid string: must match pattern /^[a-z0-9][a-z0-9_-]{0,31}$/"],["path.mount.source.mount.source.mount","Unrecognized key: \"another\""],["path.mount.source.mount.providerId","Invalid input: expected string, received undefined"],["path.mount.providerId","Invalid string: must match pattern /^[a-z0-9][a-z0-9-]{0,63}\\.[a-z0-9][a-z0-9-]{0,63}$/"]]]
+["frame.FrameOpenPathParams",{"path":{"rootId":"","segments":[]}},null,[["path.rootId","Invalid string: must match pattern /^[a-z0-9][a-z0-9_-]{0,31}$/"]]]
+["frame.FrameOpenPathParams",{"path":{"segments":["0 -0-a"]}},null,[["path.rootId","Invalid input: expected string, received undefined"]]]
+["frame.FrameOpenPathParams",{"path":{"segments":[{"bytes":""}],"mount":{"source":{"rootId":"g__72ou8---","segments":["-/"]},"providerId":"63.j1655"},"rootId":"3s85-2"}},null,[["path.segments.0.bytes","Too small: expected string to have >=1 characters"]]]
+["frame.FrameOpenPathParams",{"path":{"rootId":"94___25-2","mount":{"source":{"rootId":"88-9r8o_-h","mount":{"source":{"segments":[],"rootId":"p--9-_"},"providerId":"ll.9l-62w"},"segments":["0Z0/0"],"another":1},"providerId":"7-fd-x-w.x"},"segments":[{"bytes":"YWI="},-9007199254740992,{"bytes":"YQ=="}]}},null,[["path.mount.source","Unrecognized key: \"another\""],["path.segments.1","Invalid input"]]]
+["frame.FrameOpenPathParams",{"path":{"segments":["﻿",{"bytes":"YQ=","another":1},-9007199254740992],"rootId":"lc"}},null,[["path.segments.1.bytes","Invalid base64-encoded string"],["path.segments.1","Unrecognized key: \"another\""],["path.segments.2","Invalid input"]]]
+["frame.FrameOpenPathParams",1e+300,null,[["","Invalid input: expected object, received number"]]]
+["frame.FrameOpenPathParams",{"path":{"rootId":"ijp-206-5-","mount":{"providerId":"9c---mp-2.1c","source":{"rootId":"2w-_-","mount":{"source":{"rootId":"3s85-2","mount":{"providerId":"3-.31-","source":{"rootId":"1-e_a","segments":[]}},"segments":[]},"providerId":"p--y-r.71i4"},"segments":[]}},"segments":["a  aa0",{"bytes":"YWI="},{"bytes":"YQ=="}]}},{"path":{"rootId":"ijp-206-5-","mount":{"source":{"rootId":"2w-_-","mount":{"source":{"rootId":"3s85-2","mount":{"source":{"rootId":"1-e_a","segments":[]},"providerId":"3-.31-"},"segments":[]},"providerId":"p--y-r.71i4"},"segments":[]},"providerId":"9c---mp-2.1c"},"segments":["a  aa0",{"bytes":"YWI="},{"bytes":"YQ=="}]}}]
+["frame.FrameOpenPathParams",{"path":{"rootId":"o_62t","mount":{"source":{"rootId":"1-e_a","mount":"😀","segments":[{"bytes":"YWJj"}]},"providerId":"ll.9l-62w"},"segments":[]}},null,[["path.mount.source.mount","Invalid input: expected object, received string"]]]
+["frame.FrameOpenPathParams",{"path":{"rootId":"9vfdlleref","mount":{"source":{"segments":[{"bytes":"\udc80"}],"mount":{"providerId":"p--y-r.71i4","source":"😀"},"rootId":"4-__3-_"},"providerId":"gs--u-837-3.f0wzppj9-"},"segments":[{"bytes":"YWJj"},{"bytes":"YWJjZA=="}]}},null,[["path.mount.source.mount.source","Invalid input: expected object, received string"],["path.mount.source.segments.0.bytes","Invalid base64-encoded string"]]]
+["frame.FrameOpenPathParams",{},null,[["path","Invalid input: expected object, received undefined"]]]
+["frame.FrameOpenPathResult",null]
+["frame.FrameShowMessageParams",{"level":"info","text":"\""}]
+["frame.FrameShowMessageParams",{"level":"error","text":"﻿0\ud800Z","another":1},null,[["","Unrecognized key: \"another\""]]]
+["frame.FrameShowMessageParams",{"level":null,"text":"/00/"},null,[["level","Invalid option: expected one of \"info\"|\"warning\"|\"error\""]]]
+["frame.FrameShowMessageParams",{"text":"a0-/","level":"warning"},{"level":"warning","text":"a0-/"}]
+["frame.FrameShowMessageParams",{"text":"a ","level":"info"},{"level":"info","text":"a "}]
+["frame.FrameShowMessageParams",{"text":"-Z0Zaa-","level":"info"},{"level":"info","text":"-Z0Zaa-"}]
+["frame.FrameShowMessageParams",{"level":"warning","text":" -/a//0"}]
+["frame.FrameShowMessageParams",{"text":"aZa0a","level":"error"},{"level":"error","text":"aZa0a"}]
+["frame.FrameShowMessageParams",{"level":"error","text":"é﻿\udcff"}]
+["frame.FrameShowMessageParams",{"level":"warning","text":"-Z/a-"}]
+["frame.FrameShowMessageParams",{"another":1,"text":"-\udc80中","level":"error"},null,[["","Unrecognized key: \"another\""]]]
+["frame.FrameShowMessageParams",{"level":"😀","text":"0 a-/"},null,[["level","Invalid option: expected one of \"info\"|\"warning\"|\"error\""]]]
+["frame.FrameShowMessageParams",{"level":"warning","text":" "}]
+["frame.FrameShowMessageParams",{"level":"error","text":"😀 \udcff\udcff中"}]
+["frame.FrameShowMessageParams",{"level":"info"},null,[["text","Invalid input: expected string, received undefined"]]]
+["frame.FrameShowMessageParams",{"level":"info","another":1},null,[["text","Invalid input: expected string, received undefined"],["","Unrecognized key: \"another\""]]]
+["frame.FrameShowMessageParams",{"level":"warning","text":"😀 ﻿\ud800"}]
+["frame.FrameShowMessageParams",{"level":"info","text":"\n"}]
+["frame.FrameShowMessageParams",{"level":"warning","text":"Z"}]
+["frame.FrameShowMessageParams","x",null,[["","Invalid input: expected object, received string"]]]
+["frame.FrameShowMessageParams",{"level":"warning","text":"Z Z"}]
+["frame.FrameShowMessageParams",{"level":"error","text":"é"}]
+["frame.FrameShowMessageParams",{"level":"error","text":"\n"}]
+["frame.FrameShowMessageParams",{"level":"error","text":{},"another":1},null,[["text","Invalid input: expected string, received object"],["","Unrecognized key: \"another\""]]]
+["frame.FrameShowMessageResult",null]
+["frame.FrameViewerShowingParams",{"path":{"rootId":"o_62t","mount":{"source":{"segments":[],"rootId":"88-9r8o_-h"},"providerId":"o9-i-.4--4"},"segments":[]}},{"path":{"rootId":"o_62t","mount":{"source":{"rootId":"88-9r8o_-h","segments":[]},"providerId":"o9-i-.4--4"},"segments":[]}}]
+["frame.FrameViewerShowingParams",{"path":{"rootId":"3a","segments":[{"bytes":"\udc80","another":1},"\ud800\ud800-"]}},null,[["path.segments.0.bytes","Invalid base64-encoded string"],["path.segments.0","Unrecognized key: \"another\""]]]
+["frame.FrameViewerShowingParams",{"path":{"rootId":"b-3q36b_","segments":["7","- -"]}}]
+["frame.FrameViewerShowingParams",{"path":{"rootId":"51zd--","segments":[{"bytes":"YQ"}]}},null,[["path.segments.0.bytes","Invalid base64-encoded string"]]]
+["frame.FrameViewerShowingParams",{"path":{"rootId":"b-3q36b_","mount":{"source":{"rootId":"f","mount":{"providerId":"o9-i-.4--4","source":{"rootId":"o_62t","segments":[]}},"segments":[{"bytes":"YWI="}]},"providerId":"6-0-.noty"},"segments":["aZ0a0"]}},{"path":{"rootId":"b-3q36b_","mount":{"source":{"rootId":"f","mount":{"source":{"rootId":"o_62t","segments":[]},"providerId":"o9-i-.4--4"},"segments":[{"bytes":"YWI="}]},"providerId":"6-0-.noty"},"segments":["aZ0a0"]}}]
+["frame.FrameViewerShowingParams",{"path":{"segments":[],"rootId":"6b"}},{"path":{"rootId":"6b","segments":[]}}]
+["frame.FrameViewerShowingParams",{"path":{"x":1}},null,[["path.rootId","Invalid input: expected string, received undefined"],["path.segments","Invalid input: expected array, received undefined"],["path","Unrecognized key: \"x\""]]]
+["frame.FrameViewerShowingParams",{"path":-9007199254740992},null,[["path","Invalid input: expected object, received number"]]]
+["frame.FrameViewerShowingParams",{"path":{"rootId":"3","mount":{"source":{"rootId":"3a","mount":{"source":{"rootId":"6-09","mount":{"source":{"rootId":"g__72ou8---","segments":[]},"providerId":"1-e--a1-.j92k-3---d5"},"segments":[]},"providerId":"f.tj0"},"segments":["/a-Z aa",{"bytes":"YR=="}]},"providerId":"1-e--a1-.j92k-3---d5"},"segments":["a- -0"," \"中😀","a😀\n"]}}]
+["frame.FrameViewerShowingParams",{"path":{"rootId":"9vfdlleref","mount":{"source":{"rootId":"p--9-_","mount":{"providerId":"b7e-v\n--y.a"},"segments":["  /aZ"]},"providerId":"9c---mp-2.1c"},"segments":[{"bytes":"YR=="}]}},null,[["path.mount.source.mount.source","Invalid input: expected object, received undefined"],["path.mount.source.mount.providerId","Invalid string: must match pattern /^[a-z0-9][a-z0-9-]{0,63}\\.[a-z0-9][a-z0-9-]{0,63}$/"]]]
+["frame.FrameViewerShowingParams",{"path":{"segments":["/",{"bytes":-9007199254740992},"\\"],"mount":{"7":1.5,"source":{"rootId":"1-e_a","mount":{"providerId":"gs--u-837-3.f0wzppj9-","source":{"segments":[],"mount":{"source":{"segments":[],"rootId":"p--9-_"},"providerId":"b7e-v😀--y.a"},"rootId":"ijp-206-5-"}},"segments":[{"bytes":"YQ=="},"-ZZaZ /",{"bytes":"YWJjZA=="}]}},"rootId":"2w-_-"}},null,[["path.mount.source.mount.source.mount.providerId","Invalid string: must match pattern /^[a-z0-9][a-z0-9-]{0,63}\\.[a-z0-9][a-z0-9-]{0,63}$/"],["path.mount.providerId","Invalid input: expected string, received undefined"],["path.mount","Unrecognized key: \"7\""],["path.segments.1","Invalid input"]]]
+["frame.FrameViewerShowingParams",{"path":{"mount":{"source":{"x":1}},"segments":[{"bytes":"YWJj\n"},{"x":1}],"x-other":"x"}},null,[["path.rootId","Invalid input: expected string, received undefined"],["path.mount.source.rootId","Invalid input: expected string, received undefined"],["path.mount.source.segments","Invalid input: expected array, received undefined"],["path.mount.source","Unrecognized key: \"x\""],["path.mount.providerId","Invalid input: expected string, received undefined"],["path.segments.0.bytes","Invalid base64-encoded string"],["path.segments.1","Invalid input"],["path","Unrecognized key: \"x-other\""]]]
+["frame.FrameViewerShowingParams",{"path":{"rootId":"51zd--","mount":{"source":{"rootId":"p--9-_","mount":{"source":{"rootId":"6b","mount":{"providerId":"tv.n-5","source":{"rootId":"88-9r8o_-h","segments":[]}},"segments":[]},"providerId":"9c---mp-2.1c"},"segments":["Z"," ",{"bytes":"YQ=="}]},"providerId":"a1o-0-m-.9c"},"segments":["\n"]}},{"path":{"rootId":"51zd--","mount":{"source":{"rootId":"p--9-_","mount":{"source":{"rootId":"6b","mount":{"source":{"rootId":"88-9r8o_-h","segments":[]},"providerId":"tv.n-5"},"segments":[]},"providerId":"9c---mp-2.1c"},"segments":["Z"," ",{"bytes":"YQ=="}]},"providerId":"a1o-0-m-.9c"},"segments":["\n"]}}]
+["frame.FrameViewerShowingParams",{"path":{"segments":[{"bytes":"YQ=="},"😀0é中"],"mount":{"source":{"rootId":"4-__3-_","mount":{"source":{"rootId":"3","segments":[]},"providerId":"tv.n-5"},"segments":[{"bytes":""},"a-/0",{"bytes":"YWJj"}]},"providerId":"o9-i-.4--4"},"rootId":"3a"}},null,[["path.mount.source.segments.0.bytes","Too small: expected string to have >=1 characters"]]]
+["frame.FrameViewerShowingParams",{"path":{"rootId":"a__0o_02","segments":[]}}]
+["frame.FrameViewerShowingParams",{"path":{"rootId":"4-__3-_","mount":{"providerId":"6-0- .noty","another":1}}},null,[["path.mount.source","Invalid input: expected object, received undefined"],["path.mount.providerId","Invalid string: must match pattern /^[a-z0-9][a-z0-9-]{0,63}\\.[a-z0-9][a-z0-9-]{0,63}$/"],["path.mount","Unrecognized key: \"another\""],["path.segments","Invalid input: expected array, received undefined"]]]
+["frame.FrameViewerShowingParams",{"path":{"rootId":"2w-_-","segments":[{"bytes":"YQ=="}]}}]
+["frame.FrameViewerShowingParams",{"path":{"rootId":"7_5--b0_","segments":[]}}]
+["frame.FrameViewerShowingParams",null,null,[["","Invalid input: expected object, received null"]]]
+["frame.FrameViewerShowingParams",-9007199254740992,null,[["","Invalid input: expected object, received number"]]]
+["frame.FrameViewerShowingParams",{"path":{"segments":["  -  ",{"bytes":"YWJjZA=="}],"mount":{"source":{"rootId":"g__72ou8---","mount":{"source":{"segments":[],"mount":{"source":{"segments":[],"rootId":"51zd--"},"providerId":"90z55--6.2"},"rootId":"3s85-2"},"providerId":"p--y-r.71i4"},"segments":["😀",{"bytes":"YWJj"},"Z/ 00"]},"providerId":"9vf0struct.b2nm"},"rootId":"6b"}},{"path":{"rootId":"6b","mount":{"source":{"rootId":"g__72ou8---","mount":{"source":{"rootId":"3s85-2","mount":{"source":{"rootId":"51zd--","segments":[]},"providerId":"90z55--6.2"},"segments":[]},"providerId":"p--y-r.71i4"},"segments":["😀",{"bytes":"YWJj"},"Z/ 00"]},"providerId":"9vf0struct.b2nm"},"segments":["  -  ",{"bytes":"YWJjZA=="}]}}]
+["frame.FrameViewerShowingParams",{"path":{"rootId":"o_62t","mount":{"source":{"rootId":"f","segments":[{"bytes":""},{"bytes":"YWJj"},{"bytes":"YR=="}]},"providerId":"i-u--2--q-.5-o-l83-4"},"segments":[{"bytes":"YWJj"},"","\udcffa\n/"]}},null,[["path.mount.source.segments.0.bytes","Too small: expected string to have >=1 characters"]]]
+["frame.FrameViewerShowingParams",{"path":{"segments":["00a","😀",{"bytes":"YQ=="}],"mount":{"another":1,"providerId":9007199254740992},"rootId":"3"}},null,[["path.mount.source","Invalid input: expected object, received undefined"],["path.mount.providerId","Invalid input: expected string, received number"],["path.mount","Unrecognized key: \"another\""]]]
+["frame.FrameViewerShowingParams",{},null,[["path","Invalid input: expected object, received undefined"]]]
+["frame.FrameViewerShowingResult",null]
+["frame.FrameViewerShowingResult","x",null,[["","Invalid input: expected null, received string"]]]
+["frame.FrameRenditionUrlParams",{"edge":6160,"path":{"rootId":"ijp-206-5-","segments":["0aa/a0",{"bytes":"YWI="}]}},{"path":{"rootId":"ijp-206-5-","segments":["0aa/a0",{"bytes":"YWI="}]},"edge":6160}]
+["frame.FrameRenditionUrlParams",{"path":{"rootId":"f","mount":{"source":{"rootId":"f","mount":{"source":{"rootId":"3a","segments":[]},"providerId":"3.zbi-2x-"},"segments":[{"bytes":"YR=="},"-"]},"providerId":""},"segments":[]},"edge":1},null,[["path.mount.providerId","Invalid string: must match pattern /^[a-z0-9][a-z0-9-]{0,63}\\.[a-z0-9][a-z0-9-]{0,63}$/"]]]
+["frame.FrameRenditionUrlParams",{"edge":15752,"path":{"rootId":[null],"mount":{"source":{"rootId":{},"mount":{"providerId":"63.j1655","source":{"rootId":"51zd--","segments":[]}},"segments":[" -"]},"providerId":"3-9--f.18-"},"segments":[]}},null,[["path.rootId","Invalid input: expected string, received array"],["path.mount.source.rootId","Invalid input: expected string, received object"]]]
+["frame.FrameRenditionUrlParams",{"x":1},null,[["path","Invalid input: expected object, received undefined"],["edge","Invalid input: expected number, received undefined"],["","Unrecognized key: \"x\""]]]
+["frame.FrameRenditionUrlParams",{"path":{"rootId":"b-3q36b_","segments":[{"bytes":"YWI="},{"bytes":"YWJj"},{"bytes":"YQ=="}]},"edge":1926}]
+["frame.FrameRenditionUrlParams",{"path":{"segments":["0"],"rootId":"3s85-2"},"edge":16384,"another":1},null,[["","Unrecognized key: \"another\""]]]
+["frame.FrameRenditionUrlParams",{"edge":1,"path":{"segments":["\n",{"bytes":"YR=="},"é"],"mount":{"source":{"segments":[false],"mount":{"source":{"rootId":"6b","mount":{"7":true,"source":{"rootId":"b-3q36b_","segments":[]},"providerId":"f.tj0","another":1},"segments":[],"é\ud800":[],"another":1},"providerId":"7-fd-x-w.x"},"rootId":"6- 09"},"providerId":"3-.31-"},"rootId":"2w-_-"}},null,[["path.mount.source.rootId","Invalid string: must match pattern /^[a-z0-9][a-z0-9_-]{0,31}$/"],["path.mount.source.mount.source.mount","Unrecognized keys: \"7\", \"another\""],["path.mount.source.mount.source","Unrecognized keys: \"é�\", \"another\""],["path.mount.source.segments.0","Invalid input"]]]
+["frame.FrameRenditionUrlParams",{"path":{"rootId":"b-3q36b_\n","segments":[1e+300,{}]},"edge":16384},null,[["path.rootId","Invalid string: must match pattern /^[a-z0-9][a-z0-9_-]{0,31}$/"],["path.segments.0","Invalid input"],["path.segments.1","Invalid input"]]]
+["frame.FrameRenditionUrlParams",{"edge":8045,"path":{"rootId":"94___25-2","mount":{"source":{"rootId":"f","segments":[" "]},"providerId":"9c---mp-2.1c"},"segments":[]}},{"path":{"rootId":"94___25-2","mount":{"source":{"rootId":"f","segments":[" "]},"providerId":"9c---mp-2.1c"},"segments":[]},"edge":8045}]
+["frame.FrameRenditionUrlParams",{"path":{"rootId":"4-__3-_","segments":[]},"edge":14575}]
+["frame.FrameRenditionUrlParams",{"edge":10940,"path":{"rootId":"1-e_a","mount":{"providerId":"b7e-v--y.a","source":{"rootId":"3a"}},"segments":[{"other":"😀","bytes":"YQ="},{"bytes":"YWJj"}]}},null,[["path.mount.source.segments","Invalid input: expected array, received undefined"],["path.segments.0.bytes","Invalid base64-encoded string"],["path.segments.0","Unrecognized key: \"other\""]]]
+["frame.FrameRenditionUrlParams",{"path":true,"edge":5784,"other":"x"},null,[["path","Invalid input: expected object, received boolean"],["","Unrecognized key: \"other\""]]]
+["frame.FrameRenditionUrlParams",{"path":{"segments":[],"mount":{"source":{"rootId":"a__0o_02","segments":[]},"providerId":"1-e--a1-.j92k-3---d5"},"rootId":"g__72ou8---"},"edge":16384},{"path":{"rootId":"g__72ou8---","mount":{"source":{"rootId":"a__0o_02","segments":[]},"providerId":"1-e--a1-.j92k-3---d5"},"segments":[]},"edge":16384}]
+["frame.FrameRenditionUrlParams",{"edge":5378,"path":{"rootId":"88-9r8o_-h","mount":{"source":{"segments":["a",{"bytes":""}],"mount":{"source":{"rootId":"t8","segments":[]},"providerId":"90z55--6.2"},"rootId":"3"},"providerId":"i-u--2--q-.5-o-l83-4"},"segments":[{"bytes":""},"\udcff"]}},null,[["path.mount.source.segments.1.bytes","Too small: expected string to have >=1 characters"],["path.segments.0.bytes","Too small: expected string to have >=1 characters"]]]
+["frame.FrameRenditionUrlParams",{"path":{"7":[],"segments":[{"bytes":"YWJj"}]},"edge":828},null,[["path.rootId","Invalid input: expected string, received undefined"],["path","Unrecognized key: \"7\""]]]
+["frame.FrameRenditionUrlParams",{"path":{"segments":1.5},"edge":[null]},null,[["path.rootId","Invalid input: expected string, received undefined"],["path.segments","Invalid input: expected array, received number"],["edge","Invalid input: expected number, received array"]]]
+["frame.FrameRenditionUrlParams",{"edge":3760,"path":{"segments":[],"mount":{"source":{"segments":["é ﻿","/"],"mount":{"source":{"rootId":"6b","mount":{"source":{"segments":[],"rootId":"t8"},"providerId":"3-.31-"},"segments":[]},"providerId":"4yvv5d9.4w"},"rootId":"b-3q36b_"},"providerId":"b7e-v--y.a"},"rootId":"ijp-206-5-"}},{"path":{"rootId":"ijp-206-5-","mount":{"source":{"rootId":"b-3q36b_","mount":{"source":{"rootId":"6b","mount":{"source":{"rootId":"t8","segments":[]},"providerId":"3-.31-"},"segments":[]},"providerId":"4yvv5d9.4w"},"segments":["é ﻿","/"]},"providerId":"b7e-v--y.a"},"segments":[]},"edge":3760}]
+["frame.FrameRenditionUrlParams",{"edge":2393,"path":{"rootId":"9i_ul-_3","segments":[]}},{"path":{"rootId":"9i_ul-_3","segments":[]},"edge":2393}]
+["frame.FrameRenditionUrlParams",{"path":{"rootId":"7_5--b0_"},"edge":1},null,[["path.segments","Invalid input: expected array, received undefined"]]]
+["frame.FrameRenditionUrlParams",{"edge":13761,"path":{"another":1,"segments":[{"bytes":""},"中\udcff"],"mount":{"providerId":"6-0-.noty\udc80","source":{"rootId":"o_62t","segments":["x",9007199254740992]}},"rootId":"x"}},null,[["path.mount.source.segments.1","Invalid input"],["path.mount.providerId","Invalid string: must match pattern /^[a-z0-9][a-z0-9-]{0,63}\\.[a-z0-9][a-z0-9-]{0,63}$/"],["path.segments.0.bytes","Too small: expected string to have >=1 characters"],["path","Unrecognized key: \"another\""]]]
+["frame.FrameRenditionUrlParams",{"edge":1,"path":{"rootId":"9vfdlleref","segments":["\u00000"]}},{"path":{"rootId":"9vfdlleref","segments":["\u00000"]},"edge":1}]
+["frame.FrameRenditionUrlParams",{"path":{"rootId":"6b","mount":{"source":{"rootId":"g__72ou8---","segments":["/00Z0a",{"bytes":"YWI="}]},"providerId":"1-e--a1-.j92k-3---d5"},"segments":["-😀"]},"edge":16384}]
+["frame.FrameRenditionUrlParams",{"edge":12315,"path":{"rootId":"3","segments":[]}},{"path":{"rootId":"3","segments":[]},"edge":12315}]
+["frame.FrameRenditionUrlParams",{"path":{"segments":["0"],"another":1}},null,[["path.rootId","Invalid input: expected string, received undefined"],["path","Unrecognized key: \"another\""],["edge","Invalid input: expected number, received undefined"]]]
+["frame.FrameSettingsGetParams",{}]
+["frame.FrameSettingsGetParams",{"7":false},null,[["","Unrecognized key: \"7\""]]]
+["frame.FrameSettingsGetParams",{"another":1},null,[["","Unrecognized key: \"another\""]]]
+["frame.FrameSettingsGetParams",{"other":-9007199254740992},null,[["","Unrecognized key: \"other\""]]]
+["frame.FrameSettingsGetParams",{"é\ud800":1.5},null,[["","Unrecognized key: \"é�\""]]]
+["frame.FrameSettingsSetParams",{"values":{"":["😀中中中 \ud800","😀a \n \u0000","﻿\\﻿-"],"\u0000":true}}]
+["frame.FrameSettingsSetParams",{"values":{"":false}},null,[["values.","Invalid key in record"]]]
+["frame.FrameSettingsSetParams",{"values":{"-/00Z/0-a 0aZ0a00/a0--Z-a//000a//a/0--0 - -0/ //  --//aaZ-0ZZ aZ":206171247.48611218}}]
+["frame.FrameSettingsSetParams",{"values":{"\n0":123181826047218.81,"ZaaZ 0Z":0," \\😀/":["/a  ",""]}}]
+["frame.FrameSettingsSetParams",{"values":{"- 0":"中﻿"}}]
+["frame.FrameSettingsSetParams",{"another":1,"values":{" -\udcff":"Z0"}},null,[["","Unrecognized key: \"another\""]]]
+["frame.FrameSettingsSetParams",{"values":{"\u0000":"aa/Z","/0-a":""}}]
+["frame.FrameSettingsSetParams",-9007199254740992,null,[["","Invalid input: expected object, received number"]]]
+["frame.FrameSettingsSetParams",{"values":{}}]
+["frame.FrameSettingsSetParams",{"values":{"ZZ--":"\né/"}}]
+["frame.FrameSettingsSetParams",{"other":1e+300},null,[["values","Invalid input: expected record, received undefined"],["","Unrecognized key: \"other\""]]]
+["frame.FrameSettingsSetParams",{"values":{"Z Z0   / --a/a //aZaZZZ---//Z/a-0 -//Z/a/--//a -  ZZZaZ0 a Z0Zaa":"a"}}]
+["frame.FrameSettingsSetParams",{"values":{"\"\ud800\"﻿a\"\ud800﻿\\-é\ud800éZ /é\u0000a-😀\u0000中中😀\"é\ud800﻿\ud800a/Z/\udcff/0éa \udc80a中\\﻿Z0\"😀\udc80\n/éaa\udcff-\udcff\"Z\ud800 😀":false,"a ":3450920271068.162,"﻿中\" a":108375.01933408529}},null,[["values.\"�\"﻿a\"�﻿\\-é�éZ /é\u0000a-😀\u0000中中😀\"é�﻿�a/Z/�/0éa �a中\\﻿Z0\"😀�\n/éaa�-�\"Z� 😀","Invalid key in record"]]]
+["frame.FrameSettingsSetParams",{"values":{" \\😀\udcff\udc80\"中":"0-","\udcff":410826259955441.75}}]
+["frame.FrameSettingsSetParams",{"values":{"-中é\udcff":["\udc80","\"Z\udcff","-"]}}]
+["frame.FrameSettingsSetParams",{"values":{" 00":true,"aZ":""}}]
+["frame.FrameSettingsSetParams",{"values":{"-  a":"\udc80","- 0Z-":[" a"]," 0/a ":"😀"}}]
+["frame.FrameSettingsSetParams",{"values":{"":["/\\中a\n",""]}},null,[["values.","Invalid key in record"]]]
+["frame.FrameSettingsSetParams",{"values":{" -\\0\udc80\udc80\udc80/\udcff\u0000/a\udcff\n😀 -\u0000éé é\u0000- 😀  😀Z\udcff\u0000\udcff\\\udc80/é\ud800 \"中😀\\\"a\" \ud800 ﻿-a \udc80\n/中\ud800\ud800Z﻿":false}},null,[["values. -\\0���/�\u0000/a�\n😀 -\u0000éé é\u0000- 😀  😀Z�\u0000�\\�/é� \"中😀\\\"a\" � ﻿-a �\n/中��Z﻿","Invalid key in record"]]]
+["frame.FrameSettingsSetParams",{"values":false},null,[["values","Invalid input: expected record, received boolean"]]]
+["frame.FrameSettingsSetParams",{"values":{"-  ZZ  Z-Z/aaZaZ/a /--Z/ //0 -Za-ZZ-Z/ZZZ-a/- -Z/a0Za/Z -Z/0 a ":"x","éa\\中":false,"aZ \ud800":false}}]
+["frame.FrameStateSaveParams",{"path":{"rootId":"3","mount":{"providerId":"3.zbi-2x-","source":{"rootId":"3s85-2","segments":[]}},"segments":[]},"state":1.5},{"path":{"rootId":"3","mount":{"source":{"rootId":"3s85-2","segments":[]},"providerId":"3.zbi-2x-"},"segments":[]},"state":1.5}]
+["frame.FrameStateSaveParams",{"state":1e+300}]
+["frame.FrameStateSaveParams",{"path":{"rootId":"1-e_a","mount":{"source":{"rootId":"t8","mount":{"source":{"rootId":"3"},"providerId":"63.j1655"},"segments":[{"bytes":"YWJj"},"/0"," é é\udcff"]}},"segments":["\udcff中😀﻿-"]},"state":[]},null,[["path.mount.source.mount.source.segments","Invalid input: expected array, received undefined"],["path.mount.providerId","Invalid input: expected string, received undefined"]]]
+["frame.FrameStateSaveParams",{"7":[null],"state":0},null,[["","Unrecognized key: \"7\""]]]
+["frame.FrameStateSaveParams",{"path":{"segments":["\ud800","a0-","é"],"rootId":"ijp-206-5-"},"state":null},{"path":{"rootId":"ijp-206-5-","segments":["\ud800","a0-","é"]},"state":null}]
+["frame.FrameStateSaveParams",{"state":""}]
+["frame.FrameStateSaveParams",{"path":{"rootId":"f","segments":[],"another":1},"state":true},null,[["path","Unrecognized key: \"another\""]]]
+["frame.FrameStateSaveParams",{"state":"😀"}]
+["frame.FrameStateSaveParams",{"path":{"segments":[{"bytes":"YWJj"},"﻿-a//\udcff",{"bytes":"YWJj"}],"rootId":"3a"},"state":9007199254740992},{"path":{"rootId":"3a","segments":[{"bytes":"YWJj"},"﻿-a//\udcff",{"bytes":"YWJj"}]},"state":9007199254740992}]
+["frame.FrameStateSaveParams",{"path":{"rootId":"3a","segments":[{"bytes":-9007199254740992},"-/\n",{"bytes":"YQ==YQ=="}]},"state":"7"},null,[["path.segments.0","Invalid input"],["path.segments.2.bytes","Invalid base64-encoded string"]]]
+["frame.FrameStateSaveParams",{"state":1.5,"path":{"rootId":"94___25-2","segments":[{"bytes":""},{"bytes":"YQ=="}]}},null,[["path.segments.0.bytes","Too small: expected string to have >=1 characters"]]]
+["frame.FrameStateSaveParams",{"path":{"rootId":"b-3q\n36b_","segments":["",{"bytes":"YWJj","other":[]},[null]]},"state":"\udc80"},null,[["path.rootId","Invalid string: must match pattern /^[a-z0-9][a-z0-9_-]{0,31}$/"],["path.segments.0","Too small: expected string to have >=1 characters"],["path.segments.1","Unrecognized key: \"other\""],["path.segments.2","Invalid input"]]]
+["frame.FrameStateSaveParams",{"path":{"segments":[{"bytes":"YWJj"},{"bytes":""},{"bytes":"YWJj"}],"rootId":"t8"},"state":true},null,[["path.segments.1.bytes","Too small: expected string to have >=1 characters"]]]
+["frame.FrameStateSaveParams",{"path":{"segments":[],"rootId":"t8"},"state":"😀"},{"path":{"rootId":"t8","segments":[]},"state":"😀"}]
+["frame.FrameStateSaveParams",{"path":{"segments":[{"bytes":"YQ"}],"rootId":"b-3q\n36b_"},"state":true},null,[["path.rootId","Invalid string: must match pattern /^[a-z0-9][a-z0-9_-]{0,31}$/"],["path.segments.0.bytes","Invalid base64-encoded string"]]]
+["frame.FrameStateSaveParams",{"x-other":"😀","state":"x"},null,[["","Unrecognized key: \"x-other\""]]]
+["frame.FrameStateSaveParams",{"state":[null],"path":{"rootId":"88-9r8o_-h","mount":{"source":{"segments":["-ZZ a "],"mount":{"source":{"rootId":"9vfdlleref","segments":[]},"providerId":"ll.9l-62w"},"rootId":"3a"},"providerId":"5f1-3a.35"},"segments":[{"bytes":"YR=="},"-0","a"]}},{"path":{"rootId":"88-9r8o_-h","mount":{"source":{"rootId":"3a","mount":{"source":{"rootId":"9vfdlleref","segments":[]},"providerId":"ll.9l-62w"},"segments":["-ZZ a "]},"providerId":"5f1-3a.35"},"segments":[{"bytes":"YR=="},"-0","a"]},"state":[null]}]
+["frame.FrameStateSaveParams",{"state":0}]
+["frame.FrameStateSaveParams",{"path":{"mount":{"providerId":"gs--u-837-3.f0wzppj9-","source":-1},"rootId":"f"},"state":{"x":1}},null,[["path.mount.source","Invalid input: expected object, received number"],["path.segments","Invalid input: expected array, received undefined"]]]
+["frame.FrameStateSaveParams",{"path":{"segments":[],"mount":{"source":{"rootId":"b-3q😀36b_","mount":{"providerId":"6-0-.noty\n"},"segments":[9007199254740992,"7",{"x-other":1.5,"bytes":"YWI="}]},"providerId":"9c---mp-2.1c"},"rootId":1.5},"state":{}},null,[["path.rootId","Invalid input: expected string, received number"],["path.mount.source.rootId","Invalid string: must match pattern /^[a-z0-9][a-z0-9_-]{0,31}$/"],["path.mount.source.mount.source","Invalid input: expected object, received undefined"],["path.mount.source.mount.providerId","Invalid string: must match pattern /^[a-z0-9][a-z0-9-]{0,63}\\.[a-z0-9][a-z0-9-]{0,63}$/"],["path.mount.source.segments.0","Invalid input"],["path.mount.source.segments.2","Unrecognized key: \"x-other\""]]]
+["frame.FrameStateSaveParams",{"path":{"segments":[{"bytes":"YWJj"},{"bytes":"YWJjZA=="},"\n\udcff\ud800\\😀"],"rootId":"f"},"state":9007199254740992},{"path":{"rootId":"f","segments":[{"bytes":"YWJj"},{"bytes":"YWJjZA=="},"\n\udcff\ud800\\😀"]},"state":9007199254740992}]
+["frame.FrameStateSaveParams",{"path":{"segments":["//","","\"\"éZ"],"rootId":"88-9r8o_-h"},"state":{"x":1}},{"path":{"rootId":"88-9r8o_-h","segments":["//","","\"\"éZ"]},"state":{"x":1}}]
+["frame.FrameStateSaveParams",{"state":[null]}]
+["frame.FrameStateSaveParams",{"state":[],"path":{"rootId":{"x":1},"mount":{"source":{"7":[null],"rootId":"b-3q\n36b_","mount":{"providerId":{"x":1},"source":{"segments":[],"mount":{"source":{"rootId":false,"segments":[]},"providerId":"6-0-.noty\udc80"},"rootId":"4-__3-_"}},"segments":[]},"providerId":"b7e-v😀--y.a"},"segments":[{"bytes":"YQ"},{"another":1,"bytes":"YQ=="}],"another":1}},null,[["path.rootId","Invalid input: expected string, received object"],["path.mount.source.rootId","Invalid string: must match pattern /^[a-z0-9][a-z0-9_-]{0,31}$/"],["path.mount.source.mount.source.mount.source.rootId","Invalid input: expected string, received boolean"],["path.mount.source.mount.source.mount.providerId","Invalid string: must match pattern /^[a-z0-9][a-z0-9-]{0,63}\\.[a-z0-9][a-z0-9-]{0,63}$/"],["path.mount.source.mount.providerId","Invalid input: expected string, received object"],["path.mount.source","Unrecognized key: \"7\""],["path.mount.providerId","Invalid string: must match pattern /^[a-z0-9][a-z0-9-]{0,63}\\.[a-z0-9][a-z0-9-]{0,63}$/"],["path.segments.0.bytes","Invalid base64-encoded string"],["path.segments.1","Unrecognized key: \"another\""],["path","Unrecognized key: \"another\""]]]
+["frame.FrameStateSaveResult",null]
+["frame.FrameStateSaveResult",1.5,null,[["","Invalid input: expected null, received number"]]]
+["frame.FrameTaskStartParams",{"input":9007199254740992,"taskId":"é\\"},{"taskId":"é\\","input":9007199254740992}]
+["frame.FrameTaskStartParams",{"taskId":"0😀 \u0000 ","input":{}}]
+["frame.FrameTaskStartParams",{"taskId":"\ud800\n中\ud800","input":-1,"title":"Z0Za//-Za //-aZ/aa Za/a/-Z0Za/Z//0 Z- a/-0Za Z0  a-0ZZ-Za0aaZ/--/a-/Z/ZZ/ -//Za--a a/Z a0 Z -Za / -ZZ/0  0 a-a-   aa --- Z/aZ /0---0ZZ0-Z-0ZZ/ -ZZ ZZ aa 0Z -Z-0a-Z-0Z-a-0Z-a/00ZZ0Z Z ---Z-a0ZZ0aaaZ /-"}]
+["frame.FrameTaskStartParams",{"taskId":1e+300,"input":9007199254740992},null,[["taskId","Invalid input: expected string, received number"]]]
+["frame.FrameTaskStartParams",{"taskId":"a0aa0 /-Zaa-0-a Z-/0/ZZZ-Z Z/a-   /-/--Z00 Z/ZZ 00ZZa-0a/- - /Za/0000/   Z-Z/ZZZ0-a/0/0aa/-0  /ZaZ00/0--Zaa--0 0aZ-/aZ-Z-Z0-Za  a ","input":null,"title":"\u0000/"}]
+["frame.FrameTaskStartParams",{"input":"7","taskId":"////Za"},{"taskId":"////Za","input":"7"}]
+["frame.FrameTaskStartParams",{"input":0,"taskId":"\u0000中\udc80"},{"taskId":"\u0000中\udc80","input":0}]
+["frame.FrameTaskStartParams",{"taskId":"中","input":-1,"title":"éZéa\udc80"}]
+["frame.FrameTaskStartParams",{"taskId":"/","input":null}]
+["frame.FrameTaskStartParams",{"title":"Z","input":false,"taskId":"\u0000Z /aZ\udc80"},{"taskId":"\u0000Z /aZ\udc80","input":false,"title":"Z"}]
+["frame.FrameTaskStartParams",{"taskId":"\udc80","input":0,"title":"-0- -- "}]
+["frame.FrameTaskStartParams",{"input":0,"other":1.5},null,[["taskId","Invalid input: expected string, received undefined"],["","Unrecognized key: \"other\""]]]
+["frame.FrameTaskStartParams",{"input":1.5,"taskId":"-Z \udc80\u00000-"},{"taskId":"-Z \udc80\u00000-","input":1.5}]
+["frame.FrameTaskStartParams",{"taskId":" Z/0","input":"","title":"😀 \u0000"}]
+["frame.FrameTaskStartParams",{"taskId":"Za/000 Z- -  /--0Z Z a/a0/-Z/0//Z/0a0/ 0 //aZ/aZZ-a-0 /Z--aZ/  a0a    /Z0a0 0a a -a-  aa   0a0a-- /Z  -0-/Z--/aZ0Z ZZ/-0a/ZZ0a a0Z","title":"\ud800\"\ud8000 ZZ","another":1},null,[["input","Invalid input: expected nonoptional, received undefined"],["","Unrecognized key: \"another\""]]]
+["frame.FrameTaskStartParams",{"taskId":"中a\u0000\udcffaé","input":"","title":"é0/\udc80😀"}]
+["frame.FrameTaskStartParams",{"input":[],"taskId":"Z\u0000"},{"taskId":"Z\u0000","input":[]}]
+["frame.FrameTaskStartParams",{"title":" ","input":{"x":1},"taskId":"/"},{"taskId":"/","input":{"x":1},"title":" "}]
+["frame.FrameTaskStartParams",{"input":9007199254740992,"taskId":" -a"},{"taskId":" -a","input":9007199254740992}]
+["frame.FrameTaskStartParams",{"taskId":"","input":{},"another":1},null,[["taskId","Too small: expected string to have >=1 characters"],["","Unrecognized key: \"another\""]]]
+["frame.FrameTaskStartParams",{"taskId":"\udcff\udc80\u00000é😀é","input":[]}]
+["frame.FrameTaskStartParams",{"taskId":"a-a0/","input":[null],"title":" 0 Z0 -"}]
+["frame.FrameTaskStartParams",{"title":"Z 0 ﻿","input":0,"taskId":""},null,[["taskId","Too small: expected string to have >=1 characters"]]]
+["frame.FrameTaskStartParams",{"title":{},"input":-1,"taskId":"- "},null,[["title","Invalid input: expected string, received object"]]]
+["frame.FrameTaskStartResult",{"jobId":"-dU_-N-I"}]
+["frame.FrameTaskStartResult",{"jobId":"na\nme"},null,[["jobId","Invalid string: must match pattern /^[A-Za-z0-9_-]{1,64}$/"]]]
+["frame.FrameTaskStartResult",{"jobId":9007199254740992},null,[["jobId","Invalid input: expected string, received number"]]]
+["frame.FrameTaskStartResult",{"another":1,"jobId":"ct07R-Ch_-_"},null,[["","Unrecognized key: \"another\""]]]
+["frame.FrameTaskStartResult",{"jobId":"k3_"}]
+["frame.FrameTaskStartResult",{},null,[["jobId","Invalid input: expected string, received undefined"]]]
+["frame.FrameTaskStartResult",{"jobId":"_dSjt_-_"}]
+["frame.FrameTaskStartResult",{"jobId":"-2_-xuO_"}]
+["frame.FrameTaskStartResult",{"jobId":"--"}]
+["frame.FrameTaskStartResult",{"jobId":"4g-3_😀l---n-"},null,[["jobId","Invalid string: must match pattern /^[A-Za-z0-9_-]{1,64}$/"]]]
+["frame.FrameTaskStartResult",{"jobId":"-9Vi_"}]
+["frame.FrameTaskStartResult",{"jobId":"\udc80","x-other":""},null,[["jobId","Invalid string: must match pattern /^[A-Za-z0-9_-]{1,64}$/"],["","Unrecognized key: \"x-other\""]]]
+["frame.FrameTaskStartResult",{"jobId":"oper"}]
+["frame.FrameTaskStartResult",{"jobId":"_58Fd"}]
+["frame.FrameTaskStartResult","7",null,[["","Invalid input: expected object, received string"]]]
+["frame.FrameTaskStartResult",{"jobId":"ct07R-Ch_-_"}]
+["frame.FrameTaskStartResult",{"jobId":"rCT3---j9"}]
+["frame.FrameTaskStartResult",{"jobId":"2-_v9_"}]
+["frame.FrameTaskStartResult",{"jobId":false},null,[["jobId","Invalid input: expected string, received boolean"]]]
+["frame.FrameTaskStartResult",{"jobId":"k3_","another":1},null,[["","Unrecognized key: \"another\""]]]
+["frame.FrameTaskStartResult",{"jobId":"😀"},null,[["jobId","Invalid string: must match pattern /^[A-Za-z0-9_-]{1,64}$/"]]]
+["frame.FrameTaskCancelParams",{"jobId":"-Sx-I-8-"}]
+["frame.FrameTaskCancelParams",{"jobId":"4g-3_😀l---n-"},null,[["jobId","Invalid string: must match pattern /^[A-Za-z0-9_-]{1,64}$/"]]]
+["frame.FrameTaskCancelParams",{"jobId":true},null,[["jobId","Invalid input: expected string, received boolean"]]]
+["frame.FrameTaskCancelParams",{"jobId":"2-_v9_"}]
+["frame.FrameTaskCancelParams",{"jobId":"ANakz_--P2_5"}]
+["frame.FrameTaskCancelParams",{"7":false,"jobId":"na\nme"},null,[["jobId","Invalid string: must match pattern /^[A-Za-z0-9_-]{1,64}$/"],["","Unrecognized key: \"7\""]]]
+["frame.FrameTaskCancelParams",{"jobId":"g-3_l---n-"}]
+["frame.FrameTaskCancelParams",{"jobId":"-dU_-N-I"}]
+["frame.FrameTaskCancelParams",{"jobId":"na😀me"},null,[["jobId","Invalid string: must match pattern /^[A-Za-z0-9_-]{1,64}$/"]]]
+["frame.FrameTaskCancelParams",false,null,[["","Invalid input: expected object, received boolean"]]]
+["frame.FrameTaskCancelParams",{"jobId":"_dSjt_-_"}]
+["frame.FrameTaskCancelParams",{"jobId":"oper"}]
+["frame.FrameTaskCancelParams",{"jobId":"_2-"}]
+["frame.FrameTaskCancelParams",{"jobId":9007199254740992},null,[["jobId","Invalid input: expected string, received number"]]]
+["frame.FrameTaskCancelParams",{"jobId":"rCT3---j9"}]
+["frame.FrameTaskCancelParams",{"other":true,"jobId":""},null,[["jobId","Invalid string: must match pattern /^[A-Za-z0-9_-]{1,64}$/"],["","Unrecognized key: \"other\""]]]
+["frame.FrameTaskCancelParams",{"jobId":"c2-f27-E9_-"}]
+["frame.FrameTaskCancelParams",{"jobId":"k3_"}]
+["frame.FrameTaskCancelParams",{"jobId":"ap"}]
+["frame.FrameTaskCancelResult",null]
+["frame.FrameKvGetParams",{"key":"é😀0éé"}]
+["frame.FrameKvGetParams",{"key":"0"}]
+["frame.FrameKvGetParams",{"key":"//Z Z0a"}]
+["frame.FrameKvGetParams",{"key":false},null,[["key","Invalid input: expected string, received boolean"]]]
+["frame.FrameKvGetParams",{"key":" 0aZa  --ZZZa/0Za-Za0a-0aa0/0a/  -0-/Z/a/a/Z/-Z/Z-a0/-/a /-Z//-0/a a-/Z-00//Z0Z-a-aa --0Z a-0Za0-Z00Z0    0aa- -a Za-a/a-Z- -a-/Za-00-/ /-Z/-Za-//  ZaZ0-Z0a/Z/--Za/  Z-- /a Z-/Za0 0ZZZ 0/Z//0/aaZ0aa-000aZa0 aaa/0--0a/ZZ0 /-/Z a //0Z a0// Z -Z   aaa -a/aa00"}]
+["frame.FrameKvGetParams",{"key":"Z\udc80-\udc80\""}]
+["frame.FrameKvGetParams",{"key":"éaé\" "}]
+["frame.FrameKvGetParams",{"key":"a0--  a--0/Z a0/aaa0a/-Za- 000/aZ--/ -aZ-/0-ZZ//a0 -0    Z/Z//-/0//0Zaaaa-0 0/  --00a 0 - /Z-  0 / -Za/  /Z/0/ Z/Z/Z0/a 0/ZZ-ZZZ aZa /Z0Za0aa  /0/Z//0Z-Z/ Z--ZZZ/Z -Z- /--- 0   a/ - Z0/ZZZ-Za /a0//-a ---0/--/0Z/aaZ/Za-0-/0/00/a0Z  a0a/0-aZa-0/00/ /-aZaaaa ","another":1},null,[["","Unrecognized key: \"another\""]]]
+["frame.FrameKvGetParams",{"key":"-a/- a"}]
+["frame.FrameKvGetParams",{"key":"-0Za a-"}]
+["frame.FrameKvGetParams",{"other":{"x":1},"key":[]},null,[["key","Invalid input: expected string, received array"],["key","Too small: expected array to have >=1 items"],["","Unrecognized key: \"other\""]]]
+["frame.FrameKvGetParams","",null,[["","Invalid input: expected object, received string"]]]
+["frame.FrameKvGetParams",{"key":"a0/  //"}]
+["frame.FrameKvGetParams",{"key":" -Z00Z/"}]
+["frame.FrameKvGetParams",{"key":"\ud800"}]
+["frame.FrameKvGetParams",{"key":"/0"}]
+["frame.FrameKvGetParams",{"key":"0 "}]
+["frame.FrameKvGetParams",{"key":"\\\udcff"}]
+["frame.FrameKvGetParams",{"key":"\né-é \\\u0000"}]
+["frame.FrameKvGetParams",{"key":" 0 Z00-  Z  0aa0/0-0Z0  Z//0/ //Z/0/000 /00a0-a /  a-aa-Za-0 -0-Zaaa0Za--  0/aZZa/00aa-  /// a0/Z- //aa0-0- /0-Z0-Z0ZZ  -0a-a/a-aa //Z/00  a/Z-0a 0Z0//Z0a/Z- 0-/Z/a  Z0-- -a -a-a--0ZZZ-0a Z   Z-0a/0--0-0/a/ 0-/ 0 ---Z - a0 / Z/0a-Z///Za000a-a/0a-a/0Z//aZ "}]
+["frame.FrameKvGetParams",{"key":"/-a"}]
+["frame.FrameKvGetParams",{"key":[null]},null,[["key","Invalid input: expected string, received array"]]]
+["frame.FrameKvGetParams",{"key":"\udcffZ "}]
+["frame.FrameKvGetParams",{"key":"中","other":true},null,[["","Unrecognized key: \"other\""]]]
+["frame.FrameKvGetResult",{"value":[null]}]
+["frame.FrameKvGetResult",{"value":"\udc80"}]
+["frame.FrameKvGetResult",{"other":0,"value":"7"},null,[["","Unrecognized key: \"other\""]]]
+["frame.FrameKvGetResult",{}]
+["frame.FrameKvGetResult",{"value":"😀"}]
+["frame.FrameKvGetResult",{"value":0}]
+["frame.FrameKvGetResult",{"another":1,"value":false},null,[["","Unrecognized key: \"another\""]]]
+["frame.FrameKvGetResult",{"value":-1}]
+["frame.FrameKvGetResult",{"another":1,"value":"7"},null,[["","Unrecognized key: \"another\""]]]
+["frame.FrameKvGetResult",{"value":{"x":1}}]
+["frame.FrameKvGetResult",{"value":"x"}]
+["frame.FrameKvGetResult",[],null,[["","Invalid input: expected object, received array"]]]
+["frame.FrameKvGetResult",{"value":{}}]
+["frame.FrameKvGetResult",{"value":9007199254740992}]
+["frame.FrameKvGetResult",{"value":""}]
+["frame.FrameKvSetParams",{"key":"﻿0-/﻿é","value":{"x":1}}]
+["frame.FrameKvSetParams",{"key":"\"é\ud800﻿-","value":-9007199254740992}]
+["frame.FrameKvSetParams",{"key":"ZZ0a---"},null,[["value","Invalid input: expected nonoptional, received undefined"]]]
+["frame.FrameKvSetParams",{"key":"Z0","value":"7"}]
+["frame.FrameKvSetParams",{"key":"///0-/a ZZa00-0//0 /--Z-/Z--aZZaa-Z a-a a aa-a a0 00a/-  -Z/ 0 0- - /Zaa0Z0 Z/ 0Z0 Z-//0 0a 0Z/0 /a  a-ZZ 00/aaaZ  --aa--Z00-ZZa/0ZZ0 /Z-Zaa-0Za//a 000Z0 0a0--/a -0/a a -/ - 0-a0Zaa0a0Z/a-/0-a0-0 a Z0  Z00/0/a// a ZZ/aZ-/a/ a-Z-ZZ0a0/ZaZa / 0a 00aa0-0-/0 a","value":{"x":1}}]
+["frame.FrameKvSetParams",{"key":"Z","value":false}]
+["frame.FrameKvSetParams",null,null,[["","Invalid input: expected object, received null"]]]
+["frame.FrameKvSetParams",{"key":"中é\"\"\udcff","value":null,"other":null,"another":1},null,[["","Unrecognized keys: \"other\", \"another\""]]]
+["frame.FrameKvSetParams",{"value":false,"key":"é"},{"key":"é","value":false}]
+["frame.FrameKvSetParams",{"key":[null],"value":true},null,[["key","Invalid input: expected string, received array"]]]
+["frame.FrameKvSetParams",{"key":"0aZ/aZZ","value":"😀"}]
+["frame.FrameKvSetParams",{"value":true,"key":"7"},{"key":"7","value":true}]
+["frame.FrameKvSetParams",{"key":" /\\0 -\u0000","value":"x"}]
+["frame.FrameKvSetParams",{"value":1e+300,"key":"é0\"\udc80\""},{"key":"é0\"\udc80\"","value":1e+300}]
+["frame.FrameKvSetParams",{"key":"中-- é","value":{}}]
+["frame.FrameKvSetParams",{"key":"é\n","value":[null]}]
+["frame.FrameKvSetParams",{"key":"/-0a/Z","value":"😀"}]
+["frame.FrameKvSetParams",{"value":false,"key":-9007199254740992},null,[["key","Invalid input: expected string, received number"]]]
+["frame.FrameKvSetParams",{"key":"  \udc80𐃿é😀\ud800a ﻿é/0é -😀0中  é a\ud800-\na\n/\u00000é\udc80\n \udcff﻿\u0000\\\udcff 😀\\é-\udc80\ud800 \udc80\"é0中中 /\ud800\n\ud800\u0000\udc80𐂀é/\ud8000-Z\\中\udcff\\ 中é\\Z\ud800 中 \ud800 \"\udc800\\﻿\"﻿a\udc80a é\u0000Z \udc80a😀😀\u0000\udcfféZ\n/\udcff\" 😀Z/﻿a/ aZ\"é/é-﻿Z\\-\ud800\ud800  \"中\ud800\"\"/\u0000中-\u0000\udc8000 -\n\"0ééa\u0000/é𐂀\udcff\ud8000 0\udc80 \udcffaé\\\u0000é\"Z0\udc80\udc80a😀-éé\n\ud800﻿\udcff0\udc80/a\ud800aé\udc80Z\\a中é﻿a-\\é\udc80 \"0﻿é\udcff中 a😀 Z\néZ \u0000a0中a\ud800 \ud800é\udcfféa Z\\﻿- \\\n\udc80ZéZ","value":-1},null,[["key","Too big: expected string to have <=256 characters"]]]
+["frame.FrameKvSetParams",{},null,[["key","Invalid input: expected string, received undefined"],["value","Invalid input: expected nonoptional, received undefined"]]]
+["frame.FrameKvSetParams",{"key":"a﻿\\ \\\\😀","value":-9007199254740992}]
+["frame.FrameKvSetParams",{"value":{},"key":"0"},{"key":"0","value":{}}]
+["frame.FrameKvSetParams",{"value":1e+300,"key":"\\😀 0é\" \\a/😀-\u0000\udc80中\udcffé😀\u0000-\n00 -\né😀\ud800\"0😀0\"𐃿\udc80\udc80\" 中\u0000中\\\\\u0000\u0000﻿é0\"\u0000\ud800/a\u0000😀ééZ\n\" \n 中\udcffé中\udc80\udc80Za-\"é\\ a\" \\a/a😀﻿\né\\\u0000-\udcff\ud800é中 Z\u0000 \\﻿\\ 😀a﻿😀/Z\né\"é😀\n中\" \\﻿\" \udc80\\/é😀\\\"\u0000éZ﻿\udc80中é-\\Z\\\"﻿\\a中中\udcff\ud800😀中0\udcff0\ud800-中/\\éZ0\" \n\u0000\udc80﻿\udc80-é\n\\ -é\udc80😀é\udc800 Z/ é﻿\udcff\n é\u0000 ﻿Z\udcff中😀ZZZ 0 Z\udc80\u0000﻿\na﻿/éa0aé\ud800😀😀中﻿﻿ \ud800aa\ud800-\udc80𐂀 é \udcff\"\udc80\"﻿😀0"},null,[["key","Too big: expected string to have <=256 characters"]]]
+["frame.FrameKvSetParams",{"key":"/a"},null,[["value","Invalid input: expected nonoptional, received undefined"]]]
+["frame.FrameKvSetResult",null]
+["frame.FrameKvSetResult",-1,null,[["","Invalid input: expected null, received number"]]]
+["frame.FrameKvSetResult",1e+300,null,[["","Invalid input: expected null, received number"]]]
+["frame.FrameKvDeleteParams",{"key":"/Z --Z"}]
+["frame.FrameKvDeleteParams",{"key":-1},null,[["key","Invalid input: expected string, received number"]]]
+["frame.FrameKvDeleteParams",{"key":"😀"}]
+["frame.FrameKvDeleteParams",{"key":[null],"x-other":{}},null,[["key","Invalid input: expected string, received array"],["","Unrecognized key: \"x-other\""]]]
+["frame.FrameKvDeleteParams",{"key":" 0"}]
+["frame.FrameKvDeleteParams",{},null,[["key","Invalid input: expected string, received undefined"]]]
+["frame.FrameKvDeleteParams",{"key":"Za0Z0 -"}]
+["frame.FrameKvDeleteParams",{"key":"/a\n"}]
+["frame.FrameKvDeleteParams",{"another":1,"key":"/ Z-Z"},null,[["","Unrecognized key: \"another\""]]]
+["frame.FrameKvDeleteParams",{"key":[null]},null,[["key","Invalid input: expected string, received array"]]]
+["frame.FrameKvDeleteParams",{"key":"00a"}]
+["frame.FrameKvDeleteParams",{"key":"Z\ud800﻿﻿𐂀 中😀😀-\u0000/\udc80-a0\n\né中\u0000\n \ud800a😀😀-﻿ /😀中 é0\n-0aZa\\ \u0000-\" ﻿0 ﻿-é\nZéa😀\\﻿😀é中\udc80Z\u0000\udcff\"\n é\n é\udc80\udc80中0éZ-\\\ud800\n😀😀😀éé\udcffé/﻿\udc80\\﻿\"éZ\n\né\udc80 \u0000\udcff\udcffa/Zaé\\\ud800﻿0é/Z﻿/𐃿\u00000é- Z\"﻿\udcff😀\udc80\" 中\\-\\0😀😀0é﻿﻿a0\ud800Z中é﻿\udcff﻿-\u0000\n/0 0😀/\na\na\u0000﻿/\udc80\\0﻿é\udcff\ud800/a0\ud800Z\udcff/\udc80Z-Z\n0\u0000-\\\udcff0中a\\😀\"中 \udcffé\udcff😀\ud800\"😀\u0000a - a\udc80é中a\udc80﻿\udcffa\\\udcff\udcff0\ud800 ﻿😀\udcff\n\udc80\u0000\u0000Z﻿\udc80\\Z﻿ "},null,[["key","Too big: expected string to have <=256 characters"]]]
+["frame.FrameKvDeleteParams",{"key":"-a"}]
+["frame.FrameKvDeleteParams",{"key":"😀\udcff\u0000﻿0"}]
+["frame.FrameKvDeleteParams",{"key":"\udcff"}]
+["frame.FrameKvDeleteParams",{"key":"éaZ0"}]
+["frame.FrameKvDeleteParams",{"key":"/ Z//- "}]
+["frame.FrameKvDeleteParams","\udc80",null,[["","Invalid input: expected object, received string"]]]
+["frame.FrameKvDeleteParams",{"key":"é\udc80"}]
+["frame.FrameKvDeleteParams",{"other":"7","key":"0 -"},null,[["","Unrecognized key: \"other\""]]]
+["frame.FrameKvDeleteParams",{"key":"-/0a--/"}]
+["frame.FrameKvDeleteParams",{"key":"7"}]
+["frame.FrameKvDeleteResult",null]
+["frame.FrameKvListParams",{"prefix":"a///"}]
+["frame.FrameKvListParams",{"prefix":""}]
+["frame.FrameKvListParams",{"prefix":"/\udcff\"é\ud800中\udc80\n\ud800Z -a-\udcff\na\"aa \udc80\udc80\\é\ud800\na\"中a0﻿\ud800\n0-﻿éé\"\u0000 a\udc8000\"\n/\\éa中😀﻿﻿\udcff\\é-\\中-中0中\udc80\udcffé\u0000 \ud800﻿\udcff\u0000😀\u0000\u0000 é\"中 \néZ-Z\ud800﻿ 0\n\\\"\\\udc80a\udcff中 \udcff﻿\"Zé\udc80\\0aa\nZ中 😀a\ud800-\u0000\udcff \néa/﻿\udcffé﻿-\\𐂀\udcffé﻿﻿-\udcff-0\"\"\u0000\n\udc80\u0000a\u0000é\u0000-\n\"\nZ  😀\ud800é\n\n 0\udcff﻿\udcff0 中\né- é\\\u0000\u0000-/ \"\u0000/😀0-😀\u00000\n0-éZa\"\ud800 😀/  é \n -\\ ﻿﻿\ud800﻿-\"\né\n中Z 0a\u0000\udcff\"\n\"-a\n\\\n\n中é\u0000-aé😀/ \u0000中"},null,[["prefix","Too big: expected string to have <=256 characters"]]]
+["frame.FrameKvListParams","😀",null,[["","Invalid input: expected object, received string"]]]
+["frame.FrameKvListParams",{}]
+["frame.FrameKvListParams",{"prefix":"😀\u0000"}]
+["frame.FrameKvListParams",{"7":null},null,[["","Unrecognized key: \"7\""]]]
+["frame.FrameKvListParams",{"prefix":"\udcff"}]
+["frame.FrameKvListParams",{"prefix":"Z "}]
+["frame.FrameKvListParams",{"prefix":"𐂀"}]
+["frame.FrameKvListParams",{"prefix":"\\\"\ud800 \ud800\"\\  中\u0000  \udc80-é ZZa \"/中 \n0中\u0000\ud800 -  \u0000\udc80\u0000 中😀😀éaa\ud800Z\n\udc80-\udc80é \ud800﻿ \"\n﻿-\n\u0000é\udcff//a\udcff 中\udc80é\n﻿ \u0000﻿\udcff\udc80😀 😀﻿-\"é\udc80aZ\ud800é\\\" /\\中é\u0000\\\\\udcff- Z \u0000😀-a中-中\\/\u0000﻿﻿\n\udcff\ud800\n\n Z﻿ \"/\udc80\\\ud800é0 0\né\"0Z\\\nZ\"éé中0中\\ \\0\udc80Z-😀-/😀Z/ -\u0000aa中﻿\néé 😀中- Z 😀\na\" \udcff\n\u0000中\n\ud800\udcffé\" é\"é中/é\\\"Z\\\"\ud800é\udc80\ud800\"-Zé\\0/é😀 ﻿-\u0000\u0000é-\" \udc80\udcff\udcff\n中 \ud800Z/\ud800/\n \u0000"},null,[["prefix","Too big: expected string to have <=256 characters"]]]
+["frame.FrameKvListParams",{"prefix":"a0// /a0a/ZZ/Za-0 / ZZ 0 Z /0 --Z-aa - /-  ZZ/a/    -/00a00- /-0-/ /a-ZZa -Z00/0-/00-a/-/0-0Z0Zaa- Z0aZ/a/--Z0/0aa /Z -// /Z a a00/0--0/0/aZ00    a// a-Za0a0-a0Z0aZ/ZaZ0    -0/  aZa  0-ZZ/a /0 Z/Z0Z-aa-0 /Zaaaa /0a-Za/- Z-/-a0--0/-Z a/0-/aaa0 -a-/0aa-000a "}]
+["frame.FrameKvListParams",{"prefix":"/-a 0"}]
+["frame.FrameKvListParams",{"prefix":" /\udc80"}]
+["frame.FrameKvListParams",{"prefix":"000Z/ /-Z/ 00/ Z 0Z /////-- a00Z-//a0Z- a/ -/-  a0-///0/ / 00Za00/ / Z- ZZ- Z/Z0   aZZ  aZZaZ/ /0Z- 0-0a/ ZZ/ 0/ /Z -/-0aZ//Z00a- a//0/00 Z-Z/- a0  Z/- /Za-000/-a0-Z-aZ-aZa-/aZ-a0 --/Z--00- Z0 a-0/aa0Z-/-// -0Z0a0/0-/a0  0-0//--aa0-a  -Z0aZ-a/Z-a-a Z/0ZZ//"}]
+["frame.FrameKvListParams",{"prefix":"Z00-Z"}]
+["frame.FrameKvListParams","\udc80",null,[["","Invalid input: expected object, received string"]]]
+["frame.FrameKvListParams",{"prefix":"a中0\udc80 "}]
+["frame.FrameKvListParams",{"prefix":"\"-Z\udc80"}]
+["frame.FrameKvListParams",{"prefix":"\" 0 Z"}]
+["frame.FrameKvListResult",{"keys":[""]}]
+["frame.FrameKvListResult",{"keys":["Z 0--"," "]}]
+["frame.FrameKvListResult",{"7":1e+300,"keys":[" ","a0/Z0"]},null,[["","Unrecognized key: \"7\""]]]
+["frame.FrameKvListResult",9007199254740992,null,[["","Invalid input: expected object, received number"]]]
+["frame.FrameKvListResult",{"keys":[]}]
+["frame.FrameKvListResult",{"keys":["","0-0 ","\""]}]
+["frame.FrameKvListResult",{"keys":["Z/-/","0//-- ","é"]}]
+["frame.FrameKvListResult",{"keys":[null,"a"]},null,[["keys.0","Invalid input: expected string, received null"]]]
+["frame.FrameKvListResult",{"keys":["a-"]}]
+["frame.FrameKvListResult",{"keys":["aaZa0"]}]
+["frame.FrameKvListResult",{"keys":["-/--a0","/- ","\\\udc80\udcff😀 \n"]}]
+["frame.FrameKvListResult",{"keys":["aa-Z","","00"]}]
+["frame.FrameKvListResult",{"keys":-1},null,[["keys","Invalid input: expected array, received number"]]]
+["frame.FrameKvListResult",{"keys":1e+300},null,[["keys","Invalid input: expected array, received number"]]]
+["frame.FrameKvListResult",{"keys":["0/-//",""]}]
+["frame.FrameKvListResult",{"keys":["0 Z\"éa",""," a/-/"]}]
+["frame.FrameKvListResult",{"7":false,"keys":["","Z"]},null,[["","Unrecognized key: \"7\""]]]
+["frame.FrameKvListResult",{"keys":["ZZ-","--Z-Z"],"é\ud800":""},null,[["","Unrecognized key: \"é�\""]]]
+["frame.FrameKvListResult",{"keys":["\n","","\udcff/é\\ "]}]
+["frame.FrameKvListResult",{"keys":["0 a","\udcff","a -a-a"]}]
+["frame.FrameKvListResult",{"keys":true},null,[["keys","Invalid input: expected array, received boolean"]]]

@@ -11,7 +11,6 @@ const NOT_GENERATED: ReadonlyMap<string, string> = new Map([
   ["userDataRoutes", "part of the route table"],
   ["USER_DATA_REGISTRY", "the same declarations as USER_DATA_DEFINITIONS, by key"],
   ["APP_SETTINGS_DEFAULTS", "part of USER_SETTINGS_DEFAULTS"],
-  ["FRAME_RPC", "calls between a plugin page and the web client"],
 ]);
 
 /** An exported constant as Rust, `undefined` for one that is left out on purpose. */
@@ -25,6 +24,7 @@ export function valueText(entry: NamedValue, registry: Registry, types: ModuleTy
     return `pub static ${name}: &Pattern = &${types.pattern(value.source)};`;
   }
   if (name === "HOST_METHODS" || name === "GUEST_METHODS") return methodsText(name, entry.module, registry);
+  if (name === "FRAME_RPC") return frameCallsText(entry.module, registry);
   if (name === "USER_DATA_DEFINITIONS") return definitionsText(registry);
   if (name === "MODULE_SETTINGS") return moduleSettingsText(entry.module, registry);
   if (name === "USER_SETTINGS_DEFAULTS")
@@ -85,6 +85,14 @@ function methodsText(name: "HOST_METHODS" | "GUEST_METHODS", module: string, reg
     },
   );
   return `pub static ${name}: &[RuntimeMethod] = &[\n${rows.join("\n")}\n];`;
+}
+
+function frameCallsText(module: string, registry: Registry): string {
+  const rows = Object.entries(contracts.FRAME_RPC).map(
+    ([method, { params, result }]) =>
+      `    FrameCall { name: ${rustString(method)}, params: ${tableRef(params, module, registry)}, result: ${tableRef(result, module, registry)}, normalize_result: normalize::<${typeRef(result, module, registry)}> },`,
+  );
+  return `/// Every call of a plugin's page.\npub static FRAME_RPC: &[FrameCall] = &[\n${rows.join("\n")}\n];`;
 }
 
 function isUserData(value: unknown): value is contracts.UserDataDefinition {
