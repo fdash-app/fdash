@@ -1,4 +1,4 @@
-//! The questions about the text of a file and how their answers are read: a part of its bytes, and the JSON lines of a scan
+//! The questions about the content of a file and how their answers are read: a part of its bytes, and the JSON lines of a scan
 //! (ADR-0051), which are read as they come.
 
 use fdash_contracts::{
@@ -6,7 +6,9 @@ use fdash_contracts::{
     PluginSettingsResponseDto, TextLinesItem, TextMatchesItem, Wire as _,
 };
 
+use super::image_calls::picture_request;
 use super::{ContentHead, CoreCall, CoreFailure, CoreReply, CoreRequest};
+use crate::image::PictureBytes;
 use crate::text::{
     Counts, CountsPart, FoundLine, MatchesQuestion, RangeAnswer, ScanAnswer, ScanProgress,
     ScanQuestion, TextMatch, TextOption, TextOptions,
@@ -17,6 +19,9 @@ const LINE_NUMBERS: &str = "lineNumbers";
 
 /// The request of a range or a scan.
 pub(super) fn content_request(call: &CoreCall) -> CoreRequest {
+    if let CoreCall::ImagePicture { token } = call {
+        return picture_request(token);
+    }
     let CoreCall::Scan(ask) = call else {
         let CoreCall::Range { path, from, to } = call else {
             return CoreRequest::Content {
@@ -111,6 +116,7 @@ enum Kind {
     Refused,
     /// From this byte on, at most so many.
     Range(u64, usize),
+    Picture,
     Lines(Option<FoundLine>),
     Matches {
         matches: Vec<TextMatch>,
@@ -129,6 +135,7 @@ impl Reading {
                 let most = usize::try_from(to.saturating_sub(*from)).unwrap_or(usize::MAX);
                 Kind::Range(*from, most)
             }
+            CoreCall::ImagePicture { .. } if head.status == 200 => Kind::Picture,
             CoreCall::Scan(ask) if head.status == 200 => match &ask.question {
                 ScanQuestion::Matches(question) => Kind::Matches {
                     matches: Vec::new(),
@@ -149,7 +156,7 @@ impl Reading {
 
     pub fn take(&mut self, bytes: &[u8]) -> Option<ScanProgress> {
         self.bytes.extend_from_slice(bytes);
-        if matches!(self.kind, Kind::Refused | Kind::Range(..)) {
+        if matches!(self.kind, Kind::Refused | Kind::Range(..) | Kind::Picture) {
             return None;
         }
         let mut progress = None;
@@ -169,6 +176,7 @@ impl Reading {
     pub fn end(self) -> Result<CoreReply, CoreFailure> {
         match self.kind {
             Kind::Refused => Err(refusal(&self.head, &self.bytes)),
+            Kind::Picture => Ok(CoreReply::ImagePicture(PictureBytes(self.bytes.into()))),
             Kind::Range(from, most) => range(&self.head, self.bytes, from, most),
             Kind::Lines(Some(line)) => Ok(CoreReply::Scan(ScanAnswer::Line(line))),
             Kind::Matches {
@@ -233,7 +241,7 @@ impl Kind {
                     matches: part.matches,
                 }),
             },
-            Self::Refused | Self::Range(..) | Self::Failed(_) => {}
+            Self::Refused | Self::Range(..) | Self::Picture | Self::Failed(_) => {}
         }
         Ok(None)
     }

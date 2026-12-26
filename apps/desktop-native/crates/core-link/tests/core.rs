@@ -13,6 +13,7 @@ use std::path::{Path, PathBuf};
 use std::sync::mpsc::{Receiver, channel};
 use std::time::{Duration, Instant};
 
+use fdash_app_model::image::{Extent, ImageAct, ImageBody, ImageStage, ImageTool};
 use fdash_app_model::text::{TextAct, TextBody};
 use fdash_app_model::view::BodyView;
 use fdash_app_model::{App, Effect, Event, JobKind, KeyPress, Setup, Side};
@@ -135,6 +136,14 @@ fn repository() -> PathBuf {
 fn text_body(app: &App) -> Option<TextBody> {
     match app.body(Side::Right) {
         BodyView::Text(text) => Some(*text),
+        _ => None,
+    }
+}
+
+/// The image in the right panel.
+fn image_body(app: &App) -> Option<ImageBody> {
+    match app.body(Side::Right) {
+        BodyView::Image(image) => Some(*image),
         _ => None,
     }
 }
@@ -336,6 +345,54 @@ fn reads_counts_and_searches_a_large_text_through_a_real_core() {
         let panel = text_body(app).and_then(|text| text.panel);
         panel.is_some_and(|panel| panel.outcome == "1 of 1")
     });
+    drop(desk);
+    fs::remove_dir_all(&folder).unwrap();
+}
+
+#[test]
+#[expect(clippy::print_stderr, reason = "says that it was skipped")]
+fn an_image_comes_as_renditions_of_a_real_core() {
+    let plugin = repository().join("plugins/renditions/dist");
+    let Some(executable) = core_executable().filter(|_| plugin.is_dir()) else {
+        eprintln!("skipped: no fdash-server, or the renditions are not built (`pnpm build`)");
+        return;
+    };
+    let folder = folder("image");
+    let mut desk = Desk::new(&folder, executable);
+    let icon = repository().join("apps/web/public/icons/icon-monochrome-512.png");
+    fs::copy(icon, folder.join("media/b.png")).unwrap();
+    desk.until("the root", |app| names(app) == ["media"]);
+    desk.keys(&["Enter"]);
+    desk.until("the folder", |app| names(app).len() == 4);
+    desk.keys(&["End", "F3"]);
+    let side = Side::Right;
+    let stage = ImageStage {
+        size: Extent::new(200.0, 300.0),
+        ratio: 1.0,
+    };
+    let act = ImageAct::Sized(stage);
+    desk.send(Event::Image { side, act });
+    let awaited = |app: &App| image_body(app).and_then(|image| image.awaited);
+    desk.until("the picture", |app| awaited(app).is_some());
+    let decoded = |desk: &mut Desk, edge: f64| {
+        let number = awaited(&desk.app).unwrap().number;
+        let size = Some(Extent::new(edge, edge));
+        let act = ImageAct::Decoded { number, size };
+        desk.send(Event::Image { side, act });
+    };
+    decoded(&mut desk, 256.0);
+    let image = image_body(&desk.app).unwrap();
+    // The core told the size of the image itself.
+    assert_eq!(image.zoom, "Fit · 39 %");
+    let small = image.drawn.unwrap().picture.bytes;
+
+    let act = ImageAct::Tool(ImageTool::ActualSize);
+    desk.send(Event::Image { side, act });
+    desk.until("the sharper picture", |app| awaited(app).is_some());
+    decoded(&mut desk, 512.0);
+    let image = image_body(&desk.app).unwrap();
+    assert_eq!((image.zoom.as_str(), image.note), ("100 %", None));
+    assert!(image.drawn.unwrap().picture.bytes.0.len() > small.0.len());
     drop(desk);
     fs::remove_dir_all(&folder).unwrap();
 }

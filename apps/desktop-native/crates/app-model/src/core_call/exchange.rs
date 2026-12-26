@@ -8,6 +8,7 @@ use fdash_contracts::{
     SubmitJobRequest, TransferPlanRequest, UserSettingsResponse, Wire as _, WireText,
 };
 
+use super::image_calls::{IMAGE_VIEWER, level_of, offer_of, offer_request};
 use super::text_calls::{Reading, content_request, option_patch, options_of};
 use super::{ContentHead, CoreCall, CoreFailure, CoreReply, CoreRequest, JobChange};
 use crate::listing::{Entry, NameOrder};
@@ -59,10 +60,7 @@ impl Exchange {
             base_revision: None,
             idempotency_key: Some(self.idempotency_key.clone()),
         };
-        let of_viewer = || {
-            let id = ("id", WireText::from(TEXT_VIEWER));
-            [id].into_iter().collect()
-        };
+        let of_plugin = |id: &str| [("id", WireText::from(id))].into_iter().collect();
         match &self.call {
             CoreCall::Settings => read(RouteName::GetSettings, Vec::new()),
             CoreCall::Jobs => read(RouteName::ListJobs, Vec::new()),
@@ -72,18 +70,29 @@ impl Exchange {
                 query.extend(self.cursor.clone().map(|cursor| ("cursor", cursor)));
                 read(RouteName::ListDirectory, query)
             }
-            CoreCall::Range { .. } | CoreCall::Scan(_) => content_request(&self.call),
+            CoreCall::Range { .. } | CoreCall::Scan(_) | CoreCall::ImagePicture { .. } => {
+                content_request(&self.call)
+            }
             CoreCall::TextToken(path) => CoreRequest::Route {
                 route: RouteName::PluginTextUrl,
-                params: Some(of_viewer()),
+                params: Some(of_plugin(TEXT_VIEWER)),
                 query: Some([("path", path.to_string().into())].into_iter().collect()),
                 body: None,
                 base_revision: None,
                 idempotency_key: None,
             },
-            CoreCall::TextOptions => CoreRequest::Route {
+            CoreCall::ImageOffer {
+                path,
+                edge,
+                with_facts,
+            } => offer_request(path, *edge, *with_facts),
+            CoreCall::TextOptions | CoreCall::ImageLevel => CoreRequest::Route {
                 route: RouteName::GetPluginSettings,
-                params: Some(of_viewer()),
+                params: Some(of_plugin(if self.call == CoreCall::ImageLevel {
+                    IMAGE_VIEWER
+                } else {
+                    TEXT_VIEWER
+                })),
                 query: None,
                 body: None,
                 base_revision: None,
@@ -95,7 +104,7 @@ impl Exchange {
                 is_on,
             } => CoreRequest::Route {
                 route: RouteName::UpdatePluginSettings,
-                params: Some(of_viewer()),
+                params: Some(of_plugin(TEXT_VIEWER)),
                 query: None,
                 body: Some(option_patch(*option, *is_on)),
                 base_revision: Some(*revision),
@@ -166,7 +175,7 @@ impl Exchange {
         match self.read(json) {
             Ok(None) => None,
             Ok(Some(reply)) => Some(Ok(reply)),
-            Err(message) => Some(Err(CoreFailure::protocol(message))),
+            Err(failure) => Some(Err(failure)),
         }
     }
 
@@ -187,7 +196,7 @@ impl Exchange {
         reading.end()
     }
 
-    fn read(&mut self, json: Json) -> Result<Option<CoreReply>, String> {
+    fn read(&mut self, json: Json) -> Result<Option<CoreReply>, CoreFailure> {
         let reply = match &self.call {
             CoreCall::Settings => {
                 let answer: UserSettingsResponse = parse(json)?;
@@ -202,8 +211,10 @@ impl Exchange {
                 CoreReply::Entries(entries.map_err(|error| error.to_string())?)
             }
             CoreCall::List(_) => return self.read_page(json),
-            CoreCall::Range { .. } | CoreCall::Scan(_) => {
-                return Err("content is no JSON value".to_owned());
+            CoreCall::ImageOffer { .. } => offer_of(parse(json)?)?,
+            CoreCall::ImageLevel => level_of(parse(json)?),
+            CoreCall::Range { .. } | CoreCall::Scan(_) | CoreCall::ImagePicture { .. } => {
+                return Err(CoreFailure::protocol("content is no JSON value"));
             }
             CoreCall::TextToken(_) => {
                 let answer: PluginFileUrlResponse = parse(json)?;
@@ -228,7 +239,7 @@ impl Exchange {
         Ok(Some(reply))
     }
 
-    fn read_page(&mut self, json: Json) -> Result<Option<CoreReply>, String> {
+    fn read_page(&mut self, json: Json) -> Result<Option<CoreReply>, CoreFailure> {
         let page: DirectoryListingDto = parse(json)?;
         let names = match self.names.take() {
             Some(names) => names,
@@ -251,7 +262,7 @@ impl Exchange {
             )));
         }
         if next == self.cursor {
-            return Err("the listing repeats itself".to_owned());
+            return Err(CoreFailure::protocol("the listing repeats itself"));
         }
         self.cursor = next;
         Ok(None)

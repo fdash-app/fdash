@@ -14,8 +14,8 @@ use crate::theme::Theme;
 
 pub const HEIGHT: Pixels = px(36.0);
 
-/// Whether the window's buttons are ours to draw. On Linux the window manager answers our wish to draw them: sway for a
-/// tiled window, and X11 without a compositor, put a title bar of their own above, which has them already.
+/// Whether the window's buttons are ours to draw. On Linux the window manager may refuse our wish to draw them, as sway
+/// does for a tiled window and GPUI itself on X11 without a compositor: there is a title bar above ours then.
 const fn are_buttons_ours(decorations: Decorations) -> bool {
     cfg!(windows) || matches!(decorations, Decorations::Client { .. })
 }

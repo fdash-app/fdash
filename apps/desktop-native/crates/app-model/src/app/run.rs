@@ -54,7 +54,7 @@ impl App {
             | "selection.invert" => is_in_folder,
             "selection.clear" => folder.is_some_and(|folder| !folder.marked.is_empty()),
             "tab.close" => !tab.locked,
-            "viewer.close" | "viewer.back" => active.is_text(),
+            "viewer.close" | "viewer.back" => active.is_file(),
             "tab.closeOthers" | "tab.closeAll" => tabs(side) > 1 || tabs(side.other()) > 1,
             "tab.moveLeft" => self.workspace.locate(&tab.id).is_some_and(|(_, at)| at > 0),
             "tab.moveRight" => {

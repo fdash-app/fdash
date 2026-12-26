@@ -8,6 +8,7 @@
 
 use std::collections::BTreeMap;
 
+use super::images::Images;
 use fdash_app_model::ContentHead;
 use fdash_contracts::{Contract as _, FormValueDto, Json, PluginSettingsPatchDto};
 
@@ -69,6 +70,7 @@ pub struct Contents {
     /// The ranges that were read, and the scans.
     pub reads: Vec<(u64, u64)>,
     pub scans: Vec<String>,
+    pub images: Images,
 }
 
 impl Default for Contents {
@@ -82,6 +84,7 @@ impl Default for Contents {
             is_saving_refused: false,
             reads: Vec::new(),
             scans: Vec::new(),
+            images: Images::default(),
         }
     }
 }
@@ -144,6 +147,9 @@ impl Contents {
     ) -> (ContentHead, Vec<u8>) {
         if route == "/fs/content" {
             return self.range(value(query, "path").unwrap(), range.unwrap());
+        }
+        if route == "/fs/rendition" {
+            return self.images.read(value(query, "token").unwrap());
         }
         let shown: Vec<_> = query
             .iter()

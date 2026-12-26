@@ -1,5 +1,6 @@
 //! A second, small drawing of the same view models, as text. It proves that nothing of the app hides in the GPUI one.
 
+use fdash_app_model::image::ImageBody;
 use fdash_app_model::text::TextBody;
 use fdash_app_model::view::{BodyView, PathView, RowView};
 use fdash_app_model::{App, Dialog, DialogPart, JobTile, Side};
@@ -72,6 +73,7 @@ fn panel(app: &App, side: Side, width: usize, rows: usize) -> Vec<String> {
     let mut lines = vec![tabs.collect(), path];
     let mut body = match app.body(side) {
         BodyView::Notice { text, detail } => [Some(text), detail].into_iter().flatten().collect(),
+        BodyView::Image(image) => image_lines(&image),
         BodyView::Text(text) => text_lines(&text),
         BodyView::List { cursor, .. } => {
             let first = cursor.unwrap_or(0).saturating_sub(rows.saturating_sub(1));
@@ -83,6 +85,23 @@ fn panel(app: &App, side: Side, width: usize, rows: usize) -> Vec<String> {
     lines.append(&mut body);
     lines.push(status.text + &filter);
     lines.iter().map(|line| fit(line, width)).collect()
+}
+
+/// The header of an image, and in place of its picture where that would be.
+fn image_lines(image: &ImageBody) -> Vec<String> {
+    let header = format!("{}  {}", image.position, image.zoom);
+    let note = image.note.as_ref().map(|note| note.text.clone());
+    let picture = image.drawn.as_ref().map(|drawn| {
+        let (width, height) = (drawn.width, drawn.height);
+        format!(
+            "[picture {width:.0} x {height:.0} at {:.0}, {:.0}]",
+            drawn.x, drawn.y
+        )
+    });
+    [Some(header), note, picture]
+        .into_iter()
+        .flatten()
+        .collect()
 }
 
 /// The header of a text, its open panel, and its rows.

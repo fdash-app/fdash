@@ -13,7 +13,7 @@ use gpui::{
 
 use super::Root;
 use super::panel::COLUMNS;
-use super::text;
+use super::{image, text};
 use crate::kit::{icon, scrollbar};
 use crate::theme::Theme;
 
@@ -113,6 +113,9 @@ pub fn body(
         .with_sizing_behavior(ListSizingBehavior::Auto)
         .size_full()
         .into_any_element(),
+        BodyView::Image(body) => {
+            return frame.child(image::image(root, side, *body, theme, cx));
+        }
         BodyView::Text(body) => return frame.child(text::text(root, side, *body, theme, cx)),
     };
     frame

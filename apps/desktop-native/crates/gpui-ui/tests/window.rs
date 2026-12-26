@@ -12,6 +12,7 @@ mod core;
 use std::cell::RefCell;
 use std::rc::Rc;
 
+use fdash_app_model::image::ImageBody;
 use fdash_app_model::text::TextBody;
 use fdash_app_model::view::BodyView;
 use fdash_app_model::{App as Model, Event, Side};
@@ -269,4 +270,74 @@ fn the_mouse_scrolls_selects_and_holds_the_bar(cx: &mut TestAppContext) {
         copied.starts_with("line ") && copied.ends_with('\n'),
         "{copied:?}"
     );
+}
+
+fn image(desk: &Desk) -> ImageBody {
+    desk.model(|model| match model.body(Side::Right) {
+        BodyView::Image(image) => *image,
+        other => panic!("an image, not {other:?}"),
+    })
+}
+
+/// A picture of the app itself, 192 x 192 pixels, for each of two images; the core says they are larger.
+fn desk_with_image(cx: &mut TestAppContext) -> Desk<'_> {
+    let mut desk = desk(cx);
+    let icon = include_bytes!("../../../../web/public/icons/icon-maskable-192.png");
+    desk.contents.images.bytes = icon.to_vec();
+    for name in ["photo2.jpg", "photo10.jpg"] {
+        let sizes = &mut desk.contents.images.sizes;
+        sizes.insert(format!("/work/{name}"), (3000, 3000));
+    }
+    desk.keys("end enter end up up f3");
+    desk
+}
+
+#[gpui::test]
+fn an_image_is_decoded_and_drawn_in_its_room(cx: &mut TestAppContext) {
+    let mut desk = desk_with_image(cx);
+    let shown = image(&desk);
+    assert_eq!(shown.position, "1 of 2 · photo2.jpg");
+    assert_eq!(shown.awaited, None);
+    let (stage, drawn) = (shown.stage.unwrap().size, shown.drawn.unwrap());
+    assert!((500.0..640.0).contains(&stage.width), "{stage:?}");
+    assert!((drawn.width - stage.width.min(stage.height)).abs() < 1.0);
+    desk.keys("pagedown");
+    let next = image(&desk);
+    assert_eq!((next.name.as_str(), next.awaited), ("photo10.jpg", None));
+    assert_ne!(next.drawn.unwrap().picture, drawn.picture);
+    desk.keys("escape");
+    assert_eq!(desk.model(Model::active_side), Side::Left);
+}
+
+#[gpui::test]
+fn the_mouse_zooms_drags_and_swipes_an_image(cx: &mut TestAppContext) {
+    let mut desk = desk_with_image(cx);
+    let (from, button) = (point(px(900.0), px(400.0)), gpui::MouseButton::Left);
+    desk.cx.simulate_event(gpui::MouseDownEvent {
+        position: from,
+        button,
+        click_count: 2,
+        ..Default::default()
+    });
+    desk.cx.simulate_mouse_up(from, button, Modifiers::none());
+    desk.settle();
+    assert_eq!(image(&desk).zoom, "100 %");
+    let before = image(&desk).drawn.unwrap();
+    let drag = |desk: &mut Desk| {
+        let to = point(px(820.0), px(410.0));
+        desk.cx.simulate_mouse_down(from, button, Modifiers::none());
+        desk.settle();
+        desk.cx
+            .simulate_mouse_move(to, Some(button), Modifiers::none());
+        desk.settle();
+        desk.cx.simulate_mouse_up(to, button, Modifiers::none());
+        desk.settle();
+    };
+    drag(&mut desk);
+    let after = image(&desk).drawn.unwrap();
+    let moved = [after.x - before.x, after.y - before.y].map(f64::round);
+    assert_eq!(moved, [-80.0, 10.0]);
+    desk.keys("0");
+    drag(&mut desk);
+    assert_eq!(image(&desk).name, "photo10.jpg");
 }

@@ -1,26 +1,46 @@
-//! A tab: a folder, or the text of a file.
+//! A tab: a folder, or a file in a viewer.
 
 use fdash_domain::VfsPath;
 
 use crate::folder::{FolderTab, RowName, ViewOptions};
+use crate::image::is_image_name;
 use crate::place::Place;
 
 pub type TabId = String;
 
 /// What a tab shows.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub enum TabContent {
     Folder(FolderTab),
-    /// The text of a file, opened from the tab `opener`.
-    Text {
+    /// A file, opened from the tab `opener`.
+    File {
         path: VfsPath,
         opener: Option<TabId>,
-        /// The first byte that was seen, for the next start.
-        place: u64,
+        view: FileView,
     },
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+/// The viewer that shows a file, and what it opens the file with at the next start.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum FileView {
+    /// The first byte that was seen.
+    Text { place: u64 },
+    /// The scale; without one it is fitted.
+    Image { scale: Option<f64> },
+}
+
+impl FileView {
+    /// The viewer for a file of this name.
+    pub fn of(name: &str) -> Self {
+        if is_image_name(name) {
+            Self::Image { scale: None }
+        } else {
+            Self::Text { place: 0 }
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
 pub struct Tab {
     pub id: TabId,
     pub locked: bool,
@@ -44,14 +64,14 @@ impl Tab {
     pub fn folder(&self) -> Option<&FolderTab> {
         match &self.content {
             TabContent::Folder(folder) => Some(folder),
-            TabContent::Text { .. } => None,
+            TabContent::File { .. } => None,
         }
     }
 
     pub fn folder_mut(&mut self) -> Option<&mut FolderTab> {
         match &mut self.content {
             TabContent::Folder(folder) => Some(folder),
-            TabContent::Text { .. } => None,
+            TabContent::File { .. } => None,
         }
     }
 
@@ -59,18 +79,18 @@ impl Tab {
     pub fn place(&self) -> Place {
         match &self.content {
             TabContent::Folder(folder) => folder.place.clone(),
-            TabContent::Text { path, .. } => path.parent(),
+            TabContent::File { path, .. } => path.parent(),
         }
     }
 
     pub fn opener(&self) -> Option<&TabId> {
         match &self.content {
             TabContent::Folder(_) => None,
-            TabContent::Text { opener, .. } => opener.as_ref(),
+            TabContent::File { opener, .. } => opener.as_ref(),
         }
     }
 
-    pub fn is_text(&self) -> bool {
-        matches!(self.content, TabContent::Text { .. })
+    pub fn is_file(&self) -> bool {
+        matches!(self.content, TabContent::File { .. })
     }
 }

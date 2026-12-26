@@ -6,6 +6,8 @@
 )]
 #![allow(dead_code, reason = "each test file uses a part")]
 
+#[path = "images.rs"]
+pub mod images;
 #[path = "texts.rs"]
 pub mod texts;
 
@@ -166,6 +168,15 @@ pub fn answer(
             return Err(CoreFailure::default());
         }
         CoreCall::SaveTextOption { .. } => contents.options(body.as_ref()),
+        CoreCall::ImageLevel => contents.images.settings(),
+        CoreCall::ImageOffer {
+            path,
+            edge,
+            with_facts,
+        } => {
+            let offer = contents.images.offer(&path.to_string(), edge, with_facts);
+            return exchange.answer(Json::parse(&offer).unwrap()).unwrap();
+        }
         CoreCall::Submit { .. } => job("j1", "succeeded", ""),
         CoreCall::ChangeJob { .. } | CoreCall::AnswerJob { .. } => job("j1", "running", ""),
         _ => return Ok(CoreReply::Plan("plan".to_owned())),

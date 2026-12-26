@@ -43,7 +43,7 @@ impl App {
                     .fill("panel.closeTab", &[("title", &title.title)]),
                 title,
                 icon: match &tab.content {
-                    TabContent::Text { .. } => Some("row-file"),
+                    TabContent::File { .. } => Some("row-file"),
                     TabContent::Folder(folder) if folder.place.is_none() => Some("roots"),
                     TabContent::Folder(_) => None,
                 },
@@ -58,7 +58,7 @@ impl App {
     /// The names from the root to what a tab shows.
     pub(super) fn names_to(&self, tab: &Tab) -> Vec<String> {
         let path = match &tab.content {
-            TabContent::Text { path, .. } => Some(path.clone()),
+            TabContent::File { path, .. } => Some(path.clone()),
             TabContent::Folder(folder) => folder.place.clone(),
         };
         let places = trail_places(&path);
@@ -96,7 +96,7 @@ impl App {
         let tab = self.workspace.panel(side).active();
         let (place, trail) = match &tab.content {
             TabContent::Folder(folder) => (folder.place.clone(), folder.trail.clone()),
-            TabContent::Text { path, .. } => (Some(path.clone()), Some(path.clone())),
+            TabContent::File { path, .. } => (Some(path.clone()), Some(path.clone())),
         };
         let mut is_ahead = false;
         let mut crumbs = vec![Crumb {

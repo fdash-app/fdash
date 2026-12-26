@@ -51,10 +51,12 @@ impl App {
             detail: Some(message.clone()),
         };
         let TabContent::Folder(folder) = &tab.content else {
-            return match self.text_of(side) {
-                None => notice("panel.loading"),
-                Some(text) => BodyView::Text(Box::new(text.body(&self.formats))),
-            };
+            let text = self.text_of(side);
+            let text = text.map(|text| BodyView::Text(Box::new(text.body(&self.formats))));
+            let image = || Some(BodyView::Image(Box::new(self.image_of(side)?.body())));
+            return text
+                .or_else(image)
+                .unwrap_or_else(|| notice("panel.loading"));
         };
         let Some(view) = self.folders.get(&tab.id) else {
             return notice("panel.loading");

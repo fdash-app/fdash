@@ -117,3 +117,19 @@ pub fn tool_button(
         .active(move |style| style.bg(colors.pressed_bg))
         .child(text.into())
 }
+
+/// The line above a file that holds its tools.
+pub fn tool_line(theme: &Theme) -> Div {
+    let colors = theme.colors;
+    div()
+        .flex_none()
+        .px_2()
+        .py_px()
+        .flex()
+        .flex_wrap()
+        .items_center()
+        .gap_x_2()
+        .bg(colors.surface)
+        .border_b_1()
+        .border_color(colors.border)
+}

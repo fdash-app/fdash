@@ -9,6 +9,7 @@ use std::ops::Range;
 
 use crate::app::MessageTone;
 use crate::folder::SortKey;
+use crate::image::ImageBody;
 use crate::listing::RowKind;
 use crate::place::Place;
 use crate::tab::TabId;
@@ -67,6 +68,7 @@ pub enum BodyView {
     },
     /// The text of a file, as much of it as is seen.
     Text(Box<TextBody>),
+    Image(Box<ImageBody>),
     /// Words instead of rows.
     Notice {
         text: String,

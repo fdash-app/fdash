@@ -5,6 +5,7 @@ use fdash_contracts::{
     UserSettingsTheme, WsServerMessage,
 };
 
+use super::images::ImageQuestion;
 use super::texts::TextQuestion;
 use super::{App, MessageTone, ThemeChoice};
 use crate::core_call::{CoreCall, CoreFailure, CoreReply};
@@ -23,6 +24,8 @@ pub(super) enum Waiting {
     Text(TabId, TextQuestion),
     TextOptions,
     SavedTextOption,
+    Image(TabId, ImageQuestion),
+    ImageLevel,
     /// The plan of what the open dialog asked for, and where the cursor goes when it is done.
     Plan {
         lands: Option<(TabId, RowName)>,
@@ -40,6 +43,7 @@ impl App {
         self.call(CoreCall::Settings, Waiting::Settings);
         self.call(CoreCall::Jobs, Waiting::Jobs);
         self.ask_text_options();
+        self.ask_image_level();
         self.refresh_shown();
     }
 
@@ -57,6 +61,12 @@ impl App {
             (Waiting::Text(tab, question), result) => self.text_answered(&tab, question, result),
             (Waiting::TextOptions, result) => self.options_answered(result),
             (Waiting::SavedTextOption, result) => self.option_saved(result),
+            (Waiting::Image(tab, question), result) => {
+                self.image_answered(&tab, question, call, result);
+            }
+            (Waiting::ImageLevel, Ok(CoreReply::ImageLevel(level))) => self.image_level = level,
+            // Without the plugin its usual level holds.
+            (Waiting::ImageLevel, Err(_)) => {}
             (Waiting::Plan { lands }, Ok(CoreReply::Plan(plan))) => {
                 self.call(CoreCall::Submit { plan }, Waiting::Submit { lands });
             }
@@ -98,7 +108,10 @@ impl App {
             WsServerMessage::SettingsChanged(_) => {
                 self.call(CoreCall::Settings, Waiting::Settings);
             }
-            WsServerMessage::PluginSettingsChanged(_) => self.ask_text_options(),
+            WsServerMessage::PluginSettingsChanged(_) => {
+                self.ask_text_options();
+                self.ask_image_level();
+            }
             message => {
                 let changes = self.jobs.apply(message, self.now);
                 self.jobs_changed(&changes);

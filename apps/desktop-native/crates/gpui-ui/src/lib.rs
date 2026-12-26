@@ -7,6 +7,7 @@ mod fonts;
 pub mod frame_times;
 mod keys;
 mod kit;
+mod pictures;
 mod shell;
 pub mod theme;
 mod views;

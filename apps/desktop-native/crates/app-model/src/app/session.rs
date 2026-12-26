@@ -10,7 +10,7 @@ use crate::folder::{Sort, SortKey, ViewOptions};
 use crate::panel::Panel;
 use crate::path_dto::{from_dto, to_dto};
 use crate::place::Place;
-use crate::tab::{Tab, TabContent};
+use crate::tab::{FileView, Tab, TabContent};
 use crate::workspace::{Side, Workspace};
 
 /// Raised when an older text can no longer be read; it is ignored then.
@@ -92,11 +92,19 @@ impl App {
         let id = self.new_tab_id();
         let locked = field(json, "locked") == Some(&Json::Bool(true));
         let folder = || Tab::of_folder(id.clone(), place(json, "place"), options(Some(json)), None);
-        let content = match place(json, "text") {
-            Some(path) => TabContent::Text {
+        let text = || {
+            let at = byte(json, "at");
+            Some((place(json, "text")?, FileView::Text { place: at }))
+        };
+        let image = || {
+            let scale = number(json, "scale");
+            Some((place(json, "image")?, FileView::Image { scale }))
+        };
+        let content = match text().or_else(image) {
+            Some((path, view)) => TabContent::File {
                 path,
                 opener: None,
-                place: byte(json, "at"),
+                view,
             },
             None => folder().content,
         };
@@ -111,11 +119,18 @@ impl App {
 fn tab_json(tab: &Tab) -> Json {
     let locked = ("locked", Json::Bool(tab.locked));
     match &tab.content {
-        TabContent::Text { path, place, .. } => object([
-            ("text", place_json(Some(path))),
-            ("at", Json::Number(from_integer(place.cast_signed()))),
-            locked,
-        ]),
+        TabContent::File { path, view, .. } => {
+            let ((kind, name), state) = match view {
+                FileView::Text { place } => {
+                    let place = from_integer(place.cast_signed());
+                    (("text", "at"), Json::Number(place))
+                }
+                FileView::Image { scale } => {
+                    (("image", "scale"), scale.map_or(Json::Null, Json::Number))
+                }
+            };
+            object([(kind, place_json(Some(path))), (name, state), locked])
+        }
         TabContent::Folder(folder) => {
             let mut fields = vec![("place", place_json(folder.place.as_ref())), locked];
             fields.extend(option_fields(folder.options));

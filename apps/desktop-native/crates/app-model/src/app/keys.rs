@@ -28,7 +28,7 @@ impl App {
             }
             return;
         }
-        if self.text_key(&chord) || self.filter_key(press, &chord) {
+        if self.viewer_key(press, &chord) || self.filter_key(press, &chord) {
             return;
         }
         if chord == "Escape" && self.are_jobs_open {
@@ -72,21 +72,23 @@ impl App {
         }
     }
 
-    /// The keys of a text: its own, and those of the app that mean something there. `true` when a text has the focus.
-    fn text_key(&mut self, chord: &str) -> bool {
+    /// The keys of a viewer: its own, and those of the app that mean something there. `true` when one has the focus.
+    fn viewer_key(&mut self, press: &KeyPress, chord: &str) -> bool {
         let side = self.workspace.active;
-        if !self.workspace.active_tab().is_text() {
+        if !self.workspace.active_tab().is_file() {
             return false;
         }
         if chord == "Escape" && self.are_jobs_open {
             self.are_jobs_open = false;
-        } else if !self.text_mut(side).is_some_and(|text| text.key(chord)) {
+        } else if !self.text_mut(side).is_some_and(|text| text.key(chord))
+            && !self.image_mut(side).is_some_and(|image| image.key(press))
+        {
             let bound = self.catalogue.keymap.command(chord);
             let command = match bound {
                 _ if chord == "Escape" => Some("viewer.close"),
                 // The key that opened it goes back and leaves it open.
                 Some("entry.view") => Some("viewer.back"),
-                Some(command) if is_for_texts(command) => Some(command),
+                Some(command) if is_for_viewers(command) => Some(command),
                 _ => None,
             };
             if let Some(command) = command.map(str::to_owned) {
@@ -154,8 +156,8 @@ impl App {
     }
 }
 
-/// What the app still does while a text has the focus (`page-keys.ts` of web-core).
-fn is_for_texts(command: &str) -> bool {
+/// What the app still does while a viewer has the focus (`page-keys.ts` of web-core).
+fn is_for_viewers(command: &str) -> bool {
     command.starts_with("tab.")
         || command.starts_with("viewer.")
         || matches!(command, "panel.focusOther" | "jobs.toggle")

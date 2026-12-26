@@ -2,6 +2,7 @@
 //! request of an [`Exchange`] and hands it each answer until it is done, away from the drawing thread.
 
 mod exchange;
+mod image_calls;
 mod text_calls;
 
 use std::sync::Arc;
@@ -12,6 +13,7 @@ use fdash_contracts::{
 };
 use fdash_domain::{EntryName, VfsPath};
 
+use crate::image::{OfferState, PictureBytes, SizeLevel};
 use crate::listing::Entry;
 use crate::text::{RangeAnswer, ScanAnswer, ScanAsk, TextOption, TextOptions};
 
@@ -39,6 +41,18 @@ pub enum CoreCall {
         option: TextOption,
         is_on: bool,
     },
+    /// What rendition of an image there is for a longest edge; `with_facts` finds out its size, whatever it takes.
+    ImageOffer {
+        path: VfsPath,
+        edge: u64,
+        with_facts: bool,
+    },
+    /// The rendition a token stands for.
+    ImagePicture {
+        token: String,
+    },
+    /// The setting "Image size".
+    ImageLevel,
     Transfer {
         kind: TransferPlanRequestKind,
         sources: Vec<VfsPath>,
@@ -93,6 +107,9 @@ pub enum CoreReply {
         revision: u64,
         options: TextOptions,
     },
+    ImageOffer(OfferState),
+    ImagePicture(PictureBytes),
+    ImageLevel(SizeLevel),
     Plan(String),
     Job(Box<JobDto>),
     Done,
@@ -127,6 +144,13 @@ impl CoreFailure {
             message: message.into(),
             reason: String::new(),
         }
+    }
+}
+
+/// What cannot be read of an answer.
+impl From<String> for CoreFailure {
+    fn from(message: String) -> Self {
+        Self::protocol(message)
     }
 }
 

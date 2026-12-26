@@ -6,6 +6,7 @@ use super::{PointerButton, RowPress};
 use crate::chord::KeyPress;
 use crate::core_call::{CoreCall, CoreFailure, CoreReply};
 use crate::folder::SortKey;
+use crate::image::ImageAct;
 use crate::place::Place;
 use crate::tab::TabId;
 use crate::text::{ScanProgress, TextAct};
@@ -80,6 +81,11 @@ pub enum Event {
     Text {
         side: Side,
         act: TextAct,
+    },
+    /// Something done to the image a panel shows.
+    Image {
+        side: Side,
+        act: ImageAct,
     },
     /// The user went into the dialog's field with the mouse.
     FieldPressed,

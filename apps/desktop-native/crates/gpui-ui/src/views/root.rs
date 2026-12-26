@@ -11,11 +11,13 @@ use gpui::{
     UniformListScrollHandle, Window, WindowAppearance, div,
 };
 
+use super::image::ImageHold;
 use super::text::TextHold;
 use super::{bars, dialog, header, jobs, list, menu, panel};
 use crate::fonts::{fixed_font, ui_font};
 use crate::keys::press_of;
 use crate::kit::{TextField, TextFieldEvent};
+use crate::pictures::Pictures;
 use crate::shell::Shell;
 use crate::theme::{Theme, Themes};
 
@@ -46,6 +48,8 @@ pub struct Root {
     /// The row the right button is held on, until the menu comes.
     held: Option<(RowPress, Task<()>)>,
     pub(super) text_hold: Option<TextHold>,
+    pub(super) image_hold: Option<ImageHold>,
+    pub(crate) pictures: Pictures,
 }
 
 impl Root {
@@ -84,6 +88,8 @@ impl Root {
             pointer: None,
             held: None,
             text_hold: None,
+            image_hold: None,
+            pictures: Pictures::default(),
         }
     }
 
@@ -95,7 +101,7 @@ impl Root {
         self.shell.read(cx).now()
     }
 
-    pub(super) fn send(&self, event: Event, cx: &mut Context<Self>) {
+    pub(crate) fn send(&self, event: Event, cx: &mut Context<Self>) {
         self.shell.update(cx, |shell, cx| shell.send(event, cx));
     }
 
@@ -142,9 +148,10 @@ impl Root {
 
     /// Brings the drawing's own state in line with the model after each event.
     fn follow_model(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        for side in Side::BOTH {
-            let wish = list::scroll_wish(&self.model(cx).body(side));
-            let place = self.lists.get_mut(side);
+        let bodies = Side::BOTH.map(|side| (side, self.model(cx).body(side)));
+        for (side, body) in &bodies {
+            let wish = list::scroll_wish(body);
+            let place = self.lists.get_mut(*side);
             if let Some((reveal, row)) = wish
                 && reveal != place.revealed
             {
@@ -152,6 +159,7 @@ impl Root {
                 place.scroll.scroll_to_item(row, ScrollStrategy::Nearest);
             }
         }
+        self.follow_pictures(&bodies, window, cx);
         self.follow_field(window, cx);
         cx.notify();
     }

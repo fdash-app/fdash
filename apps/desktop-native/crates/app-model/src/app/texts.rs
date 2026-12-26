@@ -6,7 +6,7 @@ use super::replies::Waiting;
 use super::{App, Effect, MessageTone};
 use crate::core_call::{CoreCall, CoreFailure, CoreReply};
 use crate::jobs::error_text;
-use crate::tab::{TabContent, TabId};
+use crate::tab::{FileView, TabContent, TabId};
 use crate::text::{
     ScanFailure, ScanProgress, TextAct, TextAsk, TextOption, TextOptions, TextViewer,
 };
@@ -63,7 +63,12 @@ impl App {
     fn settle_shown_texts(&mut self, options: TextOptions) {
         for side in Side::BOTH {
             let tab = self.workspace.panel(side).active();
-            let TabContent::Text { path, place, .. } = &tab.content else {
+            let TabContent::File {
+                path,
+                view: FileView::Text { place },
+                ..
+            } = &tab.content
+            else {
                 continue;
             };
             if !self.is_connected {
@@ -76,7 +81,8 @@ impl App {
             text.set_options(options);
             let asks = text.settle(now);
             let kept = text.place();
-            self.workspace.keep_place(&id, kept);
+            let view = FileView::Text { place: kept };
+            self.workspace.keep_view(&id, path.clone(), view);
             for ask in asks {
                 self.ask_for_text(&id, &path, ask);
             }
@@ -103,30 +109,9 @@ impl App {
     }
 
     fn cancel_scan(&mut self, id: &TabId, scan: u64) {
-        let is_it = |waiting: &Waiting| matches!(waiting, Waiting::Text(tab, TextQuestion::Scan(asked)) if tab == id && *asked == scan);
-        let mut waiting = self.waiting.iter();
-        let call = waiting.find(|(_, waiting)| is_it(waiting));
-        if let Some(call) = call.map(|(call, _)| *call) {
-            self.waiting.remove(&call);
-            self.effects.push(Effect::Cancel(call));
-        }
-    }
-
-    /// Ends the scans of closed tabs: nobody waits for them.
-    pub(super) fn cancel_closed_texts(&mut self) {
-        let is_gone = |waiting: &Waiting| match waiting {
-            Waiting::Text(tab, _) => self.workspace.find(tab).is_none(),
-            _ => false,
-        };
-        let waiting = self.waiting.iter();
-        let gone: Vec<_> = waiting
-            .filter(|(_, waiting)| is_gone(waiting))
-            .map(|(call, _)| *call)
-            .collect();
-        for call in gone {
-            self.waiting.remove(&call);
-            self.effects.push(Effect::Cancel(call));
-        }
+        self.cancel_calls(|waiting| {
+            matches!(waiting, Waiting::Text(tab, TextQuestion::Scan(asked)) if tab == id && *asked == scan)
+        });
     }
 
     pub(super) fn text_answered(

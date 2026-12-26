@@ -4,6 +4,7 @@
 mod bars;
 mod dialog;
 mod header;
+mod image;
 mod jobs;
 mod list;
 mod menu;

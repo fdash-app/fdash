@@ -5,6 +5,7 @@ use std::io::{BufRead as _, Write as _};
 use std::sync::mpsc::{Sender, channel};
 use std::time::{Duration, Instant};
 
+use fdash_app_model::image::{Extent, ImageAct, ImageStage};
 use fdash_app_model::text::TextAct;
 use fdash_app_model::view::BodyView;
 use fdash_app_model::{App, Effect, Event, KeyPress, Setup, Side};
@@ -67,7 +68,7 @@ fn main() -> Result<(), String> {
             }
             Err(_) if is_drawn => {}
             Err(_) => {
-                fit_texts(&app, &fits);
+                fit_files(&app, &fits);
                 let screen = draw(&app, now(), WIDTH, ROWS);
                 let mut output = std::io::stdout().lock();
                 writeln!(output, "{screen}").map_err(|error| error.to_string())?;
@@ -77,18 +78,29 @@ fn main() -> Result<(), String> {
     }
 }
 
-/// Tells the texts how much of them the panels show; what they ask for more comes with the next screen.
-fn fit_texts(app: &App, told: &Sender<Option<Event>>) {
+/// Tells the files how much of them the panels show; what they ask for more comes with the next screen.
+fn fit_files(app: &App, told: &Sender<Option<Event>>) {
     let size = (ROWS as f64, WIDTH.saturating_sub(1) / 2);
+    // As if a character had 8 x 16 pixels.
+    let stage = ImageStage {
+        size: Extent::new(size.1 as f64 * 8.0, size.0 * 16.0),
+        ratio: 1.0,
+    };
     for side in Side::BOTH {
-        if let BodyView::Text(text) = app.body(side)
-            && text.size != size
-        {
-            let (rows, columns) = size;
-            let act = TextAct::Sized { rows, columns };
-            // Heard by the loop that draws.
-            let _ = told.send(Some(Event::Text { side, act }));
-        }
+        let event = match app.body(side) {
+            BodyView::Text(text) if text.size != size => {
+                let (rows, columns) = size;
+                let act = TextAct::Sized { rows, columns };
+                Event::Text { side, act }
+            }
+            BodyView::Image(image) if image.stage != Some(stage) => {
+                let act = ImageAct::Sized(stage);
+                Event::Image { side, act }
+            }
+            _ => continue,
+        };
+        // Heard by the loop that draws.
+        let _ = told.send(Some(event));
     }
 }
 

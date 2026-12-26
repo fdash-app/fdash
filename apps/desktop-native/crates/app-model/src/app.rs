@@ -5,6 +5,7 @@ mod dialogs;
 mod event;
 mod files;
 mod folders;
+mod images;
 mod jobs;
 mod keys;
 mod menus;
@@ -26,6 +27,7 @@ use crate::dialog::{Dialog, DialogPart};
 use crate::folder::{RowName, ViewOptions};
 use crate::folder_view::FolderView;
 use crate::format::{DateStyle, Formats};
+use crate::image::{ImageViewer, SizeLevel};
 use crate::jobs::Jobs;
 use crate::listing::{Entry, NameOrder};
 use crate::panel::Panel;
@@ -85,11 +87,17 @@ pub struct App {
     pub(crate) formats: Formats,
     pub(crate) theme: ThemeChoice,
     names: NameOrder,
+    /// Orders images as the web app's viewer does.
+    letters: NameOrder,
     run_id: String,
     pub(crate) workspace: Workspace,
     pub(crate) folders: HashMap<TabId, FolderView>,
     texts_shown: HashMap<TabId, TextViewer>,
     text_options: texts::SavedOptions,
+    /// Those on screen: an image out of sight costs no memory.
+    images_shown: HashMap<TabId, ImageViewer>,
+    /// How sharp fitted images are, a setting of the plugin that shows them in the web app.
+    image_level: SizeLevel,
     /// The tabs on screen after the last event, to see which came up.
     on_screen: Sides<TabId>,
     pub(crate) roots: Vec<Entry>,
@@ -134,11 +142,14 @@ impl App {
             },
             theme: ThemeChoice::System,
             names: NameOrder::new()?,
+            letters: NameOrder::of_letters()?,
             run_id: setup.run_id,
             workspace: Workspace::new(tab("left"), tab("right")),
             folders: HashMap::new(),
             texts_shown: HashMap::new(),
             text_options: texts::SavedOptions::default(),
+            images_shown: HashMap::new(),
+            image_level: SizeLevel::default(),
             on_screen: Sides::default(),
             roots: Vec::new(),
             home: None,
@@ -186,6 +197,7 @@ impl App {
             Event::Reply { call, result } => self.reply(call, result),
             Event::Progress { call, progress } => self.progressed(call, progress),
             Event::Text { side, act } => self.act_on_text(side, act),
+            Event::Image { side, act } => self.act_on_image(side, act),
             Event::Core(message) => self.told(*message),
             Event::Tick => {}
             Event::WindowFocused => self.refresh_shown(),
@@ -280,6 +292,18 @@ impl App {
         self.waiting.insert(call, waiting);
         self.effects.push(Effect::Call { call, key, request });
         call
+    }
+
+    /// Ends the calls whose answers nobody waits for any more.
+    fn cancel_calls(&mut self, is_over: impl Fn(&replies::Waiting) -> bool) {
+        let effects = &mut self.effects;
+        self.waiting.retain(|call, waiting| {
+            let is_over = is_over(waiting);
+            if is_over {
+                effects.push(Effect::Cancel(*call));
+            }
+            !is_over
+        });
     }
 
     /// The row of the cursor shall be seen.

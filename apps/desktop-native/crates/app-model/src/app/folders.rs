@@ -1,5 +1,6 @@
 //! Listings: loading what the shown tabs need, typing to filter, sorting and refreshing.
 
+use std::collections::HashSet;
 use std::sync::Arc;
 
 use fdash_domain::{EntryName, RootId, VfsPath};
@@ -12,15 +13,15 @@ use crate::folder_view::{FolderView, Listing};
 use crate::jobs::error_text;
 use crate::listing::{Entry, RowKind};
 use crate::place::{Place, parent_of};
-use crate::tab::{Tab, TabContent, TabId};
+use crate::tab::{FileView, Tab, TabContent, TabId};
 
 impl App {
-    /// Gives every shown tab what it needs: a listing, an order, a text. Forgets what closed tabs had.
+    /// Gives every shown tab what it needs: a listing, an order, a text, an image. Forgets what closed tabs had.
     pub(super) fn settle_folders(&mut self) {
         let is_open = |id: &TabId| self.workspace.find(id).is_some();
         self.folders.retain(|id, _| is_open(id));
         self.texts_shown.retain(|id, _| is_open(id));
-        self.cancel_closed_texts();
+        self.cancel_closed_viewers();
         let before = Side::BOTH.map(|side| self.on_screen.get(side).clone());
         for side in Side::BOTH {
             let id = self.workspace.panel(side).active().id.clone();
@@ -31,6 +32,15 @@ impl App {
             }
         }
         self.settle_texts(before);
+        self.settle_images();
+    }
+
+    /// Ends the calls of closed tabs: nobody waits for the answers.
+    fn cancel_closed_viewers(&mut self) {
+        let open: HashSet<_> = self.workspace.tabs().map(|tab| tab.id.clone()).collect();
+        self.cancel_calls(|waiting| {
+            matches!(waiting, Waiting::Text(tab, _) | Waiting::Image(tab, _) if !open.contains(tab))
+        });
     }
 
     fn settle_folder(&mut self, side: Side, id: &TabId, came_up: bool) {
@@ -187,7 +197,7 @@ impl App {
         }
     }
 
-    /// Opens the row of the cursor: a folder in the tab, a file in the text viewer.
+    /// Opens the row of the cursor: a folder in the tab, a file in its viewer.
     pub(super) fn open_row(&mut self, side: Side, row: usize) {
         let Some(view) = self.view(side) else {
             return;
@@ -195,7 +205,7 @@ impl App {
         match view.rows().kind_at(row) {
             Some(RowKind::Parent) => self.go_up(),
             Some(kind) if kind.is_folder() => self.go(self.path_of(side, row), None),
-            Some(_) => self.open_text(side, row),
+            Some(_) => self.open_file(side, row),
             None => {}
         }
     }
@@ -212,24 +222,25 @@ impl App {
         }
     }
 
-    /// Shows a file's text in the other panel, so that its folder stays in sight.
-    fn open_text(&mut self, side: Side, row: usize) {
+    /// Shows a file in the other panel, so that its folder stays in sight.
+    fn open_file(&mut self, side: Side, row: usize) {
         let Some(path) = self.path_of(side, row) else {
             return;
         };
         let opener = self.workspace.panel(side).active().id.clone();
         let shows =
-            |tab: &&Tab| matches!(&tab.content, TabContent::Text { path: at, .. } if *at == path);
+            |tab: &&Tab| matches!(&tab.content, TabContent::File { path: at, .. } if *at == path);
         let shown = self.workspace.tabs().find(shows).map(|tab| tab.id.clone());
         if let Some(id) = shown {
             self.workspace.set_opener(&id, opener);
             self.workspace.activate(&id);
             return;
         }
-        let content = TabContent::Text {
+        let name = path.name().map(ToString::to_string);
+        let content = TabContent::File {
+            view: FileView::of(&name.unwrap_or_default()),
             path,
             opener: Some(opener),
-            place: 0,
         };
         let tab = Tab {
             id: self.new_tab_id(),

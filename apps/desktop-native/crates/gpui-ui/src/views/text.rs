@@ -6,13 +6,13 @@ mod page;
 use fdash_app_model::text::{TextAct, TextAxis, TextBody, TextTool, ToolPanelView, ToolView};
 use fdash_app_model::{Event, Side};
 use gpui::{
-    ClickEvent, Context, Div, InteractiveElement as _, IntoElement, MouseButton, MouseDownEvent,
+    ClickEvent, Context, InteractiveElement as _, IntoElement, MouseButton, MouseDownEvent,
     ParentElement as _, Pixels, Role, StatefulInteractiveElement as _, Styled as _, div,
     prelude::FluentBuilder as _, px,
 };
 
 use super::Root;
-use crate::kit::tool_button;
+use crate::kit::{tool_button, tool_line};
 use crate::theme::Theme;
 
 const FIELD_WIDTH: Pixels = px(200.0);
@@ -66,21 +66,6 @@ pub fn text(
         )
 }
 
-fn line(theme: &Theme) -> Div {
-    let colors = theme.colors;
-    div()
-        .flex_none()
-        .px_2()
-        .py_px()
-        .flex()
-        .flex_wrap()
-        .items_center()
-        .gap_x_2()
-        .bg(colors.surface)
-        .border_b_1()
-        .border_color(colors.border)
-}
-
 fn header(side: Side, body: &TextBody, theme: &Theme, cx: &Context<Root>) -> impl IntoElement {
     let colors = theme.colors;
     let muted = |text: &str| div().text_color(colors.muted_fg).child(text.to_owned());
@@ -110,7 +95,7 @@ fn header(side: Side, body: &TextBody, theme: &Theme, cx: &Context<Root>) -> imp
             .child(div().min_w_0().child(note.text.clone()))
             .children(retry)
     });
-    line(theme)
+    tool_line(theme)
         .child(muted(&body.status))
         .child(muted(&body.place))
         .children(note)
@@ -150,7 +135,7 @@ fn tool_panel(
             .is_some_and(|edited| edited.label == panel.label);
     let field = root.field.as_ref().filter(|_| is_used);
     let act = TextAct::FieldPressed;
-    line(theme)
+    tool_line(theme)
         .id("text-panel")
         .role(Role::Group)
         .aria_label(panel.label)

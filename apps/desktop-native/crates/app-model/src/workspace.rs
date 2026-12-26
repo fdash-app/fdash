@@ -1,8 +1,10 @@
 //! The two panels with their tabs. A tab's id is there once; what would break the panels changes nothing.
 
+use fdash_domain::VfsPath;
+
 use crate::folder::{FolderTab, RowName};
 use crate::panel::Panel;
-use crate::tab::{Tab, TabContent, TabId};
+use crate::tab::{FileView, Tab, TabContent, TabId};
 
 /// Left or right.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -29,7 +31,7 @@ impl Side {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct Workspace {
     panels: [Panel; 2],
     pub active: Side,
@@ -173,35 +175,38 @@ impl Workspace {
         }
     }
 
-    fn text_mut(&mut self, id: &str) -> Option<(&mut Option<TabId>, &mut u64)> {
+    fn tab_mut(&mut self, id: &str) -> Option<&mut Tab> {
         let (side, _) = self.locate(id)?;
         let mut tabs = self.panel_mut(side).tabs_mut().iter_mut();
-        match &mut tabs.find(|tab| tab.id == id)?.content {
-            TabContent::Text { opener, place, .. } => Some((opener, place)),
-            TabContent::Folder(_) => None,
-        }
+        tabs.find(|tab| tab.id == id)
     }
 
-    /// The tab a text is left for.
+    /// The folder a tab shows, also one that is out of sight.
+    pub fn folder_of(&mut self, id: &str) -> Option<&mut FolderTab> {
+        self.tab_mut(id)?.folder_mut()
+    }
+
+    /// The tab a file is left for.
     pub fn set_opener(&mut self, id: &str, by: TabId) {
-        if let Some((opener, _)) = self.text_mut(id) {
+        if let Some(TabContent::File { opener, .. }) = self.tab_mut(id).map(|tab| &mut tab.content)
+        {
             *opener = Some(by);
         }
     }
 
-    /// Where in its file a text is.
-    pub fn keep_place(&mut self, id: &str, byte: u64) {
-        if let Some((_, place)) = self.text_mut(id) {
-            *place = byte;
+    /// What a viewer shows now: the file, and where in it the user is.
+    pub fn keep_view(&mut self, id: &str, file: VfsPath, now: FileView) {
+        if let Some(TabContent::File { path, view, .. }) =
+            self.tab_mut(id).map(|tab| &mut tab.content)
+        {
+            *path = file;
+            *view = now;
         }
     }
 
     pub fn set_locked(&mut self, id: &str, locked: bool) {
-        if let Some((side, _)) = self.locate(id) {
-            let mut tabs = self.panel_mut(side).tabs_mut().iter_mut();
-            if let Some(tab) = tabs.find(|tab| tab.id == id) {
-                tab.locked = locked;
-            }
+        if let Some(tab) = self.tab_mut(id) {
+            tab.locked = locked;
         }
     }
 

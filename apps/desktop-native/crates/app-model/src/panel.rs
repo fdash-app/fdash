@@ -4,7 +4,7 @@ use crate::tab::{Tab, TabId};
 
 pub const MAX_TABS_PER_PANEL: usize = 50;
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct Panel {
     tabs: Vec<Tab>,
     active: usize,
@@ -113,7 +113,7 @@ impl Panel {
         let covered = self.shown_before.iter().find(|id| **id != gone.id);
         let left = index.checked_sub(1).and_then(|left| self.tabs.get(left));
         let beside = self.tabs.get(index + 1).or(left).map(|tab| &tab.id);
-        let opened_from = opener.or(covered.filter(|_| gone.is_text()));
+        let opened_from = opener.or(covered.filter(|_| gone.is_file()));
         opened_from.or(beside).cloned()
     }
 
