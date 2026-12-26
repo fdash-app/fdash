@@ -2,9 +2,9 @@ import { mkdir, readFile, rename, stat, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { useTestedCore } from "../harness/core.ts";
+import { jobRecordsOf, type RecordedMark } from "../harness/job-records.ts";
 import { at, submitOperations } from "../harness/operations.ts";
 import { answer, jobIn, retry, stopped, succeeded } from "../harness/requests.ts";
-import { type RecordedMark, undoRecordsOf } from "../harness/undo-records.ts";
 
 /** What a job keeps so that it can be undone later (ADR-0055). */
 describe("a finished job records", () => {
@@ -33,7 +33,7 @@ describe("a finished job records", () => {
     );
     const { id } = await submitOperations(core(), moves, "overwrite");
     succeeded(await stopped(core(), id));
-    const { steps, folders } = undoRecordsOf(core(), id);
+    const { steps, folders } = jobRecordsOf(core(), id);
     expect(steps.map(({ ref, ending, target }) => [ref, ending, target])).toEqual([
       ["0:", "renamed", "/media/two/a.txt"],
       ["1:", "renamed", "/media/two/b.txt"],
@@ -49,7 +49,7 @@ describe("a finished job records", () => {
     const move = { type: "move", from: at("media", "in"), to: at("media", "out", "in") } as const;
     const { id } = await submitOperations(core(), [move], "overwrite");
     succeeded(await stopped(core(), id));
-    const { steps, folders } = undoRecordsOf(core(), id);
+    const { steps, folders } = jobRecordsOf(core(), id);
     expect(steps.map(({ ref, ending }) => [ref, ending])).toEqual([
       ["0:", "walked"],
       ["0:a.txt", "renamed"],
@@ -65,7 +65,7 @@ describe("a finished job records", () => {
       { type: "writeFile", path: at("media", "new", "a.nfo"), text: "about" },
     ]);
     succeeded(await stopped(core(), id));
-    const { steps, folders } = undoRecordsOf(core(), id);
+    const { steps, folders } = jobRecordsOf(core(), id);
     await expectMarkOf("new/a.nfo", steps.at(-1)?.made);
     expect(folders.map(({ path, made }) => [path, made?.kind])).toEqual([["/media/new", "directory"]]);
   });
@@ -88,14 +88,14 @@ describe("a finished job records", () => {
     succeeded(await stopped(core(), again.id));
     expect(await readFile(file("found/lost.txt"), "utf8")).toBe("new");
 
-    const { steps, folders } = undoRecordsOf(core(), again.id);
+    const { steps, folders } = jobRecordsOf(core(), again.id);
     expect(steps.map(({ ref, ending }) => [ref, ending])).toEqual([
       ["0:", null],
       ["1:", "renamed"],
       ["2:", "copied"],
     ]);
     await expectMarkOf("made/a.txt", steps[1]?.intent?.source);
-    expect(folders).toEqual(undoRecordsOf(core(), id).folders);
+    expect(folders).toEqual(jobRecordsOf(core(), id).folders);
     expect(folders.map(({ path }) => path)).toEqual(["/media/made"]);
   });
 });

@@ -26,7 +26,7 @@ interface RecordedFolder {
   readonly made?: RecordedMark;
 }
 
-export interface UndoRecords {
+export interface JobRecords {
   readonly steps: readonly RecordedEnd[];
   readonly folders: readonly RecordedFolder[];
 }
@@ -35,7 +35,7 @@ export interface UndoRecords {
  * What a job keeps for a later undo (ADR-0055). No route shows it yet, so this is the one place of the suite that
  * looks into the database of a core, and it only reads.
  */
-export function undoRecordsOf(core: TestedCore, jobId: string): UndoRecords {
+export function jobRecordsOf(core: TestedCore, jobId: string): JobRecords {
   const database = new DatabaseSync(join(core.config, "fdash.db"), { readOnly: true });
   try {
     const steps = database

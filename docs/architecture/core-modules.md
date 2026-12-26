@@ -48,7 +48,7 @@ The examples are for undo (`undo-jobs-plan.md` and section 4 of `core-modules-pl
 7. **`api/`:** a handler for each route, `ModuleRoute::new(RouteName::UndoJob, …)`. Ids, requests and answers are checked against the contract around it.
 8. **`tests/access.rs`:** `route_problems` with a request for each route that works on the seeded core. The architecture test demands it.
 9. **Conformance:** `tooling/conformance/src/cases/undo*.conformance.ts`, helpers in `harness/undo*.ts`; the names decide what goes with the module.
-   So rename what stays: `undo-records` there, a case and a helper, tests what jobs record and is not part of the module.
+   What stays with the core gets another name: `job-records`, a case and a helper, tests what jobs record.
 10. **The web side,** the documents, and at the end `pnpm check:module-removal undo`.
 
 A module cannot yet send events, serve bytes, run from time to time or do work in a job's process. The first that needs one of these adds the
