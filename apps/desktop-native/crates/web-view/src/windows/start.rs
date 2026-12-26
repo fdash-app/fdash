@@ -10,13 +10,13 @@ use webview2_com::Microsoft::Web::WebView2::Win32::{
     ICoreWebView2Settings5, ICoreWebView2Settings8,
 };
 use webview2_com::{
-    CoreWebView2EnvironmentOptions, CreateCoreWebView2ControllerCompletedHandler,
-    CreateCoreWebView2EnvironmentCompletedHandler,
+    CoreWebView2EnvironmentOptions, CreateCoreWebView2CompositionControllerCompletedHandler,
+    CreateCoreWebView2ControllerCompletedHandler, CreateCoreWebView2EnvironmentCompletedHandler,
 };
 use windows::Win32::Foundation::E_POINTER;
 use windows::core::{HSTRING, Interface as _, PCWSTR, Result};
 
-use super::{Browser, State, events};
+use super::{Browser, State, events, input};
 use crate::{WebViewEvent, WebViewOptions};
 
 /// No check of addresses at Microsoft (nothing is loaded from there), and no menu over selected text.
@@ -58,27 +58,26 @@ fn control(
 ) -> Result<()> {
     let weak = Rc::downgrade(state);
     let kept = environment.clone();
-    let created = CreateCoreWebView2ControllerCompletedHandler::create(Box::new(
-        move |result, controller| {
-            let state = weak.upgrade().filter(|state| !state.is_closed.get());
-            let controller = result.and_then(|()| controller.ok_or_else(|| E_POINTER.into()));
-            match (state, controller) {
-                (Some(state), Ok(controller)) => {
-                    let started = begin(&state, options, &kept, controller);
-                    let is_started = started.is_ok();
-                    tell_failure(&state, started);
-                    if is_started {
-                        (state.on_event)(WebViewEvent::Ready);
-                    }
+    let began = move |result: Result<()>, controller: Option<ICoreWebView2Controller>| {
+        let state = weak.upgrade().filter(|state| !state.is_closed.get());
+        let controller = result.and_then(|()| controller.ok_or_else(|| E_POINTER.into()));
+        match (state, controller) {
+            (Some(state), Ok(controller)) => {
+                let started = begin(&state, options, &kept, controller);
+                let is_started = started.is_ok();
+                tell_failure(&state, started);
+                if is_started {
+                    (state.on_event)(WebViewEvent::Ready);
                 }
-                (Some(state), Err(error)) => tell_failure(&state, Err(error)),
-                // SAFETY: nobody else has this controller.
-                (None, Ok(controller)) => unsafe { controller.Close() }?,
-                (None, Err(_)) => {}
             }
-            Ok(())
-        },
-    ));
+            (Some(state), Err(error)) => tell_failure(&state, Err(error)),
+            // SAFETY: nobody else has this controller.
+            (None, Ok(controller)) => unsafe { controller.Close() }?,
+            (None, Err(_)) => {}
+        }
+        Ok(())
+    };
+    let is_layer = state.layer.is_some();
     let window = state.container.window();
     let ([red, green, blue], _) = state.look.get();
     // SAFETY: the window is ours and lives as long as the state; a controller that comes later is closed above.
@@ -95,7 +94,18 @@ fn control(
             })?;
         // Not in private mode: a private profile ignores the preferred colours and follows Windows.
         look.SetIsInPrivateModeEnabled(false)?;
-        environment.CreateCoreWebView2ControllerWithOptions(window, &look, &created)
+        if is_layer {
+            let created = CreateCoreWebView2CompositionControllerCompletedHandler::create(
+                Box::new(move |result, controller| {
+                    let controller = controller.map(|controller| controller.cast()).transpose()?;
+                    began(result, controller)
+                }),
+            );
+            environment.CreateCoreWebView2CompositionControllerWithOptions(window, &look, &created)
+        } else {
+            let created = CreateCoreWebView2ControllerCompletedHandler::create(Box::new(began));
+            environment.CreateCoreWebView2ControllerWithOptions(window, &look, &created)
+        }
     }
 }
 
@@ -118,6 +128,10 @@ fn begin(
     };
     restrict(&view)?;
     events::listen(&state.on_event, options, environment, &controller, &view)?;
+    if let Some(layer) = &state.layer {
+        layer.show(&controller.cast()?)?;
+        input::listen(state.container.window(), environment, &controller)?;
+    }
     let browser = Browser { controller, view };
     let (place, scale) = state.size.get();
     let (background, is_dark) = state.look.get();

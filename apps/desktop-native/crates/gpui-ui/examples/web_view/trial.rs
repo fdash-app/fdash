@@ -34,6 +34,7 @@ enum Over {
 
 pub struct Trial {
     area: Entity<WebArea>,
+    folder: PathBuf,
     focus: FocusHandle,
     themes: Themes,
     is_dark: bool,
@@ -55,12 +56,13 @@ impl Trial {
         let look = Look::of(false).unwrap_or_else(|error| stop(&error));
         #[cfg(target_os = "linux")]
         let own = WebArea::own(window, cx);
+        let user_data = folder.join("web-view");
         let area = cx.new(|_| {
             // Alt alone, F6 and F10 belong to the app; a page of a plugin hands back the others itself.
             let is_app_key = |key: &Key| [ALT, F6, F10].contains(&key.code);
             WebArea::new(
                 Rc::new(core),
-                folder.join("web-view"),
+                user_data,
                 look,
                 is_app_key,
                 #[cfg(target_os = "linux")]
@@ -94,10 +96,17 @@ impl Trial {
             }
         })
         .detach();
+        // Ending the app does not drop its parts, and the browser would live on for up to 20 seconds.
+        let closing = area.clone();
+        window.on_window_should_close(cx, move |_, cx| {
+            closing.update(cx, WebArea::close);
+            true
+        });
         let focus = cx.focus_handle();
         focus.focus(window, cx);
         Self {
             area,
+            folder,
             focus,
             themes,
             is_dark: false,
@@ -123,9 +132,30 @@ impl Trial {
         self.focus.focus(window, cx);
     }
 
+    /// Writes what GPUI draws, without the page: width, height (4 bytes each), then red, green, blue, alpha. A session
+    /// without a screen shows it in no other way.
+    fn save_drawing(&mut self, window: &Window, cx: &mut Context<Self>) {
+        let file = self.folder.join("drawing.rgba");
+        let saved = window
+            .render_to_image()
+            .map_err(|error| error.to_string())
+            .and_then(|picture| {
+                let (width, height) = picture.dimensions();
+                let sizes = [width.to_le_bytes(), height.to_le_bytes()].concat();
+                let bytes = [sizes, picture.into_raw()].concat();
+                std::fs::write(file, bytes).map_err(|error| error.to_string())
+            });
+        self.say(&format!("drawing saved: {saved:?}"), cx);
+    }
+
     fn lay(&mut self, over: Option<Over>, cx: &mut Context<Self>) {
         let is_dialog = over == Some(Over::Dialog);
-        if is_dialog != (self.over == Some(Over::Dialog)) {
+        let is_below = self.area.read(cx).is_below;
+        if is_below {
+            // A tooltip wants no mouse; a menu and a dialog want all of it, also the click beside them.
+            let has_mouse = over.is_none() || over == Some(Over::Tooltip);
+            self.area.read(cx).take_mouse(has_mouse);
+        } else if is_dialog != (self.over == Some(Over::Dialog)) {
             self.area.update(cx, |area, cx| area.freeze(is_dialog, cx));
         }
         self.over = over;
@@ -144,6 +174,10 @@ impl Trial {
             "3" => Some(Shown::Pdf("Report.pdf", true)),
             "4" => Some(Shown::Pdf("Report.pdf", false)),
             "5" => Some(Shown::Probe),
+            "6" => {
+                self.area.update(cx, |area, _| area.guard.is_muted = true);
+                Some(Shown::Plugin("text-viewer", "Notes.txt"))
+            }
             _ => None,
         };
         if let Some(shown) = shown {
@@ -152,6 +186,7 @@ impl Trial {
             return;
         }
         match key {
+            "p" => self.save_drawing(window, cx),
             "r" => self.area.update(cx, WebArea::load),
             "0" => self.area.update(cx, WebArea::close),
             "s" => self.area.update(cx, WebArea::rest),

@@ -149,6 +149,9 @@ impl WebView {
     /// Nothing to cut: what the app draws lies over the page.
     pub fn cut(&self, _: &[Place]) {}
 
+    /// Nothing to do: the app gives the page its mouse.
+    pub fn take_mouse(&self, _: bool) {}
+
     pub fn show(&self, is_shown: bool) -> Result<(), String> {
         self.tell(&ToEngine::Shown(is_shown))
     }

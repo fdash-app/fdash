@@ -1,6 +1,7 @@
 //! A web view with what the app has to do for it: its place in the drawing, its requests to the core, the frame host of
 //! its page and the holes for what lies over it.
 
+mod guard;
 #[cfg(target_os = "linux")]
 mod input;
 #[cfg(target_os = "linux")]
@@ -60,6 +61,8 @@ pub struct WebArea {
     rests: bool,
     /// Whether the compositor lays the page below the window, which leaves its place free then.
     pub is_below: bool,
+    /// Whether the page asked for anything since it was to load, and how often it was begun again.
+    pub guard: guard::Guard,
     #[cfg(target_os = "linux")]
     own: pictures::Own,
     _events: Task<()>,
@@ -89,6 +92,7 @@ impl WebArea {
             has_focus: false,
             rests: false,
             is_below: std::env::var_os("FDASH_WEB_BELOW").is_some(),
+            guard: guard::Guard::default(),
             #[cfg(target_os = "linux")]
             own,
             _events: Task::ready(()),
@@ -101,6 +105,11 @@ impl WebArea {
     }
 
     pub fn open(&mut self, shown: Shown, window: &Window, cx: &mut Context<Self>) {
+        self.guard.is_new_page();
+        self.start(shown, window, cx);
+    }
+
+    fn start(&mut self, shown: Shown, window: &Window, cx: &mut Context<Self>) {
         self.close(cx);
         self.shown = Some(shown);
         self.opened = Instant::now();
@@ -115,13 +124,18 @@ impl WebArea {
             scale,
             is_app_key: Box::new(self.is_app_key),
             is_below: self.is_below,
+            // Windows: `window` leaves the browser its own window below what GPUI draws.
+            is_layer: std::env::var_os("FDASH_WEB_BELOW").is_some_and(|way| way != "window"),
         };
         let opened = WebView::open(window, options, move |event| {
             // Nobody listens once the area is gone.
             let _ = told.unbounded_send(event);
         });
         match opened {
-            Ok(view) => self.view = Some(view),
+            Ok(view) => {
+                self.view = Some(view);
+                self.watch(guard::STARTS, window, cx);
+            }
             Err(error) => self.log(&error, cx),
         }
         self._events = cx.spawn(async move |area, cx| {
@@ -194,6 +208,13 @@ impl WebArea {
             self.post(&message, cx);
         }
         cx.notify();
+    }
+
+    /// `false` while something of the app lies over the page and wants the mouse alone.
+    pub fn take_mouse(&self, takes: bool) {
+        if let Some(view) = &self.view {
+            view.take_mouse(takes);
+        }
     }
 
     /// Cuts holes for what lies over it, in pixels of the window.

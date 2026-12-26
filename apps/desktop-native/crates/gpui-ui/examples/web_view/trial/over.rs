@@ -36,9 +36,9 @@ impl Trial {
                 .child(dialog);
             return Some(backdrop.into_any_element());
         }
-        let has_hole = over != Over::MenuWithoutHole;
-        // On Linux it really lies over the page: any shape and shadow will do.
-        let is_free = cfg!(target_os = "linux");
+        // Over a page below the window any shape and shadow will do.
+        let is_free = cfg!(target_os = "linux") || self.area.read(cx).is_below;
+        let has_hole = over != Over::MenuWithoutHole && !is_free;
         let area = self.area.downgrade();
         let rows: &[&str] = if over == Over::Tooltip {
             &["A tooltip over the page"]
@@ -62,6 +62,10 @@ impl Trial {
             .border_1()
             .border_color(colors.border)
             .occlude()
+            .on_mouse_down_out(cx.listener(|trial, _, _, cx| {
+                trial.say("a click beside the menu", cx);
+                trial.lay(None, cx);
+            }))
             .when(is_free, |popup| popup.rounded_lg().shadow_xl())
             .child(
                 canvas(

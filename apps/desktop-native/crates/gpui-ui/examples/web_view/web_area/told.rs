@@ -20,6 +20,7 @@ impl WebArea {
                 self.load(cx);
             }
             WebViewEvent::Requested(request, responder) => {
+                self.guard.asked();
                 let answer = self.answer(&request, cx);
                 cx.spawn(async move |_, _| {
                     // Without an answer the request fails when the responder is dropped.
@@ -67,6 +68,9 @@ impl WebArea {
     }
 
     pub fn load(&mut self, cx: &mut Context<Self>) {
+        if std::mem::take(&mut self.guard.is_muted) {
+            return self.log("the first loading is left out", cx);
+        }
         let path = match self.shown {
             None => return,
             Some(Shown::Plugin(plugin, name)) => {

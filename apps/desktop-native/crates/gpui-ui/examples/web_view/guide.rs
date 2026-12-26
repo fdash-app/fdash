@@ -8,7 +8,7 @@ pub const STEPS: [(&str, &str); 9] = [
     ),
     (
         "M  a menu over the page",
-        "All of it is seen; its edge is hard on Windows, soft on Linux. A click counts for the menu. Escape closes it.",
+        "All of it is seen; with a soft edge, or a hard one where a hole is cut (Windows without --below). A click counts for the menu. Escape closes it.",
     ),
     (
         "T, D  a tooltip, a dialog",
@@ -36,6 +36,6 @@ pub const STEPS: [(&str, &str); 9] = [
     ),
     (
         "W  the wrong way, for comparison",
-        "A menu without a hole: on Windows the page hides it.",
+        "A menu without a hole: the page hides it on Windows without --below.",
     ),
 ];

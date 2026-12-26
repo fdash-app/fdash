@@ -3,6 +3,9 @@
  * It has a data folder of its own below `.test-tmp/`, with a PDF and a text that are invented, and offers nothing else of
  * the computer. The window says what to look at. The folder is removed when the window is closed.
  *
+ * `--below` lays the page below what GPUI draws, on Windows too; `--below-window` does so there and leaves the browser its
+ * own window (docs/progress/native-web-view-windows.md).
+ *
  * On Linux it builds the web engine with WebKitGTK, or with WPE WebKit after `--wpe`; `--below` lets the compositor lay
  * the page below the window instead of having GPUI draw it (docs/progress/native-web-view-linux.md, "Run it").
  */
@@ -19,7 +22,12 @@ const IS_WINDOWS = process.platform === "win32";
 const PROGRAM = IS_WINDOWS ? ".exe" : "";
 const CORE = join(REPOSITORY, `rust/target/ship/release/fdash-server${PROGRAM}`);
 const ENGINE = process.argv.includes("--wpe") ? "wpe" : "gtk";
-const BELOW = process.argv.includes("--below") ? { FDASH_WEB_BELOW: "1" } : {};
+const ABOVE_CHILD_WINDOWS = { GPUI_ABOVE_CHILD_WINDOWS: "1" };
+const BELOW = process.argv.includes("--below")
+  ? { FDASH_WEB_BELOW: "1", ...ABOVE_CHILD_WINDOWS }
+  : process.argv.includes("--below-window")
+    ? { FDASH_WEB_BELOW: "window", ...ABOVE_CHILD_WINDOWS }
+    : {};
 const PAGES = 40;
 
 function run(what, command, options = {}) {

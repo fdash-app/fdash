@@ -4,7 +4,7 @@
 //!
 //! Keys, unless the page has the focus: 1 PDF page of the plugin, 2 text page of the plugin, 3 and 4 the PDF viewer of
 //! the browser with and without the core's headers (Windows), 5 a page that tries to break out, 0 closes it, R loads it
-//! again, S hides it and lets it rest or wakes it; M or F10 the menu, T a tooltip, D a dialog, L light and dark, W the
+//! again, 6 a page whose first engine never loads, S hides it and lets it rest or wakes it; M or F10 the menu, T a tooltip, D a dialog, L light and dark, W the
 //! wrong way (a menu without a hole), Tab into the page.
 
 mod frame_host;
