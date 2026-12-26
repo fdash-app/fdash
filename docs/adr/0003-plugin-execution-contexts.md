@@ -104,26 +104,43 @@ server the page came from. WebKit does so for scripts, styles, images and fonts,
 every `fetch`, so in Safari the PDF and text viewers and any other page that reads a file showed an error (tested with
 Playwright WebKit 27.2 and the real app). Only a source with scheme and host is accepted there; one without a scheme is not.
 
-Decision: the policy of the page itself (the HTML answer) names the origin of this server after `'self'`. It is the origin of
-`server.publicUrl` or, when that is unset, `http://` and the `Host` header of the request (`OriginGuard::own_origin`), the two
-that the Origin check of changing requests trusts already. In a policy `http://host` also allows `https://host`.
+Decision: the policy of the page itself (the HTML answer) names the origin of this server after `'self'`
+(`OriginGuard::own_origin`):
 
-Why this opens nothing:
+- With `server.publicUrl` it is the origin of that. Nothing of the request is read.
+- Without it, it is the origin of the `Referer`, when that has the host and port of the request's `Host`. The app that frames
+  the page is the referrer; its frame sends the origin only (`referrerpolicy="strict-origin"`, before `no-referrer`), which the
+  page knows anyway from its own address. Otherwise nothing is named and the policy is `'self'` alone.
 
-- It allows what `'self'` allows in the other browsers: the server the page was loaded from.
-- A page cannot choose the header. The browser sends as `Host` where it really connects, for a page under a foreign name (DNS
-  rebinding) that name, which `'self'` would mean too. With `publicUrl` the header is not read at all. `X-Forwarded-Host`
-  never is.
-- Who forges the header, with a tool of their own, changes only the answer they get. No shared cache may keep that answer for
-  others: the page is now `Cache-Control: private`; the files it loads name nothing and stay `public`.
+`Host` alone would not do. A proxy that rewrites it (nginx without `proxy_set_header Host`) sends the address of its own
+side, for example `127.0.0.1:3000`; in the browser that is the user's own computer, which `'self'` never allowed.
+
+What it allows:
+
+- Seen in WebKit, Firefox and Chromium, in a panel, in a window of its own, after a reload of either and with the service
+  worker in control: the app's frame sends its origin, and the origin named is the one the browser has the page from.
+- A page can navigate its own frame and choose a referrer policy for that. The referrer is then the page's own address or
+  none, so the same origin is named or none. The app's `frame-src 'self'` keeps the frame at this server, `blob:` included.
+- Someone who writes the headers by hand gets the origin they wrote, in their own answer. No cache gives that answer to
+  others: the page is `Cache-Control: private, no-cache`. The files it loads name nothing and stay cached for good.
 - The value cannot add to the policy: `OwnOrigin` takes a scheme, a host of letters, digits, `.`, `-` and `_`, and a port. For
   anything else the policy stays as it was.
-- Other ports of the host, where other programs may answer, are not allowed: the port is part of the origin.
+- Naming `http://nas` allows `https://nas` too, as a policy lets `http:` stand for both; with a port only that port. Other
+  ports are not allowed.
 
-Limits: an IPv6 address cannot stand in a policy (CSP 3 has no form for it), so at `http://[::1]:8080` Safari still refuses; a
-host name works. Behind a proxy that changes `Host`, `publicUrl` has to be set, as the Origin check needs it already. The
-desktop app names nothing: its pages come from the scheme `fdash:` and its browser is Chromium. A shell with WebKit has to
-pass its own origin.
+Cost: each opening of a viewer or page asks the server for the HTML again, one round trip and 1 to 8 KB for the built-in ones.
+Before it came from the browser's cache from the second time on.
+
+Limits, all in Safari only, where the policy without the name refuses to read files:
+
+- An IPv6 address cannot stand in a policy (CSP 3 has no form for it), so at `http://[::1]:8080` it still refuses; a host name
+  works. CSP 3 names no IPv4 address but `127.0.0.1` either, yet WebKit takes them (tested with `172.22.64.1`).
+- With `publicUrl` set, pages opened at another address of the server (its LAN address) are refused, as changes are.
+- Behind a proxy that rewrites `Host`, or that forbids the referrer, `publicUrl` has to be set. In the first case changes are
+  refused without it already.
+- A page that reloads its own frame may lose the name. It has lost its channel to fdash by then.
+- The desktop app names nothing: its pages come from the scheme `fdash:` and its browser is Chromium. A shell with WebKit has
+  to pass its own origin.
 
 Rejected: `connect-src *` or a scheme alone (a page could send what it reads anywhere), `allow-same-origin` (the page would
 run as the app), and reading files by messages through the app (every page and the SDK would change, and large files would be

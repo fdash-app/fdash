@@ -58,7 +58,8 @@ export function PluginFrame(props: PluginFrameProps) {
         // Scripts only: no same origin (the page cannot reach fdash's cookies or storage), no
         // forms, popups, top navigation or downloads. The server's CSP repeats the sandbox.
         sandbox="allow-scripts"
-        referrerPolicy="no-referrer"
+        // Only its origin: a core without a public URL takes its own address from it (ADR-0003, amendment 2026-12-26).
+        referrerPolicy="strict-origin"
         data-testid="viewer-page"
         // Reached through its slot, not from where it is in the document; with the focus in it an
         // ordinary frame, as its content must be focusable then.

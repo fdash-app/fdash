@@ -16,8 +16,9 @@ use crate::dispatch::Context;
 
 /// The URL names the version, so the file never changes under it.
 const ASSET_CACHE: &str = "public, max-age=31536000, immutable";
-/// The policy of a page may name the address it was asked at, so no cache between may give it to others.
-const PAGE_CACHE: &str = "private, max-age=31536000, immutable";
+/// The policy of a page depends on the configuration and on who asks, so the page is asked for each time it is opened and no
+/// cache between gives it to others. It is a few KB; what it loads stays cached.
+const PAGE_CACHE: &str = "private, no-cache";
 /// The type of a page itself, unlike what it loads.
 const PAGE_TYPE: &str = "text/html";
 

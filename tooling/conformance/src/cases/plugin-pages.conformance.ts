@@ -83,7 +83,7 @@ describe("a plugin with a page", { timeout: 60_000 }, () => {
     await refusal(await core().request(at(odd, "blind")), 403, "PERMISSION_DENIED");
   });
 
-  it("has its files served under the policy of the sandbox, for good", async () => {
+  it("has its files served under the policy of the sandbox, all but the page for good", async () => {
     const page = await core().request(`${ASSETS}/ui/index.html`);
     expect(page.status).toBe(200);
     expect(await page.text()).toContain("<p>page</p>");
@@ -91,7 +91,7 @@ describe("a plugin with a page", { timeout: 60_000 }, () => {
       "content-type": "text/html; charset=utf-8",
       "access-control-allow-origin": "*",
       "x-content-type-options": "nosniff",
-      "cache-control": "private, max-age=31536000, immutable",
+      "cache-control": "private, no-cache",
     });
     const policy = page.headers.get("content-security-policy");
     expect(policy).toMatch(/^sandbox allow-scripts; default-src 'none'/);
@@ -104,20 +104,23 @@ describe("a plugin with a page", { timeout: 60_000 }, () => {
   });
 
   // Safari does not take 'self' for the server in a sandboxed page.
-  it("lets a page connect to its server by name, whatever the request claims that to be", async () => {
-    const connects = async (host?: string) => {
+  it("lets a page connect to its server by name when the app that frames it is there", async () => {
+    const connects = async (headers: Readonly<Record<string, string>>) => {
       const path = `${API_PREFIX}${ASSETS}/ui/index.html`;
-      const { headers } = await rawRequest(core(), "GET", path, host === undefined ? {} : { host });
-      const policy = String(headers["content-security-policy"]);
+      const answer = await rawRequest(core(), "GET", path, headers);
+      const policy = String(answer.headers["content-security-policy"]);
       expect(policy.match(/script-src[^;]*/)?.[0]).toBe("script-src 'self'");
-      // No cache between may give an answer to a forged request to others.
-      expect(headers["cache-control"]).toMatch(/^private,/);
       return policy.match(/connect-src([^;]*)/)?.[1]?.trim();
     };
-    expect(await connects()).toBe(`'self' ${core().origin}`);
-    expect(await connects("files.local:8080")).toBe("'self' http://files.local:8080");
+    const { host } = new URL(core().origin);
+    expect(await connects({ referer: `${core().origin}/` })).toBe(`'self' ${core().origin}`);
+    // Behind a proxy that speaks TLS.
+    expect(await connects({ referer: `https://${host}/window.html` })).toBe(`'self' https://${host}`);
+    expect(await connects({})).toBe("'self'");
+    // Behind one that rewrites the host, which then names a computer the browser does not mean.
+    expect(await connects({ referer: "https://files.example/" })).toBe("'self'");
     for (const forged of ["a; script-src *", "* 'unsafe-inline'", "*.example.com", "a/b", "[::1]:80"])
-      expect(await connects(forged), forged).toBe("'self'");
+      expect(await connects({ host: forged, referer: `http://${forged}/` }), forged).toBe("'self'");
   });
 
   it.each([
