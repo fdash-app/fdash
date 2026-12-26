@@ -1,0 +1,36 @@
+[package]
+name = "fdash-native"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lib]
+name = "fdash_gpui_ui"
+path = "src/lib.rs"
+
+[[bin]]
+name = "fdash-native"
+path = "src/main.rs"
+
+[features]
+# Prints the time between frames (docs/progress/gpui-prototype.md, "Measurements").
+frame-times = []
+
+[dependencies]
+fdash-app-model.workspace = true
+fdash-core-link.workspace = true
+fdash-json.workspace = true
+futures.workspace = true
+gpui.workspace = true
+gpui_platform.workspace = true
+jiff.workspace = true
+unicode-segmentation.workspace = true
+
+[dev-dependencies]
+gpui = { workspace = true, features = ["test-support"] }
+
+[lints]
+workspace = true
