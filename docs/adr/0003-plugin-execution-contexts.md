@@ -138,6 +138,8 @@ Limits, all in Safari only, where the policy without the name refuses to read fi
 - With `publicUrl` set, pages opened at another address of the server (its LAN address) are refused, as changes are.
 - Behind a proxy that rewrites `Host`, or that forbids the referrer, `publicUrl` has to be set. In the first case changes are
   refused without it already.
+- When such a proxy rewrites `Host` to `127.0.0.1:3000` and a page open at exactly that address links to the plugin page, that
+  address is named. Accepted: the plugin page then stands alone, without the app that would give it files to read.
 - A page that reloads its own frame may lose the name. It has lost its channel to fdash by then.
 - The desktop app names nothing: its pages come from the scheme `fdash:` and its browser is Chromium. A shell with WebKit has
   to pass its own origin.

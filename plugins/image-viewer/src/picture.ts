@@ -6,7 +6,7 @@ import {
   fileAccess,
 } from "@fdash-app/plugin-sdk/web";
 import { decoded } from "./decoded.ts";
-import { withOriginalUrl } from "./original-url.ts";
+import { SvgTooLarge, withOriginalUrl } from "./original-url.ts";
 import { decodePlaceholder, placeholderSize } from "./placeholder.ts";
 import type { RenditionStore } from "./rendition-store.ts";
 import {
@@ -27,8 +27,8 @@ export type Shown = Pick<FrameFile, "path" | "displayName" | "size">;
 /** What is drawn in the picture's place now. */
 export type Drawn = "none" | "placeholder" | "rendition" | "original";
 
-/** How a load ended: drawn, gone stale (another image is shown now) or failed. */
-type Outcome = "drawn" | "stale" | "failed";
+/** How a load ended: drawn, gone stale (another image is shown now), failed or not tried, as the file is too large. */
+type Outcome = "drawn" | "stale" | "failed" | "too-large";
 
 export interface PictureElements {
   readonly stage: HTMLElement;
@@ -69,6 +69,8 @@ export class Picture {
   #rendition: (Size & { readonly edge: number }) | undefined;
   /** A larger rendition or the original is on its way (the original once; a failure keeps what is drawn). */
   #upgrading = false;
+  /** Aborted once another image is shown. */
+  readonly #left = new AbortController();
 
   constructor(options: {
     readonly shown: Shown;
@@ -101,6 +103,11 @@ export class Picture {
   /** Whether `natural` is the source image's own size (so zoom percentages are true). */
   get sourceKnown(): boolean {
     return this.#sourceKnown;
+  }
+
+  /** Another image is shown now: what is still read of this one is no longer needed. */
+  leave(): void {
+    this.#left.abort();
   }
 
   /**
@@ -251,7 +258,6 @@ export class Picture {
   async #drawOriginal(): Promise<Outcome> {
     const { image } = this.#elements;
     try {
-      // An element cannot see the answer's status: a failure asks fdash for a new URL, once.
       const draw = async (url: string): Promise<Outcome> => {
         if (!this.#current()) return "stale";
         const replacing = this.#drawn === "rendition";
@@ -277,9 +283,11 @@ export class Picture {
         this.#show("original", rebase);
         return "drawn";
       };
-      return await this.#access.load((url) => withOriginalUrl(this.shown.displayName, url, draw));
-    } catch {
-      return this.#current() ? "failed" : "stale";
+      const file = { name: this.shown.displayName, access: this.#access, signal: this.#left.signal };
+      return await withOriginalUrl(file, draw);
+    } catch (error) {
+      if (!this.#current()) return "stale";
+      return error instanceof SvgTooLarge ? "too-large" : "failed";
     }
   }
 

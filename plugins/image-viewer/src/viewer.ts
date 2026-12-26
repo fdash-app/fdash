@@ -117,6 +117,7 @@ export class ImageViewer {
     if (shown === undefined) return;
     const { image, placeholder, stage } = this.#el;
     const picture = this.#pictureOf(shown);
+    this.#picture.leave();
     this.#picture = picture;
     this.#zoom = FIT;
     this.#chrome.clear();
@@ -138,6 +139,12 @@ export class ImageViewer {
     // The picture stays in its place, named after the file, with the browser's look of a broken image.
     image.classList.remove("pending");
     placeholder.hidden = true;
+    if (outcome === "too-large") {
+      this.#chrome.fail("This image could not be shown: an SVG file may have at most 5 MB here.", {
+        retry: false,
+      });
+      return;
+    }
     // A picture that does not decode is either unreadable (fdash or the connection is gone: Retry
     // helps, m6-plan item 16) or in a format the browser cannot show (it does not).
     const readable = await canRead(this.#page, shown);

@@ -192,7 +192,8 @@ Web side:
   renditions fetched ahead (`src/rendition-store.ts`, at most three held). fdash's dialog keeps
   the opened file's title (OQ-12).
   An SVG file comes as plain bytes, which no browser draws, so the page reads it and gives it to the `<img>` as an SVG
-  (`src/original-url.ts`). A picture that loaded with a size is shown also when `decode()` refuses it (`src/decoded.ts`).
+  (`src/original-url.ts`): once, up to 5 MB, and only while it is the picture shown. A picture that loaded with a size is
+  shown also when `decode()` refuses it or does not answer within 2 s; one without a size is not (`src/decoded.ts`).
 - `plugins/pdf-viewer` shows PDF documents with pdf.js (`pdfjs-dist`, bundled by Vite). The browser's
   own PDF viewer cannot run there: the page CSP has `default-src 'none'` (no `object-src` or
   `frame-src`) and the page is sandboxed. A sandboxed page cannot start a worker either (its origin
