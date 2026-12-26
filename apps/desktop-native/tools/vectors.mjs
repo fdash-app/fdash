@@ -1,6 +1,7 @@
 /** What web-core's rules answer for chosen inputs: the Rust layer's tests ask it the same (`shared/vectors.json`). */
 
 import { imageVectors } from "./image-vectors.mjs";
+import { pageVectors } from "./page-vectors.mjs";
 import { textVectors } from "./text-vectors.mjs";
 
 const NAMES = [
@@ -298,6 +299,7 @@ export async function vectors(core, load) {
     sorting: sorting(core),
     texts: await textVectors(load),
     images: await imageVectors(load),
+    pages: await pageVectors(core, load),
     keys: keys(core),
     chords: CHORDS.map((text) => [text, core.canonicalChord(text)]),
     titles: titles(core),

@@ -65,6 +65,16 @@ impl Keymap {
         self.commands.get(chord).map(String::as_str)
     }
 
+    /// Every chord with its command, in no order.
+    pub fn bound(&self) -> impl Iterator<Item = (&str, &str)> {
+        let bound = self.commands.iter();
+        bound.map(|(chord, command)| (chord.as_str(), command.as_str()))
+    }
+
+    pub fn chords(&self, command: &str) -> &[String] {
+        self.chords.get(command).map_or(&[], Vec::as_slice)
+    }
+
     /// The chord shown beside a command.
     pub fn hint(&self, command: &str) -> Option<&str> {
         self.chords.get(command)?.first().map(String::as_str)

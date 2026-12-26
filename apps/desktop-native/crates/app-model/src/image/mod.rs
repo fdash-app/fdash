@@ -11,6 +11,7 @@ mod viewer;
 mod viewer_acts;
 mod zoom;
 
+pub(crate) use fit::fitted_edge;
 pub use fit::{Extent, fit_scale};
 pub(crate) use loading::Trouble;
 pub use show::{ImageBody, ImageNote, ImageToolView, PlacedPicture};

@@ -14,6 +14,7 @@ pub mod image;
 mod jobs;
 mod keymap;
 mod listing;
+pub mod page;
 mod panel;
 pub mod path_dto;
 mod path_input;
