@@ -174,12 +174,18 @@ fn wrap(
     let (mut start, mut column) = (0, 0);
     // Where a row may end: the place, and the columns before it.
     let mut last_break = None;
+    // Before a wide character and behind one a row may end too.
+    let mut was_wide = false;
     let mut offset = 0;
     while offset < content.len() {
         let rest = content.get(offset..).unwrap_or_default();
         let begun = offset;
         for cell in cells_by(rest, encoding, |each| judge.columns(each)) {
             let at = begun + cell.at;
+            if (was_wide || cell.columns == 2) && at > start {
+                last_break = Some(at);
+            }
+            was_wide = cell.columns == 2;
             if matches!(cell.character, ' ' | '\t') {
                 column += cell.columns;
                 last_break = Some(at + (if encoding.is_utf16() { 2 } else { 1 }));
@@ -189,11 +195,8 @@ fn wrap(
                 let end = last_break.take().unwrap_or(at);
                 add(start..end);
                 // The rest of the row is counted again, as a tab stop may be elsewhere now.
-                (start, column, offset) = (end, 0, end);
+                (start, column, offset, was_wide) = (end, 0, end, false);
                 break;
-            }
-            if cell.columns == 2 {
-                last_break = (at > start).then_some(at).or(last_break);
             }
             column += cell.columns;
         }

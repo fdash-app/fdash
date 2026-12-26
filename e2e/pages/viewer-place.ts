@@ -17,7 +17,7 @@ export class ViewerPlace {
   }
 
   async #scrollTop(): Promise<number> {
-    const main = new Viewers(this.#page).shownFrameElement.contentFrame().getByRole("main");
+    const main = new Viewers(this.#page).shownMain;
     return main.evaluate((element: Scrolled) => element.scrollTop);
   }
 
@@ -36,7 +36,7 @@ export class ViewerPlace {
   }
 
   async scrollTo(pixels: number): Promise<void> {
-    const main = new Viewers(this.#page).shownFrameElement.contentFrame().getByRole("main");
+    const main = new Viewers(this.#page).shownMain;
     await main.evaluate((element: Scrolled, top) => {
       element.scrollTop = top;
     }, pixels);

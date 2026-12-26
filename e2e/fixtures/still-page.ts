@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import { SHARED_TEXT } from "./shared-text.ts";
 
 /**
  * Test support only, never part of the app: with reduced motion (the suite's default, set in
@@ -39,5 +40,6 @@ const NO_MOTION_SCRIPT = `(() => {
  */
 export async function prepareStillPage(page: Page, realClock: boolean): Promise<void> {
   await page.addInitScript(NO_MOTION_SCRIPT);
+  if (SHARED_TEXT) await page.addInitScript(`try { localStorage.setItem("fdash.trial.sharedText", "1"); } catch {}`);
   if (!realClock) await page.clock.install();
 }

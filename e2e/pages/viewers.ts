@@ -1,4 +1,5 @@
 import { expect, type FrameLocator, type Locator, type Page, type Route } from "@playwright/test";
+import { SHARED_TEXT } from "../fixtures/shared-text.ts";
 
 /** An element whose computed custom properties are read (the e2e code has no DOM types). */
 interface ThemedElement {
@@ -21,6 +22,9 @@ function rootTokenOf(element: ThemedElement, name: string): string {
   const root = element.ownerDocument.documentElement;
   return view === null ? "" : view.getComputedStyle(root).getPropertyValue(name).trim();
 }
+
+/** Whether fdash draws the text of this viewer itself (the trial of ADR-0058). */
+const isShared = (viewerTitle: string) => SHARED_TEXT && viewerTitle === "Text viewer";
 
 /** A document with the mark of `markPage`, which a load would take away. */
 interface MarkedElement {
@@ -64,7 +68,15 @@ export class Viewers {
    * of viewers behind other tabs stay loaded but hidden.
    */
   get shownFrameElement(): Locator {
-    return this.#page.getByTestId("viewer-page").filter({ visible: true });
+    const page = this.#page.getByTestId("viewer-page");
+    return (SHARED_TEXT ? page.or(this.#page.getByRole("document")) : page).filter({ visible: true });
+  }
+
+  /** What scrolls in the viewer on screen. */
+  get shownMain(): Locator {
+    // In the trial of ADR-0058 the text is drawn by fdash itself, not in a frame.
+    if (SHARED_TEXT) return this.shownFrameElement;
+    return this.shownFrameElement.contentFrame().getByRole("main");
   }
 
   /** The open viewer is named after the file it shows now. */
@@ -79,6 +91,10 @@ export class Viewers {
 
   /** The page on screen is this viewer's, on this file; also while a dialog in front hides the region. */
   async expectPage(fileName: string, viewerTitle: string): Promise<void> {
+    if (isShared(viewerTitle)) {
+      await expect(this.shownFrameElement).toHaveAttribute("aria-label", fileName);
+      return;
+    }
     await expect(this.shownFrameElement).toHaveAttribute("title", `${fileName}, ${viewerTitle}`);
   }
 
@@ -90,6 +106,8 @@ export class Viewers {
 
   /** The page inside the viewer's frame. */
   page(fileName: string, viewerTitle: string): FrameLocator {
+    // A region has the same ways to find something in it as a frame.
+    if (isShared(viewerTitle)) return this.viewer(fileName) as unknown as FrameLocator;
     return this.frameElement(fileName, viewerTitle).contentFrame();
   }
 
@@ -190,10 +208,7 @@ export class Viewers {
 
   /** Marks the open viewer's document; `expectSamePage` tells whether it was loaded again since. */
   async markPage(): Promise<void> {
-    await this.shownFrameElement
-      .contentFrame()
-      .getByRole("main")
-      .evaluate((element: MarkedElement) => {
+    await this.shownMain.evaluate((element: MarkedElement) => {
         element.ownerDocument.fdashMarked = true;
       });
   }
@@ -214,10 +229,7 @@ export class Viewers {
   }
 
   #isMarked(): Promise<boolean> {
-    return this.shownFrameElement
-      .contentFrame()
-      .getByRole("main")
-      .evaluate((element: MarkedElement) => element.ownerDocument.fdashMarked === true);
+    return this.shownMain.evaluate((element: MarkedElement) => element.ownerDocument.fdashMarked === true);
   }
 
   /** The text viewer's status line (size, encoding) and its note (an encoding fallback). */
@@ -257,7 +269,7 @@ export class Viewers {
   /** Scrolls the text viewer to its end, again and again until `text` shows (parts load on the way). */
   async scrollUntilShown(fileName: string, text: string): Promise<void> {
     const region = this.textOf(fileName);
-    const main = this.page(fileName, "Text viewer").getByRole("main");
+    const main = this.shownMain;
     await expect(async () => {
       await main.evaluate((element: { scrollTop: number; scrollHeight: number }) => {
         element.scrollTop = element.scrollHeight;
