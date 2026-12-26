@@ -33,6 +33,8 @@ export interface Drawing {
   readonly primary: string | undefined;
   /** The cards that the keys 1 to 9 choose from. */
   readonly numbered: string | undefined;
+  /** It is the active tab: the environment's Back is for what stands in it. */
+  readonly isActive: boolean;
   /** The width of the tab in rem. */
   readonly width: number;
   /** Asks first where the button wants it. */

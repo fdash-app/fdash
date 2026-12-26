@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { BackEntryProvider } from "./back-entry.tsx";
 import { CardList } from "./card-list.tsx";
 import { DetailsPane } from "./details-pane.tsx";
 import { Notice } from "./notice.tsx";
@@ -42,7 +43,10 @@ describe("DetailsPane", () => {
     <>
       <button type="button">In the list</button>
       {isCovering === undefined ? null : (
-        <DetailsPane title="Alien" covers={isCovering ? { backLabel: "Back", onBack } : undefined}>
+        <DetailsPane
+          title="Alien"
+          covers={isCovering ? { backLabel: "Back", onBack, takesBack: true } : undefined}
+        >
           <input aria-label="Year" />
         </DetailsPane>
       )}
@@ -65,6 +69,23 @@ describe("DetailsPane", () => {
     fireEvent.click(screen.getByRole("button", { name: "Back" }));
     fireEvent.keyDown(screen.getByRole("textbox", { name: "Year" }), { key: "Escape" });
     expect(onBack).toHaveBeenCalledTimes(2);
+  });
+
+  it("has an entry for the environment's Back only while it covers the list", () => {
+    const [remove, onBack] = [vi.fn(), vi.fn()];
+    const add = vi.fn((_onBack: () => void) => remove);
+    const drawn = (isCovering: boolean) => (
+      <BackEntryProvider addBackEntry={add}>{both(isCovering, onBack)}</BackEntryProvider>
+    );
+    const { rerender } = render(drawn(false));
+    expect(add).not.toHaveBeenCalled();
+    rerender(drawn(true));
+    rerender(drawn(true));
+    expect(add).toHaveBeenCalledTimes(1);
+    add.mock.calls[0]?.[0]();
+    expect(onBack).toHaveBeenCalledTimes(1);
+    rerender(drawn(false));
+    expect(remove).toHaveBeenCalledTimes(1);
   });
 
   it("leaves the focus alone beside the list, and has no way back", () => {

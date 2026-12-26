@@ -6,7 +6,7 @@ export interface HistoryWindow {
   readonly location: Pick<Location, "pathname" | "search" | "hash">;
   addEventListener(type: "popstate", listener: (event: PopStateEvent) => void): void;
   addEventListener(
-    type: "beforeunload" | "keydown" | "pointerdown" | "popstate",
+    type: "beforeunload" | "keydown" | "pointerdown",
     listener: () => void,
     options?: { readonly capture: boolean },
   ): void;
@@ -35,9 +35,12 @@ export class BrowserNavigationHistory implements NavigationHistory {
     window.addEventListener("beforeunload", () => {
       this.#isLeaving = true;
     });
-    // Before anybody else hears of it.
-    for (const next of ["keydown", "pointerdown", "popstate"] as const)
-      window.addEventListener(next, this.#goHeld, { capture: true });
+    // Before anybody else hears of it. Without a held move the load may go on: the key may be the one that closes a dialog.
+    const goHeld = () => {
+      if (this.#held !== 0) window.history.go(this.#takeHeld());
+    };
+    for (const next of ["keydown", "pointerdown"] as const)
+      window.addEventListener(next, goHeld, { capture: true });
   }
 
   current(): NavigationHistoryEntry {
@@ -72,16 +75,22 @@ export class BrowserNavigationHistory implements NavigationHistory {
     else this.#window.history.go(delta);
   }
 
-  readonly #goHeld = (): void => {
+  /** The page stays: moves are done again, and the one that waited is for the caller to do. */
+  #takeHeld(): number {
     const held = this.#held;
-    if (held === 0) return;
     this.#isLeaving = false;
     this.#held = 0;
-    this.#window.history.go(held);
-  };
+    return held;
+  }
 
   onPop(listener: (entry: NavigationHistoryEntry) => void): () => void {
-    const handle = (event: PopStateEvent) => listener({ address: this.#address(), state: event.state });
+    const handle = (event: PopStateEvent) => {
+      const held = this.#takeHeld();
+      listener({ address: this.#address(), state: event.state });
+      // The listener takes this move of the user for the held one, and adds the entries that waited for it. The user's
+      // own move is still to be done, over those.
+      if (held !== 0) this.#window.history.go(held);
+    };
     this.#window.addEventListener("popstate", handle);
     return () => this.#window.removeEventListener("popstate", handle);
   }

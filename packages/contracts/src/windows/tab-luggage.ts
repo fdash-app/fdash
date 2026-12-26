@@ -66,6 +66,8 @@ export const CarriedTextsSchema = z.object({
 });
 export type CarriedTexts = z.infer<typeof CarriedTextsSchema>;
 
+const ClosedPartSchema = z.object({ id: Id, n: Count });
+
 /** A session of a described screen whose plugin has answered everything, as only the user interface knows it. */
 export const CarriedScreenSchema = z.object({
   /** The core knows it by this id, whichever window of the user speaks. */
@@ -74,8 +76,8 @@ export const CarriedScreenSchema = z.object({
   said: Count,
   /** The number of the last press. */
   pressed: Count,
-  /** Dialogs the user closed and the plugin still describes, by the message that said so. */
-  closed: z.array(z.object({ id: Id, n: Count })),
+  /** Dialogs, and details by their record, that the user closed and the plugin still describes, by the message that said so. */
+  closed: z.object({ dialogs: z.array(ClosedPartSchema), records: z.array(ClosedPartSchema) }),
   folded: z.array(z.object({ id: Id, isFolded: z.boolean() })),
   tables: z.array(CarriedTableSchema),
   ...CarriedTextsSchema.shape,

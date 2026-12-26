@@ -33,7 +33,7 @@ function Drawn(props: {
   const view = useSyncExternalStore(props.subscribe, props.view);
   return (
     <ScreenBoundary client={props.client}>
-      <ScreenDrawing tabId="1" screen={SCREEN} client={props.client} view={view} width={60} />
+      <ScreenDrawing tabId="1" screen={SCREEN} client={props.client} view={view} isActive width={60} />
     </ScreenBoundary>
   );
 }

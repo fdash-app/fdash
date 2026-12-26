@@ -8,24 +8,59 @@
         "answers": 0,
         "whole": true,
         "elements": [
-          { "type": "button", "id": "1", "label": "Show" },
-          { "type": "text", "id": "2", "text": "Details" },
+          {
+            "type": "button",
+            "id": "1",
+            "label": "Show"
+          },
+          {
+            "type": "text",
+            "id": "2",
+            "text": "Details"
+          },
           {
             "type": "split",
             "id": "0",
             "main": ["1"],
-            "details": { "record": "a", "title": "A", "children": ["2"], "open": true }
+            "details": {
+              "record": "a",
+              "title": "A",
+              "children": ["2"],
+              "open": true
+            }
           },
-          { "type": "screen", "id": "root", "children": ["0"] }
+          {
+            "type": "screen",
+            "id": "root",
+            "children": ["0"]
+          }
         ]
       },
-      "covered": { "40": true, "80": false }
+      "covered": {
+        "40": true,
+        "80": false
+      }
     },
     {
       "what": "closed: the list is free at once",
-      "user": { "do": "act", "action": { "type": "dismiss", "id": "0" } },
-      "says": [{ "type": "dismiss", "id": "0", "seen": 1, "n": 1 }],
-      "covered": { "40": false }
+      "user": {
+        "do": "act",
+        "action": {
+          "type": "dismiss",
+          "id": "0"
+        }
+      },
+      "says": [
+        {
+          "type": "dismiss",
+          "id": "0",
+          "seen": 1,
+          "n": 1
+        }
+      ],
+      "covered": {
+        "40": false
+      }
     },
     {
       "what": "the plugin keeps them open, which does not bring them back",
@@ -37,26 +72,54 @@
             "type": "split",
             "id": "0",
             "main": ["1"],
-            "details": { "record": "a", "title": "Still A", "children": ["2"], "open": true }
+            "details": {
+              "record": "a",
+              "title": "Still A",
+              "children": ["2"],
+              "open": true
+            }
           }
         ]
       },
-      "covered": { "40": false }
+      "covered": {
+        "40": false
+      }
     },
     {
       "what": "a press asks for them",
-      "user": { "do": "act", "action": { "type": "press", "id": "1" } },
-      "covered": { "40": false }
+      "user": {
+        "do": "act",
+        "action": {
+          "type": "press",
+          "id": "1"
+        }
+      },
+      "covered": {
+        "40": false
+      }
     },
     {
       "what": "now they show again",
-      "update": { "version": 3, "answers": 2 },
-      "covered": { "40": true }
+      "update": {
+        "version": 3,
+        "answers": 2
+      },
+      "covered": {
+        "40": true
+      }
     },
     {
       "what": "closed again",
-      "user": { "do": "act", "action": { "type": "dismiss", "id": "0" } },
-      "covered": { "40": false }
+      "user": {
+        "do": "act",
+        "action": {
+          "type": "dismiss",
+          "id": "0"
+        }
+      },
+      "covered": {
+        "40": false
+      }
     },
     {
       "what": "another record shows, also when the answer to the closing comes with it",
@@ -68,16 +131,31 @@
             "type": "split",
             "id": "0",
             "main": ["1"],
-            "details": { "record": "b", "title": "B", "children": ["2"], "open": true }
+            "details": {
+              "record": "b",
+              "title": "B",
+              "children": ["2"],
+              "open": true
+            }
           }
         ]
       },
-      "covered": { "40": true }
+      "covered": {
+        "40": true
+      }
     },
     {
       "what": "closed, and the plugin does so too",
-      "user": { "do": "act", "action": { "type": "dismiss", "id": "0" } },
-      "covered": { "40": false }
+      "user": {
+        "do": "act",
+        "action": {
+          "type": "dismiss",
+          "id": "0"
+        }
+      },
+      "covered": {
+        "40": false
+      }
     },
     {
       "what": "its answer",
@@ -89,11 +167,17 @@
             "type": "split",
             "id": "0",
             "main": ["1"],
-            "details": { "record": "b", "title": "B", "children": ["2"] }
+            "details": {
+              "record": "b",
+              "title": "B",
+              "children": ["2"]
+            }
           }
         ]
       },
-      "covered": { "40": false }
+      "covered": {
+        "40": false
+      }
     },
     {
       "what": "the plugin opens the same ones by itself",
@@ -105,11 +189,116 @@
             "type": "split",
             "id": "0",
             "main": ["1"],
-            "details": { "record": "b", "title": "B", "children": ["2"], "open": true }
+            "details": {
+              "record": "b",
+              "title": "B",
+              "children": ["2"],
+              "open": true
+            }
           }
         ]
       },
-      "covered": { "40": true }
+      "covered": {
+        "40": true
+      }
+    },
+    {
+      "what": "a dialog and a record that the plugin gave the same name",
+      "update": {
+        "version": 7,
+        "answers": 4,
+        "elements": [
+          {
+            "type": "split",
+            "id": "0",
+            "main": ["1"],
+            "details": {
+              "record": "same",
+              "title": "C",
+              "children": ["2"],
+              "open": true
+            }
+          },
+          {
+            "type": "dialog",
+            "id": "same",
+            "title": "Sure?",
+            "children": []
+          },
+          {
+            "type": "screen",
+            "id": "root",
+            "children": ["0", "same"]
+          }
+        ]
+      },
+      "dialog": "same",
+      "covered": {
+        "40": true
+      }
+    },
+    {
+      "what": "the dialog is closed, not the details under it",
+      "user": {
+        "do": "act",
+        "action": {
+          "type": "dismiss",
+          "id": "same"
+        }
+      },
+      "dialog": null,
+      "covered": {
+        "40": true
+      }
+    },
+    {
+      "what": "then the details",
+      "user": {
+        "do": "act",
+        "action": {
+          "type": "dismiss",
+          "id": "0"
+        }
+      },
+      "dialog": null,
+      "covered": {
+        "40": false
+      }
+    },
+    {
+      "what": "the plugin keeps both",
+      "update": {
+        "version": 8,
+        "answers": 6,
+        "elements": [
+          {
+            "type": "split",
+            "id": "0",
+            "main": ["1"],
+            "details": {
+              "record": "same",
+              "title": "C",
+              "children": ["2"],
+              "open": true
+            }
+          },
+          {
+            "type": "dialog",
+            "id": "same",
+            "title": "Sure?",
+            "children": []
+          },
+          {
+            "type": "screen",
+            "id": "root",
+            "children": ["0", "same"]
+          }
+        ]
+      },
+      "dialog": null,
+      "covered": {
+        "40": false
+      }
     }
   ]
 }

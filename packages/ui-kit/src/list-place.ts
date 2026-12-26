@@ -14,7 +14,10 @@ export interface ListPlace {
   readonly cursorId?: string | undefined;
 }
 
-/** So many rows are remembered from the top. Two of them have to agree on where they are now: one alone may have moved itself. */
+/**
+ * So many rows are remembered from the top. Two of them have to agree on where they are now: one alone may have moved itself.
+ * Two that move together, such as files written at once in a list by date, carry the list along; that is accepted.
+ */
 const TOP_ROWS = 3;
 
 /** How far from its old place the row at the top is looked for: a reload brings a few new files, and each look costs. */

@@ -82,3 +82,20 @@ test("Back goes to the folder before when a dialog closed while an address was l
   await app.history.back();
   await app.left.expectFolder("work");
 });
+
+test("one Back closes one dialog after an address that showed nothing", async ({ page }) => {
+  const app = new FdashApp(page);
+  await app.history.open("/?path=/work");
+  await app.left.goTo("/work/src");
+  await app.left.expectFolder("src");
+  // As a link to write an e-mail: the page is about to go, and stays.
+  await app.history.stayAndPress("/?path=/media");
+  await app.press("Shift+F10");
+  await app.menus.choose("File actions", "New folder");
+  await app.fileDialog.expectOpen("New folder");
+  await app.history.back();
+  await app.fileDialog.expectClosed("New folder");
+  await app.left.expectFolder("src");
+  await app.history.back();
+  await app.left.expectFolder("work");
+});

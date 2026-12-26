@@ -25,10 +25,11 @@ export function ScreenDrawing(props: {
   readonly screen: ScreenOption;
   readonly client: ScreenClient;
   readonly view: ScreenView;
+  readonly isActive: boolean;
   /** The width of the tab in rem. */
   readonly width: number;
 }) {
-  const { tabId, screen, client, view, width } = props;
+  const { tabId, screen, client, view, isActive, width } = props;
   const picture = useScreenPictures(screen);
   const [snippets] = useState(() => new SnippetFields());
   const [asked, setAsked] = useState<Press | null>(null);
@@ -51,6 +52,7 @@ export function ScreenDrawing(props: {
     typing: () => client.typing,
     primary,
     numbered,
+    isActive,
     width,
     picture,
     snippets,

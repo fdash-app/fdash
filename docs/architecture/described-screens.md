@@ -96,7 +96,7 @@ These are in the shared cases. Reading them is the quickest way to begin another
   a plain click selects its row and nothing else, whatever the device setting "Mouse selection" says, and a tap leaves what was ticked. A drawing asks and does what the answer says. In a table `TableHands` does it: where a range begins, which cell is edited, paste and
   fill. An edited cell stays with its row, by the row's key.
 - **Escape** goes to the innermost: an open editor, a selection of rows, the dialog, then the details that cover the list. The details take
-  the focus when they cover the list and give it back.
+  the focus when they cover the list and give it back. The browser's Back, a phone's own, does the same as their button (`DetailsPane`, `takesBack`).
 - **The width that decides is the tab's**, not the window's, in rem, and only `room.ts` decides by it: from 64 the details stand beside the
   list, below 34 columns go to a second line and quiet texts of a footer are left out. `tableRoom` (`table-room.ts`) gives each column a least width by
   its kind and says which go when these do not fit, in any width: those marked `hide`, those marked `below`, then the others, of each the last one

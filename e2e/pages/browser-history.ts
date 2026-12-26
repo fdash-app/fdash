@@ -32,10 +32,10 @@ export class BrowserHistory {
     await this.open(address);
   }
 
-  /** As {@link openAndPress}, but the server has nothing to show, so the page stays. */
-  async stayAndPress(address: string, key: string): Promise<void> {
+  /** As {@link openAndPress}, but the server has nothing to show, so the page stays. Without a `key` nothing is pressed. */
+  async stayAndPress(address: string, key?: string): Promise<void> {
     await this.#whenAsked(address, async (route) => {
-      await this.#page.keyboard.press(key);
+      if (key !== undefined) await this.#page.keyboard.press(key);
       await route.fulfill({ status: 204 });
     });
     await expect(this.#page.goto(address)).rejects.toThrow("net::ERR_ABORTED");

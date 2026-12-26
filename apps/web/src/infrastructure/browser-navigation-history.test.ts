@@ -76,7 +76,7 @@ describe("BrowserNavigationHistory", () => {
     expect(fake.calls).toEqual([]);
   });
 
-  it.each(["keydown", "pointerdown", "popstate"])("makes up for it when the page stays: %s", (next) => {
+  it.each(["keydown", "pointerdown"])("makes up for it when the page stays: %s", (next) => {
     const fake = fakeWindow("/");
     const history = new BrowserNavigationHistory(fake.window, "x");
     fake.happens("beforeunload");
@@ -87,6 +87,29 @@ describe("BrowserNavigationHistory", () => {
     expect(fake.calls).toEqual([
       ["go", -1],
       ["go", -2],
+    ]);
+  });
+
+  it("does the held move of a page that stays after what the user's Back led to", () => {
+    const fake = fakeWindow("/");
+    const history = new BrowserNavigationHistory(fake.window, "x");
+    history.onPop(() => history.push("/?path=/work", "waited"));
+    const back = () => {
+      for (const listener of fake.listeners) listener({ state: null } as PopStateEvent);
+    };
+    fake.happens("beforeunload");
+    history.go(-1);
+    back();
+    expect(fake.calls).toEqual([
+      ["push", "waited", "", "/?path=/work"],
+      ["go", -1],
+    ]);
+    // Nothing waits any more, and the page goes nowhere.
+    back();
+    history.go(-1);
+    expect(fake.calls.slice(2)).toEqual([
+      ["push", "waited", "", "/?path=/work"],
+      ["go", -1],
     ]);
   });
 
