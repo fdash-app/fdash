@@ -10,5 +10,5 @@ mod shell;
 pub mod theme;
 mod views;
 
-pub use shell::{Shell, StoredSession};
+pub use shell::{CoreAsk, Shell, StoredSession};
 pub use views::{Root, ScreenView, ui_font};

@@ -87,3 +87,33 @@ pub fn embedded_button(
         .active(move |style| style.bg(colors.pressed_bg))
         .child(icon(icon_name, theme.sizes.inline_icon, colors.muted_fg))
 }
+
+/// A small button of a line of tools; one that is on is pressed in.
+pub fn tool_button(
+    id: impl Into<ElementId>,
+    text: impl Into<SharedString>,
+    label: impl Into<SharedString>,
+    is_on: bool,
+    theme: &Theme,
+) -> Stateful<Div> {
+    let Theme { colors, sizes } = *theme;
+    let (bg, border) = if is_on {
+        (colors.accent_tint, colors.accent)
+    } else {
+        (gpui::transparent_black(), gpui::transparent_black())
+    };
+    div()
+        .id(id)
+        .role(Role::Button)
+        .aria_label(label)
+        .aria_toggled(is_on.into())
+        .flex_none()
+        .px_1p5()
+        .rounded(sizes.radius_sm)
+        .border_1()
+        .border_color(border)
+        .bg(bg)
+        .hover(move |style| style.bg(colors.hover_bg))
+        .active(move |style| style.bg(colors.pressed_bg))
+        .child(text.into())
+}

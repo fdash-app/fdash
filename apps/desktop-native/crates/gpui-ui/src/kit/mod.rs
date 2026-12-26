@@ -5,7 +5,7 @@ mod icon;
 mod scrollbar;
 mod text_field;
 
-pub use button::{ButtonLook, button, embedded_button};
+pub use button::{ButtonLook, button, embedded_button, tool_button};
 pub use icon::icon;
 pub use scrollbar::scrollbar;
 pub use text_field::{TextField, TextFieldEvent};

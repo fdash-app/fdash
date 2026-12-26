@@ -52,6 +52,8 @@ pub struct TextPiece {
     pub text: String,
     /// 2 for characters that take two columns.
     pub columns_each: usize,
+    /// All of them together.
+    pub columns: usize,
     pub mark: Option<PieceMark>,
 }
 
@@ -73,6 +75,8 @@ pub struct BarView {
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct TextBody {
+    /// How much fits, as it was told last: rows and columns.
+    pub size: (f64, usize),
     pub status: String,
     /// Where the reader is.
     pub place: String,
@@ -93,6 +97,7 @@ pub struct TextBody {
 impl TextViewer {
     pub fn body(&self, formats: &Formats) -> TextBody {
         TextBody {
+            size: (self.height, self.width),
             status: self.status(formats),
             place: self.place_text(formats),
             note: self.note(),
@@ -339,10 +344,12 @@ impl TextViewer {
                     column: at.max(left) - left,
                     text: String::new(),
                     columns_each: columns_each.max(1),
+                    columns: 0,
                     mark,
                 });
             }
             if let Some(piece) = pieces.last_mut() {
+                piece.columns += column - at.max(left);
                 if is_tab || is_cut {
                     let spaces = column - at.max(left);
                     piece.text.extend(std::iter::repeat_n(' ', spaces));
@@ -357,6 +364,7 @@ impl TextViewer {
                 column: column - left,
                 text: " ".to_owned(),
                 columns_each: 1,
+                columns: 1,
                 mark: Some(PieceMark::Selected),
             });
         }

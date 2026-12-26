@@ -47,6 +47,31 @@ impl App {
         }
     }
 
+    /// Whether a key is for the field in use, which edits with it, and not for the app.
+    pub fn is_for_field(&self, chord: &str) -> bool {
+        let is_used = self.edited_text().is_some_and(|edited| edited.is_focused);
+        if !is_used || self.menu.is_some() {
+            return false;
+        }
+        if self.dialog.is_some() || self.path_edit.is_some() {
+            return !matches!(
+                chord,
+                "Escape" | "Enter" | "NumpadEnter" | "Tab" | "Shift+Tab"
+            );
+        }
+        // The field of a text leaves the app its keys.
+        let (held, key) = chord.rsplit_once('+').unwrap_or(("", chord));
+        match key {
+            "Backspace" | "Delete" | "ArrowLeft" | "ArrowRight" | "Home" | "End" => true,
+            "A" | "C" | "V" | "X" | "Y" | "Z" if held == "Ctrl" => true,
+            "Insert" => !held.is_empty(),
+            _ => {
+                let is_typed = key.chars().count() == 1 || key == "Space";
+                is_typed && matches!(held, "" | "Shift" | "Ctrl+Alt")
+            }
+        }
+    }
+
     /// The keys of a text: its own, and those of the app that mean something there. `true` when a text has the focus.
     fn text_key(&mut self, chord: &str) -> bool {
         let side = self.workspace.active;

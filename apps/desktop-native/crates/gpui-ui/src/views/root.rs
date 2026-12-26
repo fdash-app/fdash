@@ -7,10 +7,11 @@ use fdash_app_model::{App as Model, Event, PointerButton, RowPress, Side, Sides,
 use gpui::{
     AppContext as _, Context, Entity, FocusHandle, Focusable as _, InteractiveElement as _,
     IntoElement, KeyDownEvent, MouseButton, ParentElement as _, Pixels, Point, Render, Role,
-    SharedString, StatefulInteractiveElement as _, Styled as _, Task, UniformListScrollHandle,
-    Window, WindowAppearance, div,
+    ScrollStrategy, SharedString, StatefulInteractiveElement as _, Styled as _, Task,
+    UniformListScrollHandle, Window, WindowAppearance, div,
 };
 
+use super::text::TextHold;
 use super::{bars, dialog, header, jobs, list, menu, panel};
 use crate::keys::press_of;
 use crate::kit::{TextField, TextFieldEvent};
@@ -27,7 +28,7 @@ pub struct ListPlace {
     /// The wish of the model carried out last.
     revealed: u64,
     /// The rows told to the model last.
-    seen: (usize, usize),
+    seen: usize,
 }
 
 pub struct Root {
@@ -42,6 +43,7 @@ pub struct Root {
     pub(super) pointer: Option<Point<Pixels>>,
     /// The row the right button is held on, until the menu comes.
     held: Option<(RowPress, Task<()>)>,
+    pub(super) text_hold: Option<TextHold>,
 }
 
 impl Root {
@@ -78,6 +80,7 @@ impl Root {
             field: None,
             pointer: None,
             held: None,
+            text_hold: None,
         }
     }
 
@@ -139,11 +142,11 @@ impl Root {
         for side in Side::BOTH {
             let wish = list::scroll_wish(&self.model(cx).body(side));
             let place = self.lists.get_mut(side);
-            if let Some((reveal, row, strategy)) = wish
+            if let Some((reveal, row)) = wish
                 && reveal != place.revealed
             {
                 place.revealed = reveal;
-                place.scroll.scroll_to_item(row, strategy);
+                place.scroll.scroll_to_item(row, ScrollStrategy::Nearest);
             }
         }
         self.follow_field(window, cx);
@@ -203,16 +206,7 @@ impl Root {
         if chord == "Alt+F4" {
             return;
         }
-        let is_for_field = self
-            .model(cx)
-            .edited_text()
-            .is_some_and(|edited| edited.is_focused)
-            && self.model(cx).menu().is_none()
-            && !matches!(
-                chord.as_str(),
-                "Escape" | "Enter" | "NumpadEnter" | "Tab" | "Shift+Tab"
-            );
-        if is_for_field {
+        if self.model(cx).is_for_field(&chord) {
             return;
         }
         cx.stop_propagation();
@@ -231,8 +225,7 @@ impl Root {
             };
             if seen != place.seen {
                 place.seen = seen;
-                let (first, count) = seen;
-                self.send(Event::RowsSeen { side, first, count }, cx);
+                self.send(Event::RowsSeen { side, count: seen }, cx);
             }
         }
     }

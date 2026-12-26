@@ -33,10 +33,22 @@ impl StoredSession {
     }
 }
 
+/// What the model wants of the core.
+#[derive(Debug, Clone, PartialEq)]
+pub enum CoreAsk {
+    Call {
+        call: u64,
+        key: String,
+        request: CoreCall,
+    },
+    /// Nobody waits for the answer to that call any more.
+    Cancel(u64),
+}
+
 pub struct Shell {
     pub model: Model,
     /// Carries out the calls of the model.
-    core: Box<dyn Fn(u64, String, CoreCall)>,
+    core: Box<dyn Fn(CoreAsk)>,
     session: Option<StoredSession>,
     start: Instant,
     /// Ends when the model wants to hear of the time again.
@@ -62,7 +74,7 @@ impl Shell {
         })?;
         Ok(Self {
             model,
-            core: Box::new(|_, _, _| ()),
+            core: Box::new(|_| ()),
             session,
             start: Instant::now(),
             wake: Task::ready(()),
@@ -71,7 +83,7 @@ impl Shell {
     }
 
     /// Asks `core` instead of a process, as tests do; its answers come through [`Self::send`].
-    pub fn ask(&mut self, core: impl Fn(u64, String, CoreCall) + 'static) {
+    pub fn ask(&mut self, core: impl Fn(CoreAsk) + 'static) {
         self.core = Box::new(core);
     }
 
@@ -82,7 +94,10 @@ impl Shell {
             // Nobody listens once the window is closed.
             let _ = told.unbounded_send(event);
         })?;
-        self.core = Box::new(move |call, key, request| link.call(call, key, request));
+        self.core = Box::new(move |ask| match ask {
+            CoreAsk::Call { call, key, request } => link.call(call, key, request),
+            CoreAsk::Cancel(call) => link.cancel(call),
+        });
         cx.spawn(async move |shell, cx| {
             while let Some(event) = events.next().await {
                 if shell.update(cx, |shell, cx| shell.send(event, cx)).is_err() {
@@ -102,8 +117,9 @@ impl Shell {
         for effect in self.model.handle(event, self.now()) {
             match effect {
                 Effect::Call { call, key, request } => {
-                    (self.core)(call, key, request);
+                    (self.core)(CoreAsk::Call { call, key, request });
                 }
+                Effect::Cancel(call) => (self.core)(CoreAsk::Cancel(call)),
                 Effect::CopyText(text) => cx.write_to_clipboard(ClipboardItem::new_string(text)),
                 Effect::SaveSession(session) => self.save(session, cx),
             }
