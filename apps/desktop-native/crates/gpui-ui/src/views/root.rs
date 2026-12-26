@@ -264,6 +264,8 @@ impl Root {
 
 impl Render for Root {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        #[cfg(feature = "frame-times")]
+        crate::frame_times::drawn();
         let theme = self.theme(window, cx);
         let Theme { colors, sizes } = theme;
         // The spacing of the web app: its `rem` is the size of the text.
@@ -286,7 +288,12 @@ impl Render for Root {
             .text_color(colors.fg)
             .font_family(self.font.clone())
             .text_size(sizes.font)
-            .child(header::header(self, &theme, cx))
+            .child(header::header(
+                self,
+                window.window_decorations(),
+                &theme,
+                cx,
+            ))
             .child(div().flex_1().min_h_0().flex().children(panels))
             .children(jobs::bar(self, &theme, cx))
             .child(bars::status_lines(self, &theme, cx))

@@ -3,9 +3,9 @@
 use fdash_app_model::view::TabView;
 use fdash_app_model::{Event, PointerButton, Side};
 use gpui::{
-    App, ClickEvent, Context, FontWeight, InteractiveElement as _, IntoElement, MouseButton,
-    MouseDownEvent, ParentElement as _, Pixels, Role, StatefulInteractiveElement as _, Styled as _,
-    Window, WindowControlArea, div, img, prelude::FluentBuilder as _, px,
+    App, ClickEvent, Context, Decorations, FontWeight, InteractiveElement as _, IntoElement,
+    MouseButton, MouseDownEvent, ParentElement as _, Pixels, Role, StatefulInteractiveElement as _,
+    Styled as _, Window, WindowControlArea, div, img, prelude::FluentBuilder as _, px,
 };
 
 use super::Root;
@@ -14,8 +14,20 @@ use crate::theme::Theme;
 
 pub const HEIGHT: Pixels = px(36.0);
 
-pub fn header(root: &Root, theme: &Theme, cx: &Context<Root>) -> impl IntoElement + use<> {
+/// Whether the window's buttons are ours to draw. On Linux the window manager answers our wish to draw them: sway for a
+/// tiled window, and X11 without a compositor, put a title bar of their own above, which has them already.
+const fn are_buttons_ours(decorations: Decorations) -> bool {
+    cfg!(windows) || matches!(decorations, Decorations::Client { .. })
+}
+
+pub fn header(
+    root: &Root,
+    decorations: Decorations,
+    theme: &Theme,
+    cx: &Context<Root>,
+) -> impl IntoElement + use<> {
     let Theme { colors, sizes } = *theme;
+    let has_buttons = are_buttons_ours(decorations);
     let half = |side: Side| {
         div()
             .w_1_2()
@@ -30,7 +42,7 @@ pub fn header(root: &Root, theme: &Theme, cx: &Context<Root>) -> impl IntoElemen
             })
             .child(tabs(root, side, theme, cx))
             .child(drag_area())
-            .when(side == Side::Right, |half| {
+            .when(side == Side::Right && has_buttons, |half| {
                 half.child(window_buttons(theme))
             })
     };
@@ -283,4 +295,19 @@ fn window_buttons(theme: &Theme) -> impl IntoElement + use<> {
             WindowControlArea::Close,
             Window::remove_window,
         ))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_window_has_its_buttons_once() {
+        let ours = Decorations::Client {
+            tiling: gpui::Tiling::default(),
+        };
+        assert!(are_buttons_ours(ours));
+        // Windows always leaves them to us, whatever it says.
+        assert_eq!(are_buttons_ours(Decorations::Server), cfg!(windows));
+    }
 }

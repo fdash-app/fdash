@@ -35,8 +35,6 @@ fn main() -> Result<(), String> {
                 ..WindowOptions::default()
             };
             let opened = cx.open_window(options, move |window, cx| {
-                #[cfg(feature = "frame-times")]
-                fdash_gpui_ui::frame_times::watch(window, std::time::Instant::now());
                 let shell = cx.new(|cx| {
                     let session = StoredSession::of(&setup);
                     let mut shell = Shell::new(Some(session)).unwrap_or_else(|error| stop(&error));
