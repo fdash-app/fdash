@@ -23,11 +23,6 @@ pub(crate) fn header_lines(headers: &[(String, String)]) -> String {
     lines.join("\r\n")
 }
 
-/// A colour as Windows keeps it: blue, green, red from the highest byte.
-pub(crate) fn color_number([red, green, blue]: [u8; 3]) -> u32 {
-    u32::from_le_bytes([red, green, blue, 0])
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -77,10 +72,5 @@ mod tests {
             "content-type: text/html\r\ncontent-range: bytes 0-1/2"
         );
         assert_eq!(header_lines(&[]), "");
-    }
-
-    #[test]
-    fn writes_a_color_as_windows_does() {
-        assert_eq!(color_number([0x11, 0x22, 0x33]), 0x0033_2211);
     }
 }

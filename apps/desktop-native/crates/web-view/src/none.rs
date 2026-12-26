@@ -43,6 +43,10 @@ impl WebView {
         match *self {}
     }
 
+    pub fn take_mouse(&self, _: bool) {
+        match *self {}
+    }
+
     pub fn show(&self, _: bool) -> Result<(), String> {
         match *self {}
     }

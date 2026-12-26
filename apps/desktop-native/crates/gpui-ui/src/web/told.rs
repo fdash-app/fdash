@@ -22,9 +22,16 @@ impl WebLayer {
             // Alt goes to neither: alone it would open a menu of the browser.
             WebViewEvent::Key(key) if key.code == ALT => return,
             WebViewEvent::Key(_) | WebViewEvent::FocusLeaves(_) => PageAct::FocusTaken,
-            WebViewEvent::Failed(error) => return self.fail(page, error, cx),
+            WebViewEvent::Failed(error) | WebViewEvent::Crashed(error) => {
+                return self.fail(page, error, cx);
+            }
             // A page that does not load meets its start limit; what it may not do has no further answer.
-            WebViewEvent::Loaded(_) | WebViewEvent::Refused(_) | WebViewEvent::Download(_) => {
+            WebViewEvent::Loaded(_)
+            | WebViewEvent::Refused(_)
+            | WebViewEvent::Download(_)
+            | WebViewEvent::Picture(_)
+            | WebViewEvent::Cursor(_)
+            | WebViewEvent::Typing(_) => {
                 return;
             }
         };

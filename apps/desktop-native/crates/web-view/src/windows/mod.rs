@@ -2,6 +2,9 @@
 
 mod container;
 mod events;
+mod ground;
+mod input;
+mod layer;
 mod requests;
 mod start;
 
@@ -24,6 +27,8 @@ use windows::core::{HSTRING, Interface as _, Result};
 
 use crate::{Leaving, Place, WebViewEvent, WebViewOptions};
 use container::Container;
+use ground::Ground;
+use layer::Layer;
 pub use requests::Responder;
 
 /// The browser's side, there once it has started.
@@ -34,6 +39,10 @@ struct Browser {
 
 struct State {
     container: Container,
+    /// What is seen under a page below the window; elsewhere the app draws it.
+    ground: Option<Ground>,
+    /// Where the browser puts its picture when it has no window.
+    layer: Option<Layer>,
     browser: RefCell<Option<Browser>>,
     /// What to set once the browser is there.
     size: Cell<(Place, f64)>,
@@ -64,8 +73,15 @@ impl WebView {
             handle.hwnd.get().cast_unsigned(),
         ));
         let state = || {
+            let container = Container::new(parent, options.place)?;
+            let is_layer = options.is_below && options.is_layer;
+            let ground = || Ground::new(container.window(), options.background);
             let state = Rc::new(State {
-                container: Container::new(parent, options.place, options.background)?,
+                ground: options.is_below.then(ground).transpose()?,
+                layer: is_layer
+                    .then(|| Layer::new(container.window()))
+                    .transpose()?,
+                container,
                 browser: RefCell::default(),
                 size: Cell::new((options.place, options.scale)),
                 is_shown: Cell::new(true),
@@ -106,6 +122,11 @@ impl WebView {
         self.state.container.cut(holes);
     }
 
+    /// `false`: something of the app lies over the page, which gets no mouse then; the app gets it instead.
+    pub fn take_mouse(&self, takes: bool) {
+        self.state.container.enable(takes);
+    }
+
     pub fn show(&self, is_shown: bool) -> std::result::Result<(), String> {
         self.state.is_shown.set(is_shown);
         self.state.container.show(is_shown);
@@ -122,7 +143,9 @@ impl WebView {
     /// The colours before a page draws, and what pages are told of light and dark.
     pub fn dress(&self, background: [u8; 3], is_dark: bool) -> std::result::Result<(), String> {
         self.state.look.set((background, is_dark));
-        self.state.container.color(background);
+        if let Some(ground) = &self.state.ground {
+            ground.color(background).map_err(text)?;
+        }
         self.with(|browser| browser.dress(background, is_dark))
     }
 
@@ -203,6 +226,7 @@ impl Drop for WebView {
         if let Some(browser) = self.state.browser.take() {
             // SAFETY: closed once. An error means that its processes are gone already.
             let _ = unsafe { browser.controller.Close() };
+            input::forget(self.state.container.window());
         }
     }
 }

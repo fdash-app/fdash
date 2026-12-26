@@ -503,7 +503,7 @@ A runtime of Windows 11, it is not shipped with us; on older systems without it 
 - **It is code for Windows only,** about 1,000 lines with `unsafe` in one crate. Elsewhere the crate answers that there is
   no web view.
 
-### Linux, from documentation only
+### Linux
 
 Written before the trial on the branch `proto/pdf-on-wayland`, whose own document (`native-web-view-linux.md` there) says what
 was really found: WebKit in a helper process works under Wayland, with the page as a layer below the window and no holes.
@@ -527,6 +527,9 @@ step 5 of the next steps. The methods, the events, the origin and the relay page
 | the drawing of pictures and the input are in the example `web_view`                           | the example is gone; they belong into `gpui-ui/src/web/` |
 
 ### Recommendation
+
+**Changed on 2026-12-26:** the child window goes below GPUI's drawing and no holes are cut, see
+[native-web-view-windows.md](native-web-view-windows.md). Before that trial:
 
 Go on with WebView2 in a child window. Show PDF with the page of the plugin, not with Edge's viewer: one behaviour with the
 web app, its keys and look, less memory. Cut holes for menus, tooltips and dialogs, from one place in the kit. Look at

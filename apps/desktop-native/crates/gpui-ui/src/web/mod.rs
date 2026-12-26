@@ -160,6 +160,8 @@ impl WebLayer {
             place: Place::default(),
             scale: f64::from(window.scale_factor()),
             is_app_key: Box::new(is_app_key),
+            is_below: false,
+            is_layer: false,
         };
         let (told, mut events) = mpsc::unbounded();
         let opened = WebView::open(window, options, move |event| {

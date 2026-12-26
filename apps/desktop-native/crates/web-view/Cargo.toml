@@ -10,18 +10,31 @@ publish.workspace = true
 [dependencies]
 raw-window-handle.workspace = true
 
-# Only Windows has a web view so far; elsewhere opening one is an error (docs/progress/gpui-prototype.md, "Web view").
+# Elsewhere opening a web view is an error (docs/progress/gpui-prototype.md, "Web view").
 [target.'cfg(windows)'.dependencies]
 webview2-com.workspace = true
 windows = { workspace = true, features = [
     "Win32_Foundation",
+    "Win32_Graphics_Direct3D",
+    "Win32_Graphics_Direct3D11",
+    "Win32_Graphics_DirectComposition",
+    "Win32_Graphics_Dxgi",
+    "Win32_Graphics_Dxgi_Common",
     "Win32_Graphics_Gdi",
     "Win32_System_Com",
     "Win32_System_LibraryLoader",
+    "Win32_UI_Controls",
     "Win32_UI_Input_KeyboardAndMouse",
+    "Win32_UI_Input_Pointer",
     "Win32_UI_Shell",
     "Win32_UI_WindowsAndMessaging",
 ] }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+fdash-web-engine.workspace = true
+wayland-backend.workspace = true
+wayland-client.workspace = true
+wayland-protocols.workspace = true
 
 # As in the workspace, but for `unsafe`: calls of the system and of COM are what this crate is for, and it is the only
 # one of the native app that has them.
