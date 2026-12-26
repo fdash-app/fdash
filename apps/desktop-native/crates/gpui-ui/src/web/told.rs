@@ -26,14 +26,13 @@ impl WebLayer {
                 return self.fail(page, error, cx);
             }
             // A page that does not load meets its start limit; what it may not do has no further answer.
-            WebViewEvent::Loaded(_)
-            | WebViewEvent::Refused(_)
-            | WebViewEvent::Download(_)
-            | WebViewEvent::Picture(_)
-            | WebViewEvent::Cursor(_)
-            | WebViewEvent::Typing(_) => {
+            WebViewEvent::Loaded(_) | WebViewEvent::Refused(_) | WebViewEvent::Download(_) => {
                 return;
             }
+            #[cfg(target_os = "linux")]
+            event => return self.handed(page, event, cx),
+            #[cfg(not(target_os = "linux"))]
+            WebViewEvent::Picture(_) | WebViewEvent::Cursor(_) | WebViewEvent::Typing(_) => return,
         };
         self.send(page, act, cx);
     }
@@ -57,8 +56,9 @@ impl WebLayer {
             let relay = format!("{PAGE_ORIGIN}{RELAY}");
             browser.view.load(&relay)
         });
-        if let Some(Err(error)) = loading {
-            self.fail(page, error, cx);
+        match loading {
+            Some(Err(error)) => self.fail(page, error, cx),
+            _ => self.watch(page, cx),
         }
     }
 }

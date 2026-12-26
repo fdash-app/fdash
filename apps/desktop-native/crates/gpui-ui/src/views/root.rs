@@ -6,8 +6,8 @@ use std::time::Duration;
 use fdash_app_model::{App as Model, Event, PointerButton, RowPress, Side, Sides, ThemeChoice};
 use gpui::{
     AppContext as _, Context, Entity, FocusHandle, Focusable as _, Font, InteractiveElement as _,
-    IntoElement, KeyDownEvent, MouseButton, ParentElement as _, Pixels, Point, Render, Role,
-    ScrollStrategy, SharedString, StatefulInteractiveElement as _, Styled as _, Task,
+    IntoElement, KeyDownEvent, KeyUpEvent, MouseButton, ParentElement as _, Pixels, Point, Render,
+    Role, ScrollStrategy, SharedString, StatefulInteractiveElement as _, Styled as _, Task,
     UniformListScrollHandle, Window, WindowAppearance, div,
 };
 
@@ -20,7 +20,7 @@ use crate::kit::{TextField, TextFieldEvent};
 use crate::pictures::Pictures;
 use crate::shell::Shell;
 use crate::theme::{Theme, Themes};
-use crate::web::{Look, WebLayer};
+use crate::web::{Look, WebLayer, ground};
 
 /// How long the right button is held for the menu instead of a mark.
 const HOLD: Duration = Duration::from_millis(500);
@@ -90,7 +90,7 @@ impl Root {
         let colors = themes.of(is_dark).colors;
         let look = Look::of(is_dark, colors.list_bg, &font, &fixed_font.family);
         let owner = shell.clone();
-        let web = cx.new(|cx| WebLayer::new(owner, look, cx));
+        let web = cx.new(|cx| WebLayer::new(owner, look, window, cx));
         cx.observe(&web, |_, _, cx| cx.notify()).detach();
         Self {
             shell,
@@ -111,6 +111,11 @@ impl Root {
 
     pub(super) fn model<'a>(&self, cx: &'a gpui::App) -> &'a Model {
         &self.shell.read(cx).model
+    }
+
+    #[cfg(target_os = "linux")]
+    pub(crate) fn focus_handle(&self) -> &FocusHandle {
+        &self.focus
     }
 
     pub(super) fn now(&self, cx: &gpui::App) -> u64 {
@@ -224,6 +229,10 @@ impl Root {
     }
 
     fn key_pressed(&mut self, event: &KeyDownEvent, _: &mut Window, cx: &mut Context<Self>) {
+        let key = &event.keystroke;
+        if self.web.update(cx, |web, cx| web.key(true, key, cx)) {
+            return cx.stop_propagation();
+        }
         let press = press_of(&event.keystroke);
         let chord = press.chord().unwrap_or_default();
         // The system closes the window with it.
@@ -298,7 +307,7 @@ impl Render for Root {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         #[cfg(feature = "frame-times")]
         crate::frame_times::drawn();
-        self.web.update(cx, |web, cx| web.drawing(cx));
+        self.web.update(cx, |web, cx| web.drawing(window, cx));
         let theme = self.theme(window, cx);
         let Theme { colors, sizes } = theme;
         // The spacing of the web app: its `rem` is the size of the text.
@@ -309,6 +318,10 @@ impl Render for Root {
             .role(Role::Application)
             .track_focus(&self.focus)
             .on_key_down(cx.listener(Self::key_pressed))
+            .on_key_up(cx.listener(|root, event: &KeyUpEvent, _, cx| {
+                root.web
+                    .update(cx, |web, cx| web.key(false, &event.keystroke, cx));
+            }))
             .on_mouse_up(
                 MouseButton::Right,
                 cx.listener(|root, _, _, cx| root.right_released(cx)),
@@ -317,10 +330,10 @@ impl Render for Root {
             .size_full()
             .flex()
             .flex_col()
-            .bg(colors.list_bg)
             .text_color(colors.fg)
             .font_family(self.font.clone())
             .text_size(sizes.font)
+            .child(ground(self, colors.list_bg, cx))
             .child(header::header(
                 self,
                 window.window_decorations(),

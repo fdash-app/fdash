@@ -95,6 +95,11 @@ impl WebView {
         state().map(|state| Self { state }).map_err(text)
     }
 
+    /// Whether the page lies below what the app draws.
+    pub fn is_below(&self) -> bool {
+        self.state.ground.is_some()
+    }
+
     /// Loads a page of the origin; nothing before [`WebViewEvent::Ready`].
     pub fn load(&self, url: &str) -> std::result::Result<(), String> {
         // SAFETY: the text lives through the call.

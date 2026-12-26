@@ -1084,7 +1084,8 @@ impl DirectComposition {
         let comp_device = get_comp_device(dxgi_device)?;
         // CHANGED by fdash, the only change in this copy: `true` draws above child windows and leaves the lower place free.
         // Upstream: https://github.com/zed-industries/gpui/pull/911
-        let topmost = std::env::var_os("GPUI_ABOVE_CHILD_WINDOWS").is_some();
+        // `FDASH_WEB_ABOVE` goes back to pages above the drawing (crates/web-view).
+        let topmost = std::env::var_os("FDASH_WEB_ABOVE").is_none();
         let comp_target = unsafe { comp_device.CreateTargetForHwnd(hwnd, topmost) }?;
         let comp_visual = unsafe { comp_device.CreateVisual() }?;
 

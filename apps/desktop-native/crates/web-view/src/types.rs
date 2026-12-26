@@ -50,8 +50,9 @@ pub struct WebViewOptions {
     pub scale: f64,
     /// The keys that the app wants even while a page has the focus. The page does not get them.
     pub is_app_key: Box<dyn Fn(&Key) -> bool>,
-    /// The page lies below what the app draws, whose window has to be transparent in its place. Linux: with Wayland.
-    /// Windows: only when GPUI draws above child windows (`vendor/gpui_renderer_d3d11`).
+    /// The page shall lie below what the app draws, whose window has to be transparent in its place. Linux: only with
+    /// Wayland; [`WebView::is_below`](crate::WebView::is_below) tells whether it does. Windows: only when GPUI draws
+    /// above child windows (`vendor/gpui_renderer_d3d11`).
     pub is_below: bool,
     /// Windows, below the window: the page is a layer that gets its mouse, touch and pen from this crate, and has no
     /// window of the browser.

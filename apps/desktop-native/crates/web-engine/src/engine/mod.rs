@@ -26,6 +26,9 @@ thread_local! {
 pub fn run() -> Result<(), String> {
     let input = std::io::stdin().as_fd().try_clone_to_owned();
     let socket = UnixStream::from(input.map_err(|error| error.to_string())?);
+    // WebKit's processes inherit the standard input. With the socket there the app would not notice that we crashed.
+    let nothing = std::fs::File::open("/dev/null").map_err(|error| error.to_string())?;
+    rustix::stdio::dup2_stdin(&nothing).map_err(|error| error.to_string())?;
     let other = socket.try_clone().map_err(|error| error.to_string())?;
     let (sender, mut receiver) = (Sender::new(socket), Receiver::new(other));
     let main = glib::MainLoop::new(None, false);

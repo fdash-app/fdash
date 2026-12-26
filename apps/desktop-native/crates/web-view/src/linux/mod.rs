@@ -80,11 +80,11 @@ impl WebView {
             .spawn()
             .map_err(|error| format!("the web engine did not start: {error}"))?;
         let sender = Sender::new(ours.try_clone().map_err(text)?);
-        let below = if options.is_below {
-            Some(Below::new(parent, options.background, sender.clone())?)
-        } else {
-            None
-        };
+        // Without Wayland, or with a compositor that lacks something for it, the app draws the pictures.
+        let below = options
+            .is_below
+            .then(|| Below::new(parent, options.background, sender.clone()));
+        let below = below.and_then(Result::ok);
         let drawer = below.as_ref().map(Below::drawer);
         let answers = sender.clone();
         std::thread::spawn(move || {
@@ -124,6 +124,11 @@ impl WebView {
         tell(&self.sender, message)
     }
 
+    /// Whether the compositor lays the page below what the app draws. Otherwise the app draws its pictures.
+    pub fn is_below(&self) -> bool {
+        self.below.is_some()
+    }
+
     pub fn load(&self, url: &str) -> Result<(), String> {
         self.tell(&ToEngine::Load(url.to_owned()))
     }
@@ -152,7 +157,11 @@ impl WebView {
     /// Nothing to do: the app gives the page its mouse.
     pub fn take_mouse(&self, _: bool) {}
 
+    /// A hidden page below the window stays where it is: the app draws over it, or another page lies over it.
     pub fn show(&self, is_shown: bool) -> Result<(), String> {
+        if let Some(below) = self.below.as_ref().filter(|_| is_shown) {
+            below.raise();
+        }
         self.tell(&ToEngine::Shown(is_shown))
     }
 

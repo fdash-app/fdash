@@ -27,6 +27,10 @@ impl WebView {
         Err("There is no web view on this system yet.".to_owned())
     }
 
+    pub fn is_below(&self) -> bool {
+        match *self {}
+    }
+
     pub fn load(&self, _: &str) -> Result<(), String> {
         match *self {}
     }

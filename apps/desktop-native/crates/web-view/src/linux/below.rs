@@ -50,6 +50,7 @@ impl Drop for Layer {
 
 pub struct Below {
     connection: Connection,
+    parent: WlSurface,
     /// One colour below the page, seen where the page has no picture yet.
     ground: Layer,
     page: Layer,
@@ -122,6 +123,7 @@ impl Below {
         std::thread::spawn(move || while events.blocking_dispatch(&mut told).is_ok() {});
         let below = Self {
             connection,
+            parent,
             ground,
             page,
             shm,
@@ -147,6 +149,13 @@ impl Below {
         self.page.viewport.set_destination(width, height);
         self.ground.viewport.set_destination(width, height);
         self.ground.surface.commit();
+        let _ = self.connection.flush();
+    }
+
+    /// Above the other pages, but still below the window. Takes effect as [`Self::place`] does.
+    pub fn raise(&self) {
+        self.page.sub.place_below(&self.parent);
+        self.ground.sub.place_below(&self.page.surface);
         let _ = self.connection.flush();
     }
 

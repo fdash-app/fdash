@@ -2,9 +2,16 @@
 
 use fdash_json::WireText;
 
-/// The one origin a page's files come from: the browser asks the app for them, nothing goes over a network.
+/// The one origin a page's files come from: the browser asks the app for them, nothing goes over a network. WebView2 lets
+/// no page without an origin fetch from a scheme of ours, and WebKit asks the app for nothing but such schemes.
+#[cfg(not(target_os = "linux"))]
 pub const PAGE_ORIGIN: &str = "https://fdash.localhost";
+#[cfg(not(target_os = "linux"))]
 pub const PAGE_API: &str = "https://fdash.localhost/api/v1";
+#[cfg(target_os = "linux")]
+pub const PAGE_ORIGIN: &str = "fdash://app";
+#[cfg(target_os = "linux")]
+pub const PAGE_API: &str = "fdash://app/api/v1";
 
 /// The tokens of the theme a page is given (web-core's `FRAME_THEME_TOKENS`).
 pub const PAGE_TOKENS: [&str; 22] = [

@@ -6,6 +6,19 @@ use fdash_web_view::Answer;
 /// Its address. The core serves nothing below `/native/`.
 pub const RELAY: &str = "/native/page";
 
+/// Between the frame and the app. WebKit has its own in a world of scripts that no page can reach (`crates/web-engine`).
+const SCRIPT: &str = r#"
+  const page = document.getElementById("page");
+  const app = window.chrome.webview;
+  window.addEventListener("message", (event) => {
+    if (event.source === page.contentWindow) app.postMessage(event.data);
+  });
+  app.addEventListener("message", (event) => {
+    if (event.data.type === "focus.enter") page.focus();
+    page.contentWindow.postMessage(event.data, "*");
+  });
+"#;
+
 /// It has the origin of the plugins' files, because these let only their own origin frame them; the frame has none. The
 /// policy lets nothing run but the script below, whose word nobody else knows.
 pub fn relay_page(source: &str, title: &str, background: &str, nonce: &str) -> Answer {
@@ -18,18 +31,13 @@ pub fn relay_page(source: &str, title: &str, background: &str, nonce: &str) -> A
   iframe {{ display: block; width: 100%; height: 100%; border: 0; }}
 </style>
 <iframe id="page" title="{title}" sandbox="allow-scripts" src="{source}"></iframe>
-<script nonce="{nonce}">
-  const page = document.getElementById("page");
-  const app = window.chrome.webview;
-  window.addEventListener("message", (event) => {{
-    if (event.source === page.contentWindow) app.postMessage(event.data);
-  }});
-  app.addEventListener("message", (event) => {{
-    if (event.data.type === "focus.enter") page.focus();
-    page.contentWindow.postMessage(event.data, "*");
-  }});
-</script>
+<script nonce="{nonce}">{script}</script>
 "#,
+        script = if cfg!(target_os = "linux") {
+            ""
+        } else {
+            SCRIPT
+        },
         title = escaped(title),
         source = escaped(source),
     );

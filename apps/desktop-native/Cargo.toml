@@ -46,7 +46,7 @@ gpui_platform = { version = "=0.3.0", default-features = false, features = ["fon
 webview2-com = "=0.39.1"
 windows = "=0.62.2"
 # The web view of Linux: sockets, shared memory (Apache-2.0 or MIT) and Wayland (MIT); GPUI has all of them.
-rustix = { version = "=1.1.7", features = ["fs", "mm", "net"] }
+rustix = { version = "=1.1.7", features = ["fs", "mm", "net", "stdio"] }
 image = { version = "=0.25.10", default-features = false }
 smallvec = "=1.16.7"
 wayland-backend = { version = "=0.3.17", features = ["client_system"] }
