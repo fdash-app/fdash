@@ -111,6 +111,8 @@ apps/
   web/             React SPA (UI layer and browser adapters), PWA
   desktop/         Electron desktop app: main process (window, `fdash:` scheme) and preload; the core is a
                    child process (`fdash-server desktop`)
+  desktop-native/  Prototype of a native desktop app in GPUI (ADR-0054, Proposed): a Cargo workspace of its own,
+                   not in `pnpm check`; nothing that ships depends on it
 packages/
   contracts/       zod schemas for every wire format; the Rust types and checks are generated from them
   plugin-sdk/      SDK of the plugin API for plugin authors (entry points `server`, `web`, `testing`,

@@ -1038,3 +1038,5 @@ Significant decisions get an ADR in `adr/` instead.
 - 2026-12-25: The debug builds of CI have only the lines in their debug information (`CARGO_PROFILE_DEV_DEBUG`). Reason: panics keep their places, and builds, links and caches get smaller.
 - 2026-12-25: `cargo-deny` runs in every CI run in a job of its own. Reason: an advisory appears without a change of the content, so no record may stand for it.
 - 2026-12-25: The two stages of the image that run cargo have a registry cache each. Reason: they run at the same time and cargo locks a file outside the folder, so one stopped with "File exists" when both unpacked the same crate.
+- 2026-12-26: The GPUI prototype starts only with `drives: false` in its own data folder, and its first start offers the home folder read-only. Reason: a mistake of a prototype must not be able to delete the owner's files.
+- 2026-12-26: The GPUI prototype is a Cargo workspace of its own outside `pnpm check`. Reason: 699 crates would slow every check for something that does not ship.
