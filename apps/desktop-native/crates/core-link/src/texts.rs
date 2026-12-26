@@ -13,6 +13,8 @@ enum Text {
 pub(crate) struct Incoming {
     pub bytes: Vec<u8>,
     pub has_ended: bool,
+    /// It ended before its end.
+    pub is_cut: bool,
 }
 
 #[derive(Debug, Default)]

@@ -7,9 +7,10 @@ use std::process::Child;
 use std::sync::mpsc::{Sender, channel};
 use std::thread::{self, JoinHandle};
 
-use fdash_app_model::{CoreCall, Event};
-use fdash_contracts::{DesktopLinkClientMessage, DesktopLinkClientMessageStart};
+use fdash_app_model::{CoreCall, CoreFailure, Event};
+use fdash_contracts::{DesktopLinkClientMessage, DesktopLinkClientMessageStart, Json};
 
+use crate::direct::{FileAnswer, FileRequest, RouteRequest};
 use crate::process::{CoreSetup, Started, start};
 use worker::{Work, Worker};
 
@@ -70,6 +71,24 @@ impl CoreLink {
     pub fn call(&self, call: u64, key: String, request: CoreCall) {
         // Without the core nobody waits for the answer any more: `Disconnected` told so.
         let _ = self.work.send(Work::Call { call, key, request });
+    }
+
+    /// Asks a JSON route past the model. `done` hears the answer on a thread of the link, or is dropped with it.
+    pub fn ask(
+        &self,
+        request: RouteRequest,
+        done: impl FnOnce(Result<Json, CoreFailure>) + Send + 'static,
+    ) {
+        let _ = self.work.send(Work::Ask(request, Box::new(done)));
+    }
+
+    /// Loads a file of the `fdash:` scheme as a whole, as [`Self::ask`] does.
+    pub fn fetch(
+        &self,
+        request: FileRequest,
+        done: impl FnOnce(Result<FileAnswer, String>) + Send + 'static,
+    ) {
+        let _ = self.work.send(Work::Fetch(request, Box::new(done)));
     }
 
     pub fn process_id(&self) -> u32 {

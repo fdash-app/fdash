@@ -3,7 +3,7 @@
 use std::collections::HashMap;
 use std::io::Write;
 
-use fdash_app_model::{CoreCall, Event, Exchange, TEXT_LIMIT};
+use fdash_app_model::{CoreCall, CoreFailure, Event, Exchange, TEXT_LIMIT};
 use fdash_contracts::{
     API_VERSION, Contract as _, DesktopClientMessage, DesktopClientMessageEventsOpen,
     DesktopClientMessageEventsSend, DesktopCoreMessage, DesktopLinkClientMessage,
@@ -13,6 +13,7 @@ use fdash_contracts::{
     Wire as _, WireText, WsClientMessage, WsHello, WsServerMessage,
 };
 
+use crate::direct::{Direct, FileAnswer, FileRequest, RouteRequest};
 use crate::exchanges::{Exchanges, Outgoing, Reply};
 use crate::frames::FrameWriter;
 use crate::texts::{Incoming, Texts};
@@ -27,6 +28,14 @@ pub(super) enum Work {
         key: String,
         request: CoreCall,
     },
+    Ask(
+        RouteRequest,
+        Box<dyn FnOnce(Result<Json, CoreFailure>) + Send>,
+    ),
+    Fetch(
+        FileRequest,
+        Box<dyn FnOnce(Result<FileAnswer, String>) + Send>,
+    ),
     Received(Vec<u8>),
     /// The core's output ended.
     Ended,
@@ -40,6 +49,7 @@ pub(super) struct Worker<F> {
     streams: HashMap<u32, Incoming>,
     texts: Texts,
     exchanges: Exchanges,
+    direct: Direct,
     on_event: F,
 }
 
@@ -47,7 +57,7 @@ pub(super) struct Worker<F> {
 enum Arrived {
     Message(DesktopLinkCoreMessage),
     Bytes { stream: u32, count: usize },
-    End(u32),
+    End { stream: u32, is_whole: bool },
     Nothing,
 }
 
@@ -60,6 +70,7 @@ impl<F: FnMut(Event)> Worker<F> {
             streams: HashMap::new(),
             texts: Texts::default(),
             exchanges: Exchanges::default(),
+            direct: Direct::default(),
             on_event,
         }
     }
@@ -74,6 +85,14 @@ impl<F: FnMut(Event)> Worker<F> {
             Work::Call { call, key, request } => {
                 let request = self.exchanges.begin(call, Exchange::new(request, key));
                 self.send(request)
+            }
+            Work::Ask(request, done) => {
+                let text = self.direct.ask(request, done);
+                self.say(text)
+            }
+            Work::Fetch(request, done) => {
+                let message = self.direct.fetch(request, done);
+                self.writer.message(&message)
             }
             Work::Received(bytes) => self.received(&bytes),
             Work::Ended => Err("The core has stopped.".to_owned()),
@@ -131,9 +150,14 @@ impl<F: FnMut(Event)> Worker<F> {
                         count: bytes.len(),
                     }
                 }
-                LinkFrameEvent::End { stream } | LinkFrameEvent::Abort { stream, .. } => {
-                    Arrived::End(stream)
-                }
+                LinkFrameEvent::End { stream } => Arrived::End {
+                    stream,
+                    is_whole: true,
+                },
+                LinkFrameEvent::Abort { stream, .. } => Arrived::End {
+                    stream,
+                    is_whole: false,
+                },
                 LinkFrameEvent::Credit { .. } | LinkFrameEvent::Close => Arrived::Nothing,
                 LinkFrameEvent::Invalid { reason } => return Err(reason),
             };
@@ -164,11 +188,18 @@ impl<F: FnMut(Event)> Worker<F> {
                 self.writer
                     .message(&DesktopLinkClientMessage::StreamCredit(credit))
             }
-            Arrived::End(stream) => {
+            Arrived::End { stream, is_whole } => {
                 if let Some(call) = self.exchanges.content_of(stream) {
                     return self.content_ended(call, stream);
                 }
-                self.streams.entry(stream).or_default().has_ended = true;
+                if let Some(file) = self.direct.file_of(stream) {
+                    let body = self.streams.remove(&stream).unwrap_or_default().bytes;
+                    self.direct.finish(file, body, is_whole);
+                    return Ok(());
+                }
+                let incoming = self.streams.entry(stream).or_default();
+                incoming.has_ended = true;
+                incoming.is_cut = !is_whole;
                 self.read_texts()
             }
             Arrived::Message(message) => self.told(message),
@@ -198,12 +229,20 @@ impl<F: FnMut(Event)> Worker<F> {
                 self.read_texts()
             }
             DesktopLinkCoreMessage::SchemeHead(head) => {
-                if let Some(reply) = self.exchanges.head(&head) {
+                if Direct::owns(head.id) {
+                    self.direct.head(&head);
+                } else if let Some(reply) = self.exchanges.head(&head) {
                     self.replied(reply);
                 }
                 // The whole content may have come before its head was read.
                 let stream = head.body.map(stream_id);
-                match stream.filter(|id| self.streams.get(id).is_some_and(|s| s.has_ended)) {
+                let ended = |id: &u32| self.streams.get(id).is_some_and(|s| s.has_ended);
+                match stream.filter(ended) {
+                    Some(stream) if Direct::owns(head.id) => {
+                        let body = self.streams.remove(&stream).unwrap_or_default();
+                        self.direct.finish(head.id, body.bytes, !body.is_cut);
+                        Ok(())
+                    }
                     Some(stream) => self.content_ended(head.id, stream),
                     None => Ok(()),
                 }
@@ -243,6 +282,9 @@ impl<F: FnMut(Event)> Worker<F> {
         while let Some(text) = self.texts.next(&mut self.streams) {
             let message = DesktopCoreMessage::parse(parse_json(&text?)?);
             match message.map_err(|_| "The core sent an unknown message.".to_owned())? {
+                DesktopCoreMessage::Reply(reply) if Direct::owns(reply.id) => {
+                    self.direct.answered(reply.id, reply.outcome);
+                }
                 DesktopCoreMessage::Reply(reply) => {
                     match self.exchanges.answered(reply.id, reply.outcome) {
                         Some(Ok(reply)) => self.replied(reply),

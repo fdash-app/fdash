@@ -14,7 +14,8 @@ use std::time::{Duration, Instant};
 
 use fdash_app_model::view::BodyView;
 use fdash_app_model::{App, Effect, Event, JobKind, KeyPress, Setup, Side};
-use fdash_core_link::{CoreLink, CoreSetup};
+use fdash_contracts::RouteName;
+use fdash_core_link::{CoreLink, CoreSetup, FileRequest, RouteRequest};
 use fdash_json::Json;
 use jiff::tz::TimeZone;
 
@@ -197,6 +198,55 @@ fn copies_asks_reads_and_deletes_through_a_real_core() {
     desk.keys(&["Tab", "F8", "Enter"]);
     desk.until("the file gone", |app| names(app) == ["..", "target"]);
     assert!(!folder.join("media/a.txt").exists());
+    drop(desk);
+    fs::remove_dir_all(&folder).unwrap();
+}
+
+#[test]
+#[expect(clippy::print_stderr, reason = "says that it was skipped")]
+fn answers_what_is_asked_past_the_model() {
+    let Some(executable) = core_executable() else {
+        eprintln!("skipped: no fdash-server; build it with `pnpm build:rust` or set FDASH_SERVER");
+        return;
+    };
+    let folder = folder("direct");
+    let mut desk = Desk::new(&folder, executable);
+    desk.until("the root", |app| names(app) == ["media"]);
+
+    let (told, routes) = channel();
+    let roots = RouteRequest {
+        route: RouteName::ListRoots,
+        params: Vec::new(),
+        query: Vec::new(),
+    };
+    desk.link
+        .ask(roots, move |answer| told.send(answer).unwrap());
+    let answer = routes.recv_timeout(PATIENCE).unwrap().unwrap();
+    assert!(answer.to_text().contains("\"media\""));
+
+    let (told, files) = channel();
+    for (path, range) in [
+        ("/media/a.txt", "bytes=6-"),
+        ("/media/none.txt", "bytes=0-"),
+    ] {
+        let told = told.clone();
+        let request = FileRequest {
+            method: "GET".to_owned(),
+            path: format!("/api/v1/fs/content?path={path}"),
+            headers: vec![("range".to_owned(), range.to_owned())],
+        };
+        desk.link
+            .fetch(request, move |answer| told.send(answer).unwrap());
+        let answer = files.recv_timeout(PATIENCE).unwrap().unwrap();
+        if path.contains("none") {
+            assert_eq!(answer.status, 404);
+        } else {
+            assert_eq!(
+                (answer.status, answer.body.as_slice()),
+                (206, &b"second"[..])
+            );
+        }
+    }
     drop(desk);
     fs::remove_dir_all(&folder).unwrap();
 }
