@@ -28,6 +28,9 @@ The drawing has to stay small and replaceable without making it hard to read.
    the core through the app and not over the network.
 8. The web view is a crate of its own that knows nothing of fdash. On Windows it is WebView2 in a child window, started
    with the first page and ended with the last. What GPUI draws over it gets a hole cut into it.
+9. Windows is the first version (owner, 2026-12-26). Every finished part is also built, tested and started on Linux as we
+   go, in a container without a graphics card, so that faults do not pile up. A small fault that only Linux has is fixed
+   at once, a larger one is written down with what a user would see. PDF and pages of plugins on Linux come last.
 
 ## Alternatives considered
 
@@ -48,7 +51,7 @@ The drawing has to stay small and replaceable without making it hard to read.
 
 ## Consequences
 
-- Another framework or a phone app is a new drawing: about 3,700 lines in GPUI, 225 as text.
+- Another framework or a phone app is a new drawing: about 4,100 lines in GPUI, 270 as text.
 - The crate runs in tests without a window, and compiles to WebAssembly without imports (0.67 MB compressed).
 - While both exist, a change of a rule in web-core needs the same change in the crate; the vectors show only what they
   cover.
@@ -57,4 +60,7 @@ The drawing has to stay small and replaceable without making it hard to read.
 - Holes are rectangles with hard edges, and every new kind of popup has to use them.
 - Linux has no web view yet; WPE WebKit is the candidate, from documentation only.
 - The trial ran without a screen; a look at it on a real one comes before the web view goes into the app.
+- The container shows that the app builds, starts, draws and takes keys on X11 and Wayland. It does not show real graphics
+  drivers, GNOME and KDE, drag and drop between apps, several monitors, scaling or input methods: a real Linux computer
+  is needed before a Linux release.
 - Updates, installers, tray, and dragging and copying files to other programs have to be built before Electron can go.

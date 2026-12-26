@@ -1115,3 +1115,7 @@ Significant decisions get an ADR in `adr/` instead.
 - 2026-12-26: The GPUI prototype starts only with `drives: false` in its own data folder, and its first start offers the home folder read-only. Reason: a mistake of a prototype must not be able to delete the owner's files.
 - 2026-12-26: The GPUI prototype is a Cargo workspace of its own outside `pnpm check`. Reason: 699 crates would slow every check for something that does not ship.
 - 2026-12-26: The web view of the GPUI prototype uses `webview2-com` directly, not wry. Reason: wry blocks the window while the browser starts and does not hand over the keys and the focus.
+- 2026-12-26: The native desktop app comes for Windows first, and every finished part is also tried on Linux in a container (owner). Reason: faults of one system would pile up otherwise; a real Linux computer is still needed before a Linux release (ADR-0054).
+- 2026-12-26: The native text viewer counts the width of a line in columns of a monospace font, not in measured pixels. Reason: the model can then wrap, select and find without a framework, and a second drawing needs nothing new.
+- 2026-12-26: The native text viewer scans files through a token of the plugin `text-viewer`, as the web app's page does. Reason: the core needs no new way in; the price is that the plugin has to be enabled.
+- 2026-12-26: The native text viewer refuses to copy a selection over 2 MiB, with a message. Reason: it can select a whole file of any size, and the clipboard would take all of it into memory.

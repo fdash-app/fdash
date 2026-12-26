@@ -87,13 +87,30 @@ Not verified: the web app was not connected to the WebAssembly module, no UniFFI
 Two panels with tabs (new, close, lock, move, saved between starts), folders and roots, breadcrumbs with the way back
 down, typed paths, sorting, hidden files, history, type to filter, marking with keys and mouse, status lines, menus,
 function keys, light and dark theme; copy, move, delete, rename and new folder as real jobs with progress, conflicts,
-questions put off, cancel, resume, the list of all jobs; drag and drop between the panels; a plain text viewer (first
-part of a file); described screens in an example program.
+questions put off, cancel, resume, the list of all jobs; drag and drop between the panels; the text viewer ("Text
+viewer" below); described screens in an example program.
 
 Known differences from the web app: rename asks in a dialog; no clipboard for files, properties, bookmarks, settings
 pages, viewers of plugins, thumbnails, downloads and uploads; no splitter; links open as files; letter shortcuts follow
 the keyboard layout; two date styles and English texts only; an invalid name can only be put off; fields and cells of
 described screens are drawn but cannot be edited yet. Delete stays enabled in a read-only root; the core refuses it.
+
+## Text viewer
+
+F3 or Enter on a text opens it in the other panel, as in the web app, for files of any size.
+
+- **Works as the plugin's page:** a window of the file in memory over `fs/content` with ranges, the core's text scans
+  (ADR-0051) for lines, counts and matches, a scrollbar as long as the real file, Ctrl+Home and Ctrl+End, search in the
+  whole file with the number of matches, "Line…", line numbers, wrapping, "Follow", the encodings, selecting and copying,
+  the header, the keys and their texts. The options are the same stored ones; the tab opens again at its place.
+- **Where it is:** `app-model/src/text/` (3,646 lines), without a framework; the drawing is 579 lines and only paints
+  rows and reports sizes. `text-ui` draws the same viewer. Encodings, where a part of a file
+  may begin and end, the scrollbar and typed line numbers are held to the plugin's own code by vectors
+  (`tools/text-vectors.mjs`); wrapping, search and "Follow" by tests of ours only.
+- **Differences from the web app:** Ctrl+A selects the whole file, not only the loaded part, and a selection
+  over 2 MiB is not copied but answered with a message; the width of a line is counted in columns of a fixed font; Tab in a panel of the viewer stays in
+  its field; no tooltips, the key is in the accessible name; a screen reader gets the header and the status, not the text.
+- **Needs the plugin `text-viewer` enabled:** its token is what the core's scans are asked with.
 
 ## Run it
 
@@ -132,6 +149,24 @@ summed over all processes. The coordinating session measured them; this document
 
 With a real graphics driver the native app is also the cheaper one in processor time; in the container below it was not.
 
+#### Text viewer
+
+The same PC later that day, with the owner's session disconnected, so nothing was drawn on a screen and Windows gave the
+native app only four frames a second: **frame times of the native app could not be measured there**, and nobody has seen
+the viewer on Windows yet. An invented text of 5 GiB; private memory of all processes, core included.
+
+| What                                              | Native | Electron     |
+| ------------------------------------------------- | ------ | ------------ |
+| Processes with the text open                      | 4      | 7            |
+| Two panels, no text                               | 111 MB | about 300 MB |
+| Text open                                         | 113 MB | 384 MB       |
+| After 400 wheel steps                             | 105 MB | 362 MB       |
+| After jumps to the end and dragging the scrollbar | 105 MB | 410 MB       |
+
+This was the build that draws without a pause for the frame times. The plain build, one run: 82 MB with two panels, 84 MB
+with the text open, 75 MB at its end. Both start higher than the 27 MB above. Not explained; one possible reason is that
+without a screen Windows draws in software.
+
 ### Linux
 
 Linux container (Debian packages, Xvfb, 1280 x 800, no GPU) on the workstation, both apps from commit `25187221` or with
@@ -165,8 +200,44 @@ How to read them:
   it; the rest is the peak of one JSON answer, which the allocator keeps. The core sends all entries of a local folder at
   once whatever `limit` says. Pages from the core would bring most of it back, for every client. Not changed here.
 
-Lines of code without blank lines and comments: `app-model` 5,493 (tests 1,233), `core-link` 1,092 (223), `gpui-ui` 3,657
-(142), `text-ui` 225 (48), `web-view` 959, the trial of the web view 1,206, tools 373. For comparison: `web-core` about
+#### Text viewer
+
+The same container and software drawing, 2026-12-26, the same text of 5 GiB; Electron ran twice with nearly the same result,
+the native app once. **Not to be compared with the numbers of Windows.** Proportional memory of all processes:
+
+| What                                             | Native        | Electron                        |
+| ------------------------------------------------ | ------------- | ------------------------------- |
+| Processes with the text open                     | 2             | 8                               |
+| Two panels, no text                              | 174 MB        | 301 MB, before the first folder |
+| Text open                                        | 182 MB        | 429 to 432 MB                   |
+| After 400 wheel steps                            | 186 MB        | 459 to 462 MB                   |
+| After jumps and dragging the scrollbar           | 187 MB        | 525 to 528 MB                   |
+| Time between frames with the wheel, median, 95 % | 16.0, 16.0 ms | 16.7, 16.8 ms                   |
+| Longest frame with the wheel                     | 48 ms         | 33 ms                           |
+
+The native app draws a frame every 48 ms while nothing happens, so its longest frame may be only the pause before the
+first step; the measurement cannot tell the two apart. Counting 119 matches in the 5 GiB took less than 6 seconds.
+
+### Tried on Linux
+
+The owner decided on 2026-12-26: Windows is the first version, and each finished part is tried on Linux as we go.
+Tried so far, in a Debian 13 container without a graphics card (Mesa's lavapipe):
+
+| What                                      | Result                                                                                                                                |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| Build, tests of the native workspace      | all pass                                                                                                                              |
+| X11 (Xvfb, with and without openbox)      | starts, opens the 5 GiB text, jumps, searches, wraps, closes the viewer and the app                                                   |
+| Wayland (sway without a screen, wtype)    | the same keys and pictures, five runs of five alike; the window closes with exit code 0                                               |
+| Fault found and fixed                     | texts were drawn in the font of the window: GPUI does not know `monospace`, so an installed font is chosen by name                    |
+| Open: two title bars                      | openbox and sway draw their own above ours; how GNOME and KDE do it is not known                                                      |
+| Open: a keyboard that was just plugged in | with a new virtual keyboard for each key, some first keys were lost under sway; whether by GPUI, sway or the tool was not looked into |
+| No web view                               | PDF and pages of plugins come last                                                                                                    |
+
+**What the container cannot show:** real graphics drivers, GNOME and KDE, drag and drop between apps, several monitors,
+scaling, input methods. A real Linux computer is needed before a Linux release.
+
+Lines of code without blank lines and comments: `app-model` 9,792 (tests 2,020), `core-link` 1,067 (379), `gpui-ui` 4,147
+(286), `text-ui` 269 (48), `web-view` 1,025 (130), the trial of the web view 1,324, tools 690. For comparison: `web-core` about
 11,700, `ui-kit` 6,200, `apps/web` 16,800, with far more features.
 
 ## What is missing to replace Electron
@@ -187,10 +258,10 @@ Lines of code without blank lines and comments: `app-model` 5,493 (tests 1,233),
 | Old or missing graphics | Direct3D 11; its software fallback was not checked                    | Vulkan or a software driver of the system, which must be installed |
 | Web pages of plugins    | WebView2, tried, see "Web view"                                       | open, see "Web view"                                               |
 
-**Plugins.** A plugin's own web page needs a web view. On Windows that works ("Web view" below); on Linux it is open. Text and
-images are to be drawn natively, and what becomes a described screen needs no web view at all.
+**Plugins.** A plugin's own web page needs a web view. On Windows that works ("Web view" below); on Linux it is open. Text is
+drawn natively, images will be, and what becomes a described screen needs no web view at all.
 
-**GPUI itself** is before 1.0 and breaks its API between versions; both crates are pinned. The drawing is 3,657 lines, so
+**GPUI itself** is before 1.0 and breaks its API between versions; both crates are pinned. The drawing is 4,147 lines, so
 an upgrade or another framework touches those and not the model.
 
 ## Licences
@@ -198,7 +269,8 @@ an upgrade or another framework touches those and not the model.
 Every licence in the lock file allows use in an AGPL-3.0-or-later program: GPUI is Apache-2.0, the collation data of ICU
 Unicode-3.0, the icons (Lucide) ISC, three crates MPL-2.0. The web view added three crates to
 the lock file, all MIT: `webview2-com` 0.39.1 (19 KB), `webview2-com-sys` 0.39.1 (5.8 MB, with Microsoft's loader) and
-`webview2-com-macros` 0.8.1 (3 KB); the sizes are those of the downloads. The text field follows GPUI's example `input.rs` (Apache-2.0).
+`webview2-com-macros` 0.8.1 (3 KB); the sizes are those of the downloads. The text viewer uses `unicode-width` 0.2.3 (MIT or
+Apache-2.0, 210 KB), which GPUI had brought already. The text field follows GPUI's example `input.rs` (Apache-2.0).
 A shipped app would need its notices in `THIRD-PARTY-NOTICES.md`.
 
 ## Web view
@@ -270,7 +342,7 @@ A runtime of Windows 11, it is not shipped with us; on older systems without it 
      is created below child windows), a transparent place in its drawing and all input forwarded by us; not tried.
 - **Hiding it saves little:** 13 MB of 150. A tab not seen for a while should be closed and opened again at its state.
 - **No streaming:** a long file goes in pieces of 4 MiB through memory. Not tried with video.
-- **It is code for Windows only,** about 960 lines with `unsafe` in one crate. Elsewhere the crate answers that there is
+- **It is code for Windows only,** about 1,000 lines with `unsafe` in one crate. Elsewhere the crate answers that there is
   no web view.
 
 ### Linux, from documentation only
@@ -289,7 +361,8 @@ composition hosting only if the hard edges or a late hole disturb on a real scre
 
 ### Not checked
 
-What a person sees on a screen; a real keyboard and mouse, Shift+Tab, input methods, touch, screen readers; a second
+Tests without a window hold the crate's rules (which addresses load, ranges, headers, places, holes); the rest is as tried
+above. Not checked: what a person sees on a screen; a real keyboard and mouse, Shift+Tab, input methods, touch, screen readers; a second
 monitor with another scale (only simulated); drop-down lists of a page; a flash of single frames; large PDF files and video;
 several web views at once; frame rate of the app while a page is open.
 
@@ -300,7 +373,7 @@ Each one leaves a usable app.
 1. **Look at the trial on a real screen,** with real keys, mouse and a second monitor. Half an hour with the owner; it
    confirms or changes the choice above. `node apps/desktop-native/tools/try-web-view.mjs` starts it: invented files in
    a folder of its own below `.test-tmp/`, removed at the end; the window says what to do and what to look at.
-2. **Native text viewer:** large files, search, wrapping, the state of the tab.
+2. **Native text viewer:** done ("Text viewer" above), but for a look at it on a real screen.
 3. **Native image viewer:** fit, zoom, next and previous.
 4. **Frame protocol in the app model:** what the trial has in its example, held to web-core's `frame-host` by vectors.
 5. **PDF in a tab:** the web view in the real window, holes from the kit's menu, tooltip and dialog, closed after a while unseen.
