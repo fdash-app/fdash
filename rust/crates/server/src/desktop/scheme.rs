@@ -86,6 +86,8 @@ impl Scheme {
                 query,
                 head,
                 meta,
+                // Chromium takes `'self'` for this scheme.
+                own_origin: None,
                 body,
             };
             return Ok(self.api.stream(request).await);

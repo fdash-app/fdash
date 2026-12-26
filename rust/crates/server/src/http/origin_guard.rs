@@ -2,6 +2,7 @@
 
 use fdash_application::ports::RequestMeta;
 use fdash_contracts::{CSRF_HEADER, CSRF_HEADER_VALUE};
+use fdash_core_api::OwnOrigin;
 use fdash_domain::{DomainError, DomainErrorCode};
 use fdash_json::Json;
 use url::Url;
@@ -25,6 +26,18 @@ impl OriginGuard {
             Err(_) => text.to_owned(),
         });
         Self { public_origin }
+    }
+
+    /// The address of this server for the policy of a plugin page: the origin of `publicUrl` or, without one, the
+    /// `Host` of the request for that page, the same two that the Origin check trusts. A browser sends as `Host` where it
+    /// really asks, so a page can never be told another server; who forges the header only gets an odd page himself.
+    /// The scheme is not known then: in a policy `http:` also means `https:`, and a page of `https:` may load nothing
+    /// over `http:` anyway.
+    pub(crate) fn own_origin(&self, request: &RequestMeta) -> Option<OwnOrigin> {
+        match &self.public_origin {
+            Some(origin) => OwnOrigin::new(origin),
+            None => OwnOrigin::new(&format!("http://{}", joined(request, "host")?)),
+        }
     }
 
     /// Whether a changing request may go on.
@@ -92,21 +105,46 @@ fn host_of(url: &Url) -> String {
 mod tests {
     use fdash_application::ports::RequestMeta;
 
-    use super::OriginGuard;
+    use super::{OriginGuard, OwnOrigin};
+
+    fn request(headers: &[(&str, &str)]) -> RequestMeta {
+        let headers = headers.iter();
+        let headers = headers.map(|(name, value)| ((*name).to_owned(), (*value).to_owned()));
+        RequestMeta {
+            headers: headers.collect(),
+            remote_address: None,
+        }
+    }
 
     /// Whether a request with these headers may change something.
     fn allows(public_url: Option<&str>, headers: &[(&str, &str)]) -> bool {
-        let headers = headers.iter();
-        let headers = headers.map(|(name, value)| ((*name).to_owned(), (*value).to_owned()));
-        let request = RequestMeta {
-            headers: headers.collect(),
-            remote_address: None,
-        };
-        OriginGuard::new(public_url).check_change(&request).is_ok()
+        let guard = OriginGuard::new(public_url);
+        guard.check_change(&request(headers)).is_ok()
     }
 
     const CSRF: (&str, &str) = ("x-fdash", "1");
     const HOST: (&str, &str) = ("host", "files.local");
+
+    #[test]
+    fn its_own_address_is_the_public_url_or_the_host_of_the_request() {
+        let own =
+            |public_url, headers: &[_]| OriginGuard::new(public_url).own_origin(&request(headers));
+        let forged = ("host", "evil.example");
+        let public = own(Some("https://files.example.org/fdash"), &[forged]);
+        assert_eq!(public, OwnOrigin::new("https://files.example.org"));
+        let host = own(None, &[("host", "files.local:8080")]);
+        assert_eq!(host, OwnOrigin::new("http://files.local:8080"));
+        for headers in [
+            &[][..],
+            &[HOST, HOST],
+            &[("host", "a; script-src *")],
+            &[("host", "[::1]:8080")],
+        ] {
+            assert_eq!(own(None, headers), None, "{headers:?}");
+        }
+        let proxy = [HOST, ("x-forwarded-host", "evil.example")];
+        assert_eq!(own(None, &proxy), OwnOrigin::new("http://files.local"));
+    }
 
     #[test]
     fn a_change_needs_the_header_once() {

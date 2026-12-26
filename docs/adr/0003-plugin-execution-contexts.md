@@ -97,6 +97,38 @@ in the foundation, costs little; retrofitting mounts into paths and jobs later w
 layer. The iframe boundary removes the shared-React coupling and gives a real browser-enforced
 sandbox for plugin UI.
 
+### Pages name their server in `connect-src` (amendment, 2026-12-26)
+
+A plugin page has an opaque origin (`sandbox allow-scripts`). Chromium and Firefox take `'self'` in its policy for the
+server the page came from. WebKit does so for scripts, styles, images and fonts, but not for `connect-src`: there it refuses
+every `fetch`, so in Safari the PDF and text viewers and any other page that reads a file showed an error (tested with
+Playwright WebKit 27.2 and the real app). Only a source with scheme and host is accepted there; one without a scheme is not.
+
+Decision: the policy of the page itself (the HTML answer) names the origin of this server after `'self'`. It is the origin of
+`server.publicUrl` or, when that is unset, `http://` and the `Host` header of the request (`OriginGuard::own_origin`), the two
+that the Origin check of changing requests trusts already. In a policy `http://host` also allows `https://host`.
+
+Why this opens nothing:
+
+- It allows what `'self'` allows in the other browsers: the server the page was loaded from.
+- A page cannot choose the header. The browser sends as `Host` where it really connects, for a page under a foreign name (DNS
+  rebinding) that name, which `'self'` would mean too. With `publicUrl` the header is not read at all. `X-Forwarded-Host`
+  never is.
+- Who forges the header, with a tool of their own, changes only the answer they get. No shared cache may keep that answer for
+  others: the page is now `Cache-Control: private`; the files it loads name nothing and stay `public`.
+- The value cannot add to the policy: `OwnOrigin` takes a scheme, a host of letters, digits, `.`, `-` and `_`, and a port. For
+  anything else the policy stays as it was.
+- Other ports of the host, where other programs may answer, are not allowed: the port is part of the origin.
+
+Limits: an IPv6 address cannot stand in a policy (CSP 3 has no form for it), so at `http://[::1]:8080` Safari still refuses; a
+host name works. Behind a proxy that changes `Host`, `publicUrl` has to be set, as the Origin check needs it already. The
+desktop app names nothing: its pages come from the scheme `fdash:` and its browser is Chromium. A shell with WebKit has to
+pass its own origin.
+
+Rejected: `connect-src *` or a scheme alone (a page could send what it reads anywhere), `allow-same-origin` (the page would
+run as the app), and reading files by messages through the app (every page and the SDK would change, and large files would be
+copied).
+
 ## Alternatives considered
 
 - Running plugin server code in the server process: rejected, one faulty plugin would stop fdash.

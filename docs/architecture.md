@@ -131,7 +131,8 @@ What each crate and package contains in detail: [architecture/packages.md](archi
   every file of the web app and the SPA fallback (`default-src 'self'`, scripts only from the
   app's files, no inline script or `eval`, `<style>` elements allowed for Radix's scroll lock,
   `frame-ancestors 'none'`); `FILE_CONTENT_CSP` for user file content (`sandbox`, nothing runs);
-  `PLUGIN_PAGE_CSP` for plugin page files (`sandbox allow-scripts`, own files only); and
+  `PLUGIN_PAGE_CSP` for plugin page files (`sandbox allow-scripts`, own files only; the page itself also names this server's
+  origin for `fetch`, as Safari takes `'self'` for nothing in a sandboxed page, ADR-0003); and
   `DEFAULT_CSP` (allows nothing) for every other answer. The Vite dev server has its own relaxed policy (`apps/web/vite.config.ts`, inline React
   Refresh preamble and the hot reload socket), in development only. The e2e suite runs every test
   under the production policy and fails on any reported violation (the `csp` fixture).

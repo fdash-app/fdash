@@ -8,18 +8,33 @@ use super::content_headers::{Disposition, plugin_asset_type};
 use super::failed;
 use super::request::StreamRequest;
 use super::response::{ResponseBody, StreamResponse};
-use super::security_headers::{CAPABILITY_CONTENT_HEADERS, PLUGIN_ASSET_HEADERS};
+use super::security_headers::{
+    CAPABILITY_CONTENT_HEADERS, PLUGIN_ASSET_HEADERS, plugin_page_policy,
+};
 use super::started_source::started;
 use crate::dispatch::Context;
 
 /// The URL names the version, so the file never changes under it.
 const ASSET_CACHE: &str = "public, max-age=31536000, immutable";
+/// The policy of a page may name the address it was asked at, so no cache between may give it to others.
+const PAGE_CACHE: &str = "private, max-age=31536000, immutable";
+/// The type of a page itself, unlike what it loads.
+const PAGE_TYPE: &str = "text/html";
 
 /// `GET /plugins/:id/:version/assets/*`: a file of a plugin page.
 pub(super) async fn plugin_asset(api: &Context, request: StreamRequest) -> StreamResponse {
-    let answer = asset(api, request).await;
-    let answer = answer.unwrap_or_else(|error| failed(api, &error));
-    answer.with_all(PLUGIN_ASSET_HEADERS)
+    let policy = plugin_page_policy(request.own_origin.as_ref());
+    let answer = match asset(api, request).await {
+        Ok(answer) => answer.with_all(PLUGIN_ASSET_HEADERS),
+        Err(error) => return failed(api, &error).with_all(PLUGIN_ASSET_HEADERS),
+    };
+    let content_type = answer.headers.get("content-type");
+    if !content_type.is_some_and(|content_type| content_type.starts_with(PAGE_TYPE)) {
+        return answer;
+    }
+    answer
+        .with("content-security-policy", policy)
+        .with("cache-control", PAGE_CACHE)
 }
 
 async fn asset(api: &Context, request: StreamRequest) -> Result<StreamResponse, DomainError> {

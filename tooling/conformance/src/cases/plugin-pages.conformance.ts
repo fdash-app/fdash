@@ -91,15 +91,33 @@ describe("a plugin with a page", { timeout: 60_000 }, () => {
       "content-type": "text/html; charset=utf-8",
       "access-control-allow-origin": "*",
       "x-content-type-options": "nosniff",
-      "cache-control": "public, max-age=31536000, immutable",
+      "cache-control": "private, max-age=31536000, immutable",
     });
     const policy = page.headers.get("content-security-policy");
     expect(policy).toMatch(/^sandbox allow-scripts; default-src 'none'/);
     expect(policy).toContain("frame-ancestors 'self'");
     const head = await core().request(`${ASSETS}/ui/app.js`, { method: "HEAD" });
     expect(head.status).toBe(200);
+    expect(head.headers.get("cache-control")).toBe("public, max-age=31536000, immutable");
     expect(head.headers.get("content-type")).toBe("text/javascript; charset=utf-8");
     expect(head.headers.get("content-length")).toBe("7");
+  });
+
+  // Safari does not take 'self' for the server in a sandboxed page.
+  it("lets a page connect to its server by name, whatever the request claims that to be", async () => {
+    const connects = async (host?: string) => {
+      const path = `${API_PREFIX}${ASSETS}/ui/index.html`;
+      const { headers } = await rawRequest(core(), "GET", path, host === undefined ? {} : { host });
+      const policy = String(headers["content-security-policy"]);
+      expect(policy.match(/script-src[^;]*/)?.[0]).toBe("script-src 'self'");
+      // No cache between may give an answer to a forged request to others.
+      expect(headers["cache-control"]).toMatch(/^private,/);
+      return policy.match(/connect-src([^;]*)/)?.[1]?.trim();
+    };
+    expect(await connects()).toBe(`'self' ${core().origin}`);
+    expect(await connects("files.local:8080")).toBe("'self' http://files.local:8080");
+    for (const forged of ["a; script-src *", "* 'unsafe-inline'", "*.example.com", "a/b", "[::1]:80"])
+      expect(await connects(forged), forged).toBe("'self'");
   });
 
   it.each([

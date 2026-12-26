@@ -7,6 +7,7 @@ use fdash_contracts::{DEVICE_KIND_HEADER, IDEMPOTENCY_KEY_HEADER, parse_revision
 use fdash_domain::DomainError;
 use fdash_json::{Json, JsonObject, MAX_SAFE_INTEGER};
 
+use super::own_origin::OwnOrigin;
 use crate::dispatch::{ApiRequest, BaseRevision, Context, Input, RouteMatch, prepare};
 
 /// A request for a stream route as a transport received it.
@@ -18,6 +19,8 @@ pub struct StreamRequest {
     pub head: bool,
     /// The headers, with `range`, `content-length` and `idempotency-key` among them.
     pub meta: RequestMeta,
+    /// The address of this server, when it is known and plugin pages may need it (`PLUGIN_PAGE_CSP`).
+    pub own_origin: Option<OwnOrigin>,
     /// The bytes that follow the headers. They fail when the client goes away before their end.
     pub body: Option<ByteSource>,
 }

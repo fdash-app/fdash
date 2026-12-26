@@ -51,6 +51,7 @@ break things, which "Breaking changes" then names first; a new patch version (0.
 - Files that appear, go or change above what you are looking at no longer move the list or make it jump to the cursor, also when the file under the cursor itself is deleted.
 - A list no longer jumps back to the cursor when only its height changes: another window size, a turned phone, a bar that appears under it.
 - On Windows no process of fdash stays behind when fdash ends just as it starts a plugin or a job. Such a process did nothing, but it kept the program's file in use until you ended it or restarted the computer.
+- The text and PDF viewers and plugin pages that read files work in Safari, where they said that the file could not be read. At an IPv6 address in place of a host name they still do not.
 
 ## 0.11.0 - 2026-12-26
 
