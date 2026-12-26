@@ -90,10 +90,10 @@ test("rows are selected with Shift, filled together, and Escape lets them go", a
   await library.expectText("4 changed, 0 ticked");
 });
 
-/** What is chosen one after the other: "Total Commander" is what fdash begins with. */
-const MOUSE = { "Total Commander": ["Standard", "Total Commander"], Standard: ["Standard"] } as const;
+/** What is chosen one after the other: "Moves the cursor" is what fdash begins with. */
+const MOUSE = { "Moves the cursor": ["Selects", "Moves the cursor"], Selects: ["Selects"] } as const;
 for (const [mouse, choices] of Object.entries(MOUSE)) {
-  test(`a click selects one row and nothing from before (${mouse})`, async ({ page }) => {
+  test(`a click selects one row and nothing from before (a click: ${mouse})`, async ({ page }) => {
     const app = new FdashApp(page);
     const library = new DescribedScreen(page, "Library");
     await app.open();

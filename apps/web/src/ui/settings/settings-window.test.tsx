@@ -163,7 +163,7 @@ describe("the settings", () => {
     expect(patches).toEqual([{ theme: "dark" }]);
   });
 
-  it("keep the right button for the Total Commander mouse", async () => {
+  it("keep the right button for clicks that move the cursor", async () => {
     const { client, patches } = core();
     const { go } = showSettings(client);
     go("Layout and input");

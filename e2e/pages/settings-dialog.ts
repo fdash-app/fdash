@@ -100,18 +100,18 @@ export class SettingsDialog {
   }
 
   /** How the mouse selects in file lists. */
-  async chooseMouseSelection(mode: "Total Commander" | "Standard"): Promise<void> {
+  async chooseMouseSelection(mode: "Moves the cursor" | "Selects"): Promise<void> {
     await this.show("Layout and input");
     await this.choice("A click").selectOption({ label: mode });
   }
 
-  /** What the right button does in the Total Commander mouse mode (owner decision 2026-12-21). */
+  /** What the right button does while a click moves the cursor (owner decision 2026-12-21). */
   async chooseRightButton(choice: "Marks files" | "Opens the menu"): Promise<void> {
     await this.show("Layout and input");
     await this.choice("Right button").selectOption({ label: choice });
   }
 
-  /** The Right button setting applies to the Total Commander mode only: disabled in Standard. */
+  /** The Right button setting applies only while a click moves the cursor. */
   async expectRightButtonEnabled(enabled: boolean): Promise<void> {
     await this.show("Layout and input");
     const button = this.choice("Right button");
