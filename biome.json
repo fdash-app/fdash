@@ -15,6 +15,7 @@
       "!docs/brief.md",
       "!.test-tmp",
       "!.preview-data",
+      "!apps/desktop-native/shared",
       "!.claude"
     ]
   },

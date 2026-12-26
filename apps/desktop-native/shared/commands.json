@@ -1,0 +1,729 @@
+{
+ "commands": [
+  {
+   "id": "panel.focusOther",
+   "titleKey": "commands.panel.focusOther",
+   "icon": "focusOther"
+  },
+  {
+   "id": "panel.focusButtons",
+   "titleKey": "commands.panel.focusButtons",
+   "icon": "focusButtons"
+  },
+  {
+   "id": "panel.swap",
+   "titleKey": "commands.panel.swap",
+   "icon": "swapPanels"
+  },
+  {
+   "id": "entry.open",
+   "titleKey": "commands.entry.open",
+   "icon": "open"
+  },
+  {
+   "id": "entry.openInNewTab",
+   "titleKey": "commands.entry.openInNewTab",
+   "icon": "openInNewTab"
+  },
+  {
+   "id": "entry.contextMenu",
+   "titleKey": "commands.entry.contextMenu",
+   "icon": "contextMenu"
+  },
+  {
+   "id": "view.sortMenu",
+   "titleKey": "commands.view.sortMenu",
+   "icon": "sort"
+  },
+  {
+   "id": "entry.download",
+   "titleKey": "commands.entry.download",
+   "icon": "download"
+  },
+  {
+   "id": "navigate.parent",
+   "titleKey": "commands.navigate.parent",
+   "icon": "parent"
+  },
+  {
+   "id": "navigate.back",
+   "titleKey": "commands.navigate.back",
+   "icon": "back"
+  },
+  {
+   "id": "navigate.forward",
+   "titleKey": "commands.navigate.forward",
+   "icon": "forward"
+  },
+  {
+   "id": "cursor.up",
+   "titleKey": "commands.cursor.up",
+   "icon": "cursorUp"
+  },
+  {
+   "id": "cursor.down",
+   "titleKey": "commands.cursor.down",
+   "icon": "cursorDown"
+  },
+  {
+   "id": "cursor.pageUp",
+   "titleKey": "commands.cursor.pageUp",
+   "icon": "pageUp"
+  },
+  {
+   "id": "cursor.pageDown",
+   "titleKey": "commands.cursor.pageDown",
+   "icon": "pageDown"
+  },
+  {
+   "id": "cursor.first",
+   "titleKey": "commands.cursor.first",
+   "icon": "first"
+  },
+  {
+   "id": "cursor.last",
+   "titleKey": "commands.cursor.last",
+   "icon": "last"
+  },
+  {
+   "id": "selection.toggleAndDown",
+   "titleKey": "commands.selection.toggleAndDown",
+   "icon": "toggleSelect"
+  },
+  {
+   "id": "selection.extendUp",
+   "titleKey": "commands.selection.extendUp",
+   "icon": "extendUp"
+  },
+  {
+   "id": "selection.extendDown",
+   "titleKey": "commands.selection.extendDown",
+   "icon": "extendDown"
+  },
+  {
+   "id": "selection.all",
+   "titleKey": "commands.selection.all",
+   "icon": "selectAll"
+  },
+  {
+   "id": "selection.invert",
+   "titleKey": "commands.selection.invert",
+   "icon": "invert"
+  },
+  {
+   "id": "selection.info",
+   "titleKey": "commands.selection.info",
+   "icon": "info"
+  },
+  {
+   "id": "selection.clear",
+   "titleKey": "commands.selection.clear",
+   "icon": "clearSelection"
+  },
+  {
+   "id": "tab.new",
+   "titleKey": "commands.tab.new",
+   "icon": "newTab"
+  },
+  {
+   "id": "tab.close",
+   "titleKey": "commands.tab.close",
+   "icon": "closeTab"
+  },
+  {
+   "id": "tab.previous",
+   "titleKey": "commands.tab.previous",
+   "icon": "previousTab"
+  },
+  {
+   "id": "tab.next",
+   "titleKey": "commands.tab.next",
+   "icon": "nextTab"
+  },
+  {
+   "id": "tab.goto1",
+   "titleKey": "commands.tab.goto1",
+   "icon": "gotoTab"
+  },
+  {
+   "id": "tab.goto2",
+   "titleKey": "commands.tab.goto2",
+   "icon": "gotoTab"
+  },
+  {
+   "id": "tab.goto3",
+   "titleKey": "commands.tab.goto3",
+   "icon": "gotoTab"
+  },
+  {
+   "id": "tab.goto4",
+   "titleKey": "commands.tab.goto4",
+   "icon": "gotoTab"
+  },
+  {
+   "id": "tab.goto5",
+   "titleKey": "commands.tab.goto5",
+   "icon": "gotoTab"
+  },
+  {
+   "id": "tab.goto6",
+   "titleKey": "commands.tab.goto6",
+   "icon": "gotoTab"
+  },
+  {
+   "id": "tab.goto7",
+   "titleKey": "commands.tab.goto7",
+   "icon": "gotoTab"
+  },
+  {
+   "id": "tab.goto8",
+   "titleKey": "commands.tab.goto8",
+   "icon": "gotoTab"
+  },
+  {
+   "id": "tab.goto9",
+   "titleKey": "commands.tab.goto9",
+   "icon": "gotoTab"
+  },
+  {
+   "id": "tab.toggleLock",
+   "titleKey": "commands.tab.toggleLock",
+   "icon": "lock"
+  },
+  {
+   "id": "tab.moveLeft",
+   "titleKey": "commands.tab.moveLeft",
+   "icon": "moveTabLeft"
+  },
+  {
+   "id": "tab.moveRight",
+   "titleKey": "commands.tab.moveRight",
+   "icon": "moveTabRight"
+  },
+  {
+   "id": "tab.moveToOther",
+   "titleKey": "commands.tab.moveToOther",
+   "icon": "moveTabToOther"
+  },
+  {
+   "id": "tab.detach",
+   "titleKey": "commands.tab.detach",
+   "icon": "detachTab"
+  },
+  {
+   "id": "root.chooseLeft",
+   "titleKey": "commands.root.chooseLeft",
+   "icon": "roots"
+  },
+  {
+   "id": "root.chooseRight",
+   "titleKey": "commands.root.chooseRight",
+   "icon": "roots"
+  },
+  {
+   "id": "path.edit",
+   "titleKey": "commands.path.edit",
+   "icon": "editPath"
+  },
+  {
+   "id": "view.refresh",
+   "titleKey": "commands.view.refresh",
+   "icon": "refresh"
+  },
+  {
+   "id": "view.toggleHidden",
+   "titleKey": "commands.view.toggleHidden",
+   "icon": "showHidden"
+  },
+  {
+   "id": "view.sortBy.name",
+   "titleKey": "commands.view.sortBy.name",
+   "icon": "sortName"
+  },
+  {
+   "id": "view.sortBy.ext",
+   "titleKey": "commands.view.sortBy.ext",
+   "icon": "sortExt"
+  },
+  {
+   "id": "view.sortBy.size",
+   "titleKey": "commands.view.sortBy.size",
+   "icon": "sortSize"
+  },
+  {
+   "id": "view.sortBy.mtime",
+   "titleKey": "commands.view.sortBy.mtime",
+   "icon": "sortDate"
+  },
+  {
+   "id": "entry.copy",
+   "titleKey": "commands.entry.copy",
+   "icon": "copyTo"
+  },
+  {
+   "id": "entry.move",
+   "titleKey": "commands.entry.move",
+   "icon": "moveTo"
+  },
+  {
+   "id": "entry.rename",
+   "titleKey": "commands.entry.rename",
+   "icon": "rename"
+  },
+  {
+   "id": "folder.create",
+   "titleKey": "commands.folder.create",
+   "icon": "newFolder"
+  },
+  {
+   "id": "entry.delete",
+   "titleKey": "commands.entry.delete",
+   "icon": "delete"
+  },
+  {
+   "id": "file.upload",
+   "titleKey": "commands.file.upload",
+   "icon": "upload"
+  },
+  {
+   "id": "jobs.toggle",
+   "titleKey": "commands.jobs.toggle",
+   "icon": "jobs"
+  },
+  {
+   "id": "jobs.togglePin",
+   "titleKey": "commands.jobs.togglePin",
+   "icon": "pin"
+  },
+  {
+   "id": "job.answer",
+   "titleKey": "commands.job.answer",
+   "icon": "answer"
+  },
+  {
+   "id": "job.cancel",
+   "titleKey": "commands.job.cancel",
+   "icon": "cancel"
+  },
+  {
+   "id": "job.resume",
+   "titleKey": "commands.job.resume",
+   "icon": "resume"
+  },
+  {
+   "id": "job.remove",
+   "titleKey": "commands.job.remove",
+   "icon": "remove"
+  },
+  {
+   "id": "job.showDetails",
+   "titleKey": "commands.job.showDetails",
+   "icon": "info"
+  },
+  {
+   "id": "job.showReport",
+   "titleKey": "commands.job.showReport",
+   "icon": "viewFile"
+  },
+  {
+   "id": "job.reviewPlan",
+   "titleKey": "commands.job.reviewPlan",
+   "icon": "open"
+  },
+  {
+   "id": "job.dismissCard",
+   "titleKey": "commands.job.dismissCard",
+   "icon": "dismiss"
+  },
+  {
+   "id": "clipboard.copy",
+   "titleKey": "commands.clipboard.copy",
+   "icon": "copy"
+  },
+  {
+   "id": "clipboard.cut",
+   "titleKey": "commands.clipboard.cut",
+   "icon": "cut"
+  },
+  {
+   "id": "clipboard.paste",
+   "titleKey": "commands.clipboard.paste",
+   "icon": "paste"
+  },
+  {
+   "id": "clipboard.clear",
+   "titleKey": "commands.clipboard.clear",
+   "icon": "discard"
+  },
+  {
+   "id": "job.start",
+   "titleKey": "commands.job.start",
+   "icon": "start"
+  },
+  {
+   "id": "job.discard",
+   "titleKey": "commands.job.discard",
+   "icon": "discard"
+  },
+  {
+   "id": "tab.closeOthers",
+   "titleKey": "commands.tab.closeOthers",
+   "icon": "closeOthers"
+  },
+  {
+   "id": "tab.closeAll",
+   "titleKey": "commands.tab.closeAll",
+   "icon": "closeAll"
+  },
+  {
+   "id": "tab.copyToOther",
+   "titleKey": "commands.tab.copyToOther",
+   "icon": "tabToOther"
+  },
+  {
+   "id": "tab.duplicate",
+   "titleKey": "commands.tab.duplicate",
+   "icon": "duplicateTab"
+  },
+  {
+   "id": "tab.setHome",
+   "titleKey": "commands.tab.setHome",
+   "icon": "home"
+  },
+  {
+   "id": "path.copy",
+   "titleKey": "commands.path.copy",
+   "icon": "copyPath"
+  },
+  {
+   "id": "navigate.home",
+   "titleKey": "commands.navigate.home",
+   "icon": "home"
+  },
+  {
+   "id": "places.show",
+   "titleKey": "commands.places.show",
+   "icon": "bookmarks"
+  },
+  {
+   "id": "settings.open",
+   "titleKey": "commands.settings.open",
+   "icon": "settings"
+  },
+  {
+   "id": "restart.cancel",
+   "titleKey": "commands.restart.cancel",
+   "icon": "cancel"
+  },
+  {
+   "id": "app.about",
+   "titleKey": "commands.app.about",
+   "icon": "info"
+  },
+  {
+   "id": "status.openMessage",
+   "titleKey": "commands.status.openMessage",
+   "icon": "jobs"
+  },
+  {
+   "id": "status.dismissMessage",
+   "titleKey": "commands.status.dismissMessage",
+   "icon": "dismiss"
+  },
+  {
+   "id": "entry.view",
+   "titleKey": "commands.entry.view",
+   "icon": "viewFile"
+  },
+  {
+   "id": "entry.openWith",
+   "titleKey": "commands.entry.openWith",
+   "icon": "openWith"
+  },
+  {
+   "id": "viewer.close",
+   "titleKey": "commands.viewer.close",
+   "icon": "dismiss"
+  },
+  {
+   "id": "viewer.back",
+   "titleKey": "commands.viewer.back",
+   "icon": "back"
+  },
+  {
+   "id": "viewer.switch",
+   "titleKey": "commands.viewer.switch",
+   "icon": "openWith"
+  },
+  {
+   "id": "page.back",
+   "titleKey": "commands.page.back",
+   "icon": "back"
+  },
+  {
+   "id": "filter.open",
+   "titleKey": "commands.filter.open",
+   "icon": "filter"
+  },
+  {
+   "id": "filter.close",
+   "titleKey": "commands.filter.close",
+   "icon": "dismiss"
+  }
+ ],
+ "keymap": {
+  "panel.focusOther": [
+   "Tab",
+   "Shift+Tab"
+  ],
+  "panel.focusButtons": [
+   "Alt+F10"
+  ],
+  "entry.open": [
+   "Enter",
+   "NumpadEnter"
+  ],
+  "entry.contextMenu": [
+   "Shift+F10",
+   "ContextMenu"
+  ],
+  "navigate.parent": [
+   "Backspace"
+  ],
+  "navigate.back": [
+   "Alt+ArrowLeft"
+  ],
+  "navigate.forward": [
+   "Alt+ArrowRight"
+  ],
+  "navigate.home": [
+   "Alt+G"
+  ],
+  "cursor.up": [
+   "ArrowUp"
+  ],
+  "cursor.down": [
+   "ArrowDown"
+  ],
+  "cursor.pageUp": [
+   "PageUp"
+  ],
+  "cursor.pageDown": [
+   "PageDown"
+  ],
+  "cursor.first": [
+   "Home"
+  ],
+  "cursor.last": [
+   "End"
+  ],
+  "selection.toggleAndDown": [
+   "Insert",
+   "Space"
+  ],
+  "selection.extendUp": [
+   "Shift+ArrowUp"
+  ],
+  "selection.extendDown": [
+   "Shift+ArrowDown"
+  ],
+  "selection.all": [
+   "Ctrl+A"
+  ],
+  "selection.invert": [
+   "*"
+  ],
+  "selection.clear": [
+   "/"
+  ],
+  "entry.rename": [
+   "F2",
+   "Shift+F6"
+  ],
+  "entry.view": [
+   "F3"
+  ],
+  "entry.copy": [
+   "F5"
+  ],
+  "entry.move": [
+   "F6"
+  ],
+  "folder.create": [
+   "F7"
+  ],
+  "entry.delete": [
+   "F8",
+   "Delete"
+  ],
+  "clipboard.copy": [
+   "Ctrl+C"
+  ],
+  "clipboard.cut": [
+   "Ctrl+X"
+  ],
+  "clipboard.paste": [
+   "Ctrl+V"
+  ],
+  "tab.new": [
+   "Alt+T"
+  ],
+  "tab.close": [
+   "Alt+W"
+  ],
+  "tab.previous": [
+   "Alt+Comma"
+  ],
+  "tab.next": [
+   "Alt+Period"
+  ],
+  "tab.moveLeft": [
+   "Alt+Shift+Comma"
+  ],
+  "tab.moveRight": [
+   "Alt+Shift+Period"
+  ],
+  "tab.moveToOther": [
+   "Alt+Shift+M"
+  ],
+  "tab.goto1": [
+   "Alt+1"
+  ],
+  "tab.goto2": [
+   "Alt+2"
+  ],
+  "tab.goto3": [
+   "Alt+3"
+  ],
+  "tab.goto4": [
+   "Alt+4"
+  ],
+  "tab.goto5": [
+   "Alt+5"
+  ],
+  "tab.goto6": [
+   "Alt+6"
+  ],
+  "tab.goto7": [
+   "Alt+7"
+  ],
+  "tab.goto8": [
+   "Alt+8"
+  ],
+  "tab.goto9": [
+   "Alt+9"
+  ],
+  "root.chooseLeft": [
+   "Alt+F1"
+  ],
+  "root.chooseRight": [
+   "Alt+F2"
+  ],
+  "view.refresh": [
+   "Alt+R"
+  ],
+  "view.toggleHidden": [
+   "Alt+H"
+  ],
+  "view.sortBy.name": [
+   "Ctrl+Alt+N"
+  ],
+  "view.sortBy.ext": [
+   "Ctrl+Alt+E"
+  ],
+  "view.sortBy.size": [
+   "Ctrl+Alt+S"
+  ],
+  "view.sortBy.mtime": [
+   "Ctrl+Alt+D"
+  ],
+  "path.edit": [
+   "Alt+L"
+  ],
+  "panel.swap": [
+   "Ctrl+U"
+  ],
+  "jobs.toggle": [
+   "Alt+J"
+  ],
+  "places.show": [
+   "Alt+B"
+  ],
+  "filter.close": [
+   "Escape"
+  ],
+  "bookmarks.hotlist": [
+   "Ctrl+D"
+  ]
+ },
+ "functionKeys": [
+  {
+   "commandId": "entry.rename",
+   "labelKey": "functionKeys.rename"
+  },
+  {
+   "commandId": "entry.view",
+   "labelKey": "functionKeys.view"
+  },
+  {
+   "commandId": "entry.copy",
+   "labelKey": "functionKeys.copy"
+  },
+  {
+   "commandId": "entry.move",
+   "labelKey": "functionKeys.move"
+  },
+  {
+   "commandId": "folder.create",
+   "labelKey": "functionKeys.newFolder"
+  },
+  {
+   "commandId": "entry.delete",
+   "labelKey": "functionKeys.delete"
+  }
+ ],
+ "menus": {
+  "file": [
+   "entry.open",
+   "entry.view",
+   "entry.openWith",
+   "entry.openInNewTab",
+   "entry.download",
+   "clipboard.copy",
+   "clipboard.cut",
+   "clipboard.paste",
+   "entry.rename",
+   "entry.delete",
+   "folder.create",
+   "selection.info"
+  ],
+  "tab": [
+   "tab.close",
+   "tab.closeOthers",
+   "tab.closeAll",
+   "tab.copyToOther",
+   "tab.moveToOther",
+   "tab.detach",
+   "tab.moveLeft",
+   "tab.moveRight",
+   "tab.duplicate",
+   "tab.toggleLock",
+   "tab.setHome"
+  ],
+  "path": [
+   "path.edit",
+   "path.copy"
+  ],
+  "app": [
+   "file.upload",
+   "settings.open",
+   "app.about"
+  ],
+  "sort": [
+   "view.sortBy.name",
+   "view.sortBy.ext",
+   "view.sortBy.size",
+   "view.sortBy.mtime"
+  ]
+ }
+}
