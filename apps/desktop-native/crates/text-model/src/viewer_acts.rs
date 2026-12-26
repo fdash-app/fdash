@@ -1,11 +1,11 @@
 //! What the user does with a text: keys, the mouse, the bars and the buttons.
 
-use super::loader::Target;
-use super::options::TextOption;
-use super::positions::target_of;
-use super::selection::MOST_COPIED;
-use super::viewer::{Panel, TextAsk, TextViewer};
-use super::window::rows;
+use crate::loader::Target;
+use crate::options::TextOption;
+use crate::positions::target_of;
+use crate::selection::MOST_COPIED;
+use crate::viewer::{Panel, TextAsk, TextViewer};
+use crate::window::rows;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TextAxis {
@@ -52,6 +52,17 @@ pub enum TextAct {
         rows: f64,
         columns: f64,
     },
+    /// The drawing scrolls itself: so many rows from the first loaded one, and columns, are over and beside the view.
+    ScrolledTo {
+        rows: f64,
+        columns: f64,
+    },
+    /// The loaded lines are so many columns wide, where the drawing knows better than the count.
+    Wide(usize),
+    /// A finger began to scroll, or it and its momentum ended.
+    Touched(bool),
+    /// The user selected these bytes in the drawing.
+    Selected(Option<(u64, u64)>),
     Bar(TextAxis, BarAct),
     Pressed {
         row: f64,
@@ -66,6 +77,8 @@ pub enum TextAct {
     Tool(TextTool),
     /// The user went into the field of the panel with the mouse.
     FieldPressed,
+    /// The focus went to the text.
+    TextFocused,
 }
 
 impl TextViewer {
@@ -77,6 +90,23 @@ impl TextViewer {
             TextAct::Scrolled { rows, columns } => {
                 self.scroll(rows);
                 self.left = (self.left + columns).clamp(0.0, self.most_left());
+            }
+            TextAct::ScrolledTo { rows, columns } => {
+                if self.is_shown && !self.loader.is_going() {
+                    self.loader.stay();
+                    self.window.scroll_to(rows);
+                    self.left = columns.max(0.0);
+                }
+            }
+            TextAct::Wide(columns) => self.window.widest = self.window.widest.max(columns),
+            TextAct::Touched(is_touched) => self.window.is_touched = is_touched,
+            TextAct::Selected(range) => {
+                self.news = None;
+                match range {
+                    Some((from, to)) => self.selection.set(from, to),
+                    None => self.selection.clear(),
+                }
+                self.window.held = self.selection.range();
             }
             TextAct::Bar(axis, act) => self.move_bar(axis, act),
             TextAct::Pressed {
@@ -96,6 +126,7 @@ impl TextViewer {
             TextAct::Released => self.selection.dragged = None,
             TextAct::Tool(tool) => self.press_tool(tool),
             TextAct::FieldPressed => self.is_field_used = self.panel.is_some(),
+            TextAct::TextFocused => self.is_field_used = false,
         }
     }
 

@@ -1,11 +1,11 @@
 //! Selecting with the mouse and copying. A selection is a range of bytes, so it stays when the text goes out of sight.
 
-use super::bytes::{Missing, index};
-use super::encoding::{TextEncoding, steps};
-use super::file::TextFile;
-use super::lines::shown;
-use super::window::{RowAt, TextWindow, rows};
-use super::wrap::cells;
+use crate::bytes::{Missing, index};
+use crate::encoding::{TextEncoding, steps};
+use crate::file::TextFile;
+use crate::lines::shown;
+use crate::window::{RowAt, TextWindow, rows};
+use crate::wrap::cells;
 
 /// The most that is copied: it is read whole, beside the text that is shown.
 pub const MOST_COPIED: u64 = 2 * 1024 * 1024;

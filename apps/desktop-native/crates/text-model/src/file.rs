@@ -1,9 +1,9 @@
 //! The text of a file from any place on: which bytes are read for it, how they are decoded and where its lines begin
 //! (`text-file.ts` of the web app's text viewer).
 
-use super::bytes::{FileBytes, Missing, index};
-use super::encoding::{TextEncoding, character_start};
-use super::lines::{
+use crate::bytes::{FileBytes, Missing, index};
+use crate::encoding::{TextEncoding, character_start};
+use crate::lines::{
     Edge, PIECE_BYTES, Piece, break_after, break_before, count_breaks, lines_from, looks_binary,
 };
 

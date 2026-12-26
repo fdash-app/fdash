@@ -1,6 +1,6 @@
 //! Cuts the bytes of a file into the lines that are shown, as the web app's text viewer does (`text-lines.ts`, `shown-text.ts`).
 
-use super::encoding::{TextEncoding, character_start, line_feed, steps};
+use crate::encoding::{TextEncoding, character_start, line_feed, steps};
 
 /// The most bytes of a line shown as one; a longer one is cut into pieces.
 pub const PIECE_BYTES: usize = 2 * 1024;

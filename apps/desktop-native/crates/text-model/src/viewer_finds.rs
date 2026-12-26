@@ -1,11 +1,11 @@
 //! Searching from the place that is seen, and bringing what was found into view.
 
-use super::loader::Target;
-use super::scans::TextMatch;
-use super::search::Searched;
-use super::viewer::TextViewer;
-use super::window::rows;
-use super::wrap::columns_of;
+use crate::loader::Target;
+use crate::scans::TextMatch;
+use crate::search::Searched;
+use crate::viewer::TextViewer;
+use crate::window::rows;
+use crate::wrap::columns_of;
 
 /// Where in the view a match is shown that was not seen: with some of the text before it.
 const FOUND_AT: f64 = 0.3;

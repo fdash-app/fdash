@@ -3,7 +3,7 @@
 
 use std::collections::BTreeMap;
 
-use super::encoding::TextEncoding;
+use crate::encoding::TextEncoding;
 
 /// A token is not used in the last part of its life.
 const TOKEN_MARGIN_MS: u64 = 30_000;

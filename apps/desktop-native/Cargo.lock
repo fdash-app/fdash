@@ -1498,9 +1498,9 @@ dependencies = [
  "fdash-contracts",
  "fdash-domain",
  "fdash-json",
+ "fdash-text-model",
  "icu_collator",
  "jiff",
- "unicode-width",
 ]
 
 [[package]]
@@ -1558,6 +1558,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "fdash-text-model"
+version = "0.0.0"
+dependencies = [
+ "fdash-contracts",
+ "unicode-width",
+]
+
+[[package]]
 name = "fdash-text-ui"
 version = "0.0.0"
 dependencies = [
@@ -1567,6 +1575,14 @@ dependencies = [
  "fdash-domain",
  "fdash-json",
  "jiff",
+]
+
+[[package]]
+name = "fdash-text-web"
+version = "0.0.0"
+dependencies = [
+ "fdash-json",
+ "fdash-text-model",
 ]
 
 [[package]]

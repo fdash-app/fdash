@@ -1,9 +1,9 @@
 //! "Go to line": the core tells where a line begins, which counts the lines before it (`go-to-line.ts` of the web app's
 //! text viewer).
 
-use super::encoding::TextEncoding;
-use super::scans::{FoundLine, ScanProgress, ScanQuestion, Scans};
-use crate::format::count;
+use crate::encoding::TextEncoding;
+use crate::scans::{FoundLine, ScanProgress, ScanQuestion, Scans};
+use crate::sizes::count;
 
 const COUNTING: &str = "Counting lines";
 

@@ -3,9 +3,9 @@
 
 use std::collections::VecDeque;
 
-use super::bytes::Missing;
-use super::file::{BLOCK_BYTES, TextFile};
-use super::window::TextWindow;
+use crate::bytes::Missing;
+use crate::file::{BLOCK_BYTES, TextFile};
+use crate::window::{LaidBlock, TextWindow};
 
 /// How many rows are kept over and under what is seen, or this many views if that is more.
 const MARGIN_ROWS: f64 = 200.0;
@@ -235,7 +235,12 @@ fn step(file: &mut TextFile, window: &mut TextWindow) -> Result<bool, Missing> {
     } else {
         let margin = wanted_margin(file, window);
         let needs_below = margins.below < margin && last.to < file.end();
-        let needs_above = margins.above < margin && first.from > file.start;
+        let above = if window.is_touched {
+            window.height
+        } else {
+            margin
+        };
+        let needs_above = margins.above < above && first.from > file.start;
         if needs_below && (!needs_above || margins.below <= margins.above) {
             let block = file.block_after(last.behind(file.encoding))?;
             block.map(|block| (TextWindow::append as Add, block))
@@ -254,7 +259,7 @@ fn step(file: &mut TextFile, window: &mut TextWindow) -> Result<bool, Missing> {
     Ok(true)
 }
 
-type Add = fn(&mut TextWindow, super::file::Block);
+type Add = fn(&mut TextWindow, crate::file::Block);
 
 fn full_margin(window: &TextWindow) -> f64 {
     MARGIN_ROWS.max(MARGIN_VIEWS * window.height)
@@ -281,12 +286,21 @@ fn drop_one(window: &mut TextWindow) -> bool {
         full_margin(window)
     };
     let margins = window.margins();
+    let is_held = |laid: Option<&LaidBlock>| {
+        let held = window.held.filter(|_| window.loaded() <= MOST_BYTES);
+        held.zip(laid)
+            .is_some_and(|((from, to), laid)| from < laid.block.to && laid.block.from < to)
+    };
+    let [holds_first, holds_last] = [
+        window.is_touched || is_held(window.blocks.front()),
+        is_held(window.blocks.back()),
+    ];
     let [first, last] = [window.blocks.front(), window.blocks.back()]
-        .map(|laid| laid.map_or(0.0, |laid| super::window::rows(laid.rows.len())));
-    if margins.below - last > margin {
+        .map(|laid| laid.map_or(0.0, |laid| crate::window::rows(laid.rows.len())));
+    if !holds_last && margins.below - last > margin {
         window.blocks.pop_back();
         true
-    } else if margins.above - first > margin {
+    } else if !holds_first && margins.above - first > margin {
         window.blocks.pop_front();
         true
     } else {

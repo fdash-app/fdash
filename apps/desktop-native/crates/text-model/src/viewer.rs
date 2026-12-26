@@ -1,19 +1,19 @@
 //! A text in a tab: joins what is read of it, the search, the numbers and the following, and says what to ask next.
 
-use super::bytes::RangeAsk;
-use super::file::TextFile;
-use super::find_bar::FindBar;
-use super::follow::Follow;
-use super::line_bar::LineBar;
-use super::loader::{Loader, Target, Work};
-use super::marks::FoundMarks;
-use super::numbers::LineNumbers;
-use super::options::{TextOption, TextOptions};
-use super::scans::{ScanAsk, ScanWish, Scans};
-use super::search::Search;
-use super::selection::{Selection, copied};
-use super::viewer_acts::TextAxis;
-use super::window::{TextWindow, rows};
+use crate::bytes::RangeAsk;
+use crate::file::TextFile;
+use crate::find_bar::FindBar;
+use crate::follow::Follow;
+use crate::line_bar::LineBar;
+use crate::loader::{Loader, Target, Work};
+use crate::marks::FoundMarks;
+use crate::numbers::LineNumbers;
+use crate::options::{TextOption, TextOptions};
+use crate::scans::{ScanAsk, ScanWish, Scans};
+use crate::search::Search;
+use crate::selection::{Selection, copied};
+use crate::viewer_acts::TextAxis;
+use crate::window::{TextWindow, rows};
 
 /// How long the text has to stand still until its place is kept with the tab.
 const REST_MS: u64 = 500;

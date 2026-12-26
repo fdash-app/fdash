@@ -3,11 +3,11 @@
 
 use fdash_contracts::TEXT_MATCHES_MAX;
 
-use super::encoding::TextEncoding;
-use super::scans::{
+use crate::encoding::TextEncoding;
+use crate::scans::{
     Counts, MatchesQuestion, Query, ScanAnswer, ScanProgress, ScanQuestion, Scans, TextMatch,
 };
-use crate::format::count;
+use crate::sizes::count;
 
 /// The search for the next match, which goes on around the end of the file.
 #[derive(Debug, Clone, Copy)]

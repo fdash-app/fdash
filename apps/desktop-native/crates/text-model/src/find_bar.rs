@@ -3,8 +3,8 @@
 
 use fdash_contracts::TEXT_QUERY_MAX_LENGTH;
 
-use super::scans::{Query, Scans};
-use super::search::Search;
+use crate::scans::{Query, Scans};
+use crate::search::Search;
 
 /// How long after the last letter a small file is searched; a large one waits for Enter.
 const TYPED_MS: u64 = 200;

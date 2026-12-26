@@ -1,10 +1,10 @@
 //! What comes back to a text from the core: bytes, the token of the scans, what they found.
 
-use super::bytes::{News, RangeAnswer};
-use super::loader::Target;
-use super::scans::{ScanAnswer, ScanFailure, ScanProgress};
-use super::search::Searched;
-use super::viewer::{Failure, Panel, TextViewer};
+use crate::bytes::{News, RangeAnswer};
+use crate::loader::Target;
+use crate::scans::{ScanAnswer, ScanFailure, ScanProgress};
+use crate::search::Searched;
+use crate::viewer::{Failure, Panel, TextViewer};
 
 impl TextViewer {
     pub fn ranged(&mut self, id: u64, answer: Result<RangeAnswer, String>) {

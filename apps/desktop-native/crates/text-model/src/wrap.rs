@@ -1,12 +1,14 @@
 //! Rows: how a line is divided to fit, counted in the columns of a font whose letters have one width.
 
+use std::collections::VecDeque;
 use std::ops::Range;
 
 use unicode_width::UnicodeWidthChar as _;
 
-use super::encoding::{TextEncoding, steps};
-use super::file::Block;
-use super::lines::{break_length, shown};
+use crate::encoding::{TextEncoding, steps};
+use crate::file::Block;
+use crate::lines::{break_length, shown, text_of};
+use crate::measure::Measure;
 
 pub const TAB_COLUMNS: usize = 4;
 
@@ -28,8 +30,16 @@ pub struct Cell {
     pub columns: usize,
 }
 
-/// The characters of a row with the columns they take.
+/// The characters of a row with the columns they take on a grid.
 pub fn cells(row: &[u8], encoding: TextEncoding) -> impl Iterator<Item = Cell> + '_ {
+    cells_by(row, encoding, char::width)
+}
+
+fn cells_by<'a>(
+    row: &'a [u8],
+    encoding: TextEncoding,
+    width: impl Fn(char) -> Option<usize> + 'a,
+) -> impl Iterator<Item = Cell> + 'a {
     let mut column = 0;
     steps(row, encoding).map(move |(at, step)| {
         let character = shown(step.character);
@@ -38,7 +48,7 @@ pub fn cells(row: &[u8], encoding: TextEncoding) -> impl Iterator<Item = Cell> +
         } else if character.is_ascii() {
             1
         } else {
-            character.width().unwrap_or_default()
+            width(character).unwrap_or_default()
         };
         column += columns;
         Cell {
@@ -58,10 +68,18 @@ pub fn columns_of(row: &[u8], encoding: TextEncoding) -> usize {
 }
 
 /// The rows of a block; without `columns` every line is one.
-pub fn rows_of(block: &Block, encoding: TextEncoding, columns: Option<usize>) -> Vec<Row> {
+pub fn rows_of(
+    block: &Block,
+    encoding: TextEncoding,
+    columns: Option<usize>,
+    judge: &dyn Measure,
+) -> Vec<Row> {
+    let mut told = columns.map_or_else(VecDeque::new, |columns| {
+        told_breaks(block, encoding, columns, judge)
+    });
     let mut rows = Vec::with_capacity(block.lines.len());
     let mut from = 0;
-    for piece in &block.lines {
+    for (number, piece) in block.lines.iter().enumerate() {
         let bytes = block.slice(piece.from, piece.to);
         let content = bytes.len() - break_length(bytes, encoding);
         let mut starts_line = piece.starts_line;
@@ -74,10 +92,20 @@ pub fn rows_of(block: &Block, encoding: TextEncoding, columns: Option<usize>) ->
             starts_line = false;
         };
         let content = bytes.get(..content).unwrap_or_default();
+        if let Some((_, places)) = told.pop_front_if(|(line, _)| *line == number) {
+            let mut start = 0;
+            for place in places {
+                add(start..place);
+                start = place;
+            }
+            add(start..content.len());
+            from += bytes.len();
+            continue;
+        }
         match columns {
             // Never more columns than bytes, but for tabs.
             Some(columns) if content.len() > columns || content.contains(&b'\t') => {
-                wrap(content, encoding, columns.max(1), &mut add);
+                wrap(content, encoding, columns.max(1), judge, &mut add);
             }
             _ => add(0..content.len()),
         }
@@ -86,12 +114,61 @@ pub fn rows_of(block: &Block, encoding: TextEncoding, columns: Option<usize>) ->
     rows
 }
 
+/// The lines that only the judge can break, with the places where it does.
+fn told_breaks(
+    block: &Block,
+    encoding: TextEncoding,
+    columns: usize,
+    judge: &dyn Measure,
+) -> VecDeque<(usize, Vec<usize>)> {
+    let is_untold = |character: char| !character.is_ascii() && judge.columns(character).is_none();
+    let mut asked = String::new();
+    let mut numbers = Vec::new();
+    for (number, piece) in block.lines.iter().enumerate() {
+        let bytes = block.slice(piece.from, piece.to);
+        if !encoding.is_utf16() && bytes.is_ascii() {
+            continue;
+        }
+        let text = text_of(bytes, encoding);
+        if text.chars().any(is_untold) {
+            if !numbers.is_empty() {
+                asked.push('\n');
+            }
+            asked.push_str(&text);
+            numbers.push(number);
+        }
+    }
+    if numbers.is_empty() {
+        return VecDeque::new();
+    }
+    let told = judge.breaks(&asked, columns);
+    let of_line = |(number, breaks): (usize, Vec<usize>)| {
+        let piece = block.lines.get(number)?;
+        Some((number, bytes_of(block.slice(piece.from, piece.to), encoding, &breaks)))
+    };
+    numbers.into_iter().zip(told).filter_map(of_line).collect()
+}
+
+/// Places counted in characters as places in the bytes.
+fn bytes_of(line: &[u8], encoding: TextEncoding, places: &[usize]) -> Vec<usize> {
+    if places.is_empty() {
+        return Vec::new();
+    }
+    let mut wanted = places.iter().peekable();
+    let numbered = steps(line, encoding).enumerate();
+    numbered
+        .filter(|(number, _)| wanted.next_if_eq(&number).is_some())
+        .map(|(_, (at, _))| at)
+        .collect()
+}
+
 /// Breaks behind white space, and inside of a word only when it is longer than a row. White space at the end of a row
 /// may reach over it.
 fn wrap(
     content: &[u8],
     encoding: TextEncoding,
     columns: usize,
+    judge: &dyn Measure,
     add: &mut impl FnMut(Range<usize>),
 ) {
     let (mut start, mut column) = (0, 0);
@@ -101,7 +178,7 @@ fn wrap(
     while offset < content.len() {
         let rest = content.get(offset..).unwrap_or_default();
         let begun = offset;
-        for cell in cells(rest, encoding) {
+        for cell in cells_by(rest, encoding, |each| judge.columns(each)) {
             let at = begun + cell.at;
             if matches!(cell.character, ' ' | '\t') {
                 column += cell.columns;

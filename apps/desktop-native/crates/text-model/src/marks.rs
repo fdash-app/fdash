@@ -3,9 +3,9 @@
 
 use fdash_contracts::TEXT_MATCHES_MAX;
 
-use super::scans::{MatchesQuestion, Query, ScanQuestion, Scans, TextMatch};
-use super::search::Search;
-use super::window::TextWindow;
+use crate::scans::{MatchesQuestion, Query, ScanQuestion, Scans, TextMatch};
+use crate::search::Search;
+use crate::window::TextWindow;
 
 /// How far around the view matches are asked for, in views, so that not every step of scrolling asks.
 const ASKED_VIEWS: f64 = 4.0;

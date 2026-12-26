@@ -3,13 +3,16 @@
 
 use std::collections::VecDeque;
 
-use super::encoding::{TextEncoding, has_broken};
-use super::file::Block;
-use super::wrap::{Row, columns_of, rows_of};
+use crate::encoding::{TextEncoding, has_broken};
+use crate::file::Block;
+use crate::measure::Judge;
+use crate::wrap::{Row, columns_of, rows_of};
 
 /// A block as rows.
 #[derive(Debug, Clone)]
 pub struct LaidBlock {
+    /// Another one after its rows changed.
+    pub id: u64,
     pub block: Block,
     pub rows: Vec<Row>,
     /// How many lines of the file begin before it, when that is known.
@@ -46,7 +49,13 @@ pub struct TextWindow {
     top: u64,
     hidden: f64,
     /// The columns of the widest row that was loaded, where rows are not wrapped.
-    widest: usize,
+    pub widest: usize,
+    judge: Judge,
+    last_id: u64,
+    /// Bytes the reader selected in the drawing: they stay loaded while there is room.
+    pub held: Option<(u64, u64)>,
+    /// A finger scrolls: text put over what is seen would stop it.
+    pub is_touched: bool,
 }
 
 /// What is not seen of the loaded rows, in rows.
@@ -63,13 +72,26 @@ impl TextWindow {
         if self.columns != columns || self.encoding != encoding {
             self.columns = columns;
             self.encoding = encoding;
-            for laid in &mut self.blocks {
-                laid.rows = rows_of(&laid.block, encoding, columns);
-            }
-            self.hidden = 0.0;
-            self.widen();
+            self.lay_again();
         }
         self.keep_inside();
+    }
+
+    fn lay_again(&mut self) {
+        for laid in &mut self.blocks {
+            let judge = self.judge.0.as_ref();
+            laid.rows = rows_of(&laid.block, self.encoding, self.columns, judge);
+            self.last_id += 1;
+            laid.id = self.last_id;
+        }
+        self.hidden = 0.0;
+        self.widen();
+    }
+
+    /// Asks another one how wide text is, or the same one again whose fonts changed.
+    pub fn measure_by(&mut self, judge: Judge) {
+        self.judge = judge;
+        self.lay_again();
     }
 
     pub fn encoding(&self) -> TextEncoding {
@@ -86,9 +108,11 @@ impl TextWindow {
         self.to() - self.from()
     }
 
-    fn laid(&self, block: Block) -> LaidBlock {
+    fn laid(&mut self, block: Block) -> LaidBlock {
+        self.last_id += 1;
         LaidBlock {
-            rows: rows_of(&block, self.encoding, self.columns),
+            id: self.last_id,
+            rows: rows_of(&block, self.encoding, self.columns, self.judge.0.as_ref()),
             has_broken: has_broken(&block.bytes, self.encoding),
             block,
             before: None,
@@ -245,7 +269,7 @@ impl TextWindow {
     }
 
     /// How many rows of a block that is not shown yet will be over the row with `byte`, and how many from there on.
-    pub fn measure(&self, block: Block, byte: u64) -> (LaidBlock, f64, f64) {
+    pub fn measure(&mut self, block: Block, byte: u64) -> (LaidBlock, f64, f64) {
         let laid = self.laid(block);
         let count = laid.rows.len();
         let over = if byte <= laid.block.from {

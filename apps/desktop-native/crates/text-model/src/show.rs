@@ -1,10 +1,10 @@
 //! What is drawn of a text: its header, the open panel, the rows that are seen as pieces of one look, and the bars.
 
-use super::positions::{position_of, target_of};
-use super::viewer::{Failure, Panel, TextViewer};
-use super::viewer_acts::{TextAxis, TextTool};
-use super::window::rows;
-use crate::format::Formats;
+use crate::positions::{position_of, target_of};
+use crate::viewer::{Failure, Panel, TextViewer};
+use crate::viewer_acts::{TextAxis, TextTool};
+use crate::window::rows;
+use crate::sizes::Sizes;
 
 /// A button of the header or of a panel.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -93,26 +93,34 @@ pub struct TextBody {
 }
 
 impl TextViewer {
-    pub fn body(&self, formats: &Formats) -> TextBody {
+    pub fn body(&self, sizes: Sizes) -> TextBody {
+        TextBody {
+            rows: self.shown_rows(),
+            ..self.frame(sizes)
+        }
+    }
+
+    /// All but the rows, for a drawing that holds the loaded text itself.
+    pub fn frame(&self, sizes: Sizes) -> TextBody {
         TextBody {
             size: (self.height, self.width),
-            status: self.status(formats),
-            place: self.place_text(formats),
+            status: self.status(sizes),
+            place: self.place_text(sizes),
             note: self.note(),
             tools: self.tools(),
             panel: self.panel_view(),
             number_columns: self.numbers.columns(),
             hidden: self.window.hidden(),
             hidden_across: self.left.fract(),
-            rows: self.shown_rows(),
-            down: self.down_bar(formats),
+            rows: Vec::new(),
+            down: self.down_bar(sizes),
             across: self.across_bar(),
         }
     }
 
-    fn status(&self, formats: &Formats) -> String {
+    fn status(&self, sizes: Sizes) -> String {
         if self.is_shown {
-            let size = formats.size(self.file.end());
+            let size = sizes.size(self.file.end());
             format!("{size} · {}", self.file.encoding.name())
         } else if self.failure.is_some() {
             "Not read".to_owned()
@@ -127,16 +135,16 @@ impl TextViewer {
         position_of(self.window.top(), bottom, self.file.start, self.file.end())
     }
 
-    fn name_of(&self, position: f64, formats: &Formats) -> String {
+    fn name_of(&self, position: f64, sizes: Sizes) -> String {
         let (byte, _) = target_of(position, self.file.start, self.file.end());
-        format!("{} %, {}", (position * 100.0).round(), formats.size(byte))
+        format!("{} %, {}", (position * 100.0).round(), sizes.size(byte))
     }
 
-    fn place_text(&self, formats: &Formats) -> String {
+    fn place_text(&self, sizes: Sizes) -> String {
         if !self.is_shown {
             return String::new();
         }
-        let place = (!self.file.is_small()).then(|| self.name_of(self.position(), formats));
+        let place = (!self.file.is_small()).then(|| self.name_of(self.position(), sizes));
         let parts = place.into_iter().chain(self.numbers.detail(&self.window));
         parts.collect::<Vec<_>>().join(" · ")
     }
@@ -165,7 +173,7 @@ impl TextViewer {
                 "This looks like a binary file: shown as text, control characters as symbols.";
             return Some(text.to_owned());
         }
-        if self.file.encoding == super::TextEncoding::Windows1252 {
+        if self.file.encoding == crate::TextEncoding::Windows1252 {
             return Some("This file is not valid UTF-8: shown as Windows-1252.".to_owned());
         }
         let broken = "Some bytes are no valid text: shown as \u{fffd}.";
@@ -248,7 +256,7 @@ impl TextViewer {
         })
     }
 
-    fn down_bar(&self, formats: &Formats) -> Option<BarView> {
+    fn down_bar(&self, sizes: Sizes) -> Option<BarView> {
         let held = self.held_at(TextAxis::Down);
         if self.file.is_small() {
             let (count, height) = (rows(self.window.row_count()), self.window.height);
@@ -262,7 +270,7 @@ impl TextViewer {
         self.is_shown.then(|| BarView {
             position: held.unwrap_or_else(|| self.position()),
             share: None,
-            label: held.map(|position| self.name_of(position, formats)),
+            label: held.map(|position| self.name_of(position, sizes)),
         })
     }
 

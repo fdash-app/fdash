@@ -1,9 +1,9 @@
 //! The rows of a text that are seen, as pieces of one look each: what is selected, found or gone to is marked.
 
-use super::scans::TextMatch;
-use super::show::{PieceMark, TextPiece, TextRowView};
-use super::viewer::TextViewer;
-use super::wrap::cells;
+use crate::scans::TextMatch;
+use crate::show::{PieceMark, TextPiece, TextRowView};
+use crate::viewer::TextViewer;
+use crate::wrap::cells;
 
 impl TextViewer {
     pub(super) fn shown_rows(&self) -> Vec<TextRowView> {

@@ -2,8 +2,8 @@
 //! counted on from a line that is known; after a jump into the middle of a file the core is asked, which counts what lies
 //! before (`line-numbers.ts` of the web app's text viewer).
 
-use super::scans::{FoundLine, ScanProgress, ScanQuestion, Scans};
-use super::window::{LaidBlock, TextWindow};
+use crate::scans::{FoundLine, ScanProgress, ScanQuestion, Scans};
+use crate::window::{LaidBlock, TextWindow};
 
 /// How long a place has to stay before its number is asked for: a drag passes many.
 const SETTLE_MS: u64 = 150;
@@ -148,7 +148,7 @@ impl LineNumbers {
             Some(laid.before? + beginning(laid, window.top() + 1))
         });
         match line {
-            Some(line) => Some(format!("Line {}", crate::format::count(line))),
+            Some(line) => Some(format!("Line {}", crate::sizes::count(line))),
             None => self.progress.clone(),
         }
     }
