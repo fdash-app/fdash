@@ -7,10 +7,10 @@ import {
   DEVICE_KIND_HEADER,
   encodeQuery,
   IDEMPOTENCY_KEY_HEADER,
+  jsonLines,
   revisionTag,
   type SettingsSet,
 } from "@fdash-app/contracts";
-import { jsonLines } from "./json-lines.ts";
 import type { RouteExchange, RouteTransport, TransportReply } from "./route-transport.ts";
 
 /** Letters of the body of a request that outlives its page; the limit is 64 KiB for all of them together. */
@@ -77,7 +77,7 @@ export class HttpRouteTransport implements RouteTransport {
       status: response.status,
       versions: apiVersion !== null && build !== null ? { apiVersion, build } : undefined,
       json: () => response.json() as Promise<unknown>,
-      items: answer === null ? undefined : () => jsonLines(answer),
+      items: answer === null ? undefined : () => jsonLines(answer.getReader(), new TextDecoder()),
     };
   }
 }

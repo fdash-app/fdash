@@ -3,6 +3,7 @@ import {
   encodeQuery,
   type FRAME_CALL_CAPABILITIES,
   type FrameRpcMethod,
+  jsonLines,
   type TextLinesItem,
   TextLinesItemSchema,
   type TextMatchesItem,
@@ -10,7 +11,6 @@ import {
 } from "@fdash-app/contracts";
 import { fileAccess } from "./file-access.ts";
 import type { FrameWindow } from "./frame-window.ts";
-import { jsonLines } from "./json-lines.ts";
 import { FrameCallError, type FrameFile, type Params, type Result } from "./page-api.ts";
 import type {
   PageText,

@@ -1,5 +1,11 @@
-import { checkJson, type JsonValue, type ScreenFile, type ScreenUpdate } from "@fdash-app/contracts";
-import { fileKey, pagePath, taskPath } from "../task-path.ts";
+import {
+  checkJson,
+  fromRuntimePath,
+  type JsonValue,
+  type ScreenFile,
+  type ScreenUpdate,
+} from "@fdash-app/contracts";
+import { fileKey, taskPath } from "../task-path.ts";
 import type { Handled } from "./part.ts";
 import { isAlike, type SavedState } from "./saved-state.ts";
 import type { PlanState, ScreenContext, ScreenItem, ScreenKv } from "./screen.ts";
@@ -102,7 +108,7 @@ export function screenContext({ host, saved, tasks, calls, ...session }: Session
       await calls.call({ name: "openSettings", ...defined({ property }) });
     },
     showFile: async (path, { open } = {}) => {
-      await calls.call({ name: "showFile", path: pagePath(path), ...defined({ open: flag(open) }) });
+      await calls.call({ name: "showFile", path: fromRuntimePath(path), ...defined({ open: flag(open) }) });
     },
     chooseFiles: async (title) => {
       const chosen = await drawnAfter(calls.call({ name: "chooseFiles", ...defined({ title }) }));

@@ -10,19 +10,23 @@ interface Decoder {
 }
 
 /**
- * The JSON values of an answer with one on each line, as they come. An answer that was cut off ends with the last
- * whole line. Who stops early ends the answer. Throws a `SyntaxError` for a line that is not JSON.
+ * The JSON values of an answer with one on each line, as they come. An answer that was cut off ends with the last whole
+ * line, or throws what ended it; so does a line that is not JSON. Who stops early ends the answer.
  */
 export async function* jsonLines(reader: BytesReader, decoder: Decoder): AsyncGenerator<unknown> {
-  let rest = "";
+  // The pieces of the line that is not whole yet.
+  let begun = "";
   let ended = false;
   try {
     for (;;) {
       const { done, value } = await reader.read();
       if (done) break;
-      const lines = (rest + decoder.decode(value as never, { stream: true })).split("\n");
-      rest = lines.pop() ?? "";
-      for (const line of lines) if (line !== "") yield JSON.parse(line);
+      const [first = "", ...lines] = decoder.decode(value as never, { stream: true }).split("\n");
+      begun += first;
+      for (const line of lines) {
+        if (begun !== "") yield JSON.parse(begun);
+        begun = line;
+      }
     }
     ended = true;
   } finally {

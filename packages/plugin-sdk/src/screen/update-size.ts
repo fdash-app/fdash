@@ -1,5 +1,4 @@
-import { SCREEN_LIMITS } from "@fdash-app/contracts";
-import { utf8Length } from "../utf8.ts";
+import { SCREEN_LIMITS, utf8Length } from "@fdash-app/contracts";
 
 /** Left for the numbers around what an update tells. */
 const SPARE_BYTES = 1024;
