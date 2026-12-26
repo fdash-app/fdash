@@ -3,18 +3,19 @@
 
 use std::sync::Arc;
 
-use fdash_application::ports::{BlockingRoots, RenameOptions};
+use fdash_application::ports::RenameOptions;
 use fdash_application::testing::test_path;
 use fdash_domain::{
-    ConflictPolicy, DomainErrorCode, EntryKind, FolderChange, IntendedStep, ItemMark, JobFolder,
-    JobStep, JobStepStatus, Operation, StepEnding, StepIntent, VfsPath,
+    ConflictPolicy, DomainErrorCode, FolderChange, ItemMark, JobFolder, JobStep, JobStepStatus,
+    Operation, StepEnding, StepIntent,
 };
 
 use fdash_job_runtime::executor::{ExecutionOutcome, ExecutionStatus};
 
 use crate::support::{
-    Call, Env, Kill, KillCase, KillableJob, LocalEnv, Place, PlanRun, Retry, RunOptions, Tree,
-    When, copy, kill_cases, kills_of, mkdir, mv, rename, run_plan, seed_kill_files, tree_of, write,
+    Call, Env, Kill, KillCase, KillableJob, LocalEnv, Place, PlanRun, Records, Retry, RunOptions,
+    Tree, When, copy, kill_cases, kills_of, mkdir, mv, provider, rename, run_plan, seed_kill_files,
+    tree_of, write,
 };
 
 type Endings<'r> = Vec<(&'r str, Option<StepEnding>, bool)>;
@@ -181,13 +182,6 @@ fn take_back(place: &dyn Place, records: &Records) {
     }
 }
 
-fn provider(
-    roots: &dyn BlockingRoots,
-    path: &VfsPath,
-) -> std::sync::Arc<dyn fdash_application::ports::BlockingVfs> {
-    roots.provider(path.root_id()).unwrap()
-}
-
 fn take_step_back(
     place: &dyn Place,
     operation: &Operation,
@@ -235,64 +229,6 @@ fn take_step_back(
         back = there.rename(target, source, &options);
     }
     back.unwrap();
-}
-
-struct Records {
-    operations: Vec<Operation>,
-    steps: Vec<(JobStep, Option<StepIntent>)>,
-    folders: Vec<JobFolder>,
-}
-
-/// A step that no worker could report, when what it recorded before shows that its item went to the target. The
-/// next worker does not meet it again when it was in a folder: nothing is left there.
-fn landed(roots: &dyn BlockingRoots, step: IntendedStep) -> Option<(JobStep, Option<StepIntent>)> {
-    if provider(roots, &step.source).stat(&step.source).is_ok() {
-        return None;
-    }
-    let found = provider(roots, &step.target).stat(&step.target).ok()?;
-    if found.kind == EntryKind::Directory || !step.intent.has_landed(Some(&found), None) {
-        return None;
-    }
-    let ending = if step.intent.was_renamed(&found, None) {
-        StepEnding::Renamed
-    } else {
-        StepEnding::Copied
-    };
-    let ended = JobStep {
-        seq: 0,
-        operation_index: step.operation_index,
-        step_ref: step.step_ref,
-        source: Some(step.source),
-        target: Some(step.target),
-        status: JobStepStatus::Done,
-        bytes: 0,
-        error_code: None,
-        ending: Some(ending),
-        made: None,
-    };
-    Some((ended, Some(step.intent)))
-}
-
-impl Records {
-    fn of(place: &dyn Place, job: &KillableJob, case: &KillCase) -> Self {
-        let roots = place.roots();
-        let begun = job.begun_steps().into_iter();
-        let begun = begun.filter_map(|step| landed(&*roots, step));
-        Self {
-            operations: case.operations.clone(),
-            steps: job.ended_steps().into_iter().chain(begun).collect(),
-            folders: job.folders(),
-        }
-    }
-
-    /// Places whose first item was replaced for good.
-    fn lost(&self) -> Vec<String> {
-        let steps = self.steps.iter();
-        let replaced = steps.filter(|(_, intent)| intent.as_ref().is_some_and(|it| it.replaced));
-        replaced
-            .filter_map(|(step, _)| step.target.as_ref().map(ToString::to_string))
-            .collect()
-    }
 }
 
 /// Plans without a delete and an edit, which leave nothing to go back from.
@@ -345,7 +281,7 @@ fn check_undisturbed(setup: Setup) -> Vec<(KillCase, usize)> {
         let place = setup(&case);
         let (mut job, before) = started(&*place, &case);
         job.run(None).expect("not killed");
-        let records = Records::of(&*place, &job, &case);
+        let records = Records::of(&*place, &job, &case.operations);
         take_back(&*place, &records);
         let lost = records.lost();
         let now = without(tree_of(&*place.roots()), &lost, false);
@@ -377,7 +313,7 @@ fn check_killed(case: &KillCase, kill: Kill, retries: bool) {
     } else {
         return;
     }
-    let records = Records::of(&*place, &job, case);
+    let records = Records::of(&*place, &job, &case.operations);
     for folder in &records.folders {
         let was_there = before.contains_key(&folder.path.to_string());
         let is_made = matches!(folder.change, FolderChange::Made(_));
@@ -421,7 +357,7 @@ fn a_server_that_ends_between_the_reports_of_folders_and_steps_loses_no_folder()
             }
             cuts += 1;
             job.run(None).expect("not killed");
-            let records = Records::of(&*place, &job, &case);
+            let records = Records::of(&*place, &job, &case.operations);
             take_back(&*place, &records);
             let lost = records.lost();
             let now = without(tree_of(&*place.roots()), &lost, false);
@@ -504,6 +440,36 @@ fn a_step_never_goes_on_with_the_record_of_a_source_that_changed() {
         assert_eq!(step.status, JobStepStatus::Done);
         let size = intent.and_then(|intent| intent.source.size);
         assert_eq!(size, Some("changed".len() as u64));
+    }
+}
+
+/// The worker ended right after its last change. Its server may be down for days, in which others work in the same folder.
+#[test]
+fn a_step_that_an_earlier_attempt_did_does_not_say_when() {
+    for (operation, last_change) in [
+        (rename("/media/dir", "moved"), 1),
+        (mv("/media/dir", "/media/moved"), 1),
+        (mv("/media/dir/a.txt", "/media/a.txt"), 1),
+        (write("/media/new.txt", "text"), 2),
+    ] {
+        for is_killed in [false, true] {
+            let at = format!("{operation:?}, killed: {is_killed}");
+            let env = Env::on_one_device(100_000);
+            env.media.seed_file("/dir/a.txt", "a");
+            let mut job =
+                KillableJob::new(&env, vec![operation.clone()], ConflictPolicy::Ask, None);
+            if is_killed {
+                let kill = Kill {
+                    at: last_change,
+                    when: When::After,
+                };
+                assert!(job.run(Some(kill)).is_none(), "{at}");
+            }
+            job.run(None).expect("not killed");
+            let [(step, _)] = <[_; 1]>::try_from(job.ended_steps()).unwrap();
+            assert_eq!(step.status, JobStepStatus::Done, "{at}");
+            assert_eq!(step.ended_at.is_none(), is_killed, "{at}");
+        }
     }
 }
 

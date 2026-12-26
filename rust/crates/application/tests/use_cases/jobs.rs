@@ -26,6 +26,7 @@ pub(crate) fn copy_job(id: &str, status: JobStatus, owner_id: UserId, now: i64) 
             to: test_path("/media/backup/a.txt"),
         }],
         conflict_policy: ConflictPolicy::Ask,
+        undo: None,
     };
     let id = job_id(id);
     let new = NewJob { id, owner_id, now };

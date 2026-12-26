@@ -1,0 +1,21 @@
+//! How much one undo may be.
+
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct Limits {
+    /// `MAX_UNDO_OPERATIONS` of the contract.
+    pub(crate) operations: usize,
+    /// A job may have more steps than an undo has operations, because some of them never go back.
+    pub(crate) records: usize,
+    /// Items a preview looks at in the folders that go back whole. The worker looks at all of them, right before.
+    pub(crate) walked: usize,
+}
+
+impl Default for Limits {
+    fn default() -> Self {
+        Self {
+            operations: 50_000,
+            records: 150_000,
+            walked: 10_000,
+        }
+    }
+}

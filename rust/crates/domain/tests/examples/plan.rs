@@ -13,6 +13,7 @@ fn plan(origin: PlanOrigin, operations: Vec<Operation>) -> Plan {
         origin,
         operations,
         conflict_policy: ConflictPolicy::Ask,
+        undo: None,
     }
 }
 

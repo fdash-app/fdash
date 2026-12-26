@@ -53,7 +53,7 @@ impl ExecutionState<'_> {
             Ok(Edited::Now) => self.finish_step(&started, paths, edit.new_size()),
             Ok(Edited::Before) => {
                 self.progress.add_bytes(edit.new_size());
-                self.finish_step(&started, paths, edit.new_size());
+                self.finish_step(&started, paths.done_before(), edit.new_size());
             }
             Ok(Edited::LeftAlone) => {
                 self.skip_step(&started, paths, SkipReason::Kept);

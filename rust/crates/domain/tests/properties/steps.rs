@@ -40,16 +40,21 @@ fn step(status: JobStepStatus) -> JobStep {
         error_code: None,
         ending: None,
         made: None,
+        ended_at: None,
     }
 }
 
 #[test]
 fn a_done_step_keeps_its_intent_only_without_a_source_to_compare_with() {
-    let done = step(JobStepStatus::Done);
+    let done = JobStep {
+        made: Some(intent().source),
+        ..step(JobStepStatus::Done)
+    };
     let target = done.target.clone();
     let compared = RecordedOutcome::Done {
         target: target.clone(),
         intent: None,
+        made: None,
     };
     assert_eq!(ended_outcome(&done, Some(&intent())), Some(compared));
     let written = JobStep {
@@ -59,6 +64,7 @@ fn a_done_step_keeps_its_intent_only_without_a_source_to_compare_with() {
     let kept = RecordedOutcome::Done {
         target,
         intent: Some(intent()),
+        made: Some(intent().source),
     };
     assert_eq!(ended_outcome(&written, Some(&intent())), Some(kept));
 }

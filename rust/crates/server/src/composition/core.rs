@@ -60,6 +60,8 @@ pub(super) struct CoreDeps {
 #[derive(Debug)]
 pub(super) struct Core {
     pub(super) use_cases: UseCases,
+    /// For the modules, which have use cases of their own.
+    pub(super) use_case_deps: Arc<UseCaseDeps>,
     pub(super) coordinator: Arc<JobCoordinator>,
     pub(super) maintenance: Maintenance,
     pub(super) plugins: Arc<PluginManager>,
@@ -120,7 +122,7 @@ impl Core {
         let maintenance = maintenance(&deps, config, &coordinator);
         let restart = restart(&deps, &coordinator, &plugins);
         let screens = screens(&deps, &plugin_hosts);
-        let use_cases = UseCases::new(UseCaseDeps {
+        let use_case_deps = UseCaseDeps {
             screens: screens.clone(),
             access: deps.access,
             clock: deps.clock,
@@ -155,9 +157,10 @@ impl Core {
             rendition_cache: deps.rendition_cache,
             text_scanner: deps.text_scanner,
             job_plugins: plugins.clone(),
-        });
+        };
         Self {
-            use_cases,
+            use_cases: UseCases::new(use_case_deps.clone()),
+            use_case_deps: Arc::new(use_case_deps),
             coordinator,
             maintenance,
             plugins,

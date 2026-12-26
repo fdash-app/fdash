@@ -4,11 +4,11 @@ use std::collections::HashMap;
 
 use fdash_domain::{
     ConflictPolicy, DomainErrorCode, FileContent, Operation, OutputKind, Plan, PlanOrigin,
-    PlanValidationContext, RootCapabilities, validate_plan,
+    PlanUndo, PlanValidationContext, RootCapabilities, UndoGuard, validate_plan,
 };
 use fdash_json::{Json, JsonObject};
 
-use crate::support::{copy, delete, mkdir, move_to, path, plan_id, rename};
+use crate::support::{copy, delete, job_id, mkdir, move_to, path, plan_id, rename};
 
 const CONFLICT: &str = "CONFLICT";
 const CYCLE: &str = "CYCLE";
@@ -52,12 +52,17 @@ pub(crate) struct Issue {
 }
 
 pub(crate) fn issues(operations: Vec<Operation>) -> Vec<Issue> {
+    issues_of(operations, None)
+}
+
+fn issues_of(operations: Vec<Operation>, undo: Option<PlanUndo>) -> Vec<Issue> {
     let plan = Plan {
         id: plan_id("p"),
         title: "t".into(),
         origin: PlanOrigin::Core,
         operations,
         conflict_policy: ConflictPolicy::Ask,
+        undo,
     };
     let context = PlanValidationContext {
         roots: &roots(),
@@ -111,6 +116,33 @@ fn found(issues: &[Issue]) -> Vec<(&str, &str)> {
         .iter()
         .map(|issue| (issue.operation.as_str(), issue.code.as_str()))
         .collect()
+}
+
+/// It goes back over names it freed before; the guards decide when it runs.
+#[test]
+fn an_undo_may_use_a_name_twice_and_needs_a_guard_for_each_operation() {
+    let operations = || {
+        vec![
+            move_to("/media/a", "/media/x"),
+            move_to("/media/x", "/media/b"),
+            move_to("/media/c", "/media/x"),
+        ]
+    };
+    assert!(!issues(operations()).is_empty());
+    let undo = |guards| PlanUndo {
+        job_id: job_id("j1"),
+        is_partial: false,
+        guards: vec![
+            UndoGuard {
+                only_rename: true,
+                ..UndoGuard::default()
+            };
+            guards
+        ],
+        own: Vec::new(),
+    };
+    assert!(issues_of(operations(), Some(undo(3))).is_empty());
+    assert_eq!(issues_of(operations(), Some(undo(2))).len(), 1);
 }
 
 #[test]

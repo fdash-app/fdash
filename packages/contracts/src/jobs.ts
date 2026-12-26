@@ -195,6 +195,18 @@ export const JobSchema = z.object({
   notResumable: z.object({ reason: z.string() }).optional(),
   /** A failed job the user retried: the id of the new job that runs its plan again (API 1.1). */
   retriedAs: IdSchema.optional(),
+  /** The finished job this one takes back (API 6.4.0, ADR-0055); its label is the one of that job. */
+  undoes: IdSchema.optional(),
+  /**
+   * Of an undo (API 6.4.0): it was asked to take back only a part, because of what its preview left out for now or what
+   * the user deselected. Its job can be undone again for the rest.
+   */
+  undoesPartly: z.literal(true).optional(),
+  /**
+   * Of a job that ended and did something that could go back (API 6.4.0). True: an undo may find it, what, only its
+   * preview tells. False: the job ran before fdash kept what an undo needs, so nothing of it can go back.
+   */
+  undoable: z.boolean().optional(),
 });
 
 export const SubmitJobRequestSchema = z.object({

@@ -320,6 +320,12 @@ resumed or retried. They need a second executable, so CI runs them in a job of t
   fifth. Each file is then the whole old or the whole new one, and the job goes on to the end without a warning.
 - `killed-job-records.conformance.ts` kills moves on one disk and between two, resumes or retries them, and expects a record of every
   file for a later undo (ADR-0055).
+- `killed-undo.conformance.ts` kills the worker of an undo at every single file call and its server at every fourth, on one disk and
+  between two. No file is lost at any moment, and the undo goes on to the tree from before the job. It also has the user at work while an undo is
+  down and before an interrupted job is cancelled, and a second undo while the first is held. That a disk of the job must be there (`otherDisk`) has no
+  case: only drives have a number, and the tested core shows none. `certainty.rs` and `use_cases/plans.rs` test it.
+- `killed-undo-folders.conformance.ts` kills an undo that makes a folder for itself at every file call. The user then puts an empty folder of
+  their own there, also in place of the undo's. It is still there when the undo has gone on, and after the undo of an undo.
 - `random-kills.conformance.ts` draws jobs (copy or move, policy, devices, files that are there already) and kills
   them up to three times at random file calls. Whatever happened, no original is lost or overwritten against
   the policy and no partial file stays. The name of each case has the seed: `FDASH_TEST_SEED=<seed>` repeats a run,

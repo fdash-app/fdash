@@ -175,6 +175,7 @@ pub(crate) fn job(id: &str, operations: Vec<Operation>) -> Job {
         origin: PlanOrigin::Core,
         operations,
         conflict_policy: ConflictPolicy::Ask,
+        undo: None,
     };
     create_plan_job(new_job(id, 0), Arc::new(plan), None)
 }
@@ -243,6 +244,7 @@ pub(crate) fn done_step() -> JobStep {
         error_code: None,
         ending: None,
         made: None,
+        ended_at: None,
     }
 }
 

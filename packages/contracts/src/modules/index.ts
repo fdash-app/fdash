@@ -10,3 +10,4 @@ export {
 } from "./registry.ts";
 export * from "./tab-sets/index.ts";
 export * from "./thumbnails/index.ts";
+export * from "./undo/index.ts";

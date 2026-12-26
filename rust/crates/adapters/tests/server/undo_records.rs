@@ -1,9 +1,12 @@
 //! What the job database keeps for a later undo (ADR-0055), beside what a resume reads.
 
-use fdash_application::ports::{JobRepository as _, RecordedStepPageRequest};
+use std::sync::Arc;
+
+use fdash_application::ports::{JobRepository as _, RecordedStepPageRequest, StepRecords};
 use fdash_domain::{
     DomainErrorCode, EntryKind, FolderChange, IntendedStep, ItemMark, Job, JobFolder, JobStep,
-    JobStepStatus, Proof, RecordedOutcome, StepEnding, StepIntent, StepRef,
+    JobStepStatus, Plan, PlanUndo, Proof, RecordedOutcome, StepEnding, StepIntent, StepRef,
+    UndoGuard,
 };
 
 use crate::job_database::{JobDatabase, id, path, plan_job};
@@ -59,6 +62,7 @@ fn ended(index: usize, status: JobStepStatus) -> JobStep {
         error_code: (status == JobStepStatus::Failed).then_some(DomainErrorCode::NoSpace),
         ending: is_done.then_some(StepEnding::Copied),
         made: is_done.then(|| mark(EntryKind::File, 2)),
+        ended_at: is_done.then_some(1_734_990_000_123),
     }
 }
 
@@ -99,6 +103,16 @@ fn a_done_step_keeps_its_mark_and_only_a_resume_does_not_see_it() {
         db.jobs.save_folders(&job, &folders()).await.unwrap();
         db.reopen();
 
+        let records = db.jobs.step_records(&job, 5).await.unwrap();
+        let done = |index: usize, intent| (steps[index].clone(), intent);
+        let expected = StepRecords {
+            done: vec![done(0, Some(begun[0].intent.clone())), done(2, None)],
+            begun: Vec::new(),
+            folders: folders(),
+        };
+        assert_eq!(records, Some(expected));
+        assert_eq!(db.jobs.step_records(&job, 4).await.unwrap(), None);
+
         let intent = Some(begun[0].intent.clone());
         let [moved, skipped, deleted] = steps;
         let kept = [(moved, intent), (skipped, None), (deleted, None)];
@@ -113,8 +127,58 @@ fn a_done_step_keeps_its_mark_and_only_a_resume_does_not_see_it() {
         let expected = RecordedOutcome::Done {
             target: Some(begun[0].target.clone()),
             intent: None,
+            made: None,
         };
         assert_eq!(recorded[0].outcome, expected);
+    });
+}
+
+#[test]
+fn a_step_that_did_not_end_or_failed_is_read_as_it_had_begun() {
+    run(async {
+        let db = JobDatabase::new();
+        let job = id("j1");
+        db.jobs.save(&plan_job("j1")).await.unwrap();
+        let begun = [0, 1].map(intended);
+        db.jobs.save_intents(&job, &begun).await.unwrap();
+        let failed = [ended(1, JobStepStatus::Failed)];
+        db.jobs.save_steps(&job, &failed).await.unwrap();
+        let records = db.jobs.step_records(&job, 5).await.unwrap().unwrap();
+        assert_eq!((records.done, records.begun), (vec![], begun.to_vec()));
+    });
+}
+
+#[test]
+fn the_plan_of_an_undo_keeps_its_guards() {
+    run(async {
+        let mut db = JobDatabase::new();
+        let mut job = plan_job("j1");
+        let plan = (**job.plan.as_ref().unwrap()).clone();
+        let guards = [Some(mark(EntryKind::File, 1)), None].map(|mark| UndoGuard {
+            only_rename: mark.is_some(),
+            content: mark.is_none().then_some([7; 32]),
+            until: mark.is_some().then_some(1_734_990_000_123),
+            mark,
+        });
+        let undo = PlanUndo {
+            job_id: id("j0"),
+            is_partial: true,
+            guards: guards.into(),
+            own: vec![mark(EntryKind::Directory, 4)],
+        };
+        job.plan = Some(Arc::new(Plan {
+            undo: Some(undo),
+            ..plan
+        }));
+        db.jobs.save(&job).await.unwrap();
+        db.reopen();
+        assert_eq!(db.jobs.get(&job.id).await.unwrap().plan, job.plan);
+
+        // One that says something else there is not read as if it were whole.
+        db.execute(
+            r#"UPDATE jobs SET plan_json = replace(plan_json, '"partial":true', '"partial":"no"')"#,
+        );
+        assert_eq!(db.jobs.get(&job.id).await.unwrap().plan, None);
     });
 }
 
@@ -129,7 +193,8 @@ fn a_step_that_begins_again_forgets_how_it_ended_and_a_folder_is_recorded_anew()
         let done = [ended(0, JobStepStatus::Done)];
         db.jobs.save_steps(&job, &done).await.unwrap();
         db.jobs.save_intents(&job, &begun).await.unwrap();
-        let count = "SELECT count(*) FROM job_steps WHERE ending IS NULL AND made_json IS NULL";
+        let count = "SELECT count(*) FROM job_steps WHERE ending IS NULL AND made_json IS NULL
+             AND ended_at IS NULL";
         assert_eq!(db.value::<i64>(count), 1);
 
         db.jobs.save_folders(&job, &folders()).await.unwrap();

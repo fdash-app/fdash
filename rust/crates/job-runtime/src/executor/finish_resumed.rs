@@ -125,7 +125,9 @@ impl Transfer<'_, '_> {
         if is_source_there {
             state.progress.add_bytes(bytes);
         }
-        let paths = StepPaths::between(&item.from, target).ending(ending);
+        let paths = StepPaths::between(&item.from, target)
+            .ending(ending)
+            .done_before();
         state.finish_step(&started, paths, bytes);
     }
 }

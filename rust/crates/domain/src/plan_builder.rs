@@ -153,6 +153,7 @@ fn core_plan(
         origin: PlanOrigin::Core,
         operations,
         conflict_policy,
+        undo: None,
     }
 }
 

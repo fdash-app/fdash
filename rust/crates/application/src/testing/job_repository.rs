@@ -13,12 +13,12 @@ use fdash_domain::{
 use futures_util::future::BoxFuture;
 
 use super::finished_jobs::{ended_page_tasks, list_finished};
-use super::recorded_steps::{Step, change_folders, end_steps, page_of};
+use super::recorded_steps::{Step, change_folders, end_steps, page_of, records_of};
 use super::recording::lock;
 use crate::plugins::ReportTable;
 use crate::ports::{
     EndedPageTask, FinishedJobFilter, JobListFilter, JobLogEntry, JobOwner, JobRepository,
-    LeftFiles, RecordedStepPage, RecordedStepPageRequest,
+    LeftFiles, RecordedStepPage, RecordedStepPageRequest, StepRecords,
 };
 
 type JobTest = fn(&Job) -> bool;
@@ -233,6 +233,16 @@ impl JobRepository for InMemoryJobRepository {
             recorded.collect::<Vec<_>>()
         });
         Ok(page_of(recorded, &page))
+    }
+
+    async fn step_records(
+        &self,
+        job_id: &JobId,
+        limit: usize,
+    ) -> Result<Option<StepRecords>, DomainError> {
+        let records = self.look(job_id, |stored| records_of(&stored.steps, &stored.folders));
+        let count = records.done.len() + records.begun.len() + records.folders.len();
+        Ok((count <= limit).then_some(records))
     }
 
     async fn copy_recorded_steps(&self, from: &JobId, to: &JobId) -> Result<(), DomainError> {

@@ -7,7 +7,6 @@ use fdash_domain::{
 };
 use fdash_json::{Json, WireText};
 
-use super::plan_checks::checked_plan;
 use super::plugin_forms::open_plugin_form;
 use super::plugin_tasks::{NewPluginTask, start_plugin_task};
 use super::template_drafts::{TemplateOrigin, create_template_draft};
@@ -156,7 +155,7 @@ impl InvokePluginCommand {
         let (deps, identity) = (&self.deps, invoked.identity());
         let id = PlanId::parse(&deps.ids.next())?;
         let plan = plugin_plan(id, invoked.plugin_id().to_owned(), draft);
-        let plan = checked_plan(deps, identity, plan).await?;
+        let plan = deps.checked_plan(identity, plan).await?;
         Ok(deps.plans.put(plan, &identity.id).await)
     }
 

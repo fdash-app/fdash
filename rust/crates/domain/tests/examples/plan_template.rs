@@ -90,6 +90,7 @@ fn become_a_plugin_plan_with_the_outputs_below_the_folder_chosen_at_start() {
         },
         operations: vec![unpack_into("/media/out/backup")],
         conflict_policy: ConflictPolicy::Skip,
+        undo: None,
     };
     assert_eq!(plan, expected);
     assert!(plan.requires_confirmation());

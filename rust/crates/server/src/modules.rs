@@ -10,7 +10,7 @@ use crate::plugin::EXIT_CRASHED;
 use crate::{EXIT_USAGE, fail};
 
 /// One line for each module.
-const MODULES: &[&CoreModule] = &[&fdash_plugin_repositories::MODULE];
+const MODULES: &[&CoreModule] = &[&fdash_plugin_repositories::MODULE, &fdash_undo::MODULE];
 
 /// Wires every module and answers their routes.
 pub(crate) fn connect_modules(parts: &ModuleParts<'_>) -> Result<Vec<ModuleRoute>, String> {
@@ -64,6 +64,7 @@ mod tests {
             logger: core.logger.clone(),
             plugins: core.plugins.clone(),
             packages: core.packages.clone(),
+            core: Arc::new(core.deps()),
             offer: PluginHostOffer {
                 api_versions: Vec::new(),
                 capabilities: Vec::new(),

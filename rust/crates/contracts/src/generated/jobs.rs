@@ -536,6 +536,9 @@ pub struct JobDto {
     pub attempt: u64,
     pub not_resumable: Option<JobNotResumable>,
     pub retried_as: Option<common::Id>,
+    pub undoes: Option<common::Id>,
+    pub undoes_partly: bool,
+    pub undoable: Option<bool>,
 }
 
 wire_object!(JobDto = JOB_SCHEMA, [], {
@@ -557,6 +560,9 @@ wire_object!(JobDto = JOB_SCHEMA, [], {
     required attempt "attempt",
     optional not_resumable "notResumable",
     optional retried_as "retriedAs",
+    optional undoes "undoes",
+    flag undoes_partly "undoesPartly" (Literal::Bool(true)),
+    optional undoable "undoable",
 });
 
 pub static JOB_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
@@ -578,6 +584,9 @@ pub static JOB_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, f
     Field { name: "attempt", required: true, schema: &Schema::Number { whole: true, checks: &[NumberCheck { bound: Bound::Min, limit: 0.0, inclusive: false }] } },
     Field { name: "notResumable", required: false, schema: &JOB_NOT_RESUMABLE_SCHEMA },
     Field { name: "retriedAs", required: false, schema: &common::ID_SCHEMA },
+    Field { name: "undoes", required: false, schema: &common::ID_SCHEMA },
+    Field { name: "undoesPartly", required: false, schema: &Schema::Values(&[Literal::Bool(true)]) },
+    Field { name: "undoable", required: false, schema: &Schema::Bool },
 ] };
 
 wire_values!(

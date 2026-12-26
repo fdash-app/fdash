@@ -46,7 +46,9 @@ impl ExecutionState<'_> {
         {
             let started = self.start_step(index, &step_ref, Some(path), None);
             self.progress.add_bytes(bytes);
-            let paths = StepPaths::only_target(target).made(Some(&written));
+            let paths = StepPaths::only_target(target)
+                .made(Some(&written))
+                .done_before();
             self.finish_step(&started, paths, bytes);
             return Ok(());
         }

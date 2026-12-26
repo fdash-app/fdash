@@ -6,11 +6,11 @@ use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD;
 use fdash_contracts::{
     Contract, JsonSink, Literal, OperationDto, PATH_SEGMENT_SCHEMA, PlanOrigin as PlanOriginDto,
-    ReadError, Schema, TaggedOption, VFS_PATH_SCHEMA, VfsPathDto, Wire,
+    ReadError, Schema, TaggedOption, VFS_PATH_SCHEMA, VfsPathDto, Wire, WorkerPlanUndo,
 };
 use fdash_core_api::wire::{
     count_from_dto, count_to_dto, from_path_dto, operation_from_dto, operation_to_dto, plain_text,
-    to_path_dto,
+    plan_undo_from_dto, plan_undo_to_dto, to_path_dto,
 };
 use fdash_domain::{
     ConflictPolicy, DomainError, DomainErrorCode, FileContent, Operation, Plan, PlanChoices,
@@ -19,8 +19,9 @@ use fdash_domain::{
 use fdash_json::{Json, WireText};
 
 use super::file_edit_codec::{StoredEdit, edit_from_stored, edit_to_stored};
+use super::step_intent_codec::{MARK, YES};
 use crate::server::storage::stored::{
-    NOT_EMPTY, Named, StoredName, TEXT, WHOLE, list, object, required,
+    NOT_EMPTY, Named, StoredName, TEXT, WHOLE, list, object, optional, required,
 };
 use crate::server::storage::versioned_format::VersionedFormat;
 
@@ -113,6 +114,27 @@ impl Wire for StoredOperation {
 /// Places of operations in the plan as it was proposed.
 static INDEXES: Schema = list(&WHOLE);
 
+static TIME: Schema = Schema::Number {
+    whole: false,
+    checks: &[],
+};
+
+/// What an undo has to find (ADR-0055), as its worker gets it.
+static UNDO: Schema = object(&[
+    required("jobId", &NOT_EMPTY),
+    optional("partial", &YES),
+    required(
+        "guards",
+        &list(&object(&[
+            optional("mark", &MARK),
+            optional("onlyRename", &YES),
+            optional("sha256", &TEXT),
+            optional("until", &TIME),
+        ])),
+    ),
+    required("own", &list(&MARK)),
+]);
+
 stored_object! {
     struct StoredPlan {
         required id "id": String = &NOT_EMPTY,
@@ -123,6 +145,7 @@ stored_object! {
         optional disks "disks": Vec<String> = &list(&TEXT),
         optional excluded "excluded": Vec<u64> = &INDEXES,
         optional separated "separated": Vec<u64> = &INDEXES,
+        optional undo "undo": WorkerPlanUndo = &UNDO,
     }
 }
 
@@ -168,6 +191,7 @@ pub(super) fn plan_to_column(
         disks: (!disks.is_empty()).then(|| disks.iter().map(stored_disk).collect()),
         excluded: indexes(&choices.excluded),
         separated: indexes(&choices.separate_links),
+        undo: plan.undo.as_ref().map(plan_undo_to_dto),
     })
 }
 
@@ -221,6 +245,7 @@ fn from_stored(stored: StoredPlan) -> Result<(Plan, PlanOfJob), DomainError> {
             },
         },
         conflict_policy: stored.conflict_policy.0,
+        undo: stored.undo.as_ref().map(plan_undo_from_dto).transpose()?,
     };
     Ok((plan, PlanOfJob { disks, choices }))
 }

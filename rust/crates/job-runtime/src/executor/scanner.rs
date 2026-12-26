@@ -32,7 +32,7 @@ struct Space {
 }
 
 impl PlanTotals {
-    fn add_incoming(&mut self, target: &VfsPath, bytes: u64) {
+    pub(super) fn add_incoming(&mut self, target: &VfsPath, bytes: u64) {
         let space = self.space_in(target);
         space.incoming = space.incoming.saturating_add(bytes);
     }

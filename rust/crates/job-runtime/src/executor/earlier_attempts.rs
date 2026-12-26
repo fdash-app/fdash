@@ -1,6 +1,6 @@
 //! What earlier attempts of the job recorded of a step.
 
-use fdash_domain::{RecordedOutcome, StepIntent, StepRef, VfsPath};
+use fdash_domain::{ItemMark, RecordedOutcome, StepIntent, StepRef, VfsPath};
 
 use super::execution_state::ExecutionState;
 
@@ -34,6 +34,14 @@ impl<'a> ExecutionState<'a> {
         match self.recorded(step_ref)? {
             RecordedOutcome::Started { target, intent } => Some(Begun { target, intent }),
             RecordedOutcome::Done { .. } | RecordedOutcome::Skipped => None,
+        }
+    }
+
+    /// What a done step without a source item made then.
+    pub(super) fn made_before(&self, step_ref: &StepRef) -> Option<&'a ItemMark> {
+        match self.recorded(step_ref)? {
+            RecordedOutcome::Done { made, .. } => made.as_ref(),
+            RecordedOutcome::Started { .. } | RecordedOutcome::Skipped => None,
         }
     }
 

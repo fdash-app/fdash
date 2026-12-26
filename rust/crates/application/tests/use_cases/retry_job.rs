@@ -51,6 +51,7 @@ fn failed(operations: Vec<Operation>, conflict_policy: ConflictPolicy) -> Failed
         origin: PlanOrigin::Core,
         operations,
         conflict_policy,
+        undo: None,
     };
     let new = NewJob {
         id: job_id("job-1"),
@@ -156,6 +157,7 @@ fn ended(index: usize, status: JobStepStatus) -> JobStep {
         error_code: None,
         ending: None,
         made: None,
+        ended_at: None,
     }
 }
 

@@ -149,6 +149,7 @@ pub(crate) fn plugin_plan(id: PlanId, plugin_id: String, draft: PluginPlanDraft)
         origin: PlanOrigin::Plugin { plugin_id },
         operations: draft.operations,
         conflict_policy: draft.conflict_policy,
+        undo: None,
     }
 }
 

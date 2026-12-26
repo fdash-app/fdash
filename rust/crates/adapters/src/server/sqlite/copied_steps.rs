@@ -58,10 +58,10 @@ fn copy_steps_part(
     let mut copy = connection.prepare_cached(concat!(
         "INSERT INTO job_steps
            (job_id, seq, ref, operation_index, source, target, status, bytes, intent_json,
-            ending, made_json)
+            ending, made_json, ended_at)
          SELECT ?4, seq, ref, operation_index, source, target,
            CASE status WHEN 'failed' THEN 'started' ELSE status END, bytes, intent_json,
-           ending, made_json
+           ending, made_json, ended_at
          FROM job_steps WHERE job_id = ?1 AND ",
         recorded_step!(),
         " AND ref > ?2 AND (?3 IS NULL OR ref <= ?3)"

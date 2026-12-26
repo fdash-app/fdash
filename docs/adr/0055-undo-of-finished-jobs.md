@@ -1,6 +1,6 @@
 # ADR-0055: Undo of a finished job is a guarded plan built from its recorded steps
 
-- **Status:** Accepted (owner, 2026-12-26). Its records (decision 5, for the first delivery) are built; undo itself is not.
+- **Status:** Accepted (owner, 2026-12-26). Built: the records and the undo of moves, renames, new folders and small written files, as the module `undo` (ADR-0056). Copies, edits of files and the plugin call are not.
 - **Date:** 2026-12-26
 
 ## Context
@@ -24,12 +24,12 @@ folders the job made, and today's operations merge folders and delete without co
 3. **Each operation of it has a guard,** which the preview checks and the worker checks again immediately before the step.
    One that does not hold skips the step and never fails the job:
    - an item goes back only when it is the recorded one and its old name is free; nothing is replaced or merged, and what went
-     by a rename goes back only by a rename; a folder also only when nothing in it is newer than the job;
-   - a file the job made is removed only when it is unchanged, a copy only while its original is there, unchanged;
+     by a rename goes back only by a rename; a folder also only when nothing in it is newer than the step that moved it, except what the job itself did there;
+   - a file the job wrote is removed only when it is unchanged and has the very bytes the job wrote, a copy only while its original is there, unchanged;
    - a folder is removed only when the job made it and it is empty, never recursively.
 4. **An item is known again** by kind, size, modification time and creation time (or file number where there is none), without
-   reading its contents. Without a certain proof nothing is removed and no folder is moved.
-5. **Recorded in addition:** the mark of a done step is kept, how the step ended, whether it replaced a file, the mark of what it
+   reading its contents, except of a small written file before it is removed. Without a certain proof nothing is removed and no folder is moved.
+5. **Recorded in addition:** the mark of a done step is kept, how and when the step ended, whether it replaced a file, the mark of what it
    made, and the folders the job made or removed (table `job_folders`). They live as long as the job (`jobs.retentionDays`). Of a
    copy on its own the mark of what it made comes with the second delivery. A resume, a retry and a cancel do not use them.
 6. **Scope, in two deliveries:** first moves, renames, folders and small files written from a plan; then copies. Deletes, uploads,

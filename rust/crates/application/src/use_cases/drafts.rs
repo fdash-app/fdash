@@ -13,7 +13,6 @@ use fdash_domain::{
 use futures_util::future::join_all;
 
 use super::UseCaseDeps;
-use super::plan_checks::checked_plan;
 use crate::JobView;
 use crate::mounts::RootResolver;
 use crate::ports::AccessAction;
@@ -262,7 +261,7 @@ impl PasteDraft {
     ) -> Result<JobView, DomainError> {
         let (job, draft) = own_clipboard_draft(&self.deps, identity, id).await?;
         let plan = transfer_plan(&job, &draft, target_dir, conflict_policy)?;
-        let plan = checked_plan(&self.deps, identity, plan).await?;
+        let plan = self.deps.checked_plan(identity, plan).await?;
         let pasted = self.deps.scheduler.consume_draft(&job, plan).await?;
         Ok(pasted.into())
     }

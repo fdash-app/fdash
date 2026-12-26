@@ -200,6 +200,7 @@ fn module_routes(
         plugins: core.plugins.clone(),
         packages: deps.plugins.packages,
         offer: deps.plugins.offer,
+        core: Arc::clone(&core.use_case_deps),
     })
 }
 

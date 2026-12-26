@@ -108,6 +108,7 @@ fn retried_plan() -> Plan {
         origin: PlanOrigin::Core,
         operations: Vec::new(),
         conflict_policy: ConflictPolicy::Ask,
+        undo: None,
     }
 }
 

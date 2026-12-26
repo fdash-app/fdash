@@ -408,7 +408,7 @@ fn a_resumed_job_leaves_a_file_with_an_unreadable_record() {
     let first = run(&env, vec![retag("/media/a.mp3")]);
     let mut recorded = first.recorded;
     for outcome in recorded.values_mut() {
-        if let RecordedOutcome::Done { target, intent } = outcome {
+        if let RecordedOutcome::Done { target, intent, .. } = outcome {
             let mut intent = intent.clone().unwrap();
             intent.edit = None;
             let target = target.clone().unwrap();

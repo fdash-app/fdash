@@ -9,7 +9,7 @@ use crate::ports::{AccessAction, AccessResource, VfsProvider};
 
 impl UseCaseDeps {
     /// Asks the access policy for `action` on `path`.
-    pub(crate) async fn check_path(
+    pub async fn check_path(
         &self,
         identity: &UserIdentity,
         action: AccessAction,
@@ -20,7 +20,7 @@ impl UseCaseDeps {
     }
 
     /// Asks the access policy for `read` on `path`, then resolves its provider (opening mounts).
-    pub(crate) async fn readable_provider(
+    pub async fn readable_provider(
         &self,
         identity: &UserIdentity,
         path: &VfsPath,

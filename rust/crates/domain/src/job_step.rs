@@ -110,4 +110,7 @@ pub struct JobStep {
     pub ending: Option<StepEnding>,
     /// What the step made, looked up right after it: of a written file and of a move that copied.
     pub made: Option<ItemMark>,
+    /// When a done step ended. `None` when an earlier attempt did it without telling, and in records of older versions: then
+    /// nothing says since when others may have worked in the folder it moved.
+    pub ended_at: Option<i64>,
 }

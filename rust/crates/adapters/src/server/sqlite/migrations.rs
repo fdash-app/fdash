@@ -161,6 +161,9 @@ pub(super) const MIGRATIONS: &[&str] = &[
        made_json TEXT,
        PRIMARY KEY (job_id, operation_index, path)
      ) WITHOUT ROWID;",
+    // 12 -> 13 (ADR-0055): when a done step ended, by which an undo tells what others did in a folder since the job moved
+    // it. Older steps have none.
+    "ALTER TABLE job_steps ADD COLUMN ended_at INTEGER;",
 ];
 
 /// Brings the schema to the latest version; a database newer than this build is refused.
@@ -315,6 +318,19 @@ mod tests {
     }
 
     #[test]
+    fn a_step_of_a_version_12_database_stays_without_the_time_of_its_end() {
+        let steps = "INSERT INTO job_steps (job_id, seq, ref, operation_index, source, target, status, bytes, ending)
+             VALUES ('j1', 1, '0:', 0, '/media/a', '/media/b', 'done', 3, 'renamed');";
+        let (_folder, jobs) = old_database(12, steps);
+        let records = run(jobs.step_records(&j1(), 10)).unwrap().unwrap();
+        let [(step, None)] = <[_; 1]>::try_from(records.done).unwrap() else {
+            panic!("a step without an intent");
+        };
+        assert_eq!(step.ending, Some(fdash_domain::StepEnding::Renamed));
+        assert_eq!(step.ended_at, None);
+    }
+
+    #[test]
     fn a_database_is_migrated_once_and_a_newer_one_is_refused() {
         let folder = tempfile::tempdir().unwrap();
         let file = folder.path().join("fdash.db");
@@ -323,12 +339,12 @@ mod tests {
         }
         let connection = Connection::open(&file).unwrap();
         let version = connection.query_row("SELECT version FROM schema_meta", [], |row| row.get(0));
-        assert_eq!(version, Ok(12));
+        assert_eq!(version, Ok(13));
         connection
             .execute("UPDATE schema_meta SET version = 99", [])
             .unwrap();
         let refused = open(&file).unwrap_err().to_string();
-        let expected = "fdash.db has schema version 99, newer than this fdash build reads (12)";
+        let expected = "fdash.db has schema version 99, newer than this fdash build reads (13)";
         assert_eq!(refused, expected);
     }
 

@@ -9,7 +9,7 @@ use fdash_domain::{
     StepIntent, StepRef, ended_outcome,
 };
 
-use crate::ports::{RecordedStepPage, RecordedStepPageRequest, RecordedStepSource};
+use crate::ports::{RecordedStepPage, RecordedStepPageRequest, RecordedStepSource, StepRecords};
 
 #[derive(Debug, Clone)]
 pub(super) enum Step {
@@ -44,6 +44,24 @@ pub(super) fn page_of(
     let more = steps.len() > page.limit;
     steps.truncate(page.limit);
     RecordedStepPage { steps, more }
+}
+
+/// A failed step stays as it was begun ([`end_steps`]).
+pub(super) fn records_of(steps: &BTreeMap<StepRef, Step>, folders: &[JobFolder]) -> StepRecords {
+    let mut records = StepRecords {
+        folders: folders.to_vec(),
+        ..StepRecords::default()
+    };
+    for step in steps.values() {
+        match step {
+            Step::Begun(step) => records.begun.push(step.clone()),
+            Step::Ended(step, intent) if step.status == JobStepStatus::Done => {
+                records.done.push((step.clone(), intent.clone()));
+            }
+            Step::Ended(..) => {}
+        }
+    }
+    records
 }
 
 /// Recorded steps for a worker in tests: pages of done steps with these refs, in keyset order.

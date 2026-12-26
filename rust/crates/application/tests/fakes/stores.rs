@@ -33,6 +33,7 @@ fn plan() -> Arc<Plan> {
         origin: PlanOrigin::Core,
         operations: Vec::new(),
         conflict_policy: ConflictPolicy::Ask,
+        undo: None,
     })
 }
 
@@ -114,6 +115,7 @@ fn recorded_steps_come_page_by_page_without_the_failed_ones() {
         error_code: None,
         ending: None,
         made: None,
+        ended_at: None,
     };
     let recorded = |index: usize, outcome| RecordedStep {
         step_ref: StepRef::new(index, &[]),

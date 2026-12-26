@@ -102,10 +102,12 @@ is not mounted now.
 - Kind, size and modification time must be equal. The time is the one read back after the step, not the one that was set.
 - A creation time that is certainly another one refuses, whatever else is equal.
 - An equal creation time, or an equal file number where the file system has no creation time, makes it certain. A
-  different file number alone does not refuse: its device part can change when a disk is mounted again.
+  different file number alone does not keep an item from going back: its device part can change when a disk is mounted again.
+  It does keep it from being removed: on Windows a new item can have the creation time of the one before it.
 - Neither known: a file may still go back (nothing is lost by that), but **nothing is removed and no folder is moved**.
 
-**Is a moved folder unchanged?** It needs the certain proof above, and nothing in it may be newer than the end of the job: the
+**Is a moved folder unchanged?** It needs the certain proof above, and nothing in it may be newer than the step that moved it, except what the job itself did there later (the
+first version took the end of the job, which let work of others go along): the
 worker walks it in the scan phase, before the first step, and looks at the times of its files and folders (a new, removed
 or renamed item changes the time of its folder). The preview walks at most 10,000 items and says when the rest is checked
 only by the job. Folders that the undo itself changed do not count against it after a resume. A file whose time was in the
@@ -154,17 +156,17 @@ operation, whatever it holds. Beyond the limit the user is told and nothing is c
 
 ## 5. Chains, rights and other jobs
 
-| Case                                     | What happens                                                                                                                                           |
-| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Undo of an undo                          | An undo is a job with steps of its own, so it can be undone the same way. That is the "Redo"; nothing extra is built.                                  |
-| Undo pressed twice                       | The second preview finds nothing at the new places and says "Nothing left to undo". After a partly done undo it offers the rest.                       |
-| Job 1 moved a to b, job 2 moved b to c   | Undo of job 1 alone: b is gone, the file is left out with "If a newer job moved it, undo that one first." Newest first takes everything back.          |
-| An old job after newer ones              | Every item is judged on its own. Another file under the name by now has another mark and is left alone.                                                |
-| Another job runs there                   | Undo waits in the queue as any job. If both touch one file, the guard finds it changed or gone and skips it. The undone job itself must have ended.    |
-| Read-only or removed root, missing drive | Its items are left out with the reason, the rest can go. Another disk in a drive refuses the whole undo (`otherDisk`), as for a retry.                 |
-| Permissions of the system                | The step fails and so does the job, with today's Retry. What went back stays back.                                                                     |
-| Rights and identity                      | `AccessPolicy`: `Control` on the job, `Read` and `Write` on every path. Another user's job is `NOT_FOUND`. The undo job belongs to the user who asked. |
-| The plugin is gone or disabled           | No matter: the undo is a plan of the core and needs no plugin code.                                                                                    |
+| Case                                     | What happens                                                                                                                                                                                                                                         |
+| ---------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Undo of an undo                          | An undo is a job with steps of its own, so it can be undone the same way. That is the "Redo"; nothing extra is built.                                                                                                                                |
+| Undo pressed twice                       | The second preview finds nothing at the new places and says "Nothing left to undo". After an undo that left something out for now (or that the user shortened) the row says "Partly undone" and offers the rest; `Ctrl+Z` goes on to the job before. |
+| Job 1 moved a to b, job 2 moved b to c   | Undo of job 1 alone: b is gone, the file is left out with "If a newer job moved it, undo that one first." Newest first takes everything back.                                                                                                        |
+| An old job after newer ones              | Every item is judged on its own. Another file under the name by now has another mark and is left alone.                                                                                                                                              |
+| Another job runs there                   | Undo waits in the queue as any job. If both touch one file, the guard finds it changed or gone and skips it. The undone job itself must have ended.                                                                                                  |
+| Read-only or removed root, missing drive | Its items are left out with the reason, the rest can go. Another disk in a drive refuses the whole undo (`otherDisk`), as for a retry.                                                                                                               |
+| Permissions of the system                | The step fails and so does the job, with today's Retry. What went back stays back.                                                                                                                                                                   |
+| Rights and identity                      | `AccessPolicy`: `Control` on the job, `Read` and `Write` on every path. Another user's job is `NOT_FOUND`. The undo job belongs to the user who asked.                                                                                               |
+| The plugin is gone or disabled           | No matter: the undo is a plan of the core and needs no plugin code.                                                                                                                                                                                  |
 
 ## 6. What the user sees
 
@@ -227,23 +229,24 @@ page can refresh. A plugin needs no code for Undo: the core offers it for its jo
 
 ## 8. How it could destroy data, and what prevents it
 
-| Danger                                                                      | Prevention                                                                                                                                                                                   |
-| --------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| It replaces a file that has the old name now                                | Guard, then a rename that may not replace. Left: on a file system without that call another program could take the name in between, as in every job today.                                   |
-| It merges a folder into a new one of the old name                           | `back` needs a free name, also for folders.                                                                                                                                                  |
-| It takes the user's new or edited files away with a folder                  | The folder is walked first and stays when anything in it is newer. Left: a file added between that look and the rename moves along; it is not lost.                                          |
-| It removes a copy that is the last one                                      | The original must be there and unchanged at that moment. It does not matter who removed it: the user, a later job, or a later step of the same job.                                          |
-| Original and copy are one file by now (a link, another mount)               | Equal file numbers refuse; the marker of `FolderViews` finds two views of one folder.                                                                                                        |
-| It removes or moves another file that has the name now                      | The mark. Without a certain proof nothing is removed.                                                                                                                                        |
-| It removes a file the user edited                                           | Size and time. Not seen: an edit that keeps both.                                                                                                                                            |
-| It removes a folder with the user's files                                   | Only a folder this job made, only empty, never recursive.                                                                                                                                    |
-| It removes a folder that existed before the job                             | `job_folders` holds only folders the job really made.                                                                                                                                        |
-| The file changes between the check and the step                             | The worker looks right before each step. A moved file would be in the wrong place, not lost. For a removal the gap between look and call is left, the same as in a move between disks today. |
-| Killed in the middle of a move between disks                                | Today's order: copy, sync, verify, delete. The file is in at least one place at every moment.                                                                                                |
-| Files land on the wrong disk (old disk not mounted, another one in a drive) | Renamed items go back only by rename; `Job.disks`; a missing root is an error; new folders are in the preview.                                                                               |
-| Undo and retry of the same job at once                                      | Undo needs a job that ended and was not retried; the coordinator decides about both in one turn.                                                                                             |
-| Records are missing or cannot be read                                       | A step without its record is left out.                                                                                                                                                       |
-| A plugin starts an undo behind the user's back                              | Only the user's press runs it, with the pause of ADR-0045.                                                                                                                                   |
+| Danger                                                                      | Prevention                                                                                                                                                                                                                                                                                                                      |
+| --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| It replaces a file that has the old name now                                | Guard, then a rename that may not replace. Left: on a file system without that call another program could take the name in between, as in every job today.                                                                                                                                                                      |
+| It merges a folder into a new one of the old name                           | `back` needs a free name, also for folders.                                                                                                                                                                                                                                                                                     |
+| It takes the user's new or edited files away with a folder                  | The folder is walked first and stays when anything in it is newer. Left: a file added between that look and the rename moves along; it is not lost.                                                                                                                                                                             |
+| It removes a copy that is the last one                                      | The original must be there and unchanged at that moment. It does not matter who removed it: the user, a later job, or a later step of the same job.                                                                                                                                                                             |
+| Original and copy are one file by now (a link, another mount)               | Equal file numbers refuse; the marker of `FolderViews` finds two views of one folder.                                                                                                                                                                                                                                           |
+| It removes or moves another file that has the name now                      | The mark. Without a certain proof nothing is removed.                                                                                                                                                                                                                                                                           |
+| It removes a file the user edited                                           | Size and time. Not seen: an edit that keeps both.                                                                                                                                                                                                                                                                               |
+| It removes a folder with the user's files                                   | Only a folder this job made, only empty, never recursive.                                                                                                                                                                                                                                                                       |
+| It removes a folder that existed before the job                             | `job_folders` holds only folders the job really made.                                                                                                                                                                                                                                                                           |
+| The file changes between the check and the step                             | The worker looks right before each step. A moved file would be in the wrong place, not lost. A file that is removed gets another name first and is compared again there, so a save under its own name is safe. Left: a program that writes into the open file at that moment, and the source of a move between disks, as today. |
+| Killed in the middle of a move between disks                                | Today's order: copy, sync, verify, delete. The file is in at least one place at every moment.                                                                                                                                                                                                                                   |
+| Files land on the wrong disk (old disk not mounted, another one in a drive) | Renamed items go back only by rename; `Job.disks`; a missing root is an error; new folders are in the preview.                                                                                                                                                                                                                  |
+| Two undos of the same job at once                                           | Refused in the coordinator's turn while one has not ended (`undoRunning`), also for the retry of an undo.                                                                                                                                                                                                                       |
+| Undo and retry of the same job at once                                      | Undo needs a job that ended and was not retried; the coordinator decides about both in one turn.                                                                                                                                                                                                                                |
+| Records are missing or cannot be read                                       | A step without its record is left out.                                                                                                                                                                                                                                                                                          |
+| A plugin starts an undo behind the user's back                              | Only the user's press runs it, with the pause of ADR-0045.                                                                                                                                                                                                                                                                      |
 
 ## 9. Variants
 
@@ -291,8 +294,8 @@ jobs, so the preview has to name what is lost.
 - Section 1.3: "Trash, undo history." becomes "Trash. (Undo of a finished job left this list: ADR-0055.)"
 - Section 5.3, after the domain services: "**Undo.** The core can build a plan that takes a finished job back, from the steps the
   job recorded. It touches only what the job itself made or moved and what is unchanged since: each of its operations carries a
-  condition the worker checks immediately before the step. It never replaces, never merges folders, removes a folder only when it is
-  empty and a copy only while its original is there. What does not meet its condition is left out and named in the preview.
+  condition the worker checks immediately before the step. It never replaces, never merges folders, removes a file the job wrote only
+  while it holds the very bytes the job wrote, a folder only when it is empty and a copy only while its original is there. What does not meet its condition is left out and named in the preview.
   Deleted and replaced files do not come back. An undo always needs the user's confirmation, is an ordinary job, and can be
   undone itself."
 - Section 9, table of routes: "`POST /jobs/:id/undo` | Builds the plan that takes a finished job back, and lists what stays as it is".
@@ -356,3 +359,43 @@ rounds of 5 repetitions, 10,000 files of 1 KiB, median of 20; another agent work
 
 `fdash-server.exe` grew by 72 KB, from 32,653,312 to 32,724,992 bytes. **Not measured:** a move between two disks, whose steps
 carry one more mark (`made`), and a job on Linux.
+
+## 14. Steps 2 to 5 as built
+
+Built on 2026-12-26 as the removable module `undo`: contracts and web in `modules/undo/`, the core in `rust/modules/undo/`. The guards and
+the worker's rules belong to jobs and stay in the core ([File jobs](../architecture/file-jobs.md) "The job of an undo"). Steps 6 (the plugin
+call) and 7 (copies) are open. What differs from the design above, or came out while building:
+
+- **One guard for each operation, in `Plan::undo`,** instead of conditions in the operations. No other plan pays for it.
+- **Limits:** 50,000 operations and 150,000 records of one job (`tooLarge`), 1,000 named items that stay (all are counted). The preview
+  looks into folders for at most 10,000 items; the worker looks at all of them again.
+- **`Job.undoable`** is false for a job that ran before the records and absent for one that left nothing to take back.
+- **A retried job** goes back through its retry, which has the steps of both.
+- **The undo of an undo is called "Redo: ..."** and works as any undo. What it cannot bring back is the content of a written file that the
+  undo removed.
+- **`Ctrl+Z`** never takes an undo back, so pressing it again goes one job further. It also passes a job of which only a part went
+  back, because what stayed may stay for good. When a newer job changed files and cannot be undone, the preview says so. The
+  focus of a preview starts on Cancel. On a row of the jobs list the key is for that job.
+- **`Job.undoesPartly`** tells an undo that left something out which may go back later (changed, name taken, unsure, folder not empty,
+  place not writable or not there) or that the user shortened. The row of its job says "Partly undone" and still offers Undo. Copies,
+  edits, deletes and what is gone do not count: asking again would bring nothing.
+- **An interrupted job** has Cancel in its row. Cancelled it has ended and can be undone; Remove would take its records along.
+
+What stays although it might go back, each time the cautious side:
+
+- A file that a job wrote and then itself moved to another disk: a copy comes back, the moved one stays and is named.
+- A folder whose time a newer job changed, or the undo of one.
+- A folder with anything newer than the step that moved it, unless that is what a later step of the same job left there. When a step has no
+  time (a worker that went on found it done), the start of the job is the limit, and changes of the job without a time count as those of others.
+- When the user removes or renames something in a moved folder that the job itself changed after them, only the time of the job's change is there:
+  the folder may go back without that being told. Nothing of theirs is lost.
+- An undo that was stopped cannot tell what its own changed folders were like before. The files in them still tell.
+- When the clock of a network share runs behind, a newer file may look older than the job. The same as above holds.
+- A folder with the right name that the user makes while a stopped undo is down counts as the undo's own.
+
+**Gap:** a tab in a window of its own does not offer Undo. That is no decision: such a window (`apps/web/src/ui/detached-shell.tsx`) starts no
+feature modules, and its commands (`detached-commands.ts`) are only those of the window, the jobs and the status line. Undo there needs the
+modules to run in that window, with their dialogs and tests; until then a job is undone from the main window.
+
+**Size:** `fdash-server.exe` has 33,703,936 bytes with listings in parts and undo; the crate `fdash-undo` is 468 KB of them. The limit went from
+35 to 35.5 MB by the rule in [releasing.md](../releasing.md) (Windows, release build of 2026-12-26).

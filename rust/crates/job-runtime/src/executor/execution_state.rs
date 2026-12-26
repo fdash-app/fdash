@@ -20,6 +20,7 @@ use super::replace_file::LostParts;
 use super::step_window::StepWindow;
 use super::target_names::NameAnswers;
 use super::types::{ConflictAnswer, ExecutionInput, WhenCancelled};
+use super::undo::ChangedFolders;
 
 /// Shared state of one plan execution: step numbering, progress, skips and warnings. The parts that
 /// keep something of their own have methods on it in their files.
@@ -47,6 +48,9 @@ pub(super) struct ExecutionState<'a> {
     /// Operations whose folder could not be checked against its target in the scan phase.
     pub(super) unmarked: HashSet<usize>,
     pub(super) items_skipped: u64,
+    /// Only an undo has any.
+    pub(super) changed_folders: ChangedFolders,
+    pub(super) left_by_undo: u64,
     seq: u64,
 }
 
@@ -76,6 +80,8 @@ pub(super) struct StepPaths<'p> {
     pub(super) target: Option<&'p VfsPath>,
     pub(super) ending: Option<StepEnding>,
     pub(super) made: Option<&'p Entry>,
+    /// An earlier attempt did the step without telling, so nobody knows when.
+    pub(super) was_done_before: bool,
 }
 
 impl<'p> StepPaths<'p> {
@@ -90,6 +96,13 @@ impl<'p> StepPaths<'p> {
     pub(super) fn ending(self, ending: impl Into<Option<StepEnding>>) -> Self {
         let ending = ending.into();
         Self { ending, ..self }
+    }
+
+    pub(super) fn done_before(self) -> Self {
+        Self {
+            was_done_before: true,
+            ..self
+        }
     }
 
     /// `made` as it was found after the step, `None` when that cannot be told.
@@ -114,6 +127,8 @@ impl<'a> ExecutionState<'a> {
             lost_parts: LostParts::default(),
             unmarked: HashSet::new(),
             items_skipped: 0,
+            changed_folders: ChangedFolders::default(),
+            left_by_undo: 0,
             seq: 0,
         }
     }
@@ -269,6 +284,7 @@ impl<'a> ExecutionState<'a> {
         bytes: u64,
         error_code: Option<DomainErrorCode>,
     ) {
+        let is_done = status == JobStepStatus::Done && !paths.was_done_before;
         self.input.reporter.step_done(&JobStep {
             seq: step.seq,
             operation_index: step.operation_index,
@@ -280,18 +296,18 @@ impl<'a> ExecutionState<'a> {
             error_code,
             ending: paths.ending,
             made: paths.made.map(ItemMark::of),
+            ended_at: is_done.then(|| self.input.clock.now()),
         });
     }
 
     /// Records the folder that operation `operation_index` has just made at `path`. One that cannot be looked up
-    /// is not recorded: an undo then leaves it.
-    pub(super) fn folder_made(&self, operation_index: usize, path: &VfsPath) {
-        if let Ok(folder) = self.stat(path)
-            && folder.kind == EntryKind::Directory
-        {
-            let change = FolderChange::Made(ItemMark::of(&folder));
-            self.report_folder(operation_index, path, change);
-        }
+    /// is not recorded: an undo then leaves it. Answers the folder as it was right after.
+    pub(super) fn folder_made(&self, operation_index: usize, path: &VfsPath) -> Option<Entry> {
+        let folder = self.stat(path).ok();
+        let folder = folder.filter(|folder| folder.kind == EntryKind::Directory)?;
+        let change = FolderChange::Made(ItemMark::of(&folder));
+        self.report_folder(operation_index, path, change);
+        Some(folder)
     }
 
     pub(super) fn folder_removed(&self, operation_index: usize, path: &VfsPath) {

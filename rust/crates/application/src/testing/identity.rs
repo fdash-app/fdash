@@ -1,7 +1,7 @@
 //! Users and access policies that a test chooses.
 
 use async_trait::async_trait;
-use fdash_domain::{DomainError, DomainErrorCode, UserId, UserIdentity};
+use fdash_domain::{DomainError, DomainErrorCode, UserId, UserIdentity, VfsPath};
 use tokio::sync::Semaphore;
 
 use super::Recording;
@@ -81,10 +81,11 @@ impl IdentityProvider for HeldIdentityProvider {
     }
 }
 
-/// Records every check and answers with a fixed decision.
+/// Records every check and answers with a fixed decision, except for one path where a test wants that.
 #[derive(Debug)]
 pub struct FixedAccessPolicy {
     allows: bool,
+    denies: Option<(AccessAction, VfsPath)>,
     pub checks: Recording<(AccessAction, AccessResource)>,
 }
 
@@ -97,9 +98,20 @@ impl FixedAccessPolicy {
         Self::new(false)
     }
 
+    /// Allows everything but `action` on `path`.
+    pub fn allow_but(action: AccessAction, path: VfsPath) -> Self {
+        Self {
+            denies: Some((action, path)),
+            ..Self::new(true)
+        }
+    }
+
     fn new(allows: bool) -> Self {
-        let checks = Recording::default();
-        Self { allows, checks }
+        Self {
+            allows,
+            denies: None,
+            checks: Recording::default(),
+        }
     }
 }
 
@@ -111,8 +123,11 @@ impl AccessPolicy for FixedAccessPolicy {
         action: AccessAction,
         resource: AccessResource,
     ) -> Result<(), DomainError> {
+        let is_denied = self.denies.as_ref().is_some_and(|(denied, path)| {
+            *denied == action && matches!(&resource, AccessResource::Path(at) if at == path)
+        });
         self.checks.push((action, resource));
-        self.allows
+        (self.allows && !is_denied)
             .then_some(())
             .ok_or_else(|| denied("Not allowed"))
     }

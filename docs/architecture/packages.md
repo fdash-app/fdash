@@ -46,6 +46,10 @@ WebAssembly plugins in wasmtime: the process of one plugin and the compiler ([We
 
 Plugin repositories (ADR-0047), a module of the core ([Modules of the core](core-modules.md)). `rules/`: the index, which version fits, what is offered, the use cases and the ports `PluginRepositoryClient` and `PluginIndexStore`. `api/`: its three routes. `io/`: `ProcessRepositoryClient` starts the process that asks a repository, `fetcher.rs` runs in it (address rule, redirects, size and checksum), `index_reader.rs` reads an index and leaves broken entries out, `index_store.rs` keeps the last one in `plugins/repositories.json`.
 
+## `fdash-undo` (`rust/modules/undo/`)
+
+The undo of finished jobs (ADR-0055), a module of the core. `api/`: `POST /jobs/:id/undo`. `rules/`: `UndoJob` asks whether the job can be undone, `planner.rs`, `steps_back.rs` and `written_files.rs` make the plan from its records, `looker.rs` looks at what is there now, `view.rs` knows where everything would be in the middle of the undo and `stays.rs` where the things are that do not go back, `left_out.rs` lists those with their reasons. How it plans: [File jobs](file-jobs.md) "The job of an undo".
+
 ## `fdash-server`
 
 The executable. `mode.rs` chooses what it is: the server, a worker (`--fdash-job=<id>`, `worker/`), the core of the desktop app (`desktop`, [Desktop app](desktop.md)), a WebAssembly plugin (`--fdash-plugin=<id>`), the process of a module (`modules.rs`; `--fdash-fetch-plugin` asks a plugin repository) or the compiler of one (`--fdash-compile-plugin`, [WebAssembly plugins](wasm-plugins.md)).

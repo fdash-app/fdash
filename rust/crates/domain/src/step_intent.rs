@@ -103,6 +103,8 @@ pub enum RecordedOutcome {
         /// Only when the step had no source item its result could be compared with (an output of a
         /// plugin, a written file).
         intent: Option<StepIntent>,
+        /// Only then too: what it made. By this a resumed undo knows a folder that it made itself.
+        made: Option<ItemMark>,
     },
     Skipped,
     Started {
@@ -116,6 +118,7 @@ impl RecordedOutcome {
     pub const DONE: Self = Self::Done {
         target: None,
         intent: None,
+        made: None,
     };
 
     pub fn is_done(&self) -> bool {
@@ -136,6 +139,7 @@ pub fn ended_outcome(step: &JobStep, begun: Option<&StepIntent>) -> Option<Recor
         JobStepStatus::Done => Some(RecordedOutcome::Done {
             target,
             intent: begun.filter(|_| step.source.is_none()).cloned(),
+            made: step.made.clone().filter(|_| step.source.is_none()),
         }),
     }
 }
@@ -192,11 +196,20 @@ impl ItemMark {
         differs || self.has_other_number(entry)
     }
 
-    fn has_identity_of(&self, entry: &Entry) -> bool {
+    pub(crate) fn has_identity_of(&self, entry: &Entry) -> bool {
         self.identity.is_some() && self.identity == entry.identity
     }
 
-    fn has_other_number(&self, entry: &Entry) -> bool {
+    /// Whether `entry` was certainly created at another time than the marked item.
+    pub(crate) fn has_other_birth(&self, entry: &Entry) -> bool {
+        self.compare_born(entry) == BornMatch::Other
+    }
+
+    pub(crate) fn has_same_birth(&self, entry: &Entry) -> bool {
+        self.compare_born(entry) == BornMatch::Same
+    }
+
+    pub(crate) fn has_other_number(&self, entry: &Entry) -> bool {
         self.identity.is_some() && entry.identity.is_some() && self.identity != entry.identity
     }
 

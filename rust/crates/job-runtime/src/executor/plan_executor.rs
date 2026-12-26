@@ -11,6 +11,7 @@ use super::plugin_operation::{no_plugins, run_plugin_operation};
 use super::scanner::{PlanTotals, scan_plan};
 use super::transfer::transfer;
 use super::types::{ExecutionInput, ExecutionOutcome, ExecutionStatus};
+use super::undo::run_undo;
 
 /// Executes a validated plan inside a worker (brief 7.5): a cancellable scan phase for totals, a
 /// free-space check, then every operation in order. The first failing step stops the job; steps
@@ -41,6 +42,9 @@ fn run_all(state: &mut ExecutionState<'_>) -> Result<(), DomainError> {
     let is_plugin = |operation: &Operation| matches!(operation, Operation::Plugin(_));
     if state.input.plugins.is_none() && state.input.plan.operations.iter().any(is_plugin) {
         return Err(no_plugins());
+    }
+    if let Some(undo) = &state.input.plan.undo {
+        return run_undo(state, undo);
     }
     if state.input.continues {
         check_done_steps(state)?;
@@ -114,7 +118,10 @@ fn free_space_for(
 
 /// Fails early with `NO_SPACE` when the bytes to copy into a root exceed its free space (brief 7.5),
 /// for copies and for moves across devices, when the provider can tell.
-fn check_free_space(state: &ExecutionState<'_>, totals: &PlanTotals) -> Result<(), DomainError> {
+pub(super) fn check_free_space(
+    state: &ExecutionState<'_>,
+    totals: &PlanTotals,
+) -> Result<(), DomainError> {
     let number = |bytes: u64| Json::Number(from_integer(i64::try_from(bytes).unwrap_or(i64::MAX)));
     for (target, needed) in totals.space_needed() {
         let free = free_space_for(state, target)?;

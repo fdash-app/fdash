@@ -126,6 +126,14 @@ impl KillableJob {
         policy: ConflictPolicy,
         answer: Option<ConflictResolution>,
     ) -> Self {
+        Self::of_plan(place, plan_of(operations, policy), answer)
+    }
+
+    pub(crate) fn of_plan(
+        place: &dyn Place,
+        plan: Plan,
+        answer: Option<ConflictResolution>,
+    ) -> Self {
         let worker = Arc::<Mutex<Worker>>::default();
         let watched = Arc::clone(&worker);
         let hook = move |moment: Moment<'_>| {
@@ -150,7 +158,7 @@ impl KillableJob {
             clock: place.clock(),
             worker,
             id: JobId::parse("job-1").unwrap(),
-            plan: Arc::new(plan_of(operations, policy)),
+            plan: Arc::new(plan),
             answer,
             attempt: 0,
             jobs: core.jobs,

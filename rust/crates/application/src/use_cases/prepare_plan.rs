@@ -6,7 +6,6 @@ use fdash_domain::{
     build_rename_plan, build_transfer_plan,
 };
 
-use super::plan_checks::checked_plan;
 use crate::ports::StoredPlan;
 
 /// What the user asked for; each kind becomes a plan through the domain's plan builder.
@@ -50,7 +49,10 @@ impl PreparePlan {
         request: PlanRequest,
     ) -> Result<StoredPlan, DomainError> {
         let id = PlanId::parse(&self.deps.ids.next())?;
-        let plan = checked_plan(&self.deps, identity, build(id, request)?).await?;
+        let plan = self
+            .deps
+            .checked_plan(identity, build(id, request)?)
+            .await?;
         Ok(self.deps.plans.put(plan, &identity.id).await)
     }
 }

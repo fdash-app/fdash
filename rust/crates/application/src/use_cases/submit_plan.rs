@@ -1,11 +1,10 @@
 //! Turns a pending plan into a queued job.
 
 use fdash_domain::{
-    DomainError, DomainErrorCode, Job, JobId, NewJob, PlanChoices, PlanId, UserIdentity,
-    create_plan_job,
+    DomainError, DomainErrorCode, Job, JobId, JobLabel, NewJob, Plan, PlanChoices, PlanId,
+    UserIdentity, create_plan_job,
 };
 
-use super::plan_checks::checked_plan;
 use crate::JobView;
 use crate::ports::AccessAction;
 
@@ -51,7 +50,10 @@ impl SubmitPlan {
             return Err(DomainError::new(DomainErrorCode::ValidationError, message));
         }
         let plan = stored.plan.separating_links(&choices.separate_links);
-        let plan = checked_plan(deps, identity, plan.without(&choices.excluded)).await?;
+        let plan = deps
+            .checked_plan(identity, plan.without(&choices.excluded))
+            .await?;
+        let label = self.undone_label(identity, &plan).await?;
         let new = NewJob {
             id,
             owner_id: identity.id.clone(),
@@ -62,7 +64,7 @@ impl SubmitPlan {
             .scheduler
             .submit(Job {
                 choices: choices.clone(),
-                ..create_plan_job(new, plan, None)
+                ..create_plan_job(new, plan, label)
             })
             .await?;
         if submitted.owner_id != identity.id {
@@ -72,5 +74,22 @@ impl SubmitPlan {
         }
         deps.plans.delete(plan_id, &identity.id).await;
         chosen_alike(submitted, choices)
+    }
+
+    /// The label of the job that the plan takes back, for the job of an undo. Refused when that job cannot be undone
+    /// any more: it was retried since the preview.
+    async fn undone_label(
+        &self,
+        identity: &UserIdentity,
+        plan: &Plan,
+    ) -> Result<Option<JobLabel>, DomainError> {
+        let Some(undo) = &plan.undo else {
+            return Ok(None);
+        };
+        let control = AccessAction::Control;
+        let undone = self.deps.own_job(identity, &undo.job_id, control).await?;
+        undone.job.undoable_plan()?;
+        self.deps.check_disks(&undone.job).await?;
+        Ok(Some(undone.job.label.clone()))
     }
 }

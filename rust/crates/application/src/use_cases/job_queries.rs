@@ -32,7 +32,7 @@ fn list_limit(part: FinishedJobs) -> usize {
 impl UseCaseDeps {
     /// A job of the user with the access policy's consent; someone else's job looks missing. The view
     /// carries the scheduler's live state while the job runs.
-    pub(crate) async fn own_job(
+    pub async fn own_job(
         &self,
         identity: &UserIdentity,
         id: &JobId,
@@ -59,6 +59,19 @@ impl UseCaseDeps {
             owner_id: job.owner_id.clone(),
         };
         self.access.check(identity, action, resource).await
+    }
+
+    /// With another disk in a drive, what the job did would be judged by the wrong files.
+    pub async fn check_disks(&self, job: &Job) -> Result<(), DomainError> {
+        for (id, disk) in &job.disks {
+            let now = self.roots.disk(id).await;
+            if now.is_some_and(|now| now != *disk) {
+                let message = format!("Another disk is connected as /{id} now");
+                return Err(DomainError::new(DomainErrorCode::IoError, message)
+                    .with_details([("reason", "otherDisk".into())]));
+            }
+        }
+        Ok(())
     }
 
     fn view_of(&self, stored: Job) -> JobView {

@@ -57,7 +57,7 @@ pub use id_generator::IdGenerator;
 pub use identity_provider::{IdentityProvider, RequestMeta};
 pub use job_repository::{
     EndedPageTask, FinishedJobFilter, FinishedJobs, JobListFilter, JobLogEntry, JobOwner,
-    JobRepository, LeftFiles, RecordedStepPage, RecordedStepPageRequest,
+    JobRepository, LeftFiles, RecordedStepPage, RecordedStepPageRequest, StepRecords,
 };
 pub use job_scheduler::{DraftChange, JobScheduler};
 pub use logger::{LogLevel, Logger, error_field};

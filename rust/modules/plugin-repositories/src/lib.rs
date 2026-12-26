@@ -46,6 +46,7 @@ fn connect(parts: ModuleParts<'_>) -> Result<Vec<ModuleRoute>, String> {
         plugins,
         packages,
         offer,
+        core: _,
     } = parts;
     let test_repository = variable(TEST_REPOSITORY_VARIABLE).map(TestRepository::at);
     let test_repository = test_repository.transpose()?;

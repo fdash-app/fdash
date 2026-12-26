@@ -10,7 +10,8 @@
 //   `RUST_MODULES`;
 // - what is generated for Rust from the contracts (`pnpm gen:rust-contracts`);
 // - its end-to-end specs `e2e/*-<name>.spec.ts`, those of the desktop app in `e2e/electron/`, page objects
-//   `e2e/pages/<name>-*.ts`, and its cases and harness files `<name>*.ts` of the conformance suite.
+//   `e2e/pages/<name>-*.ts`, its cases and harness files `<name>*.ts` of the conformance suite
+//   and its fault cases `killed-<name>*.conformance.ts`.
 //
 // With a part in the core the Rust workspace is linted and tested too, in the target folder of the repository, so only
 // the crates of the workspace are compiled again.
@@ -172,6 +173,7 @@ function removeModule() {
     }
   }
   const isOfModule = (file) => file.startsWith(`${name}.`) || file.startsWith(`${name}-`);
+  const isFaultCase = (file) => isOfModule(file.replace(/^killed-/, ""));
   const isSpec = (file) => file.endsWith(`-${name}.spec.ts`);
   for (const [dir, matches] of [
     ["e2e", isSpec],
@@ -179,6 +181,7 @@ function removeModule() {
     ["e2e/pages", (file) => file.startsWith(`${name}-`)],
     ["tooling/conformance/src/cases", isOfModule],
     ["tooling/conformance/src/harness", isOfModule],
+    ["tooling/conformance/src/fault-cases", isFaultCase],
   ]) {
     for (const file of readdirSync(join(copy, dir)).filter(matches)) {
       rmSync(join(copy, dir, file));

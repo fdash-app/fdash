@@ -9,6 +9,7 @@ mod local_env;
 mod operations;
 mod place;
 mod plan_run;
+mod records;
 mod tree;
 
 pub(crate) use env::Env;
@@ -23,4 +24,5 @@ pub(crate) use operations::{
 };
 pub(crate) use place::Place;
 pub(crate) use plan_run::{PlanRun, RunOptions, for_all, once, run_on, run_plan};
+pub(crate) use records::{Records, provider};
 pub(crate) use tree::{Tree, names_in, tree, tree_in, tree_of};

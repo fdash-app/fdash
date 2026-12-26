@@ -65,8 +65,8 @@ category.
 | `fdash-server`         | The executable: composition, HTTP and WebSocket transport, desktop core, worker, WebAssembly plugins.   |
 
 A feature of the core that can be removed is a crate of its own in `rust/modules/<name>/` (ADR-0056), with the layers as folders inside:
-`rules/` (rules, use cases and ports; no I/O), `wire.rs`, `api/` and `io/`. Only `fdash-server` depends on it. So far that is
-`fdash-plugin-repositories`. How one is built and wired in: [Modules of the core](architecture/core-modules.md).
+`rules/` (rules, use cases and ports; no I/O), `wire.rs`, `api/` and `io/`. Only `fdash-server` depends on it. So far there are
+`fdash-plugin-repositories` and `fdash-undo`. How one is built and wired in: [Modules of the core](architecture/core-modules.md).
 
 The files of the crates above belong to domains too: files, settings, jobs, plugins, and what all of them share. `rust-domains.ts` beside
 `RUST_CRATES` says which file belongs where and which domain may use which. The places that break it are listed in its test, and the

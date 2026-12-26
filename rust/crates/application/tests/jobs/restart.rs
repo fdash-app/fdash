@@ -145,6 +145,7 @@ fn stores_what_a_stopping_worker_still_records_in_order_and_answers_it() {
     let ended = |index: usize| RecordedOutcome::Done {
         target: Some(step(index).target),
         intent: None,
+        made: None,
     };
     let started = RecordedOutcome::Started {
         target: step(2).target,
