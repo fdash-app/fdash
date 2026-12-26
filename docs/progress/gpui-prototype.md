@@ -173,21 +173,22 @@ Lines of code without blank lines and comments: `app-model` 5,493 (tests 1,233),
 
 "GPUI has" means read in the source of version 0.3.0, not tried, unless said otherwise.
 
-| Need                    | Windows                                                               | Linux                                                              |
-| ----------------------- | --------------------------------------------------------------------- | ------------------------------------------------------------------ |
-| Screen readers          | GPUI has AccessKit; roles and names are set here; no reader was tried | the same, over AT-SPI; no reader was tried                         |
-| Input methods           | GPUI has it; our text field implements the interface; not tried       | the same (XIM, Wayland text input); not tried                      |
-| Files dropped in        | GPUI has it; not connected                                            | GPUI has it; not connected                                         |
-| Files dragged out       | **GPUI has none**; own OLE code needed                                | Wayland yes, **X11 none**                                          |
-| Files on the clipboard  | GPUI reads them, **does not write them**; own code needed             | reading and writing not verified                                   |
-| Tray icon               | **GPUI has none**; another crate                                      | **GPUI has none**; another crate                                   |
-| Updates                 | nothing; an updater of ours (Electron's updater is lost)              | nothing                                                            |
-| Installer, signing      | nothing; the present installer is made by electron-builder            | nothing; AppImage or packages to be made                           |
-| High DPI                | GPUI follows the scale of the window; not tried                       | the same; tried only at 1x                                         |
-| Old or missing graphics | Direct3D 11; its software fallback was not checked                    | Vulkan or a software driver of the system, which must be installed |
-| Web pages of plugins    | WebView2, tried, see "Web view"                                       | open, see "Web view"                                               |
+| Need                    | Windows                                                               | Linux                                                                   |
+| ----------------------- | --------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| Screen readers          | GPUI has AccessKit; roles and names are set here; no reader was tried | the same, over AT-SPI; no reader was tried                              |
+| Input methods           | GPUI has it; our text field implements the interface; not tried       | the same (XIM, Wayland text input); not tried                           |
+| Files dropped in        | GPUI has it; not connected                                            | GPUI has it; not connected                                              |
+| Files dragged out       | **GPUI has none**; own OLE code needed                                | Wayland yes, **X11 none**                                               |
+| Files on the clipboard  | GPUI reads them, **does not write them**; own code needed             | reading and writing not verified                                        |
+| Tray icon               | **GPUI has none**; another crate                                      | **GPUI has none**; another crate                                        |
+| Updates                 | nothing; an updater of ours (Electron's updater is lost)              | nothing                                                                 |
+| Installer, signing      | nothing; the present installer is made by electron-builder            | nothing; AppImage or packages to be made                                |
+| High DPI                | GPUI follows the scale of the window; not tried                       | the same; tried only at 1x                                              |
+| Old or missing graphics | Direct3D 11; its software fallback was not checked                    | Vulkan or a software driver of the system, which must be installed      |
+| Web pages of plugins    | WebView2, tried, see "Web view"                                       | WebKit, tried, see [native-web-view-linux.md](native-web-view-linux.md) |
 
-**Plugins.** A plugin's own web page needs a web view. On Windows that works ("Web view" below); on Linux it is open. Text and
+**Plugins.** A plugin's own web page needs a web view. On Windows that works ("Web view" below), and on Linux too
+([native-web-view-linux.md](native-web-view-linux.md)). Text and
 images are to be drawn natively, and what becomes a described screen needs no web view at all.
 
 **GPUI itself** is before 1.0 and breaks its API between versions; both crates are pinned. The drawing is 3,657 lines, so
@@ -270,16 +271,13 @@ A runtime of Windows 11, it is not shipped with us; on older systems without it 
      is created below child windows), a transparent place in its drawing and all input forwarded by us; not tried.
 - **Hiding it saves little:** 13 MB of 150. A tab not seen for a while should be closed and opened again at its state.
 - **No streaming:** a long file goes in pieces of 4 MiB through memory. Not tried with video.
-- **It is code for Windows only,** about 960 lines with `unsafe` in one crate. Elsewhere the crate answers that there is
-  no web view.
+- **It is code for Windows only,** about 960 lines with `unsafe` in one crate. Linux has an engine and code of its own.
 
-### Linux, from documentation only
+### Linux
 
-Nothing was built or tried. Child web views of WebKitGTK are X11 only; on Wayland the view needs a GTK window and GTK's
-loop beside GPUI's, and GPUI has no GTK. WPE WebKit looks better: its platform API (stable since 2.54) hands over finished
-frames, which GPUI could draw as a texture with input forwarded by us; menus over it would then need no holes. Open: whether
-GPUI can take such frames without a copy, and distribution: Debian 13 has 2.48, too old, so we would have to ship it. There are reports of
-crashes with some NVIDIA cards. Until then a Linux build could open PDF and plugin pages in the browser or the web app.
+Tried on 2026-12-26 with WebKit in a helper process without a window: it works under Wayland, with menus over the page and no
+holes. Recommendation, measurements and what is open: [native-web-view-linux.md](native-web-view-linux.md), which also says what
+GPUI would need for the same on Windows.
 
 ### Recommendation
 
@@ -309,7 +307,7 @@ Each one leaves a usable app.
 8. **Files in and out:** drop, drag out, clipboard.
 9. **Settings, bookmarks, properties.**
 10. **Shipping on Windows:** installer with a check for WebView2, updates, tray, signing.
-11. **Linux:** build and try WPE WebKit, then decide.
+11. **Linux:** look at the trial on a real desktop ([native-web-view-linux.md](native-web-view-linux.md)), then decide.
 
 ## Opinion
 
