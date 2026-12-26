@@ -4,6 +4,7 @@ import type { FramePage } from "@fdash-app/plugin-sdk/web";
 import type { PDFDocumentProxy, PDFPageProxy } from "pdfjs-dist";
 import { LayerSelection } from "./layer-selection.ts";
 import { FIT_WIDTH, pageInView, placeAfter, savedView, scaleOf, stepZoom, type Zoom } from "./layout.ts";
+import type { PageLayer } from "./page-layer.ts";
 import { type PageShape, PdfPage, shapeOf } from "./pdf-page.ts";
 import { type PageSpan, SelectedPages } from "./selected-pages.ts";
 
@@ -13,6 +14,9 @@ const STAGE_PADDING_PX = 24;
 /** Pages this near the view are drawn, and those beyond the second are let go again, in heights of the view. */
 const DRAWN_NEAR = "100% 0px";
 const KEPT_NEAR = "300% 0px";
+
+/** Where in the view a part of the text is shown that was not seen. */
+const BEFORE = 0.3;
 
 export class PdfView {
   readonly #stage: HTMLElement;
@@ -31,6 +35,8 @@ export class PdfView {
   #keep: FramePage["saveState"] | undefined;
   /** Called when another page is in view, or the zoom is another. */
   onChanged: () => void = () => undefined;
+  /** Called when the text of a page came or is let go. */
+  onLayers: () => void = () => undefined;
 
   constructor(stage: HTMLElement, pdf: PDFDocumentProxy, first: PDFPageProxy, tell: (note?: string) => void) {
     this.#stage = stage;
@@ -42,6 +48,7 @@ export class PdfView {
       onLayer: ({ element }: { readonly element: HTMLElement }, isThere: boolean) => {
         if (isThere) this.#selection.add(element);
         else this.#selection.remove(element);
+        this.onLayers();
       },
     };
     this.#pages = Array.from({ length: pdf.numPages }, (_, index) => new PdfPage(index, owner));
@@ -111,6 +118,36 @@ export class PdfView {
     const target = this.#pages[Math.min(this.count - 1, Math.max(0, index))];
     if (target === undefined) return;
     this.#stage.scrollTop = this.#topOf(target) - STAGE_PADDING_PX / 2;
+    this.update();
+  }
+
+  /** Whether a page is not far away. */
+  isKept(index: number): boolean {
+    return this.#kept.has(index);
+  }
+
+  /** The text of a page, read now when it was not yet. */
+  async textOf(index: number): Promise<PageLayer | undefined> {
+    return this.#pages[index]?.readText();
+  }
+
+  layerOf(index: number): PageLayer | undefined {
+    return this.#pages[index]?.layer;
+  }
+
+  /** The pages whose text is there. */
+  layers(): (readonly [index: number, layer: PageLayer])[] {
+    return this.#pages.flatMap(({ layer }, index) => (layer === undefined ? [] : [[index, layer] as const]));
+  }
+
+  /** Scrolls a part of the text into view, unless it is seen already, with some of what lies before it. */
+  reveal(range: Range): void {
+    const part = range.getBoundingClientRect();
+    const seen = this.#stage.getBoundingClientRect();
+    if (part.top < seen.top || part.bottom > seen.bottom)
+      this.#stage.scrollTop += part.top - seen.top - seen.height * BEFORE;
+    if (part.left < seen.left || part.right > seen.right)
+      this.#stage.scrollLeft += part.left - seen.left - seen.width * BEFORE;
     this.update();
   }
 

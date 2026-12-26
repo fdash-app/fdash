@@ -1,4 +1,5 @@
 import { expect, type FrameLocator, type Locator, type Page } from "@playwright/test";
+import { type Marks, type PanelRow, panelRow, seenMarks } from "./viewer-find.ts";
 import { Viewers } from "./viewers.ts";
 
 const TITLE = "PDF viewer";
@@ -68,7 +69,19 @@ export class PdfViewerPage {
     return this.#frame.getByRole("note");
   }
 
-  button(name: "Previous page" | "Next page" | "Zoom in" | "Zoom out" | "Fit to width" | "Retry"): Locator {
+  /** The row "Find" under the header, its field and what is said about the search. */
+  get find(): PanelRow {
+    return panelRow(this.#frame, "Find");
+  }
+
+  /** The matches marked in the view, once they are these. */
+  async expectMarked(marks: Marks): Promise<void> {
+    await expect.poll(() => seenMarks(this.#frame.getByRole("main"))).toEqual(marks);
+  }
+
+  button(
+    name: "Find" | "Previous page" | "Next page" | "Zoom in" | "Zoom out" | "Fit to width" | "Retry",
+  ): Locator {
     return this.#frame.getByRole("button", { name, exact: true });
   }
 

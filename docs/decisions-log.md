@@ -1126,3 +1126,6 @@ Significant decisions get an ADR in `adr/` instead.
 - 2026-12-26: Copying from a PDF gives plain text only. Reason: the browser's HTML has the transparent colour of the layer, so it would be pasted unseen.
 - 2026-12-26: "Select all" in a PDF reads the text of at most 100 pages, and the header says so. Reason: each page is some hundred elements, and a browser copies only what is in the page.
 - 2026-12-26: The picture of a PDF page is hidden from screen readers, except on a page without text. Reason: the text over it says the same.
+- 2026-12-26: The PDF viewer searches in its page, by its own code, and shares no code with the text viewer. Reason: that one asks the core to search the file's bytes; alike are only the row and its keys, which are not worth a new part of the SDK.
+- 2026-12-26: "Find" in a PDF searches while typing in every document, without "Press Enter". Reason: the texts of the pages are read once and kept, so only the first search of a long document takes a while, and it can be stopped.
+- 2026-12-26: "Find" in a PDF finds over line ends but not over page ends. Reason: between two pages stand headers, footers and page numbers, so little would be found for much work.

@@ -1,5 +1,6 @@
 import { expect, type FrameLocator, type Locator, type Page } from "@playwright/test";
 import { Touch } from "./touch.ts";
+import { type Marks, type PanelRow, panelRow, seenMarks } from "./viewer-find.ts";
 import { Viewers } from "./viewers.ts";
 
 interface Box {
@@ -9,15 +10,6 @@ interface Box {
   readonly bottom: number;
 }
 
-interface Mark {
-  getBoundingClientRect(): Box;
-}
-
-interface Marks {
-  readonly current: readonly string[];
-  readonly found: readonly string[];
-}
-
 /** An element as far as the text at a point of it is asked for (the e2e code has no DOM types). */
 interface Scroller {
   getBoundingClientRect(): Box;
@@ -25,15 +17,6 @@ interface Scroller {
   readonly ownerDocument: {
     elementFromPoint(x: number, y: number): { readonly textContent: string | null } | null;
   };
-}
-
-/** A row under the header of the viewer. */
-interface PanelRow {
-  readonly row: Locator;
-  readonly field: Locator;
-  /** What came of it. */
-  readonly outcome: Locator;
-  readonly button: (label: string) => Locator;
 }
 
 /** The text viewer on a file it does not load whole: what is seen of it, and the bar that stands for all of it. */
@@ -83,9 +66,7 @@ export class LargeText {
 
   /** The row under the header with this name ("Go to line"), its field and what came of it. */
   panel(name: string): PanelRow {
-    const row = this.#frame.getByRole("region", { name, exact: true });
-    const button = (label: string) => row.getByRole("button", { name: label, exact: true });
-    return { row, field: row.getByRole("textbox"), outcome: row.getByRole("status"), button };
+    return panelRow(this.#frame, name);
   }
 
   /** What is selected, said under the text. */
@@ -102,36 +83,19 @@ export class LargeText {
     }).toPass({ timeout: 10_000 });
   }
 
-  /** The texts marked as the match the reader is at and as other ones, without those that are only near the view. */
-  async #marks(): Promise<Marks> {
-    return this.text.evaluate((element: Scroller) => {
-      const view = element.getBoundingClientRect();
-      const { highlights } = (globalThis as unknown as { CSS: { highlights: Map<string, Iterable<Mark>> } })
-        .CSS;
-      const seen = (name: string) =>
-        [...(highlights.get(name) ?? [])]
-          .filter((mark) => {
-            const { left, right, top, bottom } = mark.getBoundingClientRect();
-            return left >= view.left && right <= view.right && top >= view.top && bottom <= view.bottom;
-          })
-          .map(String);
-      return { current: seen("current"), found: seen("found") };
-    });
-  }
-
   async expectMarked(marks: Marks): Promise<void> {
-    await expect.poll(() => this.#marks()).toEqual(marks);
+    await expect.poll(() => seenMarks(this.text)).toEqual(marks);
   }
 
   /** At least so many other matches are marked in the view. */
   async expectManyMarked(text: string, least: number): Promise<void> {
-    const count = async () => (await this.#marks()).found.filter((mark) => mark === text).length;
+    const count = async () => (await seenMarks(this.text)).found.filter((mark) => mark === text).length;
     await expect.poll(count).toBeGreaterThanOrEqual(least);
   }
 
   /** The match the reader is at can be seen. */
   async expectMarkInView(text: string): Promise<void> {
-    await expect.poll(async () => (await this.#marks()).current).toEqual([text]);
+    await expect.poll(async () => (await seenMarks(this.text)).current).toEqual([text]);
   }
 
   /** Lets fdash's searches of the text wait until they are released. */

@@ -213,6 +213,14 @@ Web side:
     nearest place in it (`place-beside.ts`). Copying gives plain text, as the styled one is transparent.
   - Selected pages (`selected-pages.ts`) keep their text however far away they are, and those between that were never seen are
     read, at most 100; when that is not all, the header says so.
+  - Search looks and answers as in the text viewer (`search-panel.ts`); `search-tool.ts` joins it to the document.
+    `document-search.ts` goes through the pages from the one in view on and then counts, with a pause every 8 ms of work
+    (`pace.ts`), and ends when the query changes. The text of a page (`document-texts.ts`) is read once and kept.
+    `find-text.ts` makes the query an expression over the pieces of a page joined with line ends (`page-text.ts`): case is
+    ignored, accents are not, a space is also a line end, a word broken by a hyphen at a line end is found, and typed quotes
+    find printed ones. Not found: what goes over the end of a page, and text in pictures.
+  - Matches (`found-marks.ts`) are custom highlights (`found`, `current`) in the text layer, which is made at once for the page
+    of the current match. Closing "Find" selects that match.
 
 File types and icons (OQ-7):
 

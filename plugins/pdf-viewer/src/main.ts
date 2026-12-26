@@ -11,6 +11,8 @@ import { bindControls } from "./controls.ts";
 import { PDFJS_DATA_FILES, pdfjsDataUrls } from "./pdf-data.ts";
 import { pdfInput } from "./pdf-input.ts";
 import { PdfView } from "./pdf-view.ts";
+import { SearchPanel } from "./search-panel.ts";
+import { bindSearch } from "./search-tool.ts";
 
 /**
  * The PDF viewer's page (brief 8.7, M1-17): pdf.js reads the document fdash opened it on through a
@@ -37,6 +39,21 @@ const controls = {
   position,
   zoom: element("zoom"),
 };
+
+const find = new SearchPanel(
+  {
+    row: element("find-panel"),
+    field: element<HTMLInputElement>("find-field"),
+    opener: element<HTMLButtonElement>("find"),
+    closer: element("find-close"),
+    previous: element("find-previous"),
+    next: element("find-next"),
+    matchCase: element("find-case"),
+    stop: element("find-stop"),
+    outcome: element("find-outcome"),
+  },
+  () => pages.focus(),
+);
 
 /** The document being opened or shown, and the transport of its ranges (none for a whole read). */
 let loading: PDFDocumentLoadingTask | undefined;
@@ -71,6 +88,7 @@ async function open(access: FileAccess, page: FramePage): Promise<void> {
     const pdf = await task.promise;
     const view = new PdfView(pages, pdf, await pdf.getPage(1), (note) => chrome.note(note));
     bindControls(view, controls);
+    bindSearch(pdf, view, find);
     pages.addEventListener("scroll", () => view.update(), { passive: true });
     new ResizeObserver(() => view.layout()).observe(pages);
     shown = true;

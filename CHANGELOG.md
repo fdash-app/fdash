@@ -34,6 +34,7 @@ break things, which "Breaking changes" then names first; a new patch version (0.
 - A plugin's tab can move to a window of its own and back, as a viewer can: "Move to a new window" in its header or in the menu of its tab. What you were doing goes along, and previews of plans, questions and the progress of its jobs show in that window. Closing the window closes the plugin; "Attach back" returns it to its panel.
 - For plugin authors: in a window of its own `invokeCommand`, `startTask` and `cancelTask` now work, for viewers too. `openPath` and commands that open a page are still refused.
 - Text in the PDF viewer can be selected and copied, with the mouse, by a long press or with "Select all", over several pages too. A screen reader reads the text of the pages.
+- "Find" (Ctrl+F) in the PDF viewer searches the whole document, marks the matches on the pages, counts them and goes from one to the next. A document without text, such as a scan, says so.
 
 ### Changed
 
