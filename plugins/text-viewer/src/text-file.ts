@@ -97,8 +97,9 @@ export class TextFile {
     const mark = byteOrderMark(start);
     this.#isBinary = (mark === undefined || mark.encoding === "utf-8") && looksBinary(start);
     this.#start = mark?.bytes ?? 0;
-    this.#isDecided = mark !== undefined || this.#isBinary;
-    this.#encoding = mark?.encoding ?? (this.#isBinary ? "windows-1252" : "utf-8");
+    // Its bytes tell the encoding of a binary file too: text with many controls keeps its accents.
+    this.#isDecided = mark !== undefined;
+    this.#encoding = mark?.encoding ?? "utf-8";
     this.#isSmall = false;
     if (this.end <= SMALL_BYTES) {
       const whole = await this.#bytes.read(0, this.end, signal);

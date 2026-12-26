@@ -101,6 +101,26 @@ describe("TextFile", () => {
     expect(textOf(await allFrom(binary, 0))).toBe("␡ELF␀␁␂ÿ");
   });
 
+  it.each([
+    ["small", 10],
+    ["large", 200_000],
+  ])("keeps the accents of a %s UTF-8 file with controls, and calls it binary", async (_, lines) => {
+    // As a manual page prints a bold letter: twice, with a backspace between.
+    const line = "N\bNázev příkazu s popisem, který je na jednom řádku\n";
+    const text = await opened(TestFile.of(line.repeat(lines)));
+    expect(text.isBinary).toBe(true);
+    expect(text.encoding).toBe("utf-8");
+    const block = await text.blockAfter(await text.edgeAt(0));
+    expect(block?.lines[0]?.text).toBe("N␈Název příkazu s popisem, který je na jednom řádku\n");
+  });
+
+  it("reads a large binary file that is no UTF-8 as Windows-1252", async () => {
+    const bytes = new Uint8Array(4 * 1024 * 1024).map((_, at) => (at * 37) % 256);
+    const text = await opened(TestFile.of(bytes));
+    expect(text.isBinary).toBe(true);
+    expect(text.encoding).toBe("windows-1252");
+  });
+
   it("decides the encoding of a large file by the first part that tells it", async () => {
     const size = 4 * 1024 * 1024;
     const plain = (from: number, to: number) =>
