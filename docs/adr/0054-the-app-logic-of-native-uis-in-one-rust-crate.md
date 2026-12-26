@@ -23,6 +23,11 @@ The drawing has to stay small and replaceable without making it hard to read.
    part and web-core shrinks. Two implementations are a state to pass through, not to stay in.
 5. The prototype has a Cargo workspace of its own, and nothing that ships depends on it.
 6. Components are our own small kit on `gpui`; `gpui-component` is not used.
+7. The native desktop app stays with GPUI (owner, 2026-12-26). Text and images get native viewers. A PDF and the pages of
+   plugins are shown in a web view, in the same sandboxed frame and over the same protocol as in the web app, served by
+   the core through the app and not over the network.
+8. The web view is a crate of its own that knows nothing of fdash. On Windows it is WebView2 in a child window, started
+   with the first page and ended with the last. What GPUI draws over it gets a hole cut into it.
 
 ## Alternatives considered
 
@@ -35,11 +40,21 @@ The drawing has to stay small and replaceable without making it hard to read.
 - **`gpui-component`.** Has nearly all controls, but its base brings Markdown, HTML and editor crates; six controls were
   enough. To be looked at again when forms of plugins must be edited.
 
+- **wry or `gpui-wry` for the web view.** Less code of ours, but wry blocks the window's thread while the browser starts
+  and hides the keys and focus we need; the other is a fork of it.
+- **WebView2 as a layer below GPUI (composition hosting).** Needs no holes, but a change in GPUI and all input forwarded.
+  To be looked at if holes are not good enough on a real screen.
+- **The PDF viewer of Edge.** Keeps keys for itself, looks different from the web app and needs about 90 MB more.
+
 ## Consequences
 
-- Another framework or a phone app is a new drawing: about 3,600 lines in GPUI, 225 as text.
+- Another framework or a phone app is a new drawing: about 3,700 lines in GPUI, 225 as text.
 - The crate runs in tests without a window, and compiles to WebAssembly without imports (0.67 MB compressed).
 - While both exist, a change of a rule in web-core needs the same change in the crate; the vectors show only what they
   cover.
-- Web pages of plugins have no place in a native app without a web view, so described screens (ADR-0050) come first.
+- An open page costs a browser: 6 processes and 150 to 180 MB on Windows, given back when it closes. Described screens
+  (ADR-0050) cost none and stay the better way for plugins.
+- Holes are rectangles with hard edges, and every new kind of popup has to use them.
+- Linux has no web view yet; WPE WebKit is the candidate, from documentation only.
+- The trial ran without a screen; a look at it on a real one comes before the web view goes into the app.
 - Updates, installers, tray, and dragging and copying files to other programs have to be built before Electron can go.

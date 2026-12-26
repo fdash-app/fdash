@@ -7,7 +7,7 @@ draw of a plugin's screen is in [gpui-elements.md](gpui-elements.md). Nothing th
 ## Where it is and why there
 
 `apps/desktop-native/` is a Cargo workspace of its own. The core's workspace (`rust/`) neither builds nor locks GPUI's
-dependencies (699 crates with ours), its rules about crates (`RUST_CRATES`) stay as they are, and deleting the folder
+dependencies (703 crates with ours), its rules about crates (`RUST_CRATES`) stay as they are, and deleting the folder
 removes the trial. It uses three crates of the core by path: `fdash-contracts`, `fdash-domain` and `fdash-json`.
 `pnpm check` lints its tools, does not build it and leaves out the generated `shared/`. Its own checks, run in that folder:
 
@@ -165,8 +165,9 @@ How to read them:
   it; the rest is the peak of one JSON answer, which the allocator keeps. The core sends all entries of a local folder at
   once whatever `limit` says. Pages from the core would bring most of it back, for every client. Not changed here.
 
-Lines of code without blank lines and comments: `app-model` 5,493 (tests 1,233), `core-link` 898 (176), `gpui-ui` 3,559
-(142), `text-ui` 225 (48), tools 373. For comparison: `web-core` about 11,700, `ui-kit` 6,200, `apps/web` 16,800, with far more features.
+Lines of code without blank lines and comments: `app-model` 5,493 (tests 1,233), `core-link` 1,092 (223), `gpui-ui` 3,657
+(142), `text-ui` 225 (48), `web-view` 959, the trial of the web view 1,206, tools 373. For comparison: `web-core` about
+11,700, `ui-kit` 6,200, `apps/web` 16,800, with far more features.
 
 ## What is missing to replace Electron
 
@@ -184,25 +185,134 @@ Lines of code without blank lines and comments: `app-model` 5,493 (tests 1,233),
 | Installer, signing      | nothing; the present installer is made by electron-builder            | nothing; AppImage or packages to be made                           |
 | High DPI                | GPUI follows the scale of the window; not tried                       | the same; tried only at 1x                                         |
 | Old or missing graphics | Direct3D 11; its software fallback was not checked                    | Vulkan or a software driver of the system, which must be installed |
-| Web pages of plugins    | **lost**, see below                                                   | **lost**                                                           |
+| Web pages of plugins    | WebView2, tried, see "Web view"                                       | open, see "Web view"                                               |
 
-**Plugins.** A plugin's own web page cannot be shown without a web view. The built-in and external viewers that are pages
-today (images, video, documents, Shelve's present page) would be missing until they are described screens or drawn
-natively; video and rich documents are hard natively. The ways out are a system web view only for such pages (WebView2,
-WebKitGTK) or opening them in the browser. This is the largest cost of a change, larger than the file manager itself.
+**Plugins.** A plugin's own web page needs a web view. On Windows that works ("Web view" below); on Linux it is open. Text and
+images are to be drawn natively, and what becomes a described screen needs no web view at all.
 
-**GPUI itself** is before 1.0 and breaks its API between versions; both crates are pinned. The drawing is 3,559 lines, so
+**GPUI itself** is before 1.0 and breaks its API between versions; both crates are pinned. The drawing is 3,657 lines, so
 an upgrade or another framework touches those and not the model.
 
 ## Licences
 
 Every licence in the lock file allows use in an AGPL-3.0-or-later program: GPUI is Apache-2.0, the collation data of ICU
-Unicode-3.0, the icons (Lucide) ISC, three crates MPL-2.0. The text field follows GPUI's example `input.rs` (Apache-2.0).
+Unicode-3.0, the icons (Lucide) ISC, three crates MPL-2.0. The web view added three crates to
+the lock file, all MIT: `webview2-com` 0.39.1 (19 KB), `webview2-com-sys` 0.39.1 (5.8 MB, with Microsoft's loader) and
+`webview2-com-macros` 0.8.1 (3 KB); the sizes are those of the downloads. The text field follows GPUI's example `input.rs` (Apache-2.0).
 A shipped app would need its notices in `THIRD-PARTY-NOTICES.md`.
+
+## Web view
+
+The owner stays with GPUI (2026-12-26): text and images get native viewers, PDF and the pages of plugins a web view. This
+trial asks whether that works on Windows. Code: `crates/web-view` (the web view as a part of a window, nothing of fdash
+in it) and the example `web_view` of `gpui-ui`. The app itself does not use it yet.
+
+**Answer: it works, with one real cost.** The web view is a window of its own above everything GPUI draws, so each menu,
+tooltip or dialog over it needs a hole cut into it. The rest is as in the web app: the same built pages, the same frame
+protocol and the same sandbox, served by the unchanged core.
+
+### How it is built
+
+- WebView2 through `webview2-com`, in a child window of ours. Not wry: it blocks the window's thread while the browser
+  starts and does not offer the keys and the focus this needs. Not `gpui-wry`: a fork of wry, and its own description
+  says the web view lies on top of GPUI.
+- The app's own page holds `<iframe sandbox="allow-scripts">`, as the web app does. Its address is
+  `https://fdash.localhost`, and every request is answered by the app, from the core over the link; nothing listens on
+  the network and everything else is refused. A scheme of our own (`fdash:`) does not work: WebView2 lets no sandboxed
+  frame (its origin is `null`) fetch from it.
+- WebView2 takes an answer only whole. Open or long ranges of a file are therefore cut to 4 MiB; the reader asks again.
+- The browser starts with the first page and ends with the last one. All web views of the app share one browser.
+
+### What was tried
+
+Windows 11, WebView2 159.0.4402.78, 2026-12-26, with the pages of the built-in PDF viewer (pdf.js) and text viewer.
+**The owner's session was locked and disconnected, so nothing was drawn on a screen.** Keys and mouse were messages posted
+to the windows, and pictures came from `PrintWindow`, in which GPUI's part stays black.
+
+| Question                       | Result                                                                                                                                                                                                                          |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Place and size                 | right after moving and resizing the window, dragging the splitter and a simulated change from 100 to 150 % and back; sharp at 150 %                                                                                             |
+| Menu or tooltip over it        | without a hole it is hidden and clicks go to the page; with a hole (`SetWindowRgn`) the page is really cut and the mouse reaches the app                                                                                        |
+| Dialog over it                 | a picture of the page can replace it (`CapturePreview`), but took 364 to 404 ms; a hole is there at once                                                                                                                        |
+| Tab                            | goes into the page and, past its last element, back into the app                                                                                                                                                                |
+| Escape and the page's keys     | come back through the frame protocol, as in the web app                                                                                                                                                                         |
+| F6, F10, Alt, Alt+F4           | taken by the app before the page sees them                                                                                                                                                                                      |
+| A click beside the page        | the app has to take the focus back itself; GPUI does not                                                                                                                                                                        |
+| Frame protocol 2               | `ready`, `init`, `file.url`, `state.save`, `key`, `focus.enter`, `focus.leave`, `theme`                                                                                                                                         |
+| Light and dark                 | the page follows; opened dark, no picture was light, at one picture in about 250 ms, so a single light frame is not excluded. In private mode the browser ignored the app's choice and followed Windows: private mode stays off |
+| A page that tries to break out | origin `null`; no access to the app's page, storage, top navigation, network, JSON routes of the core or new windows; its messages to the browser's host do not reach the app                                                   |
+
+The PDF viewer of Edge works too, from the core's `fs/content` with `disposition=inline`, but keeps Escape and F3 for
+itself, does not follow our look and costs about 90 MB more.
+
+| Cost, private memory                             | Processes | Memory        |
+| ------------------------------------------------ | --------- | ------------- |
+| App without a page                               | 1         | 41 MB         |
+| App while a page is open                         | 1         | 43 MB         |
+| Browser before the first page                    | 0         | 0             |
+| Browser with the text page                       | 6         | 150 MB        |
+| The same, hidden and suspended                   | not noted | 137 MB        |
+| Browser with a PDF in the plugin's page          | 6         | 162 to 179 MB |
+| Browser with a PDF in Edge's viewer              | 8         | about 270 MB  |
+| Browser just after closing, and one second later | 3, then 0 | 76 MB, then 0 |
+
+The app here is the window of the trial, not the app measured above. The core comes on top (2 to 3 MB here). From the key to the loaded page: 204 to 380 ms when the browser has to start,
+50 to 115 ms while it runs. So a PDF costs more than the whole native app with 100,000 files, but only while it is open.
+A runtime of Windows 11, it is not shipped with us; on older systems without it an installer has to bring it.
+
+### What does not work, and the ways round it
+
+- **Nothing of GPUI can lie above the web view.** Ways round it:
+  1. a hole of the size of the popup (tried). Rectangular, with a hard edge and no soft shadow, and it has to move with
+     the popup, possibly one frame late;
+  2. a window of its own for each menu. No limits on looks; focus, closing and placing have to be handled; not tried;
+  3. composition hosting, with the browser as a layer below GPUI. The clean way, but it needs a change in GPUI (its layer
+     is created below child windows), a transparent place in its drawing and all input forwarded by us; not tried.
+- **Hiding it saves little:** 13 MB of 150. A tab not seen for a while should be closed and opened again at its state.
+- **No streaming:** a long file goes in pieces of 4 MiB through memory. Not tried with video.
+- **It is code for Windows only,** about 960 lines with `unsafe` in one crate. Elsewhere the crate answers that there is
+  no web view.
+
+### Linux, from documentation only
+
+Nothing was built or tried. Child web views of WebKitGTK are X11 only; on Wayland the view needs a GTK window and GTK's
+loop beside GPUI's, and GPUI has no GTK. WPE WebKit looks better: its platform API (stable since 2.54) hands over finished
+frames, which GPUI could draw as a texture with input forwarded by us; menus over it would then need no holes. Open: whether
+GPUI can take such frames without a copy, and distribution: Debian 13 has 2.48, too old, so we would have to ship it. There are reports of
+crashes with some NVIDIA cards. Until then a Linux build could open PDF and plugin pages in the browser or the web app.
+
+### Recommendation
+
+Go on with WebView2 in a child window. Show PDF with the page of the plugin, not with Edge's viewer: one behaviour with the
+web app, its keys and look, less memory. Cut holes for menus, tooltips and dialogs, from one place in the kit. Look at
+composition hosting only if the hard edges or a late hole disturb on a real screen.
+
+### Not checked
+
+What a person sees on a screen; a real keyboard and mouse, Shift+Tab, input methods, touch, screen readers; a second
+monitor with another scale (only simulated); drop-down lists of a page; a flash of single frames; large PDF files and video;
+several web views at once; frame rate of the app while a page is open.
+
+## Next steps of the native app
+
+Each one leaves a usable app.
+
+1. **Look at the trial on a real screen,** with real keys, mouse and a second monitor. Half an hour with the owner; it
+   confirms or changes the choice above.
+2. **Native text viewer:** large files, search, wrapping, the state of the tab.
+3. **Native image viewer:** fit, zoom, next and previous.
+4. **Frame protocol in the app model:** what the trial has in its example, held to web-core's `frame-host` by vectors.
+5. **PDF in a tab:** the web view in the real window, holes from the kit's menu, tooltip and dialog, closed after a while unseen.
+6. **Other pages of plugins:** the calls for tabs, jobs and settings; then Shelve's page if it is still one.
+7. **Described screens that can be edited:** fields and cells.
+8. **Files in and out:** drop, drag out, clipboard.
+9. **Settings, bookmarks, properties.**
+10. **Shipping on Windows:** installer with a check for WebView2, updates, tray, signing.
+11. **Linux:** build and try WPE WebKit, then decide.
 
 ## Opinion
 
-Worth going on with, not worth switching to now. Memory, start and download are clearly better, and the slice was
-small because the logic is not in the drawing. What Electron gives for free (web pages of plugins, updates, installers,
-dragging files out, a proven reader and input method support) is most of the remaining work. Sensible order: described
-screens for plugins, then the app model as WebAssembly in the web app, and the decision about Electron after both.
+The owner decided on 2026-12-26 to stay with GPUI for the native app; when it replaces Electron is open. Memory, start
+and download are clearly better, and the slice was small because the logic is not in the drawing. What Electron gives for
+free (updates, installers, dragging files out, a proven reader and input method support, web pages on Linux) is most of
+the remaining work.

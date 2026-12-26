@@ -1040,3 +1040,4 @@ Significant decisions get an ADR in `adr/` instead.
 - 2026-12-25: The two stages of the image that run cargo have a registry cache each. Reason: they run at the same time and cargo locks a file outside the folder, so one stopped with "File exists" when both unpacked the same crate.
 - 2026-12-26: The GPUI prototype starts only with `drives: false` in its own data folder, and its first start offers the home folder read-only. Reason: a mistake of a prototype must not be able to delete the owner's files.
 - 2026-12-26: The GPUI prototype is a Cargo workspace of its own outside `pnpm check`. Reason: 699 crates would slow every check for something that does not ship.
+- 2026-12-26: The web view of the GPUI prototype uses `webview2-com` directly, not wry. Reason: wry blocks the window while the browser starts and does not hand over the keys and the focus.
