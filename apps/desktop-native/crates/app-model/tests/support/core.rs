@@ -162,6 +162,9 @@ pub fn answer(
         }
         CoreCall::TextToken(path) => contents.token(&path.to_string()),
         CoreCall::TextOptions => contents.options(None),
+        CoreCall::SaveTextOption { .. } if contents.is_saving_refused => {
+            return Err(CoreFailure::default());
+        }
         CoreCall::SaveTextOption { .. } => contents.options(body.as_ref()),
         CoreCall::Submit { .. } => job("j1", "succeeded", ""),
         CoreCall::ChangeJob { .. } | CoreCall::AnswerJob { .. } => job("j1", "running", ""),

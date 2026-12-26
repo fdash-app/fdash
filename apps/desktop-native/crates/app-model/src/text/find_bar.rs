@@ -18,6 +18,8 @@ pub struct FindBar {
     typed: Option<u64>,
     long: Option<u64>,
     is_long: bool,
+    /// Something is typed that a large file is not searched for by itself.
+    waits_for_enter: bool,
 }
 
 impl FindBar {
@@ -33,14 +35,13 @@ impl FindBar {
         self.text = text.chars().take(most).collect();
         self.take(search, scans);
         self.typed = is_small.then_some(now + TYPED_MS);
-        if !is_small && !self.text.is_empty() {
-            search.say("Press Enter to search");
-        }
+        self.waits_for_enter = !is_small && !self.text.is_empty();
     }
 
     /// What is typed is another query than the last one: what was found of that is forgotten.
     pub fn take(&mut self, search: &mut Search, scans: &mut Scans) {
         self.typed = None;
+        self.waits_for_enter = false;
         let query = Query {
             text: self.text.clone(),
             match_case: self.match_case,
@@ -81,7 +82,9 @@ impl FindBar {
     }
 
     pub fn outcome(&self, search: &Search) -> String {
-        if self.is_long && search.outcome().is_empty() {
+        if self.waits_for_enter {
+            "Press Enter to search".to_owned()
+        } else if self.is_long && search.outcome().is_empty() {
             "Searching…".to_owned()
         } else {
             search.outcome().to_owned()

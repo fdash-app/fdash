@@ -118,9 +118,7 @@ impl Contents {
 
     /// The settings of the plugin, after a change when there is one.
     pub fn options(&mut self, patch: Option<&Json>) -> String {
-        if let Some(patch) = patch
-            && !self.is_saving_refused
-        {
+        if let Some(patch) = patch {
             let patch = PluginSettingsPatchDto::parse(patch.clone()).unwrap();
             for (name, value) in patch.values.iter() {
                 let is_on = matches!(value, Some(FormValueDto::Bool(true)));
@@ -133,7 +131,7 @@ impl Contents {
         }
         let (wrap, numbers) = self.options;
         format!(
-            r#"{{"revision":{},"schema":{{"type":"object","properties":{{}}}},"values":{{"wordWrap":{wrap},"lineNumbers":{numbers}}},"sets":{{}},"secrets":{{}}}}"#,
+            r#"{{"revision":{},"schema":{{"type":"object","properties":{{}}}},"values":{{"wordWrap":{wrap},"lineNumbers":{numbers}}},"sets":{{"phone":{{}}}},"secrets":{{}}}}"#,
             self.revision
         )
     }

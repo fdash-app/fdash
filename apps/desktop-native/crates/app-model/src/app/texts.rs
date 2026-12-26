@@ -27,7 +27,7 @@ pub(super) struct SavedOptions {
     /// Known once they are read.
     revision: Option<u64>,
     /// The change under way.
-    saving: Option<TextOption>,
+    saving: Option<(TextOption, bool)>,
 }
 
 impl App {
@@ -52,6 +52,15 @@ impl App {
                 text.rest();
             }
         }
+        let options = self.text_options.options;
+        self.settle_shown_texts(options);
+        // A text may have switched them.
+        if self.text_options.options != options {
+            self.settle_shown_texts(self.text_options.options);
+        }
+    }
+
+    fn settle_shown_texts(&mut self, options: TextOptions) {
         for side in Side::BOTH {
             let tab = self.workspace.panel(side).active();
             let TabContent::Text { path, place, .. } = &tab.content else {
@@ -61,7 +70,6 @@ impl App {
                 continue;
             }
             let (id, path) = (tab.id.clone(), path.clone());
-            let options = self.text_options.options;
             let (now, place) = (self.now, *place);
             let text = self.texts_shown.entry(id.clone());
             let text = text.or_insert_with(|| TextViewer::new(place, options, now));
@@ -194,7 +202,7 @@ impl App {
     fn save_option(&mut self, option: TextOption, is_on: bool) {
         // Without the saved ones it holds until the app ends.
         if let Some(revision) = self.text_options.revision {
-            self.text_options.saving = Some(option);
+            self.text_options.saving = Some((option, is_on));
             let request = CoreCall::SaveTextOption {
                 revision,
                 option,
@@ -219,15 +227,18 @@ impl App {
         if let Ok(CoreReply::TextOptions { revision, options }) = result {
             self.text_options.revision = Some(revision);
             let wanted = self.text_options.options;
+            // Another one than was asked for is what the core insists on.
+            let is_saved = saved.is_none_or(|(option, is_on)| options.is_on(option) == is_on);
             let unsaved = [TextOption::WordWrap, TextOption::LineNumbers]
                 .into_iter()
                 .find(|option| wanted.is_on(*option) != options.is_on(*option));
-            if let Some(option) = unsaved {
-                self.save_option(option, wanted.is_on(option));
+            match unsaved.filter(|_| is_saved) {
+                Some(option) => self.save_option(option, wanted.is_on(option)),
+                None => self.text_options.options = options,
             }
             return;
         }
-        if let Some(option) = saved {
+        if let Some((option, _)) = saved {
             self.text_options.options.toggle(option);
         }
         // Another window may have changed them.

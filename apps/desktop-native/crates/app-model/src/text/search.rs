@@ -78,7 +78,7 @@ impl Search {
             || self.counting.is_some_and(|counting| counting.scan == scan)
     }
 
-    pub fn say(&mut self, outcome: &str) {
+    fn say(&mut self, outcome: &str) {
         outcome.clone_into(&mut self.outcome);
     }
 

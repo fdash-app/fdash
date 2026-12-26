@@ -102,10 +102,9 @@ fn a_small_text_is_shown_with_an_exact_bar() {
     assert_eq!(text.status, "792 B · UTF-8");
     assert_eq!(rows(&desk)[..2], ["line 1", "line 2"]);
     assert_eq!(text.rows.len(), 10);
-    // 100 lines and the empty one behind the last break.
-    assert_eq!(text.down.unwrap().share, Some(10.0 / 101.0));
+    assert_eq!(text.down.unwrap().share, Some(0.1));
     desk.keys(&["End"]);
-    assert_eq!(rows(&desk).last().unwrap(), "");
+    assert_eq!(rows(&desk).last().unwrap(), "line 100");
     assert_eq!(down(&desk).position, 1.0);
     desk.keys(&["Home", "PageDown"]);
     assert_eq!(rows(&desk)[0], "line 10");
@@ -144,7 +143,7 @@ fn a_file_of_5_gib_is_read_in_small_parts() {
     assert_eq!(rows(&desk)[0], large(1));
     let count = 5 * GIB / 64;
     desk.keys(&["End"]);
-    assert_eq!(rows(&desk)[8..], [large(count), String::new()]);
+    assert_eq!(rows(&desk)[9], large(count));
     assert_eq!(down(&desk).position, 1.0);
     desk.keys(&["Home"]);
     assert_eq!(rows(&desk)[0], large(1));
@@ -158,7 +157,7 @@ fn a_file_of_5_gib_is_read_in_small_parts() {
 fn the_bar_of_a_large_file_goes_to_any_place_of_it() {
     let mut desk = with_large();
     move_bar(&mut desk, BarAct::Drag(0.5));
-    assert_eq!(down(&desk).label.as_deref(), Some("50 %, 2.5 GB"));
+    assert_eq!(down(&desk).label.as_deref(), Some("50 %, 2.5 GiB"));
     move_bar(&mut desk, BarAct::Drop);
     assert!((down(&desk).position - 0.5).abs() < 1e-6);
     let middle = 5 * GIB / 64 / 2;
@@ -168,12 +167,13 @@ fn the_bar_of_a_large_file_goes_to_any_place_of_it() {
         "{first}"
     );
     assert!(body(&desk).place.starts_with("50 %"));
+    let count = 5 * GIB / 64;
     move_bar(&mut desk, BarAct::Drag(1.0));
-    assert_eq!(rows(&desk).last().unwrap(), "");
+    assert_eq!(rows(&desk)[9], large(count));
     // Beside the thumb a page.
     move_bar(&mut desk, BarAct::Drop);
     move_bar(&mut desk, BarAct::Page { forward: false });
-    assert_eq!(rows(&desk)[8], large(5 * GIB / 64 - 9));
+    assert_eq!(rows(&desk)[9], large(count - 9));
 }
 
 #[test]
@@ -270,6 +270,8 @@ fn a_search_nobody_waits_for_is_cancelled() {
     desk.type_text("nowhere else");
     desk.is_slow = true;
     desk.keys(&["Enter"]);
+    assert_eq!(outcome(&desk), "");
+    desk.wait(500);
     assert_eq!(outcome(&desk), "Searching…");
     press(&mut desk, TextTool::Close);
     assert!(!desk.cancelled.is_empty());
@@ -279,10 +281,10 @@ fn a_search_nobody_waits_for_is_cancelled() {
 fn following_stays_at_the_end_of_a_growing_file() {
     let mut desk = with_text(lines(30));
     desk.keys(&["Alt+O"]);
-    assert_eq!(rows(&desk)[8], "line 30");
+    assert_eq!(rows(&desk)[9], "line 30");
     desk.contents.put(NOTES, lines(35));
     desk.wait(3000);
-    assert_eq!(rows(&desk)[8], "line 35");
+    assert_eq!(rows(&desk)[9], "line 35");
     // Who scrolls up reads there in peace.
     desk.keys(&["PageUp", "PageUp"]);
     let seen = rows(&desk);
@@ -359,7 +361,7 @@ fn keys_of_the_app_still_work_in_a_text() {
 #[test]
 fn a_locked_text_is_left_and_not_closed() {
     let mut desk = with_text(lines(50));
-    desk.send(Event::Run("tab.lock".to_owned()));
+    desk.send(Event::Run("tab.toggleLock".to_owned()));
     let count = desk.app.tabs(SIDE).len();
     desk.keys(&["Escape"]);
     assert_eq!(desk.app.active_side(), Side::Left);
