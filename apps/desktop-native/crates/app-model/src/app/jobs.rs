@@ -93,6 +93,7 @@ impl App {
     pub(super) fn run_job(&mut self, command: &str, job: &str) {
         let change = match command {
             "job.answer" => return self.ask(job),
+            "job.reviewPlan" => return self.review_plan_of(job),
             "job.cancel" => JobChange::Cancel,
             "job.remove" | "job.discard" => JobChange::Remove,
             "job.resume" => JobChange::Resume,

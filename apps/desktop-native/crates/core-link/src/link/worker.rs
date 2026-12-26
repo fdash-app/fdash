@@ -4,14 +4,14 @@ use std::collections::HashMap;
 use std::io::Write;
 
 use fdash_app_model::text::ScanProgress;
-use fdash_app_model::{CoreCall, CoreFailure, Event, Exchange};
+use fdash_app_model::{CoreCall, Event, Exchange};
 use fdash_contracts::{
     Contract as _, DesktopLinkClientMessage, DesktopLinkClientMessageStreamCredit,
     DesktopLinkClientMessageWindowMessage, DesktopLinkClientMessageWindowStream,
     DesktopLinkCoreMessage, Json, LINK_TEXT_MAX_LENGTH, LinkFrameDecoder, LinkFrameEvent, WireText,
 };
 
-use crate::direct::{Direct, FileAnswer, FileRequest, RouteRequest};
+use crate::direct::{Direct, FileAnswer, FileRequest};
 use crate::exchanges::{Exchanges, Outgoing, Reply};
 use crate::frames::FrameWriter;
 use crate::texts::{Incoming, Texts};
@@ -27,10 +27,6 @@ pub(super) enum Work {
     },
     /// Nobody waits for the answer to that call.
     Cancel(u64),
-    Ask(
-        RouteRequest,
-        Box<dyn FnOnce(Result<Json, CoreFailure>) + Send>,
-    ),
     Fetch(
         FileRequest,
         Box<dyn FnOnce(Result<FileAnswer, String>) + Send>,
@@ -95,10 +91,6 @@ impl<F: FnMut(Event)> Worker<F> {
             Work::Cancel(call) => {
                 let message = self.exchanges.cancel(call);
                 self.writer.message(&message)
-            }
-            Work::Ask(request, done) => {
-                let text = self.direct.ask(request, done);
-                self.say(text)
             }
             Work::Fetch(request, done) => {
                 let message = self.direct.fetch(request, done);

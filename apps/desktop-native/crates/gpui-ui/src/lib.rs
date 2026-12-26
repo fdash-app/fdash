@@ -11,6 +11,7 @@ mod pictures;
 mod shell;
 pub mod theme;
 mod views;
+mod web;
 
 pub use fonts::ui_font;
 pub use shell::{CoreAsk, Shell, StoredSession};

@@ -126,6 +126,10 @@ impl Themes {
         })
     }
 
+    pub fn of(&self, is_dark: bool) -> Theme {
+        if is_dark { self.dark } else { self.light }
+    }
+
     /// The themes of the web app.
     pub fn shared() -> Result<Self, String> {
         Self::read(include_str!("../../../shared/theme.json"))

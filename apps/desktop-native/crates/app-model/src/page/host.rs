@@ -14,7 +14,7 @@ use fdash_contracts::{
 use fdash_json::Json;
 
 use super::ahead::Ahead;
-use super::calls::{AskId, FoundJob, PageCall};
+use super::calls::{AskId, FoundJob, PageAsk, PageCall};
 use super::look::theme_of;
 use super::news::{JobNews, PageJobs};
 use crate::chord::KeyPress;
@@ -331,7 +331,7 @@ impl PageHost {
                     self.post(HostToFrame::JobChanged(HostToFrameJobChanged { job }));
                 }
                 JobNews::Ask { last, list } => {
-                    let call = PageCall::FindJob(last.job_id.clone());
+                    let call = PageAsk::FindJob(last.job_id.clone());
                     let last = Box::new(last);
                     self.ask(Purpose::Job { last, list }, call);
                 }
@@ -364,7 +364,8 @@ impl PageHost {
         self.steps.push(PageStep::Post(message));
     }
 
-    fn ask(&mut self, purpose: Purpose, call: PageCall) {
+    fn ask(&mut self, purpose: Purpose, call: impl Into<PageCall>) {
+        let call = call.into();
         let ask = self.next_ask;
         self.next_ask += 1;
         self.asks.insert(ask, purpose);

@@ -2,6 +2,10 @@
 
 use fdash_json::WireText;
 
+/// The one origin a page's files come from: the browser asks the app for them, nothing goes over a network.
+pub const PAGE_ORIGIN: &str = "https://fdash.localhost";
+pub const PAGE_API: &str = "https://fdash.localhost/api/v1";
+
 /// The tokens of the theme a page is given (web-core's `FRAME_THEME_TOKENS`).
 pub const PAGE_TOKENS: [&str; 22] = [
     "--fd-fg",

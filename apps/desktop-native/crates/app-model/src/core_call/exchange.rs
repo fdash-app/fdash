@@ -9,6 +9,7 @@ use fdash_contracts::{
 };
 
 use super::image_calls::{IMAGE_VIEWER, level_of, offer_of, offer_request};
+use super::page_calls;
 use super::text_calls::{Reading, content_request, option_patch, options_of};
 use super::{ContentHead, CoreCall, CoreFailure, CoreReply, CoreRequest, JobChange};
 use crate::listing::{Entry, NameOrder};
@@ -73,6 +74,7 @@ impl Exchange {
             CoreCall::Range { .. } | CoreCall::Scan(_) | CoreCall::ImagePicture { .. } => {
                 content_request(&self.call)
             }
+            CoreCall::Plugins(ask) => page_calls::request(ask, &self.idempotency_key),
             CoreCall::TextToken(path) => CoreRequest::Route {
                 route: RouteName::PluginTextUrl,
                 params: Some(of_plugin(TEXT_VIEWER)),
@@ -211,6 +213,7 @@ impl Exchange {
                 CoreReply::Entries(entries.map_err(|error| error.to_string())?)
             }
             CoreCall::List(_) => return self.read_page(json),
+            CoreCall::Plugins(ask) => page_calls::answer(ask, json)?,
             CoreCall::ImageOffer { .. } => offer_of(parse(json)?)?,
             CoreCall::ImageLevel => level_of(parse(json)?),
             CoreCall::Range { .. } | CoreCall::Scan(_) | CoreCall::ImagePicture { .. } => {

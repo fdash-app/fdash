@@ -15,7 +15,7 @@ use std::rc::Rc;
 use fdash_app_model::image::ImageBody;
 use fdash_app_model::text::TextBody;
 use fdash_app_model::view::BodyView;
-use fdash_app_model::{App as Model, Event, Side};
+use fdash_app_model::{App as Model, CoreCall, Event, PageAct, Side};
 use fdash_gpui_ui::theme::Themes;
 use fdash_gpui_ui::{CoreAsk, Root, Shell};
 use gpui::{AppContext as _, Entity, Modifiers, TestAppContext, VisualTestContext, point, px};
@@ -27,6 +27,7 @@ struct Desk<'a> {
     calls: Calls,
     folders: core::Folders,
     contents: core::texts::Contents,
+    plugins: core::plugins::Plugins,
     cx: &'a mut VisualTestContext,
 }
 
@@ -52,6 +53,7 @@ fn desk(cx: &mut TestAppContext) -> Desk<'_> {
         calls,
         folders,
         contents: core::texts::Contents::default(),
+        plugins: core::plugins::Plugins::default(),
         cx,
     };
     desk.send(Event::Connected);
@@ -77,7 +79,10 @@ impl Desk<'_> {
                 let CoreAsk::Call { call, key, request } = ask else {
                     continue;
                 };
-                let result = core::answer(&self.folders, &mut self.contents, request, key);
+                let result = match &request {
+                    CoreCall::Plugins(ask) => self.plugins.answer(ask, &request, key),
+                    _ => core::answer(&self.folders, &mut self.contents, request, key),
+                };
                 self.shell.update(self.cx, |shell, cx| {
                     shell.send(Event::Reply { call, result }, cx)
                 });
@@ -340,4 +345,40 @@ fn the_mouse_zooms_drags_and_swipes_an_image(cx: &mut TestAppContext) {
     desk.keys("0");
     drag(&mut desk);
     assert_eq!(image(&desk).name, "photo10.jpg");
+}
+
+/// A PDF in the right panel, whose browser the tests play: there is none without a real window.
+fn desk_with_page(cx: &mut TestAppContext) -> (Desk<'_>, u64) {
+    let mut desk = desk(cx);
+    let names = vec!["a.pdf".to_owned()];
+    desk.folders.insert("/work".to_owned(), names);
+    desk.keys("end enter down f3");
+    let pages = desk.model(Model::pages);
+    let [page] = pages.as_slice() else {
+        panic!("one page, not {pages:?}");
+    };
+    assert!(page.address.contains("#--fd-fg=%23"), "{}", page.address);
+    let page = page.id;
+    (desk, page)
+}
+
+fn problem(desk: &Desk) -> Option<(u64, bool)> {
+    desk.model(|model| match model.body(Side::Right) {
+        BodyView::Page { page, problem } => Some((page, problem.is_some())),
+        _ => None,
+    })
+}
+
+#[gpui::test]
+fn a_page_without_its_browser_offers_to_try_again(cx: &mut TestAppContext) {
+    let (mut desk, page) = desk_with_page(cx);
+    assert_eq!(problem(&desk), Some((page, false)));
+    let act = PageAct::Failed("no browser".to_owned());
+    desk.send(Event::Page { page, act });
+    assert_eq!(problem(&desk), Some((page, true)));
+    // The button below the text.
+    desk.click(670.0, 134.0);
+    let (again, has_problem) = problem(&desk).unwrap();
+    assert_ne!(again, page);
+    assert!(!has_problem);
 }

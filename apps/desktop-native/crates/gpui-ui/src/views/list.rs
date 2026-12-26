@@ -3,9 +3,9 @@
 use std::ops::Range;
 
 use fdash_app_model::view::{BodyView, RowView};
-use fdash_app_model::{Event, PointerButton, RowKind, RowPress, Side};
+use fdash_app_model::{Event, PageAct, PointerButton, RowKind, RowPress, Side};
 use gpui::{
-    AnyElement, AppContext as _, Context, Div, InteractiveElement as _, IntoElement,
+    AnyElement, AppContext as _, ClickEvent, Context, Div, InteractiveElement as _, IntoElement,
     ListSizingBehavior, MouseButton, MouseDownEvent, ParentElement as _, Pixels, Render, Role,
     SharedString, Stateful, StatefulInteractiveElement as _, Styled as _, UniformListScrollHandle,
     Window, div, prelude::FluentBuilder as _, uniform_list,
@@ -14,8 +14,9 @@ use gpui::{
 use super::Root;
 use super::panel::COLUMNS;
 use super::{image, text};
-use crate::kit::{icon, scrollbar};
+use crate::kit::{ButtonLook, button, icon, scrollbar};
 use crate::theme::Theme;
+use crate::web::stage;
 
 /// What the model wants to see: the number of the wish and the row.
 pub fn scroll_wish(body: &BodyView) -> Option<(u64, usize)> {
@@ -113,6 +114,12 @@ pub fn body(
         .with_sizing_behavior(ListSizingBehavior::Auto)
         .size_full()
         .into_any_element(),
+        BodyView::Page { page, problem } => {
+            return match problem {
+                Some((text, retry)) => frame.child(page_problem(page, text, retry, theme, cx)),
+                None => frame.child(stage(root, page, cx)),
+            };
+        }
         BodyView::Image(body) => {
             return frame.child(image::image(root, side, *body, theme, cx));
         }
@@ -130,6 +137,32 @@ pub fn body(
         })
         .child(content)
         .child(scrollbar(scroll, theme))
+}
+
+/// Why there is no page, and the way to try again.
+fn page_problem(
+    page: u64,
+    text: String,
+    retry: String,
+    theme: &Theme,
+    cx: &Context<Root>,
+) -> impl IntoElement + use<> {
+    let act = PageAct::Retry;
+    let press = Root::on::<ClickEvent>(Event::Page { page, act }, cx);
+    div()
+        .p_3()
+        .flex()
+        .flex_col()
+        .items_start()
+        .gap_2()
+        .child(
+            div()
+                .id("page-problem")
+                .role(Role::Alert)
+                .aria_label(text.clone())
+                .child(text),
+        )
+        .child(button("page-retry", retry, ButtonLook::Plain, false, theme).on_click(press))
 }
 
 fn row(

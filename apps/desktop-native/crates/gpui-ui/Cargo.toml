@@ -23,17 +23,17 @@ frame-times = []
 fdash-app-model.workspace = true
 fdash-core-link.workspace = true
 fdash-json.workspace = true
+fdash-web-view.workspace = true
 futures.workspace = true
+getrandom.workspace = true
 gpui.workspace = true
 gpui_platform.workspace = true
 jiff.workspace = true
 unicode-segmentation.workspace = true
 
 [dev-dependencies]
-# Of the example `web_view`.
 fdash-contracts.workspace = true
 fdash-domain.workspace = true
-fdash-web-view.workspace = true
 gpui = { workspace = true, features = ["test-support"] }
 
 [lints]

@@ -8,10 +8,10 @@ use std::process::Child;
 use std::sync::mpsc::{Sender, channel};
 use std::thread::{self, JoinHandle};
 
-use fdash_app_model::{CoreCall, CoreFailure, Event};
-use fdash_contracts::{DesktopLinkClientMessage, DesktopLinkClientMessageStart, Json};
+use fdash_app_model::{CoreCall, Event};
+use fdash_contracts::{DesktopLinkClientMessage, DesktopLinkClientMessageStart};
 
-use crate::direct::{FileAnswer, FileRequest, RouteRequest};
+use crate::direct::{FileAnswer, FileRequest};
 use crate::process::{CoreSetup, Started, start};
 use worker::{Work, Worker};
 
@@ -79,16 +79,8 @@ impl CoreLink {
         let _ = self.work.send(Work::Cancel(call));
     }
 
-    /// Asks a JSON route past the model. `done` hears the answer on a thread of the link, or is dropped with it.
-    pub fn ask(
-        &self,
-        request: RouteRequest,
-        done: impl FnOnce(Result<Json, CoreFailure>) + Send + 'static,
-    ) {
-        let _ = self.work.send(Work::Ask(request, Box::new(done)));
-    }
-
-    /// Loads a file of the `fdash:` scheme as a whole, as [`Self::ask`] does.
+    /// Loads a file of the `fdash:` scheme as a whole. `done` hears the answer on a thread of the link, or is dropped with
+    /// it.
     pub fn fetch(
         &self,
         request: FileRequest,

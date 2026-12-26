@@ -9,12 +9,20 @@ mod images;
 mod jobs;
 mod keys;
 mod menus;
+mod page_acts;
+mod page_answers;
+mod page_calls;
+mod page_commands;
+mod page_focus;
+mod page_plans;
+mod pages;
 mod pointer;
 mod replies;
 mod run;
 mod session;
 mod tabs;
 mod texts;
+mod viewer_choice;
 
 use std::collections::{HashMap, HashSet};
 
@@ -40,6 +48,7 @@ use crate::workspace::{Side, Workspace};
 
 pub use event::{Effect, Event};
 pub use menus::OpenMenu;
+pub use page_acts::PageAct;
 pub use pointer::{PointerButton, RowPress};
 
 /// How long an information stays; an error stays until it is dismissed.
@@ -98,6 +107,7 @@ pub struct App {
     images_shown: HashMap<TabId, ImageViewer>,
     /// How sharp fitted images are, a setting of the plugin that shows them in the web app.
     image_level: SizeLevel,
+    pub(crate) pages: pages::Pages,
     /// The tabs on screen after the last event, to see which came up.
     on_screen: Sides<TabId>,
     pub(crate) roots: Vec<Entry>,
@@ -150,6 +160,7 @@ impl App {
             text_options: texts::SavedOptions::default(),
             images_shown: HashMap::new(),
             image_level: SizeLevel::default(),
+            pages: pages::Pages::default(),
             on_screen: Sides::default(),
             roots: Vec::new(),
             home: None,
@@ -182,8 +193,9 @@ impl App {
     /// Takes in what happened at `now` (milliseconds of a clock that never goes back).
     pub fn handle(&mut self, event: Event, now: u64) -> Vec<Effect> {
         self.now = now.max(self.now);
+        let is_from_user = event.is_from_user();
         self.take(event);
-        self.settle();
+        self.settle(is_from_user);
         std::mem::take(&mut self.effects)
     }
 
@@ -198,6 +210,8 @@ impl App {
             Event::Progress { call, progress } => self.progressed(call, progress),
             Event::Text { side, act } => self.act_on_text(side, act),
             Event::Image { side, act } => self.act_on_image(side, act),
+            Event::Page { page, act } => self.page_acted(page, act),
+            Event::PageLook(look) => self.use_page_look(look),
             Event::Core(message) => self.told(*message),
             Event::Tick => {}
             Event::WindowFocused => self.refresh_shown(),
@@ -240,7 +254,7 @@ impl App {
     }
 
     /// Brings what follows from the state in line with it, whatever changed it.
-    fn settle(&mut self) {
+    fn settle(&mut self, is_from_user: bool) {
         if self
             .message
             .as_ref()
@@ -249,7 +263,10 @@ impl App {
             self.message = None;
         }
         self.settle_folders();
+        self.settle_pages();
+        self.settle_page_tasks();
         self.settle_questions();
+        self.settle_page_focus(is_from_user);
         let session = self.session();
         if self.saved_session.as_ref() != Some(&session) {
             self.saved_session = Some(session.clone());
@@ -264,6 +281,7 @@ impl App {
         message
             .into_iter()
             .chain(self.jobs.next_change(self.now))
+            .chain(self.page_deadline())
             .chain(texts.flatten().filter_map(TextViewer::next_wake))
             .min()
     }

@@ -11,11 +11,20 @@ use crate::workspace::Side;
 impl App {
     fn action(&self, command: &str, text: Option<String>, is_enabled: bool) -> ActionView {
         let known = self.catalogue.command(command);
+        let plugin = self.plugin_command_title(command);
         let title = || known.map(|known| self.texts.get(&known.title_key));
         ActionView {
             command: command.to_owned(),
-            text: text.or_else(title).unwrap_or_default(),
-            icon: known.map(|known| known.icon.clone()).unwrap_or_default(),
+            text: text
+                .or_else(title)
+                .or_else(|| plugin.clone())
+                .unwrap_or_default(),
+            icon: known
+                .map_or_else(
+                    || plugin.map(|_| "plugin".to_owned()),
+                    |known| Some(known.icon.clone()),
+                )
+                .unwrap_or_default(),
             hint: self.catalogue.keymap.hint(command).map(str::to_owned),
             is_enabled,
             is_checked: self.is_checked(command),

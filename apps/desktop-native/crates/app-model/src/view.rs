@@ -2,6 +2,7 @@
 //! by the range on screen, so a folder of any size costs the same.
 
 mod controls;
+mod pages;
 mod rows;
 mod tabs;
 
@@ -15,6 +16,7 @@ use crate::place::Place;
 use crate::tab::TabId;
 use crate::text::TextBody;
 use crate::titles::TabTitle;
+use crate::workspace::Side;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TabView {
@@ -69,11 +71,31 @@ pub enum BodyView {
     /// The text of a file, as much of it as is seen.
     Text(Box<TextBody>),
     Image(Box<ImageBody>),
+    /// A page of a plugin, drawn by a browser over this place ([`PageView`]).
+    Page {
+        page: u64,
+        /// Why there is none, with the text of the button that loads it again.
+        problem: Option<(String, String)>,
+    },
     /// Words instead of rows.
     Notice {
         text: String,
         detail: Option<String>,
     },
+}
+
+/// A page of a plugin that is loaded.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PageView {
+    /// Another one for every page, also when one is loaded again.
+    pub id: u64,
+    /// The panel that shows it; `None` for one behind another tab.
+    pub side: Option<Side>,
+    /// The whole address, with the look in it.
+    pub address: String,
+    /// Its accessible name.
+    pub label: String,
+    pub has_failed: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

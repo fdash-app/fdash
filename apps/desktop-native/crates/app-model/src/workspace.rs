@@ -1,6 +1,7 @@
 //! The two panels with their tabs. A tab's id is there once; what would break the panels changes nothing.
 
 use fdash_domain::VfsPath;
+use fdash_json::Json;
 
 use crate::folder::{FolderTab, RowName};
 use crate::panel::Panel;
@@ -141,7 +142,7 @@ impl Workspace {
         let copy = Tab {
             id: copy_id,
             locked: false,
-            content: tab.content.clone(),
+            content: tab.copy(),
         };
         self.open_at(side, index + 1, copy, false)
     }
@@ -201,6 +202,16 @@ impl Workspace {
         {
             *path = file;
             *view = now;
+        }
+    }
+
+    /// Keeps what a page of a plugin's own saved.
+    pub fn keep_page_state(&mut self, id: &str, saved: Option<Json>) {
+        if let Some(TabContent::Page(page)) = self.tab_mut(id).map(|tab| &mut tab.content) {
+            if saved.is_some() {
+                page.files = None;
+            }
+            page.state = saved;
         }
     }
 

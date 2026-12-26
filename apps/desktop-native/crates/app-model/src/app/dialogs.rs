@@ -39,14 +39,15 @@ impl App {
         }
     }
 
-    /// Closes the dialog without an answer. A job's question waits then until its tile is pressed.
+    /// Closes the dialog without an answer. A job's question waits then until its tile is pressed; a proposed plan
+    /// is discarded.
     pub(super) fn close_dialog(&mut self) {
-        if let Some(Dialog {
-            purpose: Purpose::Answer { question, .. },
-            ..
-        }) = self.dialog.take()
-        {
-            self.put_off.insert(question_id(&question));
+        match self.dialog.take().map(|dialog| dialog.purpose) {
+            Some(Purpose::Answer { question, .. }) => {
+                self.put_off.insert(question_id(&question));
+            }
+            Some(Purpose::Plan { plan, task }) => self.discard_plan(plan, task),
+            _ => {}
         }
     }
 
@@ -78,6 +79,9 @@ impl App {
                 let answer = answer_to(&question, button, applies_to_all);
                 self.begin(CoreCall::AnswerJob { job, answer }, Waiting::Answer);
                 return;
+            }
+            Purpose::Plan { plan, .. } => {
+                return self.begin(CoreCall::Submit { plan }, Waiting::Submit { lands: None });
             }
             Purpose::Delete { paths } => Ok((CoreCall::Delete(paths), None)),
             Purpose::Transfer { kind, sources } => {

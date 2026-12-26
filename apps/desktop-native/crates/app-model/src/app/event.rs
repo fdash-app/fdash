@@ -2,7 +2,7 @@
 
 use fdash_contracts::WsServerMessage;
 
-use super::{PointerButton, RowPress};
+use super::{PageAct, PointerButton, RowPress};
 use crate::chord::KeyPress;
 use crate::core_call::{CoreCall, CoreFailure, CoreReply};
 use crate::folder::SortKey;
@@ -87,6 +87,13 @@ pub enum Event {
         side: Side,
         act: ImageAct,
     },
+    /// What the browser of a page tells, by the page's number in [`super::App::pages`].
+    Page {
+        page: u64,
+        act: PageAct,
+    },
+    /// The colours and sizes of the drawing as pages get them ([`crate::page::PAGE_TOKENS`]).
+    PageLook(Vec<(String, String)>),
     /// The user went into the dialog's field with the mouse.
     FieldPressed,
     /// Entries dropped on a panel, or on one of its folders.
@@ -96,6 +103,33 @@ pub enum Event {
         row: Option<usize>,
         is_move: bool,
     },
+}
+
+impl Event {
+    /// Whether the user did something; the rest comes by itself.
+    pub(super) fn is_from_user(&self) -> bool {
+        match self {
+            Self::Page { act, .. } => {
+                matches!(
+                    act,
+                    PageAct::FocusCame | PageAct::FocusTaken | PageAct::Retry
+                )
+            }
+            Self::Connected
+            | Self::Disconnected { .. }
+            | Self::Reply { .. }
+            | Self::Progress { .. }
+            | Self::Core(_)
+            | Self::Tick
+            | Self::RowsSeen { .. }
+            | Self::PageLook(_)
+            | Self::Image {
+                act: ImageAct::Sized(_),
+                ..
+            } => false,
+            _ => true,
+        }
+    }
 }
 
 /// What the world outside does for the app.
@@ -109,6 +143,14 @@ pub enum Effect {
     /// Nobody waits for the answer to that call any more.
     Cancel(u64),
     CopyText(String),
+    /// A message for a page, as JSON.
+    PostToPage {
+        page: u64,
+        message: String,
+    },
+    FocusPage(u64),
+    /// The focus belongs to the drawing.
+    FocusApp,
     /// Stores the session, given back at the next start.
     SaveSession(String),
 }

@@ -44,6 +44,7 @@ impl App {
                 title,
                 icon: match &tab.content {
                     TabContent::File { .. } => Some("row-file"),
+                    TabContent::Page(_) => Some("plugin"),
                     TabContent::Folder(folder) if folder.place.is_none() => Some("roots"),
                     TabContent::Folder(_) => None,
                 },
@@ -58,6 +59,7 @@ impl App {
     /// The names from the root to what a tab shows.
     pub(super) fn names_to(&self, tab: &Tab) -> Vec<String> {
         let path = match &tab.content {
+            TabContent::Page(page) => return vec![page.title.clone()],
             TabContent::File { path, .. } => Some(path.clone()),
             TabContent::Folder(folder) => folder.place.clone(),
         };
@@ -97,6 +99,7 @@ impl App {
         let (place, trail) = match &tab.content {
             TabContent::Folder(folder) => (folder.place.clone(), folder.trail.clone()),
             TabContent::File { path, .. } => (Some(path.clone()), Some(path.clone())),
+            TabContent::Page(page) => (Some(page.folder.clone()), Some(page.folder.clone())),
         };
         let mut is_ahead = false;
         let mut crumbs = vec![Crumb {

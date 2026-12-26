@@ -8,7 +8,6 @@ use fdash_contracts::{
 };
 
 use super::worker::{WINDOW, Worker, parse_json};
-use crate::direct::Direct;
 
 const EVENTS: &str = "events";
 
@@ -38,9 +37,6 @@ impl<F: FnMut(Event)> Worker<F> {
         while let Some(text) = self.texts.next(&mut self.streams) {
             let message = DesktopCoreMessage::parse(parse_json(&text?)?);
             match message.map_err(|_| "The core sent an unknown message.".to_owned())? {
-                DesktopCoreMessage::Reply(reply) if Direct::owns(reply.id) => {
-                    self.direct.answered(reply.id, reply.outcome);
-                }
                 DesktopCoreMessage::Reply(reply) => {
                     match self.exchanges.answered(reply.id, reply.outcome) {
                         Some(Ok(reply)) => self.replied(reply),

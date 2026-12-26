@@ -61,3 +61,8 @@ pub fn place_text(place: &Place) -> String {
     let text = place.as_ref().map(ToString::to_string);
     text.unwrap_or_else(|| "/".to_owned())
 }
+
+/// The name of a file or a folder; nothing for a root.
+pub(crate) fn last_name(path: &VfsPath) -> String {
+    path.name().map(ToString::to_string).unwrap_or_default()
+}

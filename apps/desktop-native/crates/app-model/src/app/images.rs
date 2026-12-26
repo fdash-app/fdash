@@ -61,7 +61,7 @@ impl App {
             let now = image.path();
             let scale = image.kept_scale().unwrap_or(scale);
             if now != path {
-                self.follow_image(&id, &now);
+                self.follow_file(&id, &now);
             }
             let view = FileView::Image { scale };
             self.workspace.keep_view(&id, now, view);
@@ -71,8 +71,8 @@ impl App {
         }
     }
 
-    /// Puts the cursor of the list an image was opened from on the image shown now, when the list has it.
-    fn follow_image(&mut self, id: &TabId, now: &VfsPath) {
+    /// Puts the cursor of the list a file was opened from on the file its viewer shows now, when the list has it.
+    pub(super) fn follow_file(&mut self, id: &TabId, now: &VfsPath) {
         let opener = self.workspace.find(id).and_then(Tab::opener).cloned();
         let (Some(opener), Some(name)) = (opener, now.name()) else {
             return;

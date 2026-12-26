@@ -87,6 +87,12 @@ pub enum Purpose {
         job: String,
         question: JobQuestionDto,
     },
+    /// The review of a plan that a plugin proposed.
+    Plan {
+        plan: String,
+        /// The job of the task that left it.
+        task: Option<String>,
+    },
     /// Only tells something.
     Info,
 }

@@ -13,9 +13,10 @@ use std::collections::{HashMap, HashSet, VecDeque};
 use fdash_app_model::Keymap;
 use fdash_app_model::image::Extent;
 use fdash_app_model::page::{
-    AskId, DataCall, FoundJob, Keeper, PAGE_TOKENS, PageAnswer, PageCall, PageHost, PageKey,
-    PageKind, PageRights, PageSituation, PageStart, PageStep, RenditionFrame, check_view_state,
-    mime_type_of, page_keys, page_settings, page_settings_problem, theme_fragment, viewers_for,
+    AskId, DataCall, FoundJob, Keeper, PAGE_TOKENS, PageAnswer, PageAsk, PageCall, PageHost,
+    PageKey, PageKind, PageRights, PageSituation, PageStart, PageStep, RenditionFrame,
+    check_view_state, mime_type_of, page_keys, page_settings, page_settings_problem,
+    theme_fragment, viewers_for,
 };
 use fdash_contracts::{
     Contract as _, ErrorBody, FORM_VALUES_SCHEMA, FormValuesDto, FrameFile, FrameJob,
@@ -161,15 +162,34 @@ fn found_job(value: &Json) -> FoundJob {
 /// A call as the cases have it: its name and what it was given.
 fn call_text(call: &PageCall) -> (&'static str, Vec<Json>) {
     let text = |text: &fdash_json::WireText| Json::Text(text.clone());
-    let or_null = |text: &Option<fdash_json::WireText>| text.clone().map_or(Json::Null, Json::Text);
     match call {
-        PageCall::ListDirectory { path, cursor } => {
+        PageCall::Core(ask) => ask_text(ask),
+        PageCall::Settings => ("settings", vec![]),
+        PageCall::SaveSettings(values) => ("saveSettings", vec![values.to_json()]),
+        PageCall::SaveState { path, state } => {
+            let path = path.as_ref().map_or(Json::Null, |path| path.to_json());
+            ("saveState", vec![path, state.clone()])
+        }
+        PageCall::InvokeCommand(id) => ("invokeCommand", vec![text(id)]),
+        PageCall::OpenPath(path) => ("openPath", vec![path.to_json()]),
+        PageCall::ShowMessage { level, text: said } => {
+            ("showMessage", vec![Json::from(level.as_str()), text(said)])
+        }
+        PageCall::Showing(path) => ("showing", vec![path.to_json()]),
+    }
+}
+
+fn ask_text(ask: &PageAsk) -> (&'static str, Vec<Json>) {
+    let text = |text: &fdash_json::WireText| Json::Text(text.clone());
+    let or_null = |text: &Option<fdash_json::WireText>| text.clone().map_or(Json::Null, Json::Text);
+    match ask {
+        PageAsk::ListDirectory { path, cursor } => {
             ("listDirectory", vec![path.to_json(), or_null(cursor)])
         }
-        PageCall::Stat(path) => ("stat", vec![path.to_json()]),
-        PageCall::FileUrl(path) => ("fileUrl", vec![path.to_json()]),
-        PageCall::TextUrl(path) => ("textUrl", vec![path.to_json()]),
-        PageCall::Rendition {
+        PageAsk::Stat(path) => ("stat", vec![path.to_json()]),
+        PageAsk::FileUrl(path) => ("fileUrl", vec![path.to_json()]),
+        PageAsk::TextUrl(path) => ("textUrl", vec![path.to_json()]),
+        PageAsk::Rendition {
             path,
             edge,
             with_facts,
@@ -177,13 +197,7 @@ fn call_text(call: &PageCall) -> (&'static str, Vec<Json>) {
             let facts = Json::Bool(*with_facts);
             ("rendition", vec![path.to_json(), number(*edge), facts])
         }
-        PageCall::Settings => ("settings", vec![]),
-        PageCall::SaveSettings(values) => ("saveSettings", vec![values.to_json()]),
-        PageCall::SaveState { path, state } => {
-            let path = path.as_ref().map_or(Json::Null, |path| path.to_json());
-            ("saveState", vec![path, state.clone()])
-        }
-        PageCall::StartTask {
+        PageAsk::StartTask {
             task_id,
             input,
             title,
@@ -193,18 +207,12 @@ fn call_text(call: &PageCall) -> (&'static str, Vec<Json>) {
             let task = task.into_iter().chain(title).collect::<Record<Json>>();
             ("startTask", vec![Json::Object(task)])
         }
-        PageCall::CancelTask(id) => ("cancelTask", vec![Json::from(id.as_str())]),
-        PageCall::InvokeCommand(id) => ("invokeCommand", vec![text(id)]),
-        PageCall::OpenPath(path) => ("openPath", vec![path.to_json()]),
-        PageCall::ShowMessage { level, text: said } => {
-            ("showMessage", vec![Json::from(level.as_str()), text(said)])
-        }
-        PageCall::Showing(path) => ("showing", vec![path.to_json()]),
-        PageCall::Data(DataCall::Get(key)) => ("data.get", vec![text(key)]),
-        PageCall::Data(DataCall::Set(key, value)) => ("data.set", vec![text(key), value.clone()]),
-        PageCall::Data(DataCall::Delete(key)) => ("data.delete", vec![text(key)]),
-        PageCall::Data(DataCall::List(prefix)) => ("data.list", vec![or_null(prefix)]),
-        PageCall::FindJob(id) => ("findJob", vec![Json::from(id.as_str())]),
+        PageAsk::CancelTask(id) => ("cancelTask", vec![Json::from(id.as_str())]),
+        PageAsk::Data(DataCall::Get(key)) => ("data.get", vec![text(key)]),
+        PageAsk::Data(DataCall::Set(key, value)) => ("data.set", vec![text(key), value.clone()]),
+        PageAsk::Data(DataCall::Delete(key)) => ("data.delete", vec![text(key)]),
+        PageAsk::Data(DataCall::List(prefix)) => ("data.list", vec![or_null(prefix)]),
+        PageAsk::FindJob(id) => ("findJob", vec![Json::from(id.as_str())]),
     }
 }
 

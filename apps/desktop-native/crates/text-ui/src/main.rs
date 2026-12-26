@@ -61,7 +61,12 @@ fn main() -> Result<(), String> {
                     match effect {
                         Effect::Call { call, key, request } => link.call(call, key, request),
                         Effect::Cancel(call) => link.cancel(call),
-                        Effect::CopyText(_) | Effect::SaveSession(_) => {}
+                        // Without a browser no page is ever made.
+                        Effect::CopyText(_)
+                        | Effect::SaveSession(_)
+                        | Effect::PostToPage { .. }
+                        | Effect::FocusPage(_)
+                        | Effect::FocusApp => {}
                     }
                 }
                 is_drawn = false;

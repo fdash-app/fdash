@@ -7,10 +7,11 @@ use fdash_json::{from_integer, to_integer};
 use super::App;
 use crate::catalogue::{field, items, text};
 use crate::folder::{Sort, SortKey, ViewOptions};
+use crate::page::check_view_state;
 use crate::panel::Panel;
 use crate::path_dto::{from_dto, to_dto};
 use crate::place::Place;
-use crate::tab::{FileView, Tab, TabContent};
+use crate::tab::{FileView, OwnPage, Tab, TabContent};
 use crate::workspace::{Side, Workspace};
 
 /// Raised when an older text can no longer be read; it is ignored then.
@@ -100,14 +101,35 @@ impl App {
             let scale = number(json, "scale");
             Some((place(json, "image")?, FileView::Image { scale }))
         };
-        let content = match text().or_else(image) {
-            Some((path, view)) => TabContent::File {
-                path,
-                opener: None,
-                view,
-            },
-            None => folder().content,
+        let state = || {
+            let state = field(json, "state")?.clone();
+            check_view_state(state)
+                .ok()
+                .filter(|state| *state != Json::Null)
         };
+        let page = || {
+            let viewer = text_of(json, "viewer")?;
+            let state = state();
+            Some((place(json, "file")?, FileView::Page { viewer, state }))
+        };
+        let own = || {
+            Some(OwnPage {
+                id: text_of(json, "page")?,
+                title: text_of(json, "title")?,
+                folder: place(json, "folder")?,
+                files: None,
+                opener: None,
+                state: state(),
+            })
+        };
+        let file = |(path, view)| TabContent::File {
+            path,
+            opener: None,
+            view,
+        };
+        let shown = text().or_else(image).or_else(page).map(file);
+        let shown = shown.or_else(|| own().map(TabContent::Page));
+        let content = shown.unwrap_or_else(|| folder().content);
         Tab {
             id,
             locked,
@@ -117,26 +139,43 @@ impl App {
 }
 
 fn tab_json(tab: &Tab) -> Json {
-    let locked = ("locked", Json::Bool(tab.locked));
-    match &tab.content {
+    let text = |text: &str| Json::Text(WireText::from(text));
+    let state = |state: &Option<Json>| state.clone().unwrap_or_default();
+    let mut fields = match &tab.content {
+        TabContent::Folder(folder) => {
+            let mut fields = vec![("place", place_json(folder.place.as_ref()))];
+            fields.extend(option_fields(folder.options));
+            fields
+        }
         TabContent::File { path, view, .. } => {
-            let ((kind, name), state) = match view {
+            let path = place_json(Some(path));
+            match view {
                 FileView::Text { place } => {
-                    let place = from_integer(place.cast_signed());
-                    (("text", "at"), Json::Number(place))
+                    let place = Json::Number(from_integer(place.cast_signed()));
+                    vec![("text", path), ("at", place)]
                 }
                 FileView::Image { scale } => {
-                    (("image", "scale"), scale.map_or(Json::Null, Json::Number))
+                    let scale = scale.map_or(Json::Null, Json::Number);
+                    vec![("image", path), ("scale", scale)]
                 }
-            };
-            object([(kind, place_json(Some(path))), (name, state), locked])
+                FileView::Page { viewer, state: now } => {
+                    vec![
+                        ("file", path),
+                        ("viewer", text(viewer)),
+                        ("state", state(now)),
+                    ]
+                }
+            }
         }
-        TabContent::Folder(folder) => {
-            let mut fields = vec![("place", place_json(folder.place.as_ref())), locked];
-            fields.extend(option_fields(folder.options));
-            Json::Object(fields.into_iter().collect())
-        }
-    }
+        TabContent::Page(page) => vec![
+            ("page", text(&page.id)),
+            ("title", text(&page.title)),
+            ("folder", place_json(Some(&page.folder))),
+            ("state", state(&page.state)),
+        ],
+    };
+    fields.push(("locked", Json::Bool(tab.locked)));
+    Json::Object(fields.into_iter().collect())
 }
 
 fn option_fields(options: ViewOptions) -> [(&'static str, Json); 3] {
@@ -179,6 +218,11 @@ fn place_json(place: Option<&VfsPath>) -> Json {
 fn place(json: &Json, name: &str) -> Place {
     let dto = VfsPathDto::parse(field(json, name)?.clone()).ok()?;
     from_dto(&dto).ok()
+}
+
+/// A text that says something.
+fn text_of(json: &Json, name: &str) -> Option<String> {
+    Some(text(json, name)).filter(|text| !text.is_empty())
 }
 
 fn number(json: &Json, name: &str) -> Option<f64> {

@@ -30,12 +30,13 @@ pub mod view;
 mod workspace;
 
 pub use app::{
-    App, Effect, Event, Message, MessageTone, OpenMenu, PointerButton, RowPress, Setup, ThemeChoice,
+    App, Effect, Event, Message, MessageTone, OpenMenu, PageAct, PointerButton, RowPress, Setup,
+    ThemeChoice,
 };
 pub use catalogue::{Catalogue, Command, MenuKind};
 pub use chord::{KeyPress, canonical_chord};
 pub use core_call::{
-    ContentHead, CoreCall, CoreFailure, CoreReply, CoreRequest, Exchange, JobChange,
+    ContentHead, CoreCall, CoreFailure, CoreReply, CoreRequest, Exchange, JobChange, PluginAsk,
 };
 pub use dialog::{Button, Check, Choice, Dialog, DialogPart, Field, Purpose, Tone};
 pub use folder::{FolderTab, HISTORY_LIMIT, MarkMode, RowName, Sort, SortKey, ViewOptions};
@@ -48,7 +49,7 @@ pub use path_input::{NotAPlace, typed_place};
 pub use place::{Place, is_within, parent_of, place_text, root_name, trail_after, trail_places};
 pub use rows::{MarkedTotal, Rows};
 pub use sides::Sides;
-pub use tab::{FileView, Tab, TabContent, TabId};
+pub use tab::{FileView, OwnPage, Tab, TabContent, TabId};
 pub use texts::Texts;
 pub use titles::{TabTitle, tab_titles};
 pub use workspace::{Side, Workspace};

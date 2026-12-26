@@ -3,6 +3,7 @@
 use fdash_contracts::TransferPlanRequestKind;
 
 use super::App;
+use super::page_commands::PLUGIN_COMMAND;
 use crate::dialog::{CONFIRM, Dialog, Purpose, Tone};
 use crate::folder::{MarkMode, SortKey};
 use crate::folder_view::Listing;
@@ -55,6 +56,7 @@ impl App {
             "selection.clear" => folder.is_some_and(|folder| !folder.marked.is_empty()),
             "tab.close" => !tab.locked,
             "viewer.close" | "viewer.back" => active.is_file(),
+            "page.back" => active.folder().is_none() && !active.is_file(),
             "tab.closeOthers" | "tab.closeAll" => tabs(side) > 1 || tabs(side.other()) > 1,
             "tab.moveLeft" => self.workspace.locate(&tab.id).is_some_and(|(_, at)| at > 0),
             "tab.moveRight" => {
@@ -71,6 +73,7 @@ impl App {
             "filter.close" => self.view(side).is_some_and(|view| view.filter.is_some()),
             "job.answer" => !self.jobs.asking().is_empty(),
             "status.dismissMessage" => self.message.is_some(),
+            _ if command.starts_with(PLUGIN_COMMAND) => active.place().is_some(),
             _ => command
                 .strip_prefix("tab.goto")
                 .and_then(|number| number.parse::<usize>().ok())
@@ -162,6 +165,8 @@ impl App {
                     .and_then(SortKey::from_text)
                 {
                     self.sort_by(key);
+                } else if let Some(id) = command.strip_prefix(PLUGIN_COMMAND) {
+                    self.run_plugin_command(id);
                 } else if let Some(number) = command.strip_prefix("tab.goto") {
                     self.show_tab(number.parse().unwrap_or(1_usize).saturating_sub(1));
                 } else {
@@ -179,7 +184,7 @@ impl App {
         match command {
             "tab.close" => self.close_tab(tab),
             "viewer.close" => self.close_viewer(tab),
-            "viewer.back" => self.go_back_from(tab),
+            "viewer.back" | "page.back" => self.go_back_from(tab),
             "tab.closeOthers" => self.workspace.close_others(tab),
             "tab.closeAll" => {
                 self.close_all(side.other());

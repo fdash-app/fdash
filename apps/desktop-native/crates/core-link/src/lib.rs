@@ -11,6 +11,6 @@ mod process;
 mod texts;
 mod trial;
 
-pub use direct::{FileAnswer, FileRequest, RouteRequest};
+pub use direct::{FileAnswer, FileRequest};
 pub use link::CoreLink;
 pub use process::CoreSetup;

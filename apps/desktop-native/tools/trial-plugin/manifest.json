@@ -1,0 +1,15 @@
+{
+  "id": "trial-page",
+  "name": "Trial page",
+  "version": "1.0.0",
+  "api": "^0.6.0",
+  "entry": { "server": "server.js" },
+  "capabilities": { "uses": ["frame.tab", "frame.kv", "frame.state"] },
+  "permissions": { "fs": "none", "network": [] },
+  "contributes": {
+    "commands": [
+      { "id": "trial-page.open", "title": "Trial page", "placements": ["palette"], "page": "trial-page.tab" }
+    ],
+    "pages": [{ "id": "trial-page.tab", "title": "Trial page", "page": "tab/index.html", "mobile": false }]
+  }
+}

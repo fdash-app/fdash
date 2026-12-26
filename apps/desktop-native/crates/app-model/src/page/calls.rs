@@ -14,6 +14,29 @@ pub type PageAnswer = Result<Json, ErrorBody>;
 /// A call that the rules let pass.
 #[derive(Debug, Clone, PartialEq)]
 pub enum PageCall {
+    /// The core answers it.
+    Core(PageAsk),
+    /// The plugin's settings that hold on this device.
+    Settings,
+    SaveSettings(FormValuesDto),
+    /// Where the user is in a viewer's file, or in a page with a tab of its own (no path).
+    SaveState {
+        path: Option<VfsPathDto>,
+        state: Json,
+    },
+    InvokeCommand(WireText),
+    OpenPath(VfsPathDto),
+    ShowMessage {
+        level: FrameShowMessageParamsLevel,
+        text: WireText,
+    },
+    /// The viewer shows another file of its folder now.
+    Showing(VfsPathDto),
+}
+
+/// What the core is asked for a page.
+#[derive(Debug, Clone, PartialEq)]
+pub enum PageAsk {
     ListDirectory {
         path: VfsPathDto,
         cursor: Option<WireText>,
@@ -28,31 +51,21 @@ pub enum PageCall {
         edge: u64,
         with_facts: bool,
     },
-    /// The plugin's settings that hold on this device.
-    Settings,
-    SaveSettings(FormValuesDto),
-    /// Where the user is in a viewer's file, or in a page with a tab of its own (no path).
-    SaveState {
-        path: Option<VfsPathDto>,
-        state: Json,
-    },
     StartTask {
         task_id: WireText,
         input: Json,
         title: Option<WireText>,
     },
     CancelTask(String),
-    InvokeCommand(WireText),
-    OpenPath(VfsPathDto),
-    ShowMessage {
-        level: FrameShowMessageParamsLevel,
-        text: WireText,
-    },
-    /// The viewer shows another file of its folder now.
-    Showing(VfsPathDto),
     Data(DataCall),
     /// The host itself asks how a job is; [`super::PageHost::job_found`] takes the answer.
     FindJob(String),
+}
+
+impl From<PageAsk> for PageCall {
+    fn from(ask: PageAsk) -> Self {
+        Self::Core(ask)
+    }
 }
 
 /// What the page's plugin keeps for the user.

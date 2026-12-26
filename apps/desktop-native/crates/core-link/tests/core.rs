@@ -17,8 +17,7 @@ use fdash_app_model::image::{Extent, ImageAct, ImageBody, ImageStage, ImageTool}
 use fdash_app_model::text::{TextAct, TextBody};
 use fdash_app_model::view::BodyView;
 use fdash_app_model::{App, Effect, Event, JobKind, KeyPress, Setup, Side};
-use fdash_contracts::RouteName;
-use fdash_core_link::{CoreLink, CoreSetup, FileRequest, RouteRequest};
+use fdash_core_link::{CoreLink, CoreSetup, FileRequest};
 use fdash_json::Json;
 use jiff::tz::TimeZone;
 
@@ -88,7 +87,12 @@ impl Desk {
             match effect {
                 Effect::Call { call, key, request } => self.link.call(call, key, request),
                 Effect::Cancel(call) => self.link.cancel(call),
-                Effect::CopyText(_) | Effect::SaveSession(_) => {}
+                // Nothing here has a browser.
+                Effect::CopyText(_)
+                | Effect::SaveSession(_)
+                | Effect::PostToPage { .. }
+                | Effect::FocusPage(_)
+                | Effect::FocusApp => {}
             }
         }
     }
@@ -242,7 +246,7 @@ fn copies_asks_reads_and_deletes_through_a_real_core() {
 
 #[test]
 #[expect(clippy::print_stderr, reason = "says that it was skipped")]
-fn answers_what_is_asked_past_the_model() {
+fn loads_files_past_the_model() {
     let Some(executable) = core_executable() else {
         eprintln!("skipped: no fdash-server; build it with `pnpm build:rust` or set FDASH_SERVER");
         return;
@@ -250,17 +254,6 @@ fn answers_what_is_asked_past_the_model() {
     let folder = folder("direct");
     let mut desk = Desk::new(&folder, executable);
     desk.until("the root", |app| names(app) == ["media"]);
-
-    let (told, routes) = channel();
-    let roots = RouteRequest {
-        route: RouteName::ListRoots,
-        params: Vec::new(),
-        query: Vec::new(),
-    };
-    desk.link
-        .ask(roots, move |answer| told.send(answer).unwrap());
-    let answer = routes.recv_timeout(PATIENCE).unwrap().unwrap();
-    assert!(answer.to_text().contains("\"media\""));
 
     let (told, files) = channel();
     for (path, range) in [

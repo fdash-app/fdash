@@ -6,9 +6,11 @@ use fdash_contracts::{
 };
 
 use super::images::ImageQuestion;
+use super::page_answers::PageQuestion;
 use super::texts::TextQuestion;
 use super::{App, MessageTone, ThemeChoice};
-use crate::core_call::{CoreCall, CoreFailure, CoreReply};
+use crate::core_call::{CoreCall, CoreFailure, CoreReply, PluginAsk};
+use crate::dialog::Purpose;
 use crate::folder::{RowName, SortKey};
 use crate::format::DateStyle;
 use crate::jobs::error_text;
@@ -26,6 +28,7 @@ pub(super) enum Waiting {
     SavedTextOption,
     Image(TabId, ImageQuestion),
     ImageLevel,
+    Page(PageQuestion),
     /// The plan of what the open dialog asked for, and where the cursor goes when it is done.
     Plan {
         lands: Option<(TabId, RowName)>,
@@ -44,6 +47,7 @@ impl App {
         self.call(CoreCall::Jobs, Waiting::Jobs);
         self.ask_text_options();
         self.ask_image_level();
+        self.ask_plugins(PluginAsk::List, PageQuestion::Plugins);
         self.refresh_shown();
     }
 
@@ -64,6 +68,7 @@ impl App {
             (Waiting::Image(tab, question), result) => {
                 self.image_answered(&tab, question, call, result);
             }
+            (Waiting::Page(question), result) => self.page_answered(question, result),
             (Waiting::ImageLevel, Ok(CoreReply::ImageLevel(level))) => self.image_level = level,
             // Without the plugin its usual level holds.
             (Waiting::ImageLevel, Err(_)) => {}
@@ -71,7 +76,10 @@ impl App {
                 self.call(CoreCall::Submit { plan }, Waiting::Submit { lands });
             }
             (Waiting::Submit { lands }, Ok(CoreReply::Job(job))) => {
-                self.dialog = None;
+                let dialog = self.dialog.take();
+                if let Some(Purpose::Plan { task, .. }) = dialog.map(|dialog| dialog.purpose) {
+                    self.forget_task(task);
+                }
                 self.submitted(*job, lands);
             }
             (Waiting::Plan { .. } | Waiting::Submit { .. } | Waiting::Answer, Err(failure)) => {
@@ -108,7 +116,11 @@ impl App {
             WsServerMessage::SettingsChanged(_) => {
                 self.call(CoreCall::Settings, Waiting::Settings);
             }
-            WsServerMessage::PluginSettingsChanged(_) => {
+            WsServerMessage::PluginsChanged(_) => {
+                self.ask_plugins(PluginAsk::List, PageQuestion::Plugins);
+            }
+            WsServerMessage::PluginSettingsChanged(message) => {
+                self.plugin_settings_changed(&message.payload.plugin_id.to_string_lossy());
                 self.ask_text_options();
                 self.ask_image_level();
             }
@@ -143,6 +155,10 @@ impl App {
         {
             self.home = Some(home);
         }
+        let choices = settings.default_viewers.iter();
+        let choices = choices
+            .map(|(extension, viewer)| (extension.to_string_lossy().into_owned(), viewer.clone()));
+        self.pages.choices = choices.collect();
         for (command, chords) in &settings.keymap {
             let chords: Vec<_> = chords
                 .iter()

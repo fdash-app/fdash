@@ -1550,6 +1550,7 @@ dependencies = [
  "fdash-json",
  "fdash-web-view",
  "futures",
+ "getrandom 0.4.4",
  "gpui",
  "gpui_platform",
  "jiff",

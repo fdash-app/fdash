@@ -11,6 +11,7 @@ use super::bars::LINE_HEIGHT;
 use super::{Root, header};
 use crate::kit::{embedded_button, icon};
 use crate::theme::Theme;
+use crate::web::covering;
 
 pub fn bar(root: &Root, theme: &Theme, cx: &Context<Root>) -> Option<impl IntoElement + use<>> {
     let Theme { colors, sizes } = *theme;
@@ -69,11 +70,7 @@ pub fn list(root: &Root, theme: &Theme, cx: &Context<Root>) -> Option<impl IntoE
         .role(Role::Region)
         .aria_label(model.text("jobs.title"))
         .occlude()
-        .absolute()
-        .top(header::HEIGHT)
-        .bottom(LINE_HEIGHT * 2.0)
-        .right_0()
-        .w(px(364.0))
+        .size_full()
         .flex()
         .flex_col()
         .bg(colors.surface)
@@ -123,7 +120,13 @@ pub fn list(root: &Root, theme: &Theme, cx: &Context<Root>) -> Option<impl IntoE
                 })
                 .children(rows),
         );
-    Some(drawer)
+    let place = covering(root, cx)
+        .absolute()
+        .top(header::HEIGHT)
+        .bottom(LINE_HEIGHT * 2.0)
+        .right_0()
+        .w(px(364.0));
+    Some(place.child(drawer))
 }
 
 fn tile(

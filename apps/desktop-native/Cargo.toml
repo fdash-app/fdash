@@ -13,6 +13,8 @@ repository = "https://github.com/fdash-app/fdash"
 publish = false
 
 [workspace.dependencies]
+# Random bytes of the system (MIT or Apache-2.0), in the version GPUI has already.
+getrandom = "0.4.4"
 fdash-app-model = { path = "crates/app-model" }
 fdash-core-link = { path = "crates/core-link" }
 fdash-contracts = { path = "../../rust/crates/contracts" }

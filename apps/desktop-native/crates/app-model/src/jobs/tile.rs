@@ -2,8 +2,8 @@
 
 use fdash_contracts::{JobDto, JobStatusDto};
 
-use super::is_active;
 use super::label::{LabelForm, job_label};
+use super::{is_active, leaves_plan};
 use crate::texts::Texts;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -61,6 +61,7 @@ fn fraction(job: &JobDto) -> Option<f64> {
 
 pub fn job_tile(job: &JobDto, texts: &Texts) -> JobTile {
     let note = note(job, texts);
+    let review = leaves_plan(job).then_some("job.reviewPlan");
     let (kind, lead, end) = match job.status {
         JobStatusDto::Draft => (JobKind::NotStarted, None, Some("job.discard")),
         JobStatusDto::Queued => (JobKind::Queued, None, Some("job.cancel")),
@@ -76,9 +77,9 @@ pub fn job_tile(job: &JobDto, texts: &Texts) -> JobTile {
             (JobKind::Failed, lead, Some("job.remove"))
         }
         JobStatusDto::Succeeded if note.is_some() => {
-            (JobKind::PartlyDone, None, Some("job.remove"))
+            (JobKind::PartlyDone, review, Some("job.remove"))
         }
-        JobStatusDto::Succeeded => (JobKind::Done, None, Some("job.remove")),
+        JobStatusDto::Succeeded => (JobKind::Done, review, Some("job.remove")),
         JobStatusDto::Cancelled => (JobKind::Cancelled, None, Some("job.remove")),
     };
     let fraction = match kind {

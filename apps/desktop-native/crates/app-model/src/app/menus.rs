@@ -25,6 +25,7 @@ impl App {
             // Without the pages of the web app the menu holds the switches that have no other place.
             items.insert(0, "view.toggleHidden".to_owned());
             items.insert(1, "jobs.toggle".to_owned());
+            items.splice(2..2, self.page_commands());
         }
         let is_enabled = |command: &String| self.is_enabled_for(command, tab.as_deref());
         let focused = items.iter().position(is_enabled);

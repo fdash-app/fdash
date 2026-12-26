@@ -8,16 +8,20 @@
 
 #[path = "images.rs"]
 pub mod images;
+#[path = "plugins.rs"]
+pub mod plugins;
 #[path = "texts.rs"]
 pub mod texts;
 
 use std::collections::BTreeMap;
 
 use fdash_app_model::{
-    App, CoreCall, CoreFailure, CoreReply, CoreRequest, Effect, Event, Exchange, KeyPress, Setup,
+    App, CoreCall, CoreFailure, CoreReply, CoreRequest, Effect, Event, Exchange, JobChange,
+    KeyPress, Setup,
 };
 use fdash_json::Json;
 use jiff::tz::TimeZone;
+use plugins::Plugins;
 use texts::Contents;
 
 /// Entries by the text of their folder; the name of a folder in it ends with a slash.
@@ -28,6 +32,7 @@ pub struct Desk {
     pub now: u64,
     pub folders: Folders,
     pub contents: Contents,
+    pub plugins: Plugins,
     pub calls: Vec<CoreCall>,
     pub copied: Option<String>,
     pub session: Option<String>,
@@ -35,6 +40,10 @@ pub struct Desk {
     pub is_slow: bool,
     pub waiting: Vec<Event>,
     pub cancelled: Vec<u64>,
+    /// What the pages were told, with their numbers.
+    pub posts: Vec<(u64, String)>,
+    /// The page with the focus, as the app wished last.
+    pub focused: Option<u64>,
 }
 
 impl Desk {
@@ -56,6 +65,9 @@ impl Desk {
             now: 1000,
             folders,
             contents,
+            plugins: Plugins::default(),
+            posts: Vec::new(),
+            focused: None,
             calls: Vec::new(),
             copied: None,
             session: None,
@@ -74,13 +86,19 @@ impl Desk {
                 match effect {
                     Effect::CopyText(text) => self.copied = Some(text),
                     Effect::SaveSession(text) => self.session = Some(text),
+                    Effect::PostToPage { page, message } => self.posts.push((page, message)),
+                    Effect::FocusPage(page) => self.focused = Some(page),
+                    Effect::FocusApp => self.focused = None,
                     Effect::Cancel(call) => {
                         self.cancelled.push(call);
                         self.waiting.retain(|event| !matches!(event, Event::Reply { call: waiting, .. } if *waiting == call));
                     }
                     Effect::Call { call, key, request } => {
                         self.calls.push(request.clone());
-                        let result = answer(&self.folders, &mut self.contents, request, key);
+                        let result = match &request {
+                            CoreCall::Plugins(ask) => self.plugins.answer(ask, &request, key),
+                            _ => answer(&self.folders, &mut self.contents, request, key),
+                        };
                         let reply = Event::Reply { call, result };
                         if self.is_slow {
                             self.waiting.push(reply)
@@ -178,6 +196,11 @@ pub fn answer(
             return exchange.answer(Json::parse(&offer).unwrap()).unwrap();
         }
         CoreCall::Submit { .. } => job("j1", "succeeded", ""),
+        // The core has it no more.
+        CoreCall::ChangeJob {
+            change: JobChange::Remove,
+            ..
+        } => return Ok(CoreReply::Done),
         CoreCall::ChangeJob { .. } | CoreCall::AnswerJob { .. } => job("j1", "running", ""),
         _ => return Ok(CoreReply::Plan("plan".to_owned())),
     };

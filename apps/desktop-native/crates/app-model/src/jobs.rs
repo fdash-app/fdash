@@ -25,6 +25,8 @@ pub struct Jobs {
     jobs: Vec<JobDto>,
     /// When a job was seen to end, for those that ended while the app watched.
     ended_at: HashMap<String, u64>,
+    /// Another number after every change.
+    version: u64,
 }
 
 impl Jobs {
@@ -32,15 +34,21 @@ impl Jobs {
         &self.jobs
     }
 
+    pub fn version(&self) -> u64 {
+        self.version
+    }
+
     pub fn find(&self, id: &str) -> Option<&JobDto> {
         self.jobs.iter().find(|job| job.id == id)
     }
 
     pub fn replace_all(&mut self, jobs: Vec<JobDto>) {
+        self.version += 1;
         self.jobs = jobs;
     }
 
     pub fn update(&mut self, mut job: JobDto, now: u64) -> JobChanges {
+        self.version += 1;
         let known = self.jobs.iter_mut().find(|known| known.id == job.id);
         let was_active = known.as_ref().is_none_or(|known| is_active(known));
         let mut changes = JobChanges::default();
@@ -62,6 +70,7 @@ impl Jobs {
     }
 
     pub fn remove(&mut self, id: &str) {
+        self.version += 1;
         self.jobs.retain(|job| job.id != id);
         self.ended_at.remove(id);
     }
@@ -86,6 +95,7 @@ impl Jobs {
     }
 
     fn find_mut(&mut self, id: &str) -> Option<&mut JobDto> {
+        self.version += 1;
         self.jobs.iter_mut().find(|job| job.id == id)
     }
 
@@ -104,7 +114,8 @@ impl Jobs {
     }
 
     pub fn newest_first(&self, keeps: impl Fn(&JobDto) -> bool) -> Vec<&JobDto> {
-        let mut jobs: Vec<_> = self.jobs.iter().filter(|job| keeps(job)).collect();
+        let listed = self.jobs.iter().filter(|job| !is_spent(job) && keeps(job));
+        let mut jobs: Vec<_> = listed.collect();
         jobs.sort_by(|a, b| {
             b.created_at
                 .cmp(&a.created_at)
@@ -142,7 +153,25 @@ fn is_active(job: &JobDto) -> bool {
 
 fn is_pending(job: &JobDto) -> bool {
     let has_failed = matches!(job.status, JobStatusDto::Failed | JobStatusDto::Interrupted);
-    is_active(job) || (has_failed && job.retried_as.is_none())
+    is_active(job) || (has_failed && job.retried_as.is_none()) || leaves_plan(job)
+}
+
+/// A task that left a plan nobody has looked at.
+fn leaves_plan(job: &JobDto) -> bool {
+    let result = job.result.as_ref();
+    job.status == JobStatusDto::Succeeded && result.is_some_and(|result| result.plan_id.is_some())
+}
+
+/// A page's task that ended well and left nothing to look at: it was part of the page's work (web-core's `listedJobs`).
+fn is_spent(job: &JobDto) -> bool {
+    let is_quiet = job.task.as_ref().is_some_and(|task| task.quiet);
+    let ended_well = matches!(
+        job.status,
+        JobStatusDto::Succeeded | JobStatusDto::Cancelled
+    );
+    let result = job.result.as_ref();
+    let is_kept = result.is_some_and(|result| result.plan_id.is_some() || result.report.is_some());
+    is_quiet && ended_well && !is_kept
 }
 
 pub fn question_id(question: &JobQuestionDto) -> String {

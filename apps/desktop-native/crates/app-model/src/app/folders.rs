@@ -13,7 +13,7 @@ use crate::folder_view::{FolderView, Listing};
 use crate::jobs::error_text;
 use crate::listing::{Entry, RowKind};
 use crate::place::{Place, parent_of};
-use crate::tab::{FileView, Tab, TabContent, TabId};
+use crate::tab::{Tab, TabContent, TabId};
 
 impl App {
     /// Gives every shown tab what it needs: a listing, an order, a text, an image. Forgets what closed tabs had.
@@ -238,7 +238,7 @@ impl App {
         }
         let name = path.name().map(ToString::to_string);
         let content = TabContent::File {
-            view: FileView::of(&name.unwrap_or_default()),
+            view: self.view_of(&name.unwrap_or_default()),
             path,
             opener: Some(opener),
         };

@@ -1,26 +1,15 @@
-//! What is asked of the core past the app model: the JSON routes a page of a plugin needs, and the files a web view
-//! loads. Each answer goes to whoever asked, on the thread of the link.
+//! The files a web view loads, asked of the core past the app model. Each answer goes to whoever asked, on the thread of
+//! the link.
 
 use std::collections::HashMap;
 
-use fdash_app_model::CoreFailure;
 use fdash_contracts::{
-    DesktopClientMessage, DesktopClientMessageCall, DesktopClientMessageCallRequest,
-    DesktopCoreMessageReplyOutcome, DesktopLinkClientMessage,
-    DesktopLinkClientMessageSchemeRequest, DesktopLinkCoreMessageSchemeHead, Json, Record,
-    RouteName, Wire as _, WireText,
+    DesktopLinkClientMessage, DesktopLinkClientMessageSchemeRequest,
+    DesktopLinkCoreMessageSchemeHead, WireText,
 };
 
 /// Numbers of the model's calls stay below this; those from here on are ours.
 const FIRST: u64 = 1 << 48;
-
-/// A JSON route that changes nothing.
-#[derive(Debug, Clone, PartialEq)]
-pub struct RouteRequest {
-    pub route: RouteName,
-    pub params: Vec<(&'static str, String)>,
-    pub query: Vec<(&'static str, String)>,
-}
 
 /// A request of the `fdash:` scheme without a body.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -39,7 +28,6 @@ pub struct FileAnswer {
     pub body: Vec<u8>,
 }
 
-type OnRoute = Box<dyn FnOnce(Result<Json, CoreFailure>) + Send>;
 type OnFile = Box<dyn FnOnce(Result<FileAnswer, String>) + Send>;
 
 struct File {
@@ -48,11 +36,10 @@ struct File {
     done: OnFile,
 }
 
-/// The questions under way.
+/// The files under way.
 #[derive(Default)]
 pub(crate) struct Direct {
     count: u64,
-    routes: HashMap<u64, OnRoute>,
     files: HashMap<u64, File>,
 }
 
@@ -60,31 +47,6 @@ impl Direct {
     fn next(&mut self) -> u64 {
         self.count += 1;
         FIRST + self.count
-    }
-
-    /// The text to say as the window.
-    pub fn ask(&mut self, request: RouteRequest, done: OnRoute) -> String {
-        let id = self.next();
-        self.routes.insert(id, done);
-        let fields = |fields: Vec<(&'static str, String)>| {
-            let fields = fields.into_iter();
-            let fields: Record<WireText> =
-                fields.map(|(name, value)| (name, value.into())).collect();
-            Some(fields)
-        };
-        let message = DesktopClientMessageCall {
-            id,
-            route: request.route.as_str().into(),
-            request: DesktopClientMessageCallRequest {
-                params: fields(request.params),
-                query: fields(request.query),
-                body: None,
-                base_revision: None,
-                idempotency_key: None,
-                device: None,
-            },
-        };
-        DesktopClientMessage::Call(message).to_json_text()
     }
 
     pub fn fetch(&mut self, request: FileRequest, done: OnFile) -> DesktopLinkClientMessage {
@@ -110,17 +72,6 @@ impl Direct {
     /// Whether a number is one of ours.
     pub fn owns(id: u64) -> bool {
         id > FIRST
-    }
-
-    pub fn answered(&mut self, id: u64, outcome: DesktopCoreMessageReplyOutcome) {
-        if let Some(done) = self.routes.remove(&id) {
-            done(match outcome {
-                DesktopCoreMessageReplyOutcome::OkTrue(answer) => Ok(answer.value),
-                DesktopCoreMessageReplyOutcome::OkFalse(answer) => {
-                    Err(CoreFailure::of(&answer.error))
-                }
-            });
-        }
     }
 
     /// The head of a file's answer; without a body that is all of it.

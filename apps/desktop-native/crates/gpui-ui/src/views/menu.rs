@@ -11,6 +11,7 @@ use gpui::{
 use super::{Root, header};
 use crate::kit::icon;
 use crate::theme::Theme;
+use crate::web::covering;
 
 pub fn menu(
     root: &Root,
@@ -48,7 +49,7 @@ pub fn menu(
     let popup = anchored()
         .position(place(root, kind, side, theme, cx))
         .snap_to_window_with_margin(px(4.0))
-        .child(popup);
+        .child(covering(root, cx).child(popup));
     Some(deferred(popup).with_priority(1))
 }
 

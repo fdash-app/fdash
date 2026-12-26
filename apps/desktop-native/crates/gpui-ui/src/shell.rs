@@ -2,6 +2,7 @@
 //! session.
 
 use std::path::PathBuf;
+use std::rc::Rc;
 use std::time::{Duration, Instant};
 
 use fdash_app_model::{App as Model, CoreCall, Effect, Event, Setup, ThemeChoice};
@@ -9,7 +10,7 @@ use fdash_core_link::{CoreLink, CoreSetup};
 use fdash_json::Json;
 use futures::StreamExt as _;
 use futures::channel::mpsc::unbounded;
-use gpui::{AppContext as _, ClipboardItem, Context, Task};
+use gpui::{AppContext as _, ClipboardItem, Context, EventEmitter, Task};
 use jiff::tz::TimeZone;
 
 /// The tabs in a file of the app's data folder.
@@ -45,10 +46,33 @@ pub enum CoreAsk {
     Cancel(u64),
 }
 
+/// What the model wants of the web view of a page.
+#[derive(Debug, Clone, PartialEq)]
+pub enum PageWish {
+    /// Hands it a message, as JSON.
+    Post {
+        page: u64,
+        message: String,
+    },
+    Focus(u64),
+    /// The keyboard goes back to the app.
+    FocusApp,
+}
+
+impl EventEmitter<PageWish> for Shell {}
+
+/// What the web views of pages need.
+pub struct WebHome {
+    pub core: Rc<CoreLink>,
+    /// Where the browser keeps its files.
+    pub files: PathBuf,
+}
+
 pub struct Shell {
     pub model: Model,
     /// Carries out the calls of the model.
     core: Box<dyn Fn(CoreAsk)>,
+    web: Option<WebHome>,
     session: Option<StoredSession>,
     start: Instant,
     /// Ends when the model wants to hear of the time again.
@@ -75,6 +99,7 @@ impl Shell {
         Ok(Self {
             model,
             core: Box::new(|_| ()),
+            web: None,
             session,
             start: Instant::now(),
             wake: Task::ready(()),
@@ -94,6 +119,11 @@ impl Shell {
             // Nobody listens once the window is closed.
             let _ = told.unbounded_send(event);
         })?;
+        let link = Rc::new(link);
+        self.web = Some(WebHome {
+            core: Rc::clone(&link),
+            files: setup.state_dir.join("native-web-view"),
+        });
         self.core = Box::new(move |ask| match ask {
             CoreAsk::Call { call, key, request } => link.call(call, key, request),
             CoreAsk::Cancel(call) => link.cancel(call),
@@ -109,6 +139,11 @@ impl Shell {
         Ok(())
     }
 
+    /// Nothing without a core, as in tests.
+    pub fn web_home(&self) -> Option<&WebHome> {
+        self.web.as_ref()
+    }
+
     pub fn now(&self) -> u64 {
         u64::try_from(self.start.elapsed().as_millis()).unwrap_or(u64::MAX)
     }
@@ -122,6 +157,9 @@ impl Shell {
                 Effect::Cancel(call) => (self.core)(CoreAsk::Cancel(call)),
                 Effect::CopyText(text) => cx.write_to_clipboard(ClipboardItem::new_string(text)),
                 Effect::SaveSession(session) => self.save(session, cx),
+                Effect::PostToPage { page, message } => cx.emit(PageWish::Post { page, message }),
+                Effect::FocusPage(page) => cx.emit(PageWish::Focus(page)),
+                Effect::FocusApp => cx.emit(PageWish::FocusApp),
             }
         }
         self.wake_later(cx);
@@ -157,4 +195,17 @@ impl Shell {
     pub fn theme(&self) -> ThemeChoice {
         self.model.theme()
     }
+}
+
+/// 32 random digits, which no page can guess.
+pub fn random_word() -> Result<String, String> {
+    use std::fmt::Write as _;
+    let mut bytes = [0; 16];
+    getrandom::fill(&mut bytes).map_err(|error| error.to_string())?;
+    let mut word = String::with_capacity(32);
+    for byte in bytes {
+        // Writing to a text does not fail.
+        let _ = write!(word, "{byte:02x}");
+    }
+    Ok(word)
 }

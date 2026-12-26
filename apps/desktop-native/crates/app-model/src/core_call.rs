@@ -3,18 +3,21 @@
 
 mod exchange;
 mod image_calls;
+mod page_calls;
 mod text_calls;
 
 use std::sync::Arc;
 
 use fdash_contracts::{
-    ApiError, ConflictPolicyDto, JobDto, Json, Record, RouteName, TransferPlanRequestKind,
+    ApiError, ConflictPolicyDto, FormValuesDto, JobDto, Json, PlanDto, PluginCommandResultDto,
+    PluginDto, PluginSettingsResponseDto, Record, RouteName, TransferPlanRequestKind,
     UserSettingsDto, WireText,
 };
 use fdash_domain::{EntryName, VfsPath};
 
 use crate::image::{OfferState, PictureBytes, SizeLevel};
 use crate::listing::Entry;
+use crate::page::PageAsk;
 use crate::text::{RangeAnswer, ScanAnswer, ScanAsk, TextOption, TextOptions};
 
 pub use exchange::Exchange;
@@ -81,6 +84,39 @@ pub enum CoreCall {
         job: String,
         answer: Json,
     },
+    /// About plugins, their pages and what they propose.
+    Plugins(PluginAsk),
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum PluginAsk {
+    /// All plugins with what they offer.
+    List,
+    /// What a page of the plugin asks.
+    OfPage {
+        plugin: String,
+        ask: PageAsk,
+    },
+    Settings(String),
+    SaveSettings {
+        plugin: String,
+        revision: u64,
+        values: FormValuesDto,
+    },
+    RunCommand {
+        plugin: String,
+        command: String,
+        selection: Vec<VfsPath>,
+        /// The folder that is listed, if one is.
+        folder: Option<VfsPath>,
+    },
+    CancelForm {
+        plugin: String,
+        form: String,
+    },
+    /// A plan that a task left, to look at.
+    Plan(String),
+    DiscardPlan(String),
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -112,6 +148,12 @@ pub enum CoreReply {
     ImageLevel(SizeLevel),
     Plan(String),
     Job(Box<JobDto>),
+    Plugins(Vec<PluginDto>),
+    /// The answer to a page as it gets it.
+    OfPage(Json),
+    PluginSettings(Box<PluginSettingsResponseDto>),
+    Outcome(Box<PluginCommandResultDto>),
+    PlanToReview(Box<PlanDto>),
     Done,
 }
 

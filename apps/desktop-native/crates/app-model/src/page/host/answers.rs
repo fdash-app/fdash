@@ -8,7 +8,7 @@ use fdash_contracts::{
 use fdash_json::{Json, Record};
 
 use super::super::ahead::{Ahead, Taken};
-use super::super::calls::{AskId, PageAnswer, PageCall};
+use super::super::calls::{AskId, PageAnswer, PageAsk, PageCall};
 use super::super::rules::{Rules, checked_answer};
 use super::{PageHost, Purpose, RenditionFrame};
 use crate::image::{Extent, fitted_edge};
@@ -19,10 +19,10 @@ impl PageHost {
     pub(super) fn ask_ahead(&mut self) {
         if let Some(path) = self.shown_file() {
             self.file_url = Ahead::Waiting(None);
-            self.ask(Purpose::FileUrlAhead, PageCall::FileUrl(path.clone()));
+            self.ask(Purpose::FileUrlAhead, PageAsk::FileUrl(path.clone()));
             if let Some(RenditionFrame { size, pixel_ratio }) = self.frame {
                 self.rendition = Ahead::Waiting(None);
-                let call = PageCall::Rendition {
+                let call = PageAsk::Rendition {
                     path,
                     edge: fitted_edge(size, pixel_ratio, None),
                     with_facts: true,
@@ -65,14 +65,16 @@ impl PageHost {
             Err(error) => return self.refuse(id, error),
         };
         match &call {
-            PageCall::FileUrl(path) if self.shown_file().as_ref() == Some(path) => {
+            PageCall::Core(PageAsk::FileUrl(path)) if self.shown_file().as_ref() == Some(path) => {
                 match self.file_url.take(id) {
                     Taken::Nothing(_) => {}
                     Taken::Later => return,
                     Taken::Now(id, answer) => return self.file_url_came(id, answer),
                 }
             }
-            PageCall::Rendition { path, edge, .. } if self.shown_file().as_ref() == Some(path) => {
+            PageCall::Core(PageAsk::Rendition { path, edge, .. })
+                if self.shown_file().as_ref() == Some(path) =>
+            {
                 match self.rendition.take((id, *edge)) {
                     Taken::Nothing(_) => {}
                     Taken::Later => return,
@@ -138,7 +140,7 @@ impl PageHost {
     }
 
     /// The ask for the source fitted into the page, when the first answer tells its size and a smaller rendition does.
-    fn smaller(&self, first: &PageAnswer) -> Option<PageCall> {
+    fn smaller(&self, first: &PageAnswer) -> Option<PageAsk> {
         let RenditionFrame { size, pixel_ratio } = self.frame?;
         let first = first.as_ref().ok()?.as_object()?;
         let edge = first.get("edge")?.as_number()?;
@@ -149,7 +151,7 @@ impl PageHost {
         // Rendition sizes double, so a smaller one exists only at half the size.
         let is_worth_it = u32::try_from(fitted).is_ok_and(|fitted| f64::from(fitted) <= edge / 2.0);
         let path = self.shown_file().filter(|_| is_worth_it)?;
-        Some(PageCall::Rendition {
+        Some(PageAsk::Rendition {
             path,
             edge: fitted,
             with_facts: false,
@@ -167,7 +169,7 @@ impl PageHost {
         match (answer, self.shown_file()) {
             (Err(_), Some(path)) => {
                 let method = Method::FileUrl;
-                self.ask(Purpose::Call { id, method }, PageCall::FileUrl(path));
+                self.ask(Purpose::Call { id, method }, PageAsk::FileUrl(path));
             }
             (answer, _) => self.answer(id, Method::FileUrl, answer),
         }
@@ -179,7 +181,7 @@ impl PageHost {
         let suits = answer.as_ref().is_ok_and(|value| suits(value, edge));
         match self.shown_file().filter(|_| !suits) {
             Some(path) => {
-                let call = PageCall::Rendition {
+                let call = PageAsk::Rendition {
                     path,
                     edge,
                     with_facts: false,

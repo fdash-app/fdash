@@ -20,6 +20,7 @@ use crate::kit::{TextField, TextFieldEvent};
 use crate::pictures::Pictures;
 use crate::shell::Shell;
 use crate::theme::{Theme, Themes};
+use crate::web::{Look, WebLayer};
 
 /// How long the right button is held for the menu instead of a mark.
 const HOLD: Duration = Duration::from_millis(500);
@@ -50,6 +51,7 @@ pub struct Root {
     pub(super) text_hold: Option<TextHold>,
     pub(super) image_hold: Option<ImageHold>,
     pub(crate) pictures: Pictures,
+    pub(crate) web: Entity<WebLayer>,
 }
 
 impl Root {
@@ -73,16 +75,29 @@ impl Root {
             }
         })
         .detach();
-        cx.observe_window_appearance(window, |_, _, cx| cx.notify())
+        cx.observe_window_appearance(window, |root, window, cx| {
+            root.follow_look(window, cx);
+            cx.notify();
+        })
+        .detach();
+        cx.observe_window_bounds(window, |root, _, cx| root.web.read(cx).moved())
             .detach();
         let focus = cx.focus_handle();
         window.focus(&focus, cx);
+        let font = ui_font(&cx.text_system().all_font_names());
+        let fixed_font = fixed_font(cx.text_system());
+        let is_dark = is_dark(shell.read(cx).theme(), window);
+        let colors = themes.of(is_dark).colors;
+        let look = Look::of(is_dark, colors.list_bg, &font, &fixed_font.family);
+        let owner = shell.clone();
+        let web = cx.new(|cx| WebLayer::new(owner, look, cx));
+        cx.observe(&web, |_, _, cx| cx.notify()).detach();
         Self {
             shell,
             themes,
             focus,
-            font: ui_font(&cx.text_system().all_font_names()),
-            fixed_font: fixed_font(cx.text_system()),
+            font,
+            fixed_font,
             lists: Sides::default(),
             field: None,
             pointer: None,
@@ -90,6 +105,7 @@ impl Root {
             text_hold: None,
             image_hold: None,
             pictures: Pictures::default(),
+            web,
         }
     }
 
@@ -129,21 +145,7 @@ impl Root {
     }
 
     pub(super) fn theme(&self, window: &Window, cx: &gpui::App) -> Theme {
-        let is_dark = match self.shell.read(cx).theme() {
-            ThemeChoice::Light => false,
-            ThemeChoice::Dark => true,
-            ThemeChoice::System => {
-                matches!(
-                    window.appearance(),
-                    WindowAppearance::Dark | WindowAppearance::VibrantDark
-                )
-            }
-        };
-        if is_dark {
-            self.themes.dark
-        } else {
-            self.themes.light
-        }
+        self.themes.of(is_dark(self.shell.read(cx).theme(), window))
     }
 
     /// Brings the drawing's own state in line with the model after each event.
@@ -161,7 +163,18 @@ impl Root {
         }
         self.follow_pictures(&bodies, window, cx);
         self.follow_field(window, cx);
+        self.follow_look(window, cx);
+        self.web.update(cx, |web, cx| web.follow(window, cx));
         cx.notify();
+    }
+
+    fn follow_look(&self, window: &Window, cx: &mut Context<Self>) {
+        let is_dark = is_dark(self.shell.read(cx).theme(), window);
+        if self.web.read(cx).is_dark() != is_dark {
+            let list_bg = self.themes.of(is_dark).colors.list_bg;
+            let look = Look::of(is_dark, list_bg, &self.font, &self.fixed_font.family);
+            self.web.update(cx, |web, cx| web.dress(look, cx));
+        }
     }
 
     fn follow_field(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -270,10 +283,22 @@ impl Root {
     }
 }
 
+fn is_dark(choice: ThemeChoice, window: &Window) -> bool {
+    match choice {
+        ThemeChoice::Light => false,
+        ThemeChoice::Dark => true,
+        ThemeChoice::System => matches!(
+            window.appearance(),
+            WindowAppearance::Dark | WindowAppearance::VibrantDark
+        ),
+    }
+}
+
 impl Render for Root {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         #[cfg(feature = "frame-times")]
         crate::frame_times::drawn();
+        self.web.update(cx, |web, cx| web.drawing(cx));
         let theme = self.theme(window, cx);
         let Theme { colors, sizes } = theme;
         // The spacing of the web app: its `rem` is the size of the text.

@@ -10,7 +10,7 @@ use fdash_contracts::{
 };
 use fdash_json::Json;
 
-use super::calls::{DataCall, PageAnswer, PageCall, failure};
+use super::calls::{DataCall, PageAnswer, PageAsk, PageCall, failure};
 use super::checked_json::{check_page_data, check_task_input, check_view_state};
 use super::host::{PageRights, PageStart};
 use super::news::PageJobs;
@@ -39,34 +39,36 @@ impl Rules<'_> {
             Method::ListDirectory => {
                 let params: FrameListDirectoryParams = read.parse()?;
                 self.may_read()?;
-                Ok(PageCall::ListDirectory {
+                Ok(PageAsk::ListDirectory {
                     path: params.path,
                     cursor: params.cursor,
-                })
+                }
+                .into())
             }
             Method::Stat => {
                 let params: FrameStatParams = read.parse()?;
                 self.may_read()?;
-                Ok(PageCall::Stat(params.path))
+                Ok(PageAsk::Stat(params.path).into())
             }
             Method::FileUrl => {
                 let params: FrameFileUrlParams = read.parse()?;
                 self.may_read()?;
-                Ok(PageCall::FileUrl(params.path))
+                Ok(PageAsk::FileUrl(params.path).into())
             }
             Method::TextUrl => {
                 let params: FrameTextUrlParams = read.parse()?;
                 self.may_read()?;
-                Ok(PageCall::TextUrl(params.path))
+                Ok(PageAsk::TextUrl(params.path).into())
             }
             Method::RenditionUrl => {
                 let params: FrameRenditionUrlParams = read.parse()?;
                 self.may_read()?;
-                Ok(PageCall::Rendition {
+                Ok(PageAsk::Rendition {
                     path: params.path,
                     edge: params.edge,
                     with_facts: false,
-                })
+                }
+                .into())
             }
             Method::InvokeCommand => self.command(read.parse()?),
             Method::OpenPath => {
@@ -96,10 +98,10 @@ impl Rules<'_> {
                 if !self.jobs.has_task(&params.job_id) {
                     return Err(failure(ErrorCode::NotFound, NO_SUCH_TASK));
                 }
-                Ok(PageCall::CancelTask(params.job_id))
+                Ok(PageAsk::CancelTask(params.job_id).into())
             }
             Method::KvGet | Method::KvSet | Method::KvDelete | Method::KvList => {
-                data(method, read).map(PageCall::Data)
+                data(method, read).map(|call| PageAsk::Data(call).into())
             }
         }
     }
@@ -158,11 +160,12 @@ impl Rules<'_> {
 
     fn task(&self, params: FrameTaskStartParams) -> Result<PageCall, ErrorBody> {
         self.may_run_tasks()?;
-        Ok(PageCall::StartTask {
+        Ok(PageAsk::StartTask {
             task_id: params.task_id,
             input: check_task_input(params.input).map_err(invalid)?,
             title: params.title,
-        })
+        }
+        .into())
     }
 }
 

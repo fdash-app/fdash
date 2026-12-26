@@ -75,11 +75,15 @@ impl App {
     /// The keys of a viewer: its own, and those of the app that mean something there. `true` when one has the focus.
     fn viewer_key(&mut self, press: &KeyPress, chord: &str) -> bool {
         let side = self.workspace.active;
-        if !self.workspace.active_tab().is_file() {
+        let tab = self.workspace.active_tab();
+        if tab.folder().is_some() {
             return false;
         }
+        let is_page = tab.is_page();
         if chord == "Escape" && self.are_jobs_open {
             self.are_jobs_open = false;
+        } else if is_page {
+            self.key_beside_page(chord);
         } else if !self.text_mut(side).is_some_and(|text| text.key(chord))
             && !self.image_mut(side).is_some_and(|image| image.key(press))
         {
@@ -96,6 +100,21 @@ impl App {
             }
         }
         true
+    }
+
+    /// A key while a page has the tab and the app the focus: the page did not start yet, or gave the focus back.
+    fn key_beside_page(&mut self, chord: &str) {
+        let tab = self.workspace.active_tab();
+        let id = tab.id.clone();
+        let command = self.page_command(tab, chord);
+        if matches!(chord, "Tab" | "Shift+Tab") && self.enter_page() {
+            return;
+        }
+        if matches!(chord, "Enter" | "NumpadEnter" | "Space") && self.has_page_failed(&id) {
+            self.retry_page(&id);
+        } else if let Some(command) = command {
+            self.run(&command);
+        }
     }
 
     /// The keys that edit the typed filter. Everything else still moves through the narrowed list.

@@ -10,6 +10,7 @@ use gpui::{
 use super::Root;
 use crate::kit::{ButtonLook, button, icon};
 use crate::theme::Theme;
+use crate::web::covering;
 
 pub fn dialog(root: &Root, theme: &Theme, cx: &Context<Root>) -> Option<impl IntoElement + use<>> {
     let Theme { colors, sizes } = *theme;
@@ -74,7 +75,7 @@ pub fn dialog(root: &Root, theme: &Theme, cx: &Context<Root>) -> Option<impl Int
                 .children(error),
         )
         .child(buttons(&dialog, theme, cx));
-    let layer = div()
+    let layer = covering(root, cx)
         .id("backdrop")
         // Nothing below gets the pointer.
         .occlude()

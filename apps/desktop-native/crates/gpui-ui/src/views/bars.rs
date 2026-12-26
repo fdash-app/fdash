@@ -10,6 +10,7 @@ use gpui::{
 use super::Root;
 use crate::kit::{embedded_button, icon};
 use crate::theme::Theme;
+use crate::web::covering;
 
 pub const LINE_HEIGHT: Pixels = px(28.0);
 
@@ -164,7 +165,7 @@ pub fn message(root: &Root, theme: &Theme, cx: &Context<Root>) -> Option<impl In
                     .on_click(Root::on::<ClickEvent>(Event::MessageDismissed, cx)),
             );
     Some(
-        div()
+        covering(root, cx)
             .absolute()
             .left_0()
             .right_0()

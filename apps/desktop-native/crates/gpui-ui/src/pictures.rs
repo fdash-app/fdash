@@ -46,7 +46,7 @@ fn format_of(bytes: &[u8]) -> Option<ImageFormat> {
     }
 }
 
-fn decode(bytes: &[u8], svg: SvgRenderer) -> Option<Arc<RenderImage>> {
+pub(crate) fn decode(bytes: &[u8], svg: SvgRenderer) -> Option<Arc<RenderImage>> {
     let image = Image::from_bytes(format_of(bytes)?, bytes.to_vec());
     image.to_image_data(svg).ok()
 }
