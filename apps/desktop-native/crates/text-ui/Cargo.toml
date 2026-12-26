@@ -1,0 +1,21 @@
+[package]
+name = "fdash-text-ui"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+fdash-app-model.workspace = true
+fdash-core-link.workspace = true
+fdash-json.workspace = true
+jiff.workspace = true
+
+[dev-dependencies]
+fdash-contracts.workspace = true
+fdash-domain.workspace = true
+
+[lints]
+workspace = true
