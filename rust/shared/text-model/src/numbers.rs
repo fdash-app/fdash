@@ -3,12 +3,20 @@
 //! what lies before.
 
 use crate::loaded::{Loaded, LoadedBlock};
-use crate::said::{Said, SaidKey, count, said, said_with};
 use crate::scans::{FoundLine, ScanProgress, ScanQuestion, Scans};
 
 /// How long a place has to stay before its number is asked for: a drag passes many.
 const SETTLE_MS: u64 = 150;
 const LEAST_DIGITS: usize = 3;
+
+/// The number of the line at the top of what is seen, or why it is not there.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TopLine {
+    Line(u64),
+    Counting(ScanProgress),
+    /// Counting failed.
+    NotCounted,
+}
 
 #[derive(Debug, Default)]
 pub(crate) struct LineNumbers {
@@ -18,7 +26,7 @@ pub(crate) struct LineNumbers {
     waiting: Option<(u64, u64)>,
     /// How many lines begin before a place, known from elsewhere.
     known: Option<(u64, u64)>,
-    progress: Option<Said>,
+    progress: Option<TopLine>,
     /// Where counting failed: it is not tried again there.
     failed_at: Option<u64>,
     digits: usize,
@@ -131,26 +139,23 @@ impl LineNumbers {
     pub(crate) fn failed(&mut self) {
         if let Some((byte, _)) = self.asked.take() {
             self.failed_at = Some(byte);
-            self.progress = Some(said(SaidKey::LinesNotCounted));
+            self.progress = Some(TopLine::NotCounted);
         }
     }
 
     pub(crate) fn progressed(&mut self, progress: ScanProgress) {
-        self.progress = Some(progress.said(SaidKey::CountingLines, SaidKey::CountingLinesAt));
+        self.progress = Some(TopLine::Counting(progress));
     }
 
-    /// What the header says: the line at the top, or how far counting is.
-    pub(crate) fn detail(&self, loaded: &Loaded) -> Option<Said> {
+    /// The line at the top, or how far counting is; nothing while the numbers are off.
+    pub(crate) fn top(&self, loaded: &Loaded) -> Option<TopLine> {
         if !self.is_on {
             return None;
         }
         let line = loaded
             .block_of(loaded.seen.0)
             .and_then(|block| Some(block.before? + beginning(block, loaded.seen.0 + 1)));
-        match line {
-            Some(line) => Some(said_with(SaidKey::Line, [("line", count(line))])),
-            None => self.progress.clone(),
-        }
+        line.map(TopLine::Line).or(self.progress)
     }
 
     /// The column gets wider for more digits, never narrower: the text beside it would jump.

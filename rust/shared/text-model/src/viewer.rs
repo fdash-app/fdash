@@ -5,6 +5,7 @@ use crate::file::TextFile;
 use crate::find_bar::FindBar;
 use crate::follow::Follow;
 use crate::line_bar::LineBar;
+use crate::line_search::LineSearch;
 use crate::loaded::{Loaded, Show, Target};
 use crate::loader::{Loader, Work};
 use crate::marks::FoundMarks;
@@ -50,6 +51,7 @@ pub struct TextViewer {
     pub(super) marks: FoundMarks,
     pub(super) find_bar: FindBar,
     pub(super) line_bar: LineBar,
+    pub(super) line_search: LineSearch,
     pub(super) scans: Scans,
     pub(super) selection: Selection,
     pub(super) panel: Option<Panel>,
@@ -88,6 +90,7 @@ impl TextViewer {
             marks: FoundMarks::default(),
             find_bar: FindBar::default(),
             line_bar: LineBar::default(),
+            line_search: LineSearch::default(),
             scans: Scans::default(),
             selection: Selection::default(),
             panel: None,
@@ -260,7 +263,7 @@ impl TextViewer {
         self.search.clear(&mut self.scans);
         self.numbers
             .switch(self.options.line_numbers, &mut self.scans);
-        self.line_bar.end(&mut self.scans);
+        self.end_line();
         self.selection.clear();
         self.copying = None;
         self.wanted = None;

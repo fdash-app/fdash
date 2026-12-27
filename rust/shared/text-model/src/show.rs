@@ -4,8 +4,10 @@ use fdash_contracts::{
     TextBarViewDto, TextFrameDto, TextNoteViewDto, TextPanelViewDto, TextToolViewDto,
 };
 
+use crate::line_search::LineState;
+use crate::numbers::TopLine;
 use crate::positions::{position_of, target_of};
-use crate::said::{Said, SaidKey, count, failed, said, said_with, size, text};
+use crate::said::{Said, SaidKey, count, failed, said, said_with, scanning, size, text};
 use crate::selection::MOST_COPIED;
 use crate::viewer::{Failure, TextViewer};
 use crate::viewer_acts::{Panel, TextTool};
@@ -14,6 +16,16 @@ fn remarked(key: SaidKey) -> Said {
     match key {
         SaidKey::TooMuchToCopy => said_with(key, [("most", size(MOST_COPIED))]),
         key => said(key),
+    }
+}
+
+fn numbered(line: TopLine) -> Said {
+    match line {
+        TopLine::Line(line) => said_with(SaidKey::Line, [("line", count(line))]),
+        TopLine::Counting(progress) => {
+            scanning(progress, SaidKey::CountingLines, SaidKey::CountingLinesAt)
+        }
+        TopLine::NotCounted => said(SaidKey::LinesNotCounted),
     }
 }
 
@@ -70,7 +82,9 @@ impl TextViewer {
             return Vec::new();
         }
         let place = (!self.file.is_small()).then(|| self.name_of(self.position()));
-        let parts = place.into_iter().chain(self.numbers.detail(&self.loaded));
+        let parts = place
+            .into_iter()
+            .chain(self.numbers.top(&self.loaded).map(numbered));
         parts.collect()
     }
 
@@ -124,8 +138,9 @@ impl TextViewer {
             }
             Panel::Line => {
                 let tools = vec![tool(TextTool::Go, Some("Enter"), false)];
-                let outcome = self.line_bar.outcome().cloned();
-                (tools, outcome, self.line_bar.is_busy())
+                let state = self.line_search.state();
+                let is_busy = matches!(state, LineState::Counting(_));
+                (tools, self.line_bar.outcome(state), is_busy)
             }
         };
         tools.extend(can_stop.then(|| tool(TextTool::Stop, None, false)));

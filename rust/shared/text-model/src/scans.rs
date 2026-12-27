@@ -5,7 +5,6 @@ use std::collections::BTreeMap;
 
 use crate::content::CoreFailure;
 use crate::encoding::TextEncoding;
-use crate::said::{Said, SaidKey, count, said, said_with};
 
 /// A token is not used in the last part of its life.
 const TOKEN_MARGIN_MS: u64 = 30_000;
@@ -86,15 +85,14 @@ pub enum ScanProgress {
 }
 
 impl ScanProgress {
-    /// What a scan does, or with `at` how far it is.
-    pub fn said(self, doing: SaidKey, at: SaidKey) -> Said {
+    /// How far the scan is; nothing before it began.
+    pub fn percent(self) -> Option<u64> {
         match self {
             Self::Read { read, of } if of > 0 => {
                 let percent = u128::from(read) * 100 / u128::from(of);
-                let percent = u64::try_from(percent).unwrap_or(100);
-                said_with(at, [("percent", count(percent))])
+                Some(u64::try_from(percent).unwrap_or(100))
             }
-            _ => said(doing),
+            _ => None,
         }
     }
 }

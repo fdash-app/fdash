@@ -2,6 +2,7 @@
 
 use crate::bytes::{News, RangeAnswer};
 use crate::content::CoreFailure;
+use crate::line_search::LineState;
 use crate::loaded::Target;
 use crate::scans::{ScanAnswer, ScanProgress};
 use crate::search::Searched;
@@ -68,8 +69,8 @@ impl TextViewer {
         }
         if self.numbers.owns(scan) {
             self.numbers.progressed(progress);
-        } else if self.line_bar.owns(scan) {
-            self.line_bar.progressed(progress);
+        } else if self.line_search.owns(scan) {
+            self.line_search.progressed(progress);
         } else {
             self.search.progressed(scan, progress);
         }
@@ -104,10 +105,18 @@ impl TextViewer {
             ScanAnswer::Line(found) if self.numbers.owns(scan) => {
                 self.numbers.answered(found, &mut self.loaded);
             }
-            ScanAnswer::Line(found) if self.line_bar.owns(scan) => {
+            ScanAnswer::Line(found) if self.line_search.owns(scan) => {
                 self.go(found.byte);
                 self.numbers.learn(found);
-                if self.line_bar.answered(found) && self.panel == Some(Panel::Line) {
+                self.line_search.answered(found);
+                let is_there = matches!(
+                    self.line_search.state(),
+                    LineState::Found {
+                        is_wanted: true,
+                        ..
+                    }
+                );
+                if is_there && self.panel == Some(Panel::Line) {
                     self.close_panel();
                 }
             }
@@ -118,8 +127,8 @@ impl TextViewer {
     fn scan_failed(&mut self, scan: u64, message: &str) {
         if self.numbers.owns(scan) {
             self.numbers.failed();
-        } else if self.line_bar.owns(scan) {
-            self.line_bar.failed(message);
+        } else if self.line_search.owns(scan) {
+            self.line_search.failed(message);
         } else if self.marks.owns(scan) {
             self.marks.answered(Vec::new());
         } else if self.search.owns(scan) {

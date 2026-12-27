@@ -7,6 +7,7 @@ mod file;
 mod find_bar;
 mod follow;
 mod line_bar;
+mod line_search;
 mod lines;
 mod loaded;
 mod loader;
@@ -31,8 +32,10 @@ pub use content::{ContentHead, ContentRequest, CoreFailure, json_of};
 pub use encoding::{TextEncoding, steps};
 pub use file::{Block, TextFile};
 pub use line_bar::typed_line;
+pub use line_search::LineState;
 pub use lines::{Edge, Piece, break_length, shown, text_of};
 pub use loaded::{LoadedBlock, Show, Target};
+pub use numbers::TopLine;
 pub use options::{TextOption, TextOptions};
 pub use places::{Spot, lines_of};
 pub use positions::{position_of, target_of};
@@ -42,5 +45,6 @@ pub use scans::{
     Counts, CountsPart, FoundLine, MatchesQuestion, Query, ScanAnswer, ScanAsk, ScanProgress,
     ScanQuestion, TextMatch,
 };
+pub use search::{MatchCount, SearchState};
 pub use viewer::{TextAsk, TextViewer};
 pub use viewer_acts::{KeyDone, Panel, Scroll, TextAct, TextTool};

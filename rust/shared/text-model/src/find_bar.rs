@@ -2,9 +2,9 @@
 
 use fdash_contracts::TEXT_QUERY_MAX_LENGTH;
 
-use crate::said::{Said, SaidKey, said};
+use crate::said::{Said, SaidKey, count, failed, said, said_with, scanning};
 use crate::scans::{Query, Scans};
-use crate::search::Search;
+use crate::search::{MatchCount, Search, SearchState};
 
 /// How long after the last letter a small file is searched; a large one waits for Enter.
 const TYPED_MS: u64 = 200;
@@ -85,7 +85,37 @@ impl FindBar {
         if self.waits_for_enter {
             return Some(said(SaidKey::PressEnter));
         }
-        let searching = || self.is_long.then(|| said(SaidKey::Searching));
-        search.outcome().cloned().or_else(searching)
+        match search.state() {
+            SearchState::Unknown => self.is_long.then(|| said(SaidKey::Searching)),
+            SearchState::Searching(progress) => Some(scanning(
+                *progress,
+                SaidKey::Searching,
+                SaidKey::SearchingAt,
+            )),
+            SearchState::NotFound => Some(said(SaidKey::NotFound)),
+            SearchState::Found(matches) => Some(counted(*matches)),
+            SearchState::Stopped => Some(said(SaidKey::Stopped)),
+            SearchState::Failed(why) => Some(failed(SaidKey::SearchFailed, why)),
+        }
+    }
+}
+
+fn counted(matches: MatchCount) -> Said {
+    match matches {
+        MatchCount::Unknown => said(SaidKey::Found),
+        MatchCount::Counting(progress) => {
+            scanning(progress, SaidKey::Counting, SaidKey::CountingAt)
+        }
+        MatchCount::NotCounted => said(SaidKey::FoundNotCounted),
+        MatchCount::Known { all, number: None } => {
+            said_with(SaidKey::FoundOf, [("all", count(all))])
+        }
+        MatchCount::Known {
+            all,
+            number: Some(number),
+        } => said_with(
+            SaidKey::NumberOf,
+            [("number", count(number)), ("all", count(all))],
+        ),
     }
 }

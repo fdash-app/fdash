@@ -98,10 +98,11 @@ impl TextViewer {
             TextTool::Next => self.find(false),
             TextTool::MatchCase => self.toggle_case(),
             TextTool::Stop if self.panel == Some(Panel::Line) => {
-                self.line_bar.stop(&mut self.scans);
+                self.line_bar.end();
+                self.line_search.stop(&mut self.scans);
             }
             TextTool::Stop => self.search.stop(&mut self.scans),
-            TextTool::Go => self.line_bar.go(self.file.encoding, &mut self.scans),
+            TextTool::Go => self.find_line(),
             TextTool::Close => self.close_panel(),
         }
     }
@@ -165,9 +166,22 @@ impl TextViewer {
                 }
                 self.search.clear(&mut self.scans);
             }
-            Some(Panel::Line) => self.line_bar.end(&mut self.scans),
+            Some(Panel::Line) => self.end_line(),
             None => {}
         }
+    }
+
+    fn find_line(&mut self) {
+        self.end_line();
+        if let Some(line) = self.line_bar.line() {
+            self.line_search
+                .find(line, self.file.encoding, &mut self.scans);
+        }
+    }
+
+    pub(super) fn end_line(&mut self) {
+        self.line_bar.end();
+        self.line_search.end(&mut self.scans);
     }
 
     /// The open panel, and the text of its field.

@@ -6,6 +6,8 @@ pub use fdash_contracts::{
     TextSaidDto as Said, TextSaidKeyDto as SaidKey, TextValueDto as SaidValue,
 };
 
+use crate::scans::ScanProgress;
+
 pub(crate) fn said(key: SaidKey) -> Said {
     said_with(key, [])
 }
@@ -30,4 +32,12 @@ pub(crate) fn text(text: &str) -> SaidValue {
 /// Something failed for this reason.
 pub(crate) fn failed(key: SaidKey, why: &str) -> Said {
     said_with(key, [("why", text(why))])
+}
+
+/// What a scan does, or with `at` how far it is.
+pub(crate) fn scanning(progress: ScanProgress, doing: SaidKey, at: SaidKey) -> Said {
+    match progress.percent() {
+        Some(percent) => said_with(at, [("percent", count(percent))]),
+        None => said(doing),
+    }
 }
