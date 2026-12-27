@@ -12,6 +12,8 @@
     reason = "a test may fail loudly, and none uses all of this"
 )]
 
+pub(crate) mod desk;
+
 use fdash_text_model::{
     CoreFailure, Counts, CountsPart, FoundLine, KeyDone, MatchesQuestion, Query, RangeAnswer, Said,
     SaidValue, ScanAnswer, ScanAsk, ScanQuestion, TextAct, TextAsk, TextMatch, TextOptions,
@@ -197,7 +199,7 @@ impl TestFile {
         self.line(line)
     }
 
-    fn scan(&self, ask: &ScanAsk) -> ScanAnswer {
+    pub(crate) fn scan(&self, ask: &ScanAsk) -> ScanAnswer {
         match &ask.question {
             ScanQuestion::LineAt(byte) => ScanAnswer::Line(self.line_at(*byte)),
             ScanQuestion::StartOfLine(line) => ScanAnswer::Line(self.line(*line)),

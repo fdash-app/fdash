@@ -38,9 +38,10 @@ The logic (`rust/shared/text-model/src/`) has three layers. A layer uses only th
 - **Follow** (`viewer/follow.rs`, Alt+O): while the end is in view it asks once a second for more and stays at the end. Scrolled up, or in a window nobody sees, it asks nothing. A new file under the old name is shown from its end;
   one that is missing is asked for ten times.
 - **Line numbers** (`view/numbers.rs`): counted on from a block whose first line is known, else the core is asked ([text-scans.md](text-scans.md)) when the reader stays at a place for 150 ms.
-- **Go to line** (`view/line_search.rs`, `viewer/line_bar.rs`, Ctrl+G) and **Find** (`view/search.rs`, `view/marks.rs`, `viewer/find_bar.rs`, Ctrl+F): the core searches, for small files too. A small file is searched 200 ms after the last letter, a large one on Enter. Matches are
+- **Go to line** (`view/line_search.rs`, `viewer/line_bar.rs`, Ctrl+G) and **Find** (`view/search/`, `view/marks.rs`, `viewer/find_bar.rs`, Ctrl+F): the core searches, for small files too. A small file is searched 200 ms after the last letter, a large one on Enter. Matches are
   asked for a few views around what is seen.
 - **Selection** (`view/selection.rs`): a range of bytes, so "Select all" is the whole file, whatever is loaded. Up to 2 MiB can be copied at once; for more a note says so.
+- **The match with a number** (`view/search/counts.rs`): the core counts the matches of each part of the file, so only those of one part are asked for. No row of the viewer offers it yet.
 
 The web app:
 

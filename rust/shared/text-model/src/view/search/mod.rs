@@ -1,7 +1,9 @@
 //! Searching a file: the core finds the matches, whatever the size of the file. Which match is the current one, which
 //! number it has, and how the search goes.
 
-use fdash_contracts::TEXT_MATCHES_MAX;
+mod counts;
+
+use counts::{Counting, Nth};
 
 use crate::reader::{
     Counts, MatchesQuestion, Query, ScanAnswer, ScanProgress, ScanQuestion, Scans, TextEncoding,
@@ -46,13 +48,6 @@ struct Finding {
     is_around: bool,
 }
 
-#[derive(Debug, Clone, Copy)]
-struct Counting {
-    scan: u64,
-    /// The match whose number is asked for, and how many lie in the parts before; without it all are counted.
-    numbered: Option<(TextMatch, u64)>,
-}
-
 #[derive(Debug, Default)]
 pub(crate) struct Search {
     query: Query,
@@ -66,6 +61,7 @@ pub(crate) struct Search {
     is_uncounted: bool,
     last: Option<TextMatch>,
     finding: Option<Finding>,
+    nth: Option<Nth>,
     counting: Option<Counting>,
     state: SearchState,
 }
@@ -108,12 +104,17 @@ impl Search {
     }
 
     pub(crate) fn is_busy(&self) -> bool {
-        self.finding.is_some() || self.counting.is_some()
+        self.finding.is_some() || self.nth.is_some() || self.counting.is_some()
     }
 
     pub(crate) fn owns(&self, scan: u64) -> bool {
-        self.finding.is_some_and(|finding| finding.scan == scan)
-            || self.counting.is_some_and(|counting| counting.scan == scan)
+        self.is_finding(scan) || self.counting.is_some_and(|counting| counting.scan == scan)
+    }
+
+    /// Whether the scan is one that finds the match to go to.
+    fn is_finding(&self, scan: u64) -> bool {
+        let nth = self.nth.and_then(|nth| nth.scan());
+        self.finding.map(|finding| finding.scan) == Some(scan) || nth == Some(scan)
     }
 
     /// Nothing is searched any more: the search is closed, or the file is another one.
@@ -137,7 +138,7 @@ impl Search {
         if !self.is_busy() {
             return;
         }
-        let was_finding = self.finding.is_some();
+        let was_finding = self.finding.is_some() || self.nth.is_some();
         self.end(scans);
         self.is_uncounted = !was_finding;
         self.state = if was_finding {
@@ -148,9 +149,16 @@ impl Search {
     }
 
     fn end(&mut self, scans: &mut Scans) {
-        let scan = self.finding.take().map(|finding| finding.scan);
-        let counted = self.counting.take().map(|counting| counting.scan);
-        for scan in scan.into_iter().chain(counted) {
+        self.end_finding(scans);
+        if let Some(counting) = self.counting.take() {
+            scans.cancel(counting.scan);
+        }
+    }
+
+    fn end_finding(&mut self, scans: &mut Scans) {
+        let finding = self.finding.take().map(|finding| finding.scan);
+        let nth = self.nth.take().and_then(|nth| nth.scan());
+        for scan in finding.into_iter().chain(nth) {
             scans.cancel(scan);
         }
     }
@@ -161,14 +169,8 @@ impl Search {
         if self.query.text.is_empty() {
             return;
         }
-        if let Some(finding) = self.finding.take() {
-            searched.scans.cancel(finding.scan);
-        }
-        // A file that grew may have more matches than were counted.
-        if self.counts.is_some() && searched.end != self.counted_end {
-            self.counts = None;
-            self.number = None;
-        }
+        self.end_finding(searched.scans);
+        self.forget_old_counts(searched.end);
         let at = self.current.map_or(place, |current| {
             current.byte + if back { 0 } else { current.bytes.max(1) }
         });
@@ -215,8 +217,7 @@ impl Search {
                     Some(*found)
                 }
                 None if finding.is_around => {
-                    self.current = None;
-                    self.state = SearchState::NotFound;
+                    self.nothing_found();
                     None
                 }
                 None => {
@@ -225,30 +226,21 @@ impl Search {
                 }
             };
         }
-        let counting = self.counting.take()?;
-        match (answer, counting.numbered) {
-            (ScanAnswer::Counts(counts), None) => {
-                self.counts = Some(counts);
-                self.ask_number(searched);
+        match answer {
+            ScanAnswer::Matches(matches) if self.is_finding(scan) => {
+                self.nth_answered(&matches, searched)
             }
-            (ScanAnswer::Matches(matches), Some((numbered, before))) => {
-                if self.current == Some(numbered) {
-                    // Too many before it to be asked for: only the count is said.
-                    let is_last = matches
-                        .last()
-                        .is_some_and(|last| last.byte == numbered.byte);
-                    self.number = is_last.then_some(before + matches.len() as u64);
-                } else {
-                    // The reader went on meanwhile.
-                    self.ask_number(searched);
-                }
+            answer => {
+                self.count_answered(answer, searched);
+                None
             }
-            _ => {}
         }
-        if !self.is_busy() {
-            self.tell_count();
-        }
-        None
+    }
+
+    fn nothing_found(&mut self) {
+        self.nth = None;
+        self.current = None;
+        self.state = SearchState::NotFound;
     }
 
     fn step(&mut self, found: TextMatch, back: bool) {
@@ -265,57 +257,11 @@ impl Search {
         });
     }
 
-    /// Counts the matches of the whole file once, and which of them is the current one.
-    fn count(&mut self, searched: &mut Searched<'_>) {
-        if self.counting.is_some() || self.number.is_some() || self.is_uncounted {
-            return;
-        }
-        if self.counts.is_some() {
-            return self.ask_number(searched);
-        }
-        self.counted_end = searched.end;
-        self.ask_counting(ScanQuestion::Counts(self.query.clone()), None, searched);
-    }
-
-    fn ask_number(&mut self, searched: &mut Searched<'_>) {
-        let (Some(current), Some(counts)) = (self.current, &self.counts) else {
-            return;
-        };
-        let mut before = 0;
-        for part in &counts.parts {
-            if current.byte < part.byte + part.bytes {
-                let question = ScanQuestion::Matches(MatchesQuestion {
-                    query: self.query.clone(),
-                    from: Some(part.byte),
-                    to: Some(current.byte + 1),
-                    back: false,
-                    limit: TEXT_MATCHES_MAX,
-                });
-                return self.ask_counting(question, Some((current, before)), searched);
-            }
-            before += part.matches;
-        }
-    }
-
-    fn ask_counting(
-        &mut self,
-        question: ScanQuestion,
-        numbered: Option<(TextMatch, u64)>,
-        searched: &mut Searched<'_>,
-    ) {
-        let scan = searched.scans.ask(question, searched.encoding);
-        self.counting = Some(Counting { scan, numbered });
-    }
-
     pub(crate) fn progressed(&mut self, scan: u64, progress: ScanProgress) {
-        if self.finding.is_some_and(|finding| finding.scan == scan) {
+        if self.is_finding(scan) {
             self.state = SearchState::Searching(progress);
-        } else if self.finding.is_none()
-            && self
-                .counting
-                .is_some_and(|counting| counting.scan == scan && counting.numbered.is_none())
-        {
-            self.state = SearchState::Found(MatchCount::Counting(progress));
+        } else if self.owns(scan) {
+            self.count_progressed(progress);
         }
     }
 
@@ -323,19 +269,10 @@ impl Search {
         if self.finding.is_some_and(|finding| finding.scan == scan) {
             self.finding = None;
         } else {
-            self.counting = None;
+            // Nothing leads to the match with a number without the counts.
+            self.nth = None;
+            self.counting.take_if(|counting| counting.scan == scan);
         }
         self.state = SearchState::Failed(message.to_owned());
-    }
-
-    fn tell_count(&mut self) {
-        self.state = SearchState::Found(match &self.counts {
-            Some(counts) => MatchCount::Known {
-                all: counts.matches,
-                number: self.number,
-            },
-            None if self.is_uncounted => MatchCount::NotCounted,
-            None => MatchCount::Unknown,
-        });
     }
 }

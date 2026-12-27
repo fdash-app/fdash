@@ -30,6 +30,11 @@ impl TextView {
         self.search.find(back, place, &mut Searched::of(reader));
     }
 
+    /// Goes to the match with this number, the first is 1; to the last one when there are fewer.
+    pub fn find_nth(&mut self, number: u64, reader: &mut TextReader) {
+        self.search.find_nth(number, &mut Searched::of(reader));
+    }
+
     /// The match gone to.
     pub fn found(&self) -> Option<TextMatch> {
         self.search.current()
