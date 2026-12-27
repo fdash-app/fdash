@@ -458,7 +458,7 @@ jobs:
       - uses: ./.github/actions/setup
       - run: pnpm run typecheck
       - uses: ./.github/actions/core
-      - run: pnpm --filter @fdash-app/plugin-text-viewer build
+      - run: pnpm --filter @fdash-app/plugin-text-viewer --filter @fdash-app/plugin-image-viewer build
       - id: rust
         uses: ./.github/actions/rust
         with:
