@@ -1,0 +1,178 @@
+# Viewers as plugins: plan
+
+Plan of 2026-12-27 for [ADR-0060](../adr/0060-viewers-are-plugins-composed-of-elements.md) (Accepted). The owner released steps 0 to 9 on 2026-12-27; steps 10 to 13 are asked again. Steps 3a, 9a and 14 were added the same day. A spike on a
+local branch shows the notation.
+
+## Rules
+
+- Each step is merged alone and leaves `dev` working. Today's text viewer stays until step 10 and is compared with the new one.
+- New parts of an API are additions with a fingerprint and a behaviour case (ADR-0048). The numbers of the versions are given when a step is merged.
+- **Gate** marks a step that does not start or is not merged before its figures are there.
+
+## Units
+
+Settled by the owner on 2026-12-27: with a mouse a unit is 22 px, with a finger 30; a line is 1, a bar 1.5, halves are allowed, the least is 1. The definition is in
+[ADR-0060](../adr/0060-viewers-are-plugins-composed-of-elements.md) decision 2 and, for fdash's own frame, in [styling.md](../architecture/styling.md).
+`--fd-unit` is `max(least, 1.5 x text + 1 px, rounded up to even)`; `UNIT_PX` in `density.ts` has its numbers.
+
+Measured in the running app (headless Chromium, 1920 x 1080 with a mouse, 412 x 915 as a phone, compact density), before and after step 0:
+
+| Part                       | Units | Mouse         | Finger      |
+| -------------------------- | ----- | ------------- | ----------- |
+| Header with tabs           | 1.5   | 30.4 to 33 px | 44 to 45 px |
+| Path row                   | 1     | 25 to 22 px   | 36 to 30 px |
+| Column header              | 1     | 24.1 to 22 px |             |
+| Bar over a text or a page  | 1.5   | 32 to 33 px   | 44 to 45 px |
+| Status line                | 1     | 27.6 to 22 px | 25 to 30 px |
+| Function keys with a mouse | 1     | 26.9 to 22 px |             |
+| Actions on a phone         | 1.5   |               | 48 to 45 px |
+
+First numbers for the parts of a screen, to be tried in step 2:
+
+| Part                                 | Units     | Mouse  | Finger |
+| ------------------------------------ | --------- | ------ | ------ |
+| Strip of thumbnails                  | 5 across  | 110 px | 150 px |
+| Field, least                         | 8 across  | 176 px | 240 px |
+| List at the side                     | 10 across | 220 px | 300 px |
+| Text or a side of a split, least     | 12 across | 264 px | 360 px |
+| Details                              | 14 across | 308 px | 420 px |
+| Table that takes what is left, least | 9 high    | 198 px | 270 px |
+
+A phone 412 px wide has 13 units, so two texts stand under each other there and a strip beside a picture gives way; a tablet 744 px wide has 24 and shows two.
+
+A line holds small texts, small buttons and progress. A field needs a bar. With a finger a button of a line is hit over 30 px, so what is pressed often belongs in a bar.
+
+## Reading
+
+Settled by the owner on 2026-12-27: one way for all plugin code on the server, archives included. Pages in a frame keep addresses.
+
+| Where           | Today                                                              | Then                                                      |
+| --------------- | ------------------------------------------------------------------ | --------------------------------------------------------- |
+| Task            | `files.read(path, offset, length)`, by hand or with `fileReader`   | `open` of what `stat` or a listing told, `read`, `stream` |
+| Operation       | the same, only its inputs                                          | the same as in a task                                     |
+| Archive         | `source.read(mount, offset, length)`, name and size in the request | an opened file comes with each call                       |
+| Rendition       | the same call; in TypeScript already an object with `read`         | an opened file comes in the request                       |
+| Edit of a file  | `HostFile` in Rust, `fileReader` in TypeScript                     | an opened file; bytes in memory can still stand for it    |
+| Screen          | nothing                                                            | `open` of its item, a listener as well                    |
+| Page in a frame | `file.url`, `text.url`, `rendition.url`                            | no change                                                 |
+
+- **Only renamed:** `source-name` and `source-size` become the opened file; `fileReader` and `HostFile` become `OpenFile`; `files::read` for a whole file becomes `stream`.
+- **Really changes:** in the WIT `files.read` takes which file it is, a path or the number of a given file; the interface `source` goes. In both SDKs the opened
+  file is one type. Listing and `stat` stay by path. What an archive hands out itself (`vfs.read`) stays: there the plugin is the one that is read.
+- **As fast as today:** the bytes still flow through `bytes.read` in pieces of at most 1 MiB, read ahead by the link, and opening sends no message.
+- **Removed:** `source`, `fileReader`, `HostFile`, the two adapters of `archive-zip`, the one of `renditions`.
+- **Who follows:** `checksum`, `archive-zip`, `renditions`, the template, the test plugins and fakes. Of the plugin outside this repository one file reads bytes
+  (`t.files.read` with an offset), as far as its branch shows; others only list.
+- **Where one shape costs more than it gives:** `Text` in archives and renditions. The type fits, but the core would have to serve searches there and nobody
+  needs it. It works in screens and tasks; elsewhere it is added when a plugin asks for it.
+
+## Steps
+
+| #   | Step                                                                                                                                                                                                                                                                                                                                   | The user notices                                                                             | Tests                                                                                 |
+| --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| 0   | **fdash's frame in units:** lines of 1 and bars of 1.5, one token, the size of plugins' pages follows (`fdash-page.css`)                                                                                                                                                                                                               | bars and lines have even heights                                                             | density tokens, touch targets, end to end                                             |
+| 1   | **Settings for plugin code.** The core fills in defaults; `settings.set` and news of a change for a screen's server code (WIT, plugin API)                                                                                                                                                                                             | nothing                                                                                      | use case, conformance, both hosts                                                     |
+| 2   | **Arrangement.** `row`, `column`, `line`, `bar`, `panel`, `details`, `spacer`, units and the one function for little room, beside today's elements. A bar's menu "..." for what does not fit. An arrangement of its own for little room. A checkbox in a bar is drawn as a button that stays pressed. Web app, preview, TypeScript SDK | nothing                                                                                      | web-core, shared cases, preview in both themes, phone                                 |
+| 3   | **Shortcuts of screens and viewers** in the manifest, shown and changed in the settings, shown at their buttons                                                                                                                                                                                                                        | more entries in the shortcuts once a plugin has them                                         | keymap, conflicts, typing in a field                                                  |
+| 3a  | **Shortcuts of pages in a frame**, from the same part of the manifest: `page.onShortcut(name, run)`. fdash tells the page the keys now set, the SDK matches them with the one rule for letters (`chordCode`). The PDF viewer moves to it, and its own copy of that rule (`keys.ts`) goes                                               | the PDF viewer's shortcuts stand in the settings and can be changed                          | behaviour case of the page call, PDF e2e with QWERTZ and changed keys                 |
+| 4   | **One way to read** in tasks, operations, archives and renditions: WIT, both hosts, both SDKs, the built-in plugins, the template. **Gate:** no slower than before, see below                                                                                                                                                          | nothing                                                                                      | today's cases of these plugins unchanged, conformance                                 |
+| 5   | **Opened files in screens.** Open, bytes, listener, close; for the plugin and for elements. Permission and access policy at each use                                                                                                                                                                                                   | nothing                                                                                      | use cases, conformance with a file that grows, vanishes, sleeps                       |
+| 6   | **`text-model` divided** into reader, view and today's viewer on top of both. The search becomes a state of the view instead of the Find panel, and the view can go to the n-th match                                                                                                                                                  | nothing                                                                                      | its cases stay as they are, own cases for the search                                  |
+| 7   | **Text and its view as elements** over opened files, and a text of the plugin's own. `Text` in tasks. The text has the focus when a screen opens, unless a field asks for it                                                                                                                                                           | nothing                                                                                      | shared cases, `desktop-text-markup.spec.ts` for the element, keys right after opening |
+| 8   | **A screen as the viewer of a file.** The manifest names a `screen`; F3, Open with, the name of the tab and the remembered place work as for a page. What is shown while the plugin or the connection is away                                                                                                                          | nothing                                                                                      | e2e with a test plugin, a killed plugin, a cut connection                             |
+| 9   | **Rust SDK for screens** with notation A, handles, test harness and template. The messages of the compiler for usual mistakes are kept as a test                                                                                                                                                                                       | nothing                                                                                      | the 21 mistakes of the spike that concern A                                           |
+| 9a  | **The plugin outside this repository** moves to the new arrangement, the one way to read, and saving of settings from its code. Its release needs the owner's yes                                                                                                                                                                      | its screens arranged anew, also on a phone                                                   | its own tests, against a core with steps 1 to 9                                       |
+| 10  | **The text viewer as a plugin in Rust.** Needs the owner's yes to the look. Then the app's own viewer goes                                                                                                                                                                                                                             | buttons answer after a round trip, and not without a connection; order of the bar on a phone | e2e of today's viewer unchanged, startup and opening measured                         |
+| 11  | **Encodings** in the core with the library, and the choice in the viewer. Both tables of Windows-1252 go. No East Asian ones now                                                                                                                                                                                                       | more encodings are read right, and one can be chosen                                         | texts in each encoding, search and places in them, page and core agree                |
+| 12  | **Remove** `split`, `toolbar`, `footer`, the guesses, `source` and reading by path alone, once the plugin outside this repository uses the new parts                                                                                                                                                                                   | nothing                                                                                      | fingerprint, shared cases                                                             |
+| 13  | **The image viewer as a screen**, SVG stays its page. **Gate:** own trial of swiping, pinching and the speed of the next picture                                                                                                                                                                                                       | should be nothing                                                                            | e2e of today's viewer unchanged                                                       |
+| 14  | **Every existing plugin is gone through**, one by one, so that none uses anything old; what is found is fixed. Then the old ways are gone from the plugin API and both SDKs, see "The last step"                                                                                                                                       | nothing                                                                                      | checks instead of reading where one can hold it                                       |
+
+### What each SDK gets
+
+Everything comes to both SDKs. TypeScript has screens already, so it gets each part with its step; Rust gets reading in step 4 and all of screens at once in step 9.
+
+| Step | TypeScript SDK                                                     | Rust SDK                                              |
+| ---- | ------------------------------------------------------------------ | ----------------------------------------------------- |
+| 1    | settings with their defaults, saving them, news of a change        | settings with their defaults for tasks and operations |
+| 2    | the parts of the arrangement, `spacer`, `keep`, shares and units   | in step 9                                             |
+| 3    | shortcuts by name, at an element or alone                          | in step 9                                             |
+| 3a   | `page.onShortcut` in the entry point `web`                         | nothing: a page in a frame is written for the browser |
+| 4    | the opened file in tasks, operations, archives and renditions      | the same                                              |
+| 5    | the opened file in screens, with the listener                      | in step 9                                             |
+| 6    | nothing                                                            | nothing                                               |
+| 7    | `Text` and `TextView`, a text of the plugin's own; `Text` in tasks | `Text` in tasks; the rest in step 9                   |
+| 8    | a screen as the viewer of a file, what a tab keeps                 | in step 9                                             |
+| 9    | nothing                                                            | screens with all of steps 1 to 3, 5, 7 and 8          |
+| 9a   | nothing; what the move shows to be missing is added to both        | the same                                              |
+| 10   | nothing                                                            | nothing; the first built-in plugin that uses it all   |
+| 11   | the encodings and the choice of one for a `Text`                   | the same                                              |
+| 12   | `split`, `toolbar`, `footer`, `fileReader` and `source` go         | `source` and `HostFile` go                            |
+| 13   | the image over an opened file, with zoom, and thumbnails           | the same                                              |
+| 14   | whatever old way is still there goes                               | the same                                              |
+
+Shared cases hold both SDKs to the same names and the same behaviour: one case says what the user does and what the screen or the call has to answer, and a plugin in
+each language runs it. The names differ only in the way of writing (`atLeast`, `at_least`). A step that adds a part to TypeScript adds its case; step 9 has to
+pass all of them, and from then on a part is merged in both SDKs or in neither.
+
+### Order
+
+Step 2 needs 0; 1, 3, 4 and 6 depend on nothing. 5 needs 4; 7 needs 5 and 6; 8 needs 2, 3 and 7; 3a needs 3; 9 needs 1 and 8; 9a needs 1 to 9 and comes before 12; 11 can come any time after 6.
+After step 10 one can stop: PDF and images work as today. Step 14 is then still done, for what was built.
+
+**To measure in step 4,** before and after with `pnpm bench:core` or beside it: a checksum of one large file (the stream), packing one large file and many small ones,
+opening an archive with many entries and reading one far in it (ranges), thumbnails of a folder of photos (heads of files). Nothing of this was measured yet.
+
+Later, each on its own: converting a file (a plugin), a view of bytes, long texts made by a task and kept in the cache, an editor; a property that names a field, so
+that wrap and numbers need no round trip, only if the delay is felt (ADR-0060 "Alternatives").
+
+## What has to be settled in a step
+
+- **2, the bar that does not fit** (wish of the owner): the same rule has to hold for a bar in a column or beside others in a row, by its own width, so it is one part
+  that measures itself. The rules are settled (ADR-0060 decision 2). Open: fields, checkboxes and texts that do not fit. The plan: a checkbox and a choice go into
+  the menu; a field never does, it shrinks to its least and is kept; a text is cut with dots.
+- **2, another arrangement for little room** (wish of the owner): one element with two branches, both in the description, and fdash picks one. Little room is less than
+  24 units, two sides of a split; whether an author may name another number. An element that stands in both has one key, so its value, typed text and focus
+  go along. Both branches count towards the limit of elements, only the one in use is drawn. Tests ask for either. Plugin code does not learn the room.
+- **2, plugins' pages:** they get no token for a bar, as that raises the plugin API. Their header is 33 and 45 px high by its padding, but not higher in the
+  comfortable density (fdash 51). `--fd-bar-height` goes with the next version of the plugin API.
+- **3a:** what is a shortcut and what is a key of the content. The plan: what a user may want to change (search, zoom, next match) has a name in the manifest; arrows, Page Down, Home, End,
+  Enter in a field and Escape stay with the page. A key that fdash itself has in that place wins, as in step 3.
+- **4:** whether a range that ends after the file is an error (edits want that) or shorter (archives and renditions expect that). The plan takes shorter, and edits check it.
+- **5:** a listener asks for size and time about once a second. It must not wake a disk that sleeps, nor keep one awake.
+- **7 and 11:** the plugin, the search and the page have to read a file with the same encoding. The core says which; the page decides itself only for a mark or
+  valid UTF-8, by the same rule over the same first piece of the file. When a later piece proves it wrong, the core's answer holds for all.
+- **10:** what the plugin sends first. The text may be asked for before the plugin answered, else a plugin that has to start holds it up.
+
+## The last step
+
+Step 14 is done when each line below is filled in with what was found and fixed, and the old ways cannot be used again.
+
+| Plugin                               | Reading          | Arrangement | Shortcuts         | Settings   | Viewer       | Checked |
+| ------------------------------------ | ---------------- | ----------- | ----------------- | ---------- | ------------ | ------- |
+| `archive-zip`                        | step 4           | none        | none              | none       | none         |         |
+| `checksum`                           | step 4           | none        | none              | none       | none         |         |
+| `file-types` (runs no code)          | none             | none        | none              | none       | none         |         |
+| `image-viewer`                       | page, by address | step 13     | step 13, or as 3a | to look at | step 13      |         |
+| `pdf-viewer`                         | page, by address | page        | step 3a           | none       | stays a page |         |
+| `renditions`                         | step 4           | none        | none              | none       | none         |         |
+| `text-viewer`                        | steps 5 and 7    | step 10     | step 10           | step 10    | step 10      |         |
+| Template (`templates/plugin`)        | step 4           | to look at  | to look at        | to look at | none         |         |
+| Sample screens of the TypeScript SDK | to look at       | step 12     | to look at        | to look at | none         |         |
+| Template and samples of the Rust SDK | step 9           | step 9      | step 9            | step 9     | step 9       |         |
+| Test plugins (Wasm, conformance)     | step 4           | step 12     | to look at        | to look at | step 8       |         |
+| The plugin outside this repository   | step 9a          | step 9a     | step 9a           | step 9a    | none known   |         |
+
+What holds it afterwards, so that nobody has to read for it again:
+
+- **The API itself is the first check.** What is gone from the WIT, the page calls, the description's schema and both SDKs does not compile and is refused when a plugin is
+  loaded. The versions of the plugin API that still had it are dropped with their folders in `packages/contracts/api/`, and the fingerprints show that it is gone.
+- **A test over every plugin in the repository**, template and samples included: its manifest asks for the current version of the plugin API, and its elements are all in today's schema.
+- **A test of the pages' sources:** none compares `event.code` or `event.key` with a letter, as letters are shortcuts with a name.
+- **The guide** (`docs/plugins.md`) is read once for old ways; its examples are compiled where they can be.
+- Only the plugin outside this repository cannot be checked here: it runs the same tests in its own repository.
+
+## The native app
+
+It is a prototype on its own branch. It draws the same description, so steps 2, 7 and 10 each add cases that it has to pass: rows and columns with GPUI's flexible
+boxes, the text over the same reader and view. Its own text viewer goes with step 10. No step waits for it, and it is not released before it passes the cases.
