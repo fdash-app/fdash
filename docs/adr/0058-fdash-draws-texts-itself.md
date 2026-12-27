@@ -23,7 +23,7 @@ the limits: nothing may be wrapped once by the browser and once by Rust, and a f
    - The logic says the key of a text and its values. The words are in the app's dictionary (`textViewer`).
    - A fault in the module is final for its instance: the view shows it with Retry, which starts a new one at the kept place.
 4. **In the web app** the logic runs as WebAssembly (`rust/shared/text-web`), loaded when the first text is opened. It is drawn in the panel and not in a frame.
-5. `rust/shared/` is no part of the core: no crate of the core depends on it, and its crates have no third-party crates.
+5. `rust/shared/` is no part of the core: no crate of the core depends on it, and its crates name no third-party crate of their own. Those of `fdash-contracts` (`regress`, `url` and what they need) come with it.
 6. **The plugin `text-viewer` stays** as the declaration: which files it opens, its settings, the switch that turns it off. The manifest of API 0.6 asks for a
    page, so it has one of a few lines, which only the app of an older version, still open after an update, loads. No API changes. How a plugin of others could name such
    a view is open; `page.text` and `text.url` stay for them.

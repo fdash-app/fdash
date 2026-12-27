@@ -114,8 +114,8 @@ export const RUST_MODULES: Readonly<Record<string, readonly string[]>> = {
 
 /**
  * The logic that clients of the core run (ADR-0058), by folder in `rust/shared/`, with the crates of the workspace each may
- * use. No part of the core: no crate of the core depends on them. They have no third-party crates, as every byte of them
- * goes to the browser.
+ * use. No part of the core: no crate of the core depends on them. They name no third-party crate of their own, as every byte
+ * of them goes to the browser; those of `fdash-contracts` come with it.
  */
 export const RUST_SHARED: Readonly<Record<string, Partial<Omit<CrateRule, "folder">>>> = {
   // Its tests compare what is text with the core.

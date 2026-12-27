@@ -16,6 +16,8 @@ const CACHE = join(REPOSITORY, "node_modules/.cache/fdash-text-logic");
 const MODULE = join(CACHE, "text-logic.wasm");
 const PASS = join(CACHE, "built");
 const PLACE = join(REPOSITORY, "apps/web/src/infrastructure/text-logic/text-logic.wasm");
+/** A phone loads the module with its first text: the size with gzip, about an eighth over what it was at first (112 kB). */
+const MOST_GZIP_BYTES = 125_000;
 const SOURCES = [
   ...["Cargo.toml", "Cargo.lock", "crates/contracts", "crates/json", "shared"].map((name) => `rust/${name}`),
   ...["tooling/rust/build-text-logic.mjs", "tooling/rust/wasm-module.mjs"],
@@ -57,11 +59,13 @@ function build() {
   // Throws when it is no module; it can call nothing outside, so there is nothing to allow it.
   const imports = WebAssembly.Module.imports(new WebAssembly.Module(bytes));
   if (imports.length > 0) throw new Error(`The text logic asks for ${JSON.stringify(imports)}`);
+  const [gzip, brotli] = [gzipSync(bytes, { level: 9 }), brotliCompressSync(bytes)];
+  if (gzip.length > MOST_GZIP_BYTES)
+    throw new Error(`The text logic has ${gzip.length} bytes with gzip, more than ${MOST_GZIP_BYTES}`);
   mkdirSync(CACHE, { recursive: true });
   writeFileSync(join(CACHE, "named.wasm"), named);
   writeFileSync(MODULE, bytes);
   if (inputs !== undefined) writeFileSync(PASS, `${inputs} ${sha256(MODULE)}`);
-  const [gzip, brotli] = [gzipSync(bytes, { level: 9 }), brotliCompressSync(bytes)];
   return `${bytes.length} bytes, ${gzip.length} with gzip, ${brotli.length} with brotli`;
 }
 
