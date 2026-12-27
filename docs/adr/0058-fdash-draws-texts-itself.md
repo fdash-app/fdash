@@ -69,8 +69,8 @@ the limits: nothing may be wrapped once by the browser and once by Rust, and a f
 - **`script-src` of the app has `'wasm-unsafe-eval'`.** It allows to compile WebAssembly, not `eval` or `new Function`. Tests of the core and of the browser hold the
   exact list; the pages of plugins and the content of files do not get it.
 - **What the user gets another way:** "Select all" takes the whole file, more than 2 MiB cannot be copied at once and that is said, and sizes are written as in the list.
-- **Size:** a first text costs 111.6 KB for the module and 8.2 KB for its script with gzip, against 51.7 KB for the page. The core packs only the files of
-  plugin pages so far: the app's own files, the module with its 259 KB among them, leave it uncompressed. The app's own first load does not have them; the service worker fetches them in the background.
+- **Size:** a first text costs 111.6 KB for the module and 8.2 KB for its script with gzip, against 51.7 KB for the page. The core sends the
+  module compressed, as all files of the app (it has 259 KB unpacked). The app's own first load does not have them; the service worker fetches them in the background.
 
 ## Measured
 
