@@ -2,6 +2,7 @@ import { type ChildProcess, spawn } from "node:child_process";
 import { mkdir, rm } from "node:fs/promises";
 import { join } from "node:path";
 import { HealthResponseSchema } from "@fdash-app/contracts";
+import { endGroupWithUs } from "./end-with-us.ts";
 
 /** A root the core serves: its id and the local folder holding its files. */
 export interface BenchRoot {
@@ -95,7 +96,7 @@ export async function waitForHealth(
 
 /**
  * Starts one core instance with a fresh configuration folder (a first start), unless the state of an
- * earlier one is kept. On POSIX the process gets its own process group so that stopping it also ends every worker it left behind; on Windows
+ * earlier one is kept. On POSIX the process gets its own process group so that stopping it also ends every worker it left behind (`endGroupWithUs` ends it with this process); on Windows
  * the workers end when their link to it disconnects.
  */
 export async function startCore(
@@ -117,6 +118,8 @@ export async function startCore(
     stdio: ["ignore", spec.onStdout === undefined ? "ignore" : "pipe", "pipe"],
     env: { ...inheritedEnvironment(), ...coreEnvironment(configDir, roots, spec.port), ...spec.extraEnv },
   });
+  const letGo =
+    process.platform === "win32" || child.pid === undefined ? undefined : endGroupWithUs(child.pid);
   if (spec.onStdout !== undefined) child.stdout?.setEncoding("utf8").on("data", spec.onStdout);
   let stderr = "";
   child.stderr?.setEncoding("utf8").on("data", (text: string) => {
@@ -129,7 +132,7 @@ export async function startCore(
     pid: child.pid,
     spawnedAt,
     log: () => stderr,
-    stop: () => stopChild(child, exited, () => stderr),
+    stop: () => stopChild(child, exited, () => stderr).finally(letGo),
   };
 }
 

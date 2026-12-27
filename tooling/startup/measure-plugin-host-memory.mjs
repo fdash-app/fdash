@@ -88,22 +88,20 @@ for (const id of ["checksum", "archive-zip"]) {
 }
 
 const start = repositoryServer(repo);
-const { instance } = await launch(
-  {
+const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
+const rows = [];
+let instance;
+try {
+  const spec = {
     kind: "start",
     command: start.command,
     cwd: repo,
     port: await freePort(),
     extraEnv: { ...start.env, FDASH_BUILTIN_PLUGINS_DIR: pluginsDir },
     onStderr: (text) => process.stderr.write(text),
-  },
-  join(workDir, "config"),
-  [{ id: "media", dir: join(workDir, "media") }],
-  30_000,
-);
-const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
-const rows = [];
-try {
+  };
+  const roots = [{ id: "media", dir: join(workDir, "media") }];
+  ({ instance } = await launch(spec, join(workDir, "config"), roots, 30_000));
   for (const { id, command } of commands) {
     const response = await fetch(`${instance.origin}/api/v1/plugins/${id}/commands/${command}`, {
       method: "POST",
@@ -116,7 +114,7 @@ try {
   await sleep(2_000);
   for (const { id } of commands) rows.push({ plugin: id, ...memoryOf(hostPid(instance.pid, id)) });
 } finally {
-  await instance.stop();
+  await instance?.stop();
   rmSync(workDir, { recursive: true, force: true });
 }
 
