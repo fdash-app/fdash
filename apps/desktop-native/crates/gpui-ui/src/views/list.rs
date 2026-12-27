@@ -235,6 +235,7 @@ fn row(
             div()
                 .flex_1()
                 .min_w_0()
+                .overflow_hidden()
                 .pr_2()
                 .flex()
                 .items_center()

@@ -51,6 +51,9 @@ pub use menus::OpenMenu;
 pub use page_acts::PageAct;
 pub use pointer::{PointerButton, RowPress};
 
+/// Both panels are as wide.
+pub const HALF: f32 = 0.5;
+
 /// How long an information stays; an error stays until it is dismissed.
 const MESSAGE_MS: u64 = 5000;
 
@@ -98,6 +101,8 @@ pub struct App {
     names: NameOrder,
     run_id: String,
     pub(crate) workspace: Workspace,
+    /// The left panel's part of the width.
+    split: f32,
     pub(crate) folders: HashMap<TabId, FolderView>,
     texts_shown: HashMap<TabId, TextViewer>,
     text_options: texts::SavedOptions,
@@ -152,6 +157,7 @@ impl App {
             names: NameOrder::new()?,
             run_id: setup.run_id,
             workspace: Workspace::new(tab("left"), tab("right")),
+            split: HALF,
             folders: HashMap::new(),
             texts_shown: HashMap::new(),
             text_options: texts::SavedOptions::default(),
@@ -218,6 +224,7 @@ impl App {
             Event::Row(press) => self.row_pressed(press),
             Event::SortBy(key) => self.sort_by(key),
             Event::PanelPressed(side) => self.focus(side),
+            Event::Split(left) => self.set_split(left),
             Event::TabPressed { tab, button } => self.tab_pressed(&tab, button),
             Event::TabClosed(tab) => self.close_tab(&tab),
             Event::NewTab(side) => self.new_tab(side),
@@ -281,6 +288,17 @@ impl App {
             .chain(self.page_deadline())
             .chain(texts.flatten().filter_map(TextViewer::next_wake))
             .min()
+    }
+
+    /// The left panel's part of the width; how narrow a panel may get is of the drawing.
+    pub fn split(&self) -> f32 {
+        self.split
+    }
+
+    fn set_split(&mut self, left: f32) {
+        if (0.0..=1.0).contains(&left) {
+            self.split = left;
+        }
     }
 
     pub fn theme(&self) -> ThemeChoice {

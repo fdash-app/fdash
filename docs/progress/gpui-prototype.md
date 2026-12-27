@@ -92,8 +92,14 @@ described screens in an example program.
 Folders are read by `GET /fs/list/parts` (ADR-0057) and shown when the last part is there. A reload sends the
 tag of the listing that is shown, and an unchanged folder is not transferred again.
 
+The line between the panels is dragged, and a double click puts it back in the middle; the header and the status lines follow, and the
+next start has it where it was. The layout itself keeps both panels at least `--fd-panel-min-width` wide. Left out, as each is a rule of
+web-core (`layout/split.ts`) that would be written again: moving it with keys, the tip with the ratio while dragging, the snap to the
+middle, and rounding to a tenth of a percent. At the smallest width the columns for extension, size and date take 266 of the 280 pixels, so
+names are not readable; the web app has the same widths (`--fd-details-columns`).
+
 Known differences from the web app: rename asks in a dialog; no clipboard for files, properties, bookmarks, settings
-pages, thumbnails, downloads and uploads; no splitter; links open as files; letter shortcuts follow
+pages, thumbnails, downloads and uploads; links open as files; letter shortcuts follow
 the keyboard layout; two date styles and English texts only; an invalid name can only be put off; fields and cells of
 described screens are drawn but cannot be edited yet; no windows of their own for tabs of plugins. Delete stays enabled in a read-only root; the core refuses it.
 

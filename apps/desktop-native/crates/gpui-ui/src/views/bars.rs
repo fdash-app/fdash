@@ -8,13 +8,19 @@ use gpui::{
 };
 
 use super::Root;
+use super::split::Halves;
 use crate::kit::{embedded_button, icon};
 use crate::theme::Theme;
 use crate::web::covering;
 
 pub const LINE_HEIGHT: Pixels = px(28.0);
 
-pub fn status_lines(root: &Root, theme: &Theme, cx: &Context<Root>) -> impl IntoElement + use<> {
+pub fn status_lines(
+    root: &Root,
+    halves: Halves,
+    theme: &Theme,
+    cx: &Context<Root>,
+) -> impl IntoElement + use<> {
     let model = root.model(cx);
     let Theme { colors, sizes } = *theme;
     let line = |side: Side| {
@@ -28,11 +34,11 @@ pub fn status_lines(root: &Root, theme: &Theme, cx: &Context<Root>) -> impl Into
                 .child(icon("filter", sizes.inline_icon, colors.accent))
                 .child(text)
         });
-        div()
+        halves
+            .place(side)
             .id(("status", side as usize))
             .role(Role::Status)
             .aria_label(view.text.clone())
-            .w_1_2()
             .h_full()
             .px_2()
             .flex()

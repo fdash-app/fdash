@@ -457,6 +457,8 @@ fn the_next_start_opens_the_same_tabs() {
     let mut desk = in_work();
     desk.keys(&["Alt+T", "ArrowDown", "Enter", "Tab", "Enter"]);
     desk.send(Event::SortBy(SortKey::Size));
+    desk.send(Event::Split(0.75));
+    desk.send(Event::Split(f32::NAN));
     let again = Desk::new(desk.session.clone());
     let titles = |desk: &Desk, side| {
         desk.app
@@ -468,6 +470,7 @@ fn the_next_start_opens_the_same_tabs() {
     for side in Side::BOTH {
         assert_eq!(titles(&again, side), titles(&desk, side));
     }
+    assert_eq!(again.app.split(), 0.75);
     assert_eq!(again.app.active_side(), Side::Right);
     assert_eq!(again.app.columns(Side::Right)[2].descending, Some(false));
     // Text that is no session starts anew.

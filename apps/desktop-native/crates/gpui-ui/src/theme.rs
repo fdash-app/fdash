@@ -92,6 +92,7 @@ tokens!(Sizes: Pixels, pixels, {
     tab_max = "tab-max-width",
     tab_accent = "tab-accent-width",
     embedded = "embedded-size",
+    panel_min = "panel-min-width",
     chip = "job-chip-height",
     chip_min = "job-chip-min",
     chip_max = "job-chip-max",

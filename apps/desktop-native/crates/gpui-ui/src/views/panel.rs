@@ -8,6 +8,7 @@ use gpui::{
     div, prelude::FluentBuilder as _, px,
 };
 
+use super::split::{Halves, splitter};
 use super::{Root, list};
 use crate::kit::embedded_button;
 use crate::theme::Theme;
@@ -19,13 +20,14 @@ pub const COLUMNS: [Pixels; 3] = [px(56.0), px(84.0), px(126.0)];
 
 pub fn panel(
     root: &Root,
+    halves: Halves,
     side: Side,
     theme: &Theme,
     cx: &Context<Root>,
 ) -> impl IntoElement + use<> {
     let model = root.model(cx);
     let id = side as usize;
-    div()
+    let panel = div()
         .id(("panel", id))
         .role(Role::Region)
         .aria_label(model.panel_label(side))
@@ -33,8 +35,7 @@ pub fn panel(
             MouseButton::Left,
             Root::on::<MouseDownEvent>(Event::PanelPressed(side), cx),
         )
-        .w_1_2()
-        .h_full()
+        .size_full()
         .flex()
         .flex_col()
         .when(side == Side::Right, |panel| {
@@ -44,7 +45,15 @@ pub fn panel(
         .when(model.has_rows(side), |panel| {
             panel.child(column_heads(model.columns(side), side, theme, cx))
         })
-        .child(list::body(root, side, theme, cx))
+        .child(list::body(root, side, theme, cx));
+    halves
+        .place(side)
+        .relative()
+        .h_full()
+        .child(panel)
+        .when(side == Side::Right, |half| {
+            half.child(splitter(root, theme, cx))
+        })
 }
 
 fn path_row(
@@ -193,7 +202,7 @@ fn column_heads(
             .child(format!("{}{}", column.text, arrow.unwrap_or_default()));
         match index.checked_sub(1).and_then(|index| COLUMNS.get(index)) {
             Some(width) => head.flex_none().w(*width),
-            None => head.flex_1().min_w_0(),
+            None => head.flex_1().min_w_0().overflow_hidden(),
         }
     });
     div()

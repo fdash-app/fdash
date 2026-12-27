@@ -9,6 +9,7 @@ use gpui::{
 };
 
 use super::Root;
+use super::split::Halves;
 use crate::kit::{embedded_button, icon};
 use crate::theme::Theme;
 
@@ -22,6 +23,7 @@ const fn are_buttons_ours(decorations: Decorations) -> bool {
 
 pub fn header(
     root: &Root,
+    halves: Halves,
     decorations: Decorations,
     theme: &Theme,
     cx: &Context<Root>,
@@ -29,8 +31,8 @@ pub fn header(
     let Theme { colors, sizes } = *theme;
     let has_buttons = are_buttons_ours(decorations);
     let half = |side: Side| {
-        div()
-            .w_1_2()
+        halves
+            .place(side)
             .h_full()
             .flex()
             .items_end()

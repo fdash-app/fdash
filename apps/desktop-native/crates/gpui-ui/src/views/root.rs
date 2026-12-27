@@ -1,9 +1,7 @@
 //! The whole window: its layout, and the little state only a drawing has (scroll positions, the text field in use, the
 //! place of a menu).
 
-use std::time::Duration;
-
-use fdash_app_model::{App as Model, Event, PointerButton, RowPress, Side, Sides, ThemeChoice};
+use fdash_app_model::{App as Model, Event, RowPress, Side, Sides, ThemeChoice};
 use gpui::{
     AppContext as _, Context, Entity, FocusHandle, Focusable as _, Font, InteractiveElement as _,
     IntoElement, KeyDownEvent, KeyUpEvent, MouseButton, ParentElement as _, Pixels, Point, Render,
@@ -12,6 +10,7 @@ use gpui::{
 };
 
 use super::image::ImageHold;
+use super::split::{self, Halves};
 use super::text::TextHold;
 use super::{bars, dialog, header, jobs, list, menu, panel};
 use crate::fonts::{fixed_font, ui_font};
@@ -21,9 +20,6 @@ use crate::pictures::Pictures;
 use crate::shell::Shell;
 use crate::theme::{Theme, Themes};
 use crate::web::{Look, WebLayer, ground};
-
-/// How long the right button is held for the menu instead of a mark.
-const HOLD: Duration = Duration::from_millis(500);
 
 /// Where a list is scrolled to.
 #[derive(Debug, Clone, Default)]
@@ -47,7 +43,9 @@ pub struct Root {
     /// Where the pointer opened the menu; without it a menu opens at the cursor.
     pub(super) pointer: Option<Point<Pixels>>,
     /// The row the right button is held on, until the menu comes.
-    held: Option<(RowPress, Task<()>)>,
+    pub(super) held: Option<(RowPress, Task<()>)>,
+    /// The left panel's part of the width while the line between the panels is dragged.
+    pub(super) dragged_split: Option<f32>,
     pub(super) text_hold: Option<TextHold>,
     pub(super) image_hold: Option<ImageHold>,
     pub(crate) pictures: Pictures,
@@ -102,6 +100,7 @@ impl Root {
             field: None,
             pointer: None,
             held: None,
+            dragged_split: None,
             text_hold: None,
             image_hold: None,
             pictures: Pictures::default(),
@@ -262,34 +261,6 @@ impl Root {
             }
         }
     }
-
-    pub(super) fn row_pressed(&mut self, press: RowPress, window: &Window, cx: &mut Context<Self>) {
-        self.pointer = Some(window.mouse_position());
-        if press.button != PointerButton::Secondary || press.ctrl {
-            return self.send(Event::Row(press), cx);
-        }
-        let hold = cx.spawn(async move |root, cx| {
-            cx.background_executor().timer(HOLD).await;
-            // The window may be closed by then.
-            let _ = root.update(cx, |root, cx| {
-                root.held = None;
-                root.send(
-                    Event::Row(RowPress {
-                        is_held: true,
-                        ..press
-                    }),
-                    cx,
-                );
-            });
-        });
-        self.held = Some((press, hold));
-    }
-
-    fn right_released(&mut self, cx: &mut Context<Self>) {
-        if let Some((press, _)) = self.held.take() {
-            self.send(Event::Row(press), cx);
-        }
-    }
 }
 
 fn is_dark(choice: ThemeChoice, window: &Window) -> bool {
@@ -312,9 +283,9 @@ impl Render for Root {
         let Theme { colors, sizes } = theme;
         // The spacing of the web app: its `rem` is the size of the text.
         window.set_rem_size(sizes.font);
-        let panels = Side::BOTH.map(|side| panel::panel(self, side, &theme, cx));
-        div()
-            .id("fdash")
+        let halves = Halves::of(self, &theme, window, cx);
+        let panels = Side::BOTH.map(|side| panel::panel(self, halves, side, &theme, cx));
+        split::follow(div().id("fdash"), self, cx)
             .role(Role::Application)
             .track_focus(&self.focus)
             .on_key_down(cx.listener(Self::key_pressed))
@@ -336,13 +307,14 @@ impl Render for Root {
             .child(ground(self, colors.list_bg, cx))
             .child(header::header(
                 self,
+                halves,
                 window.window_decorations(),
                 &theme,
                 cx,
             ))
             .child(div().flex_1().min_h_0().flex().children(panels))
             .children(jobs::bar(self, &theme, cx))
-            .child(bars::status_lines(self, &theme, cx))
+            .child(bars::status_lines(self, halves, &theme, cx))
             .child(bars::function_keys(self, &theme, cx))
             .children(jobs::list(self, &theme, cx))
             .children(bars::message(self, &theme, cx))

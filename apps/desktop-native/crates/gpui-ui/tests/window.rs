@@ -15,10 +15,13 @@ use std::rc::Rc;
 use fdash_app_model::image::ImageBody;
 use fdash_app_model::text::TextBody;
 use fdash_app_model::view::BodyView;
-use fdash_app_model::{App as Model, CoreCall, Event, PageAct, Side};
+use fdash_app_model::{App as Model, CoreCall, Event, HALF, PageAct, Side};
 use fdash_gpui_ui::theme::Themes;
 use fdash_gpui_ui::{CoreAsk, Root, Shell};
-use gpui::{AppContext as _, Entity, Modifiers, TestAppContext, VisualTestContext, point, px};
+use gpui::{
+    AppContext as _, Entity, Modifiers, MouseButton, MouseDownEvent, TestAppContext,
+    VisualTestContext, point, px,
+};
 
 type Calls = Rc<RefCell<Vec<CoreAsk>>>;
 
@@ -150,6 +153,62 @@ fn the_mouse_reaches_the_row_under_it(cx: &mut TestAppContext) {
         (desk.model(Model::active_side), desk.cursor()),
         (Side::Right, Some(1))
     );
+}
+
+/// The side of the new place of the line between the panels, 1280 px wide together.
+fn drag_the_line(desk: &mut Desk, from: f32, to: f32) {
+    let (line, none) = (|x: f32| point(px(x), px(400.0)), Modifiers::none());
+    desk.cx
+        .simulate_mouse_down(line(from), MouseButton::Left, none);
+    for x in [f32::midpoint(from, to), to] {
+        desk.cx
+            .simulate_mouse_move(line(x), MouseButton::Left, none);
+    }
+    desk.cx.simulate_mouse_up(line(to), MouseButton::Left, none);
+    desk.settle();
+}
+
+/// Whether a click there goes to the right panel, in a row and in the status line's height.
+fn is_right(desk: &mut Desk, x: f32) -> bool {
+    desk.send(Event::PanelPressed(if x < 640.0 {
+        Side::Right
+    } else {
+        Side::Left
+    }));
+    desk.click(x, 85.0 + 0.5 * 28.0);
+    desk.model(Model::active_side) == Side::Right
+}
+
+#[gpui::test]
+fn the_line_between_the_panels_is_dragged(cx: &mut TestAppContext) {
+    let mut desk = desk(cx);
+    assert!(!is_right(&mut desk, 630.0) && is_right(&mut desk, 650.0));
+    drag_the_line(&mut desk, 641.0, 384.0);
+    assert_eq!(desk.model(Model::split), 0.3);
+    assert!(!is_right(&mut desk, 374.0) && is_right(&mut desk, 394.0));
+
+    // No panel gets narrower than 280 px, on both sides.
+    drag_the_line(&mut desk, 384.0, 10.0);
+    assert!(!is_right(&mut desk, 270.0) && is_right(&mut desk, 290.0));
+    drag_the_line(&mut desk, 281.0, 1270.0);
+    assert!(!is_right(&mut desk, 990.0) && is_right(&mut desk, 1010.0));
+
+    // A narrower window keeps the part; where the line is grabbed does not move it.
+    drag_the_line(&mut desk, 1000.0, 640.0);
+    desk.send(Event::Split(0.25));
+    desk.cx.simulate_resize(gpui::size(px(700.0), px(800.0)));
+    desk.settle();
+    assert!(!is_right(&mut desk, 270.0) && is_right(&mut desk, 290.0));
+    let press = |count| MouseDownEvent {
+        button: MouseButton::Left,
+        position: point(px(281.0), px(400.0)),
+        modifiers: Modifiers::none(),
+        click_count: count,
+        first_mouse: false,
+    };
+    desk.cx.simulate_event(press(2));
+    desk.settle();
+    assert_eq!(desk.model(Model::split), HALF);
 }
 
 #[gpui::test]

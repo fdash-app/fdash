@@ -9,8 +9,10 @@ mod jobs;
 mod list;
 mod menu;
 mod panel;
+mod press;
 mod root;
 mod screen;
+mod split;
 mod text;
 
 pub use root::Root;
