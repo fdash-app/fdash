@@ -217,13 +217,13 @@ fn the_keys_of_a_text_reach_it_past_its_field(cx: &mut TestAppContext) {
     desk.keys("ctrl-f");
     desk.cx.simulate_input("line 50");
     desk.keys("enter");
-    let outcome = |desk: &Desk| text(desk).panel.unwrap().outcome;
+    let outcome = |desk: &Desk| text(desk).frame.panel.unwrap().outcome;
     // 50, and 500 to 509.
     assert_eq!(outcome(&desk), "1 of 11");
     desk.keys("enter shift-enter shift-enter");
     assert!(outcome(&desk).starts_with("11 of 11"), "{}", outcome(&desk));
     desk.keys("home backspace");
-    assert_eq!(text(&desk).panel.unwrap().text, "line 50");
+    assert_eq!(text(&desk).frame.panel.unwrap().text, "line 50");
     desk.keys("escape escape");
     assert_eq!(desk.model(Model::active_side), Side::Left);
 }

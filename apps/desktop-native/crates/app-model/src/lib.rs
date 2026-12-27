@@ -23,7 +23,6 @@ mod rows;
 pub mod screen;
 mod sides;
 mod tab;
-pub mod text;
 mod texts;
 mod titles;
 pub mod view;
@@ -40,7 +39,16 @@ pub use core_call::{
 };
 pub use dialog::{Button, Check, Choice, Dialog, DialogPart, Field, Purpose, Tone};
 pub use folder::{FolderTab, HISTORY_LIMIT, MarkMode, RowName, Sort, SortKey, ViewOptions};
-pub use format::{DateStyle, Formats, count};
+/// The shared logic of texts, and how this app draws them.
+pub mod text {
+    pub use fdash_text_grid::{
+        BarAct, BarView, GridAct as TextAct, GridViewer as TextViewer, PieceMark, PointerAct,
+        TextAxis, TextBody, TextPiece, TextRowView,
+    };
+    pub use fdash_text_model::*;
+}
+pub use fdash_text_model::count;
+pub use format::{DateStyle, Formats};
 pub use jobs::{JOB_LINGER_MS, JobKind, JobTile, Jobs, LabelForm, job_label, job_tile};
 pub use keymap::{KeyAction, KeyFocus, Keymap};
 pub use listing::{Entry, NameOrder, RowKind};

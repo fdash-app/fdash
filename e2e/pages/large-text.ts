@@ -51,7 +51,7 @@ export class LargeText {
   }
 
   get text(): Locator {
-    return this.#frame.getByRole("main");
+    return new Viewers(this.#page).shownMain;
   }
 
   get bar(): Locator {

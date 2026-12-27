@@ -1,0 +1,33 @@
+# The text viewer's logic for the web app, as WebAssembly (docs/progress/shared-viewer-logic.md). A trial.
+[package]
+name = "fdash-text-web"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+fdash-json.workspace = true
+fdash-text-model.workspace = true
+
+# As the workspace's, but for `unsafe_code`: functions a browser can call need `#[unsafe(no_mangle)]`, and its functions
+# are declared in an `unsafe extern` block. No memory is reached through a pointer here.
+[lints.rust]
+unused_must_use = "deny"
+
+[lints.clippy]
+all = { level = "deny", priority = -1 }
+allow_attributes = "deny"
+allow_attributes_without_reason = "deny"
+dbg_macro = "deny"
+expect_used = "deny"
+indexing_slicing = "deny"
+panic = "deny"
+print_stdout = "deny"
+todo = "deny"
+unwrap_used = "deny"

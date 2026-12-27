@@ -1,0 +1,15 @@
+[package]
+name = "fdash-text-grid"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+fdash-text-model.workspace = true
+unicode-width.workspace = true
+
+[lints]
+workspace = true

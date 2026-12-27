@@ -6,10 +6,10 @@ use super::{BodyView, ColumnView, RowView, StatusView};
 use crate::app::App;
 use crate::folder::SortKey;
 use crate::folder_view::Listing;
-use crate::format::count;
 use crate::listing::RowKind;
 use crate::tab::TabContent;
 use crate::workspace::Side;
+use fdash_text_model::count;
 
 impl App {
     pub fn columns(&self, side: Side) -> Vec<ColumnView> {
@@ -52,7 +52,7 @@ impl App {
         };
         let TabContent::Folder(folder) = &tab.content else {
             let text = self.text_of(side);
-            let text = text.map(|text| BodyView::Text(Box::new(text.body(&self.formats))));
+            let text = text.map(|text| BodyView::Text(Box::new(text.body(self.formats.sizes()))));
             let image = || Some(BodyView::Image(Box::new(self.image_of(side)?.body())));
             return text
                 .or_else(image)

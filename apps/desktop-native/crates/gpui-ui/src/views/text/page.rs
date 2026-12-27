@@ -3,7 +3,7 @@
 
 use std::rc::Rc;
 
-use fdash_app_model::text::{PieceMark, TextAct, TextBody, TextPiece};
+use fdash_app_model::text::{PieceMark, PointerAct, TextAct, TextBody, TextPiece};
 use fdash_app_model::{Event, Side};
 use gpui::{
     App, Bounds, ContentMask, Context, Entity, Font, Hitbox, HitboxBehavior, Hsla, IntoElement,
@@ -133,7 +133,7 @@ fn paint(
 ) {
     let colors = look.theme.colors;
     let mut y = bounds.top() - grid.row * part(body.hidden);
-    let begin = columns(body.number_columns);
+    let begin = columns(body.frame.number_columns);
     let text_bounds = Bounds::from_corners(
         point(grid.x(begin) - px(1.0), bounds.top()),
         bounds.bottom_right(),
@@ -239,11 +239,11 @@ fn listen(root: &Entity<Root>, side: Side, grid: Grid, hitbox: Hitbox, window: &
             let (row, column) = grid.at(event.position);
             let clicks = event.click_count;
             hold(&owner, Some(TextHold::Selecting(side)), cx);
-            let act = TextAct::Pressed {
+            let act = TextAct::Pointer(PointerAct::Pressed {
                 row,
                 column,
                 clicks,
-            };
+            });
             send(&owner, side, act, cx);
             cx.stop_propagation();
         }
@@ -253,7 +253,12 @@ fn listen(root: &Entity<Root>, side: Side, grid: Grid, hitbox: Hitbox, window: &
         if phase.bubble() && owner.read(cx).text_hold == Some(TextHold::Selecting(side)) {
             if event.pressed_button == Some(MouseButton::Left) {
                 let (row, column) = grid.at(event.position);
-                send(&owner, side, TextAct::Dragged { row, column }, cx);
+                send(
+                    &owner,
+                    side,
+                    TextAct::Pointer(PointerAct::Dragged { row, column }),
+                    cx,
+                );
             } else {
                 // Let go outside of the window.
                 release(&owner, side, cx);
@@ -274,5 +279,5 @@ pub(super) fn hold(root: &Entity<Root>, held: Option<TextHold>, cx: &mut App) {
 
 fn release(root: &Entity<Root>, side: Side, cx: &mut App) {
     hold(root, None, cx);
-    send(root, side, TextAct::Released, cx);
+    send(root, side, TextAct::Pointer(PointerAct::Released), cx);
 }

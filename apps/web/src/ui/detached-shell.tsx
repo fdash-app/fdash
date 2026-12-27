@@ -6,6 +6,7 @@ import {
   HIDDEN_FRAMES,
   keymapOf,
   pageById,
+  saveViewState,
   viewerById,
 } from "@fdash-app/web-core";
 import { useCallback, useEffect, useMemo, useRef } from "react";
@@ -99,6 +100,12 @@ export function DetachedShell(props: DetachedShellProps) {
     pageOf: useCallback((id: string) => pageById(plugins ?? [], id, DEFAULT_INPUT), [plugins]),
     run: (_tabId, id) => run(id),
     commandOn: (_tabId, id) => registry.get(id),
+    keepPlace: (tabId, viewerId, path, state) =>
+      saveViewState({ workspace: store.getState(), dispatch: store.dispatch }, tabId, {
+        viewerId,
+        path,
+        state,
+      }),
   };
   const pages = useTabPages({
     store,

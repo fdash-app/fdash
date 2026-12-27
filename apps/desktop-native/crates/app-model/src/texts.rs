@@ -4,7 +4,7 @@ use std::collections::HashMap;
 
 use fdash_json::Json;
 
-use crate::format::count;
+use fdash_text_model::count;
 
 #[derive(Debug, Clone, Default)]
 pub struct Texts(HashMap<String, String>);

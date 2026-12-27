@@ -157,7 +157,8 @@ function focusOf(target: EventTarget | null): KeyEventLike["focus"] {
   ) {
     return "text";
   }
-  if (isWalked(target)) return "buttons";
+  // A text that fdash draws itself: its own keys are taken before.
+  if (isWalked(target) || target.getAttribute("role") === "document") return "buttons";
   return target.closest("[role=listbox]") === null ? "control" : "list";
 }
 
