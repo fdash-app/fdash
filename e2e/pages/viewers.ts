@@ -175,9 +175,8 @@ export class Viewers {
     viewerTitle: string,
     name: string,
   ): Promise<{ readonly page: string; readonly app: string }> {
-    const page = isShared(viewerTitle)
-      ? await this.shownMain.evaluate(tokenOf, name)
-      : await this.#framedMain.evaluate(rootTokenOf, name);
+    const main = isShared(viewerTitle) ? this.shownMain : this.#framedMain;
+    const page = await main.evaluate(isShared(viewerTitle) ? tokenOf : rootTokenOf, name);
     const app = await this.frameElement(fileName, viewerTitle).evaluate(tokenOf, name);
     return { page, app };
   }
@@ -281,13 +280,16 @@ export class Viewers {
 
   /** Scrolls the text viewer to its end, again and again until `text` shows (parts load on the way). */
   async scrollUntilShown(fileName: string, text: string): Promise<void> {
-    const region = this.textOf(fileName);
-    const main = this.shownMain;
+    const toEnd = (element: { scrollTop: number; scrollHeight: number; clientHeight: number }) => {
+      const under = element.scrollHeight - element.scrollTop - element.clientHeight;
+      element.scrollTop = element.scrollHeight;
+      return under;
+    };
     await expect(async () => {
-      await main.evaluate((element: { scrollTop: number; scrollHeight: number }) => {
-        element.scrollTop = element.scrollHeight;
-      });
-      await expect(region).toContainText(text, { timeout: 1000 });
+      await this.shownMain.evaluate(toEnd);
+      await expect(this.textOf(fileName)).toContainText(text, { timeout: 1000 });
+      // Parts that came since are under what is seen.
+      expect(await this.shownMain.evaluate(toEnd)).toBeLessThan(2);
     }).toPass({ timeout: 20_000 });
   }
 
