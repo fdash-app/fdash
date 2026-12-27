@@ -91,7 +91,8 @@ are in the app's window; the job of a Retry belongs to the tab again. Nothing ca
 
 In Electron `setWindowOpenHandler` lets the app's page open `fdash://app/window.html#<id>` and nothing else, with the
 options and guards of the main window (`app-window.ts`). When the main window is gone, so are the others, also one whose page asks to
-stay because of a text on its way (`window-of-tab.ts`).
+stay because of a text on its way (`window-of-tab.ts`). Electron asks nobody when a page wants to stay, so the main process does when the
+user closes a window (`close-guard.ts`), the main one or another; a load that a page refused, the end of the app and that of the Windows session ask nothing.
 
 Known limits, all rare and accepted:
 

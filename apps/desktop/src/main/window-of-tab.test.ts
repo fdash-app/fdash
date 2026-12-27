@@ -1,35 +1,26 @@
 import { EventEmitter } from "node:events";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { goesWithMain } from "./window-of-tab.ts";
 
 function windows(isDestroyed = false) {
   const main = new EventEmitter();
-  const webContents = new EventEmitter();
-  const tab = { isDestroyed: () => isDestroyed, close: vi.fn(), webContents };
-  goesWithMain(main, tab);
-  const pageAsksToStay = () => {
-    const event = { preventDefault: vi.fn() };
-    webContents.emit("will-prevent-unload", event);
-    return event.preventDefault.mock.calls.length === 0;
-  };
-  return { main, tab, pageAsksToStay };
+  const done: string[] = [];
+  const tab = { isDestroyed: () => isDestroyed, close: () => void done.push("close") };
+  goesWithMain(main, tab, () => done.push("let go"));
+  return { main, done };
 }
 
 describe("a window with a tab", () => {
   it("closes with the main one, whatever its page says", () => {
-    const { main, tab, pageAsksToStay } = windows();
+    const { main, done } = windows();
+    expect(done).toEqual([]);
     main.emit("closed");
-    expect(tab.close).toHaveBeenCalledOnce();
-    expect(pageAsksToStay()).toBe(false);
-  });
-
-  it("stays when the user closes it while something typed is on its way", () => {
-    expect(windows().pageAsksToStay()).toBe(true);
+    expect(done).toEqual(["let go", "close"]);
   });
 
   it("is left alone when it is gone already", () => {
-    const { main, tab } = windows(true);
+    const { main, done } = windows(true);
     main.emit("closed");
-    expect(tab.close).not.toHaveBeenCalled();
+    expect(done).not.toContain("close");
   });
 });

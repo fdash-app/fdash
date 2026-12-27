@@ -571,6 +571,7 @@ locally after changing apps/desktop, `server/src/desktop/` or the desktop adapte
 command, uploads files and installs a plugin with a restart of the core; `desktop-thumbnails.spec.ts` and
 `desktop-folder-download.spec.ts` do the same for those modules and go with them.
 `desktop-detached-viewer.spec.ts` moves a viewer to a window of its own and back, `desktop-plugin-window.spec.ts` a described screen, whose plan runs there.
+`desktop-close.spec.ts` closes a window with an unsent text and answers the system's question in place of the user.
 `desktop-core-lifecycle.spec.ts` looks at the system's processes: the core opens no port, a crashed one is started again under
 the same page, and nothing is left when the app is killed. `desktop-package.spec.ts` runs only against a packaged app: a plugin in JavaScript
 runs on the Node it brings, a plugin of fdash starts none, and its own executable does not act as Node when asked to.
