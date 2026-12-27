@@ -94,25 +94,25 @@ Little else ran at the beginning; later other agents kept the processor between 
 
 **Desktop**
 
-| File | Form | First opening | Later openings | Memory of the browser's page processes | Page Down to the frame | Frames while scrolling, 95 % / longest |
-| --- | --- | --- | --- | --- | --- | --- |
-| 1 KB | page | 92 ms | 63 ms | 68 MB |  |  |
-|  | places | 58 ms | 62 ms | 64 MB |  |  |
-| 1 MB | page | 227 ms | 193 ms | 125 MB | 30 ms | 17.6 / 19 ms |
-|  | places | 98 ms | 67 ms | 124 MB | 32 ms | 17.6 / 19 ms |
-| Mixed scripts, 91 KB | page | 111 ms | 76 ms | 88 MB | 32 ms | 17.6 / 18 ms |
-|  | places | 119 ms | 65 ms | 85 MB | 32 ms | 17.6 / 19 ms |
-| 5 GB | page | 92 ms | 67 ms | 201 MB | 32 ms | 17.5 / 18 ms |
-|  | places | 85 ms | 69 ms | 200 MB | 32 ms | 17.7 / 23 ms |
+| File                 | Form   | First opening | Later openings | Memory of the browser's page processes | Page Down to the frame | Frames while scrolling, 95 % / longest |
+| -------------------- | ------ | ------------- | -------------- | -------------------------------------- | ---------------------- | -------------------------------------- |
+| 1 KB                 | page   | 92 ms         | 63 ms          | 68 MB                                  |                        |                                        |
+|                      | places | 58 ms         | 62 ms          | 64 MB                                  |                        |                                        |
+| 1 MB                 | page   | 227 ms        | 193 ms         | 125 MB                                 | 30 ms                  | 17.6 / 19 ms                           |
+|                      | places | 98 ms         | 67 ms          | 124 MB                                 | 32 ms                  | 17.6 / 19 ms                           |
+| Mixed scripts, 91 KB | page   | 111 ms        | 76 ms          | 88 MB                                  | 32 ms                  | 17.6 / 18 ms                           |
+|                      | places | 119 ms        | 65 ms          | 85 MB                                  | 32 ms                  | 17.6 / 19 ms                           |
+| 5 GB                 | page   | 92 ms         | 67 ms          | 201 MB                                 | 32 ms                  | 17.5 / 18 ms                           |
+|                      | places | 85 ms         | 69 ms          | 200 MB                                 | 32 ms                  | 17.7 / 23 ms                           |
 
 **Phone profile, processor slowed four times**
 
-| File | Page, first / later | Places, first / later | Memory: page / places | Page, 95 % of the frames | Places, 95 % of the frames |
-| --- | --- | --- | --- | --- | --- |
-| 1 KB | 486 / 277 ms | 388 / 161 ms | 67 / 65 MB |  |  |
-| 1 MB | 1,398 / 965 ms | 440 / 337 ms | 123 / 114 MB | 18.1 ms | 18.2 ms |
-| Mixed scripts, 91 KB | 864 / 534 ms | 594 / 341 ms | 82 / 81 MB | 18.2 ms | 18.1 ms |
-| 5 GB | 516 / 328 ms | 468 / 353 ms | 78 / 84 MB | 18.1 ms | 18.1 ms |
+| File                 | Page, first / later | Places, first / later | Memory: page / places | Page, 95 % of the frames | Places, 95 % of the frames |
+| -------------------- | ------------------- | --------------------- | --------------------- | ------------------------ | -------------------------- |
+| 1 KB                 | 486 / 277 ms        | 388 / 161 ms          | 67 / 65 MB            |                          |                            |
+| 1 MB                 | 1,398 / 965 ms      | 440 / 337 ms          | 123 / 114 MB          | 18.1 ms                  | 18.2 ms                    |
+| Mixed scripts, 91 KB | 864 / 534 ms        | 594 / 341 ms          | 82 / 81 MB            | 18.2 ms                  | 18.1 ms                    |
+| 5 GB                 | 516 / 328 ms        | 468 / 353 ms          | 78 / 84 MB            | 18.1 ms                  | 18.1 ms                    |
 
 - **Dragging the bar of the 5 GB file:** 95 % of the frames within 35 ms, the page 33 ms.
 - **What was tuned.** In the first measurement later openings of the 5 GB file took 11 ms longer than the page and dragging 48 to 51 ms. The browser
@@ -130,14 +130,14 @@ Little else ran at the beginning; later other agents kept the processor between 
 The app without its window (`text-ui`: the core as a child process, the logic, the grid of columns, 170 columns and 45 rows), release builds, each with the
 core of its own commit, 7 alternating rounds, medians with the smallest and the largest. Other agents used about half of the processor.
 
-| What                                               | Before                 | Now                   |
-| -------------------------------------------------- | ---------------------- | --------------------- |
-| Start to the first listing                         | 56 ms (51 to 210)      | 57 ms (53 to 153)     |
-| Opening the 5 GB text                              | 2.1 ms (1.6 to 8.2)    | 2.4 ms (1.8 to 8.3)   |
-| To its end                                         | 2.4 ms (2.2 to 4.5)    | 2.3 ms (2.1 to 4.2)   |
-| 400 times Page Down, work of the app               | 17.3 ms (14.8 to 72)   | 15.5 ms (15.0 to 18)  |
-| The longest single step or drawing of these        | 0.9 ms (0.7 to 11.2)   | 0.7 ms (0.6 to 3.6)   |
-| Private memory of the app without the core, 5 GB   | 3.8 MB (3.4 to 4.0)    | 4.0 MB (3.6 to 4.2)   |
+| What                                             | Before               | Now                  |
+| ------------------------------------------------ | -------------------- | -------------------- |
+| Start to the first listing                       | 56 ms (51 to 210)    | 57 ms (53 to 153)    |
+| Opening the 5 GB text                            | 2.1 ms (1.6 to 8.2)  | 2.4 ms (1.8 to 8.3)  |
+| To its end                                       | 2.4 ms (2.2 to 4.5)  | 2.3 ms (2.1 to 4.2)  |
+| 400 times Page Down, work of the app             | 17.3 ms (14.8 to 72) | 15.5 ms (15.0 to 18) |
+| The longest single step or drawing of these      | 0.9 ms (0.7 to 11.2) | 0.7 ms (0.6 to 3.6)  |
+| Private memory of the app without the core, 5 GB | 3.8 MB (3.4 to 4.0)  | 4.0 MB (3.6 to 4.2)  |
 
 Nothing got slower. Not measured again: the frames and the memory of the app with its window, for which it has to be on a screen.
 

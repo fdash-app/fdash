@@ -64,13 +64,13 @@ The reason is **one logic for two apps, not saved lines**: 7,139 lines become 6,
 
 A second reader of the branch judged it (2026-12-27); there is no number for a year, as the viewer has a history of four commits in one week.
 
-| Change                                       | Shared logic                                                                            | Two viewers held by shared cases        |
-| -------------------------------------------- | --------------------------------------------------------------------------------------- | --------------------------------------- |
-| A rule (search, follow, loading, numbers)    | once, in Rust, with one test                                                            | twice, in two languages, plus a case    |
-| A new button or message                      | contract, Rust, words, sometimes both renderers                                         | both viewers, words                     |
-| Look, touch, wrapping                        | each renderer                                                                           | each viewer: the same                   |
-| A fix for the web by somebody without Rust   | not possible in a rule                                                                  | possible                                |
-| Fixed upkeep                                 | contract, 302 lines of the module, 115 of its build script, a step in CI, the header    | the format of the cases and two runners |
+| Change                                     | Shared logic                                                                         | Two viewers held by shared cases        |
+| ------------------------------------------ | ------------------------------------------------------------------------------------ | --------------------------------------- |
+| A rule (search, follow, loading, numbers)  | once, in Rust, with one test                                                         | twice, in two languages, plus a case    |
+| A new button or message                    | contract, Rust, words, sometimes both renderers                                      | both viewers, words                     |
+| Look, touch, wrapping                      | each renderer                                                                        | each viewer: the same                   |
+| A fix for the web by somebody without Rust | not possible in a rule                                                               | possible                                |
+| Fixed upkeep                               | contract, 302 lines of the module, 115 of its build script, a step in CI, the header | the format of the cases and two runners |
 
 - **For the alternative.** The best finds came from shared cases, not from shared code: three faults in the Rust code, and a
   drift of 10 % against 1 %. No WebAssembly, the header stays, and the content of a file stays in the sandbox. A text costs 51.7 KB (gzip) over the network
