@@ -98,11 +98,8 @@ export async function openScreen(
   const { harness, files, onCall } = options;
   const settings = harness?.settings ?? new TestSettings(false, undefined);
   if (options.settings !== undefined) settings.choose(options.settings);
-  // fdash tells every open screen of the plugin, the one that saved them too.
-  let hasNewSettings = false;
-  settings.onChange = () => {
-    hasNewSettings = true;
-  };
+  // fdash tells every open screen of the plugin of a change, the one that saved it too.
+  let heardSettings = settings.version;
   const session = new TestSession(
     definition,
     options.kv ?? {},
@@ -124,8 +121,8 @@ export async function openScreen(
       for (const { calls: asked = [] } of session.updates.slice(known))
         for (const call of asked) next.push(await answerOf(call));
       known = session.updates.length;
-      if (hasNewSettings) next.push({ type: "settings" });
-      hasNewSettings = false;
+      if (heardSettings !== settings.version) next.push({ type: "settings" });
+      heardSettings = settings.version;
       next.push(...jobs.take(), ...new ShownScreen(session.updates).missingRows());
       if (next.length > 0) await session.say(next);
       else if (!(await jobs.next())) return;
@@ -141,16 +138,24 @@ export async function openScreen(
       return { type: "answer", call: call.id, error: { code: "PLUGIN_ERROR", message } };
     }
   }
+  /** Until nothing happens any more, also in the other screens of the harness. */
+  async function rest(): Promise<void> {
+    await settle();
+    await settings.tell();
+  }
   const say = async (...said: Said[]) => {
     await session.say(said);
-    await settle();
+    await rest();
   };
   const shown = () => new ShownScreen(session.updates);
 
   await session.pass(30);
   // An `open` or a first view that threw is the error of the test.
   await Promise.race([session.session.failed, Promise.resolve()]);
-  await settle();
+  const stopListening = settings.listen(async () => {
+    if (heardSettings !== settings.version) await settle();
+  });
+  await rest();
   return {
     get texts() {
       return shown().texts();
@@ -178,13 +183,16 @@ export async function openScreen(
     job: (job) => say({ type: "job", job }),
     changeSettings: (changed) => {
       settings.choose(changed);
-      return say({ type: "settings" });
+      return rest();
     },
     pass: async (ms) => {
       await session.pass(ms);
-      await settle();
+      await rest();
     },
-    close: () => session.session.close(),
+    close: () => {
+      stopListening();
+      session.session.close();
+    },
     calls,
     get state() {
       return session.state;

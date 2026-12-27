@@ -36,8 +36,8 @@ pub(crate) fn fitting(schema: &FormSchema, stored: JsonObject) -> FormValues {
     checked.flatten().collect()
 }
 
-/// The settings after a change that the schema allows: declared fields with values they take, no secret in a set
-/// (ADR-0053), and every required field there afterwards.
+/// The settings after a change of which the schema allows every field it names: declared, with values they take, and no
+/// secret in a set (ADR-0053). What it does not name is not looked at.
 pub(crate) fn changed_settings(
     schema: &FormSchema,
     current: SettingsDocument,
@@ -63,15 +63,19 @@ pub(crate) fn changed_settings(
     let defaults = json_values(schema.defaults());
     // A field may have become a secret after a set got a value for it.
     let current = current.only_everywhere(schema.secret_fields());
-    let next = current.changed(SettingsChange { set, fields }, &defaults);
-    if set.is_none() {
-        // A field put back is left with its default, or without a value.
-        let chosen = next.values.clone().into_iter();
-        let chosen = chosen.filter(|(key, _)| declares(schema, key));
-        let after = defaults.into_iter().chain(chosen).collect();
-        schema.check(&Json::Object(after), FormCheck::Complete)?;
-    }
-    Ok(next)
+    Ok(current.changed(SettingsChange { set, fields }, &defaults))
+}
+
+/// Checks that every required field has a value, as the user leaves the settings. A field put back has its default, or
+/// none, and so has one whose stored value it does not take any more: only a change of that field can mend it.
+pub(crate) fn check_complete(
+    schema: &FormSchema,
+    settings: &SettingsDocument,
+) -> Result<(), DomainError> {
+    let chosen = json_values(fitting(schema, settings.values.clone()));
+    let all = json_values(schema.defaults()).into_iter().chain(chosen);
+    let all = Json::Object(all.collect());
+    schema.check(&all, FormCheck::Complete).map(drop)
 }
 
 /// Stores the settings and tells every client; `CONFLICT` when others were stored since `base_revision`.

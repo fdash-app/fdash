@@ -213,6 +213,36 @@ fn saving_needs_the_right_to_manage_the_plugin() {
     assert!(setup.stored().values.is_empty());
 }
 
+#[test]
+fn a_stored_value_that_no_longer_fits_stops_no_other_save() {
+    let setup = Setup::new().declaring();
+    // Stored before an update lowered the maximum of `limit` and made the secret a text.
+    setup.store(r#"{"limit":20,"key":7}"#, "{}");
+    let read = r#"{"algorithm":"md5","limit":1}"#;
+    assert_eq!(setup.on(None), read);
+    // It has the default already.
+    assert_eq!(setup.save(None, r#"{"limit":1}"#).unwrap(), read);
+    assert_eq!(setup.told(), 0);
+    let saved = setup.save(None, r#"{"algorithm":"sha1"}"#).unwrap();
+    assert_eq!(saved, r#"{"algorithm":"sha1","limit":1}"#);
+    let saved = setup.save(None, r#"{"limit":2}"#).unwrap();
+    assert_eq!(saved, r#"{"algorithm":"sha1","limit":2}"#);
+    let expected = object(r#"{"limit":2,"key":7,"algorithm":"sha1"}"#);
+    assert_eq!(setup.stored().values, expected);
+}
+
+#[test]
+fn a_missing_required_field_stops_no_save_of_another() {
+    let setup = Setup::new().declaring();
+    for plugin in setup.plugins.plugins.lock().unwrap().iter_mut() {
+        plugin.settings.as_mut().unwrap().required = vec!["note".into()];
+    }
+    for device in [None, PHONE] {
+        let saved = setup.save(device, r#"{"limit":5}"#).unwrap();
+        assert_eq!(saved, r#"{"algorithm":"md5","limit":5}"#);
+    }
+}
+
 /// Somebody else saves `note` right before the first save.
 #[derive(Debug)]
 struct Interrupted {

@@ -6,7 +6,7 @@ use fdash_domain::{
 use fdash_json::{JsonObject, Record, WireText};
 
 use super::UseCaseDeps;
-use crate::plugins::{changed_settings, fitting, save_settings};
+use crate::plugins::{changed_settings, check_complete, fitting, save_settings};
 use crate::ports::AccessAction;
 use crate::{Revisioned, SettingsChange, SettingsDocument};
 
@@ -93,7 +93,11 @@ impl UpdatePluginSettings {
         let schema = deps.settings_schema(identity, plugin_id).await?;
         let repository = &*deps.plugin_settings;
         let current = repository.get(plugin_id).await?.value;
+        let is_everywhere = change.set.is_none();
         let next = changed_settings(&schema, current, change)?;
+        if is_everywhere {
+            check_complete(&schema, &next)?;
+        }
         let saved = save_settings(repository, &*deps.events, plugin_id, next, base_revision);
         let updated = saved.await?;
         Ok(masked(plugin_id, schema, updated))

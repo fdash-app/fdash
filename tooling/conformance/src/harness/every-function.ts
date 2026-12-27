@@ -46,7 +46,7 @@ export const EVERY_FUNCTION: Readonly<Record<string, string>> = {
   "kv.list": "functions/a",
   "kv.delete": "done",
   "settings.get": "{}",
-  // Only an open screen saves settings (`settings-of-the-device`).
+  // Only an open screen saves settings (`settings-saved-by-a-screen`).
   "settings.set": "unsupported",
   "files.stat": "Some(5)",
   "files.listDir": "1",

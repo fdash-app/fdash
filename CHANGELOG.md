@@ -11,6 +11,10 @@ break things, which "Breaking changes" then names first; a new patch version (0.
 
 - For plugin authors (plugin API 0.6.3): `ctx.settings()`, `s.settings()` in a screen and `settings::get` in Rust answer the defaults of the manifest for settings that nobody changed, where the field was missing before. A stored value that the manifest does not allow any more is left out. The server code of a described screen saves settings of its plugin with `s.saveSettings({ ... })`, for the device it is open on; secrets stay the user's. The test harness does the same with your manifest and refuses settings it does not declare.
 
+### Fixed
+
+- The settings of a plugin can be saved again after an update of the plugin that no longer allows a value you had chosen. Until now every change of another setting was refused because of it.
+
 ## 0.13.0 - 2026-12-27
 
 ### Breaking changes

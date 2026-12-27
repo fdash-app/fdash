@@ -246,3 +246,49 @@ fn a_value_of_the_phone_goes_when_its_field_has_become_a_secret() {
     let phone: JsonObject = [("retries", 3.into())].into_iter().collect();
     assert_eq!(left.get(DeviceKind::Phone.as_str()), Some(&phone));
 }
+
+#[test]
+fn a_stored_value_that_no_longer_fits_stops_no_change_of_another() {
+    let test = setup();
+    // Stored before an update lowered the maximum of `retries` and made the secret a text.
+    let values = [
+        ("retries", 20.into()),
+        ("apiKey", 7.into()),
+        ("folderTemplate", "{title}".into()),
+    ];
+    let old = SettingsDocument {
+        values: values.into_iter().collect(),
+        ..SettingsDocument::default()
+    };
+    test.run(test.core.plugin_settings.save("movies", old, 0))
+        .unwrap();
+    let saved = test.update(&[("folderTemplate", "{year}".into())], &[], 1);
+    let expected: FormValues = [("folderTemplate", FormValue::Text("{year}".into()))]
+        .into_iter()
+        .collect();
+    assert_eq!(saved.unwrap().values, expected);
+    let saved = test.update(&[("retries", 2.into())], &["apiKey"], 2);
+    assert_eq!(saved.unwrap().secrets, has_key(false));
+}
+
+#[test]
+fn the_page_of_the_settings_asks_for_every_required_field() {
+    let mut movies: PluginManifestInfo = test_manifest("movies");
+    let mut schema = schema();
+    schema.required = vec!["retries".into()];
+    movies.contributes.settings = Some(schema);
+    let test = PluginCore::new([movies].map(builtin));
+    let folder = ("folderTemplate", Json::from("{year}"));
+    let refused = problems(test.update(std::slice::from_ref(&folder), &[], 0)).unwrap();
+    assert!(refused.to_text().contains("retries"), "{refused:?}");
+    // One that does not fit any more is as good as missing.
+    let old = SettingsDocument {
+        values: [("retries", 20.into())].into_iter().collect(),
+        ..SettingsDocument::default()
+    };
+    test.run(test.core.plugin_settings.save("movies", old, 0))
+        .unwrap();
+    assert!(problems(test.update(std::slice::from_ref(&folder), &[], 1)).is_some());
+    let both = [folder, ("retries", 2.into())];
+    assert_eq!(test.update(&both, &[], 1).unwrap().revision, 2);
+}

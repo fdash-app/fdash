@@ -12,8 +12,9 @@ type Field = FormSchema["properties"][string];
 export class TestSettings {
   readonly #schema: FormSchema | undefined;
   #chosen: Values = {};
-  /** Told when they changed. */
-  onChange: () => void = () => undefined;
+  readonly #listeners = new Set<() => Promise<void>>();
+  /** Another number after each change. */
+  version = 0;
 
   /** `isDeclared`: there is a manifest, and `schema` is all it declares. */
   constructor(isDeclared: boolean, schema: FormSchema | undefined, chosen: JsonValue = {}) {
@@ -32,6 +33,22 @@ export class TestSettings {
   /** What the user chose, all of it. */
   choose(values: JsonValue): void {
     this.#chosen = this.#checked(values);
+    this.version += 1;
+  }
+
+  /** `listener` looks at `version` whenever `tell` is called, until the returned function is. */
+  listen(listener: () => Promise<void>): () => void {
+    this.#listeners.add(listener);
+    return () => void this.#listeners.delete(listener);
+  }
+
+  /** Lets every listener hear of the changes so far and of those that a listener makes. */
+  async tell(): Promise<void> {
+    let told: number;
+    do {
+      told = this.version;
+      for (const listener of [...this.#listeners]) await listener();
+    } while (told !== this.version);
   }
 
   /** What a screen saves: only the fields it changes. */
@@ -45,7 +62,7 @@ export class TestSettings {
     );
     if (changed.length > 0) {
       this.#chosen = { ...this.#chosen, ...Object.fromEntries(changed) };
-      this.onChange();
+      this.version += 1;
     }
     return this.get();
   }
@@ -67,6 +84,8 @@ const invalid = (name: string, problem: string) => pluginError("invalidInput", `
 
 const isSecret = (field: Field | undefined): boolean => field?.type === "string" && field.secret === true;
 
+const characters = (count: number) => (count === 1 ? "1 character" : `${count} characters`);
+
 /** Why fdash refuses the value of a field. */
 function problemOf(field: Field, value: JsonValue): string | undefined {
   switch (field.type) {
@@ -75,9 +94,9 @@ function problemOf(field: Field, value: JsonValue): string | undefined {
     case "string":
       if (typeof value !== "string") return "A text is expected";
       if (field.enum !== undefined && !field.enum.includes(value)) return "Not one of the choices";
-      if (value.length < (field.minLength ?? 0)) return `At least ${field.minLength} characters`;
+      if (value.length < (field.minLength ?? 0)) return `At least ${characters(field.minLength ?? 0)}`;
       return value.length > (field.maxLength ?? Infinity)
-        ? `At most ${field.maxLength} characters`
+        ? `At most ${characters(field.maxLength ?? 0)}`
         : undefined;
     case "array": {
       const { enum: choices } = field.items;

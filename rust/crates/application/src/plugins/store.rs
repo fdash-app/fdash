@@ -79,7 +79,8 @@ impl PluginStore {
         Ok(settings_on(&schema, stored, caller.device))
     }
 
-    /// Changes the named settings on the caller's device as the plugins page does, and answers all that hold there then.
+    /// Changes the named settings on the caller's device, and answers all that hold there then. Only what is named is
+    /// checked: a required field without a value is for the user to fill in, not a reason to refuse another one.
     async fn save_settings(
         &self,
         caller: &PluginStoreCaller,

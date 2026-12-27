@@ -127,15 +127,9 @@ export class PreviewCore {
       settings,
       ...(harness === undefined ? {} : { stored: harness.kv }),
     });
-    settings.onChange = () => {
-      const payload = { pluginId: PREVIEW_PLUGIN, revision: 1 };
-      this.#tell({
-        type: "event",
-        message: { type: "plugin.settings.changed", version: 1, seq: 1, payload },
-      });
-    };
     this.#session = running;
     let told = 0;
+    let toldSettings = settings.version;
     let isPassing = false;
     this.#timer = setInterval(async () => {
       if (isPassing) return;
@@ -145,6 +139,13 @@ export class PreviewCore {
       if (this.#session !== running) return;
       for (const update of running.updates.slice(told)) this.#event({ session, update: update as JsonValue });
       told = running.updates.length;
+      if (toldSettings === settings.version) return;
+      toldSettings = settings.version;
+      const payload = { pluginId: PREVIEW_PLUGIN, revision: 1 };
+      this.#tell({
+        type: "event",
+        message: { type: "plugin.settings.changed", version: 1, seq: 1, payload },
+      });
     }, TICK_MS);
     void running.session.failed.catch((error: unknown) => {
       if (this.#session === running) this.#event({ session, ended: { error: errorOf(error) } });

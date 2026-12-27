@@ -262,7 +262,8 @@ started it). So read them in every call and never keep them from one call for th
 The server code of a [described screen](#described-screens) changes them with `await s.saveSettings({ size: 5 })` (plugin API 0.6.3),
 under the same rules as `page.saveSettings` below: name only what changes, the answer is all of them, as `s.settings()` gives
 them, and a field that is unknown, `secret` or does not take the value is refused, here with the code `invalidInput`. A value that
-holds already is not saved. Every open screen and page of the plugin hears of a change, whoever made it: a screen through `onSettingsChanged`.
+holds already is not saved. Only the fields you name are checked: a required one that has no value yet stops no save of another, while
+fdash's own settings page, and `page.saveSettings` with it, asks for every required field. Every open screen and page of the plugin hears of a change, whoever made it: a screen through `onSettingsChanged`.
 Commands, tasks and all other server code only read settings; an operation has none, so give it what it needs in its `input`.
 
 A page reads its plugin's settings with `page.settings()` (capability `frame.settings` in
@@ -1327,7 +1328,7 @@ hosts outside `permissions.network`; without `http` or `answer` handlers those c
 `unsupported`. The settings then have the defaults of the manifest, and a
 field it does not declare or a value it does not take fails the test; `h.settings.get()` is what the plugin reads and
 `h.settings.choose(values)` what the user chose. A screen opened with `openScreen(screen, { harness: h })` shares them, and
-`test.settings` shows what it saved. Its key-value store has fdash's limits: a key of 1 to 256 UTF-16 units, a value of at
+`test.settings` shows what it saved; each screen open on a harness hears of a change. Its key-value store has fdash's limits: a key of 1 to 256 UTF-16 units, a value of at
 most 64 KiB of JSON. The harness offers every capability the SDK knows unless `capabilities` says
 otherwise; fdash offers all but `columns` today. `textBytes` and `bytesText` convert UTF-8. The
 template's `src/server.test.ts` is a complete example.

@@ -136,6 +136,7 @@ describe("the settings of a screen", () => {
           wrap: { type: "boolean", default: true },
           size: { type: "integer", default: 2, maximum: 5 },
           key: { type: "string", secret: true },
+          mark: { type: "string", minLength: 1, maxLength: 1 },
         },
       },
     },
@@ -184,6 +185,32 @@ describe("the settings of a screen", () => {
     expect(test.texts[0]).toBe("wrap true, size 2, heard 2");
   });
 
+  it("tell every open screen of a harness of a change, until it closes", async () => {
+    const harness = createPluginHarness(plugin, { manifest });
+    const [one, other] = [await openScreen(view, { harness }), await openScreen(view, { harness })];
+    await one.press("Wrap");
+    for (const test of [one, other]) expect(test.texts[0]).toBe("wrap false, size 2, heard 1");
+    await other.press("Wrap");
+    for (const test of [one, other]) expect(test.texts[0]).toBe("wrap true, size 2, heard 2");
+    await one.changeSettings({ size: 4 });
+    for (const test of [one, other]) expect(test.texts[0]).toBe("wrap true, size 4, heard 3");
+    one.close();
+    await other.press("Wrap");
+    expect(one.texts[0]).toBe("wrap true, size 4, heard 3");
+    expect(other.texts[0]).toBe("wrap false, size 4, heard 4");
+  });
+
+  it("are saved while a required one that is not named has no value", async () => {
+    const { contributes } = manifest;
+    const required = { ...contributes.settings, required: ["key"] };
+    const harness = createPluginHarness(plugin, {
+      manifest: { ...manifest, contributes: { ...contributes, settings: required } },
+    });
+    const test = await openScreen(view, { harness });
+    await test.press("Wrap");
+    expect(test.settings).toEqual({ wrap: false, size: 2 });
+  });
+
   it("refuse what the manifest does not declare", async () => {
     const harness = createPluginHarness(plugin, { manifest });
     const test = await openScreen(view, { harness });
@@ -197,5 +224,10 @@ describe("the settings of a screen", () => {
     }
     expect(test.settings).toEqual({ wrap: true, size: 2 });
     expect(() => createPluginHarness(plugin, { manifest, settings: { sise: 1 } })).toThrow("Unknown field");
+    for (const [mark, why] of [
+      ["", /: At least 1 character$/],
+      ["ab", /: At most 1 character$/],
+    ] as const)
+      expect(() => harness.settings.choose({ mark })).toThrow(why);
   });
 });
