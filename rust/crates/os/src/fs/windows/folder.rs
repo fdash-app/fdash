@@ -56,7 +56,14 @@ impl Folder {
             Ok(item) => stats_of_open(&item),
             // Files that only the system itself opens (`pagefile.sys`).
             Err(error) if has_code(&error, &[ERROR_ACCESS_DENIED, ERROR_SHARING_VIOLATION]) => {
-                stats_from_folder(&final_path(&self.0)?, name).map_err(|_| error)
+                match stats_from_folder(&final_path(&self.0)?, name) {
+                    Ok(stats) => Ok(stats),
+                    // Its deletion ended between the two questions, unless it is refused again.
+                    Err(gone) if gone.kind() == io::ErrorKind::NotFound => {
+                        stats_of_open(&self.open(name, FILE_READ_ATTRIBUTES, 0)?)
+                    }
+                    Err(_) => Err(error),
+                }
             }
             Err(error) => Err(error),
         }

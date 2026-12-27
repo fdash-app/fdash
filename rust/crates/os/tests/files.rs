@@ -306,3 +306,32 @@ fn a_quick_look_never_follows_a_symbolic_link_to_a_file() {
     }
     assert_look_at_link(&folder_of(&dir), "link");
 }
+
+/// Until the last program lets go, Windows keeps the name of a deleted file and refuses to open it, and only the folder tells
+/// about it. It can go between these two questions.
+#[cfg(windows)]
+#[test]
+fn a_file_whose_deletion_ends_just_now_is_gone_and_not_refused() {
+    use std::os::windows::fs::OpenOptionsExt as _;
+    const SHARED: u32 = 7;
+    const DELETE: u32 = 0x0001_0000;
+    const DELETE_ON_CLOSE: u32 = 0x0400_0000;
+    let dir = tempfile::tempdir().unwrap();
+    let folder = folder_of(&dir);
+    let path = dir.path().join("a");
+    for _ in 0..300 {
+        fs::write(&path, "a").unwrap();
+        let held = fs::File::open(&path).unwrap();
+        let mut deleting = fs::File::options();
+        deleting.access_mode(DELETE).share_mode(SHARED);
+        drop(deleting.custom_flags(DELETE_ON_CLOSE).open(&path).unwrap());
+        let program = std::thread::spawn(move || drop(held));
+        let ended = loop {
+            if let Err(error) = folder.stats_of(OsStr::new("a")) {
+                break error;
+            }
+        };
+        program.join().unwrap();
+        assert_eq!(ended.kind(), ErrorKind::NotFound, "{ended}");
+    }
+}
