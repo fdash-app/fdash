@@ -1,4 +1,4 @@
-//! What the mouse does in a list, as in Total Commander: left moves the cursor, right marks.
+//! What the mouse does in a list: left moves the cursor, right marks.
 
 use super::App;
 use crate::folder::{MarkMode, RowName};

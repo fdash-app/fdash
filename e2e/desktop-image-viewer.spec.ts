@@ -1,5 +1,11 @@
 import type { Page } from "@playwright/test";
-import { PHOTO_SIZE, writeManyImages, writeMediaFiles, writePhotoFiles } from "./fixtures/media-files.ts";
+import {
+  PHOTO_SIZE,
+  writeManyImages,
+  writeMediaFiles,
+  writeOddImages,
+  writePhotoFiles,
+} from "./fixtures/media-files.ts";
 import { expect, test } from "./fixtures/test.ts";
 import { FdashApp } from "./pages/fdash-app.ts";
 import { ImageViewerPage } from "./pages/image-viewer.ts";
@@ -48,6 +54,29 @@ test("an image whose read fails offers Retry and is shown once the server answer
   await viewer.expectImage("a-red.png", 320, 200);
   await expect(viewer.note).toBeHidden();
   await expect(viewer.button("Retry")).toBeHidden();
+});
+
+test("an animated GIF and an SVG without a size are shown, and a broken picture says so", async ({
+  page,
+}) => {
+  writeOddImages();
+  const app = new FdashApp(page);
+  await app.open();
+  await app.left.goTo("/work/odd-images");
+  await app.left.cursorTo("a-moving.gif");
+  await app.left.list.press("F3");
+  const viewer = new ImageViewerPage(page);
+  await viewer.expectImage("a-moving.gif", 2, 2);
+  await expect(viewer.note).toBeHidden();
+  await viewer.button("Next image").click();
+  // As large as the browser makes a picture that names no size.
+  await viewer.expectImage("b-no-size.svg", 300, 150);
+  await expect(viewer.note).toBeHidden();
+  await viewer.button("Next image").click();
+  await app.viewers.expectShowing("c-broken.gif");
+  await expect(viewer.note).toHaveText(
+    "This image could not be shown: the browser cannot read its format, or it is damaged.",
+  );
 });
 
 // Owner decision 2026-12-25: with two panels Tab switches them, so there the page's keys do what its buttons do.
@@ -115,7 +144,7 @@ test("F3 shows an image fitted, steps through the folder's images and zooms", as
   await viewer.button("Next image").click();
   await expect(viewer.position).toHaveText(`3 of ${IMAGES} · c-shape.svg`);
   await app.viewers.expectShowing("c-shape.svg");
-  await expect(viewer.image("c-shape.svg")).toBeVisible();
+  await viewer.expectImage("c-shape.svg", 120, 80);
   await expect(viewer.button("Next image")).toBeDisabled();
   await viewer.press("Home");
   await expect(viewer.position).toHaveText(`1 of ${IMAGES} · a-red.png`);

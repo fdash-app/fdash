@@ -105,11 +105,11 @@ test("Right button reversed: a right press opens the menu at once, Ctrl+right pr
   const app = new FdashApp(page);
   await openSrc(app);
   await app.openSettings();
-  // The setting belongs to the Total Commander mode: Standard disables it.
+  // It is for clicks that move the cursor: clicks that select disable it.
   await app.settings.expectRightButtonEnabled(true);
-  await app.settings.chooseMouseSelection("Standard");
+  await app.settings.chooseMouseSelection("Selects");
   await app.settings.expectRightButtonEnabled(false);
-  await app.settings.chooseMouseSelection("Total Commander");
+  await app.settings.chooseMouseSelection("Moves the cursor");
   await app.settings.chooseRightButton("Opens the menu");
   await app.settings.save();
   await app.mouse.watchNativeMenus();
@@ -194,7 +194,7 @@ test("Standard mouse selection: a right click opens the menu at once, a click se
   const app = new FdashApp(page);
   await openSrc(app);
   await app.openSettings();
-  await app.settings.chooseMouseSelection("Standard");
+  await app.settings.chooseMouseSelection("Selects");
   await app.settings.save();
   await app.left.click("a.txt");
   await app.left.expectSelected(["a.txt"]);

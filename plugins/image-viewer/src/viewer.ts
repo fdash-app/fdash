@@ -1,17 +1,12 @@
 import { type FramePage, fileAccess, type ViewerChrome } from "@fdash-app/plugin-sdk/web";
+import { type Around, type ImageSteps, type Step, stepTo } from "./image-steps.ts";
 import { keyOf, Picture, type Shown, stageSize } from "./picture.ts";
 import type { RenditionStore } from "./rendition-store.ts";
-import { imageSiblings, stepIndex } from "./siblings.ts";
 import { firstSource, fittedSize, type SizeSettings } from "./sources.ts";
 import { FIT, percent, savedZoom, scaleOf, stepZoom, type Zoom } from "./zoom.ts";
 
 /** How long the check whether the image can be read at all may take (m6-plan item 16). */
 const PROBE_TIMEOUT_MS = 15_000;
-
-/** Folder pages read at most for Next and Previous (a folder of 20 pages is far beyond a gallery). */
-const MAX_LISTING_PAGES = 20;
-
-const samePath = (a: Shown["path"], b: Shown["path"]) => JSON.stringify(a) === JSON.stringify(b);
 
 export interface ViewerElements {
   readonly stage: HTMLElement;
@@ -26,7 +21,7 @@ export interface ViewerElements {
 
 /**
  * The image viewer (brief 8.7): the image fdash opened it on, fitted to the stage or zoomed, and
- * the folder's other images a step away (listed through fdash). Each image is a {@link Picture}:
+ * the folder's other images a step away ({@link ImageSteps}). Each image is a {@link Picture}:
  * placeholder, rendition, original as needed (ADR-0034, viewer use); the next and previous
  * images' renditions are fetched ahead into the {@link RenditionStore}.
  */
@@ -35,9 +30,17 @@ export class ImageViewer {
   readonly #el: ViewerElements;
   readonly #chrome: ViewerChrome;
   readonly #store: RenditionStore;
+  readonly #steps: ImageSteps;
   #settings: SizeSettings;
-  #images: Shown[];
-  #index = 0;
+  #shown: Shown;
+  /** The images around the shown one; `undefined` until they are known for the first time. */
+  #around: Around | undefined;
+  /** Nothing new came when what is around the shown image was asked for last: only what is known leads on. */
+  #unanswered = false;
+  /** The answer on its way of what is around the shown image. */
+  #asked: Promise<void> = Promise.resolve();
+  /** The steps asked for so far: one starts when what is around the image before it is known. */
+  #stepped: Promise<void> = Promise.resolve();
   #zoom: Zoom = FIT;
   /** The zoom the opened image was left at, until its own size is known: a scale is of that size. */
   #left: Zoom | undefined;
@@ -51,72 +54,65 @@ export class ImageViewer {
     ui: { readonly elements: ViewerElements; readonly chrome: ViewerChrome },
     store: RenditionStore,
     settings: SizeSettings,
+    steps: ImageSteps,
   ) {
     this.#page = page;
+    this.#steps = steps;
     this.#el = ui.elements;
     this.#chrome = ui.chrome;
     this.#settings = settings;
     this.#store = store;
-    this.#images = [file];
+    this.#shown = file;
     this.#left = savedZoom(page.state);
     this.#picture = this.#pictureOf(file);
   }
 
-  get #current(): Shown | undefined {
-    return this.#images[this.#index];
+  /** Asks which images are around the shown one, at the start, after a step and when they may be others. */
+  lookAround(): Promise<void> {
+    const shown = this.#shown;
+    this.#asked = this.#steps(shown).then((around) => {
+      if (shown !== this.#shown) return;
+      // Not known (fdash did not answer): the images known so far stay.
+      this.#unanswered = around === undefined;
+      this.#around = around ?? this.#around;
+      this.#update();
+      if (around === undefined) return;
+      const { drawn } = this.#picture;
+      this.#prefetchNeighbours(drawn === "rendition" || drawn === "original");
+    });
+    return this.#asked;
   }
 
-  /** Lists the folder the image is in; until then (or if it fails) only this image is shown. */
-  async loadSiblings(): Promise<void> {
-    const current = this.#current;
-    if (current === undefined || current.path.segments.length === 0) return;
-    const folder = { ...current.path, segments: current.path.segments.slice(0, -1) };
-    const entries = [];
-    let cursor: string | undefined;
-    try {
-      for (let page = 0; page < MAX_LISTING_PAGES; page += 1) {
-        const listing = await this.#page.call("listDirectory", {
-          path: folder,
-          ...(cursor === undefined ? {} : { cursor }),
-        });
-        entries.push(...listing.entries);
-        cursor = listing.cursor;
-        if (listing.complete || cursor === undefined) break;
-      }
-    } catch {
-      return;
-    }
-    const images = imageSiblings(entries, (entry) => samePath(entry.path, current.path));
-    const index = images.findIndex((entry) => samePath(entry.path, current.path));
-    if (index < 0) return;
-    this.#images = images.map(({ path, displayName, size }) => ({
-      path,
-      displayName,
-      ...(size === undefined ? {} : { size }),
-    }));
-    this.#index = index;
-    this.#update();
-    this.#prefetchNeighbours(this.#picture.drawn !== "none");
+  /** Steps in turn; before the folder is known there is nothing to step to. */
+  step(step: Step): Promise<void> {
+    if (this.#around === undefined) return Promise.resolve();
+    this.#stepped = this.#stepped.then(async () => {
+      await this.#asked;
+      this.#stepOnce(step);
+    });
+    return this.#stepped;
   }
 
-  async step(step: -1 | 1 | "first" | "last"): Promise<void> {
-    const index = stepIndex(this.#index, this.#images.length, step);
-    if (index < 0 || index === this.#index) return;
-    this.#index = index;
+  #stepOnce(step: Step): void {
+    const target = this.#around === undefined ? undefined : stepTo(this.#around, this.#shown, step);
+    if (target === undefined) return;
+    this.#shown = target.shown;
+    this.#around = target.around;
+    this.#unanswered = false;
     this.#left = undefined;
-    const shown = this.#current;
     // fdash names the viewer after the image and puts the panel's cursor on it (plugin API 0.4, OQ-12);
     // an older fdash does not offer it, and a refusal only leaves the title as it was.
-    if (shown !== undefined) void this.#page.showing(shown.path).catch(() => false);
-    await this.show();
+    void this.#page.showing(this.#shown.path).catch(() => false);
+    void this.lookAround();
+    void this.show();
   }
 
   /** Shows the current image, fitted: placeholder, rendition or original (see {@link Picture}). */
   async show(): Promise<void> {
-    const shown = this.#current;
-    if (shown === undefined) return;
+    const shown = this.#shown;
     const { image, placeholder, stage } = this.#el;
     const picture = this.#pictureOf(shown);
+    this.#picture.leave();
     this.#picture = picture;
     this.#zoom = FIT;
     this.#chrome.clear();
@@ -127,9 +123,8 @@ export class ImageViewer {
     stage.setAttribute("aria-label", shown.displayName);
     stage.setAttribute("aria-busy", "true");
     this.#update();
-    // Stepping on cancels what is no longer next to the shown image; the new neighbours are
-    // fetched once the shown image is drawn, so they never slow it down.
-    this.#prefetchNeighbours(false);
+    // The new neighbours are fetched once the shown image is drawn, so they never slow it down. What is no longer
+    // next to it is cancelled when its neighbours are known (`lookAround`).
     const outcome = await picture.load();
     if (outcome === "stale") return;
     stage.setAttribute("aria-busy", "false");
@@ -138,6 +133,12 @@ export class ImageViewer {
     // The picture stays in its place, named after the file, with the browser's look of a broken image.
     image.classList.remove("pending");
     placeholder.hidden = true;
+    if (outcome === "too-large") {
+      this.#chrome.fail("This image could not be shown: an SVG file may have at most 5 MB here.", {
+        retry: false,
+      });
+      return;
+    }
     // A picture that does not decode is either unreadable (fdash or the connection is gone: Retry
     // helps, m6-plan item 16) or in a format the browser cannot show (it does not).
     const readable = await canRead(this.#page, shown);
@@ -241,9 +242,8 @@ export class ImageViewer {
    * the shown one is asked at.
    */
   #prefetchNeighbours(fetch: boolean): void {
-    const around = [this.#index, this.#index + 1, this.#index - 1]
-      .map((index) => this.#images[index])
-      .filter((shown) => shown !== undefined);
+    const { next, previous } = this.#around ?? {};
+    const around = [this.#shown, next, previous].filter((shown) => shown !== undefined);
     this.#wanted = new Set(around.map(keyOf));
     this.#store.keep(around.map(keyOf));
     if (fetch) for (const neighbour of around.slice(1)) void this.#prefetch(neighbour);
@@ -260,11 +260,13 @@ export class ImageViewer {
 
   #update(): void {
     const { position, previous, next, zoomStatus } = this.#el;
-    const count = this.#images.length;
-    const name = this.#current?.displayName ?? "";
-    position.textContent = count > 1 ? `${String(this.#index + 1)} of ${String(count)} · ${name}` : name;
-    previous.disabled = this.#index <= 0;
-    next.disabled = this.#index >= count - 1;
+    const around = this.#around;
+    const { index, count } = around ?? { index: 0, count: 1 };
+    const name = this.#shown.displayName;
+    position.textContent = count > 1 ? `${String(index + 1)} of ${String(count)} · ${name}` : name;
+    // Right after a step the image further on is not known yet; a button must not lose the focus for that moment.
+    previous.disabled = index <= 0 || (this.#unanswered && around?.previous === undefined);
+    next.disabled = index >= count - 1 || (this.#unanswered && around?.next === undefined);
     const picture = this.#picture;
     // A percentage only of the source's own size; until it is known, only "Fit".
     const shownScale = picture.sourceKnown ? percent(this.scale) : undefined;

@@ -1,6 +1,7 @@
-import { mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { crc32, deflateSync } from "node:zlib";
+import { pdf, writePdf } from "./pdf-files.ts";
 import { WORK_ROOT } from "./work-root.ts";
 
 /**
@@ -18,7 +19,10 @@ export function writeMediaFiles(folder: string = join(WORK_ROOT, "media")): void
     join(folder, "c-shape.svg"),
     '<svg xmlns="http://www.w3.org/2000/svg" width="120" height="80"><rect width="120" height="80" fill="green"/></svg>\n',
   );
-  writeFileSync(join(folder, "guide.pdf"), pdf(["fdash PDF page one", "fdash PDF page two"]));
+  writeFileSync(
+    join(folder, "guide.pdf"),
+    pdf([{ lines: ["fdash PDF page one"] }, { lines: ["fdash PDF page two"] }]),
+  );
   writeFileSync(join(folder, "song.mp3"), "not really audio");
   writeFileSync(join(folder, "backup.tar.gz"), "not really an archive");
   writeFileSync(join(folder, "data.bin"), Buffer.from([0, 1, 2, 3]));
@@ -42,12 +46,51 @@ export function writeProbeFiles(): void {
   writeFileSync(join(folder, "photo.txt"), png(40, 30, [40, 160, 60]));
 }
 
+/** `/work/odd-images`: a GIF of two frames, an SVG that names no size, and a broken GIF. */
+export function writeOddImages(): void {
+  const folder = join(WORK_ROOT, "odd-images");
+  rmSync(folder, { recursive: true, force: true });
+  mkdirSync(folder, { recursive: true });
+  const header = "474946383961" + "02000200800000ff00000000ff" + "21ff0b4e45545343415045322e300301000000";
+  const frame = "21f904000a000000" + "2c00000000020002000002" + "0344025900";
+  const moving = Buffer.from(`${header}${frame}${frame}3b`, "hex");
+  writeFileSync(join(folder, "a-moving.gif"), moving);
+  writeFileSync(
+    join(folder, "b-no-size.svg"),
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 20"><rect width="40" height="20" fill="green"/></svg>\n',
+  );
+  writeFileSync(join(folder, "c-broken.gif"), moving.subarray(0, 13));
+}
+
 /** Sixty images in `/work/many` (`100.png` to `159.png`): more rows than a panel shows. */
 export function writeManyImages(): void {
   const folder = join(WORK_ROOT, "many");
   rmSync(folder, { recursive: true, force: true });
   mkdirSync(folder, { recursive: true });
   for (let n = 100; n < 160; n += 1) writeFileSync(join(folder, `${n}.png`), png(40, 30, [n, 160, 60]));
+}
+
+/**
+ * Images in `/work/order` whose order by name, by size and by date all differ: `a.png`, `b.png`, `c.png` and the hidden
+ * `.d.png`. By size (smallest first) they are b, d, a, c; by date (oldest first) c, a, d, b.
+ */
+export function writeOrderedImages(): void {
+  const folder = join(WORK_ROOT, "order");
+  rmSync(folder, { recursive: true, force: true });
+  mkdirSync(folder, { recursive: true });
+  const images = [
+    { name: "a.png", padding: 3000, day: 2 },
+    { name: "b.png", padding: 1000, day: 4 },
+    { name: "c.png", padding: 4000, day: 1 },
+    { name: ".d.png", padding: 2000, day: 3 },
+  ];
+  for (const { name, padding, day } of images) {
+    const path = join(folder, name);
+    // Decoders stop at the end of the picture.
+    writeFileSync(path, Buffer.concat([png(40, 30, [40, 160, 60]), Buffer.alloc(padding)]));
+    const time = new Date(2024, 0, day);
+    utimesSync(path, time, time);
+  }
 }
 
 /** Photos for the image viewer's renditions (ADR-0034, viewer use): their own size, in pixels. */
@@ -130,43 +173,10 @@ function chunk(type: string, data: Buffer): Buffer {
 
 /** A PDF of ten pages that differ in height, the first the lowest, in `/work/mixed`. */
 export function writeMixedPdf(): void {
-  const folder = join(WORK_ROOT, "mixed");
-  rmSync(folder, { recursive: true, force: true });
-  mkdirSync(folder, { recursive: true });
   const heights = [200, 595, 900, 595, 1200, 595, 900, 595, 700, 300];
-  const pages = heights.map((height) => `A page ${String(height)} high`);
-  writeFileSync(join(folder, "mixed.pdf"), pdf(pages, heights));
-}
-
-/**
- * A PDF with one line of Helvetica text per page (A5 pages, or of the given heights), with a correct
- * cross-reference table.
- */
-function pdf(pages: readonly string[], heights: readonly number[] = []): Buffer {
-  const objects: string[] = [];
-  const pageIds = pages.map((_, index) => 4 + index * 2);
-  objects[1] = "<< /Type /Catalog /Pages 2 0 R >>";
-  objects[2] = `<< /Type /Pages /Kids [${pageIds.map((id) => `${String(id)} 0 R`).join(" ")}] /Count ${String(pages.length)} >>`;
-  objects[3] = "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>";
-  pages.forEach((text, index) => {
-    const id = pageIds[index] ?? 0;
-    const height = heights[index] ?? 595;
-    const stream = `BT /F1 18 Tf 40 ${String(height - 95)} Td (${text}) Tj ET`;
-    objects[id] =
-      `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 420 ${String(height)}] /Resources << /Font << /F1 3 0 R >> >> /Contents ${String(id + 1)} 0 R >>`;
-    objects[id + 1] = `<< /Length ${String(stream.length)} >>\nstream\n${stream}\nendstream`;
-  });
-  let out = "%PDF-1.4\n";
-  const offsets: number[] = [];
-  for (let id = 1; id < objects.length; id += 1) {
-    offsets[id] = Buffer.byteLength(out, "latin1");
-    out += `${String(id)} 0 obj\n${objects[id] ?? ""}\nendobj\n`;
-  }
-  const xref = Buffer.byteLength(out, "latin1");
-  out += `xref\n0 ${String(objects.length)}\n0000000000 65535 f \n`;
-  for (let id = 1; id < objects.length; id += 1) {
-    out += `${String(offsets[id] ?? 0).padStart(10, "0")} 00000 n \n`;
-  }
-  out += `trailer\n<< /Size ${String(objects.length)} /Root 1 0 R >>\nstartxref\n${String(xref)}\n%%EOF\n`;
-  return Buffer.from(out, "latin1");
+  writePdf(
+    "mixed",
+    "mixed.pdf",
+    heights.map((height) => ({ lines: [`A page ${String(height)} high`], height })),
+  );
 }

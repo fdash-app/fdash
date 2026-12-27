@@ -98,8 +98,10 @@ const GATED_JOBS = {
     ignores: ["docs", "web", "browserTests", "desktop", "conformance"],
     usesCore: true,
     parts: [
-      // Without the window, which needs libraries of the desktop.
-      linux("native-linux", "Linux", { leaves: "--exclude fdash-native" }),
+      // Without the window and the web pages, which need libraries of the desktop.
+      linux("native-linux", "Linux", {
+        leaves: "--exclude fdash-native --exclude fdash-web-engine --exclude fdash-web-view",
+      }),
       windows("native-windows", "Windows"),
     ],
   },

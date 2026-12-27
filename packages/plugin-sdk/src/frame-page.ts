@@ -59,6 +59,7 @@ export function connect(view: FrameWindow): Promise<FramePage> {
   let dropped: readonly HandedFile[] = [];
   const contextListeners: ((context: FrameContext) => void)[] = [];
   const focusListeners: (() => void)[] = [];
+  const neighbourListeners: (() => void)[] = [];
   const jobs = new PageJobs();
   let saver: StateSaver | undefined;
   /** The page shows another file from now on. */
@@ -107,6 +108,9 @@ export function connect(view: FrameWindow): Promise<FramePage> {
         case "files.dropped":
           if (dropListeners.length === 0) dropped = [...dropped, ...message.files];
           for (const listener of dropListeners) listener(message.files);
+          return;
+        case "neighbours.changed":
+          for (const listener of neighbourListeners) listener();
           return;
         case "focus.enter":
           for (const listener of focusListeners) listener();
@@ -241,6 +245,11 @@ export function connect(view: FrameWindow): Promise<FramePage> {
         await call("viewer.showing", { path });
         return true;
       },
+      neighbours: async (path) => {
+        if (!capabilities.includes(FRAME_CALL_CAPABILITIES["viewer.neighbours"])) return undefined;
+        return call("viewer.neighbours", { path });
+      },
+      onNeighboursChanged: (listener) => neighbourListeners.push(listener),
       rendition: async (path, edge) => {
         if (!capabilities.includes(FRAME_CALL_CAPABILITIES["rendition.url"])) return undefined;
         const ready = preloadedRendition;

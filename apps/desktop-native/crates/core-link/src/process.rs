@@ -9,7 +9,7 @@ use std::process::{Child, Command};
 pub struct CoreSetup {
     /// The executable `fdash-server`.
     pub executable: PathBuf,
-    /// Settings, jobs and the configuration `fdash.yaml`.
+    /// Settings, jobs and the configuration `fdash.toml`.
     pub state_dir: PathBuf,
     /// Where the plugins that come with the app are.
     pub app_dir: PathBuf,

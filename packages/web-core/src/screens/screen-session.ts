@@ -1,8 +1,8 @@
 import type { CarriedScreen, ScreenCall, ScreenMessage, ScreenUpdate } from "@fdash-app/contracts";
 import { CameAlong } from "./came-along.ts";
 import { carriedText, type Left } from "./carried.ts";
+import { type ClosedPart, ClosedParts, closedBy } from "./closed-parts.ts";
 import {
-  elementOf,
   follows,
   kept,
   labelOf,
@@ -10,7 +10,7 @@ import {
   type ScreenDescription,
   withUpdate,
 } from "./description.ts";
-import { type ClosedDialogs, stillClosed, unaskedDialogs, withoutClosed } from "./dialogs.ts";
+import { unaskedDialogs } from "./dialogs.ts";
 import type { DraftValue, ScreenCellPlace } from "./drafts.ts";
 import { EnteredField } from "./entered-field.ts";
 import { detailsPlaces } from "./field-places.ts";
@@ -51,9 +51,9 @@ export class ScreenSession {
   readonly #say: (message: Unnumbered) => number;
   readonly #onChange: () => void;
   #view: ScreenView;
-  /** As the plugin described it, with the dialogs the user closed. */
+  /** As the plugin described it, with what the user closed. */
   #described: ScreenDescription = NOTHING_DESCRIBED;
-  #closed: ClosedDialogs;
+  readonly #closed: ClosedParts;
   /** The last message, the last one the plugin has answered, the last press, and the last step that may lead to another record. */
   #said: number;
   #answers = 0;
@@ -71,10 +71,10 @@ export class ScreenSession {
 
   /** `say` sends a message and answers its number. `carried`: the session as the window left it that had it before. */
   constructor(say: (message: Unnumbered) => number, onChange: () => void, carried?: CarriedScreen) {
-    const { said = 0, pressed = 0, closed = [], folded = [], tables } = carried ?? {};
+    const { said = 0, pressed = 0, closed, folded = [], tables } = carried ?? {};
     this.#said = said;
     this.#pressed = pressed;
-    this.#closed = new Map(closed.map(({ id, n }) => [id, n]));
+    this.#closed = new ClosedParts(closed);
     this.#view = { ...NOTHING_SHOWN, folded: new Map(folded.map(({ id, isFolded }) => [id, isFolded])) };
     this.#say = (message) => {
       this.#said = say(message);
@@ -125,10 +125,10 @@ export class ScreenSession {
     this.#described = screen;
     this.#answers = answers;
     this.#pastes.answered(answers);
-    this.#closed = stillClosed(this.#closed, screen, { pressed: this.#pressed, answers });
+    this.#closed.answered(screen, this.#pressed, answers);
     this.#view = {
       ...this.#view,
-      screen: withoutClosed(screen, this.#closed),
+      screen: this.#closed.hiddenIn(screen),
       tables: this.#tables.views,
       folded: before.version === 0 ? this.#view.folded : kept(this.#view.folded, screen, before),
       unasked: unaskedDialogs(this.#view.unasked, before, screen, isAnswer),
@@ -170,7 +170,7 @@ export class ScreenSession {
       session,
       said,
       pressed: this.#pressed,
-      closed: [...this.#closed].map(([id, n]) => ({ id, n })),
+      closed: this.#closed.carried(),
       folded: [...folded].map(([id, isFolded]) => ({ id, isFolded })),
       tables: this.#tables.carried(),
       texts: this.unstored().map(carriedText),
@@ -242,8 +242,8 @@ export class ScreenSession {
     const elsewhere = entered?.next ?? (isOnTheWay ? "unclear" : "anywhere");
     this.#goneTo =
       row === undefined ? elsewhere : { table: id, row, cursor: this.#tables.views.get(id)?.cursor.row };
-    const isDialog = type === "dismiss" && elementOf(screen, id, "dialog") !== undefined;
-    if (isDialog) this.#close(id, Number.POSITIVE_INFINITY);
+    const closes = type === "dismiss" ? closedBy(screen, id) : undefined;
+    if (closes !== undefined) this.#close(closes, Number.POSITIVE_INFINITY);
     const paste = action.type === "paste" ? this.#pastes.add(id, action.lines) : undefined;
     this.#step(entered !== undefined, () => {
       const field = entered?.arrived(this.#view.screen);
@@ -254,7 +254,7 @@ export class ScreenSession {
       );
       if (type === "press" || type === "open" || type === "submit") this.#pressed = n;
       if (paste !== undefined) paste.n = n;
-      if (isDialog && this.#closed.has(id)) this.#close(id, n);
+      if (closes !== undefined && this.#closed.has(closes)) this.#close(closes, n);
     });
     this.#changed();
   }
@@ -350,9 +350,9 @@ export class ScreenSession {
     }
   }
 
-  #close(dialog: string, n: number): void {
-    this.#closed = new Map(this.#closed).set(dialog, n);
-    this.#view = { ...this.#view, screen: withoutClosed(this.#described, this.#closed) };
+  #close(what: ClosedPart, n: number): void {
+    this.#closed.close(what, n);
+    this.#view = { ...this.#view, screen: this.#closed.hiddenIn(this.#described) };
   }
 
   #note(news: ScreenNews): number {

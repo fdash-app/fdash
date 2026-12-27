@@ -20,6 +20,7 @@ function calls(fileHints: CoreClient["fileHints"]) {
     shell: { runOnFile: () => null, openFolder: () => null, startTask: vi.fn() },
     showMessage: () => undefined,
     showing: () => undefined,
+    neighbours: vi.fn(),
     saveState: () => undefined,
   });
 }
@@ -35,6 +36,7 @@ describe("frameCalls the shell could not do", () => {
       shell: { runOnFile: () => error, openFolder: () => error, startTask: vi.fn() },
       showMessage: () => undefined,
       showing: () => undefined,
+      neighbours: vi.fn(),
       saveState: () => undefined,
     });
     expect(await full.openPath(PATH)).toEqual({ ok: false, error });
@@ -95,6 +97,7 @@ describe("frameCalls tasks (ADR-0045)", () => {
       shell: { runOnFile: () => null, openFolder: () => null, startTask },
       showMessage: () => undefined,
       showing: () => undefined,
+      neighbours: vi.fn(),
       saveState: () => undefined,
     });
   const gone: CoreClientError = { kind: "api", code: "NOT_FOUND", message: "No such job" };
@@ -140,6 +143,7 @@ describe("frameCalls findJob", () => {
       shell: { runOnFile: () => null, openFolder: () => null, startTask: vi.fn() },
       showMessage: () => undefined,
       showing: () => undefined,
+      neighbours: vi.fn(),
       saveState: () => undefined,
     });
     expect([await findJob("j1"), await findJob("j1"), await findJob("j1")]).toEqual([
@@ -164,6 +168,7 @@ describe("frameCalls data (ADR-0046)", () => {
       shell: { runOnFile: () => null, openFolder: () => null, startTask: vi.fn() },
       showMessage: () => undefined,
       showing: () => undefined,
+      neighbours: vi.fn(),
       saveState: () => undefined,
     });
     expect(await data.get("a")).toEqual({ ok: true, value: { value: 1 } });

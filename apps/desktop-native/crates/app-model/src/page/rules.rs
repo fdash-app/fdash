@@ -22,7 +22,11 @@ const OWN_COMMANDS: &str = "A page may run only its own plugin's commands";
 const ONLY_VIEWERS_SHOW: &str = "Only a viewer shows a file";
 const OTHER_FOLDER: &str = "A viewer shows only files of the folder it was opened in";
 const WRONG_STATE: &str = "A viewer saves the state of a file, a page in a tab that of its tab";
+const NO_NEIGHBOURS: &str = "This fdash does not tell the files around one";
 const NO_SUCH_TASK: &str = "This plugin has no such task";
+
+/// What a page is not offered here: it lists the folder itself then.
+pub(super) const NOT_OFFERED: &[Method] = &[Method::ViewerNeighbours];
 
 /// What a page's call may lead to.
 pub(super) struct Rules<'a> {
@@ -83,6 +87,7 @@ impl Rules<'_> {
                 })
             }
             Method::ViewerShowing => self.showing(read.parse()?),
+            Method::ViewerNeighbours => Err(failure(ErrorCode::Unsupported, NO_NEIGHBOURS)),
             Method::SettingsGet => read
                 .parse::<FrameSettingsGetParams>()
                 .map(|_| PageCall::Settings),

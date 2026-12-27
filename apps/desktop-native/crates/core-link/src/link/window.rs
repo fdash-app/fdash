@@ -38,10 +38,8 @@ impl<F: FnMut(Event)> Worker<F> {
             let message = DesktopCoreMessage::parse(parse_json(&text?)?);
             match message.map_err(|_| "The core sent an unknown message.".to_owned())? {
                 DesktopCoreMessage::Reply(reply) => {
-                    match self.exchanges.answered(reply.id, reply.outcome) {
-                        Some(Ok(reply)) => self.replied(reply),
-                        Some(Err(next)) => self.send(next)?,
-                        None => {}
+                    if let Some(reply) = self.exchanges.answered(reply.id, reply.outcome) {
+                        self.replied(reply);
                     }
                 }
                 DesktopCoreMessage::EventsMessage(message) => {

@@ -38,6 +38,20 @@ export function lastExtension(name: string): string {
   return /^\.[a-z0-9]{1,32}$/.test(extension) ? extension : "";
 }
 
+/**
+ * The last `parts` parts of a name with their dots, in lower case: all that an extension of at most as many parts can
+ * match. A dot at the start hides the file and begins no part.
+ */
+export function nameEnding(name: string, parts: number): string {
+  let from = name.length;
+  for (let left = parts; left > 0; left -= 1) {
+    const dot = from <= 1 ? -1 : name.lastIndexOf(".", from - 1);
+    if (dot <= 0) break;
+    from = dot;
+  }
+  return name.slice(from).toLowerCase();
+}
+
 const MIME_TYPES: Readonly<Record<string, string>> = {
   ".txt": "text/plain",
   ".text": "text/plain",

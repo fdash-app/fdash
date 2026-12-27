@@ -1,4 +1,5 @@
 import { type ReactNode, useEffect, useId, useRef } from "react";
+import { BackEntry } from "./back-entry.tsx";
 import { cn } from "./cn.ts";
 import { focusIsFree } from "./focus-return.ts";
 import { IconButton } from "./icon-button.tsx";
@@ -8,7 +9,14 @@ export interface DetailsPaneProps {
   /** The visible heading and accessible name. */
   readonly title: string;
   /** It lies over what it belongs to: it takes the focus, gives it back at its end, and has a way back. */
-  readonly covers: { readonly backLabel: string; readonly onBack: () => void } | undefined;
+  readonly covers:
+    | {
+        readonly backLabel: string;
+        readonly onBack: () => void;
+        /** The environment's Back (a phone's system back) is for it: it stands in the active tab. */
+        readonly takesBack: boolean;
+      }
+    | undefined;
   /** Small buttons at the end of the title. */
   readonly actions?: ReactNode;
   readonly children: ReactNode;
@@ -45,6 +53,7 @@ export function DetailsPane({ title, covers, actions, children }: DetailsPanePro
         isCovering ? "absolute inset-0 z-20" : "h-full",
       )}
     >
+      {covers?.takesBack === true ? <BackEntry onBack={covers.onBack} /> : null}
       <div className="flex min-h-control min-w-0 shrink-0 items-center gap-1 border-b border-border px-2 py-0.5">
         {covers === undefined ? null : (
           <IconButton label={covers.backLabel} variant="ghost" onClick={covers.onBack}>

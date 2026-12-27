@@ -7,8 +7,10 @@ use super::App;
 use super::replies::Waiting;
 use crate::core_call::{CoreCall, CoreFailure, CoreReply};
 use crate::folder::RowName;
-use crate::image::{ImageAct, ImageAsk, ImageViewer, Trouble, image_siblings};
+use crate::folder_view::{FolderView, Listing};
+use crate::image::{ImageAct, ImageAsk, ImageViewer, Trouble};
 use crate::jobs::error_text;
+use crate::rows::Rows;
 use crate::tab::{FileView, Tab, TabContent, TabId};
 use crate::workspace::Side;
 
@@ -57,6 +59,12 @@ impl App {
             let image = self.images_shown.entry(id.clone());
             let image = image.or_insert_with(|| ImageViewer::new(&path, scale, level));
             image.set_level(level);
+            let list = tab.opener().and_then(|opener| self.folders.get(opener));
+            let has_folder =
+                |view: &&FolderView| view.place == path.parent() && view.listing == Listing::Ready;
+            if let Some(list) = list.filter(has_folder) {
+                image.follow(list.rows());
+            }
             let asks = image.settle();
             let now = image.path();
             let scale = image.kept_scale().unwrap_or(scale);
@@ -94,7 +102,13 @@ impl App {
 
     fn ask_for_image(&mut self, id: &TabId, ask: ImageAsk) {
         let (request, question) = match ask {
-            ImageAsk::Folder(folder) => (CoreCall::List(folder), ImageQuestion::Folder),
+            ImageAsk::Folder(folder) => (
+                CoreCall::List {
+                    path: folder,
+                    known: None,
+                },
+                ImageQuestion::Folder,
+            ),
             ImageAsk::Offer {
                 ask,
                 path,
@@ -139,10 +153,9 @@ impl App {
             return;
         };
         match (question, result) {
-            (ImageQuestion::Folder, Ok(CoreReply::Entries(entries))) => {
-                if let Some(name) = image.path().name() {
-                    image.listed(image_siblings(&entries, name, &self.letters));
-                }
+            (ImageQuestion::Folder, Ok(CoreReply::Entries { entries, .. })) => {
+                // As a new tab would show it.
+                image.listed(&Rows::new(entries, self.defaults, true, &self.names));
             }
             (ImageQuestion::Offer(ask), Ok(CoreReply::ImageOffer(offer))) => {
                 image.offered(ask, Ok(offer));

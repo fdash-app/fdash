@@ -1,17 +1,16 @@
 //! The whole window: its layout, and the little state only a drawing has (scroll positions, the text field in use, the
 //! place of a menu).
 
-use std::time::Duration;
-
-use fdash_app_model::{App as Model, Event, PointerButton, RowPress, Side, Sides, ThemeChoice};
+use fdash_app_model::{App as Model, Event, RowPress, Side, Sides, ThemeChoice};
 use gpui::{
     AppContext as _, Context, Entity, FocusHandle, Focusable as _, Font, InteractiveElement as _,
-    IntoElement, KeyDownEvent, MouseButton, ParentElement as _, Pixels, Point, Render, Role,
-    ScrollStrategy, SharedString, StatefulInteractiveElement as _, Styled as _, Task,
+    IntoElement, KeyDownEvent, KeyUpEvent, MouseButton, ParentElement as _, Pixels, Point, Render,
+    Role, ScrollStrategy, SharedString, StatefulInteractiveElement as _, Styled as _, Task,
     UniformListScrollHandle, Window, WindowAppearance, div,
 };
 
 use super::image::ImageHold;
+use super::split::{self, Halves};
 use super::text::TextHold;
 use super::{bars, dialog, header, jobs, list, menu, panel};
 use crate::fonts::{fixed_font, ui_font};
@@ -20,10 +19,7 @@ use crate::kit::{TextField, TextFieldEvent};
 use crate::pictures::Pictures;
 use crate::shell::Shell;
 use crate::theme::{Theme, Themes};
-use crate::web::{Look, WebLayer};
-
-/// How long the right button is held for the menu instead of a mark.
-const HOLD: Duration = Duration::from_millis(500);
+use crate::web::{Look, WebLayer, ground};
 
 /// Where a list is scrolled to.
 #[derive(Debug, Clone, Default)]
@@ -47,7 +43,9 @@ pub struct Root {
     /// Where the pointer opened the menu; without it a menu opens at the cursor.
     pub(super) pointer: Option<Point<Pixels>>,
     /// The row the right button is held on, until the menu comes.
-    held: Option<(RowPress, Task<()>)>,
+    pub(super) held: Option<(RowPress, Task<()>)>,
+    /// The left panel's part of the width while the line between the panels is dragged.
+    pub(super) dragged_split: Option<f32>,
     pub(super) text_hold: Option<TextHold>,
     pub(super) image_hold: Option<ImageHold>,
     pub(crate) pictures: Pictures,
@@ -90,7 +88,7 @@ impl Root {
         let colors = themes.of(is_dark).colors;
         let look = Look::of(is_dark, colors.list_bg, &font, &fixed_font.family);
         let owner = shell.clone();
-        let web = cx.new(|cx| WebLayer::new(owner, look, cx));
+        let web = cx.new(|cx| WebLayer::new(owner, look, window, cx));
         cx.observe(&web, |_, _, cx| cx.notify()).detach();
         Self {
             shell,
@@ -102,6 +100,7 @@ impl Root {
             field: None,
             pointer: None,
             held: None,
+            dragged_split: None,
             text_hold: None,
             image_hold: None,
             pictures: Pictures::default(),
@@ -111,6 +110,11 @@ impl Root {
 
     pub(super) fn model<'a>(&self, cx: &'a gpui::App) -> &'a Model {
         &self.shell.read(cx).model
+    }
+
+    #[cfg(target_os = "linux")]
+    pub(crate) fn focus_handle(&self) -> &FocusHandle {
+        &self.focus
     }
 
     pub(super) fn now(&self, cx: &gpui::App) -> u64 {
@@ -224,6 +228,10 @@ impl Root {
     }
 
     fn key_pressed(&mut self, event: &KeyDownEvent, _: &mut Window, cx: &mut Context<Self>) {
+        let key = &event.keystroke;
+        if self.web.update(cx, |web, cx| web.key(true, key, cx)) {
+            return cx.stop_propagation();
+        }
         let press = press_of(&event.keystroke);
         let chord = press.chord().unwrap_or_default();
         // The system closes the window with it.
@@ -253,34 +261,6 @@ impl Root {
             }
         }
     }
-
-    pub(super) fn row_pressed(&mut self, press: RowPress, window: &Window, cx: &mut Context<Self>) {
-        self.pointer = Some(window.mouse_position());
-        if press.button != PointerButton::Secondary || press.ctrl {
-            return self.send(Event::Row(press), cx);
-        }
-        let hold = cx.spawn(async move |root, cx| {
-            cx.background_executor().timer(HOLD).await;
-            // The window may be closed by then.
-            let _ = root.update(cx, |root, cx| {
-                root.held = None;
-                root.send(
-                    Event::Row(RowPress {
-                        is_held: true,
-                        ..press
-                    }),
-                    cx,
-                );
-            });
-        });
-        self.held = Some((press, hold));
-    }
-
-    fn right_released(&mut self, cx: &mut Context<Self>) {
-        if let Some((press, _)) = self.held.take() {
-            self.send(Event::Row(press), cx);
-        }
-    }
 }
 
 fn is_dark(choice: ThemeChoice, window: &Window) -> bool {
@@ -298,17 +278,21 @@ impl Render for Root {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         #[cfg(feature = "frame-times")]
         crate::frame_times::drawn();
-        self.web.update(cx, |web, cx| web.drawing(cx));
+        self.web.update(cx, |web, cx| web.drawing(window, cx));
         let theme = self.theme(window, cx);
         let Theme { colors, sizes } = theme;
         // The spacing of the web app: its `rem` is the size of the text.
         window.set_rem_size(sizes.font);
-        let panels = Side::BOTH.map(|side| panel::panel(self, side, &theme, cx));
-        div()
-            .id("fdash")
+        let halves = Halves::of(self, &theme, window, cx);
+        let panels = Side::BOTH.map(|side| panel::panel(self, halves, side, &theme, cx));
+        split::follow(div().id("fdash"), self, cx)
             .role(Role::Application)
             .track_focus(&self.focus)
             .on_key_down(cx.listener(Self::key_pressed))
+            .on_key_up(cx.listener(|root, event: &KeyUpEvent, _, cx| {
+                root.web
+                    .update(cx, |web, cx| web.key(false, &event.keystroke, cx));
+            }))
             .on_mouse_up(
                 MouseButton::Right,
                 cx.listener(|root, _, _, cx| root.right_released(cx)),
@@ -317,19 +301,20 @@ impl Render for Root {
             .size_full()
             .flex()
             .flex_col()
-            .bg(colors.list_bg)
             .text_color(colors.fg)
             .font_family(self.font.clone())
             .text_size(sizes.font)
+            .child(ground(self, colors.list_bg, cx))
             .child(header::header(
                 self,
+                halves,
                 window.window_decorations(),
                 &theme,
                 cx,
             ))
             .child(div().flex_1().min_h_0().flex().children(panels))
             .children(jobs::bar(self, &theme, cx))
-            .child(bars::status_lines(self, &theme, cx))
+            .child(bars::status_lines(self, halves, &theme, cx))
             .child(bars::function_keys(self, &theme, cx))
             .children(jobs::list(self, &theme, cx))
             .children(bars::message(self, &theme, cx))

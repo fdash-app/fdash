@@ -15,12 +15,15 @@ const PART: u64 = 4 * 1024 * 1024;
 
 impl WebLayer {
     pub(super) fn serve(
-        &self,
+        &mut self,
         page: u64,
         mut request: Request,
         responder: Responder,
         cx: &Context<Self>,
     ) {
+        if let Some(browser) = self.browsers.get_mut(&page) {
+            browser.guard.has_asked = true;
+        }
         let path = request.url.strip_prefix(PAGE_ORIGIN).unwrap_or_default();
         let path = path.split('#').next().unwrap_or_default().to_owned();
         if path == RELAY {

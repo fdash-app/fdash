@@ -3,15 +3,18 @@
 use std::sync::Arc;
 
 use fdash_contracts::{
-    CreateFolderPlanRequest, DeletePlanRequest, DirectoryListingDto, Json, ListJobsResponse,
-    ListRootsResponse, PlanDto, PluginFileUrlResponse, RenamePlanRequest, RouteName,
-    SubmitJobRequest, TransferPlanRequest, UserSettingsResponse, Wire as _, WireText,
+    CreateFolderPlanRequest, DeletePlanRequest, Json, ListJobsResponse, ListRootsResponse, PlanDto,
+    PluginFileUrlResponse, RenamePlanRequest, RouteName, SubmitJobRequest, TransferPlanRequest,
+    UserSettingsResponse, Wire as _, WireText,
 };
 
 use super::image_calls::{IMAGE_VIEWER, level_of, offer_of, offer_request, picture_request};
-use super::page_calls;
-use super::text_calls::{Reading, option_patch, options_of};
-use super::{ContentHead, CoreCall, CoreFailure, CoreReply, CoreRequest, JobChange};
+use super::reading::Reading;
+use super::text_calls::{option_patch, options_of};
+use super::{
+    ContentHead, CoreCall, CoreFailure, CoreReply, CoreRequest, JobChange, listing_parts,
+    page_calls,
+};
 use crate::listing::{Entry, NameOrder};
 use crate::path_dto::{name_to_dto, to_dto};
 use crate::text::{ContentRequest, ScanProgress};
@@ -19,14 +22,11 @@ use crate::text::{ContentRequest, ScanProgress};
 /// The plugin whose texts these are: its settings are the options, its rights those of the scans.
 const TEXT_VIEWER: &str = "text-viewer";
 
-/// One question to the core with its answers: a folder comes in several pages.
+/// One question to the core with its answer.
 #[derive(Debug)]
 pub struct Exchange {
     call: CoreCall,
     idempotency_key: String,
-    cursor: Option<WireText>,
-    entries: Vec<Entry>,
-    names: Option<NameOrder>,
     /// The content that is coming.
     reading: Option<Reading>,
 }
@@ -37,18 +37,15 @@ impl Exchange {
         Self {
             call,
             idempotency_key,
-            cursor: None,
-            entries: Vec::new(),
-            names: None,
             reading: None,
         }
     }
 
     pub fn request(&self) -> CoreRequest {
-        let read = |route, query: Vec<(&str, WireText)>| CoreRequest::Route {
+        let read = |route| CoreRequest::Route {
             route,
             params: None,
-            query: (!query.is_empty()).then(|| query.into_iter().collect()),
+            query: None,
             body: None,
             base_revision: None,
             idempotency_key: None,
@@ -63,14 +60,10 @@ impl Exchange {
         };
         let of_plugin = |id: &str| [("id", WireText::from(id))].into_iter().collect();
         match &self.call {
-            CoreCall::Settings => read(RouteName::GetSettings, Vec::new()),
-            CoreCall::Jobs => read(RouteName::ListJobs, Vec::new()),
-            CoreCall::Roots => read(RouteName::ListRoots, Vec::new()),
-            CoreCall::List(path) => {
-                let mut query = vec![("path", path.to_string().into()), ("hidden", "true".into())];
-                query.extend(self.cursor.clone().map(|cursor| ("cursor", cursor)));
-                read(RouteName::ListDirectory, query)
-            }
+            CoreCall::Settings => read(RouteName::GetSettings),
+            CoreCall::Jobs => read(RouteName::ListJobs),
+            CoreCall::Roots => read(RouteName::ListRoots),
+            CoreCall::List { path, known } => listing_parts::request(path, known.as_ref()),
             CoreCall::Range { path, from, to } => {
                 CoreRequest::Content(ContentRequest::range(path.to_string(), *from, *to))
             }
@@ -174,15 +167,6 @@ impl Exchange {
         }
     }
 
-    /// Reads an answer; `None` asks for the next one with [`Self::request`].
-    pub fn answer(&mut self, json: Json) -> Option<Result<CoreReply, CoreFailure>> {
-        match self.read(json) {
-            Ok(None) => None,
-            Ok(Some(reply)) => Some(Ok(reply)),
-            Err(failure) => Some(Err(failure)),
-        }
-    }
-
     /// The answer to a [`CoreRequest::Content`] begins.
     pub fn begin(&mut self, head: ContentHead) {
         self.reading = Some(Reading::of(&self.call, head));
@@ -200,8 +184,9 @@ impl Exchange {
         reading.end()
     }
 
-    fn read(&mut self, json: Json) -> Result<Option<CoreReply>, CoreFailure> {
-        let reply = match &self.call {
+    /// Reads the answer of a JSON route.
+    pub fn answer(&self, json: Json) -> Result<CoreReply, CoreFailure> {
+        Ok(match &self.call {
             CoreCall::Settings => {
                 let answer: UserSettingsResponse = parse(json)?;
                 CoreReply::Settings(Box::new(answer.settings))
@@ -212,13 +197,18 @@ impl Exchange {
                 let roots = parse::<ListRootsResponse>(json)?.roots;
                 let roots = roots.iter().map(|root| names.root(root));
                 let entries: Result<Arc<[Entry]>, _> = roots.collect();
-                CoreReply::Entries(entries.map_err(|error| error.to_string())?)
+                CoreReply::Entries {
+                    entries: entries.map_err(|error| error.to_string())?,
+                    tag: None,
+                }
             }
-            CoreCall::List(_) => return self.read_page(json),
             CoreCall::Plugins(ask) => page_calls::answer(ask, json)?,
             CoreCall::ImageOffer { .. } => offer_of(parse(json)?)?,
             CoreCall::ImageLevel => level_of(parse(json)?),
-            CoreCall::Range { .. } | CoreCall::Scan(_) | CoreCall::ImagePicture { .. } => {
+            CoreCall::List { .. }
+            | CoreCall::Range { .. }
+            | CoreCall::Scan(_)
+            | CoreCall::ImagePicture { .. } => {
                 return Err(CoreFailure::protocol("content is no JSON value"));
             }
             CoreCall::TextToken(_) => {
@@ -240,37 +230,7 @@ impl Exchange {
             CoreCall::Submit { .. } | CoreCall::ChangeJob { .. } | CoreCall::AnswerJob { .. } => {
                 CoreReply::Job(Box::new(parse(json)?))
             }
-        };
-        Ok(Some(reply))
-    }
-
-    fn read_page(&mut self, json: Json) -> Result<Option<CoreReply>, CoreFailure> {
-        let page: DirectoryListingDto = parse(json)?;
-        let names = match self.names.take() {
-            Some(names) => names,
-            None => NameOrder::new()?,
-        };
-        self.entries.reserve(page.entries.len());
-        for entry in &page.entries {
-            self.entries
-                .push(names.entry(entry).map_err(|error| error.to_string())?);
-        }
-        self.names = Some(names);
-        let next = page
-            .cursor
-            .filter(|_| !page.complete)
-            .map(|cursor| cursor.to_json());
-        let next = next.as_ref().and_then(Json::as_text).cloned();
-        if next.is_none() {
-            return Ok(Some(CoreReply::Entries(
-                std::mem::take(&mut self.entries).into(),
-            )));
-        }
-        if next == self.cursor {
-            return Err(CoreFailure::protocol("the listing repeats itself"));
-        }
-        self.cursor = next;
-        Ok(None)
+        })
     }
 }
 

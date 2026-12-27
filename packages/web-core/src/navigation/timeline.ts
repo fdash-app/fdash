@@ -137,8 +137,8 @@ export function recordNavigation(
 
 /**
  * Adds a back entry `id` on top: Back then uses it instead of changing folders. One that is there
- * already stays, and one the browser still shows from before a reload is taken over; neither adds
- * a second entry. `unasked`: no click or key of the user is behind it ({@link BackEntryRecord}).
+ * already stays, and one the browser still shows from before a reload is taken over (another one's, such as a dialog's that
+ * the reload closed, becomes this one's); neither adds a second entry. `unasked`: no click or key of the user is behind it ({@link BackEntryRecord}).
  */
 export function pushBackEntry(state: TimelineState, id: string, unasked = false): TimelineStep {
   const mark = unasked ? { unasked: true as const } : {};
@@ -148,12 +148,17 @@ export function pushBackEntry(state: TimelineState, id: string, unasked = false)
     const backEntries = [...state.backEntries, { id, index: state.current, ...mark }];
     return { state: { ...state, backEntries }, effects: [] };
   }
+  const shown = state.entry.shown === undefined ? {} : { shown: state.entry.shown };
+  if (isLeftOver(state)) {
+    const entry: HistoryEntry = { index: state.current, backEntry: id, ...shown };
+    const backEntries = [...state.backEntries, { id, index: state.current, ...mark }];
+    return {
+      state: { ...state, entry, backEntries },
+      effects: [{ kind: "replace", address: state.address, entry }],
+    };
+  }
   const index = state.current + 1;
-  const entry: HistoryEntry = {
-    index,
-    backEntry: id,
-    ...(state.entry.shown === undefined ? {} : { shown: state.entry.shown }),
-  };
+  const entry: HistoryEntry = { index, backEntry: id, ...shown };
   const navigations = new Map([...state.navigations].filter(([at]) => at < index));
   return {
     state: {
@@ -167,6 +172,10 @@ export function pushBackEntry(state: TimelineState, id: string, unasked = false)
     effects: [{ kind: "push", address: state.address, entry }],
   };
 }
+
+/** The browser rests on a back entry that nobody wants: it is from before a reload. */
+export const isLeftOver = ({ entry, backEntries, current }: TimelineState): boolean =>
+  entry.backEntry !== undefined && !backEntries.some(({ index }) => index === current);
 
 /**
  * Back entry `id` is no longer wanted (selection mode ended, the dialog closed another way). The

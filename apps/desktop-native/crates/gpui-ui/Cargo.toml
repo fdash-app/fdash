@@ -31,6 +31,11 @@ gpui_platform.workspace = true
 jiff.workspace = true
 unicode-segmentation.workspace = true
 
+# What GPUI wants a picture as, in the versions it has (MIT or Apache-2.0).
+[target.'cfg(target_os = "linux")'.dependencies]
+image.workspace = true
+smallvec.workspace = true
+
 [dev-dependencies]
 fdash-contracts.workspace = true
 fdash-domain.workspace = true

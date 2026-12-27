@@ -70,14 +70,10 @@ impl Reading {
             return None;
         }
         let mut progress = None;
-        let end = self.bytes.iter().rposition(|byte| *byte == b'\n')?;
-        let rest = self.bytes.split_off(end + 1);
-        for line in std::mem::replace(&mut self.bytes, rest).split(|byte| *byte == b'\n') {
-            if !line.is_empty() {
-                match self.kind.take_line(line) {
-                    Ok(told) => progress = told.or(progress),
-                    Err(failure) => self.kind = Kind::Failed(failure),
-                }
+        for line in whole_lines(&mut self.bytes) {
+            match self.kind.take_line(&line) {
+                Ok(told) => progress = told.or(progress),
+                Err(failure) => self.kind = Kind::Failed(failure),
             }
         }
         progress
@@ -151,6 +147,18 @@ fn told_of(item: TextMatchesItem) -> Result<Option<ScanProgress>, CoreFailure> {
         TextMatchesItem::Error(told) => Err(CoreFailure::of_body(&told.error)),
         _ => Ok(None),
     }
+}
+
+/// Takes the lines of JSON that are whole from what came, and leaves the one that has not ended.
+pub fn whole_lines(bytes: &mut Vec<u8>) -> Vec<Vec<u8>> {
+    let Some(end) = bytes.iter().rposition(|byte| *byte == b'\n') else {
+        return Vec::new();
+    };
+    let rest = bytes.split_off(end + 1);
+    let whole = std::mem::replace(bytes, rest);
+    let lines = whole.split(|byte| *byte == b'\n');
+    let lines = lines.filter(|line| !line.is_empty());
+    lines.map(<[u8]>::to_vec).collect()
 }
 
 /// A line of a scan's answer.

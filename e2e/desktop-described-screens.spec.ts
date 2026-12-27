@@ -90,10 +90,10 @@ test("rows are selected with Shift, filled together, and Escape lets them go", a
   await library.expectText("4 changed, 0 ticked");
 });
 
-/** What is chosen one after the other: "Total Commander" is what fdash begins with. */
-const MOUSE = { "Total Commander": ["Standard", "Total Commander"], Standard: ["Standard"] } as const;
+/** What is chosen one after the other: "Moves the cursor" is what fdash begins with. */
+const MOUSE = { "Moves the cursor": ["Selects", "Moves the cursor"], Selects: ["Selects"] } as const;
 for (const [mouse, choices] of Object.entries(MOUSE)) {
-  test(`a click selects one row and nothing from before (${mouse})`, async ({ page }) => {
+  test(`a click selects one row and nothing from before (a click: ${mouse})`, async ({ page }) => {
     const app = new FdashApp(page);
     const library = new DescribedScreen(page, "Library");
     await app.open();
@@ -258,4 +258,39 @@ test("it has no accessibility violations", async ({ page }, info) => {
   await scan.expectNoViolations("a table with details");
   await library.press(TRACKS, "F2");
   await scan.expectNoViolations("an edited cell");
+});
+
+test("a key for a row that is scrolled far away shows it first, and acts when pressed again", async ({
+  page,
+}) => {
+  const app = new FdashApp(page);
+  const library = new DescribedScreen(page, "Library");
+  await app.open();
+  await library.openFromList(app);
+  await library.cell(TRACKS, "Track 0").click();
+  await expect(library.details("Track 0")).toBeVisible();
+  await app.mouse.wheelOver(library.table(TRACKS), 3000);
+  await expect(library.row(TRACKS, "Track 0")).toHaveCount(0);
+  await library.press(TRACKS, "F2");
+  await expect(library.cell(TRACKS, "Track 0")).toBeInViewport();
+  await expect(library.editor(TRACKS, "Title")).toBeHidden();
+  await library.press(TRACKS, "F2");
+  await expect(library.editor(TRACKS, "Title")).toBeFocused();
+});
+
+test("Back goes from a screen to the list it was opened from, and leaves details beside its table open", async ({
+  page,
+}) => {
+  const app = new FdashApp(page);
+  const library = new DescribedScreen(page, "Library");
+  await app.open();
+  await library.openFromList(app);
+  await library.cell(TRACKS, "Track 0").click();
+  await library.press(TRACKS, "ArrowDown");
+  await expect(library.details("Track 1")).toBeVisible();
+  await expect(library.table(TRACKS)).toBeVisible();
+  await app.history.back();
+  await app.left.expectFocused();
+  await app.left.expectFolder("screens");
+  await expect(library.details("Track 1")).toBeVisible();
 });

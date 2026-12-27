@@ -7,19 +7,60 @@ break things, which "Breaking changes" then names first; a new patch version (0.
 
 ## Unreleased
 
+### Breaking changes
+
+- The configuration file is `fdash.toml` now. `fdash.yaml` is not read any more and nothing converts it: before you update, write its values into `/config/fdash.toml` by hand; the keys are the same. If you mount the file itself or set `FDASH_CONFIG`, change the name there too. fdash never touches the old file; as long as `fdash.toml` is missing, the log warns about it. Without roots fdash does not start, as before; `FDASH_ROOTS` and the other variables work as they did. Roots before:
+
+  ```yaml
+  roots:
+    - id: media
+      path: /data/media
+      writable: false
+  ```
+
+  and now, with one `[[roots]]` for each:
+
+  ```toml
+  [[roots]]
+  id = "media"
+  path = "/data/media"
+  writable = false
+  ```
+
+  Settings such as `jobs:` become a section `[jobs]` with `maxConcurrent = 4`, and a value `null` is left out. Write Windows paths in single quotes: `'D:\Media'`.
+
 ### Added
 
 - A plugin's tab can move to a window of its own and back, as a viewer can: "Move to a new window" in its header or in the menu of its tab. What you were doing goes along, and previews of plans, questions and the progress of its jobs show in that window. Closing the window closes the plugin; "Attach back" returns it to its panel.
 - For plugin authors: in a window of its own `invokeCommand`, `startTask` and `cancelTask` now work, for viewers too. `openPath` and commands that open a page are still refused.
+- Text in the PDF viewer can be selected and copied, with the mouse, by a long press or with "Select all", over several pages too. A screen reader reads the text of the pages.
+- For plugin authors: a viewer can ask fdash which file comes before and after the one it shows, in the order of the user's list (`page.neighbours(path)`, plugin API 0.6.2), and hears when that order changes.
+- "Find" (Ctrl+F) in the PDF viewer searches the whole document, marks the matches on the pages, counts them and goes from one to the next. A document without text, such as a scan, says so.
 
 ### Changed
 
+- The text viewer calls a file binary when more than 1 % of the bytes at its start are control characters, or one is a zero byte, as fdash decides whether a file without a known ending is text. The viewer allowed 10 % before. Text in UTF-16 with a byte order mark is still text in the viewer only. A binary file keeps its encoding now, so a UTF-8 text with control characters shows its accents.
+- Next and Previous in the image viewer follow the list you opened the image from: its order and direction, its hidden files when they are shown, and only what its filter leaves. When you sort or filter the list while an image is open, they follow at once. Before, they always went by name and left hidden files out.
+- The setting "A click" in "Layout and input" says what a click does: "Moves the cursor" or "Selects". They are the two choices from before with plainer names, and yours stays as it is.
 - A plugin's plan that is open for review in two windows is decided once: the other preview closes with a message, and fdash refuses to start the plan again with other choices.
+- Scrolling fast through a large folder is smoother: far fewer frames are late, on the desktop and on a phone.
+- The PDF viewer keeps your place in the page when you zoom, instead of going back to the top of the page.
 
 ### Fixed
 
+- "Available" on the plugins page fits a phone and a narrow window: a long name, description or version no longer makes the page scroll sideways or pushes the buttons out of sight. In the list of versions the button says "Install", as its version stands beside it.
+- The PDF viewer lets go of pages you have scrolled away from. A long document took more memory with every page seen, several hundred MB after 150 pages.
 - Large folders open faster and take less memory, in the browser and on the server: the list comes in parts, and the status line counts what has arrived. Over the network it is compressed, and a folder in which nothing changed is not sent again. The scrollbar reaches the last file also in folders of several hundred thousand files, and other touch sizes keep your place in the list.
+- Home, End and the other cursor keys show the cursor again when you scrolled away from it, also when it is on the first or last row already and stays there.
+- Rename (F2) and the menu of a file opened with the keyboard scroll to the file they are for. After you had scrolled away, the name was edited out of view.
+- Files that appear, go or change above what you are looking at no longer move the list or make it jump to the cursor, also when the file under the cursor itself is deleted.
+- On a phone, going back from the details of a plugin's screen shows the list at once, with the phone's own Back as with the button. The phone's Back left the whole screen, and a key pressed right after the button was lost while the plugin answered.
+- An address, bookmark or reload that is still loading is no longer cancelled when a dialog or menu closes meanwhile.
 - A list no longer jumps back to the cursor when only its height changes: another window size, a turned phone, a bar that appears under it.
+- On Windows no process of fdash stays behind when fdash ends just as it starts a plugin or a job. Such a process did nothing, but it kept the program's file in use until you ended it or restarted the computer.
+- The image viewer shows SVG files of up to 5 MB. It said that they could not be shown, in every browser.
+- The image viewer no longer calls a picture damaged that the browser shows, such as some animated GIFs in Safari.
+- The text and PDF viewers and plugin pages that read files work in Safari, where they said that the file could not be read. Pages of plugins from elsewhere that Safari has opened before work from their next version on, or after its cache is cleared. At an IPv6 address in place of a host name they still do not; behind a proxy that changes the `Host` header set `FDASH_PUBLIC_URL`.
 
 ## 0.11.0 - 2026-12-26
 

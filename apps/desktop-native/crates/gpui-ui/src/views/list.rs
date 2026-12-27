@@ -81,7 +81,7 @@ pub fn body(
         .relative()
         .flex_1()
         .min_h_0()
-        .bg(colors.list_bg)
+        // Without a background: a page below the window shows only where nothing is drawn ([`crate::web::ground`]).
         .on_drop(cx.listener(move |root, dragged: &DraggedRows, window, cx| {
             root.dropped(dragged.from, side, None, window, cx);
         }));
@@ -235,6 +235,7 @@ fn row(
             div()
                 .flex_1()
                 .min_w_0()
+                .overflow_hidden()
                 .pr_2()
                 .flex()
                 .items_center()

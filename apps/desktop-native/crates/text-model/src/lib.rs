@@ -29,7 +29,7 @@ mod viewer_answers;
 mod viewer_finds;
 
 pub use bytes::{FileBytes, Missing, News, RangeAnswer, RangeAsk};
-pub use content::{ContentHead, ContentRequest, CoreFailure};
+pub use content::{ContentHead, ContentRequest, CoreFailure, json_of};
 pub use encoding::{TextEncoding, steps};
 pub use file::{Block, TextFile};
 pub use line_bar::typed_line;
@@ -38,7 +38,7 @@ pub use loaded::{LoadedBlock, Show, Target};
 pub use options::{TextOption, TextOptions};
 pub use places::{Spot, lines_of};
 pub use positions::{position_of, target_of};
-pub use reading::{ContentAnswer, Reading};
+pub use reading::{ContentAnswer, Reading, whole_lines};
 pub use said::{Said, SaidKey, SaidValue};
 pub use scans::{
     Counts, CountsPart, FoundLine, MatchesQuestion, Query, ScanAnswer, ScanAsk, ScanProgress,

@@ -248,7 +248,7 @@ intruder that way.
 
 Files or, after `--`, Vitest options may follow. A case file is named `*.conformance.ts`, so no other suite runs
 it, and calls `useTestedCore()` (`harness/core.ts`): one fresh core for the file, with a writable root `media`
-and, when the case asks for them, more variables, settings of `fdash.yaml`, a small web app or the plugins of the
+and, when the case asks for them, more variables, settings of `fdash.toml`, a small web app or the plugins of the
 suite: `tooling/conformance/plugins/` holds small plugins without a build step (mounts and operations, commands
 and tasks, a download format, renditions, worker threads, a movie organizer) that can also crash, hang or grow.
 `shipped` runs the core from an application folder with only its bundles, as in a release, so a plugin's process may
@@ -554,7 +554,7 @@ runs a JavaScript plugin in it, able to read only the bundle and the plugin (and
 `pnpm test:e2e:desktop` (`playwright.electron.config.ts`, specs in `e2e/electron/`) drives the
 Electron app with Playwright: it starts the repository's build (`pnpm build` first) or the packaged
 executable in `FDASH_DESKTOP_EXECUTABLE`, with a fresh data folder under `.test-tmp/e2e-desktop`
-(`--fdash-data-dir`) whose `fdash.yaml` names a 10,000-file root and a work root
+(`--fdash-data-dir`) whose `fdash.toml` names a 10,000-file root and a work root
 (`e2e/fixtures/desktop-app.ts`). One test opens the text viewer (its page
 must come from `fdash://` and show the file). The other lists the large folder, copies a file as a job, checks that the app does not suggest a
 reload (the web build matches the core; meaningful against a packaged app), and finds the main
@@ -828,6 +828,7 @@ features and may change until they are in use.
 | `row-thumbnail`          | Thumbnail of a row in place of its type icon (ADR-0034); `data-state` loading, loaded                                                              | Decorative (`aria-hidden`); the option is named after the entry                                                                                          | in use                                                                      |
 | `viewer-page`            | The iframe of a viewer's plugin page                                                                                                               | An iframe has no role; its title names it, but title locators are not allowed                                                                            | in use                                                                      |
 | `text-place`             | Where the reader of the text viewer is: percent and size in a large file, the line at the top with line numbers on                                 | It changes at every step of scrolling, so it is no live region and has no role                                                                           | in use                                                                      |
+| `pdf-page-picture`       | The drawn picture of a page of the PDF viewer                                                                                                      | Hidden from screen readers (`aria-hidden`), which read the page's text; it has a role only when there is no text                                         | in use                                                                      |
 | `menu-item-icon`         | Icon before a menu item's label                                                                                                                    | Decorative (`aria-hidden`); the menu item is named by its label                                                                                          | in use                                                                      |
 | `leading-icon`           | Command icon before a text label                                                                                                                   | Decorative (`aria-hidden`); the button is named by its text                                                                                              | in use                                                                      |
 | `plugin-badge`           | Puzzle badge on a plugin command's icon                                                                                                            | Decorative (`aria-hidden`); the command is named by its title (ADR-0026)                                                                                 | in use                                                                      |

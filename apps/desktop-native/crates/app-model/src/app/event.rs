@@ -50,6 +50,8 @@ pub enum Event {
     SortBy(SortKey),
     /// A press in a panel beside its rows.
     PanelPressed(Side),
+    /// The left panel's part of the width.
+    Split(f32),
     TabPressed {
         tab: TabId,
         button: PointerButton,

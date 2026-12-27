@@ -24,6 +24,7 @@ import type { PostMessage } from "../shell/use-status-messages.ts";
 import type { WorkspaceStore } from "../workspace/workspace-store.ts";
 import { type FrameShellCalls, frameCalls } from "./frame-calls.ts";
 import { tabPage } from "./tab-page.ts";
+import { type ListLooks, useNeighbours } from "./use-neighbours.ts";
 import type { ViewersView } from "./viewers-context.ts";
 
 export interface TabPagesDeps {
@@ -48,6 +49,8 @@ export interface TabPagesDeps {
     /** Answers whether the folder is shown; a full panel is told to the user. */
     readonly openFolder: (path: VfsPathDto) => boolean;
     readonly rowsOfTab: (tabId: string) => readonly Row[] | undefined;
+    /** How the lists show their folders, for the viewers that step through one. */
+    readonly lists: ListLooks;
     readonly startTask: StartPageTask;
     /** Every job the core has told of; a new array for every list that came. */
     readonly jobs: readonly JobDto[];
@@ -90,6 +93,12 @@ export function useTabPages(deps: TabPagesDeps): readonly FramePage[] {
     });
     return page === undefined ? [] : [page];
   });
+  const stepping = open.filter(({ tab, page }) => page.neighbours && deps.shown.includes(tab));
+  const around = useNeighbours(
+    store,
+    stepping.map(({ tab }) => tab),
+    shell.lists,
+  );
   // Kept while a page that reads its plugin's settings is open, so that it hears of a change from anywhere.
   const pluginIds = [...new Set(open.flatMap(({ page }) => (page.settings ? [page.pluginId] : [])))];
   const saved = useQueries({ queries: pluginIds.map((id) => pluginSettingsQuery(client, id)) });
@@ -103,6 +112,7 @@ export function useTabPages(deps: TabPagesDeps): readonly FramePage[] {
     const keys = pageKeys(tab, keymap, (id) => deps.commandOn(tab.id, id) !== undefined);
     const settings = settingsOf(page.pluginId);
     const shown = deps.shown.includes(tab);
+    const neighbours = around.madeOf(tabId);
     return {
       key: { tabId, page: `${page.id}@${page.pluginVersion}` },
       shown,
@@ -127,10 +137,12 @@ export function useTabPages(deps: TabPagesDeps): readonly FramePage[] {
         renditions: page.renditions,
         settings: page.settings,
         ...(page.tasks ? { jobs: jobsOf(page.pluginId) } : {}),
+        ...(neighbours === undefined ? {} : { neighbours }),
         calls: frameCalls({
           ...calls,
           client,
           pluginId: page.pluginId,
+          neighbours: (path) => around.neighbours(tabId, path),
           settings: pagePluginSettings({
             client,
             queryClient,

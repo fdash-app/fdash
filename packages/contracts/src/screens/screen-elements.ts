@@ -154,7 +154,8 @@ export const ScreenElementSchema = z.discriminatedUnion("type", [
   }),
   /**
    * What the screen is about, and the details of what was chosen in it. fdash decides by the width of the tab: beside each
-   * other, each scrolling by itself; or `details` over `main` while it is `open`, with its title and a way back (`dismiss`).
+   * other, each scrolling by itself; or `details` over `main` while it is `open`, with its title and a way back (`dismiss`), which
+   * uncovers `main` at once.
    */
   z.object({
     type: z.literal("split"),

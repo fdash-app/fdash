@@ -3,7 +3,7 @@
 A plugin adds commands, file types, viewers, archive formats and long-running tasks to fdash
 without changing fdash. It is a folder with a `manifest.json`, optional server code (one ES module
 built with `@fdash-app/plugin-sdk`, or a WebAssembly component) and optional HTML pages. This guide goes from an empty folder to an
-installed plugin and then describes every part. It matches plugin API 0.6.1.
+installed plugin and then describes every part. It matches plugin API 0.6.2.
 
 Plugins run in their own processes and never change files themselves: they return plans that fdash
 previews, checks and runs. Process isolation is not a security sandbox, so fdash installs only
@@ -38,7 +38,7 @@ plugins its owner trusts (brief 8.8).
 1. Copy `templates/plugin` from the fdash repository to a folder of your own. It holds a working
    plugin, "Word count": a command, a task that returns a report and a viewer page.
 2. In its `package.json`, set the SDK dependency to the version you build against:
-   `"@fdash-app/plugin-sdk": "^0.6.1"` (inside the fdash repository it reads `workspace:^`).
+   `"@fdash-app/plugin-sdk": "^0.6.2"` (inside the fdash repository it reads `workspace:^`).
 3. Choose a plugin id (lower case letters, digits and `-`, at most 64 characters) and replace
    `word-count` with it in `manifest.json`, in the command and viewer ids and in `src/`.
 4. Install and check: `npm install`, `npm test` (the contract test), `npm run typecheck`.
@@ -66,7 +66,7 @@ The host and the sandboxes run under the Node permission model: read access to t
 folder, no writes, no network, no child processes. "No network" holds whatever the manifest's
 `permissions.network` lists: a task reaches those hosts only through `t.http`, whose requests its
 job worker makes. Each process also runs under a heap limit (`plugins.maxHeapMegabytes` in
-`fdash.yaml`, default 256 MiB); a plugin that allocates past it ends as crashed (a host counts a
+`fdash.toml`, default 256 MiB); a plugin that allocates past it ends as crashed (a host counts a
 failure, a task or operation fails its job). WebAssembly linear memory is not part of that limit; fdash
 limits it for a WebAssembly plugin with `plugins.maxWasmMegabytes` (default 512 MiB).
 A plugin host whose resident memory (heap, WebAssembly memory and buffers together) is above
@@ -136,7 +136,7 @@ default; arrays default to empty.
 | `id`                                               | yes      | Plugin id: `^[a-z0-9][a-z0-9-]{0,63}$`. Also the folder name and the prefix of contribution ids. Built-in ids cannot be installed.                                                                                                                 |
 | `name`                                             | yes      | Name shown in fdash.                                                                                                                                                                                                                               |
 | `version`                                          | yes      | Semantic version of the plugin (`1.2.0`). An upgrade needs a different version.                                                                                                                                                                    |
-| `api`                                              | yes      | Versions of the plugin API the plugin works with, as an npm range (`^0.6.1`, `>=0.6.1 <0.8.0`). Checked at install and at every start.                                                                                                             |
+| `api`                                              | yes      | Versions of the plugin API the plugin works with, as an npm range (`^0.6.2`, `>=0.6.2 <0.8.0`). Checked at install and at every start.                                                                                                             |
 | `description`                                      |          | One or two sentences, shown on the plugins page and in the install dialog.                                                                                                                                                                         |
 | `entry`                                            |          | Server code.                                                                                                                                                                                                                                       |
 | `entry.server`                                     |          | The server module, relative (`dist/server.js`); `.js`, `.mjs` or `.wasm`. Without it the plugin is declarative only.                                                                                                                               |
@@ -297,38 +297,39 @@ for a version of the plugin API that fdash does not have (see [Versioning](#vers
 same for the plugin host, a task and an operation. New features arrive as new names; names are
 never reused.
 
-| Capability             | Needed for                                  |
-| ---------------------- | ------------------------------------------- |
-| `commands`             | command handlers                            |
-| `tasks`                | tasks                                       |
-| `files.read`           | `t.files` in tasks and operations           |
-| `job.progress`         | `t.progress`                                |
-| `job.ask`              | `t.ask`                                     |
-| `settings.read`        | `ctx.settings()`                            |
-| `kv.global`, `kv.user` | `ctx.kv` with the `global` or `user` scope  |
-| `log`                  | `ctx.log`                                   |
-| `http.fetch`           | `t.http` in tasks                           |
-| `vfs.provider`         | VFS providers                               |
-| `operation.streams`    | plugin operations                           |
-| `operation.download`   | the download role of an operation           |
-| `jobs.drafts`          | `actions.createDraft`                       |
-| `frame.v2`             | pages, frame protocol 2                     |
-| `frame.v1`             | withdrawn: frame protocol 1, use `frame.v2` |
-| `frame.viewer.showing` | `page.showing(path)` in a viewer            |
-| `frame.renditions`     | `page.rendition(path, edge)` in a viewer    |
-| `forms`                | `actions.openForm` (plugin API 0.5)         |
-| `columns`              | column values (plugin API 0.5)              |
-| `renditions`           | rendition handlers (thumbnails, previews)   |
-| `frame.settings`       | `page.settings()` in a page                 |
-| `frame.settings.set`   | `page.saveSettings(values)` in a page       |
-| `frame.text`           | `page.text(path)` in a viewer               |
-| `frame.state`          | `page.saveState(state)` in a page           |
-| `frame.tab`            | `contributes.pages`: pages in tabs          |
-| `screens`              | `contributes.screens`: described screens    |
-| `frame.drop`           | `page.onFilesDropped` in a page in a tab    |
-| `frame.tasks`          | `page.startTask()`, `page.onJob()`          |
-| `frame.kv`             | `page.kv` in a page                         |
-| `plan.edit`            | the operation `editFile` (plugin API 0.6.1) |
+| Capability                | Needed for                                             |
+| ------------------------- | ------------------------------------------------------ |
+| `commands`                | command handlers                                       |
+| `tasks`                   | tasks                                                  |
+| `files.read`              | `t.files` in tasks and operations                      |
+| `job.progress`            | `t.progress`                                           |
+| `job.ask`                 | `t.ask`                                                |
+| `settings.read`           | `ctx.settings()`                                       |
+| `kv.global`, `kv.user`    | `ctx.kv` with the `global` or `user` scope             |
+| `log`                     | `ctx.log`                                              |
+| `http.fetch`              | `t.http` in tasks                                      |
+| `vfs.provider`            | VFS providers                                          |
+| `operation.streams`       | plugin operations                                      |
+| `operation.download`      | the download role of an operation                      |
+| `jobs.drafts`             | `actions.createDraft`                                  |
+| `frame.v2`                | pages, frame protocol 2                                |
+| `frame.v1`                | withdrawn: frame protocol 1, use `frame.v2`            |
+| `frame.viewer.showing`    | `page.showing(path)` in a viewer                       |
+| `frame.viewer.neighbours` | `page.neighbours(path)` in a viewer (plugin API 0.6.2) |
+| `frame.renditions`        | `page.rendition(path, edge)` in a viewer               |
+| `forms`                   | `actions.openForm` (plugin API 0.5)                    |
+| `columns`                 | column values (plugin API 0.5)                         |
+| `renditions`              | rendition handlers (thumbnails, previews)              |
+| `frame.settings`          | `page.settings()` in a page                            |
+| `frame.settings.set`      | `page.saveSettings(values)` in a page                  |
+| `frame.text`              | `page.text(path)` in a viewer                          |
+| `frame.state`             | `page.saveState(state)` in a page                      |
+| `frame.tab`               | `contributes.pages`: pages in tabs                     |
+| `screens`                 | `contributes.screens`: described screens               |
+| `frame.drop`              | `page.onFilesDropped` in a page in a tab               |
+| `frame.tasks`             | `page.startTask()`, `page.onJob()`                     |
+| `frame.kv`                | `page.kv` in a page                                    |
+| `plan.edit`               | the operation `editFile` (plugin API 0.6.1)            |
 
 ### Renditions
 
@@ -666,6 +667,7 @@ const isPhone = page.device === "phone"; // anything else: treat it as a compute
 page.onFocus(() => element.focus());
 page.giveBackFocus();
 await page.showing(otherPath); // viewer moved to another file of its folder
+const around = await page.neighbours(file.path); // { index, count, first, previous?, next?, last }, or undefined
 const shown = await page.rendition(file.path, 1920); // a smaller image of the file, or undefined
 await page.call("listDirectory", { path }); // also: stat, invokeCommand, openPath, showMessage
 ```
@@ -675,6 +677,13 @@ as a menu would, and answers `null` as soon as fdash took it: the command's outc
 plan to confirm, a job) shows in fdash, not in the page. Call it when the user presses something in the page: while
 they are elsewhere it rejects with the code `CONFLICT`, and a form or a plan that comes after they left is discarded. The SDK checks every call's params before
 sending (a `FrameCallError` with `VALIDATION_ERROR` otherwise), and fdash checks them again.
+
+A viewer that goes from file to file asks `page.neighbours(path)` which one comes next (plugin API 0.6.2; list
+`frame.viewer.neighbours` in `capabilities.uses`; needs `permissions.fs`). It answers with the files this viewer opens, by the
+rules in its manifest, in the order the user sees: that of the list the viewer was opened from, with its hidden files and its filter. Without that
+list the user's settings for new tabs count. `path` always has a place, even when the list hides it. Ask again after each step
+and in `page.onNeighboursChanged(listener)`, which is called when the user sorts or filters the list or its files change.
+Do not list and sort the folder yourself, except where `page.neighbours` gives `undefined`: that fdash does not offer it.
 
 The user may move a viewer, or a [page in a tab](#pages-in-tabs), to a window of its own. Forms, previews of plans, questions of jobs and messages
 show there. The panels do not, so `openPath`, and `invokeCommand` with a command that opens a page or a screen, reject with a
@@ -835,7 +844,7 @@ viewers do, rather than leaving "Loading…" on screen. Give your own reads a ti
 The calls (`FRAME_RPC`): `listDirectory`, `stat` and `file.url` (need `permissions.fs`; in viewers only),
 `invokeCommand` (the plugin's own commands), `openPath`, `showMessage`, `viewer.showing`
 (capability `frame.viewer.showing`; `page.showing` resolves `false` when fdash does not offer
-it), `rendition.url` (capability `frame.renditions`, needs `permissions.fs`), `text.url` (capability `frame.text`, needs `permissions.fs`; behind `page.text`) and `state.save` (capability
+it), `viewer.neighbours` (capability `frame.viewer.neighbours`, needs `permissions.fs`), `rendition.url` (capability `frame.renditions`, needs `permissions.fs`), `text.url` (capability `frame.text`, needs `permissions.fs`; behind `page.text`) and `state.save` (capability
 `frame.state`). File content never travels in messages: read it from `fileUrl`, which stays valid for
 `expiresInSeconds` (at most an hour). fdash passes its theme as `--fd-*` CSS custom properties
 (`--fd-fg`, `--fd-list-bg`, `--fd-font-sans`, ...) at start and on every change; give each a
@@ -1081,6 +1090,7 @@ ui.table("Contacts", contacts, {
   within a group.
 - **Details of a row**: put the table into `ui.split([table], current && { key: current.id, title, parts, open, onClose })` and set `current` in `onCursor`. Set `open` only in
   `onOpen`, and back to `false` in `onClose`: with little room the details cover the list, and moving the cursor should not do that.
+  fdash uncovers the list itself as soon as the user goes back, before `onClose` has answered.
 - **`key` says which record the details are of**: the key of the row, or the keys of all rows they are of (`chosen.map(({ id }) => id)`, in any order). What
   is typed before the details of the next row are here goes into that row once they are; what comes too late for its own record never goes into
   another one, and fdash says so with the text. Set what `key` is made of at once in `onCursor` and `onSelect`, before any `await`; the log of the plugin warns otherwise.
@@ -1189,7 +1199,7 @@ with the same handshake, capabilities, calls, limits and crash handling as a Jav
 the rest of fdash cannot tell them apart. Pages stay HTML and JavaScript. fdash's own plugins with server code are
 such components (`plugins/`); the example in JavaScript is `templates/plugin`.
 
-**The interface** is the WIT package `fdash:plugin@0.6.1` in `packages/contracts/wit` of the fdash
+**The interface** is the WIT package `fdash:plugin@0.6.2` in `packages/contracts/wit` of the fdash
 repository, the same definition the SDK's TypeScript types are generated from. A component imports
 any of the host interfaces of the world `base` (`log`, `kv`, `settings`, `source`, `files`,
 `outputs`, `job`, `http`, `bytes`), exports `lifecycle` and the guest interfaces it contributes:
@@ -1198,9 +1208,9 @@ any of the host interfaces of the world `base` (`log`, `kv`, `settings`, `source
 package acme:word-count;
 
 world plugin {
-  include fdash:plugin/base@0.6.1;
-  export fdash:plugin/commands@0.6.1;
-  export fdash:plugin/tasks@0.6.1;
+  include fdash:plugin/base@0.6.2;
+  export fdash:plugin/commands@0.6.2;
+  export fdash:plugin/tasks@0.6.2;
 }
 ```
 
@@ -1335,12 +1345,12 @@ is installed already.
   package's name carries it); the template's `package.json` has none, and fdash's built-in plugins
   are checked to have none (`plugin-pages.test.ts`).
 - **The plugin API** is what fdash guarantees to plugins: the server interface (`fdash:plugin`), the messages of
-  pages, the manifest's meaning. It has one version (`PLUGIN_API_VERSION`, 0.6.1) and is experimental
+  pages, the manifest's meaning. It has one version (`PLUGIN_API_VERSION`, 0.6.2) and is experimental
   (`PLUGIN_API_STABILITY`) until 1.0. The version of fdash says nothing about plugins: a change they can notice
   always raises the version of the API.
 - **`api` in the manifest** is the range of API versions your plugin works with. fdash refuses a plugin whose range
-  contains none of the versions it implements (`PLUGIN_API_VERSIONS`: 0.6.1), at install and at start. The range
-  starts at the API version your SDK names: `^0.6.1`, or `^0.6.2` with an SDK made for 0.6.2. The harness and the
+  contains none of the versions it implements (`PLUGIN_API_VERSIONS`: 0.6.2), at install and at start. The range
+  starts at the API version your SDK names: `^0.6.2`, or `^0.6.3` with an SDK made for 0.6.3. The harness and the
   package script refuse another start and a pre-release, which the API never has. A plugin with pages only is protected by its range alone, as it has no server
   code that could report a version.
 - **An SDK** only helps to develop against one version of the API, which it names (`PLUGIN_API_VERSION` in

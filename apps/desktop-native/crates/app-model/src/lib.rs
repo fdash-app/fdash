@@ -30,8 +30,8 @@ pub mod view;
 mod workspace;
 
 pub use app::{
-    App, Effect, Event, Message, MessageTone, OpenMenu, PageAct, PointerButton, RowPress, Setup,
-    ThemeChoice,
+    App, Effect, Event, HALF, Message, MessageTone, OpenMenu, PageAct, PointerButton, RowPress,
+    Setup, ThemeChoice,
 };
 pub use catalogue::{Catalogue, Command, MenuKind};
 pub use chord::{KeyPress, canonical_chord};

@@ -249,6 +249,24 @@ describe("after a reload", () => {
     expect(again.entries().at).toBe(2);
   });
 
+  it("takes over the entry of what lay over the tab, so that one Back leaves it", () => {
+    const first = start(workspaceWith([page("p")]));
+    first.dispatch({ type: "navigate", location: work });
+    first.activate("p");
+    first.controller.pushBackEntry(() => undefined);
+    first.stop();
+    const again = start(workspaceWith([page("p")], "p"), first.history.reload("load-2"));
+    expect(again.entries()).toEqual({ at: 4, all: 4 });
+    // What lies over it again comes on top, without a click of the user.
+    const closed: string[] = [];
+    again.controller.pushBackEntry(() => closed.push("details"), true);
+    again.press("back");
+    expect([closed, again.left]).toEqual([["details"], []]);
+    again.press("back");
+    expect(again.left).toEqual(["p"]);
+    expect(again.entries().at).toBe(2);
+  });
+
   it("adds none when the browser has none", () => {
     const app = start(workspaceWith([page("p")], "p"));
     expect(app.entries()).toEqual({ at: 1, all: 1 });

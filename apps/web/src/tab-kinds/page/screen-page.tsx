@@ -83,7 +83,14 @@ export function ScreenPage({ tab, form, active, focusToken, onFocus, name, scree
             inert={phase.kind === "moving"}
           >
             <ScreenBoundary client={client}>
-              <ScreenDrawing tabId={tab.id} screen={screen} client={client} view={view} width={width} />
+              <ScreenDrawing
+                tabId={tab.id}
+                screen={screen}
+                client={client}
+                view={view}
+                isActive={active}
+                width={width}
+              />
             </ScreenBoundary>
           </div>
         )}

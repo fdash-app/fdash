@@ -7,7 +7,7 @@ use std::path::Path;
 
 use fdash_json::Json;
 
-const CONFIG: &str = "fdash.yaml";
+const CONFIG: &str = "fdash.toml";
 const SAMPLES: [(&str, &str); 4] = [
     (
         "Readme.txt",
@@ -34,22 +34,24 @@ pub(crate) fn prepare(state: &Path, home: &Path) -> io::Result<()> {
         if let Some(folder) = file.parent() {
             fs::create_dir_all(folder)?;
         }
-        fs::write(file, text)?;
+        // One that is there may have been changed.
+        if !file.exists() {
+            fs::write(file, text)?;
+        }
     }
     fs::write(config, config_text(&trial, home))
 }
 
 fn config_text(trial: &Path, home: &Path) -> String {
-    // A JSON string is also one of YAML.
+    // A JSON string is also a basic string of TOML.
     let text = |path: &Path| Json::from(path.display().to_string()).to_text();
     format!(
         "# What the fdash prototype may see. Only \"trial\" can be changed by it.\n\
-         version: 1\n\
-         roots:\n\
-         \x20 - id: trial\n    path: {}\n\
-         \x20 - id: home\n    path: {}\n    writable: false\n\
+         version = 1\n\n\
+         [[roots]]\nid = \"trial\"\npath = {}\n\n\
+         [[roots]]\nid = \"home\"\npath = {}\nwritable = false\n\n\
          # The prototype does not start without the next two lines.\n\
-         desktop:\n  drives: false\n",
+         [desktop]\ndrives = false\n",
         text(trial),
         text(home)
     )
@@ -60,18 +62,16 @@ pub(crate) fn check(state: &Path) -> Result<(), String> {
     let config = state.join(CONFIG);
     let text = fs::read_to_string(&config)
         .map_err(|error| format!("{} cannot be read: {error}", config.display()))?;
-    let mut lines = text
-        .lines()
-        .skip_while(|line| line.trim_end() != "desktop:");
+    let lines = text.lines().map(str::trim);
     let mut section = lines
-        .by_ref()
+        .skip_while(|line| *line != "[desktop]")
         .skip(1)
-        .take_while(|line| line.starts_with(' '));
-    if section.any(|line| line.trim() == "drives: false") {
+        .take_while(|line| !line.starts_with('['));
+    if section.any(|line| line == "drives = false") {
         return Ok(());
     }
     Err(format!(
-        "{} must say \"drives: false\" below \"desktop:\"; the prototype does not open whole drives",
+        "{} must say \"drives = false\" below \"[desktop]\"; the prototype does not open whole drives",
         config.display()
     ))
 }
@@ -95,10 +95,10 @@ mod tests {
         let state = folder.join("state");
         prepare(&state, &folder.join("home")).unwrap();
         check(&state).unwrap();
-        let config = fs::read_to_string(state.join("fdash.yaml")).unwrap();
-        let (trial, home) = config.split_once("- id: home").unwrap();
-        assert!(trial.contains("- id: trial"));
-        assert!(home.contains("writable: false"));
+        let config = fs::read_to_string(state.join("fdash.toml")).unwrap();
+        let (trial, home) = config.split_once("id = \"home\"").unwrap();
+        assert!(trial.contains("id = \"trial\""));
+        assert!(home.contains("writable = false"));
         assert!(state.join("trial/Readme.txt").is_file());
 
         // The second one leaves everything as it is.
@@ -106,7 +106,7 @@ mod tests {
         prepare(&state, &folder).unwrap();
         assert!(!state.join("trial/Readme.txt").exists());
         assert_eq!(
-            fs::read_to_string(state.join("fdash.yaml")).unwrap(),
+            fs::read_to_string(state.join("fdash.toml")).unwrap(),
             config
         );
         fs::remove_dir_all(folder).unwrap();
@@ -117,12 +117,12 @@ mod tests {
         let folder = folder("drives");
         assert!(check(&folder).is_err());
         for config in [
-            "roots: []\n",
-            "roots: []\ndesktop:\n  drives: true\n",
-            "roots: []\n# desktop:\n#   drives: false\n",
-            "desktop:\n  # drives: false\nroots: []\n",
+            "version = 1\n",
+            "[desktop]\ndrives = true\n",
+            "# [desktop]\n# drives = false\n",
+            "[desktop]\n# drives = false\n[limits]\ndrives = false\n",
         ] {
-            fs::write(folder.join("fdash.yaml"), config).unwrap();
+            fs::write(folder.join("fdash.toml"), config).unwrap();
             assert!(check(&folder).is_err(), "{config}");
         }
         fs::remove_dir_all(folder).unwrap();

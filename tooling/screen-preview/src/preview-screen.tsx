@@ -65,7 +65,14 @@ export function PreviewScreen(props: {
             <p className="p-4 text-muted-fg">Opening…</p>
           ) : (
             <ScreenBoundary client={screen}>
-              <ScreenDrawing tabId="preview" screen={SCREEN} client={screen} view={view} width={width} />
+              <ScreenDrawing
+                tabId="preview"
+                screen={SCREEN}
+                client={screen}
+                view={view}
+                isActive
+                width={width}
+              />
             </ScreenBoundary>
           )}
         </div>

@@ -4,14 +4,18 @@
 
 mod answers;
 
+use std::sync::Weak;
+
 use fdash_domain::{EntryName, VfsPath};
 
 use super::fit::Extent;
 use super::loading::{Loading, Trouble, Want};
 use super::show::PlacedPicture;
-use super::siblings::{Step, step_index};
+use super::siblings::{Step, is_image_name, step_index};
 use super::sources::{Picture, SizeLevel, fitted_size, is_too_small, needed_edge};
 use super::zoom::{Zoom, saved_zoom};
+use crate::listing::RowKind;
+use crate::rows::Rows;
 
 /// Where images are drawn.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -24,7 +28,7 @@ pub struct ImageStage {
 /// A question to the core; the answer to it comes under its number.
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) enum ImageAsk {
-    /// The images beside the opened one.
+    /// The images around the opened one, when no list shows them.
     Folder(VfsPath),
     Offer {
         ask: u64,
@@ -53,6 +57,9 @@ pub(crate) struct ImageViewer {
     pub(super) names: Vec<EntryName>,
     pub(super) at: usize,
     is_folder_asked: bool,
+    /// The rows followed last, and whether the shown image is one of them.
+    list: Option<Weak<[u32]>>,
+    is_listed: bool,
     level: SizeLevel,
     pub(super) stage: Option<ImageStage>,
     pub(super) zoom: Zoom,
@@ -86,6 +93,8 @@ impl ImageViewer {
             names: path.name().cloned().into_iter().collect(),
             at: 0,
             is_folder_asked: false,
+            list: None,
+            is_listed: false,
             level,
             stage: None,
             zoom: Zoom::Fit,
@@ -272,13 +281,29 @@ impl ImageViewer {
         self.cancelled.extend(asked);
     }
 
-    /// The images of the folder came; without the shown one it stays alone.
-    pub fn listed(&mut self, names: Vec<EntryName>) {
+    /// Steps through the images as a list has them, and anew when it has others or another order.
+    pub fn follow(&mut self, rows: &Rows) {
+        self.is_folder_asked = true;
+        let is_known = |mark: &Weak<[u32]>| rows.is_marked_by(mark);
+        if !self.list.as_ref().is_some_and(is_known) {
+            self.list = Some(rows.mark());
+            self.listed(rows);
+        }
+    }
+
+    /// The images of the folder; when the shown one is not among them, those known before stay.
+    pub fn listed(&mut self, rows: &Rows) {
+        let images = rows
+            .shown()
+            .filter(|entry| entry.kind == RowKind::File && is_image_name(&entry.text()));
+        let names: Vec<_> = images.map(|entry| entry.name.clone()).collect();
         let shown = self.names.get(self.at);
         let at = names.iter().position(|name| Some(name) == shown);
+        self.is_listed = at.is_some();
         if let Some(at) = at {
             self.names = names;
             self.at = at;
+            self.keep_beside();
         }
     }
 
@@ -296,6 +321,10 @@ impl ImageViewer {
             self.neighbours.push(Neighbour { name, loading });
         }
         self.at = to;
+        if !self.is_listed {
+            // The list may have this one.
+            self.list = None;
+        }
         let next = self.names.get(to).cloned();
         let held = self
             .neighbours

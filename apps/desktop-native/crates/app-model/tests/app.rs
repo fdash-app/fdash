@@ -398,6 +398,47 @@ fn a_folder_that_cannot_be_listed_says_why() {
     assert_eq!(cursor(&desk), "docs");
 }
 
+/// Whether each question for a folder came with a tag, since the last look.
+fn known(desk: &mut Desk) -> Vec<bool> {
+    let calls = std::mem::take(&mut desk.calls).into_iter();
+    calls
+        .filter_map(|call| match call {
+            CoreCall::List { known, .. } => Some(known.is_some()),
+            _ => None,
+        })
+        .collect()
+}
+
+#[test]
+fn an_unchanged_folder_is_not_sent_again() {
+    let mut desk = in_work();
+    assert_eq!(known(&mut desk), [false]);
+    desk.keys(&["Insert"]);
+    let (rows, chosen) = (names(&desk, Side::Left), marked(&desk));
+    desk.send(Event::WindowFocused);
+    assert_eq!(known(&mut desk), [true]);
+    assert_eq!(names(&desk, Side::Left), rows);
+    assert_eq!(marked(&desk), chosen);
+
+    // What is new comes, and has a tag of its own.
+    let files = desk.folders.get_mut("/work").unwrap();
+    files.push("new.txt".to_owned());
+    desk.send(Event::WindowFocused);
+    assert_eq!(names(&desk, Side::Left).len(), rows.len() + 1);
+    desk.send(Event::WindowFocused);
+    assert_eq!(known(&mut desk), [true, true]);
+    assert_eq!(names(&desk, Side::Left).len(), rows.len() + 1);
+
+    // Nothing is known of a folder that could not be read.
+    let files = desk.folders.remove("/work").unwrap();
+    desk.send(Event::WindowFocused);
+    assert!(matches!(desk.app.body(Side::Left), BodyView::Notice { .. }));
+    desk.folders.insert("/work".to_owned(), files);
+    desk.send(Event::WindowFocused);
+    assert_eq!(known(&mut desk), [true, false]);
+    assert_eq!(names(&desk, Side::Left).len(), rows.len() + 1);
+}
+
 #[test]
 fn the_rows_before_stay_until_the_next_folder_is_here() {
     let mut desk = in_work();
@@ -416,6 +457,8 @@ fn the_next_start_opens_the_same_tabs() {
     let mut desk = in_work();
     desk.keys(&["Alt+T", "ArrowDown", "Enter", "Tab", "Enter"]);
     desk.send(Event::SortBy(SortKey::Size));
+    desk.send(Event::Split(0.75));
+    desk.send(Event::Split(f32::NAN));
     let again = Desk::new(desk.session.clone());
     let titles = |desk: &Desk, side| {
         desk.app
@@ -427,6 +470,7 @@ fn the_next_start_opens_the_same_tabs() {
     for side in Side::BOTH {
         assert_eq!(titles(&again, side), titles(&desk, side));
     }
+    assert_eq!(again.app.split(), 0.75);
     assert_eq!(again.app.active_side(), Side::Right);
     assert_eq!(again.app.columns(Side::Right)[2].descending, Some(false));
     // Text that is no session starts anew.

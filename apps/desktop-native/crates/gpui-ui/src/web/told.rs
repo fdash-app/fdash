@@ -22,11 +22,17 @@ impl WebLayer {
             // Alt goes to neither: alone it would open a menu of the browser.
             WebViewEvent::Key(key) if key.code == ALT => return,
             WebViewEvent::Key(_) | WebViewEvent::FocusLeaves(_) => PageAct::FocusTaken,
-            WebViewEvent::Failed(error) => return self.fail(page, error, cx),
+            WebViewEvent::Failed(error) | WebViewEvent::Crashed(error) => {
+                return self.fail(page, error, cx);
+            }
             // A page that does not load meets its start limit; what it may not do has no further answer.
             WebViewEvent::Loaded(_) | WebViewEvent::Refused(_) | WebViewEvent::Download(_) => {
                 return;
             }
+            #[cfg(target_os = "linux")]
+            event => return self.handed(page, event, cx),
+            #[cfg(not(target_os = "linux"))]
+            WebViewEvent::Picture(_) | WebViewEvent::Cursor(_) | WebViewEvent::Typing(_) => return,
         };
         self.send(page, act, cx);
     }
@@ -50,8 +56,9 @@ impl WebLayer {
             let relay = format!("{PAGE_ORIGIN}{RELAY}");
             browser.view.load(&relay)
         });
-        if let Some(Err(error)) = loading {
-            self.fail(page, error, cx);
+        match loading {
+            Some(Err(error)) => self.fail(page, error, cx),
+            _ => self.watch(page, cx),
         }
     }
 }

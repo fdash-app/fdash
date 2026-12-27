@@ -51,7 +51,7 @@ test("Standard mouse selection opens only fdash's menu when the browser asks on 
   const app = new FdashApp(page);
   await openSrc(app);
   await app.openSettings();
-  await app.settings.chooseMouseSelection("Standard");
+  await app.settings.chooseMouseSelection("Selects");
   await app.settings.save();
   await app.mouse.watchNativeMenus();
   await app.mouse.rightClickAsWindows(await pointOn(app.left.row("c.txt")));

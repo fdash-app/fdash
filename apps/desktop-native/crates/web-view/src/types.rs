@@ -50,6 +50,20 @@ pub struct WebViewOptions {
     pub scale: f64,
     /// The keys that the app wants even while a page has the focus. The page does not get them.
     pub is_app_key: Box<dyn Fn(&Key) -> bool>,
+    /// The page shall lie below what the app draws, whose window has to be transparent in its place. Linux: only with
+    /// Wayland; [`WebView::is_below`](crate::WebView::is_below) tells whether it does. Windows: only when GPUI draws
+    /// above child windows (`vendor/gpui_renderer_d3d11`).
+    pub is_below: bool,
+    /// Windows, below the window: the page is a layer that gets its mouse, touch and pen from this crate, and has no
+    /// window of the browser.
+    pub is_layer: bool,
+}
+
+/// A finished picture of the page: rows of blue, green, red, alpha.
+pub struct Picture {
+    pub width: u32,
+    pub height: u32,
+    pub bytes: Vec<u8>,
 }
 
 /// A key that went down in a page.
@@ -129,6 +143,14 @@ pub enum WebViewEvent {
     /// Tab went past the end of the page.
     FocusLeaves(Leaving),
     FocusWent,
+    /// Linux: what to draw in the place of the page. The next one comes after `WebView::drawn`.
+    Picture(Picture),
+    /// Linux: the pointer over the page looks like this, by its name in CSS.
+    Cursor(String),
+    /// Linux: a text field of the page has the focus, with its caret in the page, or none has it any more.
+    Typing(Option<Place>),
+    /// Linux: the process of the page ended. Loading starts another one.
+    Crashed(String),
     /// A process of the web view ended, or it could not start.
     Failed(String),
 }

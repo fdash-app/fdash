@@ -142,7 +142,7 @@ describe("PluginFrame", () => {
     const element = screen.getByTestId("viewer-page");
     expect(element.getAttribute("title")).toBe("Text viewer");
     expect(element.getAttribute("sandbox")).toBe("allow-scripts");
-    expect(element.getAttribute("referrerpolicy")).toBe("no-referrer");
+    expect(element.getAttribute("referrerpolicy")).toBe("strict-origin");
   });
 
   it("keeps its element and place while hidden, out of reach", () => {

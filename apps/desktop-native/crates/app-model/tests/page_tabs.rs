@@ -9,6 +9,7 @@
 mod support;
 
 use fdash_app_model::image::Extent;
+use fdash_app_model::page::PAGE_API;
 use fdash_app_model::view::{BodyView, PageView};
 use fdash_app_model::{CoreCall, Event, PageAct, PluginAsk, Side};
 use fdash_contracts::{Contract as _, JobDto};
@@ -152,7 +153,8 @@ fn a_pdf_opens_in_the_page_of_its_viewer() {
     let page = shown(&desk);
     assert_eq!(page.side, Some(Side::Right));
     assert_eq!(page.label, "a.pdf, PDF viewer");
-    let address = "https://fdash.localhost/api/v1/plugins/pdf-viewer/1.2.0/assets/dist/ui/index.html#--fd-fg=%23111";
+    let address =
+        format!("{PAGE_API}/plugins/pdf-viewer/1.2.0/assets/dist/ui/index.html#--fd-fg=%23111");
     assert_eq!(page.address, address);
     assert_eq!((problem(&desk), desk.focused), (None, None));
     made(&mut desk, page.id);
@@ -167,7 +169,7 @@ fn a_pdf_opens_in_the_page_of_its_viewer() {
     assert_eq!(init.get("token").text().unwrap(), TOKEN);
     assert_eq!(init.get("file").get("displayName").text().unwrap(), "a.pdf");
     let url = init.get("fileUrl").get("url").text().unwrap();
-    assert_eq!(url, "https://fdash.localhost/api/v1/fs/cap?token=abc.def");
+    assert_eq!(url, format!("{PAGE_API}/fs/cap?token=abc.def"));
     assert_eq!(desk.focused, Some(page.id));
     focus(&mut desk);
     assert_eq!(kinds(&desk).last().unwrap(), "focus.enter");

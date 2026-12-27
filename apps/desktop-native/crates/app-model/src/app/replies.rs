@@ -58,9 +58,10 @@ impl App {
         match (waiting, result) {
             (Waiting::Settings, Ok(CoreReply::Settings(settings))) => self.use_settings(&settings),
             (Waiting::Jobs, Ok(CoreReply::Jobs(jobs))) => self.jobs.replace_all(jobs),
-            (Waiting::Folder(tab), Ok(CoreReply::Entries(entries))) => {
-                self.listed(&tab, call, entries);
+            (Waiting::Folder(tab), Ok(CoreReply::Entries { entries, tag })) => {
+                self.listed(&tab, call, entries, tag);
             }
+            (Waiting::Folder(tab), Ok(CoreReply::SameEntries)) => self.is_as_before(&tab, call),
             (Waiting::Folder(tab), Err(failure)) => self.not_listed(&tab, call, &failure),
             (Waiting::Text(tab, question), result) => self.text_answered(&tab, question, result),
             (Waiting::TextOptions, result) => self.options_answered(result),

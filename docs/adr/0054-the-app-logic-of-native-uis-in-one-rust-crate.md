@@ -27,13 +27,12 @@ The drawing has to stay small and replaceable without making it hard to read.
    plugins are shown in a web view, in the same sandboxed frame and over the same protocol as in the web app, served by
    the core through the app and not over the network.
 8. The web view is a crate of its own that knows nothing of fdash. On Windows it is WebView2 in a child window, started
-   with the first page and ended with the last. What GPUI draws over it gets a hole cut into it.
-   Decided to follow: GPUI draws above that window, with a patched renderer, and holes stay as the fallback.
+   with the first page and ended with the last. GPUI draws above that window, with a copy of its renderer in which one value is changed
+   (`vendor/gpui_renderer_d3d11`), so menus and dialogs lie over a page. Holes cut into the page stay as the fallback.
 9. Windows is the first version (owner, 2026-12-26). Every finished part is also built, tested and started on Linux as we
    go, in a container without a graphics card, so that faults do not pile up. A small fault that only Linux has is fixed
    at once, a larger one is written down with what a user would see. A plugin's page on Linux is drawn by the WebKitGTK 4.1 of
-   the distribution in a helper process and shown as a layer below the window, with WPE WebKit as a second build (tried on the
-   branch `proto/pdf-on-wayland`).
+   the distribution in a helper process and shown as a layer below the window, with WPE WebKit as a second build. On X11 the app draws its pictures.
 10. The native image viewer shows only the renditions the core makes (ADR-0034). The app brings no image decoder beyond
     those GPUI has already.
 
@@ -65,8 +64,10 @@ The drawing has to stay small and replaceable without making it hard to read.
   cover.
 - An open page costs a browser: 6 processes and 150 to 180 MB on Windows, given back when it closes. Described screens
   (ADR-0050) cost none and stay the better way for plugins.
-- Holes are rectangles with hard edges, and every new kind of popup has to use them.
-- The app has no web view on Linux yet; one was tried and works (decision 9).
+- The copy of GPUI's renderer has to be made again at every update of GPUI, until GPUI has the option itself; the check of the
+  native workspace fails when it is forgotten.
+- While a page is shown the window is transparent, and all its text is smoothed in grey instead of in colour.
+- On Linux pages need the distribution's `webkit2gtk-4.1`; without it the app runs and says so.
 - Image formats without a rendition (GIF, BMP, AVIF, SVG, ICO) open in the image viewer's page and so cost a browser, until
   the core's plugin `renditions` makes renditions of them. Nothing is sharper than the largest rendition, 2,048 pixels.
 - Pages of plugins were built into the app without a screen; a look on a real one comes before a release.

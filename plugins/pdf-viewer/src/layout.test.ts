@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { FIT_WIDTH, pageInView, percent, savedView, scaleOf, stepZoom } from "./layout.ts";
+import {
+  FIT_WIDTH,
+  middleAfter,
+  pageInView,
+  percent,
+  placeAfter,
+  savedView,
+  scaleOf,
+  stepZoom,
+} from "./layout.ts";
 
 describe("layout", () => {
   it("fits the page width, up to twice the page's size", () => {
@@ -26,6 +35,14 @@ describe("layout", () => {
     expect(percent(1.25)).toBe("125 %");
   });
 
+  it("keeps the part of a page at the top of the view when the page moves or grows", () => {
+    // Into the page: the same part of it.
+    expect(placeAfter(150, { top: 100, height: 200 }, { top: 300, height: 400 })).toBe(400);
+    // The page begins further down: the distance to it stays.
+    expect(placeAfter(90, { top: 100, height: 200 }, { top: 300, height: 400 })).toBe(290);
+    expect(placeAfter(0, { top: 0, height: 0 }, { top: 0, height: 400 })).toBe(0);
+  });
+
   it("reads a saved view back, and starts fitted on page one for anything else", () => {
     const zoom = { kind: "scale", scale: 1.5 } as const;
     expect(savedView({ page: 4, zoom })).toEqual({ page: 4, zoom });
@@ -33,5 +50,14 @@ describe("layout", () => {
     for (const state of [undefined, null, "x", [], { page: -1, zoom: { kind: "scale", scale: 900 } }]) {
       expect(savedView(state)).toEqual({ page: 0, zoom: FIT_WIDTH });
     }
+  });
+});
+
+describe("the place to the side after a zoom", () => {
+  it("keeps the middle of the view on the same part of the page", () => {
+    // It fitted the view, and is twice as wide now.
+    expect(middleAfter(0, 400, { left: 10, width: 380 }, { left: 10, width: 760 })).toBe(190);
+    expect(middleAfter(300, 400, { left: 10, width: 1000 }, { left: 10, width: 2000 })).toBe(790);
+    expect(middleAfter(190, 400, { left: 10, width: 760 }, { left: 100, width: 200 })).toBe(0);
   });
 });

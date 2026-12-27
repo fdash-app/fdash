@@ -1,25 +1,23 @@
-//! The window the web view lives in: a child of the app's, so that it moves and hides with it, may have holes and shows
-//! the background of the theme before the browser draws.
+//! The window the web view lives in: a child of the app's, so that it moves and hides with it and may have holes. What it
+//! paints itself is never seen: GPUI's window has no picture for its children to paint into, only layers.
 
 use std::sync::OnceLock;
 
-use windows::Win32::Foundation::{COLORREF, HWND, LPARAM, LRESULT, RECT, WPARAM};
+use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, RECT, WPARAM};
 use windows::Win32::Graphics::Gdi::{
-    CombineRgn, CreateRectRgn, CreateSolidBrush, DeleteObject, FillRect, HDC, HRGN, InvalidateRect,
-    RGN_DIFF, SetWindowRgn,
+    CombineRgn, CreateRectRgn, DeleteObject, HRGN, RGN_DIFF, SetWindowRgn,
 };
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
-use windows::Win32::UI::Input::KeyboardAndMouse::SetFocus;
+use windows::Win32::UI::Input::KeyboardAndMouse::{EnableWindow, SetFocus};
 use windows::Win32::UI::WindowsAndMessaging::{
-    CreateWindowExW, DefWindowProcW, DestroyWindow, GWLP_USERDATA, GetClientRect,
-    GetWindowLongPtrW, RegisterClassExW, SW_HIDE, SW_SHOWNA, SWP_NOACTIVATE, SWP_NOZORDER,
-    SetWindowLongPtrW, SetWindowPos, ShowWindow, WINDOW_EX_STYLE, WM_ERASEBKGND, WNDCLASSEXW,
-    WS_CHILD, WS_CLIPCHILDREN, WS_CLIPSIBLINGS, WS_VISIBLE,
+    CS_DBLCLKS, CreateWindowExW, DefWindowProcW, DestroyWindow, GetClientRect, RegisterClassExW,
+    SW_HIDE, SW_SHOWNA, SWP_NOACTIVATE, SWP_NOZORDER, SetWindowPos, ShowWindow, WINDOW_EX_STYLE,
+    WNDCLASSEXW, WS_CHILD, WS_CLIPCHILDREN, WS_CLIPSIBLINGS, WS_VISIBLE,
 };
 use windows::core::{Error, PCWSTR, Result, w};
 
+use super::input;
 use crate::Place;
-use crate::rules::color_number;
 
 const CLASS: PCWSTR = w!("FdashWebView");
 
@@ -30,7 +28,7 @@ pub(super) struct Container {
 }
 
 impl Container {
-    pub fn new(parent: HWND, place: Place, background: [u8; 3]) -> Result<Self> {
+    pub fn new(parent: HWND, place: Place) -> Result<Self> {
         register()?;
         // SAFETY: the class is registered and the parent is a window of this thread; no pointer is kept.
         let window = unsafe {
@@ -49,22 +47,11 @@ impl Container {
                 None,
             )
         }?;
-        let container = Self { window, parent };
-        container.color(background);
-        Ok(container)
+        Ok(Self { window, parent })
     }
 
     pub fn window(&self) -> HWND {
         self.window
-    }
-
-    pub fn color(&self, color: [u8; 3]) {
-        let color = color_number(color) as isize;
-        // SAFETY: our window; the number is a colour and never read as a pointer.
-        unsafe {
-            SetWindowLongPtrW(self.window, GWLP_USERDATA, color);
-            let _ = InvalidateRect(Some(self.window), None, true);
-        }
     }
 
     pub fn place(&self, place: Place) -> Result<()> {
@@ -85,6 +72,11 @@ impl Container {
     pub fn show(&self, is_shown: bool) {
         // SAFETY: our window. What is returned says whether it was seen before.
         let _ = unsafe { ShowWindow(self.window, if is_shown { SW_SHOWNA } else { SW_HIDE }) };
+    }
+
+    pub fn enable(&self, is_enabled: bool) {
+        // SAFETY: our window. Windows gives the mouse of a disabled window to its parent.
+        let _ = unsafe { EnableWindow(self.window, is_enabled) };
     }
 
     /// Leaves `holes` out, from the corner of this window: there the app's drawing is seen and gets the mouse.
@@ -144,6 +136,7 @@ fn register() -> Result<()> {
         let id = unsafe {
             let class = WNDCLASSEXW {
                 cbSize: u32::try_from(size_of::<WNDCLASSEXW>()).ok()?,
+                style: CS_DBLCLKS,
                 lpfnWndProc: Some(procedure),
                 hInstance: GetModuleHandleW(None).ok()?.into(),
                 lpszClassName: CLASS,
@@ -165,26 +158,8 @@ unsafe extern "system" fn procedure(
     wide: WPARAM,
     long: LPARAM,
 ) -> LRESULT {
-    if message == WM_ERASEBKGND {
-        #[expect(
-            clippy::cast_possible_truncation,
-            clippy::cast_sign_loss,
-            reason = "24 bits of colour"
-        )]
-        // SAFETY: for this message `wide` is the context to paint in; the brush is made and deleted here.
-        unsafe {
-            let color = COLORREF(GetWindowLongPtrW(window, GWLP_USERDATA) as u32);
-            let mut client = RECT::default();
-            let _ = GetClientRect(window, &raw mut client);
-            let brush = CreateSolidBrush(color);
-            FillRect(
-                HDC(std::ptr::with_exposed_provenance_mut(wide.0)),
-                &raw const client,
-                brush,
-            );
-            let _ = DeleteObject(brush.into());
-        }
-        return LRESULT(1);
+    if let Some(result) = input::forward(window, message, wide, long) {
+        return result;
     }
     // SAFETY: the arguments are passed on as they came.
     unsafe { DefWindowProcW(window, message, wide, long) }

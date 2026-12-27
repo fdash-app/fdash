@@ -32,8 +32,16 @@ export interface RecordTableProps {
   readonly tall: boolean;
   /** As high as its rows, up to so many; else it fills the place it stands in. */
   readonly mostRows?: number | undefined;
-  /** The row under the cursor, -1 for none, and the column where it moves from cell to cell. */
-  readonly cursor: { readonly index: number; readonly column: string | undefined };
+  /**
+   * The row under the cursor, -1 for none, and the column where it moves from cell to cell. `asked` changes whenever a
+   * key asks for the cursor: it comes into view then, also where it stays. `row`: the id of the row, also while it is not known.
+   */
+  readonly cursor: {
+    readonly index: number;
+    readonly row?: string | undefined;
+    readonly column: string | undefined;
+    readonly asked: number;
+  };
   readonly sort: { readonly column: string; readonly dir: "asc" | "desc" } | undefined;
   readonly strings: RecordStrings;
   readonly editor: RecordEditor | undefined;
@@ -82,7 +90,10 @@ export function RecordTable(props: RecordTableProps) {
     scroll,
     place,
     loaded: rowCount > 0,
+    rowIdAt: (index) => rowAt(index)?.id,
     cursorIndex: cursor.index,
+    cursorFor: cursor.row,
+    cursorAsked: cursor.asked,
     height,
     rowHeight,
   });

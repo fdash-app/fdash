@@ -8,7 +8,8 @@ const repo = fileURLToPath(new URL("../../../", import.meta.url));
 const template = join(repo, "templates/plugin");
 
 /** The template's package script in a copy of the template, with the SDK's sources. */
-describe("the template's package script", () => {
+// Each case starts a process, which takes seconds on a machine that is busy.
+describe("the template's package script", { timeout: 60_000 }, () => {
   let folder: string;
   let sdk: string;
   let manifest: Record<string, unknown>;

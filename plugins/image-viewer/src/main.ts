@@ -1,5 +1,6 @@
 import { openViewer, pageElement, viewerChrome } from "@fdash-app/plugin-sdk/web";
 import { attachGestures } from "./gestures.ts";
+import { imageSteps } from "./image-steps.ts";
 import { RenditionStore } from "./rendition-store.ts";
 import { sizeSettings } from "./sources.ts";
 import { ImageViewer, type ViewerElements } from "./viewer.ts";
@@ -114,7 +115,8 @@ async function start(): Promise<void> {
   const opened = await openViewer(window, { region: stage, chrome, noFile: "No image to show." });
   if (opened === undefined) return;
   const settings = sizeSettings(await opened.page.settings(), opened.page.device);
-  const viewer = new ImageViewer(opened.page, opened.file, { elements, chrome }, store, settings);
+  const steps = imageSteps(opened.page);
+  const viewer = new ImageViewer(opened.page, opened.file, { elements, chrome }, store, settings, steps);
   opened.page.onContext(({ settings: now, device }) => {
     if (now !== undefined) viewer.setSizes(sizeSettings(now, device));
   });
@@ -132,8 +134,9 @@ async function start(): Promise<void> {
   });
   new ResizeObserver(() => viewer.layout()).observe(stage);
   window.addEventListener("pagehide", () => store.clear());
+  opened.page.onNeighboursChanged(() => void viewer.lookAround());
   await viewer.show();
-  await viewer.loadSiblings();
+  await viewer.lookAround();
 }
 
 void start();

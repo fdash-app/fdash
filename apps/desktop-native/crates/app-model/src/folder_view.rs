@@ -3,6 +3,8 @@
 use std::cell::Cell;
 use std::sync::Arc;
 
+use fdash_contracts::ListingTag;
+
 use crate::folder::{FolderTab, RowName, ViewOptions};
 use crate::listing::{Entry, NameOrder};
 use crate::place::Place;
@@ -21,6 +23,8 @@ pub(crate) struct FolderView {
     pub listing: Listing,
     options: ViewOptions,
     entries: Arc<[Entry]>,
+    /// Stands for `entries`; without one all of the folder is asked for.
+    pub tag: Option<ListingTag>,
     all: Rows,
     shown: Rows,
     pub filter: Option<String>,
@@ -44,6 +48,7 @@ impl FolderView {
             listing: Listing::Loading,
             options: ViewOptions::default(),
             entries: Arc::default(),
+            tag: None,
             all: Rows::default(),
             shown: Rows::default(),
             filter: None,
@@ -87,8 +92,15 @@ impl FolderView {
         self.options == options
     }
 
-    pub fn show(&mut self, entries: Arc<[Entry]>, folder: &mut FolderTab, names: &NameOrder) {
+    pub fn show(
+        &mut self,
+        entries: Arc<[Entry]>,
+        tag: Option<ListingTag>,
+        folder: &mut FolderTab,
+        names: &NameOrder,
+    ) {
         self.entries = entries;
+        self.tag = tag;
         self.listing = Listing::Ready;
         self.before = None;
         self.call = None;
@@ -106,6 +118,7 @@ impl FolderView {
         self.listing = Listing::Failed(message);
         self.before = None;
         self.call = None;
+        self.tag = None;
         self.shown = Rows::default();
     }
 

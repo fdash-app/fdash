@@ -262,10 +262,7 @@ mod tests {
     #[test]
     fn a_token_travels_in_a_whole_address() {
         let address = with_token("/fs/cap", "a.b+c");
-        assert_eq!(
-            address,
-            "https://fdash.localhost/api/v1/fs/cap?token=a.b%2Bc"
-        );
+        assert_eq!(address, format!("{PAGE_API}/fs/cap?token=a.b%2Bc"));
         assert!(FrameFileUrlResult::parse(Json::Null).is_err());
     }
 }

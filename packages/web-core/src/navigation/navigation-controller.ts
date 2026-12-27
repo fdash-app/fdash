@@ -31,6 +31,7 @@ import { addressNamesFolder, addressOf, pathTextOfAddress } from "./folder-addre
 import { encodeHistoryEntry } from "./history-entry.ts";
 import { folderChanges, replayActions } from "./replay.ts";
 import {
+  isLeftOver,
   LEAVE_ENTRY,
   popped,
   pushBackEntry,
@@ -58,8 +59,9 @@ export interface BackEntries {
   /**
    * Back runs `onBack` once instead of changing folders. The returned function removes the entry
    * when it is no longer needed, without running `onBack`; it does nothing once the entry was used.
+   * `unasked`: perhaps no click or key of the user is behind it, so the browser may pass over the entry below it.
    */
-  pushBackEntry(onBack: () => void): () => void;
+  pushBackEntry(onBack: () => void, unasked?: boolean): () => void;
 }
 
 /** What the address the page was loaded with names: a folder, or why it cannot be shown. */
@@ -119,8 +121,8 @@ export class NavigationController implements BackEntries {
     this.#previous = this.#workspace.getState();
     const stopWorkspace = this.#workspace.subscribe(this.#changed);
     const stopHistory = this.#history.onPop(this.#popped);
-    // After a reload the browser may still show the entry of the viewer that is open.
-    if (this.#state().entry.backEntry === LEAVE_ENTRY) this.#holdLeave(true);
+    // After a reload the browser may still show the entry of the viewer that is open, or of what lay over it.
+    if (isLeftOver(this.#state())) this.#holdLeave(true);
     this.#showActiveFolder();
     return () => {
       stopWorkspace();
@@ -128,11 +130,11 @@ export class NavigationController implements BackEntries {
     };
   }
 
-  readonly pushBackEntry = (onBack: () => void): (() => void) => {
+  readonly pushBackEntry = (onBack: () => void, unasked = false): (() => void) => {
     const id = `${this.#history.loadId}:${this.#nextBackId}`;
     this.#nextBackId += 1;
     this.#backHandlers.set(id, onBack);
-    this.#step(pushBackEntry(this.#state(), id));
+    this.#step(pushBackEntry(this.#state(), id, unasked));
     return () => {
       if (this.#backHandlers.delete(id)) this.#step(removeBackEntry(this.#state(), id));
     };

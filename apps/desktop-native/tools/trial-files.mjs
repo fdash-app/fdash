@@ -7,7 +7,7 @@ const PLUGIN = join(dirname(fileURLToPath(import.meta.url)), "trial-plugin");
 const PAGES = 40;
 /** Two pictures of 8 x 8 pixels, red and blue. */
 const GIF =
-  "R0lGODlhCAAIAPAAAP8AAAAA/yH/C05FVFNDQVBFMi4wAwEAAAAh+QQAMgAAACwAAAAACAAIAAACB4SPqcvtXQAh+QQAMgAAACwAAAAACAAIAAACB4yPqcvtXQA7";
+  "R0lGODlhCAAIAJEAAP8AAAAA/wAAAAAAACH/C05FVFNDQVBFMi4wAwEAAAAh+QQEMgAAACwAAAAACAAIAAACJQQIECBAgAABAgQIECBAgAABAgQIECBAgAABAgQIECBAgAABAgUAIfkEBDIAAAAsAAAAAAgACAAAAiVMmDBhwoQJEyZMmDBhwoQJEyZMmDBhwoQJEyZMmDBhwoQJEyYFADs=";
 const SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300"><rect width="400" height="300" fill="#2a7"/><circle cx="200" cy="150" r="90" fill="#fc3"/></svg>`;
 
 /** A PDF of plain text: enough pages to scroll. */
@@ -58,7 +58,7 @@ export async function makeTrialFolder(folder) {
   const lines = Array.from({ length: 2000 }, (_, line) => `Line ${String(line + 1)} of an invented text.`);
   await writeFile(join(files, "Notes.txt"), lines.join("\n"));
   await writeFile(
-    join(folder, "native/fdash.yaml"),
-    `roots:\n  - id: files\n    label: Files\n    path: ${JSON.stringify(files)}\ndesktop:\n  drives: false\n`,
+    join(folder, "native/fdash.toml"),
+    `[[roots]]\nid = "files"\nlabel = "Files"\npath = ${JSON.stringify(files)}\n[desktop]\ndrives = false\n`,
   );
 }

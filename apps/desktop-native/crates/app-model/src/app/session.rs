@@ -35,6 +35,7 @@ impl App {
             ("active", index_json(self.workspace.active.index())),
             ("home", place_json(self.home.as_ref())),
             ("options", options_json(self.defaults)),
+            ("split", Json::Number(f64::from(self.split))),
         ]);
         session.to_text()
     }
@@ -49,6 +50,7 @@ impl App {
         }
         self.home = place(&session, "home");
         self.defaults = options(field(&session, "options"));
+        self.read_split(&session);
         let mut panels = Vec::new();
         for panel in items(field(&session, "panels")).take(2) {
             let mut tabs = items(field(panel, "tabs"))
@@ -87,6 +89,13 @@ impl App {
         };
         workspace.active = active;
         self.workspace = workspace;
+    }
+
+    #[expect(clippy::cast_possible_truncation, reason = "a part of the window")]
+    fn read_split(&mut self, session: &Json) {
+        if let Some(left) = number(session, "split") {
+            self.set_split(left as f32);
+        }
     }
 
     fn read_tab(&mut self, json: &Json) -> Tab {

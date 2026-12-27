@@ -27,7 +27,7 @@ pub struct CarriedScreen {
     pub session: WireText,
     pub said: u64,
     pub pressed: u64,
-    pub closed: Vec<CarriedScreenClosedItem>,
+    pub closed: CarriedScreenClosed,
     pub folded: Vec<CarriedScreenFoldedItem>,
     pub tables: Vec<CarriedTable>,
     pub texts: Vec<CarriedText>,
@@ -49,7 +49,7 @@ pub static CARRIED_SCREEN_SCHEMA: Schema = Schema::Object { others: OtherFields:
     Field { name: "session", required: true, schema: &Schema::Text { format: None, checks: &[TextCheck::Length(LengthCheck { bound: Bound::Min, limit: 1, message: None })] } },
     Field { name: "said", required: true, schema: &Schema::Number { whole: true, checks: &[NumberCheck { bound: Bound::Min, limit: 0.0, inclusive: true }] } },
     Field { name: "pressed", required: true, schema: &Schema::Number { whole: true, checks: &[NumberCheck { bound: Bound::Min, limit: 0.0, inclusive: true }] } },
-    Field { name: "closed", required: true, schema: &Schema::List { item: &CARRIED_SCREEN_CLOSED_ITEM_SCHEMA, checks: &[] } },
+    Field { name: "closed", required: true, schema: &CARRIED_SCREEN_CLOSED_SCHEMA },
     Field { name: "folded", required: true, schema: &Schema::List { item: &CARRIED_SCREEN_FOLDED_ITEM_SCHEMA, checks: &[] } },
     Field { name: "tables", required: true, schema: &Schema::List { item: &CARRIED_TABLE_SCHEMA, checks: &[] } },
     Field { name: "texts", required: true, schema: &Schema::List { item: &CARRIED_TEXT_SCHEMA, checks: &[] } },
@@ -57,17 +57,49 @@ pub static CARRIED_SCREEN_SCHEMA: Schema = Schema::Object { others: OtherFields:
 ] };
 
 #[derive(Debug, Clone, PartialEq)]
-pub struct CarriedScreenClosedItem {
+pub struct CarriedScreenClosed {
+    pub dialogs: Vec<CarriedScreenClosedDialogsItem>,
+    pub records: Vec<CarriedScreenClosedRecordsItem>,
+}
+
+wire_object!(CarriedScreenClosed = CARRIED_SCREEN_CLOSED_SCHEMA, [], {
+    required dialogs "dialogs",
+    required records "records",
+});
+
+pub static CARRIED_SCREEN_CLOSED_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
+    Field { name: "dialogs", required: true, schema: &Schema::List { item: &CARRIED_SCREEN_CLOSED_DIALOGS_ITEM_SCHEMA, checks: &[] } },
+    Field { name: "records", required: true, schema: &Schema::List { item: &CARRIED_SCREEN_CLOSED_RECORDS_ITEM_SCHEMA, checks: &[] } },
+] };
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct CarriedScreenClosedDialogsItem {
     pub id: WireText,
     pub n: u64,
 }
 
-wire_object!(CarriedScreenClosedItem = CARRIED_SCREEN_CLOSED_ITEM_SCHEMA, [], {
+wire_object!(CarriedScreenClosedDialogsItem = CARRIED_SCREEN_CLOSED_DIALOGS_ITEM_SCHEMA, [], {
     required id "id",
     required n "n",
 });
 
-pub static CARRIED_SCREEN_CLOSED_ITEM_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
+pub static CARRIED_SCREEN_CLOSED_DIALOGS_ITEM_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
+    Field { name: "id", required: true, schema: &Schema::Text { format: None, checks: &[TextCheck::Length(LengthCheck { bound: Bound::Min, limit: 1, message: None })] } },
+    Field { name: "n", required: true, schema: &Schema::Number { whole: true, checks: &[NumberCheck { bound: Bound::Min, limit: 0.0, inclusive: true }] } },
+] };
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct CarriedScreenClosedRecordsItem {
+    pub id: WireText,
+    pub n: u64,
+}
+
+wire_object!(CarriedScreenClosedRecordsItem = CARRIED_SCREEN_CLOSED_RECORDS_ITEM_SCHEMA, [], {
+    required id "id",
+    required n "n",
+});
+
+pub static CARRIED_SCREEN_CLOSED_RECORDS_ITEM_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
     Field { name: "id", required: true, schema: &Schema::Text { format: None, checks: &[TextCheck::Length(LengthCheck { bound: Bound::Min, limit: 1, message: None })] } },
     Field { name: "n", required: true, schema: &Schema::Number { whole: true, checks: &[NumberCheck { bound: Bound::Min, limit: 0.0, inclusive: true }] } },
 ] };
@@ -517,17 +549,23 @@ pub static TAB_LUGGAGE_PLACES_ITEM_SCHEMA: Schema = Schema::Object { others: Oth
 pub struct TabLuggagePlacesItemPlace {
     pub content: WireText,
     pub row: f64,
+    pub top_ids: Option<Vec<WireText>>,
     pub cursor_index: i64,
+    pub cursor_id: Option<WireText>,
 }
 
 wire_object!(TabLuggagePlacesItemPlace = TAB_LUGGAGE_PLACES_ITEM_PLACE_SCHEMA, [], {
     required content "content",
     required row "row",
+    optional top_ids "topIds",
     required cursor_index "cursorIndex",
+    optional cursor_id "cursorId",
 });
 
 pub static TAB_LUGGAGE_PLACES_ITEM_PLACE_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
     Field { name: "content", required: true, schema: &Schema::Text { format: None, checks: &[] } },
     Field { name: "row", required: true, schema: &Schema::Number { whole: false, checks: &[] } },
+    Field { name: "topIds", required: false, schema: &Schema::List { item: &Schema::Text { format: None, checks: &[] }, checks: &[] } },
     Field { name: "cursorIndex", required: true, schema: &Schema::Number { whole: true, checks: &[] } },
+    Field { name: "cursorId", required: false, schema: &Schema::Text { format: None, checks: &[] } },
 ] };

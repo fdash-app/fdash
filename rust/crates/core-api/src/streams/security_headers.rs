@@ -1,6 +1,10 @@
 //! Every `Content-Security-Policy` the server sends, in one place so they are reviewed together (brief 12,
 //! m6-plan item 9). Each kind of response gets exactly one.
 
+use std::borrow::Cow;
+
+use super::own_origin::OwnOrigin;
+
 /// Names and values of headers.
 pub(super) type HeaderSet = &'static [(&'static str, &'static str)];
 
@@ -24,13 +28,23 @@ const FILE_CONTENT_CSP: &str =
 /// Plugin page files (brief 8.7): `sandbox allow-scripts` gives a page an opaque origin even when it is
 /// opened directly in a tab, so plugin code never runs with the app's origin; the rest allows only the
 /// page's own files, images and media also from this server (capability URLs), and framing only by the
-/// app.
+/// app. `connect-src` stands last, so `plugin_page_policy` can add to it.
 const PLUGIN_PAGE_CSP: &str = concat!(
     "sandbox allow-scripts; default-src 'none'; script-src 'self'; ",
     "style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; ",
-    "font-src 'self' data:; connect-src 'self'; frame-ancestors 'self'; base-uri 'none'; ",
-    "form-action 'none'"
+    "font-src 'self' data:; frame-ancestors 'self'; base-uri 'none'; form-action 'none'; ",
+    "connect-src 'self'"
 );
+
+/// The policy of a plugin page itself. `WebKit` (Safari) compares a `fetch` of a sandboxed page with the page's opaque
+/// origin, which `'self'` never is, so the server's own origin is named beside it. That allows what `'self'` allows in
+/// other browsers, and nothing else is named (ADR-0003, amendment 2026-12-26).
+pub(super) fn plugin_page_policy(own_origin: Option<&OwnOrigin>) -> Cow<'static, str> {
+    match own_origin {
+        Some(origin) => format!("{PLUGIN_PAGE_CSP} {}", origin.as_str()).into(),
+        None => PLUGIN_PAGE_CSP.into(),
+    }
+}
 
 /// Any other answer (JSON, errors): nothing may load or run, and it is never framed.
 pub(super) const DEFAULT_CSP: &str =
@@ -99,7 +113,8 @@ pub(super) const RENDITION_HEADERS: HeaderSet = &[
 mod tests {
     use super::{
         APP_CSP, APP_HEADERS, CAPABILITY_CONTENT_HEADERS, CONTENT_HEADERS, DEFAULT_CSP,
-        FILE_CONTENT_CSP, HeaderSet, PLUGIN_ASSET_HEADERS, PLUGIN_PAGE_CSP, RENDITION_HEADERS,
+        FILE_CONTENT_CSP, HeaderSet, OwnOrigin, PLUGIN_ASSET_HEADERS, PLUGIN_PAGE_CSP,
+        RENDITION_HEADERS, plugin_page_policy,
     };
 
     /// The sources a policy names for a directive.
@@ -175,6 +190,26 @@ mod tests {
             sources(PLUGIN_PAGE_CSP, "frame-ancestors"),
             Some(vec!["'self'"])
         );
+    }
+
+    #[test]
+    fn a_plugin_page_connects_to_this_server_only_and_naming_it_changes_nothing_else() {
+        assert_eq!(plugin_page_policy(None), PLUGIN_PAGE_CSP);
+        assert_eq!(
+            sources(PLUGIN_PAGE_CSP, "connect-src"),
+            Some(vec!["'self'"])
+        );
+        let origin = OwnOrigin::new("https://files.example.com").unwrap();
+        let policy = plugin_page_policy(Some(&origin));
+        let named = Some(vec!["'self'", "https://files.example.com"]);
+        assert_eq!(sources(&policy, "connect-src"), named);
+        let others = |policy: &str| -> Vec<String> {
+            let parts = policy.split(';').map(|part| part.trim().to_owned());
+            parts
+                .filter(|part| !part.starts_with("connect-src"))
+                .collect()
+        };
+        assert_eq!(others(&policy), others(PLUGIN_PAGE_CSP));
     }
 
     #[test]

@@ -187,6 +187,11 @@ export class FrameHost {
     this.#jobs.changed(jobs);
   }
 
+  /** The folder of the viewer's file, the order of its list or what that shows changed. */
+  neighboursChanged(): void {
+    if (this.#answers.askedNeighbours && !this.#closed) this.#deps.post({ type: "neighbours.changed" });
+  }
+
   /** Files and folders were dropped on the page (capability `frame.drop`). */
   filesDropped(files: FrameFiles): void {
     if (!this.#started) this.#dropped = [...this.#dropped, ...files];

@@ -1,9 +1,18 @@
-//! The pages of plugins in the window: one web view for each page the model keeps, in the place its panel gives it. The
-//! web view draws above everything the app draws, so what lies over a page is cut out of it, and below a dialog the page
-//! is a picture. What a page means and may do is decided in the app model.
+//! The pages of plugins in the window: one web view for each page the model keeps, in the place its panel gives it. What a
+//! page means and may do is decided in the app model.
+//!
+//! A page lies below what the app draws, which leaves its place free (`below.rs`), so anything can lie over it. Where that
+//! cannot be, Windows shows the page above the drawing and what lies over it is cut out (`over.rs`), and Linux gives us
+//! its pictures to draw (`pictures.rs`). `FDASH_WEB_ABOVE` in the environment asks for that everywhere.
 
+mod below;
+mod guard;
+#[cfg(target_os = "linux")]
+mod input;
 mod look;
 mod over;
+#[cfg(target_os = "linux")]
+mod pictures;
 mod relay;
 mod served;
 mod told;
@@ -20,8 +29,11 @@ use fdash_app_model::{Event, PageAct};
 use fdash_web_view::{Key, Place, WebView, WebViewOptions};
 use futures::StreamExt as _;
 use futures::channel::mpsc;
-use gpui::{Bounds, Context, Entity, Pixels, RenderImage, Subscription, Task, Window};
+use gpui::{
+    AnyWindowHandle, Bounds, Context, Entity, Pixels, RenderImage, Subscription, Task, Window,
+};
 
+pub use below::ground;
 pub use look::Look;
 pub use over::{covering, stage};
 
@@ -40,6 +52,11 @@ struct Browser {
     page: PageView,
     stage: Stage,
     is_shown: bool,
+    /// Whether it lies below what the app draws.
+    is_below: bool,
+    guard: guard::Guard,
+    #[cfg(target_os = "linux")]
+    hand: input::Hand,
     /// The holes cut last, from the corner of the page.
     holes: Vec<Place>,
     /// The page as it was when a dialog came over it.
@@ -55,7 +72,19 @@ pub struct WebLayer {
     browsers: HashMap<u64, Browser>,
     /// What lay over the pages in the drawing under way, in pixels of the window.
     over: Rc<RefCell<Vec<Place>>>,
+    /// The places of pages below the drawing under way, which stay free in it.
+    free: Rc<RefCell<Vec<Place>>>,
+    /// Closed, but part of the drawing on the screen until the next one.
+    leaving: Vec<WebView>,
     is_below_dialog: bool,
+    /// Whether a menu or a dialog wants the mouse alone.
+    is_covered: bool,
+    /// Whether the window lets pages below it be seen.
+    is_window_free: bool,
+    /// The page that gets the keys from us.
+    #[cfg(target_os = "linux")]
+    keyboard: Option<u64>,
+    window: AnyWindowHandle,
     _wishes: Subscription,
 }
 
@@ -69,7 +98,13 @@ const F6: u16 = 0x75;
 const F10: u16 = 0x79;
 
 impl WebLayer {
-    pub fn new(shell: Entity<Shell>, look: Look, cx: &mut Context<Self>) -> Self {
+    pub fn new(shell: Entity<Shell>, look: Look, window: &Window, cx: &mut Context<Self>) -> Self {
+        // The window takes its parts along without a word to the browser, whose processes would live on for up to 40 s.
+        let layer = cx.weak_entity();
+        window.on_window_should_close(cx, move |_, cx| {
+            let _ = layer.update(cx, |layer, _| layer.close());
+            true
+        });
         let wishes = cx.subscribe(&shell, |layer, _, wish: &PageWish, cx| {
             layer.grant(wish, cx)
         });
@@ -78,7 +113,14 @@ impl WebLayer {
             look,
             browsers: HashMap::new(),
             over: Rc::default(),
+            free: Rc::default(),
+            leaving: Vec::new(),
             is_below_dialog: false,
+            is_covered: false,
+            is_window_free: false,
+            #[cfg(target_os = "linux")]
+            keyboard: None,
+            window: window.window_handle(),
             _wishes: wishes,
         };
         layer.tell_look(cx);
@@ -94,32 +136,35 @@ impl WebLayer {
     }
 
     fn grant(&mut self, wish: &PageWish, cx: &mut Context<Self>) {
-        let done = match wish {
+        match wish {
             PageWish::Post { page, message } => {
                 let browser = self.browsers.get(page);
-                browser.map(|browser| (*page, browser.view.post(message)))
+                if let Some(Err(error)) = browser.map(|browser| browser.view.post(message)) {
+                    self.fail(*page, error, cx);
+                }
             }
-            PageWish::Focus(page) => {
-                let browser = self.browsers.get(page);
-                browser
-                    .map(|browser| (*page, browser.view.focus(fdash_web_view::Leaving::Forwards)))
-            }
-            PageWish::FocusApp => {
-                let mut browsers = self.browsers.iter();
-                browsers
-                    .next()
-                    .map(|(page, browser)| (*page, browser.view.unfocus()))
-            }
-        };
-        if let Some((page, Err(error))) = done {
-            self.fail(page, error, cx);
+            PageWish::Focus(page) => self.enter(*page, cx),
+            PageWish::FocusApp => self.leave(cx),
         }
     }
 
     /// The browser is of no use any more.
     fn fail(&mut self, page: u64, error: String, cx: &mut Context<Self>) {
-        self.browsers.remove(&page);
+        if let Some(browser) = self.browsers.remove(&page) {
+            self.end(browser, cx);
+        }
         self.send(page, PageAct::Failed(error), cx);
+    }
+
+    fn end(&mut self, browser: Browser, cx: &mut Context<Self>) {
+        #[cfg(target_os = "linux")]
+        browser.hand.shot.forget(cx);
+        if let Some(picture) = browser.picture {
+            cx.drop_image(picture, None);
+        }
+        if browser.is_below {
+            self.leaving.push(browser.view);
+        }
     }
 
     /// Opens, hides and ends web views as the model wants it now.
@@ -127,13 +172,18 @@ impl WebLayer {
         let model = &self.shell.read(cx).model;
         let pages = model.pages();
         let is_below_dialog = model.dialog().is_some();
-        self.browsers
-            .retain(|id, _| pages.iter().any(|page| page.id == *id));
+        self.is_covered = is_below_dialog || model.menu_place().is_some();
+        let gone = self
+            .browsers
+            .extract_if(|id, _| !pages.iter().any(|page| page.id == *id));
+        for (_, browser) in gone.collect::<Vec<_>>() {
+            self.end(browser, cx);
+        }
         for page in pages {
             if let Some(browser) = self.browsers.get_mut(&page.id) {
                 browser.page = page;
             } else if !page.has_failed {
-                self.open(page, window, cx);
+                self.open(page, guard::Guard::default(), window, cx);
             }
         }
         if self.is_below_dialog != is_below_dialog {
@@ -141,13 +191,28 @@ impl WebLayer {
             self.cover(cx);
         }
         for browser in self.browsers.values_mut() {
-            if browser.is_shown && !browser.is_wanted() {
+            if browser.is_below {
+                browser.view.take_mouse(!self.is_covered);
+            } else if browser.is_shown && !browser.is_wanted() {
                 browser.show(false);
             }
         }
+        self.free_window(window);
     }
 
-    fn open(&mut self, page: PageView, window: &Window, cx: &mut Context<Self>) {
+    /// Ends all web views.
+    fn close(&mut self) {
+        self.browsers.clear();
+        self.leaving.clear();
+    }
+
+    fn open(
+        &mut self,
+        page: PageView,
+        guard: guard::Guard,
+        window: &Window,
+        cx: &mut Context<Self>,
+    ) {
         let Some(home) = self.shell.read(cx).web_home() else {
             return;
         };
@@ -160,6 +225,8 @@ impl WebLayer {
             place: Place::default(),
             scale: f64::from(window.scale_factor()),
             is_app_key: Box::new(is_app_key),
+            is_below: std::env::var_os("FDASH_WEB_ABOVE").is_none(),
+            is_layer: false,
         };
         let (told, mut events) = mpsc::unbounded();
         let opened = WebView::open(window, options, move |event| {
@@ -179,10 +246,14 @@ impl WebLayer {
             }
         });
         let browser = Browser {
+            is_below: view.is_below(),
             view,
             page,
             stage: Stage::default(),
             is_shown: true,
+            guard,
+            #[cfg(target_os = "linux")]
+            hand: input::Hand::default(),
             holes: Vec::new(),
             picture: None,
             picturing: None,
@@ -224,10 +295,38 @@ impl WebLayer {
                 size: Extent::new(bounds.size.width.into(), bounds.size.height.into()),
             };
             let _ = browser.view.place(browser.stage.place, browser.stage.scale);
+            if browser.is_below && browser.is_wanted() {
+                self.free.borrow_mut().push(browser.stage.place);
+            }
             if !browser.is_shown && browser.is_wanted() {
                 browser.show(true);
             }
         }
+    }
+}
+
+/// The browser's own window takes the mouse and the keys and tells when it has the focus. Without the focus a page is
+/// still of use, so a browser that refuses it loses nothing.
+#[cfg(not(target_os = "linux"))]
+impl WebLayer {
+    fn enter(&self, page: u64, _: &Context<Self>) {
+        if let Some(browser) = self.browsers.get(&page) {
+            // A page gets the focus only when nothing lies over it any more. A window without the mouse refuses it.
+            browser.view.take_mouse(true);
+            let _ = browser.view.focus(fdash_web_view::Leaving::Forwards);
+        }
+    }
+
+    fn leave(&self, _: &Context<Self>) {
+        if let Some(browser) = self.browsers.values().next() {
+            let _ = browser.view.unfocus();
+        }
+    }
+
+    /// Whether a page took the key.
+    #[expect(clippy::unused_self, reason = "as on Linux")]
+    pub fn key(&self, _: bool, _: &gpui::Keystroke, _: &Context<Self>) -> bool {
+        false
     }
 }
 

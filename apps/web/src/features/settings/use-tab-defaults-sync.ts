@@ -3,6 +3,18 @@ import type { TabDefaults } from "@fdash-app/web-core";
 import { useEffect, useMemo } from "react";
 import type { WorkspaceStore } from "../workspace/workspace-store.ts";
 
+/** What new tabs start with. */
+export function useTabDefaults(settings: UserSettingsDto): TabDefaults {
+  return useMemo(
+    () => ({
+      sort: settings.defaultSort,
+      viewMode: settings.defaultViewMode,
+      showHidden: settings.showHidden,
+    }),
+    [settings.defaultSort, settings.defaultViewMode, settings.showHidden],
+  );
+}
+
 /**
  * Tabs follow the user's view defaults: the first tabs exist before the settings load (M2-01), and
  * a saved change reaches open tabs too (M2-26); a field changed in a tab stays (M2-27). The store
@@ -14,14 +26,7 @@ export function useTabDefaultsSync(
   settings: UserSettingsDto,
   loaded: boolean,
 ): TabDefaults {
-  const tabDefaults: TabDefaults = useMemo(
-    () => ({
-      sort: settings.defaultSort,
-      viewMode: settings.defaultViewMode,
-      showHidden: settings.showHidden,
-    }),
-    [settings.defaultSort, settings.defaultViewMode, settings.showHidden],
-  );
+  const tabDefaults = useTabDefaults(settings);
   useEffect(() => {
     if (!loaded || store.tabDefaults === tabDefaults) return;
     const previous = store.tabDefaults;

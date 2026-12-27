@@ -17,6 +17,7 @@ use super::ahead::Ahead;
 use super::calls::{AskId, FoundJob, PageAsk, PageCall};
 use super::look::theme_of;
 use super::news::{JobNews, PageJobs};
+use super::rules::NOT_OFFERED;
 use crate::chord::KeyPress;
 use crate::image::Extent;
 
@@ -211,7 +212,10 @@ impl PageHost {
 
     fn ready(&mut self) {
         self.has_started = true;
-        let capabilities = FRAME_CALL_CAPABILITIES.iter().map(|(_, name)| *name);
+        let is_offered = |call: &str| NOT_OFFERED.iter().all(|method| method.as_str() != call);
+        let capabilities = FRAME_CALL_CAPABILITIES
+            .iter()
+            .filter_map(|(call, name)| is_offered(call).then_some(*name));
         let mut once: Vec<&str> = Vec::new();
         for capability in capabilities {
             if !once.contains(&capability) {

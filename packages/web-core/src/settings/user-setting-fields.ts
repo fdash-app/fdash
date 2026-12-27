@@ -36,10 +36,10 @@ export const USER_SETTING_FIELDS: readonly SettingField<UserSettingsDto>[] = [
     { value: "comfortable", textKey: "settings.densityComfortable" },
   ]),
   user.choice("mouseSelection", "settings.mouseSelection", [
-    { value: "totalCommander", textKey: "settings.mouseTotalCommander" },
-    { value: "standard", textKey: "settings.mouseStandard" },
+    { value: "totalCommander", textKey: "settings.mouseMovesCursor" },
+    { value: "standard", textKey: "settings.mouseSelects" },
   ]),
-  // Total Commander mode only: shown but disabled in Standard, so the page does not shift.
+  // Only while a click moves the cursor: shown but disabled otherwise, so the page does not shift.
   user.choice(
     "rightButton",
     "settings.rightButton",

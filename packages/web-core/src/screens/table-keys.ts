@@ -45,7 +45,9 @@ export type TableStep =
    * the field has to have the focus before the next one, and takes the place of the old value.
    */
   | { readonly do: "edit"; readonly text?: string; readonly composes?: true }
-  | { readonly do: "menu" };
+  | { readonly do: "menu" }
+  /** The row that the key is for is far away and not known: it comes into view, and the next press acts. */
+  | { readonly do: "show" };
 
 /** A table with a column that can be edited is worked in like a spreadsheet: the cursor stands on a cell. */
 export const hasCellCursor = ({ columns }: Pick<TableShape, "columns">): boolean =>
@@ -79,6 +81,7 @@ export function tableStep({ key, ctrl, shift }: TablePress, shape: TableShape): 
           ...(shift && shape.selectsRows && at !== cursor.at ? { extends: true } : {}),
         };
   const canSelect = row?.selected !== undefined;
+  if (row === undefined && rowCount > 0 && isForRow({ key, ctrl, shift }, shape)) return { do: "show" };
   switch (key) {
     case "ArrowUp":
       return to(cursor.at - 1);
@@ -125,6 +128,14 @@ export function tableStep({ key, ctrl, shift }: TablePress, shape: TableShape): 
       if (ctrl) return withCtrl(key.toLowerCase(), shape);
       return key.length === 1 && canEdit(shape) ? { do: "edit", text: key } : undefined;
   }
+}
+
+/** Whether a key does something to the row under the cursor, which only the row itself can tell. */
+function isForRow({ key, ctrl, shift }: TablePress, shape: TableShape): boolean {
+  if (ctrl) return false;
+  if (key === "Enter" || key === " " || (key === "Insert" && !shift)) return true;
+  const edits = key.length === 1 || ["F2", "Delete", "Backspace", "Dead", "Process"].includes(key);
+  return edits && hasCellCursor(shape);
 }
 
 function withCtrl(key: string, shape: TableShape): TableStep | undefined {

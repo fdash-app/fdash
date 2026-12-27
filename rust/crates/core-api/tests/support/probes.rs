@@ -125,6 +125,7 @@ impl Probe {
             query: part(self.request.query),
             head: false,
             meta: RequestMeta::default(),
+            own_origin: None,
             body: self.bytes.map(byte_source),
         };
         api.core.run(api.api.stream(request))
