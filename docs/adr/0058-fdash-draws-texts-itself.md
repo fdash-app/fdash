@@ -61,15 +61,16 @@ the limits: nothing may be wrapped once by the browser and once by Rust, and a f
      title. Control characters, NUL among them, are shown as pictures of themselves.
   2. **A test** (`desktop-text-markup.spec.ts`) opens, copies and searches a file with scripts, event attributes, `javascript:` addresses, elements that close
      the page's own, bidirectional controls and NUL. It watches every function and property that reads markup, all attributes and titles, requests,
-     dialogs and violations of the policy, and fails when that one line uses `innerHTML` (tried).
+     dialogs and violations of the policy, and fails when that one line uses `innerHTML` (tried). The name of the file has markup too, and the text is looked at in a
+     window of its own as well.
   3. **The app's policy** as a second line: no inline script, no event attribute, nothing from elsewhere.
 
   Bidirectional controls are kept as characters, as before: they may turn the order in their own line, not in the next.
 - **`script-src` of the app has `'wasm-unsafe-eval'`.** It allows to compile WebAssembly, not `eval` or `new Function`. Tests of the core and of the browser hold the
   exact list; the pages of plugins and the content of files do not get it.
 - **What the user gets another way:** "Select all" takes the whole file, more than 2 MiB cannot be copied at once and that is said, and sizes are written as in the list.
-- **Size:** a first text costs 111.6 KB for the module and 8.2 KB for its script with gzip, against 51.7 KB for the page. The core sends static files uncompressed (259 KB for the
-  module). The app's own first load does not have them; the service worker fetches them in the background.
+- **Size:** a first text costs 111.6 KB for the module and 8.2 KB for its script with gzip, against 51.7 KB for the page. The core packs only the files of
+  plugin pages so far: the app's own files, the module with its 259 KB among them, leave it uncompressed. The app's own first load does not have them; the service worker fetches them in the background.
 
 ## Measured
 
