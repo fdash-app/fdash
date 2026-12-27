@@ -6,6 +6,6 @@
     "noEmit": true,
     "tsBuildInfoFile": "dist/.tsbuildinfo"
   },
-  "include": ["src", "vite.config.ts"],
+  "include": ["vite.config.ts"],
   "references": [{ "path": "../../packages/plugin-sdk" }]
 }

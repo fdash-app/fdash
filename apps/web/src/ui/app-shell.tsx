@@ -87,7 +87,7 @@ export function AppShell({
       className="overscroll-none"
     >
       <FrameDeskProvider value={desk}>
-        <ViewersProvider value={viewersViewOf(shell, onTab)}>
+        <ViewersProvider value={viewersViewOf(shell, onTab, formatters)}>
           <ScreensProvider value={screens}>
             <div className="flex h-full min-h-0 flex-col *:shrink-0">
               {Composition === null ? null : (

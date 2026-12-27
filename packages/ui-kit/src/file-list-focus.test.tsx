@@ -52,6 +52,13 @@ describe("the focus of a file list", () => {
     expect(focused()).toBe(list());
   });
 
+  it("is left by the list of an inactive panel, whose request is outdated", () => {
+    const { rerender } = render(view(1));
+    act(() => elsewhere().focus());
+    rerender(view(2, { active: false }));
+    expect(focused()).toBe(elsewhere());
+  });
+
   it("is taken by a list that appears only when nothing else has it and its panel is active", () => {
     const { rerender } = render(view(1, { shown: false }));
     act(() => elsewhere().focus());

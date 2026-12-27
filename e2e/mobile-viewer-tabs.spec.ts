@@ -1,8 +1,10 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { writeMediaFiles } from "./fixtures/media-files.ts";
 import { expect, test } from "./fixtures/test.ts";
 import { WORK_ROOT, writeViewerFiles } from "./fixtures/work-root.ts";
 import { FdashApp } from "./pages/fdash-app.ts";
+import { ImageViewerPage } from "./pages/image-viewer.ts";
 
 /**
  * Viewers as tabs on a phone (ADR-0038): the viewer is a page of the pager like a folder, its tab
@@ -10,6 +12,8 @@ import { FdashApp } from "./pages/fdash-app.ts";
  */
 const HELLO = "hello.txt";
 const TEXT_VIEWER = "Text viewer";
+const RED = "a-red.png";
+const IMAGE_VIEWER = "Image viewer";
 
 async function openHello(app: FdashApp): Promise<void> {
   writeViewerFiles();
@@ -24,18 +28,35 @@ test("a viewer has a tab, no action bar, and its page is there again after a vis
   page,
 }) => {
   const app = new FdashApp(page);
-  await openHello(app);
-  await expect(app.single.activeTab).toHaveAccessibleName(HELLO);
+  writeMediaFiles();
+  await app.openSingle();
+  await app.single.goTo("/work/media");
+  await app.single.expectFolder("media");
+  await app.single.tapRow(RED);
+  await app.viewers.expectOpen(RED, IMAGE_VIEWER);
+  await expect(app.single.activeTab).toHaveAccessibleName(RED);
   await expect(app.single.actionBar).toHaveCount(0);
-  await expect(app.viewers.textOf(HELLO)).toContainText("Hello from fdash");
+  await new ImageViewerPage(page).expectImage(RED, 320, 200);
   await app.viewers.markPage();
 
-  await app.single.tapTab("texts");
-  await app.viewers.expectBehind(HELLO, TEXT_VIEWER);
+  await app.single.tapTab("media");
+  await app.viewers.expectBehind(RED, IMAGE_VIEWER);
   await expect(app.single.actionBar).toBeVisible();
+  await app.single.tapTab(RED);
+  await app.viewers.expectOpen(RED, IMAGE_VIEWER);
+  await app.viewers.expectSamePage();
+});
+
+test("a text is there again after a visit to the list", async ({ page }) => {
+  const app = new FdashApp(page);
+  await openHello(app);
+  await expect(app.viewers.textOf(HELLO)).toContainText("Hello from fdash");
+  await app.single.tapTab("texts");
+  await app.single.expectFolder("texts");
+  await expect(app.viewers.viewer(HELLO)).toBeHidden();
   await app.single.tapTab(HELLO);
   await app.viewers.expectOpen(HELLO, TEXT_VIEWER);
-  await app.viewers.expectSamePage();
+  await expect(app.viewers.textOf(HELLO)).toContainText("Hello from fdash");
 });
 
 test("the list is where it was scrolled to and is not loaded again when Back closes a viewer", async ({

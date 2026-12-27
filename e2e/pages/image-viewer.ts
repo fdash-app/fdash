@@ -18,6 +18,11 @@ export class ImageViewerPage {
     this.#frame = this.#element.contentFrame();
   }
 
+  /** Where the picture is drawn; it has the page's focus. */
+  get stage(): Locator {
+    return this.#frame.getByRole("main");
+  }
+
   /** The open viewer is the image viewer. */
   async expectOpen(): Promise<void> {
     await expect(this.#element).toHaveAttribute("title", /, Image viewer$/);
@@ -118,7 +123,7 @@ export class ImageViewerPage {
   /** A finger swipes across the picture from right to left (`next`) or left to right. */
   async swipe(direction: "next" | "previous"): Promise<void> {
     const touch = new Touch(this.#page);
-    const stage = this.#frame.getByRole("main");
+    const { stage } = this;
     const [from, to] = direction === "next" ? [0.8, 0.2] : [0.2, 0.8];
     await touch.swipe(await touch.pointOf(stage, from, 0.5), await touch.pointOf(stage, to, 0.5));
   }

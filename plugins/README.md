@@ -9,7 +9,7 @@ external plugins (brief section 8.3). They may import `@fdash-app/plugin-sdk` on
 | `checksum`     | SHA-256 checksums of the selected files as a report (a command and a task)                   |
 | `renditions`   | Thumbnails and previews of JPEG, PNG and WebP images                                         |
 | `file-types`   | The default file types and their icons (declarative only, no code)                           |
-| `text-viewer`  | The text viewer (a page)                                                                     |
+| `text-viewer`  | The text viewer: its file types and settings; fdash draws it itself (ADR-0058)               |
 | `image-viewer` | The image viewer (a page)                                                                    |
 | `pdf-viewer`   | The PDF viewer with pdf.js (a page)                                                          |
 

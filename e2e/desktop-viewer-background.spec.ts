@@ -18,13 +18,6 @@ test.beforeEach(async ({ page }) => {
 
 const VIEWERS = [
   {
-    file: "hello.txt",
-    folder: "texts",
-    viewer: "Text viewer",
-    shown: (_page: Page, app: FdashApp) =>
-      expect(app.viewers.textOf("hello.txt")).toContainText("Hello from fdash"),
-  },
-  {
     file: "a-red.png",
     folder: "media",
     viewer: "Image viewer",
@@ -38,9 +31,26 @@ const VIEWERS = [
   },
 ] as const;
 
+test("the Text viewer has the background of the lists while its file is read and after", async ({ page }) => {
+  writeViewerFiles();
+  const app = new FdashApp(page);
+  const painted = new Painted(page);
+  await app.open();
+  await app.left.goTo("/work/texts");
+  await app.left.expectFolder("texts");
+  const reads = await app.traffic.holdContentReads();
+  await app.left.cursorTo("hello.txt");
+  await app.left.list.press("F3");
+  await app.viewers.expectOpen("hello.txt", "Text viewer");
+  await reads.expectHeld();
+  await painted.expectSameBackground(app.viewers.shownFrameElement, app.left.list);
+  await reads.release();
+  await expect(app.viewers.textOf("hello.txt")).toContainText("Hello from fdash");
+  await painted.expectSameBackground(app.viewers.shownFrameElement, app.left.list);
+});
+
 for (const { file, folder, viewer, shown } of VIEWERS) {
   test(`the ${viewer} has the background of the lists while its page loads and after`, async ({ page }) => {
-    writeViewerFiles();
     writeMediaFiles();
     const app = new FdashApp(page);
     const painted = new Painted(page);
@@ -54,7 +64,7 @@ for (const { file, folder, viewer, shown } of VIEWERS) {
     await pages.expectHeld();
     await painted.expectSameBackground(app.viewers.shownFrameElement, app.left.list);
     await pages.release();
-    await shown(page, app);
+    await shown(page);
     await painted.expectSameBackground(app.viewers.shownFrameElement, app.left.list);
   });
 }

@@ -144,8 +144,7 @@ Web side:
   (`CHECKED_JSON_MAX_DEPTH`) and at the size, so nothing a page sends can make it fail. A stored tab whose state
   is refused keeps the tab. `ViewerData.state` holds it, `saveViewState` sets it, and a change of the file or of
   the viewer drops it (`viewer-tabs.ts`). A frame made for the tab hands it over as `init.state`; a page that
-  lives on is told nothing. The built-in viewers save: text the byte at the top of the view
-  ([text-viewer.md](text-viewer.md)), pdf the page and the zoom, image a chosen
+  lives on is told nothing. The built-in viewers save: pdf the page and the zoom, image a chosen
   scale of the image's own size.
 - **Tasks of a page** (ADR-0045, capability `frame.tasks`): the frame call `task.start` reaches the shell
   (`usePageTasks`), which posts `startPluginTask` and remembers the tab that asked. The core's use case
@@ -194,7 +193,7 @@ Web side:
   deleted, by the newest listing that had it (`useNeighbours` keeps that one for each viewer).
 - apps/web `useNeighbours` keeps the folders of the viewers in sight loaded. When what the answer is made of changes (order,
   hidden files, narrowing, the files), `FrameHost` tells a page that has asked before `neighbours.changed`, and it asks again.
-- `plugins/text-viewer` is a page only (no server entry) that shows a text file of any size: [text-viewer.md](text-viewer.md).
+- `plugins/text-viewer` only declares its viewer: fdash draws texts itself (ADR-0058, [text-viewer.md](text-viewer.md)), and `tabPage` gives its tabs no page.
 - `plugins/image-viewer` is a page too: each image is a `Picture` (`src/picture.ts`) drawn in one
   layout box: the ThumbHash placeholder (`src/placeholder.ts`), a rendition sized to the stage,
   the original from a capability URL when zoom needs it or at once when it is not larger

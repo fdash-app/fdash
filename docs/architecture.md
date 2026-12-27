@@ -64,6 +64,8 @@ category.
 | `fdash-wasm-host`      | Runs and compiles WebAssembly plugins in wasmtime (ADR-0042).                                           |
 | `fdash-server`         | The executable: composition, HTTP and WebSocket transport, desktop core, worker, WebAssembly plugins.   |
 
+Beside the core, `rust/shared/` holds logic that its clients run, the web app as WebAssembly: that of the [text viewer](architecture/text-viewer.md) (ADR-0058).
+
 A feature of the core that can be removed is a crate of its own in `rust/modules/<name>/` (ADR-0056), with the layers as folders inside:
 `rules/` (rules, use cases and ports; no I/O), `wire.rs`, `api/` and `io/`. Only `fdash-server` depends on it. So far there are
 `fdash-plugin-repositories` and `fdash-undo`. How one is built and wired in: [Modules of the core](architecture/core-modules.md).
@@ -129,7 +131,7 @@ What each crate and package contains in detail: [architecture/packages.md](archi
 - Content-Security-Policies (brief 12, m6-plan item 9) live in one file,
   `rust/crates/core-api/src/streams/security_headers.rs`, one per kind of response: `APP_CSP` for
   every file of the web app and the SPA fallback (`default-src 'self'`, scripts only from the
-  app's files, no inline script or `eval`, `<style>` elements allowed for Radix's scroll lock,
+  app's files, no inline script or `eval`, WebAssembly for the text viewer (ADR-0058), `<style>` elements allowed for Radix's scroll lock,
   `frame-ancestors 'none'`); `FILE_CONTENT_CSP` for user file content (`sandbox`, nothing runs);
   `PLUGIN_PAGE_CSP` for plugin page files (`sandbox allow-scripts`, own files only; the page itself also names this server's
   origin for `fetch`, as Safari takes `'self'` for nothing in a sandboxed page, ADR-0003); and
@@ -235,7 +237,7 @@ touch input over CDP.
 - [Downloads of folders and selections (ADR-0033)](architecture/folder-downloads.md): Folders and selections downloaded as one file a plugin operation packs while the browser receives it (ADR-0033).
 - [Renditions and the content probe (ADR-0034, phase 1)](architecture/renditions.md): `POST /fs/hints`: the content probe and renditions (thumbnails, ThumbHash), the rendition cache and signed rendition URLs (ADR-0034).
 - [Listings of folders (ADR-0057)](architecture/listings.md): How a folder of any size reaches the app in parts, how an unchanged one is told, and compression over HTTP.
-- [The text viewer](architecture/text-viewer.md): How the built-in viewer shows a text file of any size: the window, its bar, encodings, selection.
+- [The text viewer](architecture/text-viewer.md): How fdash shows a text file of any size: its logic in Rust, what the web app draws, and why the content is only characters.
 - [Scans of text files (ADR-0051)](architecture/text-scans.md): Line numbers and search in a large text file for a plugin page: a process for each scan, the line index, the token and the two streaming routes.
 - [Plugin pages and viewers (M5, layer 5)](architecture/plugin-pages.md): Plugin pages and viewers in sandboxed frames: asset serving, the frame host and its calls, capability URLs and the viewer rules (brief 8.7).
 - [Tabs in windows of their own](architecture/detached-windows.md): Moving the tab of a viewer or a plugin to its own window and back: who owns the tab, what goes along, the messages, `window.html` and Electron (ADR-0038).

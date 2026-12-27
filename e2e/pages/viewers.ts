@@ -1,4 +1,4 @@
-import { expect, type FrameLocator, type Locator, type Page, type Route } from "@playwright/test";
+import { expect, type FrameLocator, type Locator, type Page } from "@playwright/test";
 
 /** An element whose computed custom properties are read (the e2e code has no DOM types). */
 interface ThemedElement {
@@ -20,6 +20,15 @@ function rootTokenOf(element: ThemedElement, name: string): string {
   const view = element.ownerDocument.defaultView;
   const root = element.ownerDocument.documentElement;
   return view === null ? "" : view.getComputedStyle(root).getPropertyValue(name).trim();
+}
+
+/** Whether fdash draws this viewer itself, without a frame (ADR-0058). */
+const isDrawn = (viewerTitle: string) => viewerTitle === "Text viewer";
+
+/** Tells whether the focus is in it. */
+interface Focusable {
+  contains(other: unknown): boolean;
+  readonly ownerDocument: { readonly activeElement: unknown };
 }
 
 /** A document with the mark of `markPage`, which a load would take away. */
@@ -60,11 +69,22 @@ export class Viewers {
   }
 
   /**
-   * The page element of the viewer on screen and the page in it, whatever file it shows; the pages
-   * of viewers behind other tabs stay loaded but hidden.
+   * The element of the viewer on screen, whatever file it shows: the frame of its page, or a text. The pages of
+   * viewers behind other tabs stay loaded but hidden.
    */
   get shownFrameElement(): Locator {
-    return this.#page.getByTestId("viewer-page").filter({ visible: true });
+    const page = this.#page.getByTestId("viewer-page");
+    return page.or(this.#page.getByRole("region").getByRole("document")).filter({ visible: true });
+  }
+
+  /** What scrolls in the text viewer on screen. */
+  get shownText(): Locator {
+    return this.#page.getByRole("region").getByRole("document").filter({ visible: true });
+  }
+
+  /** The `main` region of the page on screen where that is a page in a frame, whichever viewer's. */
+  get #framedMain(): Locator {
+    return this.shownFrameElement.contentFrame().getByRole("main");
   }
 
   /** The open viewer is named after the file it shows now. */
@@ -79,6 +99,10 @@ export class Viewers {
 
   /** The page on screen is this viewer's, on this file; also while a dialog in front hides the region. */
   async expectPage(fileName: string, viewerTitle: string): Promise<void> {
+    if (isDrawn(viewerTitle)) {
+      await expect(this.shownFrameElement).toHaveAttribute("aria-label", fileName);
+      return;
+    }
     await expect(this.shownFrameElement).toHaveAttribute("title", `${fileName}, ${viewerTitle}`);
   }
 
@@ -90,6 +114,8 @@ export class Viewers {
 
   /** The page inside the viewer's frame. */
   page(fileName: string, viewerTitle: string): FrameLocator {
+    // A region has the same ways to find something in it as a frame.
+    if (isDrawn(viewerTitle)) return this.viewer(fileName).getByRole("group") as unknown as FrameLocator;
     return this.frameElement(fileName, viewerTitle).contentFrame();
   }
 
@@ -114,9 +140,8 @@ export class Viewers {
 
   /** The buttons of the viewer's header, the last at its end with no gap after it. */
   async expectHeaderButtons(fileName: string, names: readonly string[]): Promise<void> {
-    const buttons = this.viewer(fileName).getByRole("button");
     const labels = async () =>
-      Promise.all((await buttons.all()).map((button) => button.getAttribute("aria-label")));
+      Promise.all((await this.#headerButtons(fileName)).map((button) => button.getAttribute("aria-label")));
     await expect.poll(labels).toEqual(names);
     const last = await (await this.#headerEnd(fileName)).boundingBox();
     const header = await this.viewer(fileName).boundingBox();
@@ -146,7 +171,8 @@ export class Viewers {
     viewerTitle: string,
     name: string,
   ): Promise<{ readonly page: string; readonly app: string }> {
-    const page = await this.page(fileName, viewerTitle).getByRole("main").evaluate(rootTokenOf, name);
+    const main = isDrawn(viewerTitle) ? this.shownText : this.#framedMain;
+    const page = await main.evaluate(isDrawn(viewerTitle) ? tokenOf : rootTokenOf, name);
     const app = await this.frameElement(fileName, viewerTitle).evaluate(tokenOf, name);
     return { page, app };
   }
@@ -188,14 +214,11 @@ export class Viewers {
     })()`);
   }
 
-  /** Marks the open viewer's document; `expectSamePage` tells whether it was loaded again since. */
+  /** Marks the document in the open viewer's frame; `expectSamePage` tells whether it was loaded again since. */
   async markPage(): Promise<void> {
-    await this.shownFrameElement
-      .contentFrame()
-      .getByRole("main")
-      .evaluate((element: MarkedElement) => {
-        element.ownerDocument.fdashMarked = true;
-      });
+    await this.#framedMain.evaluate((element: MarkedElement) => {
+      element.ownerDocument.fdashMarked = true;
+    });
   }
 
   /** The viewer's page is as wide as the window. */
@@ -214,10 +237,7 @@ export class Viewers {
   }
 
   #isMarked(): Promise<boolean> {
-    return this.shownFrameElement
-      .contentFrame()
-      .getByRole("main")
-      .evaluate((element: MarkedElement) => element.ownerDocument.fdashMarked === true);
+    return this.#framedMain.evaluate((element: MarkedElement) => element.ownerDocument.fdashMarked === true);
   }
 
   /** The text viewer's status line (size, encoding) and its note (an encoding fallback). */
@@ -234,35 +254,18 @@ export class Viewers {
     return this.page(fileName, "Text viewer").getByRole("button", { name: "Retry", exact: true });
   }
 
-  /**
-   * Holds the scripts of viewer pages (their bundles, not the SDK's head script), so a page is
-   * drawn but never connects to fdash until `release`: what it shows then comes from its URL alone.
-   */
-  async holdPageScripts(): Promise<{ readonly release: () => Promise<void> }> {
-    const held: Route[] = [];
-    const matches = (url: URL) =>
-      /\/plugins\/[^/]+\/[^/]+\/assets\/dist\/ui\/assets\/[^/]+\.js$/.test(url.pathname);
-    const hold = (route: Route) => {
-      held.push(route);
-    };
-    await this.#page.route(matches, hold);
-    return {
-      release: async () => {
-        await this.#page.unroute(matches, hold);
-        for (const route of held.splice(0)) await route.continue().catch(() => undefined);
-      },
-    };
-  }
-
   /** Scrolls the text viewer to its end, again and again until `text` shows (parts load on the way). */
   async scrollUntilShown(fileName: string, text: string): Promise<void> {
-    const region = this.textOf(fileName);
-    const main = this.page(fileName, "Text viewer").getByRole("main");
+    const toEnd = (element: { scrollTop: number; scrollHeight: number; clientHeight: number }) => {
+      const under = element.scrollHeight - element.scrollTop - element.clientHeight;
+      element.scrollTop = element.scrollHeight;
+      return under;
+    };
     await expect(async () => {
-      await main.evaluate((element: { scrollTop: number; scrollHeight: number }) => {
-        element.scrollTop = element.scrollHeight;
-      });
-      await expect(region).toContainText(text, { timeout: 1000 });
+      await this.shownText.evaluate(toEnd);
+      await expect(this.textOf(fileName)).toContainText(text, { timeout: 1000 });
+      // Parts that came since are under what is seen.
+      expect(await this.shownText.evaluate(toEnd)).toBeLessThan(2);
     }).toPass({ timeout: 20_000 });
   }
 
@@ -274,7 +277,26 @@ export class Viewers {
 
   /** The viewer's page has the focus, so keys go to it. */
   async expectPageFocused(fileName: string, viewerTitle: string): Promise<void> {
-    await expect(this.frameElement(fileName, viewerTitle)).toBeFocused();
+    const page = this.frameElement(fileName, viewerTitle);
+    if (!isDrawn(viewerTitle)) return expect(page).toBeFocused();
+    // A button of the text's own has it too, as in a frame.
+    const group = this.viewer(fileName).getByRole("group");
+    await expect
+      .poll(() =>
+        group.evaluate((element: Focusable) => element.contains(element.ownerDocument.activeElement)),
+      )
+      .toBe(true);
+  }
+
+  /** The focus is in the viewer, in its header while there is no page or text yet. */
+  async expectFocusInside(fileName: string): Promise<void> {
+    await expect
+      .poll(() =>
+        this.viewer(fileName).evaluate((element: Focusable) =>
+          element.contains(element.ownerDocument.activeElement),
+        ),
+      )
+      .toBe(true);
   }
 
   /** The viewer's page was loaded from `origin` (the desktop app serves pages through `fdash:`). */
@@ -295,7 +317,7 @@ export class Viewers {
     );
     const width = await this.#windowWidth();
     expect(area.right - area.x, "the OS buttons take a part of the window's width").toBeLessThan(width);
-    const buttons = await this.viewer(fileName).getByRole("button").all();
+    const buttons = await this.#headerButtons(fileName);
     expect(buttons.length).toBeGreaterThan(0);
     const starts: number[] = [];
     for (const button of buttons) {
@@ -316,10 +338,17 @@ export class Viewers {
     return this.viewer(fileName).getByRole("heading", { name: fileName, exact: true });
   }
 
+  /** Those of a text itself, which are in the region too, come after them. */
+  async #headerButtons(fileName: string): Promise<Locator[]> {
+    const buttons = await this.viewer(fileName).getByRole("button").all();
+    const own = await this.viewer(fileName).getByRole("group").getByRole("button").count();
+    return buttons.slice(0, buttons.length - own);
+  }
+
   /** The last button of the viewer's header, beside its page; its heading where it has none (touch). */
   async #headerEnd(fileName: string): Promise<Locator> {
     await expect(this.header(fileName)).toBeVisible();
-    const buttons = await this.viewer(fileName).getByRole("button").all();
+    const buttons = await this.#headerButtons(fileName);
     return buttons.at(-1) ?? this.header(fileName);
   }
 

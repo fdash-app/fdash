@@ -24,7 +24,7 @@ import { useTabDefaults } from "../features/settings/use-tab-defaults-sync.ts";
 import { jobContext } from "../features/shell/job-context.ts";
 import type { RunExtra } from "../features/shell/use-shell-context.ts";
 import { useTabPages } from "../features/viewers/use-tab-pages.ts";
-import { ViewersProvider, type ViewersView } from "../features/viewers/viewers-context.ts";
+import { tabsOf, ViewersProvider, type ViewersView } from "../features/viewers/viewers-context.ts";
 import { type DetachedContext, detachedCommandRegistry } from "../features/windows/detached-commands.ts";
 import { DETACHED_NOTICES } from "../features/windows/detached-notices.ts";
 import { runInWindow } from "../features/windows/run-in-window.ts";
@@ -109,6 +109,8 @@ export function DetachedShell(props: DetachedShellProps) {
     pageOf: useCallback((id: string) => pageById(plugins ?? [], id, DEFAULT_INPUT), [plugins]),
     run: (_tabId, id) => run(id),
     commandOn: (_tabId, id) => registry.get(id),
+    formats,
+    ...tabsOf(store),
   };
   const pages = useTabPages({
     store,

@@ -103,6 +103,8 @@ export interface CoreClient extends RouteCalls {
     onItem: (item: ListingItem) => void,
     options?: CallOptions,
   ): Promise<ClientResult<null>>;
+  /** The URL of a route that answers with a stream, by its path in the API. */
+  streamUrl(path: string, query: Readonly<Record<string, string>>): string;
   /** URL that downloads a file (or shows it inline in a viewer); the browser streams it. */
   contentUrl(path: string, disposition: "inline" | "attachment"): string;
   /**

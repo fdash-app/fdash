@@ -12,6 +12,10 @@ break things, which "Breaking changes" then names first; a new patch version (0.
 - fdash itself, viewers and other pages of plugins open faster over a slow network: their code is sent compressed, to about 40 % of its size.
 - For plugin authors: the test harness and `npm run package` now refuse a manifest that fdash would refuse, such as an id without the plugin's prefix, a command that opens a page nobody declares, a missing capability, one that fdash does not offer or a broken `when` clause. Until now such a plugin passed its tests and failed when you installed it.
 - The web app may run WebAssembly: its policy has `'wasm-unsafe-eval'` in `script-src`, for the logic of the text viewer. `eval` stays forbidden. If your reverse proxy sets a policy of its own for fdash, it needs the same word, or texts do not open.
+- The text viewer opens texts of about a megabyte faster, on a phone most of all, and is a part of fdash itself now instead of a page of its plugin. Its file types, its settings and the switch that turns it off stay where they were.
+- "Select all" in the text viewer takes the whole file, not only the part that is loaded.
+- More than 2 MiB cannot be copied at once from the text viewer, and it says so. Before, it copied the part that was loaded.
+- The text viewer writes the size of a file as the file list does (566 KiB, not 566.4 KiB).
 
 ### Fixed
 

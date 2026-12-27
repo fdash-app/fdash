@@ -17,13 +17,18 @@ export class ViewerPlace {
   }
 
   async #scrollTop(): Promise<number> {
-    const main = new Viewers(this.#page).shownFrameElement.contentFrame().getByRole("main");
+    const main = new Viewers(this.#page).shownText;
     return main.evaluate((element: Scrolled) => element.scrollTop);
   }
 
-  /** The place scrolled to, once the device keeps it: the states of the viewers' tabs hold `saved`. */
-  async whenKept(saved: RegExp): Promise<number> {
+  /** The device keeps the place: the states of the viewers' tabs hold `saved`. */
+  async whenKept(saved: RegExp): Promise<void> {
     await expect.poll(() => this.#kept()).toMatch(saved);
+  }
+
+  /** The place in the text scrolled to, once the device keeps it. */
+  async textWhenKept(saved: RegExp): Promise<number> {
+    await this.whenKept(saved);
     return this.#scrollTop();
   }
 
@@ -36,7 +41,7 @@ export class ViewerPlace {
   }
 
   async scrollTo(pixels: number): Promise<void> {
-    const main = new Viewers(this.#page).shownFrameElement.contentFrame().getByRole("main");
+    const main = new Viewers(this.#page).shownText;
     await main.evaluate((element: Scrolled, top) => {
       element.scrollTop = top;
     }, pixels);

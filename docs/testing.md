@@ -56,10 +56,11 @@ The `unit`, `web` and `node` suites run without per-file isolation (`isolate: fa
 of one Vitest worker share modules and the simulated DOM, which saves most of the import and DOM
 setup time. A test file must therefore leave nothing behind: mocks, stubbed globals and environment
 variables are restored by the config, and `tooling/architecture/src/shared-environment-guard.ts`
-restores timers and storage and fails a file that leaves rendered elements in the document (call
+restores timers, storage and the selection, and fails a file that leaves rendered elements in the document (call
 `cleanup` from Testing Library after each test). The `process` suite keeps isolation.
 
-The `process` suite starts the built plugin host (`dist/main.js`, as production does), so it needs `tsc -b`.
+The `process` suite starts the built plugin host (`dist/main.js`, as production does), so it needs `tsc -b`. One of its tests
+drives the real text logic and builds it first, which needs cargo with `wasm32-unknown-unknown` (`FDASH_BUILT=1` takes the one that is there).
 
 `test-suites.test.ts` fails when a test file (under `apps`, `packages`, `plugins`, `templates` or
 `tooling`) belongs to no suite or to two, when a perf file is outside the perf run's globs
@@ -89,7 +90,7 @@ is the single required check. What a run does is decided in `tooling/ci`, with t
 "The same content" is a hash over **every file of the commit** except the areas that the job is known not to depend on
 (`areas.ts`: documents, the web app, the browser tests, the desktop app, the conformance suite). So the toolchain, the lock files,
 the workflows, the tooling and also a new folder that nobody thought of count for every job, and lead to a full run. The
-image of the runner with its version counts too. A path goes into an area only when nothing that ignores the area reads it.
+image of the runner with its version counts too. A path goes into an area only when nothing that ignores the area reads it; what is read inside one is in `READ_BY_ALL`.
 
 **Records.** The last step of a job writes a record, an entry of GitHub's cache named `passed-<part>-<hash>-<image>`; it runs
 only when every step before it passed. A record of any branch of the repository counts on every other, because the name holds the content. One
@@ -104,7 +105,7 @@ Chromium, cargo-deny).
 record, and for a job that `gated-jobs.ts` does not know. `workflow.test.ts` compares the workflow with these tables.
 
 **The core is built once** for each system (`tooling/conformance/src/build-core.ts`): the debug build, the worker with bad
-disks and the plugins in Rust. The others take the files (`.github/actions/core`), and with `FDASH_BUILT=1` the scripts that
+disks, the plugins in Rust and the text logic for the web app. The others take the files (`.github/actions/core`), and with `FDASH_BUILT=1` the scripts that
 otherwise build them only check that they are there. The same content on the same image is not built again.
 
 To add a job: a row in `gated-jobs.ts`, the job in `ci.yml` with `record-pass` as its last step, and its name in the list of the job `ci`.
@@ -421,6 +422,12 @@ apps/web tests import. A test builds a `BrowseContext` (or a wider command conte
 context gets its default in one place; `tooling/architecture/src/browse-context-fixtures.test.ts`
 fails on a context built by hand in a test.
 
+## The text viewer
+
+fdash draws texts itself (ADR-0058), so what a viewer's frame has to do (stay loaded, be sandboxed, have the theme) is tested with the image viewer. The logic has its tests
+in `rust/shared/text-model/tests`, run by `pnpm check:rust`, and its WebAssembly module in `text-logic.process.test.ts`.
+`desktop-text-markup.spec.ts` proves that the content of a file is only characters; it has to fail when `text-lines.ts` writes a line as HTML.
+
 ## Described screens
 
 A screen that a plugin describes (ADR-0050, [Described screens](architecture/described-screens.md)) is tested at each layer:
@@ -561,8 +568,8 @@ runs a JavaScript plugin in it, able to read only the bundle and the plugin (and
 Electron app with Playwright: it starts the repository's build (`pnpm build` first) or the packaged
 executable in `FDASH_DESKTOP_EXECUTABLE`, with a fresh data folder under `.test-tmp/e2e-desktop`
 (`--fdash-data-dir`) whose `fdash.toml` names a 10,000-file root and a work root
-(`e2e/fixtures/desktop-app.ts`). One test opens the text viewer (its page
-must come from `fdash://` and show the file). The other lists the large folder, copies a file as a job, checks that the app does not suggest a
+(`e2e/fixtures/desktop-app.ts`). One test opens a text, and an image whose page
+must come from `fdash://`. The other lists the large folder, copies a file as a job, checks that the app does not suggest a
 reload (the web build matches the core; meaningful against a packaged app), and finds the main
 process's and the core's entries in the desktop log (`<data>/logs/fdash.log`). It needs a display:
 `xvfb-run -a` on a server. It is not part of `pnpm check`; CI runs it only on
@@ -654,6 +661,7 @@ capabilities and uploads, and stops reading as many answers as may be open. The 
 | `PluginsPage`                                            | `e2e/pages/plugins-page.ts`            | The plugins page of the settings (brief 11.11) and the page of one plugin: each plugin as a region named after it with its switch (`setEnabled`, `expectEnabled`) and "Built in"; `openSettings` opens its page, `expectFacts` reads version, source, permissions and state there, `remove` removes it with its data choice; settings are saved with Enter, keys with `storeKey`; "Install from file…" with the file chooser and the confirmation (permissions, trust statement); the strip's "Restart now" with the "Restarting…" overlay until the page reloads; `POSTERS_PACKAGE` is the manifest-only package it installs (zipped in memory by `fixtures/zip-file.ts` `zipBytes`) |
 | `Viewers`                                                | `e2e/pages/viewers.ts`                 | Viewers of plugins (brief 8.7): a viewer as a region named after the file, the buttons of its header (`expectHeaderButtons`), on screen (`expectOpen`) or behind another tab (`expectBehind`), its page by the frame's title (file and viewer), whether it was loaded again (`markPage`, `expectSamePage`), a key in its page or its header, the focus on its header's last button (`expectHeaderEndFocused`), closing it with its tab's X, "Open <name> with" with its choices (viewers, then Download), choosing one (with "Always use") or Download                                                                                                                                |
 | `LargeText`                                              | `e2e/pages/large-text.ts`              | The text viewer on a file it does not load whole (`writeHugeText`: numbered lines): the line at the top and at the bottom, its scrollbar (`dragBar`, `expectPosition`), how much text is loaded, the note on what is selected and what a copy of it gives                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `MarkupTraces`                                           | `e2e/pages/markup-traces.ts`           | The markup of a file is only characters: no call that reads markup, attribute, title, request or script has the word that is in each of its tags (`expectNone`, `expectNoElementOf`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | `pressWithoutCode`                                       | `e2e/pages/press-without-code.ts`      | A key pressed as a macro key or a remote desktop sends it: a real key event with an empty `code`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | `WindowFocus`                                            | `e2e/pages/window-focus.ts`            | The fdash window losing the focus to another window and getting it back, reported as a browser does (the test browser has no window system); the focus moving into a frame is the browser's own                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | `writeWorkFiles`, `writeRandomFile`, `zipEntries`        | `e2e/pages/folder-download-files.ts`   | Folder download (the feature module `folder-download`, ADR-0033): folders to download, a large random file to cancel, and a downloaded zip read back by entry with every CRC checked                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |

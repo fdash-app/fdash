@@ -16,6 +16,9 @@ export interface HeldRequests {
   readonly release: () => Promise<void>;
 }
 
+/** Whether file content is read there: by a viewer's page (`/fs/cap`) or by the app itself (`/fs/content`). */
+const readsContent = (url: URL) => /^\/api\/v1\/fs\/(cap|content)$/.test(url.pathname);
+
 /**
  * The page's traffic with the core, routed through the test: the live event connection held or
  * dropped, requests held or failed, responses that report a newer server build.
@@ -119,9 +122,32 @@ export class CoreTraffic {
    * Holds the page's requests to the core API path `path` (for example `/plans/transfer`): they
    * get no answer, like a stuck proxy or a hung mount, until `release`.
    */
-  async holdRequests(path: string): Promise<HeldRequests> {
+  holdRequests(path: string): Promise<HeldRequests> {
+    return this.#hold((url) => url.pathname === `/api/v1${path}`);
+  }
+
+  /** Holds the reads of file content in the same way, those of a viewer's page and those of the app itself. */
+  holdContentReads(): Promise<HeldRequests> {
+    return this.#hold(readsContent);
+  }
+
+  /**
+   * Holds the scripts of viewer pages (their bundles, not the SDK's head script), so a page is
+   * drawn but never connects to fdash until `release`: what it shows then comes from its URL alone.
+   */
+  holdPageScripts(): Promise<HeldRequests> {
+    return this.#hold((url) =>
+      /\/plugins\/[^/]+\/[^/]+\/assets\/dist\/ui\/assets\/[^/]+\.js$/.test(url.pathname),
+    );
+  }
+
+  /** Holds the code that shows a text, which is loaded with the first one. */
+  holdTextCode(): Promise<HeldRequests> {
+    return this.#hold((url) => /^\/assets\/text-part-[^/]+\.js$/.test(url.pathname));
+  }
+
+  async #hold(matches: (url: URL) => boolean): Promise<HeldRequests> {
     const held: Route[] = [];
-    const matches = (url: URL) => url.pathname === `/api/v1${path}`;
     const hold = (route: Route) => {
       held.push(route);
     };
@@ -207,11 +233,11 @@ export class CoreTraffic {
   }
 
   /**
-   * Fails the reads of file content by capability URL (`/fs/cap`, what viewer pages fetch) as a
+   * Fails the reads of file content (what viewer pages fetch by capability URL and what the app reads itself) as a
    * dropped connection would, until `restore` (m6-plan item 16); with `byte` only the reads of a part that has it.
    */
   async dropContentReads(byte?: number): Promise<{ readonly restore: () => Promise<void> }> {
-    const matches = (url: URL) => url.pathname === "/api/v1/fs/cap";
+    const matches = readsContent;
     const drop = (route: Route) => {
       const [begin = 0, end = Number.POSITIVE_INFINITY] = (route.request().headers().range ?? "")
         .replace("bytes=", "")

@@ -69,7 +69,7 @@ export interface FileListProps {
   readonly active: boolean;
   readonly columns: Readonly<Record<FileListColumn, string>>;
   readonly sort: { readonly key: FileListColumn; readonly dir: "asc" | "desc" };
-  /** Changes whenever the list should take keyboard focus. */
+  /** Changes whenever the list should take keyboard focus; an inactive one leaves it. */
   readonly focusToken: number;
   readonly onRowClick: (index: number, click: RowClick) => void;
   readonly onRowOpen: (index: number) => void;
@@ -145,15 +145,16 @@ export function FileList(props: FileListProps) {
 
   const { focusToken, active } = props;
   const requested = useRef(false);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: a new token asks for the focus; `active` only counts when the list appears.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a new token asks for the focus; `active` only counts then.
   useEffect(() => {
     const element = viewport.current;
     if (element === null) return;
     // A list that appears (its tab replaced a tab of another kind) leaves the focus to who has it.
     const appears = !requested.current;
     requested.current = true;
-    if (focusToken === 0) return;
-    if (!appears || (active && focusIsFree(element))) element.focus({ preventScroll: true });
+    // Asked for while its panel was active, which it is no more: two panels would take the focus from each other without end.
+    if (focusToken === 0 || !active) return;
+    if (!appears || focusIsFree(element)) element.focus({ preventScroll: true });
   }, [focusToken]);
 
   const editing = props.editor !== undefined;

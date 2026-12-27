@@ -2,7 +2,7 @@
   "name": "@fdash-app/plugin-text-viewer",
   "license": "AGPL-3.0-or-later",
   "private": true,
-  "description": "Built-in plugin: views text files, read in ranges, with an encoding fallback.",
+  "description": "Built-in plugin: the text viewer, which fdash draws itself (ADR-0058): its file types and settings.",
   "type": "module",
   "scripts": {
     "build": "vite build"

@@ -9,7 +9,9 @@ import {
   listingFile,
   prepareDesktopTree,
 } from "../fixtures/desktop-app.ts";
+import { writeMediaFiles } from "../fixtures/media-files.ts";
 import { FdashApp } from "../pages/fdash-app.ts";
+import { ImageViewerPage } from "../pages/image-viewer.ts";
 
 /**
  * The desktop app (Electron, ADR-0006) end to end: the core in a process of its own, the page over
@@ -55,8 +57,9 @@ test("starts, lists 10,000 entries and copies a file as a job", async () => {
   expect(log).toContain('"msg":"The fdash core stopped"');
 });
 
-test("opens a viewer whose page and file come through fdash:", async () => {
+test("opens a text, and a viewer whose page and file come through fdash:", async () => {
   const { dataDir } = prepareDesktopTree();
+  writeMediaFiles(join(DESKTOP_ROOT, "work", "media"));
   const { app: electron, page } = await launchDesktopApp(
     dataDir,
     desktopExecutable(test.info().config.metadata),
@@ -68,9 +71,15 @@ test("opens a viewer whose page and file come through fdash:", async () => {
     await app.left.click("readme.txt");
     await app.press("F3");
     await app.viewers.expectOpen("readme.txt", "Text viewer");
-    await app.viewers.expectPageFrom("readme.txt", "Text viewer", "fdash://");
     await expect(app.viewers.textOf("readme.txt")).toHaveText("hello from the desktop app\n");
     await app.viewers.close("readme.txt");
+
+    await app.left.goTo("/work/media");
+    await app.left.click("a-red.png");
+    await app.press("F3");
+    await app.viewers.expectOpen("a-red.png", "Image viewer");
+    await app.viewers.expectPageFrom("a-red.png", "Image viewer", "fdash://");
+    await new ImageViewerPage(page).expectImage("a-red.png", 320, 200);
   } finally {
     await electron.close();
   }

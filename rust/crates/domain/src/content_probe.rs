@@ -39,7 +39,7 @@ pub struct ContentCandidate<T> {
 }
 
 /// Share of control characters above which bytes are not text (`file` and `git` use similar tests). The built-in text
-/// viewer has the same rule (`shown-text.ts`), compared by the vectors of `probeContent`.
+/// viewer has the same rule (`lines.rs` of `rust/shared/text-model`), whose test compares both.
 const MAX_CONTROL_SHARE: f64 = 0.01;
 
 /// Whether the first bytes of a file look like text: no NUL byte, almost no control characters

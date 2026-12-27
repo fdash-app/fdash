@@ -51,7 +51,7 @@ the limits: nothing may be wrapped once by the browser and once by Rust, and a f
 ## Consequences
 
 - One place for each rule. The cases that moved from the plugin to Rust found three faults, each corrected once.
-- **More code here, not less:** 2,928 lines of the page became 1,375 in the web app, 302 of the module, 176 of the contract and 3,413 of the logic (without blanks,
+- **More code here, not less:** 2,978 lines of the page became 1,393 in the web app, 302 of the module, 176 of the contract and 3,413 of the logic (without blanks,
   comments and tests). It pays only with a second client that uses the logic.
 - `pnpm build` needs cargo with the target `wasm32-unknown-unknown` for the web app too, as for the plugins in Rust. The module is not in the repository;
   `FDASH_BUILT=1` takes one that is there.
@@ -68,20 +68,32 @@ the limits: nothing may be wrapped once by the browser and once by Rust, and a f
 - **`script-src` of the app has `'wasm-unsafe-eval'`.** It allows to compile WebAssembly, not `eval` or `new Function`. Tests of the core and of the browser hold the
   exact list; the pages of plugins and the content of files do not get it.
 - **What the user gets another way:** "Select all" takes the whole file, more than 2 MiB cannot be copied at once and that is said, and sizes are written as in the list.
-- **Size:** a first text costs 111.6 KB for the module and about 9 KB for its script with gzip, against 51.7 KB for the page. The core sends static files uncompressed (259 KB for the
+- **Size:** a first text costs 111.6 KB for the module and 8.2 KB for its script with gzip, against 51.7 KB for the page. The core sends static files uncompressed (259 KB for the
   module). The app's own first load does not have them; the service worker fetches them in the background.
 
 ## Measured
 
-The page before and this form in five alternating rounds, medians, headless Chromium, release core, Ryzen 7 9800X3D, 2026-12-27, on the branch it was tried on. Other
-work used 17 to 77 % of the processor at times, so a few milliseconds mean nothing.
+Medians in milliseconds, page before / now, headless Chromium, release core, Ryzen 7 9800X3D, 2026-12-27. The phone is a profile with the processor slowed 4 times.
 
-| File                                          | First opening, page / now | Later openings, page / now | Memory, page / now |
-| --------------------------------------------- | ------------------------- | -------------------------- | ------------------ |
-| 1 MB, desktop                                 | 227 / 98 ms               | 193 / 67 ms                | 125 / 124 MB       |
-| 5 GB, desktop                                 | 92 / 85 ms                | 67 / 69 ms                 | 201 / 200 MB       |
-| 1 MB, phone profile, processor slowed 4 times | 1,398 / 440 ms            | 965 / 337 ms               | 123 / 114 MB       |
-| 5 GB, phone profile, processor slowed 4 times | 516 / 468 ms              | 328 / 353 ms               | 78 / 84 MB         |
+A text of 1 MB, the form before against this one in ten alternating rounds, until the text is painted. Chromium runs the sandboxed frame in a process of its own; its headless
+shell does not, which flatters the page. A counting loop in both documents showed that the slowdown reached the frame each time.
+
+| 1 MB                                     | First opening | Later openings |
+| ---------------------------------------- | ------------- | -------------- |
+| Desktop, frame in a process of its own   | 231 / 99      | 184 / 86       |
+| Phone, frame in a process of its own     | 1,441 / 677   | 1,212 / 453    |
+| Desktop, frame in the process of the app | 178 / 90      | 155 / 64       |
+| Phone, frame in the process of the app   | 1,128 / 526   | 854 / 330      |
+
+A text of 5 GB and the memory, on the branch it was tried on, five rounds, frame in the process of the app, not measured again. Other work used 17 to 77 % of the processor
+at times, so a few milliseconds mean nothing.
+
+| File          | First opening | Later openings | Memory in MB |
+| ------------- | ------------- | -------------- | ------------ |
+| 1 MB, desktop |               |                | 125 / 124    |
+| 1 MB, phone   |               |                | 123 / 114    |
+| 5 GB, desktop | 92 / 85       | 67 / 69        | 201 / 200    |
+| 5 GB, phone   | 516 / 468     | 328 / 353      | 78 / 84      |
 
 Scrolling and dragging the bar are as smooth as before (95 % of the frames within 18 and 35 ms); the longest frame while scrolling the 5 GB file was 23 instead of
 18 ms. After a text is closed about 7 MB more stay in use (1 to 3 runs).

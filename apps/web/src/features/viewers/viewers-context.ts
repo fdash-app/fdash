@@ -1,11 +1,15 @@
+import type { VfsPathDto, ViewState } from "@fdash-app/contracts";
 import {
   type BrowseContext,
   type Command,
   type CommandRegistry,
+  findTab,
+  saveViewState,
   type ViewerOption,
   workspaceReducer,
 } from "@fdash-app/web-core";
 import { createContext, useContext } from "react";
+import type { Formatters } from "../panel/format.ts";
 import type { WorkspaceStore } from "../workspace/workspace-store.ts";
 
 /** How a command's button looks. */
@@ -22,6 +26,13 @@ export interface ViewersView {
   readonly run: (tabId: string, commandId: string) => void;
   /** The command, for its button, when it could run on the tab, were it the active one. */
   readonly commandOn: (tabId: string, commandId: string) => ButtonCommand | undefined;
+  /** How numbers and sizes are written. */
+  readonly formats: Pick<Formatters, "size" | "count">;
+  /** Whether a tab is still open; `onTabs` tells of every change. */
+  readonly hasTab: (tabId: string) => boolean;
+  readonly onTabs: (listener: () => void) => () => void;
+  /** Keeps where the user is in a file that fdash shows itself. */
+  readonly keepPlace: (tabId: string, viewerId: string, path: VfsPathDto, state: ViewState) => void;
 }
 
 const ViewersContext = createContext<ViewersView | null>(null);
@@ -40,10 +51,25 @@ export function viewersViewOf(
     readonly plugins: Pick<ViewersView, "loaded">;
     readonly viewers: Pick<ViewersView, "viewerOf" | "pageOf">;
   },
-  onTab: Pick<ViewersView, "run" | "commandOn">,
+  onTab: Omit<ViewersView, "loaded" | "viewerOf" | "pageOf" | "formats">,
+  formats: ViewersView["formats"],
 ): ViewersView {
   const { viewerOf, pageOf } = shell.viewers;
-  return { ...onTab, loaded: shell.plugins.loaded, viewerOf, pageOf };
+  return { ...onTab, loaded: shell.plugins.loaded, viewerOf, pageOf, formats };
+}
+
+/** What a tab keeps and whether it is there. */
+export function tabsOf(store: WorkspaceStore): Pick<ViewersView, "keepPlace" | "hasTab" | "onTabs"> {
+  return {
+    hasTab: (tabId) => findTab(store.getState(), tabId) !== undefined,
+    onTabs: store.subscribe,
+    keepPlace: (tabId, viewerId, path, state) =>
+      saveViewState({ workspace: store.getState(), dispatch: store.dispatch }, tabId, {
+        viewerId,
+        path,
+        state,
+      }),
+  };
 }
 
 /** Commands for a tab that may not be the active one: the other panel shows a viewer too. */
@@ -52,9 +78,10 @@ export function commandsOnTab<Context extends BrowseContext>(options: {
   readonly registry: CommandRegistry<Context>;
   readonly context: () => Context;
   readonly run: (commandId: string) => void;
-}): Pick<ViewersView, "run" | "commandOn"> {
+}): Pick<ViewersView, "run" | "commandOn"> & ReturnType<typeof tabsOf> {
   const { store, registry, context, run } = options;
   return {
+    ...tabsOf(store),
     run: (tabId, commandId) => {
       store.dispatch({ type: "activateTab", tabId });
       run(commandId);
