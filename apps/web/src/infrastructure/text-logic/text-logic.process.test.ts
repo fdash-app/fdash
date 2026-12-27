@@ -11,7 +11,7 @@ import {
   type TextViewDto,
   TextViewSchema,
 } from "@fdash-app/contracts";
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import { EN } from "../../i18n/en.ts";
 import type { TextLogic } from "./text-logic.ts";
 
@@ -180,6 +180,28 @@ describe("the text logic as the web app calls it", () => {
     expect(text.said).toEqual(
       expect.arrayContaining(["status", "binary", "optionNotSaved", "typeNumber", "countFailed"]),
     );
+  });
+
+  it("searches 200 ms after the last letter, also when no key was told before it, as from a paste or a phone", () => {
+    const clock = vi.spyOn(performance, "now").mockReturnValue(1000);
+    try {
+      const text = new Opened("one two");
+      text.key("Ctrl+F");
+      for (const [at, typed] of [
+        [5000, "t"],
+        [5150, "tw"],
+      ] as const) {
+        clock.mockReturnValue(at);
+        expect(text.tell({ tell: "edited", text: typed }).wake).toBe(at + 200);
+        expect(text.asked).not.toContain("token");
+      }
+      clock.mockReturnValue(5350);
+      text.settle();
+      // The first of what a search asks.
+      expect(text.asked).toContain("token");
+    } finally {
+      clock.mockRestore();
+    }
   });
 
   it("does not let pass what is no message", () => {

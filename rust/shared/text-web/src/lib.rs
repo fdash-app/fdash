@@ -67,7 +67,7 @@ pub extern "C" fn tell(now: f64) -> *const u8 {
             PAGE.set(Some(Page::new(&open, whole(now))));
             Some(TextKeyDoneDto::Done)
         }
-        Some(Ok(told)) => with(|page| Some(page.tell(told))),
+        Some(Ok(told)) => with(|page| Some(page.tell(told, whole(now)))),
         _ => None,
     };
     give(done.map(|done| done.as_str().to_owned()))

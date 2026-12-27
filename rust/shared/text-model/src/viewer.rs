@@ -112,6 +112,11 @@ impl TextViewer {
         viewer
     }
 
+    /// It is `now`: what is done next counts its time from here, not from when it last settled.
+    pub fn pass(&mut self, now: u64) {
+        self.now = now;
+    }
+
     pub fn set_options(&mut self, options: TextOptions) {
         if self.options.line_numbers != options.line_numbers {
             self.numbers.switch(options.line_numbers, &mut self.scans);

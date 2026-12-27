@@ -49,7 +49,8 @@ impl Page {
     }
 
     /// Takes a message, and says what became of it; a key may be none for a text.
-    pub(crate) fn tell(&mut self, told: TextToldDto) -> TextKeyDoneDto {
+    pub(crate) fn tell(&mut self, told: TextToldDto, now: u64) -> TextKeyDoneDto {
+        self.text.pass(now);
         match told {
             // Another file is another page.
             TextToldDto::Open(_) => {}
