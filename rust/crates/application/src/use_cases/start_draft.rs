@@ -5,7 +5,6 @@ use fdash_domain::{
 };
 
 use super::drafts::{own_draft, plan_id_of, transfer_plan};
-use super::plan_checks::checked_plan;
 use crate::JobView;
 
 use_case! {
@@ -36,7 +35,7 @@ impl StartDraft {
                 materialize_template(template, plan_id_of(&job)?, target_dir)
             }
         };
-        let plan = checked_plan(&self.deps, identity, plan).await?;
+        let plan = self.deps.checked_plan(identity, plan).await?;
         let started = self.deps.scheduler.consume_draft(&job, plan).await?;
         Ok(started.into())
     }

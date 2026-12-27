@@ -1,9 +1,42 @@
 //! Reads what a job keeps for a later undo (ADR-0055).
 
+use fdash_application::ports::StepRecords;
 use fdash_domain::{JobFolder, JobId, JobStep, StepIntent};
 use rusqlite::Connection;
 
-use super::step_row::{ended_step_from_row, folder_from_row};
+use super::job_row::integer;
+use super::step_row::{begun_step_from_row, ended_step_from_row, folder_from_row};
+
+/// `None` when there are more than `limit` of them.
+pub(super) fn read_step_records(
+    connection: &Connection,
+    job_id: &JobId,
+    limit: usize,
+) -> rusqlite::Result<Option<StepRecords>> {
+    let count: i64 = connection.query_row(
+        "SELECT (SELECT count(*) FROM job_steps WHERE job_id = ?1 AND status <> 'skipped')
+           + (SELECT count(*) FROM job_folders WHERE job_id = ?1)",
+        [job_id.as_str()],
+        |row| row.get(0),
+    )?;
+    if count > integer(limit as u64) {
+        return Ok(None);
+    }
+    let select = "SELECT * FROM job_steps WHERE job_id = ?1 AND";
+    let mut done = connection.prepare_cached(&format!("{select} status = 'done' ORDER BY ref"))?;
+    let done = done.query_map([job_id.as_str()], ended_step_from_row)?;
+    let mut begun = connection.prepare_cached(&format!(
+        "{select} status IN ('started', 'failed') ORDER BY ref"
+    ))?;
+    let begun = begun.query_map([job_id.as_str()], begun_step_from_row)?;
+    Ok(Some(StepRecords {
+        done: done.collect::<Result<_, _>>()?,
+        begun: begun
+            .filter_map(Result::transpose)
+            .collect::<Result<_, _>>()?,
+        folders: read_folders(connection, job_id)?,
+    }))
+}
 
 pub(super) fn read_ended_steps(
     connection: &Connection,

@@ -3,7 +3,9 @@ import { join } from "node:path";
 import { expect, test } from "@playwright/test";
 import { desktopLog } from "../fixtures/desktop-app.ts";
 import { DESKTOP_WORK, expectNoCoreErrors, launchOnWork } from "../fixtures/desktop-work.ts";
+import { electronAnswersItself, holdAsWithUnsentText } from "../pages/leaving.ts";
 import { PluginsPage, POSTERS_PACKAGE } from "../pages/plugins-page.ts";
+import { RestartNotice } from "../pages/restart-notice.ts";
 import { zipFileEntries } from "../pages/zip-files.ts";
 
 /**
@@ -60,4 +62,28 @@ test("uploads files, installs a plugin and restarts its core", async () => {
   }
   const messages = desktopLog(dataDir).map(({ msg }) => msg);
   expect(messages).toContain("The fdash core asked for a restart");
+});
+
+/** Electron asks nobody: a page that wants to stay just stays, so the user's own Reload is the only way out of the old one. */
+test("a page that stayed after a restart for an unsent text goes when the user presses Reload", async () => {
+  const { electron, page, app } = await launchOnWork();
+  try {
+    const plugins = new PluginsPage(page);
+    await app.openSettings();
+    await app.settings.openPlugins();
+    await plugins.install(POSTERS_PACKAGE);
+    await holdAsWithUnsentText(page);
+    electronAnswersItself(page);
+    await plugins.restartNow();
+    const notice = new RestartNotice(page);
+    await notice.expectShown();
+    await notice.reload();
+    await app.openSettings();
+    await app.settings.openPlugins();
+    await plugins.expectEnabled(POSTERS_PACKAGE.name, true);
+  } finally {
+    // Asks no page: the old one, should it still be there, would keep the app open.
+    await electron.evaluate((main) => main.app.exit()).catch(() => undefined);
+    await electron.close().catch(() => undefined);
+  }
 });

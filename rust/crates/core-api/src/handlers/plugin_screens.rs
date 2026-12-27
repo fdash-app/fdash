@@ -1,6 +1,6 @@
 //! Described screens of plugins (ADR-0050): opened, told what happened, closed.
 
-use fdash_application::screens::NewScreen;
+use fdash_application::screens::{NewScreen, SaidOnScreen};
 use fdash_contracts::{
     ClosePluginScreenQuery, OpenPluginScreenRequest, PluginScreenParams, SendScreenMessagesRequest,
     Wire as _,
@@ -25,15 +25,22 @@ pub(super) async fn open(api: &Context, mut input: Input) -> Handled {
 }
 
 pub(super) async fn send(api: &Context, mut input: Input) -> Handled {
-    let SendScreenMessagesRequest { session, messages } = input.body()?;
+    let SendScreenMessagesRequest {
+        session,
+        messages,
+        leaving,
+    } = input.body()?;
     let PluginScreenParams { id, screen_id } = input.params()?;
     let messages = messages
         .into_iter()
         .map(|message| numbered(message.to_json()));
-    let messages = messages.collect();
+    let said = SaidOnScreen {
+        messages: messages.collect(),
+        is_leaving: leaving.unwrap_or_default(),
+    };
     let screens = &api.use_cases.send_screen_messages;
     let screen_id = name(&screen_id);
-    let sent = screens.execute(input.caller()?, (&id, &screen_id), &session, messages);
+    let sent = screens.execute(input.caller()?, (&id, &screen_id), &session, said);
     sent.await?;
     Ok(Reply::empty())
 }

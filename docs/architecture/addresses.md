@@ -17,7 +17,8 @@ folder changes of all tabs.
   `go`, `runBack`, `undo`, `redo`). A `popstate` reports only the entry landed on, so moves are
   resolved by index: back entries above it are used (newest first), the folder changes between are
   undone or redone. Back entries removed while still the newest are gone back over; older ones
-  stay and are skipped in the direction of travel. While a move the app started is under way,
+  stay and are skipped in the direction of travel. A folder change in the active tab ends the back entries (selection mode, the
+  dialog it came from); one in another tab goes under them. While a move the app started is under way,
   changes wait in a queue.
 - A tab whose kind says so (`TabKind.leaveCommand`: a viewer) is left by Back. `NavigationController` keeps one back entry for
   that, for whichever such tab is active: set when the user activates one, taken away when another tab is shown. After a reload the
@@ -54,5 +55,5 @@ folder changes of all tabs.
   the timeline handles that first and the held `go` follows, as it may add the entry of a dialog that waited for it. Details that cover the list
   of a plugin's screen have such an entry too, while their tab is the active one (`BackEntry`); it is `unasked`, as often the plugin's answer
   opens them. When a reload leaves the browser on an entry whose dialog or details are gone, what lies there next uses it (`isLeftOver`),
-  so one Back is enough. A load that begins in the few
+  and over a folder the page goes back over it at once (`dropLeftOver`), so one Back is enough. A load that begins in the few
   milliseconds between a `go` and its `popstate` is still cancelled by the browser.

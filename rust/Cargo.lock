@@ -776,6 +776,7 @@ dependencies = [
  "fdash-json",
  "fdash-os",
  "fdash-plugin-repositories",
+ "fdash-undo",
  "fdash-wasm-host",
  "flate2",
  "futures-util",
@@ -801,6 +802,21 @@ version = "0.0.0"
 dependencies = [
  "fdash-contracts",
  "fdash-text-model",
+]
+
+[[package]]
+name = "fdash-undo"
+version = "0.0.0"
+dependencies = [
+ "fdash-application",
+ "fdash-contracts",
+ "fdash-core-api",
+ "fdash-domain",
+ "fdash-job-runtime",
+ "fdash-json",
+ "futures-util",
+ "proptest",
+ "sha2 0.11.3",
 ]
 
 [[package]]

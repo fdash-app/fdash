@@ -13,5 +13,6 @@ mod jobs {
     pub(crate) mod restart;
     pub(crate) mod restart_coordinator;
     pub(crate) mod support;
+    pub(crate) mod undos;
     pub(crate) mod unsaved;
 }

@@ -5,6 +5,13 @@ import type { UploadFile } from "./core-client.ts";
 import type { NavigationHistory } from "./navigation-history.ts";
 import type { SharedFilesSource } from "./shared-files.ts";
 
+/** What a page does as it goes away and when it is there again. */
+interface PageLeaving {
+  readonly isUnsent: () => boolean;
+  readonly leave: () => void;
+  readonly comeBack: () => void;
+}
+
 /**
  * Services of the environment the UI runs in (brief 11.1): the browser implements them in
  * `apps/web/src/infrastructure`, a desktop shell can implement them natively.
@@ -28,9 +35,9 @@ export interface Platform {
   vibrate(durationMs: number): void;
   /**
    * Tells `leave` when the page goes away, whatever becomes of it; before that the user is asked while `isUnsent` says so.
-   * Returns a function that stops it.
+   * `comeBack`: the page that went away is shown again as it was. Returns a function that stops it.
    */
-  onLeaving(page: { readonly isUnsent: () => boolean; readonly leave: () => void }): () => void;
+  onLeaving(page: PageLeaving): () => void;
   /** Whether the primary pointer is coarse (a finger), for the input policy (brief 11.3). */
   coarsePointer(): boolean;
   /**

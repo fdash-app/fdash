@@ -38,6 +38,12 @@ export class Outbox {
   #hasFailed = false;
   #isOpen = false;
   #isClosed = false;
+  /** The page went away: nothing more is sent, until it says that it is there again. */
+  #isLeaving = false;
+  /** Requests of {@link sendLast} on their way; what is said meanwhile may arrive before them. */
+  #leavings = 0;
+  /** The core has to hear once more that somebody looks. */
+  #isWordDue = false;
   #cancelTimer: () => void = () => undefined;
 
   /** `onLost`: the core does not know the session any more. `onRefused`: it does not take this message, whenever it is sent. `onSent`: it has taken some. `said`: the last number of the window that had the session before. */
@@ -82,11 +88,28 @@ export class Outbox {
 
   /**
    * The page goes away: all that is left goes at once, also what is on its way, as nobody knows whether that arrives. The core
-   * passes over the numbers it has.
+   * passes over the numbers it has. With nothing left it still hears that the page goes, so that it closes the session soon.
    */
   sendLast(): void {
-    if (this.#isOpen && !this.#isClosed && !this.isEmpty)
-      void this.#send(this.#waiting.slice(0, MOST_AT_ONCE), true);
+    if (this.#isClosed) return;
+    this.#isLeaving = true;
+    this.#leavings += 1;
+    void this.#send(this.#waiting.slice(0, MOST_AT_ONCE), true).then(() => {
+      this.#leavings -= 1;
+      // The core keeps to the last it hears, and that may have been this one, sent again after the page was back.
+      if (this.#leavings === 0 && !this.#isLeaving) this.#sayWord();
+    });
+  }
+
+  /** The page is there again after {@link sendLast}: the core must not close the session. */
+  sayAlive(): void {
+    this.#isLeaving = false;
+    this.#sayWord();
+  }
+
+  #sayWord(): void {
+    this.#isWordDue = true;
+    void this.#go();
   }
 
   close(): void {
@@ -104,12 +127,14 @@ export class Outbox {
   }
 
   async #go(): Promise<void> {
-    if (!this.#isOpen || this.#isClosed || this.#isSending || this.#waiting.length === 0) return;
+    if (!this.#isOpen || this.#isClosed || this.#isLeaving || this.#isSending) return;
+    if (this.#waiting.length === 0 && !this.#isWordDue) return;
     await this.#request();
   }
 
   async #request(): Promise<void> {
     this.#isSending = true;
+    this.#isWordDue = false;
     const messages = this.#waiting.slice(0, this.#atOnce);
     const sent = await this.#send(messages);
     this.#isSending = false;
@@ -143,7 +168,7 @@ export class Outbox {
   #later(ms: number): void {
     this.#cancelTimer();
     this.#cancelTimer = this.#schedule(ms, () => {
-      if (!this.#isSending && !this.#isClosed) void this.#request();
+      if (!this.#isSending && !this.#isClosed && !this.#isLeaving) void this.#request();
     });
   }
 }

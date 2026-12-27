@@ -34,6 +34,7 @@ export interface AppProps {
   readonly i18n: i18n;
   readonly reloadSuggested: boolean;
   readonly onReload: () => void;
+  readonly onReloadAnyway: () => void;
 }
 
 export function App(props: AppProps) {
@@ -57,6 +58,7 @@ export function App(props: AppProps) {
             windows={props.windows}
             reloadSuggested={reloadSuggested}
             onReload={onReload}
+            onReloadAnyway={props.onReloadAnyway}
           />
         </ListPlacesProvider>
       </BackEntryProvider>

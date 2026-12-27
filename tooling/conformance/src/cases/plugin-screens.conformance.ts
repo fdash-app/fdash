@@ -7,7 +7,7 @@ import {
   type WsServerMessage,
 } from "@fdash-app/contracts";
 import { describe, expect, it } from "vitest";
-import { useTestedCore } from "../harness/core.ts";
+import { type TestedCore, useTestedCore } from "../harness/core.ts";
 import { EventClient } from "../harness/events.ts";
 import { addPlugin } from "../harness/plugins.ts";
 import { change, refusal } from "../harness/requests.ts";
@@ -22,20 +22,24 @@ const PLUGINS = [
   ["WebAssembly", "wasm-screens"],
 ] as const;
 
-/** A plugin describes a screen, and fdash draws it; the core carries what each tells the other (ADR-0050). */
-describe.each(PLUGINS)("a described screen of a plugin in %s", { timeout: 60_000 }, (_runtime, id) => {
-  const SCREEN = `/plugins/${id}/screens/${id}.echo`;
-  const core = useTestedCore({
+/** The core with the plugins of both runtimes. */
+const useScreens = () =>
+  useTestedCore({
     plugins: true,
     prepare: ({ plugins }) =>
       addPlugin(plugins, "wasm-screens", "wasm", { commands: [], uses: ["screens"], screens: ["echo"] }),
   });
+
+const press = (n: number, id: string) => ({ n, type: "press", id, seen: 1 });
+
+/** The screen "echo" of the plugin `id`, and what a page does with it. */
+function echoOf(core: () => TestedCore, id: string) {
+  const SCREEN = `/plugins/${id}/screens/${id}.echo`;
   const open = (session: string, screen = SCREEN) =>
     change(core(), "POST", screen, { session, opening: { locale: "en", state: { step: 2 } } });
   const say = (session: string, ...messages: object[]) =>
     change(core(), "POST", `${SCREEN}/messages`, { session, messages });
   const close = (session: string) => change(core(), "DELETE", `${SCREEN}${encodeQuery({ session })}`);
-  const press = (n: number, id: string) => ({ n, type: "press", id, seen: 1 });
 
   /** An open screen and what it shows. */
   const opened = async () => {
@@ -55,6 +59,13 @@ describe.each(PLUGINS)("a described screen of a plugin in %s", { timeout: 60_000
     const first = await said(1);
     return { events, session, first, said, ended: () => told(({ ended }) => ended !== undefined) };
   };
+  return { SCREEN, open, say, close, opened };
+}
+
+/** A plugin describes a screen, and fdash draws it; the core carries what each tells the other (ADR-0050). */
+describe.each(PLUGINS)("a described screen of a plugin in %s", { timeout: 60_000 }, (_runtime, id) => {
+  const core = useScreens();
+  const { open, say, close, opened } = echoOf(core, id);
 
   it("is told in the list of plugins, with the command that opens it", async () => {
     const { plugins } = ListPluginsResponseSchema.parse(await (await core().request("/plugins")).json());
@@ -144,4 +155,38 @@ describe.each(PLUGINS)("a described screen of a plugin in %s", { timeout: 60_000
     await refusal(await open(randomUUID(), `/plugins/missing/screens/${id}.echo`), 404, "NOT_FOUND");
     await refusal(await open("no id"), 400, "VALIDATION_ERROR");
   });
+});
+
+/** Both runtimes in one case, because it waits in real time. */
+describe("a described screen whose page goes away", { timeout: 60_000 }, () => {
+  const core = useScreens();
+
+  it("ends soon, with its last words heard, unless the page comes back", async () => {
+    await Promise.all(PLUGINS.map(([, id]) => goesAway(id)));
+  });
+
+  async function goesAway(id: string) {
+    const { SCREEN, say, close, opened } = echoOf(core, id);
+    const [gone, back] = [await opened(), await opened()];
+    const leave = (session: string, ...messages: object[]) =>
+      change(core(), "POST", `${SCREEN}/messages`, { session, messages, leaving: true });
+    // First the one that comes back, so that it would have ended by the time the other one does.
+    expect((await leave(back.session)).status).toBe(204);
+    expect((await leave(gone.session, press(1, "last"))).status).toBe(204);
+    expect(await gone.said(2)).toMatchObject({ id: "last" });
+    expect((await say(back.session)).status).toBe(204);
+    // Not at once: the page could come back.
+    await setTimeout(8_000);
+    expect((await say(back.session)).status).toBe(204);
+    const isEnd = (message: WsServerMessage) =>
+      message.type === "screen.changed" && message.payload.ended !== undefined;
+    expect(gone.events.messages.filter(isEnd)).toEqual([]);
+    expect((await gone.ended()).ended).toEqual({});
+    // The other page was there again, so its screen goes on.
+    expect((await say(back.session, press(1, "a"))).status).toBe(204);
+    expect(await back.said(2)).toMatchObject({ id: "a" });
+    expect((await close(back.session)).status).toBe(204);
+    gone.events.close();
+    back.events.close();
+  }
 });

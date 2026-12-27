@@ -32,8 +32,8 @@ describe("statusText", () => {
     expect(statusText(t, done({ itemsSkipped: 3 }))).toBe("Done, 3 skipped");
     expect(statusText(t, done({ warnings: ["w"] }))).toBe("Done, 1 warning");
     expect(statusText(t, done({ warnings: ["v", "w"] }))).toBe("Done, 2 warnings");
-    expect(endedText(t, done({ itemsSkipped: 1 }))).toBe("Done, 1 skipped: Copy · a.txt");
-    expect(endedText(t, done())).toBe("Done: Copy · a.txt");
+    expect(endedText(t, done({ itemsSkipped: 1 }), [])).toBe("Done, 1 skipped: Copy · a.txt");
+    expect(endedText(t, done(), [])).toBe("Done: Copy · a.txt");
   });
 
   it("says why a job failed where the core tells more than the code", () => {
@@ -43,7 +43,7 @@ describe("statusText", () => {
       error: { code: "IO_ERROR", message: "x", details: { path: "/e", reason } },
     });
     expect(statusText(t, failed("otherDisk"))).toContain("Another disk is connected in its place now.");
-    expect(endedText(t, failed("otherDisk"))).toContain("Another disk is connected in its place now.");
+    expect(endedText(t, failed("otherDisk"), [])).toContain("Another disk is connected in its place now.");
     expect(statusText(t, failed("x"))).toContain(t("errors.IO_ERROR"));
   });
 });

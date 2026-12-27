@@ -14,3 +14,11 @@ export interface ScreenClientDeps {
   readonly schedule: Schedule;
   readonly newId: () => string;
 }
+
+/** The core forgets the session, and with it the plugin does. */
+export function closeInCore(
+  { client, pluginId, screenId }: Pick<ScreenClientDeps, "client" | "pluginId" | "screenId">,
+  session: string,
+): void {
+  void client.closePluginScreen({ params: { id: pluginId, screenId }, query: { session } });
+}

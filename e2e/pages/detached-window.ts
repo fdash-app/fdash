@@ -1,5 +1,6 @@
 import { expect, type Page } from "@playwright/test";
 import { FdashApp } from "./fdash-app.ts";
+import { holdAsWithUnsentText, stayWhenAsked } from "./leaving.ts";
 import type { Viewers } from "./viewers.ts";
 
 /** A page in place of the window's own: asks for the tab and closes when it comes. */
@@ -81,18 +82,12 @@ export class DetachedWindow {
    * test, so the page is made to ask; what the window then does is the app's own.
    */
   async holdAsWithUnsentText(): Promise<void> {
-    await this.page.evaluate("addEventListener('beforeunload', (event) => event.preventDefault())");
+    await holdAsWithUnsentText(this.page);
   }
 
   /** The browser asks once before it closes the window, and the user stays. */
   async staysWhenAsked(closing: () => Promise<void>): Promise<void> {
-    // Answered at once: until then the window that closes it waits too.
-    const asked = this.page.waitForEvent("dialog").then(async (dialog) => {
-      await dialog.dismiss();
-      return dialog.type();
-    });
-    await closing();
-    expect(await asked).toBe("beforeunload");
+    await stayWhenAsked(this.page, closing);
     expect(this.page.isClosed()).toBe(false);
   }
 

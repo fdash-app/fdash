@@ -9,7 +9,6 @@ use fdash_domain::{
     create_plan_job, remaining_plan,
 };
 
-use super::plan_checks::checked_plan;
 use crate::JobView;
 use crate::jobs::for_each_recorded_operation;
 use crate::ports::AccessAction;
@@ -57,11 +56,12 @@ impl RetryJob {
     async fn retry(&self, identity: &UserIdentity, failed: &Job) -> Result<JobView, DomainError> {
         let deps = &self.deps;
         let plan = check_retryable(failed)?;
-        self.check_disks(failed).await?;
+        deps.check_disks(failed).await?;
         let ended = self.ended_operations(&failed.id, plan).await?;
         let retry_id = deps.ids.next();
         let whole = build_retry_plan(plan, PlanId::parse(&retry_id)?);
-        checked_plan(deps, identity, remaining_plan(&whole, &ended)?).await?;
+        deps.checked_plan(identity, remaining_plan(&whole, &ended)?)
+            .await?;
         let new = NewJob {
             id: JobId::parse(&retry_id)?,
             owner_id: identity.id.clone(),
@@ -75,19 +75,6 @@ impl RetryJob {
             ..create_plan_job(new, Arc::new(whole), Some(failed.label.clone()))
         };
         Ok(deps.scheduler.retry(&failed.id, job).await?.into())
-    }
-
-    /// With another disk in a drive, what is left to do would be judged by the wrong files.
-    async fn check_disks(&self, failed: &Job) -> Result<(), DomainError> {
-        for (id, disk) in &failed.disks {
-            let now = self.deps.roots.disk(id).await;
-            if now.is_some_and(|now| now != *disk) {
-                let message = format!("Another disk is connected as /{id} now");
-                return Err(DomainError::new(DomainErrorCode::IoError, message)
-                    .with_details([("reason", "otherDisk".into())]));
-            }
-        }
-        Ok(())
     }
 
     /// The job an earlier retry of `id` created, unless there is none (any more).

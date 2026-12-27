@@ -25,22 +25,33 @@ pub(crate) struct PlanChecks<'a> {
     pub(crate) max_write_file_bytes: u64,
 }
 
-/// [`check_plan`] with what the use cases have.
-pub(crate) async fn checked_plan(
-    deps: &UseCaseDeps,
-    identity: &UserIdentity,
-    plan: Plan,
-) -> Result<Arc<Plan>, DomainError> {
-    let checks = PlanChecks {
-        access: &*deps.access,
-        resolver: &deps.resolver,
-        plugins: &*deps.plugins,
-        max_write_file_bytes: deps.limits.max_write_file_bytes,
-    };
-    check_plan(checks, identity, plan).await
+impl UseCaseDeps {
+    /// A plan checked like a submitted one: access, validation with the roots and plugins, paths.
+    pub async fn checked_plan(
+        &self,
+        identity: &UserIdentity,
+        plan: Plan,
+    ) -> Result<Arc<Plan>, DomainError> {
+        let checks = PlanChecks {
+            access: &*self.access,
+            resolver: &self.resolver,
+            plugins: &*self.plugins,
+            max_write_file_bytes: self.limits.max_write_file_bytes,
+        };
+        check_plan(checks, identity, plan).await
+    }
+
+    /// Asks for everything the plan reads and changes, without a look at any of it.
+    pub async fn check_plan_access(
+        &self,
+        identity: &UserIdentity,
+        plan: &Plan,
+    ) -> Result<(), DomainError> {
+        check_access(&*self.access, identity, plan).await
+    }
 }
 
-/// A plan checked like a submitted one: access, validation with the roots and plugins, paths.
+/// [`UseCaseDeps::checked_plan`] for whoever has no `UseCaseDeps`.
 pub(crate) async fn check_plan(
     checks: PlanChecks<'_>,
     identity: &UserIdentity,
@@ -48,7 +59,10 @@ pub(crate) async fn check_plan(
 ) -> Result<Arc<Plan>, DomainError> {
     check_access(checks.access, identity, &plan).await?;
     validate_with_roots(checks, &plan).await?;
-    check_paths(checks.resolver, &plan).await?;
+    // What an undo does not find any more it leaves out, by its guards.
+    if plan.undo.is_none() {
+        check_paths(checks.resolver, &plan).await?;
+    }
     let plan = with_links(checks.resolver, plan).await?;
     Ok(Arc::new(plan))
 }
@@ -254,7 +268,7 @@ mod tests {
     };
     use fdash_json::Json;
 
-    use super::{PathCheck, checked_plan, path_checks};
+    use super::{PathCheck, path_checks};
     use crate::ports::{AccessAction, AccessResource};
     use crate::testing::{FixedAccessPolicy, TestCore, test_path as p};
 
@@ -265,6 +279,7 @@ mod tests {
             origin: PlanOrigin::Core,
             operations: operations.into(),
             conflict_policy: ConflictPolicy::Ask,
+            undo: None,
         }
     }
 
@@ -279,7 +294,7 @@ mod tests {
 
     fn check(core: &TestCore, plan: &Plan) -> Result<Arc<Plan>, DomainError> {
         let deps = core.deps();
-        core.run(checked_plan(&deps, &UserIdentity::owner(), plan.clone()))
+        core.run(deps.checked_plan(&UserIdentity::owner(), plan.clone()))
     }
 
     fn refusal(operations: impl Into<Vec<Operation>>) -> (DomainErrorCode, Option<String>) {

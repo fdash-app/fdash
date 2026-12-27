@@ -1,4 +1,6 @@
 import { existsSync, readFileSync, rmSync } from "node:fs";
+import { copyFile, mkdir } from "node:fs/promises";
+import { basename, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { buildDebug, debugExecutable } from "../../rust/cargo.mjs";
@@ -12,6 +14,26 @@ import { BenchResultSchema } from "./result-schema.ts";
 
 const REPO = fileURLToPath(new URL("../../../", import.meta.url));
 const WORK = `${REPO}.test-tmp/bench-smoke`;
+const CORE = join(WORK, "core", basename(debugExecutable(REPO)));
+
+/**
+ * Builds the core and takes a copy of it: the step `rust` of `pnpm check` links the same file anew beside this suite. While it
+ * does the file is away, and Windows does not let it replace one that runs.
+ */
+async function buildCore(): Promise<void> {
+  await mkdir(join(WORK, "core"), { recursive: true });
+  for (let attempt = 1; ; attempt += 1) {
+    // Nothing to do when it is built. Else it may take minutes, or wait for the Rust tests of `pnpm check`.
+    expect(await buildDebug(REPO)).toBe(true);
+    try {
+      await copyFile(debugExecutable(REPO), CORE);
+      return;
+    } catch (error) {
+      // It is being linked: the next build waits for that.
+      if (attempt === 5) throw error;
+    }
+  }
+}
 
 /**
  * The smoke run of `pnpm bench:core --smoke` (docs/benchmarks.md): every scenario once, with tiny
@@ -19,10 +41,7 @@ const WORK = `${REPO}.test-tmp/bench-smoke`;
  * part: what is measured does not matter here. Needs `tsc -b` (the plugin host, like every process test).
  */
 describe("core benchmark smoke run", () => {
-  beforeAll(async () => {
-    // Nothing to do when it is built. Else it may take minutes, or wait for the Rust tests of `pnpm check`.
-    expect(await buildDebug(REPO)).toBe(true);
-  }, 900_000);
+  beforeAll(buildCore, 900_000);
   afterAll(() => rmSync(WORK, { recursive: true, force: true }));
 
   it("runs every scenario against the shipped bundle and writes a result that compares", async () => {
@@ -30,7 +49,7 @@ describe("core benchmark smoke run", () => {
       [
         "--smoke",
         "--rust-binary",
-        debugExecutable(REPO),
+        CORE,
         "--port",
         // The bench restarts its core on one fixed port, so it cannot take 0; a fixed number would
         // collide with another run.
@@ -89,7 +108,7 @@ describe("core benchmark smoke run", () => {
     const only = "cold-start,worker-start,list-small,copy-small-files,upload-put";
     const command = parseCommand(
       ["--matrix", "--smoke", "--cores", "rust,rust", "--rounds", "2", "--only", only]
-        .concat(["--rust-binary", debugExecutable(REPO), "--port", String(await freePort())])
+        .concat(["--rust-binary", CORE, "--port", String(await freePort())])
         .concat(["--work-dir", `${work}/work`, "--out-dir", `${work}/out`]),
       REPO,
     );

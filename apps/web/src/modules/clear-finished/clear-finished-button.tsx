@@ -9,7 +9,12 @@ import type { ModuleHost } from "../web-module.ts";
 export function ClearFinishedButton({ host }: { readonly host: ModuleHost }) {
   const item = commandItem(host, "jobs.clearFinished", { label: host.t("jobs.clearFinished") });
   return (
-    <Button size="sm" disabled={item.disabled} onClick={() => host.run(item.id)}>
+    <Button
+      size="sm"
+      title={host.t("jobs.clearFinishedHint")}
+      disabled={item.disabled}
+      onClick={() => host.run(item.id)}
+    >
       {item.label}
     </Button>
   );

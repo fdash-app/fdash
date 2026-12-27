@@ -151,6 +151,29 @@ fn keeps_a_source_that_changed_while_it_was_moved() {
     assert_eq!(left.as_deref(), Some("written meanwhile"));
 }
 
+/// The checksums of a large file take minutes, in which the user may save it again.
+#[test]
+fn keeps_a_source_that_changed_while_its_copy_was_checked() {
+    let env = setup();
+    let media = Arc::clone(&env.media);
+    let hooked = env.hooked(move |moment| {
+        let is_copy = moment.path.to_string() == "/backup/a.txt";
+        if is_copy && is(moment, Call::Read, When::Before) {
+            media.seed_file_at("/a.txt", "written meanwhile", 900);
+        }
+        Ok(())
+    });
+    let options = RunOptions {
+        verify_checksum: true,
+        ..RunOptions::default()
+    };
+    let plan = vec![mv("/media/a.txt", "/backup/a.txt")];
+    let run = run_plan(&hooked, plan, options);
+    assert_eq!(run.failure_reason().as_deref(), Some("sourceChanged"));
+    let left = env.media.read_text("/a.txt");
+    assert_eq!(left.as_deref(), Some("written meanwhile"));
+}
+
 #[test]
 fn finishes_the_files_before_a_failing_one() {
     let env = setup();

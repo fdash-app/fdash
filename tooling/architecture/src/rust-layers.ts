@@ -20,7 +20,7 @@ export const LAYERS: Readonly<Record<Layer, LayerRule>> = {
   rules: {
     layers: [],
     crates: ["application", "domain", "json"],
-    others: ["async_trait", "bytes", "futures_util", "tokio::sync"],
+    others: ["async_trait", "bytes", "futures_util", "sha2", "tokio::sync"],
   },
   wire: {
     layers: ["rules"],

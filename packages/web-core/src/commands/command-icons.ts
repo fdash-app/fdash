@@ -95,6 +95,7 @@ export const COMMAND_ICONS = [
   "start",
   "resume",
   "retry",
+  "undo",
   "remove",
   "dismiss",
   "settings",

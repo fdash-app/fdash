@@ -78,14 +78,14 @@ describe("live job state", () => {
       type: "event",
       message: { seq: 1, type: "system.restart", version: 1, payload: { state } },
     });
-    expect(queryClient.getQueryData(["restart"])).toEqual(state);
+    expect(queryClient.getQueryData(["restart"])).toEqual({ state, isOver: false });
     applySignal(queryClient, {
       type: "event",
       message: { seq: 2, type: "plugins.changed", version: 1, payload: {} },
     });
     expect(stale(["plugins"])).toBe(true);
     expect(stale(["restart"])).toBe(true);
-    queryClient.setQueryData(["restart"], state);
+    queryClient.setQueryData(["restart"], { state, isOver: false });
     applySignal(queryClient, { type: "resync" });
     expect(stale(["restart"])).toBe(true);
   });

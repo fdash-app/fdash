@@ -17,8 +17,9 @@ switched off or removed without touching the rest (AGENTS.md "Features are modul
   `DEFAULT_ACTION_BAR_ORDER`), entries of the fixed menus (`menus`, placed after a named item,
   optionally only while they can run), job actions (`jobActions`: a command on one job, with the
   keys of its text and name; its `lead` is the glyph at the start of the tile of a job it applies
-  to where the core puts none, `card` a button on the job's outcome card before the core's; read by
-  `jobTile` and `JOB_CARD_COMMAND_IDS`; the core's own job actions use the same model,
+  to where the core puts none (`applies(job, jobs)`; a window without the module's commands leaves the glyph out),
+  `row` a text button on the job's row where no glyph of the row runs it already, `card` a button on the job's outcome
+  card before the core's; read by `jobTile`, `JOB_ROW_EXTRA_COMMAND_IDS` and `JOB_CARD_COMMAND_IDS`; the core's own job actions use the same model,
   `jobs/job-actions.ts`), groups of plugin commands (`pluginCommandGroups`, read
   by `pluginCommands`; menus show a group as a submenu), a drawer swipe of the single layout's
   pager (`drawerSwipe`: whether a swipe to the right pulls in the places drawer instead of turning
@@ -72,6 +73,7 @@ switched off or removed without touching the rest (AGENTS.md "Features are modul
   Rust has from the contracts (`pnpm gen:rust-contracts`), and runs the type
   build, the dependency rules and the unit and web suites on the rest. Of a module with a part in the core it also deletes the crate, its
   lines and its conformance cases (`cases/<name>*.ts`, `harness/<name>*.ts`), and runs clippy and the tests of the whole Rust workspace.
+  `--all` checks every module; it runs before a release (docs/releasing.md).
 - No file outside a module names its commands: `tooling/architecture/src/module-leaks.test.ts`
   takes the module folders from both registries and the command ids from the web-core modules,
   and fails on a string literal in any other source, test or e2e file that is such an id or starts
@@ -143,6 +145,18 @@ switched off or removed without touching the rest (AGENTS.md "Features are modul
   (`resumeJob` for an interrupted job, else `retryJob`, through `host.client`, then
   `host.reloadJobs`; a failure goes to the status line). The core's `JobActionKind` has no `retry`
   any more.
+- Undo (`undo`, ADR-0055): the core's part is `rust/modules/undo/` (see [File jobs](file-jobs.md) "The job of an undo"), the
+  contract `modules/undo/` (`undoJob`: a preview with its plan). web-core `modules/undo/` holds `undoStateOf` (what the undos
+  in the list made of a job: `running`, `undone`, `partly`; an undo that was undone does not count), `canUndo`, the commands
+  `job.undo` (a tile's or card's job, or the focused row) and `job.undoLast` (`Ctrl+Z` in a file list: the job that ended last,
+  never an undo nor a job that is undone in part, so each press goes one job further back; the preview names a newer job that it passed
+  because that one cannot be undone; with the focus in the jobs list the key is for that row) and its job action (`lead`, `row`, `card`). apps/web
+  `modules/undo/` holds `UndoRuntime` (both commands only open the preview; its button submits the plan without the steps
+  that are not ticked; a plan that is closed is discarded), `UndoDialog` and the texts of the reasons. A job's row says
+  "Undone", "Partly undone" or that the job ran before the records, and the row of an undo what it did ("4 of 6 items went back",
+  `undoOutcome`: the total only when each step answers a whole step of the job) (`jobDetail`). That a job is called "Undo: ..." or
+  "Redo: ..." is core (web-core `jobUndoKind`), as `JobDto.undoes` is, and so is Cancel on the row of an interrupted job,
+  which makes it one that ended and can be undone.
 - Folder download (`folder-download`, ADR-0033): contracts `modules/folder-download/` declares
   the default format (`FOLDER_DOWNLOAD_DATA`, a `document` `{ defaultFormat }`, schema version 1);
   web-core `modules/folder-download/` holds `downloadFormats` (the enabled plugins' download roles,

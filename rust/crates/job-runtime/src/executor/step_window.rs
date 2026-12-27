@@ -13,6 +13,7 @@ use fdash_domain::{
 use super::execution_state::{ExecutionState, SkipReason, StartedStep, StepPaths, not_recorded};
 use super::item_steps::run_action;
 use super::types::WhenCancelled;
+use super::undo::Left;
 
 /// How a step ran.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -47,7 +48,7 @@ pub(super) struct PlacedTarget {
     pub(super) overwrite: bool,
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq)]
 pub(super) enum StepAction {
     /// A copy, or a move across devices.
     Copy,
@@ -102,6 +103,15 @@ impl PreparedStep {
     fn paths(&self) -> StepPaths<'_> {
         StepPaths::between(&self.source.path, &self.target.to)
     }
+}
+
+/// A move that copied, whose source still has to go.
+#[derive(Debug)]
+struct CopiedStep {
+    step: PreparedStep,
+    started: StartedStep,
+    /// Known in an undo only.
+    own_copy: Option<Entry>,
 }
 
 /// Steps recorded and synced together: few enough that a stop loses little time over them.
@@ -174,7 +184,7 @@ impl ExecutionState<'_> {
     fn run_step(
         &mut self,
         step: PreparedStep,
-        copied: &mut Vec<(PreparedStep, StartedStep)>,
+        copied: &mut Vec<CopiedStep>,
     ) -> Result<(), DomainError> {
         self.check_cancelled()?;
         let started = self.start_step(
@@ -183,15 +193,43 @@ impl ExecutionState<'_> {
             Some(&step.source.path),
             Some(&step.target.to),
         );
-        match run_action(self, &step, started.partial.as_ref()) {
-            Err(error) => {
-                self.fail_step(&started, step.paths(), &error);
-                return Err(error);
+        let acted = match self.refuses(&step) {
+            Ok(None) => run_action(self, &step, started.partial.as_ref()),
+            Ok(Some(left)) => {
+                self.leave(&started, step.paths(), left);
+                return Ok(());
             }
-            Ok(StepEnd::Copied) if step.removes_source => copied.push((step, started)),
+            Err(error) => Err(error),
+        };
+        match acted {
+            Err(error) => return self.fail_or_leave(&step, &started, error),
+            Ok(StepEnd::Copied) if step.removes_source => {
+                let own_copy = self.own_copy(&step);
+                copied.push(CopiedStep {
+                    step,
+                    started,
+                    own_copy,
+                });
+            }
             Ok(end) => self.end_step(&step, &started, end, None),
         }
         Ok(())
+    }
+
+    /// Ends a step whose item could not go. In an undo that is no failure when something came in between.
+    fn fail_or_leave(
+        &mut self,
+        step: &PreparedStep,
+        started: &StartedStep,
+        error: DomainError,
+    ) -> Result<(), DomainError> {
+        let left = Left::of(&error).filter(|_| self.input.plan.undo.is_some());
+        if let Some(left) = left {
+            self.leave(started, step.paths(), left);
+            return Ok(());
+        }
+        self.fail_step(started, step.paths(), &error);
+        Err(error)
     }
 
     /// Records a step again whose source turned out to have changed since it was recorded, so that a
@@ -205,14 +243,19 @@ impl ExecutionState<'_> {
         Ok(())
     }
 
-    fn finish_copied(&mut self, copied: &[(PreparedStep, StartedStep)]) -> Result<(), DomainError> {
+    fn finish_copied(&mut self, copied: &[CopiedStep]) -> Result<(), DomainError> {
         if copied.is_empty() {
             return Ok(());
         }
         self.sync_targets(copied)?;
         self.record_copied(copied);
         let mut result = Ok(());
-        for (step, started) in copied {
+        for CopiedStep {
+            step,
+            started,
+            own_copy,
+        } in copied
+        {
             let compared = match &step.action {
                 StepAction::Finish { copy, .. } => Some((&step.source, copy)),
                 _ => None,
@@ -221,8 +264,9 @@ impl ExecutionState<'_> {
             match removed {
                 Ok(made) => self.end_step(step, started, StepEnd::Copied, Some(&made)),
                 Err(error) => {
-                    self.fail_step(started, step.paths(), &error);
-                    result = result.and(Err(error));
+                    self.end_copy(step, own_copy.as_ref(), &error);
+                    let ended = self.fail_or_leave(step, started, error);
+                    result = result.and(ended);
                 }
             }
         }
@@ -234,11 +278,11 @@ impl ExecutionState<'_> {
     /// (a weak proof, judged now, just before the source goes), it would be moved over the copy. So that the
     /// copy is made is recorded first, for the group at once. After a cancel too, because the sources
     /// still go.
-    fn record_copied(&self, copied: &[(PreparedStep, StartedStep)]) {
+    fn record_copied(&self, copied: &[CopiedStep]) {
         let now = self.input.clock.now();
         let mut unproven: Vec<_> = copied
             .iter()
-            .map(|(step, _)| step.intended(&step.source, now))
+            .map(|CopiedStep { step, .. }| step.intended(&step.source, now))
             .filter(|step| step.intent.lookalike || step.intent.proof.is_weak())
             .collect();
         for step in &mut unproven {
@@ -268,14 +312,16 @@ impl ExecutionState<'_> {
             StepEnd::Copied => (step.source.size.unwrap_or(0), StepEnding::Copied),
             StepEnd::Renamed => (0, StepEnding::Renamed),
         };
+        self.changed_folders
+            .moved(&step.source.path, &step.target.to);
         let paths = step.paths().ending(ending).made(made);
         self.finish_step(started, paths, bytes);
     }
 
     /// One request per root, so a disk can write the files of a group together.
-    fn sync_targets(&self, copied: &[(PreparedStep, StartedStep)]) -> Result<(), DomainError> {
+    fn sync_targets(&self, copied: &[CopiedStep]) -> Result<(), DomainError> {
         let mut by_root: Vec<(&RootKey, Vec<VfsPath>)> = Vec::new();
-        for (step, _) in copied {
+        for CopiedStep { step, .. } in copied {
             let target = &step.target.to;
             let known = by_root
                 .iter_mut()

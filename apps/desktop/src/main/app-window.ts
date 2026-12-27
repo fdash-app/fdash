@@ -1,5 +1,6 @@
-import { BrowserWindow, type BrowserWindowConstructorOptions, shell } from "electron";
+import { app, BrowserWindow, type BrowserWindowConstructorOptions, dialog, shell } from "electron";
 import { APP_URL, isTabWindowUrl } from "./app-url.ts";
+import { guardClosing } from "./close-guard.ts";
 import { goesWithMain } from "./window-of-tab.ts";
 
 /**
@@ -24,6 +25,7 @@ export interface AppWindowOptions {
 export function createAppWindow(options: AppWindowOptions): BrowserWindow {
   const window = new BrowserWindow({ width: 1280, height: 800, ...windowOptions(options) });
   guard(window);
+  askBeforeClosing(window, "Close fdash?");
   window.webContents.setWindowOpenHandler(({ url }) => {
     // The page asks for its size; everything else is as in the main window.
     if (isTabWindowUrl(url)) return { action: "allow", overrideBrowserWindowOptions: windowOptions(options) };
@@ -32,7 +34,7 @@ export function createAppWindow(options: AppWindowOptions): BrowserWindow {
   window.webContents.on("did-create-window", (created) => {
     guard(created);
     created.webContents.setWindowOpenHandler(({ url }) => refuse(url));
-    goesWithMain(window, created);
+    goesWithMain(window, created, askBeforeClosing(created, "Close this window?"));
   });
   void window.loadURL(APP_URL);
   return window;
@@ -62,6 +64,26 @@ function windowOptions(options: AppWindowOptions): BrowserWindowConstructorOptio
 function refuse(url: string): { readonly action: "deny" } {
   if (url.startsWith("https://") || url.startsWith("http://")) void shell.openExternal(url);
   return { action: "deny" };
+}
+
+/** Asks before an unsent text goes with the window. The end of the app asks nobody: its core stops before its windows close. */
+function askBeforeClosing(window: BrowserWindow, message: string): () => void {
+  const letGo = guardClosing(window, async () => {
+    const { response } = await dialog.showMessageBox(window, {
+      type: "warning",
+      title: "fdash",
+      message,
+      detail: "What you have typed and not sent is lost.",
+      buttons: ["Close", "Stay"],
+      defaultId: 1,
+      cancelId: 1,
+      noLink: true,
+    });
+    return response === 0;
+  });
+  app.once("before-quit", letGo);
+  window.once("closed", () => app.off("before-quit", letGo));
+  return letGo;
 }
 
 /** The window never leaves the app, and shows itself when there is something to see. */

@@ -14,7 +14,7 @@ function withModuleLeads<T extends { readonly jobId: string; readonly leadComman
   return tiles.map((tile) => {
     const job = jobs.find((known) => known.id === tile.jobId);
     const lead = ENABLED_MODULES.jobActions.find(
-      (action) => job !== undefined && action.lead?.applies?.(job),
+      (action) => job !== undefined && action.lead?.applies?.(job, jobs),
     );
     return tile.leadCommandId === undefined && lead !== undefined
       ? { ...tile, leadCommandId: lead.commandId }

@@ -21,6 +21,7 @@ mod partial_file;
 mod plan;
 mod plan_builder;
 mod plan_template;
+mod plan_undo;
 mod plan_validator;
 mod plugin;
 mod plugin_form;

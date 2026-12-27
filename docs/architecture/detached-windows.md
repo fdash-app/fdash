@@ -81,17 +81,18 @@ are in the app's window; the job of a Retry belongs to the tab again. Nothing ca
 
 | What happens                                  | The plugin's tab and its jobs                                                                                                                                                                                                                      |
 | --------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| The user closes the window                    | The tab is closed. The core ends the session of a screen after 120 s without word. Jobs go on, and their questions show in the app's window                                                                                                        |
+| The user closes the window                    | The tab is closed. The core ends the session of a screen 10 to 15 s later. Jobs go on, and their questions show in the app's window                                                                                                                |
 | The app's window is closed or loaded again    | The window closes, the tab is back and opens with what it saved. Jobs go on; the app's window asks for them                                                                                                                                        |
 | The plugin is switched off                    | "This page cannot be shown" in the window, and a message there with each text that the plugin had not stored, also a refused one. It opens again with its saved state when the plugin is on again                                                  |
 | fdash restarts, as for an update or a removal | The app's window is loaded again by itself, so the windows close and the tabs are back in their panel: in the new version with their saved state, or with "This page cannot be shown"                                                              |
-| The same while fdash was not reached          | Nobody heard of the restart, so the window stays. The new version of the screen goes on with what was typed and refused; a page is loaded again with its saved state                                                                               |
+| The same while fdash was not reached          | When the app was not told before that a restart was coming, the window stays. The new version of the screen goes on with what was typed and refused; a page is loaded again with its saved state                                                   |
 | The connection is lost and comes back         | The window says "Connection lost, reconnecting". A screen takes what is typed and sends it later; a page stays as it is, and its calls to the core fail with `IO_ERROR` meanwhile. The browser asks before a window closes that has an unsent text |
 | Two windows, also of one plugin               | Each has its own session, dialogs and jobs                                                                                                                                                                                                         |
 
 In Electron `setWindowOpenHandler` lets the app's page open `fdash://app/window.html#<id>` and nothing else, with the
 options and guards of the main window (`app-window.ts`). When the main window is gone, so are the others, also one whose page asks to
-stay because of a text on its way (`window-of-tab.ts`).
+stay because of a text on its way (`window-of-tab.ts`). Electron asks nobody when a page wants to stay, so the main process does when the
+user closes a window (`close-guard.ts`), the main one or another; a load that a page refused, the end of the app and that of the Windows session ask nothing.
 
 Known limits, all rare and accepted:
 

@@ -30,6 +30,7 @@ import { RETRY_MODULE } from "./retry/index.ts";
 import { SHARE_TARGET_MODULE } from "./share-target/index.ts";
 import { TAB_SETS_MODULE } from "./tab-sets/index.ts";
 import { THUMBNAILS_MODULE } from "./thumbnails/index.ts";
+import { UNDO_MODULE } from "./undo/index.ts";
 
 export const MODULE_REGISTRY: Readonly<Record<string, ModuleEntry>> = {
   filter: { module: FILTER_MODULE, enabled: true },
@@ -38,6 +39,7 @@ export const MODULE_REGISTRY: Readonly<Record<string, ModuleEntry>> = {
   "job-times": { module: JOB_TIMES_MODULE, enabled: true },
   "clear-finished": { module: CLEAR_FINISHED_MODULE, enabled: true },
   retry: { module: RETRY_MODULE, enabled: true },
+  undo: { module: UNDO_MODULE, enabled: true },
   "command-categories": { module: COMMAND_CATEGORIES_MODULE, enabled: true },
   "pull-to-refresh": { module: PULL_TO_REFRESH_MODULE, enabled: true },
   "edge-swipe": { module: EDGE_SWIPE_MODULE, enabled: true },

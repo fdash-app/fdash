@@ -4,8 +4,8 @@ Part of the [architecture overview](../architecture.md). The web side of a modul
 
 ## What it consists of
 
-A module with more in the core than a use case option is a crate `rust/modules/<name>/` (ADR-0056). The first is
-`fdash-plugin-repositories`.
+A module with more in the core than a use case option is a crate `rust/modules/<name>/` (ADR-0056). There are
+`fdash-plugin-repositories` and `fdash-undo`.
 
 | Inside    | What                                                                                | May use                                                  |
 | --------- | ----------------------------------------------------------------------------------- | -------------------------------------------------------- |
@@ -17,7 +17,7 @@ A module with more in the core than a use case option is a crate `rust/modules/<
 | `lib.rs`  | `pub static MODULE`, the only public item                                           | everything above                                         |
 
 - **What it gives the core** is a `CoreModule` (`fdash-core-api` `modules.rs`): its name, `connect`, which takes the `ModuleParts` of the
-  start (state folder, executable, launcher, clock, access, plugins) and answers its routes, and optionally a `ModuleProcess`, an argument with
+  start (state folder, executable, launcher, clock, access, plugins, and `core`: what the core's own use cases work with, `UseCaseDeps`) and answers its routes, and optionally a `ModuleProcess`, an argument with
   which the executable runs code of the module instead of the server.
 - **Wired in** with one entry in `MODULES` (`server/src/modules.rs`), a line in `rust/Cargo.toml` and in `server/Cargo.toml`, and one in
   `RUST_MODULES` (`tooling/architecture/src/rust-workspace.ts`) that names the third-party crates it may use. Nothing else in `rust/crates/` names it.
@@ -29,8 +29,8 @@ A module with more in the core than a use case option is a crate `rust/modules/<
 
 ## Adding one
 
-The examples are for undo (`undo-jobs-plan.md` and section 4 of `core-modules-plan.md` in `docs/progress/`), which comes next. Copy the form of
-`rust/modules/plugin-repositories/`; leave out the folders you do not need.
+The examples are for undo (`rust/modules/undo/`, a module without I/O of its own); `rust/modules/plugin-repositories/` has every folder. Copy the form of one
+and leave out what you do not need.
 
 1. **Is it a module?** Only if the app works without it (ADR-0031) and nothing else depends on it. What decides about the files of a job stays
    in the domain: undo's records and the condition of an operation belong to jobs, the plan that takes a job back to the module.
@@ -42,13 +42,14 @@ The examples are for undo (`undo-jobs-plan.md` and section 4 of `core-modules-pl
 4. **Wire it in:** `fdash-undo` in `rust/Cargo.toml` and `server/Cargo.toml`, `&fdash_undo::MODULE` in `MODULES`, its line in `RUST_MODULES`, and the
    crate among our own in `rust/deny.toml` (`licenses.test.ts` asks for it, CI checks the licences).
 5. **`rules/` first,** with its tests: use cases that take the caller and ask `AccessPolicy` before anything else, over ports of
-   `fdash-application` or its own. Undo reads through `JobRepository` and the roots and answers a plan; it needs no `io/`.
+   `fdash-application` or its own. Undo reads through `JobRepository` and the roots and answers a plan; it needs no `io/`. The checks that every use case
+   shares are methods of `UseCaseDeps` (`own_job`, `check_path`, `checked_plan`): call them, never write them again.
 6. **What `connect` gets:** when `ModuleParts` lacks a port of the core, add a field there and where the server fills it
-   (`module_routes` in `composition/start_core.rs`). A port, never something made for one module. Undo needs the jobs, the plans and the roots.
+   (`module_routes` in `composition/start_core.rs`). A port or the shared `core`, never something made for one module.
 7. **`api/`:** a handler for each route, `ModuleRoute::new(RouteName::UndoJob, …)`. Ids, requests and answers are checked against the contract around it.
 8. **`tests/access.rs`:** `route_problems` with a request for each route that works on the seeded core. The architecture test demands it.
-9. **Conformance:** `tooling/conformance/src/cases/undo*.conformance.ts`, helpers in `harness/undo*.ts`; the names decide what goes with the module.
-   So rename what stays: `undo-records` there, a case and a helper, tests what jobs record and is not part of the module.
+9. **Conformance:** `tooling/conformance/src/cases/undo*.conformance.ts`, helpers in `harness/undo*.ts`, fault cases in `fault-cases/killed-undo*.conformance.ts`; the names decide what goes with the module.
+   What stays with the core gets another name: `job-records`, a case and a helper, tests what jobs record.
 10. **The web side,** the documents, and at the end `pnpm check:module-removal undo`.
 
 A module cannot yet send events, serve bytes, run from time to time or do work in a job's process. The first that needs one of these adds the

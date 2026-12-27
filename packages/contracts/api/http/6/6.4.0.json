@@ -80,6 +80,7 @@
       "GET /plugin-repositories": "a question, answers JSON",
       "POST /plugin-repositories/:id/refresh": "a change, answers JSON",
       "POST /plugin-repositories/:id/packages": "a change, answers JSON",
+      "POST /jobs/:id/undo": "a change, answers JSON",
       "POST /fs/hints": "a change, answers JSON",
       "GET /fs/rendition": "a question, answers bytes, identity none",
       "GET /plugins/:id/text-url": "a question, answers JSON",
@@ -503,6 +504,9 @@
       "POST /plugin-repositories/:id/packages, body": {
         "$ref": "#/types/DownloadPluginRequest"
       },
+      "POST /jobs/:id/undo, params": {
+        "$ref": "#/types/IdParams"
+      },
       "POST /fs/hints, body": {
         "type": "object",
         "properties": {
@@ -892,6 +896,9 @@
       },
       "POST /plugin-repositories/:id/packages, answer": {
         "$ref": "#/types/StagedPlugin"
+      },
+      "POST /jobs/:id/undo, answer": {
+        "$ref": "#/types/UndoPreview"
       },
       "POST /fs/hints, answer": {
         "type": "object",
@@ -2793,6 +2800,16 @@
           },
           "retriedAs": {
             "$ref": "#/types/Id"
+          },
+          "undoes": {
+            "$ref": "#/types/Id"
+          },
+          "undoesPartly": {
+            "type": "boolean",
+            "const": true
+          },
+          "undoable": {
+            "type": "boolean"
           }
         },
         "required": ["id", "kind", "status", "label", "progress", "createdAt", "attempt"]
@@ -4675,6 +4692,9 @@
             "items": {
               "$ref": "#/types/ScreenMessage"
             }
+          },
+          "leaving": {
+            "type": "boolean"
           }
         },
         "required": ["session", "messages"]
@@ -5619,6 +5639,55 @@
       "PluginVersion": {
         "type": "string",
         "pattern": "^(?:0|[1-9]\\d{0,8})\\.(?:0|[1-9]\\d{0,8})\\.(?:0|[1-9]\\d{0,8})(?:-[0-9A-Za-z.-]+)?(?:\\+[0-9A-Za-z.-]+)?$"
+      },
+      "UndoPreview": {
+        "type": "object",
+        "properties": {
+          "plan": {
+            "$ref": "#/types/Plan"
+          },
+          "lostOthers": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            }
+          },
+          "leftOut": {
+            "maxItems": 1000,
+            "type": "array",
+            "items": {
+              "$ref": "#/types/LeftOut"
+            }
+          },
+          "leftOutCount": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "stoppedEarly": {
+            "type": "boolean",
+            "const": true
+          }
+        },
+        "required": ["lostOthers", "leftOut", "leftOutCount"]
+      },
+      "LeftOut": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "$ref": "#/types/VfsPath"
+          },
+          "to": {
+            "$ref": "#/types/VfsPath"
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": ["path", "reason"]
       },
       "FileHint": {
         "type": "object",

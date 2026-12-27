@@ -14,6 +14,7 @@ import { FOLDER_DOWNLOAD_DATA } from "./folder-download/index.ts";
 import { pluginRepositoryRoutes } from "./plugin-repositories/index.ts";
 import { TAB_SETS_DATA } from "./tab-sets/index.ts";
 import { THUMBNAILS_SETTINGS } from "./thumbnails/index.ts";
+import { undoRoutes } from "./undo/index.ts";
 
 export const USER_DATA_REGISTRY: Readonly<Record<string, UserDataDefinition>> = {
   bookmarks: BOOKMARKS_DATA,
@@ -27,6 +28,7 @@ export const USER_DATA_DEFINITIONS: readonly UserDataDefinition[] = Object.value
 /** The routes that modules of the core serve; part of `routes`. */
 export const MODULE_ROUTES = {
   ...pluginRepositoryRoutes,
+  ...undoRoutes,
 } as const satisfies Record<string, RouteContract>;
 
 const MODULE_SETTINGS_REGISTRY: Readonly<Record<string, Readonly<Record<string, ModuleSettingDefinition>>>> =

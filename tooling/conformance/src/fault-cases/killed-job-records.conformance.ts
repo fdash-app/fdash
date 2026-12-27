@@ -2,10 +2,10 @@ import { mkdir, stat } from "node:fs/promises";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { useTestedCore } from "../harness/core.ts";
+import { jobRecordsOf, type RecordedMark } from "../harness/job-records.ts";
 import { eachFile, expectFiles, makeFiles, nameOf } from "../harness/numbered-files.ts";
 import { submitOperations } from "../harness/operations.ts";
 import { jobIn, resume, retry, stopped, succeeded } from "../harness/requests.ts";
-import { type RecordedMark, undoRecordsOf } from "../harness/undo-records.ts";
 
 /** More than one group of 64 steps; the worker is held in the second one. */
 const FILES = 140;
@@ -45,7 +45,7 @@ describe("a killed job records every file it moved", { timeout: 60_000 }, () => 
     succeeded(await stopped(core(), id));
     await expectFiles(out, FILES);
 
-    const { steps } = undoRecordsOf(core(), id);
+    const { steps } = jobRecordsOf(core(), id);
     expect(steps).toHaveLength(FILES);
     for (const { ref, status, ending, intent, made, target } of steps) {
       const name = nameOf(Number.parseInt(ref, 10));

@@ -57,9 +57,12 @@ export interface JobActionContribution {
   /**
    * Its glyph when it is the one at the start of a tile. A module's action goes there where the
    * core puts none and its `applies` holds (the first module's wins); the core places its own
-   * (Start, Answer: `job-tiles.ts`) and declares no `applies`.
+   * (Start, Answer: `job-tiles.ts`) and declares no `applies`. `jobs` is the list the job stands in, the same
+   * array until something in it changes.
    */
-  readonly lead?: JobActionLook & { readonly applies?: (job: JobDto) => boolean };
+  readonly lead?: JobActionLook & { readonly applies?: (job: JobDto, jobs: readonly JobDto[]) => boolean };
+  /** Also a text button on the job's row, while it is enabled and no glyph of the row runs it already. */
+  readonly row?: boolean;
   /** Also a button on the job's outcome card (shown while it is enabled; the modules' first). */
   readonly card?: boolean;
 }

@@ -7,23 +7,15 @@ export interface MainWindow {
 export interface TabWindow {
   isDestroyed(): boolean;
   close(): void;
-  readonly webContents: {
-    on(event: "will-prevent-unload", listener: (event: { preventDefault(): void }) => void): unknown;
-  };
 }
 
 /**
- * A window with a tab goes with the main one, however that went. Its page may ask to stay while something typed is on its way to a
- * plugin; that holds for the user's close, not once nobody owns the tab any more: such a window would stay for good.
+ * A window with a tab goes with the main one, however that went, and nobody is asked about it: once nobody owns its tab any more,
+ * it would stay for good. `letGo`: what `guardClosing` returned for it.
  */
-export function goesWithMain(main: MainWindow, tab: TabWindow): void {
-  let isMainGone = false;
+export function goesWithMain(main: MainWindow, tab: TabWindow, letGo: () => void): void {
   main.once("closed", () => {
-    isMainGone = true;
+    letGo();
     if (!tab.isDestroyed()) tab.close();
-  });
-  tab.webContents.on("will-prevent-unload", (event) => {
-    // Electron's meaning: the window closes in spite of its page.
-    if (isMainGone) event.preventDefault();
   });
 }

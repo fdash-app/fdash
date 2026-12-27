@@ -18,7 +18,7 @@ import { rootsQueryKey } from "../panel/use-panel-view.ts";
 import { pluginsQueryKey } from "../plugins/plugin-keys.ts";
 import { allPluginSettingsKey, pluginSettingsKey } from "../plugins/plugin-settings-query.ts";
 import { type StoredSettings, settingsQueryKey } from "../settings/use-settings.ts";
-import { restartQueryKey } from "../system/restart-keys.ts";
+import { rememberRestart, restartQueryKey } from "../system/known-restart.ts";
 import { userDataQueryKey } from "../user-data/user-data-sync.ts";
 
 export const jobsQueryKey = ["jobs"] as const;
@@ -99,7 +99,7 @@ export function applySignal(queryClient: QueryClient, signal: CoreSignal): void 
     return;
   }
   if (message.type === "system.restart") {
-    queryClient.setQueryData(restartQueryKey, message.payload.state);
+    rememberRestart(queryClient, message.payload.state);
     return;
   }
   const jobs = queryClient.getQueryData<readonly JobDto[]>(jobsQueryKey);

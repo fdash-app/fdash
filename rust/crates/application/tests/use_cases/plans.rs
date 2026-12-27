@@ -2,11 +2,14 @@
 
 use std::sync::Arc;
 
-use fdash_application::ports::{Clock as _, StoredPlan, VfsProvider as _};
+use fdash_application::ports::{
+    Clock as _, JobRepository as _, PlanStore as _, StoredPlan, VfsProvider as _,
+};
 use fdash_application::testing::{FixedAccessPolicy, test_path};
 use fdash_application::use_cases::PlanRequest;
 use fdash_domain::{
-    ConflictPolicy, DomainError, DomainErrorCode, JobStatus, Operation, PlanChoices, TransferKind,
+    ConflictPolicy, DomainError, DomainErrorCode, Job, JobStatus, NewJob, Operation, Plan,
+    PlanChoices, PlanId, PlanOrigin, PlanUndo, RootId, TransferKind, UndoGuard, create_plan_job,
 };
 use futures_util::future::join;
 
@@ -226,4 +229,90 @@ fn checks_the_paths_again_at_submission() {
     let submitted = &test.use_cases.submit_plan;
     let submitted = submitted.execute(&test.owner, &id, &choices);
     assert_eq!(code(test.run(submitted)), DomainErrorCode::NotFound);
+}
+
+/// The plan that takes back the job `job-0`, which moved `/media/docs/gone.txt`.
+fn undo_plan(test: &Setup, undone: impl FnOnce(Job) -> Job) -> StoredPlan {
+    let moved = |from: &str, to: &str, undo| Plan {
+        id: PlanId::parse("undo").unwrap(),
+        title: "Move".into(),
+        origin: PlanOrigin::Core,
+        operations: vec![Operation::Move {
+            from: test_path(from),
+            to: test_path(to),
+        }],
+        conflict_policy: ConflictPolicy::Skip,
+        undo,
+    };
+    let new = NewJob {
+        id: job_id("job-0"),
+        owner_id: test.owner.id.clone(),
+        now: 1,
+    };
+    let (from, to) = ("/media/docs/gone.txt", "/media/backup/gone.txt");
+    let job = Job {
+        status: JobStatus::Succeeded,
+        ..create_plan_job(new, Arc::new(moved(from, to, None)), None)
+    };
+    test.run(test.core.jobs.save(&undone(job))).unwrap();
+    let undo = PlanUndo {
+        job_id: job_id("job-0"),
+        is_partial: false,
+        guards: vec![UndoGuard {
+            only_rename: true,
+            ..UndoGuard::default()
+        }],
+        own: Vec::new(),
+    };
+    let plan = Arc::new(moved(to, from, Some(undo)));
+    test.run(test.core.plans.put(plan, &test.owner.id))
+}
+
+fn submit(test: &Setup, plan: &StoredPlan) -> Result<Job, DomainError> {
+    let (submit, choices) = (&test.use_cases.submit_plan, PlanChoices::default());
+    let submitted = submit.execute(&test.owner, &plan.plan.id, &choices);
+    test.run(submitted).map(|view| view.job)
+}
+
+/// Its file is gone since the preview; the worker leaves it out.
+#[test]
+fn an_undo_runs_with_the_label_of_its_job_and_may_miss_files() {
+    let test = recorded();
+    let plan = undo_plan(&test, |job| job);
+    let job = submit(&test, &plan).unwrap();
+    assert_eq!(job.undoes, Some(job_id("job-0")));
+    let undone = test.stored(&job_id("job-0")).unwrap();
+    assert_eq!(job.label, undone.label);
+}
+
+#[test]
+fn an_undo_is_refused_when_its_job_was_retried_since_or_is_not_the_users() {
+    let test = recorded();
+    let plan = undo_plan(&test, |job| Job {
+        status: JobStatus::Failed,
+        retried_as: Some(job_id("job-1")),
+        ..job
+    });
+    assert_eq!(code(submit(&test, &plan)), DomainErrorCode::Conflict);
+    let test = recorded();
+    let plan = undo_plan(&test, |job| Job {
+        owner_id: guest().id,
+        ..job
+    });
+    assert_eq!(code(submit(&test, &plan)), DomainErrorCode::NotFound);
+}
+
+#[test]
+fn an_undo_waits_for_the_disk_of_its_job() {
+    let test = recorded();
+    let plan = undo_plan(&test, |job| Job {
+        disks: vec![(RootId::parse("media").unwrap(), 1)],
+        ..job
+    });
+    test.roots.put_disk("media", 2);
+    let refused = submit(&test, &plan).unwrap_err();
+    let details = refused.details.unwrap();
+    assert_eq!(details.get("reason"), Some(&"otherDisk".into()));
+    test.roots.put_disk("media", 1);
+    submit(&test, &plan).unwrap();
 }

@@ -238,6 +238,7 @@ pub(crate) fn plan_of(operations: Vec<Operation>, conflict_policy: ConflictPolic
         origin: PlanOrigin::Core,
         operations,
         conflict_policy,
+        undo: None,
     }
 }
 

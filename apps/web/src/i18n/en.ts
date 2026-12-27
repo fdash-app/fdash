@@ -3,6 +3,7 @@ export const EN = {
   app: {
     title: "fdash",
     reloadMessage: "A new version of fdash is available.",
+    restartedMessage: "fdash has restarted. Copy what you still need from this page, then reload it.",
     reload: "Reload",
     /** A button's accessible name with what its counts mean: "All jobs (2 running, 1 failed)". */
     namedCounts: "{{label}} ({{counts}})",
@@ -129,6 +130,9 @@ export const EN = {
     items_one: "{{count}} item",
     items_other: "{{count}} items",
     quoted: '"{{name}}"',
+    /** A job that takes another one back, or does it again; `label` is that job's. */
+    undo: "Undo: {{label}}",
+    redo: "Redo: {{label}}",
     short: {
       copy: "Copy · {{what}}",
       move: "Move · {{what}}",

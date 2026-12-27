@@ -17,18 +17,18 @@ use windows_sys::Win32::Foundation::{
     STATUS_INVALID_INFO_CLASS, STATUS_INVALID_PARAMETER, STATUS_NOT_SUPPORTED,
 };
 use windows_sys::Win32::Storage::FileSystem::{
-    DELETE, FILE_ATTRIBUTE_NORMAL, FILE_BASIC_INFO, FILE_DISPOSITION_FLAG_DELETE,
-    FILE_DISPOSITION_FLAG_IGNORE_READONLY_ATTRIBUTE, FILE_DISPOSITION_FLAG_POSIX_SEMANTICS,
-    FILE_DISPOSITION_INFO, FILE_DISPOSITION_INFO_EX, FILE_GENERIC_READ, FILE_GENERIC_WRITE,
-    FILE_INFO_BY_HANDLE_CLASS, FILE_LIST_DIRECTORY, FILE_READ_ATTRIBUTES, FILE_WRITE_ATTRIBUTES,
-    FileBasicInfo, FileDispositionInfo, FileDispositionInfoEx, GetDiskFreeSpaceExW,
-    SetFileInformationByHandle,
+    DELETE, FILE_ATTRIBUTE_NORMAL, FILE_ATTRIBUTE_READONLY, FILE_BASIC_INFO,
+    FILE_DISPOSITION_FLAG_DELETE, FILE_DISPOSITION_FLAG_IGNORE_READONLY_ATTRIBUTE,
+    FILE_DISPOSITION_FLAG_POSIX_SEMANTICS, FILE_DISPOSITION_INFO, FILE_DISPOSITION_INFO_EX,
+    FILE_GENERIC_READ, FILE_GENERIC_WRITE, FILE_INFO_BY_HANDLE_CLASS, FILE_LIST_DIRECTORY,
+    FILE_READ_ATTRIBUTES, FILE_WRITE_ATTRIBUTES, FileBasicInfo, FileDispositionInfo,
+    FileDispositionInfoEx, GetDiskFreeSpaceExW, SetFileInformationByHandle,
 };
 
 use super::listing;
 use super::native::{Disposition, open_at, query_by_name, rename_to};
 use super::root::{final_path, not_a_folder, open_folder};
-use super::stats::{look_of, stats_from_folder, stats_of_open};
+use super::stats::{information, look_of, stats_from_folder, stats_of_open};
 use crate::fs::{File, ItemKind, ItemLook, Stats};
 use crate::process::succeeded;
 
@@ -56,13 +56,27 @@ impl Folder {
             Ok(item) => stats_of_open(&item),
             // Files that only the system itself opens (`pagefile.sys`).
             Err(error) if has_code(&error, &[ERROR_ACCESS_DENIED, ERROR_SHARING_VIOLATION]) => {
-                stats_from_folder(&final_path(&self.0)?, name).map_err(|_| error)
+                match stats_from_folder(&final_path(&self.0)?, name) {
+                    Ok(stats) => Ok(stats),
+                    // Its deletion ended between the two questions, unless it is refused again.
+                    Err(gone) if gone.kind() == io::ErrorKind::NotFound => {
+                        stats_of_open(&self.open(name, FILE_READ_ATTRIBUTES, 0)?)
+                    }
+                    Err(_) => Err(error),
+                }
             }
             Err(error) => Err(error),
         }
     }
 
-    /// The same without opening the item. None when only [`Folder::stats_of`] can tell; an error when
+    /// Whether somebody said that the file `name` is not to be written; Windows never replaces such a file.
+    pub fn is_read_only(&self, name: &OsStr) -> io::Result<bool> {
+        let item = self.open(name, FILE_READ_ATTRIBUTES, 0)?;
+        let basic: FILE_BASIC_INFO = information(item.as_raw_handle(), FileBasicInfo)?;
+        Ok(basic.FileAttributes & FILE_ATTRIBUTE_READONLY != 0)
+    }
+
+    /// The same as [`Folder::stats_of`] without opening the item. None when only [`Folder::stats_of`] can tell; an error when
     /// this filesystem answers no such question about any item.
     pub(in crate::fs) fn look_by_name(&self, name: &OsStr) -> io::Result<Option<ItemLook>> {
         match query_by_name(&self.0, name)? {

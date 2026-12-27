@@ -15,9 +15,18 @@ use crate::folder::{TestFolder, code, data, overwriting, read};
 
 /// `FILE_SHARE_READ | FILE_SHARE_WRITE`: others may read and write, but not replace or remove.
 const NOT_REPLACEABLE: u32 = 3;
+/// The same and `FILE_SHARE_DELETE`.
+const SHARED: u32 = 7;
+const DELETE: u32 = 0x0001_0000;
+const FILE_FLAG_DELETE_ON_CLOSE: u32 = 0x0400_0000;
 const FILE_FLAG_BACKUP_SEMANTICS: u32 = 0x0200_0000;
+const ERROR_ACCESS_DENIED: i32 = 5;
 /// Well below the time for which a rename is tried again.
 const A_MOMENT: Duration = Duration::from_millis(150);
+
+/// All pauses between the tries take 1.26 s together. A test that asks for no wait lets go so late that a slow machine does not
+/// matter.
+const ALMOST_ALL_TRIES: Duration = Duration::from_millis(1000);
 
 fn hold(folder: &TestFolder, path: &str) -> File {
     let mut options = File::options();
@@ -25,9 +34,29 @@ fn hold(folder: &TestFolder, path: &str) -> File {
     options.open(folder.path(path)).unwrap()
 }
 
+/// Deletes a file that a program still has open: until that one lets go, Windows keeps the name and refuses every use of it
+/// with error 5.
+fn delete_while_open(folder: &TestFolder, path: &str) -> File {
+    let file = folder.path(path);
+    let mut shared = File::options();
+    shared.read(true).share_mode(SHARED);
+    let held = shared.open(&file).unwrap();
+    let mut deleting = File::options();
+    deleting.access_mode(DELETE).share_mode(SHARED);
+    deleting.custom_flags(FILE_FLAG_DELETE_ON_CLOSE);
+    drop(deleting.open(&file).unwrap());
+    let refused = File::open(&file).unwrap_err();
+    assert_eq!(refused.raw_os_error(), Some(ERROR_ACCESS_DENIED));
+    held
+}
+
 fn let_go_after_a_moment(held: File) -> JoinHandle<()> {
+    let_go_after(A_MOMENT, held)
+}
+
+fn let_go_after(time: Duration, held: File) -> JoinHandle<()> {
     thread::spawn(move || {
-        thread::sleep(A_MOMENT);
+        thread::sleep(time);
         drop(held);
     })
 }
@@ -68,6 +97,54 @@ fn a_file_held_for_a_moment_is_replaced() {
         assert_eq!(folder.text("root/docs/a.txt"), "moved");
         assert_eq!(folder.names("root/docs"), ["a.txt"]);
     }
+}
+
+#[test]
+fn a_file_that_is_just_being_deleted_is_replaced() {
+    let folder = TestFolder::new();
+    let held = let_go_after_a_moment(delete_while_open(&folder, "root/docs/a.txt"));
+    overwrite(&folder).unwrap();
+    held.join().unwrap();
+    assert_eq!(folder.text("root/docs/a.txt"), "new");
+
+    folder.file("root/docs/b.txt", "moved");
+    let held = let_go_after_a_moment(delete_while_open(&folder, "root/docs/a.txt"));
+    move_b_to_a(&folder, true).unwrap();
+    held.join().unwrap();
+    assert_eq!(folder.text("root/docs/a.txt"), "moved");
+    assert_eq!(folder.names("root/docs"), ["a.txt"]);
+}
+
+#[test]
+fn a_file_that_stays_half_deleted_is_not_replaced_and_the_new_one_stays() {
+    let folder = TestFolder::new();
+    folder.file("root/docs/b.txt", "b");
+    let _held = delete_while_open(&folder, "root/docs/a.txt");
+    let refused = code(move_b_to_a(&folder, true));
+    assert_eq!(refused, Some(Code::PermissionDenied));
+    assert_eq!(folder.text("root/docs/b.txt"), "b");
+}
+
+/// Whoever removes a file or gives it another name may have looked at it before, so there is no wait in which it could change.
+#[test]
+fn a_held_file_is_neither_removed_nor_renamed_later() {
+    let folder = TestFolder::new();
+    let path = test_path("/media/docs/a.txt");
+    let options = RenameOptions {
+        overwrite: false,
+        confine_to: None,
+    };
+    let held = let_go_after(ALMOST_ALL_TRIES, hold(&folder, "root/docs/a.txt"));
+    assert_eq!(
+        code(folder.root().remove(&path, false)),
+        Some(Code::IoError)
+    );
+    let renamed = folder
+        .root()
+        .rename(&path, &test_path("/media/docs/new"), &options);
+    assert_eq!(code(renamed), Some(Code::IoError));
+    held.join().unwrap();
+    assert_eq!(folder.names("root/docs"), ["a.txt"]);
 }
 
 #[test]

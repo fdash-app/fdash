@@ -12,6 +12,7 @@ use fdash_domain::{
 use super::coordination::Coordination;
 use super::job_disks::disks_of;
 use super::job_rules::{refused, refused_in_status};
+use super::one_undo::check_no_undo_runs;
 use crate::plugins::PluginTaskSupport;
 use crate::ports::{
     CancelSource, Clock, DownloadFile, DownloadScheduler, DraftChange, EventPublisher,
@@ -167,6 +168,9 @@ impl Coordination {
         if job.status != JobStatus::Queued {
             let message = format!("Only a queued job can be submitted, not '{}'", job.status);
             return Err(refused(message, &job.id));
+        }
+        if let Some(undone) = &job.undoes {
+            check_no_undo_runs(&*self.deps.jobs, undone).await?;
         }
         self.save(&job).await?;
         Ok(self.enqueue(job).await)

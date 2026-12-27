@@ -109,6 +109,7 @@ export const RUST_CRATES: readonly CrateRule[] = [
  */
 export const RUST_MODULES: Readonly<Record<string, readonly string[]>> = {
   "plugin-repositories": ["async-trait", "bytes", "futures-util", "sha2", "tokio", "ureq"],
+  undo: ["futures-util", "sha2"],
 };
 
 /**
@@ -125,7 +126,7 @@ const moduleRule = (name: string, thirdParty: readonly string[]): CrateRule =>
   crate(`modules/${name}`, {
     workspace: ["adapters", "application", "contracts", "core-api", "domain", "json", "os"],
     thirdParty,
-    development: ["proptest", "tempfile"],
+    development: ["fdash-job-runtime", "proptest", "tempfile"],
   });
 
 function ruleOf(folder: string): CrateRule | undefined {

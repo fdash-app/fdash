@@ -213,7 +213,7 @@ pub struct Job {
     /// Set on a failed job the user retried: the id of the new job that runs its plan again
     /// (`job_retry.rs`). The failed job stays in the history; the jobs bar shows only the retry.
     pub retried_as: Option<JobId>,
-    /// The finished job this one takes back (ADR-0055). Nothing creates such a job yet.
+    /// The finished job this one takes back (ADR-0055).
     pub undoes: Option<JobId>,
     /// Whether all its attempts recorded what an undo has to know. Not of a job that an older version made, nor of
     /// a retry of one. What could not be stored is missing all the same: the job goes on without it.

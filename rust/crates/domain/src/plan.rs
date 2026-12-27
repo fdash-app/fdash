@@ -8,6 +8,7 @@ use crate::conflict::ConflictPolicy;
 use crate::file_edit::FileEdit;
 use crate::ids::PlanId;
 use crate::operation::Operation;
+use crate::plan_undo::PlanUndo;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum PlanOrigin {
@@ -23,13 +24,16 @@ pub struct Plan {
     pub origin: PlanOrigin,
     pub operations: Vec<Operation>,
     pub conflict_policy: ConflictPolicy,
+    /// Only of a plan that takes a finished job back.
+    pub undo: Option<PlanUndo>,
 }
 
 impl Plan {
-    /// True for every plugin plan and every plan containing a delete or an edit. Derived, so it always fits the
-    /// operations.
+    /// True for every plugin plan, every undo and every plan containing a delete or an edit. Derived, so it always
+    /// fits the operations.
     pub fn requires_confirmation(&self) -> bool {
         matches!(self.origin, PlanOrigin::Plugin { .. })
+            || self.undo.is_some()
             || self.operations.iter().any(|operation| {
                 matches!(operation, Operation::Delete { .. } | Operation::EditFile(_))
             })
@@ -71,6 +75,7 @@ impl Plan {
                 .map(|(_, operation)| operation.clone())
                 .collect(),
             conflict_policy: self.conflict_policy,
+            undo: self.undo.as_ref().map(|undo| undo.without(excluded)),
         }
     }
 }

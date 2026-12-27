@@ -39,6 +39,7 @@ fn step(seq: u64, file: &str, status: JobStepStatus) -> JobStep {
         error_code: None,
         ending: None,
         made: None,
+        ended_at: None,
     }
 }
 
@@ -410,6 +411,7 @@ fn steps_are_recorded_once_per_ref_and_the_completed_ones_are_given_to_a_resume(
         let done = RecordedOutcome::Done {
             target: Some(path("/backup").child(&byte_name())),
             intent: None,
+            made: None,
         };
         let a = recorded("0:a", done.clone());
         let b = recorded("0:b", done);
@@ -540,6 +542,7 @@ fn what_a_step_was_about_to_do_is_kept_until_the_step_ends() {
             error_code: Some(DomainErrorCode::PermissionDenied),
             ending: None,
             made: None,
+            ended_at: None,
         };
         let ended = slice::from_ref(&failed);
         db.jobs.save_steps(&job, ended).await.unwrap();
@@ -560,16 +563,17 @@ fn what_a_step_was_about_to_do_is_kept_until_the_step_ends() {
 }
 
 #[test]
-fn a_resume_reads_what_a_done_step_was_about_to_do_only_when_it_had_no_source() {
+fn a_resume_reads_what_a_done_step_was_about_to_do_and_made_only_when_it_had_no_source() {
     run(async {
         let db = JobDatabase::new();
         let job = id("j1");
         db.jobs.save(&plan_job("j1")).await.unwrap();
         let begun = intended(0);
-        for (source, kept) in [
-            // Its result can be compared with nothing else later.
-            (None, Some(begun.intent.clone())),
-            (Some(begun.source.clone()), None),
+        let made = begun.intent.source.clone();
+        for (source, kept, kept_made) in [
+            // Its result can be compared with nothing else later, and only what it made tells its own folder.
+            (None, Some(begun.intent.clone()), Some(made.clone())),
+            (Some(begun.source.clone()), None, None),
         ] {
             let intents = slice::from_ref(&begun);
             db.jobs.save_intents(&job, intents).await.unwrap();
@@ -577,6 +581,7 @@ fn a_resume_reads_what_a_done_step_was_about_to_do_only_when_it_had_no_source() 
                 step_ref: begun.step_ref.clone(),
                 source,
                 target: Some(begun.target.clone()),
+                made: Some(made.clone()),
                 ..step(1, "x", JobStepStatus::Done)
             };
             db.jobs.save_steps(&job, &[done]).await.unwrap();
@@ -585,6 +590,7 @@ fn a_resume_reads_what_a_done_step_was_about_to_do_only_when_it_had_no_source() 
             let expected = RecordedOutcome::Done {
                 target: Some(begun.target.clone()),
                 intent: kept,
+                made: kept_made,
             };
             assert_eq!(step.outcome, expected);
         }

@@ -10,7 +10,7 @@ import {
 } from "./job-commands.ts";
 
 /** The core's commands a job's glyphs and buttons may run (`job-tiles.ts` picks one per edge). */
-const JOB_ACTION_COMMAND_IDS = ["job.answer", ...JOB_ROW_EXTRA_COMMAND_IDS, "job.cancel", "job.remove"];
+const JOB_ACTION_COMMAND_IDS = ["job.answer", ...JOB_ROW_EXTRA_COMMAND_IDS, "job.remove"];
 
 const question = {
   questionId: "q1",
@@ -103,7 +103,8 @@ describe("job commands", () => {
     const enabled = (id: string) =>
       JOB_ACTION_COMMAND_IDS.filter((command) => registry.isEnabled(command, context(id)));
     expect(enabled("w")).toEqual(["job.answer", "job.cancel"]);
-    expect(enabled("i")).toEqual(["job.remove"]);
+    // Cancelled it stays in the list as a job that ended, removed it leaves.
+    expect(enabled("i")).toEqual(["job.cancel", "job.remove"]);
     expect(enabled("d")).toEqual(["job.remove"]);
     expect(enabled("missing")).toEqual([]);
     // From the keyboard there is no target: job commands do nothing.

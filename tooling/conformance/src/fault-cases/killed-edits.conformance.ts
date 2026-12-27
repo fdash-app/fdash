@@ -4,8 +4,9 @@ import { join } from "node:path";
 import { promisify } from "node:util";
 import { describe, expect, it } from "vitest";
 import { useTestedCore } from "../harness/core.ts";
+import { goOn, killAt, type Victim } from "../harness/killed-job.ts";
 import { at, type EditOperation, editIntoPadding, editOf, submitOperations } from "../harness/operations.ts";
-import { jobIn, resume, retry, stopped, succeeded } from "../harness/requests.ts";
+import { jobIn, stopped, succeeded } from "../harness/requests.ts";
 import { until } from "../harness/until.ts";
 import type { StopPoint } from "../harness/worker-disk.ts";
 
@@ -72,30 +73,8 @@ describe("the edit of a file", { timeout: 120_000 }, () => {
     return contents.map(stateOfText);
   };
 
-  /** Runs the edits to `point` and kills the worker or the server; answers the job, or none if it ended before. */
-  async function killAt(edits: readonly EditOperation[], point: StopPoint, victim: "server" | "worker") {
-    await core().disk.holdAt(point);
-    const { id } = await submitOperations(core(), edits);
-    const held = core()
-      .disk.untilHeld()
-      .then(() => "held");
-    const ended = stopped(core(), id).then(() => "ended");
-    // The one that loses waits until its time is up, and nobody asks it any more.
-    for (const waiting of [held, ended]) waiting.catch(() => undefined);
-    if ((await Promise.race([held, ended])) === "ended") return undefined;
-    if (victim === "server") await core().kill();
-    await core().disk.killHeld();
-    if (victim === "server") await core().startAgain();
-    await jobIn(core(), id, victim === "server" ? "interrupted" : "failed");
-    return id;
-  }
-
-  async function goOn(id: string, victim: "server" | "worker") {
-    const next = victim === "server" ? await resume(core(), id) : await retry(core(), id);
-    const job = await stopped(core(), next.id);
-    succeeded(job);
-    return job;
-  }
+  const killEditsAt = (edits: readonly EditOperation[], point: StopPoint, victim: Victim) =>
+    killAt(core(), point, victim, () => submitOperations(core(), edits));
 
   /** Both songs are new, and nothing of the killed worker is left. */
   async function expectDone(folder: string) {
@@ -115,12 +94,12 @@ describe("the edit of a file", { timeout: 120_000 }, () => {
       let kills = 0;
       for (let call = 1; call < MANY_CALLS; call += step) {
         const { folder, edits } = await songs();
-        const id = await killAt(edits, { stopAtCall: String(call) }, victim);
+        const id = await killEditsAt(edits, { stopAtCall: String(call) }, victim);
         if (id === undefined) break;
         kills += 1;
         const state = await stateOf(folder);
         expect(["old old", "new old", "new new"], `killed at call ${call}`).toContain(state.join(" "));
-        const job = await goOn(id, victim);
+        const job = await goOn(core(), id, victim);
         expect(job.result?.warnings ?? [], `killed at call ${call}: ${state.join(" ")}`).toEqual([]);
         await expectDone(folder);
       }
@@ -140,9 +119,9 @@ describe("the edit of a file", { timeout: 120_000 }, () => {
     "knows after a kill of the $victim at the rename ($moment, padded: $padded) what it did",
     async ({ moment, victim, padded }) => {
       const { folder, edits } = await songs({ padded });
-      const id = await killAt(edits, { [moment]: SONGS[0] } as unknown as StopPoint, victim);
+      const id = await killEditsAt(edits, { [moment]: SONGS[0] } as unknown as StopPoint, victim);
       expect(await stateOf(folder)).toEqual([moment === "stopAt" ? "old" : "new", "old"]);
-      expect((await goOn(id ?? "", victim)).result?.warnings ?? []).toEqual([]);
+      expect((await goOn(core(), id ?? "", victim)).result?.warnings ?? []).toEqual([]);
       await expectDone(folder);
     },
   );
@@ -152,17 +131,17 @@ describe("the edit of a file", { timeout: 120_000 }, () => {
     const untouched = join(folder, SONGS[1]);
     await changedAtTheEndOfAMillisecond(untouched);
     const again = await editOf(untouched, at("media", `songs${count}`, SONGS[1]), 3, "new title");
-    const id = await killAt([...edits.slice(0, 1), again], { stopAt: SONGS[0] }, "worker");
+    const id = await killEditsAt([...edits.slice(0, 1), again], { stopAt: SONGS[0] }, "worker");
     expect(await stateOf(folder)).toEqual(["old", "old"]);
-    expect((await goOn(id ?? "", "worker")).result?.warnings ?? []).toEqual([]);
+    expect((await goOn(core(), id ?? "", "worker")).result?.warnings ?? []).toEqual([]);
     await expectDone(folder);
   });
 
   it("leaves what somebody made of the file after the kill", async () => {
     const { folder, edits } = await songs();
-    const id = await killAt(edits, { stopAt: SONGS[0] }, "worker");
+    const id = await killEditsAt(edits, { stopAt: SONGS[0] }, "worker");
     await writeFile(join(folder, SONGS[0]), "somebody else's");
-    const job = await goOn(id ?? "", "worker");
+    const job = await goOn(core(), id ?? "", "worker");
     expect(job.result?.warnings).toHaveLength(1);
     expect(await readFile(join(folder, SONGS[0]), "utf8")).toBe("somebody else's");
     expect(await readFile(join(folder, SONGS[1]), "utf8")).toBe(NEW);
@@ -179,7 +158,7 @@ describe("the edit of a file", { timeout: 120_000 }, () => {
     expect(await stateOf(folder)).toEqual(["old", "new"]);
     await core().disk.killHeld();
     await jobIn(core(), first.id, "failed");
-    await goOn(first.id, "worker");
+    await goOn(core(), first.id, "worker");
     await expectDone(folder);
   });
 

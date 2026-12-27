@@ -70,6 +70,7 @@ pub fn plan_from_dto(
             },
         },
         conflict_policy: conflict_policy_from_dto(plan.conflict_policy),
+        undo: None,
     })
 }
 
@@ -241,6 +242,7 @@ mod tests {
                 }),
             ],
             conflict_policy: ConflictPolicy::Skip,
+            undo: None,
         }
     }
 

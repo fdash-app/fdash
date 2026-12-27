@@ -304,14 +304,16 @@ A controlled restart and a shutdown (`docker stop`) ask each worker to stop firs
 and answered too, in the order they came with the steps before them, because the worker waits for the
 answer before it removes a source.
 
-### Kept for a later undo
+### Kept for an undo
 
-Undo of a finished job (ADR-0055) is not built yet, but every job already keeps what it will need. None of it changes what a
+Every job keeps what an undo of it needs (ADR-0055). None of it changes what a
 resume, a retry or a cancel does: `recorded_steps` leaves the intent of a `done` step with a source out, as if it were gone.
 
 - **The intent of a done step** stays: the mark of the item that was moved, and `replaced` when another item was in its place (not its own
   name in another case). A delete keeps none.
 - **`ending`**: `renamed`, `copied` or `walked` (a folder that was gone through item by item), only when it is certain.
+- **`endedAt`**: when a step was done, by the worker's clock. None when a worker that went on found it done, because that is not when it happened. Without it an
+  undo takes the start of the job instead.
 - **`made`**: the mark of a written file and of the copy that a move between disks made, as they are after the last change. The
   move looks at its copy anyway; a written file costs one more look. A copy on its own has none yet.
 - **Folders** besides the steps (domain `JobFolder`): those the job made, with their mark, and those it removed because they were emptied.
@@ -321,6 +323,85 @@ resume, a retry or a cancel does: `recorded_steps` leaves the intent of a `done`
 
 A retry gets all of it with the recorded steps. `step_records.rs` (`fdash-job-runtime`) kills jobs before and after every change, lets them go on and
 takes them back with nothing but these records.
+
+## The job of an undo
+
+An undo is a plan with `Plan::undo` (domain `plan_undo.rs`): the job it takes back, when its own later changes in moved folders, and a guard for each operation. The
+module `undo` makes such plans (`rust/modules/undo/`), and the worker runs them with rules of its own (`executor/undo/`).
+
+**The plan.** The preview changes nothing. It goes through the operations of the job from the last to the first, and in each makes the folders again that it removed, takes
+its items back and removes the folders it made, if nothing is in them by then. Each item is looked at where it is now and compared as the worker does it later. One
+that stays is listed with its reason, and the steps before it know it by the place it keeps. A begun step without an end goes back only when its source is gone and its
+target proves it. A folder that a killed worker may have made without a record is named when it is empty and not older than the job, with two seconds for the clock of the disk,
+which goes in steps. The job's label stays; `undoes` names the job. An undo has records as every job, so it can be undone.
+
+- **What stays although it is the job's:** copies, edits, files of plugin operations and what was deleted. A written file that replaced another one. A written
+  file that the same job moved to another disk: only a copy of it comes back, which nothing proves to be it.
+- **One undo of a job at a time** (`one_undo.rs` of the application layer): while one has not ended, also an interrupted one, a second is refused
+  (`undoRunning`), in the coordinator's turn, so two at the same moment cannot both begin. The same holds for a retry of an undo.
+- **Limits:** 50,000 operations and 150,000 records (`tooLarge`); the first 1,000 items that stay are named, all are counted; the preview looks at 10,000 items in
+  folders that go back whole and says when there are more (`stoppedEarly`), the worker at all (`limits.rs`).
+
+**The worker:**
+
+- **Its operations are `Move`, `Rename`, `Mkdir` and `Delete`**, with the policy `Skip`. Nothing is ever replaced and no folder merged.
+- **Right before each change the guard is asked** (`guard.rs`, called by the step window). It holds the mark of the item. The item is compared
+  by kind, size and time, and then by its creation time or file number (`ItemMark::recognise`): `Certain`, `Likely` (nothing tells, enough to take a
+  file back) or `Other`. A folder goes back, and anything is removed, only when it is certain. For a removal both have to be equal, the file number and the
+  creation time (`recognise_to_remove`): Windows gives a new item the creation time of the one that had its name some seconds before, and ext4 gives a new
+  folder the number of the one that was just removed. So on a disk that keeps no creation times (ext4 with inodes of 128 bytes) nothing is removed, only named.
+- **A folder that the undo made itself** has no mark in the plan. It counts as made only by a look right after the undo's own successful call
+  (`make_folder_again`), and what that look saw is its mark (`Change::Made`), with the limit named below under "What an undo does not notice". The step keeps the mark, so a resume has it too (`RecordedOutcome::Done::made`).
+  Before the folder is moved or removed it is compared with that mark, never by its path alone. A folder that stands where a killed worker had
+  begun to make one may be the user's: it stays and is named (`uncertain`), or the folder it is in stays because it is new there. It can be the undo's own from the
+  moment between the call and the record. Then something may stay that the undo needed only for a while, and files that were to go on from there stay in it.
+  They have to be moved by hand, as the warning says (`Left::OnTheWay`): nothing records that this folder is the undo's, so another undo offers nothing for them.
+- **No folder is made for nothing** (`unused_folders.rs` of the module): one that the plan would only make and remove again, or one that is made only to go back
+  to a place where all of its folders stand already. An empty folder that the job itself removed comes back.
+- **A folder goes back whole** by one rename, and only when nothing in it is newer than the step that moved it. It is walked right before. Folders
+  that the undo changed itself do not count (`changed_folders.rs`), also after a resume. That one cannot tell what the folder was like
+  before, so there only the items in it say that somebody else was at work.
+- **The time of that step is the limit** (`UndoGuard::until`), not the end of the job: a long job goes on for hours, and an interrupted one ends when
+  somebody cancels it. What the job itself changed in the folder later is in the plan (`PlanUndo::own`, made by `own_changes.rs` of the module): the files and
+  folders its later steps left, each as the preview found it, if it is unchanged since. Anything else that is newer makes the folder stay
+  (`folderChanged`), in the preview and in the worker.
+- **What came by a rename goes back only by one** (`only_rename`), so nothing is copied to another disk than the one it came from.
+- **A folder is removed only when it is empty**, never with its contents. One file is removed at a time, and only while its bytes are those the
+  job wrote: the guard has their SHA-256, because a program may save other bytes and keep size and time. The preview does not read files.
+- **A file gets another name before it goes** (`set_aside.rs`): `.fdash-undo-<job>-<operation>` in its folder, by a rename that never replaces.
+  There its mark and bytes are compared once more. Whoever saves the file in the last moment does it under its own name, which is free by then. A file that is not
+  the written one any more is renamed back. When its name is taken by then, it stays under the other one and the warning names that path. The record of the
+  step has the other name as its target, so a resumed undo finds the file and settles it in the same way. The server never removes such
+  a file as a leftover, because it can hold what the user saved. After a stop between the two changes and then Cancel instead of Resume it stays under that name;
+  an undo of the cancelled undo gives it its own one back, whatever it holds by then, if that is free, and a new preview of the job names it.
+- **A failure says what failed.** When the disk refuses to remove the file, it gets its name back and the job fails with that name. When it can be neither removed nor
+  renamed back (the disk went away), a warning names the other name, and a retry settles it. A file that cannot be read, or whose other name is taken, stays with
+  that as its reason (`Left`).
+- **A copy back whose source stays goes again** (`own_copy.rs`): when a file on another disk changes while it is copied back, the undo removes the
+  copy it made, only while that is unchanged. A copy that changed, one of an earlier attempt, and one whose source is gone stay, and a warning names them.
+- **A guard that does not hold leaves the item as it is.** The step is skipped, the warning names the reason, the job goes on. The same holds
+  for a change that fails because something came in between (`Left::of`). Every other failure ends the job as usual.
+- **Begun steps** of a killed attempt are judged by `remaining_of`, as in every job. One that was about to make a folder
+  proves nothing about the folder that is there.
+
+`undo_removals.rs` has a test for each check before a removal. `undo_of_a_job.rs` kills the worker before and after every change of an undo, and lets a user write to every place at every such moment.
+`round_trips.rs` of the module makes random plans, stops the job and its undo anywhere, lets a user work in between and expects the first tree back, or
+at least every file and everything of the user where it was. `killed-undo` does the same with real processes.
+**What an undo does not notice.** Only the last of these can lose content.
+
+- **Old files in a folder that goes back whole:** one that somebody moved or copied with its time into the folder between two steps of the job there or within
+  two seconds after one, and anything made while the clock was set back. The time between two steps includes all the time in which the job is interrupted, and a
+  disk whose clock is behind the one of the server acts like a clock set back. The file is in the folder at its old place. The time of the last change (`ctime`)
+  would tell of some of them on Linux, but also of a new hard link, a changed permission or a restored backup, and needs one more look at every item; Windows
+  listings do not have it.
+- **A subfolder replaced while the undo was down:** when the user puts an empty folder of their own in place of a subfolder, it goes back with the folder above
+  it, without a word. After a resume the times of folders that the undo changed itself say nothing.
+- **A folder put in place of the undo's right after it was made:** when the user removes the new folder and makes their own between the call that made it and
+  the look that follows directly, the look takes theirs for the undo's. It can only be an empty one.
+- **Folders that nothing tells apart:** one that is made, removed and made again within one step of the disk's clock (about 4 ms on ext4) can have the same
+  number and creation time. On FAT and exFAT under Windows that is probably so for an empty folder removed and made again within 15 seconds (concluded from how
+  they number files and repeat creation times, not tested). The undo removes such an empty folder, or takes it to the old place of the moved one.
+- **A program that has a file open** and writes into it between the last look and the call that removes it. No look can prevent that, and what it wrote then goes.
 
 ## A skipped item stays
 
@@ -476,12 +557,22 @@ as many open files as it has levels.
 
 On Windows a program (a virus scanner, an editor) can have a file open and refuse that it is replaced. Every
 rename in a root and between roots goes through `Located::rename`, for copies, moves and uploads. One that may
-replace is tried again after a sharing violation, for about 1.3 s (`retry_while_held`); then the error is
-told and the old file is as it was. A rename that may not replace is never repeated.
+replace is tried again for about 1.3 s (`retry_while_held`) after a sharing violation, and after error 5 (access denied),
+which Windows gives while a program maps the file or while its deletion waits for a program that has it open. Then the
+error is told and the old file is as it was.
 
-Error 5 (access denied) is told at once: a read-only file and a missing permission last. Windows also gave it, about
+A removal and a rename that may not replace are refused at once. Their callers looked at the item right before, such as the last
+step of a move to another disk, which removes the source only while it is what was copied. After a wait nobody would know what was
+saved into it since that look, and a job over many held files would wait for each. A rename that may replace has the
+user's yes to lose the target, and its source only gets another name.
+
+Still, `replace_held` looks at both items at the first refusal and after each pause: when one is another item, or a file has another
+size or time, the refusal is the answer. A folder whose number is not known counts as another one. The new version of a file (`LocalReplacement`) is compared before every try with the file as it was opened.
+
+Error 5 is told at once for a read-only file, which Windows never replaces. A missing permission lasts too, but nothing tells
+it from the others, so it takes the whole time. Windows also gave error 5, about
 once in tens of thousands of quick overwrites of a new file on NTFS, while it named only `System` as a user
-of the target. That lasted for over 20 seconds, so waiting is no cure. The cause in Windows is not known. This is a known
+of the target. In two measured cases that lasted for over 20 seconds, so waiting does not cure all of them. The cause in Windows is not known. This is a known
 limit: the step fails with `PERMISSION_DENIED` and the old file stays as it was (OQ-18).
 
 ## Disks that hang or sleep

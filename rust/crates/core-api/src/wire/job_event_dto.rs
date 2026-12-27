@@ -7,7 +7,7 @@ use fdash_application::{
 use fdash_contracts as dto;
 use fdash_domain::{DomainError, JobProgress, JobResult, JobStep, StepRef};
 
-use super::numbers::{count_from_dto, count_to_dto, size_to_dto, whole_size};
+use super::numbers::{count_from_dto, count_to_dto, size_to_dto, whole, whole_size};
 use super::path_dto::{from_path_dto, from_segment_dto, plain_text, to_path_dto, to_segment_dto};
 use super::step_record_dto::{made_from_dto, made_to_dto};
 use super::values::{error_code_from_dto, error_code_to_dto, same_values};
@@ -132,6 +132,7 @@ pub fn step_to_dto(step: &JobStep) -> dto::WorkerStep {
         error_code: step.error_code.map(error_code_to_dto),
         ending: step.ending.map(step_ending_to_dto),
         made: step.made.as_ref().map(made_to_dto),
+        ended_at: step.ended_at.map(fdash_json::from_integer),
     }
 }
 
@@ -147,6 +148,7 @@ pub fn step_from_dto(step: &dto::WorkerStep) -> Result<JobStep, DomainError> {
         error_code: step.error_code.map(error_code_from_dto),
         ending: step.ending.map(step_ending_from_dto),
         made: step.made.as_ref().map(made_from_dto).transpose()?,
+        ended_at: step.ended_at.map(whole),
     })
 }
 
@@ -260,11 +262,11 @@ mod tests {
         let read = step_from_dto(&step).unwrap();
         assert_eq!(read.error_code, Some(DomainErrorCode::NoSpace));
         assert_eq!(step_to_dto(&read), step);
-        let text = r#"{"seq":4,"operationIndex":1,"ref":"1:b","status":"done","bytes":7,"ending":"copied","made":{"kind":"file","size":7,"mtimeMs":5,"identity":"local:1:3","born":"9"}}"#;
+        let text = r#"{"seq":4,"operationIndex":1,"ref":"1:b","status":"done","bytes":7,"ending":"copied","made":{"kind":"file","size":7,"mtimeMs":5,"identity":"local:1:3","born":"9"},"endedAt":1734990000123}"#;
         let step = WorkerStep::parse(json(text)).unwrap();
         let read = step_from_dto(&step).unwrap();
         assert_eq!(read.ending, Some(StepEnding::Copied));
-        assert!(read.made.is_some());
+        assert!(read.made.is_some() && read.ended_at == Some(1_734_990_000_123));
         assert_eq!(step_to_dto(&read), step);
     }
 

@@ -377,6 +377,7 @@ fn still_cancels_the_plugins_other_jobs() {
         origin: PlanOrigin::Core,
         operations: vec![copy_out_of_the_mount()],
         conflict_policy: ConflictPolicy::Skip,
+        undo: None,
     };
     let job = create_plan_job(new_job("copy"), Arc::new(plan), None);
     setup.core.run(setup.coordinator.submit(job)).unwrap();

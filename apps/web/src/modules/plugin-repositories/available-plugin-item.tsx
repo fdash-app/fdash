@@ -17,7 +17,7 @@ export interface AvailablePluginItemProps {
 
 /**
  * One plugin a repository offers: a region named after it, with whether it is installed, the one thing to do with it
- * now, and its versions to choose from.
+ * now, and when it is opened its whole description and its versions to choose from.
  */
 export function AvailablePluginItem({ available, formats, state, onInstall }: AvailablePluginItemProps) {
   const { t } = useTranslation();
@@ -32,7 +32,11 @@ export function AvailablePluginItem({ available, formats, state, onInstall }: Av
         ? ({ text: installed, tone: "muted" } as const)
         : undefined;
   const busy = state.running !== null;
-  const about = [plugin.description, t("pluginRepositories.from", { repository: repository.name })];
+  // The row has one line, which cuts a description on a phone; opened, all of it stands below instead.
+  const about = [
+    open ? undefined : plugin.description,
+    t("pluginRepositories.from", { repository: repository.name }),
+  ];
   return (
     <EntryRow
       label={plugin.name}
@@ -52,6 +56,9 @@ export function AvailablePluginItem({ available, formats, state, onInstall }: Av
           ) : null}
           {open ? (
             <div className="pb-2">
+              {plugin.description === undefined ? null : (
+                <p className="m-0 pb-2 pl-3 text-sm wrap-anywhere">{plugin.description}</p>
+              )}
               <VersionList available={available} formats={formats} busy={busy} onInstall={onInstall} />
             </div>
           ) : null}

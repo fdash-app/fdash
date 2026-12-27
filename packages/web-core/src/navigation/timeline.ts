@@ -7,8 +7,8 @@
  * changes the current entry's address.
  *
  * One back entry has a fixed id ({@link LEAVE_ENTRY}): the active tab's, when Back leaves such a tab (a
- * viewer). There is at most one. A folder change of another tab goes under it, and after a reload it
- * is found again.
+ * viewer). There is at most one, and after a reload it is found again. A folder change of another tab goes
+ * under all back entries.
  *
  * The browser reports a move only after it happened (`popstate`) and only with the entry it
  * landed on, so each entry stores its position (`index`) and the change it stands for; moves the
@@ -34,7 +34,12 @@ interface BackEntryRecord {
 }
 
 type QueuedChange =
-  | { readonly kind: "navigate"; readonly navigation: FolderNavigation; readonly shown: TabLocation }
+  | {
+      readonly kind: "navigate";
+      readonly navigation: FolderNavigation;
+      readonly shown: TabLocation;
+      readonly isElsewhere: boolean;
+    }
   | { readonly kind: "pushBack"; readonly id: string; readonly unasked?: true }
   | { readonly kind: "removeBack"; readonly id: string };
 
@@ -110,16 +115,18 @@ export function showFolder(state: TimelineState, shown: TabLocation): TimelineSt
 
 /**
  * A tab changed its folder (not by Back or Forward): a new entry, after which the active tab shows
- * `shown`. Back entries still wanted end here: a folder change leaves selection mode and closes
- * the dialog it came from; the newest one's entry is reused, so none stays behind. Only
- * {@link LEAVE_ENTRY} is added again on top: the shown tab is still the one Back leaves.
+ * `shown`. In the active tab it ends the back entries: it leaves selection mode and closes the dialog
+ * it came from; the newest one's entry is reused, so none stays behind. A change in another tab
+ * (`isElsewhere`), such as that of an archive that went, closes nothing: all of them are added again on
+ * top, perhaps without a click or key of the user behind them.
  */
 export function recordNavigation(
   state: TimelineState,
   navigation: FolderNavigation,
   shown: TabLocation,
+  isElsewhere = false,
 ): TimelineStep {
-  if (state.pending > 0) return queued(state, { kind: "navigate", navigation, shown });
+  if (state.pending > 0) return queued(state, { kind: "navigate", navigation, shown, isElsewhere });
   const reuse = state.backEntries.at(-1)?.index === state.current;
   const index = reuse ? state.current : state.current + 1;
   const entry: HistoryEntry = { index, navigation, shown };
@@ -130,9 +137,11 @@ export function recordNavigation(
     state: { ...state, current: index, last: index, entry, address, navigations, backEntries: [] },
     effects: [{ kind: reuse ? "replace" : "push", address, entry }],
   };
-  if (!state.backEntries.some((record) => record.id === LEAVE_ENTRY)) return changed;
-  const held = pushBackEntry(changed.state, LEAVE_ENTRY);
-  return { state: held.state, effects: [...changed.effects, ...held.effects] };
+  const kept = isElsewhere ? state.backEntries : [];
+  return kept.reduce<TimelineStep>((before, { id }) => {
+    const { state: next, effects } = pushBackEntry(before.state, id, true);
+    return { state: next, effects: [...before.effects, ...effects] };
+  }, changed);
 }
 
 /**
@@ -176,6 +185,12 @@ export function pushBackEntry(state: TimelineState, id: string, unasked = false)
 /** The browser rests on a back entry that nobody wants: it is from before a reload. */
 export const isLeftOver = ({ entry, backEntries, current }: TimelineState): boolean =>
   entry.backEntry !== undefined && !backEntries.some(({ index }) => index === current);
+
+/** Nothing takes over an entry that is left over: goes back over it, so that Back does not meet it. */
+export function dropLeftOver(state: TimelineState): TimelineStep {
+  if (state.pending > 0 || !isLeftOver(state)) return { state, effects: [] };
+  return { state: { ...state, pending: 1 }, effects: [{ kind: "go", delta: -1 }] };
+}
 
 /**
  * Back entry `id` is no longer wanted (selection mode ended, the dialog closed another way). The
@@ -278,7 +293,7 @@ function settle(state: TimelineState, effects: TimelineEffect[]): TimelineStep {
   for (const change of state.queue) {
     const step =
       change.kind === "navigate"
-        ? recordNavigation(next, change.navigation, change.shown)
+        ? recordNavigation(next, change.navigation, change.shown, change.isElsewhere)
         : change.kind === "pushBack"
           ? pushBackEntry(next, change.id, change.unasked)
           : removeBackEntry(next, change.id);

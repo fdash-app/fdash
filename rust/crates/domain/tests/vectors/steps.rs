@@ -106,6 +106,7 @@ fn step(json: &Json) -> JobStep {
         error_code: None,
         ending: None,
         made: None,
+        ended_at: None,
     }
 }
 
@@ -147,7 +148,7 @@ impl ToJson for IntendedStep {
 impl ToJson for RecordedOutcome {
     fn json(&self) -> Json {
         let (status, target, intent) = match self {
-            Self::Done { target, intent } => ("done", target.as_ref(), intent.as_ref()),
+            Self::Done { target, intent, .. } => ("done", target.as_ref(), intent.as_ref()),
             Self::Skipped => ("skipped", None, None),
             Self::Started { target, intent } => ("started", Some(target), Some(intent)),
         };

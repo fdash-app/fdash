@@ -54,6 +54,11 @@ function target(context: JobsContext): JobDto | undefined {
   return id === undefined ? undefined : context.jobs.find((job) => job.id === id);
 }
 
+/** Also a plan that was interrupted: cancelled it has ended and stays in the list, while Remove takes it out. */
+function canStop(job: JobDto): boolean {
+  return canCancel(job) || (job.status === "interrupted" && job.kind === "plan");
+}
+
 function onJob(
   id: string,
   titleKey: string,
@@ -96,7 +101,7 @@ export const JOB_COMMANDS: readonly JobCommand[] = [
     (job) => job.status === "waitingInput" && job.question !== undefined,
     (context, job) => context.answerJob(job.id),
   ),
-  onJob("job.cancel", "commands.job.cancel", "cancel", canCancel, (context, job) =>
+  onJob("job.cancel", "commands.job.cancel", "cancel", canStop, (context, job) =>
     context.runJobAction(job.id, "cancel"),
   ),
   onJob("job.resume", "commands.job.resume", "resume", canResume, (context, job) =>
@@ -140,10 +145,16 @@ export const JOB_COMMANDS: readonly JobCommand[] = [
 ];
 
 /**
- * Ids of the commands a row of the jobs list offers as text buttons below its label, besides the
- * glyphs it shares with its chip (`job-tiles.ts`): a plugin task's report and proposed plan.
+ * Ids of the commands a row of the jobs list may offer as text buttons below its label, where no glyph it shares with
+ * its chip (`job-tiles.ts`) runs them already: Cancel of an interrupted job, a plugin task's report and proposed plan,
+ * then the enabled modules' job actions for rows. `row` of `JobActionContribution`.
  */
-export const JOB_ROW_EXTRA_COMMAND_IDS = ["job.showReport", "job.reviewPlan"] as const;
+export const JOB_ROW_EXTRA_COMMAND_IDS: readonly string[] = [
+  ...CORE_JOB_ACTIONS,
+  ...ENABLED_MODULES.jobActions,
+]
+  .filter((action) => action.row === true)
+  .map((action) => action.commandId);
 
 /**
  * Ids of the commands an outcome card in the corner offers, in order: the enabled modules' job

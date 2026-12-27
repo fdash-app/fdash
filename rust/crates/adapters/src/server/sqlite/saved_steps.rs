@@ -18,11 +18,12 @@ pub(super) fn save_steps(
 ) -> rusqlite::Result<()> {
     let mut insert = connection.prepare_cached(
         "INSERT INTO job_steps (job_id, seq, ref, operation_index, source, target, status, bytes,
-           error_code, ending, made_json)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)
+           error_code, ending, made_json, ended_at)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)
          ON CONFLICT (job_id, ref) DO UPDATE SET seq = excluded.seq, source = excluded.source,
            target = excluded.target, status = excluded.status, bytes = excluded.bytes,
            error_code = excluded.error_code, ending = excluded.ending, made_json = excluded.made_json,
+           ended_at = excluded.ended_at,
            intent_json = CASE WHEN excluded.status = 'failed'
              OR (excluded.status = 'done' AND excluded.target IS NOT NULL) THEN intent_json ELSE NULL END",
     )?;
@@ -39,6 +40,7 @@ pub(super) fn save_steps(
             step.error_code.map(DomainErrorCode::as_str),
             step.ending.map(StepEnding::as_str),
             step.made.as_ref().map(made_to_column),
+            step.ended_at,
         ])?;
     }
     Ok(())
@@ -80,7 +82,7 @@ pub(super) fn save_intents(
          VALUES (?1, 0, ?2, ?3, ?4, ?5, 'started', 0, ?6)
          ON CONFLICT (job_id, ref) DO UPDATE SET seq = 0, source = excluded.source,
            target = excluded.target, status = 'started', bytes = 0, error_code = NULL,
-           ending = NULL, made_json = NULL,
+           ending = NULL, made_json = NULL, ended_at = NULL,
            intent_json = excluded.intent_json",
     )?;
     for step in steps {

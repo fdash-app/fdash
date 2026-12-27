@@ -243,6 +243,24 @@ describe("the place of a list", () => {
     expect(it.top()).toBe(41.5);
   });
 
+  it("keeps its rows when others come above a cursor out of view below them, and follows one that was in view", () => {
+    const it = app();
+    const more = ["new 0", "new 1", "new 2", ...NAMES];
+    it.show({ id: "a", cursor: 90 });
+    it.userScrollsTo(40);
+    it.show({ id: "a", cursor: 93, names: more });
+    expect(it.top()).toBe(43);
+    it.show({ id: "a", cursor: 90 });
+    expect(it.top()).toBe(40);
+    it.userScrollsTo(90 + 1 - VISIBLE);
+    it.show({ id: "a", cursor: 93, names: more });
+    expect(it.top()).toBe(93 + 1 - VISIBLE);
+    // The cursor stands on another row now.
+    it.userScrollsTo(40);
+    it.show({ id: "a", cursor: 95, names: more });
+    expect(it.top()).toBe(95 + 1 - VISIBLE);
+  });
+
   it("does not travel with the row at the top when that one moves away itself", () => {
     const it = app();
     it.show({ id: "a", cursor: 5 });

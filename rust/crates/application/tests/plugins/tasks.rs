@@ -238,6 +238,7 @@ fn plan_job(operation: Operation) -> Job {
         origin: PlanOrigin::Core,
         operations: vec![operation],
         conflict_policy: ConflictPolicy::Ask,
+        undo: None,
     };
     create_plan_job(new_job(), Arc::new(plan), None)
 }

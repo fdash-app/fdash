@@ -8,6 +8,13 @@ type Result<M extends FrameRpcMethod> = (typeof FRAME_RPC)[M]["result"]["_output
 /** A message of the page; its script adds the channel's token. */
 type Sent = FrameToHost extends infer M ? (M extends { token: string } ? Omit<M, "token"> : never) : never;
 
+/** The page while its script may not have run yet. */
+interface LoadingElement {
+  readonly ownerDocument: {
+    readonly defaultView: { readonly pageApi?: ApiElement["ownerDocument"]["defaultView"]["pageApi"] };
+  };
+}
+
 /** What the script of the page offers a test (the e2e code has no DOM types). */
 interface ApiElement {
   readonly ownerDocument: {
@@ -69,9 +76,11 @@ export class PageApi {
     return found;
   }
 
-  /** Every message the page got since it was loaded. */
+  /** Every message the page got since it was loaded; none before its script ran, which is after its elements are there. */
   heard(): Promise<readonly HostToFrame[]> {
-    return this.#main.evaluate((main: ApiElement) => main.ownerDocument.defaultView.pageApi.heard);
+    return this.#main.evaluate(
+      ({ ownerDocument }: LoadingElement) => ownerDocument.defaultView.pageApi?.heard ?? [],
+    );
   }
 
   /** The result of a call, which must succeed. */

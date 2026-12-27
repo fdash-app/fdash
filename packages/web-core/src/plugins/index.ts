@@ -64,8 +64,6 @@ export {
   permissionTexts,
   pluginActions,
   pluginStatusText,
-  restartAttention,
-  restartPhase,
   type StagedPermission,
   stagedPermissions,
   stagedTitle,
@@ -99,6 +97,7 @@ export {
   formFields,
 } from "./plugin-form.ts";
 export { reportCells, reportTsv } from "./report.ts";
+export { type KnownRestart, restartAttention, restartPhase, withRestart } from "./restart.ts";
 export { VIEWER_COMMANDS, type ViewerCommandContext } from "./viewer-commands.ts";
 export {
   opensByName,

@@ -17,6 +17,7 @@ export * from "./ipc/desktop-channel.ts";
 export * from "./ipc/desktop-link.ts";
 export * from "./ipc/link-frames.ts";
 export * from "./ipc/text-scan-protocol.ts";
+export { WorkerPlanUndoSchema } from "./ipc/worker-plan-undo.ts";
 export * from "./ipc/worker-protocol.ts";
 export * from "./ipc/worker-protocol-version.ts";
 export * from "./ipc/worker-written-files.ts";

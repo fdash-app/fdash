@@ -34,13 +34,16 @@ pub fn intended_step_from_dto(step: &dto::WorkerIntendedStep) -> Result<Intended
 pub fn recorded_step_to_dto(step: &RecordedStep) -> dto::WorkerRecordedStep {
     let r#ref = step.step_ref.as_str().into();
     match &step.outcome {
-        RecordedOutcome::Done { target, intent } => {
-            dto::WorkerRecordedStep::Done(dto::WorkerRecordedStepDone {
-                r#ref,
-                target: target.as_ref().map(to_path_dto),
-                intent: intent.as_ref().map(done::to_dto),
-            })
-        }
+        RecordedOutcome::Done {
+            target,
+            intent,
+            made,
+        } => dto::WorkerRecordedStep::Done(dto::WorkerRecordedStepDone {
+            r#ref,
+            target: target.as_ref().map(to_path_dto),
+            intent: intent.as_ref().map(done::to_dto),
+            made: made.as_ref().map(made_before::to_dto),
+        }),
         RecordedOutcome::Skipped => {
             dto::WorkerRecordedStep::Skipped(dto::WorkerRecordedStepSkipped { r#ref })
         }
@@ -60,6 +63,7 @@ pub fn recorded_step_from_dto(step: &dto::WorkerRecordedStep) -> Result<Recorded
             let outcome = RecordedOutcome::Done {
                 target: step.target.as_ref().map(from_path_dto).transpose()?,
                 intent: step.intent.as_ref().map(done::from_dto).transpose()?,
+                made: step.made.as_ref().map(made_before::from_dto).transpose()?,
             };
             (&step.r#ref, outcome)
         }
@@ -92,6 +96,26 @@ pub fn made_to_dto(mark: &ItemMark) -> dto::WorkerStepMade {
 
 pub fn made_from_dto(mark: &dto::WorkerStepMade) -> Result<ItemMark, DomainError> {
     made::from_dto(mark)
+}
+
+pub(super) fn guard_mark_to_dto(mark: &ItemMark) -> dto::WorkerPlanUndoGuardsItemMark {
+    guard::to_dto(mark)
+}
+
+pub(super) fn guard_mark_from_dto(
+    mark: &dto::WorkerPlanUndoGuardsItemMark,
+) -> Result<ItemMark, DomainError> {
+    guard::from_dto(mark)
+}
+
+pub(super) fn own_mark_to_dto(mark: &ItemMark) -> dto::WorkerPlanUndoOwnItem {
+    own::to_dto(mark)
+}
+
+pub(super) fn own_mark_from_dto(
+    mark: &dto::WorkerPlanUndoOwnItem,
+) -> Result<ItemMark, DomainError> {
+    own::from_dto(mark)
 }
 
 pub fn job_folder_to_dto(folder: &JobFolder) -> dto::WorkerJobFolder {
@@ -157,6 +181,9 @@ macro_rules! mark_codec {
 }
 
 mark_codec!(made: WorkerStepMade, WorkerStepMadeKind);
+mark_codec!(made_before: WorkerRecordedStepDoneMade, WorkerRecordedStepDoneMadeKind);
+mark_codec!(guard: WorkerPlanUndoGuardsItemMark, WorkerPlanUndoGuardsItemMarkKind);
+mark_codec!(own: WorkerPlanUndoOwnItem, WorkerPlanUndoOwnItemKind);
 mark_codec!(made_folder: WorkerJobFolderMade, WorkerJobFolderMadeKind);
 
 /// The codec of one of the three equal intent types that the generator made.

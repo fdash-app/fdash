@@ -57,6 +57,9 @@ pub(crate) fn to_job_dto(
             reason: reason.into(),
         }),
         retried_as: job.retried_as.as_ref().map(ToString::to_string),
+        undoes: job.undoes.as_ref().map(ToString::to_string),
+        undoes_partly: job.undoes_partly(),
+        undoable: job.undoable(),
     }
 }
 

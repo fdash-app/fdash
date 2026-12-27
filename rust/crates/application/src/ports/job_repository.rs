@@ -5,7 +5,7 @@ use std::fmt;
 use async_trait::async_trait;
 use fdash_domain::{
     DomainError, IntendedStep, Job, JobFolder, JobId, JobStatus, JobStep, PlanId, RecordedStep,
-    StepRef, UserId, VfsPath,
+    StepIntent, StepRef, UserId, VfsPath,
 };
 use fdash_json::WireText;
 
@@ -100,6 +100,17 @@ pub struct LeftFiles {
     pub files: Vec<VfsPath>,
 }
 
+/// What a job kept of its steps for an undo (ADR-0055), in the order of their refs.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct StepRecords {
+    /// The done steps, each with what it was about to do, where that is kept.
+    pub done: Vec<(JobStep, Option<StepIntent>)>,
+    /// Steps begun without a recorded end, or failed after they had begun: what they did has to be looked up.
+    pub begun: Vec<IntendedStep>,
+    /// The folders the job made or removed, by operation and path.
+    pub folders: Vec<JobFolder>,
+}
+
 /// Durable storage of jobs, their completed steps and logs. Only the server process holds an
 /// implementation (single writer).
 ///
@@ -149,6 +160,13 @@ pub trait JobRepository: fmt::Debug + Send + Sync {
         job_id: &JobId,
         page: RecordedStepPageRequest,
     ) -> Result<RecordedStepPage, DomainError>;
+
+    /// Everything an undo reads of a job; `None` when that is more than `limit` steps and folders.
+    async fn step_records(
+        &self,
+        job_id: &JobId,
+        limit: usize,
+    ) -> Result<Option<StepRecords>, DomainError>;
 
     /// Records every step `recorded_steps` answers for `from` as one of `to` too (a retry goes on after
     /// them), with all that is kept of it, and the folders. In parts, so a job of millions of steps holds nobody up: until it returns, or after an

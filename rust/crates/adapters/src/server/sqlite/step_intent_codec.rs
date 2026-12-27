@@ -18,9 +18,9 @@ static TIME: Schema = Schema::Number {
     checks: &[],
 };
 
-static YES: Schema = Schema::Values(&[Literal::Bool(true)]);
+pub(super) static YES: Schema = Schema::Values(&[Literal::Bool(true)]);
 
-static MARK: Schema = object(&[
+pub(super) static MARK: Schema = object(&[
     required("kind", EntryKind::SCHEMA),
     optional("size", &SIZE),
     required("mtimeMs", &TIME),

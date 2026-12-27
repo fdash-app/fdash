@@ -10,6 +10,7 @@ import type { JobActionContribution } from "../modules/core-module.ts";
 import { ENABLED_MODULES } from "../modules/registry.ts";
 import { canCancel, isActiveJob, progressFraction } from "./job-list.ts";
 import { isPartlyDone } from "./job-outcome.ts";
+import { jobUndoKind } from "./job-undo-kind.ts";
 import type { WaitingJob } from "./waiting-jobs.ts";
 
 /**
@@ -27,6 +28,8 @@ export interface JobsBarItem {
   readonly kind: JobsBarKind;
   /** What the job does, as the core describes it (rendered by `job-label.ts`). */
   readonly label: JobLabelDto;
+  /** The job takes the one its label is about back, or does it again (`jobUndoKind`); absent: an ordinary job. */
+  readonly undoKind?: "undo" | "redo";
   readonly createdAt: number;
   /** Done fraction from 0 to 1 of a running job when its totals are known; 1 for a done job. */
   readonly fraction?: number;
@@ -76,15 +79,17 @@ export function isPendingJob(job: JobDto): boolean {
 
 /**
  * A job that is not waiting for Start as its tile; where the core puts no glyph at its start, the
- * first job action of an enabled module that applies to the job does.
+ * first job action of an enabled module that applies to the job does. `jobs` is the list it stands in.
  */
 export function jobTile(
   job: JobDto,
   actions: readonly JobActionContribution[] = ENABLED_MODULES.jobActions,
+  jobs: readonly JobDto[] = [job],
 ): JobsBarItem {
-  const tile = coreTile(job);
+  const undoKind = jobUndoKind(job, jobs);
+  const tile = { ...coreTile(job), ...(undoKind === undefined ? {} : { undoKind }) };
   if (tile.leadCommandId !== undefined) return tile;
-  const lead = actions.find((action) => action.lead?.applies?.(job) === true);
+  const lead = actions.find((action) => action.lead?.applies?.(job, jobs) === true);
   return lead === undefined ? tile : { ...tile, leadCommandId: lead.commandId };
 }
 

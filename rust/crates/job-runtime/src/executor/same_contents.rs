@@ -74,8 +74,25 @@ pub(super) fn has_content(
     if entry.kind != EntryKind::File || entry.size != size {
         return Ok(false);
     }
-    let wanted: Checksum = Sha256::digest(content.as_bytes()).into();
-    Ok(compare_with(input, entry, &wanted, None)? == Comparison::Same)
+    has_checksum(input, entry, &Sha256::digest(content.as_bytes()).into())
+}
+
+/// Whether the file `entry` has exactly these bytes. One that cannot be read has not.
+fn has_checksum(
+    input: &ExecutionInput<'_>,
+    entry: &Entry,
+    wanted: &Checksum,
+) -> Result<bool, DomainError> {
+    Ok(compare_checksum(input, entry, wanted)? == Comparison::Same)
+}
+
+/// Whether the file `entry` has exactly these bytes.
+pub(super) fn compare_checksum(
+    input: &ExecutionInput<'_>,
+    entry: &Entry,
+    wanted: &Checksum,
+) -> Result<Comparison, DomainError> {
+    compare_with(input, entry, wanted, None)
 }
 
 pub(super) fn link_target(entry: &Entry) -> Option<&VfsPath> {

@@ -84,5 +84,6 @@ pub fn materialize_template(
         },
         operations: template.operations.iter().map(materialize).collect(),
         conflict_policy: template.conflict_policy,
+        undo: None,
     }
 }

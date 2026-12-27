@@ -12,7 +12,7 @@ import { type Left, leftOf } from "./carried.ts";
 import { errorBody, LastWords, typedOf } from "./last-words.ts";
 import { type Cut, type HandedOver, type HandOver, Leaving } from "./leaving.ts";
 import { isOpeningSettled, newOpening, type Opening, stopOpening, takeCalls, takeUpdate } from "./opening.ts";
-import type { ScreenClientDeps } from "./screen-client-deps.ts";
+import { closeInCore, type ScreenClientDeps } from "./screen-client-deps.ts";
 import type { ScreenSnapshot } from "./screen-phase.ts";
 import { ScreenSession } from "./screen-session.ts";
 
@@ -95,6 +95,11 @@ export class ScreenClient {
   sendLast(): void {
     this.session?.flush();
     this.#now?.outbox.sendLast();
+  }
+
+  /** The page went away and is shown again as it was. */
+  comeBack(): void {
+    this.#now?.outbox.sayAlive();
   }
 
   /** `carried`: goes on with the session that another window handed over; `left`: with what `endForNext` answered. */
@@ -210,7 +215,7 @@ export class ScreenClient {
   #takeBack(): CarriedScreen | undefined {
     this.#leaving.giveUp();
     const screen = this.#leaving.take()?.handed.screen;
-    if (screen !== undefined) this.#closeInCore(screen.session);
+    if (screen !== undefined) closeInCore(this.#deps, screen.session);
     return screen;
   }
 
@@ -280,7 +285,7 @@ export class ScreenClient {
     if (opening === undefined) return;
     // One that was never drawn has nothing of the user, and what was left before it still waits.
     if (opening.session.view.screen.version > 0) this.#left = opening.session;
-    this.#closeInCore(opening.id);
+    closeInCore(this.#deps, opening.id);
   }
 
   /** Says and hears nothing more in the running session. */
@@ -290,11 +295,6 @@ export class ScreenClient {
     this.#now = undefined;
     if (opening !== undefined) stopOpening(opening);
     return opening;
-  }
-
-  #closeInCore(session: string): void {
-    const { client, pluginId, screenId } = this.#deps;
-    void client.closePluginScreen({ params: { id: pluginId, screenId }, query: { session } });
   }
 
   #hear(signal: CoreSignal): void {

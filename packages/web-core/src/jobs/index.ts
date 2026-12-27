@@ -42,6 +42,7 @@ export {
   questionToAsk,
 } from "./job-questions.ts";
 export type { JobsBarItem, JobsBarKind } from "./job-tiles.ts";
+export { jobUndoKind } from "./job-undo-kind.ts";
 export { jobsBarAllItem, jobsBarItems } from "./jobs-bar.ts";
 export { type JobsPanelList, jobsPanelList } from "./jobs-panel-list.ts";
 export { listedJobs, type PageTaskStep, pageTaskStep } from "./page-tasks.ts";

@@ -1,11 +1,10 @@
 //! Opens the described screens of plugins and hands on what happens on them (ADR-0050).
 
 use fdash_domain::{DomainError, DomainErrorCode, UserIdentity};
-use fdash_json::Json;
 
 use crate::plugins::PluginCaller;
 use crate::ports::AccessAction;
-use crate::screens::NewScreen;
+use crate::screens::{NewScreen, SaidOnScreen};
 
 /// The capability a plugin declares for its screens (ADR-0020).
 pub(super) const SCREENS: &str = "screens";
@@ -46,13 +45,13 @@ impl SendScreenMessages {
         identity: &UserIdentity,
         (plugin_id, screen_id): (&str, &str),
         session: &str,
-        messages: Vec<(u64, Json)>,
+        said: SaidOnScreen,
     ) -> Result<(), DomainError> {
         let deps = &self.deps;
         let action = AccessAction::Control;
         deps.check_plugin(identity, action, plugin_id).await?;
         let screen = (plugin_id, screen_id);
-        deps.screens.send(identity, screen, session, messages)
+        deps.screens.send(identity, screen, session, said)
     }
 }
 

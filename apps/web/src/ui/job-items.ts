@@ -8,6 +8,7 @@ import {
   jobAction,
   jobActionTextKey,
   jobsPanelList,
+  jobUndoKind,
   jobWarnings,
   progressFraction,
 } from "@fdash-app/web-core";
@@ -77,7 +78,7 @@ function warningLines(t: TFunction, job: JobDto): readonly string[] {
 /**
  * A job as a row of the jobs list (owner decision 2026-12-21): its tile as its chip on the jobs
  * bar draws it (label, colours, fill, Start, Retry or Answer and the X), its details on a second
- * line, a plugin task's Report or Review as text buttons there, and its warnings below.
+ * line, the actions no glyph offers as text buttons there (a plugin task's Report or Review), and its warnings below.
  */
 function jobRow(
   t: TFunction,
@@ -92,14 +93,25 @@ function jobRow(
     ...tile,
     detail: rowDetail(t, item, job, tile, details),
     ...(warnings.length === 0 ? {} : { warnings }),
-    actions: actions(t, item.jobId, tile.label, JOB_ROW_EXTRA_COMMAND_IDS, isEnabled),
+    actions: actions(
+      t,
+      item.jobId,
+      tile.label,
+      JOB_ROW_EXTRA_COMMAND_IDS.filter((id) => id !== tile.lead?.id && id !== tile.end?.id),
+      isEnabled,
+    ),
   };
 }
 
 /** A job's outcome as its card in the corner shows it (failed, a plugin task's report or plan). */
-export function jobCardItem(t: TFunction, job: JobDto, isEnabled: JobCommandEnabled): JobCardItem {
+export function jobCardItem(
+  t: TFunction,
+  job: JobDto,
+  jobs: readonly JobDto[],
+  isEnabled: JobCommandEnabled,
+): JobCardItem {
   const fraction = progressFraction(job);
-  const label = jobName(t, job.label);
+  const label = jobName(t, job.label, jobUndoKind(job, jobs));
   return {
     id: job.id,
     label,
@@ -152,7 +164,7 @@ export function jobsModel(
     bar: jobsBarModel(t, jobs, corner.lingering, isEnabled),
     all: jobsButtonModel(t, corner.summary, corner),
     sections: jobsSections(t, jobs, isEnabled, details),
-    cards: corner.cards.cards.map((job) => jobCardItem(t, job, isEnabled)),
+    cards: corner.cards.cards.map((job) => jobCardItem(t, job, jobs, isEnabled)),
     more: corner.cards.more,
     run,
   };

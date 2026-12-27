@@ -11,6 +11,7 @@ use fdash_domain::{
 
 use super::coordination::Coordination;
 use super::job_rules::{job_error, refused, refused_in_status};
+use super::one_undo::check_no_undo_runs;
 use super::prepared_retries::as_prepared;
 use crate::ports::DraftChange;
 
@@ -70,6 +71,9 @@ impl Coordination {
             return Err(refused("A retry must be a new queued job", &retry.id));
         }
         self.check_new(&retry.id).await?;
+        if let Some(undone) = &retry.undoes {
+            check_no_undo_runs(&*self.deps.jobs, undone).await?;
+        }
         // Not a job that can run before it has every step: a server stopped here must not start it.
         self.deps.jobs.save(&as_prepared(retry.clone())).await?;
         if let Err(error) = self.give_steps(&marked, &retry.id).await {

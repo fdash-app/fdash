@@ -43,6 +43,36 @@ export async function expectNothingWider(root: Locator, where: string): Promise<
   expect(await root.evaluate(tooWide), where).toEqual([]);
 }
 
+/** A drop-down list as {@link cutChoices} sees it. */
+interface List {
+  readonly labels: ArrayLike<{ readonly textContent: string | null }>;
+  readonly offsetWidth: number;
+  readonly style: { cssText: string };
+  cloneNode(deep: true): List;
+  after(copy: List): void;
+  remove(): void;
+}
+
+/** Runs in the page: the lists narrower than a copy that takes the width its widest choice needs. */
+function cutChoices(lists: readonly List[]): readonly string[] {
+  return lists.flatMap((list) => {
+    const copy = list.cloneNode(true);
+    copy.style.cssText = "position: absolute; width: max-content; max-width: none; min-width: 0";
+    list.after(copy);
+    const needed = copy.offsetWidth;
+    copy.remove();
+    return needed > list.offsetWidth
+      ? [`${list.labels[0]?.textContent} needs ${needed} px and has ${list.offsetWidth}`]
+      : [];
+  });
+}
+
+/** No drop-down list in `root` cuts one of its choices. */
+export async function expectChoicesWhole(root: Locator, where: string): Promise<void> {
+  const lists = root.getByRole("combobox");
+  expect(await lists.evaluateAll(cutChoices), where).toEqual([]);
+}
+
 /** Text in `percent` of its size, as a user sets it in the browser; everything measured in `rem` grows with it. */
 export async function enlargeText(page: Page, percent: number): Promise<void> {
   await page.evaluate(`{

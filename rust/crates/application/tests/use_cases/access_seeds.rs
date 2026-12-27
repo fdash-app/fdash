@@ -251,6 +251,7 @@ async fn seed_jobs(core: &TestCore) -> Result<(), DomainError> {
             path: test_path(FILE),
         }],
         conflict_policy: ConflictPolicy::Skip,
+        undo: None,
     });
     let owner = UserIdentity::owner().id;
     core.plans.put(Arc::clone(&plan), &owner).await;

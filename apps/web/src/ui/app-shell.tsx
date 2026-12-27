@@ -1,4 +1,4 @@
-import { Banner, UiRoot } from "@fdash-app/ui-kit";
+import { UiRoot } from "@fdash-app/ui-kit";
 import { HIDDEN_FRAMES, tabsOnScreen } from "@fdash-app/web-core";
 import { FrameCovers } from "../features/frames/frame-covers.tsx";
 import { FrameDeskProvider } from "../features/frames/frame-desk-context.ts";
@@ -8,6 +8,7 @@ import { ScreensProvider } from "../features/screens/screens-context.ts";
 import { useShellScreens } from "../features/screens/use-shell-screens.ts";
 import type { ShellInputs } from "../features/shell/shell-inputs.ts";
 import { useShell } from "../features/shell/use-shell.ts";
+import { useRestart } from "../features/system/use-restart.ts";
 import { useTabPages } from "../features/viewers/use-tab-pages.ts";
 import { commandsOnTab, ViewersProvider, viewersViewOf } from "../features/viewers/viewers-context.ts";
 import { appMenuAttention, standingMessages } from "./app-shell-parts.ts";
@@ -17,12 +18,15 @@ import { JobQuestions } from "./job-questions.tsx";
 import { LAYOUTS } from "./layouts/layouts.ts";
 import { OpenWithQuestion } from "./open-with-question.tsx";
 import { PluginDialogs } from "./plugin-dialogs.tsx";
+import { ReloadBanner } from "./reload-banner.tsx";
 import { RestartOverlay } from "./restart-overlay.tsx";
 import { ShellDialogs } from "./shell-dialogs.tsx";
 
 export interface AppShellProps extends ShellInputs {
   readonly reloadSuggested: boolean;
   readonly onReload: () => void;
+  /** Reloads also a page that has an unsent text. */
+  readonly onReloadAnyway: () => void;
 }
 
 /**
@@ -41,6 +45,7 @@ export function AppShell({
   windows,
   reloadSuggested,
   onReload,
+  onReloadAnyway,
 }: AppShellProps) {
   const shellState = useShell({ store, navigation, platform, deviceState, dragEnvironment, windows });
   const { t, workspace, shape, layout, data, settingsQuery, settings, roots, jobs, panels } = shellState;
@@ -70,6 +75,7 @@ export function AppShell({
     },
     onNotice: notices.setNotice,
   });
+  const restart = useRestart(onReload);
   const Composition = layout === undefined ? null : LAYOUTS[layout];
 
   return (
@@ -92,13 +98,14 @@ export function AppShell({
                     attention: appMenuAttention(t, registry, commandContext, hasDraft, actionBar),
                   }}
                   frame={{
-                    top: reloadSuggested ? (
-                      <Banner
-                        message={t("app.reloadMessage")}
-                        actionLabel={t("app.reload")}
-                        onAction={onReload}
+                    top: (
+                      <ReloadBanner
+                        hasRestarted={restart === "stayed"}
+                        isSuggested={reloadSuggested}
+                        onReload={onReload}
+                        onReloadAnyway={onReloadAnyway}
                       />
-                    ) : null,
+                    ),
                     drag,
                     hold,
                     rowDecorations: (props) => modules.rowDecorators({ ...props, settings }),
@@ -192,7 +199,7 @@ export function AppShell({
               formats={formatters}
               onNotice={notices.setNotice}
             />
-            <RestartOverlay onReload={onReload} />
+            <RestartOverlay isShown={restart === "covered"} />
             <ShellDialogs
               t={t}
               registry={registry}

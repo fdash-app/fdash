@@ -2,6 +2,7 @@ import { expect, test } from "./fixtures/test.ts";
 import { CALLS } from "./page-api/calls.ts";
 import { FROM_FDASH, FROM_PAGE } from "./page-api/messages.ts";
 import { openPage, type PageCase } from "./page-api/page-case.ts";
+import { PageApi } from "./pages/page-api.ts";
 
 /**
  * Every call and message of the page API (`FRAME_RPC`, frame protocol 2) between a real page in its sandboxed
@@ -18,3 +19,14 @@ for (const [kind, cases] of Object.entries({ call: CALLS, message: FROM_FDASH, "
     });
   }
 }
+
+test("a page that shows before its script has run is waited for", async ({ page, request }) => {
+  const looks: number[] = [];
+  await page.route(/\/page\.js/, async (route) => {
+    looks.push((await new PageApi(page).heard()).length);
+    await route.continue();
+  });
+  const { api } = await openPage(page, request, "viewer");
+  expect(looks).toEqual([0]);
+  expect([...api.used]).toContain("message init");
+});

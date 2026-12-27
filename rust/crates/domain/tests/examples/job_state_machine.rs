@@ -17,6 +17,7 @@ fn with_status(status: JobStatus) -> Job {
         origin: PlanOrigin::Core,
         operations: Vec::new(),
         conflict_policy: ConflictPolicy::Ask,
+        undo: None,
     };
     Job {
         status,

@@ -22,7 +22,7 @@ impl<'p> StepPaths<'p> {
         }
     }
 
-    fn only_source(source: &'p VfsPath) -> Self {
+    pub(super) fn only_source(source: &'p VfsPath) -> Self {
         Self {
             source: Some(source),
             ..Self::default()
@@ -73,7 +73,9 @@ impl ExecutionState<'_> {
             // This operation never copies.
             let is_done = matches!(remaining, Remaining::Done(_));
             let ending = is_done.then_some(StepEnding::Renamed);
-            let paths = StepPaths::between(path, target).ending(ending);
+            let paths = StepPaths::between(path, target)
+                .ending(ending)
+                .done_before();
             self.finish_step(&started, paths, 0);
             return Ok(());
         }

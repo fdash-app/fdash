@@ -3,11 +3,11 @@
 
 use crate::schema::{Bound, Field, LengthCheck, Literal, NumberCheck, OtherFields, Schema, TaggedOption, TextCheck};
 use fdash_json::{Json, Record, WireText};
-use super::{common, entries, jobs, plans, plugin_runtime_plan_schemas, plugin_runtime_schemas, runtime_envelope, text_scan_protocol, text_scans, worker_written_files};
+use super::{common, entries, jobs, plans, plugin_runtime_plan_schemas, plugin_runtime_schemas, runtime_envelope, text_scan_protocol, text_scans, worker_plan_undo, worker_written_files};
 
 pub const RECORDED_STEPS_PAGE_SIZE: u64 = 1_000;
 
-pub const WORKER_PROTOCOL_VERSION: u64 = 18;
+pub const WORKER_PROTOCOL_VERSION: u64 = 19;
 
 /// `PluginStoreRequestSchema`.
 #[derive(Debug, Clone, PartialEq)]
@@ -157,7 +157,7 @@ pub struct SupervisorToWorkerStart {
     pub synchronous_file_calls: bool,
 }
 
-wire_object!(SupervisorToWorkerStart = SUPERVISOR_TO_WORKER_START_SCHEMA, ["type" = Literal::Text("start"), "protocolVersion" = Literal::Number(18.0)], {
+wire_object!(SupervisorToWorkerStart = SUPERVISOR_TO_WORKER_START_SCHEMA, ["type" = Literal::Text("start"), "protocolVersion" = Literal::Number(19.0)], {
     required job "job",
     required heartbeat_interval_ms "heartbeatIntervalMs",
     required synchronous_file_calls "synchronousFileCalls",
@@ -165,7 +165,7 @@ wire_object!(SupervisorToWorkerStart = SUPERVISOR_TO_WORKER_START_SCHEMA, ["type
 
 pub static SUPERVISOR_TO_WORKER_START_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
     Field { name: "type", required: true, schema: &Schema::Values(&[Literal::Text("start")]) },
-    Field { name: "protocolVersion", required: true, schema: &Schema::Values(&[Literal::Number(18.0)]) },
+    Field { name: "protocolVersion", required: true, schema: &Schema::Values(&[Literal::Number(19.0)]) },
     Field { name: "job", required: true, schema: &WORKER_JOB_SCHEMA },
     Field { name: "heartbeatIntervalMs", required: true, schema: &Schema::Number { whole: true, checks: &[NumberCheck { bound: Bound::Min, limit: 0.0, inclusive: false }] } },
     Field { name: "synchronousFileCalls", required: true, schema: &Schema::Bool },
@@ -526,6 +526,7 @@ pub struct WorkerJobPlan {
     pub plan: plans::PlanDto,
     pub write_file_streams: Vec<worker_written_files::WriteFileStream>,
     pub file_edits: Vec<worker_written_files::WorkerFileEdit>,
+    pub undo: Option<worker_plan_undo::WorkerPlanUndo>,
     pub roots: Vec<WorkerRoot>,
     pub plugins: Vec<WorkerPluginCode>,
     pub sandbox: Option<WorkerPluginSandbox>,
@@ -542,6 +543,7 @@ wire_object!(WorkerJobPlan = WORKER_JOB_PLAN_SCHEMA, ["kind" = Literal::Text("pl
     required plan "plan",
     required write_file_streams "writeFileStreams",
     required file_edits "fileEdits",
+    optional undo "undo",
     required roots "roots",
     required plugins "plugins",
     optional sandbox "sandbox",
@@ -559,6 +561,7 @@ pub static WORKER_JOB_PLAN_SCHEMA: Schema = Schema::Object { others: OtherFields
     Field { name: "plan", required: true, schema: &plans::PLAN_SCHEMA },
     Field { name: "writeFileStreams", required: true, schema: &Schema::List { item: &worker_written_files::WRITE_FILE_STREAM_SCHEMA, checks: &[] } },
     Field { name: "fileEdits", required: true, schema: &Schema::List { item: &worker_written_files::WORKER_FILE_EDIT_SCHEMA, checks: &[] } },
+    Field { name: "undo", required: false, schema: &worker_plan_undo::WORKER_PLAN_UNDO_SCHEMA },
     Field { name: "roots", required: true, schema: &Schema::List { item: &WORKER_ROOT_SCHEMA, checks: &[LengthCheck { bound: Bound::Min, limit: 1, message: None }] } },
     Field { name: "plugins", required: true, schema: &Schema::List { item: &WORKER_PLUGIN_CODE_SCHEMA, checks: &[] } },
     Field { name: "sandbox", required: false, schema: &WORKER_PLUGIN_SANDBOX_SCHEMA },
@@ -990,12 +993,14 @@ pub struct WorkerRecordedStepDone {
     pub r#ref: WireText,
     pub target: Option<common::VfsPathDto>,
     pub intent: Option<WorkerRecordedStepDoneIntent>,
+    pub made: Option<WorkerRecordedStepDoneMade>,
 }
 
 wire_object!(WorkerRecordedStepDone = WORKER_RECORDED_STEP_DONE_SCHEMA, ["status" = Literal::Text("done")], {
     required r#ref "ref",
     optional target "target",
     optional intent "intent",
+    optional made "made",
 });
 
 pub static WORKER_RECORDED_STEP_DONE_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
@@ -1003,6 +1008,7 @@ pub static WORKER_RECORDED_STEP_DONE_SCHEMA: Schema = Schema::Object { others: O
     Field { name: "ref", required: true, schema: &Schema::Text { format: None, checks: &[TextCheck::Length(LengthCheck { bound: Bound::Min, limit: 1, message: None })] } },
     Field { name: "target", required: false, schema: &common::VFS_PATH_SCHEMA },
     Field { name: "intent", required: false, schema: &WORKER_RECORDED_STEP_DONE_INTENT_SCHEMA },
+    Field { name: "made", required: false, schema: &WORKER_RECORDED_STEP_DONE_MADE_SCHEMA },
 ] };
 
 #[derive(Debug, Clone, PartialEq)]
@@ -1127,6 +1133,44 @@ WorkerRecordedStepDoneIntentEditOldKind = WORKER_RECORDED_STEP_DONE_INTENT_EDIT_
 });
 
 pub static WORKER_RECORDED_STEP_DONE_INTENT_EDIT_OLD_KIND_SCHEMA: Schema = Schema::Values(&[Literal::Text("file"), Literal::Text("directory"), Literal::Text("symlink"), Literal::Text("other")]);
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct WorkerRecordedStepDoneMade {
+    pub kind: WorkerRecordedStepDoneMadeKind,
+    pub size: Option<f64>,
+    pub mtime_ms: f64,
+    pub identity: Option<WireText>,
+    pub born: Option<WireText>,
+    pub born_uncertain: bool,
+}
+
+wire_object!(WorkerRecordedStepDoneMade = WORKER_RECORDED_STEP_DONE_MADE_SCHEMA, [], {
+    required kind "kind",
+    optional size "size",
+    required mtime_ms "mtimeMs",
+    optional identity "identity",
+    optional born "born",
+    flag born_uncertain "bornUncertain" (Literal::Bool(true)),
+});
+
+pub static WORKER_RECORDED_STEP_DONE_MADE_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
+    Field { name: "kind", required: true, schema: &WORKER_RECORDED_STEP_DONE_MADE_KIND_SCHEMA },
+    Field { name: "size", required: false, schema: &Schema::Number { whole: false, checks: &[NumberCheck { bound: Bound::Min, limit: 0.0, inclusive: true }] } },
+    Field { name: "mtimeMs", required: true, schema: &Schema::Number { whole: false, checks: &[] } },
+    Field { name: "identity", required: false, schema: &Schema::Text { format: None, checks: &[] } },
+    Field { name: "born", required: false, schema: &Schema::Text { format: None, checks: &[] } },
+    Field { name: "bornUncertain", required: false, schema: &Schema::Values(&[Literal::Bool(true)]) },
+] };
+
+wire_values!(
+WorkerRecordedStepDoneMadeKind = WORKER_RECORDED_STEP_DONE_MADE_KIND_SCHEMA {
+    File = "file",
+    Directory = "directory",
+    Symlink = "symlink",
+    Other = "other",
+});
+
+pub static WORKER_RECORDED_STEP_DONE_MADE_KIND_SCHEMA: Schema = Schema::Values(&[Literal::Text("file"), Literal::Text("directory"), Literal::Text("symlink"), Literal::Text("other")]);
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct WorkerRecordedStepSkipped {
@@ -1347,6 +1391,7 @@ pub struct WorkerStep {
     pub error_code: Option<common::ErrorCode>,
     pub ending: Option<WorkerStepEnding>,
     pub made: Option<WorkerStepMade>,
+    pub ended_at: Option<f64>,
 }
 
 wire_object!(WorkerStep = WORKER_STEP_SCHEMA, [], {
@@ -1360,6 +1405,7 @@ wire_object!(WorkerStep = WORKER_STEP_SCHEMA, [], {
     optional error_code "errorCode",
     optional ending "ending",
     optional made "made",
+    optional ended_at "endedAt",
 });
 
 pub static WORKER_STEP_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
@@ -1373,6 +1419,7 @@ pub static WORKER_STEP_SCHEMA: Schema = Schema::Object { others: OtherFields::Dr
     Field { name: "errorCode", required: false, schema: &common::ERROR_CODE_SCHEMA },
     Field { name: "ending", required: false, schema: &WORKER_STEP_ENDING_SCHEMA },
     Field { name: "made", required: false, schema: &WORKER_STEP_MADE_SCHEMA },
+    Field { name: "endedAt", required: false, schema: &Schema::Number { whole: false, checks: &[] } },
 ] };
 
 wire_values!(
@@ -1480,11 +1527,11 @@ pub static WORKER_TO_SUPERVISOR_SCHEMA: Schema = Schema::Tagged { tag: "type", o
 #[derive(Debug, Clone, PartialEq)]
 pub struct WorkerToSupervisorReady {}
 
-wire_empty!(WorkerToSupervisorReady = WORKER_TO_SUPERVISOR_READY_SCHEMA, ["type" = Literal::Text("ready"), "protocolVersion" = Literal::Number(18.0)]);
+wire_empty!(WorkerToSupervisorReady = WORKER_TO_SUPERVISOR_READY_SCHEMA, ["type" = Literal::Text("ready"), "protocolVersion" = Literal::Number(19.0)]);
 
 pub static WORKER_TO_SUPERVISOR_READY_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
     Field { name: "type", required: true, schema: &Schema::Values(&[Literal::Text("ready")]) },
-    Field { name: "protocolVersion", required: true, schema: &Schema::Values(&[Literal::Number(18.0)]) },
+    Field { name: "protocolVersion", required: true, schema: &Schema::Values(&[Literal::Number(19.0)]) },
 ] };
 
 #[derive(Debug, Clone, PartialEq)]

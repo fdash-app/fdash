@@ -35,3 +35,4 @@ export * from "./retry/index.ts";
 export * from "./share-target/index.ts";
 export * from "./tab-sets/index.ts";
 export * from "./thumbnails/index.ts";
+export * from "./undo/index.ts";

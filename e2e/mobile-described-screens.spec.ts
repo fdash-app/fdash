@@ -53,6 +53,8 @@ test("the field over a cell stands alone, without the second line of its row", a
   await library.openOnPhone(app);
   await library.tapRow("Tracks", "Track 0");
   await library.goBackFrom("Track 0");
+  // Until the plugin answers, the details cover the table, which takes no key.
+  await expect(library.details("Track 0")).toBeHidden();
   await expect(library.below("Tracks", "Track 0", "Artist 0")).toBeVisible();
   await library.press("Tracks", "F2");
   await expect(library.editor("Tracks", "Title")).toBeFocused();

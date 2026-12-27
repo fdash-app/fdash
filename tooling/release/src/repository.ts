@@ -3,6 +3,7 @@ import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { promisify } from "node:util";
 import type { FingerprintMarks, KeptComponents } from "./lost-fingerprints.ts";
+import { withoutRepository } from "./own-repository.ts";
 
 /** The repository root, from this file's location (`tooling/release/src`). */
 const REPOSITORY_ROOT = join(import.meta.dirname, "..", "..", "..");
@@ -105,7 +106,8 @@ export async function readFingerprintRelease(
 }
 
 async function git(args: readonly string[], root: string): Promise<string> {
-  const { stdout } = await run("git", [...args], { cwd: root, maxBuffer: 64 * 1024 * 1024 });
+  const env = withoutRepository(process.env);
+  const { stdout } = await run("git", [...args], { cwd: root, env, maxBuffer: 64 * 1024 * 1024 });
   return stdout;
 }
 

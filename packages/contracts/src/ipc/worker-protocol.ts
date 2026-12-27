@@ -28,29 +28,20 @@ import {
   TextScanSchema,
   TextStepsSchema,
 } from "./text-scan-protocol.ts";
+import { ItemMarkSchema, WorkerPlanUndoSchema } from "./worker-plan-undo.ts";
 import { Sha256Schema, WorkerFileEditSchema, WriteFileStreamSchema } from "./worker-written-files.ts";
 
 /**
  * Messages between the server (supervisor side) and a job worker process over their link.
  * Both sides validate every message; an invalid message is a protocol error and the worker is killed.
  */
-export const WORKER_PROTOCOL_VERSION = 18;
+export const WORKER_PROTOCOL_VERSION = 19;
 
 /**
  * Recorded steps per message on resume (F-07): a job resumed after millions of copied
  * files gets them page by page, each asked for by the worker, never as one huge message.
  */
 export const RECORDED_STEPS_PAGE_SIZE = 1000;
-
-/** What an item looked like at one moment (domain `ItemMark`). */
-const ItemMarkSchema = z.object({
-  kind: z.enum(["file", "directory", "symlink", "other"]),
-  size: z.number().nonnegative().optional(),
-  mtimeMs: z.number(),
-  identity: z.string().optional(),
-  born: z.string().optional(),
-  bornUncertain: z.literal(true).optional(),
-});
 
 /** What a step was about to do, recorded before it began (domain `StepIntent`). */
 const StepIntentSchema = z.object({
@@ -74,6 +65,8 @@ export const WorkerRecordedStepSchema = z.discriminatedUnion("status", [
     target: VfsPathSchema.optional(),
     /** Only of a step without a source item (a plugin's output). */
     intent: StepIntentSchema.optional(),
+    /** Only of a step without a source item: what it made, so that a resumed undo knows its own folder. */
+    made: ItemMarkSchema.optional(),
   }),
   z.object({ status: z.literal("skipped"), ref: z.string().min(1) }),
   z.object({
@@ -195,6 +188,8 @@ export const WorkerJobSchema = z.discriminatedUnion("kind", [
     writeFileStreams: z.array(WriteFileStreamSchema),
     /** One entry per `writeFile` operation with an `edit`. */
     fileEdits: z.array(WorkerFileEditSchema),
+    /** Of a plan that takes a finished job back: it runs only where these hold. */
+    undo: WorkerPlanUndoSchema.optional(),
     roots: z.array(WorkerRootSchema).min(1),
     /** Code of the plugins whose providers or operations the plan uses. */
     plugins: z.array(WorkerPluginCodeSchema),
@@ -361,6 +356,8 @@ export const WorkerStepSchema = z.object({
   ending: z.enum(["renamed", "copied", "walked"]).optional(),
   /** What the step made, as it was found right after it: of a written file and a move between disks. */
   made: ItemMarkSchema.optional(),
+  /** When a done step ended; absent when an earlier attempt did it without telling. */
+  endedAt: z.number().optional(),
 });
 
 /** A folder a job made or removed besides its steps (domain `JobFolder`). */

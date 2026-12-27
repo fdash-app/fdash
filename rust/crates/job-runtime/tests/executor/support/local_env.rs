@@ -8,13 +8,14 @@ use std::time::{Duration, SystemTime};
 
 use fdash_adapters::vfs::{FileCallWatch, LocalRoot, LocalRootRegistry, LocalRoots};
 use fdash_application::ports::{BlockingRoots, Clock, RootRegistry};
-use fdash_application::testing::FakeClock;
+use fdash_application::testing::{FakeClock, test_path};
 use fdash_contracts::RootConfig;
 use fdash_domain::RootId;
 use tempfile::TempDir;
 
 use super::hooked_roots::HookedRoots;
 use super::place::Place;
+use super::records::provider;
 
 /// The roots `media` and `backup` as real folders of one disk.
 #[derive(Debug)]
@@ -57,6 +58,20 @@ impl LocalEnv {
             are_apart,
             ..Self::new()
         }
+    }
+
+    /// Whether the disk of the tests tells when a folder was made. ext4 with inodes of 128 bytes and some FUSE filesystems do
+    /// not: there an undo removes no folder, because it cannot tell a new one of the user from the job's.
+    pub(crate) fn keeps_births(&self) -> bool {
+        let probe = self.path("media", ".probe");
+        fs::create_dir(&probe).unwrap();
+        // Its time of the last change moves away from the one of its creation.
+        std::thread::sleep(Duration::from_millis(50));
+        fs::write(probe.join("file"), "").unwrap();
+        let path = test_path("/media/.probe");
+        let folder = provider(&*self.roots(), &path).stat(&path).unwrap();
+        fs::remove_dir_all(probe).unwrap();
+        folder.born.is_some() && !folder.born_uncertain
     }
 
     pub(crate) fn path(&self, root: &str, path: &str) -> PathBuf {

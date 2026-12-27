@@ -76,7 +76,8 @@ impl PlanValidationContext<'_> {
 /// file: removing it or an ancestor removes them, and reading from an archive that an earlier
 /// operation writes is rejected. An edited file is not written by an earlier operation, because the edit
 /// was made for what the plugin read. A plugin operation declares at least one output, and no output lies
-/// inside one of its inputs.
+/// inside one of its inputs. The operations of an undo are not compared with each other: it may pass through the same name
+/// twice, and each is checked by its guard when it runs.
 ///
 /// On failure returns `VALIDATION_ERROR` with every issue in `details.issues`, so a preview can show
 /// them all at once.
@@ -89,9 +90,14 @@ pub fn validate_plan(plan: &Plan, context: &PlanValidationContext<'_>) -> Result
         removed: HashSet::new(),
         written: HashSet::new(),
         edit_bytes: 0,
+        is_undo: plan.undo.is_some(),
     };
     if plan.operations.is_empty() {
         check.invalid("The plan has no operations");
+    }
+    let guards = plan.undo.as_ref().map(|undo| undo.guards.len());
+    if guards.is_some_and(|guards| guards != plan.operations.len()) {
+        check.invalid("An undo needs a guard for each of its operations");
     }
     for operation in &plan.operations {
         check.operation_index += 1;
@@ -116,6 +122,7 @@ struct PlanCheck<'a> {
     written: HashSet<String>,
     /// What the edits so far carry.
     edit_bytes: usize,
+    is_undo: bool,
 }
 
 impl PlanCheck<'_> {
@@ -151,6 +158,9 @@ impl PlanCheck<'_> {
             Operation::EditFile(edit) => self.file_edit(edit),
             Operation::Plugin(plugin) => self.plugin_operation(plugin),
             Operation::Mkdir { .. } | Operation::Rename { .. } | Operation::Delete { .. } => {}
+        }
+        if self.is_undo {
+            return;
         }
         self.sources(operation);
         if !self.context.is_directory_scope(operation) {

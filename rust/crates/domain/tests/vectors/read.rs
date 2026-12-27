@@ -147,5 +147,6 @@ pub(crate) fn plan(json: &Json) -> Plan {
         }),
         operations: list(field(json, "operations"), operation),
         conflict_policy: policy(json),
+        undo: None,
     }
 }

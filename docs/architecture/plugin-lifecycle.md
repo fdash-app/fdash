@@ -33,7 +33,10 @@ next start; enabling and disabling are immediate (ADR-0012).
 A restart follows the pure state model
 `idle`, `scheduled` (mode `afterJobs`, holds queued jobs, cancellable), `restarting`, and ends in
 the restart of `ApplicationLifecycle`: the adapter exits with code 75 and Docker's
-`restart: unless-stopped` starts the container again. Clients compare `startId` after reconnecting.
+`restart: unless-stopped` starts the container again. Clients compare `startId` after reconnecting:
+a page is loaded again when the user was told of the restart (it began, was scheduled, or plugin changes waited for it), and goes on after
+one that nobody was told of, such as a crash. `withRestart` (web-core `plugins/restart.ts`) keeps what the page knows, from events and
+answers alike. A core that restarts never goes back, so an older answer cannot take the restart back that an event announced.
 
 - **`RestartCoordinator`** (application, `restart_coordinator.rs`) drives the model: `GET`,
   `POST` (mode `now` or `afterJobs`) and `DELETE /system/restart` call it through `GetRestartState`,
@@ -85,6 +88,8 @@ the restart of `ApplicationLifecycle`: the adapter exits with code 75 and Docker
   show a dot (ui-kit `AttentionDot`, the note as `aria-description`). Held queued jobs read
   "Waiting for application restart" and the jobs list offers `restart.cancel`. `RestartOverlay`
   (ui-kit `BusyOverlay`, "Restarting…") shows from the moment a restart begins, asks for the state
-  every second and reloads the page once another `startId` answers. A plugin newly
+  every second and reloads the page once another `startId` answers (`useRestart`). A page that is still there 2 s later stayed, as the user
+  chose when the browser asked about an unsent text: it is uncovered, and `ReloadBanner` offers the reload. That button loads the page whatever is unsent
+  (`reloadPageAnyway`): the desktop app asks nobody, its page just stays, so the user could not get out. A plugin newly
   `autoDisabled` is announced once (`newlyAutoDisabled`, `usePlugins`). Plugin commands reach the
   phone's More menu through `pluginMenuCommandIds` (already since M5 L3).

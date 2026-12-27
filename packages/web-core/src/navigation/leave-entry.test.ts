@@ -148,6 +148,23 @@ describe("Back in a tab that Back leaves", () => {
     expect(app.folder(1)).toEqual(zip);
   });
 
+  it("keeps what lies over the tab open for Back when a folder changes in another tab", () => {
+    const app = start(workspaceWith([page("p")]));
+    app.activate("b");
+    app.dispatch({ type: "navigate", location: zip });
+    app.activate("p");
+    const closed: string[] = [];
+    app.controller.pushBackEntry(() => closed.push("details"), true);
+    app.dispatch({ type: "leaveMounts", roots: [zip] });
+    expect(app.folder(1)).toEqual(src);
+    app.press("back");
+    expect([closed, app.left]).toEqual([["details"], []]);
+    app.press("back");
+    expect(app.left).toEqual(["p"]);
+    app.press("back");
+    expect(app.folder(1)).toEqual(zip);
+  });
+
   it("closes one such tab after the other, then changes folders", () => {
     const base = workspaceWith([page("p"), page("q")], "p");
     const [left, right] = base.panels;

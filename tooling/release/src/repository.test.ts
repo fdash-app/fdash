@@ -1,10 +1,11 @@
 import { execFile } from "node:child_process";
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { promisify } from "node:util";
 import { API_VERSION, pluginRuntime } from "@fdash-app/contracts";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { withoutRepository } from "./own-repository.ts";
 import { parseReleaseTag, parseVersion } from "./release-tag.ts";
 import {
   apiVersionIn,
@@ -16,6 +17,27 @@ import {
   readRepositoryFile,
   writePackageVersion,
 } from "./repository.ts";
+
+afterEach(() => vi.unstubAllEnvs());
+
+/** Git in a folder, whatever repository a hook or `git rebase --exec` around these tests names. */
+const gitIn = (cwd: string) => {
+  const env = withoutRepository(process.env);
+  return (...args: string[]) => promisify(execFile)("git", args, { cwd, env });
+};
+
+/** Makes a repository in `root` with one kept component: its hash, and the tree that holds it. */
+async function makeRepository(root: string) {
+  const git = gitIn(root);
+  const file = "packages/contracts/api/plugin/0.6/0.6.0.wasm";
+  await mkdir(dirname(join(root, file)), { recursive: true });
+  await writeFile(join(root, file), "component");
+  await writeFile(join(root, file.replace(/wasm$/, "json")), "{}");
+  await git("init", "--quiet");
+  await git("add", ".");
+  const tree = (await git("write-tree")).stdout.trim();
+  return { file, tree, hash: (await git("hash-object", file)).stdout.trim() };
+}
 
 describe("release sources", () => {
   it("reads the API version the contracts declare", async () => {
@@ -37,19 +59,47 @@ describe("release sources", () => {
   it("lists the components kept at a commit by the hash of git", async () => {
     const root = await mkdtemp(join(tmpdir(), "fdash-release-"));
     try {
-      const git = (...args: string[]) => promisify(execFile)("git", args, { cwd: root });
-      const file = "packages/contracts/api/plugin/0.6/0.6.0.wasm";
-      await mkdir(dirname(join(root, file)), { recursive: true });
-      await writeFile(join(root, file), "component");
-      await writeFile(join(root, file.replace(/wasm$/, "json")), "{}");
-      await git("init", "--quiet");
-      await git("add", ".");
-      const { stdout } = await git("write-tree");
-      const hash = (await git("hash-object", file)).stdout.trim();
-      expect(await readKeptComponents(stdout.trim(), root)).toEqual({ [file]: hash });
+      const { file, tree, hash } = await makeRepository(root);
+      expect(await readKeptComponents(tree, root)).toEqual({ [file]: hash });
     } finally {
       await rm(root, { recursive: true, force: true });
     }
+  });
+
+  it("leaves the repository alone that the variables of git name, as in a hook or a rebase", async () => {
+    const root = await mkdtemp(join(tmpdir(), "fdash-release-"));
+    try {
+      const [named, own] = [join(root, "named"), join(root, "own")];
+      await mkdir(named);
+      await mkdir(own);
+      await gitIn(named)("init", "--quiet");
+      const dir = join(named, ".git");
+      const before = [await readFile(join(dir, "config"), "utf8"), await readdir(dir)];
+      vi.stubEnv("GIT_DIR", dir);
+      vi.stubEnv("GIT_COMMON_DIR", dir);
+      vi.stubEnv("GIT_INDEX_FILE", join(dir, "index"));
+      vi.stubEnv("GIT_WORK_TREE", named);
+      vi.stubEnv("GIT_OBJECT_DIRECTORY", join(dir, "objects"));
+
+      const { file, tree, hash } = await makeRepository(own);
+
+      expect(await readKeptComponents(tree, own)).toEqual({ [file]: hash });
+      expect([await readFile(join(dir, "config"), "utf8"), await readdir(dir)]).toEqual(before);
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+
+  it("knows every variable that git itself counts as one of a repository", async () => {
+    const { stdout } = await promisify(execFile)("git", ["rev-parse", "--local-env-vars"]);
+    const names = [
+      ...stdout.split(/\r?\n/).filter((name) => name !== ""),
+      "GIT_CONFIG_KEY_0",
+      "GIT_CONFIG_VALUE_0",
+    ];
+    expect(names).toContain("GIT_DIR");
+    const env = Object.fromEntries([...names, "GIT_EDITOR", "PATH"].map((name) => [name, "x"]));
+    expect(withoutRepository(env)).toEqual({ GIT_EDITOR: "x", PATH: "x" });
   });
 
   it("sets the version of a package and nothing else in its file", async () => {

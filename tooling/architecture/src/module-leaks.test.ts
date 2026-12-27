@@ -9,6 +9,7 @@ import {
   moduleFolders,
   moduleLeakViolations,
   moduleOnlyNamespaces,
+  modulePageObjectViolations,
   titleKeyNamespaces,
 } from "./module-leaks.ts";
 import { readSources } from "./read-sources.ts";
@@ -80,6 +81,30 @@ describe("feature modules", () => {
     expect(
       (await readSources(files)).flatMap(({ file, source }) => moduleLeakViolations(file, source, names)),
     ).toEqual([]);
+  });
+
+  it("keep their page objects to their own specs", async () => {
+    const specs = await readSources(files.filter((file) => file.startsWith("e2e/")));
+    expect(specs.flatMap(({ file, source }) => modulePageObjectViolations(file, source, folders))).toEqual(
+      [],
+    );
+  });
+
+  it("fails on a page object of a module in a spec or page object that stays without it", () => {
+    const sample = ["thumbnails", "tab-sets"];
+    const check = (file: string, source: string) => modulePageObjectViolations(file, source, sample);
+    const spec = 'import { a } from "./pages/list.ts";\nimport { b } from "./pages/thumbnails-rows.ts";';
+    for (const file of ["e2e/list-scrollbar.spec.ts", "e2e/desktop-tab-sets.spec.ts"])
+      expect(check(file, spec)).toEqual([
+        `${file}:2: imports e2e/pages/thumbnails-rows.ts of the module "thumbnails"`,
+      ]);
+    expect(check("e2e/desktop-thumbnails.spec.ts", spec)).toEqual([]);
+    const inElectron = 'import { b } from "../pages/thumbnails-rows.ts";';
+    expect(check("e2e/electron/desktop-window.spec.ts", inElectron)).toHaveLength(1);
+    expect(check("e2e/electron/desktop-thumbnails.spec.ts", inElectron)).toEqual([]);
+    const page = 'import { b } from "./tab-sets-menu.ts";';
+    expect(check("e2e/pages/menus.ts", page)).toHaveLength(1);
+    expect(check("e2e/pages/tab-sets-dialog.ts", page)).toEqual([]);
   });
 
   it("fails on a module's command id or namespace named in a core file or test", () => {

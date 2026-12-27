@@ -22,6 +22,7 @@ fn plan() -> Plan {
             copy("/media/b", "/media/out/b"),
         ],
         conflict_policy: ConflictPolicy::Rename,
+        undo: None,
     }
 }
 

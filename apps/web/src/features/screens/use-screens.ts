@@ -80,7 +80,12 @@ export function useScreens(deps: ScreensDeps): ScreensView {
   useEffect(() => () => open.closeAll(), [open]);
   const { onLeaving } = deps.platform;
   useEffect(
-    () => onLeaving({ isUnsent: () => open.isAhead, leave: () => open.sendLast() }),
+    () =>
+      onLeaving({
+        isUnsent: () => open.isAhead,
+        leave: () => open.sendLast(),
+        comeBack: () => open.comeBack(),
+      }),
     [open, onLeaving],
   );
   useEffect(() => open.jobsChanged(jobs), [open, jobs]);

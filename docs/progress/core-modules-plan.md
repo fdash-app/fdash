@@ -75,7 +75,7 @@ One crate for each domain and each module. The compiler then forbids cycles and 
 
 | Folder          | May name                                                                                                  | Must not                                                   |
 | --------------- | --------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
-| `rules/`        | the `rules` of the domains below, `json`; `async_trait`, `bytes`, `futures_util`, `tokio::sync`           | contracts, `os`, `api/`, `io/`, `worker/`, any other crate |
+| `rules/`        | the `rules` of the domains below, `json`; `async_trait`, `bytes`, `futures_util`, `sha2`, `tokio::sync`   | contracts, `os`, `api/`, `io/`, `worker/`, any other crate |
 | `wire/`         | `rules`, contracts                                                                                        | `api/`, `io/`, `worker/`                                   |
 | `api/`          | `rules`, `wire`, contracts, the routes of `base`                                                          | `io/`, `worker/`                                           |
 | `io/`           | `rules`, `wire`, contracts, `os`, the `io` of the domains below, third-party crates listed for the domain | `api/`, `worker/`                                          |

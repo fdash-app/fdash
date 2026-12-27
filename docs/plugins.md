@@ -1030,6 +1030,7 @@ changes the variables. There is nothing to subscribe to and nothing to update.
 - The order is always label, value, handler, options.
 - A handler may be `async`. Its button is busy until it ends. What it throws stands at the button or the field, so throw an
   `Error` with a sentence for the user.
+- When the page is closed or loaded again, a handler that still runs is cut after 10 to 15 seconds. Long work belongs into a job.
 - `false` and `undefined` in a list are nothing: `isWrong && ui.banner("...")`.
 - The view only reads. What is expensive belongs into a variable that a handler sets.
 - An element is known by its type, its label and its place. Give a `key` to what comes from a list, and to a button whose label

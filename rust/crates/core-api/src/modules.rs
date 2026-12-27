@@ -9,6 +9,7 @@ use fdash_application::plugins::{PluginAdmin, PluginHostOffer};
 use fdash_application::ports::{
     AccessPolicy, Clock, Logger, PluginPackageManager, ProcessLauncher,
 };
+use fdash_application::use_cases::UseCaseDeps;
 use fdash_contracts::RouteName;
 use futures_util::future::{BoxFuture, FutureExt as _};
 
@@ -71,6 +72,8 @@ pub struct ModuleParts<'start> {
     pub packages: Arc<dyn PluginPackageManager>,
     /// What this fdash offers plugins.
     pub offer: PluginHostOffer,
+    /// What the use cases of the core work with: jobs, plans and roots, and their shared checks.
+    pub core: Arc<UseCaseDeps>,
 }
 
 impl fmt::Debug for ModuleParts<'_> {

@@ -17,11 +17,11 @@ export interface JobsPanelList {
 export function jobsPanelList(jobs: readonly JobDto[]): JobsPanelList {
   const pending = [
     ...waitingJobs(jobs).map(waitingTile),
-    ...jobs.filter(isPendingJob).map((job) => jobTile(job)),
+    ...jobs.filter(isPendingJob).map((job) => jobTile(job, undefined, jobs)),
   ];
   const finished = jobs.filter((job) => job.status !== "draft" && !isPendingJob(job));
   return {
     pending: newestFirst(pending),
-    finished: newestFirst(finished.map((job) => jobTile(job))),
+    finished: newestFirst(finished.map((job) => jobTile(job, undefined, jobs))),
   };
 }

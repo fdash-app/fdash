@@ -55,7 +55,7 @@ export const browserPlatform: Platform = {
     if (typeof navigator.vibrate === "function") navigator.vibrate(durationMs);
   },
 
-  onLeaving({ isUnsent, leave }) {
+  onLeaving({ isUnsent, leave, comeBack }) {
     const ask = (event: BeforeUnloadEvent) => {
       if (isUnsent()) event.preventDefault();
     };
@@ -64,11 +64,17 @@ export const browserPlatform: Platform = {
       leaveField();
       leave();
     };
+    // "Back" shows a page that the browser kept.
+    const show = (event: PageTransitionEvent) => {
+      if (event.persisted) comeBack();
+    };
     window.addEventListener("beforeunload", ask);
     window.addEventListener("pagehide", hide);
+    window.addEventListener("pageshow", show);
     return () => {
       window.removeEventListener("beforeunload", ask);
       window.removeEventListener("pagehide", hide);
+      window.removeEventListener("pageshow", show);
     };
   },
 

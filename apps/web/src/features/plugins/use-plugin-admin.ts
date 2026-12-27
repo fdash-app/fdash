@@ -6,7 +6,7 @@ import { useCallback, useState } from "react";
 import { useCoreClient } from "../core-client-context.tsx";
 import { errorText } from "../errors/error-text.ts";
 import type { PostMessage } from "../shell/use-status-messages.ts";
-import { restartQueryKey } from "../system/restart-keys.ts";
+import { restartQueryKey } from "../system/known-restart.ts";
 import { pluginsQueryKey } from "./plugin-keys.ts";
 import { usePluginList } from "./use-plugin-list.ts";
 

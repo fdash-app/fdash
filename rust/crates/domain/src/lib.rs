@@ -32,6 +32,7 @@ mod path_text;
 mod plan;
 mod plan_builder;
 mod plan_template;
+mod plan_undo;
 mod plan_validator;
 mod plugin;
 mod plugin_form;
@@ -93,6 +94,7 @@ pub use plan_builder::{
     build_delete_plan, build_rename_plan, build_transfer_plan,
 };
 pub use plan_template::{MAX_TEMPLATE_OPERATIONS, create_template_draft_job, materialize_template};
+pub use plan_undo::{PlanUndo, Recognition, UndoGuard, aside_name, aside_of};
 pub use plan_validator::{PlanValidationContext, validate_plan};
 pub use plugin::{Plugin, PluginId, PluginSource, PluginStatus};
 pub use plugin_form::{

@@ -17,6 +17,8 @@ mod edited_file_property;
 mod fewer_calls;
 mod folder_order;
 mod folder_views;
+#[cfg(windows)]
+mod held_sources;
 mod killed_plan;
 mod listing_pages;
 mod meeting_names;
@@ -35,3 +37,7 @@ mod step_order;
 mod step_records;
 mod support;
 mod target_names;
+mod undo_guards;
+mod undo_of_a_job;
+mod undo_own_folders;
+mod undo_removals;

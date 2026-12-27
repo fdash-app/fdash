@@ -243,6 +243,18 @@ test("a folder of 5,000 entries is filtered by the core while its listing has no
   await expect(app.left.status).toHaveText("100 of 5,001 items");
 });
 
+test("the filter finds a root by its volume name", async ({ page }) => {
+  const app = new FdashApp(page);
+  await app.traffic.nameVolumes({ media: "Family data", work: "Projects" });
+  await app.open();
+  await expect(app.left.rows).toHaveCount(3);
+  await app.left.list.focus();
+  await new FilterBar(page, app.left.region).typeInList("data");
+  await expect(app.left.rows).toHaveCount(1);
+  await app.left.openWithDoubleClick("media, Family data");
+  await app.left.expectFolder("media");
+});
+
 test("the filter stays when coming back to the window loads the folder again", async ({ page }) => {
   const { app, filter } = await openFilterFolder(page);
   const focus = new WindowFocus(page);

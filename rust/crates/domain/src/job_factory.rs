@@ -19,10 +19,11 @@ use crate::vfs_path::{RootKey, VfsPath};
 pub const MAX_DRAFT_SOURCES: usize = 50_000;
 
 /// A queued job executing a plan, labelled with what the plan does ([`plan_label`]) unless `label` is
-/// given (a retry keeps the label of the job it retries).
+/// given (a retry and an undo keep the label of their job).
 pub fn create_plan_job(new: NewJob, plan: Arc<Plan>, label: Option<JobLabel>) -> Job {
     let label = label.unwrap_or_else(|| plan_label(&plan));
     Job {
+        undoes: plan.undo.as_ref().map(|undo| undo.job_id.clone()),
         plan: Some(plan),
         ..new.create(JobKind::Plan, JobStatus::Queued, label)
     }

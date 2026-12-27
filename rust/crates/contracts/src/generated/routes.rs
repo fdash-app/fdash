@@ -4,7 +4,7 @@
 use crate::http::{HttpMethod, RevisionRule, Route, Streaming};
 use crate::schema::{Bound, Field, LengthCheck, Literal, NumberCheck, OtherFields, Pattern, Schema, TextCheck};
 use fdash_json::WireText;
-use super::{common, device_kind, entries, jobs, listing_parts, plans, plugin_dto, plugin_repository_dto, plugin_settings_dto, rendition_routes, route, settings, system, text_scans, user_data_wire};
+use super::{common, device_kind, entries, jobs, listing_parts, plans, plugin_dto, plugin_repository_dto, plugin_settings_dto, rendition_routes, route, settings, system, text_scans, undo_dto, user_data_wire};
 
 text_enum!(
 /// The name of a route.
@@ -80,6 +80,7 @@ RouteName {
     ListPluginRepositories = "listPluginRepositories",
     RefreshPluginRepository = "refreshPluginRepository",
     DownloadPlugin = "downloadPlugin",
+    UndoJob = "undoJob",
     FileHints = "fileHints",
     RenditionContent = "renditionContent",
     PluginTextUrl = "pluginTextUrl",
@@ -1080,6 +1081,20 @@ pub static ROUTES: &[Route] = &[
         query: None,
         body: Some(&plugin_repository_dto::DOWNLOAD_PLUGIN_REQUEST_SCHEMA),
         response: Some(&plugin_dto::STAGED_PLUGIN_SCHEMA),
+        streaming: None,
+        mutating: true,
+        needs_identity: true,
+        revision: None,
+        body_limit_bytes: None,
+    },
+    Route {
+        name: RouteName::UndoJob,
+        method: HttpMethod::Post,
+        path: "/jobs/:id/undo",
+        params: Some(&route::ID_PARAMS),
+        query: None,
+        body: None,
+        response: Some(&undo_dto::UNDO_PREVIEW_SCHEMA),
         streaming: None,
         mutating: true,
         needs_identity: true,

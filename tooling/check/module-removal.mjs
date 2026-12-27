@@ -10,13 +10,15 @@
 //   `RUST_MODULES`;
 // - what is generated for Rust from the contracts (`pnpm gen:rust-contracts`);
 // - its end-to-end specs `e2e/*-<name>.spec.ts`, those of the desktop app in `e2e/electron/`, page objects
-//   `e2e/pages/<name>-*.ts`, and its cases and harness files `<name>*.ts` of the conformance suite.
+//   `e2e/pages/<name>-*.ts`, its cases and harness files `<name>*.ts` of the conformance suite
+//   and its fault cases `killed-<name>*.conformance.ts`.
 //
-// With a part in the core the Rust workspace is linted and tested too, in the target folder of the repository, so only
-// the crates of the workspace are compiled again.
+// With a part in the core the Rust workspace is linted and tested too, compiled from nothing in the copy.
 //
 // The copy shares the installed packages (`node_modules`) with the repository and is deleted at
 // the end. Exit code 0: the app type-checks, the core builds and the tests pass without the module.
+//
+// `--all` in place of the name does it for every module, one after the other, and names those that failed.
 import { spawnSync } from "node:child_process";
 import {
   cpSync,
@@ -35,13 +37,14 @@ import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { pnpmCommand } from "./pnpm-command.mjs";
 
+const root = fileURLToPath(new URL("../..", import.meta.url));
 const name = process.argv[2];
+if (name === "--all") process.exit(checkAll());
 if (name === undefined || !/^[a-z][a-z0-9-]*$/.test(name)) {
-  console.error("Usage: pnpm check:module-removal <module name>");
+  console.error("Usage: pnpm check:module-removal <module name> | --all");
   process.exit(2);
 }
 
-const root = fileURLToPath(new URL("../..", import.meta.url));
 const copy = join(root, ".test-tmp", `module-removal-${name}`);
 const crate = `fdash-${name}`;
 /** The folders a module can have, each with the files that name the module. */
@@ -65,6 +68,16 @@ const SIDES = [
     ],
   },
 ];
+
+/** Checks every module, each in a process of its own; answers the exit code. */
+function checkAll() {
+  const entries = readdirSync(join(root, "packages/web-core/src/modules"), { withFileTypes: true });
+  const modules = entries.filter((entry) => entry.isDirectory()).map((entry) => entry.name);
+  const check = (module) => spawnSync(process.execPath, [process.argv[1], module], { stdio: "inherit" });
+  const failed = modules.filter((module) => check(module).status !== 0);
+  console.log(`\n${modules.length} modules checked, failed: ${failed.join(", ") || "none"}`);
+  return failed.length === 0 ? 0 : 1;
+}
 
 function run(command, args, cwd, env) {
   console.log(`\n$ ${command} ${args.join(" ")}`);
@@ -172,6 +185,7 @@ function removeModule() {
     }
   }
   const isOfModule = (file) => file.startsWith(`${name}.`) || file.startsWith(`${name}-`);
+  const isFaultCase = (file) => isOfModule(file.replace(/^killed-/, ""));
   const isSpec = (file) => file.endsWith(`-${name}.spec.ts`);
   for (const [dir, matches] of [
     ["e2e", isSpec],
@@ -179,6 +193,7 @@ function removeModule() {
     ["e2e/pages", (file) => file.startsWith(`${name}-`)],
     ["tooling/conformance/src/cases", isOfModule],
     ["tooling/conformance/src/harness", isOfModule],
+    ["tooling/conformance/src/fault-cases", isFaultCase],
   ]) {
     for (const file of readdirSync(join(copy, dir)).filter(matches)) {
       rmSync(join(copy, dir, file));
@@ -202,8 +217,9 @@ const steps = [
   [pnpm, [...pnpmArgs, "exec", "depcruise", "apps", "packages", "--config", "dependency-cruiser.config.mjs"]],
   [pnpm, [...pnpmArgs, "exec", "vitest", "run", "--project", "unit", "--project", "web"]],
 ];
-// Offline and without `--locked`: the lock file loses the crate.
-const cargo = { CARGO_TARGET_DIR: join(root, "rust/target"), CARGO_NET_OFFLINE: "true" };
+// Offline and without `--locked`: the lock file loses the crate. Built in the copy: in a folder shared by several copies cargo
+// takes a test that was compiled in an earlier one, and that looks for its files there.
+const cargo = { CARGO_TARGET_DIR: join(copy, "rust/target"), CARGO_NET_OFFLINE: "true" };
 const coreSteps = [
   ["cargo", ["clippy", "--workspace", "--all-targets", "--quiet", "--", "-D", "warnings"]],
   ["cargo", ["test", "--workspace", "--quiet"]],

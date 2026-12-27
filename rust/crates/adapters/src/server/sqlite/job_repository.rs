@@ -7,7 +7,7 @@ use async_trait::async_trait;
 use fdash_application::plugins::ReportTable;
 use fdash_application::ports::{
     EndedPageTask, FinishedJobFilter, JobListFilter, JobLogEntry, JobRepository, LeftFiles, Logger,
-    RecordedStepPage, RecordedStepPageRequest,
+    RecordedStepPage, RecordedStepPageRequest, StepRecords,
 };
 use fdash_domain::{
     DomainError, DomainErrorCode, IntendedStep, Job, JobFolder, JobId, JobStep, StepIntent,
@@ -27,7 +27,7 @@ use super::migrations::recorded_step;
 use super::report_codec::{report_from_column, report_to_column};
 use super::saved_steps::{save_folders, save_intents, save_steps};
 use super::step_row::{RECORDED_COLUMNS, recorded_step_from_row};
-use super::undo_records::{read_ended_steps, read_folders};
+use super::undo_records::{read_ended_steps, read_folders, read_step_records};
 
 /// Jobs, their steps and logs in SQLite (brief 10.3). JSON columns are versioned formats
 /// (ADR-0018): a job whose plan, draft or task cannot be decoded is still listed, marked
@@ -223,6 +223,18 @@ impl JobRepository for SqliteJobRepository {
     }
 
     /// Each part is one transaction of a few dozen milliseconds; other requests run between them.
+    async fn step_records(
+        &self,
+        job_id: &JobId,
+        limit: usize,
+    ) -> Result<Option<StepRecords>, DomainError> {
+        let id = job_id.clone();
+        let read = self
+            .database
+            .run(move |connection| read_step_records(connection, &id, limit));
+        read.await.map_err(unusable)
+    }
+
     async fn copy_recorded_steps(&self, from: &JobId, to: &JobId) -> Result<(), DomainError> {
         let copy = copy_recorded(&self.database, from, to);
         copy.await.map_err(unusable)

@@ -16,7 +16,7 @@ export const crash = (retryAfterMs?: number): ErrorBody => ({
 export class Bench {
   readonly opened: { session: string; state: unknown }[] = [];
   readonly closed: string[] = [];
-  readonly sent: { session: string; messages: readonly ScreenMessage[] }[] = [];
+  readonly sent: { session: string; messages: readonly ScreenMessage[]; leaving?: boolean }[] = [];
   state: unknown;
   /** What the next requests are answered with. */
   onOpen: ClientResult<undefined> = OK;

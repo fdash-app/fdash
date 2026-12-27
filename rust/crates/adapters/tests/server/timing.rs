@@ -28,6 +28,7 @@ fn step(seq: u64) -> JobStep {
         error_code: None,
         ending: None,
         made: None,
+        ended_at: None,
     }
 }
 
