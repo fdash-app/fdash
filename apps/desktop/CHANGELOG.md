@@ -17,9 +17,8 @@ features and may break things, which "Breaking changes" then names first; a new 
   path = 'D:\Media'
   ```
 
-### Changed
+- Going back to 0.3 needs a step by hand: it does not start any more once this version has run, because this version upgrades the job database (`fdash.db`) at its first start. Back up the folder `core` in the app's data folder before you update; to go back, stop fdash and restore that backup.
 
-- **Going back to 0.3 needs a step by hand:** 0.3 does not start any more once this version has run, because this version upgrades the job database (`fdash.db`) at its first start. Back up the folder `core` in the app's data folder before you update; to go back, stop fdash and restore that backup.
 ### Fixed
 
 - Closing a window while something you typed in a plugin's screen is not sent yet asks whether to close it or to stay. Nothing happened, and nothing said why.
