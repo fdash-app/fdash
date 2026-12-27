@@ -11,6 +11,7 @@ const NOT_GENERATED: ReadonlyMap<string, string> = new Map([
   ["userDataRoutes", "part of the route table"],
   ["USER_DATA_REGISTRY", "the same declarations as USER_DATA_DEFINITIONS, by key"],
   ["APP_SETTINGS_DEFAULTS", "part of USER_SETTINGS_DEFAULTS"],
+  ["CONTENT_PROBE_BYTES", "the domain has its own, compared by the shared values"],
   ["FRAME_RPC", "calls between a plugin page and the web client"],
 ]);
 
