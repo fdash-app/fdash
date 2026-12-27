@@ -56,7 +56,7 @@ The `unit`, `web` and `node` suites run without per-file isolation (`isolate: fa
 of one Vitest worker share modules and the simulated DOM, which saves most of the import and DOM
 setup time. A test file must therefore leave nothing behind: mocks, stubbed globals and environment
 variables are restored by the config, and `tooling/architecture/src/shared-environment-guard.ts`
-restores timers and storage and fails a file that leaves rendered elements in the document (call
+restores timers, storage and the selection, and fails a file that leaves rendered elements in the document (call
 `cleanup` from Testing Library after each test). The `process` suite keeps isolation.
 
 The `process` suite starts the built plugin host (`dist/main.js`, as production does), so it needs `tsc -b`. One of its tests
