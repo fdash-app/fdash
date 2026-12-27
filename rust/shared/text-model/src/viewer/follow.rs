@@ -1,6 +1,6 @@
 //! Following a file that grows: while it is on and the end is in view, the end stays in view.
 
-use crate::said::SaidKey;
+use super::said::SaidKey;
 
 /// How long after an answer the next question is asked.
 pub(crate) const ASK_EVERY_MS: u64 = 1000;

@@ -2,9 +2,9 @@
 
 use fdash_contracts::TEXT_QUERY_MAX_LENGTH;
 
-use crate::said::{Said, SaidKey, count, failed, said, said_with, scanning};
-use crate::scans::{Query, Scans};
-use crate::search::{MatchCount, Search, SearchState};
+use super::said::{Said, SaidKey, count, failed, said, said_with, scanning};
+use crate::reader::Query;
+use crate::view::{MatchCount, SearchState};
 
 /// How long after the last letter a small file is searched; a large one waits for Enter.
 const TYPED_MS: u64 = 200;
@@ -23,31 +23,24 @@ pub(crate) struct FindBar {
 }
 
 impl FindBar {
-    pub(crate) fn edited(
-        &mut self,
-        text: &str,
-        is_small: bool,
-        now: u64,
-        search: &mut Search,
-        scans: &mut Scans,
-    ) {
+    pub(crate) fn edited(&mut self, text: &str) {
         let most = usize::try_from(TEXT_QUERY_MAX_LENGTH).unwrap_or(usize::MAX);
         self.text = text.chars().take(most).collect();
-        self.take(search, scans);
+    }
+
+    /// What was just typed is searched a little later, or with Enter in a large file.
+    pub(crate) fn wait(&mut self, is_small: bool, now: u64) {
         self.typed = is_small.then_some(now + TYPED_MS);
         self.waits_for_enter = !is_small && !self.text.is_empty();
     }
 
-    /// What is typed is another query than the last one: what was found of that is forgotten.
-    pub(crate) fn take(&mut self, search: &mut Search, scans: &mut Scans) {
-        self.typed = None;
+    /// What is looked for now, whether that was waited for or not.
+    pub(crate) fn query(&mut self) -> Query {
+        self.end();
         self.waits_for_enter = false;
-        let query = Query {
+        Query {
             text: self.text.clone(),
             match_case: self.match_case,
-        };
-        if *search.query() != query {
-            search.reset(query, scans);
         }
     }
 
@@ -61,8 +54,8 @@ impl FindBar {
     }
 
     /// To be called after everything that may start or end a search.
-    pub(crate) fn look(&mut self, search: &Search, now: u64) {
-        if !search.is_busy() {
+    pub(crate) fn look(&mut self, is_searching: bool, now: u64) {
+        if !is_searching {
             self.long = None;
             self.is_long = false;
         } else if !self.is_long {
@@ -81,11 +74,11 @@ impl FindBar {
         self.is_long
     }
 
-    pub(crate) fn outcome(&self, search: &Search) -> Option<Said> {
+    pub(crate) fn outcome(&self, state: &SearchState) -> Option<Said> {
         if self.waits_for_enter {
             return Some(said(SaidKey::PressEnter));
         }
-        match search.state() {
+        match state {
             SearchState::Unknown => self.is_long.then(|| said(SaidKey::Searching)),
             SearchState::Searching(progress) => Some(scanning(
                 *progress,

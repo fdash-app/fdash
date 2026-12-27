@@ -1,14 +1,11 @@
 //! The loaded text for a drawing that holds it as lines of its own (a web page): what is loaded, and where a byte is in it.
 
-use crate::bytes::index;
-use crate::encoding::{TextEncoding, steps};
-use crate::file::Block;
-use crate::lines::{break_length, text_of};
-use crate::loaded::LoadedBlock;
-use crate::said::SaidKey;
-use crate::scans::TextMatch;
-use crate::selection::copied;
-use crate::viewer::TextViewer;
+use super::TextView;
+use super::loaded::LoadedBlock;
+use super::selection::{MOST_COPIED, copied};
+use crate::reader::{
+    Block, TextEncoding, TextMatch, TextReader, break_length, index, steps, text_of,
+};
 
 /// Behind a line; its own line feed, when it has one, is before it.
 const LINE_END: char = '\u{2}';
@@ -40,7 +37,7 @@ pub fn lines_of(block: &Block, encoding: TextEncoding) -> String {
 }
 
 /// Where a byte is in a block; its end for one behind it.
-pub(crate) fn spot_of(block: &Block, encoding: TextEncoding, byte: u64) -> Option<Spot> {
+fn spot_of(block: &Block, encoding: TextEncoding, byte: u64) -> Option<Spot> {
     let line = block.lines.partition_point(|line| line.to <= byte);
     let line = line.min(block.lines.len().checked_sub(1)?);
     let piece = block.lines.get(line)?;
@@ -55,7 +52,7 @@ pub(crate) fn spot_of(block: &Block, encoding: TextEncoding, byte: u64) -> Optio
 }
 
 /// The byte at a place of a block.
-pub(crate) fn byte_of(block: &Block, encoding: TextEncoding, spot: Spot) -> Option<u64> {
+fn byte_of(block: &Block, encoding: TextEncoding, spot: Spot) -> Option<u64> {
     let piece = block.lines.get(spot.line)?;
     let bytes = block.slice(piece.from, piece.to);
     let content = bytes.len() - break_length(bytes, encoding);
@@ -76,9 +73,25 @@ pub(crate) fn byte_of(block: &Block, encoding: TextEncoding, spot: Spot) -> Opti
     Some(piece.from + end as u64)
 }
 
-impl TextViewer {
+/// What came of copying what is selected.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Copied {
+    /// Nothing is selected.
+    Nothing,
+    TooMuch,
+    /// Its bytes have to be read first.
+    NotYet,
+    Text(String),
+}
+
+impl TextView {
     pub fn blocks(&self) -> impl Iterator<Item = &LoadedBlock> {
         self.loaded.blocks.iter()
+    }
+
+    /// Whether the first loaded line is the first of the text.
+    pub fn has_beginning(&self, reader: &TextReader) -> bool {
+        self.loaded.from() <= reader.start()
     }
 
     /// How many lines of the file begin before a block, when numbers are shown and it is known.
@@ -86,35 +99,37 @@ impl TextViewer {
         block.before.filter(|_| self.numbers.is_on)
     }
 
-    /// How many columns the numbers take; 0 without them.
-    pub fn number_columns(&self) -> usize {
-        self.numbers.columns()
-    }
-
-    pub fn encoding(&self) -> TextEncoding {
-        self.file.encoding
-    }
-
     /// The lines of a block, for a drawing that has another text of it.
     pub fn lines_of(&self, id: u64) -> Option<String> {
         let found = self.blocks().find(|loaded| loaded.id == id)?;
-        Some(lines_of(&found.block, self.file.encoding))
+        Some(lines_of(&found.block, self.encoding()))
     }
 
     /// The block with a byte and where it is there; the end of the loaded text for one behind it.
     pub fn spot_of(&self, byte: u64) -> Option<(u64, Spot)> {
         let loaded = self.loaded.block_of(byte.max(self.loaded.from()))?;
-        let spot = spot_of(&loaded.block, self.file.encoding, byte)?;
+        let spot = spot_of(&loaded.block, self.encoding(), byte)?;
         Some((loaded.id, spot))
     }
 
     pub fn byte_of(&self, block: u64, spot: Spot) -> Option<u64> {
-        let loaded = self
-            .loaded
-            .blocks
-            .iter()
-            .find(|loaded| loaded.id == block)?;
-        byte_of(&loaded.block, self.file.encoding, spot)
+        let loaded = self.blocks().find(|loaded| loaded.id == block)?;
+        byte_of(&loaded.block, self.encoding(), spot)
+    }
+
+    pub fn select(&mut self, range: Option<(u64, u64)>) {
+        match range {
+            Some((from, to)) => self.selection.set(from, to),
+            None => self.selection.clear(),
+        }
+        self.loaded.held = self.selection.range();
+    }
+
+    /// Selects the match gone to, so that it can be copied and is still seen once the search ends.
+    pub fn select_found(&mut self) {
+        if let Some(found) = self.found() {
+            self.selection.set(found.byte, found.byte + found.bytes);
+        }
     }
 
     /// The selected bytes.
@@ -124,24 +139,36 @@ impl TextViewer {
 
     /// The match gone to, and those near the view: from a view over it to one under it.
     pub fn marked(&self) -> (Option<TextMatch>, &[TextMatch]) {
-        let current = self.search.current();
         let found = self.marks.matches();
         let (from, to) = self.loaded.around(1);
         let first = found.partition_point(|each| each.byte + each.bytes <= from);
         let last = found.partition_point(|each| each.byte < to);
-        (current, found.get(first..last).unwrap_or_default())
+        (self.found(), found.get(first..last).unwrap_or_default())
     }
 
-    /// The selected text for a drawing that copies at once; a failure is said beside the status.
-    pub fn copied(&mut self) -> Option<String> {
-        let (from, to) = self.copyable()?;
-        let shown = self.copied_from_blocks(from, to);
-        let text = shown.or_else(|| copied(&mut self.file, from, to).ok());
-        if text.is_none() {
-            // Its bytes are asked for now.
-            self.tell(SaidKey::CopyAgain);
+    /// The selected text for a drawing that copies at once.
+    pub fn copied(&self, reader: &mut TextReader) -> Copied {
+        let Some((from, to)) = self.selection.range() else {
+            return Copied::Nothing;
+        };
+        if to - from > MOST_COPIED {
+            return Copied::TooMuch;
         }
-        text
+        let shown = self.copied_from_blocks(from, to);
+        let text = shown.or_else(|| copied(&mut reader.file, from, to).ok());
+        text.map_or(Copied::NotYet, Copied::Text)
+    }
+
+    /// Has what is selected read, for [`Self::take_copied`]; `false` when it is too much.
+    pub fn copy(&mut self) -> bool {
+        let range = self.selection.range();
+        let is_too_much = range.is_some_and(|(from, to)| to - from > MOST_COPIED);
+        self.copying.start(range.filter(|_| !is_too_much));
+        !is_too_much
+    }
+
+    pub fn take_copied(&mut self) -> Option<String> {
+        self.copying.take()
     }
 
     /// What is shown is here, whether its bytes are still kept or not.
@@ -149,14 +176,15 @@ impl TextViewer {
         if from < self.loaded.from() || to > self.loaded.to() {
             return None;
         }
+        let encoding = self.encoding();
         let mut text = String::with_capacity(index(to - from));
         for loaded in &self.loaded.blocks {
             for line in &loaded.block.lines {
                 let (low, high) = (from.max(line.from), to.min(line.to));
                 if low < high {
                     let bytes = loaded.block.slice(low, high);
-                    text.push_str(&text_of(bytes, self.file.encoding));
-                    if break_length(bytes, self.file.encoding) > 0 {
+                    text.push_str(&text_of(bytes, encoding));
+                    if break_length(bytes, encoding) > 0 {
                         text.push('\n');
                     }
                 }

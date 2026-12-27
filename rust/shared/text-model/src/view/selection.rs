@@ -1,9 +1,6 @@
 //! What is selected, and copying it. A selection is a range of bytes, so it stays when the text goes out of sight.
 
-use crate::bytes::{Missing, index};
-use crate::encoding::steps;
-use crate::file::TextFile;
-use crate::lines::shown;
+use crate::reader::{Missing, TextFile, index, shown, steps};
 
 /// The most that is copied: it is read whole, beside the text that is shown.
 pub(crate) const MOST_COPIED: u64 = 2 * 1024 * 1024;
@@ -25,6 +22,36 @@ impl Selection {
 
     pub(crate) fn clear(&mut self) {
         self.range = None;
+    }
+}
+
+/// What was selected when it was to be copied: read first, whatever is selected meanwhile.
+#[derive(Debug, Default)]
+pub(crate) struct Copying {
+    range: Option<(u64, u64)>,
+    text: Option<String>,
+}
+
+impl Copying {
+    pub(crate) fn start(&mut self, range: Option<(u64, u64)>) {
+        self.range = range;
+    }
+
+    pub(crate) fn end(&mut self) {
+        self.range = None;
+    }
+
+    pub(crate) fn go_on(&mut self, file: &mut TextFile) {
+        if let Some((from, to)) = self.range
+            && let Ok(text) = copied(file, from, to)
+        {
+            self.range = None;
+            self.text = Some(text);
+        }
+    }
+
+    pub(crate) fn take(&mut self) -> Option<String> {
+        self.text.take()
     }
 }
 

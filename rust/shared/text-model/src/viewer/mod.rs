@@ -1,0 +1,232 @@
+//! Today's viewer of a text: the panels "Find" and "Go to line", keys and buttons, following a file, and all that is
+//! said. It holds one reader and one view of it. The other two layers need nothing of it.
+
+mod acts;
+mod answers;
+mod find_bar;
+mod follow;
+mod line_bar;
+mod options;
+mod said;
+mod show;
+
+pub use acts::{KeyDone, Panel, Scroll, TextAct, TextTool};
+pub use line_bar::typed_line;
+pub use options::{TextOption, TextOptions};
+pub use said::{Said, SaidKey, SaidValue};
+
+use crate::reader::{RangeAsk, ReaderAsk, ScanAsk, TextEncoding, TextMatch, TextReader};
+use crate::view::{Copied, LoadedBlock, Show, Spot, TextView};
+use find_bar::FindBar;
+use follow::Follow;
+use line_bar::LineBar;
+
+/// What the app shall do for a text.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum TextAsk {
+    Range(RangeAsk),
+    /// The token for the scans.
+    Token,
+    Scan(u64, ScanAsk),
+    CancelScan(u64),
+    Copy(String),
+    Toggle(TextOption),
+}
+
+impl From<ReaderAsk> for TextAsk {
+    fn from(ask: ReaderAsk) -> Self {
+        match ask {
+            ReaderAsk::Range(ask) => Self::Range(ask),
+            ReaderAsk::Token => Self::Token,
+            ReaderAsk::Scan(id, ask) => Self::Scan(id, ask),
+            ReaderAsk::CancelScan(id) => Self::CancelScan(id),
+        }
+    }
+}
+
+#[derive(Debug)]
+pub struct TextViewer {
+    reader: TextReader,
+    view: TextView,
+    follow: Follow,
+    find_bar: FindBar,
+    line_bar: LineBar,
+    panel: Option<Panel>,
+    options: TextOptions,
+    /// Something is said until something else is.
+    news: Option<SaidKey>,
+    asks: Vec<TextAsk>,
+    now: u64,
+}
+
+impl TextViewer {
+    /// Shows the text from the byte `place` on.
+    pub fn new(place: u64, options: TextOptions, now: u64) -> Self {
+        let mut reader = TextReader::new();
+        let mut view = TextView::new(place, now);
+        view.set_line_numbers(options.line_numbers, &mut reader);
+        Self {
+            reader,
+            view,
+            follow: Follow::default(),
+            find_bar: FindBar::default(),
+            line_bar: LineBar::default(),
+            panel: None,
+            options,
+            news: None,
+            asks: Vec::new(),
+            now,
+        }
+    }
+
+    /// It is `now`: what is done next counts its time from here, not from when it last settled.
+    pub fn pass(&mut self, now: u64) {
+        self.now = now;
+    }
+
+    pub fn set_options(&mut self, options: TextOptions) {
+        self.view
+            .set_line_numbers(options.line_numbers, &mut self.reader);
+        self.options = options;
+    }
+
+    pub fn options(&self) -> TextOptions {
+        self.options
+    }
+
+    /// The text goes out of sight: its place is kept at once, and what can be read again is let go.
+    pub fn rest(&mut self) {
+        self.view.rest();
+        self.reader.rest();
+    }
+
+    /// Does all that can be done now, and says what to ask for the rest.
+    pub fn settle(&mut self, now: u64) -> Vec<TextAsk> {
+        self.now = now;
+        if self.find_bar.is_due(now) {
+            self.find(false);
+        }
+        self.view.settle(&mut self.reader, now);
+        self.go_on_following();
+        self.find_bar.look(self.view.is_searching(), now);
+        let mut asks = std::mem::take(&mut self.asks);
+        asks.extend(self.view.take_copied().map(TextAsk::Copy));
+        asks.extend(self.reader.asks(now).into_iter().map(TextAsk::from));
+        asks
+    }
+
+    fn go_on_following(&mut self) {
+        if let Some(end) = self.view.take_reached() {
+            self.follow.reached(end);
+        }
+        if !self.follow.is_on() || !self.view.is_quiet() || self.view.is_ending() {
+            return;
+        }
+        let is_at_end = self.view.is_at(self.follow.shown());
+        if !is_at_end {
+            self.view.pause(false);
+        }
+        if self.follow.asks(self.now, is_at_end) {
+            self.reader.refresh();
+        }
+    }
+
+    /// When [`Self::settle`] has something to do without an answer or an act of the user.
+    pub fn next_wake(&self) -> Option<u64> {
+        let is_followed = self.view.is_quiet() && !self.view.is_ending();
+        let follow = self.follow.due().filter(|_| is_followed);
+        let own = [follow, self.find_bar.due()].into_iter().flatten();
+        own.chain(self.view.next_wake()).min()
+    }
+
+    /// The byte at the top, once the text stood still there.
+    pub fn place(&self) -> u64 {
+        self.view.place()
+    }
+
+    /// The bytes that are seen, as the drawing said last.
+    pub fn seen(&self) -> (u64, u64) {
+        self.view.seen()
+    }
+
+    /// Whether the file is small enough to be loaded whole, so the drawing knows how high it is.
+    pub fn is_whole(&self) -> bool {
+        self.reader.is_small()
+    }
+
+    /// Whether the first loaded line is the first of the file.
+    pub fn has_beginning(&self) -> bool {
+        self.view.has_beginning(&self.reader)
+    }
+
+    /// What the drawing has to bring into view, said once.
+    pub fn take_show(&mut self) -> Option<Show> {
+        self.view.take_show()
+    }
+
+    pub fn blocks(&self) -> impl Iterator<Item = &LoadedBlock> {
+        self.view.blocks()
+    }
+
+    /// How many lines of the file begin before a block, when numbers are shown and it is known.
+    pub fn lines_before(&self, block: &LoadedBlock) -> Option<u64> {
+        self.view.lines_before(block)
+    }
+
+    /// How many columns the numbers take; 0 without them.
+    pub fn number_columns(&self) -> usize {
+        self.view.number_columns()
+    }
+
+    pub fn encoding(&self) -> TextEncoding {
+        self.view.encoding()
+    }
+
+    /// The lines of a block, for a drawing that has another text of it.
+    pub fn lines_of(&self, id: u64) -> Option<String> {
+        self.view.lines_of(id)
+    }
+
+    /// The block with a byte and where it is there; the end of the loaded text for one behind it.
+    pub fn spot_of(&self, byte: u64) -> Option<(u64, Spot)> {
+        self.view.spot_of(byte)
+    }
+
+    pub fn byte_of(&self, block: u64, spot: Spot) -> Option<u64> {
+        self.view.byte_of(block, spot)
+    }
+
+    /// The selected bytes.
+    pub fn selected(&self) -> Option<(u64, u64)> {
+        self.view.selected()
+    }
+
+    /// The match gone to, and those near the view.
+    pub fn marked(&self) -> (Option<TextMatch>, &[TextMatch]) {
+        self.view.marked()
+    }
+
+    /// The selected text for a drawing that copies at once; a failure is said beside the status.
+    pub fn copied(&mut self) -> Option<String> {
+        match self.view.copied(&mut self.reader) {
+            Copied::Nothing => {}
+            Copied::Text(text) => return Some(text),
+            Copied::TooMuch => self.tell(SaidKey::TooMuchToCopy),
+            // Its bytes are asked for now.
+            Copied::NotYet => self.tell(SaidKey::CopyAgain),
+        }
+        None
+    }
+
+    /// Asks for what is selected to be copied.
+    pub fn copy(&mut self) {
+        if !self.view.copy() {
+            self.tell(SaidKey::TooMuchToCopy);
+        }
+    }
+
+    /// Something is said beside the status until something is selected.
+    fn tell(&mut self, news: SaidKey) {
+        self.news = Some(news);
+    }
+}

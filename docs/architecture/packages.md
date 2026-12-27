@@ -48,7 +48,7 @@ No part of the core: logic that its clients run (ADR-0058). No crate of the core
 third-party crate of its own, as every byte goes to the browser; those of `fdash-contracts` (`regress`, `url` and what they need) come with it. The core links the same ones, so their
 licence texts are in what ships (`text-logic-licences.test.ts`). The build of the module fails when it grows over its size budget (`build-text-logic.mjs`). It is in the core's workspace for its lints, its lock file and its check: `pnpm check:rust` runs its tests.
 
-- `text-model`: what the [text viewer](text-viewer.md) reads, decodes, searches, numbers and follows, in bytes of the file. No I/O, no drawing.
+- `text-model`: what the [text viewer](text-viewer.md) reads, decodes, searches, numbers and follows, in bytes of the file, as a reader, a view on it and the viewer with its rows, keys and words. No I/O, no drawing.
 - `text-web`: the same as a WebAssembly module for the web app, with the messages of `contracts/src/text-logic.ts`. The web build makes it
   (`tooling/rust/build-text-logic.mjs`).
 

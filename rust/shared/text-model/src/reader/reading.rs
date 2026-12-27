@@ -2,9 +2,9 @@
 
 use fdash_contracts::{TextLinesItem, TextMatchesItem, Wire};
 
-use crate::bytes::RangeAnswer;
-use crate::content::{ContentHead, CoreFailure, json_of};
-use crate::scans::{
+use super::bytes::RangeAnswer;
+use super::content::{ContentHead, CoreFailure, json_of};
+use super::scans::{
     Counts, CountsPart, FoundLine, ScanAnswer, ScanProgress, ScanQuestion, TextMatch,
 };
 

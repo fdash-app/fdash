@@ -1,0 +1,122 @@
+//! Reads a text: its bytes in parts, how they are decoded, where its lines begin, and the questions to the core about all
+//! of it. It knows nothing of who looks at the text; several views may look at one.
+
+mod bytes;
+mod content;
+mod encoding;
+mod file;
+mod lines;
+mod reading;
+mod scans;
+
+pub use bytes::{FileBytes, Missing, News, RangeAnswer, RangeAsk};
+pub use content::{ContentHead, ContentRequest, CoreFailure, json_of};
+pub use encoding::{TextEncoding, steps};
+pub use file::{Block, TextFile};
+pub use lines::{Edge, Piece, break_length, shown, text_of};
+pub use reading::{ContentAnswer, Reading, whole_lines};
+pub use scans::{
+    Counts, CountsPart, FoundLine, MatchesQuestion, Query, ScanAnswer, ScanAsk, ScanProgress,
+    ScanQuestion, TextMatch,
+};
+
+pub(crate) use bytes::index;
+pub(crate) use encoding::has_broken;
+pub(crate) use scans::Scans;
+
+/// What the app shall ask the core for a text.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ReaderAsk {
+    Range(RangeAsk),
+    /// The token for the scans.
+    Token,
+    Scan(u64, ScanAsk),
+    CancelScan(u64),
+}
+
+/// The answer to a scan that is still waited for.
+pub type Scanned = Result<ScanAnswer, String>;
+
+#[derive(Debug, Default)]
+pub struct TextReader {
+    pub(crate) file: TextFile,
+    pub(crate) scans: Scans,
+}
+
+impl TextReader {
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    pub fn encoding(&self) -> TextEncoding {
+        self.file.encoding
+    }
+
+    pub fn is_binary(&self) -> bool {
+        self.file.is_binary
+    }
+
+    /// Where the text begins, behind a byte order mark.
+    pub fn start(&self) -> u64 {
+        self.file.start
+    }
+
+    /// The size of the file as far as it is known.
+    pub fn end(&self) -> u64 {
+        self.file.end()
+    }
+
+    /// Whether it is small enough to be loaded whole.
+    pub fn is_small(&self) -> bool {
+        self.file.is_small()
+    }
+
+    /// Asks how large the file is now; the answer is [`News::Refreshed`].
+    pub fn refresh(&mut self) {
+        self.file.bytes.refresh();
+    }
+
+    /// Nobody sees the text: what can be read again is let go.
+    pub fn rest(&mut self) {
+        self.file.bytes.rest();
+    }
+
+    /// What was wished since the last call.
+    pub fn asks(&mut self, now: u64) -> Vec<ReaderAsk> {
+        let ranges = self.file.bytes.asks().into_iter().map(ReaderAsk::Range);
+        ranges.chain(self.scans.asks(now)).collect()
+    }
+
+    /// Takes bytes. What they tell of the file concerns every view of it.
+    pub fn ranged(&mut self, id: u64, answer: RangeAnswer) -> News {
+        self.file.bytes.take(id, answer)
+    }
+
+    /// Bytes did not come.
+    pub fn range_failed(&mut self, id: u64) {
+        self.file.bytes.failed(id);
+    }
+
+    /// The token of the scans with its life in seconds.
+    pub fn token(&mut self, token: String, seconds: u64, now: u64) {
+        self.scans.token(token, seconds, now);
+    }
+
+    /// There is no token: the scans that have failed with it.
+    pub fn no_token(&mut self) -> Vec<u64> {
+        self.scans.no_token()
+    }
+
+    /// Takes the answer to a scan, for the views; nothing when nobody waits for it, or when it failed and is asked once
+    /// more.
+    pub fn scanned(
+        &mut self,
+        scan: u64,
+        answer: Result<ScanAnswer, CoreFailure>,
+    ) -> Option<Scanned> {
+        match answer {
+            Ok(answer) => self.scans.answered(scan).then_some(Ok(answer)),
+            Err(why) => self.scans.failed(scan, &why).then_some(Err(why.message)),
+        }
+    }
+}

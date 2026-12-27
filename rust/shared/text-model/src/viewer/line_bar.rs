@@ -1,7 +1,7 @@
 //! What is typed to go to a line, and what is said about it.
 
-use crate::line_search::LineState;
-use crate::said::{Said, SaidKey, count, failed, said, said_with, scanning};
+use super::said::{Said, SaidKey, count, failed, said, said_with, scanning};
+use crate::view::LineState;
 
 #[derive(Debug, Default)]
 pub(crate) struct LineBar {

@@ -2,8 +2,8 @@
 //! is counted on from a line that is known; after a jump into the middle of a file the core is asked, which counts
 //! what lies before.
 
-use crate::loaded::{Loaded, LoadedBlock};
-use crate::scans::{FoundLine, ScanProgress, ScanQuestion, Scans};
+use super::loaded::{Loaded, LoadedBlock};
+use crate::reader::{FoundLine, ScanProgress, ScanQuestion, Scans};
 
 /// How long a place has to stay before its number is asked for: a drag passes many.
 const SETTLE_MS: u64 = 150;

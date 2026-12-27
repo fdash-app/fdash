@@ -1,7 +1,6 @@
 //! Finding a line by its number: the core tells where it begins, which counts the lines before it.
 
-use crate::encoding::TextEncoding;
-use crate::scans::{FoundLine, ScanProgress, ScanQuestion, Scans};
+use crate::reader::{FoundLine, ScanProgress, ScanQuestion, Scans, TextEncoding};
 
 /// How the way to a line goes.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]

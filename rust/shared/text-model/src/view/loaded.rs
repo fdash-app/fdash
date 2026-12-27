@@ -3,8 +3,7 @@
 
 use std::collections::VecDeque;
 
-use crate::encoding::{TextEncoding, has_broken};
-use crate::file::Block;
+use crate::reader::{Block, TextEncoding, has_broken};
 
 #[derive(Debug, Clone)]
 pub struct LoadedBlock {

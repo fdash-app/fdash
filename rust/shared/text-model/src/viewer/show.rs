@@ -4,13 +4,11 @@ use fdash_contracts::{
     TextBarViewDto, TextFrameDto, TextNoteViewDto, TextPanelViewDto, TextToolViewDto,
 };
 
-use crate::line_search::LineState;
-use crate::numbers::TopLine;
-use crate::positions::{position_of, target_of};
-use crate::said::{Said, SaidKey, count, failed, said, said_with, scanning, size, text};
-use crate::selection::MOST_COPIED;
-use crate::viewer::{Failure, TextViewer};
-use crate::viewer_acts::{Panel, TextTool};
+use super::TextViewer;
+use super::acts::{Panel, TextTool};
+use super::said::{Said, SaidKey, count, failed, said, said_with, scanning, size, text};
+use crate::reader::TextEncoding;
+use crate::view::{LineState, MOST_COPIED, TopLine, ViewFailure, target_of};
 
 fn remarked(key: SaidKey) -> Said {
     match key {
@@ -48,25 +46,19 @@ impl TextViewer {
     }
 
     fn status(&self) -> Said {
-        if self.is_shown {
-            let encoding = text(self.file.encoding.name());
-            let values = [("size", size(self.file.end())), ("encoding", encoding)];
+        if self.view.is_shown() {
+            let encoding = text(self.reader.encoding().name());
+            let values = [("size", size(self.reader.end())), ("encoding", encoding)];
             said_with(SaidKey::Status, values)
-        } else if self.failure.is_some() {
+        } else if self.view.failure().is_some() {
             said(SaidKey::NotRead)
         } else {
             said(SaidKey::Reading)
         }
     }
 
-    /// Exactly 0 at the beginning and 1 at the end.
-    fn position(&self) -> f64 {
-        let (top, bottom) = self.loaded.seen;
-        position_of(top, bottom, self.file.start, self.file.end())
-    }
-
     fn name_of(&self, position: f64) -> Said {
-        let (byte, _) = target_of(position, self.file.start, self.file.end());
+        let (byte, _) = target_of(position, self.reader.start(), self.reader.end());
         #[expect(
             clippy::cast_possible_truncation,
             clippy::cast_sign_loss,
@@ -78,20 +70,19 @@ impl TextViewer {
     }
 
     fn place_said(&self) -> Vec<Said> {
-        if !self.is_shown {
+        if !self.view.is_shown() {
             return Vec::new();
         }
-        let place = (!self.file.is_small()).then(|| self.name_of(self.position()));
-        let parts = place
-            .into_iter()
-            .chain(self.numbers.top(&self.loaded).map(numbered));
+        let place =
+            (!self.reader.is_small()).then(|| self.name_of(self.view.position(&self.reader)));
+        let parts = place.into_iter().chain(self.view.top_line().map(numbered));
         parts.collect()
     }
 
     fn note(&self) -> Option<TextNoteViewDto> {
-        let failure = self.failure.as_ref().map(|failure| match failure {
-            Failure::Changed => said(SaidKey::Changed),
-            Failure::NotRead(why) => failed(SaidKey::ReadFailed, why),
+        let failure = self.view.failure().map(|failure| match failure {
+            ViewFailure::Changed => said(SaidKey::Changed),
+            ViewFailure::NotRead(why) => failed(SaidKey::ReadFailed, why),
         });
         let is_failure = failure.is_some();
         let other = || self.follow.news().or(self.news).or_else(|| self.remark());
@@ -101,14 +92,14 @@ impl TextViewer {
 
     /// What is to be known of the way the text is shown.
     fn remark(&self) -> Option<SaidKey> {
-        if !self.is_shown {
+        if !self.view.is_shown() {
             None
-        } else if self.file.is_binary {
+        } else if self.reader.is_binary() {
             Some(SaidKey::Binary)
-        } else if self.file.encoding == crate::TextEncoding::Windows1252 {
+        } else if self.reader.encoding() == TextEncoding::Windows1252 {
             Some(SaidKey::Windows1252)
         } else {
-            self.loaded.has_broken().then_some(SaidKey::Broken)
+            self.view.has_broken().then_some(SaidKey::Broken)
         }
     }
 
@@ -133,12 +124,12 @@ impl TextViewer {
                     tool(TextTool::Next, Some("Enter"), false),
                     tool(TextTool::MatchCase, Some("Alt+C"), match_case),
                 ];
-                let outcome = self.find_bar.outcome(&self.search);
+                let outcome = self.find_bar.outcome(self.view.search_state());
                 (tools, outcome, self.find_bar.is_long())
             }
             Panel::Line => {
                 let tools = vec![tool(TextTool::Go, Some("Enter"), false)];
-                let state = self.line_search.state();
+                let state = self.view.line_state();
                 let is_busy = matches!(state, LineState::Counting(_));
                 (tools, self.line_bar.outcome(state), is_busy)
             }
@@ -154,10 +145,11 @@ impl TextViewer {
     }
 
     fn bar(&self) -> Option<TextBarViewDto> {
-        let is_large = self.is_shown && !self.file.is_small();
+        let is_large = self.view.is_shown() && !self.reader.is_small();
+        let held = self.view.held();
         is_large.then(|| TextBarViewDto {
-            position: self.held.unwrap_or_else(|| self.position()),
-            label: self.held.map(|position| self.name_of(position)),
+            position: held.unwrap_or_else(|| self.view.position(&self.reader)),
+            label: held.map(|position| self.name_of(position)),
         })
     }
 }

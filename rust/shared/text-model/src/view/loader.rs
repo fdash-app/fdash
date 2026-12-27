@@ -4,10 +4,8 @@
 
 use std::collections::VecDeque;
 
-use crate::bytes::Missing;
-use crate::file::{Block, TextFile};
-use crate::lines::Edge;
-use crate::loaded::{Loaded, LoadedBlock, Target};
+use super::loaded::{Loaded, LoadedBlock, Target};
+use crate::reader::{Block, Edge, Missing, TextFile};
 
 /// How much text is loaded over and under what is seen: so many bytes, or so many lines when they are short.
 const AHEAD: Amount = Amount {

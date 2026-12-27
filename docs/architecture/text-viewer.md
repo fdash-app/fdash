@@ -20,21 +20,27 @@ loaded is a fault of `text-model`, testable without a page; a wrong row, a jump 
 **The content is only characters.** `text-lines.ts` puts the lines into the document as text nodes, the one place that does. Never give the content of a file to anything that
 reads markup, an attribute, an address or a title: it is in the app's own document. `desktop-text-markup.spec.ts` guards it.
 
-The logic (`rust/shared/text-model/src/`):
+The logic (`rust/shared/text-model/src/`) has three layers. A layer uses only those before it, and says what is so; words come from the last one alone:
+
+| Folder    | What it holds                                                                                                                                 |
+| --------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `reader/` | `TextReader`: the bytes, the encoding, blocks and lines, and the questions to the core. It does not know who looks at the text                |
+| `view/`   | `TextView`: one look at a text, given the reader with each call. What is loaded and seen, places, line numbers, search, matches and selection |
+| `viewer/` | `TextViewer`: today's viewer with one reader and one view. The rows "Find" and "Go to line", keys, buttons, following a file and all it says  |
 
 - **Two ways, one code.** A file of at most 2 MiB and 20,000 lines is loaded whole and the browser scrolls it with its own bar. Of a larger one only the text around what is
-  seen is loaded (`loader.rs`).
-- **Reading** (`bytes.rs`): parts of 256 KiB, at most 4 MiB kept. Each answer has the size and the time of the file: it grew, or it is another one.
-- **Encoding** (`encoding.rs`): a mark (UTF-8, UTF-16), else all of a small file decides, else the first part of a large one with bytes over 127. Of a file opened deep only the first 8 KiB
+  seen is loaded (`view/loader.rs`).
+- **Reading** (`reader/bytes.rs`): parts of 256 KiB, at most 4 MiB kept. Each answer has the size and the time of the file: it grew, or it is another one.
+- **Encoding** (`reader/encoding.rs`): a mark (UTF-8, UTF-16), else all of a small file decides, else the first part of a large one with bytes over 127. Of a file opened deep only the first 8 KiB
   are read for it. A file is binary by the core's text test; a test compares both.
-- **Blocks** (`file.rs`, `lines.rs`): at most 64 KiB and 1,000 lines, cut from any byte on, forwards or backwards. A line over 2 KiB is shown in pieces, a break that is not in the file.
+- **Blocks** (`reader/file.rs`, `lines.rs`): at most 64 KiB and 1,000 lines, cut from any byte on, forwards or backwards. A line over 2 KiB is shown in pieces, a break that is not in the file.
 - **A file that changes.** One that grew goes on. An answer that does not fit what is known drops everything: "The file has changed." with Retry, which reads the same place.
-- **Follow** (`follow.rs`, Alt+O): while the end is in view it asks once a second for more and stays at the end. Scrolled up, or in a window nobody sees, it asks nothing. A new file under the old name is shown from its end;
+- **Follow** (`viewer/follow.rs`, Alt+O): while the end is in view it asks once a second for more and stays at the end. Scrolled up, or in a window nobody sees, it asks nothing. A new file under the old name is shown from its end;
   one that is missing is asked for ten times.
-- **Line numbers** (`numbers.rs`): counted on from a block whose first line is known, else the core is asked ([text-scans.md](text-scans.md)) when the reader stays at a place for 150 ms.
-- **Go to line** (`line_bar.rs`, Ctrl+G) and **Find** (`search.rs`, `find_bar.rs`, `marks.rs`, Ctrl+F): the core searches, for small files too. A small file is searched 200 ms after the last letter, a large one on Enter. Matches are
+- **Line numbers** (`view/numbers.rs`): counted on from a block whose first line is known, else the core is asked ([text-scans.md](text-scans.md)) when the reader stays at a place for 150 ms.
+- **Go to line** (`view/line_search.rs`, `viewer/line_bar.rs`, Ctrl+G) and **Find** (`view/search.rs`, `view/marks.rs`, `viewer/find_bar.rs`, Ctrl+F): the core searches, for small files too. A small file is searched 200 ms after the last letter, a large one on Enter. Matches are
   asked for a few views around what is seen.
-- **Selection** (`selection.rs`): a range of bytes, so "Select all" is the whole file, whatever is loaded. Up to 2 MiB can be copied at once; for more a note says so.
+- **Selection** (`view/selection.rs`): a range of bytes, so "Select all" is the whole file, whatever is loaded. Up to 2 MiB can be copied at once; for more a note says so.
 
 The web app:
 

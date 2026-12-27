@@ -2,9 +2,9 @@
 
 use fdash_contracts::TEXT_MATCHES_MAX;
 
-use crate::loaded::Loaded;
-use crate::scans::{MatchesQuestion, Query, ScanQuestion, Scans, TextMatch};
-use crate::search::Search;
+use super::loaded::Loaded;
+use super::search::Search;
+use crate::reader::{MatchesQuestion, Query, ScanQuestion, Scans, TextMatch};
 
 /// How far around the view matches are asked for, in views, so that not every step of scrolling asks.
 const ASKED_VIEWS: u64 = 4;

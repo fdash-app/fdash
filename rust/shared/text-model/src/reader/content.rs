@@ -3,7 +3,7 @@
 
 use fdash_contracts::{ApiError, ErrorBody, Json, Wire as _, WireText};
 
-use crate::scans::{Query, ScanAsk, ScanQuestion};
+use super::scans::{Query, ScanAsk, ScanQuestion};
 
 /// Why the core did not do what it was asked.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]

@@ -6,7 +6,7 @@ pub use fdash_contracts::{
     TextSaidDto as Said, TextSaidKeyDto as SaidKey, TextValueDto as SaidValue,
 };
 
-use crate::scans::ScanProgress;
+use crate::reader::ScanProgress;
 
 pub(crate) fn said(key: SaidKey) -> Said {
     said_with(key, [])

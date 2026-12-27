@@ -3,9 +3,9 @@
 
 use fdash_contracts::TEXT_MATCHES_MAX;
 
-use crate::encoding::TextEncoding;
-use crate::scans::{
-    Counts, MatchesQuestion, Query, ScanAnswer, ScanProgress, ScanQuestion, Scans, TextMatch,
+use crate::reader::{
+    Counts, MatchesQuestion, Query, ScanAnswer, ScanProgress, ScanQuestion, Scans, TextEncoding,
+    TextMatch, TextReader,
 };
 
 /// How a search goes.
@@ -77,6 +77,16 @@ pub(crate) struct Searched<'a> {
     pub encoding: TextEncoding,
     /// The size of the file as far as it is known.
     pub end: u64,
+}
+
+impl<'a> Searched<'a> {
+    pub(crate) fn of(reader: &'a mut TextReader) -> Self {
+        Self {
+            encoding: reader.encoding(),
+            end: reader.end(),
+            scans: &mut reader.scans,
+        }
+    }
 }
 
 impl Search {
@@ -303,7 +313,7 @@ impl Search {
         } else if self.finding.is_none()
             && self
                 .counting
-                .is_some_and(|counting| counting.numbered.is_none())
+                .is_some_and(|counting| counting.scan == scan && counting.numbered.is_none())
         {
             self.state = SearchState::Found(MatchCount::Counting(progress));
         }

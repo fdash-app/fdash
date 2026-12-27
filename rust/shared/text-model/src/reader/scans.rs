@@ -3,8 +3,9 @@
 
 use std::collections::BTreeMap;
 
-use crate::content::CoreFailure;
-use crate::encoding::TextEncoding;
+use super::ReaderAsk;
+use super::content::CoreFailure;
+use super::encoding::TextEncoding;
 
 /// A token is not used in the last part of its life.
 const TOKEN_MARGIN_MS: u64 = 30_000;
@@ -105,14 +106,6 @@ pub struct ScanAsk {
     pub question: ScanQuestion,
 }
 
-/// What the app shall do for the scans.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) enum ScanWish {
-    Token,
-    Ask(u64, ScanAsk),
-    Cancel(u64),
-}
-
 #[derive(Debug, Clone)]
 struct Running {
     encoding: TextEncoding,
@@ -152,22 +145,22 @@ impl Scans {
     }
 
     /// What was wished since the last call.
-    pub(crate) fn wishes(&mut self, now: u64) -> Vec<ScanWish> {
+    pub(crate) fn asks(&mut self, now: u64) -> Vec<ReaderAsk> {
         let cancelled = std::mem::take(&mut self.cancelled).into_iter();
-        let mut wishes: Vec<_> = cancelled.map(ScanWish::Cancel).collect();
+        let mut asks: Vec<_> = cancelled.map(ReaderAsk::CancelScan).collect();
         let mut unsent = self
             .running
             .iter_mut()
             .filter(|(_, asked)| !asked.is_sent)
             .peekable();
         if unsent.peek().is_none() {
-            return wishes;
+            return asks;
         }
         let Some((token, _)) = self.token.as_ref().filter(|(_, until)| now < *until) else {
             if !std::mem::replace(&mut self.is_token_asked, true) {
-                wishes.push(ScanWish::Token);
+                asks.push(ReaderAsk::Token);
             }
-            return wishes;
+            return asks;
         };
         for (id, asked) in unsent {
             asked.is_sent = true;
@@ -176,9 +169,9 @@ impl Scans {
                 encoding: asked.encoding,
                 question: asked.question.clone(),
             };
-            wishes.push(ScanWish::Ask(*id, ask));
+            asks.push(ReaderAsk::Scan(*id, ask));
         }
-        wishes
+        asks
     }
 
     pub(crate) fn token(&mut self, token: String, seconds: u64, now: u64) {

@@ -1,6 +1,6 @@
 //! Cuts the bytes of a file into the lines that are shown.
 
-use crate::encoding::{TextEncoding, character_start, line_feed, steps};
+use super::encoding::{TextEncoding, character_start, line_feed, steps};
 
 /// The most bytes of a line shown as one; a longer one is cut into pieces.
 pub(crate) const PIECE_BYTES: usize = 2 * 1024;

@@ -3,12 +3,9 @@
 /// A button of the header or of a panel.
 pub use fdash_contracts::{TextPanelDto as Panel, TextToolDto as TextTool};
 
-use crate::loaded::Target;
-use crate::options::TextOption;
-use crate::positions::target_of;
-use crate::said::SaidKey;
-use crate::selection::MOST_COPIED;
-use crate::viewer::{TextAsk, TextViewer};
+use super::options::TextOption;
+use super::said::SaidKey;
+use super::{TextAsk, TextViewer};
 
 /// How far a key scrolls. The drawing does it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -45,45 +42,20 @@ pub enum TextAct {
 impl TextViewer {
     pub fn act(&mut self, act: TextAct) {
         match act {
-            TextAct::Seen(top, bottom) => {
-                if self.is_shown && !self.loader.is_going() {
-                    self.loaded.seen = (top, bottom.max(top));
-                }
-            }
-            TextAct::Touched(is_touched) => self.loaded.is_touched = is_touched,
+            TextAct::Seen(top, bottom) => self.view.see(top, bottom),
+            TextAct::Touched(is_touched) => self.view.touch(is_touched),
             TextAct::Selected(range) => {
                 self.news = None;
-                match range {
-                    Some((from, to)) => self.selection.set(from, to),
-                    None => self.selection.clear(),
-                }
-                self.loaded.held = self.selection.range();
+                self.view.select(range);
             }
-            TextAct::BarHeld(position) => self.hold_bar(position),
+            TextAct::BarHeld(position) => self.view.hold_bar(position, &self.reader),
             TextAct::Tool(tool) => self.press_tool(tool),
         }
     }
 
     fn scroll(&mut self, by: Scroll) -> KeyDone {
-        self.loader.stay();
-        if !self.is_shown {
-            // Who scrolls before the text is there wants its beginning.
-            self.loader.go_to(Target::top(0));
-        }
+        self.view.scroll();
         KeyDone::Scroll(by)
-    }
-
-    fn hold_bar(&mut self, position: Option<f64>) {
-        self.held = position.map(|position| position.clamp(0.0, 1.0));
-        if let Some(position) = self.held {
-            self.wanted = None;
-            let (byte, fraction) = target_of(position, self.file.start, self.file.end());
-            self.loader.drag_to(Target {
-                byte,
-                until: byte,
-                fraction,
-            });
-        }
     }
 
     fn press_tool(&mut self, tool: TextTool) {
@@ -93,15 +65,15 @@ impl TextViewer {
             TextTool::Numbers => self.toggle(TextOption::LineNumbers),
             TextTool::Wrap => self.toggle(TextOption::WordWrap),
             TextTool::Follow => self.toggle_follow(),
-            TextTool::Retry => self.retry(),
+            TextTool::Retry => self.view.retry(),
             TextTool::Previous => self.find(true),
             TextTool::Next => self.find(false),
             TextTool::MatchCase => self.toggle_case(),
             TextTool::Stop if self.panel == Some(Panel::Line) => {
                 self.line_bar.end();
-                self.line_search.stop(&mut self.scans);
+                self.view.stop_line(&mut self.reader);
             }
-            TextTool::Stop => self.search.stop(&mut self.scans),
+            TextTool::Stop => self.view.stop_search(&mut self.reader),
             TextTool::Go => self.find_line(),
             TextTool::Close => self.close_panel(),
         }
@@ -116,25 +88,30 @@ impl TextViewer {
         self.tell(SaidKey::OptionNotSaved);
     }
 
-    /// Something is said beside the status until something is selected.
-    pub(super) fn tell(&mut self, news: SaidKey) {
-        self.news = Some(news);
-    }
-
     fn toggle_follow(&mut self) {
         if self.follow.is_on() {
             self.follow.stop();
-            self.is_stalled = false;
+            self.view.pause(false);
         } else {
             self.follow.start(self.now);
-            self.loader.go_to_end(&self.file, &self.loaded);
+            self.view.show_end(&self.reader);
         }
+    }
+
+    /// Looks for what is typed: what was found of another text is forgotten.
+    fn look_for(&mut self) {
+        self.view.look_for(self.find_bar.query(), &mut self.reader);
+    }
+
+    pub(super) fn find(&mut self, back: bool) {
+        self.look_for();
+        self.view.find(back, &mut self.reader);
     }
 
     fn toggle_case(&mut self) {
         self.find_bar.match_case = !self.find_bar.match_case;
-        let is_searched = !self.search.query().text.is_empty() || self.file.is_small();
-        self.find_bar.take(&mut self.search, &mut self.scans);
+        let is_searched = !self.view.query().text.is_empty() || self.reader.is_small();
+        self.look_for();
         if is_searched {
             self.find(false);
         }
@@ -161,10 +138,8 @@ impl TextViewer {
             Some(Panel::Find) => {
                 self.find_bar.end();
                 // Selected, so it can be copied and is still seen.
-                if let Some(found) = self.search.current() {
-                    self.selection.set(found.byte, found.byte + found.bytes);
-                }
-                self.search.clear(&mut self.scans);
+                self.view.select_found();
+                self.view.end_search(&mut self.reader);
             }
             Some(Panel::Line) => self.end_line(),
             None => {}
@@ -174,14 +149,13 @@ impl TextViewer {
     fn find_line(&mut self) {
         self.end_line();
         if let Some(line) = self.line_bar.line() {
-            self.line_search
-                .find(line, self.file.encoding, &mut self.scans);
+            self.view.go_to_line(line, &mut self.reader);
         }
     }
 
     pub(super) fn end_line(&mut self) {
         self.line_bar.end();
-        self.line_search.end(&mut self.scans);
+        self.view.forget_line(&mut self.reader);
     }
 
     /// The open panel, and the text of its field.
@@ -197,10 +171,9 @@ impl TextViewer {
     pub fn edited(&mut self, text: String) {
         match self.panel {
             Some(Panel::Find) => {
-                let is_small = self.file.is_small();
-                let (search, scans) = (&mut self.search, &mut self.scans);
-                self.find_bar
-                    .edited(&text, is_small, self.now, search, scans);
+                self.find_bar.edited(&text);
+                self.look_for();
+                self.find_bar.wait(self.reader.is_small(), self.now);
             }
             Some(Panel::Line) => self.line_bar.text = text,
             None => {}
@@ -218,45 +191,21 @@ impl TextViewer {
             "Alt+N" => self.toggle(TextOption::LineNumbers),
             "Alt+O" => self.toggle_follow(),
             "Ctrl+G" => return self.open_panel(Panel::Line),
-            "Ctrl+A" => self.act(TextAct::Selected(Some((self.file.start, self.file.end())))),
+            "Ctrl+A" => self.act(TextAct::Selected(Some((
+                self.reader.start(),
+                self.reader.end(),
+            )))),
             "ArrowUp" => return self.scroll(Scroll::Rows(-1)),
             "ArrowDown" => return self.scroll(Scroll::Rows(1)),
             "PageUp" | "Shift+Space" => return self.scroll(Scroll::Pages(-1)),
             "PageDown" | "Space" => return self.scroll(Scroll::Pages(1)),
             "ArrowLeft" => return self.scroll(Scroll::Columns(-4)),
             "ArrowRight" => return self.scroll(Scroll::Columns(4)),
-            "Home" | "Ctrl+Home" => self.go(self.file.start),
-            "End" | "Ctrl+End" => {
-                // The end the file has now, not when it was looked at last.
-                self.want(Target::END);
-            }
+            "Home" | "Ctrl+Home" => self.view.go_to(self.reader.start(), &mut self.reader),
+            "End" | "Ctrl+End" => self.view.go_to_end(&mut self.reader),
             _ => return KeyDone::NotMine,
         }
         KeyDone::Done
-    }
-
-    /// Goes to the beginning of a line.
-    pub(super) fn go(&mut self, byte: u64) {
-        let target = Target {
-            until: byte + 1,
-            ..Target::top(byte)
-        };
-        self.loader.stay();
-        self.wanted = None;
-        let is_loaded = (self.loaded.from()..self.loaded.to()).contains(&byte);
-        if is_loaded && byte <= self.file.start && !self.loader.is_going() {
-            self.loaded.show(target, false);
-        } else if byte >= self.file.end() {
-            self.want(target);
-        } else {
-            self.loader.go_to(target);
-        }
-    }
-
-    /// Goes to a place at or behind the known end once it is known how large the file is now.
-    fn want(&mut self, target: Target) {
-        self.wanted = Some(target);
-        self.file.bytes.refresh();
     }
 
     fn field_key(&mut self, chord: &str) -> KeyDone {
@@ -268,20 +217,5 @@ impl TextViewer {
             _ => return KeyDone::NotMine,
         }
         KeyDone::Done
-    }
-
-    /// Asks for what is selected to be copied.
-    pub fn copy(&mut self) {
-        self.copying = self.copyable();
-    }
-
-    /// What is selected, when it is not too much to copy, which is said.
-    pub(super) fn copyable(&mut self) -> Option<(u64, u64)> {
-        let (from, to) = self.selection.range()?;
-        if to - from <= MOST_COPIED {
-            return Some((from, to));
-        }
-        self.tell(SaidKey::TooMuchToCopy);
-        None
     }
 }
