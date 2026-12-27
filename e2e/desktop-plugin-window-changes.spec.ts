@@ -6,8 +6,9 @@ import { BoardPage } from "./pages/board-page.ts";
 import { DescribedScreen } from "./pages/described-screen.ts";
 import { DetachedWindow } from "./pages/detached-window.ts";
 import { FdashApp } from "./pages/fdash-app.ts";
-import { holdAsWithUnsentText, stayWhenAsked } from "./pages/leaving.ts";
+import { goWithoutQuestion, holdAsWithUnsentText, stayWhenAsked } from "./pages/leaving.ts";
 import { PluginsPage } from "./pages/plugins-page.ts";
+import { RestartNotice } from "./pages/restart-notice.ts";
 
 /**
  * What becomes of the windows with a plugin's tab when the plugin is updated, switched off or removed, and when the connection
@@ -188,11 +189,12 @@ test.describe("a plugin that is installed", () => {
     await holdAsWithUnsentText(page);
     await installCopy(request, SCREENS, "1.0.1", NEWER.screens);
     await stayWhenAsked(page, () => restartCore(request));
-    await app.expectStayedAfterRestart();
-    // Roles leave out what a modal dialog covers. (Playwright clicks nothing in a page that refused to go: it waits for the next one.)
+    const notice = new RestartNotice(page);
+    await notice.expectShown();
+    // Roles leave out what a modal dialog covers.
     await screen.expectRefused("Note", "bad", "Not this one.");
     await expect(screen.button("Back up now")).toBeVisible();
-    await expect(app.reloadButton).toBeVisible();
+    await goWithoutQuestion(page, () => notice.reload());
   });
 
   test("goes on in its window in the newer version when nobody heard of the restart", async ({

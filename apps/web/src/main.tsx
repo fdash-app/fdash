@@ -9,6 +9,7 @@ import { reloadOnMissingChunks } from "./infrastructure/chunk-reload.ts";
 import { localDeviceState } from "./infrastructure/local-device-state.ts";
 import { localSettingsCopy } from "./infrastructure/local-settings-copy.ts";
 import { localWorkspaceLayout } from "./infrastructure/local-workspace-layout.ts";
+import { reloadPage, reloadPageAnyway } from "./infrastructure/page-reload.ts";
 import { sessionStore } from "./infrastructure/session-storage.ts";
 import { applyStartTheme } from "./infrastructure/start-theme.ts";
 import { watchServerVersions } from "./infrastructure/version-watcher.ts";
@@ -24,7 +25,6 @@ if (container === null) {
 /** Whether a newer build is running on the server (the UI offers a reload). */
 let reloadSuggested = false;
 const reloadListeners = new Set<() => void>();
-const reload = () => window.location.reload();
 
 const storage = sessionStore();
 reloadOnMissingChunks(storage);
@@ -34,7 +34,7 @@ const { client, platform } = appEnvironment();
 const settingsCopy = localSettingsCopy();
 applyStartTheme(settingsCopy, platform.deviceScreen());
 watchServerVersions(client, {
-  reload,
+  reload: reloadPage,
   storage,
   onReloadSuggested: () => {
     reloadSuggested = true;
@@ -61,7 +61,8 @@ function Root() {
       workspaceLayout={workspaceLayout}
       i18n={i18n}
       reloadSuggested={suggested}
-      onReload={reload}
+      onReload={reloadPage}
+      onReloadAnyway={reloadPageAnyway}
     />
   );
 }

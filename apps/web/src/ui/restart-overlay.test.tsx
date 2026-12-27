@@ -12,11 +12,17 @@ import { RestartOverlay } from "./restart-overlay.tsx";
 afterEach(cleanup);
 
 /** What the shell shows of a restart. */
-function Restarts({ onReload }: { readonly onReload: () => void }) {
+function Restarts(props: { readonly onReload: () => void; readonly onReloadAnyway?: () => void }) {
+  const { onReload, onReloadAnyway = () => undefined } = props;
   const restart = useRestart(onReload);
   return (
     <>
-      <ReloadBanner hasRestarted={restart === "stayed"} isSuggested={false} onReload={onReload} />
+      <ReloadBanner
+        hasRestarted={restart === "stayed"}
+        isSuggested={false}
+        onReload={onReload}
+        onReloadAnyway={onReloadAnyway}
+      />
       <RestartOverlay isShown={restart === "covered"} />
     </>
   );
@@ -41,7 +47,9 @@ const restartEvent = (state: RestartStateDto): CoreSignal => ({
 async function openWith(first: RestartStateDto) {
   const asked: ((state: RestartStateDto) => void)[] = [];
   let reloads = 0;
-  const { queryClient } = renderWithApp(<Restarts onReload={() => (reloads += 1)} />, {
+  let reloadsAnyway = 0;
+  const shell = <Restarts onReload={() => (reloads += 1)} onReloadAnyway={() => (reloadsAnyway += 1)} />;
+  const { queryClient } = renderWithApp(shell, {
     getRestartState: () =>
       new Promise((resolve) => {
         asked.push((value) => resolve({ ok: true, value }));
@@ -60,6 +68,7 @@ async function openWith(first: RestartStateDto) {
     },
     settle: () => act(() => new Promise((resolve) => setTimeout(resolve, 20))),
     reloads: () => reloads,
+    reloadsAnyway: () => reloadsAnyway,
   };
 }
 
@@ -157,7 +166,8 @@ describe("a restart in the shell (brief 11.11)", () => {
       const notice = screen.getByRole("status");
       expect(notice.textContent).toContain("fdash has restarted.");
       fireEvent.click(within(notice).getByRole("button", { name: "Reload" }));
-      expect(core.reloads()).toBe(2);
+      // The user was told to copy the text, so it does not hold the page any more.
+      expect([core.reloads(), core.reloadsAnyway()]).toEqual([1, 1]);
     } finally {
       vi.useRealTimers();
     }

@@ -25,6 +25,8 @@ import { ShellDialogs } from "./shell-dialogs.tsx";
 export interface AppShellProps extends ShellInputs {
   readonly reloadSuggested: boolean;
   readonly onReload: () => void;
+  /** Reloads also a page that has an unsent text. */
+  readonly onReloadAnyway: () => void;
 }
 
 /**
@@ -43,6 +45,7 @@ export function AppShell({
   windows,
   reloadSuggested,
   onReload,
+  onReloadAnyway,
 }: AppShellProps) {
   const shellState = useShell({ store, navigation, platform, deviceState, dragEnvironment, windows });
   const { t, workspace, shape, layout, data, settingsQuery, settings, roots, jobs, panels } = shellState;
@@ -100,6 +103,7 @@ export function AppShell({
                         hasRestarted={restart === "stayed"}
                         isSuggested={reloadSuggested}
                         onReload={onReload}
+                        onReloadAnyway={onReloadAnyway}
                       />
                     ),
                     drag,

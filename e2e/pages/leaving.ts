@@ -18,3 +18,22 @@ export async function stayWhenAsked(page: Page, leaving: () => Promise<void>): P
   await leaving();
   expect(await asked).toBe("beforeunload");
 }
+
+/** The page goes without a question. */
+export async function goWithoutQuestion(page: Page, leaving: () => Promise<void>): Promise<void> {
+  const asked: string[] = [];
+  page.on("dialog", (dialog) => {
+    asked.push(dialog.type());
+    void dialog.accept();
+  });
+  await leaving();
+  expect(asked).toEqual([]);
+}
+
+/**
+ * In the desktop app nobody is asked: the page stays at once. Playwright is told of a question all the same, and holds up a page
+ * whose question nobody takes.
+ */
+export function electronAnswersItself(page: Page): void {
+  page.on("dialog", (dialog) => void dialog.dismiss().catch(() => undefined));
+}
