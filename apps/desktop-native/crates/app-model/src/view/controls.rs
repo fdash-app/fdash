@@ -1,7 +1,7 @@
 //! What stands around the panels and over them: buttons, menus, the dialog, the message and the jobs.
 
 use super::{ActionView, EditedText, MenuView, MessageView};
-use crate::app::App;
+use crate::app::{App, MenuItem};
 use crate::catalogue::MenuKind;
 use crate::chord::KeyPress;
 use crate::dialog::{Dialog, DialogPart, Purpose};
@@ -55,6 +55,7 @@ impl App {
             MenuKind::Path => self.texts.get("menus.path"),
             MenuKind::App => self.texts.get("menus.app"),
             MenuKind::Sort => self.texts.get("menus.sort"),
+            MenuKind::Screen => self.texts.get("screens.rowActions"),
             MenuKind::Tab => {
                 let tab = menu.tab.as_deref().and_then(|id| self.workspace.find(id));
                 let name = tab
@@ -64,7 +65,25 @@ impl App {
             }
         };
         let locked = menu.tab.as_deref().and_then(|id| self.workspace.find(id));
-        let item = |command: &String| {
+        let item = |item: &MenuItem| {
+            let command = match item {
+                MenuItem::Command(command) => command,
+                MenuItem::Screen {
+                    text,
+                    is_enabled,
+                    is_checked,
+                    ..
+                } => {
+                    return ActionView {
+                        command: String::new(),
+                        text: text.clone(),
+                        icon: String::new(),
+                        hint: None,
+                        is_enabled: *is_enabled,
+                        is_checked: *is_checked,
+                    };
+                }
+            };
             let is_locked = locked.is_some_and(|tab| tab.locked);
             let text = (command == "tab.toggleLock").then(|| {
                 self.texts.get(if is_locked {
@@ -92,6 +111,7 @@ impl App {
         if let Some(dialog) = &self.dialog {
             let field = dialog.field.as_ref()?;
             return Some(EditedText {
+                key: field.label.clone(),
                 label: field.label.clone(),
                 selected: match dialog.purpose {
                     Purpose::Rename { .. } => 0..stem_length(&field.text),
@@ -99,23 +119,31 @@ impl App {
                 },
                 text: field.text.clone(),
                 is_focused: dialog.focus == DialogPart::Field,
+                is_multiline: false,
             });
         }
         if let Some(text) = &self.path_edit {
             return Some(EditedText {
+                key: "path".to_owned(),
                 label: self.texts.get("panel.pathInput"),
                 text: text.clone(),
                 selected: 0..text.len(),
                 is_focused: true,
+                is_multiline: false,
             });
+        }
+        if let Some(text) = self.screen_text(&self.workspace.active_tab().id) {
+            return Some(text);
         }
         let viewer = self.text_of(self.workspace.active)?;
         let (label, text) = viewer.text.field()?;
         Some(EditedText {
+            key: label.to_owned(),
             label: label.to_owned(),
             text: text.to_owned(),
             selected: 0..text.len(),
             is_focused: viewer.text.is_field_used(),
+            is_multiline: false,
         })
     }
 

@@ -11,8 +11,8 @@ use std::sync::Arc;
 
 use fdash_contracts::{
     ApiError, ConflictPolicyDto, FormValuesDto, JobDto, Json, ListingTag, PlanDto,
-    PluginCommandResultDto, PluginDto, PluginSettingsResponseDto, Record, RouteName,
-    TransferPlanRequestKind, UserSettingsDto, WireText,
+    PluginCommandResultDto, PluginDto, PluginSettingsResponseDto, Record, RouteName, ScreenMessage,
+    ScreenOpening, TransferPlanRequestKind, UserSettingsDto, WireText,
 };
 use fdash_domain::{EntryName, VfsPath};
 
@@ -102,6 +102,13 @@ pub enum PluginAsk {
         plugin: String,
         ask: PageAsk,
     },
+    /// A session of a described screen.
+    OfScreen {
+        plugin: String,
+        screen: String,
+        session: String,
+        ask: ScreenAsk,
+    },
     Settings(String),
     SaveSettings {
         plugin: String,
@@ -122,6 +129,13 @@ pub enum PluginAsk {
     /// A plan that a task left, to look at.
     Plan(String),
     DiscardPlan(String),
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum ScreenAsk {
+    Open(ScreenOpening),
+    Send(Vec<ScreenMessage>),
+    Close,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

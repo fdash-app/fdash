@@ -156,6 +156,7 @@ impl Shell {
                 }
                 Effect::Cancel(call) => (self.core)(CoreAsk::Cancel(call)),
                 Effect::CopyText(text) => cx.write_to_clipboard(ClipboardItem::new_string(text)),
+                Effect::OpenLink(address) => cx.open_url(&address),
                 Effect::SaveSession(session) => self.save(session, cx),
                 Effect::PostToPage { page, message } => cx.emit(PageWish::Post { page, message }),
                 Effect::FocusPage(page) => cx.emit(PageWish::Focus(page)),

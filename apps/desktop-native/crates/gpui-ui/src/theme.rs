@@ -82,6 +82,7 @@ tokens!(Sizes: Pixels, pixels, {
     radius_md = "radius-md",
     radius_lg = "radius-lg",
     control = "control-height",
+    text_area = "text-area-height",
     row = "row-height",
     icon = "icon-size",
     inline_icon = "inline-icon-size",

@@ -242,9 +242,12 @@ impl App {
 
     /// Shows a file in the other panel, so that its folder stays in sight.
     fn open_file(&mut self, side: Side, row: usize) {
-        let Some(path) = self.path_of(side, row) else {
-            return;
-        };
+        if let Some(path) = self.path_of(side, row) {
+            self.open_path(side, path);
+        }
+    }
+
+    pub(super) fn open_path(&mut self, side: Side, path: VfsPath) {
         let opener = self.workspace.panel(side).active().id.clone();
         let shows =
             |tab: &&Tab| matches!(&tab.content, TabContent::File { path: at, .. } if *at == path);

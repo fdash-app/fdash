@@ -9,6 +9,7 @@ mod images;
 mod jobs;
 mod keys;
 mod menus;
+mod message;
 mod page_acts;
 mod page_answers;
 mod page_calls;
@@ -19,6 +20,11 @@ mod pages;
 mod pointer;
 mod replies;
 mod run;
+mod screen_acts;
+mod screen_calls;
+mod screen_keys;
+mod screen_menus;
+mod screens;
 mod session;
 mod tabs;
 mod texts;
@@ -40,6 +46,7 @@ use crate::jobs::Jobs;
 use crate::listing::{Entry, NameOrder};
 use crate::panel::Panel;
 use crate::place::Place;
+use crate::screen_tab::LiveScreen;
 use crate::sides::Sides;
 use crate::tab::{Tab, TabId};
 use crate::text::TextViewer;
@@ -47,28 +54,16 @@ use crate::texts::Texts;
 use crate::workspace::{Side, Workspace};
 
 pub use event::{Effect, Event};
+pub(crate) use menus::MenuItem;
 pub use menus::OpenMenu;
+pub use message::{Message, MessageTone};
 pub use page_acts::PageAct;
 pub use pointer::{PointerButton, RowPress};
+pub use screen_acts::ScreenAct;
+pub(crate) use screen_acts::shown_value;
 
 /// Both panels are as wide.
 pub const HALF: f32 = 0.5;
-
-/// How long an information stays; an error stays until it is dismissed.
-const MESSAGE_MS: u64 = 5000;
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum MessageTone {
-    Info,
-    Error,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Message {
-    pub text: String,
-    pub tone: MessageTone,
-    until: Option<u64>,
-}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum ThemeChoice {
@@ -111,6 +106,7 @@ pub struct App {
     /// How sharp fitted images are, a setting of the plugin that shows them in the web app.
     image_level: SizeLevel,
     pub(crate) pages: pages::Pages,
+    pub(crate) screens: Vec<LiveScreen>,
     /// The tabs on screen after the last event, to see which came up.
     on_screen: Sides<TabId>,
     pub(crate) roots: Vec<Entry>,
@@ -164,6 +160,7 @@ impl App {
             images_shown: HashMap::new(),
             image_level: SizeLevel::default(),
             pages: pages::Pages::default(),
+            screens: Vec::new(),
             on_screen: Sides::default(),
             roots: Vec::new(),
             home: None,
@@ -214,6 +211,7 @@ impl App {
             Event::Text { side, act } => self.act_on_text(side, act),
             Event::Image { side, act } => self.act_on_image(side, act),
             Event::Page { page, act } => self.page_acted(page, act),
+            Event::Screen { side, act } => self.act_on_screen(side, act),
             Event::PageLook(look) => self.use_page_look(look),
             Event::Core(message) => self.told(*message),
             Event::Tick => {}
@@ -268,6 +266,7 @@ impl App {
         }
         self.settle_folders();
         self.settle_pages();
+        self.settle_screens();
         self.settle_page_tasks();
         self.settle_questions();
         self.settle_page_focus(is_from_user);
@@ -286,6 +285,7 @@ impl App {
             .into_iter()
             .chain(self.jobs.next_change(self.now))
             .chain(self.page_deadline())
+            .chain(self.next_screen_wake())
             .chain(texts.flatten().filter_map(TextViewer::next_wake))
             .min()
     }
@@ -307,11 +307,6 @@ impl App {
 
     pub fn text(&self, key: &str) -> String {
         self.texts.get(key)
-    }
-
-    fn tell(&mut self, text: String, tone: MessageTone) {
-        let until = (tone == MessageTone::Info).then_some(self.now + MESSAGE_MS);
-        self.message = Some(Message { text, tone, until });
     }
 
     fn next_id(&mut self) -> u64 {

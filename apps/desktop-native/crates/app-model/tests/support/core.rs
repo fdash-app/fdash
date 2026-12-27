@@ -85,6 +85,7 @@ impl Desk {
         while let Some(event) = events.pop() {
             for effect in self.app.handle(event, self.now) {
                 match effect {
+                    Effect::OpenLink(_) => {}
                     Effect::CopyText(text) => self.copied = Some(text),
                     Effect::SaveSession(text) => self.session = Some(text),
                     Effect::PostToPage { page, message } => self.posts.push((page, message)),

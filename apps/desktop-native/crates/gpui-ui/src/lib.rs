@@ -15,4 +15,4 @@ mod web;
 
 pub use fonts::ui_font;
 pub use shell::{CoreAsk, Shell, StoredSession};
-pub use views::{Root, ScreenView};
+pub use views::Root;

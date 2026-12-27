@@ -2,7 +2,7 @@
 
 use std::ops::Range;
 
-use gpui::{Bounds, Context, EntityInputHandler, Pixels, Point, UTF16Selection, Window, point};
+use gpui::{Bounds, Context, EntityInputHandler, Pixels, Point, UTF16Selection, Window};
 
 use super::TextField;
 
@@ -122,16 +122,12 @@ impl EntityInputHandler for TextField {
     fn bounds_for_range(
         &mut self,
         range: Range<usize>,
-        bounds: Bounds<Pixels>,
+        _: Bounds<Pixels>,
         _: &mut Window,
         _: &mut Context<Self>,
     ) -> Option<Bounds<Pixels>> {
         let range = self.range_byte_of_utf16(&range);
-        let (line, _) = self.layout.as_ref()?;
-        Some(Bounds::from_corners(
-            point(bounds.left() + line.x_for_index(range.start), bounds.top()),
-            point(bounds.left() + line.x_for_index(range.end), bounds.bottom()),
-        ))
+        self.lines.areas_of(&range).into_iter().next()
     }
 
     fn character_index_for_point(
@@ -140,7 +136,7 @@ impl EntityInputHandler for TextField {
         _: &mut Window,
         _: &mut Context<Self>,
     ) -> Option<usize> {
-        let offset = self.offset_at(position);
+        let offset = self.lines.offset_below(position);
         Some(self.to_utf16(offset))
     }
 }

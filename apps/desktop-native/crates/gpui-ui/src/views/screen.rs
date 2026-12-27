@@ -1,266 +1,171 @@
-//! Draws a screen a plugin describes. What its parts are is in the app model; here is only how they look.
+//! A described screen in a panel. What stands where and what a press does comes from the screen's model; here is only
+//! how it looks.
 
-use fdash_app_model::screen::{Element, Screen, ScreenAction, ScreenButton, Tone};
+mod bars;
+mod buttons;
+mod fields;
+mod parts;
+mod places;
+mod rows;
+mod table;
+mod texts;
+
+use fdash_app_model::screen::arrange::{Arranged, arranged};
+use fdash_app_model::screen::{Id, ScreenView};
+use fdash_app_model::view::ScreenPhase;
+use fdash_app_model::{App as Model, Event, LiveScreen, ScreenAct, Side, Spot};
 use gpui::{
-    AnyElement, ClickEvent, Context, Div, EventEmitter, FontWeight, Hsla, InteractiveElement as _,
-    IntoElement, ParentElement as _, Render, Role, SharedString, StatefulInteractiveElement as _,
-    Styled as _, Window, div, prelude::FluentBuilder as _, px,
+    AnyElement, App, ClickEvent, Context, Div, Entity, IntoElement, ParentElement as _,
+    ScrollHandle, SharedString, StatefulInteractiveElement as _, Styled as _, Window, div,
+    prelude::FluentBuilder as _,
 };
 
-mod fields;
-mod rows;
-
-use crate::kit::{ButtonLook, button, icon};
+use super::Root;
+use crate::kit::{ButtonLook, TextField, button};
 use crate::theme::Theme;
+pub use places::ScreenPlaces;
 
-pub struct ScreenView {
-    pub screen: Screen,
+/// What every part of the drawing needs.
+#[derive(Clone, Copy)]
+struct Draw<'a, 'b> {
+    root: &'a Root,
+    model: &'a Model,
+    screen: &'a LiveScreen,
+    view: &'a ScreenView,
+    side: Side,
     theme: Theme,
+    /// The field in use, when it is one of this screen.
+    field: Option<&'a Entity<TextField>>,
+    is_active: bool,
+    /// The column that the parts scroll with.
+    column: Option<&'a ScrollHandle>,
+    cx: &'a Context<'b, Root>,
 }
 
-impl EventEmitter<ScreenAction> for ScreenView {}
+pub fn screen(
+    root: &Root,
+    side: Side,
+    phase: ScreenPhase,
+    theme: &Theme,
+    cx: &Context<Root>,
+) -> AnyElement {
+    let is_open = match phase {
+        ScreenPhase::Ended {
+            text,
+            detail,
+            retry,
+        } => return ended(text, detail, retry, side, theme, cx),
+        ScreenPhase::Open => true,
+        ScreenPhase::Opening(text) => {
+            let is_drawn = root.model(cx).screen(side);
+            if is_drawn.is_none_or(|screen| screen.client.view().is_none()) {
+                let line = div().p_4().text_color(theme.colors.muted_fg);
+                return line.child(text).into_any_element();
+            }
+            false
+        }
+    };
+    let Some(draw) = Draw::of(root, side, theme, cx) else {
+        return div().into_any_element();
+    };
+    let Arranged {
+        blocks,
+        footer,
+        dialog,
+        primary,
+    } = arranged(&draw.view.screen);
+    let main = draw.column("main", &blocks, primary.as_ref(), draw.notices());
+    let covered =
+        fdash_app_model::screen::arrange::is_covered(&draw.view.screen, draw.screen.width());
+    let footer = footer.filter(|_| !covered);
+    div()
+        .relative()
+        .size_full()
+        .flex()
+        .flex_col()
+        .child(places::width_of_tab(side, draw.screen.width(), theme, cx))
+        .when(!is_open, |screen| screen.opacity(0.6))
+        .child(main)
+        .children(footer.map(|footer| draw.footer(&footer, primary.as_ref())))
+        .children(dialog.and_then(|dialog| draw.dialog(&dialog, primary.as_ref())))
+        .into_any_element()
+}
 
-impl ScreenView {
-    pub fn new(screen: Screen, theme: Theme) -> Self {
-        Self { screen, theme }
+fn ended(
+    text: String,
+    detail: String,
+    retry: String,
+    side: Side,
+    theme: &Theme,
+    cx: &Context<Root>,
+) -> AnyElement {
+    let act = ScreenAct::Retry;
+    let press = Root::on::<ClickEvent>(Event::Screen { side, act }, cx);
+    let retry = button("screen-retry", retry, ButtonLook::Primary, true, theme);
+    let detail = div().text_color(theme.colors.muted_fg).child(detail);
+    column()
+        .p_4()
+        .items_start()
+        .child(div().text_color(theme.colors.danger).child(text))
+        .child(detail)
+        .child(retry.on_click(press))
+        .into_any_element()
+}
+
+impl<'a, 'b> Draw<'a, 'b> {
+    /// `None` before the first drawing came.
+    fn of(root: &'a Root, side: Side, theme: &Theme, cx: &'a Context<'b, Root>) -> Option<Self> {
+        let model = root.model(cx);
+        let screen = model.screen(side)?;
+        let is_active = model.active_side() == side;
+        let field = root.field.as_ref().filter(|(key, _)| screen.is_key(key));
+        Some(Self {
+            root,
+            model,
+            screen,
+            view: screen.client.view()?,
+            side,
+            theme: *theme,
+            field: field.filter(|_| is_active).map(|(_, field)| field),
+            is_active,
+            column: None,
+            cx,
+        })
     }
 
-    fn all(&self, ids: &[String], cx: &Context<Self>) -> Vec<AnyElement> {
-        ids.iter().filter_map(|id| self.one(id, cx)).collect()
-    }
-
-    fn one(&self, id: &str, cx: &Context<Self>) -> Option<AnyElement> {
-        let Theme { colors, sizes } = self.theme;
-        let element = match self.screen.element(id)? {
-            Element::Group { children } => column().children(self.all(children, cx)),
-            Element::Section {
-                title,
-                children,
-                actions,
-            } => column()
-                .child(
-                    row()
-                        .child(
-                            div()
-                                .flex_1()
-                                .font_weight(FontWeight::BOLD)
-                                .child(title.clone()),
-                        )
-                        .children(self.all(actions, cx)),
-                )
-                .children(self.all(children, cx)),
-            Element::Split {
-                main,
-                details,
-                empty,
-            } => self.split(main, details.as_ref(), empty.as_deref(), cx),
-            Element::Toolbar { children } => row().flex_wrap().children(self.all(children, cx)),
-            Element::Footer { children } => row()
-                .justify_between()
-                .pt_2()
-                .border_t_1()
-                .border_color(colors.border)
-                .children(self.all(children, cx)),
-            Element::Dialog { title, children } => column()
-                .p_3()
-                .rounded(sizes.radius_lg)
-                .border_1()
-                .border_color(colors.accent)
-                .child(div().font_weight(FontWeight::BOLD).child(title.clone()))
-                .children(self.all(children, cx)),
-            Element::Text { text, .. } if text.is_empty() => return None,
-            Element::Text {
-                text,
-                is_quiet,
-                is_strong,
-                tone,
-            } => {
-                let color = tone.map(|tone| self.tone(tone).1);
-                div()
-                    .when(*is_quiet, |line| line.text_color(colors.muted_fg))
-                    .when(*is_strong, |line| line.font_weight(FontWeight::BOLD))
-                    .when_some(color, gpui::Styled::text_color)
-                    .child(text.clone())
-            }
-            Element::Banner {
-                tone,
-                text,
-                children,
-            } => {
-                let (sign, color) = self.tone(*tone);
-                row()
-                    .px_3()
-                    .py_2()
-                    .rounded(sizes.radius_md)
-                    .border_1()
-                    .border_color(color)
-                    .child(icon(sign, sizes.icon, color))
-                    .child(div().flex_1().child(text.clone()))
-                    .children(self.all(children, cx))
-            }
-            Element::Progress { label, share, .. } => self.progress(label, *share),
-            Element::Button(view) => {
-                let press = ScreenAction::Press {
-                    id: id.to_owned(),
-                    action: None,
-                };
-                self.button(id, view, press, cx)
-            }
-            Element::Link { label, .. } => div().text_color(colors.accent).child(label.clone()),
-            Element::TextField {
-                field,
-                value,
-                placeholder,
-            } => {
-                let is_empty = value.is_empty();
-                let shown = if is_empty {
-                    placeholder.clone().unwrap_or_default()
-                } else {
-                    value.clone()
-                };
-                let text = div()
-                    .when(is_empty, |text| text.text_color(colors.muted_fg))
-                    .child(shown);
-                self.field(field, self.input(field).min_w(px(220.0)).child(text))
-            }
-            Element::Checkbox { field, value } => {
-                let toggle = ScreenAction::Toggle {
-                    id: id.to_owned(),
-                    value: !value,
-                };
-                let mark = div()
-                    .size(sizes.icon)
-                    .rounded(sizes.radius_sm)
-                    .border_1()
-                    .border_color(colors.control_border);
-                let mark = mark.when(*value, |mark| {
-                    mark.bg(colors.accent)
-                        .child(icon("done", sizes.inline_icon, colors.accent_fg))
-                });
-                let check = div()
-                    .id(name(id))
-                    .role(Role::CheckBox)
-                    .aria_label(field.label.clone());
-                let check = check
-                    .on_click(Self::tells(toggle, cx))
-                    .flex()
-                    .items_center()
-                    .gap_2();
-                div().child(check.child(mark).child(field.label.clone()))
-            }
-            Element::Select {
-                field,
-                value,
-                options,
-            } => {
-                let chosen = options.iter().find(|(key, _)| key == value);
-                let chosen = chosen.map(|(_, label)| label.clone()).unwrap_or_default();
-                let input = self.input(field).min_w(px(160.0)).justify_between();
-                self.field(
-                    field,
-                    input
-                        .child(chosen)
-                        .child(icon("expand", sizes.inline_icon, colors.muted_fg)),
-                )
-            }
-            Element::Filter { value, options, .. } => self.filter(id, value, options, cx),
-            Element::Table(table) => self.table(id, table, cx),
-            Element::Cards { label, items } => {
-                let cards = items
-                    .iter()
-                    .map(|card| self.card(id, card, cx).into_any_element());
-                column()
-                    .child(div().font_weight(FontWeight::BOLD).child(label.clone()))
-                    .children(cards)
-            }
-            Element::Facts { items } => {
-                column().gap_1().children(items.iter().map(|(term, value)| {
-                    let term = div()
-                        .w(px(120.0))
-                        .text_color(colors.muted_fg)
-                        .child(term.clone());
-                    row().child(term).child(value.clone())
-                }))
-            }
-            Element::Unknown => return None,
-        };
-        Some(element.into_any_element())
-    }
-
-    fn tells(
-        action: ScreenAction,
-        cx: &Context<Self>,
-    ) -> impl Fn(&ClickEvent, &mut Window, &mut gpui::App) + 'static {
-        cx.listener(move |_, _: &ClickEvent, _, cx| cx.emit(action.clone()))
-    }
-
-    /// The sign and the colour of a meaning: never the colour alone.
-    fn tone(&self, tone: Tone) -> (&'static str, Hsla) {
-        let colors = self.theme.colors;
-        match tone {
-            Tone::Info => ("info", colors.accent),
-            Tone::Success => ("done", colors.accent),
-            Tone::Warning => ("partial", colors.job_partial_fg),
-            Tone::Error => ("error", colors.danger),
-            Tone::Quiet => ("info", colors.muted_fg),
+    fn event(&self, act: ScreenAct) -> Event {
+        Event::Screen {
+            side: self.side,
+            act,
         }
     }
 
-    /// Beside each other; a narrow window would need the details over the list.
-    fn split(
-        &self,
-        main: &[String],
-        details: Option<&(String, Vec<String>)>,
-        empty: Option<&str>,
-        cx: &Context<Self>,
-    ) -> Div {
-        let colors = self.theme.colors;
-        let half = || column().w_1_2().min_w_0();
-        let side = match (details, empty) {
-            (Some((title, children)), _) => {
-                let title = div()
-                    .text_size(px(16.0))
-                    .font_weight(FontWeight::BOLD)
-                    .child(title.clone());
-                Some(half().child(title).children(self.all(children, cx)))
-            }
-            (None, Some(empty)) => Some(half().text_color(colors.muted_fg).child(empty.to_owned())),
-            (None, None) => None,
-        };
-        let side = side.map(|side| side.pl_3().border_l_1().border_color(colors.border));
-        div()
-            .flex_1()
-            .flex()
-            .gap_3()
-            .child(half().flex_1().children(self.all(main, cx)))
-            .children(side)
+    fn on<E: 'static>(&self, act: ScreenAct) -> impl Fn(&E, &mut Window, &mut App) + 'static {
+        Root::on::<E>(self.event(act), self.cx)
     }
 
-    fn button(
+    fn on_at_pointer<E: 'static>(
         &self,
-        id: &str,
-        view: &ScreenButton,
-        press: ScreenAction,
-        cx: &Context<Self>,
-    ) -> Div {
-        let look = match (view.is_primary, view.is_danger) {
-            (_, true) => ButtonLook::Danger,
-            (true, _) => ButtonLook::Primary,
-            _ => ButtonLook::Plain,
-        };
-        let text = if view.is_busy {
-            format!("{} …", view.label)
-        } else {
-            view.label.clone()
-        };
-        let is_ready = view.is_ready();
-        let body = button(name(id), text, look, false, &self.theme)
-            .when(!is_ready, |button| button.opacity(0.5))
-            .when(is_ready, |button| button.on_click(Self::tells(press, cx)));
-        let error = view.error.clone();
-        row()
-            .child(body)
-            .children(error.map(|error| div().text_color(self.theme.colors.danger).child(error)))
+        act: ScreenAct,
+    ) -> impl Fn(&E, &mut Window, &mut App) + 'static {
+        Root::on_at_pointer::<E>(self.event(act), self.cx)
+    }
+
+    fn has_focus(&self, spot: &Spot) -> bool {
+        self.is_active && self.screen.has_focus(spot)
+    }
+
+    fn has_part_focus(&self, id: &Id) -> bool {
+        self.has_focus(&Spot::Part(id.clone()))
+    }
+
+    /// Remembers where the place with the focus is, and scrolls to it once.
+    fn mark(&self, is_focused: bool) -> Option<impl IntoElement + use<>> {
+        is_focused.then(|| self.root.screens.mark(self.screen, self.column, self.cx))
+    }
+
+    fn text(&self, key: &str) -> String {
+        self.model.text(key)
     }
 }
 
@@ -272,26 +177,7 @@ fn row() -> Div {
     div().flex().items_center().gap_2()
 }
 
-fn name(id: &str) -> SharedString {
-    id.to_owned().into()
-}
-
-impl Render for ScreenView {
-    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let Theme { colors, sizes } = self.theme;
-        window.set_rem_size(sizes.font);
-        div()
-            .id("screen")
-            .role(Role::Main)
-            .size_full()
-            .p_3()
-            .flex()
-            .flex_col()
-            .gap_3()
-            .overflow_y_scroll()
-            .bg(colors.surface)
-            .text_color(colors.fg)
-            .text_size(sizes.font)
-            .children(self.all(self.screen.root(), cx))
-    }
+/// The name of an element for GPUI; `part` tells the parts of one element.
+fn name(id: &Id, part: impl std::fmt::Display) -> SharedString {
+    format!("{} {part}", id.to_string_lossy()).into()
 }

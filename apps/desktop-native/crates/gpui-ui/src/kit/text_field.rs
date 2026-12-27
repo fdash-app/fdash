@@ -1,21 +1,21 @@
-//! A field for one line of text: caret, selection, clipboard, and the input methods of the system through GPUI's
+//! A field for one line of text or several: caret, selection, clipboard, and the input methods of the system through GPUI's
 //! `EntityInputHandler`. Made after GPUI's own example `input.rs` (Apache-2.0).
 
 mod element;
 mod input_handler;
+mod lines;
+mod render;
 
 use std::ops::Range;
 
 use gpui::{
-    App, Bounds, ClipboardItem, Context, CursorStyle, EventEmitter, FocusHandle, Focusable,
-    InteractiveElement as _, IntoElement, KeyBinding, MouseButton, MouseDownEvent, MouseMoveEvent,
-    MouseUpEvent, ParentElement as _, Pixels, Point, Render, Role, ShapedLine, SharedString,
-    StatefulInteractiveElement as _, Styled as _, Window, actions, div,
+    App, ClipboardItem, Context, EventEmitter, FocusHandle, Focusable, KeyBinding, MouseDownEvent,
+    MouseMoveEvent, MouseUpEvent, Pixels, Point, SharedString, Window, actions,
 };
 use unicode_segmentation::UnicodeSegmentation as _;
 
 use crate::theme::Theme;
-use element::TextElement;
+use lines::Lines;
 
 actions!(
     text_field,
@@ -31,6 +31,11 @@ actions!(
         End,
         SelectHome,
         SelectEnd,
+        Up,
+        Down,
+        SelectUp,
+        SelectDown,
+        NewLine,
         Paste,
         Cut,
         Copy
@@ -38,6 +43,8 @@ actions!(
 );
 
 const CONTEXT: &str = "TextField";
+/// Of the keys that only a field of several lines has.
+const MULTILINE: &str = "TextField && multiline";
 
 /// The text is another one now.
 pub struct TextFieldEvent(pub String);
@@ -51,7 +58,10 @@ pub struct TextField {
     is_reversed: bool,
     /// What an input method is still composing.
     marked: Option<Range<usize>>,
-    layout: Option<(ShapedLine, Bounds<Pixels>)>,
+    lines: Lines,
+    /// How far the text is moved to the left and up.
+    scroll: Point<Pixels>,
+    is_multiline: bool,
     is_selecting: bool,
     theme: Theme,
 }
@@ -78,6 +88,12 @@ impl TextField {
             KeyBinding::new("end", End, context),
             KeyBinding::new("shift-home", SelectHome, context),
             KeyBinding::new("shift-end", SelectEnd, context),
+            KeyBinding::new("up", Up, Some(MULTILINE)),
+            KeyBinding::new("down", Down, Some(MULTILINE)),
+            KeyBinding::new("shift-up", SelectUp, Some(MULTILINE)),
+            KeyBinding::new("shift-down", SelectDown, Some(MULTILINE)),
+            KeyBinding::new("enter", NewLine, Some(MULTILINE)),
+            KeyBinding::new("shift-enter", NewLine, Some(MULTILINE)),
             KeyBinding::new("ctrl-a", SelectAll, context),
             KeyBinding::new("ctrl-v", Paste, context),
             KeyBinding::new("ctrl-c", Copy, context),
@@ -90,6 +106,7 @@ impl TextField {
         label: String,
         text: String,
         selected: Range<usize>,
+        is_multiline: bool,
         theme: Theme,
         cx: &mut Context<Self>,
     ) -> Self {
@@ -100,7 +117,9 @@ impl TextField {
             content: text.into(),
             is_reversed: false,
             marked: None,
-            layout: None,
+            lines: Lines::default(),
+            scroll: Point::default(),
+            is_multiline,
             is_selecting: false,
             theme,
         }
@@ -205,17 +224,22 @@ impl TextField {
         }
     }
 
-    fn offset_at(&self, position: Point<Pixels>) -> usize {
-        let Some((line, bounds)) = &self.layout else {
-            return 0;
-        };
-        line.closest_index_for_x(position.x - bounds.left())
+    /// The beginning or the end of the row of the caret.
+    fn end_of_row(&self, is_end: bool) -> usize {
+        let mut place = self.lines.place_of(self.caret());
+        place.x = if is_end { Pixels::MAX } else { Pixels::ZERO };
+        self.lines.offset_at(place)
+    }
+
+    fn row_from_caret(&self, rows: f32) -> usize {
+        let caret = self.caret();
+        self.lines.row_from(caret, rows).unwrap_or(caret)
     }
 
     fn pressed(&mut self, event: &MouseDownEvent, window: &mut Window, cx: &mut Context<Self>) {
         window.focus(&self.focus, cx);
         self.is_selecting = true;
-        let offset = self.offset_at(event.position);
+        let offset = self.lines.offset_below(event.position);
         if event.click_count > 1 {
             self.move_to(0, window, cx);
             self.select_to(self.content.len(), window, cx);
@@ -228,104 +252,11 @@ impl TextField {
 
     fn dragged(&mut self, event: &MouseMoveEvent, window: &mut Window, cx: &mut Context<Self>) {
         if self.is_selecting {
-            self.select_to(self.offset_at(event.position), window, cx);
+            self.select_to(self.lines.offset_below(event.position), window, cx);
         }
     }
 
     fn released(&mut self, _: &MouseUpEvent, _: &mut Window, _: &mut Context<Self>) {
         self.is_selecting = false;
-    }
-}
-
-impl Render for TextField {
-    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let Theme { colors, sizes } = self.theme;
-        let is_focused = self.focus.is_focused(window);
-        div()
-            .id("text-field")
-            .role(Role::TextInput)
-            .aria_label(self.label.clone())
-            .aria_value(self.content.clone())
-            .key_context(CONTEXT)
-            .track_focus(&self.focus)
-            .cursor(CursorStyle::IBeam)
-            .on_action(cx.listener(|field, _: &Backspace, window, cx| {
-                field.erase_to(field.before(field.caret()), window, cx);
-            }))
-            .on_action(cx.listener(|field, _: &Delete, window, cx| {
-                field.erase_to(field.after(field.caret()), window, cx);
-            }))
-            .on_action(cx.listener(|field, _: &Left, window, cx| {
-                let is_empty = field.selected.is_empty();
-                let to = if is_empty {
-                    field.before(field.caret())
-                } else {
-                    field.selected.start
-                };
-                field.move_to(to, window, cx);
-            }))
-            .on_action(cx.listener(|field, _: &Right, window, cx| {
-                let is_empty = field.selected.is_empty();
-                let to = if is_empty {
-                    field.after(field.caret())
-                } else {
-                    field.selected.end
-                };
-                field.move_to(to, window, cx);
-            }))
-            .on_action(cx.listener(|field, _: &SelectLeft, window, cx| {
-                field.select_to(field.before(field.caret()), window, cx);
-            }))
-            .on_action(cx.listener(|field, _: &SelectRight, window, cx| {
-                field.select_to(field.after(field.caret()), window, cx);
-            }))
-            .on_action(cx.listener(|field, _: &Home, window, cx| field.move_to(0, window, cx)))
-            .on_action(cx.listener(|field, _: &End, window, cx| {
-                field.move_to(field.content.len(), window, cx);
-            }))
-            .on_action(
-                cx.listener(|field, _: &SelectHome, window, cx| field.select_to(0, window, cx)),
-            )
-            .on_action(cx.listener(|field, _: &SelectEnd, window, cx| {
-                field.select_to(field.content.len(), window, cx);
-            }))
-            .on_action(cx.listener(|field, _: &SelectAll, window, cx| {
-                field.move_to(0, window, cx);
-                field.select_to(field.content.len(), window, cx);
-            }))
-            .on_action(cx.listener(|field, _: &Paste, window, cx| {
-                if let Some(text) = cx.read_from_clipboard().and_then(|item| item.text()) {
-                    field.replace(None, &text.replace(['\r', '\n'], " "), window, cx);
-                }
-            }))
-            .on_action(cx.listener(|field, _: &Copy, _, cx| field.copy_selected(cx)))
-            .on_action(cx.listener(|field, _: &Cut, window, cx| {
-                field.copy_selected(cx);
-                field.replace(None, "", window, cx);
-            }))
-            .on_mouse_down(MouseButton::Left, cx.listener(Self::pressed))
-            .on_mouse_up(MouseButton::Left, cx.listener(Self::released))
-            .on_mouse_up_out(MouseButton::Left, cx.listener(Self::released))
-            .on_mouse_move(cx.listener(Self::dragged))
-            .w_full()
-            .h(sizes.control)
-            .px_1p5()
-            .flex()
-            .items_center()
-            .overflow_hidden()
-            .bg(colors.surface)
-            .text_color(colors.fg)
-            .rounded(sizes.radius_md)
-            .border_1()
-            .border_color(if is_focused {
-                colors.focus_ring
-            } else {
-                colors.control_border
-            })
-            .child(TextElement::new(
-                cx.entity(),
-                colors.accent,
-                colors.selected_bg,
-            ))
     }
 }

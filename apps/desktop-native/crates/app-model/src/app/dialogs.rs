@@ -74,6 +74,13 @@ impl App {
             .unwrap_or_default();
         let request = match purpose {
             Purpose::Info => return self.dialog = None,
+            Purpose::Press { tab, press } => {
+                self.dialog = None;
+                if let Some(screen) = self.screen_mut(&tab) {
+                    screen.act(press);
+                }
+                return;
+            }
             Purpose::Answer { job, question } => {
                 let applies_to_all = dialog.check.as_ref().is_some_and(|check| check.is_on);
                 let answer = answer_to(&question, button, applies_to_all);

@@ -2,13 +2,14 @@
 
 use fdash_contracts::{
     FileHintsBody, FileHintsBodyItemsItem, FileHintsResponse, FrameFileUrlResult, FrameRendition,
-    InvokePluginCommandRequestDto, Json, ListPluginsResponse, PluginFileUrlResponse,
-    PluginSettingsPatchDto, PluginSettingsResponseDto, Record, RenditionHintState, RouteName,
-    SetPluginDataRequest, StartPluginTaskRequest, VfsPathDto, Wire as _, WireText,
+    InvokePluginCommandRequestDto, Json, ListPluginsResponse, OpenPluginScreenRequest,
+    PluginFileUrlResponse, PluginSettingsPatchDto, PluginSettingsResponseDto, Record,
+    RenditionHintState, RouteName, SendScreenMessagesRequest, SetPluginDataRequest,
+    StartPluginTaskRequest, VfsPathDto, Wire as _, WireText,
 };
 
 use super::exchange::parse;
-use super::{CoreFailure, CoreReply, CoreRequest, PluginAsk};
+use super::{CoreFailure, CoreReply, CoreRequest, PluginAsk, ScreenAsk};
 use crate::page::{DataCall, PAGE_API, PageAsk, encoded};
 use crate::path_dto::{from_dto, to_dto};
 
@@ -105,6 +106,31 @@ pub(super) fn request(ask: &PluginAsk, key: &str) -> CoreRequest {
         PluginAsk::Plan(plan) => route(RouteName::GetPlan, plan).request(None),
         PluginAsk::DiscardPlan(plan) => route(RouteName::DiscardPlan, plan).request(Some(key)),
         PluginAsk::OfPage { plugin, ask } => of_page(plugin, ask, key),
+        PluginAsk::OfScreen {
+            plugin,
+            screen,
+            session,
+            ask,
+        } => {
+            let of_screen = |name| route(name, plugin).param("screenId", screen.as_str());
+            let session = session.clone();
+            match ask {
+                ScreenAsk::Open(opening) => {
+                    let opening = opening.clone();
+                    let body = OpenPluginScreenRequest { session, opening };
+                    of_screen(RouteName::OpenPluginScreen).body(body.to_json())
+                }
+                ScreenAsk::Send(messages) => {
+                    let messages = messages.clone();
+                    let body = SendScreenMessagesRequest { session, messages };
+                    of_screen(RouteName::SendScreenMessages).body(body.to_json())
+                }
+                ScreenAsk::Close => {
+                    of_screen(RouteName::ClosePluginScreen).query("session", Some(session.into()))
+                }
+            }
+            .request(Some(key))
+        }
     }
 }
 
@@ -195,7 +221,9 @@ pub(super) fn answer(ask: &PluginAsk, json: Json) -> Result<CoreReply, CoreFailu
         PluginAsk::RunCommand { .. } => CoreReply::Outcome(Box::new(parse(json)?)),
         PluginAsk::Plan(_) => CoreReply::PlanToReview(Box::new(parse(json)?)),
         PluginAsk::OfPage { ask, .. } => of_page_answered(ask, json)?,
-        PluginAsk::CancelForm { .. } | PluginAsk::DiscardPlan(_) => CoreReply::Done,
+        PluginAsk::CancelForm { .. } | PluginAsk::DiscardPlan(_) | PluginAsk::OfScreen { .. } => {
+            CoreReply::Done
+        }
     })
 }
 

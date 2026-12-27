@@ -21,6 +21,10 @@ pub use keeper::{Keeper, LiveFrame, PageKey};
 pub use keys::{PageKind, page_keys};
 pub(crate) use look::encoded;
 pub use look::{PAGE_API, PAGE_ORIGIN, PAGE_TOKENS, theme_fragment};
+pub(crate) use news::{JobNews, PageJobs};
 pub use news::{page_job, page_jobs};
 pub use settings::{page_settings, page_settings_problem};
-pub use viewers::{PageOption, last_extension, mime_type_of, own_page, viewer, viewers_for};
+pub use viewers::{
+    PageOption, ScreenOption, last_extension, mime_type_of, own_page, own_screen, viewer,
+    viewers_for,
+};

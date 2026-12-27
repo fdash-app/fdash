@@ -83,7 +83,9 @@ impl App {
         if chord == "Escape" && self.are_jobs_open {
             self.are_jobs_open = false;
         } else if is_page {
-            self.key_beside_page(chord);
+            if !self.screen_key(press, chord) {
+                self.key_beside_page(chord);
+            }
         } else if !self.text_mut(side).is_some_and(|text| text.key(chord))
             && !self.image_mut(side).is_some_and(|image| image.key(press))
         {
@@ -169,6 +171,8 @@ impl App {
             field.text = text;
         } else if let Some(path) = &mut self.path_edit {
             *path = text;
+        } else if self.active_screen().is_some() {
+            self.screen_typed(&text);
         } else if let Some(viewer) = self.text_mut(self.workspace.active) {
             viewer.text.edited(text);
         }

@@ -1,20 +1,31 @@
 //! Menus as data: the commands of a kind that make sense now, and the row the keys are on.
 
-use super::App;
+use super::{App, ScreenAct};
 use crate::catalogue::MenuKind;
 use crate::chord::KeyPress;
 use crate::folder::SortKey;
 use crate::tab::TabId;
 use crate::workspace::Side;
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
+pub(crate) enum MenuItem {
+    Command(String),
+    Screen {
+        text: String,
+        is_enabled: bool,
+        is_checked: Option<bool>,
+        act: ScreenAct,
+    },
+}
+
+#[derive(Debug, Clone, PartialEq)]
 pub struct OpenMenu {
     pub kind: MenuKind,
     /// The panel it belongs to.
     pub side: Side,
     /// The tab it is about; else the active one.
     pub(crate) tab: Option<TabId>,
-    pub(crate) items: Vec<String>,
+    pub(crate) items: Vec<MenuItem>,
     pub(crate) focused: Option<usize>,
 }
 
@@ -27,8 +38,29 @@ impl App {
             items.insert(1, "jobs.toggle".to_owned());
             items.splice(2..2, self.page_commands());
         }
-        let is_enabled = |command: &String| self.is_enabled_for(command, tab.as_deref());
-        let focused = items.iter().position(is_enabled);
+        let items = items.into_iter().map(MenuItem::Command).collect();
+        self.show_menu(kind, side, tab, items);
+    }
+
+    pub(super) fn show_menu(
+        &mut self,
+        kind: MenuKind,
+        side: Side,
+        tab: Option<TabId>,
+        items: Vec<MenuItem>,
+    ) {
+        let is_enabled = |item: &MenuItem| self.is_item_enabled(item, tab.as_deref());
+        let checked = |item: &MenuItem| {
+            matches!(
+                item,
+                MenuItem::Screen {
+                    is_checked: Some(true),
+                    ..
+                }
+            )
+        };
+        let focused = items.iter().position(checked);
+        let focused = focused.or_else(|| items.iter().position(is_enabled));
         self.menu = focused.map(|focused| OpenMenu {
             kind,
             side,
@@ -38,6 +70,13 @@ impl App {
         });
     }
 
+    fn is_item_enabled(&self, item: &MenuItem, tab: Option<&str>) -> bool {
+        match item {
+            MenuItem::Command(command) => self.is_enabled_for(command, tab),
+            MenuItem::Screen { is_enabled, .. } => *is_enabled,
+        }
+    }
+
     /// The next row a key can go to, around the ends; rows that do nothing now are passed over.
     fn menu_row(&self, from: usize, forward: bool) -> Option<usize> {
         let menu = self.menu.as_ref()?;
@@ -45,7 +84,7 @@ impl App {
         let step = if forward { 1 } else { count.saturating_sub(1) };
         let rows = (1..=count).map(|times| (from + times * step) % count);
         let mut rows = rows.filter_map(|row| Some((row, menu.items.get(row)?)));
-        let found = rows.find(|(_, command)| self.is_enabled_for(command, menu.tab.as_deref()));
+        let found = rows.find(|(_, item)| self.is_item_enabled(item, menu.tab.as_deref()));
         found.map(|(row, _)| row)
     }
 
@@ -103,14 +142,15 @@ impl App {
         let Some(menu) = self.menu.clone() else {
             return;
         };
-        let is_enabled = |command: &&String| self.is_enabled_for(command, menu.tab.as_deref());
-        let Some(command) = menu.items.get(index).filter(is_enabled) else {
+        let is_enabled = |item: &&MenuItem| self.is_item_enabled(item, menu.tab.as_deref());
+        let Some(item) = menu.items.get(index).filter(is_enabled) else {
             return;
         };
         self.menu = None;
-        match (menu.kind, &menu.tab) {
-            (MenuKind::Tab, Some(tab)) => self.run_tab(command, tab),
-            _ => self.run(command),
+        match (item, &menu.tab) {
+            (MenuItem::Screen { act, .. }, _) => self.act_on_screen(menu.side, act.clone()),
+            (MenuItem::Command(command), Some(tab)) => self.run_tab(command, tab),
+            (MenuItem::Command(command), None) => self.run(command),
         }
     }
 

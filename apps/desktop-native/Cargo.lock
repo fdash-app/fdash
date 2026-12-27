@@ -1602,6 +1602,7 @@ dependencies = [
  "fdash-contracts",
  "fdash-domain",
  "fdash-json",
+ "fdash-screen-model",
  "fdash-text-grid",
  "fdash-text-model",
  "icu_collator",

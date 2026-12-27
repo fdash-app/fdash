@@ -1,7 +1,7 @@
 //! The whole window: its layout, and the little state only a drawing has (scroll positions, the text field in use, the
 //! place of a menu).
 
-use fdash_app_model::{App as Model, Event, RowPress, Side, Sides, ThemeChoice};
+use fdash_app_model::{App as Model, Event, RowPress, ScreenAct, Side, Sides, ThemeChoice};
 use gpui::{
     AppContext as _, Context, Entity, FocusHandle, Focusable as _, Font, InteractiveElement as _,
     IntoElement, KeyDownEvent, KeyUpEvent, MouseButton, ParentElement as _, Pixels, Point, Render,
@@ -10,6 +10,7 @@ use gpui::{
 };
 
 use super::image::ImageHold;
+use super::screen::ScreenPlaces;
 use super::split::{self, Halves};
 use super::text::TextHold;
 use super::{bars, dialog, header, jobs, list, menu, panel};
@@ -38,7 +39,7 @@ pub struct Root {
     font: SharedString,
     pub(super) fixed_font: Font,
     pub(super) lists: Sides<ListPlace>,
-    /// The field in use with its label, which tells one use from the next.
+    /// The field in use with its key, which tells one use from the next.
     pub(super) field: Option<(String, Entity<TextField>)>,
     /// Where the pointer opened the menu; without it a menu opens at the cursor.
     pub(super) pointer: Option<Point<Pixels>>,
@@ -48,6 +49,7 @@ pub struct Root {
     pub(super) dragged_split: Option<f32>,
     pub(super) text_hold: Option<TextHold>,
     pub(super) image_hold: Option<ImageHold>,
+    pub(super) screens: ScreenPlaces,
     pub(crate) pictures: Pictures,
     pub(crate) web: Entity<WebLayer>,
 }
@@ -103,6 +105,7 @@ impl Root {
             dragged_split: None,
             text_hold: None,
             image_hold: None,
+            screens: ScreenPlaces::default(),
             pictures: Pictures::default(),
             web,
         }
@@ -166,6 +169,7 @@ impl Root {
             }
         }
         self.follow_pictures(&bodies, window, cx);
+        self.follow_screens(cx);
         self.follow_field(window, cx);
         self.follow_look(window, cx);
         self.web.update(cx, |web, cx| web.follow(window, cx));
@@ -190,10 +194,7 @@ impl Root {
             return;
         };
         let theme = self.theme(window, cx);
-        let known = self
-            .field
-            .as_ref()
-            .filter(|(label, _)| *label == edited.label);
+        let known = self.field.as_ref().filter(|(key, _)| *key == edited.key);
         let field = if let Some((_, field)) = known {
             field.clone()
         } else {
@@ -203,6 +204,7 @@ impl Root {
                     label,
                     edited.text.clone(),
                     edited.selected.clone(),
+                    edited.is_multiline,
                     theme,
                     cx,
                 )
@@ -224,7 +226,7 @@ impl Root {
         if !focus.is_focused(window) {
             window.focus(&focus, cx);
         }
-        self.field = Some((edited.label, field));
+        self.field = Some((edited.key, field));
     }
 
     fn key_pressed(&mut self, event: &KeyDownEvent, _: &mut Window, cx: &mut Context<Self>) {
@@ -244,6 +246,15 @@ impl Root {
         cx.stop_propagation();
         self.pointer = None;
         self.tell_rows_seen(cx);
+        let is_paste = matches!(chord.as_str(), "Ctrl+V" | "Shift+Insert");
+        if is_paste && self.model(cx).takes_paste() {
+            if let Some(text) = cx.read_from_clipboard().and_then(|item| item.text()) {
+                let side = self.model(cx).active_side();
+                let act = ScreenAct::Pasted(text);
+                self.send(Event::Screen { side, act }, cx);
+            }
+            return;
+        }
         self.send(Event::Key(press), cx);
     }
 

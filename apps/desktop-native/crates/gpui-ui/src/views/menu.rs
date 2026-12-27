@@ -98,7 +98,9 @@ fn row(
                 mark.child(icon("done", sizes.inline_icon, colors.accent))
             }))
         })
-        .child(icon(&item.icon, sizes.icon, color))
+        .when(!item.icon.is_empty(), |row| {
+            row.child(icon(&item.icon, sizes.icon, color))
+        })
         .child(div().flex_1().whitespace_nowrap().child(item.text))
         .children(item.hint.map(|hint| {
             div()
@@ -122,6 +124,9 @@ fn place(
     }
     if let Some(pointer) = root.pointer {
         return pointer;
+    }
+    if kind == MenuKind::Screen {
+        return root.screens.spot.get().bottom_left();
     }
     let scroll = root.lists.get(side).scroll.0.borrow();
     let list = scroll.base_handle.bounds();

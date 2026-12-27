@@ -74,6 +74,7 @@ fn panel(app: &App, side: Side, width: usize, rows: usize) -> Vec<String> {
     let mut body = match app.body(side) {
         BodyView::Notice { text, detail } => [Some(text), detail].into_iter().flatten().collect(),
         BodyView::Page { .. } => vec!["A page needs a browser.".to_owned()],
+        BodyView::Screen(_) => vec!["A screen of a plugin is not drawn here.".to_owned()],
         BodyView::Image(image) => image_lines(&image),
         BodyView::Text(text) => text_lines(&text),
         BodyView::List { cursor, .. } => {

@@ -13,7 +13,7 @@ use gpui::{
 
 use super::Root;
 use super::panel::COLUMNS;
-use super::{image, text};
+use super::{image, screen, text};
 use crate::kit::{ButtonLook, button, icon, scrollbar};
 use crate::theme::Theme;
 use crate::web::stage;
@@ -119,6 +119,9 @@ pub fn body(
                 Some((text, retry)) => frame.child(page_problem(page, text, retry, theme, cx)),
                 None => frame.child(stage(root, page, cx)),
             };
+        }
+        BodyView::Screen(phase) => {
+            return frame.child(screen::screen(root, side, phase, theme, cx));
         }
         BodyView::Image(body) => {
             return frame.child(image::image(root, side, *body, theme, cx));
@@ -253,7 +256,7 @@ fn row(
 }
 
 /// Behind the row's content, so that it moves nothing.
-fn cursor(is_active: bool, theme: &Theme) -> Div {
+pub(super) fn cursor(is_active: bool, theme: &Theme) -> Div {
     let colors = theme.colors;
     let frame = div().absolute().inset_0().border_1();
     if is_active {

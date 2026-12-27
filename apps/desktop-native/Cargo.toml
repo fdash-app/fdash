@@ -26,6 +26,7 @@ fdash-core-link = { path = "crates/core-link" }
 fdash-contracts = { path = "../../rust/crates/contracts" }
 fdash-domain = { path = "../../rust/crates/domain" }
 fdash-web-engine = { path = "crates/web-engine" }
+fdash-screen-model = { path = "crates/screen-model" }
 fdash-text-model = { path = "crates/text-model" }
 fdash-text-grid = { path = "crates/text-grid" }
 fdash-web-view = { path = "crates/web-view" }

@@ -14,7 +14,7 @@ use crate::core_call::{CoreFailure, CoreReply, PluginAsk};
 use crate::folder::RowName;
 use crate::jobs::{LabelForm, job_label};
 use crate::listing::RowKind;
-use crate::page::{PageAnswer, PageOption, failure, own_page};
+use crate::page::{PageAnswer, failure, own_page, own_screen};
 use crate::path_dto::{from_dto, to_dto};
 use crate::place::last_name;
 use crate::tab::{OwnPage, Tab, TabContent, TabId};
@@ -31,9 +31,7 @@ impl App {
         let commands = plugins.flat_map(|plugin| &plugin.commands);
         let ids = commands.filter(|command| {
             let page = command.page.as_ref();
-            page.is_some_and(|page| {
-                own_page(&self.pages.plugins, &page.to_string_lossy()).is_some()
-            })
+            page.is_some_and(|page| self.known_page(&page.to_string_lossy()).is_some())
         });
         ids.map(|command| format!("{PLUGIN_COMMAND}{}", command.id.to_string_lossy()))
             .collect()
@@ -54,9 +52,15 @@ impl App {
         Some(command.title.to_string_lossy().into_owned())
     }
 
-    fn page_of_command(&self, id: &str) -> Option<PageOption> {
-        let page = self.plugin_command(id)?.page.as_ref()?;
-        own_page(&self.pages.plugins, &page.to_string_lossy())
+    /// The page or the described screen a command opens, by its id and title.
+    fn page_of_command(&self, id: &str) -> Option<(String, String)> {
+        self.known_page(&self.plugin_command(id)?.page.as_ref()?.to_string_lossy())
+    }
+
+    fn known_page(&self, id: &str) -> Option<(String, String)> {
+        let plugins = &self.pages.plugins;
+        let page = own_page(plugins, id).map(|page| (page.id, page.title));
+        page.or_else(|| own_screen(plugins, id).map(|screen| (screen.id, screen.title)))
     }
 
     /// Runs a row of the app's menu that opens a page, on what is marked.
@@ -76,20 +80,24 @@ impl App {
         });
         let files = files.collect();
         // A full panel was told to the user.
-        let _ = self.open_page(&page, files);
+        let _ = self.open_page(page, files);
     }
 
     /// Opens a page in a tab of its own, always a new one, as each has its own files, in the panel opposite the
     /// active tab.
-    fn open_page(&mut self, page: &PageOption, files: Vec<HostToFrameInitFilesItem>) -> PageAnswer {
+    fn open_page(
+        &mut self,
+        (id, title): (String, String),
+        files: Vec<HostToFrameInitFilesItem>,
+    ) -> PageAnswer {
         let opener = self.workspace.active_tab();
         let Some(folder) = opener.place() else {
-            let message = format!("The page '{}' cannot be shown here", page.title);
+            let message = format!("The page '{title}' cannot be shown here");
             return Err(failure(ErrorCode::Unsupported, message));
         };
         let content = TabContent::Page(OwnPage {
-            id: page.id.clone(),
-            title: page.title.clone(),
+            id,
+            title,
             folder,
             files: Some(files),
             opener: Some(opener.id.clone()),
@@ -124,7 +132,7 @@ impl App {
         let file = self.file_of(tab);
         if let Some(page) = self.page_of_command(id) {
             let files = file.iter().map(|path| file_item(path, Some(RowKind::File)));
-            return self.open_page(&page, files.collect());
+            return self.open_page(page, files.collect());
         }
         let ask = PluginAsk::RunCommand {
             plugin: plugin.to_owned(),

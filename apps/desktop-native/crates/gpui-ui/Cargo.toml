@@ -21,6 +21,7 @@ frame-times = []
 
 [dependencies]
 fdash-app-model.workspace = true
+fdash-contracts.workspace = true
 fdash-core-link.workspace = true
 fdash-json.workspace = true
 fdash-web-view.workspace = true
@@ -37,7 +38,6 @@ image.workspace = true
 smallvec.workspace = true
 
 [dev-dependencies]
-fdash-contracts.workspace = true
 fdash-domain.workspace = true
 gpui = { workspace = true, features = ["test-support"] }
 

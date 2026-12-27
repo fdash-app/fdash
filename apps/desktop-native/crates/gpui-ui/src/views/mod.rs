@@ -16,4 +16,3 @@ mod split;
 mod text;
 
 pub use root::Root;
-pub use screen::ScreenView;

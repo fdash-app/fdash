@@ -1,12 +1,13 @@
 //! The core's answers and news.
 
 use fdash_contracts::{
-    UserSettingsDateFormat, UserSettingsDefaultSortDir, UserSettingsDto, UserSettingsSizeFormat,
-    UserSettingsTheme, WsServerMessage,
+    ScreenMessagePlanState, UserSettingsDateFormat, UserSettingsDefaultSortDir, UserSettingsDto,
+    UserSettingsSizeFormat, UserSettingsTheme, WsServerMessage,
 };
 
 use super::images::ImageQuestion;
 use super::page_answers::PageQuestion;
+use super::screens::ScreenQuestion;
 use super::texts::TextQuestion;
 use super::{App, MessageTone, ThemeChoice};
 use crate::core_call::{CoreCall, CoreFailure, CoreReply, PluginAsk};
@@ -29,6 +30,8 @@ pub(super) enum Waiting {
     Image(TabId, ImageQuestion),
     ImageLevel,
     Page(PageQuestion),
+    /// For a session of a described screen.
+    Screen(String, ScreenQuestion),
     /// The plan of what the open dialog asked for, and where the cursor goes when it is done.
     Plan {
         lands: Option<(TabId, RowName)>,
@@ -49,6 +52,7 @@ impl App {
         self.ask_image_level();
         self.ask_plugins(PluginAsk::List, PageQuestion::Plugins);
         self.refresh_shown();
+        self.screens_missed();
     }
 
     pub(super) fn reply(&mut self, call: u64, result: Result<CoreReply, CoreFailure>) {
@@ -70,6 +74,9 @@ impl App {
                 self.image_answered(&tab, question, call, result);
             }
             (Waiting::Page(question), result) => self.page_answered(question, result),
+            (Waiting::Screen(session, question), result) => {
+                self.screen_answered(&session, question, result);
+            }
             (Waiting::ImageLevel, Ok(CoreReply::ImageLevel(level))) => self.image_level = level,
             // Without the plugin its usual level holds.
             (Waiting::ImageLevel, Err(_)) => {}
@@ -78,7 +85,8 @@ impl App {
             }
             (Waiting::Submit { lands }, Ok(CoreReply::Job(job))) => {
                 let dialog = self.dialog.take();
-                if let Some(Purpose::Plan { task, .. }) = dialog.map(|dialog| dialog.purpose) {
+                if let Some(Purpose::Plan { plan, task }) = dialog.map(|dialog| dialog.purpose) {
+                    self.tell_plan(&plan, ScreenMessagePlanState::Started);
                     self.forget_task(task);
                 }
                 self.submitted(*job, lands);
@@ -121,10 +129,13 @@ impl App {
                 self.ask_plugins(PluginAsk::List, PageQuestion::Plugins);
             }
             WsServerMessage::PluginSettingsChanged(message) => {
-                self.plugin_settings_changed(&message.payload.plugin_id.to_string_lossy());
+                let plugin = message.payload.plugin_id.to_string_lossy();
+                self.plugin_settings_changed(&plugin);
+                self.screen_settings_changed(&plugin);
                 self.ask_text_options();
                 self.ask_image_level();
             }
+            WsServerMessage::ScreenChanged(message) => self.screen_told(message.payload),
             message => {
                 let changes = self.jobs.apply(message, self.now);
                 self.jobs_changed(&changes);

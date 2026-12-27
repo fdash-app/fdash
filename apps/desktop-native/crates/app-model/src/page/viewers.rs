@@ -79,6 +79,32 @@ pub fn own_page(plugins: &[PluginDto], id: &str) -> Option<PageOption> {
     })
 }
 
+/// A screen that a plugin describes; it has a tab of its own as a page has.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ScreenOption {
+    pub id: String,
+    pub title: String,
+    pub plugin_id: String,
+    pub plugin_name: String,
+    pub plugin_version: String,
+}
+
+/// The described screen that a tab shows.
+pub fn own_screen(plugins: &[PluginDto], id: &str) -> Option<ScreenOption> {
+    enabled(plugins).find_map(|plugin| {
+        let screens = plugin.screens.iter().flatten();
+        let screen = screens.into_iter().find(|each| each.id == id)?;
+        let text = |text: &fdash_json::WireText| text.to_string_lossy().into_owned();
+        Some(ScreenOption {
+            id: text(&screen.id),
+            title: text(&screen.title),
+            plugin_id: text(&plugin.id),
+            plugin_name: text(&plugin.name),
+            plugin_version: text(&plugin.version),
+        })
+    })
+}
+
 fn enabled(plugins: &[PluginDto]) -> impl Iterator<Item = &PluginDto> {
     let is_on = |plugin: &&PluginDto| plugin.status == PluginStatus::Enabled;
     plugins.iter().filter(is_on)

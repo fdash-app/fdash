@@ -22,6 +22,8 @@ pub enum MenuKind {
     Path,
     App,
     Sort,
+    /// Of a described screen, which says what is in it.
+    Screen,
 }
 
 impl MenuKind {

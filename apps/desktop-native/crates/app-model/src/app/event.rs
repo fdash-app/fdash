@@ -2,7 +2,7 @@
 
 use fdash_contracts::WsServerMessage;
 
-use super::{PageAct, PointerButton, RowPress};
+use super::{PageAct, PointerButton, RowPress, ScreenAct};
 use crate::chord::KeyPress;
 use crate::core_call::{CoreCall, CoreFailure, CoreReply};
 use crate::folder::SortKey;
@@ -94,6 +94,11 @@ pub enum Event {
         page: u64,
         act: PageAct,
     },
+    /// Something done in the screen a panel shows.
+    Screen {
+        side: Side,
+        act: ScreenAct,
+    },
     /// The colours and sizes of the drawing as pages get them ([`crate::page::PAGE_TOKENS`]).
     PageLook(Vec<(String, String)>),
     /// The user went into the dialog's field with the mouse.
@@ -116,6 +121,9 @@ impl Event {
                     act,
                     PageAct::FocusCame | PageAct::FocusTaken | PageAct::Retry
                 )
+            }
+            Self::Screen { act, .. } => {
+                !matches!(act, ScreenAct::RowsSeen { .. } | ScreenAct::Width(_))
             }
             Self::Connected
             | Self::Disconnected { .. }
@@ -145,6 +153,8 @@ pub enum Effect {
     /// Nobody waits for the answer to that call any more.
     Cancel(u64),
     CopyText(String),
+    /// An address of the web, for the user's browser.
+    OpenLink(String),
     /// A message for a page, as JSON.
     PostToPage {
         page: u64,

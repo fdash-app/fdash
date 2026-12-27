@@ -4,6 +4,7 @@
 mod controls;
 mod pages;
 mod rows;
+mod screens;
 mod tabs;
 
 use std::ops::Range;
@@ -77,10 +78,25 @@ pub enum BodyView {
         /// Why there is none, with the text of the button that loads it again.
         problem: Option<(String, String)>,
     },
+    /// A screen that a plugin describes ([`crate::App::screen`]).
+    Screen(ScreenPhase),
     /// Words instead of rows.
     Notice {
         text: String,
         detail: Option<String>,
+    },
+}
+
+/// Whether a described screen can be worked in.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ScreenPhase {
+    Open,
+    /// The last drawing is shown, when there is one.
+    Opening(String),
+    Ended {
+        text: String,
+        detail: String,
+        retry: String,
     },
 }
 
@@ -142,11 +158,15 @@ pub struct MenuView {
 /// The text field in use, in a dialog or in place of a path.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct EditedText {
+    /// Tells one use of the field from the next.
+    pub key: String,
     pub label: String,
     pub text: String,
     /// What is selected when the field comes up, in bytes: the part most likely typed over.
     pub selected: Range<usize>,
     pub is_focused: bool,
+    /// Enter begins another line.
+    pub is_multiline: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

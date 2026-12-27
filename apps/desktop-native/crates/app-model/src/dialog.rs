@@ -3,8 +3,10 @@
 
 use fdash_contracts::{JobQuestionDto, TransferPlanRequestKind};
 use fdash_domain::VfsPath;
+use fdash_screen_model::UserAction;
 
 use crate::chord::KeyPress;
+use crate::tab::TabId;
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct Dialog {
@@ -92,6 +94,11 @@ pub enum Purpose {
         plan: String,
         /// The job of the task that left it.
         task: Option<String>,
+    },
+    /// Before a press in a described screen.
+    Press {
+        tab: TabId,
+        press: UserAction,
     },
     /// Only tells something.
     Info,

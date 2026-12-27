@@ -43,8 +43,10 @@ impl App {
     /// Whether the user is in the page of a tab now, so that something it asked for may open over it.
     pub(super) fn is_in_page(&self, tab: &TabId) -> bool {
         let active = &self.workspace.active_tab().id;
-        let has_focus = self.live_page(tab).map(|(id, _)| id) == self.pages.has_focus;
+        let has_focus = self.live_screen(tab).is_some()
+            || self.pages.has_focus.is_some()
+                && self.live_page(tab).map(|(id, _)| id) == self.pages.has_focus;
         let is_free = self.dialog.is_none() && self.menu.is_none();
-        active == tab && has_focus && self.pages.has_focus.is_some() && is_free
+        active == tab && has_focus && is_free
     }
 }

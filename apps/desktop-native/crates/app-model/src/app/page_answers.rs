@@ -144,7 +144,7 @@ impl App {
     }
 }
 
-fn found_job(result: Result<CoreReply, CoreFailure>, plugin: &str) -> FoundJob {
+pub(super) fn found_job(result: Result<CoreReply, CoreFailure>, plugin: &str) -> FoundJob {
     match result {
         Ok(CoreReply::Job(job)) => page_job(&job, plugin).map_or(FoundJob::Unknown, FoundJob::Job),
         Err(failure) if failure.code == "NOT_FOUND" => FoundJob::Gone,
@@ -153,7 +153,7 @@ fn found_job(result: Result<CoreReply, CoreFailure>, plugin: &str) -> FoundJob {
 }
 
 /// A failure as a page hears of it.
-fn error_of(why: &CoreFailure) -> ErrorBody {
+pub(super) fn error_of(why: &CoreFailure) -> ErrorBody {
     let code = ErrorCode::from_text(&why.code).unwrap_or(ErrorCode::IoError);
     failure(code, why.message.as_str())
 }

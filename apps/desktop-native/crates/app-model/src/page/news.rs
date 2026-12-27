@@ -46,7 +46,7 @@ pub fn page_job(job: &JobDto, plugin: &str) -> Option<FrameJob> {
 
 /// What the host does about the jobs.
 #[derive(Debug)]
-pub(super) enum JobNews {
+pub(crate) enum JobNews {
     Tell(FrameJob),
     /// The core is to be asked for a job; [`PageJobs::found`] takes the answer with these two back.
     Ask {
@@ -58,7 +58,7 @@ pub(super) enum JobNews {
 /// What a page was told: it hears of each job once, and again when it changed. A job last told unfinished may be missing
 /// from a list (it ended while nobody listened and was removed since), so the core is asked until its end is known.
 #[derive(Debug, Default)]
-pub(super) struct PageJobs {
+pub(crate) struct PageJobs {
     told: BTreeMap<String, FrameJob>,
     asked: HashSet<String>,
     /// Counts the lists.

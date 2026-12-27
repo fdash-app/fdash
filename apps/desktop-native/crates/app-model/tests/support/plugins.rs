@@ -2,7 +2,8 @@
 //! of its own, settings and a task that proposes a plan.
 
 use fdash_app_model::page::{DataCall, PageAsk};
-use fdash_app_model::{CoreCall, CoreFailure, CoreReply, Exchange, PluginAsk};
+use fdash_app_model::{CoreCall, CoreFailure, CoreReply, Exchange, PluginAsk, ScreenAsk};
+use fdash_contracts::Wire as _;
 use fdash_json::Json;
 
 pub struct Plugins {
@@ -42,7 +43,11 @@ const LIST: &str = r#"{"restartRequired":false,"plugins":[
    "permissions":{"fs":"none","network":[]},"capabilities":["frame.tasks","frame.settings"],
    "commands":[{"id":"desk.open","title":"Open the desk","placements":[],"keys":[],"page":"desk.tab"},
                {"id":"desk.run","title":"Run","placements":[],"keys":[]}],
-   "pages":[{"id":"desk.tab","title":"Desk","page":"tab/a b.html","mobile":false}]}
+   "pages":[{"id":"desk.tab","title":"Desk","page":"tab/a b.html","mobile":false}]},
+  {"id":"shelf","name":"Shelf","version":"0.1.0","source":"installed","status":"enabled",
+   "permissions":{"fs":"none","network":[]},"capabilities":[],
+   "commands":[{"id":"shelf.open","title":"Open the shelf","placements":[],"keys":[],"page":"shelf.films"}],
+   "screens":[{"id":"shelf.films","title":"Films"}]}
 ]}"#;
 
 const PLAN: &str = r#"{"id":"p1","title":"Tidy","origin":{"kind":"plugin","pluginId":"desk"},
@@ -51,6 +56,28 @@ const PLAN: &str = r#"{"id":"p1","title":"Tidy","origin":{"kind":"plugin","plugi
 
 pub fn plan_outcome() -> String {
     format!(r#"{{"type":"plan","plan":{PLAN}}}"#)
+}
+
+/// The running session of the screen of `shelf`.
+pub fn session_of(asks: &[PluginAsk]) -> Option<String> {
+    let mut asks = asks.iter().rev();
+    asks.find_map(|ask| match ask {
+        PluginAsk::OfScreen { session, .. } => Some(session.clone()),
+        _ => None,
+    })
+}
+
+/// What was said to the screen of `shelf`, as JSON.
+pub fn said(asks: &[PluginAsk]) -> Vec<String> {
+    let messages = asks.iter().filter_map(|ask| match ask {
+        PluginAsk::OfScreen {
+            ask: ScreenAsk::Send(messages),
+            ..
+        } => Some(messages),
+        _ => None,
+    });
+    let messages = messages.flatten();
+    messages.map(|one| one.to_json().to_text()).collect()
 }
 
 /// A task of `desk`; `result` is JSON.
@@ -86,6 +113,7 @@ impl Plugins {
             PluginAsk::RunCommand { .. } => self.outcome.clone(),
             PluginAsk::Plan(_) => PLAN.to_owned(),
             PluginAsk::CancelForm { .. } | PluginAsk::DiscardPlan(_) => "null".to_owned(),
+            PluginAsk::OfScreen { .. } => "null".to_owned(),
             PluginAsk::OfPage { ask, .. } => match ask {
                 PageAsk::StartTask { .. } => task("running", "{}"),
                 PageAsk::FileUrl(_) | PageAsk::TextUrl(_) => {

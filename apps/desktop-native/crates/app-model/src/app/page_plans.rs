@@ -1,6 +1,9 @@
 //! The review of the plans that plugins propose, and the tasks of pages that leave them.
 
-use fdash_contracts::{JobStatusDto, OperationDto, PlanDto, PlanOrigin, VfsPathDto};
+use fdash_contracts::{
+    JobStatusDto, OperationDto, PlanDto, PlanOrigin, ScreenMessagePlanState as PlanState,
+    VfsPathDto,
+};
 
 use super::page_answers::PageQuestion;
 use super::replies::Waiting;
@@ -30,14 +33,16 @@ impl App {
         let mut is_one_asked = false;
         for (job, tab, plan) in ended {
             self.pages.tasks.remove(&job);
-            if let Some(plan) = plan
-                && !is_one_asked
-                && self.is_in_page(&tab)
-            {
-                is_one_asked = true;
-                let tab = Some(tab);
-                self.ask_plugins(PluginAsk::Plan(plan), PageQuestion::Plan { job, tab });
+            let Some(plan) = plan else {
+                continue;
+            };
+            if is_one_asked || !self.is_in_page(&tab) {
+                self.tell_plan(&plan, PlanState::Waiting);
+                continue;
             }
+            is_one_asked = true;
+            let tab = Some(tab);
+            self.ask_plugins(PluginAsk::Plan(plan), PageQuestion::Plan { job, tab });
         }
     }
 
@@ -64,6 +69,8 @@ impl App {
                 let is_free = self.dialog.is_none();
                 if tab.map_or(is_free, |tab| self.is_in_page(tab)) {
                     self.review(&plan, Some(job));
+                } else {
+                    self.tell_plan(&plan.id, PlanState::Waiting);
                 }
             }
             Err(failure) => {
@@ -76,6 +83,7 @@ impl App {
     }
 
     pub(super) fn review(&mut self, plan: &PlanDto, task: Option<String>) {
+        self.tell_plan(&plan.id, PlanState::Shown);
         let title = plan.title.to_string_lossy();
         let purpose = Purpose::Plan {
             plan: plan.id.clone(),
@@ -157,6 +165,7 @@ impl App {
 
     /// The user does not want the plan.
     pub(super) fn discard_plan(&mut self, plan: String, task: Option<String>) {
+        self.tell_plan(&plan, PlanState::Closed);
         self.ask_plugins(PluginAsk::DiscardPlan(plan), PageQuestion::Dropped);
         self.forget_task(task);
     }

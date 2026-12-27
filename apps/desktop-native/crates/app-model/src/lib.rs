@@ -20,7 +20,7 @@ pub mod path_dto;
 mod path_input;
 mod place;
 mod rows;
-pub mod screen;
+mod screen_tab;
 mod sides;
 mod tab;
 mod texts;
@@ -30,14 +30,17 @@ mod workspace;
 
 pub use app::{
     App, Effect, Event, HALF, Message, MessageTone, OpenMenu, PageAct, PointerButton, RowPress,
-    Setup, ThemeChoice,
+    ScreenAct, Setup, ThemeChoice,
 };
 pub use catalogue::{Catalogue, Command, MenuKind};
 pub use chord::{KeyPress, canonical_chord};
 pub use core_call::{
     ContentHead, CoreCall, CoreFailure, CoreReply, CoreRequest, Exchange, JobChange, PluginAsk,
+    ScreenAsk,
 };
 pub use dialog::{Button, Check, Choice, Dialog, DialogPart, Field, Purpose, Tone};
+/// The shared logic of the screens that plugins describe.
+pub use fdash_screen_model as screen;
 pub use folder::{FolderTab, HISTORY_LIMIT, MarkMode, RowName, Sort, SortKey, ViewOptions};
 /// The shared logic of texts, and how this app draws them.
 pub mod text {
@@ -56,6 +59,7 @@ pub use panel::{MAX_TABS_PER_PANEL, Panel};
 pub use path_input::{NotAPlace, typed_place};
 pub use place::{Place, is_within, parent_of, place_text, root_name, trail_after, trail_places};
 pub use rows::{MarkedTotal, Rows};
+pub use screen_tab::{LiveScreen, Spot, TableHold};
 pub use sides::Sides;
 pub use tab::{FileView, OwnPage, Tab, TabContent, TabId};
 pub use texts::Texts;

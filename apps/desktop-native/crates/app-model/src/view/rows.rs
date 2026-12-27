@@ -56,6 +56,7 @@ impl App {
             let image = || Some(BodyView::Image(Box::new(self.image_of(side)?.body())));
             return text
                 .or_else(image)
+                .or_else(|| self.screen_body(tab))
                 .or_else(|| self.page_body(tab))
                 .unwrap_or_else(|| notice("panel.loading"));
         };

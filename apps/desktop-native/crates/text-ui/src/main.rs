@@ -63,6 +63,7 @@ fn main() -> Result<(), String> {
                         Effect::Cancel(call) => link.cancel(call),
                         // Without a browser no page is ever made.
                         Effect::CopyText(_)
+                        | Effect::OpenLink(_)
                         | Effect::SaveSession(_)
                         | Effect::PostToPage { .. }
                         | Effect::FocusPage(_)
