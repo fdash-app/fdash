@@ -99,6 +99,8 @@ it("opens nothing for a tab that was closed meanwhile", async () => {
   isAwaited = false;
   go();
   expect(await opening).toBeUndefined();
+  // Nothing was asked of the core for it.
+  expect(logics[0]?.told).toEqual([]);
   // It would be taken up again if it were kept.
   await open("a");
   expect(logics).toHaveLength(2);

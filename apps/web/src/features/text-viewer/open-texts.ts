@@ -1,5 +1,6 @@
 /** The texts this window has open. Those behind other tabs keep their place, search and selection, the last few of them. */
 
+import { TextLogic } from "../../infrastructure/text-logic/text-logic.ts";
 import type { ViewersView } from "../viewers/viewers-context.ts";
 import { TextDrawing } from "./text-drawing.ts";
 import { TextSession, type TextSessionOptions } from "./text-session.ts";
@@ -48,11 +49,9 @@ export async function openText(
     texts.set(tabId, kept);
     return kept;
   }
-  const session = await TextSession.start(options);
-  if (!isAwaited()) {
-    session.end();
-    return undefined;
-  }
+  const logic = await TextLogic.start();
+  if (!isAwaited()) return undefined;
+  const session = new TextSession(logic, options);
   const text = { key, session, drawing: new TextDrawing(session) };
   close(tabId);
   texts.set(tabId, text);

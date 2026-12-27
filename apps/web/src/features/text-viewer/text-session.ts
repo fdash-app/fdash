@@ -8,7 +8,7 @@ import type {
 } from "@fdash-app/contracts";
 import { formatPathText } from "@fdash-app/contracts";
 import { afterPaint } from "../../infrastructure/after-paint.ts";
-import { TextLogic } from "../../infrastructure/text-logic/text-logic.ts";
+import type { TextLogic } from "../../infrastructure/text-logic/text-logic.ts";
 import { TextSource, type TextSourceOptions } from "../../infrastructure/text-logic/text-source.ts";
 
 export interface TextSessionOptions extends Pick<TextSourceOptions, "client" | "pluginId" | "path"> {
@@ -41,7 +41,8 @@ export class TextSession {
   /** Not seen now: what comes meanwhile waits. */
   #isResting = true;
 
-  private constructor(logic: TextLogic, { byte, options, ...file }: TextSessionOptions) {
+  /** It begins to read at once: only for a text that somebody waits for. */
+  constructor(logic: TextLogic, { byte, options, ...file }: TextSessionOptions) {
     this.#logic = logic;
     this.#byte = byte;
     this.#source = new TextSource({
@@ -53,10 +54,6 @@ export class TextSession {
     const { view, now } = logic.settle();
     this.#view = view;
     this.#follow(now);
-  }
-
-  static async start(options: TextSessionOptions): Promise<TextSession> {
-    return new TextSession(await TextLogic.start(), options);
   }
 
   readonly subscribe = (listener: () => void): (() => void) => {
