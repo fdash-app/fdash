@@ -219,7 +219,8 @@ Web side:
     the page has no text, and the text over it. It is drawn within one height of the view and lets its canvas go beyond three.
     Its size is that of the first page until it is read; `keepPlace` then holds the page in view where it is
     (`overflow-anchor: none`, as Safari has no scroll anchoring).
-  - The text layer (`page-layer.ts`) is the `TextLayer` of pdf.js, made when the page is idle after drawing. It scales with
+  - The text layer (`page-layer.ts`) is the `TextLayer` of pdf.js, made when the page is idle after drawing. Chromium and
+    Firefox skip that of pages out of view (`content-visibility`); WebKit would leave it out of "Select all". It scales with
     `--total-scale-factor` alone, so a zoom keeps it and the selection in it. The styles it needs are in the page's own style,
     from `web/pdf_viewer.css`.
   - Selecting (`layer-selection.ts`): while the mouse selects, an element fills each layer under its text, or the selection would

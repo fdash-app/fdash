@@ -20,6 +20,12 @@ export async function pageContent(page: PDFPageProxy): Promise<PageContent> {
 
 const clean = (text: string) => text.replaceAll("\0", "").normalize("NFC");
 
+/**
+ * Whether the browser may skip the text of pages out of view (`skipped` in the page's style). Chromium and Firefox do and still
+ * select all of it; WebKit leaves it out of "Select all" and would scroll hardly better.
+ */
+const MAY_SKIP = CSS.supports("-moz-user-select", "none") || navigator.userAgent.includes("Chrome/");
+
 export class PageLayer {
   /** Positioned by the styles pdf.js writes and those of `.textLayer`, for any scale (`--total-scale-factor`). */
   readonly element: HTMLElement;
@@ -35,7 +41,7 @@ export class PageLayer {
 
   static async make(page: PDFPageProxy, content: PageContent): Promise<PageLayer> {
     const element = document.createElement("div");
-    element.className = "textLayer";
+    element.className = MAY_SKIP ? "textLayer skipped" : "textLayer";
     const layer = new TextLayer({
       textContentSource: { ...content, items: [...content.items] },
       container: element,

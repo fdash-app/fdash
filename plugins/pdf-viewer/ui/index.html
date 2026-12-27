@@ -69,6 +69,10 @@
         --text-scale-factor: calc(var(--total-scale-factor) * var(--min-font-size));
         --min-font-size-inv: calc(1 / var(--min-font-size));
       }
+      /* Hundreds of pieces a page: those of a page near the view cost no time in frames that do not show it. */
+      .textLayer.skipped {
+        content-visibility: auto;
+      }
       .textLayer[data-main-rotation="90"] {
         transform: rotate(90deg) translateY(-100%);
       }
@@ -114,6 +118,8 @@
       }
       .selecting .textLayer {
         overflow: visible;
+        /* It would clip the filling element. */
+        content-visibility: visible;
       }
       /* Down to the next page. */
       .selecting .end {
