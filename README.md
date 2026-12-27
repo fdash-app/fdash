@@ -16,8 +16,8 @@ approved plan is [`docs/brief.md`](docs/brief.md), the progress
   type to filter, selection with Insert, Space and the mouse), one swipeable panel with a bottom
   bar on phones; the layout follows the window, not the device.
 - **Jobs in their own processes:** copy, move, delete, rename, upload and folder download run as
-  background jobs you can cancel, retry and resume after a restart; a crash of one job never
-  stops the server. Every change is planned first, so conflicts and names the target cannot store
+  background jobs you can cancel, retry and resume after a restart; moves, renames and new folders can be undone
+  after a preview. A crash of one job never stops the server. Every change is planned first, so conflicts and names the target cannot store
   are asked about before anything is written.
 - **Thumbnails and viewers:** list thumbnails for JPEG, PNG and WebP (made by the built-in
   `renditions` plugin, cached, switchable), image, text and PDF viewers beside
