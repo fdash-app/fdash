@@ -2,6 +2,7 @@ import { expect, test } from "./fixtures/test.ts";
 import { HUGE_LINES, hugeLine, writeHugeText } from "./fixtures/work-root.ts";
 import { FdashApp } from "./pages/fdash-app.ts";
 import { LargeText } from "./pages/large-text.ts";
+import { expectRowFits } from "./pages/viewer-find.ts";
 
 const HUGE = "huge.txt";
 
@@ -39,4 +40,42 @@ test("a large text file on a phone: the bar, a line and the options by finger", 
   await text.expectLineSeen(100_000);
   await find.button("Close").tap();
   await expect(find.row).toBeHidden();
+});
+
+test("what came of Find and Go to line can be read on a narrow phone and on a tablet", async ({ page }) => {
+  writeHugeText();
+  const app = new FdashApp(page);
+  await app.open();
+  await app.single.goTo("/work/texts");
+  await app.single.tapRow(HUGE);
+  await app.viewers.expectOpen(HUGE, "Text viewer");
+  const text = new LargeText(page, HUGE);
+  const [find, line] = [text.panel("Find"), text.panel("Go to line")];
+  for (const width of [320, 375, 412, 1024, 1400]) {
+    await app.resizeTo(width);
+    await text.button("Go to line").tap();
+    await line.field.fill("999999");
+    await line.field.press("Enter");
+    await expect(line.outcome).toHaveText(/lines\.$/);
+    await expectRowFits(line);
+    await line.field.fill("100");
+    await line.button("Go").tap();
+    await expect(line.row).toBeHidden();
+    await text.expectFirstLine(100);
+    await text.button("Find").tap();
+    for (const [typed, outcome] of [
+      ["no such text", "Not found"],
+      ["line", "100 of 150,000"],
+    ] as const) {
+      await find.field.fill(typed);
+      const place = await text.text.boundingBox();
+      await find.field.press("Enter");
+      await expect(find.outcome).toHaveText(outcome);
+      await expectRowFits(find);
+      // What is said does not move the text.
+      expect(await text.text.boundingBox()).toEqual(place);
+    }
+    await find.button("Close").tap();
+    await app.expectNoPageOverflow();
+  }
 });

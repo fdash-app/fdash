@@ -16,6 +16,9 @@ const NAMED_BY_LABEL: ReadonlySet<TextToolDto> = new Set([
 const OPENS_PANEL: ReadonlySet<TextToolDto> = new Set(["find", "line"]);
 const SWITCHES: ReadonlySet<TextToolDto> = new Set(["numbers", "wrap", "follow", "matchCase"]);
 
+/** In a narrow panel it has a row of its own, so that what is said has room and does not move the text. */
+const FIND_FIELD = "max-w-96 min-w-48 flex-1 @max-2xl:max-w-none @max-2xl:basis-full";
+
 const BAR =
   "flex flex-wrap items-center gap-x-2 gap-y-1 border-b border-border bg-surface px-2 py-1 text-meta";
 
@@ -100,7 +103,7 @@ export function TextPanel({
   const before = tools.filter(({ tool }) => tool !== "stop" && tool !== "close");
   const after = tools.filter(({ tool }) => tool === "stop" || tool === "close");
   return (
-    <section aria-label={label} className={BAR}>
+    <section aria-label={label} className={cn(BAR, "@container")}>
       {isLine ? <span aria-hidden="true">{label}</span> : null}
       <Input
         ref={field}
@@ -112,13 +115,13 @@ export function TextPanel({
         spellCheck={false}
         inputMode={isLine ? "numeric" : "text"}
         enterKeyHint={isLine ? "go" : "search"}
-        className={isLine ? "w-32" : "max-w-96 min-w-48 flex-1"}
+        className={isLine ? "w-32" : FIND_FIELD}
         onChange={(event) => onEdited(event.target.value)}
       />
       {before.map((tool) => (
         <Tool key={tool.tool} view={tool} onTool={onTool} />
       ))}
-      <span role="status" aria-label={label} className="min-w-0 flex-1 text-muted-fg">
+      <span role="status" aria-label={label} className="min-w-0 flex-auto text-muted-fg">
         {outcome === null ? null : say(outcome)}
       </span>
       {after.map((tool) => (
