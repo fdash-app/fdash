@@ -6,6 +6,9 @@ inputs:
   cache:
     description: As in ./.github/actions/rust
     required: true
+  workspace:
+    description: As in ./.github/actions/rust
+    default: rust
   folder:
     description: As in ./.github/actions/rust
     default: rust/target/debug
@@ -23,12 +26,13 @@ runs:
       env:
         PROFILE: ${{ inputs.profile }}
         FOLDER: ${{ inputs.folder }}
+        WORKSPACE: ${{ inputs.workspace }}
       # Cargo cleans a named folder only with its tag in it, and writes the tag only into a folder it made itself:
       # here ./.github/actions/rust may have made it, with an older cache.
       run: |
         target="$(dirname "$FOLDER")"
         test -f "$target/CACHEDIR.TAG" || echo "Signature: 8a477f597d28d172789f06886806bc55" > "$target/CACHEDIR.TAG"
-        cargo clean --workspace --manifest-path rust/Cargo.toml --profile "$PROFILE" --target-dir "$target"
+        cargo clean --workspace --manifest-path "$WORKSPACE/Cargo.toml" --profile "$PROFILE" --target-dir "$target"
     - if: github.event_name != 'pull_request' && inputs.hit != 'true'
       uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
       with:
@@ -36,4 +40,4 @@ runs:
           ~/.cargo/registry/cache
           ~/.cargo/registry/index
           ${{ inputs.folder }}
-        key: crates-${{ inputs.cache }}-${{ runner.os }}-${{ env.RUSTUP_TOOLCHAIN }}-${{ hashFiles('rust/Cargo.lock', 'rust/Cargo.toml') }}
+        key: crates-${{ inputs.cache }}-${{ runner.os }}-${{ env.RUSTUP_TOOLCHAIN }}-${{ hashFiles(format('{0}/Cargo.lock', inputs.workspace), format('{0}/Cargo.toml', inputs.workspace)) }}

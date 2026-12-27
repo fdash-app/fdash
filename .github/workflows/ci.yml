@@ -95,6 +95,8 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/setup
       - run: pnpm run typecheck
+      # What the native app has from the web app: texts, keys, vectors.
+      - run: node apps/desktop-native/tools/export-shared.mjs --check
       - run: pnpm run lint:eslint
       # Serial, so nothing runs beside them.
       - run: pnpm exec vitest run --config vitest.perf.config.ts
@@ -435,6 +437,49 @@ jobs:
         with:
           pass: ${{ matrix.pass }}
 
+  native:
+    name: Native app (${{ matrix.name }})
+    # The workspace of apps/desktop-native, with the text logic that the web app has too. Its tests start the built core.
+    needs: [plan, core-linux, core-windows]
+    if: ${{ !failure() && !cancelled() && fromJSON(needs.plan.outputs.plan).jobs['native'][0].id }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.plan).jobs['native'] }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - run: pnpm run typecheck
+      - uses: ./.github/actions/core
+      - run: pnpm --filter @fdash-app/plugin-text-viewer build
+      - id: rust
+        uses: ./.github/actions/rust
+        with:
+          cache: native
+          workspace: apps/desktop-native
+          folder: apps/desktop-native/target/debug
+          fresh: ${{ fromJSON(needs.plan.outputs.plan).full }}
+          components: clippy,rustfmt
+      - run: node apps/desktop-native/tools/check.mjs ${{ matrix.leaves }}
+        env:
+          FDASH_SERVER: ${{ github.workspace }}/rust/target/debug/fdash-server${{ runner.os == 'Windows' && '.exe' || '' }}
+      - uses: ./.github/actions/rust-save
+        with:
+          cache: native
+          workspace: apps/desktop-native
+          folder: apps/desktop-native/target/debug
+          hit: ${{ steps.rust.outputs.hit }}
+      - uses: ./.github/actions/record-pass
+        with:
+          pass: ${{ matrix.pass }}
+
   startup:
     name: Startup time (${{ matrix.name }})
     # The core is measured as it ships.
@@ -461,8 +506,8 @@ jobs:
         with:
           path: rust/target/ship/release/fdash-server
           key: release-core-${{ runner.os }}-${{ fromJSON(needs.plan.outputs.plan).coreContent }}-${{ steps.image.outputs.id }}
-      - if: steps.release.outputs.cache-hit != 'true'
-        uses: ./.github/actions/rust
+      # Always: the web build makes the text logic (tooling/rust/build-text-logic.mjs).
+      - uses: ./.github/actions/rust
       - if: steps.release.outputs.cache-hit != 'true'
         run: node tooling/rust/build-release.mjs
       - if: steps.release.outputs.cache-hit != 'true' && github.event_name != 'pull_request'
@@ -554,6 +599,7 @@ jobs:
       - faults
       - e2e
       - desktop
+      - native
       - startup
       - docker
     runs-on: ubuntu-latest

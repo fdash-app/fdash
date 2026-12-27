@@ -39,7 +39,7 @@ const E2E_SHARDS = 3;
 const GATED_JOBS = {
   // Its tests start the built main process of the desktop app, hence not `desktop`.
   rust: {
-    ignores: ["docs", "web", "browserTests", "conformance"],
+    ignores: ["docs", "web", "browserTests", "conformance", "native"],
     usesCore: false,
     parts: [
       linux("rust-lints-linux", "lints, Linux", { part: "lints" }),
@@ -49,18 +49,18 @@ const GATED_JOBS = {
     ],
   },
   "rust-timing": {
-    ignores: ["docs", "web", "browserTests", "conformance"],
+    ignores: ["docs", "web", "browserTests", "conformance", "native"],
     usesCore: false,
     parts: [linux("rust-timing", "Linux")],
   },
   "rust-plugins": {
-    ignores: ["docs", "web", "browserTests", "desktop", "conformance"],
+    ignores: ["docs", "web", "browserTests", "desktop", "conformance", "native"],
     usesCore: true,
     parts: [linux("rust-plugins", "Linux")],
   },
   // With the process suite, which bundles the desktop app too.
   conformance: {
-    ignores: ["docs", "web", "browserTests"],
+    ignores: ["docs", "web", "browserTests", "native"],
     usesCore: true,
     parts: [
       linux("conformance-linux", "Linux", { suite: "process" }),
@@ -69,17 +69,17 @@ const GATED_JOBS = {
     ],
   },
   faults: {
-    ignores: ["docs", "web", "browserTests", "desktop"],
+    ignores: ["docs", "web", "browserTests", "desktop", "native"],
     usesCore: true,
     parts: [linux("faults-linux", "Linux"), windows("faults-windows", "Windows")],
   },
   startup: {
-    ignores: ["docs", "browserTests", "desktop", "conformance"],
+    ignores: ["docs", "browserTests", "desktop", "conformance", "native"],
     usesCore: false,
     parts: [linux("startup", "Linux")],
   },
   e2e: {
-    ignores: ["docs", "desktop", "conformance"],
+    ignores: ["docs", "desktop", "conformance", "native"],
     usesCore: true,
     parts: ["desktop-chromium", "android-chromium"].flatMap((project) =>
       Array.from({ length: E2E_SHARDS }, (_, index) => {
@@ -89,12 +89,22 @@ const GATED_JOBS = {
     ),
   },
   desktop: {
-    ignores: ["docs", "conformance"],
+    ignores: ["docs", "conformance", "native"],
     usesCore: true,
     parts: [windows("desktop-windows", "Windows")],
   },
+  // That the files both apps share are made from the web app as it is now is checked in the job `types`.
+  native: {
+    ignores: ["docs", "web", "browserTests", "desktop", "conformance"],
+    usesCore: true,
+    parts: [
+      // Without the window, which needs libraries of the desktop.
+      linux("native-linux", "Linux", { leaves: "--exclude fdash-native" }),
+      windows("native-windows", "Windows"),
+    ],
+  },
   // Its build context has all of `apps` and `tooling`.
-  docker: { ignores: ["docs", "browserTests"], usesCore: false, parts: [linux("docker", "Linux")] },
+  docker: { ignores: ["docs", "browserTests", "native"], usesCore: false, parts: [linux("docker", "Linux")] },
 } as const satisfies Record<string, GatedJob>;
 
 type GatedJobId = keyof typeof GATED_JOBS;
@@ -122,4 +132,10 @@ export const CONSTANT_JOBS = [
  * What cannot change the executables of the core and the components of the plugins. The conformance suite counts,
  * because it says how the worker with bad disks is built.
  */
-export const CORE_IGNORES = ["docs", "web", "browserTests", "desktop"] as const satisfies readonly Area[];
+export const CORE_IGNORES = [
+  "docs",
+  "web",
+  "browserTests",
+  "desktop",
+  "native",
+] as const satisfies readonly Area[];

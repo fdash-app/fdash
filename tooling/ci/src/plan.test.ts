@@ -60,6 +60,8 @@ describe("the plan of a run", () => {
     ["rust/Cargo.lock", EVERYTHING],
     ["packages/contracts/src/index.ts", EVERYTHING],
     ["package.json", EVERYTHING],
+    ["apps/desktop-native/crates/gpui-ui/src/main.rs", ["native"]],
+    ["apps/desktop-native/crates/text-model/src/lib.rs", EVERYTHING],
     ["a-new-folder/file.ts", EVERYTHING],
   ])("after a change of %s runs %j", async (path, jobs) => {
     expect(running(await planAfter(changed(path)))).toEqual(jobs);

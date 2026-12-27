@@ -59,7 +59,8 @@ variables are restored by the config, and `tooling/architecture/src/shared-envir
 restores timers and storage and fails a file that leaves rendered elements in the document (call
 `cleanup` from Testing Library after each test). The `process` suite keeps isolation.
 
-The `process` suite starts the built plugin host (`dist/main.js`, as production does), so it needs `tsc -b`.
+The `process` suite starts the built plugin host (`dist/main.js`, as production does), so it needs `tsc -b`. One of its tests
+drives the real text logic and builds it first, which needs cargo with `wasm32-unknown-unknown` (`FDASH_BUILT=1` takes the one that is there).
 
 `test-suites.test.ts` fails when a test file (under `apps`, `packages`, `plugins`, `templates` or
 `tooling`) belongs to no suite or to two, when a perf file is outside the perf run's globs
@@ -80,14 +81,14 @@ is the single required check. What a run does is decided in `tooling/ci`, with t
 
 **What runs.** The job `Plan` compares the content of the commit with what passed before:
 
-| Jobs                                                                                                                        | They run                                                                |
-| --------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| Format, lint, architecture, unused code, types, the suites `unit`, `web` and `node` on both systems, audits of all packages | always: they are quick, or an advisory appears without a change here    |
-| Rust, plugins in Rust, conformance and the `process` suite, killed jobs, timing, startup, end-to-end, desktop app, image    | unless the same part passed before with the same content (`GATED_JOBS`) |
-| Build the core (Linux, Windows)                                                                                             | when a job that uses the core runs on that system                       |
+| Jobs                                                                                                                                 | They run                                                                |
+| ------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------- |
+| Format, lint, architecture, unused code, types, the suites `unit`, `web` and `node` on both systems, audits of all packages          | always: they are quick, or an advisory appears without a change here    |
+| Rust, plugins in Rust, conformance and the `process` suite, killed jobs, timing, startup, end-to-end, desktop app, native app, image | unless the same part passed before with the same content (`GATED_JOBS`) |
+| Build the core (Linux, Windows)                                                                                                      | when a job that uses the core runs on that system                       |
 
 "The same content" is a hash over **every file of the commit** except the areas that the job is known not to depend on
-(`areas.ts`: documents, the web app, the browser tests, the desktop app, the conformance suite). So the toolchain, the lock files,
+(`areas.ts`: documents, the web app, the browser tests, the desktop app, the native app, the conformance suite). So the toolchain, the lock files,
 the workflows, the tooling and also a new folder that nobody thought of count for every job, and lead to a full run. The
 image of the runner with its version counts too. A path goes into an area only when nothing that ignores the area reads it.
 
@@ -104,7 +105,7 @@ Chromium, cargo-deny).
 record, and for a job that `gated-jobs.ts` does not know. `workflow.test.ts` compares the workflow with these tables.
 
 **The core is built once** for each system (`tooling/conformance/src/build-core.ts`): the debug build, the worker with bad
-disks and the plugins in Rust. The others take the files (`.github/actions/core`), and with `FDASH_BUILT=1` the scripts that
+disks, the plugins in Rust and the text logic for the web app. The others take the files (`.github/actions/core`), and with `FDASH_BUILT=1` the scripts that
 otherwise build them only check that they are there. The same content on the same image is not built again.
 
 To add a job: a row in `gated-jobs.ts`, the job in `ci.yml` with `record-pass` as its last step, and its name in the list of the job `ci`.
@@ -119,6 +120,7 @@ GitHub keeps 10 GB for the repository and deletes what was not used for the long
 | `crates-core`, `-lints`, `-tests` (each system) | 0.29, 0.15 and 0.34 GB (measured on Windows, 2026-12-25) | with `rust/Cargo.lock`, `Cargo.toml` or the toolchain |
 | `crates-timing` (Linux), `-release` (Windows)   | 0.33 GB (as above), not measured yet                     | the same                                              |
 | `core-<system>`, `release-core-Linux`           | about 0.03 GB each                                       | with every content of the core, and each image        |
+| `crates-native` (each system)                   | not measured yet; GPUI and all it needs on Windows       | with `apps/desktop-native/Cargo.lock`, `Cargo.toml`   |
 | BuildKit's layers of the image                  | about 1.2 GB, written by `dev` only                      | parts of it with every change of the image            |
 | pnpm's store, Chromium                          | 0.15 GB for each system, 0.12 GB                         | with their lock file or version                       |
 | `passed-*`                                      | under 1 kB                                               | with every pass                                       |

@@ -6,6 +6,9 @@ inputs:
   cache:
     description: The name of the cache, one for each way of compiling (docs/testing.md "Caches of CI"); none without it
     default: ""
+  workspace:
+    description: The folder of the Cargo.lock whose crates are kept
+    default: rust
   folder:
     description: Cargo's folder of the profile, for example rust/target/debug
     default: rust/target/debug
@@ -37,5 +40,5 @@ runs:
           ~/.cargo/registry/cache
           ~/.cargo/registry/index
           ${{ inputs.folder }}
-        key: crates-${{ inputs.cache }}-${{ runner.os }}-${{ env.RUSTUP_TOOLCHAIN }}-${{ hashFiles('rust/Cargo.lock', 'rust/Cargo.toml') }}
+        key: crates-${{ inputs.cache }}-${{ runner.os }}-${{ env.RUSTUP_TOOLCHAIN }}-${{ hashFiles(format('{0}/Cargo.lock', inputs.workspace), format('{0}/Cargo.toml', inputs.workspace)) }}
         restore-keys: crates-${{ inputs.cache }}-${{ runner.os }}-${{ env.RUSTUP_TOOLCHAIN }}-
