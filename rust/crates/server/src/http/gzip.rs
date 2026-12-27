@@ -1,4 +1,5 @@
-//! JSON leaves the server compressed for clients that take it (ADR-0057). Files stay as they are: their length is known.
+//! JSON leaves the server compressed for clients that take it (ADR-0057), and so do the files of plugin pages. Files of the
+//! user stay as they are: their length is known.
 
 use std::io::{self, Write as _};
 
@@ -12,6 +13,8 @@ use futures_util::{StreamExt as _, stream};
 
 /// A smaller body hardly shrinks.
 const MIN_BYTES: usize = 1024;
+/// A larger file stays as it is: it would keep a processor busy for longer than about a tenth of a second.
+const MAX_FILE_BYTES: u64 = 16 * 1024 * 1024;
 /// How much is compressed at a time: other requests of the thread get their turn in between.
 const PIECE_BYTES: usize = 64 * 1024;
 
@@ -21,9 +24,7 @@ pub(super) fn compressed(answer: StreamResponse, request: &RequestMeta) -> Strea
         return answer;
     }
     let answer = answer.with("vary", "accept-encoding");
-    let mut headers = request.headers.iter();
-    let accepted = headers.find(|(name, _)| name == "accept-encoding");
-    if !accepted.is_some_and(|(_, accepted)| takes_gzip(accepted)) {
+    if !is_accepted(request) {
         return answer;
     }
     let StreamResponse {
@@ -48,12 +49,60 @@ pub(super) fn compressed(answer: StreamResponse, request: &RequestMeta) -> Strea
     }
 }
 
-/// An answer that says its length is a file, also when it holds JSON.
+/// `answer` in gzip when it is a whole file of a type that shrinks and `request` allows it. It is packed while it is read,
+/// piece by piece, so its new length is not told. A `HEAD` gets the headers of the `GET`.
+pub(super) fn compressed_file(answer: StreamResponse, request: &RequestMeta) -> StreamResponse {
+    if !is_file_to_pack(&answer) {
+        return answer;
+    }
+    let mut answer = answer.with("vary", "accept-encoding");
+    if !is_accepted(request) {
+        return answer;
+    }
+    answer.headers.remove("content-length");
+    if let ResponseBody::Stream(source) = answer.body {
+        answer.body = packed(source, false);
+    }
+    answer.with("content-encoding", "gzip")
+}
+
+fn is_file_to_pack(answer: &StreamResponse) -> bool {
+    let shrinks = matches!(
+        kind_of(answer),
+        "text/html"
+            | "text/javascript"
+            | "text/css"
+            | "text/plain"
+            | "application/json"
+            | "application/wasm"
+            | "image/svg+xml"
+    );
+    let length = answer.headers.get("content-length");
+    let length = length.and_then(|length| length.parse::<u64>().ok());
+    let min = u64::try_from(MIN_BYTES).unwrap_or(u64::MAX);
+    shrinks
+        && answer.status == 200
+        && length.is_some_and(|length| (min..=MAX_FILE_BYTES).contains(&length))
+}
+
+/// An answer that says its length is a file, also when it holds JSON; one with an encoding is packed already.
 fn is_json(answer: &StreamResponse) -> bool {
+    let is_there = |name| answer.headers.get(name).is_some();
+    matches!(kind_of(answer), "application/json" | "application/x-ndjson")
+        && !is_there("content-length")
+        && !is_there("content-encoding")
+}
+
+/// The content type without its parameters.
+fn kind_of(answer: &StreamResponse) -> &str {
     let kind = answer.headers.get("content-type").unwrap_or_default();
-    let kind = kind.split(';').next().unwrap_or_default();
-    matches!(kind, "application/json" | "application/x-ndjson")
-        && answer.headers.get("content-length").is_none()
+    kind.split(';').next().unwrap_or_default()
+}
+
+fn is_accepted(request: &RequestMeta) -> bool {
+    let mut headers = request.headers.iter();
+    let accepted = headers.find(|(name, _)| name == "accept-encoding");
+    accepted.is_some_and(|(_, accepted)| takes_gzip(accepted))
 }
 
 /// Whether `accept-encoding` names gzip and does not refuse it with a weight of zero.
@@ -129,7 +178,7 @@ mod tests {
     use flate2::read::GzDecoder;
     use futures_util::{FutureExt as _, StreamExt as _, stream};
 
-    use super::{compressed, takes_gzip};
+    use super::{MAX_FILE_BYTES, compressed, compressed_file, takes_gzip};
 
     fn asking(encoding: &str) -> RequestMeta {
         let headers = [("accept-encoding".to_owned(), encoding.to_owned())];
@@ -196,6 +245,52 @@ mod tests {
         assert!(is_plain(file, "gzip"));
         let page = StreamResponse::new(200, large()).with("content-type", "text/html");
         assert!(is_plain(page, "gzip"));
+    }
+
+    fn file(kind: &'static str, length: u64) -> StreamResponse {
+        let text = "a".repeat(5000);
+        StreamResponse::new(200, ResponseBody::Stream(byte_source(text)))
+            .with("content-type", kind)
+            .with("content-length", length.to_string())
+    }
+
+    #[tokio::test]
+    async fn a_file_is_packed_once_and_tells_no_length() {
+        for kind in [
+            "text/javascript; charset=utf-8",
+            "application/json",
+            "application/wasm",
+        ] {
+            let answer = compressed_file(file(kind, 5000), &asking("gzip"));
+            let answer = compressed(answer, &asking("gzip"));
+            assert_eq!(answer.headers.get("content-encoding"), Some("gzip"));
+            assert_eq!(answer.headers.get("vary"), Some("accept-encoding"));
+            assert_eq!(answer.headers.get("content-length"), None);
+            let packed = bytes_of(answer.body).await;
+            let mut unpacked = String::new();
+            GzDecoder::new(&*packed)
+                .read_to_string(&mut unpacked)
+                .unwrap();
+            assert_eq!(unpacked, "a".repeat(5000), "{kind}");
+        }
+    }
+
+    #[test]
+    fn files_that_are_packed_small_or_large_and_errors_stay_as_they_are() {
+        let stays = |answer: StreamResponse| {
+            let answer = compressed_file(answer, &asking("gzip"));
+            answer.headers.get("content-encoding").is_none()
+                && answer.headers.get("vary").is_none()
+                && answer.headers.get("content-length").is_some()
+        };
+        assert!(!stays(file("text/css", MAX_FILE_BYTES)));
+        assert!(stays(file("text/css", MAX_FILE_BYTES + 1)));
+        assert!(stays(file("text/css", 1023)));
+        assert!(stays(file("image/png", 5000)));
+        assert!(stays(file("font/woff2", 5000)));
+        let mut error = file("application/json", 5000);
+        error.status = 404;
+        assert!(stays(error));
     }
 
     #[test]

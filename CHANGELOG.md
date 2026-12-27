@@ -9,6 +9,7 @@ break things, which "Breaking changes" then names first; a new patch version (0.
 
 ### Changed
 
+- Viewers and other pages of plugins open faster over a slow network: fdash sends their code compressed, to about 40 % of its size.
 - For plugin authors: the test harness and `npm run package` now refuse a manifest that fdash would refuse, such as an id without the plugin's prefix, a command that opens a page nobody declares, a missing capability, one that fdash does not offer or a broken `when` clause. Until now such a plugin passed its tests and failed when you installed it.
 
 ### Fixed

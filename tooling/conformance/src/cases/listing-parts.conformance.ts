@@ -1,5 +1,4 @@
 import { mkdir, rm, symlink, writeFile } from "node:fs/promises";
-import { request } from "node:http";
 import { join } from "node:path";
 import { gunzipSync } from "node:zlib";
 import {
@@ -12,7 +11,7 @@ import {
 import { beforeAll, describe, expect, it } from "vitest";
 import { useTestedCore } from "../harness/core.ts";
 import { askParts, listingItems, wholeListing } from "../harness/listing-parts.ts";
-import { change, inMedia, refusal } from "../harness/requests.ts";
+import { change, inMedia, rawRequest, refusal } from "../harness/requests.ts";
 
 describe("a listing in parts", { timeout: 60_000 }, () => {
   const core = useTestedCore({ plugins: true });
@@ -89,23 +88,9 @@ describe("a listing in parts", { timeout: 60_000 }, () => {
 
   it("is compressed for clients that take it, as every JSON is, and files never are", async () => {
     const raw = async (path: string, query: Readonly<Record<string, string>>, encoding: string) => {
-      const { hostname, port } = new URL(core().origin);
-      return new Promise<{ readonly encoding: string | undefined; readonly body: Buffer }>(
-        (resolve, reject) => {
-          const target = `${API_PREFIX}${path}${encodeQuery(query)}`;
-          const headers = { "accept-encoding": encoding };
-          const sent = request({ hostname, port, path: target, headers, agent: false }, (answer) => {
-            const chunks: Buffer[] = [];
-            answer.on("data", (chunk: Buffer) => chunks.push(chunk));
-            answer.on("error", reject);
-            answer.on("end", () =>
-              resolve({ encoding: answer.headers["content-encoding"], body: Buffer.concat(chunks) }),
-            );
-          });
-          sent.on("error", reject);
-          sent.end();
-        },
-      );
+      const target = `${API_PREFIX}${path}${encodeQuery(query)}`;
+      const { headers, bytes } = await rawRequest(core(), "GET", target, { "accept-encoding": encoding });
+      return { encoding: headers["content-encoding"], body: bytes };
     };
     for (const route of ["/fs/list", "/fs/list/parts"]) {
       const plain = await raw(route, { path: "/media/many" }, "identity");

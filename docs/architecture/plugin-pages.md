@@ -15,7 +15,9 @@ Server side (brief 8.7, 14.1 item 6):
   `Access-Control-Allow-Origin: *` and `Cross-Origin-Resource-Policy: cross-origin` (the page's
   requests come from an opaque origin) and `Cache-Control: public, max-age=31536000, immutable`
   (the version is in the URL). The page itself is `private, no-cache` and names this server in `connect-src`: its policy
-  depends on the configuration (ADR-0003, amendment 2026-12-26). Clients never build this URL: `CoreClient.pluginAssetUrl`.
+  depends on the configuration (ADR-0003, amendment 2026-12-26). Over HTTP, text, code, SVG and WebAssembly of 1 KiB to 16 MiB leave
+  in gzip, level 1, for clients that take it (`fdash-server` `http/gzip.rs`, as JSON does), packed anew for each request while the
+  file is read; nothing is kept, so a changed file is never served old. Such an answer has `Vary: Accept-Encoding` and no `Content-Length`. Clients never build this URL: `CoreClient.pluginAssetUrl`.
 - Capability URLs (C-33). `GET /plugins/:id/file-url?path=` (`CreateFileUrl`) answers a token for
   one file the caller may read, only for an enabled plugin whose manifest grants
   `permissions.fs: "read"`. The token is `<payload>.<HMAC-SHA256>` in base64url (`UrlSigner`

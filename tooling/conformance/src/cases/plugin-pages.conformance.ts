@@ -1,5 +1,6 @@
 import { cp, mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import { gunzipSync } from "node:zlib";
 import {
   API_PREFIX,
   encodeQuery,
@@ -16,9 +17,12 @@ import { change, inMedia, rawRequest, refusal } from "../harness/requests.ts";
 
 /** The page of a plugin runs in a sandbox of the browser and reads a file only with a token (brief 8.7). */
 describe("a plugin with a page", { timeout: 60_000 }, () => {
+  /** The files of the page of `pages`. */
+  let ui = "";
   const core = useTestedCore({
     plugins: true,
     async prepare({ media, plugins }) {
+      ui = join(plugins, "pages/ui");
       await writeFile(join(media, "a.txt"), "hello world");
       await writeFile(join(media, "b.txt"), "other");
       await mkdir(join(media, "folder"));
@@ -101,6 +105,48 @@ describe("a plugin with a page", { timeout: 60_000 }, () => {
     expect(head.headers.get("cache-control")).toBe("public, max-age=31536000, immutable");
     expect(head.headers.get("content-type")).toBe("text/javascript; charset=utf-8");
     expect(head.headers.get("content-length")).toBe("7");
+  });
+
+  it("has files of text and code sent in gzip to those who take it, under the same headers", async () => {
+    const get = (file: string, encoding?: string, method = "GET") =>
+      rawRequest(
+        core(),
+        method,
+        `${API_PREFIX}${ASSETS}/ui/${file}`,
+        encoding === undefined ? {} : { "accept-encoding": encoding },
+      );
+    const code = (text: string) => `// ${text}\n`.repeat(20_000);
+    await writeFile(join(ui, "large.js"), code("first"));
+    await writeFile(join(ui, "large.wasm"), Buffer.alloc(50_000));
+    await writeFile(join(ui, "large.html"), `<!doctype html>${"<p>page</p>".repeat(500)}`);
+    for (const file of ["large.js", "large.wasm", "large.html"]) {
+      const plain = await get(file);
+      const packed = await get(file, "br, gzip");
+      const { "content-length": length, date: _, ...headers } = plain.headers;
+      expect(length).toBe(String(plain.bytes.length));
+      expect(headers).toMatchObject({ vary: "accept-encoding" });
+      expect(headers["content-encoding"]).toBeUndefined();
+      // Everything else is equal, the policy too.
+      const { date: _sent, "transfer-encoding": _how, ...packedHeaders } = packed.headers;
+      expect(packedHeaders).toEqual({ ...headers, "content-encoding": "gzip" });
+      expect(gunzipSync(packed.bytes).equals(plain.bytes)).toBe(true);
+      expect(packed.bytes.length).toBeLessThan(plain.bytes.length / 3);
+      const head = await get(file, "gzip", "HEAD");
+      expect([head.status, head.bytes.length]).toEqual([200, 0]);
+      expect(head.headers).toMatchObject({ "content-encoding": "gzip", vary: "accept-encoding" });
+      expect(head.headers["content-length"]).toBeUndefined();
+      expect((await get(file, "gzip;q=0, br")).headers["content-encoding"]).toBeUndefined();
+    }
+    // A plugin that somebody works on.
+    await writeFile(join(ui, "large.js"), code("second"));
+    expect(gunzipSync((await get("large.js", "gzip")).bytes).toString()).toBe(code("second"));
+    // Small ones and those that are compressed already.
+    await writeFile(join(ui, "large.png"), Buffer.alloc(50_000));
+    for (const file of ["app.js", "large.png"]) {
+      const answer = await get(file, "gzip");
+      expect(answer.headers["content-encoding"], file).toBeUndefined();
+      expect(answer.headers["content-length"], file).toBe(String(answer.bytes.length));
+    }
   });
 
   // Safari does not take 'self' for the server in a sandboxed page.

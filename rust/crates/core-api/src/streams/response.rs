@@ -54,6 +54,10 @@ impl ResponseHeaders {
         }
     }
 
+    pub fn remove(&mut self, name: &str) {
+        self.0.retain(|(known, _)| *known != name);
+    }
+
     pub fn get(&self, name: &str) -> Option<&str> {
         let named = self.0.iter().find(|(known, _)| *known == name);
         named.map(|(_, value)| value.as_ref())

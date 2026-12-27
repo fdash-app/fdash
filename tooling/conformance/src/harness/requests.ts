@@ -81,6 +81,8 @@ export function jobIn(core: TestedCore, id: string, ...statuses: JobDto["status"
 export interface RawAnswer {
   readonly status: number;
   readonly headers: IncomingHttpHeaders;
+  readonly bytes: Buffer;
+  /** `bytes` as UTF-8. */
   readonly body: string;
 }
 
@@ -102,9 +104,14 @@ export function rawRequest(
       answer.on("data", (chunk: Buffer) => chunks.push(chunk));
       answer.on("error", reject);
       answer.on("end", () => {
-        const text = Buffer.concat(chunks).toString("utf8");
+        const bytes = Buffer.concat(chunks);
         answered(method, target, answer.statusCode ?? 0);
-        resolve({ status: answer.statusCode ?? 0, headers: answer.headers, body: text });
+        resolve({
+          status: answer.statusCode ?? 0,
+          headers: answer.headers,
+          bytes,
+          body: bytes.toString("utf8"),
+        });
       });
     });
     sent.on("error", reject);

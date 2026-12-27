@@ -8,13 +8,13 @@ use axum::http::Method;
 use axum::http::request::Parts;
 use axum::response::Response;
 use fdash_application::ports::RequestMeta;
-use fdash_contracts::{ApiError, decode_query};
+use fdash_contracts::{ApiError, RouteName, decode_query};
 use fdash_core_api::{ApiRequest, CoreApi, RouteMatch, StreamRequest, StreamResponse, match_route};
 use fdash_domain::{DomainError, DomainErrorCode};
 use fdash_json::JsonObject;
 use futures_util::StreamExt as _;
 
-use super::gzip::compressed;
+use super::gzip::{compressed, compressed_file};
 use super::incoming_body::IncomingBody;
 use super::json_body::{DEFAULT_BODY_LIMIT, Malformed, read_json};
 use super::origin_guard::OriginGuard;
@@ -124,15 +124,22 @@ impl Transport {
         body: IncomingBody,
     ) -> Result<StreamResponse, DomainError> {
         if route.is_stream() {
+            // A page in a sandboxed frame loads its files anew each time: the browser keeps nothing for it.
+            let is_plugin_file = route.route.name == RouteName::PluginAsset;
             let request = StreamRequest {
                 route,
                 query,
                 head: *method == Method::HEAD,
                 own_origin: self.origins.own_origin(&meta),
-                meta,
+                meta: meta.clone(),
                 body: Some(body.boxed()),
             };
-            return Ok(self.api.stream(request).await);
+            let answer = self.api.stream(request).await;
+            return Ok(if is_plugin_file {
+                compressed_file(answer, &meta)
+            } else {
+                answer
+            });
         }
         let RouteMatch { route, params } = route;
         let mut request = ApiRequest::from_headers(&meta, params, query);
