@@ -57,6 +57,11 @@ impl Folder {
         stats_at(self.fd(), name, AtFlags::SYMLINK_NOFOLLOW)
     }
 
+    /// Whether somebody said that the file `name` is not to be written: no write bit at all.
+    pub fn is_read_only(&self, name: &OsStr) -> io::Result<bool> {
+        Ok(self.stats_of(name)?.mode & 0o222 == 0)
+    }
+
     /// The folder `name`; a link is none.
     pub fn folder(&self, name: &OsStr) -> io::Result<Self> {
         let flags = FOLDER_FLAGS | OFlags::NOFOLLOW;

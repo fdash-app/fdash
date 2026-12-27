@@ -73,6 +73,7 @@ break things, which "Breaking changes" then names first; a new patch version (0.
 - The image viewer no longer waits without an end for a GIF that is cut off, in browsers built on WebKit.
 - The text and PDF viewers and plugin pages that read files work in Safari, where they said that the file could not be read. Pages of plugins from elsewhere that Safari has opened before work from their next version on, or after its cache is cleared. At an IPv6 address in place of a host name they still do not; behind a proxy that changes the `Host` header set `FDASH_PUBLIC_URL`.
 - Loading the page again several times within two minutes no longer uses up the memory of a plugin whose screen is open, which ended its process: the server closes the screen of a page that went away about 10 seconds later.
+- On Windows, replacing a file no longer fails when another program, such as a virus scanner, is in the way for only a moment. fdash tries again for about a second, and never when the file was changed meanwhile.
 
 ## 0.11.0 - 2026-12-26
 

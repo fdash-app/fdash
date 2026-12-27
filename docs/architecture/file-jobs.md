@@ -557,12 +557,22 @@ as many open files as it has levels.
 
 On Windows a program (a virus scanner, an editor) can have a file open and refuse that it is replaced. Every
 rename in a root and between roots goes through `Located::rename`, for copies, moves and uploads. One that may
-replace is tried again after a sharing violation, for about 1.3 s (`retry_while_held`); then the error is
-told and the old file is as it was. A rename that may not replace is never repeated.
+replace is tried again for about 1.3 s (`retry_while_held`) after a sharing violation, and after error 5 (access denied),
+which Windows gives while a program maps the file or while its deletion waits for a program that has it open. Then the
+error is told and the old file is as it was.
 
-Error 5 (access denied) is told at once: a read-only file and a missing permission last. Windows also gave it, about
+A removal and a rename that may not replace are refused at once. Their callers looked at the item right before, such as the last
+step of a move to another disk, which removes the source only while it is what was copied. After a wait nobody would know what was
+saved into it since that look, and a job over many held files would wait for each. A rename that may replace has the
+user's yes to lose the target, and its source only gets another name.
+
+Still, `replace_held` looks at both items at the first refusal and after each pause: when one is another item, or a file has another
+size or time, the refusal is the answer. A folder whose number is not known counts as another one. The new version of a file (`LocalReplacement`) is compared before every try with the file as it was opened.
+
+Error 5 is told at once for a read-only file, which Windows never replaces. A missing permission lasts too, but nothing tells
+it from the others, so it takes the whole time. Windows also gave error 5, about
 once in tens of thousands of quick overwrites of a new file on NTFS, while it named only `System` as a user
-of the target. That lasted for over 20 seconds, so waiting is no cure. The cause in Windows is not known. This is a known
+of the target. In two measured cases that lasted for over 20 seconds, so waiting does not cure all of them. The cause in Windows is not known. This is a known
 limit: the step fails with `PERMISSION_DENIED` and the old file stays as it was (OQ-18).
 
 ## Disks that hang or sleep

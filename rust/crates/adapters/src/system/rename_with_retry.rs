@@ -10,9 +10,7 @@ use super::error_code;
 const WINDOWS_BUSY: [&str; 3] = ["EPERM", "EACCES", "EBUSY"];
 const ATTEMPTS: u32 = 8;
 const FIRST_DELAY: Duration = Duration::from_millis(20);
-/// The code of a sharing violation: a program has the file open and lets nobody replace it.
-const HELD: [&str; 1] = ["EBUSY"];
-/// Tries of a rename in a root, about 1.3 s in all: a file that is held on fails a job's step.
+/// Tries of a change in a root, about 1.3 s in all: a file that is held on fails a job's step.
 const HELD_ATTEMPTS: u32 = 7;
 
 /// A rename that replaces `to`; it blocks. On Windows, a rename over a file another process holds
@@ -26,33 +24,43 @@ const HELD_ATTEMPTS: u32 = 7;
 pub fn rename_with_retry(from: &Path, to: &Path) -> io::Result<()> {
     let retries = if cfg!(windows) { ATTEMPTS - 1 } else { 0 };
     let rename = || std::fs::rename(from, to);
-    retry_busy(retries, &WINDOWS_BUSY, rename, std::thread::sleep)
+    retry_busy(retries, rename, || true, std::thread::sleep)
 }
 
-/// Makes a `rename` that replaces a file in a root; it blocks. On Windows it is tried again for a moment
-/// while another program has a file open that it does not share. A refusal without such a program
-/// (`EPERM`: a read-only file, no permission) lasts, so it is told at once.
+/// Makes a change of an item in a root; it blocks. On Windows it is tried again for a moment after a refusal that another
+/// program can cause: it has the file open and does not share it (`EBUSY`), or it maps or deletes the file just then
+/// (`EPERM`). `may_go_on` is asked after each refusal and again after each wait; when it says no, the refusal is
+/// the answer. It knows what lasts and what somebody changed meanwhile.
 #[expect(
     clippy::disallowed_methods,
     reason = "runs on a thread that may block; the delays are between tries"
 )]
-pub(crate) fn retry_while_held(rename: impl FnMut() -> io::Result<()>) -> io::Result<()> {
+pub(crate) fn retry_while_held(
+    change: impl FnMut() -> io::Result<()>,
+    may_go_on: impl FnMut() -> bool,
+) -> io::Result<()> {
     let retries = if cfg!(windows) { HELD_ATTEMPTS - 1 } else { 0 };
-    retry_busy(retries, &HELD, rename, std::thread::sleep)
+    retry_busy(retries, change, may_go_on, std::thread::sleep)
 }
 
 fn retry_busy(
     retries: u32,
-    busy: &[&str],
-    mut rename: impl FnMut() -> io::Result<()>,
+    mut change: impl FnMut() -> io::Result<()>,
+    mut may_go_on: impl FnMut() -> bool,
     mut wait: impl FnMut(Duration),
 ) -> io::Result<()> {
     let mut attempt = 0;
     loop {
-        match rename() {
-            Err(error) if attempt < retries && busy.contains(&error_code(&error)) => {
+        match change() {
+            Err(error) if attempt < retries && WINDOWS_BUSY.contains(&error_code(&error)) => {
+                if !may_go_on() {
+                    return Err(error);
+                }
                 wait(FIRST_DELAY * 2_u32.pow(attempt));
                 attempt += 1;
+                if !may_go_on() {
+                    return Err(error);
+                }
             }
             ended => return ended,
         }
@@ -64,17 +72,17 @@ mod tests {
     use std::io::{self, ErrorKind};
     use std::time::Duration;
 
-    use super::{HELD, WINDOWS_BUSY, retry_busy};
+    use super::retry_busy;
 
     /// How often a rename that fails with `kinds` ran, its delays and its end.
     fn failing(retries: u32, kinds: &[ErrorKind]) -> (usize, Vec<u128>, io::Result<()>) {
-        failing_with(&WINDOWS_BUSY, retries, kinds)
+        failing_with(retries, kinds, || true)
     }
 
     fn failing_with(
-        busy: &[&str],
         retries: u32,
         kinds: &[ErrorKind],
+        may_go_on: impl FnMut() -> bool,
     ) -> (usize, Vec<u128>, io::Result<()>) {
         let (mut calls, mut delays) = (0, Vec::new());
         let rename = || {
@@ -83,7 +91,7 @@ mod tests {
                 .get(calls - 1)
                 .map_or(Ok(()), |kind| Err((*kind).into()))
         };
-        let end = retry_busy(retries, busy, rename, |delay: Duration| {
+        let end = retry_busy(retries, rename, may_go_on, |delay: Duration| {
             delays.push(delay.as_millis());
         });
         (calls, delays, end)
@@ -109,13 +117,19 @@ mod tests {
     }
 
     #[test]
-    fn in_a_root_only_a_held_file_is_tried_again() {
-        let (calls, _, end) = failing_with(&HELD, 6, &[ErrorKind::ResourceBusy; 2]);
-        assert!(end.is_ok());
-        assert_eq!(calls, 3);
-        let (calls, _, end) = failing_with(&HELD, 6, &[ErrorKind::PermissionDenied]);
+    fn a_refusal_that_lasts_is_told_without_a_wait() {
+        let (calls, delays, end) = failing_with(6, &[ErrorKind::PermissionDenied], || false);
         assert_eq!(end.unwrap_err().kind(), ErrorKind::PermissionDenied);
-        assert_eq!(calls, 1);
+        assert_eq!((calls, delays), (1, vec![]));
+    }
+
+    #[test]
+    fn nothing_is_tried_again_once_the_item_changed_during_a_wait() {
+        let mut answers = [true, true, true, false].into_iter();
+        let may_go_on = || answers.next().unwrap();
+        let (calls, delays, end) = failing_with(6, &[ErrorKind::ResourceBusy; 3], may_go_on);
+        assert_eq!(end.unwrap_err().kind(), ErrorKind::ResourceBusy);
+        assert_eq!((calls, delays), (2, vec![20, 40]));
     }
 
     #[test]

@@ -149,7 +149,9 @@ impl LocalReplacement {
     /// Several tries, each right after a last look at the old file. `is_open` is set when the filesystem
     /// refused it because the old file is open.
     fn rename_new(&self, is_open: &Cell<bool>) -> io::Result<()> {
-        retry_while_held(|| {
+        // A filesystem that refuses it because the old file is open here goes on doing so.
+        let may_go_on = || !(self.is_read_only || is_open.get() && self.old.is_some());
+        let replace = || {
             self.check_old()?;
             let new = self.new.as_ref().ok_or_else(ended)?;
             let old_name = &self.target.name;
@@ -165,7 +167,8 @@ impl LocalReplacement {
                     },
                 )
             })
-        })
+        };
+        retry_while_held(replace, may_go_on)
     }
 }
 

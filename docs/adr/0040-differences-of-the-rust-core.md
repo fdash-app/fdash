@@ -94,7 +94,8 @@ that is not in this list is a bug.
     and unhandled messages are kept is not read further, and is ended when none of it is handled for 10 s. One message
     whose values are estimated at more than 256 MiB ends it at once as too large. The Node core has none of these limits.
 20. **On Windows a file that another program holds for a moment is replaced once it is free.** A rename that
-    may replace is tried again for about 1.3 s after a sharing violation. In a root Node fails at once.
+    may replace is tried again for about 1.3 s after a sharing violation, and after "access denied" unless the file is
+    read-only. In a root Node fails at once.
 21. **Setting the system's clock changes no wait or limit inside a process.** The `Clock` port has a second reading,
     `elapsed`, that nobody sets: for the restart of a crashed plugin and its count of failures, idle plugins and mounts,
     unanswered forms, pending plans, idempotency keys, stalled uploads, downloads nobody fetched, progress messages and the

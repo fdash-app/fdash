@@ -404,6 +404,9 @@ recommendation with confidence, the default used if unanswered, and how hard it 
     file aside and the new one into the free name worked at once.
   - The cause is not proven. It is not a program that holds the file without sharing it: that gives error 32,
     which is tried again (ADR-0040, 20). The Node core has no answer to it either.
+  - Added on 2026-12-27: error 5 also comes while a program maps the old file or while its deletion is pending, and that passes: in a loop
+    that mapped the file again and again, a refused rename went through after 1 to 4 tries of 1 ms. Such refusals are tried again now for
+    about 1.3 s. The two that lasted for 20 seconds are not explained by it, so the question stays for those.
 - **Options:**
   - A. Report the error, as now. Replacing stays one step; the user can retry the job.
   - B. After error 5 on a file that is not read-only, move the old file aside, put the new one in its place and

@@ -1,6 +1,7 @@
 //! A root on the local filesystem.
 
 mod child_counts;
+mod held_items;
 mod listing;
 mod new_file;
 mod new_part;

@@ -17,6 +17,8 @@ mod edited_file_property;
 mod fewer_calls;
 mod folder_order;
 mod folder_views;
+#[cfg(windows)]
+mod held_sources;
 mod killed_plan;
 mod listing_pages;
 mod meeting_names;
