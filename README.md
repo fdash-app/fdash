@@ -322,10 +322,11 @@ A reverse proxy may have a body limit of its own, smaller than fdash's. Keep it 
 
 fdash sends its own policies; do not add a `Content-Security-Policy` header at the proxy (a
 browser enforces every policy it gets, so a second one can break the app). The app is served with
-`default-src 'self'`, scripts only from its own files (no inline scripts, no `eval`) and it can
-not be framed by other sites. User files are served in a sandbox where no script runs, and plugin
-pages in a sandbox with an opaque origin. Security headers such as HSTS belong to the proxy, which
-terminates TLS.
+`default-src 'self'`, scripts only from its own files (no inline scripts, no `eval`; WebAssembly
+is allowed with `'wasm-unsafe-eval'`, as the text viewer needs it) and it can not be framed by
+other sites. User files are served in a sandbox where no script runs, and plugin pages in a
+sandbox with an opaque origin. Security headers such as HSTS belong to the proxy, which terminates
+TLS.
 
 ## Upgrades
 
