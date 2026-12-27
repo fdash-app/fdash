@@ -18,6 +18,7 @@ break things, which "Breaking changes" then names first; a new patch version (0.
 - The settings of a plugin can be saved again after an update of the plugin that no longer allows a value you had chosen. Until now every change of another setting was refused because of it.
 - In a window whose title bar holds the tabs, used with a finger, the tabs no longer reach over the path below them.
 - With a finger a tap on the lower part of the path no longer sorts the list by a column.
+- While a plugin is being installed, Cancel and Escape do nothing: they closed the question, and the plugin was installed all the same. When only the answer got lost on the way, fdash finds that out and no longer calls the install failed.
 
 ## 0.13.0 - 2026-12-27
 

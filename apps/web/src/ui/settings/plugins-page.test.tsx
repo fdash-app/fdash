@@ -42,11 +42,23 @@ const staged: StagedPluginDto = {
   expiresAt: 0,
 };
 
+/** The plugin of the package, as the list has it. */
+const posters: PluginDto = {
+  ...enabled,
+  id: "posters",
+  name: "Posters",
+  version: "2.0.0",
+  source: "installed",
+};
+
 /** A core with these plugins; records the calls the page makes. */
 function core(plugins: PluginDto[], restart: RestartStateDto = idle) {
   const calls: string[] = [];
   const client: Partial<CoreClient> = {
-    listPlugins: async () => ({ ok: true, value: { plugins, restartRequired: restart.pendingChanges } }),
+    listPlugins: async () => ({
+      ok: true,
+      value: { plugins: [...plugins], restartRequired: restart.pendingChanges },
+    }),
     getRestartState: async () => ({ ok: true, value: restart }),
     enablePlugin: async ({ params: { id } }) => {
       calls.push(`enable ${id}`);
@@ -324,6 +336,62 @@ describe("the plugins page (brief 8.8, 11.11)", () => {
     fireEvent.click(within(question).getByRole("button", { name: "Install" }));
     await waitFor(() => expect(screen.queryByRole("dialog", { name: "Install Posters 2.0.0?" })).toBeNull());
     expect(within(dialog()).getByRole("alert").textContent).toContain("could not be changed");
+  });
+
+  it("cannot be cancelled while it installs", async () => {
+    const { client } = core([enabled]);
+    const answer = Promise.withResolvers<Awaited<ReturnType<CoreClient["confirmPluginInstall"]>>>();
+    const confirmPluginInstall: CoreClient["confirmPluginInstall"] = () => answer.promise;
+    const { dialog, notices } = show({ ...client, confirmPluginInstall }, [{ name: "a.fdplug", size: 10 }]);
+    fireEvent.click(await within(dialog()).findByRole("button", { name: "Install from file…" }));
+    const question = await screen.findByRole("dialog", { name: "Install Posters 2.0.0?" });
+    const cancel = within(question).getByRole("button", { name: "Cancel" });
+    expect(cancel.getAttribute("aria-disabled")).toBe("false");
+    fireEvent.click(within(question).getByRole("button", { name: "Install" }));
+    expect(cancel.getAttribute("aria-disabled")).toBe("true");
+    fireEvent.click(cancel);
+    fireEvent.keyDown(question, { key: "Escape" });
+    expect(screen.queryByRole("dialog", { name: "Install Posters 2.0.0?" })).not.toBeNull();
+    answer.resolve({ ok: false, error: { kind: "api", code: "VALIDATION_ERROR", message: "Refused" } });
+    await within(question).findByRole("alert");
+    fireEvent.click(cancel);
+    expect(screen.queryByRole("dialog", { name: "Install Posters 2.0.0?" })).toBeNull();
+    expect(notices).toEqual([]);
+  });
+
+  it.each([
+    ["the answer got lost", { kind: "network", message: "Failed to fetch" }],
+    ["it was sent again", { kind: "api", code: "NOT_FOUND", message: "No staged plugin package" }],
+  ] as const)("counts as done when the plugin waits for the restart although %s", async (_why, error) => {
+    const plugins = [enabled];
+    const { client } = core(plugins);
+    const confirmPluginInstall: CoreClient["confirmPluginInstall"] = async () => {
+      plugins.push({ ...posters, pending: { kind: "install", version: "2.0.0" } });
+      return { ok: false, error };
+    };
+    const { dialog, notices } = show({ ...client, confirmPluginInstall }, [{ name: "a.fdplug", size: 10 }]);
+    fireEvent.click(await within(dialog()).findByRole("button", { name: "Install from file…" }));
+    const question = await screen.findByRole("dialog", { name: "Install Posters 2.0.0?" });
+    fireEvent.click(within(question).getByRole("button", { name: "Install" }));
+    await waitFor(() => expect(notices).toEqual(["Posters installs after a restart"]));
+    expect(screen.queryByRole("dialog", { name: "Install Posters 2.0.0?" })).toBeNull();
+    expect(within(dialog()).queryByRole("alert")).toBeNull();
+    expect(await entry("Posters")).toBeTruthy();
+  });
+
+  it("stays failed when the same version waited for the restart before", async () => {
+    const { client } = core([enabled, { ...posters, pending: { kind: "install", version: "2.0.0" } }]);
+    const confirmPluginInstall: CoreClient["confirmPluginInstall"] = async () => ({
+      ok: false,
+      error: { kind: "network", message: "Failed to fetch" },
+    });
+    const { dialog, notices } = show({ ...client, confirmPluginInstall }, [{ name: "a.fdplug", size: 10 }]);
+    await entry("Posters");
+    fireEvent.click(await within(dialog()).findByRole("button", { name: "Install from file…" }));
+    const question = await screen.findByRole("dialog", { name: "Install Posters 2.0.0?" });
+    fireEvent.click(within(question).getByRole("button", { name: "Install" }));
+    await within(question).findByRole("alert");
+    expect(notices).toEqual([]);
   });
 
   it("uploads the chosen file whatever its name, as fdash goes by the content", async () => {

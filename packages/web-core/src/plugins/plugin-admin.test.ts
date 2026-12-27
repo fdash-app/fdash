@@ -1,6 +1,7 @@
 import type { PluginDto, StagedPluginDto } from "@fdash-app/contracts";
 import { describe, expect, it } from "vitest";
 import {
+  isInstallPending,
   newlyAutoDisabled,
   orderedPlugins,
   pendingChangeText,
@@ -24,6 +25,22 @@ function plugin(overrides: Partial<PluginDto> = {}): PluginDto {
 }
 
 describe("plugin administration (brief 8.8, 11.11)", () => {
+  it("knows whether the version of a package waits for the restart", () => {
+    const staged: StagedPluginDto = {
+      token: "staged-token-0001",
+      plugin: { id: "movies", name: "Movies", version: "2.0.0", permissions: { fs: "none", network: [] } },
+      expiresAt: 0,
+    };
+    const waits = (pending?: PluginDto["pending"]) =>
+      isInstallPending([plugin({ id: "other" }), plugin(pending && { pending })], staged);
+    expect(waits({ kind: "install", version: "2.0.0" })).toBe(true);
+    expect(waits({ kind: "upgrade", version: "2.0.0" })).toBe(true);
+    expect(waits({ kind: "upgrade", version: "1.5.0" })).toBe(false);
+    expect(waits({ kind: "remove" })).toBe(false);
+    expect(waits()).toBe(false);
+    expect(isInstallPending([], staged)).toBe(false);
+  });
+
   it("labels the change that waits for the restart", () => {
     expect(pendingChangeText(plugin())).toBeNull();
     expect(pendingChangeText(plugin({ pending: { kind: "install", version: "1.0.0" } }))).toEqual({

@@ -1,8 +1,14 @@
 import type { PluginDto, StagedPluginDto } from "@fdash-app/contracts";
-import { type ClientResult, type CoreClientError, errorReason, type UploadFile } from "@fdash-app/web-core";
+import {
+  type ClientResult,
+  type CoreClientError,
+  errorReason,
+  isInstallPending,
+  type UploadFile,
+} from "@fdash-app/web-core";
 import { useQueryClient } from "@tanstack/react-query";
 import type { TFunction } from "i18next";
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { useCoreClient } from "../core-client-context.tsx";
 import { errorText } from "../errors/error-text.ts";
 import type { PostMessage } from "../shell/use-status-messages.ts";
@@ -18,14 +24,24 @@ const NO_PLUGINS: readonly PluginDto[] = [];
  * the chosen package is uploaded and checked (`staged` then holds what it asks for), and only the
  * owner's confirmation stages it. A second package waits until the first is decided, so the one on the screen never
  * changes under the pointer. A failure is shown on the page (`error`), that of a confirmation with its question, which
- * then stays: the core keeps the package until it expires.
+ * then stays: the core keeps the package until it expires. Where only the answer was lost, the list tells that the
+ * plugin waits for the restart, and it counts as installed.
  */
 export function usePluginAdmin(t: TFunction, notify: PostMessage) {
   const client = useCoreClient();
   const queryClient = useQueryClient();
   const query = usePluginList();
   const [waiting, setWaiting] = useState<readonly StagedPluginDto[]>([]);
-  const ask = useCallback((checked: StagedPluginDto) => setWaiting((others) => [...others, checked]), []);
+  /** The packages of which the same version waited for the restart already when they were asked about. */
+  const waitedBefore = useRef(new Set<string>());
+  const ask = useCallback(
+    (checked: StagedPluginDto) => {
+      const known = queryClient.getQueryData<readonly PluginDto[]>(pluginsQueryKey) ?? NO_PLUGINS;
+      if (isInstallPending(known, checked)) waitedBefore.current.add(checked.token);
+      setWaiting((others) => [...others, checked]);
+    },
+    [queryClient],
+  );
   const decided = (token: string) => setWaiting((all) => all.filter((one) => one.token !== token));
   const [uploading, setUploading] = useState(false);
   const [installing, setInstalling] = useState<string | null>(null);
@@ -44,11 +60,19 @@ export function usePluginAdmin(t: TFunction, notify: PostMessage) {
   );
   /** Runs a change; the list and the restart state follow (the event also reloads them). */
   const change = useCallback(
-    async <T>(call: Promise<ClientResult<T>>, done?: (value: T) => void, refused = failed) => {
+    async <T>(
+      call: Promise<ClientResult<T>>,
+      done?: () => void,
+      /** Whether a failed change was made all the same. */
+      isMade: (cause: CoreClientError) => Promise<boolean> = async (cause) => {
+        failed(cause);
+        return false;
+      },
+    ) => {
       setFailure(null);
       const result = await call;
-      if (!result.ok) return refused(result.error);
-      done?.(result.value);
+      if (!result.ok && !(await isMade(result.error))) return;
+      done?.();
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: pluginsQueryKey }),
         queryClient.invalidateQueries({ queryKey: restartQueryKey }),
@@ -56,6 +80,15 @@ export function usePluginAdmin(t: TFunction, notify: PostMessage) {
     },
     [queryClient, failed],
   );
+
+  /** Asks the core itself, and once: a query would wait for the connection to come back. */
+  const isInstalledAnyway = async (confirmed: StagedPluginDto): Promise<boolean> => {
+    const read = await client.listPlugins();
+    if (!read.ok) return false;
+    const { plugins } = read.value;
+    queryClient.setQueryData(pluginsQueryKey, plugins);
+    return !waitedBefore.current.has(confirmed.token) && isInstallPending(plugins, confirmed);
+  };
 
   return {
     plugins: query.data ?? NO_PLUGINS,
@@ -100,10 +133,12 @@ export function usePluginAdmin(t: TFunction, notify: PostMessage) {
           decided(token);
           notify(t("plugins.install.staged", { name: confirmed.plugin.name }));
         },
-        (cause) => {
+        async (cause) => {
+          if (await isInstalledAnyway(confirmed)) return true;
           // The core has discarded it: another try would fail as well.
           if (errorReason(cause) === "NOT_FOUND") decided(token);
           failed(cause, token);
+          return false;
         },
       );
       setInstalling((current) => (current === token ? null : current));

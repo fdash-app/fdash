@@ -28,6 +28,12 @@ export function pendingChangeText(plugin: PluginDto): PluginText | null {
   }
 }
 
+/** Whether the version of a checked package waits for the restart, whichever way it came there. */
+export function isInstallPending(plugins: readonly PluginDto[], { plugin }: StagedPluginDto): boolean {
+  const pending = plugins.find(({ id }) => id === plugin.id)?.pending;
+  return pending !== undefined && pending.kind !== "remove" && pending.version === plugin.version;
+}
+
 /**
  * What a plugin may do (brief 8.8), one line each: reading files, and the hosts its server code
  * may reach; a plugin that asks for nothing says so.

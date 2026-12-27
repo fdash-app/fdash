@@ -17,7 +17,8 @@ function onceRead(answer: () => void): MouseEventHandler {
  * upgrade), what it may do, and the trust statement, including that the browser cannot hold its
  * pages to the network permissions. An update marks what it asks for besides the installed version, a step back to
  * an older version warns, and a plugin that is here from another source asks what becomes of its data (ADR-0047).
- * Nothing is installed before Install. When that fails, the dialog says so and Install tries again.
+ * Nothing is installed before Install. Until the core has answered, nothing closes the dialog: it would look as if that
+ * stopped the install. When it fails, the dialog says so and Install tries again.
  */
 export function PluginInstallDialog({
   staged,
@@ -39,13 +40,18 @@ export function PluginInstallDialog({
 }) {
   const { t } = useTranslation();
   const [keepData, setKeepData] = useState(false);
+  const cancel = () => {
+    if (!installing) onCancel();
+  };
   return (
     <Modal
       title={pluginText(t, stagedTitle(staged))}
-      onClose={onCancel}
+      onClose={cancel}
       actions={
         <>
-          <Button onClick={onceRead(onCancel)}>{t("plugins.install.cancel")}</Button>
+          <Button aria-disabled={installing} onClick={onceRead(cancel)}>
+            {t("plugins.install.cancel")}
+          </Button>
           <Button
             variant="primary"
             aria-disabled={installing}

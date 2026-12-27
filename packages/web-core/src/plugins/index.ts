@@ -56,6 +56,7 @@ export {
   planRows,
 } from "./plan-outline.ts";
 export {
+  isInstallPending,
   newlyAutoDisabled,
   orderedPlugins,
   type PluginActions,
