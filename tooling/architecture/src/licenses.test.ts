@@ -83,13 +83,15 @@ function crateViolations(manifest: string, workspace: string): string[] {
   return [...wrong, ...local];
 }
 
-/** Our own crates in `rust/` that are AGPL and that `deny.toml` does not name: the licence check of CI would refuse them. */
-function unnamedCrates(crates: readonly string[], deny: string): string[] {
-  return crates.filter((name) => !deny.includes(`{ crate = "${name}", allow = ["AGPL-3.0-or-later"] }`));
+/** The crates that `deny.toml` allows to be AGPL, in its order. The licence check runs in CI only and refuses any other. */
+function allowedAgplCrates(deny: string): string[] {
+  const named = deny.matchAll(/^ {2}\{ crate = "([^"]+)", allow = \["AGPL-3\.0-or-later"\] \},$/gm);
+  return [...named].map(([, name]) => name ?? "");
 }
 
+/** Our own crates in `rust/` that are AGPL, by name. */
 function ownAgplCrates(): string[] {
-  return ["crates", "modules"].flatMap((group) =>
+  const crates = ["crates", "modules", "shared"].flatMap((group) =>
     readdirSync(join(repo, "rust", group)).flatMap((folder) => {
       const file = join(repo, "rust", group, folder, "Cargo.toml");
       const manifest = existsSync(file) ? readFileSync(file, "utf8") : "";
@@ -97,15 +99,15 @@ function ownAgplCrates(): string[] {
       return name === undefined || /^license = "Apache-2\.0"$/m.test(manifest) ? [] : [name];
     }),
   );
+  return crates.sort();
 }
 
 describe("licences (ADR-0030)", () => {
-  it("the licence check of the crates knows every crate of the core", () => {
+  it("the licence check of the crates knows every crate of ours and no other", () => {
     const deny = readFileSync(join(repo, "rust/deny.toml"), "utf8");
     const own = ownAgplCrates();
-    expect(own).toContain("fdash-server");
-    expect(unnamedCrates(own, deny)).toEqual([]);
-    expect(unnamedCrates(["fdash-forgotten"], deny)).toEqual(["fdash-forgotten"]);
+    expect(own).toEqual(expect.arrayContaining(["fdash-server", "fdash-text-web", "fdash-undo"]));
+    expect(allowedAgplCrates(deny)).toEqual(own);
   });
 
   it("every package carries the licence the ADR gives it, and Apache packages use no AGPL code", () => {
