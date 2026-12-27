@@ -22,6 +22,10 @@ export interface PageOwner {
   readonly load: (index: number) => Promise<PDFPageProxy>;
   /** Makes a change that may move what is seen, and moves it back. */
   readonly keepPlace: (change: () => void) => void;
+  /** Resolves when the pages are not scrolled, at once while text is selected. */
+  readonly rested: () => Promise<void>;
+  /** Whether it is the page the header names. */
+  readonly isInView: (index: number) => boolean;
   /** The text of a page is there, or it was let go. */
   readonly onLayer: (layer: PageLayer, isThere: boolean) => void;
 }
@@ -86,8 +90,9 @@ export class PdfPage {
       if (this.#drawing !== drawing) return;
       this.#learnShape(page);
       await this.#render(page, drawing);
-      // The next pages are drawn first.
-      await idle();
+      // Text takes longer than a frame. That of the page in view comes first; before the others, the next pages are drawn.
+      await this.#owner.rested();
+      if (!this.#owner.isInView(this.#index)) await idle();
       if (this.#drawnAt !== undefined) await this.readText();
     } catch {
       // Cancelled, or it cannot be drawn: then it is tried again when it comes near the view again.

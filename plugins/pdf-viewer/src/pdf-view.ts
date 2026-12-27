@@ -15,6 +15,7 @@ import {
 } from "./layout.ts";
 import type { PageLayer } from "./page-layer.ts";
 import { type PageShape, PdfPage, shapeOf } from "./pdf-page.ts";
+import { Rest } from "./rest.ts";
 import { type PageSpan, SelectedPages } from "./selected-pages.ts";
 
 /** Gap and padding around the pages (`main` in the page's style), left out of the fitted width. */
@@ -38,6 +39,7 @@ export class PdfView {
   readonly #kept = new Set<number>();
   readonly #selection: LayerSelection;
   readonly #selected: SelectedPages;
+  readonly #rest = new Rest();
   #zoom: Zoom = FIT_WIDTH;
   #current = 0;
   /** Where the view is kept (`page.saveState`), once it is where it was. */
@@ -53,6 +55,8 @@ export class PdfView {
     this.#selection = new LayerSelection(stage);
     const owner = {
       load: (index: number) => pdf.getPage(index + 1),
+      rested: () => (isSelecting() ? Promise.resolve() : this.#rest.reached()),
+      isInView: (index: number) => index === this.#current,
       keepPlace: (change: () => void) => this.#keepPlace(change),
       onLayer: ({ element }: { readonly element: HTMLElement }, isThere: boolean) => {
         if (isThere) this.#selection.add(element);
@@ -73,6 +77,7 @@ export class PdfView {
       rootMargin: KEPT_NEAR,
     });
     for (const { element } of this.#pages) this.#far.observe(element);
+    stage.addEventListener("scroll", () => this.#rest.moved(), { passive: true });
   }
 
   get count(): number {
@@ -226,4 +231,9 @@ export class PdfView {
   #dropTexts({ first, last }: PageSpan): void {
     for (let index = first; index <= last; index += 1) this.dropText(index);
   }
+}
+
+/** Something is selected: it may go on over the pages that come into view. */
+function isSelecting(): boolean {
+  return document.getSelection()?.isCollapsed === false;
 }
