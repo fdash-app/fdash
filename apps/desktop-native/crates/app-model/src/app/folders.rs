@@ -3,6 +3,7 @@
 use std::collections::HashSet;
 use std::sync::Arc;
 
+use fdash_contracts::ListingTag;
 use fdash_domain::{EntryName, RootId, VfsPath};
 
 use super::{App, Side};
@@ -77,7 +78,10 @@ impl App {
         };
         let request = match &view.place {
             None => CoreCall::Roots,
-            Some(path) => CoreCall::List(path.clone()),
+            Some(path) => CoreCall::List {
+                path: path.clone(),
+                known: view.tag.clone(),
+            },
         };
         let call = self.call(request, Waiting::Folder(id.clone()));
         if let Some(view) = self.folders.get_mut(id) {
@@ -92,7 +96,21 @@ impl App {
         }
     }
 
-    pub(super) fn listed(&mut self, id: &TabId, call: u64, entries: Arc<[Entry]>) {
+    /// The folder did not change since the listing that is here.
+    pub(super) fn is_as_before(&mut self, id: &TabId, call: u64) {
+        let view = self.folders.get_mut(id);
+        if let Some(view) = view.filter(|view| view.call == Some(call)) {
+            view.call = None;
+        }
+    }
+
+    pub(super) fn listed(
+        &mut self,
+        id: &TabId,
+        call: u64,
+        entries: Arc<[Entry]>,
+        tag: Option<ListingTag>,
+    ) {
         let Some((side, _)) = self.workspace.locate(id) else {
             return;
         };
@@ -110,7 +128,7 @@ impl App {
             self.roots = entries.to_vec();
         }
         let was_loading = view.listing != Listing::Ready;
-        view.show(entries, folder, &self.names);
+        view.show(entries, tag, folder, &self.names);
         if was_loading {
             self.reveal(side);
         }

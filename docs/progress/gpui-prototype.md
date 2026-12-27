@@ -89,8 +89,8 @@ questions put off, cancel, resume, the list of all jobs; drag and drop between t
 ("Text viewer", "Image viewer" below); on Windows the web pages of plugins, PDF among them ("Pages of plugins");
 described screens in an example program.
 
-Folders are read by `GET /fs/list/parts` (ADR-0057) and shown when the last part is there. The app does not send `known` yet, so a
-reload of an unchanged folder transfers all of it again.
+Folders are read by `GET /fs/list/parts` (ADR-0057) and shown when the last part is there. A reload sends the
+tag of the listing that is shown, and an unchanged folder is not transferred again.
 
 Known differences from the web app: rename asks in a dialog; no clipboard for files, properties, bookmarks, settings
 pages, thumbnails, downloads and uploads; no splitter; links open as files; letter shortcuts follow

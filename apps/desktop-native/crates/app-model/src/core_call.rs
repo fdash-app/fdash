@@ -10,9 +10,9 @@ mod text_calls;
 use std::sync::Arc;
 
 use fdash_contracts::{
-    ApiError, ConflictPolicyDto, FormValuesDto, JobDto, Json, PlanDto, PluginCommandResultDto,
-    PluginDto, PluginSettingsResponseDto, Record, RouteName, TransferPlanRequestKind,
-    UserSettingsDto, WireText,
+    ApiError, ConflictPolicyDto, FormValuesDto, JobDto, Json, ListingTag, PlanDto,
+    PluginCommandResultDto, PluginDto, PluginSettingsResponseDto, Record, RouteName,
+    TransferPlanRequestKind, UserSettingsDto, WireText,
 };
 use fdash_domain::{EntryName, VfsPath};
 
@@ -28,7 +28,11 @@ pub enum CoreCall {
     Settings,
     Jobs,
     Roots,
-    List(VfsPath),
+    /// A folder; with the tag of a listing the app has, it comes only when something changed since.
+    List {
+        path: VfsPath,
+        known: Option<ListingTag>,
+    },
     /// The bytes of a file from `from` up to but not including `to`.
     Range {
         path: VfsPath,
@@ -132,7 +136,13 @@ pub enum JobChange {
 pub enum CoreReply {
     Settings(Box<UserSettingsDto>),
     Jobs(Vec<JobDto>),
-    Entries(Arc<[Entry]>),
+    /// A folder, or the roots, which have no tag.
+    Entries {
+        entries: Arc<[Entry]>,
+        tag: Option<ListingTag>,
+    },
+    /// The folder is as the known tag says.
+    SameEntries,
     Range(RangeAnswer),
     /// How many seconds it lives.
     TextToken {

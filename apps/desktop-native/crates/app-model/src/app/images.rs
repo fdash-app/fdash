@@ -94,7 +94,13 @@ impl App {
 
     fn ask_for_image(&mut self, id: &TabId, ask: ImageAsk) {
         let (request, question) = match ask {
-            ImageAsk::Folder(folder) => (CoreCall::List(folder), ImageQuestion::Folder),
+            ImageAsk::Folder(folder) => (
+                CoreCall::List {
+                    path: folder,
+                    known: None,
+                },
+                ImageQuestion::Folder,
+            ),
             ImageAsk::Offer {
                 ask,
                 path,
@@ -139,7 +145,7 @@ impl App {
             return;
         };
         match (question, result) {
-            (ImageQuestion::Folder, Ok(CoreReply::Entries(entries))) => {
+            (ImageQuestion::Folder, Ok(CoreReply::Entries { entries, .. })) => {
                 if let Some(name) = image.path().name() {
                     image.listed(image_siblings(&entries, name, &self.letters));
                 }

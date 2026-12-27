@@ -60,7 +60,7 @@ impl Exchange {
             CoreCall::Settings => read(RouteName::GetSettings),
             CoreCall::Jobs => read(RouteName::ListJobs),
             CoreCall::Roots => read(RouteName::ListRoots),
-            CoreCall::List(_)
+            CoreCall::List { .. }
             | CoreCall::Range { .. }
             | CoreCall::Scan(_)
             | CoreCall::ImagePicture { .. } => content_request(&self.call),
@@ -192,12 +192,15 @@ impl Exchange {
                 let roots = parse::<ListRootsResponse>(json)?.roots;
                 let roots = roots.iter().map(|root| names.root(root));
                 let entries: Result<Arc<[Entry]>, _> = roots.collect();
-                CoreReply::Entries(entries.map_err(|error| error.to_string())?)
+                CoreReply::Entries {
+                    entries: entries.map_err(|error| error.to_string())?,
+                    tag: None,
+                }
             }
             CoreCall::Plugins(ask) => page_calls::answer(ask, json)?,
             CoreCall::ImageOffer { .. } => offer_of(parse(json)?)?,
             CoreCall::ImageLevel => level_of(parse(json)?),
-            CoreCall::List(_)
+            CoreCall::List { .. }
             | CoreCall::Range { .. }
             | CoreCall::Scan(_)
             | CoreCall::ImagePicture { .. } => {

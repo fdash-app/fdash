@@ -1,17 +1,19 @@
 //! A folder as it comes in parts (`GET /fs/list/parts`, ADR-0057): the columns of each part become entries, and only a
 //! listing with its end is one.
 
-use fdash_contracts::{ApiError, ListingItem, ListingItemPart};
+use fdash_contracts::{ApiError, ListingItem, ListingItemPart, ListingTag};
 use fdash_domain::VfsPath;
 
 use super::{CoreFailure, CoreReply, CoreRequest};
 use crate::listing::{Entry, Listed, NameOrder, RowKind};
 use crate::path_dto::name_from_dto;
 
-pub(super) fn request(path: &VfsPath) -> CoreRequest {
+pub(super) fn request(path: &VfsPath, known: Option<&ListingTag>) -> CoreRequest {
+    let mut query = vec![("path", path.to_string()), ("hidden", "true".to_owned())];
+    query.extend(known.map(|tag| ("known", tag.clone())));
     CoreRequest::Content {
         path: "/fs/list/parts",
-        query: vec![("path", path.to_string()), ("hidden", "true".to_owned())],
+        query,
         range: None,
     }
 }
@@ -20,7 +22,15 @@ pub(super) fn request(path: &VfsPath) -> CoreRequest {
 pub(super) struct FolderParts {
     names: NameOrder,
     entries: Vec<Entry>,
-    is_whole: bool,
+    end: End,
+}
+
+/// How the answer ended; one without an end was cut.
+#[derive(Debug)]
+enum End {
+    Missing,
+    Whole(ListingTag),
+    Same,
 }
 
 impl FolderParts {
@@ -28,28 +38,37 @@ impl FolderParts {
         Ok(Self {
             names: NameOrder::new()?,
             entries: Vec::new(),
-            is_whole: false,
+            end: End::Missing,
         })
     }
 
     pub fn take(&mut self, item: ListingItem) -> Result<(), CoreFailure> {
         match item {
-            // Without `known` in the question no answer is the same as another one.
-            ListingItem::Start(_) | ListingItem::Same(_) => Ok(()),
+            ListingItem::Start(_) => Ok(()),
+            ListingItem::Same(_) => {
+                self.end = End::Same;
+                Ok(())
+            }
             ListingItem::Part(part) => self.add(&part),
             ListingItem::Error(told) => Err(CoreFailure::of(&ApiError { error: told.error })),
             ListingItem::End(end) => {
-                self.is_whole = end.count == self.entries.len() as u64;
+                if end.count == self.entries.len() as u64 {
+                    self.end = End::Whole(end.tag);
+                }
                 Ok(())
             }
         }
     }
 
     pub fn end(self) -> Result<CoreReply, CoreFailure> {
-        if self.is_whole {
-            return Ok(CoreReply::Entries(self.entries.into()));
+        match self.end {
+            End::Whole(tag) => Ok(CoreReply::Entries {
+                entries: self.entries.into(),
+                tag: Some(tag),
+            }),
+            End::Same => Ok(CoreReply::SameEntries),
+            End::Missing => Err(incomplete()),
         }
-        Err(incomplete())
     }
 
     fn add(&mut self, part: &ListingItemPart) -> Result<(), CoreFailure> {
@@ -97,7 +116,7 @@ mod tests {
     use fdash_contracts::{Contract as _, Json, ListingItem};
 
     use super::FolderParts;
-    use crate::core_call::{CoreFailure, CoreReply};
+    use crate::core_call::{CoreFailure, CoreReply, CoreRequest};
     use crate::listing::{Entry, RowKind};
 
     fn listed(lines: &[&str]) -> Result<Vec<Entry>, CoreFailure> {
@@ -106,7 +125,7 @@ mod tests {
             parts.take(ListingItem::parse(Json::parse(line).unwrap()).unwrap())?;
         }
         match parts.end()? {
-            CoreReply::Entries(entries) => Ok(entries.to_vec()),
+            CoreReply::Entries { entries, .. } => Ok(entries.to_vec()),
             _ => Err(CoreFailure::default()),
         }
     }
@@ -140,6 +159,26 @@ mod tests {
     fn an_empty_folder_has_an_end_too() {
         let end = r#"{"type":"end","count":0,"tag":"x"}"#;
         assert_eq!(listed(&[START, end]).unwrap(), []);
+    }
+
+    #[test]
+    fn a_known_tag_is_sent_and_an_unchanged_folder_has_no_entries() {
+        let path = fdash_domain::VfsPath::root(fdash_domain::RootId::parse("work").unwrap());
+        let asked = |known: Option<&str>| {
+            let request = super::request(&path, known.map(ToOwned::to_owned).as_ref());
+            let CoreRequest::Content { query, .. } = request else {
+                return None;
+            };
+            let known = query.into_iter().find(|(name, _)| *name == "known");
+            known.map(|(_, tag)| tag)
+        };
+        assert_eq!(asked(None), None);
+        assert_eq!(asked(Some("t1")).as_deref(), Some("t1"));
+
+        let mut parts = FolderParts::new().unwrap();
+        let same = Json::parse(r#"{"type":"same","tag":"t1"}"#).unwrap();
+        parts.take(ListingItem::parse(same).unwrap()).unwrap();
+        assert_eq!(parts.end(), Ok(CoreReply::SameEntries));
     }
 
     #[test]

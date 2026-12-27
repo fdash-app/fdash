@@ -23,8 +23,8 @@ pub(super) fn content_request(call: &CoreCall) -> CoreRequest {
     if let CoreCall::ImagePicture { token } = call {
         return picture_request(token);
     }
-    if let CoreCall::List(path) = call {
-        return listing_parts::request(path);
+    if let CoreCall::List { path, known } = call {
+        return listing_parts::request(path, known.as_ref());
     }
     let CoreCall::Scan(ask) = call else {
         let CoreCall::Range { path, from, to } = call else {
@@ -141,7 +141,7 @@ impl Reading {
                 Kind::Range(*from, most)
             }
             CoreCall::ImagePicture { .. } if head.status == 200 => Kind::Picture,
-            CoreCall::List(_) if head.status == 200 => {
+            CoreCall::List { .. } if head.status == 200 => {
                 FolderParts::new().map_or_else(Kind::Failed, Kind::Folder)
             }
             CoreCall::Scan(ask) if head.status == 200 => match &ask.question {

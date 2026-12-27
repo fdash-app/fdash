@@ -14,6 +14,7 @@ pub mod plugins;
 pub mod texts;
 
 use std::collections::BTreeMap;
+use std::hash::{DefaultHasher, Hash as _, Hasher as _};
 
 use fdash_app_model::{
     App, ContentHead, CoreCall, CoreFailure, CoreReply, CoreRequest, Effect, Event, Exchange,
@@ -155,7 +156,9 @@ pub fn answer(
         CoreRequest::Route { body, .. } => body,
         CoreRequest::Content { path, query, range } => {
             let (head, body) = match &request {
-                CoreCall::List(path) => listing(&path.to_string(), folders),
+                CoreCall::List { path, known } => {
+                    listing(&path.to_string(), folders, known.as_deref())
+                }
                 _ => contents.answer(path, &query, range),
             };
             exchange.begin(head);
@@ -277,7 +280,7 @@ fn root_list() -> String {
 }
 
 /// A folder as the core streams it (ADR-0057).
-fn listing(path: &str, folders: &Folders) -> (ContentHead, Vec<u8>) {
+fn listing(path: &str, folders: &Folders, known: Option<&str>) -> (ContentHead, Vec<u8>) {
     let head = |status| ContentHead {
         status,
         headers: Vec::new(),
@@ -286,6 +289,14 @@ fn listing(path: &str, folders: &Folders) -> (ContentHead, Vec<u8>) {
         let gone = r#"{"error":{"code":"NOT_FOUND","message":"gone"}}"#;
         return (head(404), gone.into());
     };
+    // Every other content has another tag.
+    let mut hasher = DefaultHasher::new();
+    names.hash(&mut hasher);
+    let tag = hasher.finish().to_string();
+    if known == Some(&tag) {
+        let same = format!("{{\"type\":\"same\",\"tag\":{tag:?}}}\n");
+        return (head(200), same.into_bytes());
+    }
     let mut lines = vec![format!(r#"{{"type":"start","path":{}}}"#, path_json(path))];
     // Two entries in each part.
     for part in names.chunks(2) {
@@ -306,7 +317,7 @@ fn listing(path: &str, folders: &Folders) -> (ContentHead, Vec<u8>) {
         ));
     }
     let count = names.len();
-    lines.push(format!(r#"{{"type":"end","count":{count},"tag":"x"}}"#));
+    lines.push(format!(r#"{{"type":"end","count":{count},"tag":{tag:?}}}"#));
     (head(200), (lines.join("\n") + "\n").into_bytes())
 }
 

@@ -16,7 +16,7 @@ use std::time::{Duration, Instant};
 use fdash_app_model::image::{Extent, ImageAct, ImageBody, ImageStage, ImageTool};
 use fdash_app_model::text::{TextAct, TextBody};
 use fdash_app_model::view::BodyView;
-use fdash_app_model::{App, Effect, Event, JobKind, KeyPress, Setup, Side};
+use fdash_app_model::{App, CoreReply, Effect, Event, JobKind, KeyPress, Setup, Side};
 use fdash_core_link::{CoreLink, CoreSetup, FileRequest};
 use fdash_json::Json;
 use jiff::tz::TimeZone;
@@ -40,6 +40,8 @@ struct Desk {
     link: CoreLink,
     events: Receiver<Event>,
     start: Instant,
+    /// How often the core said that a folder is as it was.
+    unchanged: usize,
 }
 
 impl Desk {
@@ -78,6 +80,7 @@ impl Desk {
             link: link.unwrap(),
             events,
             start: Instant::now(),
+            unchanged: 0,
         }
     }
 
@@ -121,14 +124,22 @@ impl Desk {
     fn until(&mut self, what: &str, holds: impl Fn(&App) -> bool) {
         let end = Instant::now() + PATIENCE;
         while !holds(&self.app) {
-            let left = end.saturating_duration_since(Instant::now());
-            let event = self.events.recv_timeout(left);
-            let event = event.unwrap_or_else(|_| panic!("{what}, not {:?}", names(&self.app)));
-            if let Event::Disconnected { message } = &event {
-                panic!("{what}, not the end: {message}");
-            }
-            self.send(event);
+            self.take(what, end);
         }
+    }
+
+    /// Takes in one thing the core says.
+    fn take(&mut self, what: &str, end: Instant) {
+        let left = end.saturating_duration_since(Instant::now());
+        let event = self.events.recv_timeout(left);
+        let event = event.unwrap_or_else(|_| panic!("{what}, not {:?}", names(&self.app)));
+        if let Event::Disconnected { message } = &event {
+            panic!("{what}, not the end: {message}");
+        }
+        if let Event::Reply { result, .. } = &event {
+            self.unchanged += usize::from(*result == Ok(CoreReply::SameEntries));
+        }
+        self.send(event);
     }
 }
 
@@ -414,6 +425,22 @@ fn a_folder_of_several_parts_is_listed_whole() {
     for (number, row) in rows.iter().skip(1).enumerate() {
         assert_eq!(row.text, format!("{number:05}.txt"));
     }
+
+    // Once more: the core says that nothing changed, until something does.
+    assert_eq!(desk.unchanged, 0);
+    desk.send(Event::WindowFocused);
+    let end = Instant::now() + PATIENCE;
+    while desk.unchanged == 0 {
+        desk.take("no change", end);
+    }
+    assert_eq!(names(&desk.app).len(), 100);
+    fs::write(folder.join("media/target/new.txt"), "").unwrap();
+    desk.send(Event::WindowFocused);
+    desk.until("the new file", |app| {
+        let last = app.rows(app.active_side(), count + 1..count + 2);
+        last.first().is_some_and(|row| row.text == "new.txt")
+    });
+    assert_eq!(desk.unchanged, 1);
     drop(desk);
     fs::remove_dir_all(&folder).unwrap();
 }
