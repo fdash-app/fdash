@@ -47,9 +47,9 @@ interface Step {
     | { readonly do: "repeat" }
     /** In the table `table`, through its `TableHands`. */
     | { readonly do: "key"; readonly table: string; readonly press: TablePress }
-    | { readonly do: "typeInCell"; readonly table: string; readonly value: string }
+    | { readonly do: "typeInCell"; readonly table: string; readonly value: string; readonly times?: number }
     | { readonly do: "endEdit"; readonly table: string; readonly how: Parameters<typeof afterEdit>[0] }
-    | { readonly do: "paste"; readonly table: string; readonly text: string };
+    | { readonly do: "paste"; readonly table: string; readonly text: string; readonly times?: number };
   /** Why the update cannot be drawn. */
   readonly wrong?: string;
   /** What fdash tells above the screen. */
@@ -126,9 +126,9 @@ function act(
 ): void {
   if (user.do === "repeat") session.repeat();
   else if (user.do === "key") handsOn(user.table).key(user.press, 10);
-  else if (user.do === "typeInCell") handsOn(user.table).type(user.value);
+  else if (user.do === "typeInCell") handsOn(user.table).type(user.value.repeat(user.times ?? 1));
   else if (user.do === "endEdit") handsOn(user.table).endEdit(user.how);
-  else if (user.do === "paste") handsOn(user.table).paste(user.text);
+  else if (user.do === "paste") handsOn(user.table).paste(user.text.repeat(user.times ?? 1));
   else if (user.do === "change") session.change(user.id, user.value, user.at);
   else if (user.do === "edit") session.edit(user.cell, user.value);
   else if (user.do === "act") session.act(user.action);

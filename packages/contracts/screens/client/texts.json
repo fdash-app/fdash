@@ -1,0 +1,163 @@
+{
+  "updates": {
+    "drawn": {
+      "version": 1,
+      "answers": 0,
+      "whole": true,
+      "elements": [
+        { "type": "screen", "id": "root", "children": ["0"] },
+        { "type": "textField", "id": "0", "label": "Name", "value": "" }
+      ]
+    },
+    "answered": {
+      "version": 2,
+      "answers": 1,
+      "elements": [{ "type": "textField", "id": "0", "label": "Name", "value": "Ada" }]
+    }
+  },
+  "cases": [
+    {
+      "what": "a text that got no answer is given to the next session, once",
+      "steps": [
+        { "what": "it is opened at once", "opened": ["s1"], "phase": "opening" },
+        {
+          "what": "the first drawing",
+          "core": { "session": "s1", "update": "drawn" },
+          "phase": "open",
+          "sends": []
+        },
+        {
+          "what": "typed",
+          "user": [{ "do": "change", "id": "0", "value": "Ada" }],
+          "sends": [[{ "type": "change", "id": "0", "seen": 1, "value": "Ada", "n": 1 }]]
+        },
+        {
+          "what": "it ends",
+          "core": {
+            "session": "s1",
+            "ended": {
+              "error": { "code": "PLUGIN_ERROR", "message": "It ended", "details": { "retryAfterMs": 100 } }
+            }
+          },
+          "phase": "opening",
+          "shows": { "0": "Ada" }
+        },
+        {
+          "what": "typed while it comes back",
+          "user": [{ "do": "change", "id": "0", "value": "Ada L" }],
+          "shows": { "0": "Ada L" },
+          "sends": []
+        },
+        { "what": "again", "pass": 100, "opened": ["s2"] },
+        {
+          "what": "drawn again",
+          "core": { "session": "s2", "update": "drawn" },
+          "sends": [[{ "type": "change", "id": "0", "seen": 1, "value": "Ada L", "n": 1 }]],
+          "notices": []
+        },
+        {
+          "what": "it ends once more, perhaps for this text",
+          "core": {
+            "session": "s2",
+            "ended": {
+              "error": { "code": "PLUGIN_ERROR", "message": "It ended", "details": { "retryAfterMs": 100 } }
+            }
+          }
+        },
+        { "what": "again", "pass": 200, "opened": ["s3"] },
+        {
+          "what": "drawn a third time",
+          "core": { "session": "s3", "update": "drawn" },
+          "shows": { "0": "" },
+          "sends": [],
+          "notices": [{ "kind": "notStored", "label": "Name", "text": "Ada L" }]
+        }
+      ]
+    },
+    {
+      "what": "a text is kept when the plugin describes its screen wrongly on the way back",
+      "steps": [
+        { "what": "it is opened at once", "opened": ["s1"], "phase": "opening" },
+        {
+          "what": "the first drawing",
+          "core": { "session": "s1", "update": "drawn" },
+          "phase": "open",
+          "sends": []
+        },
+        { "what": "typed", "user": [{ "do": "change", "id": "0", "value": "Ada" }] },
+        {
+          "what": "it ends",
+          "core": { "session": "s1", "ended": { "error": { "code": "PLUGIN_ERROR", "message": "It ended" } } }
+        },
+        { "what": "again", "pass": 500, "opened": ["s2"] },
+        {
+          "what": "wrong",
+          "core": {
+            "session": "s2",
+            "update": {
+              "version": 1,
+              "answers": 0,
+              "whole": true,
+              "elements": [
+                { "type": "screen", "id": "root", "children": ["0"] },
+                { "type": "section", "id": "0", "title": "Itself", "children": ["0"] }
+              ]
+            }
+          },
+          "phase": "ended"
+        },
+        { "what": "the user tries again", "user": [{ "do": "retry" }], "opened": ["s3"] },
+        {
+          "what": "drawn",
+          "core": { "session": "s3", "update": "drawn" },
+          "phase": "open",
+          "shows": { "0": "Ada" }
+        }
+      ]
+    },
+    {
+      "what": "a text whose field is not there again is told until it comes",
+      "steps": [
+        { "what": "it is opened at once", "opened": ["s1"], "phase": "opening" },
+        {
+          "what": "the first drawing",
+          "core": { "session": "s1", "update": "drawn" },
+          "phase": "open",
+          "sends": []
+        },
+        { "what": "typed", "user": [{ "do": "change", "id": "0", "value": "Ada" }] },
+        { "what": "closed", "core": { "session": "s1", "ended": {} } },
+        { "what": "again", "pass": 500 },
+        {
+          "what": "without the field",
+          "core": {
+            "session": "s2",
+            "update": {
+              "version": 1,
+              "answers": 0,
+              "whole": true,
+              "elements": [{ "type": "screen", "id": "root", "children": [] }]
+            }
+          },
+          "notices": [{ "kind": "notStored", "label": "Name", "text": "Ada" }]
+        },
+        {
+          "what": "with it",
+          "core": {
+            "session": "s2",
+            "update": {
+              "version": 2,
+              "answers": 0,
+              "elements": [
+                { "type": "textField", "id": "0", "label": "Name", "value": "" },
+                { "type": "screen", "id": "root", "children": ["0"] }
+              ]
+            }
+          },
+          "notices": [],
+          "shows": { "0": "Ada" }
+        }
+      ]
+    }
+  ]
+}

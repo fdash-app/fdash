@@ -1,0 +1,225 @@
+{
+  "updates": {
+    "drawn": {
+      "version": 1,
+      "answers": 0,
+      "whole": true,
+      "elements": [
+        { "type": "screen", "id": "root", "children": ["0"] },
+        { "type": "textField", "id": "0", "label": "Name", "value": "" }
+      ]
+    },
+    "answered": {
+      "version": 2,
+      "answers": 1,
+      "elements": [{ "type": "textField", "id": "0", "label": "Name", "value": "Ada" }]
+    }
+  },
+  "cases": [
+    {
+      "what": "after a crash the plugin rests, and the last drawing is shown until it is back",
+      "steps": [
+        { "what": "it is opened at once", "opened": ["s1"], "phase": "opening" },
+        {
+          "what": "the first drawing",
+          "core": { "session": "s1", "update": "drawn" },
+          "phase": "open",
+          "sends": []
+        },
+        {
+          "what": "it ends",
+          "core": {
+            "session": "s1",
+            "ended": {
+              "error": { "code": "PLUGIN_ERROR", "message": "It ended", "details": { "retryAfterMs": 4000 } }
+            }
+          },
+          "phase": "opening",
+          "shows": { "0": "" },
+          "closed": ["s1"]
+        },
+        { "what": "not yet", "pass": 3999, "opened": [] },
+        { "what": "now", "pass": 1, "opened": ["s2"] },
+        { "what": "drawn again", "core": { "session": "s2", "update": "drawn" }, "phase": "open" }
+      ]
+    },
+    {
+      "what": "why a screen that told too much was opened again",
+      "steps": [
+        { "what": "it is opened at once", "opened": ["s1"], "phase": "opening" },
+        {
+          "what": "the first drawing",
+          "core": { "session": "s1", "update": "drawn" },
+          "phase": "open",
+          "sends": []
+        },
+        {
+          "what": "too much",
+          "core": {
+            "session": "s1",
+            "ended": {
+              "error": {
+                "code": "PLUGIN_ERROR",
+                "message": "The plugin told 600 KiB",
+                "details": { "tooMany": "bytes" }
+              }
+            }
+          },
+          "phase": "opening"
+        },
+        { "what": "half a second later", "pass": 500, "opened": ["s2"] },
+        {
+          "what": "drawn again",
+          "core": { "session": "s2", "update": "drawn" },
+          "phase": "open",
+          "notices": [{ "n": 1, "kind": "openedAgain", "reason": "The plugin told 600 KiB" }]
+        }
+      ]
+    },
+    {
+      "what": "after four times it stops",
+      "steps": [
+        { "what": "it is opened at once", "opened": ["s1"], "phase": "opening" },
+        {
+          "what": "the first drawing",
+          "core": { "session": "s1", "update": "drawn" },
+          "phase": "open",
+          "sends": []
+        },
+        {
+          "what": "end 1",
+          "core": {
+            "session": "s1",
+            "ended": {
+              "error": { "code": "PLUGIN_ERROR", "message": "It ended", "details": { "retryAfterMs": 100 } }
+            }
+          },
+          "phase": "opening"
+        },
+        { "what": "again 1", "pass": 100, "opened": ["s2"] },
+        {
+          "what": "end 2",
+          "core": {
+            "session": "s2",
+            "ended": {
+              "error": { "code": "PLUGIN_ERROR", "message": "It ended", "details": { "retryAfterMs": 100 } }
+            }
+          },
+          "phase": "opening"
+        },
+        { "what": "again 2", "pass": 200, "opened": ["s3"] },
+        {
+          "what": "end 3",
+          "core": {
+            "session": "s3",
+            "ended": {
+              "error": { "code": "PLUGIN_ERROR", "message": "It ended", "details": { "retryAfterMs": 100 } }
+            }
+          },
+          "phase": "opening"
+        },
+        { "what": "again 3", "pass": 300, "opened": ["s4"] },
+        {
+          "what": "end 4",
+          "core": {
+            "session": "s4",
+            "ended": {
+              "error": { "code": "PLUGIN_ERROR", "message": "It ended", "details": { "retryAfterMs": 100 } }
+            }
+          },
+          "phase": "opening"
+        },
+        { "what": "again 4", "pass": 400, "opened": ["s5"] },
+        {
+          "what": "end 5",
+          "core": {
+            "session": "s5",
+            "ended": {
+              "error": { "code": "PLUGIN_ERROR", "message": "It ended", "details": { "retryAfterMs": 100 } }
+            }
+          },
+          "phase": "ended"
+        }
+      ]
+    },
+    {
+      "what": "one that lasted starts to count anew",
+      "steps": [
+        { "what": "it is opened at once", "opened": ["s1"], "phase": "opening" },
+        {
+          "what": "the first drawing",
+          "core": { "session": "s1", "update": "drawn" },
+          "phase": "open",
+          "sends": []
+        },
+        {
+          "what": "end 1",
+          "core": {
+            "session": "s1",
+            "ended": {
+              "error": { "code": "PLUGIN_ERROR", "message": "It ended", "details": { "retryAfterMs": 100 } }
+            }
+          }
+        },
+        { "what": "again 1", "pass": 100, "opened": ["s2"] },
+        {
+          "what": "end 2",
+          "core": {
+            "session": "s2",
+            "ended": {
+              "error": { "code": "PLUGIN_ERROR", "message": "It ended", "details": { "retryAfterMs": 100 } }
+            }
+          }
+        },
+        { "what": "again 2", "pass": 200, "opened": ["s3"] },
+        {
+          "what": "end 3",
+          "core": {
+            "session": "s3",
+            "ended": {
+              "error": { "code": "PLUGIN_ERROR", "message": "It ended", "details": { "retryAfterMs": 100 } }
+            }
+          }
+        },
+        { "what": "again 3", "pass": 300, "opened": ["s4"] },
+        {
+          "what": "end 4",
+          "core": {
+            "session": "s4",
+            "ended": {
+              "error": { "code": "PLUGIN_ERROR", "message": "It ended", "details": { "retryAfterMs": 100 } }
+            }
+          }
+        },
+        { "what": "again 4", "pass": 400, "opened": ["s5"] },
+        { "what": "drawn", "core": { "session": "s5", "update": "drawn" }, "phase": "open" },
+        { "what": "half a minute", "pass": 30000 },
+        {
+          "what": "end 5",
+          "core": {
+            "session": "s5",
+            "ended": {
+              "error": { "code": "PLUGIN_ERROR", "message": "It ended", "details": { "retryAfterMs": 100 } }
+            }
+          },
+          "phase": "opening"
+        },
+        { "what": "the first wait", "pass": 100, "opened": ["s6"] }
+      ]
+    },
+    {
+      "what": "a session the core closed as nobody was heard of",
+      "steps": [
+        { "what": "it is opened at once", "opened": ["s1"], "phase": "opening" },
+        {
+          "what": "the first drawing",
+          "core": { "session": "s1", "update": "drawn" },
+          "phase": "open",
+          "sends": []
+        },
+        { "what": "closed without an error", "core": { "session": "s1", "ended": {} }, "phase": "opening" },
+        { "what": "again", "pass": 500, "opened": ["s2"] }
+      ]
+    }
+  ]
+}

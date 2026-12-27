@@ -1,0 +1,160 @@
+{
+  "updates": {
+    "drawn": {
+      "version": 1,
+      "answers": 0,
+      "whole": true,
+      "elements": [
+        { "type": "screen", "id": "root", "children": ["0"] },
+        { "type": "textField", "id": "0", "label": "Name", "value": "" }
+      ]
+    },
+    "answered": {
+      "version": 2,
+      "answers": 1,
+      "elements": [{ "type": "textField", "id": "0", "label": "Name", "value": "Ada" }]
+    }
+  },
+  "cases": [
+    {
+      "what": "the answer to the last text is waited for",
+      "steps": [
+        { "what": "it is opened at once", "opened": ["s1"], "phase": "opening" },
+        {
+          "what": "the first drawing",
+          "core": { "session": "s1", "update": "drawn" },
+          "phase": "open",
+          "sends": []
+        },
+        { "what": "typed", "user": [{ "do": "change", "id": "0", "value": "Ada" }] },
+        { "what": "closed", "user": [{ "do": "close" }], "closed": [] },
+        {
+          "what": "answered",
+          "core": { "session": "s1", "update": "answered" },
+          "closed": ["s1"],
+          "told": []
+        }
+      ]
+    },
+    {
+      "what": "the last letters are sent, and told when no answer comes",
+      "steps": [
+        { "what": "it is opened at once", "opened": ["s1"], "phase": "opening" },
+        {
+          "what": "the first drawing",
+          "core": { "session": "s1", "update": "drawn" },
+          "phase": "open",
+          "sends": []
+        },
+        {
+          "what": "typed and closed",
+          "user": [
+            { "do": "change", "id": "0", "value": "A" },
+            { "do": "change", "id": "0", "value": "Ada" },
+            { "do": "close" }
+          ],
+          "sends": [[{ "type": "change", "id": "0", "seen": 1, "value": "A", "n": 1 }]]
+        },
+        {
+          "what": "the first is answered",
+          "core": {
+            "session": "s1",
+            "update": {
+              "version": 2,
+              "answers": 1,
+              "elements": [{ "type": "textField", "id": "0", "label": "Name", "value": "A" }]
+            }
+          },
+          "sends": [[{ "type": "change", "id": "0", "seen": 1, "value": "Ada", "n": 2 }]],
+          "closed": []
+        },
+        {
+          "what": "ten seconds",
+          "pass": 10000,
+          "closed": ["s1"],
+          "told": [{ "kind": "notStored", "label": "Name", "text": "Ada" }]
+        }
+      ]
+    },
+    {
+      "what": "a refused text is not told when the user closes the tab",
+      "steps": [
+        { "what": "it is opened at once", "opened": ["s1"], "phase": "opening" },
+        {
+          "what": "the first drawing",
+          "core": { "session": "s1", "update": "drawn" },
+          "phase": "open",
+          "sends": []
+        },
+        { "what": "typed", "user": [{ "do": "change", "id": "0", "value": "bad" }] },
+        {
+          "what": "refused",
+          "core": {
+            "session": "s1",
+            "update": {
+              "version": 2,
+              "answers": 1,
+              "elements": [
+                {
+                  "type": "textField",
+                  "id": "0",
+                  "label": "Name",
+                  "value": "",
+                  "error": "Not this one.",
+                  "refused": true
+                }
+              ]
+            }
+          }
+        },
+        { "what": "closed", "user": [{ "do": "close", "isGone": false }], "closed": ["s1"], "told": [] }
+      ]
+    },
+    {
+      "what": "a refused text is told when the plugin goes",
+      "steps": [
+        { "what": "it is opened at once", "opened": ["s1"], "phase": "opening" },
+        {
+          "what": "the first drawing",
+          "core": { "session": "s1", "update": "drawn" },
+          "phase": "open",
+          "sends": []
+        },
+        { "what": "typed", "user": [{ "do": "change", "id": "0", "value": "bad" }] },
+        {
+          "what": "refused",
+          "core": {
+            "session": "s1",
+            "update": {
+              "version": 2,
+              "answers": 1,
+              "elements": [
+                {
+                  "type": "textField",
+                  "id": "0",
+                  "label": "Name",
+                  "value": "",
+                  "error": "Not this one.",
+                  "refused": true
+                }
+              ]
+            }
+          }
+        },
+        {
+          "what": "closed",
+          "user": [{ "do": "close", "isGone": true }],
+          "closed": ["s1"],
+          "told": [{ "kind": "notStored", "label": "Name", "text": "bad" }]
+        }
+      ]
+    },
+    {
+      "what": "one that was never drawn closes at once",
+      "steps": [
+        { "what": "it is opened at once", "opened": ["s1"], "phase": "opening" },
+        { "what": "closed", "user": [{ "do": "close" }], "closed": ["s1"], "told": [] }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,123 @@
+{
+  "updates": {
+    "drawn": {
+      "version": 1,
+      "answers": 0,
+      "whole": true,
+      "elements": [
+        { "type": "screen", "id": "root", "children": ["0"] },
+        { "type": "textField", "id": "0", "label": "Name", "value": "" }
+      ]
+    },
+    "answered": {
+      "version": 2,
+      "answers": 1,
+      "elements": [{ "type": "textField", "id": "0", "label": "Name", "value": "Ada" }]
+    }
+  },
+  "cases": [
+    {
+      "what": "one drawn before the core answered the opening takes texts already",
+      "steps": [
+        { "what": "no answer yet", "answers": { "open": "none" }, "opened": ["s1"] },
+        { "what": "drawn", "core": { "session": "s1", "update": "drawn" }, "phase": "open" },
+        {
+          "what": "typed",
+          "user": [{ "do": "change", "id": "0", "value": "Ada" }],
+          "sends": [[{ "type": "change", "id": "0", "seen": 1, "value": "Ada", "n": 1 }]]
+        }
+      ]
+    },
+    {
+      "what": "what is told to another session is nothing to this one",
+      "steps": [
+        { "what": "it is opened at once", "opened": ["s1"], "phase": "opening" },
+        { "what": "another", "core": { "session": "other", "update": "drawn" }, "phase": "opening" }
+      ]
+    },
+    {
+      "what": "one that ends before any drawing is not opened again",
+      "steps": [
+        { "what": "it is opened at once", "opened": ["s1"], "phase": "opening" },
+        {
+          "what": "it ends",
+          "core": { "session": "s1", "ended": { "error": { "code": "PLUGIN_ERROR", "message": "No data" } } },
+          "phase": "ended",
+          "error": { "message": "No data" },
+          "closed": ["s1"]
+        },
+        { "what": "nothing more happens", "pass": 60000, "opened": [] },
+        { "what": "the user tries again", "user": [{ "do": "retry" }], "phase": "opening", "opened": ["s2"] }
+      ]
+    },
+    {
+      "what": "one the core refuses says why, one it was not reached for is tried again",
+      "steps": [
+        {
+          "what": "offline",
+          "answers": { "open": "network" },
+          "opened": ["s1"],
+          "phase": "opening",
+          "closed": ["s1"]
+        },
+        {
+          "what": "refused",
+          "answers": { "open": "NOT_FOUND" },
+          "pass": 500,
+          "opened": ["s2"],
+          "phase": "ended",
+          "error": { "code": "NOT_FOUND" }
+        }
+      ]
+    },
+    {
+      "what": "a wrong element names its place",
+      "steps": [
+        { "what": "it is opened at once", "opened": ["s1"], "phase": "opening" },
+        {
+          "what": "the first drawing",
+          "core": { "session": "s1", "update": "drawn" },
+          "phase": "open",
+          "sends": []
+        },
+        {
+          "what": "a table without anything",
+          "core": {
+            "session": "s1",
+            "update": { "version": 2, "answers": 0, "elements": [{ "type": "table" }] }
+          },
+          "phase": "ended",
+          "error": { "code": "PLUGIN_ERROR" },
+          "errorNames": "elements.0",
+          "closed": ["s1"]
+        }
+      ]
+    },
+    {
+      "what": "an element in itself cannot be drawn",
+      "steps": [
+        { "what": "it is opened at once", "opened": ["s1"], "phase": "opening" },
+        {
+          "what": "the first drawing",
+          "core": { "session": "s1", "update": "drawn" },
+          "phase": "open",
+          "sends": []
+        },
+        {
+          "what": "it stands in itself",
+          "core": {
+            "session": "s1",
+            "update": {
+              "version": 2,
+              "answers": 0,
+              "elements": [{ "type": "section", "id": "0", "title": "One", "children": ["0"] }]
+            }
+          },
+          "phase": "ended",
+          "errorNames": "more than one place",
+          "closed": ["s1"]
+        }
+      ]
+    }
+  ]
+}

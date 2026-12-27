@@ -59,6 +59,11 @@ impl Table {
     fn act(&mut self, user: &Json) {
         let id = || user.get("id").wire();
         let table = || user.get("table").wire();
+        // A long text is written as a short one that comes several times.
+        let times = |text: String| {
+            let times = user.at("times").map_or(1, Look::whole);
+            text.repeat(times.try_into().unwrap())
+        };
         match user.get("do").text().as_str() {
             "repeat" => self.session.repeat(),
             "key" => {
@@ -68,7 +73,7 @@ impl Table {
             }
             "typeInCell" => {
                 self.hands(&table(), |hands, _| {
-                    hands.type_text(user.get("value").wire())
+                    hands.type_text(times(user.get("value").text()).into())
                 });
             }
             "endEdit" => {
@@ -76,7 +81,7 @@ impl Table {
                 self.hands(&table(), |hands, around| hands.end_edit(around, how));
             }
             "paste" => {
-                let text = user.get("text").text();
+                let text = times(user.get("text").text());
                 self.hands(&table(), |hands, around| hands.paste(around, &text));
             }
             "change" => {

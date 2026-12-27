@@ -7,8 +7,8 @@ mod shortcuts;
 mod width;
 
 pub use blocks::{
-    Arranged, Block, FooterParts, arranged, blocks_of, button_of_enter, footer_parts, is_covered,
-    is_pressable, numbered_cards,
+    Arranged, Block, FooterParts, arranged, blocks_of, button_of_enter, card_of_digit,
+    footer_parts, is_covered, is_folded, is_pressable, numbered_cards,
 };
 pub use columns::{ColumnAway, TableParts, TableRoom, is_fit_column, table_room};
 pub use shortcuts::{Shortcut, button_of_shortcut, shortcut_of};

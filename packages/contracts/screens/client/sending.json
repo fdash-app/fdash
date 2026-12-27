@@ -1,0 +1,145 @@
+{
+  "updates": {
+    "drawn": {
+      "version": 1,
+      "answers": 0,
+      "whole": true,
+      "elements": [
+        { "type": "screen", "id": "root", "children": ["0"] },
+        { "type": "textField", "id": "0", "label": "Name", "value": "" }
+      ]
+    },
+    "answered": {
+      "version": 2,
+      "answers": 1,
+      "elements": [{ "type": "textField", "id": "0", "label": "Name", "value": "Ada" }]
+    }
+  },
+  "cases": [
+    {
+      "what": "messages of a network that failed are sent again",
+      "steps": [
+        { "what": "it is opened at once", "opened": ["s1"], "phase": "opening" },
+        {
+          "what": "the first drawing",
+          "core": { "session": "s1", "update": "drawn" },
+          "phase": "open",
+          "sends": []
+        },
+        {
+          "what": "offline",
+          "answers": { "send": "network" },
+          "user": [{ "do": "change", "id": "0", "value": "Ada" }],
+          "sends": [[{ "type": "change", "id": "0", "seen": 1, "value": "Ada", "n": 1 }]]
+        },
+        { "what": "not yet", "pass": 1999, "sends": [] },
+        {
+          "what": "online",
+          "answers": { "send": "fine" },
+          "pass": 1,
+          "sends": [[{ "type": "change", "id": "0", "seen": 1, "value": "Ada", "n": 1 }]]
+        }
+      ]
+    },
+    {
+      "what": "it says that somebody is there",
+      "steps": [
+        { "what": "it is opened at once", "opened": ["s1"], "phase": "opening" },
+        {
+          "what": "the first drawing",
+          "core": { "session": "s1", "update": "drawn" },
+          "phase": "open",
+          "sends": []
+        },
+        { "what": "nothing yet", "pass": 44999, "sends": [] },
+        { "what": "now", "pass": 1, "sends": [[]] }
+      ]
+    },
+    {
+      "what": "a session the core does not know is opened anew",
+      "steps": [
+        { "what": "it is opened at once", "opened": ["s1"], "phase": "opening" },
+        {
+          "what": "the first drawing",
+          "core": { "session": "s1", "update": "drawn" },
+          "phase": "open",
+          "sends": []
+        },
+        {
+          "what": "unknown",
+          "answers": { "send": "NOT_FOUND" },
+          "user": [{ "do": "change", "id": "0", "value": "Ada" }],
+          "phase": "opening"
+        },
+        { "what": "again", "pass": 500, "opened": ["s2"] }
+      ]
+    },
+    {
+      "what": "a message the core does not take is passed over, and its text told",
+      "steps": [
+        { "what": "it is opened at once", "opened": ["s1"], "phase": "opening" },
+        {
+          "what": "the first drawing",
+          "core": { "session": "s1", "update": "drawn" },
+          "phase": "open",
+          "sends": []
+        },
+        {
+          "what": "refused",
+          "answers": { "refuses": "change" },
+          "user": [{ "do": "change", "id": "0", "value": "Ada" }],
+          "phase": "open",
+          "sends": [
+            [{ "type": "change", "id": "0", "seen": 1, "value": "Ada", "n": 1 }],
+            [{ "type": "repeat", "n": 1 }]
+          ],
+          "notices": [{ "kind": "notStored", "label": "Name", "text": "Ada" }]
+        }
+      ]
+    },
+    {
+      "what": "after every reconnect it asks for the whole screen, and does a call that comes again once",
+      "steps": [
+        { "what": "it is opened at once", "opened": ["s1"], "phase": "opening" },
+        {
+          "what": "the first drawing",
+          "core": { "session": "s1", "update": "drawn" },
+          "phase": "open",
+          "sends": []
+        },
+        {
+          "what": "twice",
+          "resync": 2,
+          "sends": [[{ "type": "repeat", "n": 1 }, { "type": "repeat", "n": 2 }]]
+        },
+        {
+          "what": "a call",
+          "core": {
+            "session": "s1",
+            "update": { "version": 2, "answers": 1, "calls": [{ "name": "chooseFiles", "id": 1 }] }
+          },
+          "calls": 1,
+          "sends": [[{ "type": "answer", "n": 3, "call": 1, "result": { "files": [] } }]]
+        },
+        {
+          "what": "the same again",
+          "core": {
+            "session": "s1",
+            "update": {
+              "version": 3,
+              "answers": 2,
+              "whole": true,
+              "elements": [
+                { "type": "screen", "id": "root", "children": ["0"] },
+                { "type": "textField", "id": "0", "label": "Name", "value": "" }
+              ],
+              "calls": [{ "name": "chooseFiles", "id": 1 }]
+            }
+          },
+          "calls": 0,
+          "sends": []
+        }
+      ]
+    }
+  ]
+}

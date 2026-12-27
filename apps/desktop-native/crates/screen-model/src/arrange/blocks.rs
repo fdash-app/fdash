@@ -2,7 +2,10 @@
 
 use std::collections::HashMap;
 
-use fdash_contracts::{ScreenButtonStyle, ScreenElement, ScreenElementTextStyle};
+use fdash_contracts::{
+    ScreenButtonStyle, ScreenElement, ScreenElementSection, ScreenElementSectionCollapsed,
+    ScreenElementTextStyle, WireText,
+};
 
 use super::width::{shows_notes, stand_beside};
 use crate::described::{Id, ScreenDescription, children_of, id_of};
@@ -176,6 +179,25 @@ pub fn numbered_cards(screen: &ScreenDescription) -> Option<Id> {
     let details = splits.filter_map(|split| split.details.as_ref());
     let details: Vec<&Id> = details.flat_map(|details| &details.children).collect();
     cards_in(screen, details).or_else(|| cards_in(screen, ids))
+}
+
+/// The list and the key of the card that a digit opens, from 1 on.
+pub fn card_of_digit(screen: &ScreenDescription, digit: usize) -> Option<(Id, WireText)> {
+    let id = numbered_cards(screen)?;
+    let ScreenElement::Cards(cards) = screen.elements.get(&id)? else {
+        return None;
+    };
+    let card = cards.items.get(digit.checked_sub(1)?)?;
+    Some((id, card.key.clone()))
+}
+
+/// `folded`: what the user did with the section.
+pub fn is_folded(section: &ScreenElementSection, folded: Option<bool>, width_in_rem: f64) -> bool {
+    match section.collapsed {
+        None => false,
+        Some(ScreenElementSectionCollapsed::Yes) => folded.unwrap_or(true),
+        Some(_) => folded.unwrap_or(!stand_beside(width_in_rem)),
+    }
 }
 
 fn cards_in<'a>(

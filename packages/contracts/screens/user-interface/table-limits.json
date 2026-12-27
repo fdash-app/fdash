@@ -1,0 +1,191 @@
+{
+  "about": "What a table does not take: too many pasted lines, a text that is too long, and a cell whose table goes while it is edited.",
+  "steps": [
+    {
+      "what": "the first drawing",
+      "update": {
+        "version": 1,
+        "answers": 0,
+        "whole": true,
+        "elements": [
+          {
+            "type": "table",
+            "id": "0",
+            "label": "Songs",
+            "rowCount": 1,
+            "columns": [
+              {
+                "key": "Title",
+                "title": "Title",
+                "editable": true
+              }
+            ]
+          },
+          {
+            "type": "screen",
+            "id": "root",
+            "children": ["0"]
+          }
+        ],
+        "rows": [
+          {
+            "table": "0",
+            "from": 0,
+            "rows": [
+              {
+                "key": "a",
+                "cells": ["A"]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "what": "a letter edits the cell",
+      "user": {
+        "do": "key",
+        "table": "0",
+        "press": {
+          "key": "Enter",
+          "ctrl": false,
+          "shift": false
+        }
+      },
+      "editor": {
+        "0": {
+          "row": "a",
+          "value": "A"
+        }
+      }
+    },
+    {
+      "what": "a text that is too long says so while it is typed",
+      "user": {
+        "do": "typeInCell",
+        "table": "0",
+        "value": "x",
+        "times": 1001
+      },
+      "editor": {
+        "0": {
+          "problem": {
+            "kind": "long",
+            "limit": 1000
+          }
+        }
+      }
+    },
+    {
+      "what": "it stays in its cell and is not sent",
+      "user": {
+        "do": "endEdit",
+        "table": "0",
+        "how": "enter"
+      },
+      "says": [],
+      "editor": {
+        "0": null
+      }
+    },
+    {
+      "what": "edited again it is still there with its reason",
+      "user": {
+        "do": "key",
+        "table": "0",
+        "press": {
+          "key": "F2",
+          "ctrl": false,
+          "shift": false
+        }
+      },
+      "editor": {
+        "0": {
+          "problem": {
+            "kind": "long",
+            "limit": 1000
+          }
+        }
+      }
+    },
+    {
+      "what": "Escape gives up only what was typed since",
+      "user": {
+        "do": "endEdit",
+        "table": "0",
+        "how": "escape"
+      },
+      "editor": {
+        "0": null
+      },
+      "says": []
+    },
+    {
+      "what": "the first lines are taken, and it is told how many",
+      "user": {
+        "do": "paste",
+        "table": "0",
+        "text": "Song\n",
+        "times": 2001
+      },
+      "notices": [
+        {
+          "n": 1,
+          "kind": "pasteCut",
+          "taken": 2000,
+          "lines": 2001
+        }
+      ]
+    },
+    {
+      "what": "the cell is edited again",
+      "user": {
+        "do": "key",
+        "table": "0",
+        "press": {
+          "key": "Enter",
+          "ctrl": false,
+          "shift": false
+        }
+      }
+    },
+    {
+      "what": "typed",
+      "user": {
+        "do": "typeInCell",
+        "table": "0",
+        "value": "B"
+      }
+    },
+    {
+      "what": "the table goes: the user is told what is lost",
+      "update": {
+        "version": 2,
+        "answers": 0,
+        "elements": [
+          {
+            "type": "screen",
+            "id": "root",
+            "children": []
+          }
+        ],
+        "removed": ["0"]
+      },
+      "says": [],
+      "notices": [
+        {
+          "n": 1,
+          "kind": "pasteCut",
+          "taken": 2000,
+          "lines": 2001
+        },
+        {
+          "n": 2,
+          "kind": "notStored",
+          "label": "Title",
+          "text": "B"
+        }
+      ]
+    }
+  ]
+}

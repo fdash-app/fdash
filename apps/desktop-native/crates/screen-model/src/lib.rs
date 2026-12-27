@@ -4,7 +4,9 @@
 //! pixels or rows on the screen; one width in rem is asked for by the pure functions of [`arrange`].
 
 pub mod arrange;
+pub mod client;
 mod described;
+pub mod drawn;
 mod limits;
 mod ordered;
 mod session;
@@ -17,7 +19,7 @@ pub use described::{
 };
 pub use ordered::Ordered;
 pub use session::{
-    Left, Notice, Notices, ScreenSession, ScreenView, TableCursor, TableView, UserAction,
+    Left, Notice, Notices, ScreenSession, ScreenView, TableCursor, TableView, UserAction, number_of,
 };
 pub use table::{
     AfterEdit, CellEditor, KeyTaken, Press, RowClick, Shown, TableAround, TableHands, TablePlace,

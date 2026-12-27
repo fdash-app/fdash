@@ -1,7 +1,10 @@
 //! What fdash itself has to tell about the screen; the renderer says it in the user's language.
 
 pub use fdash_contracts::CarriedScreenNoticesItem as Notice;
-use fdash_contracts::{CarriedScreenNoticesItemNotStored, CarriedScreenNoticesItemPasteCut};
+use fdash_contracts::{
+    CarriedScreenNoticesItemNotStored, CarriedScreenNoticesItemOpenedAgain,
+    CarriedScreenNoticesItemPasteCut,
+};
 use fdash_json::WireText;
 
 use crate::typed::DraftProblem;
@@ -66,6 +69,11 @@ pub fn not_stored(label: WireText, text: WireText, problem: Option<DraftProblem>
 /// Only the first `taken` of the pasted lines counted.
 pub const fn paste_cut(taken: u64, lines: u64) -> Notice {
     Notice::PasteCut(CarriedScreenNoticesItemPasteCut { n: 0, taken, lines })
+}
+
+/// The plugin did something wrong, and its screen was opened again.
+pub const fn opened_again(reason: WireText) -> Notice {
+    Notice::OpenedAgain(CarriedScreenNoticesItemOpenedAgain { n: 0, reason })
 }
 
 pub const fn number_of(notice: &Notice) -> u64 {

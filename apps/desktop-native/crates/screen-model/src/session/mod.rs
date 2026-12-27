@@ -15,7 +15,7 @@ mod view;
 
 pub use carried::Left;
 pub use closed_parts::ClosedPart;
-pub use notices::{Notice, Notices, not_stored, paste_cut};
+pub use notices::{Notice, Notices, not_stored, number_of, opened_again, paste_cut};
 pub use screen_session::ScreenSession;
 pub use speech::Speech;
 pub use table_view::{TableCursor, TableView};
