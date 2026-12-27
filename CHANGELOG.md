@@ -16,6 +16,7 @@ break things, which "Breaking changes" then names first; a new patch version (0.
 - "Select all" in the text viewer takes the whole file, not only the part that is loaded.
 - More than 2 MiB cannot be copied at once from the text viewer, and it says so. Before, it copied the part that was loaded.
 - The text viewer writes the size of a file as the file list does (566 KiB, not 566.4 KiB).
+- What you type into a field on a phone or tablet has at least 16 px, so that an iPhone does not zoom the page into the field.
 
 ### Fixed
 

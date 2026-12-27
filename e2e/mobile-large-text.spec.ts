@@ -23,6 +23,7 @@ test("a large text file on a phone: the bar, a line and the options by finger", 
   await text.expectNumbered();
   await text.button("Go to line").tap();
   const panel = text.panel("Go to line");
+  await text.expectNotZoomedInto(panel.field);
   await panel.field.fill(String(HUGE_LINES));
   await panel.button("Go").tap();
   await expect(panel.row).toBeHidden();
@@ -31,6 +32,7 @@ test("a large text file on a phone: the bar, a line and the options by finger", 
   await text.button("Find").tap();
   const find = text.panel("Find");
   await expect(panel.row).toBeHidden();
+  await text.expectNotZoomedInto(find.field);
   await find.field.fill("line 100000");
   await find.field.press("Enter");
   await expect(find.outcome).toHaveText("1 of 1");

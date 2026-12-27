@@ -107,6 +107,7 @@
 
   --text-name: var(--fd-name-size);
   --text-meta: var(--fd-meta-size);
+  --text-field: var(--fd-field-size);
 
   --radius-sm: var(--fd-radius-sm);
   --radius-md: var(--fd-radius-md);
@@ -326,6 +327,8 @@
     --fd-row-icon-hit: 36px;
     --fd-name-size: 14px;
     --fd-meta-size: 11px;
+    /* What one types into a field: as the text around it. */
+    --fd-field-size: 1em;
     --fd-icon-size: 16px;
     /* The plugin badge in a corner of a command icon. */
     --fd-icon-badge-size: 10px;
@@ -485,6 +488,8 @@
     --fd-row-icon-hit: 52px;
     --fd-name-size: 14px;
     --fd-meta-size: 11px;
+    /* A phone zooms the page into a field with smaller text (Safari on iOS). */
+    --fd-field-size: max(16px, 1em);
     --fd-icon-size: 20px;
     --fd-icon-badge-size: 12px;
     --fd-app-icon-size: 24px;

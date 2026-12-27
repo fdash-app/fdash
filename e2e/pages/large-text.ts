@@ -69,6 +69,15 @@ export class LargeText {
     return panelRow(this.#frame, name);
   }
 
+  /** What is typed into the field is large enough that a phone does not zoom the page into it. */
+  async expectNotZoomedInto(field: Locator): Promise<void> {
+    const size = await field.evaluate(
+      (element: { ownerDocument: { defaultView: { getComputedStyle(of: object): { fontSize: string } } } }) =>
+        element.ownerDocument.defaultView.getComputedStyle(element).fontSize,
+    );
+    expect(Number.parseFloat(size)).toBeGreaterThanOrEqual(16);
+  }
+
   /** What is selected, said under the text. */
   get selected(): Locator {
     return this.#frame.getByRole("status", { name: "Selection", exact: true });

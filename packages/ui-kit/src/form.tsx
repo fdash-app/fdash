@@ -17,7 +17,7 @@ import { FOCUS_RING } from "./focus-ring.ts";
 
 const FIELD_CONTROL = cn(
   "min-h-control w-full min-w-0 max-w-full rounded-sm border border-control-border bg-surface px-2 text-fg",
-  "font-[inherit] text-[length:inherit]",
+  "font-[inherit] text-field",
   FOCUS_RING,
   "disabled:opacity-50 read-only:opacity-80 aria-invalid:border-danger coarse:min-h-hit",
 );
