@@ -1,7 +1,8 @@
 //! Properties of paths, mounts and path keys.
 
 use fdash_domain::{
-    EntryName, MAX_MOUNT_DEPTH, VfsPath, mount_chain, path_contains, path_key, path_lineage,
+    EntryName, MAX_MOUNT_DEPTH, VfsPath, mount_chain, name_key, path_contains, path_key,
+    path_lineage,
 };
 use proptest::collection::vec;
 use proptest::prelude::*;
@@ -20,10 +21,12 @@ fn same_structure(a: &VfsPath, b: &VfsPath) -> bool {
     a.root_id() == b.root_id() && a.segments() == b.segments() && same_mount
 }
 
+fn simple_name() -> impl Strategy<Value = EntryName> {
+    "[A-Za-z0-9._-]{1,8}".prop_filter_map("no name", |name| EntryName::parse(&name).ok())
+}
+
 fn simple_path() -> impl Strategy<Value = VfsPath> {
-    let name =
-        "[A-Za-z0-9._-]{1,8}".prop_filter_map("no name", |name| EntryName::parse(&name).ok());
-    vec(name, 0..=4).prop_map(|names| media().with_segments(names))
+    vec(simple_name(), 0..=4).prop_map(|names| media().with_segments(names))
 }
 
 proptest! {
@@ -98,5 +101,18 @@ proptest! {
         prop_assert_eq!(path_key(&upper, false), path_key(&a, false));
         prop_assert!(path_contains(&upper, &a, false));
         prop_assert!(path_contains(&upper, &a.descendant(&below), false));
+    }
+
+    #[test]
+    fn names_are_one_where_their_paths_are(folder in simple_path(), one in simple_name(), other in any_name()) {
+        let upper = EntryName::parse(&one.to_string().to_uppercase()).expect("a valid name");
+        let path = |name: &EntryName| folder.descendant(std::slice::from_ref(name));
+        for case_sensitive in [true, false] {
+            for other in [&upper, &other] {
+                let same_path = path_key(&path(&one), case_sensitive) == path_key(&path(other), case_sensitive);
+                prop_assert_eq!(name_key(&one, case_sensitive) == name_key(other, case_sensitive), same_path);
+            }
+        }
+        prop_assert_eq!(name_key(&one, false), name_key(&upper, false));
     }
 }

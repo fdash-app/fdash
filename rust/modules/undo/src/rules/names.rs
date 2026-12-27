@@ -2,7 +2,7 @@
 
 use std::collections::HashMap;
 
-use fdash_domain::{EntryName, RootKey, VfsPath, path_key};
+use fdash_domain::{EntryName, RootKey, VfsPath, name_key, path_key};
 
 #[derive(Debug, Clone, Default)]
 pub(super) struct Names {
@@ -20,12 +20,7 @@ impl Names {
     }
 
     pub(super) fn of_name(&self, root: &RootKey, name: &EntryName) -> String {
-        let text = name.to_string();
-        if self.is_case_sensitive(root) {
-            text
-        } else {
-            text.to_lowercase()
-        }
+        name_key(name, self.is_case_sensitive(root))
     }
 
     pub(super) fn of_path(&self, path: &VfsPath) -> String {

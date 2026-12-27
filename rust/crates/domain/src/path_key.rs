@@ -12,7 +12,15 @@ use crate::vfs_path::VfsPath;
 /// Case folding is lower case, an approximation of what filesystems do (they differ in the details,
 /// for example for some non-Latin scripts). It errs towards reporting a conflict.
 pub fn path_key(path: &VfsPath, case_sensitive: bool) -> String {
-    let text = path.to_string();
+    folded(path.to_string(), case_sensitive)
+}
+
+/// [`path_key`] of a name alone: equal for two names that are one in a folder of such a root.
+pub fn name_key(name: &EntryName, case_sensitive: bool) -> String {
+    folded(name.to_string(), case_sensitive)
+}
+
+fn folded(text: String, case_sensitive: bool) -> String {
     if case_sensitive {
         text
     } else {
