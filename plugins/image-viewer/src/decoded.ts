@@ -16,9 +16,10 @@ const decodeWait = () => new Promise<void>((resolve) => setTimeout(resolve, DECO
 
 /**
  * Resolves once `image` is decoded, so that showing it does not flicker, and rejects when it cannot be shown. `decode()` alone
- * does not tell: WebKit rejects some pictures it shows (GIF and SVG in WebKitGTK 2.54) and never answers for a GIF that is cut
- * off. So a picture that has loaded with a size is one all the same, at the latest `wait` after it loaded; one without a width or
- * a height (a broken file, an SVG of the size 0) shows nothing and is refused.
+ * does not tell: WebKitGTK 2.54 never answers for a GIF that is cut off in its first picture, and rejects one whose first
+ * picture is damaged, also when the next ones are right. So a picture that has loaded with a size is one all the same, at the
+ * latest `wait` after it loaded; one without a width or a height (a broken file, an SVG of the size 0) shows nothing and is
+ * refused.
  */
 export async function decoded(image: Decodable, wait: () => Promise<void> = decodeWait): Promise<void> {
   const listening = new AbortController();
