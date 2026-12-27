@@ -198,7 +198,7 @@ Web side:
   the original from a capability URL when zoom needs it or at once when it is not larger
   (`src/sources.ts`); fit and zoom (`src/zoom.ts`), pointer gestures (`src/gestures.ts`: swipe,
   drag, pinch; the picture area has `touch-action: none`), and Next and Previous in the
-  order of `viewer.neighbours` (`src/image-steps.ts`; an fdash without it: the folder's images by name, which the page lists
+  order of `viewer.neighbours` (`src/image-steps.ts`; a host without it, as the native desktop app: the folder's images by name, which the page lists
   itself through `listDirectory`, `src/siblings.ts`), with their
   renditions fetched ahead (`src/rendition-store.ts`, at most three held). fdash's dialog keeps
   the opened file's title (OQ-12).

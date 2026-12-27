@@ -1,9 +1,9 @@
 import { browserShows } from "./image-names.ts";
 
 /**
- * The images of a folder for Next and Previous on an fdash that does not tell them (before plugin API 0.6.2;
- * `image-steps.ts`): the page lists the folder itself, and this picks the files the viewer shows, in name order (numbers
- * by value, so `img2` comes before `img10`), keeping the shown file even when it is hidden.
+ * The images of a folder for Next and Previous in a host that does not tell them (`image-steps.ts` says which): the page
+ * lists the folder itself, and this picks the files the viewer shows, in name order (numbers by value, so `img2` comes
+ * before `img10`), keeping the shown file even when it is hidden.
  */
 
 /** What the viewer needs of a listed entry; the listing's entries have these fields. */

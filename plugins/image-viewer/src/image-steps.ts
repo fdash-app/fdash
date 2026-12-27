@@ -27,8 +27,10 @@ const MAX_LISTING_PAGES = 20;
 const samePath = (a: Shown["path"], b: Shown["path"]) => JSON.stringify(a) === JSON.stringify(b);
 
 /**
- * The images in the list the user sees, asked of fdash for every image (`FramePage.neighbours`). An fdash that does not
- * offer that gives them in name order, without the hidden ones and as the folder was at first.
+ * The images in the list the user sees, asked of fdash for every image (`FramePage.neighbours`). A host that does not
+ * offer that gives them in name order, without the hidden ones and as the folder was at first. The manifest's `api` does
+ * not rule such a host out: the core compares the version, but the call is a capability of the app that draws the page, and
+ * the native desktop app does not offer it to this page, which it uses for images without renditions (GIF, SVG).
  */
 export function imageSteps(page: Pick<FramePage, "neighbours" | "call">): ImageSteps {
   let listed: Promise<readonly Shown[]> | undefined;
