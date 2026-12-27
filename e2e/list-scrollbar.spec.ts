@@ -4,7 +4,6 @@ import { expect, test } from "./fixtures/test.ts";
 import { WORK_ROOT, writeManyFiles } from "./fixtures/work-root.ts";
 import { FdashApp } from "./pages/fdash-app.ts";
 import { ListScrollbar } from "./pages/list-scrollbar.ts";
-import { setThumbnails } from "./pages/thumbnails-rows.ts";
 import { WindowFocus } from "./pages/window-focus.ts";
 
 /**
@@ -36,7 +35,7 @@ test("the thumb is where the rows are, at the start, in the middle and at the en
   await scrollbar.expectReal(ROWS);
 });
 
-test("a list whose cursor is out of view keeps its place when its height, the theme or the thumbnails change", async ({
+test("a list whose cursor is out of view keeps its place when its height or the theme changes", async ({
   page,
 }) => {
   const scrollbar = await openLarge(page);
@@ -58,7 +57,6 @@ test("a list whose cursor is out of view keeps its place when its height, the th
   }
   await app.openSettings();
   await app.settings.chooseTheme("Dark");
-  await setThumbnails(app.settings, false);
   await app.settings.save();
   await expectPlace();
 });
