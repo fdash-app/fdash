@@ -56,6 +56,8 @@ export class SettingsValues {
   async reset(name: string): Promise<void> {
     await this.#reset(name)[this.#press]();
     await this.expectNoReset(name);
+    // Still on its way, it would meet the settings that the next test starts with.
+    await this.#settings.expectSaved();
   }
 
   /** Nothing is changed, so there is nothing to put back. */
