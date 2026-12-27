@@ -273,7 +273,7 @@ async fn the_stored_data_of_a_task_is_served_for_the_owner_of_the_job() {
     assert_eq!(worker.process.messages(), expected);
     let (caller, first) = store.0.all().remove(0);
     assert_eq!(caller.plugin_id.as_str(), "acme");
-    assert_eq!(caller.user_id.as_str(), "owner");
+    assert_eq!(caller.identity.id.as_str(), "owner");
     let expected = PluginStoreRequest::KvGet {
         scope: StoreScope::User,
         key: "k".into(),

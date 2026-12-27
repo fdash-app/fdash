@@ -1,6 +1,7 @@
 import type { JsonValue, ScreenMessage, ScreenOpening, ScreenUpdate } from "@fdash-app/contracts";
 import type { ScreenDefinition } from "../screen/screen.ts";
 import { ScreenSession } from "../screen/screen-session.ts";
+import { TestSettings } from "./test-settings.ts";
 
 /** A message as a test writes it; the numbers come by themselves, `seen` only where the user saw an older update. */
 export type Said = ScreenMessage extends infer M
@@ -24,11 +25,12 @@ export class TestSession {
     stored: Record<string, JsonValue>,
     opening: Partial<ScreenOpening>,
     around: {
-      readonly settings?: () => JsonValue;
+      readonly settings?: TestSettings;
       /** The data of a harness, whose tasks have it as `user/owner/<key>`. */
       readonly stored?: ReadonlyMap<string, JsonValue>;
     } = {},
   ) {
+    const { settings = new TestSettings(false, undefined) } = around;
     // A harness lets authors only read its data.
     const { stored: shared } = around;
     this.kv =
@@ -47,7 +49,8 @@ export class TestSession {
           list: async (prefix = "") =>
             [...this.kv].flatMap(([key]) => (key.startsWith(prefix) ? [key] : [])).sort(),
         },
-        settings: async () => around.settings?.() ?? {},
+        settings: async () => settings.get(),
+        saveSettings: async (values) => settings.save(values),
         log: { write: (level, message) => void this.log.push(`${level} ${message}`) },
         now: () => this.#now,
         timer: (ms, run) => {

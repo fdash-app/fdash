@@ -10,6 +10,7 @@ mod plugins {
     pub(crate) mod host_coordinator;
     pub(crate) mod manager;
     pub(crate) mod memory_recycling;
+    pub(crate) mod settings;
     pub(crate) mod setup;
     pub(crate) mod shutdown;
     pub(crate) mod stop_inside_a_call;

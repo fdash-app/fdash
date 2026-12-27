@@ -84,7 +84,7 @@ async fn launch_of(
 }
 
 /// Whom a job's plugin code acts for.
-pub(super) fn owner_of(job: &Job) -> UserIdentity {
+pub fn owner_of(job: &Job) -> UserIdentity {
     UserIdentity {
         id: job.owner_id.clone(),
         display_name: job.owner_id.as_str().to_owned(),

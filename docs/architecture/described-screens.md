@@ -48,6 +48,7 @@ four attempts in a row the user is asked: again, or without the saved state, whi
 `settings` in the code of a screen answers the values for the kind of device the screen was opened on (ADR-0053): the core remembers it with the
 session. A change, in whatever window, reaches the screen as the message `settings`, which `ScreenClient` makes from the event
 `plugin.settings.changed`. When a foldable becomes a phone or back, an open screen keeps the values of before until it is opened again.
+`saveSettings` in its code saves for the same kind of device (host function `settings.set`); the screen hears of its own change by the same way.
 `openSettings` shows the plugin's own page of the settings.
 
 ## Elements and updates

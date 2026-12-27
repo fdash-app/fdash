@@ -95,7 +95,7 @@ async fn stored_data_is_served_for_the_caller_of_the_running_call() {
     assert_eq!(requests.len(), 2);
     for (caller, _) in &requests {
         assert_eq!(caller.plugin_id.as_str(), "echo");
-        assert_eq!(caller.user_id.as_str(), "owner");
+        assert_eq!(caller.identity.id.as_str(), "owner");
     }
     let expected = PluginStoreRequest::KvSet {
         scope: StoreScope::User,
@@ -108,13 +108,13 @@ async fn stored_data_is_served_for_the_caller_of_the_running_call() {
     assert!(events.contains(r#"{\"n\":1}"#), "{events}");
 }
 
-#[tokio::test(start_paused = true)]
-async fn imports_of_jobs_are_not_available_in_a_host() {
-    let hosts = Hosts::with(|host, message| {
+/// What a command hears that asks its host for something with the parameters after `call`.
+async fn refusal_in_a_command(method: &'static str, params: &'static str) -> String {
+    let hosts = Hosts::with(move |host, message| {
         if text(message, "method") == "commands.invoke" {
             let call = json(object(object(message, "params"), "call"), "id");
             host.say(&format!(
-                r#"{{"jsonrpc":"2.0","id":9001,"method":"files.stat","params":{{"call":{call},"path":{{"rootId":"media","mounts":[],"segments":[]}}}}}}"#
+                r#"{{"jsonrpc":"2.0","id":9001,"method":"{method}","params":{{"call":{call},{params}}}}}"#
             ));
         } else if json(message, "id") == "9001" {
             log(
@@ -128,8 +128,22 @@ async fn imports_of_jobs_are_not_available_in_a_host() {
     });
     hosts.pool.activate(&echo()).await.expect("it starts");
     assert_eq!(hosts.command("look").await, Ok(PluginAction::None));
-    let events = format!("{:?}", hosts.events().await);
-    assert!(events.contains("unsupported"), "{events}");
+    assert_eq!(hosts.store.0.all().len(), 0);
+    format!("{:?}", hosts.events().await)
+}
+
+#[tokio::test(start_paused = true)]
+async fn imports_of_jobs_and_screens_are_not_available_in_a_command() {
+    for (method, params) in [
+        (
+            "files.stat",
+            r#""path":{"rootId":"media","mounts":[],"segments":[]}"#,
+        ),
+        ("settings.set", r#""values":{"size":1}"#),
+    ] {
+        let events = refusal_in_a_command(method, params).await;
+        assert!(events.contains("unsupported"), "{method}: {events}");
+    }
 }
 
 #[tokio::test(start_paused = true)]

@@ -1,14 +1,14 @@
 //! Shows and changes the settings of a plugin; a secret is only told to be set.
 
 use fdash_domain::{
-    DeviceKind, DomainError, DomainErrorCode, FormCheck, FormSchema, FormValue, FormValues,
-    UserIdentity,
+    DeviceKind, DomainError, DomainErrorCode, FormSchema, FormValues, UserIdentity,
 };
-use fdash_json::{Json, JsonObject, Record, WireText};
+use fdash_json::{JsonObject, Record, WireText};
 
 use super::UseCaseDeps;
+use crate::plugins::{changed_settings, fitting, save_settings};
 use crate::ports::AccessAction;
-use crate::{CoreEvent, Revisioned, SettingsChange, SettingsDocument};
+use crate::{Revisioned, SettingsChange, SettingsDocument};
 
 /// A plugin's settings as the browser may see them (brief 8.8): the schema, the stored values of the
 /// fields that are not secret (defaults are the client's to show), and for each secret field only
@@ -91,45 +91,11 @@ impl UpdatePluginSettings {
     ) -> Result<PluginSettingsView, DomainError> {
         let deps = &self.deps;
         let schema = deps.settings_schema(identity, plugin_id).await?;
-        let SettingsChange { set, fields } = change;
-        let refused = fields.iter().filter_map(|(key, value)| {
-            let problem = refusal(&schema, key, value.is_none(), set)?;
-            Some(problem_of(key, problem))
-        });
-        let refused: Vec<_> = refused.collect();
-        if !refused.is_empty() {
-            return Err(DomainError::new(
-                DomainErrorCode::ValidationError,
-                "Some values are not valid",
-            )
-            .with_details([("problems", Json::List(refused))]));
-        }
-        let given = fields.iter().filter_map(|(key, value)| {
-            let value = value.clone()?;
-            Some((key.clone(), value))
-        });
-        let given = Json::Object(given.collect());
-        let given = json_values(schema.check(&given, FormCheck::Partial)?).into_iter();
-        let given = given.map(|(key, value)| (key, Some(value)));
-        let fields = fields.into_iter().chain(given).collect();
-        let defaults = json_values(schema.defaults());
-        let repository = &deps.plugin_settings;
+        let repository = &*deps.plugin_settings;
         let current = repository.get(plugin_id).await?.value;
-        // A field may have become a secret after a set got a value for it.
-        let current = current.only_everywhere(schema.secret_fields());
-        let next = current.changed(SettingsChange { set, fields }, &defaults);
-        if set.is_none() {
-            // A field put back is left with its default, or without a value.
-            let chosen = next.values.clone().into_iter();
-            let chosen = chosen.filter(|(key, _)| declares(&schema, key));
-            let after = defaults.into_iter().chain(chosen).collect();
-            schema.check(&Json::Object(after), FormCheck::Complete)?;
-        }
-        let updated = repository.save(plugin_id, next, base_revision).await?;
-        deps.events.publish(CoreEvent::PluginSettingsChanged {
-            plugin_id: plugin_id.to_owned(),
-            revision: updated.revision,
-        });
+        let next = changed_settings(&schema, current, change)?;
+        let saved = save_settings(repository, &*deps.events, plugin_id, next, base_revision);
+        let updated = saved.await?;
         Ok(masked(plugin_id, schema, updated))
     }
 }
@@ -169,15 +135,9 @@ fn masked(
     let secrets = schema.secret_fields();
     let secrets: Record<bool> = secrets.map(|key| (key.clone(), is_set(key))).collect();
     let is_secret = |key: &WireText| secrets.iter().any(|(name, _)| name == key);
-    // A value stored before the schema changed may no longer fit it, or its field is gone: it is left
-    // out.
     let shown = |values: JsonObject| {
         let shown = values.into_iter().filter(|(key, _)| !is_secret(key));
-        let fitting = shown.filter_map(|entry| {
-            let one = Json::Object([entry].into_iter().collect());
-            schema.check(&one, FormCheck::Partial).ok()
-        });
-        fitting.flatten().collect()
+        fitting(&schema, shown.collect())
     };
     let (values, phone) = (shown(value), shown(phone.unwrap_or_default()));
     PluginSettingsView {
@@ -188,40 +148,4 @@ fn masked(
         schema,
         secrets,
     }
-}
-
-fn declares(schema: &FormSchema, key: &WireText) -> bool {
-    schema.properties.iter().any(|(name, _)| name == key)
-}
-
-/// Why a change may not name a field; its value is checked by the schema.
-fn refusal(
-    schema: &FormSchema,
-    key: &WireText,
-    is_put_back: bool,
-    set: Option<DeviceKind>,
-) -> Option<&'static str> {
-    if is_put_back && !declares(schema, key) {
-        return Some("Unknown field");
-    }
-    let is_secret = schema.secret_fields().any(|secret| secret == key);
-    (is_secret && set.is_some()).then_some("A secret is the same for every device")
-}
-
-fn problem_of(key: &WireText, message: &str) -> Json {
-    let problem = [("key", key.clone().into()), ("message", message.into())];
-    Json::Object(problem.into_iter().collect())
-}
-
-fn json_values(values: FormValues) -> JsonObject {
-    let values = values.into_iter().map(|(key, value)| {
-        let value = match value {
-            FormValue::Text(text) => text.into(),
-            FormValue::Number(number) => Json::Number(number),
-            FormValue::Boolean(value) => Json::Bool(value),
-            FormValue::List(texts) => Json::List(texts.into_iter().map(Json::from).collect()),
-        };
-        (key, value)
-    });
-    values.collect()
 }

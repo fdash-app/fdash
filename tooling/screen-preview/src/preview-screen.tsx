@@ -7,11 +7,11 @@ import { CoreClientProvider } from "../../../apps/web/src/features/core-client-c
 import { ScreensProvider } from "../../../apps/web/src/features/screens/screens-context.ts";
 import { ScreenBoundary } from "../../../apps/web/src/ui/screens/screen-boundary.tsx";
 import { ScreenDrawing } from "../../../apps/web/src/ui/screens/screen-drawing.tsx";
-import { PreviewCore } from "./preview-core.ts";
+import { PREVIEW_PLUGIN, PreviewCore } from "./preview-core.ts";
 
 const SCREEN = {
   id: "preview",
-  pluginId: "preview",
+  pluginId: PREVIEW_PLUGIN,
   pluginName: "Preview",
   pluginVersion: "0",
 } as ScreenOption;

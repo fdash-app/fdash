@@ -114,7 +114,7 @@ export class PluginProcess {
         delete: request("kv.delete"),
         list: request("kv.list"),
       },
-      settings: { get: request("settings.get") },
+      settings: { get: request("settings.get"), set: request("settings.set") },
       source: { read: request("source.read") },
       files: { stat: request("files.stat"), listDir: request("files.listDir"), read: request("files.read") },
       outputs: { mkdir: request("outputs.mkdir"), begin: request("outputs.begin") },

@@ -381,6 +381,7 @@ pub(crate) const SCHEMAS: &[(&str, &Schema, Normalize)] = &[
     ("pluginRuntime.ScreensRunParamsSchema", &plugin_runtime::SCREENS_RUN_PARAMS_SCHEMA, rewrite::<plugin_runtime::ScreensRunParams>),
     ("pluginRuntime.ScreensRunResultSchema", &plugin_runtime::SCREENS_RUN_RESULT_SCHEMA, rewrite::<plugin_runtime::ScreensRunResult>),
     ("pluginRuntime.SettingsGetParamsSchema", &plugin_runtime::SETTINGS_GET_PARAMS_SCHEMA, rewrite::<plugin_runtime::SettingsGetParams>),
+    ("pluginRuntime.SettingsSetParamsSchema", &plugin_runtime::SETTINGS_SET_PARAMS_SCHEMA, rewrite::<plugin_runtime::SettingsSetParams>),
     ("pluginRuntime.SourceReadParamsSchema", &plugin_runtime::SOURCE_READ_PARAMS_SCHEMA, rewrite::<plugin_runtime::SourceReadParams>),
     ("pluginRuntime.TargetPathSchema", &plugin_runtime::TARGET_PATH_SCHEMA, rewrite::<plugin_runtime::TargetPath>),
     ("pluginRuntime.TaskRequestSchema", &plugin_runtime::TASK_REQUEST_SCHEMA, rewrite::<plugin_runtime::TaskRequest>),

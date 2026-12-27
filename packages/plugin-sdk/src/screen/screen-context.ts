@@ -23,6 +23,7 @@ export interface ScreenHost {
     list(prefix?: string): Promise<string[]>;
   };
   readonly settings: ScreenContext["settings"];
+  saveSettings(values: JsonValue): Promise<JsonValue>;
   readonly log: ScreenContext["log"];
   readonly timer: Timer;
   update(update: ScreenUpdate): void;
@@ -90,6 +91,7 @@ export function screenContext({ host, saved, tasks, calls, ...session }: Session
       list: (prefix) => drawnAfter(host.kv.list(prefix)),
     },
     settings: () => drawnAfter(host.settings()),
+    saveSettings: async (values) => drawnAfter(host.saveSettings(jsonOf(values, "The settings"))),
     startTask,
     runTask: async (taskId, input, title) => drawnAfter((await startTask(taskId, input, title)).done),
     cancelTask: async (jobId) => {

@@ -4,7 +4,7 @@ use fdash_contracts::plugin_runtime::{
     self as runtime, FilesListDirParams, FilesReadParams, FilesStatParams, GUEST_METHODS,
     HOST_METHODS, HttpFetchParams, JobAskParams, JobProgressParams, KvDeleteParams, KvGetParams,
     KvListParams, KvSetParams, LogWriteParams, OutputsBeginParams, OutputsMkdirParams,
-    ScreenNextParams, ScreenUpdateParams, SettingsGetParams, SourceReadParams,
+    ScreenNextParams, ScreenUpdateParams, SettingsGetParams, SettingsSetParams, SourceReadParams,
 };
 use fdash_contracts::{Contract as _, RuntimeMethod, Wire};
 use fdash_json::Json;
@@ -52,6 +52,7 @@ host_calls! {
     "kv.delete" => KvDelete(KvDeleteParams),
     "kv.list" => KvList(KvListParams),
     "settings.get" => SettingsGet(SettingsGetParams),
+    "settings.set" => SettingsSet(SettingsSetParams),
     "source.read" => SourceRead(SourceReadParams),
     "files.stat" => FilesStat(FilesStatParams),
     "files.listDir" => FilesListDir(FilesListDirParams),
@@ -84,6 +85,7 @@ impl HostCall {
             Self::KvDelete(params) => params.call,
             Self::KvList(params) => params.call,
             Self::SettingsGet(params) => params.call,
+            Self::SettingsSet(params) => params.call,
             Self::SourceRead(params) => params.call,
             Self::FilesStat(params) => params.call,
             Self::FilesListDir(params) => params.call,

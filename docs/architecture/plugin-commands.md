@@ -22,14 +22,17 @@ Part of the [architecture overview](../architecture.md).
   React Query and fills the rows' `extra` cells; the listing never waits for them, and the
   two-line rows show no plugin columns.
 - **Host imports.** The host and the sandbox serve `log`, `kv` (scopes `global` and the caller's
-  `user`) and `settings` (read); `files` (read-only), `job.progress` and `job.ask` only in a task.
+  `user`) and `settings` (`get`; `set` only for an open screen); `files` (read-only), `job.progress` and `job.ask` only in a task.
   `kv` and `settings` always reach the server's `PluginStore` (SQLite `plugin_kv`,
   `<config>/plugin-data/<id>/settings.json`, format 3 with a revision and sets, ADR-0053); the worker forwards them
   (`storeRequest`). The owner edits the settings through `GetPluginSettings` and
   `UpdatePluginSettings` (`GET`/`PATCH /plugins/:id/settings`, API 5.1.0): the manifest's form
   schema is checked by the domain (`plugin_form.rs`), a change is partial and based on a revision
   (ADR-0019), and `secret` fields are answered only as set or not. `?set=phone` changes what differs on a
-  phone, never a secret; `settings.get` answers the values of the device the user called from
+  phone, never a secret; `settings.get` answers the values of the device the user called from, with the
+  manifest's defaults for the others and without what the schema does not take (`plugins/settings.rs` in
+  `fdash-application`, which the use cases share); `settings.set` checks and saves as the page of the settings does, but never a
+  secret nor a value that holds already, and on a revision that changed meanwhile it starts again. The device is known
   (`PluginCaller`, from `x-fdash-device`): remembered with the call in `PluginProcess`, stored with the task of a job
   (`JobTask.device`), part of the key of cached column values. Renditions and mounts use Everywhere. `ListPluginSettings` answers all at once and leaves out what cannot be read. The web app draws the form with
   the ui-kit `FormFields` from web-core's `formFields`/`formAnswer`. Every host

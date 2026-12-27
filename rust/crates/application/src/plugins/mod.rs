@@ -16,6 +16,7 @@ mod memory_recycling;
 mod pending_changes;
 mod pending_forms;
 mod plan_plugins;
+mod settings;
 mod shutdown;
 mod state_records;
 mod store;
@@ -41,9 +42,12 @@ pub use manifest::{
 };
 pub use pending_forms::{NewForm, PendingForm, PendingForms};
 pub(crate) use plan_plugins::mount_plugins_launch;
+pub use plan_plugins::owner_of;
+pub(crate) use settings::{changed_settings, fitting, save_settings};
 pub use shutdown::{PluginShutdownDeps, StoppingPluginDirectory, stop_plugin_work};
 pub use store::{
     MAX_PLUGIN_KEY_UNITS, MAX_PLUGIN_STORE_BYTES, MAX_PLUGIN_VALUE_BYTES, PluginStore,
+    PluginStoreSettings,
 };
 pub use support::{
     JobPluginDirectory, PluginDirectory, PluginStoreAccess, PluginStoreCaller, PluginStoreRequest,

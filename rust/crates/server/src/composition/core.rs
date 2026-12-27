@@ -11,7 +11,7 @@ use fdash_application::mounts::{
 };
 use fdash_application::plugins::{
     PluginHostCoordinator, PluginHostCoordinatorDeps, PluginManager, PluginManagerDeps,
-    PluginShutdownDeps, PluginTasks, PluginTasksDeps, StoppingPluginDirectory,
+    PluginShutdownDeps, PluginStoreSettings, PluginTasks, PluginTasksDeps, StoppingPluginDirectory,
 };
 use fdash_application::ports::{
     AccessPolicy, ApplicationLifecycle, Clock, EventPublisher, IdGenerator, JobRepository, Logger,
@@ -74,7 +74,11 @@ pub(super) struct Core {
 impl Core {
     pub(super) fn new(deps: CoreDeps, config: &InstanceConfig) -> Self {
         let plugins = Arc::new(plugin_manager(&deps));
-        deps.plugins.store.connect(plugins.clone());
+        deps.plugins.store.connect(PluginStoreSettings {
+            plugins: plugins.clone(),
+            access: Arc::clone(&deps.access),
+            events: Arc::clone(&deps.events),
+        });
         // An auto-disable or a handshake failure stops the plugin's work like a disable (M5-6).
         let directory = Arc::new(StoppingPluginDirectory::new(
             plugins.clone(),

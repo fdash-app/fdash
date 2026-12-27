@@ -3,11 +3,16 @@
 use std::sync::{Arc, OnceLock};
 
 use async_trait::async_trait;
-use fdash_domain::{DeviceKind, DomainError, DomainErrorCode, FormSchema};
+use fdash_domain::{DomainError, DomainErrorCode, FormSchema};
 use fdash_json::{Json, JsonObject, WireText, from_integer};
 
+use super::settings::{changed_settings, named_by_plugin, save_settings, settings_on};
 use super::{PluginStoreAccess, PluginStoreCaller, PluginStoreRequest, StoreScope};
-use crate::ports::{PluginKvScope, PluginKvStore, PluginRegistry, PluginSettingsRepository};
+use crate::SettingsChange;
+use crate::ports::{
+    AccessAction, AccessPolicy, AccessResource, EventPublisher, PluginKvScope, PluginKvStore,
+    PluginRegistry, PluginSettingsRepository,
+};
 
 /// Limits that keep one plugin from filling the database (decisions log "M5: plugin KV limits"). A key
 /// is counted in UTF-16 code units (the length of a JavaScript string), so one of characters outside
@@ -17,6 +22,15 @@ pub const MAX_PLUGIN_VALUE_BYTES: usize = 64 * 1024;
 /// All values of a plugin with their keys, of every user and the global ones.
 pub const MAX_PLUGIN_STORE_BYTES: u64 = 64 * 1024 * 1024;
 
+/// What the settings of plugins need besides their values.
+#[derive(Debug, Clone)]
+pub struct PluginStoreSettings {
+    /// Knows the fields with their defaults.
+    pub plugins: Arc<dyn PluginRegistry>,
+    pub access: Arc<dyn AccessPolicy>,
+    pub events: Arc<dyn EventPublisher>,
+}
+
 /// Plugin key-value data and settings for plugin code (brief 8.5 `t.kv`, `t.settings`): `User` scope
 /// is the caller's, `Global` the instance's. The plugin id comes from the process the request arrived
 /// on, never from the plugin, so a plugin reaches only its own data.
@@ -24,8 +38,8 @@ pub const MAX_PLUGIN_STORE_BYTES: u64 = 64 * 1024 * 1024;
 pub struct PluginStore {
     kv: Arc<dyn PluginKvStore>,
     settings: Arc<dyn PluginSettingsRepository>,
-    /// Knows which settings are secret; made after the plugin hosts, which need this store.
-    plugins: OnceLock<Arc<dyn PluginRegistry>>,
+    /// Made after the plugin hosts, which need this store.
+    around: OnceLock<PluginStoreSettings>,
 }
 
 impl PluginStore {
@@ -33,31 +47,70 @@ impl PluginStore {
         Self {
             kv,
             settings,
-            plugins: OnceLock::new(),
+            around: OnceLock::new(),
         }
     }
 
-    /// Gives the store the plugins with their settings, once. Until then a plugin gets the values of Everywhere on
-    /// every device: what a set has may be a secret now.
-    pub fn connect(&self, plugins: Arc<dyn PluginRegistry>) {
-        // A second registry would be a mistake of the composition; the first one stays.
-        let _ = self.plugins.set(plugins);
+    /// Gives the store the rest, once. Until then no plugin has settings.
+    pub fn connect(&self, around: PluginStoreSettings) {
+        // A second one would be a mistake of the composition; the first one stays.
+        let _ = self.around.set(around);
     }
 
-    /// The values a plugin gets on a device. A field of a set that became a secret after it was stored there does
-    /// not count: a secret is the same for every device (ADR-0053).
-    async fn settings_on(
+    /// The fields of the plugin's settings, and what is around them.
+    async fn declared(
         &self,
         plugin_id: &str,
-        device: Option<DeviceKind>,
-    ) -> Result<JsonObject, DomainError> {
-        let stored = self.settings.get(plugin_id).await?.value;
-        let (Some(_), Some(plugins)) = (device, self.plugins.get()) else {
-            return Ok(stored.values);
+    ) -> Result<Option<(&PluginStoreSettings, FormSchema)>, DomainError> {
+        let Some(around) = self.around.get() else {
+            return Ok(None);
         };
-        let plugin = plugins.get(plugin_id).await?;
-        let secrets = plugin.settings.iter().flat_map(FormSchema::secret_fields);
-        Ok(stored.only_everywhere(secrets).on_device(device))
+        let plugin = around.plugins.get(plugin_id).await?;
+        Ok(plugin.settings.clone().map(|schema| (around, schema)))
+    }
+
+    /// The settings that hold on the caller's device.
+    async fn settings(&self, caller: &PluginStoreCaller) -> Result<JsonObject, DomainError> {
+        let plugin_id = caller.plugin_id.as_str();
+        let Some((_, schema)) = self.declared(plugin_id).await? else {
+            return Ok(JsonObject::default());
+        };
+        let stored = self.settings.get(plugin_id).await?.value;
+        Ok(settings_on(&schema, stored, caller.device))
+    }
+
+    /// Changes the named settings on the caller's device as the plugins page does, and answers all that hold there then.
+    async fn save_settings(
+        &self,
+        caller: &PluginStoreCaller,
+        values: &Json,
+    ) -> Result<JsonObject, DomainError> {
+        let (plugin_id, set) = (caller.plugin_id.as_str(), caller.device);
+        let Some((around, schema)) = self.declared(plugin_id).await? else {
+            let message = "The plugin declares no settings";
+            return Err(DomainError::new(DomainErrorCode::NotFound, message));
+        };
+        let resource = AccessResource::Plugin(plugin_id.to_owned());
+        let access = &around.access;
+        let allowed = access.check(&caller.identity, AccessAction::Manage, resource);
+        allowed.await?;
+        loop {
+            let stored = self.settings.get(plugin_id).await?;
+            let current = settings_on(&schema, stored.value.clone(), set);
+            let named = named_by_plugin(&schema, values, &current).map_err(with_problems)?;
+            if named.is_empty() {
+                return Ok(current);
+            }
+            let change = SettingsChange::of(set, named);
+            let next = changed_settings(&schema, stored.value, change).map_err(with_problems)?;
+            let (settings, events) = (&*self.settings, &*around.events);
+            match save_settings(settings, events, plugin_id, next, stored.revision).await {
+                Ok(saved) => return Ok(settings_on(&schema, saved.value, set)),
+                // Somebody else changed some meanwhile; the plugin named only its own.
+                Err(error) if error.code == DomainErrorCode::Conflict => {}
+                Err(error) => return Err(error),
+            }
+        }
     }
 }
 
@@ -71,11 +124,12 @@ impl PluginStoreAccess for PluginStore {
         let plugin_id = caller.plugin_id.as_str();
         let scope = |scope| match scope {
             StoreScope::Global => PluginKvScope::Global,
-            StoreScope::User => PluginKvScope::User(caller.user_id.clone()),
+            StoreScope::User => PluginKvScope::User(caller.identity.id.clone()),
         };
         match request {
-            PluginStoreRequest::SettingsGet => {
-                let settings = self.settings_on(plugin_id, caller.device).await?;
+            PluginStoreRequest::SettingsGet => Ok(Some(Json::Object(self.settings(caller).await?))),
+            PluginStoreRequest::SettingsSet { values } => {
+                let settings = self.save_settings(caller, &values).await?;
                 Ok(Some(Json::Object(settings)))
             }
             PluginStoreRequest::KvGet { scope: of, key } => {
@@ -111,6 +165,25 @@ impl PluginStoreAccess for PluginStore {
             }
         }
     }
+}
+
+/// The error with the refused fields in its message: plugin code gets no details.
+fn with_problems(mut error: DomainError) -> DomainError {
+    let problems = error.details.as_ref();
+    let problems = problems.and_then(|details| match details.get("problems")? {
+        Json::List(problems) => Some(problems.as_slice()),
+        _ => None,
+    });
+    let problems = problems.unwrap_or_default().iter().filter_map(|problem| {
+        let problem = problem.as_object()?;
+        let text = |name| Some(problem.get(name)?.as_text()?.to_string_lossy().into_owned());
+        Some(format!("'{}': {}", text("key")?, text("message")?))
+    });
+    let problems: Vec<_> = problems.collect();
+    if !problems.is_empty() {
+        error.message = problems.join("; ");
+    }
+    error
 }
 
 fn check_key(key: &WireText) -> Result<(), DomainError> {

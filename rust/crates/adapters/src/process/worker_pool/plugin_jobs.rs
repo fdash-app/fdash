@@ -3,7 +3,7 @@
 use std::sync::Arc;
 
 use fdash_application::plugins::{
-    PluginStoreCaller, PluginStoreRequest, PluginTaskOutput, StoreScope,
+    PluginStoreCaller, PluginStoreRequest, PluginTaskOutput, StoreScope, owner_of,
 };
 use fdash_application::ports::{
     DownloadLaunch, Held, ManagedProcess, PlanPlugin, PlanPluginsLaunch, PluginHostSpec,
@@ -159,7 +159,7 @@ pub(super) fn serve_store_request(
     };
     let caller = PluginStoreCaller {
         plugin_id: PluginId::parse(&task.plugin_id)?,
-        user_id: job.owner_id.clone(),
+        identity: owner_of(job),
         device: task.device,
     };
     let store = Arc::clone(&options.store);

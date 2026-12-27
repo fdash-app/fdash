@@ -15,7 +15,7 @@ use super::{
 };
 use crate::jobs::{JobCoordinator, JobCoordinatorDeps, JobCoordinatorLimits};
 use crate::mounts::{RootResolver, RootResolverOptions};
-use crate::plugins::PluginStore;
+use crate::plugins::{PluginStore, PluginStoreSettings};
 use crate::ports::{UserDataKey, UserDataShape};
 use crate::screens::{PluginScreens, PluginScreensDeps};
 use crate::use_cases::{UseCaseDeps, UseCaseLimits, UseCases};
@@ -150,7 +150,11 @@ impl TestCore {
             idle_grace_ms: 1000,
         });
         let plugin_store = PluginStore::new(self.plugin_kv.clone(), self.plugin_settings.clone());
-        plugin_store.connect(self.plugins.clone());
+        plugin_store.connect(PluginStoreSettings {
+            plugins: self.plugins.clone(),
+            access: self.access.clone(),
+            events: self.events.clone(),
+        });
         UseCaseDeps {
             screens: self.screens.clone(),
             access: self.access.clone(),

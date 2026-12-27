@@ -3,7 +3,7 @@
 use std::fmt;
 
 use async_trait::async_trait;
-use fdash_domain::{DeviceKind, DomainError, Job, JobResult, PluginId, UserId};
+use fdash_domain::{DeviceKind, DomainError, Job, JobResult, PluginId, UserIdentity};
 use fdash_json::{Json, WireText};
 
 use super::PluginTaskOutput;
@@ -74,6 +74,10 @@ pub enum PluginStoreRequest {
         prefix: Option<WireText>,
     },
     SettingsGet,
+    /// The fields to change, an object.
+    SettingsSet {
+        values: Json,
+    },
 }
 
 /// Shared by every user of the instance, or the caller's own.
@@ -87,8 +91,8 @@ pub enum StoreScope {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PluginStoreCaller {
     pub plugin_id: PluginId,
-    pub user_id: UserId,
-    /// Whose values `settings.get` answers (ADR-0053); without it those of Everywhere.
+    pub identity: UserIdentity,
+    /// Whose settings it reads and changes (ADR-0053); without it those of Everywhere.
     pub device: Option<DeviceKind>,
 }
 

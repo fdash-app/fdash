@@ -47,8 +47,15 @@ export interface ScreenContext {
    */
   savedState<T extends object>(beginning: T): T;
   readonly kv: ScreenKv;
-  /** The plugin's settings, secrets included. */
+  /** The plugin's settings, secrets included; a field that was never saved has the default of the manifest. */
   settings(): Promise<JsonValue>;
+  /**
+   * Changes the named settings of the plugin and answers all of them, as {@link settings} does (plugin API 0.6.3). On a
+   * phone the values are for phones, elsewhere for every device where the user set no other. One that holds already is
+   * not saved. Rejects with the code `invalidInput` for a field that is not in `contributes.settings`, is secret or does
+   * not take the value; nothing changes then. Every open screen and page of the plugin hears of a change, this one too.
+   */
+  saveSettings(values: Readonly<Record<string, unknown>>): Promise<JsonValue>;
   /** Starts a task of the plugin; `input` is any JSON, `title` what the job is called. */
   startTask(taskId: string, input?: unknown, title?: string): Promise<ScreenTask>;
   /**
@@ -67,7 +74,7 @@ export interface ScreenContext {
   onJob(listener: (job: FrameJob) => void): void;
   /** Opens the settings of the plugin for the user, at one setting when it is named. */
   openSettings(property?: string): Promise<void>;
-  /** The user changed the settings; read them again. */
+  /** The settings changed, by the user or by a page or screen of the plugin, on any device; read them again. */
   onSettingsChanged(listener: () => Handled): void;
   /** Puts the cursor on a file in the other panel, or with `open` opens it in its viewer. The plugin has to be allowed to read it. */
   showFile(path: ScreenItem["path"], options?: { readonly open?: boolean }): Promise<void>;

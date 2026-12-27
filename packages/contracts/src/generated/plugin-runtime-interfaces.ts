@@ -68,7 +68,17 @@ export interface HostKv {
  * Requests fail with a `PluginError` (a rejected promise, or an error thrown by a plugin).
  */
 export interface HostSettings {
+  /**
+   * The values that hold on the device the call comes from. A field that was never saved has its default since API
+   * 0.6.3; before, it was absent.
+   */
   get(call: CallId): Promise<JsonValue>;
+  /**
+   * Changes the fields named in `values` for that device and answers all, as `get` does (API 0.6.3, only for the
+   * running call of a screen). An undeclared or secret field, or a value that a field does not take, is
+   * `invalid-input` and changes nothing.
+   */
+  set(call: CallId, values: JsonValue): Promise<JsonValue>;
 }
 
 /**

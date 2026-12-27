@@ -2,7 +2,7 @@
 
 Part of the [architecture overview](../architecture.md).
 
-A plugin with `entry.runtime: "wasm"` names a `.wasm` component built against `fdash:plugin@0.6.2` for
+A plugin with `entry.runtime: "wasm"` names a `.wasm` component built against `fdash:plugin@0.6.3` for
 `wasm32-unknown-unknown`. The core runs it in wasmtime (below), never in Node: `apps/plugin-host` is for plugins in
 JavaScript alone. Until 2026-12-25 it ran components too, through jco (ADR-0037). The core's side, the package, the
 handshake and the messages are the same for both kinds. The functions of the WIT are `async func` (ADR-0023,
@@ -19,7 +19,7 @@ kills are those of JavaScript plugins, which still start Node.
 
 - **Versions** (ADR-0020). A component names the version of the plugin API it was built for in every import and
   export. The host links its functions under the names of the component (`imports.rs`), when they are of its own line and
-  not newer (`ComponentApi`, `application/src/plugins/api_version.rs`): the host 0.6.2 runs what was built for 0.6.0.
+  not newer (`ComponentApi`, `application/src/plugins/api_version.rs`): the host 0.6.3 runs what was built for 0.6.0.
   The install applies the same rule to the file (`adapters/src/plugins/package/component_check.rs`), so one built for
   another version is refused there. It reads the file in pieces and within limits (1,000 imports and exports, 100
   components inside each other, 16 MB for a section outside the modules). What else may keep a component from starting

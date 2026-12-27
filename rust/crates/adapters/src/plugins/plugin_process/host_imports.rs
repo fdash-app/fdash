@@ -60,6 +60,13 @@ async fn serve_store(
     call: HostCall,
 ) -> Result<Json, PluginError> {
     let method = call.method();
+    // Whoever changes settings by what the user does has a screen; other calls only answer.
+    let is_change = matches!(call, HostCall::SettingsSet(_));
+    let is_screen = |id: &u64| shared.state().screens.contains_key(id);
+    if is_change && !call.acts_for().as_ref().is_some_and(is_screen) {
+        let message = "Settings are saved by an open screen";
+        return Err(runtime_error(ErrorCode::Unsupported, message));
+    }
     let caller = call
         .acts_for()
         .and_then(|id| shared.state().callers.get(&id).cloned());
@@ -71,7 +78,7 @@ async fn serve_store(
     let plugin_id = PluginId::parse(&shared.plugin_id).map_err(|error| to_runtime_error(&error))?;
     let caller = PluginStoreCaller {
         plugin_id,
-        user_id: caller.identity.id,
+        identity: caller.identity,
         device: caller.device,
     };
     let answer = store.handle(&caller, request).await;
@@ -104,6 +111,7 @@ fn store_request(call: HostCall) -> Option<PluginStoreRequest> {
             prefix: list.prefix,
         },
         HostCall::SettingsGet(_) => PluginStoreRequest::SettingsGet,
+        HostCall::SettingsSet(set) => PluginStoreRequest::SettingsSet { values: set.values },
         _ => return None,
     })
 }

@@ -19,6 +19,7 @@ import {
 import { FakeStreams } from "./fake-streams.ts";
 import { type HarnessMount, mountOf } from "./harness-mount.ts";
 import { checkedManifest } from "./manifest-check.ts";
+import { TestSettings } from "./test-settings.ts";
 
 type JsonValue = pluginRuntime.JsonValue;
 type VfsPath = pluginRuntime.VfsPath;
@@ -39,7 +40,7 @@ export interface PluginHarnessOptions {
   readonly mtimeMs?: number;
   /** The root is read-only in fdash: `files.stat` says `writable: false` of its folders. */
   readonly readOnlyRoot?: boolean;
-  /** What `settings.get` answers (default `{}`). */
+  /** What the user chose in the settings; given the manifest, the others have its defaults, and one it does not declare is an error. */
   readonly settings?: JsonValue;
   /** Answers a task's `http.fetch`; without it every request fails with `unsupported`. */
   readonly http?: (request: HarnessHttpRequest) => HarnessHttpResponse | Promise<HarnessHttpResponse>;
@@ -116,6 +117,8 @@ export interface PluginHarness {
   readonly logs: readonly HarnessLogEntry[];
   /** Key-value data by `global/<key>` and `user/<userId>/<key>`. */
   readonly kv: ReadonlyMap<string, JsonValue>;
+  /** The settings: `get()` as the plugin reads them, `choose(values)` as the user sets them. */
+  readonly settings: TestSettings;
   /** Output files written by operations, by path below the root. */
   readonly written: ReadonlyMap<string, Uint8Array>;
   /** {@link written} as text (UTF-8). */
@@ -148,11 +151,12 @@ export function createPluginHarness(plugin: PluginModule, options: PluginHarness
     callers: new Map(),
     sources: new Map(),
   };
+  const settings = new TestSettings(manifest !== undefined, manifest?.contributes.settings, options.settings);
   const host = fakeHost(
     {
       files,
       streams,
-      settings: options.settings ?? {},
+      settings,
       fs: manifest?.permissions.fs,
       network: manifest?.permissions.network,
       http: options.http,
@@ -280,6 +284,7 @@ export function createPluginHarness(plugin: PluginModule, options: PluginHarness
     progress: record.progress,
     logs: record.logs,
     kv: record.kv,
+    settings,
     written: record.written,
     writtenText: (path) => {
       const bytes = record.written.get(path);

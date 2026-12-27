@@ -1,5 +1,5 @@
 // A screen that shows what it was opened with and every message it got. A press on `crash` ends the process, on `fail` the
-// screen, on `hang` it takes nothing any more, and on `end` it is over.
+// screen, on `hang` it takes nothing any more, and on `end` it is over. A change of `save` saves settings, its value as JSON.
 
 // biome-ignore lint/style/noDefaultExport: the plugin host loads the default export.
 export default {
@@ -24,6 +24,11 @@ export default {
           const messages = await host.screen.next(call.id);
           for (const message of messages) {
             show("said", message, message.n);
+            if (message.type === "change" && message.id === "save") {
+              const saved = host.settings.set(call.id, JSON.parse(message.value));
+              const refused = ({ code, message: why }) => ({ refused: code, message: why });
+              show("settings", await saved.catch(refused), message.n);
+            }
             if (message.type !== "press") continue;
             if (message.id === "crash") process.exit(3);
             if (message.id === "fail") throw Object.assign(new Error("No more"), { code: "notFound" });

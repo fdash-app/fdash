@@ -1,4 +1,4 @@
-package fdash:plugin@0.6.2;
+package fdash:plugin@0.6.3;
 
 // Interfaces the host offers a plugin (imports of the plugin). A context that does not offer one
 // (for example `http` outside a task) answers its requests with `unsupported`.
@@ -39,7 +39,13 @@ interface kv {
 interface settings {
   use types.{call-id, json, plugin-error};
 
+  /// The values that hold on the device the call comes from. A field that was never saved has its default since API
+  /// 0.6.3; before, it was absent.
   get: async func(call: call-id) -> result<json, plugin-error>;
+  /// Changes the fields named in `values` for that device and answers all, as `get` does (API 0.6.3, only for the
+  /// running call of a screen). An undeclared or secret field, or a value that a field does not take, is
+  /// `invalid-input` and changes nothing.
+  set: async func(call: call-id, values: json) -> result<json, plugin-error>;
 }
 
 /// The file a VFS provider opened (plugin host and plan jobs). It is read at any offset through

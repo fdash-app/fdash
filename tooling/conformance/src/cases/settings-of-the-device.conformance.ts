@@ -66,7 +66,7 @@ export default {
 };
 `;
 
-const SETTINGS = { size: { type: "integer" } };
+const SETTINGS = { size: { type: "integer", default: 7 } };
 
 async function addTeller({ plugins }: CoreFolders, properties: object = SETTINGS): Promise<void> {
   const folder = join(plugins, "teller");
@@ -127,6 +127,10 @@ describe("the settings a plugin gets", { timeout: 60_000 }, () => {
     expect(response.status).toBe(200);
     return PluginCommandResultSchema.parse(await response.json());
   };
+
+  it("have the default of the manifest until somebody chose another", async () => {
+    for (const [device] of DEVICES) expect(await run("say", device)).toMatchObject({ text: "7" });
+  });
 
   it("are those of the device that ran a command, answered a form or shows a column", async () => {
     await chooseSizes(core(), "teller");

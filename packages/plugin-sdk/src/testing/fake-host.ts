@@ -3,6 +3,7 @@ import { pluginError } from "../plugin-error.ts";
 import { utf8Bytes } from "../utf8.ts";
 import type { FakeFiles } from "./fake-files.ts";
 import type { FakeStreams } from "./fake-streams.ts";
+import type { TestSettings } from "./test-settings.ts";
 
 type Host = Parameters<PluginModule["create"]>[0];
 type JsonValue = pluginRuntime.JsonValue;
@@ -42,7 +43,7 @@ export interface HarnessHttpResponse {
 export interface FakeHostSetup {
   readonly files: FakeFiles;
   readonly streams: FakeStreams;
-  readonly settings: JsonValue;
+  readonly settings: TestSettings;
   /** `undefined`: no `permissions` to enforce (no manifest given). */
   readonly fs: "none" | "read" | undefined;
   readonly network: readonly string[] | undefined;
@@ -144,7 +145,10 @@ export function fakeHost(setup: FakeHostSetup, record: FakeHostRecord): Host {
     settings: {
       get: async () => {
         log("settings.get", []);
-        return setup.settings;
+        return setup.settings.get();
+      },
+      set: async () => {
+        throw pluginError("unsupported", "Settings are saved by an open screen; test it with `openScreen`");
       },
     },
     source: {

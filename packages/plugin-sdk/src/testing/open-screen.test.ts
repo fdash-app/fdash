@@ -119,3 +119,83 @@ describe("openScreen", () => {
     await expect(openScreen(broken)).rejects.toThrow("No data");
   });
 });
+
+describe("the settings of a screen", () => {
+  const manifest = {
+    id: "demo",
+    name: "Demo",
+    version: "1.0.0",
+    api: "^0.6.3",
+    entry: { server: "server.js" },
+    capabilities: { requires: ["screens"], uses: ["tasks", "kv.global"] },
+    contributes: {
+      screens: [{ id: "demo.view", title: "View" }],
+      settings: {
+        type: "object",
+        properties: {
+          wrap: { type: "boolean", default: true },
+          size: { type: "integer", default: 2, maximum: 5 },
+          key: { type: "string", secret: true },
+        },
+      },
+    },
+  };
+  const read = async (from: () => Promise<unknown>) => (await from()) as { wrap: boolean; size: number };
+  const view = screen(async ({ settings, saveSettings, onSettingsChanged }) => {
+    let now = await read(settings);
+    let heard = 0;
+    onSettingsChanged(async () => {
+      heard += 1;
+      now = await read(settings);
+    });
+    const save = (values: object) => async () => {
+      now = await read(() => saveSettings({ ...values }));
+    };
+    return () => [
+      ui.text(`wrap ${now.wrap}, size ${now.size}, heard ${heard}`),
+      ui.button("Wrap", save({ wrap: !now.wrap })),
+      ui.button("Same", save({ size: now.size })),
+      ui.button("Too large", save({ size: 6 })),
+      ui.button("Unknown", save({ sise: 1 })),
+      ui.button("Secret", save({ key: "x" })),
+    ];
+  });
+  const plugin = definePlugin({
+    screens: { "demo.view": view },
+    tasks: {
+      keep: async (_input, t) => {
+        await t.kv.set("global", "seen", await t.settings());
+        return {};
+      },
+    },
+  });
+
+  it("have the defaults of the manifest, and a change is saved, told and there for a task", async () => {
+    const harness = createPluginHarness(plugin, { manifest, settings: { size: 3 } });
+    const test = await openScreen(view, { harness });
+    expect(test.texts[0]).toBe("wrap true, size 3, heard 0");
+    await test.press("Wrap");
+    expect(test.texts[0]).toBe("wrap false, size 3, heard 1");
+    await test.press("Same");
+    expect(test.texts[0]).toBe("wrap false, size 3, heard 1");
+    await harness.task("keep", null);
+    expect(harness.kv.get("global/seen")).toEqual({ wrap: false, size: 3 });
+    await test.changeSettings({});
+    expect(test.texts[0]).toBe("wrap true, size 2, heard 2");
+  });
+
+  it("refuse what the manifest does not declare", async () => {
+    const harness = createPluginHarness(plugin, { manifest });
+    const test = await openScreen(view, { harness });
+    for (const [button, why] of [
+      ["Too large", "'size': At most 5"],
+      ["Unknown", "'sise': Unknown field"],
+      ["Secret", "'key': A plugin cannot change a secret"],
+    ] as const) {
+      await test.press(button);
+      expect(test.texts.join()).toContain(why);
+    }
+    expect(test.settings).toEqual({ wrap: true, size: 2 });
+    expect(() => createPluginHarness(plugin, { manifest, settings: { sise: 1 } })).toThrow("Unknown field");
+  });
+});

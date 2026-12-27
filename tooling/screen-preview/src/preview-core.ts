@@ -12,7 +12,10 @@ import type { CoreClient, CoreSignal, ScreenHost } from "@fdash-app/web-core";
 import { screenFile } from "../../../packages/plugin-sdk/src/testing/screen-file.ts";
 import { TaskJobs } from "../../../packages/plugin-sdk/src/testing/task-jobs.ts";
 import { TestSession } from "../../../packages/plugin-sdk/src/testing/test-session.ts";
+import { TestSettings } from "../../../packages/plugin-sdk/src/testing/test-settings.ts";
 
+/** The plugin whose screens the preview shows, for the shell. */
+export const PREVIEW_PLUGIN = "preview";
 const TICK_MS = 16;
 const OK = { ok: true, value: null } as const;
 const errorOf = (error: unknown): ErrorBody => ({
@@ -117,11 +120,20 @@ export class PreviewCore {
 
   #open(session: string, opening: ScreenOpening): void {
     this.#close();
-    const { settings = {}, kv = {}, harness } = this.#sample;
+    const { settings: chosen, kv = {}, harness } = this.#sample;
+    const settings = harness?.settings ?? new TestSettings(false, undefined);
+    if (chosen !== undefined) settings.choose(chosen);
     const running = new TestSession(this.#definition, { ...kv }, opening, {
-      settings: () => settings,
+      settings,
       ...(harness === undefined ? {} : { stored: harness.kv }),
     });
+    settings.onChange = () => {
+      const payload = { pluginId: PREVIEW_PLUGIN, revision: 1 };
+      this.#tell({
+        type: "event",
+        message: { type: "plugin.settings.changed", version: 1, seq: 1, payload },
+      });
+    };
     this.#session = running;
     let told = 0;
     let isPassing = false;

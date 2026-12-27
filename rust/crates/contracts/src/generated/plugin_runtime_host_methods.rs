@@ -13,6 +13,7 @@ pub static HOST_METHODS: &[RuntimeMethod] = &[
     RuntimeMethod { name: "kv.delete", params: &KV_DELETE_PARAMS_SCHEMA, result: Some(&KV_DELETE_RESULT_SCHEMA) },
     RuntimeMethod { name: "kv.list", params: &KV_LIST_PARAMS_SCHEMA, result: Some(&KV_LIST_RESULT_SCHEMA) },
     RuntimeMethod { name: "settings.get", params: &SETTINGS_GET_PARAMS_SCHEMA, result: Some(&plugin_runtime_plan_schemas::JSON_VALUE_SCHEMA) },
+    RuntimeMethod { name: "settings.set", params: &SETTINGS_SET_PARAMS_SCHEMA, result: Some(&plugin_runtime_plan_schemas::JSON_VALUE_SCHEMA) },
     RuntimeMethod { name: "source.read", params: &SOURCE_READ_PARAMS_SCHEMA, result: Some(&FILES_READ_RESULT_SCHEMA) },
     RuntimeMethod { name: "files.stat", params: &FILES_STAT_PARAMS_SCHEMA, result: Some(&plugin_runtime_schemas::ENTRY_SCHEMA) },
     RuntimeMethod { name: "files.listDir", params: &FILES_LIST_DIR_PARAMS_SCHEMA, result: Some(&FILES_LIST_DIR_RESULT_SCHEMA) },
@@ -400,6 +401,23 @@ pub static SETTINGS_GET_PARAMS_SCHEMA: Schema = Schema::Object { others: OtherFi
     Field { name: "call", required: true, schema: &plugin_runtime_schemas::CALL_ID_SCHEMA },
 ] };
 
+/// `SettingsSetParamsSchema`.
+#[derive(Debug, Clone, PartialEq)]
+pub struct SettingsSetParams {
+    pub call: plugin_runtime_schemas::CallId,
+    pub values: plugin_runtime_plan_schemas::JsonValue,
+}
+
+wire_object!(SettingsSetParams = SETTINGS_SET_PARAMS_SCHEMA, [], {
+    required call "call",
+    required values "values",
+});
+
+pub static SETTINGS_SET_PARAMS_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
+    Field { name: "call", required: true, schema: &plugin_runtime_schemas::CALL_ID_SCHEMA },
+    Field { name: "values", required: true, schema: &plugin_runtime_plan_schemas::JSON_VALUE_SCHEMA },
+] };
+
 /// `SourceReadParamsSchema`.
 #[derive(Debug, Clone, PartialEq)]
 pub struct SourceReadParams {
@@ -442,6 +460,11 @@ pub static OUTPUTS_BEGIN_RESULT_SCHEMA: &Schema = &plugin_runtime_schemas::OUTPU
 pub type SettingsGetResult = plugin_runtime_plan_schemas::JsonValue;
 
 pub static SETTINGS_GET_RESULT_SCHEMA: &Schema = &plugin_runtime_plan_schemas::JSON_VALUE_SCHEMA;
+
+/// `SettingsSetResultSchema`.
+pub type SettingsSetResult = plugin_runtime_plan_schemas::JsonValue;
+
+pub static SETTINGS_SET_RESULT_SCHEMA: &Schema = &plugin_runtime_plan_schemas::JSON_VALUE_SCHEMA;
 
 /// `SourceReadResultSchema`.
 pub type SourceReadResult = FilesReadResult;

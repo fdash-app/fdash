@@ -57,7 +57,7 @@ impl UsePluginData {
         let plugin = deps.plugin_of_page(plugin_id, &[FRAME_KV, SCREENS]).await?;
         let caller = PluginStoreCaller {
             plugin_id: plugin.plugin.id.clone(),
-            user_id: identity.id.clone(),
+            identity: identity.clone(),
             device: None,
         };
         deps.plugin_store.handle(&caller, request).await

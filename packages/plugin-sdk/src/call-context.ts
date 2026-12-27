@@ -18,7 +18,10 @@ export interface CallContext {
   readonly signal: PluginAbortSignal;
   readonly log: pluginRuntime.HostLog;
   readonly kv: CallKv;
-  /** The plugin's settings (manifest `contributes.settings`). */
+  /**
+   * The plugin's settings (manifest `contributes.settings`) that hold on the device the call comes from, secrets
+   * included. Since plugin API 0.6.3 a field that was never saved has the default of the manifest.
+   */
   settings(): Promise<JsonValue>;
   /**
    * Whether fdash offered a capability in the handshake: one the plugin `uses` and adapts to.

@@ -30,6 +30,7 @@ export function screensExport(
           list: (prefix) => kv.list("user", prefix),
         },
         settings,
+        saveSettings: (values) => host.settings.set(call.id, values),
         log,
         now: () => Date.now(),
         timer: (ms, run) => {

@@ -3,7 +3,7 @@
 A plugin adds commands, file types, viewers, archive formats and long-running tasks to fdash
 without changing fdash. It is a folder with a `manifest.json`, optional server code (one ES module
 built with `@fdash-app/plugin-sdk`, or a WebAssembly component) and optional HTML pages. This guide goes from an empty folder to an
-installed plugin and then describes every part. It matches plugin API 0.6.2.
+installed plugin and then describes every part. It matches plugin API 0.6.3.
 
 Plugins run in their own processes and never change files themselves: they return plans that fdash
 previews, checks and runs. Process isolation is not a security sandbox, so fdash installs only
@@ -38,7 +38,7 @@ plugins its owner trusts (brief 8.8).
 1. Copy `templates/plugin` from the fdash repository to a folder of your own. It holds a working
    plugin, "Word count": a command, a task that returns a report and a viewer page.
 2. In its `package.json`, set the SDK dependency to the version you build against:
-   `"@fdash-app/plugin-sdk": "^0.6.2"` (inside the fdash repository it reads `workspace:^`).
+   `"@fdash-app/plugin-sdk": "^0.6.3"` (inside the fdash repository it reads `workspace:^`).
 3. Choose a plugin id (lower case letters, digits and `-`, at most 64 characters) and replace
    `word-count` with it in `manifest.json`, in the command and viewer ids and in `src/`.
 4. Install and check: `npm install`, `npm test` (the contract test), `npm run typecheck`.
@@ -136,7 +136,7 @@ default; arrays default to empty.
 | `id`                                               | yes      | Plugin id: `^[a-z0-9][a-z0-9-]{0,63}$`. Also the folder name and the prefix of contribution ids. Built-in ids cannot be installed.                                                                                                                 |
 | `name`                                             | yes      | Name shown in fdash.                                                                                                                                                                                                                               |
 | `version`                                          | yes      | Semantic version of the plugin (`1.2.0`). An upgrade needs a different version.                                                                                                                                                                    |
-| `api`                                              | yes      | Versions of the plugin API the plugin works with, as an npm range (`^0.6.2`, `>=0.6.2 <0.8.0`). Checked at install and at every start.                                                                                                             |
+| `api`                                              | yes      | Versions of the plugin API the plugin works with, as an npm range (`^0.6.3`, `>=0.6.3 <0.8.0`). Checked at install and at every start.                                                                                                             |
 | `description`                                      |          | One or two sentences, shown on the plugins page and in the install dialog.                                                                                                                                                                         |
 | `entry`                                            |          | Server code.                                                                                                                                                                                                                                       |
 | `entry.server`                                     |          | The server module, relative (`dist/server.js`); `.js`, `.mjs` or `.wasm`. Without it the plugin is declarative only.                                                                                                                               |
@@ -253,10 +253,17 @@ A plugin with `contributes.settings` gets a "Settings…" button on the plugins 
 the form from the schema, checks every change against it (`PATCH /plugins/:id/settings`, with a
 revision) and stores the values in `<config>/plugin-data/<id>/settings.json`. A `secret` string
 (an API key) is write-only: the browser only learns whether one is stored, and the settings page
-can replace or remove it. The plugin reads its stored values, secrets included, with
-`ctx.settings()`; a field never saved is absent, so the plugin applies its own default. The user may choose other values
+can replace or remove it. The plugin reads its settings, secrets included, with
+`ctx.settings()`: a field never saved has the `default` of the manifest (since plugin API 0.6.3) and is absent only without one,
+and a stored value that the schema does not take any more, as after an update, counts as never saved. The user may choose other values
 for the phone, except of secrets, and each call gets those of the device it comes from (a task those of the device that
 started it). So read them in every call and never keep them from one call for the next.
+
+The server code of a [described screen](#described-screens) changes them with `await s.saveSettings({ size: 5 })` (plugin API 0.6.3),
+under the same rules as `page.saveSettings` below: name only what changes, the answer is all of them, as `s.settings()` gives
+them, and a field that is unknown, `secret` or does not take the value is refused, here with the code `invalidInput`. A value that
+holds already is not saved. Every open screen and page of the plugin hears of a change, whoever made it: a screen through `onSettingsChanged`.
+Commands, tasks and all other server code only read settings; an operation has none, so give it what it needs in its `input`.
 
 A page reads its plugin's settings with `page.settings()` (capability `frame.settings` in
 `capabilities.uses`): the values of the fields that are not secret, as the settings page shows them
@@ -1202,7 +1209,7 @@ with the same handshake, capabilities, calls, limits and crash handling as a Jav
 the rest of fdash cannot tell them apart. Pages stay HTML and JavaScript. fdash's own plugins with server code are
 such components (`plugins/`); the example in JavaScript is `templates/plugin`.
 
-**The interface** is the WIT package `fdash:plugin@0.6.2` in `packages/contracts/wit` of the fdash
+**The interface** is the WIT package `fdash:plugin@0.6.3` in `packages/contracts/wit` of the fdash
 repository, the same definition the SDK's TypeScript types are generated from. A component imports
 any of the host interfaces of the world `base` (`log`, `kv`, `settings`, `source`, `files`,
 `outputs`, `job`, `http`, `bytes`), exports `lifecycle` and the guest interfaces it contributes:
@@ -1211,9 +1218,9 @@ any of the host interfaces of the world `base` (`log`, `kv`, `settings`, `source
 package acme:word-count;
 
 world plugin {
-  include fdash:plugin/base@0.6.2;
-  export fdash:plugin/commands@0.6.2;
-  export fdash:plugin/tasks@0.6.2;
+  include fdash:plugin/base@0.6.3;
+  export fdash:plugin/commands@0.6.3;
+  export fdash:plugin/tasks@0.6.3;
 }
 ```
 
@@ -1317,7 +1324,10 @@ h.cancel(); // aborts the calls in progress, as a cancelled job
 Paths are in the fake root `test` (`h.path("notes/a.txt")`). Given the manifest, the harness
 invokes only declared commands, refuses file access without `permissions.fs: "read"` and HTTP to
 hosts outside `permissions.network`; without `http` or `answer` handlers those calls fail with
-`unsupported`. Its key-value store has fdash's limits: a key of 1 to 256 UTF-16 units, a value of at
+`unsupported`. The settings then have the defaults of the manifest, and a
+field it does not declare or a value it does not take fails the test; `h.settings.get()` is what the plugin reads and
+`h.settings.choose(values)` what the user chose. A screen opened with `openScreen(screen, { harness: h })` shares them, and
+`test.settings` shows what it saved. Its key-value store has fdash's limits: a key of 1 to 256 UTF-16 units, a value of at
 most 64 KiB of JSON. The harness offers every capability the SDK knows unless `capabilities` says
 otherwise; fdash offers all but `columns` today. `textBytes` and `bytesText` convert UTF-8. The
 template's `src/server.test.ts` is a complete example.
@@ -1348,12 +1358,12 @@ is installed already.
   package's name carries it); the template's `package.json` has none, and fdash's built-in plugins
   are checked to have none (`plugin-pages.test.ts`).
 - **The plugin API** is what fdash guarantees to plugins: the server interface (`fdash:plugin`), the messages of
-  pages, the manifest's meaning. It has one version (`PLUGIN_API_VERSION`, 0.6.2) and is experimental
+  pages, the manifest's meaning. It has one version (`PLUGIN_API_VERSION`, 0.6.3) and is experimental
   (`PLUGIN_API_STABILITY`) until 1.0. The version of fdash says nothing about plugins: a change they can notice
   always raises the version of the API.
 - **`api` in the manifest** is the range of API versions your plugin works with. fdash refuses a plugin whose range
-  contains none of the versions it implements (`PLUGIN_API_VERSIONS`: 0.6.2), at install and at start. The range
-  starts at the API version your SDK names: `^0.6.2`, or `^0.6.3` with an SDK made for 0.6.3. The harness and the
+  contains none of the versions it implements (`PLUGIN_API_VERSIONS`: 0.6.3), at install and at start. The range
+  starts at the API version your SDK names: `^0.6.3`, or `^0.6.4` with an SDK made for 0.6.4. The harness and the
   package script refuse another start and a pre-release, which the API never has. A plugin with pages only is protected by its range alone, as it has no server
   code that could report a version.
 - **An SDK** only helps to develop against one version of the API, which it names (`PLUGIN_API_VERSION` in

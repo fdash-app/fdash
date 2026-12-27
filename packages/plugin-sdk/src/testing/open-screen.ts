@@ -12,12 +12,14 @@ import { screenFile } from "./screen-file.ts";
 import { ShownScreen } from "./shown-screen.ts";
 import { TaskJobs } from "./task-jobs.ts";
 import { type Said, TestSession } from "./test-session.ts";
+import { TestSettings } from "./test-settings.ts";
 
 export interface OpenScreenOptions {
   /** What was marked when the screen was opened; `path` of a harness makes the paths. */
   readonly files?: readonly ScreenItem[];
   /** What the plugin has stored for the user; not with a harness, which has its own. */
   readonly kv?: Readonly<Record<string, JsonValue>>;
+  /** What the user chose in the settings. With a harness that has the manifest, the others have its defaults, and one it does not declare is an error. */
   readonly settings?: JsonValue;
   /** The `state` of a screen that was open before: it comes back with it. */
   readonly state?: JsonValue | undefined;
@@ -72,7 +74,7 @@ export interface OpenedScreen {
   plan(planId: string, state: PlanState): Promise<void>;
   /** A job of the plugin changed. */
   job(job: FrameJob): Promise<void>;
-  /** The user changed the settings. */
+  /** The user changed the settings: all they chose. */
   changeSettings(settings: JsonValue): Promise<void>;
   /** Lets the time pass; nothing in a test waits for a real clock. */
   pass(ms: number): Promise<void>;
@@ -81,6 +83,8 @@ export interface OpenedScreen {
   readonly calls: readonly ScreenCall[];
   /** What it saved last with `savedState`; give it to the next `openScreen`. */
   readonly state: JsonValue | undefined;
+  /** The settings as the screen reads them. */
+  readonly settings: Readonly<Record<string, JsonValue>>;
   /** What is stored for the user. */
   readonly kv: ReadonlyMap<string, JsonValue>;
   readonly log: readonly string[];
@@ -92,7 +96,13 @@ export async function openScreen(
   options: OpenScreenOptions = {},
 ): Promise<OpenedScreen> {
   const { harness, files, onCall } = options;
-  let settings: JsonValue = options.settings ?? {};
+  const settings = harness?.settings ?? new TestSettings(false, undefined);
+  if (options.settings !== undefined) settings.choose(options.settings);
+  // fdash tells every open screen of the plugin, the one that saved them too.
+  let hasNewSettings = false;
+  settings.onChange = () => {
+    hasNewSettings = true;
+  };
   const session = new TestSession(
     definition,
     options.kv ?? {},
@@ -101,7 +111,7 @@ export async function openScreen(
       ...(options.state === undefined ? {} : { state: options.state }),
       locale: options.locale ?? "en",
     },
-    { settings: () => settings, ...(harness === undefined ? {} : { stored: harness.kv }) },
+    { settings, ...(harness === undefined ? {} : { stored: harness.kv }) },
   );
   const jobs = new TaskJobs(harness);
   const calls: ScreenCall[] = [];
@@ -114,6 +124,8 @@ export async function openScreen(
       for (const { calls: asked = [] } of session.updates.slice(known))
         for (const call of asked) next.push(await answerOf(call));
       known = session.updates.length;
+      if (hasNewSettings) next.push({ type: "settings" });
+      hasNewSettings = false;
       next.push(...jobs.take(), ...new ShownScreen(session.updates).missingRows());
       if (next.length > 0) await session.say(next);
       else if (!(await jobs.next())) return;
@@ -165,7 +177,7 @@ export async function openScreen(
     plan: (planId, state) => say({ type: "plan", planId, state }),
     job: (job) => say({ type: "job", job }),
     changeSettings: (changed) => {
-      settings = changed;
+      settings.choose(changed);
       return say({ type: "settings" });
     },
     pass: async (ms) => {
@@ -179,6 +191,9 @@ export async function openScreen(
     },
     get kv() {
       return new Map(session.kv);
+    },
+    get settings() {
+      return settings.get();
     },
     log: session.log,
   };

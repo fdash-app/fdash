@@ -73,6 +73,14 @@ export const SettingsGetParamsSchema = z.object({
 /** Result of `settings.get` when it succeeds. */
 export const SettingsGetResultSchema = JsonValueSchema;
 
+/** Named parameters of `settings.set`. */
+export const SettingsSetParamsSchema = z.object({
+  call: CallIdSchema,
+  values: JsonValueSchema,
+});
+/** Result of `settings.set` when it succeeds. */
+export const SettingsSetResultSchema = JsonValueSchema;
+
 /** Named parameters of `source.read`. */
 export const SourceReadParamsSchema = z.object({
   call: CallIdSchema,
@@ -203,12 +211,28 @@ export const HOST_METHODS = {
     paramsSchema: KvListParamsSchema,
     resultSchema: KvListResultSchema,
   },
+  /**
+   * The values that hold on the device the call comes from. A field that was never saved has its default since API
+   * 0.6.3; before, it was absent.
+   */
   "settings.get": {
     interface: "settings",
     func: "get",
     params: ["call"],
     paramsSchema: SettingsGetParamsSchema,
     resultSchema: SettingsGetResultSchema,
+  },
+  /**
+   * Changes the fields named in `values` for that device and answers all, as `get` does (API 0.6.3, only for the
+   * running call of a screen). An undeclared or secret field, or a value that a field does not take, is
+   * `invalid-input` and changes nothing.
+   */
+  "settings.set": {
+    interface: "settings",
+    func: "set",
+    params: ["call", "values"],
+    paramsSchema: SettingsSetParamsSchema,
+    resultSchema: SettingsSetResultSchema,
   },
   /** Up to `length` bytes from `offset` on a new stream; fewer only at the end of the file. */
   "source.read": {
