@@ -1,0 +1,183 @@
+// The built module of the shared text logic against the contract, through the same calls as the app makes. A field that has
+// another name on one side fails here, and so does a text without words.
+import { execFileSync } from "node:child_process";
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import {
+  TextKeyDoneSchema,
+  type TextSaidDto,
+  type TextSpanDto,
+  type TextToldDto,
+  type TextViewDto,
+  TextViewSchema,
+} from "@fdash-app/contracts";
+import { beforeAll, describe, expect, it } from "vitest";
+import { EN } from "../../i18n/en.ts";
+import type { TextLogic } from "./text-logic.ts";
+
+const REPOSITORY = fileURLToPath(new URL("../../../../../", import.meta.url));
+const NUMBERED = Array.from({ length: 30_000 }, (_, line) => `line ${line + 1}\n`).join("");
+const WORDS: Readonly<Record<string, string>> = EN.textViewer.said;
+
+let start: () => TextLogic;
+
+beforeAll(async () => {
+  execFileSync(process.execPath, ["tooling/rust/build-text-logic.mjs"], {
+    cwd: REPOSITORY,
+    stdio: "inherit",
+  });
+  // After the build, which makes the file it imports.
+  const { TextLogic } = await import("./text-logic.ts");
+  const code = new WebAssembly.Module(readFileSync(new URL("./text-logic.wasm", import.meta.url)));
+  start = () => new TextLogic(new WebAssembly.Instance(code));
+}, 300_000);
+
+const saidIn = ({ frame }: TextViewDto): TextSaidDto[] =>
+  [frame.status, ...frame.place, frame.note?.said, frame.panel?.outcome, frame.bar?.label].filter(
+    (said) => said !== undefined && said !== null,
+  );
+
+/** A text of the app: its questions are answered from bytes in memory, except the scans. */
+class Opened {
+  readonly logic = start();
+  readonly said: string[] = [];
+  readonly asked: string[] = [];
+  readonly #content: Uint8Array;
+  view: TextViewDto;
+
+  constructor(content: string) {
+    this.#content = new TextEncoder().encode(content);
+    const options = { wordWrap: true, lineNumbers: true };
+    this.logic.tell({ tell: "open", path: "~work/a b.txt", byte: 0, options });
+    this.view = this.settle();
+  }
+
+  settle(): TextViewDto {
+    for (;;) {
+      const { view, now } = this.logic.settle();
+      // Nothing is there that the contract does not know, and nothing is missing.
+      expect(TextViewSchema.parse(view)).toEqual(view);
+      for (const said of saidIn(view)) this.#hear(said);
+      this.view = view;
+      for (const ask of view.asks) this.#answer(ask);
+      if (view.asks.length === 0 && (view.wake === null || view.wake > now)) return view;
+    }
+  }
+
+  #hear({ key, values }: TextSaidDto): void {
+    const wanted = [...(WORDS[key] ?? "").matchAll(/\{\{(\w+)\}\}/g)].map(([, name]) => name);
+    expect(Object.keys(values).sort(), key).toEqual([...new Set(wanted)].sort());
+    this.said.push(key);
+  }
+
+  #answer(ask: TextViewDto["asks"][number]): void {
+    this.asked.push(ask.ask);
+    if (ask.ask === "token") this.logic.tell({ tell: "token", token: "secret", seconds: 60 });
+    if (ask.ask !== "read") return;
+    const { id, range } = ask;
+    const [, from, to] = /^bytes=(\d+)-(\d+)$/.exec(range ?? "") ?? [];
+    if (from === undefined || to === undefined) {
+      expect(ask.query).toMatchObject({ token: "secret" });
+      this.logic.tell({ tell: "notAnswered", id, message: "No scans here" });
+      return;
+    }
+    expect(ask.query).toEqual({ path: "~work/a b.txt" });
+    const bytes = this.#content.subarray(Number(from), Number(to) + 1);
+    const contentRange = `bytes ${from}-${Number(from) + bytes.length - 1}/${this.#content.length}`;
+    this.logic.tell({ tell: "answer", id, status: 206, contentRange, lastModified: "today" });
+    this.logic.take(id, bytes.subarray(0, 10));
+    this.logic.take(id, bytes.subarray(10));
+    this.logic.tell({ tell: "answered", id });
+  }
+
+  tell(told: TextToldDto): TextViewDto {
+    this.logic.tell(told);
+    return this.settle();
+  }
+
+  key(chord: string, inField = false) {
+    const done = TextKeyDoneSchema.parse(this.logic.key(chord, inField));
+    this.settle();
+    return done;
+  }
+
+  /** From a place in the first block to another one there. */
+  span(from: [line: number, unit: number], to: [line: number, unit: number]): TextSpanDto {
+    const [{ id: block } = { id: -1 }] = this.view.blocks;
+    return {
+      from: { block, line: from[0], unit: from[1] },
+      to: { block, line: to[0], unit: to[1] },
+    };
+  }
+}
+
+describe("the shared text logic as the web app calls it", () => {
+  it("gives the lines of a file and copies what is selected", () => {
+    const text = new Opened("one\r\ntwö 😀\nthree");
+    const [block] = text.view.blocks;
+    expect(text.view.blocks).toEqual([{ id: block?.id, before: 0 }]);
+    expect(text.logic.block(block?.id ?? -1)).toBe("one\n\u0002twö 😀\n\u0002three\u0002");
+    expect(text.view).toMatchObject({ isBeginning: true, wordWrap: true, selected: null });
+    expect(text.view.show).toBeNull();
+    const span = text.span([0, 1], [1, 6]);
+    expect(text.tell({ tell: "selected", span }).selected).toEqual(span);
+    expect(text.logic.copied()).toBe("ne\ntwö 😀");
+    expect(text.tell({ tell: "selected", span: null }).selected).toBeNull();
+    expect(text.logic.copied()).toBe("");
+  });
+
+  it("says what became of a key", () => {
+    const text = new Opened("one");
+    expect(text.key("PageDown")).toBe("scroll");
+    expect(text.key("Home")).toBe("done");
+    expect(text.key("F5")).toBe("notMine");
+    expect(text.key("Ctrl+F")).toBe("field");
+    expect(text.view.frame.panel?.panel).toBe("find");
+    expect(text.key("x", true)).toBe("notMine");
+    expect(text.key("Escape", true)).toBe("done");
+    expect(text.view.frame.panel).toBeNull();
+  });
+
+  it("brings places of a large file into view and keeps the place", () => {
+    const text = new Opened(NUMBERED);
+    expect(text.view.frame.bar).toMatchObject({ position: 0, label: null });
+    text.tell({ tell: "bar", position: 0.5 });
+    expect(text.view.frame.bar?.label?.key).toBe("position");
+    text.tell({ tell: "bar", position: null });
+    text.tell({ tell: "touched", isTouched: true });
+    text.tell({ tell: "touched", isTouched: false });
+    text.tell({ tell: "seen", span: text.span([5, 0], [9, 0]) });
+    expect(text.tell({ tell: "left" }).byte).toBeGreaterThan(0);
+    expect(text.view.isBeginning).toBe(false);
+  });
+
+  it("switches options, follows, and says what failed", () => {
+    const text = new Opened("one\n\u0001\u0002two");
+    text.key("Alt+Z");
+    expect(text.asked).toContain("toggle");
+    text.tell({ tell: "notSaved" });
+    text.tell({ tell: "options", options: { wordWrap: false, lineNumbers: false } });
+    expect(text.view).toMatchObject({ wordWrap: false, frame: { numberColumns: 0 } });
+    text.tell({ tell: "tool", tool: "follow" });
+    expect(text.view.wake).toEqual(expect.any(Number));
+    text.tell({ tell: "tool", tool: "line" });
+    text.tell({ tell: "edited", text: "no number" });
+    text.key("Enter", true);
+    text.tell({ tell: "edited", text: "2" });
+    text.key("Enter", true);
+    expect(text.said).toEqual(
+      expect.arrayContaining(["status", "binary", "optionNotSaved", "typeNumber", "countFailed"]),
+    );
+  });
+
+  it("does not let pass what is no message", () => {
+    const text = new Opened("one");
+    const wrong = { tell: "seen", spam: null } as unknown as TextToldDto;
+    expect(() => text.logic.tell(wrong)).toThrow('does not understand "seen"');
+  });
+
+  it("takes little memory for a large file", () => {
+    const text = new Opened(NUMBERED);
+    expect(text.logic.memory).toBeLessThan(16 * 1024 * 1024);
+  });
+});

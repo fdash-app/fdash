@@ -1,9 +1,11 @@
+import type { TextFrameDto, TextPanelViewDto, TextToolDto, TextToolViewDto } from "@fdash-app/contracts";
 import { Button, cn, Input } from "@fdash-app/ui-kit";
-import { useEffect, useRef } from "react";
-import type { PanelView, TextView, ToolName, ToolView } from "../../infrastructure/text-logic/text-view.ts";
+import type { Ref } from "react";
+import { useTranslation } from "react-i18next";
+import type { Say } from "./said.ts";
 
 /** Buttons whose text is no name: signs, or shorter than what they do. */
-const NAMED_BY_LABEL: ReadonlySet<ToolName> = new Set([
+const NAMED_BY_LABEL: ReadonlySet<TextToolDto> = new Set([
   "line",
   "numbers",
   "previous",
@@ -11,14 +13,22 @@ const NAMED_BY_LABEL: ReadonlySet<ToolName> = new Set([
   "matchCase",
   "close",
 ]);
-const OPENS_PANEL: ReadonlySet<ToolName> = new Set(["find", "line"]);
-const SWITCHES: ReadonlySet<ToolName> = new Set(["numbers", "wrap", "follow", "matchCase"]);
+const OPENS_PANEL: ReadonlySet<TextToolDto> = new Set(["find", "line"]);
+const SWITCHES: ReadonlySet<TextToolDto> = new Set(["numbers", "wrap", "follow", "matchCase"]);
 
 const BAR =
   "flex flex-wrap items-center gap-x-2 gap-y-1 border-b border-border bg-surface px-2 py-1 text-meta";
 
-function Tool({ view, onTool }: { readonly view: ToolView; readonly onTool: (tool: ToolName) => void }) {
-  const { tool, text, label, key, isOn } = view;
+function Tool({
+  view,
+  onTool,
+}: {
+  readonly view: TextToolViewDto;
+  readonly onTool: (tool: TextToolDto) => void;
+}) {
+  const { t } = useTranslation();
+  const { tool, key, isOn } = view;
+  const label = t(`textViewer.tools.${tool}.label`);
   return (
     <Button
       title={key === null ? label : `${label} (${key})`}
@@ -28,35 +38,39 @@ function Tool({ view, onTool }: { readonly view: ToolView; readonly onTool: (too
       className={cn(isOn && "border-accent bg-selected-bg")}
       onClick={() => onTool(tool)}
     >
-      {text}
+      {t(`textViewer.tools.${tool}.text`)}
     </Button>
   );
 }
 
 /** The line over the text: what the file is, where the reader is, and what can be done with it. */
 export function TextToolbar({
-  view: { status, place, note, tools },
+  frame: { status, place, note, tools },
+  say,
   onTool,
 }: {
-  readonly view: Pick<TextView, "status" | "place" | "note" | "tools">;
-  readonly onTool: (tool: ToolName) => void;
+  readonly frame: TextFrameDto;
+  readonly say: Say;
+  readonly onTool: (tool: TextToolDto) => void;
 }) {
+  const { t } = useTranslation();
+  const retry: TextToolViewDto = { tool: "retry", key: null, isOn: false };
   return (
     <div className={cn(BAR, "text-muted-fg")}>
-      <p role="status" aria-label="File" className="m-0 min-w-0">
-        {status}
+      <p role="status" aria-label={t("textViewer.file")} className="m-0 min-w-0">
+        {say(status)}
       </p>
-      {place === "" ? null : (
+      {place.length === 0 ? null : (
         <p data-testid="text-place" className="m-0 min-w-0">
-          {place}
+          {place.map(say).join(" · ")}
         </p>
       )}
       {note === null ? null : (
         <p role="note" className="m-0 min-w-0 text-fg">
-          {note.text}
+          {say(note.said)}
         </p>
       )}
-      {note?.isFailure === true ? <Button onClick={() => onTool("retry")}>Retry</Button> : null}
+      {note?.isFailure === true ? <Tool view={retry} onTool={onTool} /> : null}
       <div className="ml-auto flex flex-wrap items-center gap-1">
         {tools.map((tool) => (
           <Tool key={tool.tool} view={tool} onTool={onTool} />
@@ -68,26 +82,21 @@ export function TextToolbar({
 
 /** Find or Go to line. */
 export function TextPanel({
-  view: { label, text, tools, outcome },
-  isFieldUsed,
+  view: { panel, text, tools, outcome },
+  say,
+  field,
   onEdited,
   onTool,
-  onFocus,
 }: {
-  readonly view: PanelView;
-  readonly isFieldUsed: boolean;
+  readonly view: TextPanelViewDto;
+  readonly say: Say;
+  readonly field: Ref<HTMLInputElement>;
   readonly onEdited: (text: string) => void;
-  readonly onTool: (tool: ToolName) => void;
-  readonly onFocus: () => void;
+  readonly onTool: (tool: TextToolDto) => void;
 }) {
-  const field = useRef<HTMLInputElement>(null);
-  useEffect(() => {
-    if (!isFieldUsed || field.current === null || field.current === field.current.ownerDocument.activeElement)
-      return;
-    field.current.focus();
-    field.current.select();
-  }, [isFieldUsed]);
-  const isLine = label !== "Find";
+  const { t } = useTranslation();
+  const label = t(`textViewer.panels.${panel}`);
+  const isLine = panel === "line";
   const before = tools.filter(({ tool }) => tool !== "stop" && tool !== "close");
   const after = tools.filter(({ tool }) => tool === "stop" || tool === "close");
   return (
@@ -104,14 +113,13 @@ export function TextPanel({
         inputMode={isLine ? "numeric" : "text"}
         enterKeyHint={isLine ? "go" : "search"}
         className={isLine ? "w-32" : "max-w-96 min-w-48 flex-1"}
-        onFocus={onFocus}
         onChange={(event) => onEdited(event.target.value)}
       />
       {before.map((tool) => (
         <Tool key={tool.tool} view={tool} onTool={onTool} />
       ))}
       <span role="status" aria-label={label} className="min-w-0 flex-1 text-muted-fg">
-        {outcome}
+        {outcome === null ? null : say(outcome)}
       </span>
       {after.map((tool) => (
         <Tool key={tool.tool} view={tool} onTool={onTool} />

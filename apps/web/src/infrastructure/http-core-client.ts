@@ -69,6 +69,8 @@ export function createHttpCoreClient(options: HttpCoreClientOptions = {}): CoreC
   events?.onVersions(onVersions);
   /** A URL to the API made absolute against the page: a sandboxed page reads it too. */
   const absolute = (relative: string) => (pageUrl === undefined ? relative : new URL(relative, pageUrl).href);
+  const streamUrl: CoreClient["streamUrl"] = (path, query) =>
+    `${baseUrl}${API_PREFIX}${path}${encodeQuery(query)}`;
   /** The URL of a token that the core gives a plugin for one file: `target` takes it. */
   const capabilityUrl = async (
     route: typeof routes.pluginFileUrl | typeof routes.pluginTextUrl,
@@ -96,8 +98,8 @@ export function createHttpCoreClient(options: HttpCoreClientOptions = {}): CoreC
     reportMountsInUse: (paths) => events?.reportMountsInUse(paths),
     readListing: (query, onItem, { signal } = {}) =>
       caller.read(routes.listDirectoryParts, { query, signal }, onItem),
-    contentUrl: (path, disposition) =>
-      `${baseUrl}${API_PREFIX}${routes.content.path}${encodeQuery({ path, disposition })}`,
+    streamUrl,
+    contentUrl: (path, disposition) => streamUrl(routes.content.path, { path, disposition }),
     // Absolute like `pluginFileUrl`: a viewer page (an opaque origin) reads it too (ADR-0034).
     renditionUrl: (token) =>
       absolute(`${baseUrl}${API_PREFIX}${routes.renditionContent.path}${encodeQuery({ token })}`),

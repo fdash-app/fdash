@@ -1,6 +1,6 @@
 /** The loaded lines of a text in the document, and which character is where. The browser divides them into rows. */
 
-import type { LoadedBlock, Spots } from "./text-view.ts";
+import type { TextBlockDto, TextSpanDto, TextSpotDto } from "@fdash-app/contracts";
 
 /** Behind a line, and before one that goes on a line of the file (`crates/text-model/src/places.rs`). */
 const [LINE_END, GOES_ON] = ["\u0002", "\u0003"];
@@ -29,8 +29,6 @@ const GOES = `${LINE} group-data-numbers/text:before:content-["↳"/""]`;
 /** So many pixels of a row do not count: rounding. */
 const EDGE = 2;
 
-export type Spot = readonly [block: number, line: number, unit: number];
-
 /** The first of `count` places in a row for which `isAt` holds, as it does for all after it; else `count`. */
 function firstAt(count: number, isAt: (index: number) => boolean): number {
   let [low, high] = [0, count];
@@ -56,8 +54,8 @@ export class TextLines {
   }
 
   /** Puts these blocks into the document in place of those there, and answers whether any came or went. */
-  show(blocks: readonly LoadedBlock[], linesOf: (id: number) => string): boolean {
-    const wanted = new Set(blocks.map(([id]) => id));
+  show(blocks: readonly TextBlockDto[], linesOf: (id: number) => string): boolean {
+    const wanted = new Set(blocks.map(({ id }) => id));
     let isChanged = false;
     for (const [id, block] of this.#blocks) {
       if (wanted.has(id)) continue;
@@ -67,7 +65,7 @@ export class TextLines {
     }
     const added: HTMLElement[] = [];
     let next = this.root.firstElementChild;
-    for (const [id, before] of blocks) {
+    for (const { id, before } of blocks) {
       let block = this.#blocks.get(id);
       if (block !== undefined) next = block.nextElementSibling;
       else {
@@ -122,7 +120,7 @@ export class TextLines {
   }
 
   /** Where the row begins that is at this height of the window; the end of the text for a place under it. */
-  rowAt(y: number): Spot | undefined {
+  rowAt(y: number): TextSpotDto | undefined {
     const at = y + EDGE;
     const { children } = this.root;
     const isUnder = (element: Element | undefined) => (element?.getBoundingClientRect().bottom ?? at) > at;
@@ -137,7 +135,7 @@ export class TextLines {
   }
 
   /** The top of the row with a character, in the window; `undefined` when it is not loaded. */
-  topOf([block, line, unit]: Spot): number | undefined {
+  topOf({ block, line, unit }: TextSpotDto): number | undefined {
     const element = this.#blocks.get(block)?.children[line];
     if (element === undefined) return undefined;
     return element.getBoundingClientRect().top + (unit === 0 ? 0 : this.#rowOf(element, unit) * this.row);
@@ -155,32 +153,32 @@ export class TextLines {
     return Math.max(0, Math.floor((box.top + box.height / 2 - line.getBoundingClientRect().top) / this.row));
   }
 
-  isFirst([block, line, unit]: Spot): boolean {
+  isFirst({ block, line, unit }: TextSpotDto): boolean {
     return line === 0 && unit === 0 && this.#blocks.get(block) === this.root.firstElementChild;
   }
 
-  rangeOf([fromBlock, fromLine, fromUnit, toBlock, toLine, toUnit]: Spots): Range | undefined {
-    const place = (block: number, line: number) => this.#blocks.get(block)?.children[line]?.firstChild;
-    const [from, to] = [place(fromBlock, fromLine), place(toBlock, toLine)];
+  rangeOf(span: TextSpanDto): Range | undefined {
+    const textOf = ({ block, line }: TextSpotDto) => this.#blocks.get(block)?.children[line]?.firstChild;
+    const [from, to] = [textOf(span.from), textOf(span.to)];
     if (!(from instanceof Text) || !(to instanceof Text)) return undefined;
     const range = this.root.ownerDocument.createRange();
-    range.setStart(from, Math.min(fromUnit, from.length));
-    range.setEnd(to, Math.min(toUnit, to.length));
+    range.setStart(from, Math.min(span.from.unit, from.length));
+    range.setEnd(to, Math.min(span.to.unit, to.length));
     return range;
   }
 
   /** What is selected in the document, as far as it is in the text; `undefined` for none. */
-  selected(): Spots | undefined {
+  selected(): TextSpanDto | undefined {
     const selection = this.root.ownerDocument.getSelection();
     if (selection === null || selection.isCollapsed || selection.rangeCount === 0) return undefined;
     const range = selection.getRangeAt(0);
     if (!range.intersectsNode(this.root)) return undefined;
     const from = this.#spotOf(range.startContainer, range.startOffset);
     const to = this.#spotOf(range.endContainer, range.endOffset);
-    return from === undefined || to === undefined ? undefined : [...from, ...to];
+    return from === undefined || to === undefined ? undefined : { from, to };
   }
 
-  #spotOf(node: Node, offset: number): Spot | undefined {
+  #spotOf(node: Node, offset: number): TextSpotDto | undefined {
     const line = node instanceof Text ? node.parentElement : null;
     const spot = line === null ? undefined : this.#spot(line, offset);
     if (spot !== undefined) return spot;
@@ -198,14 +196,14 @@ export class TextLines {
   }
 
   /** Behind the last loaded character, its line feed included. */
-  #end(): Spot | undefined {
+  #end(): TextSpotDto | undefined {
     const last = this.root.lastElementChild?.lastElementChild;
     return last ? this.#spot(last, last.textContent.length) : undefined;
   }
 
-  #spot(line: Element, unit: number): Spot | undefined {
+  #spot(line: Element, unit: number): TextSpotDto | undefined {
     const [index, block] = [this.#numbers.get(line), line.parentElement];
     const id = block === null ? undefined : this.#numbers.get(block);
-    return index === undefined || id === undefined ? undefined : [id, index, unit];
+    return index === undefined || id === undefined ? undefined : { block: id, line: index, unit };
   }
 }

@@ -1,153 +1,95 @@
-/** What the shared text logic asks of the core: ranges of the file, and scans of all of it (ADR-0051). */
+/**
+ * Reads what the shared text logic asks of the core: ranges of the file, and scans of all of it (ADR-0051). What an answer
+ * means is the logic's business; here its bytes are only handed on.
+ */
 
-import {
-  type ErrorBody,
-  ErrorBodySchema,
-  encodeQuery,
-  formatPathText,
-  TextLinesItemSchema,
-  TextMatchesItemSchema,
-  type VfsPathDto,
-} from "@fdash-app/contracts";
+import { formatPathText, type TextAskDto, type TextToldDto, type VfsPathDto } from "@fdash-app/contracts";
 import type { CoreClient } from "@fdash-app/web-core";
-import { jsonLines } from "../json-lines.ts";
-import type { TextLogic } from "./text-logic.ts";
-import type { TextAsk } from "./text-view.ts";
 
 const PART_TIMEOUT_MS = 30_000;
 
-type Scan = Extract<TextAsk, { ask: "scan" }>;
-type Range = Extract<TextAsk, { ask: "range" }>;
+type Read = Extract<TextAskDto, { ask: "read" }>;
 
-class ScanError extends Error {
-  readonly body: ErrorBody;
-
-  constructor(body: ErrorBody) {
-    super(body.message);
-    this.body = body;
-  }
+export interface TextSourceOptions {
+  readonly client: CoreClient;
+  readonly pluginId: string;
+  readonly path: VfsPathDto;
+  readonly tell: (told: TextToldDto) => void;
+  /** Some more bytes of the answer to a question. */
+  readonly take: (id: number, bytes: Uint8Array) => void;
 }
 
 const messageOf = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
 export class TextSource {
-  readonly #client: CoreClient;
-  readonly #pluginId: string;
-  readonly #path: string;
-  readonly #logic: TextLogic;
-  readonly #answered: () => void;
+  readonly #options: TextSourceOptions;
   readonly #running = new Map<number, AbortController>();
-  readonly #ended = new AbortController();
+  #isEnded = false;
 
-  /** `answered` is called after each answer the logic took. */
-  constructor(options: {
-    readonly client: CoreClient;
-    readonly pluginId: string;
-    readonly path: VfsPathDto;
-    readonly logic: TextLogic;
-    readonly answered: () => void;
-  }) {
-    this.#client = options.client;
-    this.#pluginId = options.pluginId;
-    this.#path = formatPathText(options.path);
-    this.#logic = options.logic;
-    this.#answered = options.answered;
+  constructor(options: TextSourceOptions) {
+    this.#options = options;
   }
 
   /** Nobody waits for any answer any more. */
   end(): void {
-    this.#ended.abort();
-    for (const scan of this.#running.values()) scan.abort();
+    this.#isEnded = true;
+    for (const id of this.#running.keys()) this.cancel(id);
   }
 
-  cancel(scan: number): void {
-    this.#running.get(scan)?.abort();
-    this.#running.delete(scan);
-  }
-
-  async range({ id, from, to }: Range): Promise<void> {
-    const signal = AbortSignal.any([this.#ended.signal, AbortSignal.timeout(PART_TIMEOUT_MS)]);
-    try {
-      const url = this.#client.contentUrl(this.#path, "inline");
-      const headers = { Range: `bytes=${String(from)}-${String(to - 1)}` };
-      const response = await fetch(url, { headers, cache: "no-store", signal });
-      const total = Number(/\/(\d+)$/.exec(response.headers.get("content-range") ?? "")?.[1] ?? Number.NaN);
-      const version = response.headers.get("last-modified") ?? "";
-      if (response.status === 416) {
-        this.#logic.ranged(id, Number.isNaN(total) ? 0 : total, version, new Uint8Array());
-      } else if (!response.ok) throw new Error(`HTTP ${String(response.status)}`);
-      else {
-        const bytes = new Uint8Array(await response.arrayBuffer());
-        if (this.#ended.signal.aborted) return;
-        // A server without ranges sends the whole file at once.
-        if (response.status === 200) this.#logic.ranged(id, bytes.length, version, bytes.subarray(from, to));
-        else this.#logic.ranged(id, Number.isNaN(total) ? from + bytes.length : total, version, bytes);
-      }
-    } catch (error) {
-      if (this.#ended.signal.aborted) return;
-      this.#logic.rangeFailed(id, messageOf(error));
-    }
-    this.#answered();
+  cancel(id: number): void {
+    this.#running.get(id)?.abort();
+    this.#running.delete(id);
   }
 
   async token(): Promise<void> {
-    const granted = await this.#client.pluginTextUrl(this.#pluginId, this.#path);
-    if (this.#ended.signal.aborted) return;
-    if (granted.ok) this.#logic.tokenGiven(granted.value.url, granted.value.expiresInSeconds);
-    else this.#logic.tokenFailed(granted.error.message);
-    this.#answered();
+    const { client, pluginId, path, tell } = this.#options;
+    const granted = await client.pluginTextUrl(pluginId, formatPathText(path));
+    if (this.#isEnded) return;
+    if (!granted.ok) tell({ tell: "noToken", message: granted.error.message });
+    else {
+      const { url, expiresInSeconds } = granted.value;
+      const token = new URLSearchParams(url.slice(url.indexOf("?"))).get("token") ?? "";
+      tell({ tell: "token", token, seconds: expiresInSeconds });
+    }
   }
 
-  async scan(asked: Scan): Promise<void> {
+  async read({ id, path, query, range }: Read): Promise<void> {
+    const { client, tell } = this.#options;
     const running = new AbortController();
-    this.#running.set(asked.id, running);
+    this.#running.set(id, running);
+    // A scan of a large file takes as long as it takes.
+    const signals = range === null ? [] : [AbortSignal.timeout(PART_TIMEOUT_MS)];
+    let told: TextToldDto = { tell: "answered", id };
     try {
-      await this.#read(asked, running.signal);
+      const response = await fetch(client.streamUrl(path, query), {
+        ...(range === null ? {} : { headers: { Range: range } }),
+        cache: "no-store",
+        signal: AbortSignal.any([running.signal, ...signals]),
+      });
+      const { status, headers } = response;
+      const [contentRange, lastModified] = [headers.get("content-range"), headers.get("last-modified")];
+      const head = { tell: "answer", id, status, contentRange, lastModified } as const;
+      await this.#handOn(response, head, running.signal);
     } catch (error) {
-      if (running.signal.aborted) return;
-      const body = error instanceof ScanError ? error.body : undefined;
-      const isChanged = (body?.details as { reason?: unknown } | undefined)?.reason === "sourceChanged";
-      const why = isChanged ? "changed" : body?.code === "PERMISSION_DENIED" ? "token" : "lasting";
-      this.#logic.scanFailed(asked.id, why, messageOf(error));
+      told = { tell: "notAnswered", id, message: messageOf(error) };
     }
-    this.#running.delete(asked.id);
-    if (!running.signal.aborted) this.#answered();
+    this.#running.delete(id);
+    if (!running.signal.aborted) tell(told);
   }
 
-  async #read({ id, token, route, query }: Scan, signal: AbortSignal): Promise<void> {
-    const url = `${token.replace("?", `/${route}?`)}&${encodeQuery(query).slice(1)}`;
-    const response = await fetch(url, { signal });
-    if (!response.ok || response.body === null) {
-      const answer = (await response.json().catch(() => undefined)) as { error?: unknown } | undefined;
-      const body = ErrorBodySchema.safeParse(answer?.error);
-      throw body.success ? new ScanError(body.data) : new Error(`HTTP ${String(response.status)}`);
+  async #handOn(response: Response, head: TextToldDto & { id: number }, signal: AbortSignal): Promise<void> {
+    const { tell, take } = this.#options;
+    // A part of the file is of no use until all of it is here.
+    const whole =
+      head.tell === "answer" && head.contentRange !== null ? await response.arrayBuffer() : undefined;
+    if (signal.aborted) return;
+    tell(head);
+    if (whole !== undefined) return take(head.id, new Uint8Array(whole));
+    const reader = response.body?.getReader();
+    for (;;) {
+      const next = await reader?.read();
+      if (next?.value === undefined || signal.aborted) return;
+      take(head.id, next.value);
     }
-    const schema = route === "lines" ? TextLinesItemSchema : TextMatchesItemSchema;
-    const found: number[] = [];
-    let end: (() => void) | undefined;
-    for await (const value of jsonLines(response.body)) {
-      const item = schema.parse(value);
-      if (signal.aborted) return;
-      if (item.type === "waiting") this.#progressed(id, "waiting");
-      else if (item.type === "progress") this.#progressed(id, item);
-      else if (item.type === "error") throw new ScanError(item.error);
-      else if (item.type === "line") end = () => this.#logic.foundLine(id, item.line, item.byte, item.lines);
-      else if (item.type === "match") found.push(item.byte, item.bytes);
-      else if (item.type === "part") found.push(item.byte, item.bytes, item.matches);
-      else if (route === "matches") {
-        const all = "matches" in item && typeof item.matches === "number" ? item.matches : 0;
-        end =
-          query.limit === "0"
-            ? () => this.#logic.foundCounts(id, all, found)
-            : () => this.#logic.foundMatches(id, found);
-      }
-    }
-    if (end === undefined) throw new Error("The scan of the text file was interrupted");
-    end();
-  }
-
-  #progressed(id: number, progress: { readonly read: number; readonly of: number } | "waiting"): void {
-    this.#logic.progressed(id, progress);
-    this.#answered();
   }
 }

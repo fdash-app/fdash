@@ -1,16 +1,23 @@
-import { cn } from "@fdash-app/ui-kit";
+import type { TextToolDto } from "@fdash-app/contracts";
+import { cn, focusIsFree } from "@fdash-app/ui-kit";
 import { chordOf } from "@fdash-app/web-core";
 import {
   type KeyboardEvent,
   type Ref,
+  useCallback,
   useEffect,
   useId,
   useLayoutEffect,
+  useRef,
   useState,
   useSyncExternalStore,
 } from "react";
+import { useTranslation } from "react-i18next";
+import { KEEPS_SIDEWAYS } from "../../features/gestures/keeps-sideways.ts";
+import type { Formatters } from "../../features/panel/format.ts";
 import type { OpenText } from "../../features/shared-text/open-texts.ts";
-import type { TextLogic } from "../../infrastructure/text-logic/text-logic.ts";
+import type { TextSessionOwner } from "../../features/shared-text/text-session.ts";
+import { sayWith } from "./said.ts";
 import { TextBar } from "./text-bar.tsx";
 import { TextPanel, TextToolbar } from "./text-toolbar.tsx";
 import { useTextEvents } from "./use-text-events.ts";
@@ -18,6 +25,10 @@ import { useTextEvents } from "./use-text-events.ts";
 export interface TextBodyProps {
   readonly name: string;
   readonly text: OpenText;
+  readonly owner: TextSessionOwner;
+  readonly formats: Pick<Formatters, "size" | "count">;
+  /** Tab from the text; `undefined` where the app does with it what it does in a list. */
+  readonly onTab: (() => void) | undefined;
   /** The text, which takes the focus. */
   readonly ref: Ref<HTMLDivElement>;
 }
@@ -26,51 +37,82 @@ const COPIES: ReadonlySet<string> = new Set(["Ctrl+C", "Ctrl+Insert"]);
 const RUNS_BUTTON: ReadonlySet<string> = new Set(["Enter", "Space", "NumpadEnter"]);
 
 /** An open text: the line over it, its panel, the text itself and the bars. */
-export function TextBody({ name, text, ref }: TextBodyProps) {
+export function TextBody({ name, text, owner, formats, onTab, ref }: TextBodyProps) {
+  const { t } = useTranslation();
+  const say = sayWith(t, formats);
   const { session, drawing } = text;
-  const view = useSyncExternalStore(session.subscribe, session.view);
+  const { frame, wordWrap } = useSyncExternalStore(session.subscribe, session.view);
   const across = useSyncExternalStore(drawing.subscribe, drawing.across);
   const [scroller, setScroller] = useState<HTMLDivElement | null>(null);
   const id = useId();
-  const act = (tell: (logic: TextLogic) => void) => session.act(tell);
+  const { panel, bar } = frame;
+  const press = (tool: TextToolDto) => session.tell({ tell: "tool", tool });
 
-  useLayoutEffect(() => (scroller === null ? undefined : drawing.attach(scroller)), [drawing, scroller]);
+  useLayoutEffect(
+    () => (scroller === null ? undefined : drawing.attach(scroller, owner)),
+    [drawing, scroller, owner],
+  );
   useTextEvents(scroller, session, drawing);
 
-  const { isFieldUsed } = view;
-  const [wasFieldUsed, setWasFieldUsed] = useState(isFieldUsed);
+  const field = useRef<HTMLInputElement | null>(null);
+  const begin = () => {
+    field.current?.focus();
+    field.current?.select();
+  };
+  // A panel that opens takes the focus; one that was open when the text came back does not.
+  const isHere = useRef(false);
+  const opened = useCallback((element: HTMLInputElement | null) => {
+    field.current = element;
+    if (element === null || !isHere.current) return;
+    element.focus();
+    element.select();
+  }, []);
   useEffect(() => {
-    if (wasFieldUsed && !isFieldUsed) scroller?.focus({ preventScroll: true });
-    setWasFieldUsed(isFieldUsed);
-  }, [isFieldUsed, wasFieldUsed, scroller]);
+    isHere.current = true;
+  }, []);
+  // The focus was in a panel that is gone.
+  const isOpen = panel !== null;
+  useLayoutEffect(() => {
+    if (!isOpen || scroller === null) return undefined;
+    return () => {
+      if (scroller.isConnected && focusIsFree(scroller)) scroller.focus({ preventScroll: true });
+    };
+  }, [isOpen, scroller]);
 
   const pressed = (event: KeyboardEvent) => {
     if (event.nativeEvent.isComposing) return;
     // Tab goes through the controls; only from the text it goes to the other panel, as from a list.
     if (event.key === "Tab" && event.target !== scroller) event.stopPropagation();
+    if (chordOf(event.nativeEvent) === "Tab" && event.target === scroller && onTab !== undefined) {
+      event.preventDefault();
+      event.stopPropagation();
+      return onTab();
+    }
     const chord = chordOf(event.nativeEvent)?.replace("Meta", "Ctrl");
     if (chord === undefined) return;
     // The browser copies the text; the app would copy the files that are marked in a list.
     if (COPIES.has(chord)) event.stopPropagation();
     if (event.target instanceof HTMLButtonElement && RUNS_BUTTON.has(chord)) return;
-    const done = session.act((logic) => logic.key(chord));
+    const done = session.key(chord, event.target === field.current);
     if (done === "notMine") return;
     event.stopPropagation();
-    if (done === "done") event.preventDefault();
+    // The browser scrolls.
+    if (done !== "scroll") event.preventDefault();
+    if (done === "field") begin();
   };
 
   return (
     // biome-ignore lint/a11y/useSemanticElements: a fieldset groups the controls of one form; this holds a whole viewer.
     <div role="group" aria-label={name} className="flex min-h-0 min-w-0 flex-1 flex-col" onKeyDown={pressed}>
-      <TextToolbar view={view} onTool={(tool) => act((logic) => logic.tool(tool))} />
-      {view.panel === null ? null : (
+      <TextToolbar frame={frame} say={say} onTool={press} />
+      {panel === null ? null : (
         <TextPanel
-          key={view.panel.label}
-          view={view.panel}
-          isFieldUsed={isFieldUsed}
-          onEdited={(typed) => act((logic) => logic.edited(typed))}
-          onTool={(tool) => act((logic) => logic.tool(tool))}
-          onFocus={() => isFieldUsed || act((logic) => logic.focused(true))}
+          key={panel.panel}
+          view={panel}
+          say={say}
+          field={opened}
+          onEdited={(typed) => session.tell({ tell: "edited", text: typed })}
+          onTool={press}
         />
       )}
       <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_auto] grid-rows-[minmax(0,1fr)_auto]">
@@ -89,25 +131,26 @@ export function TextBody({ name, text, ref }: TextBodyProps) {
             "min-w-0 overflow-y-auto bg-list-bg outline-none [overflow-anchor:none]",
             "[&::highlight(found)]:bg-selected-bg [&::highlight(found)]:text-fg",
             "[&::highlight(current)]:bg-accent [&::highlight(current)]:text-accent-fg",
-            view.wordWrap ? "overflow-x-clip" : "overflow-x-auto",
-            view.bar !== null && "[scrollbar-width:none]",
+            wordWrap ? "overflow-x-clip" : "overflow-x-auto",
+            bar !== null && "[scrollbar-width:none]",
           )}
-          onFocus={() => isFieldUsed && act((logic) => logic.focused(false))}
+          {...{ [KEEPS_SIDEWAYS]: "" }}
         />
-        {view.bar === null ? null : (
+        {bar === null ? null : (
           <TextBar
             isAcross={false}
-            view={view.bar}
+            position={bar.position}
+            label={bar.label === null ? undefined : say(bar.label)}
             controls={id}
-            onDrag={(position) => act((logic) => logic.barHeld(position))}
-            onDrop={() => act((logic) => logic.barHeld(null))}
+            onDrag={(position) => session.tell({ tell: "bar", position })}
+            onDrop={() => session.tell({ tell: "bar", position: null })}
             onPage={(isForward) => drawing.page(false, isForward)}
           />
         )}
-        {view.bar === null || across === null ? null : (
+        {bar === null || across === null ? null : (
           <TextBar
             isAcross
-            view={{ position: across, label: null }}
+            position={across}
             controls={id}
             onDrag={(position) => drawing.scrollAcross(position)}
             onDrop={() => undefined}

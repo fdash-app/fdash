@@ -3,53 +3,47 @@
  * scrolls them, and which bytes are seen goes back. It stays as long as the text is open, also while its tab is not shown.
  */
 
-import { type Spot, TextLines } from "../../infrastructure/text-logic/text-lines.ts";
+import type { TextShowDto, TextSpanDto, TextViewDto } from "@fdash-app/contracts";
+import { type Anchor, TextAnchor } from "../../infrastructure/text-logic/text-anchor.ts";
+import { TextLines } from "../../infrastructure/text-logic/text-lines.ts";
 import { mark } from "../../infrastructure/text-logic/text-marks.ts";
-import type { ShowView, Spots, TextView } from "../../infrastructure/text-logic/text-view.ts";
-import type { TextSession } from "./text-session.ts";
-
-const same = (one: Spots | null | undefined, other: Spots | null | undefined) =>
-  String(one ?? "") === String(other ?? "");
-
-/** The character at the top, and how far its row is under the top edge. */
-interface Anchor {
-  readonly spot: Spot;
-  readonly under: number;
-  /** How far the text was scrolled then. */
-  readonly scrolled: number;
-}
+import { TextSelected } from "../../infrastructure/text-logic/text-selected.ts";
+import { onWindowSignal } from "../../infrastructure/window-signals.ts";
+import type { TextSession, TextSessionOwner } from "./text-session.ts";
 
 export class TextDrawing {
   readonly #session: TextSession;
-  readonly #lines: TextLines;
+  readonly #lines = new TextLines();
+  readonly #anchor = new TextAnchor(this.#lines);
+  readonly #selected = new TextSelected(this.#lines);
   readonly #listeners = new Set<() => void>();
   #scroller: HTMLElement | undefined;
-  #anchor: Anchor | undefined;
   #left = 0;
   /** What the rows depend on. */
   #fit = "";
   #told = "";
-  /** The selection as it is in the document, as far as this drawing knows. */
-  #selected: Spots | null = null;
-  /** The same as the browser gives it back, which may name the ends in another way. */
-  #readBack: Spots | null = null;
   #marked = "";
 
   constructor(session: TextSession) {
     this.#session = session;
-    this.#lines = new TextLines();
   }
 
   /** Shows the text in an element that scrolls, until what this answers is called. */
-  attach(scroller: HTMLElement): () => void {
+  attach(scroller: HTMLElement, owner: TextSessionOwner): () => void {
     this.#scroller = scroller;
     scroller.append(this.#lines.root);
-    // The browser kept nothing of an element that was away.
-    if (this.#anchor !== undefined) this.#anchor = { ...this.#anchor, scrolled: scroller.scrollTop };
-    if (!this.#fitted(this.#session.view())) this.#keep(scroller, this.#anchor);
+    const anchor = this.#anchor.returned(scroller);
+    if (!this.#fitted(this.#session.view(), anchor)) this.#anchor.keep(scroller, anchor);
     scroller.scrollLeft = this.#left;
+    const rested = () => this.#session.rest();
     const unsubscribe = this.#session.subscribe(() => this.#draw(this.#session.view()));
-    this.#session.resume();
+    this.#session.resume(owner);
+    // In a window nobody sees nothing goes on, nor is a file followed.
+    const unwatch = onWindowSignal((signal) => {
+      if (signal === "hidden") this.#session.rest();
+      if (signal === "shown") this.#session.resume(owner);
+    });
+    addEventListener("pagehide", rested);
     const resized = new ResizeObserver(() => {
       this.#fitted(this.#session.view());
       this.#tellSeen();
@@ -57,7 +51,10 @@ export class TextDrawing {
     resized.observe(scroller);
     return () => {
       resized.disconnect();
+      unwatch();
+      removeEventListener("pagehide", rested);
       unsubscribe();
+      rested();
       this.#lines.root.remove();
       this.#scroller = undefined;
       mark("found", this, []);
@@ -99,26 +96,26 @@ export class TextDrawing {
     for (const listener of this.#listeners) listener();
   }
 
-  #draw(view: TextView): void {
+  #draw(view: TextViewDto): void {
     const scroller = this.#scroller;
     if (scroller === undefined) return;
-    const anchor = this.#anchored(scroller);
+    const anchor = this.#anchor.at(scroller);
     const { root } = this.#lines;
     root.toggleAttribute("data-begins", view.isBeginning);
-    const isChanged = this.#lines.show(view.blocks, this.#session.logic.block);
-    if (!this.#fitted(view, anchor) && isChanged) this.#keep(scroller, anchor);
+    const isChanged = this.#lines.show(view.blocks, this.#session.block);
+    if (!this.#fitted(view, anchor) && isChanged) this.#anchor.keep(scroller, anchor);
     if (view.show !== null) {
       this.#bringIntoView(scroller, view.show);
       this.#told = "";
     }
     this.#mark(view, isChanged);
-    this.#select(view.selected, isChanged);
+    this.#selected.show(view.selected, isChanged);
     for (const listener of this.#listeners) listener();
     this.#tellSeen();
   }
 
   /** Divides the lines anew when they fit in another way, and answers whether they do. The same text stays at the top. */
-  #fitted({ wordWrap, numberColumns }: TextView, before?: Anchor): boolean {
+  #fitted({ wordWrap, frame: { numberColumns } }: TextViewDto, before?: Anchor): boolean {
     const scroller = this.#scroller;
     if (scroller === undefined) return false;
     const { root } = this.#lines;
@@ -126,7 +123,7 @@ export class TextDrawing {
     const fit = [wordWrap, numberColumns, scroller.clientWidth, fontFamily, fontSize, lineHeight].join();
     if (fit === this.#fit) return false;
     this.#fit = fit;
-    const anchor = before ?? this.#anchored(scroller);
+    const anchor = before ?? this.#anchor.at(scroller);
     const { scrollTop, scrollHeight, clientHeight } = scroller;
     const isAtEnd = scrollTop > 0 && scrollHeight - clientHeight - scrollTop < 1;
     root.toggleAttribute("data-wraps", wordWrap);
@@ -134,34 +131,13 @@ export class TextDrawing {
     root.style.setProperty("--numbers", `${String(numberColumns)}ch`);
     this.#lines.measure();
     if (isAtEnd) scroller.scrollTop = scroller.scrollHeight;
-    else this.#keep(scroller, anchor);
+    else this.#anchor.keep(scroller, anchor);
     return true;
   }
 
-  /** The same character as long as nobody scrolled, though its row may begin with another one meanwhile. */
-  #anchored(scroller: HTMLElement): Anchor | undefined {
-    const { scrollTop } = scroller;
-    if (this.#anchor !== undefined && Math.abs(this.#anchor.scrolled - scrollTop) < 1) return this.#anchor;
-    const { top } = scroller.getBoundingClientRect();
-    const spot = this.#lines.rowAt(top);
-    const at = spot === undefined ? undefined : this.#lines.topOf(spot);
-    this.#anchor =
-      spot === undefined || at === undefined ? undefined : { spot, under: at - top, scrolled: scrollTop };
-    return this.#anchor;
-  }
-
-  #keep(scroller: HTMLElement, anchor: Anchor | undefined): void {
-    const at = anchor === undefined ? undefined : this.#lines.topOf(anchor.spot);
-    if (anchor === undefined || at === undefined) return;
-    const by = at - scroller.getBoundingClientRect().top - anchor.under;
-    if (Math.abs(by) >= 0.5) scroller.scrollTop += by;
-    this.#anchor = { ...anchor, scrolled: scroller.scrollTop };
-  }
-
-  #bringIntoView(scroller: HTMLElement, { place, isAcross, fraction, isSeenEnough }: ShowView): void {
+  #bringIntoView(scroller: HTMLElement, { place, isAcross, fraction, isSeenEnough }: TextShowDto): void {
     if (place === null) return;
-    const [block, line, unit] = place;
-    const spot: Spot = [block, line, unit];
+    const spot = place.from;
     const box = scroller.getBoundingClientRect();
     const height = scroller.clientHeight;
     const below = (this.#lines.topOf(spot) ?? box.top) - box.top;
@@ -170,7 +146,7 @@ export class TextDrawing {
       if (fraction >= 1) scroller.scrollTop = scroller.scrollHeight;
       else if (this.#lines.isFirst(spot)) scroller.scrollTop = 0;
       else scroller.scrollTop += below - fraction * height;
-      this.#anchor = undefined;
+      this.#anchor.forget();
     }
     const wanted = isAcross ? this.#lines.rangeOf(place)?.getClientRects()[0] : undefined;
     if (wanted === undefined) return;
@@ -185,47 +161,28 @@ export class TextDrawing {
   #tellSeen(): void {
     const scroller = this.#scroller;
     if (scroller === undefined) return;
-    const anchor = this.#anchored(scroller);
-    const end = this.#lines.rowAt(scroller.getBoundingClientRect().top + scroller.clientHeight);
-    if (anchor === undefined || end === undefined) return;
-    const seen: Spots = [...anchor.spot, ...end];
-    if (String(seen) === this.#told) return;
-    this.#told = String(seen);
-    this.#session.act((logic) => logic.seen(seen));
+    const from = this.#anchor.at(scroller)?.spot;
+    const to = this.#lines.rowAt(scroller.getBoundingClientRect().top + scroller.clientHeight);
+    if (from === undefined || to === undefined) return;
+    const told = JSON.stringify([from, to]);
+    if (told === this.#told) return;
+    this.#told = told;
+    this.#session.tell({ tell: "seen", span: { from, to } });
   }
 
-  #mark({ current, found }: TextView, isChanged: boolean): void {
+  #mark({ current, found }: TextViewDto, isChanged: boolean): void {
     const key = JSON.stringify([current, found]);
     if (key === this.#marked && !isChanged) return;
     this.#marked = key;
-    const rangesOf = (spots: readonly (Spots | null)[]) =>
-      spots.flatMap((each) => (each === null ? [] : (this.#lines.rangeOf(each) ?? [])));
+    const rangesOf = (spans: readonly TextSpanDto[]) =>
+      spans.flatMap((span) => this.#lines.rangeOf(span) ?? []);
     mark("found", this, rangesOf(found));
-    mark("current", this, rangesOf([current]));
-  }
-
-  /** What the logic selected is selected in the document; what the user selected there stays as it is. */
-  #select(selected: Spots | null, isChanged: boolean): void {
-    if (same(selected, this.#selected) && !(isChanged && selected !== null)) return;
-    this.#selected = selected;
-    const now = this.#lines.selected();
-    if (same(selected, now)) return;
-    const selection = this.#lines.root.ownerDocument.getSelection();
-    if (selected === null) {
-      if (now !== undefined) selection?.removeAllRanges();
-      return;
-    }
-    const range = this.#lines.rangeOf(selected);
-    if (range === undefined || selection === null) return;
-    selection.setBaseAndExtent(range.startContainer, range.startOffset, range.endContainer, range.endOffset);
-    this.#readBack = this.#lines.selected() ?? null;
+    mark("current", this, rangesOf(current === null ? [] : [current]));
   }
 
   /** What the user selected since goes to the logic. */
   tellSelected(): void {
-    const now = this.#lines.selected() ?? null;
-    if (same(now, this.#selected) || same(now, this.#readBack)) return;
-    [this.#selected, this.#readBack] = [now, now];
-    this.#session.act((logic) => (now === null ? logic.unselected() : logic.selected(now)));
+    const span = this.#selected.news();
+    if (span !== undefined) this.#session.tell({ tell: "selected", span });
   }
 }

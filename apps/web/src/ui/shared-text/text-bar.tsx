@@ -1,10 +1,13 @@
 import { cn } from "@fdash-app/ui-kit";
 import { type PointerEvent, useRef } from "react";
-import type { BarView } from "../../infrastructure/text-logic/text-view.ts";
+import { useTranslation } from "react-i18next";
 
 export interface TextBarProps {
   readonly isAcross: boolean;
-  readonly view: BarView;
+  /** From 0 to 1. */
+  readonly position: number;
+  /** What the position is called while the thumb is held. */
+  readonly label?: string | undefined;
   readonly controls: string;
   readonly onDrag: (position: number) => void;
   readonly onDrop: () => void;
@@ -12,7 +15,8 @@ export interface TextBarProps {
 }
 
 /** The bar of a text that is not loaded whole: it stands for all of the file, the browser's own would for the loaded part. */
-export function TextBar({ isAcross, view, controls, onDrag, onDrop, onPage }: TextBarProps) {
+export function TextBar({ isAcross, position, label, controls, onDrag, onDrop, onPage }: TextBarProps) {
+  const { t } = useTranslation();
   const thumb = useRef<HTMLDivElement>(null);
   /** How far from the thumb's beginning it is held. */
   const held = useRef<number | null>(null);
@@ -44,18 +48,18 @@ export function TextBar({ isAcross, view, controls, onDrag, onDrop, onPage }: Te
     held.current = null;
     onDrop();
   };
-  const at = `calc((100% - 2.5rem) * ${String(view.position)})`;
+  const at = `calc((100% - 2.5rem) * ${String(position)})`;
   return (
     // biome-ignore lint/a11y/useFocusableInteractive: no tab stop, as a bar of the browser is none; the keys scroll the text.
     <div
       role="scrollbar"
-      aria-label={isAcross ? "Place in the lines" : "Place in the file"}
+      aria-label={t(isAcross ? "textViewer.bars.lines" : "textViewer.bars.file")}
       aria-controls={controls}
       aria-orientation={isAcross ? "horizontal" : "vertical"}
       aria-valuemin={0}
       aria-valuemax={100}
-      aria-valuenow={Math.round(view.position * 100)}
-      {...(view.label === null ? {} : { "aria-valuetext": view.label })}
+      aria-valuenow={Math.round(position * 100)}
+      {...(label === undefined ? {} : { "aria-valuetext": label })}
       className={cn(
         "relative touch-none bg-surface border-border",
         isAcross ? "col-start-1 row-start-2 h-3.5 border-t" : "col-start-2 row-start-1 w-3.5 border-l",
@@ -76,14 +80,14 @@ export function TextBar({ isAcross, view, controls, onDrag, onDrop, onPage }: Te
             : "inset-x-0.5 top-(--at) h-10 coarse:before:inset-y-0 coarse:before:right-0 coarse:before:w-hit",
         )}
       />
-      {view.label === null ? null : (
+      {label === undefined ? null : (
         <div
           className={cn(
             "pointer-events-none absolute rounded-sm border border-border bg-surface px-2.5 py-1.5 whitespace-nowrap",
             isAcross ? "bottom-full left-(--at) mb-3" : "top-(--at) right-full mr-3 coarse:mr-12",
           )}
         >
-          {view.label}
+          {label}
         </div>
       )}
     </div>

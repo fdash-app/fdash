@@ -9,6 +9,7 @@ import {
   tickGesture,
 } from "@fdash-app/web-core";
 import { useEffect, useRef } from "react";
+import { KEEPS_SIDEWAYS } from "./keeps-sideways.ts";
 
 export interface TouchGestureHandlers {
   /** Width of the viewport in CSS pixels (the right edge's exclusion). */
@@ -151,7 +152,8 @@ export function useTouchGestures(element: HTMLElement | null, handlers: TouchGes
 
 /**
  * Whether the touch starts inside an element below `root` that can scroll sideways now (content
- * wider than it, `overflow-x` auto or scroll): that element pans with the finger instead.
+ * wider than it, `overflow-x` auto or scroll): that element pans with the finger instead. So does one that keeps the finger
+ * always (`KEEPS_SIDEWAYS`), as a viewer's frame does.
  */
 function scrollsSideways(target: EventTarget | null, root: HTMLElement): boolean {
   for (
@@ -159,6 +161,7 @@ function scrollsSideways(target: EventTarget | null, root: HTMLElement): boolean
     node !== null && node !== root;
     node = node.parentElement
   ) {
+    if (node.hasAttribute(KEEPS_SIDEWAYS)) return true;
     if (node.scrollWidth <= node.clientWidth + 1) continue;
     const { overflowX } = getComputedStyle(node);
     if (overflowX === "auto" || overflowX === "scroll") return true;

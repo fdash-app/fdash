@@ -45,6 +45,9 @@ function show(options: Partial<ViewersView> = {}, outside = false) {
     pageOf: () => undefined,
     run,
     commandOn: (_tabId: string, id: string) => COMMANDS[id],
+    formats: { size: String, count: String },
+    hasTab: () => true,
+    onTabs: () => () => undefined,
     keepPlace: () => undefined,
     ...options,
   };

@@ -1,0 +1,170 @@
+// @vitest-environment happy-dom
+
+import type { TextSpanDto, ViewState } from "@fdash-app/contracts";
+import { activeTab, openViewer, type ViewerData, viewerData } from "@fdash-app/web-core";
+import { cleanup, fireEvent, screen } from "@testing-library/react";
+import { act } from "react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { ViewersProvider, type ViewersView } from "../../features/viewers/viewers-context.ts";
+import { WorkspaceStore } from "../../features/workspace/workspace-store.ts";
+import { FakeTextLogic } from "../../test-support/fake-text-logic.ts";
+import { renderWithApp } from "../../test-support/render.tsx";
+import { SharedTextView } from "./shared-text-view.tsx";
+
+const TEXT = "text-viewer.text";
+
+/** Closes the tab of the last text, which would be kept for the next one. */
+let closeTab: () => void = () => undefined;
+
+afterEach(() => {
+  cleanup();
+  closeTab();
+});
+
+/** The text of notes.txt in the panel of a tab. */
+async function show(options: Partial<ViewersView> = {}, state: ViewState = null) {
+  const logics = FakeTextLogic.install();
+  const store = new WorkspaceStore();
+  const { getState: workspace, dispatch, newTabId } = store;
+  openViewer(
+    { workspace: workspace(), dispatch, newTabId, noteTabMove: () => undefined, layout: "dual" },
+    { viewerId: TEXT, path: { rootId: "media", segments: ["notes.txt"] }, opener: null },
+  );
+  const tab = activeTab(workspace());
+  let tabs = new Set([tab.id]);
+  const listeners = new Set<() => void>();
+  const view: ViewersView = {
+    loaded: true,
+    viewerOf: () => undefined,
+    pageOf: () => undefined,
+    run: () => undefined,
+    commandOn: () => undefined,
+    formats: { size: (bytes) => `${String(bytes)} B`, count: String },
+    hasTab: (id) => tabs.has(id),
+    onTabs: (listener) => {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+    keepPlace: () => undefined,
+    ...options,
+  };
+  renderWithApp(
+    <ViewersProvider value={view}>
+      <SharedTextView
+        tab={tab}
+        form="panel"
+        active
+        focusToken={1}
+        firstToken={1}
+        data={{ ...(viewerData(tab) as ViewerData), state }}
+      />
+    </ViewersProvider>,
+    { getPluginSettings: async () => ({ ok: false, error: { kind: "network", message: "none" } }) },
+  );
+  await screen.findByRole("document", { name: "notes.txt" });
+  const newest = () => logics.at(-1) ?? new FakeTextLogic();
+  closeTab = () => {
+    tabs = new Set();
+    for (const listener of listeners) listener();
+  };
+  return { logics, newest };
+}
+
+const text = (): HTMLElement => screen.getByRole("document", { name: "notes.txt" });
+
+describe("SharedTextView", () => {
+  it("shows the lines of the logic and takes the focus", async () => {
+    await show();
+    expect(text().textContent).toBe("one\ntwo");
+    expect(text().ownerDocument.activeElement).toBe(text());
+  });
+
+  it("says why the logic failed, and Retry begins with a new one", async () => {
+    const { logics, newest } = await show();
+    const reported = vi.fn();
+    vi.stubGlobal("reportError", reported);
+    newest().isBroken = true;
+    fireEvent.keyDown(text(), { key: "End", code: "End" });
+    expect(screen.queryByRole("document")).toBeNull();
+    expect(screen.getByRole("region", { name: "notes.txt" }).textContent).toContain(
+      "The text viewer does not work: RuntimeError: unreachable",
+    );
+    expect(reported).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    await screen.findByRole("document", { name: "notes.txt" });
+    expect(logics).toHaveLength(2);
+    expect(text().textContent).toBe("one\ntwo");
+  });
+
+  it("leaves the text with Tab where no other panel is, and copies without the app", async () => {
+    const { newest } = await show();
+    const outside = vi.fn();
+    const { ownerDocument } = text();
+    ownerDocument.body.addEventListener("keydown", outside);
+    fireEvent.keyDown(text(), { key: "c", code: "KeyC", ctrlKey: true });
+    fireEvent.keyDown(text(), { key: "Tab", code: "Tab" });
+    ownerDocument.body.removeEventListener("keydown", outside);
+    expect(outside).not.toHaveBeenCalled();
+    expect(ownerDocument.activeElement).toBe(screen.getByRole("heading", { name: "notes.txt" }));
+    expect(newest().told).not.toContainEqual(expect.objectContaining({ chord: "Tab" }));
+  });
+
+  it("rests in a window that nobody sees, and goes on when it is seen again", async () => {
+    const { newest } = await show();
+    const { ownerDocument } = text();
+    const visibility = vi.spyOn(ownerDocument, "visibilityState", "get").mockReturnValue("hidden");
+    act(() => void ownerDocument.dispatchEvent(new Event("visibilitychange")));
+    const told = newest().told.map(({ tell }) => tell);
+    expect(told.at(-1)).toBe("left");
+    visibility.mockReturnValue("visible");
+    newest().view = { ...newest().view, blocks: [] };
+    act(() => void ownerDocument.dispatchEvent(new Event("visibilitychange")));
+    expect(text().textContent).toBe("");
+  });
+
+  it.each([
+    [{ byte: 42 }, 42],
+    [{ byte: -1 }, 0],
+    [{ byte: "42" }, 0],
+    [["byte"], 0],
+    [null, 0],
+  ])("begins at the place kept as %j", async (state, byte) => {
+    const { newest } = await show({}, state);
+    expect(newest().told[0]).toMatchObject({ tell: "open", byte, path: "/media/notes.txt" });
+  });
+
+  it("switches an option at once, and back with a word when it cannot be saved", async () => {
+    const { newest } = await show();
+    newest().view = { ...newest().view, asks: [{ ask: "toggle", option: "wordWrap" }] };
+    fireEvent.keyDown(text(), { key: "z", code: "KeyZ", altKey: true });
+    await vi.waitFor(() => expect(newest().told).toContainEqual({ tell: "notSaved" }));
+    const told = newest().told.filter(({ tell }) => tell === "options");
+    expect(told.slice(-2)).toEqual(
+      [false, true].map((wordWrap) => ({ tell: "options", options: { wordWrap, lineNumbers: false } })),
+    );
+  });
+
+  it("ends the logic with its tab", async () => {
+    const { newest } = await show();
+    closeTab();
+    const count = newest().told.length;
+    fireEvent.keyDown(text(), { key: "End", code: "End" });
+    expect(newest().told).toHaveLength(count);
+  });
+
+  it("tells the logic what the user selects in the document, and nothing twice", async () => {
+    const { newest } = await show();
+    const { ownerDocument } = text();
+    const line = ownerDocument.createTreeWalker(text(), NodeFilter.SHOW_TEXT).nextNode();
+    if (!line) throw new Error("There is no line");
+    ownerDocument.getSelection()?.setBaseAndExtent(line, 1, line, 3);
+    ownerDocument.dispatchEvent(new Event("selectionchange"));
+    ownerDocument.dispatchEvent(new Event("selectionchange"));
+    const span: TextSpanDto = {
+      from: { block: 1, line: 0, unit: 1 },
+      to: { block: 1, line: 0, unit: 3 },
+    };
+    const selected = newest().told.filter(({ tell }) => tell === "selected");
+    expect(selected).toEqual([{ tell: "selected", span }]);
+  });
+});

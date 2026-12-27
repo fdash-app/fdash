@@ -21,11 +21,12 @@ export function useTextEvents(
     let still: ReturnType<typeof setTimeout> | undefined;
     const calm = () => {
       clearTimeout(still);
-      if (fingers === 0) still = setTimeout(() => session.act((logic) => logic.touched(false)), STILL_MS);
+      if (fingers === 0)
+        still = setTimeout(() => session.tell({ tell: "touched", isTouched: false }), STILL_MS);
     };
     const touched = ({ touches }: TouchEvent) => {
       fingers = touches.length;
-      if (fingers > 0) session.act((logic) => logic.touched(true));
+      if (fingers > 0) session.tell({ tell: "touched", isTouched: true });
       calm();
     };
     for (const type of ["touchstart", "touchend", "touchcancel"] as const)
@@ -41,8 +42,8 @@ export function useTextEvents(
       tellSelected();
       if (session.view().selected === null) return;
       event.preventDefault();
-      const text = session.act((logic) => logic.copied());
-      if (text !== undefined) event.clipboardData?.setData("text/plain", text);
+      const text = session.copied();
+      if (text !== "") event.clipboardData?.setData("text/plain", text);
     };
     scroller.addEventListener("copy", copied, { signal });
     return () => {

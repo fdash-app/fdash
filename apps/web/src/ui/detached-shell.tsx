@@ -6,7 +6,6 @@ import {
   HIDDEN_FRAMES,
   keymapOf,
   pageById,
-  saveViewState,
   viewerById,
 } from "@fdash-app/web-core";
 import { useCallback, useEffect, useMemo, useRef } from "react";
@@ -22,7 +21,7 @@ import { ScreensProvider } from "../features/screens/screens-context.ts";
 import { jobContext } from "../features/shell/job-context.ts";
 import type { RunExtra } from "../features/shell/use-shell-context.ts";
 import { useTabPages } from "../features/viewers/use-tab-pages.ts";
-import { ViewersProvider, type ViewersView } from "../features/viewers/viewers-context.ts";
+import { tabsOf, ViewersProvider, type ViewersView } from "../features/viewers/viewers-context.ts";
 import { type DetachedContext, detachedCommandRegistry } from "../features/windows/detached-commands.ts";
 import { DETACHED_NOTICES } from "../features/windows/detached-notices.ts";
 import { runInWindow } from "../features/windows/run-in-window.ts";
@@ -100,12 +99,8 @@ export function DetachedShell(props: DetachedShellProps) {
     pageOf: useCallback((id: string) => pageById(plugins ?? [], id, DEFAULT_INPUT), [plugins]),
     run: (_tabId, id) => run(id),
     commandOn: (_tabId, id) => registry.get(id),
-    keepPlace: (tabId, viewerId, path, state) =>
-      saveViewState({ workspace: store.getState(), dispatch: store.dispatch }, tabId, {
-        viewerId,
-        path,
-        state,
-      }),
+    formats,
+    ...tabsOf(store),
   };
   const pages = useTabPages({
     store,

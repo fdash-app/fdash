@@ -1,110 +1,81 @@
-import type { FormValuesDto, VfsPathDto, ViewState } from "@fdash-app/contracts";
-import { type DeviceKind, pageSettings, type ViewerData } from "@fdash-app/web-core";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useRef, useState } from "react";
+import type { ViewState } from "@fdash-app/contracts";
+import type { ViewerData } from "@fdash-app/web-core";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { TextLogic } from "../../infrastructure/text-logic/text-logic.ts";
-import type { TextOption } from "../../infrastructure/text-logic/text-view.ts";
 import { useCoreClient } from "../core-client-context.tsx";
-import { pagePluginSettings } from "../plugins/page-plugin-settings.ts";
-import { pluginSettingsQuery } from "../plugins/plugin-settings-query.ts";
-import { useDeviceKind } from "../settings/device-kind-context.tsx";
+import { useViewersView } from "../viewers/viewers-context.ts";
 import { type OpenText, openText } from "./open-texts.ts";
+import type { TextSessionOwner } from "./text-session.ts";
+import { useTextOptions } from "./use-text-options.ts";
 
 const PLUGIN = "text-viewer";
-/** The place is kept once the text stands still. */
-const KEEP_MS = 500;
-
-type Options = Readonly<Record<TextOption, boolean>>;
-
-function optionsOf(values: FormValuesDto | undefined): Options {
-  return { wordWrap: values?.wordWrap !== false, lineNumbers: values?.lineNumbers === true };
-}
 
 const byteOf = (state: ViewState | null): number => {
   const byte = typeof state === "object" && state !== null && !Array.isArray(state) ? state.byte : undefined;
   return typeof byte === "number" && Number.isSafeInteger(byte) && byte > 0 ? byte : 0;
 };
 
-/** The text of a viewer's tab; `undefined` until it is there. */
-export function useOpenText(
-  tabId: string,
-  data: ViewerData,
-  keepPlace: (path: VfsPathDto, state: ViewState) => void,
-): { readonly text: OpenText | undefined; readonly error: string | undefined } {
+export interface OpenedText {
+  /** `undefined` until it is there. */
+  readonly text: OpenText | undefined;
+  readonly owner: TextSessionOwner;
+  /** Why the viewer does not work, with the way to begin anew. */
+  readonly failure: { readonly why: string; readonly retry: () => void } | undefined;
+}
+
+/** The text of a viewer's tab. */
+export function useOpenText(tabId: string, data: ViewerData): OpenedText {
   const client = useCoreClient();
-  const queryClient = useQueryClient();
-  const device = useDeviceKind();
-  const saved = useQuery(pluginSettingsQuery(client, PLUGIN));
-  const [changed, setChanged] = useState<Partial<Options>>({});
+  const view = useViewersView();
+  const { options, toggle } = useTextOptions(PLUGIN);
   const [text, setText] = useState<OpenText>();
-  const [error, setError] = useState<string>();
-  const known = saved.data === undefined ? undefined : pageSettings(saved.data, device);
-  const { wordWrap, lineNumbers } = { ...optionsOf(known), ...changed };
-  const latest = useRef({ options: { wordWrap, lineNumbers }, device, data, keepPlace });
-  latest.current = { options: { wordWrap, lineNumbers }, device, data, keepPlace };
+  const [failed, setFailed] = useState<string>();
+  /** How often the text was opened anew: each time with a logic of its own. */
+  const [round, setRound] = useState(0);
+  const latest = useRef({ options, data, view });
+  latest.current = { options, data, view };
   useEffect(() => TextLogic.prepare(), []);
 
-  const key = JSON.stringify([data.viewerId, data.path]);
-  const isReady = !saved.isPending;
+  const key = JSON.stringify([data.viewerId, data.path, round]);
+  const isReady = options !== undefined;
   useEffect(() => {
-    if (!isReady) return undefined;
-    const { path, state } = latest.current.data;
-    let [byte, isKept, isGone] = [byteOf(state), true, false];
-    let later: ReturnType<typeof setTimeout> | undefined;
-    const keep = () => {
-      clearTimeout(later);
-      if (isKept) return;
-      isKept = true;
-      latest.current.keepPlace(path, { byte });
-    };
-    const toggle = async (option: TextOption) => {
-      const isOn = !latest.current.options[option];
-      setChanged((before) => ({ ...before, [option]: isOn }));
-      const settings = pagePluginSettings({
-        client,
-        queryClient,
-        pluginId: PLUGIN,
-        device: (): DeviceKind => latest.current.device,
-      });
-      const answer = await settings.saveSettings({ [option]: isOn });
-      setChanged(({ [option]: _, ...others }) => others);
-      if (!answer.ok) opened?.session.act((logic) => logic.tell(`Not saved: ${answer.error.message}`));
-    };
-    const onPlace = (now: number) => {
-      if (now === byte) return;
-      [byte, isKept] = [now, false];
-      clearTimeout(later);
-      later = setTimeout(keep, KEEP_MS);
-    };
-    let opened: OpenText | undefined;
-    openText(tabId, key, {
-      client,
-      pluginId: PLUGIN,
-      path,
-      byte,
-      options: latest.current.options,
-      onToggle: (option) => void toggle(option),
-      onPlace,
-    }).then(
-      (open) => {
-        opened = open;
-        if (isGone) open.session.rest();
-        else setText(open);
-      },
-      (reason: unknown) => setError(reason instanceof Error ? reason.message : String(reason)),
+    const { options, data, view } = latest.current;
+    if (!isReady || options === undefined) return undefined;
+    let isGone = false;
+    const { path, state } = data;
+    openText(tabId, key, { client, pluginId: PLUGIN, path, byte: byteOf(state), options }, view).then(
+      (open) => isGone || setText(open),
+      (reason: unknown) => isGone || setFailed(String(reason)),
     );
-    addEventListener("pagehide", keep);
     return () => {
       isGone = true;
-      removeEventListener("pagehide", keep);
-      keep();
-      opened?.session.rest();
       setText(undefined);
+      setFailed(undefined);
     };
-  }, [tabId, key, isReady, client, queryClient]);
+  }, [tabId, key, isReady, client]);
 
+  const session = text?.session;
+  const owner = useMemo<TextSessionOwner>(
+    () => ({
+      onToggle: (option) =>
+        void toggle(option).then((isSaved) => isSaved || session?.tell({ tell: "notSaved" })),
+      onPlace: (byte) => {
+        const { data, view } = latest.current;
+        view.keepPlace(tabId, data.viewerId, data.path, { byte });
+      },
+      onBroken: (error) => {
+        reportError(error);
+        setText(undefined);
+        setFailed(String(error));
+      },
+    }),
+    [tabId, toggle, session],
+  );
+  const { wordWrap = true, lineNumbers = false } = options ?? {};
   useEffect(() => {
-    text?.session.act((logic) => logic.setOptions({ wordWrap, lineNumbers }));
-  }, [text, wordWrap, lineNumbers]);
-  return { text, error };
+    if (isReady) session?.tell({ tell: "options", options: { wordWrap, lineNumbers } });
+  }, [session, isReady, wordWrap, lineNumbers]);
+  const failure =
+    failed === undefined ? undefined : { why: failed, retry: () => setRound((round) => round + 1) };
+  return { text, owner, failure };
 }

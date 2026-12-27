@@ -1,6 +1,7 @@
-import { focusFrameHeader, focusIsFree, StatusMessage, ViewerFrame } from "@fdash-app/ui-kit";
+import { focusFrameHeader, focusIsFree, ViewerFrame } from "@fdash-app/ui-kit";
 import { VIEWER_HEADER_COMMANDS, type ViewerData, viewedName } from "@fdash-app/web-core";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { useOpenText } from "../../features/shared-text/use-open-text.ts";
 import { useViewersView } from "../../features/viewers/viewers-context.ts";
 import { TextBody } from "../../ui/shared-text/text-body.tsx";
@@ -16,10 +17,12 @@ export interface SharedTextViewProps extends PageViewPlace {
 /** A tab with a text that fdash draws itself, with the logic it shares with the native app (a trial, ADR-0058). */
 export function SharedTextView(props: SharedTextViewProps) {
   const { tab, form, active, focusToken, onFocus, data } = props;
-  const { keepPlace } = useViewersView();
-  const { text, error } = useOpenText(tab.id, data, (path, state) =>
-    keepPlace(tab.id, data.viewerId, path, state),
-  );
+  const { t } = useTranslation();
+  const { commandOn, formats } = useViewersView();
+  const { text, owner, failure } = useOpenText(tab.id, data);
+  // Without another panel Tab goes back to the header, as from the page of a viewer.
+  const hasOther = commandOn(tab.id, "panel.focusOther") !== undefined;
+  const toHeader = () => header.current !== null && focusFrameHeader(header.current);
   const name = viewedName(data);
   const header = useRef<HTMLElement>(null);
   const [scroller, setScroller] = useState<HTMLElement | null>(null);
@@ -53,14 +56,28 @@ export function SharedTextView(props: SharedTextViewProps) {
       title={name}
       headerRef={header}
       {...(onFocus === undefined ? {} : { onFocus })}
+      {...(failure === undefined
+        ? {}
+        : {
+            failure: {
+              message: t("textViewer.broke", { why: failure.why }),
+              retryLabel: t("viewers.retry"),
+              onRetry: failure.retry,
+            },
+          })}
       tools={<HeaderTools tabId={tab.id} commandIds={VIEWER_HEADER_COMMANDS} />}
     >
-      {error === undefined ? null : (
-        <div className="grid content-start p-4">
-          <StatusMessage tone="error" text="The text viewer did not start" detail={error} />
-        </div>
+      {text === undefined ? null : (
+        <TextBody
+          key={text.key}
+          name={name}
+          text={text}
+          owner={owner}
+          formats={formats}
+          onTab={hasOther ? undefined : toHeader}
+          ref={place}
+        />
       )}
-      {text === undefined ? null : <TextBody key={text.key} name={name} text={text} ref={place} />}
     </ViewerFrame>
   );
 }

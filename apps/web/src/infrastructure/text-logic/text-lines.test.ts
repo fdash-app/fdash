@@ -14,7 +14,7 @@ function shown(...ids: number[]): TextLines {
   const lines = new TextLines();
   document.body.append(lines.root);
   lines.show(
-    ids.map((id) => [id, null] as const),
+    ids.map((id) => ({ id, before: null })),
     linesOf,
   );
   return lines;
@@ -32,7 +32,7 @@ test("blocks come and go around those that stay", () => {
   const asked: number[] = [];
   const show = (...ids: number[]) =>
     lines.show(
-      ids.map((id) => [id, null] as const),
+      ids.map((id) => ({ id, before: null })),
       (id) => {
         asked.push(id);
         return linesOf(id);
@@ -47,7 +47,7 @@ test("blocks come and go around those that stay", () => {
 
 test("a range of the document is places in the lines, and back", () => {
   const lines = shown(1, 2);
-  const places = [1, 1, 1, 2, 0, 3] as const;
+  const places = { from: { block: 1, line: 1, unit: 1 }, to: { block: 2, line: 0, unit: 3 } };
   const range = lines.rangeOf(places);
   expect(String(range)).toBe("wo\nthr");
   if (range !== undefined) document.getSelection()?.addRange(range);
@@ -57,11 +57,16 @@ test("a range of the document is places in the lines, and back", () => {
 test("a selection of all of the page ends with the text", () => {
   const lines = shown(1, 2);
   document.getSelection()?.selectAllChildren(document.body);
-  expect(lines.selected()).toEqual([1, 0, 0, 2, 1, 4]);
+  expect(lines.selected()).toEqual({
+    from: { block: 1, line: 0, unit: 0 },
+    to: { block: 2, line: 1, unit: 4 },
+  });
 });
 
 test("places that are not loaded are nowhere", () => {
   const lines = shown(1);
-  expect(lines.rangeOf([1, 0, 0, 2, 0, 1])).toBeUndefined();
-  expect(lines.topOf([2, 0, 0])).toBeUndefined();
+  expect(
+    lines.rangeOf({ from: { block: 1, line: 0, unit: 0 }, to: { block: 2, line: 0, unit: 1 } }),
+  ).toBeUndefined();
+  expect(lines.topOf({ block: 2, line: 0, unit: 0 })).toBeUndefined();
 });
