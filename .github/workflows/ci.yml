@@ -461,8 +461,8 @@ jobs:
         with:
           path: rust/target/ship/release/fdash-server
           key: release-core-${{ runner.os }}-${{ fromJSON(needs.plan.outputs.plan).coreContent }}-${{ steps.image.outputs.id }}
-      - if: steps.release.outputs.cache-hit != 'true'
-        uses: ./.github/actions/rust
+      # Always: the web build makes the text logic (tooling/rust/build-text-logic.mjs).
+      - uses: ./.github/actions/rust
       - if: steps.release.outputs.cache-hit != 'true'
         run: node tooling/rust/build-release.mjs
       - if: steps.release.outputs.cache-hit != 'true' && github.event_name != 'pull_request'

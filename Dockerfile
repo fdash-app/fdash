@@ -42,6 +42,17 @@ RUN --mount=type=cache,id=fdash-cargo-registry-plugins,target=/usr/local/cargo/r
     node tooling/rust-plugins/build-plugins.mjs \
  && node tooling/rust-plugins/licence-texts.mjs
 
+# ---- text-logic-build: the logic of the text viewer, WebAssembly for the web bundle (ADR-0058) ----
+FROM rust-tools AS text-logic-build
+ENV RUSTUP_TOOLCHAIN=$RUST_VERSION
+RUN rustup target add wasm32-unknown-unknown
+COPY --from=node:26-trixie-slim /usr/local/bin/node /usr/local/bin/node
+WORKDIR /app
+COPY rust ./rust
+COPY tooling/rust ./tooling/rust
+RUN --mount=type=cache,id=fdash-cargo-registry-text-logic,target=/usr/local/cargo/registry \
+    node tooling/rust/build-text-logic.mjs
+
 # ---- build: install everything, compile, then stage the runtime files ----
 FROM node:26-slim AS build
 # One build id for the web bundle and the server, so clients can tell a new version (ADR-0015).
@@ -63,9 +74,11 @@ RUN --mount=type=cache,id=fdash-pnpm-store,target=/pnpm-store \
     pnpm install --frozen-lockfile --store-dir /pnpm-store
 # Only the projects the image needs (the root `tsc -b` would also check e2e, which is not in the
 # build context): the plugin host with its packages, then the web bundle and the built-in plugins
-# but those in Rust, which come from their own stage.
+# but those in Rust, which come from their own stage, as the text logic does (FDASH_BUILT: nothing is built with cargo).
+COPY --from=text-logic-build /app/node_modules/.cache/fdash-text-logic/text-logic.wasm \
+  ./node_modules/.cache/fdash-text-logic/text-logic.wasm
 RUN pnpm exec tsc -b apps/plugin-host \
- && pnpm exec turbo run build --filter=@fdash-app/web --filter='./plugins/*' \
+ && FDASH_BUILT=1 pnpm exec turbo run build --filter=@fdash-app/web --filter='./plugins/*' \
       --filter='!@fdash-app/plugin-archive-zip' --filter='!@fdash-app/plugin-checksum' \
       --filter='!@fdash-app/plugin-renditions'
 COPY --from=plugins-build /app/plugins/archive-zip/dist ./plugins/archive-zip/dist

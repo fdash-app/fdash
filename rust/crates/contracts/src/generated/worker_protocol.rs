@@ -19,7 +19,7 @@ pub enum PluginStoreRequest {
     SettingsGet,
 }
 
-wire_tagged!(PluginStoreRequest = PLUGIN_STORE_REQUEST_SCHEMA, "method", [SettingsGet: PluginStoreRequestSettingsGet], [KvGet: [Literal::Text("kv.get")], KvSet: [Literal::Text("kv.set")], KvDelete: [Literal::Text("kv.delete")], KvList: [Literal::Text("kv.list")]]);
+wire_tagged!(PluginStoreRequest = PLUGIN_STORE_REQUEST_SCHEMA, "method", [SettingsGet: PluginStoreRequestSettingsGet, [Literal::Text("settings.get")]], [KvGet: [Literal::Text("kv.get")], KvSet: [Literal::Text("kv.set")], KvDelete: [Literal::Text("kv.delete")], KvList: [Literal::Text("kv.list")]]);
 
 pub static PLUGIN_STORE_REQUEST_SCHEMA: Schema = Schema::Tagged { tag: "method", options: &[
     TaggedOption { values: &[Literal::Text("kv.get")], schema: &PLUGIN_STORE_REQUEST_KV_GET_SCHEMA },
@@ -1501,7 +1501,7 @@ pub enum WorkerToSupervisor {
     Result(WorkerToSupervisorResult),
 }
 
-wire_tagged!(WorkerToSupervisor = WORKER_TO_SUPERVISOR_SCHEMA, "type", [Ready: WorkerToSupervisorReady, NextRecordedSteps: WorkerToSupervisorNextRecordedSteps], [Heartbeat: [Literal::Text("heartbeat")], Progress: [Literal::Text("progress")], StepStarted: [Literal::Text("stepStarted")], StepsDone: [Literal::Text("stepsDone")], FoldersChanged: [Literal::Text("foldersChanged")], StepsIntended: [Literal::Text("stepsIntended")], Download: [Literal::Text("download")], Question: [Literal::Text("question")], TextProgress: [Literal::Text("textProgress")], TextSteps: [Literal::Text("textSteps")], TextPlace: [Literal::Text("textPlace")], TextMatches: [Literal::Text("textMatches")], TextParts: [Literal::Text("textParts")], Log: [Literal::Text("log")], StoreRequest: [Literal::Text("storeRequest")], Result: [Literal::Text("result")]]);
+wire_tagged!(WorkerToSupervisor = WORKER_TO_SUPERVISOR_SCHEMA, "type", [Ready: WorkerToSupervisorReady, [Literal::Text("ready")]; NextRecordedSteps: WorkerToSupervisorNextRecordedSteps, [Literal::Text("nextRecordedSteps")]], [Heartbeat: [Literal::Text("heartbeat")], Progress: [Literal::Text("progress")], StepStarted: [Literal::Text("stepStarted")], StepsDone: [Literal::Text("stepsDone")], FoldersChanged: [Literal::Text("foldersChanged")], StepsIntended: [Literal::Text("stepsIntended")], Download: [Literal::Text("download")], Question: [Literal::Text("question")], TextProgress: [Literal::Text("textProgress")], TextSteps: [Literal::Text("textSteps")], TextPlace: [Literal::Text("textPlace")], TextMatches: [Literal::Text("textMatches")], TextParts: [Literal::Text("textParts")], Log: [Literal::Text("log")], StoreRequest: [Literal::Text("storeRequest")], Result: [Literal::Text("result")]]);
 
 pub static WORKER_TO_SUPERVISOR_SCHEMA: Schema = Schema::Tagged { tag: "type", options: &[
     TaggedOption { values: &[Literal::Text("ready")], schema: &WORKER_TO_SUPERVISOR_READY_SCHEMA },

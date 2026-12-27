@@ -243,11 +243,12 @@ export class ModuleTypes {
       const isUnit =
         option.kind === "object" && object.fields.every(({ node }) => singleValue(node) !== undefined);
       members.push(isUnit ? `    ${variant},` : `    ${variant}(${use.type}),`);
-      (isUnit ? units : holders).push(isUnit ? `${variant}: ${use.type}` : `${variant}: [${literals}]`);
+      const row = isUnit ? `${variant}: ${use.type}, [${literals}]` : `${variant}: [${literals}]`;
+      (isUnit ? units : holders).push(row);
     }
     return [
       `#[derive(Debug, Clone, PartialEq)]\npub enum ${type} {\n${members.join("\n")}\n}`,
-      `wire_tagged!(${type} = ${table}, ${rustString(tag)}, [${units.join(", ")}], [${holders.join(", ")}]);`,
+      `wire_tagged!(${type} = ${table}, ${rustString(tag)}, [${units.join("; ")}], [${holders.join(", ")}]);`,
       `pub static ${table}: Schema = Schema::Tagged { tag: ${rustString(tag)}, options: &[\n${rows.join("\n")}\n] };`,
     ].join("\n\n");
   }

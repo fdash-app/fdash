@@ -60,6 +60,10 @@ export const PLUGIN_FORBIDDEN_BUILTINS = [
 ] as const;
 
 const TEST_FILE = "\\.test\\.tsx?$";
+/** Runs in Node, whatever package it is in. */
+const PROCESS_TEST_FILE = "\\.process\\.test\\.ts$";
+/** Not in git and not there before the first build (`tooling/rust/build-text-logic.mjs`). */
+const BUILT_MODULE = "text-logic\\.wasm\\?url$";
 const THIRD_PARTY = "(^|/)node_modules/";
 
 export function workspaceRuleName(key: PackageKey): string {
@@ -94,9 +98,10 @@ export function buildForbiddenRules(): IForbiddenRuleType[] {
     },
     {
       name: "no-node-builtins",
-      comment: "Pure and browser packages use ports instead of Node built-ins",
+      comment:
+        "Pure and browser packages use ports instead of Node built-ins, but for tests that start processes",
       severity: "error",
-      from: { path: dirsOf(NO_NODE_BUILTINS) },
+      from: { path: dirsOf(NO_NODE_BUILTINS), pathNot: PROCESS_TEST_FILE },
       to: { dependencyTypes: ["core"] },
     },
     {
@@ -202,10 +207,10 @@ export function buildForbiddenRules(): IForbiddenRuleType[] {
     },
     {
       name: "not-to-unresolvable",
-      comment: "Every import must resolve",
+      comment: "Every import must resolve, but the one of the module that the web app's build makes",
       severity: "error",
       from: {},
-      to: { couldNotResolve: true },
+      to: { couldNotResolve: true, pathNot: BUILT_MODULE },
     },
   );
   return rules;

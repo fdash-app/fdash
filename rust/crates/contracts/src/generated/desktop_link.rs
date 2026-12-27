@@ -23,7 +23,7 @@ pub enum DesktopLinkClientMessage {
     StreamCancel(DesktopLinkClientMessageStreamCancel),
 }
 
-wire_tagged!(DesktopLinkClientMessage = DESKTOP_LINK_CLIENT_MESSAGE_SCHEMA, "type", [Shutdown: DesktopLinkClientMessageShutdown], [Start: [Literal::Text("start")], WindowOpen: [Literal::Text("window.open")], WindowClosed: [Literal::Text("window.closed")], WindowMessage: [Literal::Text("window.message")], WindowStream: [Literal::Text("window.stream")], SchemeRequest: [Literal::Text("scheme.request")], SchemeCancel: [Literal::Text("scheme.cancel")], StreamCredit: [Literal::Text("stream.credit")], StreamCancel: [Literal::Text("stream.cancel")]]);
+wire_tagged!(DesktopLinkClientMessage = DESKTOP_LINK_CLIENT_MESSAGE_SCHEMA, "type", [Shutdown: DesktopLinkClientMessageShutdown, [Literal::Text("shutdown")]], [Start: [Literal::Text("start")], WindowOpen: [Literal::Text("window.open")], WindowClosed: [Literal::Text("window.closed")], WindowMessage: [Literal::Text("window.message")], WindowStream: [Literal::Text("window.stream")], SchemeRequest: [Literal::Text("scheme.request")], SchemeCancel: [Literal::Text("scheme.cancel")], StreamCredit: [Literal::Text("stream.credit")], StreamCancel: [Literal::Text("stream.cancel")]]);
 
 pub static DESKTOP_LINK_CLIENT_MESSAGE_SCHEMA: Schema = Schema::Tagged { tag: "type", options: &[
     TaggedOption { values: &[Literal::Text("start")], schema: &DESKTOP_LINK_CLIENT_MESSAGE_START_SCHEMA },

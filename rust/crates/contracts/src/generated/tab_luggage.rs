@@ -165,7 +165,7 @@ pub enum CarriedScreenNoticesItemNotStoredProblem {
     MinOrMaxOrLong(CarriedScreenNoticesItemNotStoredProblemMinOrMaxOrLong),
 }
 
-wire_tagged!(CarriedScreenNoticesItemNotStoredProblem = CARRIED_SCREEN_NOTICES_ITEM_NOT_STORED_PROBLEM_SCHEMA, "kind", [Required: CarriedScreenNoticesItemNotStoredProblemRequired, Number: CarriedScreenNoticesItemNotStoredProblemNumber], [MinOrMaxOrLong: [Literal::Text("min"), Literal::Text("max"), Literal::Text("long")]]);
+wire_tagged!(CarriedScreenNoticesItemNotStoredProblem = CARRIED_SCREEN_NOTICES_ITEM_NOT_STORED_PROBLEM_SCHEMA, "kind", [Required: CarriedScreenNoticesItemNotStoredProblemRequired, [Literal::Text("required")]; Number: CarriedScreenNoticesItemNotStoredProblemNumber, [Literal::Text("number")]], [MinOrMaxOrLong: [Literal::Text("min"), Literal::Text("max"), Literal::Text("long")]]);
 
 pub static CARRIED_SCREEN_NOTICES_ITEM_NOT_STORED_PROBLEM_SCHEMA: Schema = Schema::Tagged { tag: "kind", options: &[
     TaggedOption { values: &[Literal::Text("required")], schema: &CARRIED_SCREEN_NOTICES_ITEM_NOT_STORED_PROBLEM_REQUIRED_SCHEMA },
@@ -418,7 +418,7 @@ pub enum CarriedTextsNoticesItemNotStoredProblem {
     MinOrMaxOrLong(CarriedTextsNoticesItemNotStoredProblemMinOrMaxOrLong),
 }
 
-wire_tagged!(CarriedTextsNoticesItemNotStoredProblem = CARRIED_TEXTS_NOTICES_ITEM_NOT_STORED_PROBLEM_SCHEMA, "kind", [Required: CarriedTextsNoticesItemNotStoredProblemRequired, Number: CarriedTextsNoticesItemNotStoredProblemNumber], [MinOrMaxOrLong: [Literal::Text("min"), Literal::Text("max"), Literal::Text("long")]]);
+wire_tagged!(CarriedTextsNoticesItemNotStoredProblem = CARRIED_TEXTS_NOTICES_ITEM_NOT_STORED_PROBLEM_SCHEMA, "kind", [Required: CarriedTextsNoticesItemNotStoredProblemRequired, [Literal::Text("required")]; Number: CarriedTextsNoticesItemNotStoredProblemNumber, [Literal::Text("number")]], [MinOrMaxOrLong: [Literal::Text("min"), Literal::Text("max"), Literal::Text("long")]]);
 
 pub static CARRIED_TEXTS_NOTICES_ITEM_NOT_STORED_PROBLEM_SCHEMA: Schema = Schema::Tagged { tag: "kind", options: &[
     TaggedOption { values: &[Literal::Text("required")], schema: &CARRIED_TEXTS_NOTICES_ITEM_NOT_STORED_PROBLEM_REQUIRED_SCHEMA },

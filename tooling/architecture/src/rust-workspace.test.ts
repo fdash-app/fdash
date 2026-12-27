@@ -7,6 +7,7 @@ import {
   manifestViolations,
   RUST_CRATES,
   RUST_MODULES,
+  RUST_SHARED,
   rustCodeLines,
   sourceViolations,
 } from "./rust-workspace.ts";
@@ -15,11 +16,14 @@ const crates = fileURLToPath(new URL("../../../rust/crates/", import.meta.url));
 const workspace = readFileSync(join(crates, "../Cargo.toml"), "utf8");
 const rust = join(crates, "..");
 const manifestOf = (folder: string) =>
-  readFileSync(join(folder.startsWith("modules/") ? rust : crates, folder, "Cargo.toml"), "utf8");
+  readFileSync(join(folder.includes("/") ? rust : crates, folder, "Cargo.toml"), "utf8");
 /** The folders of the modules, as `modules/<name>`. Without a module there is no such folder. */
 const modules = existsSync(join(rust, "modules"))
   ? readdirSync(join(rust, "modules")).map((name) => `modules/${name}`)
   : [];
+
+/** The folders of the logic that clients of the core run. */
+const shared = readdirSync(join(rust, "shared")).map((name) => `shared/${name}`);
 
 function rustFiles(folder: string): string[] {
   return readdirSync(folder, { withFileTypes: true, recursive: true })
@@ -32,15 +36,16 @@ describe("the Rust workspace", () => {
     const folders = readdirSync(crates).sort();
     expect(folders).toEqual(RUST_CRATES.map((rule) => rule.folder).sort());
     expect(modules).toEqual(Object.keys(RUST_MODULES).map((name) => `modules/${name}`));
-    const all = [...folders, ...modules];
+    expect(shared.toSorted()).toEqual(Object.keys(RUST_SHARED).map((name) => `shared/${name}`));
+    const all = [...folders, ...modules, ...shared];
     expect(all.flatMap((folder) => manifestViolations(folder, manifestOf(folder), workspace))).toEqual([]);
   });
 
   it("keeps the rules for sources", () => {
     const files = rustFiles(crates).map((file) => [repoPath(crates, file), file] as const);
     expect(files.length).toBeGreaterThanOrEqual(RUST_CRATES.length);
-    const ofModules = modules.flatMap((folder) => rustFiles(join(rust, folder)));
-    files.push(...ofModules.map((file) => [repoPath(rust, file), file] as const));
+    const others = [...modules, ...shared].flatMap((folder) => rustFiles(join(rust, folder)));
+    files.push(...others.map((file) => [repoPath(rust, file), file] as const));
     expect(files.flatMap(([path, file]) => sourceViolations(path, readFileSync(file, "utf8")))).toEqual([]);
   });
 
@@ -78,6 +83,13 @@ describe("the Rust workspace", () => {
           `${folder} uses fdash-${name}`,
         ]);
       }
+    }
+  });
+
+  it("lets no crate of the core depend on the logic of its clients", () => {
+    for (const folder of [...RUST_CRATES.map((rule) => rule.folder), ...modules]) {
+      const manifest = `${manifestOf(folder)}\n[target.'cfg(unix)'.dependencies]\nfdash-text-model.workspace = true\n`;
+      expect(manifestViolations(folder, manifest, workspace)).toEqual([`${folder} uses fdash-text-model`]);
     }
   });
 

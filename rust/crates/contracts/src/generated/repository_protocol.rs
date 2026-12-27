@@ -14,7 +14,7 @@ pub enum RepositoryAnswer {
     Failed(RepositoryAnswerFailed),
 }
 
-wire_tagged!(RepositoryAnswer = REPOSITORY_ANSWER_SCHEMA, "type", [Unchanged: RepositoryAnswerUnchanged], [Index: [Literal::Text("index")], Package: [Literal::Text("package")], Failed: [Literal::Text("failed")]]);
+wire_tagged!(RepositoryAnswer = REPOSITORY_ANSWER_SCHEMA, "type", [Unchanged: RepositoryAnswerUnchanged, [Literal::Text("unchanged")]], [Index: [Literal::Text("index")], Package: [Literal::Text("package")], Failed: [Literal::Text("failed")]]);
 
 pub static REPOSITORY_ANSWER_SCHEMA: Schema = Schema::Tagged { tag: "type", options: &[
     TaggedOption { values: &[Literal::Text("index")], schema: &REPOSITORY_ANSWER_INDEX_SCHEMA },

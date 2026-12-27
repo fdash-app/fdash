@@ -31,7 +31,7 @@ pub enum TextLinesItem {
     Error(TextLinesItemError),
 }
 
-wire_tagged!(TextLinesItem = TEXT_LINES_ITEM_SCHEMA, "type", [Waiting: TextLinesItemWaiting], [Progress: [Literal::Text("progress")], Line: [Literal::Text("line")], End: [Literal::Text("end")], Error: [Literal::Text("error")]]);
+wire_tagged!(TextLinesItem = TEXT_LINES_ITEM_SCHEMA, "type", [Waiting: TextLinesItemWaiting, [Literal::Text("waiting")]], [Progress: [Literal::Text("progress")], Line: [Literal::Text("line")], End: [Literal::Text("end")], Error: [Literal::Text("error")]]);
 
 pub static TEXT_LINES_ITEM_SCHEMA: Schema = Schema::Tagged { tag: "type", options: &[
     TaggedOption { values: &[Literal::Text("waiting")], schema: &TEXT_LINES_ITEM_WAITING_SCHEMA },
@@ -126,7 +126,7 @@ pub enum TextMatchesItem {
     Error(TextMatchesItemError),
 }
 
-wire_tagged!(TextMatchesItem = TEXT_MATCHES_ITEM_SCHEMA, "type", [Waiting: TextMatchesItemWaiting], [Progress: [Literal::Text("progress")], Match: [Literal::Text("match")], Part: [Literal::Text("part")], End: [Literal::Text("end")], Error: [Literal::Text("error")]]);
+wire_tagged!(TextMatchesItem = TEXT_MATCHES_ITEM_SCHEMA, "type", [Waiting: TextMatchesItemWaiting, [Literal::Text("waiting")]], [Progress: [Literal::Text("progress")], Match: [Literal::Text("match")], Part: [Literal::Text("part")], End: [Literal::Text("end")], Error: [Literal::Text("error")]]);
 
 pub static TEXT_MATCHES_ITEM_SCHEMA: Schema = Schema::Tagged { tag: "type", options: &[
     TaggedOption { values: &[Literal::Text("waiting")], schema: &TEXT_MATCHES_ITEM_WAITING_SCHEMA },

@@ -1,0 +1,18 @@
+[package]
+name = "fdash-text-model"
+description = "The logic of the text viewer (ADR-0058). No I/O, no drawing."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+fdash-contracts.workspace = true
+
+[dev-dependencies]
+fdash-domain.workspace = true
+
+[lints]
+workspace = true

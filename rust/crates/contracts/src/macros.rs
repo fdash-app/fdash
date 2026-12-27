@@ -172,10 +172,10 @@ macro_rules! wire_union {
     };
 }
 
-/// An object whose field `$tag` names the variant: `[variants without fields: their type]`, then
-/// `[variants with fields: the tag's values]`.
+/// An object whose field `$tag` names the variant: `[variants without fields: their type, the tag's
+/// values]`, then `[variants with fields: the tag's values]`.
 macro_rules! wire_tagged {
-    ($type:ident = $schema:ident, $tag:literal, [$($unit:ident: $empty:ident),*], [
+    ($type:ident = $schema:ident, $tag:literal, [$($unit:ident: $empty:ident, [$($unit_value:expr),+]);*], [
         $($variant:ident: [$($value:expr),+]),*
     ]) => {
         impl $crate::codec::Contract for $type {
@@ -185,7 +185,7 @@ macro_rules! wire_tagged {
         impl $crate::codec::Wire for $type {
             fn read(json: $crate::Json) -> Result<Self, $crate::codec::ReadError> {
                 $(
-                    if <$empty as $crate::codec::Contract>::SCHEMA.accepts(&json) {
+                    if $crate::codec::has_tag(&json, $tag, &[$($unit_value),+]) {
                         return Ok(Self::$unit);
                     }
                 )*

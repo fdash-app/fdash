@@ -17,7 +17,7 @@ pub enum Action {
     CreateDraft(ActionCreateDraft),
 }
 
-wire_tagged!(Action = ACTION_SCHEMA, "tag", [None: ActionNone], [ShowMessage: [Literal::Text("showMessage")], OpenForm: [Literal::Text("openForm")], StartTask: [Literal::Text("startTask")], SubmitPlan: [Literal::Text("submitPlan")], OpenPath: [Literal::Text("openPath")], CreateDraft: [Literal::Text("createDraft")]]);
+wire_tagged!(Action = ACTION_SCHEMA, "tag", [None: ActionNone, [Literal::Text("none")]], [ShowMessage: [Literal::Text("showMessage")], OpenForm: [Literal::Text("openForm")], StartTask: [Literal::Text("startTask")], SubmitPlan: [Literal::Text("submitPlan")], OpenPath: [Literal::Text("openPath")], CreateDraft: [Literal::Text("createDraft")]]);
 
 pub static ACTION_SCHEMA: Schema = Schema::Tagged { tag: "tag", options: &[
     TaggedOption { values: &[Literal::Text("none")], schema: &ACTION_NONE_SCHEMA },

@@ -312,7 +312,7 @@ pub enum PluginCommandResultDto {
     Form(PluginCommandResultForm),
 }
 
-wire_tagged!(PluginCommandResultDto = PLUGIN_COMMAND_RESULT_SCHEMA, "type", [None: PluginCommandResultNone], [Message: [Literal::Text("message")], Task: [Literal::Text("task")], Plan: [Literal::Text("plan")], OpenPath: [Literal::Text("openPath")], Draft: [Literal::Text("draft")], Form: [Literal::Text("form")]]);
+wire_tagged!(PluginCommandResultDto = PLUGIN_COMMAND_RESULT_SCHEMA, "type", [None: PluginCommandResultNone, [Literal::Text("none")]], [Message: [Literal::Text("message")], Task: [Literal::Text("task")], Plan: [Literal::Text("plan")], OpenPath: [Literal::Text("openPath")], Draft: [Literal::Text("draft")], Form: [Literal::Text("form")]]);
 
 pub static PLUGIN_COMMAND_RESULT_SCHEMA: Schema = Schema::Tagged { tag: "type", options: &[
     TaggedOption { values: &[Literal::Text("none")], schema: &PLUGIN_COMMAND_RESULT_NONE_SCHEMA },
@@ -771,7 +771,7 @@ pub enum PluginPendingChangeDto {
     Remove,
 }
 
-wire_tagged!(PluginPendingChangeDto = PLUGIN_PENDING_CHANGE_SCHEMA, "kind", [Remove: PluginPendingChangeRemove], [Install: [Literal::Text("install")], Upgrade: [Literal::Text("upgrade")]]);
+wire_tagged!(PluginPendingChangeDto = PLUGIN_PENDING_CHANGE_SCHEMA, "kind", [Remove: PluginPendingChangeRemove, [Literal::Text("remove")]], [Install: [Literal::Text("install")], Upgrade: [Literal::Text("upgrade")]]);
 
 pub static PLUGIN_PENDING_CHANGE_SCHEMA: Schema = Schema::Tagged { tag: "kind", options: &[
     TaggedOption { values: &[Literal::Text("install")], schema: &PLUGIN_PENDING_CHANGE_INSTALL_SCHEMA },
