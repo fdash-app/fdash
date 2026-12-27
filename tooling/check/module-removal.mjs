@@ -13,8 +13,7 @@
 //   `e2e/pages/<name>-*.ts`, its cases and harness files `<name>*.ts` of the conformance suite
 //   and its fault cases `killed-<name>*.conformance.ts`.
 //
-// With a part in the core the Rust workspace is linted and tested too, in the target folder of the repository, so only
-// the crates of the workspace are compiled again.
+// With a part in the core the Rust workspace is linted and tested too, compiled from nothing in the copy.
 //
 // The copy shares the installed packages (`node_modules`) with the repository and is deleted at
 // the end. Exit code 0: the app type-checks, the core builds and the tests pass without the module.
@@ -218,8 +217,9 @@ const steps = [
   [pnpm, [...pnpmArgs, "exec", "depcruise", "apps", "packages", "--config", "dependency-cruiser.config.mjs"]],
   [pnpm, [...pnpmArgs, "exec", "vitest", "run", "--project", "unit", "--project", "web"]],
 ];
-// Offline and without `--locked`: the lock file loses the crate.
-const cargo = { CARGO_TARGET_DIR: join(root, "rust/target"), CARGO_NET_OFFLINE: "true" };
+// Offline and without `--locked`: the lock file loses the crate. Built in the copy: in a folder shared by several copies cargo
+// takes a test that was compiled in an earlier one, and that looks for its files there.
+const cargo = { CARGO_TARGET_DIR: join(copy, "rust/target"), CARGO_NET_OFFLINE: "true" };
 const coreSteps = [
   ["cargo", ["clippy", "--workspace", "--all-targets", "--quiet", "--", "-D", "warnings"]],
   ["cargo", ["test", "--workspace", "--quiet"]],
