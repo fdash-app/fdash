@@ -219,7 +219,7 @@ Additional rules:
   process `*.process.test.ts`.
 - `pnpm check:module-removal <name>`: proves a feature module can be removed (see "Features are
   modules"); run it after changing a module or its extension points; for a module with a part
-  in the core it lints and tests the Rust workspace too.
+  in the core it lints and tests the Rust workspace too. `--all` does it for every module, before a release.
 - `pnpm size:core`: what the release build of the core consists of, by crate; `--compare` shows what grew (Windows,
   docs/releasing.md "When the core gets larger").
 - `pnpm test:e2e`: Playwright in Chromium (desktop and one Android profile);

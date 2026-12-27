@@ -18,6 +18,8 @@
 //
 // The copy shares the installed packages (`node_modules`) with the repository and is deleted at
 // the end. Exit code 0: the app type-checks, the core builds and the tests pass without the module.
+//
+// `--all` in place of the name does it for every module, one after the other, and names those that failed.
 import { spawnSync } from "node:child_process";
 import {
   cpSync,
@@ -36,13 +38,14 @@ import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { pnpmCommand } from "./pnpm-command.mjs";
 
+const root = fileURLToPath(new URL("../..", import.meta.url));
 const name = process.argv[2];
+if (name === "--all") process.exit(checkAll());
 if (name === undefined || !/^[a-z][a-z0-9-]*$/.test(name)) {
-  console.error("Usage: pnpm check:module-removal <module name>");
+  console.error("Usage: pnpm check:module-removal <module name> | --all");
   process.exit(2);
 }
 
-const root = fileURLToPath(new URL("../..", import.meta.url));
 const copy = join(root, ".test-tmp", `module-removal-${name}`);
 const crate = `fdash-${name}`;
 /** The folders a module can have, each with the files that name the module. */
@@ -66,6 +69,16 @@ const SIDES = [
     ],
   },
 ];
+
+/** Checks every module, each in a process of its own; answers the exit code. */
+function checkAll() {
+  const entries = readdirSync(join(root, "packages/web-core/src/modules"), { withFileTypes: true });
+  const modules = entries.filter((entry) => entry.isDirectory()).map((entry) => entry.name);
+  const check = (module) => spawnSync(process.execPath, [process.argv[1], module], { stdio: "inherit" });
+  const failed = modules.filter((module) => check(module).status !== 0);
+  console.log(`\n${modules.length} modules checked, failed: ${failed.join(", ") || "none"}`);
+  return failed.length === 0 ? 0 : 1;
+}
 
 function run(command, args, cwd, env) {
   console.log(`\n$ ${command} ${args.join(" ")}`);

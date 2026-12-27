@@ -73,6 +73,7 @@ switched off or removed without touching the rest (AGENTS.md "Features are modul
   Rust has from the contracts (`pnpm gen:rust-contracts`), and runs the type
   build, the dependency rules and the unit and web suites on the rest. Of a module with a part in the core it also deletes the crate, its
   lines and its conformance cases (`cases/<name>*.ts`, `harness/<name>*.ts`), and runs clippy and the tests of the whole Rust workspace.
+  `--all` checks every module; it runs before a release (docs/releasing.md).
 - No file outside a module names its commands: `tooling/architecture/src/module-leaks.test.ts`
   takes the module folders from both registries and the command ids from the web-core modules,
   and fails on a string literal in any other source, test or e2e file that is such an id or starts

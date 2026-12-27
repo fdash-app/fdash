@@ -116,7 +116,8 @@ publish.
 ## Releasing a server version
 
 1. Finish the steps 2 to 4 on `dev` and wait until the CI run of the commit is green (a tag push
-   does not run `ci.yml`).
+   does not run `ci.yml`). Also run `pnpm check:module-removal --all` there: it proves that every feature module can still be
+   removed, takes about an hour and is not part of CI.
 2. Update the README where it describes the state of the project (it becomes the Docker Hub
    overview).
 3. Run `pnpm release:prepare v0.9.0`. It turns "Unreleased" of `CHANGELOG.md` into the section of the version with
