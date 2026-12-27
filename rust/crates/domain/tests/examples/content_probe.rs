@@ -64,6 +64,13 @@ fn refuses_a_nul_byte_and_more_than_a_few_control_characters() {
 }
 
 #[test]
+fn takes_one_control_character_in_a_hundred_bytes_and_no_more() {
+    let with_controls = |count| [vec![0x01; count], vec![b'a'; 1000 - count]].concat();
+    assert!(looks_like_text(&with_controls(10)));
+    assert!(!looks_like_text(&with_controls(11)));
+}
+
+#[test]
 fn tells_a_typescript_file_from_an_mpeg_transport_stream() {
     let candidates = candidates();
     let script = b"import { a } from './a.ts';\n";
