@@ -26,7 +26,8 @@ body {
   display: flex;
   flex-direction: column;
 }
-/* With one row of buttons as high as a bar of fdash (1.5 units, the line below inside). */
+/* With one row of buttons as high as a bar of fdash (1.5 units, the line below inside), except in the comfortable
+   density: there fdash's bars are higher, and this one stays as in the compact density. */
 header {
   display: flex;
   flex-wrap: wrap;

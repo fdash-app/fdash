@@ -143,7 +143,7 @@ describe("hard-coded colours and sizes", () => {
       `const a = <div className="h-[13px] p-2" />;`,
       // `$\{` keeps the placeholder in the probe source instead of evaluating it here.
       `const b = cn(\`text-[#c62828] $\{x}\`, 'bg-[rgb(0_0_0)]');`,
-      `const c = <div className="h-[max(100%,var(--fd-hit-area))] w-(--fd-dialog-width) py-line-pad" />;`,
+      `const c = <div className="h-[max(100%,var(--fd-hit-area))] w-(--fd-dialog-width) py-bar-pad" />;`,
       `const d = { danger: "border-[hsl(0,50%,50%)]" };`,
       `const e = <div className="w-[min(32rem,calc(100vw-1rem))] fine:py-[0.3rem] size-[1em] grid-cols-[1fr_4rem]" />;`,
     ].join("\n");

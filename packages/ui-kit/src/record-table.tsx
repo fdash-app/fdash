@@ -240,7 +240,8 @@ function Header({
       aria-rowindex={1}
       className={cn(
         "sticky top-0 z-10 grid grid-cols-(--record-columns) items-center border-b border-border bg-columns-bg pr-2 pl-1 text-muted-fg",
-        isHidden ? "sr-only" : LINE,
+        // It clips its buttons' finger-sized reach, as a list's column header does.
+        isHidden ? "sr-only" : cn(LINE, "overflow-y-clip"),
       )}
     >
       {parts.ticks ? <span role="columnheader" /> : null}

@@ -280,6 +280,11 @@ export class FilePanel extends FileRows {
     await this.pathField.fill(path);
   }
 
+  /** The title of a column of the list, a button that sorts by it. */
+  columnTitle(column: "Name" | "Ext" | "Size" | "Modified"): Locator {
+    return this.region.getByRole("button", { name: new RegExp(`^${column}`) });
+  }
+
   /** Shows `path` (text form, e.g. `/work/src`) by typing it into the path bar. */
   async goTo(path: string): Promise<void> {
     await this.editPath(path);
@@ -287,7 +292,7 @@ export class FilePanel extends FileRows {
   }
 
   async sortBy(column: "Name" | "Ext" | "Size" | "Modified"): Promise<void> {
-    await this.region.getByRole("button", { name: new RegExp(`^${column}`) }).click();
+    await this.columnTitle(column).click();
   }
 }
 

@@ -23,7 +23,8 @@ export interface FunctionKeyBarProps {
 /**
  * The clickable function-key bar at the bottom of the desktop layout (brief 11.4): each button
  * shows its key, the command's icon and its label ("F5 [icon] Copy"). Its height is its buttons', so a scrollbar in a
- * narrow window comes below them.
+ * narrow window comes below them. On touch the buttons are hit over that
+ * height only: a higher reach would make the bar scroll up and down.
  */
 export function FunctionKeyBar({ label, keys, onSelect }: FunctionKeyBarProps) {
   return (
@@ -38,7 +39,7 @@ export function FunctionKeyBar({ label, keys, onSelect }: FunctionKeyBarProps) {
           disabled={!key.enabled}
           keyShortcuts={key.key}
           onClick={() => onSelect(key.id)}
-          className="border-0 border-r border-border px-1"
+          className="border-0 border-r border-border px-1 after:h-full"
         >
           {/* The space keeps the key and the label apart in the text and the accessible name. */}
           <kbd className="font-bold">{key.key}</kbd>{" "}

@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test";
 import { UNIT_PX } from "../packages/ui-kit/src/density.ts";
 import { expect, test } from "./fixtures/test.ts";
 import { FdashApp } from "./pages/fdash-app.ts";
-import { frameHeights } from "./pages/frame-heights.ts";
+import { bottomOf, frameHeights, headerHeight } from "./pages/frame-heights.ts";
 
 /**
  * The panels take the free height of the window and the function-key bar stays one row, whether or
@@ -39,6 +39,15 @@ test("the frame is measured in units: lines of 1, the bar of tabs 1.5", async ({
     statusLine: UNIT_PX.fine,
     functionKeys: UNIT_PX.fine,
   });
+});
+
+test("in a narrow window with a mouse the shown tab reaches the path row", async ({ page }) => {
+  const app = new FdashApp(page);
+  await app.open();
+  await app.resizeTo(700);
+  await expect(app.single.activeTab).toBeVisible();
+  expect(await headerHeight(page)).toBe(UNIT_PX.fine * 1.5);
+  expect(await bottomOf(app.single.activeTab)).toBe(UNIT_PX.fine * 1.5);
 });
 
 /** The left or the right panel shows the active cursor, the other one the inactive cursor, no frames. */

@@ -296,10 +296,13 @@ export function FileList(props: FileListProps) {
   );
 }
 
-/** The sortable column header of the details list. */
+/**
+ * The sortable column header of the details list. It clips its buttons' finger-sized reach, so a tap above it is the
+ * path row's and one below it the first row's.
+ */
 function ListHeader(props: FileListProps) {
   return (
-    <div className={cn(DETAILS_COLUMNS, LINE, "border-b border-border bg-columns-bg")}>
+    <div className={cn(DETAILS_COLUMNS, LINE, "overflow-y-clip border-b border-border bg-columns-bg")}>
       {(Object.keys(props.columns) as FileListColumn[]).map((column) => (
         <Button
           key={column}

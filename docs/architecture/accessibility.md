@@ -46,7 +46,7 @@ Target WCAG 2.2 AA (brief 11.10, `docs/progress/m6-accessibility.md`).
 - **Motion and zoom**: every transition or animation has a `motion-reduce:` partner
   (`styling.test.ts`); touch areas that pan add `touch-pinch-zoom`.
 - **Targets** (WCAG 2.5.8, 24 × 24 px or enough space): with a finger a bar's controls are hit over 44 px, those of a line (path row,
-  status line) over the line's 30 px. With a mouse a line has 22 px, 21 of them for its buttons. The status line's buttons are
+  status line, and on a tablet the column titles and the function keys) over the line's 30 px, 29 of them for its buttons. With a mouse a line has 22 px, 21 of them for its buttons. The status line's buttons are
   24 px high all the same: their transparent top border reaches over what is above them (`--fd-line-reach`), which nobody sees.
   **Not met with a mouse:** the path row's crumbs and icons and the titles of a list's columns (21 px, with targets right below), and a
   function key that stands under the jobs button (in windows narrower than about 1180 px). The axe scan passes, as it leaves

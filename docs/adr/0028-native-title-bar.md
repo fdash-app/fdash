@@ -68,3 +68,8 @@ v1"). Both can give a web page the title bar area while the OS keeps drawing its
   "Hide title bar" or let the overlay apply, check that the tabs sit next to the OS buttons, that
   dragging an empty part of the header moves the window, that double-clicking it maximises, and
   that tabs, the logo and New tab still work).
+
+## Amendment 2026-12-27
+
+Without the overlay the header is no longer as tall as its content (decision 2) but a bar of fdash's frame, 1.5 units
+(`--fd-bar-height`, [styling.md](../architecture/styling.md) "The unit of the frame").

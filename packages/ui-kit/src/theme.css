@@ -539,6 +539,11 @@
     --fd-header-height: env(titlebar-area-height, var(--fd-bar-height));
   }
 
+  /* With a finger the tabs need a whole bar, also where the title bar area is lower. */
+  [data-input="coarse"] {
+    --fd-header-height: max(env(titlebar-area-height, 0px), var(--fd-bar-height));
+  }
+
   /* Theme override; without `data-theme` (or with "system") the OS preference applies. */
   [data-theme="light"] {
     color-scheme: light;

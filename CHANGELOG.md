@@ -11,11 +11,13 @@ break things, which "Breaking changes" then names first; a new patch version (0.
 
 - For plugin authors (plugin API 0.6.3): `ctx.settings()`, `s.settings()` in a screen and `settings::get` in Rust answer the defaults of the manifest for settings that nobody changed, where the field was missing before. A stored value that the manifest does not allow any more is left out. The server code of a described screen saves settings of its plugin with `s.saveSettings({ ... })`, for the device it is open on; secrets stay the user's. The test harness does the same with your manifest and refuses settings it does not declare.
 - The bars and lines around the files have even heights now. With a mouse the path, the column titles, the status line and the function keys are a little lower, the tabs and the tools of a viewer a little higher; about half a file more fits on the screen. On a phone the path row is lower, and the line with the count and Jobs is higher and easier to tap.
-- For plugin authors: the `header` of a page with `fdash-page.css` is as high as fdash's own bars, 1 px more than before.
+- For plugin authors: the `header` of a page with `fdash-page.css` is 1 px higher than before: as high as fdash's own bars, except in the comfortable density, where those are higher.
 
 ### Fixed
 
 - The settings of a plugin can be saved again after an update of the plugin that no longer allows a value you had chosen. Until now every change of another setting was refused because of it.
+- In a window whose title bar holds the tabs, used with a finger, the tabs no longer reach over the path below them.
+- With a finger a tap on the lower part of the path no longer sorts the list by a column.
 
 ## 0.13.0 - 2026-12-27
 

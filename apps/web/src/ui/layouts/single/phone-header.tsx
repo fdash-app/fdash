@@ -27,8 +27,12 @@ export function PhoneHeader({ menuOpen, openMenu, attention, tabs }: PhoneHeader
           {...(attention === undefined ? {} : { attention })}
         />
       </h1>
-      {/* The strip's drop region: a dragged tab dropped past the last tab goes to the end. */}
-      <div {...STRIP_DROP_REGION_MARK} className="flex min-w-0 flex-1 self-stretch items-center">
+      {/* The strip's drop region: a dragged tab dropped past the last tab goes to the end. With a mouse
+          the strip fills the header, so that the shown tab reaches the path row. */}
+      <div
+        {...STRIP_DROP_REGION_MARK}
+        className="flex min-w-0 flex-1 self-stretch items-center fine:items-stretch"
+      >
         {tabs}
       </div>
     </TitleBar>

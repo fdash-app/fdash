@@ -109,7 +109,7 @@ phone it holds the app menu (logo and chevron) and the one tab strip. The header
 Overlay (`display_override` in the manifest; Electron later with `titleBarStyle: "hidden"` and
 `titleBarOverlay`): its height and insets come from `--fd-header-height` and
 `--fd-titlebar-start|end|top` in `theme.css` (`env(titlebar-area-*)`, zero without the overlay).
-Under the overlay the header is one line (`--fd-header-line-width`) taller than the title bar area
+Under the overlay the header is one line (`--fd-header-line-width`) taller than the title bar area, and with a finger at least a bar
 (`HEADER_HEIGHT` in `window-region.ts`, shared with the header of a viewer in a window of its own, which is
 the title bar there, with the same free sides, `TITLE_BAR_INSETS`, drag region and colour), because the OS paints the
 box of its buttons over the whole area and would cover the header's bottom line;
