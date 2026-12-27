@@ -335,6 +335,13 @@ export class FdashApp {
     await (await chooser).setFiles([...paths]);
   }
 
+  /** The notice in a page that stayed although fdash restarted, and that "Restarting…" no longer covers it. */
+  async expectStayedAfterRestart(): Promise<void> {
+    const notice = this.#page.getByRole("status").filter({ has: this.reloadButton });
+    await expect(notice).toContainText("fdash has restarted.");
+    await expect(this.#page.getByRole("alertdialog", { name: "Restarting…" })).toBeHidden();
+  }
+
   /** The button of the notice offering a reload to a newer build. */
   get reloadButton(): Locator {
     return this.#page.getByRole("button", { name: "Reload", exact: true });

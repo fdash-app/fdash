@@ -67,6 +67,7 @@ break things, which "Breaking changes" then names first; a new patch version (0.
 - An address, bookmark or reload that is still loading is no longer cancelled when a dialog or menu closes meanwhile.
 - A list no longer jumps back to the cursor when only its height changes: another window size, a turned phone, a bar that appears under it.
 - After a restart that it was told of, for installed, updated or removed plugins, the page loads itself again. Now and then it did not, and it went on with the old plugins, also in their windows, until you reloaded it.
+- When fdash restarts and you choose to stay in the page because of a text that was not sent, you can reach the text and copy it, and reload later with a button. "Restarting…" covered the page for good.
 - On Windows no process of fdash stays behind when fdash ends just as it starts a plugin or a job. Such a process did nothing, but it kept the program's file in use until you ended it or restarted the computer.
 - The image viewer shows SVG files of up to 5 MB. It said that they could not be shown, in every browser.
 - The image viewer no longer waits without an end for a GIF that is cut off, in browsers built on WebKit.

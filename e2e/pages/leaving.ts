@@ -1,0 +1,20 @@
+import { expect, type Page } from "@playwright/test";
+
+/**
+ * From now on the page asks to stay, as it does while a text is on its way to a plugin. Whether one is at the moment a test
+ * leaves the page is a race, so the page is made to ask; what fdash then does is its own.
+ */
+export async function holdAsWithUnsentText(page: Page): Promise<void> {
+  await page.evaluate("addEventListener('beforeunload', (event) => event.preventDefault())");
+}
+
+/** The browser asks once before it leaves the page, and the user stays. */
+export async function stayWhenAsked(page: Page, leaving: () => Promise<void>): Promise<void> {
+  // Answered at once: until then whatever leaves the page waits too.
+  const asked = page.waitForEvent("dialog").then(async (dialog) => {
+    await dialog.dismiss();
+    return dialog.type();
+  });
+  await leaving();
+  expect(await asked).toBe("beforeunload");
+}

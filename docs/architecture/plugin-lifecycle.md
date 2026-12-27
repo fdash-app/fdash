@@ -88,6 +88,7 @@ answers alike. A core that restarts never goes back, so an older answer cannot t
   show a dot (ui-kit `AttentionDot`, the note as `aria-description`). Held queued jobs read
   "Waiting for application restart" and the jobs list offers `restart.cancel`. `RestartOverlay`
   (ui-kit `BusyOverlay`, "Restarting…") shows from the moment a restart begins, asks for the state
-  every second and reloads the page once another `startId` answers. A plugin newly
+  every second and reloads the page once another `startId` answers (`useRestart`). A page that is still there 2 s later stayed, as the user
+  chose when the browser asked about an unsent text: it is uncovered, and `ReloadBanner` offers the reload. A plugin newly
   `autoDisabled` is announced once (`newlyAutoDisabled`, `usePlugins`). Plugin commands reach the
   phone's More menu through `pluginMenuCommandIds` (already since M5 L3).

@@ -6,6 +6,7 @@ import { BoardPage } from "./pages/board-page.ts";
 import { DescribedScreen } from "./pages/described-screen.ts";
 import { DetachedWindow } from "./pages/detached-window.ts";
 import { FdashApp } from "./pages/fdash-app.ts";
+import { holdAsWithUnsentText, stayWhenAsked } from "./pages/leaving.ts";
 import { PluginsPage } from "./pages/plugins-page.ts";
 
 /**
@@ -172,6 +173,26 @@ test.describe("a plugin that is installed", () => {
     await screen.expectMissing();
     await app.right.tab("Board").click();
     await board.expectMissing();
+  });
+
+  test("lets the user copy a text when they stay in the page that fdash wants to load again", async ({
+    page,
+    request,
+  }) => {
+    const app = new FdashApp(page);
+    const screen = new DescribedScreen(page, "Backup");
+    await app.open();
+    await screen.openFromList(app, SHELF_FILE);
+    await screen.field("Note").fill("bad");
+    await screen.expectRefused("Note", "bad", "Not this one.");
+    await holdAsWithUnsentText(page);
+    await installCopy(request, SCREENS, "1.0.1", NEWER.screens);
+    await stayWhenAsked(page, () => restartCore(request));
+    await app.expectStayedAfterRestart();
+    // Roles leave out what a modal dialog covers. (Playwright clicks nothing in a page that refused to go: it waits for the next one.)
+    await screen.expectRefused("Note", "bad", "Not this one.");
+    await expect(screen.button("Back up now")).toBeVisible();
+    await expect(app.reloadButton).toBeVisible();
   });
 
   test("goes on in its window in the newer version when nobody heard of the restart", async ({

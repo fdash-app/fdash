@@ -3,6 +3,7 @@ export const EN = {
   app: {
     title: "fdash",
     reloadMessage: "A new version of fdash is available.",
+    restartedMessage: "fdash has restarted. Copy what you still need from this page, then reload it.",
     reload: "Reload",
     /** A button's accessible name with what its counts mean: "All jobs (2 running, 1 failed)". */
     namedCounts: "{{label}} ({{counts}})",

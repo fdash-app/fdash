@@ -1,13 +1,26 @@
 // @vitest-environment happy-dom
 import type { RestartStateDto } from "@fdash-app/contracts";
 import type { CoreClient, CoreSignal } from "@fdash-app/web-core";
-import { act, cleanup, screen, waitFor } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { applySignal } from "../features/jobs/use-jobs.ts";
+import { useRestart } from "../features/system/use-restart.ts";
 import { renderWithApp } from "../test-support/render.tsx";
+import { ReloadBanner } from "./reload-banner.tsx";
 import { RestartOverlay } from "./restart-overlay.tsx";
 
 afterEach(cleanup);
+
+/** What the shell shows of a restart. */
+function Restarts({ onReload }: { readonly onReload: () => void }) {
+  const restart = useRestart(onReload);
+  return (
+    <>
+      <ReloadBanner hasRestarted={restart === "stayed"} isSuggested={false} onReload={onReload} />
+      <RestartOverlay isShown={restart === "covered"} />
+    </>
+  );
+}
 
 const BEFORE: RestartStateDto = { status: "idle", pendingChanges: false, runningJobs: 0, startId: "before" };
 const PENDING: RestartStateDto = { ...BEFORE, pendingChanges: true };
@@ -28,7 +41,7 @@ const restartEvent = (state: RestartStateDto): CoreSignal => ({
 async function openWith(first: RestartStateDto) {
   const asked: ((state: RestartStateDto) => void)[] = [];
   let reloads = 0;
-  const { queryClient } = renderWithApp(<RestartOverlay onReload={() => (reloads += 1)} />, {
+  const { queryClient } = renderWithApp(<Restarts onReload={() => (reloads += 1)} />, {
     getRestartState: () =>
       new Promise((resolve) => {
         asked.push((value) => resolve({ ok: true, value }));
@@ -50,7 +63,7 @@ async function openWith(first: RestartStateDto) {
   };
 }
 
-describe("RestartOverlay (brief 11.11)", () => {
+describe("a restart in the shell (brief 11.11)", () => {
   it("covers the app while fdash restarts and reloads once the core answers with a new start", async () => {
     let state: RestartStateDto = {
       status: "restarting",
@@ -62,7 +75,7 @@ describe("RestartOverlay (brief 11.11)", () => {
     };
     const client: Partial<CoreClient> = { getRestartState: async () => ({ ok: true, value: state }) };
     let reloads = 0;
-    renderWithApp(<RestartOverlay onReload={() => (reloads += 1)} />, client);
+    renderWithApp(<Restarts onReload={() => (reloads += 1)} />, client);
     const overlay = await screen.findByRole("alertdialog", { name: "Restarting…" });
     // Modal (m6-accessibility L1): it holds the focus while the app cannot be used.
     await waitFor(() => expect(overlay.contains(overlay.ownerDocument.activeElement)).toBe(true));
@@ -75,7 +88,7 @@ describe("RestartOverlay (brief 11.11)", () => {
   it("shows nothing while no restart runs", async () => {
     const idle: RestartStateDto = { status: "idle", pendingChanges: false, runningJobs: 0, startId: "s" };
     let asked = 0;
-    renderWithApp(<RestartOverlay onReload={() => undefined} />, {
+    renderWithApp(<Restarts onReload={() => undefined} />, {
       getRestartState: async () => {
         asked += 1;
         return { ok: true, value: idle };
@@ -123,5 +136,30 @@ describe("RestartOverlay (brief 11.11)", () => {
     await core.settle();
     expect(core.reloads()).toBe(0);
     expect(screen.queryByRole("alertdialog")).toBeNull();
+  });
+
+  it("uncovers a page that stays although it was to be loaded again, and offers the reload", async () => {
+    const core = await openWith(PENDING);
+    core.hear(restartEvent(RESTARTING));
+    await core.settle();
+    vi.useFakeTimers();
+    try {
+      core.hear(RESYNC);
+      core.answer(AFTER);
+      await act(() => vi.advanceTimersByTimeAsync(100));
+      expect(core.reloads()).toBe(1);
+      // The page goes away now, as a rule: it stays covered until then.
+      expect(screen.queryByRole("alertdialog", { name: "Restarting…" })).not.toBeNull();
+      // The user chose to stay, to save a text that was not sent.
+      await act(() => vi.advanceTimersByTimeAsync(2000));
+      expect(screen.queryByRole("alertdialog")).toBeNull();
+      expect(core.reloads()).toBe(1);
+      const notice = screen.getByRole("status");
+      expect(notice.textContent).toContain("fdash has restarted.");
+      fireEvent.click(within(notice).getByRole("button", { name: "Reload" }));
+      expect(core.reloads()).toBe(2);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
