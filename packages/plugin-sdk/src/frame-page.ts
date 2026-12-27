@@ -2,6 +2,7 @@ import {
   checkTaskInput,
   checkViewState,
   chordCode,
+  chordOf,
   FRAME_CALL_CAPABILITIES,
   FRAME_PROTOCOL_VERSION,
   FRAME_RPC,
@@ -12,7 +13,7 @@ import {
   preloadedRenditionFits,
   type ViewState,
 } from "@fdash-app/contracts";
-import type { FrameDragEvent, FrameKeyEvent, FrameWindow } from "./frame-window.ts";
+import type { FrameDragEvent, FrameWindow } from "./frame-window.ts";
 import {
   FrameCallError,
   type FrameContext,
@@ -24,6 +25,7 @@ import {
   type Result,
 } from "./page-api.ts";
 import { PageJobs } from "./page-jobs.ts";
+import { PageShortcuts } from "./page-shortcuts.ts";
 import { pageStore } from "./page-store.ts";
 import { pageText } from "./page-text.ts";
 import { StateSaver } from "./state-saver.ts";
@@ -44,7 +46,7 @@ interface Pending {
 
 /**
  * Connects a plugin page to fdash: says `ready`, waits for `init`, applies the theme (`--fd-*`
- * custom properties on the root element) and keeps it current, forwards the keys fdash owns
+ * custom properties on the root element) and keeps it current, gives the page's shortcuts their keys, forwards those fdash owns
  * (Escape closes a viewer, and is the page's in a tab of its own), refuses files dropped on the page unless the page takes them (the browser
  * would open the file instead of fdash) and validates every message: only those from the parent window, of the
  * protocol's shape, and results of the method called. Every message after `ready` carries the
@@ -61,6 +63,7 @@ export function connect(view: FrameWindow): Promise<FramePage> {
   const focusListeners: (() => void)[] = [];
   const neighbourListeners: (() => void)[] = [];
   const jobs = new PageJobs();
+  const shortcuts = new PageShortcuts();
   let saver: StateSaver | undefined;
   /** The page shows another file from now on. */
   let shows: ((path: FrameFile["path"]) => void) | undefined;
@@ -85,6 +88,7 @@ export function connect(view: FrameWindow): Promise<FramePage> {
           if (token !== undefined) return;
           token = message.token;
           appKeys = new Set(message.appKeys);
+          shortcuts.take(message.shortcuts);
           applyTheme(message.theme);
           resolve(page(message));
           return;
@@ -93,6 +97,7 @@ export function connect(view: FrameWindow): Promise<FramePage> {
           return;
         case "context.changed": {
           appKeys = new Set(message.appKeys);
+          shortcuts.take(message.shortcuts);
           const { locale, settings } = message;
           const context = {
             locale,
@@ -140,6 +145,11 @@ export function connect(view: FrameWindow): Promise<FramePage> {
     view.addEventListener(
       "keydown",
       (event) => {
+        if (shortcuts.press(event)) {
+          event.preventDefault();
+          event.stopImmediatePropagation?.();
+          return;
+        }
         const chord = chordOf(event);
         if (token === undefined || chord === null || !appKeys.has(chord)) return;
         event.preventDefault();
@@ -295,6 +305,8 @@ export function connect(view: FrameWindow): Promise<FramePage> {
         if (waiting.length > 0) listener(waiting);
       },
       onContext: (listener) => contextListeners.push(listener),
+      onShortcut: (name, handler) => shortcuts.on(name, handler),
+      shortcut: (name) => shortcuts.label(name),
       onFocus: (listener) => focusListeners.push(listener),
       giveBackFocus: () => post({ type: "focus.leave", token: pageToken }),
     };
@@ -318,21 +330,4 @@ function refuseFiles(event: FrameDragEvent): void {
   if (event.defaultPrevented || event.dataTransfer?.types.includes("Files") !== true) return;
   event.preventDefault();
   event.dataTransfer.dropEffect = "none";
-}
-
-const MODIFIERS = /^(?:Control|Alt|Shift|Meta|OS)(?:Left|Right)$/;
-
-/** The canonical chord of a key press (`Ctrl+Shift+K`, `F3`), the form fdash's `appKeys` use. */
-function chordOf(event: FrameKeyEvent): string | null {
-  const code = chordCode(event);
-  if (code === "" || MODIFIERS.test(code)) return null;
-  const key = /^Key[A-Z]$/.test(code) ? code.slice(3) : /^Digit[0-9]$/.test(code) ? code.slice(5) : code;
-  const parts = [
-    event.ctrlKey ? "Ctrl" : "",
-    event.altKey ? "Alt" : "",
-    event.shiftKey ? "Shift" : "",
-    event.metaKey ? "Meta" : "",
-    key,
-  ];
-  return parts.filter((part) => part !== "").join("+");
 }

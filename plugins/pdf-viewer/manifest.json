@@ -1,7 +1,7 @@
 {
   "id": "pdf-viewer",
   "name": "PDF viewer",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "api": "^0.6.3",
   "description": "Views PDF documents (F3) with pdf.js: pages are read and drawn as they scroll into view, fitted to the width or zoomed. Text can be selected, copied and searched.",
   "capabilities": { "requires": ["frame.v2"], "uses": ["frame.state"] },
@@ -14,7 +14,18 @@
         "page": "dist/ui/index.html",
         "extensions": [".pdf"],
         "mimeTypes": ["application/pdf"],
-        "mobile": true
+        "mobile": true,
+        "shortcuts": [
+          { "id": "previous", "title": "Previous page", "keys": ["ArrowLeft"] },
+          { "id": "next", "title": "Next page", "keys": ["ArrowRight"] },
+          { "id": "first", "title": "First page", "keys": ["Home"] },
+          { "id": "last", "title": "Last page", "keys": ["End"] },
+          { "id": "zoomOut", "title": "Zoom out", "keys": ["-"] },
+          { "id": "zoomIn", "title": "Zoom in", "keys": ["+", "="] },
+          { "id": "fit", "title": "Fit to width", "keys": ["0", "Numpad0"] },
+          { "id": "find", "title": "Find", "keys": ["Ctrl+F", "Meta+F"] },
+          { "id": "matchCase", "title": "Match case", "keys": ["Alt+C"] }
+        ]
       }
     ]
   }

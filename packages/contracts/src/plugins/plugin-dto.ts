@@ -67,6 +67,16 @@ export const PluginCategorySchema = z.object({
 const ExtensionListSchema = z.array(z.string().regex(/^(?:\.[a-z0-9]+)+$/));
 const MimeTypeListSchema = z.array(z.string().min(3).max(255));
 
+/** A shortcut that a plugin names for a viewer, a page or a screen (API 6.5), with the keys it begins with. */
+export const PluginShortcutSchema = z.object({
+  id: z.string().min(1),
+  title: z.string().min(1),
+  keys: z.array(z.string().min(1)),
+});
+
+/** Absent when it names none. */
+const PluginShortcutsSchema = z.array(PluginShortcutSchema).optional();
+
 /**
  * A viewer page the plugin contributes (brief 8.7, M5 L5): shown in a sandboxed iframe for the
  * files it matches by file type id, extension or MIME type. `page` is a file of the plugin's,
@@ -81,6 +91,7 @@ export const PluginViewerSchema = z.object({
   mimeTypes: MimeTypeListSchema,
   /** The page works on touch layouts (`mobile` in the manifest). */
   mobile: z.boolean(),
+  shortcuts: PluginShortcutsSchema,
 });
 
 /** A page of the plugin's own, shown in a tab when a command names it (ADR-0038). */
@@ -90,6 +101,7 @@ export const PluginPageSchema = z.object({
   page: z.string().min(1),
   /** The page works on touch layouts (`mobile` in the manifest). */
   mobile: z.boolean(),
+  shortcuts: PluginShortcutsSchema,
 });
 
 /** A file type with its icon (OQ-7): sanitised SVG markup drawn as a CSS mask, never as markup. */
@@ -152,13 +164,11 @@ export const PluginColumnSchema = z.object({
   type: z.enum(["text", "number", "date", "badge"]),
 });
 
-/** A described screen, with the shortcuts that its plugin names (API 6.5); absent when it names none. */
+/** A described screen. */
 export const PluginScreenSchema = z.object({
   id: z.string().min(1),
   title: z.string().min(1),
-  shortcuts: z
-    .array(z.object({ id: z.string().min(1), title: z.string().min(1), keys: z.array(z.string().min(1)) }))
-    .optional(),
+  shortcuts: PluginShortcutsSchema,
 });
 
 export const PluginSchema = z.object({

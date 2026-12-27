@@ -29,6 +29,7 @@ const OPTION = {
   pluginId: "board",
   pluginVersion: "1.0.0",
   page: "p.html",
+  shortcuts: [],
 };
 const PLUGIN = {
   id: "board",

@@ -457,10 +457,15 @@ describe("FrameHost", () => {
 
   it("starts a page with what changed while it loaded", () => {
     const { host, posted } = setup();
-    host.contextChanged({ locale: "cs", appKeys: ["F4"], ...HERE });
+    host.contextChanged({ locale: "cs", appKeys: ["F4"], shortcuts: { find: ["F7"] }, ...HERE });
     expect(posted).toEqual([]);
     host.receive({ type: "ready", protocolVersion: 2 });
-    expect(posted[0]).toMatchObject({ type: "init", locale: "cs", appKeys: ["F4"] });
+    expect(posted[0]).toMatchObject({
+      type: "init",
+      locale: "cs",
+      appKeys: ["F4"],
+      shortcuts: { find: ["F7"] },
+    });
   });
 
   it("forwards only the keys the app announced, and hands focus back", () => {

@@ -10,7 +10,9 @@ break things, which "Breaking changes" then names first; a new patch version (0.
 ### Added
 
 - Plugins can name keyboard shortcuts for the screens that fdash draws. They are in the settings under "Keyboard shortcuts" beside those of fdash, where you can change them, also for the phone alone, and give keys to those that begin without any. A button shows its keys in its tooltip.
+- The keys of the PDF viewer and the image viewer are in the settings, too, where you can change them. Space, and the arrows in a picture, stay as they are.
 - For plugin authors (plugin API 0.6.3): `contributes.screens[].shortcuts` in the manifest, `shortcut` at a button or a check box, `shortcuts` beside the view of a screen, and `focus(label)`, which puts the focus into a field, unless the user is typing in another one.
+- For plugin authors (plugin API 0.6.3): viewers and pages name shortcuts in the manifest, too. The page says what they do with `page.onShortcut(name, handler)`, and `showShortcut` shows their keys at a button. Two shortcuts of one viewer, page or screen with the same first key are refused.
 
 ### Changed
 

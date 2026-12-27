@@ -3,8 +3,9 @@
 use fdash_application::plugins::{
     ColumnType, ManifestColumn, ManifestCommand, ManifestContentRule, ManifestFileType,
     ManifestIcon, ManifestMagic, ManifestOperation, ManifestPage, ManifestRendition,
-    ManifestVfsProvider, ManifestViewer, PluginCommandPlacement, PluginDownloadRole,
-    PluginHostOffer, PluginManifestInfo, PluginRuntime, check_manifest, incompatibility,
+    ManifestScreen, ManifestShortcut, ManifestVfsProvider, ManifestViewer, PluginCommandPlacement,
+    PluginDownloadRole, PluginHostOffer, PluginManifestInfo, PluginRuntime, check_manifest,
+    incompatibility,
 };
 use fdash_application::ports::PluginHelloAnswer;
 use fdash_application::testing::test_manifest;
@@ -86,6 +87,33 @@ fn refuses_ids_declared_twice_and_file_types_that_match_nothing() {
 }
 
 #[test]
+fn takes_no_shortcut_and_no_key_twice_in_one_viewer_page_or_screen() {
+    let shortcut = |id: &str, keys: &[&str]| ManifestShortcut {
+        id: id.to_owned(),
+        title: "Do it".into(),
+        keys: keys.iter().map(|key| (*key).into()).collect(),
+    };
+    let screen = |name: &str, shortcuts| ManifestScreen {
+        id: format!("acme-zip.{name}"),
+        title: "List".into(),
+        shortcuts,
+    };
+    let find = shortcut("find", &["Ctrl+F", "F7"]);
+    let next = shortcut("next", &["F7"]);
+    let found = problems(|manifest| {
+        manifest.capabilities.uses = names(&["screens"]);
+        let list = vec![find.clone(), next.clone(), shortcut("find", &[])];
+        // Two screens may have the same keys.
+        manifest.contributes.screens = vec![screen("list", list), screen("other", vec![next])];
+    });
+    let expected = [
+        "shortcuts 'find' and 'next' of 'acme-zip.list' both begin with the key 'F7'",
+        "shortcut 'find' of 'acme-zip.list' is declared twice",
+    ];
+    assert_eq!(found, expected);
+}
+
+#[test]
 fn needs_every_page_in_a_folder_of_its_own() {
     let at = |page: &str| {
         problems(|manifest| {
@@ -97,6 +125,7 @@ fn needs_every_page_in_a_folder_of_its_own() {
                 extensions: names(&[".zip"]),
                 mime_types: Vec::new(),
                 mobile: true,
+                shortcuts: Vec::new(),
             }];
         })
     };
@@ -115,6 +144,7 @@ fn takes_pages_with_their_capability_and_commands_that_open_them() {
                 title: "Organize".into(),
                 page: page.to_owned(),
                 mobile: true,
+                shortcuts: Vec::new(),
             }];
             manifest.contributes.commands = vec![ManifestCommand {
                 id: "acme-zip.open".to_owned(),

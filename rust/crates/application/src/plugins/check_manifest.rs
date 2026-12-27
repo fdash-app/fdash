@@ -1,10 +1,12 @@
 //! The rules of a manifest that a schema cannot state.
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 
 use fdash_domain::{CONTENT_PROBE_BYTES, OutputKind, VersionRange, satisfies_range};
 
-use super::{ManifestContentRule, PluginHostOffer, PluginManifestInfo, PluginRuntime};
+use super::{
+    ManifestContentRule, PluginContributions, PluginHostOffer, PluginManifestInfo, PluginRuntime,
+};
 
 /// Rules of a manifest a schema cannot state, checked after parsing (brief 8.2, 8.9, ADR-0020):
 /// qualified contribution ids carry the plugin id as prefix and are unique per kind; the range of
@@ -177,11 +179,7 @@ fn check_pages(manifest: &PluginManifestInfo, problems: &mut Vec<String>) {
     if !contributes.screens.is_empty() && !names_capability(manifest, "screens") {
         problems.push("screens are declared without the capability screens".to_owned());
     }
-    for screen in &contributes.screens {
-        let ids = screen.shortcuts.iter().map(|shortcut| shortcut.id.as_str());
-        let kind = format!("screen '{}' shortcut", screen.id);
-        check_unique(&kind, ids, problems);
-    }
+    check_shortcuts(contributes, problems);
     for command in &contributes.commands {
         if let Some(page) = &command.page
             && !contributes.pages.iter().any(|own| own.id == *page)
@@ -211,6 +209,34 @@ fn check_api(manifest: &PluginManifestInfo, offer: &PluginHostOffer, problems: &
         problems.push(format!(
             "requires plugin API {range}; this fdash implements {versions}"
         ));
+    }
+}
+
+/// Two of the same name or with the same first key. The keys of a viewer hold by its id, which a page or a screen may have too.
+fn check_shortcuts(contributes: &PluginContributions, problems: &mut Vec<String>) {
+    let viewers = contributes.viewers.iter();
+    let pages = contributes.pages.iter();
+    let screens = contributes.screens.iter();
+    let places = viewers
+        .map(|viewer| (&viewer.id, &viewer.shortcuts))
+        .chain(pages.map(|page| (&page.id, &page.shortcuts)))
+        .chain(screens.map(|screen| (&screen.id, &screen.shortcuts)));
+    let mut names = HashSet::new();
+    let mut name_of = HashMap::new();
+    for (place, shortcut) in places.flat_map(|(id, own)| own.iter().map(move |each| (id, each))) {
+        let id = &shortcut.id;
+        if !names.insert((place, id)) {
+            problems.push(format!("shortcut '{id}' of '{place}' is declared twice"));
+        }
+        for key in &shortcut.keys {
+            let other = *name_of.entry((place, key)).or_insert(id);
+            if other != id {
+                let key = key.to_string_lossy();
+                problems.push(format!(
+                    "shortcuts '{other}' and '{id}' of '{place}' both begin with the key '{key}'"
+                ));
+            }
+        }
     }
 }
 

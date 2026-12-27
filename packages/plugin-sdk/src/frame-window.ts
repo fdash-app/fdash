@@ -6,7 +6,12 @@ export interface FrameKeyEvent {
   readonly altKey: boolean;
   readonly shiftKey: boolean;
   readonly metaKey: boolean;
+  /** Where the focus is: a field keeps what is typed into it. */
+  readonly target?: unknown;
+  /** Letters are being put together, as in Japanese. */
+  readonly isComposing?: boolean;
   preventDefault(): void;
+  stopImmediatePropagation?(): void;
 }
 
 /** Something dragged over the page; a DOM `DragEvent` has these fields. */

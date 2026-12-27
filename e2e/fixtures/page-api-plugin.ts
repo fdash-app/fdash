@@ -34,6 +34,7 @@ const MANIFEST = {
         page: "ui/index.html",
         extensions: [".api"],
         mobile: false,
+        shortcuts: [{ id: "find", title: "Find in the API", keys: ["Ctrl+F"] }],
       },
     ],
     pages: [{ id: "e2e-api.page", title: "Page API", page: "ui/index.html", mobile: false }],

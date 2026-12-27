@@ -21,6 +21,7 @@ export {
 export { pageKeys } from "./page-keys.ts";
 export {
   type PluginShortcut,
+  pageShortcuts,
   pluginShortcuts,
   shortcutId,
   shortcutKeymap,

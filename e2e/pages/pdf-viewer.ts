@@ -137,6 +137,16 @@ export class PdfViewerPage {
     return this.#frame.getByRole("button", { name, exact: true });
   }
 
+  /** The keys that a button tells screen readers; the first one also stands in its tooltip. */
+  async expectKeys(name: "Next page" | "Zoom in" | "Find", keys: string): Promise<void> {
+    await expect(this.button(name)).toHaveAttribute("aria-keyshortcuts", keys);
+  }
+
+  /** Puts the focus on the pages. */
+  async focus(): Promise<void> {
+    await this.#frame.getByRole("main").focus();
+  }
+
   /** A key pressed in the page (its pages have the focus from the start). */
   async press(key: string): Promise<void> {
     await expect(new Viewers(this.#page).frameElement(this.#fileName, TITLE)).toBeFocused();

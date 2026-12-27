@@ -305,6 +305,7 @@ fn serves_the_folders_of_the_pages_of_an_enabled_plugin() {
         extensions: Vec::new(),
         mime_types: Vec::new(),
         mobile: false,
+        shortcuts: Vec::new(),
     };
     pages.contributes.viewers = vec![
         viewer("pages.a", "dist/ui/a.html"),
@@ -315,6 +316,7 @@ fn serves_the_folders_of_the_pages_of_an_enabled_plugin() {
         title: "C".into(),
         page: "panel/c.html".to_owned(),
         mobile: false,
+        shortcuts: Vec::new(),
     }];
     let packages = [
         discovered(pages, PluginSource::Builtin),

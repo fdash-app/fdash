@@ -152,6 +152,14 @@ fn each<T, U>(items: Vec<T>, map: impl FnMut(T) -> U) -> Vec<U> {
     items.into_iter().map(map).collect()
 }
 
+fn shortcuts(from: Option<Vec<dto::ShortcutContribution>>) -> Vec<ManifestShortcut> {
+    each(from.unwrap_or_default(), |shortcut| ManifestShortcut {
+        id: shortcut.id,
+        title: shortcut.title,
+        keys: shortcut.keys,
+    })
+}
+
 fn contributions(from: dto::PluginManifestContributes) -> PluginContributions {
     PluginContributions {
         commands: each(from.commands, command),
@@ -205,23 +213,19 @@ fn contributions(from: dto::PluginManifestContributes) -> PluginContributions {
             extensions: viewer.extensions,
             mime_types: viewer.mime_types,
             mobile: viewer.mobile,
+            shortcuts: shortcuts(viewer.shortcuts),
         }),
         pages: each(from.pages, |page| ManifestPage {
             id: page.id,
             title: page.title,
             page: text(&page.page),
             mobile: page.mobile,
+            shortcuts: shortcuts(page.shortcuts),
         }),
         screens: each(from.screens.unwrap_or_default(), |screen| ManifestScreen {
             id: screen.id,
             title: screen.title,
-            shortcuts: each(screen.shortcuts.unwrap_or_default(), |shortcut| {
-                ManifestShortcut {
-                    id: shortcut.id,
-                    title: shortcut.title,
-                    keys: shortcut.keys,
-                }
-            }),
+            shortcuts: shortcuts(screen.shortcuts),
         }),
         settings: from.settings.map(from_form_schema),
     }

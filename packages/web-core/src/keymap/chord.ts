@@ -1,53 +1,12 @@
-import { chordCode } from "@fdash-app/contracts";
+import { isCharacterChord, type KeyInput } from "@fdash-app/contracts";
 
 /**
  * Key chords (brief 11.4): matched on the letter a key types, else on its place (`chordCode`), written in canonical
  * form, modifiers in the order Ctrl, Alt, Shift, Meta, then the key (`Alt+F5`, `Ctrl+Shift+K`), so
- * equal chords are equal strings (the same form as `KeyChordSchema` in plugin manifests).
+ * equal chords are equal strings (the same form as `KeyChordSchema` in plugin manifests). What a press is stands in
+ * contracts, as the pages of plugins ask it too; here is what the keymap adds.
  */
-
-/** What a chord is built from; `KeyboardEvent` has these fields. */
-export interface KeyInput {
-  readonly code: string;
-  readonly key: string;
-  readonly ctrlKey: boolean;
-  readonly altKey: boolean;
-  readonly shiftKey: boolean;
-  readonly metaKey: boolean;
-}
-
-const MODIFIER_CODES = new Set([
-  "ControlLeft",
-  "ControlRight",
-  "AltLeft",
-  "AltRight",
-  "ShiftLeft",
-  "ShiftRight",
-  "MetaLeft",
-  "MetaRight",
-  "OSLeft",
-  "OSRight",
-]);
-
-/** The key part of a chord: `KeyA` is `A`, `Digit1` is `1`; every other code stays as it is. */
-export function keyName(code: string): string {
-  if (/^Key[A-Z]$/.test(code)) return code.slice(3);
-  if (/^Digit[0-9]$/.test(code)) return code.slice(5);
-  return code;
-}
-
-/** The canonical chord of a key press; `null` for a modifier pressed alone or an unknown key. */
-export function chordOf(input: KeyInput): string | null {
-  const code = chordCode(input);
-  if (code === "" || MODIFIER_CODES.has(code)) return null;
-  const parts: string[] = [];
-  if (input.ctrlKey) parts.push("Ctrl");
-  if (input.altKey) parts.push("Alt");
-  if (input.shiftKey) parts.push("Shift");
-  if (input.metaKey) parts.push("Meta");
-  parts.push(keyName(code));
-  return parts.join("+");
-}
+export { characterOf, chordOf, isCharacterChord, type KeyInput, keyName } from "@fdash-app/contracts";
 
 /** The keys a browser moves the focus with: a command has them only where it can run. */
 export const FOCUS_CHORDS: ReadonlySet<string> = new Set(["Tab", "Shift+Tab"]);
@@ -77,22 +36,6 @@ const NAMED_KEYS = new Set([
   ...["NumpadAdd", "NumpadSubtract", "NumpadMultiply", "NumpadDivide", "NumpadDecimal", "NumpadEnter"],
   ...Array.from({ length: 10 }, (_, index) => `Numpad${index}`),
 ]);
-
-/**
- * Whether a binding is a character rather than a key chord (owner decision 2026-12-21, `*` inverts
- * the selection): one printable character that is not a letter, digit or space, matched on the
- * character a key press types (`KeyboardEvent.key`) without Ctrl, Alt or Meta, so `*` works from
- * Shift+8 on a US keyboard, from the numpad and from any layout that has it somewhere else.
- */
-export function isCharacterChord(text: string): boolean {
-  return [...text].length === 1 && /^[^\p{L}\p{N}\p{M}\s]$/u.test(text);
-}
-
-/** The character binding a key press types (`isCharacterChord`), or `null`. */
-export function characterOf(input: KeyInput): string | null {
-  if (input.ctrlKey || input.altKey || input.metaKey) return null;
-  return isCharacterChord(input.key) ? input.key : null;
-}
 
 /**
  * Brings a chord written by a person (`shift+ctrl+a`) into canonical form (`Ctrl+Shift+A`); `null`

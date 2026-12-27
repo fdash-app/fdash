@@ -1,5 +1,5 @@
 /** What the host of a page is made with. */
-import type { HostToFrame, ViewState } from "@fdash-app/contracts";
+import type { HostToFrame, ShortcutKeys, ViewState } from "@fdash-app/contracts";
 import type { DeviceKind } from "../settings/device-kind.ts";
 import type { FrameCalls } from "./frame-calls.ts";
 
@@ -14,6 +14,8 @@ export interface FrameStart {
   readonly locale: string;
   /** Shortcuts the app owns; the page forwards them (`key`). Canonical chords. */
   readonly appKeys: readonly string[];
+  /** The keys that the shortcuts of the page's manifest have; absent when it names none. */
+  readonly shortcuts?: ShortcutKeys;
   /** The kind of device: whose settings hold here (ADR-0053). */
   readonly device: DeviceKind;
   /** The page is on the screen, not behind another tab (ADR-0052). */
@@ -28,7 +30,7 @@ export interface FrameStart {
 }
 
 /** Where the page is now: what `init` tells of it may change later. */
-export type FrameSituation = Pick<FrameStart, "locale" | "appKeys" | "device" | "shown">;
+export type FrameSituation = Pick<FrameStart, "locale" | "appKeys" | "shortcuts" | "device" | "shown">;
 
 /** What may change while the page is open: its situation and the plugin's settings. */
 export interface FrameContext extends FrameSituation {

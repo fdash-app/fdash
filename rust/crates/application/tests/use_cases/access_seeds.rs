@@ -136,6 +136,7 @@ fn plugin() -> PluginManifestInfo {
             extensions: vec![".txt".to_owned()],
             mime_types: Vec::new(),
             mobile: true,
+            shortcuts: Vec::new(),
         }],
         screens: vec![ManifestScreen {
             id: SCREEN.to_owned(),

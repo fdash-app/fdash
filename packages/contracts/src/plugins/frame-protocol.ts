@@ -6,6 +6,7 @@ import { JobProgressSchema, JobStatusSchema } from "../jobs.ts";
 import { KeyChordSchema } from "./manifest.ts";
 import { PageDataKeySchema } from "./page-data.ts";
 import { FormValuesSchema } from "./plugin-settings-dto.ts";
+import { ShortcutKeysSchema } from "./shortcuts.ts";
 import { ViewStateSchema } from "./view-state.ts";
 
 /**
@@ -272,6 +273,11 @@ const PAGE_SITUATION = {
   device: z.string().min(1).optional(),
   /** Whether the page is on the screen, not behind another tab (ADR-0052). */
   shown: z.boolean().optional(),
+  /**
+   * The keys that the shortcuts of the page's manifest have now (plugin API 0.6.3), all of them, also those without a key. The SDK
+   * finds which one was pressed; the page hears its name. Absent when the manifest names none.
+   */
+  shortcuts: ShortcutKeysSchema.optional(),
 };
 
 export const HostToFrameSchema = z.discriminatedUnion("type", [
@@ -331,7 +337,7 @@ export const HostToFrameSchema = z.discriminatedUnion("type", [
   /**
    * Something `init` or `settings.get` said has changed while the page lives on (a tab may stay open for
    * hours). The message is the whole context as it is now, not what changed: the language, the keys
-   * fdash owns, the kind of device, whether the page is shown and, for a page that uses `frame.settings`, its plugin's settings (absent only when
+   * fdash owns, the kind of device, whether the page is shown, the keys of its shortcuts and, for a page that uses `frame.settings`, its plugin's settings (absent only when
    * fdash could not read them). A page built for a plugin API that does not know the message drops it; no
    * capability announces it, as the page asks for nothing and cannot do otherwise without it.
    */

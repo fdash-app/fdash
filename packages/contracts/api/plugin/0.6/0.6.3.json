@@ -1082,6 +1082,9 @@
           },
           "shown": {
             "type": "boolean"
+          },
+          "shortcuts": {
+            "$ref": "#/types/ShortcutKeys"
           }
         },
         "required": ["type", "protocolVersion", "token", "pluginId", "slot", "theme", "locale", "appKeys"]
@@ -1125,6 +1128,9 @@
           },
           "shown": {
             "type": "boolean"
+          },
+          "shortcuts": {
+            "$ref": "#/types/ShortcutKeys"
           }
         },
         "required": ["type", "locale", "appKeys"]
@@ -3072,6 +3078,9 @@
                     },
                     "mobile": {
                       "type": "boolean"
+                    },
+                    "shortcuts": {
+                      "$ref": "#/types/ShortcutList"
                     }
                   },
                   "required": ["id", "title", "page", "mobile"],
@@ -3098,6 +3107,9 @@
                     },
                     "mobile": {
                       "type": "boolean"
+                    },
+                    "shortcuts": {
+                      "$ref": "#/types/ShortcutList"
                     }
                   },
                   "required": ["id", "title", "page", "mobile"],
@@ -3118,11 +3130,7 @@
                       "minLength": 1
                     },
                     "shortcuts": {
-                      "maxItems": 100,
-                      "type": "array",
-                      "items": {
-                        "$ref": "#/types/ShortcutContribution"
-                      }
+                      "$ref": "#/types/ShortcutList"
                     }
                   },
                   "required": ["id", "title"],
@@ -3360,6 +3368,13 @@
         "required": ["type", "properties"],
         "additionalProperties": false
       },
+      "ShortcutList": {
+        "maxItems": 100,
+        "type": "array",
+        "items": {
+          "$ref": "#/types/ShortcutContribution"
+        }
+      },
       "ShortcutContribution": {
         "type": "object",
         "properties": {
@@ -3377,7 +3392,7 @@
             "type": "array",
             "items": {
               "type": "string",
-              "pattern": "^(?!(?:Escape|Tab|Shift\\+Tab|Enter|NumpadEnter|Space|ContextMenu|Shift\\+F10|Alt\\+F10)$)(?:Ctrl\\+)?(?:Alt\\+)?(?:Shift\\+)?(?:Meta\\+)?[^+\\s]+$"
+              "pattern": "^(?!(?:Escape|Tab|Shift\\+Tab|Enter|NumpadEnter|Space|ContextMenu|Shift\\+F10|Alt\\+F10)$)(?:(?:Ctrl\\+)?(?:Alt\\+)?(?:Shift\\+)?(?:Meta\\+)?[^+\\s]+|\\+)$"
             }
           }
         },
@@ -3672,6 +3687,20 @@
           }
         },
         "required": ["format", "value"]
+      },
+      "ShortcutKeys": {
+        "type": "object",
+        "propertyNames": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9]{0,63}$"
+        },
+        "additionalProperties": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
       },
       "FormValues": {
         "type": "object",

@@ -162,22 +162,32 @@ describe("plugin manifest", () => {
     ).toBe(false);
   });
 
-  it("names the shortcuts of a screen, with keys that may be missing and never those fdash keeps", () => {
-    const named = (shortcut: object) =>
-      accepts(
-        withContributions({
-          screens: [
-            {
-              id: "movie-organizer.films",
-              title: "Films",
-              shortcuts: [{ id: "find", title: "Find", ...shortcut }],
-            },
-          ],
-        }),
+  it("names the shortcuts of viewers, pages and screens, with keys that may be missing and never those fdash keeps", () => {
+    const named = (shortcut: object) => {
+      const films = {
+        ...{ id: "movie-organizer.films", title: "Films" },
+        shortcuts: [{ id: "find", title: "Find", ...shortcut }],
+      };
+      const page = { ...films, page: "ui/films.html", mobile: true };
+      const [first, ...others] = [{ screens: [films] }, { viewers: [page] }, { pages: [page] }].map((kind) =>
+        accepts(withContributions(kind)),
       );
-    for (const keys of [undefined, [], ["Ctrl+F"], ["N", "Alt+ArrowUp", "F3"]])
+      expect(others).toEqual([first, first]);
+      return first;
+    };
+    for (const keys of [undefined, [], ["Ctrl+F"], ["N", "Alt+ArrowUp", "F3"], ["+", "="]])
       expect(named(keys === undefined ? {} : { keys }), String(keys)).toBe(true);
-    for (const key of ["Escape", "Tab", "Shift+Tab", "Enter", "Space", "Shift+F10", "ctrl+f", "Ctrl+"])
+    for (const key of [
+      "Escape",
+      "Tab",
+      "Shift+Tab",
+      "Enter",
+      "Space",
+      "Shift+F10",
+      "ctrl+f",
+      "Ctrl+",
+      "Ctrl++",
+    ])
       expect(named({ keys: [key] }), key).toBe(false);
     for (const id of ["undo", "redo", "done", "find it", "a.b"]) expect(named({ id }), id).toBe(false);
   });

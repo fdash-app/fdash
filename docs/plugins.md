@@ -218,11 +218,19 @@ default; arrays default to empty.
 | `contributes.viewers[].extensions`                 |          | Extensions it opens.                                                                                                                                                                                                                               |
 | `contributes.viewers[].mimeTypes`                  |          | MIME types it opens, `text/*` allowed.                                                                                                                                                                                                             |
 | `contributes.viewers[].mobile`                     | yes      | Whether the page works on touch screens; `false` hides it on phones.                                                                                                                                                                               |
+| `contributes.viewers[].shortcuts`                  |          | The shortcuts of its page, at most 100 ([Shortcuts](#shortcuts)).                                                                                                                                                                                  |
+| `contributes.viewers[].shortcuts[].id`             | yes      | The name that the code uses: letters and digits. `undo`, `redo` and `done` are fdash's.                                                                                                                                                            |
+| `contributes.viewers[].shortcuts[].title`          | yes      | What the settings call it.                                                                                                                                                                                                                         |
+| `contributes.viewers[].shortcuts[].keys`           |          | The keys it begins with; without them the user sets some, or it has none.                                                                                                                                                                          |
 | `contributes.pages`                                |          | Pages that open in tabs of their own ([Pages in tabs](#pages-in-tabs)). They need the capability `frame.tab`.                                                                                                                                      |
 | `contributes.pages[].id`                           | yes      | `<plugin id>.<name>`.                                                                                                                                                                                                                              |
 | `contributes.pages[].title`                        | yes      | The name of the tab and of the page's frame.                                                                                                                                                                                                       |
 | `contributes.pages[].page`                         | yes      | The built HTML page, in a folder of its own (`dist/ui/index.html`).                                                                                                                                                                                |
 | `contributes.pages[].mobile`                       | yes      | Whether the page works on touch screens; `false` disables its commands there.                                                                                                                                                                      |
+| `contributes.pages[].shortcuts`                    |          | The shortcuts of its page, at most 100 ([Shortcuts](#shortcuts)).                                                                                                                                                                                  |
+| `contributes.pages[].shortcuts[].id`               | yes      | The name that the code uses: letters and digits. `undo`, `redo` and `done` are fdash's.                                                                                                                                                            |
+| `contributes.pages[].shortcuts[].title`            | yes      | What the settings call it.                                                                                                                                                                                                                         |
+| `contributes.pages[].shortcuts[].keys`             |          | The keys it begins with; without them the user sets some, or it has none.                                                                                                                                                                          |
 | `contributes.screens`                              |          | Screens that fdash draws from a description ([Described screens](#described-screens)). They need the capability `screens`.                                                                                                                         |
 | `contributes.screens[].id`                         | yes      | `<plugin id>.<name>`; a command opens it with `page`.                                                                                                                                                                                              |
 | `contributes.screens[].title`                      | yes      | The name of the tab.                                                                                                                                                                                                                               |
@@ -711,6 +719,7 @@ const { url } = await page.fileUrl(file.path); // short-lived capability URL, su
 const response = await fetch(url);
 page.onContext(({ locale, settings, shown }) => apply(locale, settings, shown)); // all of it, when a part changed
 const isPhone = page.device === "phone"; // anything else: treat it as a computer
+page.onShortcut("find", () => openFind()); // a shortcut that the manifest names for this viewer or page
 page.onFocus(() => element.focus());
 page.giveBackFocus();
 await page.showing(otherPath); // viewer moved to another file of its folder
@@ -1107,7 +1116,7 @@ else of the footer is drawn as the main one.
 ### Shortcuts
 
 A plugin names its shortcuts and says which keys they begin with. fdash lists them in the settings beside its own, where the user can set others, also for the
-phone alone, and tells you only the name of what was pressed (plugin API 0.6.3). They stand at the screen in the manifest:
+phone alone, and tells you only the name of what was pressed (plugin API 0.6.3). They stand at the screen, the viewer or the page in the manifest:
 
 ```jsonc
 "screens": [{
@@ -1149,15 +1158,30 @@ const notes = screen(({ focus }) => {
 - `undo`, `redo` and `done` are shortcuts of fdash (Ctrl+Z, Ctrl+Y or Ctrl+Shift+Z, Ctrl+Enter), so use the names without the manifest. `done` presses the main
   button when nothing has that name. The manifest cannot declare them.
 - Keys are written as `Ctrl+Shift+F`, `Alt+ArrowUp`, `F3` or `N`: the modifiers in the order Ctrl, Alt, Shift, Meta. A letter is the key that types it on the
-  keyboard of the user. The browser keeps some keys, such as Ctrl+W and Ctrl+T; do not begin with those.
+  keyboard of the user, and so is a sign alone, such as `+` or `*`. A digit is the place of its key; the one beside the letters is `0`, the other one `Numpad0`. On a Mac Cmd is `Meta`. The browser keeps some keys, such as Ctrl+W and Ctrl+T; do not begin with those.
 - **Who gets a key**: a field with the focus keeps what is typed and what edits its text (with Ctrl: A, C, V, X, Y and Z), so a shortcut without Ctrl, Alt or a
   function key does not work there. A few keys are always fdash's and refused in the manifest: Escape, Tab, Shift+Tab, Enter, Space, the menu key, Shift+F10 and Alt+F10.
   Then come tables and cards with the keys they walk with, then your shortcuts, then the digits 1 to 9 of cards pressed elsewhere in the screen, then the shortcuts of
   fdash.
-- Shortcuts work while the focus is in the screen, also after your view disabled or removed the element that had it. Two screens may use the same keys.
+- Shortcuts work while the focus is in the screen, also after your view disabled or removed the element that had it. Two screens may use the same keys, but two shortcuts of one screen that begin with the same key are refused.
 - `await focus(label)` puts the focus into a field once and selects its text: a field that the same handler brings into the view, too. It throws when there is no
   such field that can be used, and does nothing when the user went on to something else, or into a text field after what your code answers.
-- Pages in a frame, viewers among them, cannot name shortcuts yet; they handle their keys themselves.
+
+A page in a frame, a viewer too, names them the same way and says what they do. There are no elements that fdash could press, so each has a handler:
+
+```ts
+import { showShortcut } from "@fdash-app/plugin-sdk/web";
+
+page.onShortcut("find", () => openFind());
+page.onShortcut("matchCase", () => (isFinding ? toggleCase() : false)); // false: not now, the press goes on
+showShortcut(page, findButton, "find"); // title "Find" becomes "Find (Ctrl+F)", also after the user changed the key
+```
+
+- The keys, who gets them and `undo`, `redo` and `done` are as above; the SDK decides it in the page. What a handler took reaches neither the page's own
+  `keydown` listeners nor fdash. Without a handler, or when it answers `false`, the browser and fdash get the press. A held key calls the handler again and again.
+- Never write a key into the page: it may be another one tomorrow. `page.shortcut(name)` has `text` for a tooltip and `aria` for `aria-keyshortcuts` where
+  `showShortcut` does not fit; ask it again in `page.onContext`.
+- Listen to `keydown` yourself only for what depends on the place of the focus, such as Enter in a field, arrows in a list or Escape in a dialog.
 
 ### Tables
 

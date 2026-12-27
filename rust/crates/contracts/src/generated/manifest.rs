@@ -521,6 +521,7 @@ pub struct PluginManifestContributesViewersItem {
     pub extensions: Vec<String>,
     pub mime_types: Vec<String>,
     pub mobile: bool,
+    pub shortcuts: Option<shortcuts::ShortcutList>,
 }
 
 wire_object!(PluginManifestContributesViewersItem = PLUGIN_MANIFEST_CONTRIBUTES_VIEWERS_ITEM_SCHEMA, [], {
@@ -531,6 +532,7 @@ wire_object!(PluginManifestContributesViewersItem = PLUGIN_MANIFEST_CONTRIBUTES_
     or_default extensions "extensions" ("[]"),
     or_default mime_types "mimeTypes" ("[]"),
     required mobile "mobile",
+    optional shortcuts "shortcuts",
 });
 
 pub static PLUGIN_MANIFEST_CONTRIBUTES_VIEWERS_ITEM_SCHEMA: Schema = Schema::Object { others: OtherFields::Refused, fields: &[
@@ -541,6 +543,7 @@ pub static PLUGIN_MANIFEST_CONTRIBUTES_VIEWERS_ITEM_SCHEMA: Schema = Schema::Obj
     Field { name: "extensions", required: false, schema: &Schema::List { item: &Schema::Text { format: None, checks: &[TextCheck::Pattern { pattern: &PATTERN_10, message: Some("Lower-case extension with dot expected") }] }, checks: &[] } },
     Field { name: "mimeTypes", required: false, schema: &Schema::List { item: &Schema::Text { format: None, checks: &[TextCheck::Pattern { pattern: &PATTERN_11, message: None }] }, checks: &[] } },
     Field { name: "mobile", required: true, schema: &Schema::Bool },
+    Field { name: "shortcuts", required: false, schema: &shortcuts::SHORTCUT_LIST_SCHEMA },
 ] };
 
 #[derive(Debug, Clone, PartialEq)]
@@ -549,6 +552,7 @@ pub struct PluginManifestContributesPagesItem {
     pub title: WireText,
     pub page: WireText,
     pub mobile: bool,
+    pub shortcuts: Option<shortcuts::ShortcutList>,
 }
 
 wire_object!(PluginManifestContributesPagesItem = PLUGIN_MANIFEST_CONTRIBUTES_PAGES_ITEM_SCHEMA, [], {
@@ -556,6 +560,7 @@ wire_object!(PluginManifestContributesPagesItem = PLUGIN_MANIFEST_CONTRIBUTES_PA
     required title "title",
     required page "page",
     required mobile "mobile",
+    optional shortcuts "shortcuts",
 });
 
 pub static PLUGIN_MANIFEST_CONTRIBUTES_PAGES_ITEM_SCHEMA: Schema = Schema::Object { others: OtherFields::Refused, fields: &[
@@ -563,13 +568,14 @@ pub static PLUGIN_MANIFEST_CONTRIBUTES_PAGES_ITEM_SCHEMA: Schema = Schema::Objec
     Field { name: "title", required: true, schema: &Schema::Text { format: None, checks: &[TextCheck::Length(LengthCheck { bound: Bound::Min, limit: 1, message: None })] } },
     Field { name: "page", required: true, schema: &Schema::Text { format: None, checks: &[TextCheck::Pattern { pattern: &PATTERN_13, message: Some("Relative .html path expected") }] } },
     Field { name: "mobile", required: true, schema: &Schema::Bool },
+    Field { name: "shortcuts", required: false, schema: &shortcuts::SHORTCUT_LIST_SCHEMA },
 ] };
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct PluginManifestContributesScreensItem {
     pub id: String,
     pub title: WireText,
-    pub shortcuts: Option<Vec<shortcuts::ShortcutContribution>>,
+    pub shortcuts: Option<shortcuts::ShortcutList>,
 }
 
 wire_object!(PluginManifestContributesScreensItem = PLUGIN_MANIFEST_CONTRIBUTES_SCREENS_ITEM_SCHEMA, [], {
@@ -581,7 +587,7 @@ wire_object!(PluginManifestContributesScreensItem = PLUGIN_MANIFEST_CONTRIBUTES_
 pub static PLUGIN_MANIFEST_CONTRIBUTES_SCREENS_ITEM_SCHEMA: Schema = Schema::Object { others: OtherFields::Refused, fields: &[
     Field { name: "id", required: true, schema: &Schema::Text { format: None, checks: &[TextCheck::Pattern { pattern: &PATTERN_7, message: None }] } },
     Field { name: "title", required: true, schema: &Schema::Text { format: None, checks: &[TextCheck::Length(LengthCheck { bound: Bound::Min, limit: 1, message: None })] } },
-    Field { name: "shortcuts", required: false, schema: &Schema::List { item: &shortcuts::SHORTCUT_CONTRIBUTION_SCHEMA, checks: &[LengthCheck { bound: Bound::Max, limit: 100, message: None }] } },
+    Field { name: "shortcuts", required: false, schema: &shortcuts::SHORTCUT_LIST_SCHEMA },
 ] };
 
 #[derive(Debug, Clone, PartialEq)]

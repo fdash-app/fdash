@@ -5,10 +5,10 @@ import { z } from "zod";
  * keys in fdash, and the plugin only ever hears the name.
  */
 
-/** What a plugin calls a shortcut, in its manifest and in its screens. */
+/** What a plugin calls a shortcut, in its manifest, its screens and its pages. */
 export const SHORTCUT_NAME_PATTERN = /^[A-Za-z][A-Za-z0-9]{0,63}$/;
 
-/** Names with keys of the system, which every screen may use without its manifest. */
+/** Names with keys of the system, which every screen and page may use without its manifest. */
 export const OWN_SHORTCUTS = ["undo", "redo", "done"] as const;
 
 /**
@@ -29,17 +29,22 @@ export const KEPT_CHORDS: readonly string[] = [
 
 const anyOf = (texts: readonly string[]) => texts.map((text) => text.replace("+", "\\+")).join("|");
 
-/** A key chord in canonical form (`KeyChordSchema`) that is none of {@link KEPT_CHORDS}. */
+/**
+ * A key chord in canonical form (`KeyChordSchema`) that is none of {@link KEPT_CHORDS}, or a sign alone (`*`, `+`), which is
+ * whatever key types it (`isCharacterChord`).
+ */
 const ShortcutKeySchema = z
   .string()
   .regex(
-    new RegExp(`^(?!(?:${anyOf(KEPT_CHORDS)})$)(?:Ctrl\\+)?(?:Alt\\+)?(?:Shift\\+)?(?:Meta\\+)?[^+\\s]+$`),
+    new RegExp(
+      `^(?!(?:${anyOf(KEPT_CHORDS)})$)(?:(?:Ctrl\\+)?(?:Alt\\+)?(?:Shift\\+)?(?:Meta\\+)?[^+\\s]+|\\+)$`,
+    ),
     "Expected a key chord such as 'Ctrl+F' that fdash does not keep for itself",
   );
 
-/** A shortcut of a screen. fdash lists it in its settings under the name of the plugin. */
+/** A shortcut of a viewer, a page or a screen. fdash lists it in its settings under the name of the plugin. */
 export const ShortcutContributionSchema = z.strictObject({
-  /** Named by the plugin's code; unique in its screen. */
+  /** Named by the plugin's code; unique in its viewer, page or screen. */
   id: z
     .string()
     .regex(
@@ -50,3 +55,14 @@ export const ShortcutContributionSchema = z.strictObject({
   /** What it begins with; none by default, so that the user gives it one. */
   keys: z.array(ShortcutKeySchema).default([]),
 });
+
+/** Of one viewer, page or screen. */
+export const ShortcutListSchema = z.array(ShortcutContributionSchema).max(100);
+
+/** The keys that the shortcuts of a page have now, by their names. */
+export const ShortcutKeysSchema = z.record(
+  z.string().regex(SHORTCUT_NAME_PATTERN),
+  z.array(z.string().min(1)),
+);
+
+export type ShortcutKeys = z.infer<typeof ShortcutKeysSchema>;

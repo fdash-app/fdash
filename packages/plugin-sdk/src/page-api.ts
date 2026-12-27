@@ -52,6 +52,14 @@ export interface FrameContext {
   readonly settings?: Result<"settings.get">;
 }
 
+/** The keys of a shortcut, to show at its button ({@link FramePage.shortcut}); both "" when it has none. */
+export interface ShortcutLabel {
+  /** The first of its keys, for a tooltip: `Ctrl+F`. */
+  readonly text: string;
+  /** All of them, for `aria-keyshortcuts`. */
+  readonly aria: string;
+}
+
 /** The part of the plugin's store a page reaches ({@link FramePage.kv}). */
 export interface PageStore {
   /** `undefined` when nothing is stored under the key. */
@@ -212,11 +220,24 @@ export interface FramePage {
   onFilesDropped(listener: (files: readonly HandedFile[]) => void): void;
   /**
    * Called with the whole context when a part of it changes while the page is open: the language, the
-   * plugin's settings, the kind of device, whether the page is shown, or the keys fdash owns, which the SDK
-   * follows by itself. So it may be called
+   * plugin's settings, the kind of device, whether the page is shown, or the keys of fdash and of the page's
+   * shortcuts, which the SDK follows by itself. So it may be called
    * with values the page has already. An fdash before plugin API 0.6 never calls it.
    */
   onContext(listener: (context: FrameContext) => void): void;
+  /**
+   * What the page does for a shortcut (plugin API 0.6.3): one that its viewer or page has in `shortcuts` of the manifest, or `undo`,
+   * `redo` and `done` of fdash. fdash's settings give it its keys, and the SDK decides what was pressed: a field with the focus keeps
+   * what it types, and nothing else hears the press then. Answer `false` to leave the press to the browser and to fdash, as when
+   * there is nothing to do for it now; without a handler it is left to them, too. A held key calls it again and again. One handler for
+   * each name: the last one counts. Throws for a name that the manifest does not have.
+   */
+  onShortcut(name: string, handler: () => unknown): void;
+  /**
+   * The keys that a shortcut has now, to show at its button; never write keys into the page yourself. They may change while the page
+   * is open, which comes to {@link onContext}; `showShortcut` does all of it for a button.
+   */
+  shortcut(name: string): ShortcutLabel;
   /** Called when fdash hands the focus to the page. */
   onFocus(listener: () => void): void;
   /** Gives the focus back to fdash (Tab past the page's last control, say). */

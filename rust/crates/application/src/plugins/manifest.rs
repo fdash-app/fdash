@@ -236,6 +236,7 @@ pub struct ManifestViewer {
     pub extensions: Vec<String>,
     pub mime_types: Vec<String>,
     pub mobile: bool,
+    pub shortcuts: Vec<ManifestShortcut>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -244,6 +245,7 @@ pub struct ManifestPage {
     pub title: WireText,
     pub page: String,
     pub mobile: bool,
+    pub shortcuts: Vec<ManifestShortcut>,
 }
 
 /// What this fdash offers plugins: the versions of the plugin API it implements and host capabilities
@@ -273,10 +275,10 @@ pub struct ManifestScreen {
     pub shortcuts: Vec<ManifestShortcut>,
 }
 
-/// Keys that a screen names; the user may give it others.
+/// Keys that a viewer, a page or a screen names; the user may give it others.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ManifestShortcut {
-    /// Unique in its screen.
+    /// Unique in its viewer, page or screen.
     pub id: String,
     pub title: WireText,
     pub keys: Vec<WireText>,

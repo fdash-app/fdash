@@ -24,6 +24,7 @@ pub(crate) fn viewer(id: &str, fs: PluginFileAccess) -> PluginManifestInfo {
         extensions: vec![".txt".to_owned()],
         mime_types: Vec::new(),
         mobile: true,
+        shortcuts: Vec::new(),
     }];
     manifest
 }

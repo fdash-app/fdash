@@ -33,7 +33,8 @@ function ariaKey(chord: string): string {
 
 /**
  * The value of `aria-keyshortcuts` for key chords as fdash writes them (`Ctrl+BracketLeft`): ARIA wants the names of
- * `KeyboardEvent.key` (`Control+[`). `undefined` when there is none.
+ * `KeyboardEvent.key` (`Control+[`). `undefined` when there is none. Contracts have the same for the pages of plugins (`aria-keys.test.ts`
+ * in apps/web holds both together).
  */
 export function ariaKeys(chords: readonly string[]): string | undefined {
   const keys = new Set(chords.filter((chord) => chord !== "").map(ariaKey));

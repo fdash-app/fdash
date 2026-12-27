@@ -1,7 +1,7 @@
 /** The row "Find" under the header, as the text viewer has it: its field, buttons and keys, and what is said about the search. */
 
+import { type FramePage, showShortcut } from "@fdash-app/plugin-sdk/web";
 import type { DocumentSearch } from "./document-search.ts";
-import { isLetter } from "./keys.ts";
 
 /** How long after the last letter it is searched. */
 const TYPED_MS = 200;
@@ -13,11 +13,11 @@ export interface PanelElements {
   readonly row: HTMLElement;
   readonly field: HTMLInputElement;
   /** Opens it. */
-  readonly opener: HTMLElement;
+  readonly opener: HTMLButtonElement;
   readonly closer: HTMLElement;
   readonly previous: HTMLElement;
   readonly next: HTMLElement;
-  readonly matchCase: HTMLElement;
+  readonly matchCase: HTMLButtonElement;
   readonly stop: HTMLElement;
   /** Says how it goes; a `role="status"`. */
   readonly outcome: HTMLElement;
@@ -41,7 +41,7 @@ export class SearchPanel {
   }
 
   /** The document is there and can be searched. */
-  bind(search: DocumentSearch): void {
+  bind(search: DocumentSearch, page: FramePage): void {
     this.#search = search;
     const { field, opener, closer, previous, next, matchCase, stop } = this.#elements;
     opener.hidden = false;
@@ -51,6 +51,8 @@ export class SearchPanel {
     next.addEventListener("click", () => this.#find(false));
     stop.addEventListener("click", () => search.stop());
     matchCase.addEventListener("click", () => this.#toggleCase());
+    page.onShortcut("find", () => this.open());
+    page.onShortcut("matchCase", () => this.#isOpen && this.#toggleCase());
     field.addEventListener("input", () => {
       this.#take();
       clearTimeout(this.#typed);
@@ -61,6 +63,12 @@ export class SearchPanel {
       event.preventDefault();
       this.#find(event.shiftKey);
     });
+  }
+
+  /** The keys that the settings of fdash give its buttons. */
+  showKeys(page: FramePage): void {
+    showShortcut(page, this.#elements.opener, "find");
+    showShortcut(page, this.#elements.matchCase, "matchCase");
   }
 
   get #isOpen(): boolean {
@@ -104,18 +112,7 @@ export class SearchPanel {
   }
 
   #key(event: KeyboardEvent): void {
-    if (this.#search === undefined) return;
-    if (isLetter(event, "f", "Ctrl")) {
-      event.preventDefault();
-      this.open();
-      return;
-    }
     if (!this.#isOpen) return;
-    if (isLetter(event, "c", "Alt")) {
-      event.preventDefault();
-      this.#toggleCase();
-      return;
-    }
     // In the row Tab goes through its controls; from the pages fdash takes it to the other panel.
     const isInRow = event.target instanceof Node && this.#elements.row.contains(event.target);
     if (event.key === "Tab" && !event.ctrlKey && !event.altKey && isInRow) event.stopImmediatePropagation();

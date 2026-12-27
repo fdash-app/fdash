@@ -42,6 +42,50 @@ test("F3 draws a PDF's pages, steps through them and zooms", async ({ page }) =>
   await app.left.expectCursor("guide.pdf");
 });
 
+// The keys are named in the manifest, so they are in the settings; the page shows and takes those that hold now (ADR-0060).
+test("the keys of the PDF viewer are in the settings, and a key set there works at once", async ({
+  page,
+}) => {
+  writeMediaFiles();
+  const app = new FdashApp(page);
+  await app.open();
+  await app.left.goTo("/work/media");
+  await app.left.cursorTo("guide.pdf");
+  await app.left.list.press("F3");
+  const viewer = new PdfViewerPage(page, "guide.pdf");
+  await viewer.expectDrawn(1);
+  await viewer.expectKeys("Next page", "ArrowRight");
+  await viewer.expectKeys("Zoom in", "Plus =");
+  await viewer.expectKeys("Find", "Control+F Meta+F");
+  await viewer.press("+");
+  await expect(viewer.zoom).toHaveText(/^\d+ %$/);
+  await viewer.press("0");
+  await expect(viewer.zoom).toHaveText(/^Fit · \d+ %$/);
+  await viewer.press("ArrowRight");
+  await expect(viewer.position).toHaveText("Page 2 of 2");
+  await viewer.press("ArrowLeft");
+  await expect(viewer.position).toHaveText("Page 1 of 2");
+  // The button with the focus is disabled at the last page: the keys are still the page's.
+  await viewer.button("Next page").click();
+  await expect(viewer.button("Next page")).toBeDisabled();
+  await viewer.press("ArrowLeft");
+  await expect(viewer.position).toHaveText("Page 1 of 2");
+
+  await app.openSettings();
+  await app.settings.openShortcuts();
+  await expect(app.shortcuts.group("PDF viewer")).toBeVisible();
+  await app.shortcuts.record("Next page", "F8");
+  await app.shortcuts.removeChord("Next page", "ArrowRight");
+  await app.shortcuts.save();
+  await app.settings.close();
+  await viewer.expectKeys("Next page", "F8");
+  await viewer.focus();
+  await viewer.press("ArrowRight");
+  await expect(viewer.position).toHaveText("Page 1 of 2");
+  await viewer.press("F8");
+  await expect(viewer.position).toHaveText("Page 2 of 2");
+});
+
 // m6-plan item 16: a document that cannot be read now offers Retry, which draws it once it can.
 test("a PDF whose read fails offers Retry and is drawn once the server answers again", async ({ page }) => {
   writeMediaFiles();

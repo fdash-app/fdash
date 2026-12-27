@@ -41,6 +41,8 @@ function whenProblem({ contributes }: PluginManifest): string | undefined {
   return undefined;
 }
 
+type Contributed<K extends "viewers"> = PluginManifest["contributes"][K][number];
+
 type Kind = readonly [kind: string, items: readonly { readonly id: string }[]];
 
 function idProblems({ id: pluginId, contributes }: PluginManifest): string[] {
@@ -109,13 +111,33 @@ function pageProblems(manifest: PluginManifest): string[] {
     ...(screens.length > 0 && !namesCapability(manifest, "screens")
       ? ["screens are declared without the capability screens"]
       : []),
-    ...screens.flatMap(({ id, shortcuts = [] }) => declaredTwice([`screen '${id}' shortcut`, shortcuts])),
+    ...shortcutProblems([...viewers, ...pages, ...screens]),
     ...commands.flatMap(({ id, page }) =>
       page === undefined || opened.has(page)
         ? []
         : [`command '${id}' opens the page '${page}', which is not declared`],
     ),
   ];
+}
+
+/** Two of the same name or with the same first key. The keys of a viewer hold by its id, which a page or a screen may have too. */
+function shortcutProblems(places: readonly Pick<Contributed<"viewers">, "id" | "shortcuts">[]): string[] {
+  const names = new Set<string>();
+  const nameOf = new Map<string, string>();
+  return places.flatMap(({ id: place, shortcuts = [] }) =>
+    shortcuts.flatMap(({ id, keys }) => {
+      const isTwice = names.has(`${place} ${id}`);
+      names.add(`${place} ${id}`);
+      const taken = keys.flatMap((key) => {
+        const other = nameOf.get(`${place} ${key}`) ?? id;
+        nameOf.set(`${place} ${key}`, other);
+        return other === id
+          ? []
+          : [`shortcuts '${other}' and '${id}' of '${place}' both begin with the key '${key}'`];
+      });
+      return [...(isTwice ? [`shortcut '${id}' of '${place}' is declared twice`] : []), ...taken];
+    }),
+  );
 }
 
 function downloadProblems(manifest: PluginManifest): string[] {

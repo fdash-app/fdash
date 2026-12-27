@@ -18,3 +18,49 @@ export function chordCode(press: { readonly code: string; readonly key: string }
   if (/^[0-9]$/.test(key)) return `Digit${key}`;
   return NAMED_KEY.test(key) ? key : "";
 }
+
+/** What a chord is built from; a DOM `KeyboardEvent` has these fields. */
+export interface KeyInput {
+  readonly code: string;
+  readonly key: string;
+  readonly ctrlKey: boolean;
+  readonly altKey: boolean;
+  readonly shiftKey: boolean;
+  readonly metaKey: boolean;
+}
+
+const MODIFIER_CODE = /^(?:Control|Alt|Shift|Meta|OS)(?:Left|Right)$/;
+
+/** The key part of a chord: `KeyA` is `A`, `Digit1` is `1`; every other code stays as it is. */
+export function keyName(code: string): string {
+  return /^(?:Key[A-Z]|Digit[0-9])$/.test(code) ? code.slice(-1) : code;
+}
+
+/** The canonical chord of a key press (`KeyChordSchema`); `null` for a modifier pressed alone or an unknown key. */
+export function chordOf(press: KeyInput): string | null {
+  const code = chordCode(press);
+  if (code === "" || MODIFIER_CODE.test(code)) return null;
+  const parts: string[] = [];
+  if (press.ctrlKey) parts.push("Ctrl");
+  if (press.altKey) parts.push("Alt");
+  if (press.shiftKey) parts.push("Shift");
+  if (press.metaKey) parts.push("Meta");
+  parts.push(keyName(code));
+  return parts.join("+");
+}
+
+/**
+ * Whether a binding is a character rather than a key chord (owner decision 2026-12-21, `*` inverts
+ * the selection): one printable character that is not a letter, digit or space, matched on the
+ * character a key press types (`KeyboardEvent.key`) without Ctrl, Alt or Meta, so `*` works from
+ * Shift+8 on a US keyboard, from the numpad and from any layout that has it somewhere else.
+ */
+export function isCharacterChord(text: string): boolean {
+  return [...text].length === 1 && /^[^\p{L}\p{N}\p{M}\s]$/u.test(text);
+}
+
+/** The character binding a key press types (`isCharacterChord`), or `null`. */
+export function characterOf(press: KeyInput): string | null {
+  if (press.ctrlKey || press.altKey || press.metaKey) return null;
+  return isCharacterChord(press.key) ? press.key : null;
+}

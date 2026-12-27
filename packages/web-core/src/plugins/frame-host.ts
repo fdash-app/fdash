@@ -219,8 +219,8 @@ export class FrameHost {
   }
 }
 
-function situationOf({ locale, appKeys, device, shown }: FrameSituation): FrameSituation {
-  return { locale, appKeys, device, shown };
+function situationOf({ locale, appKeys, shortcuts, device, shown }: FrameSituation): FrameSituation {
+  return { locale, appKeys, ...(shortcuts === undefined ? {} : { shortcuts }), device, shown };
 }
 
 function messageOf(situation: FrameSituation) {

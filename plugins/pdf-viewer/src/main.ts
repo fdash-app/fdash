@@ -7,7 +7,7 @@ import {
   viewerChrome,
 } from "@fdash-app/plugin-sdk/web";
 import { getDocument, InvalidPDFException, PasswordException, type PDFDocumentLoadingTask } from "pdfjs-dist";
-import { bindControls } from "./controls.ts";
+import { bindControls, showKeys } from "./controls.ts";
 import { PDFJS_DATA_FILES, pdfjsDataUrls } from "./pdf-data.ts";
 import { pdfInput } from "./pdf-input.ts";
 import { PdfView } from "./pdf-view.ts";
@@ -48,7 +48,7 @@ const find = new SearchPanel(
     closer: element("find-close"),
     previous: element("find-previous"),
     next: element("find-next"),
-    matchCase: element("find-case"),
+    matchCase: element<HTMLButtonElement>("find-case"),
     stop: element("find-stop"),
     outcome: element("find-outcome"),
   },
@@ -87,8 +87,8 @@ async function open(access: FileAccess, page: FramePage): Promise<void> {
     loading = task;
     const pdf = await task.promise;
     const view = new PdfView(pages, pdf, await pdf.getPage(1), (note) => chrome.note(note));
-    bindControls(view, controls);
-    bindSearch(pdf, view, find);
+    bindControls(view, controls, page);
+    bindSearch(pdf, view, find, page);
     pages.addEventListener("scroll", () => view.update(), { passive: true });
     new ResizeObserver(() => view.layout()).observe(pages);
     shown = view;
@@ -107,6 +107,8 @@ async function open(access: FileAccess, page: FramePage): Promise<void> {
 async function start(): Promise<void> {
   const opened = await openViewer(window, { region: pages, chrome, noFile: "No document to show." });
   if (opened === undefined) return;
+  showKeys(opened.page, controls);
+  find.showKeys(opened.page);
   if (PDFJS_DATA_FILES === 0) {
     fail("No document to show.");
     return;

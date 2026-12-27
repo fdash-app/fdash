@@ -231,6 +231,7 @@ fn seed_plugin(core: &TestCore) {
         extensions: vec![".txt".into()],
         mime_types: Vec::new(),
         mobile: true,
+        shortcuts: Vec::new(),
     });
     plugin.screens.push(ManifestScreen {
         id: SCREEN.into(),

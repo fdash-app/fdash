@@ -2,7 +2,13 @@ import type { PluginDto } from "@fdash-app/contracts";
 import { describe, expect, it } from "vitest";
 import type { KeyInput } from "./chord.ts";
 import { buildKeymap, knownOverrides } from "./keymap.ts";
-import { pluginShortcuts, shortcutId, shortcutKeymap, shortcutName } from "./plugin-shortcuts.ts";
+import {
+  pageShortcuts,
+  pluginShortcuts,
+  shortcutId,
+  shortcutKeymap,
+  shortcutName,
+} from "./plugin-shortcuts.ts";
 import { recordKey, resolveConflict, startRecording, startShortcutEditor } from "./shortcut-editor.ts";
 import { shortcutSections } from "./shortcut-sections.ts";
 
@@ -67,6 +73,30 @@ describe("the shortcuts of plugins", () => {
     const keymap = buildKeymap(DEFAULTS, { [NEXT]: ["Escape", "Tab", "M"], "app.copy": ["Escape"] });
     expect(keymap.chordsOf(NEXT)).toEqual(["M"]);
     expect(keymap.commandFor("Escape")).toBe("app.copy");
+  });
+
+  it("are also those of viewers and pages, which are told the keys that hold now", () => {
+    const place = { page: "ui/index.html", fileTypes: [], extensions: [], mimeTypes: [], mobile: true };
+    const viewer = {
+      ...place,
+      id: "shelf.scan",
+      title: "Scan",
+      shortcuts: [find, { ...find, id: "turn", keys: [] }],
+    };
+    const page = { ...place, id: "shelf.plan", title: "Plan", shortcuts: [find] };
+    const shelf = { ...PLUGINS[0], viewers: [viewer], pages: [page] } as PluginDto;
+    const shortcuts = pluginShortcuts([shelf]);
+    expect(shortcuts.slice(0, 3).map(({ screenTitle, title }) => `${screenTitle}: ${title}`)).toEqual([
+      "Shelf › Scan: Find",
+      "Shelf › Scan: Find",
+      "Shelf › Plan: Find",
+    ]);
+    const keymap = buildKeymap(shortcutKeymap(shortcuts), {
+      [shortcutId("shelf.scan", "find")]: ["F7", "+"],
+    });
+    const told = (id: string, names: string[]) => pageShortcuts({ id, shortcuts: names }, keymap);
+    expect(told("shelf.scan", ["find", "turn"])).toEqual({ find: ["F7", "+"], turn: [] });
+    expect(told("shelf.plan", ["find"])).toEqual({ find: ["Ctrl+F"] });
   });
 
   it("keep what the user set while the plugin has them, and are left out without it", () => {

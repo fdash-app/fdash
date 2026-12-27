@@ -34,6 +34,8 @@ export interface ViewerOption {
   readonly takesFiles: boolean;
   /** Its plugin uses `frame.tasks`: the page starts its tasks and hears of its jobs. */
   readonly tasks: boolean;
+  /** The names of its shortcuts, whose keys the page is told. */
+  readonly shortcuts: readonly string[];
 }
 
 /** The viewers that open a file, the default first, and the extension "Always use" applies to. */
@@ -77,6 +79,7 @@ function viewerOption(plugin: PluginDto, viewer: PluginPageDto): ViewerOption {
     settings: (plugin.capabilities ?? []).includes(FRAME_CALL_CAPABILITIES["settings.get"]),
     takesFiles: (plugin.capabilities ?? []).includes("frame.drop"),
     tasks: (plugin.capabilities ?? []).includes(FRAME_CALL_CAPABILITIES["task.start"]),
+    shortcuts: (viewer.shortcuts ?? []).map(({ id }) => id),
   };
 }
 

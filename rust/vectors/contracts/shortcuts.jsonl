@@ -1,15 +1,15 @@
 ["ShortcutContributionSchema",{"title":"ZZ","id":"I315D7Xr5c"},{"id":"I315D7Xr5c","title":"ZZ","keys":[]}]
-["ShortcutContributionSchema",{"id":"yYVVpDb","title":"/","keys":["Shift+%2gh]ka","EzsOwnPro"]}]
+["ShortcutContributionSchema",{"id":"yYVVpDb","title":"/","keys":["+","Shift+Meta+TfE<9yl7\""]}]
 ["ShortcutContributionSchema",{"keys":[],"title":"--0","id":"tFz1p9"},{"id":"tFz1p9","title":"--0","keys":[]}]
 ["ShortcutContributionSchema",{"id":"e8","title":" 00 0","other":1.5},null,[["","Unrecognized key: \"other\""]]]
 ["ShortcutContributionSchema",{"title":"😀a\"-Z","id":"TV"},{"id":"TV","title":"😀a\"-Z","keys":[]}]
-["ShortcutContributionSchema",{"id":"P3N17t","title":" -\u0000","keys":["u*HZW7,","u*HZW7,"]}]
-["ShortcutContributionSchema",{"keys":["Ctrl+Shift+Meta+E}&{y#","Alt+Meta+0?X%m)xey","Alt+Meta+~Hy"],"title":false,"id":1e+300},null,[["id","Invalid input: expected string, received number"],["title","Invalid input: expected string, received boolean"]]]
+["ShortcutContributionSchema",{"id":"P3N17t","title":" -\u0000","keys":["Ctrl+Meta+H","Ctrl+Meta+H"]}]
+["ShortcutContributionSchema",{"keys":["+","+","Ctrl+Alt+Meta+H"],"title":false,"id":1e+300},null,[["id","Invalid input: expected string, received number"],["title","Invalid input: expected string, received boolean"]]]
 ["ShortcutContributionSchema",{"another":1,"keys":["Shift+Meta+.\udc80"],"title":"\udcff","id":"z9 sE"},null,[["id","Expected letters and digits, and none of fdash's own names (undo, redo, done)"],["","Unrecognized key: \"another\""]]]
 ["ShortcutContributionSchema",{"id":"a8z8vuMwv4","title":"a"},{"id":"a8z8vuMwv4","title":"a","keys":[]}]
-["ShortcutContributionSchema",{"keys":["EzsOwnPro"],"title":"0-0","id":"biZll0Ca"},{"id":"biZll0Ca","title":"0-0","keys":["EzsOwnPro"]}]
+["ShortcutContributionSchema",{"keys":["Shift+Meta+TfE<9yl7\""],"title":"0-0","id":"biZll0Ca"},{"id":"biZll0Ca","title":"0-0","keys":["Shift+Meta+TfE<9yl7\""]}]
 ["ShortcutContributionSchema",{"keys":[],"title":"\\ 0","id":"P3N17t"},{"id":"P3N17t","title":"\\ 0","keys":[]}]
-["ShortcutContributionSchema",{"id":"BpE3v082\udc80","title":"中\udc80/","keys":["Shift+Meta+.\udc80","Alt+Meta+~Hy"]},null,[["id","Expected letters and digits, and none of fdash's own names (undo, redo, done)"]]]
+["ShortcutContributionSchema",{"id":"BpE3v082\udc80","title":"中\udc80/","keys":["Shift+Meta+.\udc80","Ctrl+Alt+Meta+H"]},null,[["id","Expected letters and digits, and none of fdash's own names (undo, redo, done)"]]]
 ["ShortcutContributionSchema",{"title":"\"","id":"yYVVpDb"},{"id":"yYVVpDb","title":"\"","keys":[]}]
 ["ShortcutContributionSchema",{"title":"-","id":"I315D7Xr5c"},{"id":"I315D7Xr5c","title":"-","keys":[]}]
 ["ShortcutContributionSchema",{"id":"BpE3v082","title":"-\u00000a","keys":[]}]
@@ -19,6 +19,49 @@
 ["ShortcutContributionSchema",{"id":"BpE3v082\udc80","title":"\\-ZZ0/Z","keys":["hift+Meta+."]},null,[["id","Expected letters and digits, and none of fdash's own names (undo, redo, done)"],["keys.0","Expected a key chord such as 'Ctrl+F' that fdash does not keep for itself"]]]
 ["ShortcutContributionSchema",{"id":"BpE3v082\udc80"},null,[["id","Expected letters and digits, and none of fdash's own names (undo, redo, done)"],["title","Invalid input: expected string, received undefined"]]]
 ["ShortcutContributionSchema",{"id":"GS7U8u87n70","title":"  😀"},{"id":"GS7U8u87n70","title":"  😀","keys":[]}]
-["ShortcutContributionSchema",{"id":"n1F6536e","title":"Z0","keys":["Ctrl+Alt+3phxRz6a"]}]
+["ShortcutContributionSchema",{"id":"n1F6536e","title":"Z0","keys":["+"]}]
 ["ShortcutContributionSchema",{"title":" a\\a \u0000 ","id":"AhO6Wl9A"},{"id":"AhO6Wl9A","title":" a\\a \u0000 ","keys":[]}]
 ["ShortcutContributionSchema",{"id":"Or72P","title":"-","é\ud800":-9007199254740992},null,[["","Unrecognized key: \"é�\""]]]
+["ShortcutKeysSchema",{}]
+["ShortcutKeysSchema",{"dVFdIsEnum":["﻿-0Z","é","\udc80"]}]
+["ShortcutKeysSchema",{"Or72P":["-","  //a"]}]
+["ShortcutKeysSchema",{"9007199254740992":-1,"GS7U8u87n70":[null],"BpE3v082":["é中 中","😀/","-0a"]},null,[["9007199254740992","Invalid key in record"],["GS7U8u87n70.0","Invalid input: expected string, received null"]]]
+["ShortcutKeysSchema",{"tFz1p9":[],"Or72P":[]}]
+["ShortcutKeysSchema",{"BpE3v082":[],"n1F6536e":["﻿Z\ud800 ","Z\udcff ","a"]}]
+["ShortcutKeysSchema",{"x5ZYX6gF":["-a-a0a","中"],"TV":[" -Z /","0 a00","-"]}]
+["ShortcutKeysSchema",{"BpE3v082\n":[],"tFz1p9":["-","aZ-"],"Or72P":["aa "]},null,[["BpE3v082\n","Invalid key in record"]]]
+["ShortcutKeysSchema",{"TV":[],"AhO6Wl9A":["0--a-","/a a"]}]
+["ShortcutKeysSchema",{"jKMar":["a ééa"],"GS7U8u87n70":["😀","0-ZaZ "]}]
+["ShortcutKeysSchema",{"BpE3v082\udc80":[],"TV":[""]},null,[["BpE3v082�","Invalid key in record"],["TV.0","Too small: expected string to have >=1 characters"]]]
+["ShortcutKeysSchema",{"a8z8vuMwv4":"\udc80","GS7U8u87n70":[]},null,[["a8z8vuMwv4","Invalid input: expected array, received string"]]]
+["ShortcutKeysSchema",{"a8z8vuMwv4":["Z\n","   Z/-"],"e8":[],"n1F6536e":[" //"]}]
+["ShortcutKeysSchema",{"n1F6536e":[],"Or72P":["\u0000","\\"]}]
+["ShortcutKeysSchema",{"Or72P":["0","Z0a0- "," é\ud800é﻿\ud800"]}]
+["ShortcutKeysSchema",{"jKMar":[],"AhO6Wl9A":[],"Lk":["a","﻿","\ud800﻿😀\udcff-"]}]
+["ShortcutKeysSchema",{"[object Object]":["-éé","/","Z\ud800é"]},null,[["[object Object]","Invalid key in record"]]]
+["ShortcutKeysSchema",{"biZll0Ca":["﻿ ","/","0Z a/"],"dVFdIsEnum":["\n","Z/"]}]
+["ShortcutKeysSchema",{"dVFdIsEnum":["\n\"\u0000 ","a0a00/","    Z"]}]
+["ShortcutKeysSchema",{"x5ZYX6gF":[" ","éé \udcff😀"]}]
+["ShortcutKeysSchema",{"dC03x7s9A":[" ","aZ0a0Z","Z-"],"9sE":["Z00a0Z","a ","a-"]},null,[["9sE","Invalid key in record"]]]
+["ShortcutListSchema",[{"id":"z9sE","title":"Z-Z -  "},{"keys":[],"title":" -","id":"biZll0Ca"},{"id":"Lk","title":"/","keys":["Shift+Meta+TfE<9yl7\"","+"]}],[{"id":"z9sE","title":"Z-Z -  ","keys":[]},{"id":"biZll0Ca","title":" -","keys":[]},{"id":"Lk","title":"/","keys":["Shift+Meta+TfE<9yl7\"","+"]}]]
+["ShortcutListSchema",[]]
+["ShortcutListSchema",[{"id":"yYVVpDb","title":{}},{"id":"c02jR","title":false,"keys":["+","+"]}],null,[["0.title","Invalid input: expected string, received object"],["1.title","Invalid input: expected string, received boolean"]]]
+["ShortcutListSchema",[{"keys":["+\udc80","Shift+Meta+.","\n+"]},{"another":1,"other":"","keys":1e+300,"id":"e8"}],null,[["0.id","Invalid input: expected string, received undefined"],["0.title","Invalid input: expected string, received undefined"],["0.keys.0","Expected a key chord such as 'Ctrl+F' that fdash does not keep for itself"],["0.keys.2","Expected a key chord such as 'Ctrl+F' that fdash does not keep for itself"],["1.title","Invalid input: expected string, received undefined"],["1.keys","Invalid input: expected array, received number"],["1","Unrecognized keys: \"another\", \"other\""]]]
+["ShortcutListSchema",[{"id":"yYVVpDb","title":"//","keys":["Ctrl+Meta+W7{w's3Jh)"]}]]
+["ShortcutListSchema",[{"id":"Lk","title":" \udc80\ud800中\\a\u0000 ﻿\u0000é\udc80\udcff\udcff\u0000\"Za\"Z\"\ud800  😀/\"\udc80 00\ud800-\udcffZaé\\a  ﻿😀éZ中\ud800 éa\n 😀\u0000é\u0000\udc80😀Z\"\nZ\u0000/\\﻿\ud800éé  -中  \ud800a  \ud800\ud800中﻿\u00000  -é0\ud800\ud8000 \\/a\n\udc80 ﻿ \udc80\nZ\u0000Z-é\" \udcff-﻿a\udcff0-中\"-😀0\ud800é\udcff\n中\"0\n0é0\udcff﻿/﻿😀-中\u0000\"\"-\udcff\udc80中😀éé\n😀a \n-😀中/éZ\udc80Zé\n\\😀\udc80/\\﻿0\\é﻿﻿\u0000﻿é\\\udc80中Z","keys":["+"]},{"keys":[],"title":null,"id":"BpE3v082"}],null,[["0.title","Too big: expected string to have <=200 characters"],["1.title","Invalid input: expected string, received null"]]]
+["ShortcutListSchema",[{"title":"aZZ -aa Z-00 -00-a /ZZ /Z 0 aaZ 0 Z/00/-a-0a-0Za-0//a/a0/a00---ZZ/0ZZaZaZZ Z- /a -0ZZaZ- //0Z00 0//- 0-0/a0// /  - a/-/aZZ0aZ0/Z Z0 0a000 Z/ZZ/0Z/a0aZ Z00/0 ////-0/aZa/---0ZZ0/0-/Z/a---ZZ0-0 - -0/-0-","id":"z9\nsE"},{"id":"P3N17t","title":"-a-0-aZ"}],null,[["0.id","Expected letters and digits, and none of fdash's own names (undo, redo, done)"]]]
+["ShortcutListSchema",[{}],null,[["0.id","Invalid input: expected string, received undefined"],["0.title","Invalid input: expected string, received undefined"]]]
+["ShortcutListSchema",[{"keys":[],"title":"中é\ud800/éZ","id":"dVFdIsEnum"}],[{"id":"dVFdIsEnum","title":"中é\ud800/éZ","keys":[]}]]
+["ShortcutListSchema",[{"title":"éé","keys":[]},{"keys":["+"],"title":"0","id":"tFz1p9"},{"id":"pE3v082","title":"0-0","keys":["+","+\n","+"]}],null,[["0.id","Invalid input: expected string, received undefined"],["2.keys.1","Expected a key chord such as 'Ctrl+F' that fdash does not keep for itself"]]]
+["ShortcutListSchema",[9007199254740992,{},{"7":"","id":"😀","title":[],"keys":[],"another":1}],null,[["0","Invalid input: expected object, received number"],["1.id","Invalid input: expected string, received undefined"],["1.title","Invalid input: expected string, received undefined"],["2.id","Expected letters and digits, and none of fdash's own names (undo, redo, done)"],["2.title","Invalid input: expected string, received array"],["2.title","Too small: expected array to have >=1 items"],["2","Unrecognized keys: \"7\", \"another\""]]]
+["ShortcutListSchema",[{"id":"n2w55A","title":"/\"😀\n \n\udcff\n中 Z 0\nZa\"中\u0000a\"\"﻿\u0000\udcff😀aZéé\n  \né-/éé \udcff  \"\u0000é0\udcffé  é\n/é/aé\ud800 \\/\"\\中\ud800a\"﻿/é😀﻿\udc80é\"中é\u0000😀Z\\Za\ud800 -﻿a\u00000\ud800\"0😀中﻿中 \n\"\"0中-中\\é Z﻿﻿a0 Z0\u0000Zé Z\udc80\ud800\\😀\u0000 \n\"\"éé\ud800  0-\\éZ中\\中/a0\\\n﻿\udcff\udc80 é\udc80éé中Zé\néé-中é😀\u0000 \udcffé\" 0 \ud800é\na\udcff😀\ud800Z/\udc800😀é\udcff"},{"id":"F","title":" -Z"}],null,[["0.title","Too big: expected string to have <=200 characters"]]]
+["ShortcutListSchema",[{"id":"dVFdIsEnum","title":" \ud800\n\" \\\"\\/Z\u0000\ud800 /Z/中\u0000é\"\n\"\n中﻿é/\"-﻿\n中- é-中\u00000\n\udc80aa\ud800 \n\udcff \ud800\ud800éZ/😀aé😀é\udcff\\\n0\u0000中\u0000/\"/\udc80 -\ud800é\ud800é \n 0\"0é\udcff\n\"éZ\ud800é😀 \"\n\udcff/\ud8000é\udc80\"😀\u00000﻿0aZ\ud800Za /\n\ud800é0/\ud800Zé\" \n﻿\ud800 \" \udc80\udcff/0Z﻿0é Z﻿\\a  \udc80\ud800\udcff \udc800﻿\ud800 \udcff\udcff😀a \u0000 😀😀﻿a é中\udcff﻿éé中/中a0\udcffZ\\Z-Z/ \udc80\\0 \n😀﻿\udcffaé\udc80","keys":["Shift+Meta+.","+","+"]}],null,[["0.title","Too big: expected string to have <=200 characters"]]]
+["ShortcutListSchema",[{"id":"BpE3v082","title":"0","keys":["Shift+Meta+TfE<9yl7\""]},0,"\udc80"],null,[["1","Invalid input: expected object, received number"],["2","Invalid input: expected object, received string"]]]
+["ShortcutListSchema",[{"keys":["+","+\udc80","+"],"title":"/  ","id":"z9 sE"},{"keys":[null,"+","Meta+Pn'4-vyz'"],"title":"\udc80"},0],null,[["0.id","Expected letters and digits, and none of fdash's own names (undo, redo, done)"],["0.keys.1","Expected a key chord such as 'Ctrl+F' that fdash does not keep for itself"],["1.id","Invalid input: expected string, received undefined"],["1.keys.0","Invalid input: expected string, received null"],["2","Invalid input: expected object, received number"]]]
+["ShortcutListSchema",[{"id":"dVFdIsEnum","title":"-\ud800Z \udcff"}],[{"id":"dVFdIsEnum","title":"-\ud800Z \udcff","keys":[]}]]
+["ShortcutListSchema",[{"id":"tFz1p9","title":"0\udc80"},{"id":"z9😀sE","title":"0Z0"},{"id":"a8z8vuMwv4","title":"\"\u0000﻿"}],null,[["1.id","Expected letters and digits, and none of fdash's own names (undo, redo, done)"]]]
+["ShortcutListSchema",[1e+300],null,[["0","Invalid input: expected object, received number"]]]
+["ShortcutListSchema",[{"id":"TV","title":"é"}],[{"id":"TV","title":"é","keys":[]}]]
+["ShortcutListSchema",[{"id":"a8z8vuMwv4","title":"--//a0 00/ 0a/aa-//-aZZ-/-Za/aZ0aa/a aZ /- Za0 -a00a- -0a/ -Z-///-Z/0- a- / a0 a 0/-a /0a/-0 Z a- Z-/aZZa0//a000 aZ Z0 / 0 -Z0/ Z a0000 -- ZZ0-Z-  -/a/0/Z0-ZZ-a-a/Zaa/- a-  0aaa/0-a-00-a/-a Z//Z00Z/ZZ","keys":["+"]},{"keys":["+","+"],"title":"a-aZ0/  Z /0a///0 Z-/-- 0-a ZZ/Z//----aZa-0-a0a/Z /ZZ/-000a0/0- Z-Z-Z0/aZaZ//-  a //00 ZZ/ a-/a ZZ--Za/-00 Z/Z Z0/0/    a000/Za a0a-0Z 0a   a0 --/Z/--aaa0Za0/ZZZ0a0/a/ Za 00-aZ/Za 0--- ---/-/-//ZZ/0ZZ","id":"j"}],[{"id":"a8z8vuMwv4","title":"--//a0 00/ 0a/aa-//-aZZ-/-Za/aZ0aa/a aZ /- Za0 -a00a- -0a/ -Z-///-Z/0- a- / a0 a 0/-a /0a/-0 Z a- Z-/aZZa0//a000 aZ Z0 / 0 -Z0/ Z a0000 -- ZZ0-Z-  -/a/0/Z0-ZZ-a-a/Zaa/- a-  0aaa/0-a-00-a/-a Z//Z00Z/ZZ","keys":["+"]},{"id":"j","title":"a-aZ0/  Z /0a///0 Z-/-- 0-a ZZ/Z//----aZa-0-a0a/Z /ZZ/-000a0/0- Z-Z-Z0/aZaZ//-  a //00 ZZ/ a-/a ZZ--Za/-00 Z/Z Z0/0/    a000/Za a0a-0Z 0a   a0 --/Z/--aaa0Za0/ZZZ0a0/a/ Za 00-aZ/Za 0--- ---/-/-//ZZ/0ZZ","keys":["+","+"]}]]
+["ShortcutListSchema",[{"id":"z9😀sE","title":" Zé/","keys":["Ctrl+Meta+H","Alt+Meta+>"]},{"id":"tFz1p9","title":"/ -/0 /","keys":false},{"id":"Or72P","title":"/"}],null,[["0.id","Expected letters and digits, and none of fdash's own names (undo, redo, done)"],["1.keys","Invalid input: expected array, received boolean"]]]
+["ShortcutListSchema",[{"id":"c02jR","title":"/","keys":[]}]]

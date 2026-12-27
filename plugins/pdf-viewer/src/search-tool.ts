@@ -1,5 +1,6 @@
 /** "Find": joins the search to its row and to the pages, where matches are marked and brought into view. */
 
+import type { FramePage } from "@fdash-app/plugin-sdk/web";
 import type { PDFDocumentProxy } from "pdfjs-dist";
 import { DocumentSearch } from "./document-search.ts";
 import { DocumentTexts } from "./document-texts.ts";
@@ -8,7 +9,7 @@ import { Pace } from "./pace.ts";
 import type { PdfView } from "./pdf-view.ts";
 import type { SearchPanel } from "./search-panel.ts";
 
-export function bindSearch(pdf: PDFDocumentProxy, view: PdfView, panel: SearchPanel): void {
+export function bindSearch(pdf: PDFDocumentProxy, view: PdfView, panel: SearchPanel, page: FramePage): void {
   const texts = new DocumentTexts(pdf, (page) => view.isKept(page));
   const pace = new Pace();
   /** Pages whose text was read to show a match on them. */
@@ -66,5 +67,5 @@ export function bindSearch(pdf: PDFDocumentProxy, view: PdfView, panel: SearchPa
     // Its page is known as selected a moment later.
     dropTexts(current?.page);
   };
-  panel.bind(search);
+  panel.bind(search, page);
 }

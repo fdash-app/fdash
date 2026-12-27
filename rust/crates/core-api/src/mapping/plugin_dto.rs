@@ -2,9 +2,10 @@
 
 use fdash_application::plugins::{
     ColumnType, ManifestContentRule, ManifestPage, ManifestRendition, ManifestScreen,
-    ManifestViewer, PluginCategoryDeclaration, PluginColumnDeclaration, PluginCommandDeclaration,
-    PluginCommandPlacement, PluginCommandVariant, PluginDownloadFormat, PluginFileAccess,
-    PluginFileTypeDeclaration, PluginPendingChange, PluginVfsProviderSummary, PluginView,
+    ManifestShortcut, ManifestViewer, PluginCategoryDeclaration, PluginColumnDeclaration,
+    PluginCommandDeclaration, PluginCommandPlacement, PluginCommandVariant, PluginDownloadFormat,
+    PluginFileAccess, PluginFileTypeDeclaration, PluginPendingChange, PluginVfsProviderSummary,
+    PluginView,
 };
 use fdash_application::ports::{PluginChangeEffect, StagedPluginPackage};
 use fdash_application::use_cases::PluginChange;
@@ -14,9 +15,9 @@ use fdash_contracts::{
     PluginDownloadDto, PluginDto, PluginFileTypeContentItem, PluginFileTypeContentItemMagicItem,
     PluginFileTypeDto, PluginPageDto, PluginPendingChangeDto, PluginPendingChangeInstall,
     PluginPendingChangeUpgrade, PluginPermissions, PluginPermissionsFs, PluginRenditionDto,
-    PluginScreen, PluginScreenShortcutsItem, PluginSource as PluginSourceDto,
-    PluginStatus as PluginStatusDto, PluginVfsProvider, PluginViewerDto, StagedPluginDto,
-    StagedPluginPlugin, StagedPluginPluginPermissions, StagedPluginPluginPermissionsFs,
+    PluginScreen, PluginShortcut, PluginSource as PluginSourceDto, PluginStatus as PluginStatusDto,
+    PluginVfsProvider, PluginViewerDto, StagedPluginDto, StagedPluginPlugin,
+    StagedPluginPluginPermissions, StagedPluginPluginPermissionsFs,
 };
 use fdash_domain::{PluginSource, PluginStatus};
 use fdash_json::WireText;
@@ -133,11 +134,15 @@ fn screen_to_dto(screen: &ManifestScreen) -> PluginScreen {
     PluginScreen {
         id: screen.id.as_str().into(),
         title: screen.title.clone(),
-        shortcuts: unless_empty(&screen.shortcuts, |shortcut| PluginScreenShortcutsItem {
-            id: shortcut.id.as_str().into(),
-            title: shortcut.title.clone(),
-            keys: shortcut.keys.clone(),
-        }),
+        shortcuts: unless_empty(&screen.shortcuts, shortcut_to_dto),
+    }
+}
+
+fn shortcut_to_dto(shortcut: &ManifestShortcut) -> PluginShortcut {
+    PluginShortcut {
+        id: shortcut.id.as_str().into(),
+        title: shortcut.title.clone(),
+        keys: shortcut.keys.clone(),
     }
 }
 
@@ -150,6 +155,7 @@ fn viewer_to_dto(viewer: &ManifestViewer) -> PluginViewerDto {
         extensions: viewer.extensions.clone(),
         mime_types: texts(&viewer.mime_types),
         mobile: viewer.mobile,
+        shortcuts: unless_empty(&viewer.shortcuts, shortcut_to_dto),
     }
 }
 
@@ -159,6 +165,7 @@ fn page_to_dto(page: &ManifestPage) -> PluginPageDto {
         title: page.title.clone(),
         page: page.page.as_str().into(),
         mobile: page.mobile,
+        shortcuts: unless_empty(&page.shortcuts, shortcut_to_dto),
     }
 }
 

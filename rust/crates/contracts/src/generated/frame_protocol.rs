@@ -3,7 +3,7 @@
 
 use crate::schema::{Bound, Field, LengthCheck, Literal, NumberCheck, OtherFields, Pattern, Schema, TaggedOption, TextCheck};
 use fdash_json::{Json, Record, WireText};
-use super::{common, jobs, manifest_contributions, plugin_settings_dto, rendition_routes, view_state};
+use super::{common, jobs, manifest_contributions, plugin_settings_dto, rendition_routes, shortcuts, view_state};
 
 pub const FRAME_CALL_CAPABILITIES: &[(&str, &str)] = &[
     ("viewer.showing", "frame.viewer.showing"),
@@ -334,6 +334,7 @@ pub struct HostToFrameInit {
     pub capabilities: Option<Vec<WireText>>,
     pub device: Option<WireText>,
     pub shown: Option<bool>,
+    pub shortcuts: Option<shortcuts::ShortcutKeys>,
 }
 
 wire_object!(HostToFrameInit = HOST_TO_FRAME_INIT_SCHEMA, ["type" = Literal::Text("init"), "protocolVersion" = Literal::Number(2.0)], {
@@ -352,6 +353,7 @@ wire_object!(HostToFrameInit = HOST_TO_FRAME_INIT_SCHEMA, ["type" = Literal::Tex
     optional capabilities "capabilities",
     optional device "device",
     optional shown "shown",
+    optional shortcuts "shortcuts",
 });
 
 pub static HOST_TO_FRAME_INIT_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
@@ -372,6 +374,7 @@ pub static HOST_TO_FRAME_INIT_SCHEMA: Schema = Schema::Object { others: OtherFie
     Field { name: "capabilities", required: false, schema: &Schema::List { item: &Schema::Text { format: None, checks: &[TextCheck::Length(LengthCheck { bound: Bound::Min, limit: 1, message: None })] }, checks: &[] } },
     Field { name: "device", required: false, schema: &Schema::Text { format: None, checks: &[TextCheck::Length(LengthCheck { bound: Bound::Min, limit: 1, message: None })] } },
     Field { name: "shown", required: false, schema: &Schema::Bool },
+    Field { name: "shortcuts", required: false, schema: &shortcuts::SHORTCUT_KEYS_SCHEMA },
 ] };
 
 wire_values!(
@@ -454,6 +457,7 @@ pub struct HostToFrameContextChanged {
     pub settings: Option<plugin_settings_dto::FormValuesDto>,
     pub device: Option<WireText>,
     pub shown: Option<bool>,
+    pub shortcuts: Option<shortcuts::ShortcutKeys>,
 }
 
 wire_object!(HostToFrameContextChanged = HOST_TO_FRAME_CONTEXT_CHANGED_SCHEMA, ["type" = Literal::Text("context.changed")], {
@@ -462,6 +466,7 @@ wire_object!(HostToFrameContextChanged = HOST_TO_FRAME_CONTEXT_CHANGED_SCHEMA, [
     optional settings "settings",
     optional device "device",
     optional shown "shown",
+    optional shortcuts "shortcuts",
 });
 
 pub static HOST_TO_FRAME_CONTEXT_CHANGED_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
@@ -471,6 +476,7 @@ pub static HOST_TO_FRAME_CONTEXT_CHANGED_SCHEMA: Schema = Schema::Object { other
     Field { name: "settings", required: false, schema: &plugin_settings_dto::FORM_VALUES_SCHEMA },
     Field { name: "device", required: false, schema: &Schema::Text { format: None, checks: &[TextCheck::Length(LengthCheck { bound: Bound::Min, limit: 1, message: None })] } },
     Field { name: "shown", required: false, schema: &Schema::Bool },
+    Field { name: "shortcuts", required: false, schema: &shortcuts::SHORTCUT_KEYS_SCHEMA },
 ] };
 
 #[derive(Debug, Clone, PartialEq)]

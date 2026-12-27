@@ -34,8 +34,12 @@ function manifest(random: Random, wrong: number): unknown {
     `${isWrong() ? random.pick(["acme-2", "other"]) : PLUGIN}.${kind}-${isWrong() ? 0 : index}`;
   const title = "Title";
   const page = () => (isWrong() ? "page.html" : random.pick(["ui/page.html", "dist/ui/page.html"]));
-  const pages = some((at) => ({ id: qualified("page", at), title, page: page(), mobile: true }));
-  const shortcuts = () => some((at) => ({ id: `key${isWrong() ? 0 : at}`, title, keys: ["Ctrl+F"] }));
+  const keys = (at: number) => [`Ctrl+${isWrong() ? 0 : at}`, ...some((index) => `Alt+${at}${index}`)];
+  const shortcuts = () => some((at) => ({ id: `key${isWrong() ? 0 : at}`, title, keys: keys(at) }));
+  const pages = some((at) => ({
+    ...{ id: qualified("page", at), title, page: page() },
+    ...{ mobile: true, shortcuts: shortcuts() },
+  }));
   const screens = some((at) => ({ id: qualified("screen", at), title, shortcuts: shortcuts() }));
   const opened = [...pages, ...screens].map(({ id }) => id);
   const when = () =>
@@ -107,6 +111,7 @@ function manifest(random: Random, wrong: number): unknown {
         page: page(),
         extensions: [".a"],
         mobile: true,
+        shortcuts: shortcuts(),
       })),
       pages,
       ...(screens.length > 0 ? { screens } : {}),

@@ -747,6 +747,7 @@ pub struct PluginPageDto {
     pub title: WireText,
     pub page: WireText,
     pub mobile: bool,
+    pub shortcuts: Option<Vec<PluginShortcut>>,
 }
 
 wire_object!(PluginPageDto = PLUGIN_PAGE_SCHEMA, [], {
@@ -754,6 +755,7 @@ wire_object!(PluginPageDto = PLUGIN_PAGE_SCHEMA, [], {
     required title "title",
     required page "page",
     required mobile "mobile",
+    optional shortcuts "shortcuts",
 });
 
 pub static PLUGIN_PAGE_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
@@ -761,6 +763,7 @@ pub static PLUGIN_PAGE_SCHEMA: Schema = Schema::Object { others: OtherFields::Dr
     Field { name: "title", required: true, schema: &Schema::Text { format: None, checks: &[TextCheck::Length(LengthCheck { bound: Bound::Min, limit: 1, message: None })] } },
     Field { name: "page", required: true, schema: &Schema::Text { format: None, checks: &[TextCheck::Length(LengthCheck { bound: Bound::Min, limit: 1, message: None })] } },
     Field { name: "mobile", required: true, schema: &Schema::Bool },
+    Field { name: "shortcuts", required: false, schema: &Schema::List { item: &PLUGIN_SHORTCUT_SCHEMA, checks: &[] } },
 ] };
 
 /// `PluginPendingChangeSchema`.
@@ -970,7 +973,7 @@ pub static PLUGIN_SCREEN_PARAMS: Schema = Schema::Object { others: OtherFields::
 pub struct PluginScreen {
     pub id: WireText,
     pub title: WireText,
-    pub shortcuts: Option<Vec<PluginScreenShortcutsItem>>,
+    pub shortcuts: Option<Vec<PluginShortcut>>,
 }
 
 wire_object!(PluginScreen = PLUGIN_SCREEN_SCHEMA, [], {
@@ -982,23 +985,24 @@ wire_object!(PluginScreen = PLUGIN_SCREEN_SCHEMA, [], {
 pub static PLUGIN_SCREEN_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
     Field { name: "id", required: true, schema: &Schema::Text { format: None, checks: &[TextCheck::Length(LengthCheck { bound: Bound::Min, limit: 1, message: None })] } },
     Field { name: "title", required: true, schema: &Schema::Text { format: None, checks: &[TextCheck::Length(LengthCheck { bound: Bound::Min, limit: 1, message: None })] } },
-    Field { name: "shortcuts", required: false, schema: &Schema::List { item: &PLUGIN_SCREEN_SHORTCUTS_ITEM_SCHEMA, checks: &[] } },
+    Field { name: "shortcuts", required: false, schema: &Schema::List { item: &PLUGIN_SHORTCUT_SCHEMA, checks: &[] } },
 ] };
 
+/// `PluginShortcutSchema`.
 #[derive(Debug, Clone, PartialEq)]
-pub struct PluginScreenShortcutsItem {
+pub struct PluginShortcut {
     pub id: WireText,
     pub title: WireText,
     pub keys: Vec<WireText>,
 }
 
-wire_object!(PluginScreenShortcutsItem = PLUGIN_SCREEN_SHORTCUTS_ITEM_SCHEMA, [], {
+wire_object!(PluginShortcut = PLUGIN_SHORTCUT_SCHEMA, [], {
     required id "id",
     required title "title",
     required keys "keys",
 });
 
-pub static PLUGIN_SCREEN_SHORTCUTS_ITEM_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
+pub static PLUGIN_SHORTCUT_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
     Field { name: "id", required: true, schema: &Schema::Text { format: None, checks: &[TextCheck::Length(LengthCheck { bound: Bound::Min, limit: 1, message: None })] } },
     Field { name: "title", required: true, schema: &Schema::Text { format: None, checks: &[TextCheck::Length(LengthCheck { bound: Bound::Min, limit: 1, message: None })] } },
     Field { name: "keys", required: true, schema: &Schema::List { item: &Schema::Text { format: None, checks: &[TextCheck::Length(LengthCheck { bound: Bound::Min, limit: 1, message: None })] }, checks: &[] } },
@@ -1062,6 +1066,7 @@ pub struct PluginViewerDto {
     pub extensions: Vec<String>,
     pub mime_types: Vec<WireText>,
     pub mobile: bool,
+    pub shortcuts: Option<Vec<PluginShortcut>>,
 }
 
 wire_object!(PluginViewerDto = PLUGIN_VIEWER_SCHEMA, [], {
@@ -1072,6 +1077,7 @@ wire_object!(PluginViewerDto = PLUGIN_VIEWER_SCHEMA, [], {
     required extensions "extensions",
     required mime_types "mimeTypes",
     required mobile "mobile",
+    optional shortcuts "shortcuts",
 });
 
 pub static PLUGIN_VIEWER_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
@@ -1082,6 +1088,7 @@ pub static PLUGIN_VIEWER_SCHEMA: Schema = Schema::Object { others: OtherFields::
     Field { name: "extensions", required: true, schema: &Schema::List { item: &Schema::Text { format: None, checks: &[TextCheck::Pattern { pattern: &PATTERN_5, message: None }] }, checks: &[] } },
     Field { name: "mimeTypes", required: true, schema: &Schema::List { item: &Schema::Text { format: None, checks: &[TextCheck::Length(LengthCheck { bound: Bound::Min, limit: 3, message: None }), TextCheck::Length(LengthCheck { bound: Bound::Max, limit: 255, message: None })] }, checks: &[] } },
     Field { name: "mobile", required: true, schema: &Schema::Bool },
+    Field { name: "shortcuts", required: false, schema: &Schema::List { item: &PLUGIN_SHORTCUT_SCHEMA, checks: &[] } },
 ] };
 
 /// `RemovePluginQuery`.

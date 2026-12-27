@@ -19,6 +19,7 @@ const TEXT = {
   settings: false,
   takesFiles: false,
   tasks: false,
+  shortcuts: [],
   neighbours: false,
 };
 const HEX = { ...TEXT, id: "hex.view", title: "Hex", pluginId: "hex" };

@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { FormSchemaSchema } from "./manifest-forms.ts";
-import { ShortcutContributionSchema } from "./shortcuts.ts";
+import { ShortcutListSchema } from "./shortcuts.ts";
 
 /**
  * Declarative contributions of a plugin manifest (brief 8.6, OQ-7). Ids of commands, columns, forms,
@@ -238,6 +238,8 @@ const ViewerContributionSchema = z.strictObject({
   extensions: z.array(FileExtensionSchema).default([]),
   mimeTypes: z.array(MimeTypeSchema).default([]),
   mobile: z.boolean(),
+  /** Keys that work while its page has the focus (plugin API 0.6.3). */
+  shortcuts: ShortcutListSchema.optional(),
 });
 
 /** A page in a tab of its own, opened by a command that names it (capability `frame.tab`, ADR-0038). */
@@ -246,6 +248,8 @@ const PageContributionSchema = z.strictObject({
   title: z.string().min(1),
   page: PageSchema,
   mobile: z.boolean(),
+  /** Keys that work while the page has the focus (plugin API 0.6.3). */
+  shortcuts: ShortcutListSchema.optional(),
 });
 
 /**
@@ -256,7 +260,7 @@ const ScreenContributionSchema = z.strictObject({
   id: QualifiedIdSchema,
   title: z.string().min(1),
   /** Keys that work anywhere in the screen (plugin API 0.6.3). Optional, not empty by default, as `screens` is. */
-  shortcuts: z.array(ShortcutContributionSchema).max(100).optional(),
+  shortcuts: ShortcutListSchema.optional(),
 });
 
 export const ContributionsSchema = z

@@ -1,7 +1,7 @@
 {
   "id": "image-viewer",
   "name": "Image viewer",
-  "version": "1.7.0",
+  "version": "1.8.0",
   "api": "^0.6.3",
   "description": "Views images the browser can show (F3): fitted to the window or zoomed, with the folder's next and previous image a key or a swipe away. Shows a screen-sized rendition first and loads the original only when zoom needs it.",
   "capabilities": {
@@ -35,7 +35,17 @@
           "image/svg+xml",
           "image/x-icon"
         ],
-        "mobile": true
+        "mobile": true,
+        "shortcuts": [
+          { "id": "previous", "title": "Previous image", "keys": ["PageUp"] },
+          { "id": "next", "title": "Next image", "keys": ["PageDown"] },
+          { "id": "first", "title": "First image", "keys": ["Home"] },
+          { "id": "last", "title": "Last image", "keys": ["End"] },
+          { "id": "zoomOut", "title": "Zoom out", "keys": ["-"] },
+          { "id": "zoomIn", "title": "Zoom in", "keys": ["+", "="] },
+          { "id": "fit", "title": "Fit to window", "keys": ["0", "Numpad0"] },
+          { "id": "actual", "title": "Actual size", "keys": ["1", "Numpad1"] }
+        ]
       }
     ],
     "settings": {

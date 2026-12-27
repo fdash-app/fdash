@@ -7,6 +7,7 @@ import {
   PANEL_FULL,
   pageKeys,
   pageSettings,
+  pageShortcuts,
   type Row,
   type TabState,
   type WorkspaceState,
@@ -129,6 +130,7 @@ export function useTabPages(deps: TabPagesDeps): readonly FramePage[] {
         context: {
           locale: i18n.language,
           appKeys: [...keys.keys()],
+          ...(page.shortcuts.length === 0 ? {} : { shortcuts: pageShortcuts(page, keymap) }),
           device,
           shown,
           ...(settings === undefined ? {} : { settings }),

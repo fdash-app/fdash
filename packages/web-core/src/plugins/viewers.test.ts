@@ -165,6 +165,7 @@ describe("viewersFor", () => {
       settings: false,
       takesFiles: false,
       tasks: false,
+      shortcuts: [],
       neighbours: false,
     });
   });

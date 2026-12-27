@@ -1,8 +1,9 @@
 /**
- * Shortcuts that plugins name for their screens (ADR-0060). They stand in the user's `keymap` beside the commands, but hold only in
- * their screen: so they never take a key from a command, and those of two screens may have the same.
+ * Shortcuts that plugins name for their viewers, pages and screens (ADR-0060), all called screens here. They stand in the user's
+ * `keymap` beside the commands, but hold only in their screen: so they never take a key from a command, and those of two screens may
+ * have the same.
  */
-import { KEPT_CHORDS, type PluginDto } from "@fdash-app/contracts";
+import { KEPT_CHORDS, type PluginDto, type ShortcutKeys } from "@fdash-app/contracts";
 
 const PREFIX = "shortcut.";
 
@@ -29,12 +30,12 @@ export interface PluginShortcut {
   readonly screenTitle: string;
 }
 
-/** The shortcuts of the screens of the plugins that are on, screen after screen. */
+/** The shortcuts of the plugins that are on, screen after screen. */
 export function pluginShortcuts(plugins: readonly PluginDto[]): readonly PluginShortcut[] {
   return plugins
     .filter(({ status }) => status === "enabled")
-    .flatMap(({ name, screens = [] }) =>
-      screens.flatMap(({ id: screenId, title: screen, shortcuts = [] }) =>
+    .flatMap(({ name, viewers = [], pages = [], screens = [] }) =>
+      [...viewers, ...pages, ...screens].flatMap(({ id: screenId, title: screen, shortcuts = [] }) =>
         shortcuts.map(({ id, title, keys }) => ({
           id: shortcutId(screenId, id),
           title,
@@ -51,3 +52,9 @@ export const shortcutKeymap = (
   shortcuts: readonly PluginShortcut[],
 ): Readonly<Record<string, readonly string[]>> =>
   Object.fromEntries(shortcuts.map(({ id, keys }) => [id, keys]));
+
+/** What the page of a viewer or a tab is told: the keys that its shortcuts have now. */
+export const pageShortcuts = (
+  { id, shortcuts }: { readonly id: string; readonly shortcuts: readonly string[] },
+  { chordsOf }: { readonly chordsOf: (id: string) => readonly string[] },
+): ShortcutKeys => Object.fromEntries(shortcuts.map((name) => [name, [...chordsOf(shortcutId(id, name))]]));

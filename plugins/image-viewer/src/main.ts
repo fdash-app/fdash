@@ -1,4 +1,10 @@
-import { openViewer, pageElement, viewerChrome } from "@fdash-app/plugin-sdk/web";
+import {
+  type FramePage,
+  openViewer,
+  pageElement,
+  showShortcut,
+  viewerChrome,
+} from "@fdash-app/plugin-sdk/web";
 import { attachGestures } from "./gestures.ts";
 import { imageSteps } from "./image-steps.ts";
 import { RenditionStore } from "./rendition-store.ts";
@@ -28,75 +34,51 @@ const elements: ViewerElements = {
   placeholder: element("placeholder"),
   position,
   zoomStatus: element("zoom"),
-  previous: element("previous"),
-  next: element("next"),
+  previous: element<HTMLButtonElement>("previous"),
+  next: element<HTMLButtonElement>("next"),
 };
 const buttons = {
+  previous: elements.previous,
+  next: elements.next,
   zoomOut: element<HTMLButtonElement>("zoom-out"),
   fit: element<HTMLButtonElement>("fit"),
   actual: element<HTMLButtonElement>("actual"),
   zoomIn: element<HTMLButtonElement>("zoom-in"),
 };
 
-function bindKeys(viewer: ImageViewer): void {
-  window.addEventListener("keydown", (event) => {
-    if (event.ctrlKey || event.altKey || event.metaKey) return;
-    if (event.target instanceof HTMLButtonElement && (event.key === " " || event.key === "Enter")) return;
-    const act = (): boolean => {
-      switch (event.key) {
-        case "ArrowLeft":
-          if (!viewer.fits) return false;
-          void viewer.step(-1);
-          return true;
-        case "ArrowRight":
-          if (!viewer.fits) return false;
-          void viewer.step(1);
-          return true;
-        case "PageUp":
-          void viewer.step(-1);
-          return true;
-        case "PageDown":
-        case " ":
-          void viewer.step(1);
-          return true;
-        case "Home":
-          void viewer.step("first");
-          return true;
-        case "End":
-          void viewer.step("last");
-          return true;
-        case "+":
-        case "=":
-          viewer.zoomStep("in");
-          return true;
-        case "-":
-          viewer.zoomStep("out");
-          return true;
-        case "0":
-          viewer.zoomTo(FIT);
-          return true;
-        case "1":
-          viewer.zoomTo({ kind: "scale", scale: 1 });
-          return true;
-        default:
-          return false;
-      }
-    };
-    if (act()) event.preventDefault();
-  });
-}
-
-function bindButtons(viewer: ImageViewer): void {
-  const { stage } = elements;
-  elements.previous.addEventListener("click", () => void viewer.step(-1));
-  elements.next.addEventListener("click", () => void viewer.step(1));
-  buttons.zoomOut.addEventListener("click", () => viewer.zoomStep("out"));
-  buttons.zoomIn.addEventListener("click", () => viewer.zoomStep("in"));
-  buttons.fit.addEventListener("click", () => viewer.zoomTo(FIT));
-  buttons.actual.addEventListener("click", () => viewer.zoomTo({ kind: "scale", scale: 1 }));
+/** What the buttons do, and the shortcuts of the same names, whose keys are in the settings of fdash. */
+function bindActions(viewer: ImageViewer, page: FramePage): void {
+  const actions = {
+    previous: () => void viewer.step(-1),
+    next: () => void viewer.step(1),
+    zoomOut: () => viewer.zoomStep("out"),
+    zoomIn: () => viewer.zoomStep("in"),
+    fit: () => viewer.zoomTo(FIT),
+    actual: () => viewer.zoomTo({ kind: "scale", scale: 1 }),
+  };
+  for (const name of ["previous", "next", "zoomOut", "zoomIn", "fit", "actual"] as const) {
+    const button = buttons[name];
+    button.addEventListener("click", actions[name]);
+    page.onShortcut(name, actions[name]);
+    showShortcut(page, button, name);
+  }
+  page.onShortcut("first", () => void viewer.step("first"));
+  page.onShortcut("last", () => void viewer.step("last"));
   chrome.onRetry(() => void viewer.show());
   // A double click switches between fitted and the image's own size.
-  stage.addEventListener("dblclick", () => viewer.zoomTo(viewer.fitted ? { kind: "scale", scale: 1 } : FIT));
+  elements.stage.addEventListener("dblclick", () => (viewer.fitted ? actions.actual() : actions.fit()));
+}
+
+/** Keys that mean what the picture allows: Space goes on where no button has it, and arrows scroll a zoomed picture. */
+function bindOwnKeys(viewer: ImageViewer): void {
+  window.addEventListener("keydown", (event) => {
+    if (event.ctrlKey || event.altKey || event.metaKey) return;
+    const isStep = event.key === " " ? !(event.target instanceof HTMLButtonElement) : viewer.fits;
+    const step = ({ ArrowLeft: -1, ArrowRight: 1, " ": 1 } as const)[event.key];
+    if (step === undefined || !isStep) return;
+    event.preventDefault();
+    void viewer.step(step);
+  });
 }
 
 /** Renditions are read as bytes (cancellable) and drawn from object URLs. */
@@ -120,8 +102,8 @@ async function start(): Promise<void> {
   opened.page.onContext(({ settings: now, device }) => {
     if (now !== undefined) viewer.setSizes(sizeSettings(now, device));
   });
-  bindKeys(viewer);
-  bindButtons(viewer);
+  bindActions(viewer, opened.page);
+  bindOwnKeys(viewer);
   attachGestures(stage, {
     pannable: () => !viewer.fits,
     pan: (dx, dy) => {

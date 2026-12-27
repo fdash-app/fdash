@@ -47,7 +47,9 @@ export {
   type FrameRendition,
   type HandedFile,
   type PageStore,
+  type ShortcutLabel,
 } from "./page-api.ts";
+export { type ShortcutButton, showShortcut } from "./page-shortcuts.ts";
 export { taskPath } from "./task-path.ts";
 export type {
   PageText,

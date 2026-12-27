@@ -111,11 +111,15 @@ Web side:
   The SDK validates a call's params before posting it (M5-26). `init` carries the theme
   (`FRAME_THEME_TOKENS`), the locale, the file and the keys the app keeps (web-core `pageKeys`: those of the
   tab's kind (Escape, F3 and, with two panels, Tab), and those for tabs, the other panel, the buttons and the jobs). The page lives as long as its tab, so
-  `context.changed` tells it a changed language, keys, settings, kind of device or whether it is shown; file content comes from `file.url`
+  `context.changed` tells it a changed language, keys, those of its shortcuts, settings, kind of device or whether it is shown; file content comes from `file.url`
   (`CoreClient.pluginFileUrl`, an absolute capability URL). A viewer's `FrameHost` asks for the
   opened file's URL when it is made, while the frame loads: `init.fileUrl` carries it when it came
   by `ready`, else it answers the page's first `file.url` for that file; either way it is used
   once and later calls reach the core (m6-plan item 17).
+- Shortcuts of a page (`contributes.viewers[].shortcuts`, `contributes.pages[].shortcuts`) are entries of the one keymap, as those of
+  described screens are ([Shortcuts](described-screens.md#shortcuts)). `init` and `context.changed` carry the keys each name has now (`shortcuts`, web-core
+  `pageShortcuts`), and the SDK (`page-shortcuts.ts`) finds the name by `pressedShortcut` of contracts, the same rule for both. A press a handler took
+  ends there; any other is looked up in `appKeys`, so a page that has nothing to do for F5 does not let the browser load fdash again.
 - A viewer never waits forever (m6-plan item 16): `useFrameHost` reports a page that has not said
   `ready` within 15 s (`PAGE_START_LIMIT_MS`: its files did not load) and the desk tells `ViewerFrame`, which shows a
   banner with Retry, which loads the page again in a new frame element (files cannot be dropped on it
@@ -214,7 +218,7 @@ Web side:
   decoders (`useWasm: false`: the CSP compiles no WebAssembly). Its data files (character maps,
   Foxit standard fonts, the decoders) are copied by the build to `dist/ui/pdfjs/` under the names
   pdf.js asks for (`src/pdf-data.ts`, `vite.config.ts`). The files of
-  its page: `main.ts` opens the document, `controls.ts` has the buttons and keys, `pdf-view.ts` the column of pages and the
+  its page: `main.ts` opens the document, `controls.ts` has the buttons and what the shortcuts of the manifest do, `pdf-view.ts` the column of pages and the
   zoom, `pdf-page.ts` one page. No links or forms yet.
   - A page is a `role="group"` named "Page 3", `aria-busy` until it is drawn: a canvas, hidden from screen readers unless
     the page has no text, and the text over it. It is drawn within one height of the view and lets its canvas go beyond three.
