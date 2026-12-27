@@ -11,6 +11,7 @@ break things, which "Breaking changes" then names first; a new patch version (0.
 
 - fdash itself, viewers and other pages of plugins open faster over a slow network: their code is sent compressed, to about 40 % of its size.
 - For plugin authors: the test harness and `npm run package` now refuse a manifest that fdash would refuse, such as an id without the plugin's prefix, a command that opens a page nobody declares, a missing capability, one that fdash does not offer or a broken `when` clause. Until now such a plugin passed its tests and failed when you installed it.
+- The web app may run WebAssembly: its policy has `'wasm-unsafe-eval'` in `script-src`, for the logic of the text viewer. `eval` stays forbidden. If your reverse proxy sets a policy of its own for fdash, it needs the same word, or texts do not open.
 
 ### Fixed
 

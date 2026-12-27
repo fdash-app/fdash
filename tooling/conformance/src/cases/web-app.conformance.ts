@@ -43,10 +43,10 @@ describe("the web app", () => {
     for (const path of ["/", "/sw.js", "/media/docs"]) expect(await cached(path), path).toBe("no-cache");
   });
 
-  it("runs only scripts of its own and is never framed", async () => {
+  it("runs only scripts and WebAssembly of its own and is never framed", async () => {
     const { headers } = await get("/", NAVIGATION);
     const policy = headers.get("content-security-policy");
-    expect(policy).toContain("script-src 'self';");
+    expect(policy).toContain("script-src 'self' 'wasm-unsafe-eval';");
     expect(policy).toContain("frame-ancestors 'none'");
     expect(headers.get("x-content-type-options")).toBe("nosniff");
     expect(headers.get("referrer-policy")).toBe("same-origin");

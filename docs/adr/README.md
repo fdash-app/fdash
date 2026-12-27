@@ -65,6 +65,7 @@ Statuses: `Proposed`, `Accepted`, `Superseded by ADR-NNNN`, `Rejected`.
 | [0053](0053-settings-for-every-device-and-for-the-phone.md)      | Settings have one value for every device and may have another for the phone   | Proposed (2026-12-26)                                                       |
 | [0055](0055-undo-of-finished-jobs.md)                            | Undo of a finished job is a guarded plan built from its recorded steps        | Accepted (owner, 2026-12-26); its records are built                         |
 | [0056](0056-the-core-is-divided-by-domain.md)                    | The core is divided by domain, with the layers inside                         | Accepted for steps 0 to 2 and the size rule (2026-12-26)                    |
+| [0058](0058-fdash-draws-texts-itself.md)                         | fdash draws texts itself, with one logic in Rust                              | Accepted (owner, 2026-12-27)                                                |
 
 ADRs required in milestone M0 (brief section 15.5):
 
