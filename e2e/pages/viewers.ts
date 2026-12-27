@@ -26,6 +26,12 @@ function rootTokenOf(element: ThemedElement, name: string): string {
 /** Whether fdash draws the text of this viewer itself (the trial of ADR-0058). */
 const isShared = (viewerTitle: string) => SHARED_TEXT && viewerTitle === "Text viewer";
 
+/** Tells whether the focus is in it. */
+interface Focusable {
+  contains(other: unknown): boolean;
+  readonly ownerDocument: { readonly activeElement: unknown };
+}
+
 /** A document with the mark of `markPage`, which a load would take away. */
 interface MarkedElement {
   readonly ownerDocument: { fdashMarked?: boolean };
@@ -290,8 +296,12 @@ export class Viewers {
     const page = this.frameElement(fileName, viewerTitle);
     if (!isShared(viewerTitle)) return expect(page).toBeFocused();
     // A button of the text's own has it too, as in a frame.
-    const focused = this.#page.locator("*:focus");
-    await expect(this.viewer(fileName).getByRole("group").locator(focused)).toHaveCount(1);
+    const group = this.viewer(fileName).getByRole("group");
+    await expect
+      .poll(() =>
+        group.evaluate((element: Focusable) => element.contains(element.ownerDocument.activeElement)),
+      )
+      .toBe(true);
   }
 
   /** The viewer's page was loaded from `origin` (the desktop app serves pages through `fdash:`). */

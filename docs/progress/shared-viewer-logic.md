@@ -82,24 +82,24 @@ agents kept the processor between 46 and 100 % for most of the time, so small di
 
 **Desktop**
 
-| File               | Form    | First opening | Later openings | Memory of the browser's page processes | Page Down to the frame |
-| ------------------ | ------- | ------------- | -------------- | -------------------------------------- | ---------------------- |
-| 1 KB               | page    | 103 ms        | 73 ms          | 69 MB                                  |                        |
-|                    | places  | 86 ms         | 61 ms          | 69 MB                                  |                        |
-|                    | heights | 81 ms         | 61 ms          | 69 MB                                  |                        |
-|                    | columns | 89 ms         | 61 ms          | 70 MB                                  |                        |
-| 1 MB               | page    | 276 ms        | 230 ms         | 126 MB                                 | 29 ms                  |
-|                    | places  | 132 ms        | 82 ms          | 152 MB                                 | 31 ms                  |
-|                    | heights | 122 ms        | 83 ms          | 134 MB                                 | 3 ms                   |
-|                    | columns | 165 ms        | 108 ms         | 128 MB                                 | 3 ms                   |
-| Mixed scripts, 91 KB | page  | 189 ms        | 88 ms          | 88 MB                                  | 30 ms                  |
-|                    | places  | 130 ms        | 74 ms          | 96 MB                                  | 31 ms                  |
-|                    | heights | 159 ms        | 99 ms          | 91 MB                                  | 3 ms                   |
-|                    | columns | 183 ms        | 99 ms          | 92 MB                                  | 3 ms                   |
-| 5 GB               | page    | 128 ms        | 80 ms          | 202 MB                                 | 30 ms                  |
-|                    | places  | 124 ms        | 91 ms          | 215 MB                                 | 30 ms                  |
-|                    | heights | 106 ms        | 70 ms          | 180 MB                                 | 4 ms                   |
-|                    | columns | 121 ms        | 78 ms          | 182 MB                                 | 4 ms                   |
+| File                 | Form    | First opening | Later openings | Memory of the browser's page processes | Page Down to the frame |
+| -------------------- | ------- | ------------- | -------------- | -------------------------------------- | ---------------------- |
+| 1 KB                 | page    | 103 ms        | 73 ms          | 69 MB                                  |                        |
+|                      | places  | 86 ms         | 61 ms          | 69 MB                                  |                        |
+|                      | heights | 81 ms         | 61 ms          | 69 MB                                  |                        |
+|                      | columns | 89 ms         | 61 ms          | 70 MB                                  |                        |
+| 1 MB                 | page    | 276 ms        | 230 ms         | 126 MB                                 | 29 ms                  |
+|                      | places  | 132 ms        | 82 ms          | 152 MB                                 | 31 ms                  |
+|                      | heights | 122 ms        | 83 ms          | 134 MB                                 | 3 ms                   |
+|                      | columns | 165 ms        | 108 ms         | 128 MB                                 | 3 ms                   |
+| Mixed scripts, 91 KB | page    | 189 ms        | 88 ms          | 88 MB                                  | 30 ms                  |
+|                      | places  | 130 ms        | 74 ms          | 96 MB                                  | 31 ms                  |
+|                      | heights | 159 ms        | 99 ms          | 91 MB                                  | 3 ms                   |
+|                      | columns | 183 ms        | 99 ms          | 92 MB                                  | 3 ms                   |
+| 5 GB                 | page    | 128 ms        | 80 ms          | 202 MB                                 | 30 ms                  |
+|                      | places  | 124 ms        | 91 ms          | 215 MB                                 | 30 ms                  |
+|                      | heights | 106 ms        | 70 ms          | 180 MB                                 | 4 ms                   |
+|                      | columns | 121 ms        | 78 ms          | 182 MB                                 | 4 ms                   |
 
 **Phone profile, processor slowed four times**
 
@@ -120,12 +120,12 @@ agents kept the processor between 46 and 100 % for most of the time, so small di
 
 **Over the network**
 
-|                               | Raw       | gzip    | brotli  |
-| ----------------------------- | --------- | ------- | ------- |
-| Module of the proposal        | 184.4 KB  | 87.8 KB | 75.8 KB |
-| Module, heights / columns     | 191.6 / 212.1 KB | 90.9 / 99.9 KB | 78.6 / 85.8 KB |
-| Its script in the web app     | 23.9 KB   | 9.1 KB  | 8.3 KB  |
-| Plugin page: script and HTML  | 169.8 KB  | 51.7 KB |         |
+|                              | Raw              | gzip           | brotli         |
+| ---------------------------- | ---------------- | -------------- | -------------- |
+| Module of the proposal       | 184.4 KB         | 87.8 KB        | 75.8 KB        |
+| Module, heights / columns    | 191.6 / 212.1 KB | 90.9 / 99.9 KB | 78.6 / 85.8 KB |
+| Its script in the web app    | 23.9 KB          | 9.1 KB         | 8.3 KB         |
+| Plugin page: script and HTML | 169.8 KB         | 51.7 KB        |                |
 
 So a first text costs about twice as much over the network as today. The first load of the app does not have it: both files are fetched when a text is
 opened, apart from the service worker, which fetches every build file in the background.

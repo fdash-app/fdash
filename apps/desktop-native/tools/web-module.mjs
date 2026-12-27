@@ -20,9 +20,14 @@ const ARCHIVES = {
 };
 
 /** What the compiler uses of WebAssembly, which it does not write into a stripped module. */
-const FEATURES = ["bulk-memory", "nontrapping-float-to-int", "sign-ext", "mutable-globals", "multivalue", "reference-types"].map(
-  (name) => `--enable-${name}`,
-);
+const FEATURES = [
+  "bulk-memory",
+  "nontrapping-float-to-int",
+  "sign-ext",
+  "mutable-globals",
+  "multivalue",
+  "reference-types",
+].map((name) => `--enable-${name}`);
 
 const run = (command, args, options = {}) => {
   const { status, error } = spawnSync(command, args, { stdio: "inherit", ...options });
@@ -54,7 +59,11 @@ async function build(crate) {
   const small = built.replace(/\.wasm$/, ".small.wasm");
   run(await wasmOpt(), [...FEATURES, "-Oz", "--strip-debug", "--strip-producers", built, "-o", small]);
   const bytes = readFileSync(small);
-  const sizes = { raw: bytes.length, gzip: gzipSync(bytes, { level: 9 }).length, brotli: brotliCompressSync(bytes).length };
+  const sizes = {
+    raw: bytes.length,
+    gzip: gzipSync(bytes, { level: 9 }).length,
+    brotli: brotliCompressSync(bytes).length,
+  };
   console.log(crate, sizes);
   return bytes;
 }
