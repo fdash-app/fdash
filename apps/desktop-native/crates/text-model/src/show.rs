@@ -6,8 +6,16 @@ use fdash_contracts::{
 
 use crate::positions::{position_of, target_of};
 use crate::said::{Said, SaidKey, count, failed, said, said_with, size, text};
+use crate::selection::MOST_COPIED;
 use crate::viewer::{Failure, TextViewer};
 use crate::viewer_acts::{Panel, TextTool};
+
+fn remarked(key: SaidKey) -> Said {
+    match key {
+        SaidKey::TooMuchToCopy => said_with(key, [("most", size(MOST_COPIED))]),
+        key => said(key),
+    }
+}
 
 fn tool(tool: TextTool, key: Option<&str>, is_on: bool) -> TextToolViewDto {
     let key = key.map(Into::into);
@@ -73,7 +81,7 @@ impl TextViewer {
         });
         let is_failure = failure.is_some();
         let other = || self.follow.news().or(self.news).or_else(|| self.remark());
-        let said = failure.or_else(|| other().map(said))?;
+        let said = failure.or_else(|| other().map(remarked))?;
         Some(TextNoteViewDto { said, is_failure })
     }
 

@@ -2,7 +2,7 @@
 //! memory. It sees by the answers that the file changed (the rules of `file-bytes.ts` of the web app's text viewer).
 //! Nothing here waits: what is missing is asked for with [`FileBytes::asks`], and who needed it tries again.
 
-use std::collections::{BTreeSet, HashMap, VecDeque};
+use std::collections::{BTreeMap, HashMap, VecDeque};
 
 /// How much is asked for at a time.
 pub const PART_BYTES: u64 = 256 * 1024;
@@ -69,7 +69,8 @@ pub struct FileBytes {
     parts: Vec<(u64, Vec<u8>)>,
     size: Option<u64>,
     version: Option<String>,
-    wanted: BTreeSet<u64>,
+    /// How much of which part.
+    wanted: BTreeMap<u64, u64>,
     asked: HashMap<u64, Asked>,
     /// An answer that is only right when the file is the same one, and those that came after it.
     doubted: Option<Answered>,
@@ -91,6 +92,15 @@ impl FileBytes {
 
     /// The bytes from `from` up to but not including `to`, or up to the end of the file.
     pub fn read(&mut self, from: u64, to: u64) -> Result<Vec<u8>, Missing> {
+        self.read_parts(from, to, PART_BYTES)
+    }
+
+    /// The first bytes of the file, up to `length`: no more of it is asked for, for who goes on at another place.
+    pub fn read_start(&mut self, length: u64) -> Result<Vec<u8>, Missing> {
+        self.read_parts(0, length, length)
+    }
+
+    fn read_parts(&mut self, from: u64, to: u64, most: u64) -> Result<Vec<u8>, Missing> {
         let to = to.min(self.size.unwrap_or(to));
         if from >= to && self.is_known() {
             return Ok(Vec::new());
@@ -101,7 +111,10 @@ impl FileBytes {
             .filter(|number| !self.holds(*number, to))
             .collect();
         if !missing.is_empty() {
-            self.wanted.extend(missing);
+            for number in missing {
+                let wanted = self.wanted.entry(number).or_default();
+                *wanted = most.max(*wanted);
+            }
             return Err(Missing);
         }
         let mut bytes = Vec::with_capacity(index(to - from));
@@ -121,7 +134,7 @@ impl FileBytes {
         self.parts.iter().position(|(held, _)| *held == number)
     }
 
-    /// The last part of a file that grew since ends before what is asked for.
+    /// The last part of a file that grew since, and the first one after [`Self::read_start`], may end before what is asked for.
     fn holds(&self, number: u64, to: u64) -> bool {
         let part = self.position(number).and_then(|at| self.parts.get(at));
         part.is_some_and(|(_, bytes)| {
@@ -137,8 +150,10 @@ impl FileBytes {
         };
         let parts: Vec<_> = std::mem::take(&mut self.wanted)
             .into_iter()
-            .filter(|number| !is_asked(number))
-            .map(|number| self.asked_now(Purpose::Part(number), number * PART_BYTES, PART_BYTES))
+            .filter(|(number, _)| !is_asked(number))
+            .map(|(number, length)| {
+                self.asked_now(Purpose::Part(number), number * PART_BYTES, length)
+            })
             .collect();
         let mut asks = Vec::new();
         for asked in std::mem::take(&mut self.extra).into_iter().chain(parts) {

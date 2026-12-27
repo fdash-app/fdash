@@ -41,6 +41,16 @@ describe("TextSession", () => {
     expect(owner.onToggle).toHaveBeenCalledWith("wordWrap");
   });
 
+  it("ends when the logic asks for something it does not know", async () => {
+    const { session, owner, logic } = await started();
+    session.resume(owner);
+    logic.view = { ...EMPTY_VIEW, asks: [{ ask: "print" } as never] };
+    session.tell({ tell: "tool", tool: "wrap" });
+    expect(String(owner.onBroken.mock.calls[0]?.[0])).toContain(`{"ask":"print"}`);
+    expect(owner.onToggle).not.toHaveBeenCalled();
+    expect(session.isEnded).toBe(true);
+  });
+
   it("goes on by itself when the logic wants to", async () => {
     const { session, owner, logic } = await started();
     logic.view = { ...EMPTY_VIEW, wake: logic.now + 500 };

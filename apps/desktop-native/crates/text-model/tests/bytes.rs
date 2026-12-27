@@ -67,6 +67,27 @@ fn any_range_is_read_in_whole_parts_and_only_once() {
 }
 
 #[test]
+fn of_the_start_no_more_is_read_until_it_is_needed() {
+    let all = content(3 * PART);
+    let mut file = TestFile::of(all.clone());
+    let mut bytes = FileBytes::default();
+    assert_eq!(bytes.read_start(100), Err(Missing));
+    assert_eq!(bytes.read(2 * PART, 2 * PART + 10), Err(Missing));
+    answer(&mut bytes, &mut file);
+    assert_eq!(file.asked, [(0, 100), (2 * PART, 3 * PART)]);
+    assert_eq!(bytes.read_start(100), Ok(all[..100].to_vec()));
+    let (found, _) = read(&mut bytes, &mut file, 50, 200);
+    assert_eq!(found, all[50..200]);
+    assert_eq!(file.asked[2..], [(0, PART)]);
+    // Wanted together with more of the same part, it is one question.
+    let mut bytes = FileBytes::default();
+    assert_eq!(bytes.read(0, 200), Err(Missing));
+    assert_eq!(bytes.read_start(100), Err(Missing));
+    answer(&mut bytes, &mut file);
+    assert_eq!(file.asked[3..], [(0, PART)]);
+}
+
+#[test]
 fn only_so_much_of_a_large_file_is_kept() {
     let mut file = TestFile::numbered(256_000_000);
     let mut bytes = FileBytes::default();

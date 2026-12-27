@@ -287,7 +287,7 @@
  "textViewer.said.broken": "Some bytes are no valid text: shown as �.",
  "textViewer.said.startedAnew": "The file was started anew.",
  "textViewer.said.cannotRead": "The file cannot be read at the moment.",
- "textViewer.said.tooMuchToCopy": "This is too much to copy at once: up to 2 MiB can be copied.",
+ "textViewer.said.tooMuchToCopy": "This is too much to copy at once: up to {{most}} can be copied.",
  "textViewer.said.copyAgain": "Not all of the selected text was read yet: copy it again in a moment.",
  "textViewer.said.optionNotSaved": "The setting could not be saved.",
  "textViewer.said.countingLines": "Counting lines…",

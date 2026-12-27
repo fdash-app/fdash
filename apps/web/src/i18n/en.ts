@@ -365,7 +365,7 @@ export const EN = {
       broken: "Some bytes are no valid text: shown as \u{fffd}.",
       startedAnew: "The file was started anew.",
       cannotRead: "The file cannot be read at the moment.",
-      tooMuchToCopy: "This is too much to copy at once: up to 2 MiB can be copied.",
+      tooMuchToCopy: "This is too much to copy at once: up to {{most}} can be copied.",
       copyAgain: "Not all of the selected text was read yet: copy it again in a moment.",
       optionNotSaved: "The setting could not be saved.",
       countingLines: "Counting lines…",

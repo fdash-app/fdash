@@ -1,4 +1,5 @@
 import type {
+  TextAskDto,
   TextKeyDoneDto,
   TextOptionDto,
   TextOptionsDto,
@@ -128,19 +129,33 @@ export class TextSession {
     const settled = this.#guarded(undefined, () => this.#logic.settle());
     if (settled === undefined) return;
     this.#view = settled.view;
-    this.#follow(settled.now);
+    this.#guarded(undefined, () => this.#follow(settled.now));
     for (const listener of this.#listeners) listener();
+  }
+
+  #do(ask: TextAskDto): void {
+    switch (ask.ask) {
+      case "read":
+        void this.#source.read(ask);
+        return;
+      case "cancel":
+        this.#source.cancel(ask.id);
+        return;
+      case "token":
+        void this.#source.token();
+        return;
+      case "toggle":
+        this.#owner?.onToggle(ask.option);
+        return;
+      default:
+        throw new Error(`The text logic asks for something unknown: ${JSON.stringify(ask satisfies never)}`);
+    }
   }
 
   /** Does what the logic asks for. */
   #follow(now: number): void {
     const { asks, wake, byte } = this.#view;
-    for (const ask of asks) {
-      if (ask.ask === "read") void this.#source.read(ask);
-      else if (ask.ask === "cancel") this.#source.cancel(ask.id);
-      else if (ask.ask === "token") void this.#source.token();
-      else this.#owner?.onToggle(ask.option);
-    }
+    for (const ask of asks) this.#do(ask);
     clearTimeout(this.#wake);
     if (wake !== null) this.#wake = setTimeout(() => this.#settle(), Math.max(0, wake - now));
     if (byte === this.#byte) return;

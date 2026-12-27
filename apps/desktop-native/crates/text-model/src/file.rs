@@ -89,7 +89,7 @@ impl TextFile {
             0
         };
         // Both at once, so that a place deep in the file takes no longer than its beginning.
-        let start = self.bytes.read(0, START_BYTES);
+        let start = self.bytes.read_start(START_BYTES);
         let around = self.bytes.read(near, near + 2 * BLOCK_BYTES);
         let (start, around) = (start?, around?);
         let mark = TextEncoding::of_mark(&start);
