@@ -4,6 +4,7 @@ import type { ViewersView } from "../viewers/viewers-context.ts";
 import { TextDrawing } from "./text-drawing.ts";
 import { TextSession, type TextSessionOptions } from "./text-session.ts";
 
+/** So many are kept, and more only while they are shown. */
 const MOST = 4;
 
 export interface OpenText {
@@ -30,13 +31,17 @@ function watch({ hasTab, onTabs }: Pick<ViewersView, "hasTab" | "onTabs">): void
   });
 }
 
-/** Opens the text of a tab, or takes it up again, to be drawn in the document. */
+/**
+ * Opens the text of a tab, or takes it up again, to be drawn in the document. Nothing comes of it when nobody waits for it
+ * any more: the tab was closed meanwhile, or shows another file.
+ */
 export async function openText(
   tabId: string,
   key: string,
   options: TextSessionOptions,
   tabs: Pick<ViewersView, "hasTab" | "onTabs">,
-): Promise<OpenText> {
+  isAwaited: () => boolean,
+): Promise<OpenText | undefined> {
   const kept = texts.get(tabId);
   if (kept?.key === key && !kept.session.isEnded) {
     texts.delete(tabId);
@@ -44,13 +49,17 @@ export async function openText(
     return kept;
   }
   const session = await TextSession.start(options);
+  if (!isAwaited()) {
+    session.end();
+    return undefined;
+  }
   const text = { key, session, drawing: new TextDrawing(session) };
   close(tabId);
   texts.set(tabId, text);
   watch(tabs);
-  for (const other of texts.keys()) {
+  for (const [other, { drawing }] of texts) {
     if (texts.size <= MOST) break;
-    close(other);
+    if (other !== tabId && !drawing.isShown) close(other);
   }
   return text;
 }

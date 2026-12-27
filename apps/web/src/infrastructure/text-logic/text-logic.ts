@@ -31,7 +31,8 @@ function compile(): Promise<WebAssembly.Module> {
 }
 
 const encoder = new TextEncoder();
-const decoder = new TextDecoder();
+/** A mark at the start of a block is a character of the text, which the places in the text count. */
+const decoder = new TextDecoder("utf-8", { ignoreBOM: true });
 /** The logic counts whole milliseconds. */
 const now = () => Math.round(performance.now());
 

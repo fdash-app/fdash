@@ -126,6 +126,18 @@ describe("the text logic as the web app calls it", () => {
     expect(text.logic.copied()).toBe("");
   });
 
+  it("keeps a byte order mark inside of a file as a character, as where files were joined", () => {
+    const text = new Opened("\ufeffone\n\ufefftwo\n".repeat(20_000));
+    const linesOf = ({ blocks }: TextViewDto) => blocks.map(({ id }) => text.logic.block(id));
+    // The first is the mark of the file and no part of its text.
+    expect(linesOf(text.view)[0]?.startsWith("one\n\u0002\ufefftwo\n")).toBe(true);
+    text.key("End");
+    // Each line begins with one, so each block does too.
+    for (const block of linesOf(text.view)) expect(block.startsWith("\ufeff")).toBe(true);
+    text.tell({ tell: "selected", span: text.span([0, 0], [0, 3]) });
+    expect(text.logic.copied()).toMatch(/^\ufeff(on|tw)$/);
+  });
+
   it("says what became of a key", () => {
     const text = new Opened("one");
     expect(text.key("PageDown")).toBe("scroll");

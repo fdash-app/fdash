@@ -194,6 +194,10 @@ test("a large file that was changed says so, and Retry shows it at the same plac
   await app.viewers.retryOf(HUGE).click();
   await expect(app.viewers.textOf(HUGE)).toContainText("another text");
   await expect(app.viewers.noteOf(HUGE)).toBeHidden();
+  // The button went away with the note; the keys are the text's again.
+  await expect(text.text).toBeFocused();
+  await page.keyboard.press("Control+f");
+  await expect(text.panel("Find").field).toBeFocused();
 });
 
 test("line numbers are right after a jump, for wrapped lines too", async ({ page }) => {

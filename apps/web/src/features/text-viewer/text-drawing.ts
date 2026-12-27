@@ -28,6 +28,11 @@ export class TextDrawing {
     this.#session = session;
   }
 
+  /** The user sees it now, or would in a window that is not hidden. */
+  get isShown(): boolean {
+    return this.#scroller !== undefined;
+  }
+
   /** Shows the text in an element that scrolls, until what this answers is called. */
   attach(scroller: HTMLElement, owner: TextSessionOwner): () => void {
     this.#scroller = scroller;

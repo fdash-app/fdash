@@ -61,11 +61,10 @@ export function useOpenText<Code extends TextCode>(
     const { path, state } = data;
     const open = async () => {
       const code = await load();
-      // The tab may have gone meanwhile, and nothing would end its text.
       if (isGone) return;
       const file = { client, pluginId: PLUGIN, path, byte: byteOf(state), options };
-      const text = await code.openText(tabId, key, file, view);
-      if (!isGone) setOpened({ text, code });
+      const text = await code.openText(tabId, key, file, view, () => !isGone);
+      if (text !== undefined && !isGone) setOpened({ text, code });
     };
     open().catch((reason: unknown) => isGone || setFailed(String(reason)));
     return () => {

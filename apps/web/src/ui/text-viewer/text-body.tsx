@@ -1,6 +1,5 @@
 import type { TextToolDto } from "@fdash-app/contracts";
 import { cn, focusIsFree } from "@fdash-app/ui-kit";
-import { chordOf } from "@fdash-app/web-core";
 import {
   type KeyboardEvent,
   type Ref,
@@ -19,6 +18,7 @@ import type { OpenText } from "../../features/text-viewer/open-texts.ts";
 import type { TextSessionOwner } from "../../features/text-viewer/text-session.ts";
 import { sayWith } from "./said.ts";
 import { TextBar } from "./text-bar.tsx";
+import { textChord } from "./text-chord.ts";
 import { TextPanel, TextToolbar } from "./text-toolbar.tsx";
 import { useTextEvents } from "./use-text-events.ts";
 
@@ -70,25 +70,24 @@ export function TextBody({ name, text, owner, formats, onTab, ref }: TextBodyPro
   useEffect(() => {
     isHere.current = true;
   }, []);
-  // The focus was in a panel that is gone.
-  const isOpen = panel !== null;
+  // What had the focus may be gone with what is drawn now: a panel, Retry after a failure, Stop after a search.
+  const focused = useRef<Element | null>(null);
   useLayoutEffect(() => {
-    if (!isOpen || scroller === null) return undefined;
-    return () => {
-      if (scroller.isConnected && focusIsFree(scroller)) scroller.focus({ preventScroll: true });
-    };
-  }, [isOpen, scroller]);
+    if (focused.current?.isConnected !== false || scroller === null) return;
+    focused.current = null;
+    if (focusIsFree(scroller)) (field.current ?? scroller).focus({ preventScroll: true });
+  });
 
   const pressed = (event: KeyboardEvent) => {
     if (event.nativeEvent.isComposing) return;
     // Tab goes through the controls; only from the text it goes to the other panel, as from a list.
     if (event.key === "Tab" && event.target !== scroller) event.stopPropagation();
-    if (chordOf(event.nativeEvent) === "Tab" && event.target === scroller && onTab !== undefined) {
+    const chord = textChord(event.nativeEvent);
+    if (chord === "Tab" && event.target === scroller && onTab !== undefined) {
       event.preventDefault();
       event.stopPropagation();
       return onTab();
     }
-    const chord = chordOf(event.nativeEvent)?.replace("Meta", "Ctrl");
     if (chord === undefined) return;
     // The browser copies the text; the app would copy the files that are marked in a list.
     if (COPIES.has(chord)) event.stopPropagation();
@@ -103,7 +102,18 @@ export function TextBody({ name, text, owner, formats, onTab, ref }: TextBodyPro
 
   return (
     // biome-ignore lint/a11y/useSemanticElements: a fieldset groups the controls of one form; this holds a whole viewer.
-    <div role="group" aria-label={name} className="flex min-h-0 min-w-0 flex-1 flex-col" onKeyDown={pressed}>
+    <div
+      role="group"
+      aria-label={name}
+      className="flex min-h-0 min-w-0 flex-1 flex-col"
+      onKeyDown={pressed}
+      onFocus={(event) => {
+        focused.current = event.target;
+      }}
+      onBlur={() => {
+        focused.current = null;
+      }}
+    >
       <TextToolbar frame={frame} say={say} onTool={press} />
       {panel === null ? null : (
         <TextPanel

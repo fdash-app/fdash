@@ -132,6 +132,9 @@ impl TextViewer {
             self.rest_due = None;
         }
         self.file.bytes.rest();
+        // Nobody will say that a finger left it, or that the bar was let go.
+        self.loaded.is_touched = false;
+        self.held = None;
     }
 
     /// Does all that can be done now, and says what to ask for the rest.

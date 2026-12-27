@@ -38,12 +38,12 @@ export function TextView(props: TextViewProps) {
   useEffect(() => {
     const top = header.current;
     if (top === null) return;
-    const isFirst = lastToken.current === null;
-    const isAsked = !isFirst && lastToken.current !== focusToken;
+    const isAsked = lastToken.current !== null && lastToken.current !== focusToken;
     lastToken.current = focusToken;
-    // An outdated request, or the user went to the other panel while the text was on its way.
+    // The focus is free at first, and when a text that had it broke or is there again after Retry.
+    // Not active: an outdated request, or the user went to the other panel while the text was on its way.
     if (!active) isWanted.current = false;
-    else if (focusToken !== 0 && (isAsked || (isFirst && focusIsFree(top)))) isWanted.current = true;
+    else if (focusToken !== 0 && (isAsked || focusIsFree(top))) isWanted.current = true;
     if (!isWanted.current) return;
     // Until the text is there keys are not for the list that was left.
     if (scroller === null) focusFrameHeader(top);

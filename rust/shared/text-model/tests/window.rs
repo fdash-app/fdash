@@ -94,6 +94,23 @@ fn only_the_newest_place_is_gone_to_while_the_bar_is_dragged() {
 }
 
 #[test]
+fn a_finger_and_a_held_bar_are_forgotten_out_of_sight() {
+    let mut reader = Reader::of(TestFile::numbered(1_000_000));
+    reader.text.act(TextAct::Touched(true));
+    reader.text.act(TextAct::BarHeld(Some(0.5)));
+    reader.settle();
+    reader.text.rest();
+    reader.settle();
+    assert!(reader.text.frame().bar.unwrap().label.is_none());
+    // Text over the view is dropped only while no finger scrolls.
+    for _ in 0..100 {
+        reader.scroll(500);
+    }
+    let loaded = reader.loaded_bytes();
+    assert!(loaded <= 1024 * 1024, "{loaded}");
+}
+
+#[test]
 fn the_last_place_wanted_is_gone_to() {
     let mut reader = Reader::of(TestFile::numbered(1_000_000));
     let shows = reader.shows;

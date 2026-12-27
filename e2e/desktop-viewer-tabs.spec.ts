@@ -4,10 +4,11 @@ import type { Page } from "@playwright/test";
 import { writeManyImages, writeMediaFiles } from "./fixtures/media-files.ts";
 import { COMPUTER } from "./fixtures/run-folders.ts";
 import { expect, test } from "./fixtures/test.ts";
-import { WORK_ROOT, writeViewerFiles } from "./fixtures/work-root.ts";
+import { WORK_ROOT, writeText, writeViewerFiles } from "./fixtures/work-root.ts";
 import { FdashApp } from "./pages/fdash-app.ts";
 import { ImageViewerPage } from "./pages/image-viewer.ts";
 import { KeyboardAccess } from "./pages/keyboard-access.ts";
+import { LargeText } from "./pages/large-text.ts";
 import { ViewerFileDrag } from "./pages/viewer-file-drag.ts";
 import { ViewerPlace } from "./pages/viewer-place.ts";
 
@@ -442,4 +443,36 @@ test("a dialog opened while the file is probed stays in front of the viewer and 
   await app.fileDialog.expectFieldAndButtonsInView("New folder");
   await app.fileDialog.cancel("New folder");
   await app.viewers.expectOpen(LOG, LOG_VIEWER);
+});
+
+test("a text that is shown goes on, however many others are read in the other panel", async ({ page }) => {
+  const others = ["one.txt", "two.txt", "three.txt", "four.txt"];
+  const app = new FdashApp(page);
+  writeViewerFiles();
+  for (const name of others) writeText(name, `The text of ${name}\n`);
+  await app.open();
+  await app.left.goTo("/work/texts");
+  await app.left.expectFolder("texts");
+  for (const name of others) {
+    await view(app, name, TEXT_VIEWER);
+    await app.viewers.pressInPage(name, TEXT_VIEWER, "F3");
+  }
+  // From the list on the right it opens on the left, where it stays in view.
+  await app.right.tab("Roots").click();
+  await app.right.goTo("/work/texts");
+  await app.right.cursorTo(HELLO);
+  await app.right.list.press("F3");
+  await app.viewers.expectPageFocused(HELLO, TEXT_VIEWER);
+  // Each of them is used again after it.
+  for (const name of others) {
+    await app.right.tab(name).click();
+    await expect(app.viewers.textOf(name)).toHaveText(`The text of ${name}\n`);
+  }
+
+  await app.viewers.textOf(HELLO).click();
+  await app.viewers.pressInPage(HELLO, TEXT_VIEWER, "Control+f");
+  const { field, outcome } = new LargeText(page, HELLO).panel("Find");
+  await expect(field).toBeFocused();
+  await field.fill("fdash");
+  await expect(outcome).toHaveText("1 of 1");
 });

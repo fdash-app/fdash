@@ -47,5 +47,7 @@ The web app:
 - **Matches** (`text-marks.ts`) are CSS custom highlights, so the text itself is not touched.
 - **The bar** (`text-bar.tsx`) of a large file is a `role="scrollbar"` for all of it; without word wrap a second one stands for the width of what is loaded.
 - **Options** (`use-text-options.ts`): "Word wrap" and "Line numbers" are settings of the plugin that buttons in the viewer switch at once, back with a note when that cannot be saved.
-- **Other tabs** (`open-texts.ts`): the last four texts keep their place, search and selection behind other tabs. A closed tab ends its text.
-- **Keys**: the text takes its own keys before the app does. Escape and Tab in the rows "Find" and "Go to line" stay there; Tab in the text switches panels.
+- **Other tabs** (`open-texts.ts`): four texts at most keep their place, search and selection; for one more the oldest that no panel shows ends. A closed tab ends its text, also one
+  that is still on its way.
+- **Keys**: the text takes its own keys before the app does. A letter is the one the keyboard types, whatever key it is on (`text-chord.ts`).
+  When the control with the focus vanishes (Retry, Stop, a row that closes), the open row or the text takes the focus. Escape and Tab in the rows "Find" and "Go to line" stay there; Tab in the text switches panels.

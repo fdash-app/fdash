@@ -93,6 +93,23 @@ describe("TextView", () => {
     await screen.findByRole("document", { name: "notes.txt" });
     expect(logics).toHaveLength(2);
     expect(text().textContent).toBe("one\ntwo");
+    await vi.waitFor(() => expect(text().ownerDocument.activeElement).toBe(text()));
+  });
+
+  it("gives the focus to the text when Retry goes away under it", async () => {
+    const { newest } = await show();
+    const { frame } = newest().view;
+    const tell = (note: typeof frame.note) => {
+      newest().view = { ...newest().view, frame: { ...frame, note } };
+    };
+    tell({ said: { key: "changed", values: {} }, isFailure: true });
+    fireEvent.keyDown(text(), { key: "End", code: "End" });
+    const retry = screen.getByRole("button", { name: "Retry" });
+    act(() => retry.focus());
+    tell(null);
+    fireEvent.click(retry);
+    expect(retry.isConnected).toBe(false);
+    expect(text().ownerDocument.activeElement).toBe(text());
   });
 
   it("leaves the text with Tab where no other panel is, and copies without the app", async () => {
