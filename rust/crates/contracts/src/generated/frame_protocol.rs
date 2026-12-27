@@ -167,7 +167,7 @@ pub enum FrameToHost {
     FocusLeave(FrameToHostFocusLeave),
 }
 
-wire_tagged!(FrameToHost = FRAME_TO_HOST_SCHEMA, "type", [Ready: FrameToHostReady], [RpcCall: [Literal::Text("rpc.call")], Key: [Literal::Text("key")], FocusLeave: [Literal::Text("focus.leave")]]);
+wire_tagged!(FrameToHost = FRAME_TO_HOST_SCHEMA, "type", [Ready: FrameToHostReady, [Literal::Text("ready")]], [RpcCall: [Literal::Text("rpc.call")], Key: [Literal::Text("key")], FocusLeave: [Literal::Text("focus.leave")]]);
 
 pub static FRAME_TO_HOST_SCHEMA: Schema = Schema::Tagged { tag: "type", options: &[
     TaggedOption { values: &[Literal::Text("ready")], schema: &FRAME_TO_HOST_READY_SCHEMA },
@@ -294,7 +294,7 @@ pub enum HostToFrame {
     FocusEnter,
 }
 
-wire_tagged!(HostToFrame = HOST_TO_FRAME_SCHEMA, "type", [FocusEnter: HostToFrameFocusEnter], [Init: [Literal::Text("init")], Theme: [Literal::Text("theme")], ContextChanged: [Literal::Text("context.changed")], JobChanged: [Literal::Text("job.changed")], FilesDropped: [Literal::Text("files.dropped")], RpcResult: [Literal::Text("rpc.result")], RpcError: [Literal::Text("rpc.error")]]);
+wire_tagged!(HostToFrame = HOST_TO_FRAME_SCHEMA, "type", [FocusEnter: HostToFrameFocusEnter, [Literal::Text("focus.enter")]], [Init: [Literal::Text("init")], Theme: [Literal::Text("theme")], ContextChanged: [Literal::Text("context.changed")], JobChanged: [Literal::Text("job.changed")], FilesDropped: [Literal::Text("files.dropped")], RpcResult: [Literal::Text("rpc.result")], RpcError: [Literal::Text("rpc.error")]]);
 
 pub static HOST_TO_FRAME_SCHEMA: Schema = Schema::Tagged { tag: "type", options: &[
     TaggedOption { values: &[Literal::Text("init")], schema: &HOST_TO_FRAME_INIT_SCHEMA },

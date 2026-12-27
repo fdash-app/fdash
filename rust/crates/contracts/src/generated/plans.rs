@@ -266,7 +266,7 @@ pub enum PlanOrigin {
     Plugin(PlanOriginPlugin),
 }
 
-wire_tagged!(PlanOrigin = PLAN_ORIGIN_SCHEMA, "kind", [Core: PlanOriginCore], [Plugin: [Literal::Text("plugin")]]);
+wire_tagged!(PlanOrigin = PLAN_ORIGIN_SCHEMA, "kind", [Core: PlanOriginCore, [Literal::Text("core")]], [Plugin: [Literal::Text("plugin")]]);
 
 pub static PLAN_ORIGIN_SCHEMA: Schema = Schema::Tagged { tag: "kind", options: &[
     TaggedOption { values: &[Literal::Text("core")], schema: &PLAN_ORIGIN_CORE_SCHEMA },

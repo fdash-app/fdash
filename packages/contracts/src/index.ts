@@ -44,6 +44,7 @@ export * from "./plugins/view-state.ts";
 export * from "./screens/index.ts";
 export * from "./settings.ts";
 export * from "./system.ts";
+export * from "./text-logic.ts";
 export * from "./user-data/index.ts";
 export * from "./versioning.ts";
 export * from "./when/when-check.ts";
