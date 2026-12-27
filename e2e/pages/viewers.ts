@@ -83,7 +83,11 @@ export class Viewers {
   /** What scrolls in the viewer on screen. */
   get shownMain(): Locator {
     // In the trial of ADR-0058 the text is drawn by fdash itself, not in a frame.
-    if (SHARED_TEXT) return this.shownFrameElement;
+    return SHARED_TEXT ? this.shownFrameElement : this.#framedMain;
+  }
+
+  /** The `main` region of the page on screen where that is a page in a frame, whichever viewer's. */
+  get #framedMain(): Locator {
     return this.shownFrameElement.contentFrame().getByRole("main");
   }
 
@@ -171,7 +175,9 @@ export class Viewers {
     viewerTitle: string,
     name: string,
   ): Promise<{ readonly page: string; readonly app: string }> {
-    const page = await this.shownMain.evaluate(isShared(viewerTitle) ? tokenOf : rootTokenOf, name);
+    const page = isShared(viewerTitle)
+      ? await this.shownMain.evaluate(tokenOf, name)
+      : await this.#framedMain.evaluate(rootTokenOf, name);
     const app = await this.frameElement(fileName, viewerTitle).evaluate(tokenOf, name);
     return { page, app };
   }
@@ -213,9 +219,9 @@ export class Viewers {
     })()`);
   }
 
-  /** Marks the open viewer's document; `expectSamePage` tells whether it was loaded again since. */
+  /** Marks the document in the open viewer's frame; `expectSamePage` tells whether it was loaded again since. */
   async markPage(): Promise<void> {
-    await this.shownMain.evaluate((element: MarkedElement) => {
+    await this.#framedMain.evaluate((element: MarkedElement) => {
       element.ownerDocument.fdashMarked = true;
     });
   }
@@ -236,7 +242,7 @@ export class Viewers {
   }
 
   #isMarked(): Promise<boolean> {
-    return this.shownMain.evaluate((element: MarkedElement) => element.ownerDocument.fdashMarked === true);
+    return this.#framedMain.evaluate((element: MarkedElement) => element.ownerDocument.fdashMarked === true);
   }
 
   /** The text viewer's status line (size, encoding) and its note (an encoding fallback). */

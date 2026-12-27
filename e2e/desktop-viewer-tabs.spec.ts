@@ -1,9 +1,13 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import type { Page } from "@playwright/test";
+import { writeManyImages, writeMediaFiles } from "./fixtures/media-files.ts";
 import { COMPUTER } from "./fixtures/run-folders.ts";
+import { LARGE_STATUS } from "./fixtures/shared-text.ts";
 import { expect, test } from "./fixtures/test.ts";
 import { WORK_ROOT, writeViewerFiles } from "./fixtures/work-root.ts";
 import { FdashApp } from "./pages/fdash-app.ts";
+import { ImageViewerPage } from "./pages/image-viewer.ts";
 import { KeyboardAccess } from "./pages/keyboard-access.ts";
 import { ViewerFileDrag } from "./pages/viewer-file-drag.ts";
 import { ViewerPlace } from "./pages/viewer-place.ts";
@@ -17,12 +21,24 @@ const HELLO = "hello.txt";
 const LOG = "app.log";
 const TEXT_VIEWER = "Text viewer";
 const LOG_VIEWER = "Log viewer";
+/** A file whose viewer is a page in a frame, which a move in the document would load again. */
+const RED = "a-red.png";
+const IMAGE_VIEWER = "Image viewer";
 
 async function openTexts(app: FdashApp): Promise<void> {
   writeViewerFiles();
   await app.open();
   await app.left.goTo("/work/texts");
   await app.left.expectFolder("texts");
+}
+
+/** The pictures, with a log beside them. */
+async function openMedia(app: FdashApp): Promise<void> {
+  writeMediaFiles();
+  writeFileSync(join(WORK_ROOT, "media", LOG), "2026-12-21 started\n");
+  await app.open();
+  await app.left.goTo("/work/media");
+  await app.left.expectFolder("media");
 }
 
 async function view(app: FdashApp, file: string, viewer: string): Promise<void> {
@@ -34,8 +50,8 @@ async function view(app: FdashApp, file: string, viewer: string): Promise<void> 
 }
 
 /** The viewer is the last tab of the other panel; the list it came from is alone in its own. */
-async function expectBeside(app: FdashApp, file: string): Promise<void> {
-  await app.tabMoves.expectNames(app.left.tabs, ["texts"]);
+async function expectBeside(app: FdashApp, file: string, folder = "texts"): Promise<void> {
+  await app.tabMoves.expectNames(app.left.tabs, [folder]);
   await app.tabMoves.expectNames(app.right.tabs, ["Roots", file]);
 }
 
@@ -43,19 +59,19 @@ test("F3 goes back to the list and leaves the viewer open; F3 on the file shows 
   page,
 }) => {
   const app = new FdashApp(page);
-  await openTexts(app);
-  await view(app, HELLO, TEXT_VIEWER);
-  await expectBeside(app, HELLO);
-  await expect(app.viewers.textOf(HELLO)).toContainText("Hello from fdash");
+  await openMedia(app);
+  await view(app, RED, IMAGE_VIEWER);
+  await expectBeside(app, RED, "media");
+  await new ImageViewerPage(page).expectImage(RED, 320, 200);
   await app.viewers.markPage();
 
-  await app.viewers.pressInPage(HELLO, TEXT_VIEWER, "F3");
+  await app.viewers.pressInPage(RED, IMAGE_VIEWER, "F3");
   await expect(app.left.list).toBeFocused();
-  await app.left.expectCursor(HELLO);
-  await app.viewers.expectOpen(HELLO, TEXT_VIEWER);
+  await app.left.expectCursor(RED);
+  await app.viewers.expectOpen(RED, IMAGE_VIEWER);
 
-  await view(app, HELLO, TEXT_VIEWER);
-  await expectBeside(app, HELLO);
+  await view(app, RED, IMAGE_VIEWER);
+  await expectBeside(app, RED, "media");
   await app.viewers.expectSamePage();
 });
 
@@ -134,51 +150,70 @@ test("the list is where it was scrolled to after a viewer and after another tab"
   expect(await app.left.rowBox(middle)).toEqual(before);
 });
 
-test("a file dropped from the computer on a viewer opens nothing", async ({ page }) => {
+test("a file dropped from the computer on the text viewer opens nothing", async ({ page }) => {
   const app = new FdashApp(page);
   await openTexts(app);
   await view(app, HELLO, TEXT_VIEWER);
   await expect(app.viewers.textOf(HELLO)).toContainText("Hello from fdash");
+  await expectDropOpensNothing(app, page, HELLO, TEXT_VIEWER, new ViewerFileDrag(page));
+  await expect(app.viewers.textOf(HELLO)).toContainText("Hello from fdash");
+});
+
+test("a file dropped from the computer on a viewer's page opens nothing", async ({ page }) => {
+  const app = new FdashApp(page);
+  await openMedia(app);
+  await view(app, RED, IMAGE_VIEWER);
+  const image = new ImageViewerPage(page);
+  await image.expectImage(RED, 320, 200);
   await app.viewers.markPage();
-  const files = new ViewerFileDrag(page);
+  await expectDropOpensNothing(app, page, RED, IMAGE_VIEWER, new ViewerFileDrag(page, image.stage));
+  await app.viewers.expectSamePage();
+});
+
+async function expectDropOpensNothing(
+  app: FdashApp,
+  page: Page,
+  file: string,
+  viewer: string,
+  files: ViewerFileDrag,
+): Promise<void> {
   await files.watch();
   const address = page.url();
   mkdirSync(COMPUTER, { recursive: true });
   writeFileSync(join(COMPUTER, "dropped.txt"), "from the computer");
-  await app.left.dropFromDisk(app.viewers.frameElement(HELLO, TEXT_VIEWER), [join(COMPUTER, "dropped.txt")]);
+  await app.left.dropFromDisk(app.viewers.frameElement(file, viewer), [join(COMPUTER, "dropped.txt")]);
   await files.expectRefused();
-  await app.viewers.expectOpen(HELLO, TEXT_VIEWER);
-  await app.viewers.expectSamePage();
+  await app.viewers.expectOpen(file, viewer);
   expect(page.url()).toBe(address);
   expect(page.context().pages()).toHaveLength(1);
-});
+}
 
 test("two viewers stay loaded while their tabs take turns", async ({ page }) => {
   const app = new FdashApp(page);
-  await openTexts(app);
-  await view(app, HELLO, TEXT_VIEWER);
-  await expect(app.viewers.textOf(HELLO)).toContainText("Hello from fdash");
+  await openMedia(app);
+  await view(app, RED, IMAGE_VIEWER);
+  await new ImageViewerPage(page).expectImage(RED, 320, 200);
   await app.viewers.markPage();
-  await app.viewers.pressInPage(HELLO, TEXT_VIEWER, "F3");
+  await app.viewers.pressInPage(RED, IMAGE_VIEWER, "F3");
   await view(app, LOG, LOG_VIEWER);
   await app.viewers.expectLogPage(LOG, "Log: app.log", "2026-12-21 started");
 
-  await app.right.tab(HELLO).click();
-  await app.viewers.expectOpen(HELLO, TEXT_VIEWER);
+  await app.right.tab(RED).click();
+  await app.viewers.expectOpen(RED, IMAGE_VIEWER);
   await app.viewers.expectBehind(LOG, LOG_VIEWER);
   await app.viewers.expectSamePage();
 });
 
 test("a viewer moved to the other panel keeps its page", async ({ page }) => {
   const app = new FdashApp(page);
-  await openTexts(app);
-  await view(app, HELLO, TEXT_VIEWER);
-  await expect(app.viewers.textOf(HELLO)).toContainText("Hello from fdash");
+  await openMedia(app);
+  await view(app, RED, IMAGE_VIEWER);
+  await new ImageViewerPage(page).expectImage(RED, 320, 200);
   await app.viewers.markPage();
-  await app.tabMoves.drag(app.right.tab(HELLO), app.left.tab("texts"), { side: "start" });
-  await app.tabMoves.expectNames(app.left.tabs, [HELLO, "texts"]);
+  await app.tabMoves.drag(app.right.tab(RED), app.left.tab("media"), { side: "start" });
+  await app.tabMoves.expectNames(app.left.tabs, [RED, "media"]);
   await app.tabMoves.expectNames(app.right.tabs, ["Roots"]);
-  await app.viewers.expectOpen(HELLO, TEXT_VIEWER);
+  await app.viewers.expectOpen(RED, IMAGE_VIEWER);
   await app.viewers.expectSamePage();
 });
 
@@ -210,16 +245,18 @@ test("a key pressed in the text before it is where it was keeps the reader where
   await view(app, "large.txt", TEXT_VIEWER);
   await app.viewers.scrollUntilShown("large.txt", "Line 20000 of the large file");
   await place.whenKept(FAR);
-  const reads = await app.traffic.holdRequests("/fs/cap");
+  const reads = await app.traffic.holdContentReads();
   await app.history.reload();
   await reads.expectHeld();
   await app.viewers.pressInPage("large.txt", TEXT_VIEWER, "Home");
   await reads.release();
-  await expect(app.viewers.statusOf("large.txt")).toHaveText("566.4 KiB · UTF-8");
+  await expect(app.viewers.statusOf("large.txt")).toHaveText(LARGE_STATUS);
   await place.expectAt(0);
 });
 
-test("the text viewer is where it was after a reload, and after its page was dropped", async ({ page }) => {
+test("the text viewer is where it was after a reload, and after many others were opened", async ({
+  page,
+}) => {
   const app = new FdashApp(page);
   const place = new ViewerPlace(page);
   await openTexts(app);
@@ -233,7 +270,6 @@ test("the text viewer is where it was after a reload, and after its page was dro
   await place.expectAt(left);
 
   // More pages than stay loaded behind the one on screen: the first is dropped.
-  await app.viewers.markPage();
   let shown = "large.txt";
   for (const file of others) {
     await app.viewers.pressInPage(shown, TEXT_VIEWER, "F3");
@@ -243,8 +279,31 @@ test("the text viewer is where it was after a reload, and after its page was dro
   }
   await app.right.tab("large.txt").click();
   await app.viewers.expectOpen("large.txt", TEXT_VIEWER);
-  await app.viewers.expectOtherPage();
   await place.expectAt(left);
+});
+
+test("a viewer shows its file again after its page was dropped", async ({ page }) => {
+  const app = new FdashApp(page);
+  const image = new ImageViewerPage(page);
+  writeManyImages();
+  await app.open();
+  await app.left.goTo("/work/many");
+  await app.left.expectFolder("many");
+  const [first = "", ...others] = ["100.png", "101.png", "102.png", "103.png", "104.png", "105.png"];
+  await view(app, first, IMAGE_VIEWER);
+  await image.expectImage(first, 40, 30);
+  await app.viewers.markPage();
+  let shown = first;
+  for (const file of others) {
+    await app.viewers.pressInPage(shown, IMAGE_VIEWER, "F3");
+    await app.left.expectFocused();
+    await view(app, file, IMAGE_VIEWER);
+    shown = file;
+  }
+  await app.right.tab(first).click();
+  await app.viewers.expectOpen(first, IMAGE_VIEWER);
+  await image.expectImage(first, 40, 30);
+  await app.viewers.expectOtherPage();
 });
 
 test("the place is kept in a text with Windows line ends and empty lines", async ({ page }) => {

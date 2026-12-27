@@ -15,8 +15,9 @@ interface DragWatchedElement {
 export class ViewerFileDrag {
   readonly #main: Locator;
 
-  constructor(page: Page) {
-    this.#main = new Viewers(page).shownMain;
+  /** Over the text viewer, or over `main` of another one. */
+  constructor(page: Page, main: Locator = new Viewers(page).shownMain) {
+    this.#main = main;
   }
 
   /** Notes from now on what the page does with them. */

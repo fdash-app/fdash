@@ -1,6 +1,9 @@
+import { writeMediaFiles } from "./fixtures/media-files.ts";
+import { LARGE_STATUS } from "./fixtures/shared-text.ts";
 import { expect, test } from "./fixtures/test.ts";
 import { patchSettings, writeViewerFiles } from "./fixtures/work-root.ts";
 import { FdashApp } from "./pages/fdash-app.ts";
+import { ImageViewerPage } from "./pages/image-viewer.ts";
 import { pressWithoutCode } from "./pages/press-without-code.ts";
 
 /**
@@ -18,6 +21,19 @@ async function openTexts(app: FdashApp): Promise<void> {
   await app.left.expectFolder("texts");
 }
 
+async function openPicture(app: FdashApp): Promise<void> {
+  await app.left.cursorTo("a-red.png");
+  await app.left.list.press("F3");
+  await app.viewers.expectOpen("a-red.png", "Image viewer");
+}
+
+async function openMedia(app: FdashApp): Promise<void> {
+  writeMediaFiles();
+  await app.open();
+  await app.left.goTo("/work/media");
+  await app.left.expectFolder("media");
+}
+
 test("F3 shows a text file in the text viewer; Escape in the page closes it", async ({ page }) => {
   const app = new FdashApp(page);
   await openTexts(app);
@@ -26,12 +42,20 @@ test("F3 shows a text file in the text viewer; Escape in the page closes it", as
   await app.viewers.expectOpen("hello.txt", "Text viewer");
   await expect(app.viewers.textOf("hello.txt")).toHaveText("Hello from fdash\nčeština, 日本語\n");
   await expect(app.viewers.statusOf("hello.txt")).toHaveText(/UTF-8$/);
-  // The page runs sandboxed: an opaque origin, no access to fdash's page or cookies.
-  expect(await app.viewers.sandboxProbe("hello.txt", "Text viewer")).toEqual(["blocked", "blocked", "null"]);
   await app.viewers.pressInPage("hello.txt", "Text viewer", "Escape");
   await app.viewers.expectClosed("hello.txt");
   await app.left.expectCursor("hello.txt");
   await expect(app.left.list).toBeFocused();
+});
+
+test("the page of a viewer runs sandboxed: an opaque origin, no access to fdash's page or cookies", async ({
+  page,
+}) => {
+  const app = new FdashApp(page);
+  await openMedia(app);
+  await openPicture(app);
+  await new ImageViewerPage(page).expectImage("a-red.png", 320, 200);
+  expect(await app.viewers.sandboxProbe("a-red.png", "Image viewer")).toEqual(["blocked", "blocked", "null"]);
 });
 
 // The viewer is no modal dialog (ADR-0038): the app's keys must not act on what lies behind it.
@@ -69,11 +93,9 @@ test("files dropped on the open viewer are not uploaded into the folder behind i
 // The window made narrow gets the other layout, a composition of its own; the page must not notice.
 test("the viewer's page stays loaded when the layout changes under it", async ({ page }) => {
   const app = new FdashApp(page);
-  await openTexts(app);
-  await app.left.cursorTo("hello.txt");
-  await app.left.list.press("F3");
-  await app.viewers.expectOpen("hello.txt", "Text viewer");
-  await expect(app.viewers.textOf("hello.txt")).toContainText("Hello from fdash");
+  await openMedia(app);
+  await openPicture(app);
+  await new ImageViewerPage(page).expectImage("a-red.png", 320, 200);
   await app.viewers.markPage();
   await page.setViewportSize({ width: 420, height: 800 });
   await app.viewers.expectPageFills();
@@ -105,17 +127,16 @@ test("the viewer page gets fdash's theme and follows a theme change made while i
 test("the viewer page has fdash's theme from its first paint, before it connects", async ({ page }) => {
   const app = new FdashApp(page);
   await page.emulateMedia({ colorScheme: "dark" });
-  await openTexts(app);
+  await openMedia(app);
   const scripts = await app.viewers.holdPageScripts();
-  await app.left.cursorTo("hello.txt");
-  await app.left.list.press("F3");
-  await app.viewers.expectOpen("hello.txt", "Text viewer");
-  await expect(app.viewers.statusOf("hello.txt")).toHaveText("Reading…");
-  const before = await app.viewers.themeToken("hello.txt", "Text viewer", "--fd-surface");
+  await openPicture(app);
+  const image = new ImageViewerPage(page);
+  await expect(image.position).toHaveText("Loading…");
+  const before = await app.viewers.themeToken("a-red.png", "Image viewer", "--fd-surface");
   expect(before.page).not.toBe("");
   expect(before.page).toBe(before.app);
   await scripts.release();
-  await expect(app.viewers.textOf("hello.txt")).toHaveText("Hello from fdash\nčeština, 日本語\n");
+  await image.expectImage("a-red.png", 320, 200);
 });
 
 // A read that fails (the server restarted, the connection dropped) offers Retry instead of
@@ -142,7 +163,7 @@ test("shows all of a file of half a megabyte at once", async ({ page }) => {
   await app.left.list.press("F3");
   await expect(app.viewers.textOf("large.txt")).toContainText("Line 00001 of the large file");
   await expect(app.viewers.textOf("large.txt")).toContainText("Line 20000 of the large file");
-  await expect(app.viewers.statusOf("large.txt")).toHaveText("566.4 KiB · UTF-8");
+  await expect(app.viewers.statusOf("large.txt")).toHaveText(LARGE_STATUS);
   await app.viewers.close("large.txt");
 });
 

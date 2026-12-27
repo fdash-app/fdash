@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import { SHARED_TEXT } from "./fixtures/shared-text.ts";
 import { expect, test } from "./fixtures/test.ts";
 import {
   HUGE_LINE_BYTES,
@@ -90,29 +91,6 @@ test("a reload shows the place in a large file without reading what lies before 
   expect(ranges).toContainEqual({ from: 0, to: 8191 });
   const near = line * HUGE_LINE_BYTES - 1024 * 1024;
   expect(ranges.every(({ from }) => from === 0 || from > near)).toBe(true);
-});
-
-test("select all of a large file says that it is only the loaded part", async ({ page }) => {
-  const app = new FdashApp(page);
-  const text = await view(app, page);
-  await text.expectFirstLine(1);
-  await app.viewers.pressInPage(HUGE, "Text viewer", "Control+a");
-  await expect(text.selected).toHaveText(
-    /^Only the loaded part is selected: [\d.]+ KiB of 3\.9 MiB\. Download the file to get all of it\.$/,
-  );
-  const note = await text.selected.textContent();
-  const first = await text.copied();
-  expect(first.startsWith(`${hugeLine(1)}\n${hugeLine(2)}\n`)).toBe(true);
-  await expect(text.selected).toHaveText(/^Copied [\d.]+ KiB, not the whole file$/);
-
-  // What is loaded by scrolling is not selected.
-  for (let step = 0; step < 10; step += 1) await app.mouse.wheelOver(text.text, 1500);
-  expect(await text.copied()).toBe(first);
-  expect(note).toContain(`${(first.length / 1024).toFixed(1).replace(/\.0$/, "")} KiB of`);
-
-  await app.viewers.pressInPage(HUGE, "Text viewer", "End");
-  await text.expectLastRow(hugeLine(HUGE_LINES));
-  await expect(text.selected).toHaveText("");
 });
 
 const WIDE = "wide.txt";
@@ -219,7 +197,7 @@ test("a large file that was changed says so, and Retry shows it at the same plac
   await expect(app.viewers.noteOf(HUGE)).toBeHidden();
 });
 
-test("line numbers are right after a jump, for wrapped lines too, and are not copied", async ({ page }) => {
+test("line numbers are right after a jump, for wrapped lines too", async ({ page }) => {
   writeWideText();
   const app = new FdashApp(page);
   const text = await view(app, page, WIDE);
@@ -237,9 +215,6 @@ test("line numbers are right after a jump, for wrapped lines too, and are not co
   await app.viewers.pressInPage(WIDE, "Text viewer", "End");
   await text.expectPosition(100);
   await text.expectNumbered();
-  await app.viewers.pressInPage(WIDE, "Text viewer", "Control+a");
-  await expect(text.selected).toHaveText(/^Only the loaded part/);
-  expect(await text.copied()).toMatch(/^Line \d{6} of a huge file and words/);
 });
 
 test("Go to line goes there, says how many lines there are, and Escape closes only it", async ({ page }) => {
@@ -429,4 +404,73 @@ test("Tab goes through the controls of Find, and from the text to the other pane
   await expect(text.text).toBeFocused();
   await text.text.press("Tab");
   await expect(app.left.list).toBeFocused();
+});
+
+test.describe("text in the plugin's page", () => {
+  // eslint-disable-next-line playwright/no-skipped-test -- goes with the page; the other form runs it (FDASH_E2E_SHARED_TEXT).
+  test.skip(SHARED_TEXT, "fdash draws the text itself");
+
+  test("select all of a large file says that it is only the loaded part", async ({ page }) => {
+    const app = new FdashApp(page);
+    const text = await view(app, page);
+    await text.expectFirstLine(1);
+    await app.viewers.pressInPage(HUGE, "Text viewer", "Control+a");
+    await expect(text.selected).toHaveText(
+      /^Only the loaded part is selected: [\d.]+ KiB of 3\.9 MiB\. Download the file to get all of it\.$/,
+    );
+    const note = await text.selected.textContent();
+    const first = await text.copied();
+    expect(first.startsWith(`${hugeLine(1)}\n${hugeLine(2)}\n`)).toBe(true);
+    await expect(text.selected).toHaveText(/^Copied [\d.]+ KiB, not the whole file$/);
+
+    // What is loaded by scrolling is not selected.
+    for (let step = 0; step < 10; step += 1) await app.mouse.wheelOver(text.text, 1500);
+    expect(await text.copied()).toBe(first);
+    expect(note).toContain(`${(first.length / 1024).toFixed(1).replace(/\.0$/, "")} KiB of`);
+
+    await app.viewers.pressInPage(HUGE, "Text viewer", "End");
+    await text.expectLastRow(hugeLine(HUGE_LINES));
+    await expect(text.selected).toHaveText("");
+  });
+
+  test("line numbers are not copied", async ({ page }) => {
+    writeWideText();
+    const app = new FdashApp(page);
+    const text = await view(app, page, WIDE);
+    await app.viewers.pressInPage(WIDE, "Text viewer", "Alt+n");
+    await text.expectNumbered();
+    await app.viewers.pressInPage(WIDE, "Text viewer", "Control+a");
+    await expect(text.selected).toHaveText(/^Only the loaded part/);
+    expect(await text.copied()).toMatch(/^Line \d{6} of a huge file and words/);
+  });
+});
+
+test.describe("text that fdash draws itself", () => {
+  // eslint-disable-next-line playwright/no-skipped-test -- the other form of the text viewer runs it (FDASH_E2E_SHARED_TEXT).
+  test.skip(!SHARED_TEXT, "the plugin's page draws the text");
+
+  // Better for the user: "Select all" means the file, not the part that happens to be loaded.
+  test("select all of a large file is all of it, without its line numbers", async ({ page }) => {
+    const app = new FdashApp(page);
+    const lines = Array.from({ length: 60_000 }, (_, index) => `${hugeLine(index + 1)}\n`).join("");
+    writeText("log.txt", lines);
+    const text = await view(app, page, "log.txt");
+    await app.viewers.pressInPage("log.txt", "Text viewer", "Alt+n");
+    await text.expectPressed("Line numbers", true);
+    await app.viewers.pressInPage("log.txt", "Text viewer", "Control+a");
+    await expect.poll(() => text.copied()).toBe(lines);
+    expect(await text.loadedCharacters()).toBeLessThan(lines.length / 2);
+  });
+
+  // Better for the user: they are told what cannot be copied, instead of getting a part of it unasked.
+  test("more than can be copied at once is not copied, and that is said", async ({ page }) => {
+    const app = new FdashApp(page);
+    const text = await view(app, page);
+    await text.expectFirstLine(1);
+    await app.viewers.pressInPage(HUGE, "Text viewer", "Control+a");
+    expect(await text.copied()).toBe("");
+    await expect(app.viewers.noteOf(HUGE)).toHaveText(
+      "This is too much to copy at once: up to 2 MiB can be copied.",
+    );
+  });
 });

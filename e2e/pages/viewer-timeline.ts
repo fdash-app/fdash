@@ -19,11 +19,12 @@ export interface OpenTimeline {
  * Stamps, in every document of the page (the app and each viewer's frame, also sandboxed ones),
  * moments on one clock (`performance.timeOrigin + performance.now()`, comparable across
  * documents): the app records F3 and Enter presses and the first animation frame in which the
- * viewer's frame is visible (not hidden by opacity); a viewer page records the first animation
- * frame after its text region (`pre`, the text viewer's) got text.
+ * viewer's frame is visible (not hidden by opacity), or the text that fdash draws itself; a viewer page
+ * records the first animation frame after its text region (`pre`) got text or its picture was decoded.
  */
 const STAMPS = `(() => {
   const now = () => performance.timeOrigin + performance.now();
+  const hasText = (selector) => (document.querySelector(selector)?.textContent ?? "") !== "";
   if (window === window.top) {
     window.__fdashTimeline = { pressed: 0, shown: 0 };
     window.addEventListener("keydown", (event) => {
@@ -31,23 +32,27 @@ const STAMPS = `(() => {
       const timeline = window.__fdashTimeline;
       timeline.pressed = now();
       timeline.shown = 0;
+      window.__fdashPainted = 0;
       const watch = () => {
         const frame = document.querySelector('[data-testid="viewer-page"]');
-        if (frame !== null && getComputedStyle(frame).opacity === "1") timeline.shown = now();
-        else requestAnimationFrame(watch);
+        const isShown = frame !== null && getComputedStyle(frame).opacity === "1";
+        const isText = hasText('[role="document"] pre');
+        if (isShown || isText) timeline.shown = now();
+        if (isText) window.__fdashPainted = timeline.shown;
+        if (isShown || isText) return;
+        requestAnimationFrame(watch);
       };
       requestAnimationFrame(watch);
     }, true);
     return;
   }
   window.__fdashPainted = 0;
-  const observer = new MutationObserver(() => {
-    const text = document.querySelector("pre");
-    if (text === null || text.textContent === "") return;
-    observer.disconnect();
-    requestAnimationFrame(() => { window.__fdashPainted = now(); });
-  });
-  observer.observe(document, { subtree: true, childList: true, characterData: true });
+  const watch = () => {
+    const isDecoded = [...document.querySelectorAll("img:not([data-testid])")].some((image) => image.naturalWidth > 0);
+    if (isDecoded || hasText("pre")) window.__fdashPainted = now();
+    else requestAnimationFrame(watch);
+  };
+  requestAnimationFrame(watch);
 })()`;
 
 /**
@@ -90,7 +95,6 @@ export class ViewerTimeline {
     const app = this.#page.mainFrame();
     const viewer = async () => {
       for (const frame of this.#page.frames()) {
-        if (frame === app) continue;
         const painted = Number(await frame.evaluate("window.__fdashPainted ?? 0").catch(() => 0));
         if (painted > 0) return painted;
       }
