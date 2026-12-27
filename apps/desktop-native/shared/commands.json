@@ -654,6 +654,9 @@
   ],
   "bookmarks.hotlist": [
    "Ctrl+D"
+  ],
+  "job.undoLast": [
+   "Ctrl+Z"
   ]
  },
  "functionKeys": [

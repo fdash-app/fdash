@@ -1,6 +1,7 @@
 {
  "app.title": "fdash",
  "app.reloadMessage": "A new version of fdash is available.",
+ "app.restartedMessage": "fdash has restarted. Copy what you still need from this page, then reload it.",
  "app.reload": "Reload",
  "app.namedCounts": "{{label}} ({{counts}})",
  "app.reconnecting": "Connection lost, reconnecting…",
@@ -99,6 +100,8 @@
  "jobLabel.items_one": "{{count}} item",
  "jobLabel.items_other": "{{count}} items",
  "jobLabel.quoted": "\"{{name}}\"",
+ "jobLabel.undo": "Undo: {{label}}",
+ "jobLabel.redo": "Redo: {{label}}",
  "jobLabel.short.copy": "Copy · {{what}}",
  "jobLabel.short.move": "Move · {{what}}",
  "jobLabel.short.delete": "Delete · {{what}}",
