@@ -7,6 +7,15 @@ break things, which "Breaking changes" then names first; a new patch version (0.
 
 ## Unreleased
 
+### Changed
+
+- For plugin authors: the test harness and `npm run package` now refuse a manifest that fdash would refuse, such as an id without the plugin's prefix, a command that opens a page nobody declares, a missing capability, one that fdash does not offer or a broken `when` clause. Until now such a plugin passed its tests and failed when you installed it.
+
+### Fixed
+
+- The text viewer calls a file binary when more than 1 % of the bytes at its start are control characters, or one is a zero byte, as fdash decides whether a file without a known ending is text. The viewer allowed 10 % before. Text in UTF-16 with a byte order mark is still text in the viewer only. A binary file keeps its encoding now, so a UTF-8 text with control characters shows its accents.
+- A file whose ending belongs to two file types, such as `.ts`, gets its thumbnail in a list when a plugin makes one for either of them.
+
 ## 0.12.0 - 2026-12-27
 
 ### Breaking changes
