@@ -351,7 +351,7 @@ the specification. A rule visible from outside gets a conformance case.
 - Design tokens are CSS variables named `--fd-*` (colours, fonts, spacing, radius, density). Use
   them through Tailwind utilities; never hard-code colours or sizes (`[13px]`, `[0.3rem]`,
   `[1em]`, `#fff`, `rgb(...)`) in class names: a width or padding is a token (`--fd-dialog-width`,
-  `--fd-line-pad-y`).
+  `--fd-banner-pad-y`). Lines and bars of the frame are 1 and 1.5 units high (`h-unit`, `h-bar`; `--fd-unit`).
 - Colours come in two tiers in `theme.css`: the primitive palette (`--fd-palette-*`, the only
   colour literals) is used by `theme.css` alone; components use semantic tokens named by role
   (`--fd-header-bg`, `--fd-selected-fg`, `--fd-cursor-outline`), through utilities of the same
