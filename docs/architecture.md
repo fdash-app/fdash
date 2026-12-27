@@ -64,6 +64,8 @@ category.
 | `fdash-wasm-host`      | Runs and compiles WebAssembly plugins in wasmtime (ADR-0042).                                           |
 | `fdash-server`         | The executable: composition, HTTP and WebSocket transport, desktop core, worker, WebAssembly plugins.   |
 
+Beside the core, `rust/shared/` holds the logic that the web app (as WebAssembly) and the native app have in common (ADR-0058).
+
 A feature of the core that can be removed is a crate of its own in `rust/modules/<name>/` (ADR-0056), with the layers as folders inside:
 `rules/` (rules, use cases and ports; no I/O), `wire.rs`, `api/` and `io/`. Only `fdash-server` depends on it. So far that is
 `fdash-plugin-repositories`. How one is built and wired in: [Modules of the core](architecture/core-modules.md).

@@ -439,7 +439,7 @@ jobs:
 
   native:
     name: Native app (${{ matrix.name }})
-    # The workspace of apps/desktop-native, with the text logic that the web app has too. Its tests start the built core.
+    # The workspace of apps/desktop-native. Its tests start the built core.
     needs: [plan, core-linux, core-windows]
     if: ${{ !failure() && !cancelled() && fromJSON(needs.plan.outputs.plan).jobs['native'][0].id }}
     runs-on: ${{ matrix.runner }}

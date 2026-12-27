@@ -1,4 +1,4 @@
-// Builds the text logic that the web app shares with the native app (`apps/desktop-native/crates/text-web`, ADR-0058) and
+// Builds the text logic that the web app shares with the native app (`rust/shared/text-web`, ADR-0058) and
 // puts it where the web app takes it from. It is not in git: `pnpm build` and the build and the dev server of the web app
 // make it. Needs cargo with the target wasm32-unknown-unknown; built again only when something it is made from changed.
 //
@@ -12,16 +12,15 @@ import { builtElsewhere, cargoVersion, isDelivered } from "./cargo.mjs";
 import { checkTarget, inputHash, replace, run, sha256, TARGET, withoutLocalPaths } from "./wasm-module.mjs";
 
 const REPOSITORY = fileURLToPath(new URL("../..", import.meta.url));
-const NATIVE = join(REPOSITORY, "apps/desktop-native");
+const WORKSPACE = join(REPOSITORY, "rust");
 const CACHE = join(REPOSITORY, "node_modules/.cache/fdash-text-logic");
 const MODULE = join(CACHE, "text-logic.wasm");
 const PASS = join(CACHE, "built");
 const PLACE = join(REPOSITORY, "apps/web/src/infrastructure/text-logic/text-logic.wasm");
 const SOURCES = [
-  ...["Cargo.toml", "Cargo.lock", "rust-toolchain.toml", "crates/text-model", "crates/text-web"].map(
-    (name) => `apps/desktop-native/${name}`,
+  ...["Cargo.toml", "Cargo.lock", "rust-toolchain.toml", "crates/contracts", "crates/json", "shared"].map(
+    (name) => `rust/${name}`,
   ),
-  ...["rust/Cargo.toml", "rust/crates/contracts", "rust/crates/json"],
   ...["tooling/rust/build-text-logic.mjs", "tooling/rust/wasm-module.mjs"],
 ];
 
@@ -45,17 +44,17 @@ function withoutNames(module) {
 }
 
 function build() {
-  const cargo = cargoVersion(NATIVE);
+  const cargo = cargoVersion(WORKSPACE);
   if (cargo === undefined) throw new Error("The text logic cannot be built without cargo");
   const inputs = inputHash(REPOSITORY, SOURCES, [cargo]);
   if (inputs !== undefined && existsSync(PASS) && existsSync(MODULE)) {
     if (readFileSync(PASS, "utf8") === `${inputs} ${sha256(MODULE)}`) return "unchanged";
   }
-  checkTarget(NATIVE);
+  checkTarget(WORKSPACE);
   const target = join(CACHE, "target");
   const args = ["build", ...withoutLocalPaths(REPOSITORY), "--profile", "web", "--locked"];
   args.push("--package", "fdash-text-web", "--target", TARGET);
-  run("cargo", args, { cwd: NATIVE, env: { ...process.env, CARGO_TARGET_DIR: target } });
+  run("cargo", args, { cwd: WORKSPACE, env: { ...process.env, CARGO_TARGET_DIR: target } });
   const named = readFileSync(join(target, TARGET, "web/fdash_text_web.wasm"));
   const bytes = withoutNames(named);
   // Throws when it is no module; it can call nothing outside, so there is nothing to allow it.

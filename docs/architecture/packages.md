@@ -42,6 +42,16 @@ The calls of the operating system, with the same types for Linux and Windows and
 
 WebAssembly plugins in wasmtime: the process of one plugin and the compiler ([WebAssembly plugins](wasm-plugins.md))
 
+## `fdash-text-model`, `fdash-text-web` (`rust/shared/`)
+
+No part of the core: logic that the web app and the native app have in common (ADR-0058). No crate of the core may depend on it (`RUST_SHARED` in
+`rust-workspace.ts`), and it has no third-party crates, as every byte goes to the browser. It is in the core's workspace for its lints, its
+lock file and its check: `pnpm check:rust` runs its tests.
+
+- `text-model`: what the text viewer reads, decodes, searches, numbers and follows, in bytes of the file. No I/O, no drawing.
+- `text-web`: the same as a WebAssembly module for the web app, with the messages of `contracts/src/text-logic.ts`. The web build makes it
+  (`tooling/rust/build-text-logic.mjs`).
+
 ## `fdash-plugin-repositories` (`rust/modules/plugin-repositories/`)
 
 Plugin repositories (ADR-0047), a module of the core ([Modules of the core](core-modules.md)). `rules/`: the index, which version fits, what is offered, the use cases and the ports `PluginRepositoryClient` and `PluginIndexStore`. `api/`: its three routes. `io/`: `ProcessRepositoryClient` starts the process that asks a repository, `fetcher.rs` runs in it (address rule, redirects, size and checksum), `index_reader.rs` reads an index and leaves broken entries out, `index_store.rs` keeps the last one in `plugins/repositories.json`.

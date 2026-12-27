@@ -789,6 +789,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "fdash-text-model"
+version = "0.0.0"
+dependencies = [
+ "fdash-contracts",
+]
+
+[[package]]
+name = "fdash-text-web"
+version = "0.0.0"
+dependencies = [
+ "fdash-contracts",
+ "fdash-text-model",
+]
+
+[[package]]
 name = "fdash-wasm-host"
 version = "0.0.0"
 dependencies = [

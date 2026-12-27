@@ -26,8 +26,6 @@ on:
       - Dockerfile
       - .dockerignore
       - rust/**
-      - apps/desktop-native/crates/text-model/**
-      - apps/desktop-native/crates/text-web/**
       - .github/actions/rust/**
       - .github/actions/rust-save/**
       - plugins/**

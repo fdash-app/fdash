@@ -1,5 +1,5 @@
 /**
- * What the web app and the text logic it shares with the native app tell each other (`crates/text-web`, WebAssembly).
+ * What the web app and the text logic it shares with the native app tell each other (`rust/shared/text-web`, WebAssembly).
  * The Rust types are made from this; bytes and the lines of a block go beside it.
  */
 

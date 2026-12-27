@@ -26,7 +26,7 @@ fdash-core-link = { path = "crates/core-link" }
 fdash-contracts = { path = "../../rust/crates/contracts" }
 fdash-domain = { path = "../../rust/crates/domain" }
 fdash-web-engine = { path = "crates/web-engine" }
-fdash-text-model = { path = "crates/text-model" }
+fdash-text-model = { path = "../../rust/shared/text-model" }
 fdash-text-grid = { path = "crates/text-grid" }
 fdash-web-view = { path = "crates/web-view" }
 fdash-json = { path = "../../rust/crates/json" }
@@ -78,13 +78,3 @@ strip = "symbols"
 
 [profile.dev.package."*"]
 opt-level = 1
-
-# The logic for the web app: every byte goes over the network.
-[profile.web]
-# The build takes the names of functions out and keeps a copy with them (tooling/rust/build-text-logic.mjs).
-strip = "none"
-inherits = "release"
-opt-level = "z"
-lto = "fat"
-codegen-units = 1
-panic = "abort"

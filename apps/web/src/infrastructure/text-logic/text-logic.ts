@@ -1,5 +1,5 @@
 /**
- * The shared text logic (`apps/desktop-native/crates/text-web`) as WebAssembly: calls with the messages of the contract
+ * The shared text logic (`rust/shared/text-web`) as WebAssembly: calls with the messages of the contract
  * (`text-logic.ts` of the contracts) instead of places in its memory. One instance for each text, so its memory goes with
  * it; the code is compiled once. A call throws when the logic fails, and then the instance is of no more use.
  */

@@ -5,7 +5,7 @@
  */
 
 interface CrateRule {
-  /** The folder in `rust/crates/`, or `modules/<name>`. */
+  /** The folder in `rust/crates/`, or `modules/<name>` or `shared/<name>`. */
   readonly folder: string;
   readonly workspace: readonly string[];
   readonly thirdParty: readonly string[];
@@ -111,6 +111,16 @@ export const RUST_MODULES: Readonly<Record<string, readonly string[]>> = {
   "plugin-repositories": ["async-trait", "bytes", "futures-util", "sha2", "tokio", "ureq"],
 };
 
+/**
+ * The logic that the web app and the native app have in common (ADR-0058), by folder in `rust/shared/`, with the crates of
+ * the workspace each may use. No part of the core: no crate of the core depends on them. They have no third-party crates,
+ * as every byte of them goes to the browser.
+ */
+export const RUST_SHARED: Readonly<Record<string, readonly string[]>> = {
+  "text-model": ["contracts"],
+  "text-web": ["contracts", "text-model"],
+};
+
 const moduleRule = (name: string, thirdParty: readonly string[]): CrateRule =>
   crate(`modules/${name}`, {
     workspace: ["adapters", "application", "contracts", "core-api", "domain", "json", "os"],
@@ -124,13 +134,21 @@ function ruleOf(folder: string): CrateRule | undefined {
     const thirdParty = RUST_MODULES[module];
     return thirdParty && moduleRule(module, thirdParty);
   }
+  const shared = /^shared\/(.+)$/.exec(folder)?.[1];
+  if (shared !== undefined) {
+    const uses = RUST_SHARED[shared];
+    return uses && crate(folder, { workspace: uses });
+  }
   const rule = RUST_CRATES.find((entry) => entry.folder === folder);
   if (folder !== "server" || rule === undefined) return rule;
   return { ...rule, workspace: [...rule.workspace, ...Object.keys(RUST_MODULES)] };
 }
 
-/** The one crate that may hold `unsafe` code, and so repeats the lint table (ADR-0040, 6). */
-const UNSAFE_CRATE = "os";
+/**
+ * The crates that repeat the lint table: `os`, the one that may hold `unsafe` code (ADR-0040, 6), and the one whose
+ * functions a browser calls, as `#[unsafe(no_mangle)]` counts as such.
+ */
+const UNSAFE_CRATES = ["os", "shared/text-web"];
 /** Crates under Apache-2.0: `contracts` as `packages/contracts`, and what it needs (ADR-0030). */
 const APACHE_CRATES = ["contracts", "json"];
 const MAX_LINES = 300;
@@ -171,7 +189,7 @@ function dependencies(manifest: string, kind: "dependencies" | "dev-dependencies
 /** What a crate's manifest breaks; `workspace` is the text of `rust/Cargo.toml`. */
 export function manifestViolations(folder: string, manifest: string, workspace: string): string[] {
   const rule = ruleOf(folder);
-  if (rule === undefined) return [`${folder}: not in RUST_CRATES or RUST_MODULES`];
+  if (rule === undefined) return [`${folder}: not in RUST_CRATES, RUST_MODULES or RUST_SHARED`];
   const allowed = [...rule.workspace.map((name) => `fdash-${name}`), ...rule.thirdParty];
   const production = dependencies(manifest, "dependencies");
   const development = dependencies(manifest, "dev-dependencies");
@@ -197,7 +215,7 @@ function licenceViolations(folder: string, manifest: string): string[] {
 
 function lintViolations(folder: string, manifest: string, workspace: string): string[] {
   const own = tomlSections(manifest);
-  if (folder !== UNSAFE_CRATE) {
+  if (!UNSAFE_CRATES.includes(folder)) {
     return own.get("lints")?.join() === "workspace = true" ? [] : [`${folder}: takes no workspace lints`];
   }
   const shared = tomlSections(workspace);
@@ -236,7 +254,7 @@ export function rustCodeLines(source: string): number {
   return count;
 }
 
-/** What a source file breaks; `path` is relative to `rust/crates/`, or `modules/<name>/...`, with `/`. */
+/** What a source file breaks; `path` is relative to `rust/crates/`, or `modules/<name>/...` or `shared/<name>/...`, with `/`. */
 export function sourceViolations(path: string, source: string): string[] {
   const found: string[] = [];
   if (source.includes(EM_DASH)) found.push(`${path}: em dash`);

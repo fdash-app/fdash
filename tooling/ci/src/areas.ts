@@ -14,7 +14,7 @@ export const AREAS = {
   browserTests: ["e2e/", "playwright.config.ts"],
   desktop: ["apps/desktop/", "e2e/electron/", "playwright.electron.config.ts", "tooling/desktop/"],
   conformance: ["tooling/conformance/"],
-  /** All of the native app but the logic that is also built for the web app (`text-model`, `text-web`). */
+  /** The native app; the logic it shares with the web app is in `rust/shared/`. */
   native: [
     ...["app-model", "core-link", "gpui-ui", "text-grid", "text-ui", "web-view"].map(
       (crate) => `apps/desktop-native/crates/${crate}/`,

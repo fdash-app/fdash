@@ -1693,14 +1693,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "fdash-text-web"
-version = "0.0.0"
-dependencies = [
- "fdash-contracts",
- "fdash-text-model",
-]
-
-[[package]]
 name = "fdash-web-engine"
 version = "0.0.0"
 dependencies = [

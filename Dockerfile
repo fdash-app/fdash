@@ -50,7 +50,6 @@ COPY --from=node:26-trixie-slim /usr/local/bin/node /usr/local/bin/node
 WORKDIR /app
 COPY rust ./rust
 COPY tooling/rust ./tooling/rust
-COPY apps/desktop-native ./apps/desktop-native
 RUN --mount=type=cache,id=fdash-cargo-registry-text-logic,target=/usr/local/cargo/registry \
     node tooling/rust/build-text-logic.mjs
 
