@@ -1,4 +1,4 @@
-import type { PluginDto, RestartStateDto, StagedPluginDto } from "@fdash-app/contracts";
+import type { PluginDto, StagedPluginDto } from "@fdash-app/contracts";
 import { describe, expect, it } from "vitest";
 import {
   newlyAutoDisabled,
@@ -6,8 +6,6 @@ import {
   pendingChangeText,
   permissionTexts,
   pluginActions,
-  restartAttention,
-  restartPhase,
   stagedPermissions,
   stagedTitle,
 } from "./plugin-admin.ts";
@@ -24,8 +22,6 @@ function plugin(overrides: Partial<PluginDto> = {}): PluginDto {
     ...overrides,
   };
 }
-
-const idle: RestartStateDto = { status: "idle", pendingChanges: false, runningJobs: 0, startId: "a" };
 
 describe("plugin administration (brief 8.8, 11.11)", () => {
   it("labels the change that waits for the restart", () => {
@@ -132,20 +128,5 @@ describe("plugin administration (brief 8.8, 11.11)", () => {
     expect(newlyAutoDisabled(undefined, [crashed])).toEqual([]);
     expect(newlyAutoDisabled([plugin()], [crashed])).toEqual([crashed]);
     expect(newlyAutoDisabled([crashed], [crashed])).toEqual([]);
-  });
-
-  it("asks for attention while changes wait or a restart is scheduled", () => {
-    expect(restartAttention(undefined)).toBe(false);
-    expect(restartAttention(idle)).toBe(false);
-    expect(restartAttention({ ...idle, pendingChanges: true })).toBe(true);
-    expect(restartAttention({ ...idle, status: "scheduled", mode: "afterJobs", requestedAt: 1 })).toBe(true);
-  });
-
-  it("shows the restart overlay until the core answers with another start", () => {
-    const restarting: RestartStateDto = { ...idle, status: "restarting", mode: "now", requestedAt: 1 };
-    expect(restartPhase(idle, undefined)).toBe("none");
-    expect(restartPhase(restarting, undefined)).toBe("restarting");
-    expect(restartPhase(restarting, "a")).toBe("restarting");
-    expect(restartPhase({ ...idle, startId: "b" }, "a")).toBe("restarted");
   });
 });

@@ -64,6 +64,7 @@ break things, which "Breaking changes" then names first; a new patch version (0.
 - On a phone, going back from the details of a plugin's screen shows the list at once, with the phone's own Back as with the button. The phone's Back left the whole screen, and a key pressed right after the button was lost while the plugin answered.
 - An address, bookmark or reload that is still loading is no longer cancelled when a dialog or menu closes meanwhile.
 - A list no longer jumps back to the cursor when only its height changes: another window size, a turned phone, a bar that appears under it.
+- After a restart that it was told of, for installed, updated or removed plugins, the page loads itself again. Now and then it did not, and it went on with the old plugins, also in their windows, until you reloaded it.
 - On Windows no process of fdash stays behind when fdash ends just as it starts a plugin or a job. Such a process did nothing, but it kept the program's file in use until you ended it or restarted the computer.
 - The image viewer shows SVG files of up to 5 MB. It said that they could not be shown, in every browser.
 - The image viewer no longer waits without an end for a GIF that is cut off, in browsers built on WebKit.

@@ -1,4 +1,4 @@
-import type { PluginDto, RestartStateDto, StagedPluginDto } from "@fdash-app/contracts";
+import type { PluginDto, StagedPluginDto } from "@fdash-app/contracts";
 
 /** A text of the plugins page as an i18next key and its values; the app translates it. */
 export interface PluginText {
@@ -132,25 +132,4 @@ export function newlyAutoDisabled(
   return next.filter(
     (plugin) => plugin.status === "autoDisabled" && before.get(plugin.id) !== "autoDisabled",
   );
-}
-
-/**
- * Whether the Settings item shows its dot (brief 11.11): plugin changes wait for a restart, or a
- * restart is scheduled.
- */
-export function restartAttention(state: RestartStateDto | undefined): boolean {
-  return state !== undefined && (state.pendingChanges || state.status !== "idle");
-}
-
-/**
- * Where a restart is, for the restart overlay (brief 11.11): `restarting` from the moment it began
- * until the core answers again, `restarted` once it answers with another start id (the page then
- * reloads by itself), `none` otherwise.
- */
-export function restartPhase(
-  state: RestartStateDto | undefined,
-  restartingFrom: string | undefined,
-): "none" | "restarting" | "restarted" {
-  if (restartingFrom === undefined) return state?.status === "restarting" ? "restarting" : "none";
-  return state !== undefined && state.startId !== restartingFrom ? "restarted" : "restarting";
 }

@@ -33,7 +33,10 @@ next start; enabling and disabling are immediate (ADR-0012).
 A restart follows the pure state model
 `idle`, `scheduled` (mode `afterJobs`, holds queued jobs, cancellable), `restarting`, and ends in
 the restart of `ApplicationLifecycle`: the adapter exits with code 75 and Docker's
-`restart: unless-stopped` starts the container again. Clients compare `startId` after reconnecting.
+`restart: unless-stopped` starts the container again. Clients compare `startId` after reconnecting:
+a page is loaded again when the user was told of the restart (it began, was scheduled, or plugin changes waited for it), and goes on after
+one that nobody was told of, such as a crash. `withRestart` (web-core `plugins/restart.ts`) keeps what the page knows, from events and
+answers alike. A core that restarts never goes back, so an older answer cannot take the restart back that an event announced.
 
 - **`RestartCoordinator`** (application, `restart_coordinator.rs`) drives the model: `GET`,
   `POST` (mode `now` or `afterJobs`) and `DELETE /system/restart` call it through `GetRestartState`,
