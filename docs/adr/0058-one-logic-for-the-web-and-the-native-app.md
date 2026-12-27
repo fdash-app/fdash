@@ -25,7 +25,14 @@ Three divisions were built and measured:
    bytes. **Of each renderer:** wrapping, drawing, scrolling, and turning a point into a character and back.
 2. The boundary has no heights, rows, columns or pixels and asks no question. The logic says which blocks are loaded, what to
    bring into view, what is marked and selected, and what the toolbar says. The renderer says which bytes are seen, what was
-   selected, and which key or button was pressed. It speaks once for each event, never for each character.
+   selected, and which key or button was pressed. It speaks once for each event, never for each character. Focus, the clipboard
+   and the Tab key belong to the renderer.
+   - **One contract:** `packages/contracts/src/text-logic.ts` is the only source. The Rust types are generated from it, the
+     TypeScript types inferred, and a test drives the real module and checks every answer against it. A message that the logic
+     does not know is an error on both sides, never silence.
+   - **Words stay in the apps.** The logic says the key of a text and its values. The words are in the dictionary of the web app,
+     exported to the native app; numbers and sizes are written by each app's own formatter (`sizeFormat`).
+   - **A fault in the module is final for its instance.** The view shows it with Retry, which starts a new instance at the kept place.
 3. In the web the logic runs as WebAssembly, loaded when the first text is opened, in the panel and not in a frame. The text
    stays text of the document: the browser wraps, scrolls, selects and reads it to a screen reader.
 4. The native app keeps its grid of columns as a renderer (`text-grid`) beside the logic (`text-model`).
@@ -49,10 +56,16 @@ Three divisions were built and measured:
 
 ## Consequences
 
-- One place for each rule. In the trial a fault in following a file that grew by thousands of lines was corrected once.
-- The number of lines falls little: 7,139 to 6,354 for the text viewer. The gain is that no rule is written twice.
-- The web app gets a second language in its build: the module is built from Rust with pinned tools. A contributor to the web
-  drawing needs no Rust as long as the built module is there.
+- One place for each rule. The unit cases that moved from the plugin to Rust found three faults in the Rust code, in following and
+  in "Go to line"; each was corrected once.
+- **Fewer lines is not the reason.** 7,139 become 6,671 for the text viewer, about 7 %, and the native side alone grew from 4,211 to
+  4,861, because the logic is a part of its own there now. The gain is that no rule is written twice.
+- The web app gets a second language in its build: `pnpm build` needs cargo and the target `wasm32-unknown-unknown`, as the
+  plugins in Rust do. The built module is not in the repository. `FDASH_BUILT=1` takes one that is there.
+- **The content of a file leaves the sandbox.** The plugin's page shows it in a frame of an opaque origin with a policy of its own.
+  Now it is text of the app's own document, and the app's origin may call the core. Therefore a file reaches the page only as text
+  nodes, never as HTML, and a test has to hold it with a file of markup and scripts before the switch. The app's own policy
+  (no inline scripts, nothing from elsewhere) is a second line.
 - The core's `Content-Security-Policy` has to allow `'wasm-unsafe-eval'` in `script-src`. This allows WebAssembly, not `eval`.
   It is a change of a security header and the owner's decision.
 - Wrapping may differ between the web and the native app, as it does today.

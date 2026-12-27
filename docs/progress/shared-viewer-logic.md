@@ -35,7 +35,11 @@ The trial keeps the native answers for the first read, select all and sizes; the
 **The boundary now.** From the logic: blocks (an id, the lines before it; its text is fetched once), what to bring into view, marks, selection,
 toolbar, status, panel, bar of a large file, and what to ask of the core. From the renderer: bytes seen, bytes selected, a finger is
 down, the thumb is held, a key, a button, the text of a field. The WebAssembly module imports nothing. A key that scrolls comes back as
-"scroll a page", and the browser does it.
+"scroll a page", and the browser does it. Focus, copying keys and Tab are the renderer's.
+
+**What guards it.** `packages/contracts/src/text-logic.ts` is the only source of the messages; the Rust types are generated from it.
+`text-logic.process.test.ts` builds the module, drives it through the web's own `text-logic.ts` and compares every answer with the schema.
+An unknown message throws. The logic says keys of texts; the words are in `apps/web/src/i18n/en.ts` and exported to the native app.
 
 **Where a fault is looked for.** Wrong text, count, number, match, or something not loaded: `text-model`, testable without a screen. Wrong row,
 jump, mark beside its word: the renderer, `text-lines.ts` and `text-drawing.ts` of `apps/web`, or `text-grid`. In the form
@@ -51,12 +55,19 @@ Without blanks, comments and tests.
 
 | Text           | Before                | After                                             |
 | -------------- | --------------------- | ------------------------------------------------- |
-| Rules, in Rust | 3,646 (with wrapping) | 3,184 `text-model`, shared                        |
-| Web            | 2,928 (plugin page)   | 1,356 in the web app, 463 `text-web` (the module) |
-| Native only    | 565 (drawing)         | 786 `text-grid`, 565 drawing                      |
-| **Together**   | **7,139**             | **6,354**                                         |
+| Rules, in Rust | 3,646 (with wrapping) | 3,378 `text-model`, shared                        |
+| Web            | 2,928 (plugin page)   | 1,332 in the web app, 302 `text-web` (the module) |
+| Contract       |                       | 176                                               |
+| Native only    | 565 (drawing)         | 810 `text-grid`, 563 drawing, 110 words           |
+| **Together**   | **7,139**             | **6,671**                                         |
 
-Deleted at the end: `plugins/text-viewer/src` and `ui` with 1,210 lines of tests, whose cases move to `text-model`. The manifest stays.
+Not in it: 626 generated lines and 115 of the build script, a part of which the plugins in Rust use too. The first form of the trial
+had 6,354; the contract, the words outside the logic, the handling of a fault and the corrections below are the difference. The native side alone
+grew from 4,211 to 4,861.
+
+Deleted at the end: `plugins/text-viewer/src` and `ui`. Its unit cases are in `text-model/tests` now (1,551 lines). They found three
+faults in the Rust code: an overflow in following a file that starts anew, silence after ten failed reads while following, and "Go to
+line" behind the known end of a file that had grown. The manifest stays.
 
 **Images (estimate, not built):** 981 lines in the plugin and 1,043 in `app-model` today, 326 of native drawing. What to ask for, siblings, zoom steps,
 buttons and loading would be shared, about 600 to 700 lines; drag, pinch and drawing stay with each renderer. The saving is a few hundred lines at
@@ -122,22 +133,25 @@ agents kept the processor between 46 and 100 % for most of the time, so small di
 
 |                              | Raw              | gzip           | brotli         |
 | ---------------------------- | ---------------- | -------------- | -------------- |
-| Module of the proposal       | 184.4 KB         | 87.8 KB        | 75.8 KB        |
+| Module of the proposal       | 258.0 KB         | 111.3 KB       | 91.9 KB        |
 | Module, heights / columns    | 191.6 / 212.1 KB | 90.9 / 99.9 KB | 78.6 / 85.8 KB |
-| Its script in the web app    | 23.9 KB          | 9.1 KB         | 8.3 KB         |
+| Its script in the web app    | 23.4 KB          | 9.0 KB         | 8.2 KB         |
 | Plugin page: script and HTML | 169.8 KB         | 51.7 KB        |                |
 
-So a first text costs about twice as much over the network as today. The first load of the app does not have it: both files are fetched when a text is
+The module of the proposal is built without `wasm-opt` now, so it is larger than in the first form (184.4 KB raw) and needs one tool less.
+The other two forms were optimised with it. A first text costs somewhat more than twice as much over the network as today. The first load of the app does not have it: both files are fetched when a text is
 opened, apart from the service worker, which fetches every build file in the background.
 
 ## What works, and what does not
 
-Existing end-to-end tests of the text viewer, run against the trial through the same page objects: **62 of 76 pass** (the plugin page: 76 of 76). The other 14:
+Existing end-to-end tests of the text viewer, run against the trial through the same page objects: **64 of 76 pass** (the plugin page: 76 of 76).
+Tab with one panel and the sideways finger work now. The other 12 are not changed yet:
 
-- **About the frame of the plugin page** (its element, loading, mark, address): the tests would be rewritten or go.
-- **Differences to decide:** select all takes the whole file (2 tests), sizes have three digits, the first read is 256 KiB.
-- **Missing:** with one panel, Tab does not go back from the text to the header; a finger that moves sideways over the text goes to
-  the next tab, because the text is not in a frame any more.
+- **About the frame of the plugin page** (its element, scripts, mark, address, sandbox): 6 tests, which go to a viewer that keeps a frame.
+- **They stop reads at the address the plugin uses** (`/fs/cap`): 2 tests, which have to stop the reads of the app instead.
+- **Differences decided:** select all takes the whole file (2 tests), sizes as the panel shows them, the first read is 256 KiB.
+
+They ran without the real security header (`bypassCSP`), as it does not allow WebAssembly yet.
 
 Works beside that: files of 5 GB, search with count, go to line, follow, wrap, numbers, selecting and copying, light and dark, phone, a window of its
 own, retry after a failed read, the place after a reload. The accessibility tree has the group, the status, the buttons with their state and
@@ -178,8 +192,8 @@ Each leaves `dev` releasable.
 
 1. **Prepare on dev:** the header for WebAssembly, compressed static files, the build of the module in CI with its pinned tools. The crates
    `text-model` and `text-web` go to a place both apps may depend on. Nothing changes for the user.
-2. **Finish text in the web** behind the switch: Tab and the sideways finger, the decisions above, the plugin's unit cases moved to Rust, all end-to-end
-   tests in both forms, Firefox and Safari, a real phone.
+2. **Finish text in the web** behind the switch: all end-to-end tests in both forms and under the real security header, a file of markup and scripts,
+   memory and later openings, Firefox and Safari, a real phone.
 3. **Switch over:** the manifest entry instead of the page, the page's code deleted. The native app uses the same crates already.
 4. **Images** the same way, after a look at whether step 2 was as simple as the trial says.
 5. **The elements for other plugins** (`text-view`, then `picture-view`), with an API version, when a plugin needs them.
@@ -188,6 +202,7 @@ Each leaves `dev` releasable.
 
 ## Tools
 
-`apps/desktop-native/tools/web-module.mjs` builds the module with cargo and `wasm-opt` of binaryen `version_134.a`, pinned by its checksum and kept in
-`node_modules/.cache`. No `wasm-bindgen`: the interface is written by hand (463 lines). The built module is in the repository on this
-branch only, so that the web app builds without Rust; step 1 decides whether it stays so.
+`tooling/rust/build-text-logic.mjs` builds the module with cargo alone, as part of the web app's build. No `wasm-opt` and no `wasm-bindgen`: the
+module exports `memory`, `block`, `copied`, `input`, `output_length`, `settle`, `take` and `tell`, and messages are JSON of the contract. Paths of the
+machine are removed. A copy with the names of functions, for reading a fault, is `node_modules/.cache/fdash-text-logic/named.wasm`. The module
+is not in the repository.
