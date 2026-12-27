@@ -114,6 +114,7 @@ heading is as high as the other rows, because lists with one height for all are 
 | `sessions/`                             | An SDK: the sample screens (`plugin-sdk/src/screen/samples/`) answer these messages with exactly these updates                           | `samples.test.ts`; most of them also the trial in Rust                                     |
 | `user-interface/`                       | An interpreter: after these updates and this input it says these messages and shows these values, cursors and buttons                    | `tooling/architecture/src/screen-vectors.test.ts`; `screen-model` of `apps/desktop-native` |
 | `decisions/`                            | Questions with one answer: keys in a table, clicks, shortcuts, what is pasted, which buttons fit, where the border to the details stands | The same                                                                                   |
+| `client/`                               | A client: what it sends, sends again, says and opens again when the core answers late, refuses or is gone                                | `tooling/architecture/src/screen-client-vectors.test.ts`; `screen-model`                   |
 
 `sessions/` are also ready screens to draw: every update in them is a real one. After a change on purpose `vitest -u` writes them
 again; read the difference, as it is what plugins will see.

@@ -3,32 +3,36 @@
 2026-12-27, begun on the branch `feat/shared-screens`; see [State](#state). How described screens (ADR-0050) would follow the rule of
 [ADR-0058](../adr/0058-one-logic-for-the-web-and-the-native-app.md): the logic once in Rust, a renderer for the web and one for the native app.
 
-**Recommendation: yes, after texts are finished in the web.** Unlike images ([shared-images.md](shared-images.md)), most of a screen is logic without a
-counterpart in the browser, and the native app has almost none of it yet: it draws a screen in an example program, without a session and without editing. If it is
-not shared, about 3,000 lines have to be written a second time.
+The native half exists: [What it costs](#what-it-costs). Whether the web moves over is the owner's decision.
 
-Lines are without blanks, comments and tests. "Today" is counted, the rest is an estimate.
+Lines are without blanks, comments and tests.
 
-## Shared: a crate `screen-model`
+## What it costs
 
-| Part                                                                                                                                                                                                                                   | Lines in web-core today |
-| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------- |
-| Session: updates and versions, the queue of messages, opening again, handing over to another window, typed texts until they are answered, drafts and refusals, texts typed ahead of the next record, dialogs, notices, windows of rows | 2,200                   |
-| Tables: cursor, selection, ranges, editing of a cell, keys, paste                                                                                                                                                                      | 557                     |
-| How bars and grids are arranged (137), shortcuts (37), what has room (90), places of edits in a text (48)                                                                                                                              | 312                     |
-| **Together**                                                                                                                                                                                                                           | **3,069**               |
+| Part                                                                                                                    | Web today | Native | Shared today   |
+| ----------------------------------------------------------------------------------------------------------------------- | --------- | ------ | -------------- |
+| Logic: session, sending again and opening again, tables, arrangement (`web-core/src/screens`; the crate `screen-model`) | 3,171     | 4,872  | only the cases |
+| Connection to the app, focus and keys (`features/screens`, `use-detached-screen.ts`; `app-model`)                       | 467       | 1,539  | nothing        |
+| Drawing (`ui/screens`, `screen-page.tsx`; `gpui-ui/src/views/screen`)                                                   | 1,530     | 1,653  | nothing        |
+| General parts it needs: the table of `ui-kit` (`record-*`); a text field, its caret, selection and undo                 | 673       | 715    | nothing        |
 
-The native `app-model` has 553 lines that read and update a screen; they would go into this crate. 3,000 to 3,600 lines of Rust are expected.
+- **Today no line of code is shared.** The same 34 files of cases (`packages/contracts/screens` without `sessions/`) hold both sides to the same answers.
+- If the web moves over, its 3,171 lines go, about 450 come for the WebAssembly boundary (judging by `text-web`, 463), and the crate is the only logic.
+- The crate is half as long again as the TypeScript. Expected were 3,000 to 3,600 lines, so this proposal was wrong there. The reasons are types spelt out,
+  `Option` and `match` where TypeScript has `?.` and `??`, and imports.
+- The connection is larger in the native app because the browser gives the order of Tab, focus, menus and the closing of what covers something.
 
-## Separate: each renderer
+## Where the parts are
 
-|                                                   | Web                                                                | Native                                                |
-| ------------------------------------------------- | ------------------------------------------------------------------ | ----------------------------------------------------- |
-| Drawing                                           | 1,373 (`ui/screens`), 157 (its page), general parts of ui-kit      | 577 today; more for cells, dialogs, details and menus |
-| Connection to the app                             | 408 (`features/screens`), part of which goes away                  | new, in `app-model`                                   |
-| Text field: caret, selection, undo, input methods | the browser; 67 (`use-typed-at`, counted above), 30 (`came-along`) | 565, exists                                           |
-| Names of blocks for React                         | 24                                                                 | none                                                  |
-| WebAssembly boundary                              | about 450, judging by `text-web` (463)                             | none                                                  |
+- **`apps/desktop-native/crates/screen-model`**: `session`, `client`, `table`, `arrange`, `described`, `typed`, and `drawn` (what a row, a button and a
+  message say). No clock, no core, no renderer.
+- **`app-model`**: `app/screens.rs` opens and closes, `screen_calls.rs` does what a plugin asks for, `screen_keys.rs` and `screen_tab/stops.rs` hold keys and
+  the order of Tab, `screen_menus.rs` the menus, `view/screens.rs` what a drawing asks.
+- **`gpui-ui/src/views/screen/`** draws. `kit/text_field` is the field, also of several lines.
+
+What the native app has: editing, selection, ranges, paste, menus, questions, dialogs, details beside and over the list, notices, windows of rows, sorting,
+folding, filters, plans and jobs. **Left out:** pictures (their text stands there), snippets, choosing files, settings, suggestions while typing, a tab in a
+window of its own.
 
 ## The boundary
 
@@ -36,36 +40,44 @@ The native `app-model` has 553 lines that read and update a screen; they would g
 - **From the renderer:** a key, a press, a text with the place where it was typed, the first and the last row seen.
 - No heights and no scroll positions cross it.
 
-**Open, one exception.** Which columns go away in a narrow table depends on its width (`table-room.ts`, `room.ts`). Two ways:
+**Two exceptions, open for the owner**, as ADR-0058 excludes "heights, rows, columns or pixels":
 
-1. The renderer passes one number, the width in rem, to a pure shared function and gets the columns that stay. It is asked only when the width changes, and
-   nothing comes back into the logic. **Recommended.**
-2. The 90 lines are written twice and held by vectors.
+1. The width in rem goes into the pure functions of `arrange` (which columns stay, whether the details stand beside the list). Nothing of it is kept.
+2. How many rows a page has is part of a key press, for Page Up and Page Down.
 
-The first is a width at the boundary, which ADR-0058 excludes ("no heights, rows, columns or pixels"), so the owner has to agree to it.
+## Rules that stand in both until the web moves
 
-## State
+| Rule                                             | Web                                                        | Native                             |
+| ------------------------------------------------ | ---------------------------------------------------------- | ---------------------------------- |
+| The words for a problem and for a notice         | `draft-problem.ts`, `news-text.ts` (26)                    | `drawn/words.rs` (43)              |
+| What a row shows and what is wrong in it         | `table-rows.ts` (76)                                       | `drawn/row.rs`, `table.rs` (146)   |
+| Buttons, their questions, the menu of a row      | `table-menu.tsx`, `screen-buttons.tsx` (126, with drawing) | `drawn/buttons.rs` (61)            |
+| When a section is folded                         | in `screen-parts.tsx`                                      | `arrange::is_folded`               |
+| A digit chooses a card                           | in `screen-drawing.tsx`                                    | `arrange::card_of_digit`           |
+| What Enter does in a field                       | in `screen-fields.tsx`                                     | `screen_keys.rs`                   |
+| What a plugin may ask for                        | `tab-screen-host.ts` (90)                                  | `screen_calls.rs` (151)            |
+| How a table gives way: ticks, width, row buttons | `record-table.tsx`, `record-row.tsx`                       | `views/screen/table.rs`, `rows.rs` |
 
-The crate `apps/desktop-native/crates/screen-model` has the session, tables, arrangement, shortcuts and places of edits. It passes the shared cases of
-`packages/contracts/screens` (`user-interface` and `decisions`), the same files that web-core's tests read. Nothing uses it yet.
+All of the first six are in the crate, so the web could take them with the session. The last two are not logic of a screen: the first talks to the app, the
+second draws.
 
-It has **4,069 lines, more than the 3,000 to 3,600 expected for the whole**, and the client is still missing: sending messages again, opening again, handing over
-to another window and calls of the plugin. Work stopped there for a decision. The width of the screen stands only in the pure functions of `arrange`; whether
-it may is still open (above).
+## Compromises in the native app
+
+- The field does not say yet where a text was typed (`use-typed-at.ts` does). When a plugin changes the text while one types, the caret goes to the end.
+- A toolbar wraps; rare buttons are under "More". The web takes away what has no room (`fitting`).
+- A new version of a plugin closes the screen and opens it again.
+- The border to the details cannot be moved. A field of several lines has one height and does not scroll with the wheel.
+- A dead key does not begin the editing of a cell.
 
 ## Risks
 
-- Places in a typed text are counted in UTF-16 units in the web and in the plugin's messages. The crate has to count so too, whatever GPUI counts.
-- The number of lines hardly falls. The gain is that the session, the hardest part, is not written a second time.
 - Until the web moves over, the session exists in both languages. That should not stay so for long.
 - The web app needs the module whenever a described screen is opened. Its size is not known; that of texts has 87.8 KB with gzip.
+- Places in a typed text are counted in UTF-16 units, as in the web and in the plugin's messages.
 
-## Order
+## Next
 
-1. The crate, with the cases of web-core's tests for screens (932 lines) moved to it.
-2. The native renderer against a public sample plugin, with editing.
-3. The web behind a switch, as for texts. It needs `'wasm-unsafe-eval'` in the `Content-Security-Policy` (ADR-0058), the owner's decision.
-4. The TypeScript is deleted.
-
-Steps 1 and 2 are of use without step 3, but then the rules exist twice. If the owner decides against WebAssembly in the web app, the crate should be written
-for the native app alone and held to web-core by vectors.
+1. The owner decides: the web behind a switch, as for texts, or the crate for the native app alone, held to web-core by the cases. The first needs
+   `'wasm-unsafe-eval'` in the `Content-Security-Policy` (ADR-0058).
+2. With the first, the TypeScript is deleted once the switch is gone.
+3. Pictures, then settings and choosing files in the native app.

@@ -42,8 +42,8 @@ pnpm exec tsc -b && node apps/desktop-native/tools/check.mjs
 - **Rows by range.** The list asks for the rows on screen; 100,000 entries cost the drawing as much as 30.
 - **Proof of the boundary.** `text-ui` draws the same app as text and passes the same keys; its tests hold whole pages.
   It needed no change of the model.
-- **Described screens** (branch `feat/described-screens`, sessions copied to `shared/screens/`): the model applies the
-  updates and makes the messages, GPUI draws table, form, filter, cards, facts, banner and buttons.
+- **Described screens**: the crate `screen-model` holds the logic, the model ties it to the app, GPUI draws
+  ([shared-screens.md](shared-screens.md)).
 
 ### Core in the process or beside it
 
