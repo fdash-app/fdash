@@ -7,7 +7,6 @@ import {
   WORK_ROOT,
 } from "./e2e/fixtures/run-folders.ts";
 import { SERVER_CORE } from "./e2e/fixtures/server-core.ts";
-import { SHARED_TEXT } from "./e2e/fixtures/shared-text.ts";
 
 /** `pnpm test:e2e:parallel` builds once for all its parts and sets this. */
 const BUILDS = process.env.FDASH_E2E_BUILT === "1" ? [] : ["pnpm build:e2e", SERVER_CORE.build];
@@ -33,7 +32,6 @@ export default defineConfig({
     // Playwright may not see requests of a page with a service worker; only the specs of the
     // installable app allow it (docs/testing.md "Service worker").
     serviceWorkers: "block",
-    ...(SHARED_TEXT ? { bypassCSP: true } : {}),
   },
   projects: [
     // Specs named `desktop-*` drive the dual layout with mouse and keys, `mobile-*` the single

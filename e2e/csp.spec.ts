@@ -8,7 +8,7 @@ import { FdashApp } from "./pages/fdash-app.ts";
  * watcher sees a violation when there is one.
  */
 
-test("the app is served with a strict policy: own scripts only, no inline scripts, no eval", async ({
+test("the app is served with a strict policy: own scripts only, no inline scripts, no eval but WebAssembly", async ({
   page,
   csp,
 }) => {
@@ -16,10 +16,10 @@ test("the app is served with a strict policy: own scripts only, no inline script
   await app.open();
   const policy = await csp.appPolicy();
   expect(policy).toContain("default-src 'self'");
-  expect(policy).toContain("script-src 'self';");
+  expect(policy).toContain("script-src 'self' 'wasm-unsafe-eval';");
   expect(policy).toContain("object-src 'none'");
   expect(policy).toContain("frame-ancestors 'none'");
-  expect(policy).not.toContain("unsafe-eval");
+  expect(policy).not.toContain("'unsafe-eval'");
   expect(policy.match(/script-src[^;]*/)?.[0]).not.toContain("unsafe-inline");
 });
 

@@ -129,7 +129,7 @@ What each crate and package contains in detail: [architecture/packages.md](archi
 - Content-Security-Policies (brief 12, m6-plan item 9) live in one file,
   `rust/crates/core-api/src/streams/security_headers.rs`, one per kind of response: `APP_CSP` for
   every file of the web app and the SPA fallback (`default-src 'self'`, scripts only from the
-  app's files, no inline script or `eval`, `<style>` elements allowed for Radix's scroll lock,
+  app's files, no inline script or `eval`, WebAssembly for the text logic of ADR-0058, `<style>` elements allowed for Radix's scroll lock,
   `frame-ancestors 'none'`); `FILE_CONTENT_CSP` for user file content (`sandbox`, nothing runs);
   `PLUGIN_PAGE_CSP` for plugin page files (`sandbox allow-scripts`, own files only; the page itself also names this server's
   origin for `fetch`, as Safari takes `'self'` for nothing in a sandboxed page, ADR-0003); and

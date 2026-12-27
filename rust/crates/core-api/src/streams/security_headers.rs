@@ -9,11 +9,11 @@ use super::own_origin::OwnOrigin;
 pub(super) type HeaderSet = &'static [(&'static str, &'static str)];
 
 /// The web app (brief 12: `default-src 'self'`). Scripts only from the app's own files, never inline ones
-/// or `eval`. `<style>` elements are allowed because Radix dialogs lock scrolling with a generated one
+/// or `eval`; `'wasm-unsafe-eval'` allows only the WebAssembly of the text logic (ADR-0058). `<style>` elements are allowed because Radix dialogs lock scrolling with a generated one
 /// whose rules depend on the scrollbar width, so no hash fits; `style` attributes in markup stay
 /// forbidden. `connect-src 'self'` covers the API and the event WebSocket. The app is never framed.
 const APP_CSP: &str = concat!(
-    "default-src 'self'; script-src 'self'; style-src 'self'; ",
+    "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; ",
     "style-src-elem 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; ",
     "connect-src 'self'; frame-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; ",
     "form-action 'self'; frame-ancestors 'none'"
@@ -156,7 +156,6 @@ mod tests {
     fn the_app_loads_only_its_own_origin_and_is_never_framed() {
         for (directive, allowed) in [
             ("default-src", "'self'"),
-            ("script-src", "'self'"),
             // `style` attributes in markup stay forbidden; only `<style>` elements may be inline.
             ("style-src", "'self'"),
             ("connect-src", "'self'"),
@@ -170,6 +169,22 @@ mod tests {
                 Some(vec![allowed]),
                 "{directive}"
             );
+        }
+        assert_eq!(
+            sources(APP_CSP, "script-src"),
+            Some(vec!["'self'", "'wasm-unsafe-eval'"])
+        );
+    }
+
+    #[test]
+    fn only_the_app_may_run_webassembly() {
+        for policy in [
+            FILE_CONTENT_CSP,
+            PLUGIN_PAGE_CSP,
+            DEFAULT_CSP,
+            policy_of(RENDITION_HEADERS),
+        ] {
+            assert!(!policy.contains("wasm"), "{policy}");
         }
     }
 
