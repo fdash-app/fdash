@@ -35,6 +35,8 @@ export class ImageViewer {
   #shown: Shown;
   /** The images around the shown one; `undefined` until they are known for the first time. */
   #around: Around | undefined;
+  /** Nothing new came when what is around the shown image was asked for last: only what is known leads on. */
+  #unanswered = false;
   /** The answer on its way of what is around the shown image. */
   #asked: Promise<void> = Promise.resolve();
   /** The steps asked for so far: one starts when what is around the image before it is known. */
@@ -69,10 +71,12 @@ export class ImageViewer {
   lookAround(): Promise<void> {
     const shown = this.#shown;
     this.#asked = this.#steps(shown).then((around) => {
-      // Not known (the file is gone, fdash did not answer): the images known so far stay.
-      if (around === undefined || shown !== this.#shown) return;
-      this.#around = around;
+      if (shown !== this.#shown) return;
+      // Not known (fdash did not answer): the images known so far stay.
+      this.#unanswered = around === undefined;
+      this.#around = around ?? this.#around;
       this.#update();
+      if (around === undefined) return;
       const { drawn } = this.#picture;
       this.#prefetchNeighbours(drawn === "rendition" || drawn === "original");
     });
@@ -94,6 +98,7 @@ export class ImageViewer {
     if (target === undefined) return;
     this.#shown = target.shown;
     this.#around = target.around;
+    this.#unanswered = false;
     this.#left = undefined;
     // fdash names the viewer after the image and puts the panel's cursor on it (plugin API 0.4, OQ-12);
     // an older fdash does not offer it, and a refusal only leaves the title as it was.
@@ -255,11 +260,13 @@ export class ImageViewer {
 
   #update(): void {
     const { position, previous, next, zoomStatus } = this.#el;
-    const { index, count } = this.#around ?? { index: 0, count: 1 };
+    const around = this.#around;
+    const { index, count } = around ?? { index: 0, count: 1 };
     const name = this.#shown.displayName;
     position.textContent = count > 1 ? `${String(index + 1)} of ${String(count)} · ${name}` : name;
-    previous.disabled = index <= 0;
-    next.disabled = index >= count - 1;
+    // Right after a step the image further on is not known yet; a button must not lose the focus for that moment.
+    previous.disabled = index <= 0 || (this.#unanswered && around?.previous === undefined);
+    next.disabled = index >= count - 1 || (this.#unanswered && around?.next === undefined);
     const picture = this.#picture;
     // A percentage only of the source's own size; until it is known, only "Fit".
     const shownScale = picture.sourceKnown ? percent(this.scale) : undefined;

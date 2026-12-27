@@ -188,7 +188,8 @@ Web side:
   while it shows the file's folder, with its sort, hidden files and narrowing; else the folder as a new tab would show it.
   `folderView` (`listing/`) sorts it once for the panel and the viewer. `fileNeighbours` leaves out folders and files the
   viewer does not open (`opensByName`: by the manifest, not by content) and looks the file up, so a step does not
-  go through the folder again. A file the list hides counts at the place its sort gives it, only while it is the one asked for.
+  go through the folder again. A file the list hides counts at the place its sort gives it, only while it is the one asked for; so does one that was
+  deleted, by the newest listing that had it (`useNeighbours` keeps that one for each viewer).
 - apps/web `useNeighbours` keeps the folders of the viewers in sight loaded. When what the answer is made of changes (order,
   hidden files, narrowing, the files), `FrameHost` tells a page that has asked before `neighbours.changed`, and it asks again.
 - `plugins/text-viewer` is a page only (no server entry) that shows a text file of any size: [text-viewer.md](text-viewer.md).

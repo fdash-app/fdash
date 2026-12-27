@@ -139,6 +139,22 @@ describe("useNeighbours", () => {
     });
   });
 
+  it("still tells what is around a file that was deleted, also together with the next one", async () => {
+    const it = await viewing();
+    expect(await it.sequence()).toEqual(["a.png", "b.png", "c.png"]);
+    await it.result.current.neighbours(it.viewer, pathOf("a.png"));
+    it.disk.entries = [entry("c.png", 1), entry("d.png", 1)];
+    await act(() => it.queryClient.invalidateQueries({ queryKey: listingsQueryKey }));
+    await waitFor(() => expect(it.result.current.madeOf(it.viewer)?.[0]).toHaveLength(2));
+    // The page may have stepped to b.png before it heard that both are gone.
+    for (const name of ["a.png", "b.png"]) {
+      expect(await it.result.current.neighbours(it.viewer, pathOf(name))).toMatchObject({
+        value: { index: 0, count: 3, next: { displayName: "c.png" }, last: { displayName: "d.png" } },
+      });
+    }
+    expect(await it.sequence("c.png")).toEqual(["c.png", "d.png"]);
+  });
+
   it("goes by the settings of new tabs without that list", async () => {
     const it = await viewing({ opener: false });
     expect(await it.sequence()).toEqual(["c.png", "a.png", "b.png"]);

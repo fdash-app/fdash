@@ -129,8 +129,8 @@ export interface FramePage {
    * user sees them in the list it was opened from, with its order, its hidden files and its filter. `path` always
    * counts. Ask after each step and when {@link onNeighboursChanged} says so; no more than four files are told at once,
    * so a large folder costs no more than a small one. Resolves to `undefined` without asking when fdash does not offer
-   * it. Rejects with {@link FrameCallError}: `NOT_FOUND` when the file is gone, `PERMISSION_DENIED` for one outside
-   * the folder. Needs `permissions.fs: "read"`.
+   * it. Rejects with {@link FrameCallError}: `NOT_FOUND` for a file the folder does not have (one that was
+   * deleted since this viewer asked about it still has its place), `PERMISSION_DENIED` for one outside the folder. Needs `permissions.fs: "read"`.
    */
   neighbours(path: FrameFile["path"]): Promise<FrameNeighbours | undefined>;
   /** Called when {@link neighbours} may answer something else, once the page has asked it. */

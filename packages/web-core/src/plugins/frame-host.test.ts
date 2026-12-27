@@ -539,9 +539,14 @@ describe("FrameHost", () => {
     });
     const { host, posted, called, settle, ready } = setup();
     ready();
-    // A page that never asked hears nothing.
+    // A page that never asked, or that was refused, hears nothing.
     host.neighboursChanged();
     expect(posted).toEqual([]);
+    host.receive(ask(9, { ...PATH, segments: ["elsewhere", "deeper", "a.txt"] }));
+    await settle();
+    host.neighboursChanged();
+    expect(posted).toMatchObject([{ type: "rpc.error", id: 9 }]);
+    posted.length = 0;
     host.receive(ask(0, PATH));
     await settle();
     expect(posted).toMatchObject([{ type: "rpc.result", id: 0, result: { index: 0, count: 1 } }]);

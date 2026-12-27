@@ -1,9 +1,12 @@
+import { rmSync } from "node:fs";
+import { join } from "node:path";
 import { writeOrderedImages } from "./fixtures/media-files.ts";
 import { expect, test } from "./fixtures/test.ts";
-import { patchSettings } from "./fixtures/work-root.ts";
+import { patchSettings, WORK_ROOT } from "./fixtures/work-root.ts";
 import { DetachedWindow } from "./pages/detached-window.ts";
 import { FdashApp } from "./pages/fdash-app.ts";
 import { ImageViewerPage } from "./pages/image-viewer.ts";
+import { WindowFocus } from "./pages/window-focus.ts";
 
 /**
  * Next and Previous in the image viewer go through the images as the list it was opened from shows them (plugin API
@@ -76,6 +79,27 @@ test("presses in a row are all taken", async ({ page }) => {
   await viewer.press("PageUp");
   await viewer.press("PageDown");
   await expect(viewer.position).toHaveText("3 of 3 · c.png");
+});
+
+test("when the image shown and the next one are deleted, the steps lead to those that are left", async ({
+  page,
+}) => {
+  const app = new FdashApp(page);
+  await view(app, "a.png");
+  await app.left.list.press("Alt+h");
+  const viewer = new ImageViewerPage(page);
+  const focus = new WindowFocus(page);
+  // By name with the hidden one first: .d.png, a.png, b.png, c.png.
+  await expect(viewer.position).toHaveText("2 of 4 · a.png");
+  await focus.lose();
+  for (const name of ["a.png", "b.png"]) rmSync(join(WORK_ROOT, "order", name));
+  await focus.regain();
+  await expect(viewer.position).toHaveText("2 of 3 · a.png");
+  await viewer.button("Next image").click();
+  await expect(viewer.position).toHaveText("2 of 2 · c.png");
+  await expect(viewer.button("Next image")).toBeDisabled();
+  await viewer.press("PageUp");
+  await expect(viewer.position).toHaveText("1 of 2 · .d.png");
 });
 
 test("without its list the viewer goes by the settings for new tabs", async ({ page, request }) => {

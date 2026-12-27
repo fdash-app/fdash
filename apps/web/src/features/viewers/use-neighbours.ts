@@ -13,7 +13,7 @@ import {
   viewerData,
 } from "@fdash-app/web-core";
 import { useQueries, useQueryClient } from "@tanstack/react-query";
-import { useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { CoreCallError } from "../core-call.ts";
 import { useCoreClient } from "../core-client-context.tsx";
 import { folderListingQuery } from "../panel/listing-queries.ts";
@@ -54,6 +54,13 @@ export function useNeighbours(store: WorkspaceStore, shown: readonly TabState[],
       return opens;
     };
   }, [plugins, fileTypes]);
+  /** The newest listing with the file a viewer asked about, for when that file is gone. */
+  const seen = useRef(new Map<string, readonly Row[]>());
+  useEffect(() => {
+    for (const tabId of seen.current.keys()) {
+      if (findTab(store.getState(), tabId) === undefined) seen.current.delete(tabId);
+    }
+  });
   const latest = useRef({ looks, opensOf });
   latest.current = { looks, opensOf };
 
@@ -108,8 +115,11 @@ export function useNeighbours(store: WorkspaceStore, shown: readonly TabState[],
           folderListingQuery(client, queryClient, asked.folder),
         );
         // The order may have changed while the folder was read.
-        const found = fileNeighbours(fileList(tabId, listOf(tabId) ?? asked, rows), name);
-        return found === undefined ? GONE : { ok: true, value: found };
+        const list = fileList(tabId, listOf(tabId) ?? asked, rows);
+        const found = fileNeighbours(list, name);
+        if (found !== undefined) seen.current.set(tabId, rows);
+        const value = found ?? fileNeighbours(list, name, seen.current.get(tabId));
+        return value === undefined ? GONE : { ok: true, value };
       } catch (error) {
         if (error instanceof CoreCallError) return frameAnswer({ ok: false, error: error.error });
         throw error;

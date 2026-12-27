@@ -23,25 +23,35 @@ interface Files {
   readonly indexes: ReadonlyMap<string, number>;
 }
 
+/** Two viewers may pick from one view, by another narrowing or for another type; a third picks again. */
+const KEPT_PICKS = 2;
 /** The files of a view, picked once: a step through a large folder only looks them up. */
-const picked = new WeakMap<readonly Row[], Files>();
+const picked = new WeakMap<readonly Row[], readonly Files[]>();
 
 function filesOf(list: FileList): Files {
   const view = folderView(list.rows, list.options);
-  const known = picked.get(view);
-  if (known?.from.narrowing === list.narrowing && known.from.opens === list.opens) return known;
   const { narrowing, opens } = list;
+  const known = picked.get(view) ?? [];
+  const same = known.find(({ from }) => from.narrowing === narrowing && from.opens === opens);
+  if (same !== undefined) return same;
   const files = view.filter(
     (row) => row.kind === "file" && (narrowing === null || narrowing.keeps(row)) && opens(row.displayName),
   );
   const indexes = new Map(files.map((row, index) => [nameKey(row.name), index]));
   const found = { from: list, files, indexes };
-  picked.set(view, found);
+  picked.set(view, [found, ...known].slice(0, KEPT_PICKS));
   return found;
 }
 
-/** `undefined` when the folder has no entry `name`. A file the list does not show counts where it would stand. */
-export function fileNeighbours(list: FileList, name: EntryNameDto): FrameNeighbours | undefined {
+/**
+ * A file the list does not show counts where it would stand, and so does one that is gone but was in `before`, an earlier
+ * listing of the folder. `undefined` for a file in neither.
+ */
+export function fileNeighbours(
+  list: FileList,
+  name: EntryNameDto,
+  before: readonly Row[] = [],
+): FrameNeighbours | undefined {
   const { files, indexes } = filesOf(list);
   const listed = indexes.get(nameKey(name));
   if (listed !== undefined) {
@@ -51,7 +61,8 @@ export function fileNeighbours(list: FileList, name: EntryNameDto): FrameNeighbo
       : around(shown, { index: listed, count: files.length }, (index) => files[index]);
   }
   const key = nameKey(name);
-  const shown = list.rows.find((row) => nameKey(row.name) === key);
+  const isAsked = (row: Row) => nameKey(row.name) === key;
+  const shown = list.rows.find(isAsked) ?? before.find(isAsked);
   if (shown === undefined) return undefined;
   const index = placeFor(files, shown, list.options);
   return around(shown, { index, count: files.length + 1 }, (at) =>

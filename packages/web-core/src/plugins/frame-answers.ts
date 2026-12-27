@@ -39,6 +39,8 @@ const TASK_METHODS: ReadonlySet<FrameRpcMethod> = new Set(["task.start", "task.c
 export class FrameAnswers {
   readonly #deps: FrameHostDeps;
   readonly #jobs: FrameJobs;
+  /** The page asked for the files around the shown one, as it may: it hears when they may be others. */
+  #askedNeighbours = false;
   /** The viewer's content URL, asked for while the frame loads; used once (m6-plan item 17). */
   readonly #content: Prefetched | undefined;
   /** The viewer's rendition, asked for while the frame loads; used once (ADR-0034, viewer use). */
@@ -64,6 +66,10 @@ export class FrameAnswers {
         ? undefined
         : new Prefetched(file.path, fittedRendition(calls, file.path, renditionFrame, start.device));
     this.#settings = deps.usesSettings === true ? calls.settings() : undefined;
+  }
+
+  get askedNeighbours(): boolean {
+    return this.#askedNeighbours;
   }
 
   /** The answers asked for while the frame loaded that came in time, for `init`; used up here. */
@@ -154,7 +160,9 @@ export class FrameAnswers {
         if (!inFolderOf(path, opened)) {
           return failure("PERMISSION_DENIED", "A viewer shows only files of the folder it was opened in");
         }
-        return method === "viewer.showing" ? calls.showing(path) : calls.neighbours(path);
+        if (method === "viewer.showing") return calls.showing(path);
+        this.#askedNeighbours = true;
+        return calls.neighbours(path);
       }
       case "rendition.url":
         return this.#renditionUrl(params.path as VfsPathDto, params.edge as number);

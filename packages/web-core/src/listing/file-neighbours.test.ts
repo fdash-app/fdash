@@ -124,6 +124,32 @@ describe("fileNeighbours", () => {
     expect(compared).toBe(0);
   });
 
+  it("keeps the files picked for two viewers of one view", () => {
+    let asked = 0;
+    const picks = [".png", ".txt"].map((ending) => (name: string) => {
+      asked += 1;
+      return name.endsWith(ending);
+    });
+    const lists = picks.map((each) => list({}, { opens: each }));
+    const counts = () => lists.map((each) => fileNeighbours(each, "notes.txt")?.count);
+    expect(counts()).toEqual([4, 1]);
+    asked = 0;
+    expect(counts()).toEqual([4, 1]);
+    expect(asked).toBe(0);
+  });
+
+  it("counts a file that is gone where it stood, by an earlier listing", () => {
+    const left = ROWS.filter((row) => !["a.png", "img2.png"].includes(row.displayName));
+    // Sorted by size: a.png had 20 bytes, img2.png 30, and img10.png has 5.
+    const gone = list({ sort: { key: "size", dir: "desc" } }, { rows: left });
+    expect(fileNeighbours(gone, "a.png", ROWS)).toMatchObject({
+      ...{ index: 0, count: 2, first: { displayName: "a.png" } },
+      next: { displayName: "img10.png" },
+    });
+    expect(fileNeighbours(gone, "a.png")).toBeUndefined();
+    expect(sequence(gone, "img10.png")).toEqual(["img10.png"]);
+  });
+
   it("knows nothing of a file the folder does not have", () => {
     expect(fileNeighbours(list(), "gone.png")).toBeUndefined();
   });

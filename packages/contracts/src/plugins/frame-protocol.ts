@@ -166,7 +166,7 @@ export const FRAME_RPC = {
    * The files around `path`, a file of the folder the viewer was opened in (plugin API 0.6.2, capability
    * `frame.viewer.neighbours`): those the viewer opens by their names, in the order, and with the hidden files and the
    * filter, of the list it was opened from; without that list, as a new tab would show the folder. `path` itself always
-   * counts. `NOT_FOUND` when the folder does not have it any more. Needs `permissions.fs: "read"`. A page that asked
+   * counts, also when it was deleted since the viewer asked about it. `NOT_FOUND` when the folder does not have it. Needs `permissions.fs: "read"`. A page that asked
    * hears by `neighbours.changed` when to ask again.
    */
   "viewer.neighbours": {
