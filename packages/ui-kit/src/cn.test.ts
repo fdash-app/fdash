@@ -4,7 +4,7 @@ import { cn } from "./cn.ts";
 describe("cn", () => {
   it("lets a later size override a theme size such as the row icon's", () => {
     expect(cn("size-row-icon shrink-0", "block size-[1lh]")).toBe("shrink-0 block size-[1lh]");
-    expect(cn("h-strip", "h-pathbar")).toBe("h-pathbar");
+    expect(cn("h-unit", "h-bar")).toBe("h-bar");
   });
 
   it("tells the theme's text sizes from text colours", () => {

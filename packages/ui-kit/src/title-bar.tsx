@@ -14,7 +14,7 @@ export interface TitleBarProps {
  * then and its bottom line taller (`HEADER_HEIGHT`), below its top inset (`--fd-titlebar-top`), and a drag region in its
  * empty parts. The OS draws its own window buttons over the insets the layout keeps free
  * (`--fd-titlebar-start`, `--fd-titlebar-end`); fdash never draws them. Without the overlay the
- * insets are zero and the height is the content's (the tab strip's).
+ * insets are zero and it is a bar of the frame.
  */
 export function TitleBar({ children, className }: TitleBarProps) {
   return (

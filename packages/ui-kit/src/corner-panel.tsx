@@ -62,7 +62,7 @@ export function CornerPanel({
       }}
     >
       <Popover.Anchor asChild>
-        <span ref={anchorRef} className="flex overflow-hidden">
+        <span ref={anchorRef} className="flex min-w-0 overflow-x-clip">
           {anchor}
         </span>
       </Popover.Anchor>

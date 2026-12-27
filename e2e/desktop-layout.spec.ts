@@ -1,13 +1,16 @@
+import type { Page } from "@playwright/test";
+import { UNIT_PX } from "../packages/ui-kit/src/density.ts";
 import { expect, test } from "./fixtures/test.ts";
 import { FdashApp } from "./pages/fdash-app.ts";
+import { frameHeights } from "./pages/frame-heights.ts";
 
 /**
  * The panels take the free height of the window and the function-key bar stays one row, whether or
  * not the reload notice is shown (the notice once decided which row stretched).
  */
 
-async function expectPanelsFillTheWindow(app: FdashApp): Promise<void> {
-  const { viewport, panel, functionKeys } = await app.layoutHeights();
+async function expectPanelsFillTheWindow(page: Page, app: FdashApp): Promise<void> {
+  const { viewport, panel, functionKeys } = await frameHeights(page, app);
   expect(panel).toBeGreaterThan(viewport * 0.75);
   expect(functionKeys).toBeLessThan(60);
 }
@@ -16,7 +19,7 @@ test("the panels fill the window without the reload notice", async ({ page }) =>
   const app = new FdashApp(page);
   await app.open();
   await expect(app.reloadButton).toHaveCount(0);
-  await expectPanelsFillTheWindow(app);
+  await expectPanelsFillTheWindow(page, app);
 });
 
 test("the panels fill the window with the reload notice", async ({ page }) => {
@@ -24,7 +27,18 @@ test("the panels fill the window with the reload notice", async ({ page }) => {
   await app.traffic.reportNewerServerBuild();
   await app.open();
   await expect(app.reloadButton).toBeVisible();
-  await expectPanelsFillTheWindow(app);
+  await expectPanelsFillTheWindow(page, app);
+});
+
+test("the frame is measured in units: lines of 1, the bar of tabs 1.5", async ({ page }) => {
+  const app = new FdashApp(page);
+  await app.open();
+  const { header, statusLine, functionKeys } = await frameHeights(page, app);
+  expect({ header, statusLine, functionKeys }).toEqual({
+    header: UNIT_PX.fine * 1.5,
+    statusLine: UNIT_PX.fine,
+    functionKeys: UNIT_PX.fine,
+  });
 });
 
 /** The left or the right panel shows the active cursor, the other one the inactive cursor, no frames. */

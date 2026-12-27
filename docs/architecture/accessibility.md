@@ -45,7 +45,12 @@ Target WCAG 2.2 AA (brief 11.10, `docs/progress/m6-accessibility.md`).
   key: Escape and F3 open the file again. The text viewer: Home and End go to the ends of the file, Alt+Z switches word wrap, Alt+N line numbers, Alt+O Follow, Ctrl+F opens "Find" (Enter next, Shift+Enter previous, Alt+C match case), Ctrl+G "Go to line"; its own scrollbar for large files is no tab stop, as a browser's is none.
 - **Motion and zoom**: every transition or animation has a `motion-reduce:` partner
   (`styling.test.ts`); touch areas that pan add `touch-pinch-zoom`.
-- **Targets**: coarse input gives the status line's `line` buttons at least 24 × 24 px inside the
-  line (`--fd-line-target`, `--fd-line-min-height`; brief 11.7 item 11).
+- **Targets** (WCAG 2.5.8, 24 × 24 px or enough space): with a finger a bar's controls are hit over 44 px, those of a line (path row,
+  status line) over the line's 30 px. With a mouse a line has 22 px, 21 of them for its buttons. The status line's buttons are
+  24 px high all the same: their transparent top border reaches over what is above them (`--fd-line-reach`), which nobody sees.
+  **Not met with a mouse:** the path row's crumbs and icons and the titles of a list's columns (21 px, with targets right below), and a
+  function key that stands under the jobs button (in windows narrower than about 1180 px). The axe scan passes, as it leaves
+  controls outside the Tab order undecided and finds the first key in it with free room above. Whether that stays is
+  [OQ-20](../progress/open-questions.md).
 - **Title and overlay**: `useDocumentTitle` sets "folder - fdash" through `Platform.showFolderInTitle` (the app part is the page's own title); the
   restart overlay is a modal dialog that holds the focus.

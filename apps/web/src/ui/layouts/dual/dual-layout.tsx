@@ -89,9 +89,7 @@ export function DualLayout({ frame, header, workspace: model, bar, status, jobs 
               />
             </div>
           </JobsCorner>
-          <div className="min-w-0 border-t border-border bg-statusbar-bg">
-            <FunctionKeys {...bar} />
-          </div>
+          <FunctionKeys {...bar} />
         </div>
       }
     >

@@ -46,9 +46,9 @@ shadcn/ui style, all in `ui-kit`.
   Type `--fd-font-sans`, `--fd-font-mono`, `--fd-font-size`; spacing unit `--fd-space`; radii
   `--fd-radius-sm|md|lg`; density `--fd-control-height`, `--fd-row-height`, `--fd-row2-height`,
   `--fd-row-icon-size`, `--fd-row-icon-hit`, `--fd-name-size`, `--fd-meta-size`, `--fd-icon-size`,
-  `--fd-app-icon-size`, `--fd-bar-height`, `--fd-strip-height`, `--fd-hit-area`,
+  `--fd-app-icon-size`, `--fd-unit`, `--fd-bar-height`, `--fd-hit-area`,
   `--fd-control-gap`. Tailwind maps them to utilities (`bg-list-bg`, `text-muted-fg`,
-  `border-border`, `h-control`, `h-row`, `h-bar`, `size-app-icon`, `text-name`, `rounded-md`,
+  `border-border`, `h-control`, `h-row`, `h-unit`, `h-bar`, `size-app-icon`, `text-name`, `rounded-md`,
   `p-2` = 2 x `--fd-space`); its default palette is removed.
 
 - **Row states** (Total Commander style, owner 2026-12-20): a selected details row is drawn in
@@ -70,13 +70,21 @@ shadcn/ui style, all in `ui-kit`.
   (`prefers-color-scheme`) applies. Text tokens meet WCAG AA (4.5:1) on every surface they are
   drawn on and outlines 3:1 on the list, in both themes, and neighbouring areas differ;
   `tooling/architecture/src/theme-tokens.test.ts` computes this from `theme.css`.
+- **The unit of the frame** (owner decision 2026-12-27): `--fd-unit` is one line of the app's text with its room, and
+  never less than the input needs: 22 px with a mouse, 30 px with a finger, 34 px in the comfortable density. A line (path
+  row, a list's column header, status line, function keys) is 1 unit (ui-kit `LINE`), a bar with buttons (tabs, the bar over a text or a
+  picture, the phone's actions, the filter's row, a pane's title, the settings' header and strip) 1.5, the buttons that end a dialog 2.
+  The dividing line is a border inside that height. Sizes go in halves of a unit, never less than 1. Units
+  divide a screen and size its frame; what repeats inside a component (rows of a list, job tiles) or stands in a
+  control has a size of its own. The unit follows the size of text (`--fd-font-size`) and is always even, so a half
+  is whole pixels; the ordinary controls follow it. The rows of file lists do not yet.
 - **Density**: `data-input="fine"` (compact desktop: 24 px controls, 28 px rows, no hit-area
   extension) or `"coarse"` (36 px controls, 44 px hit area), and on coarse input
-  `data-density="compact"` (default: 36 px rows, 48 px action bar) or `"comfortable"` (44 px rows,
-  52 px bar), a setting. The hit area is an invisible centred `::after` (`HIT_AREA` in
+  `data-density="compact"` (default: 36 px rows) or `"comfortable"` (44 px rows and larger
+  bars), a setting. The hit area is an invisible centred `::after` (`HIT_AREA` in
   `ui-kit`); `--fd-control-gap` keeps it off the neighbours' visible boxes. The row sizes the
-  virtualised list needs as numbers are in `ui-kit/src/density.ts`;
-  `tooling/architecture/src/density-tokens.test.ts` compares them with `theme.css`.
+  virtualised list needs as numbers and the unit (`UNIT_PX`) are in `ui-kit/src/density.ts`;
+  `tooling/architecture/src/density-tokens.test.ts` compares them with `theme.css`, whose formulas it computes.
 - **Runtime values** are custom properties set inline (`style={{ "--pull": ... }}`, the list's
   `--row-top` and `--list-height`) and read by classes; inline styles set nothing else (the
   allow-list is empty).

@@ -20,7 +20,7 @@ const SWITCHES: ReadonlySet<TextToolDto> = new Set(["numbers", "wrap", "follow",
 const FIND_FIELD = "max-w-96 min-w-48 flex-1 @max-2xl:max-w-none @max-2xl:basis-full";
 
 const BAR =
-  "flex flex-wrap items-center gap-x-2 gap-y-1 border-b border-border bg-surface px-2 py-1 text-meta";
+  "flex min-h-bar flex-wrap items-center gap-x-2 gap-y-1 border-b border-border bg-surface px-2 py-bar-pad text-meta";
 
 function Tool({
   view,

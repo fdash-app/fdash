@@ -7,6 +7,7 @@ import { DETAILS_COLUMNS, type FileListRow, FileRow, FileRowEditor, type RowClic
 import { focusIsFree } from "./focus-return.ts";
 import type { InlineNameEditorProps } from "./inline-name-editor.tsx";
 import { useKeyedFocus } from "./keyed-focus.ts";
+import { LINE } from "./line.ts";
 import { type ListPlaceOptions, useListPlace } from "./list-place.ts";
 import { useRowSlots } from "./row-slots.ts";
 import { useRowWindow } from "./row-window.ts";
@@ -298,7 +299,7 @@ export function FileList(props: FileListProps) {
 /** The sortable column header of the details list. */
 function ListHeader(props: FileListProps) {
   return (
-    <div className={cn(DETAILS_COLUMNS, "border-b border-border bg-columns-bg")}>
+    <div className={cn(DETAILS_COLUMNS, LINE, "border-b border-border bg-columns-bg")}>
       {(Object.keys(props.columns) as FileListColumn[]).map((column) => (
         <Button
           key={column}
@@ -307,7 +308,7 @@ function ListHeader(props: FileListProps) {
           aria-pressed={props.sort.key === column}
           onClick={() => props.onSortClick(column)}
           className={cn(
-            "h-auto min-h-0 min-w-0 justify-start rounded-none border-0 px-2 py-line-pad text-muted-fg hover:bg-columns-hover-bg",
+            "min-w-0 justify-start rounded-none border-0 text-muted-fg hover:bg-columns-hover-bg",
             props.sort.key === column && "text-columns-sort-fg",
           )}
         >
@@ -318,7 +319,7 @@ function ListHeader(props: FileListProps) {
         </Button>
       ))}
       {props.extraColumns?.map((column) => (
-        <span key={column.id} className="min-w-0 truncate px-2 py-line-pad text-muted-fg">
+        <span key={column.id} className="min-w-0 truncate px-2 text-muted-fg">
           {column.label}
         </span>
       ))}

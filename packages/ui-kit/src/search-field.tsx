@@ -58,7 +58,7 @@ export function SearchField(props: SearchFieldProps) {
     <div
       className={cn(
         EMBEDDED_HOST,
-        "flex min-w-0 items-center gap-1 border-t border-border bg-statusbar-bg px-1",
+        "flex min-h-bar min-w-0 items-center gap-1 border-t border-border bg-statusbar-bg px-1",
       )}
     >
       <Icon name="filter" className="ml-1 size-(--fd-icon-size) shrink-0 text-muted-fg" />

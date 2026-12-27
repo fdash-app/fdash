@@ -7,6 +7,10 @@ features and may break things, which "Breaking changes" then names first; a new 
 
 ## Unreleased
 
+### Changed
+
+- The title bar with the tabs is 4 px lower, as high as the tabs of fdash in a browser.
+
 ## 0.4.0 - 2026-12-27
 
 ### Breaking changes

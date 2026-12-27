@@ -453,3 +453,18 @@ recommendation with confidence, the default used if unanswered, and how hard it 
   [settings-plan.md](settings-plan.md). E stays possible, as the stored form is a named set.
 - **Default without an answer:** G is built as designed.
 - **Cost of change later:** low before 1.0. After 1.0 it needs a migration.
+
+## OQ-20: Buttons of 21 px in lines of 22 px, for a mouse
+
+- **What and why:** the owner chose lines of 22 px with a mouse (2026-12-27) and WCAG 2.2 AA as the target (2026-12-23, brief 11.10). Its criterion 2.5.8 asks
+  for targets of 24 px, or for so much room that a circle of 24 px around each touches no other target. The crumbs and icons of the path row (24 px before) and the
+  column titles (23 px before, so already short) have 21 px and miss it by 3 px; so does a function key right under the jobs button (26 px
+  before). The jobs button and those of messages reach 24 px unseen. Touch input is not concerned.
+- **Options:**
+  - A. Accept it and say so in `docs/architecture/accessibility.md`, as it does now. VS Code has the same heights.
+  - B. Let the path row reach 3 px over the tabs and the column titles 3 px over the first row of the list, unseen. The path row would have to stop cutting off
+    what sticks out of it, and a press on the lower edge of a tab would hit the path. Function keys and the jobs button still share too little room.
+  - C. A unit of 24 px with a mouse. Meets it, against the owner's choice of 22.
+- **Recommendation:** A, confidence medium: a mouse hits 21 px, and B is code in three components for 3 px.
+- **Default without an answer:** A.
+- **Cost of change later:** low; C is one number.

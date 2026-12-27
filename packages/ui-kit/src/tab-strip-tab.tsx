@@ -75,8 +75,8 @@ export function StripTab(props: StripTabProps) {
         // close button fit in it; the same browser tab is drawn behind them, from half the gap
         // between a control and the strip below the strip's top down to its bottom line; a small
         // gap between the tabs separates them, so no separator line.
-        "coarse:h-strip coarse:items-center",
-        "coarse:before:absolute coarse:before:inset-x-0 coarse:before:bottom-0 coarse:before:top-[calc((var(--fd-strip-height)-var(--fd-control-height))/2)] coarse:before:-z-1 coarse:before:rounded-t-md coarse:before:border coarse:before:border-b-0 coarse:before:border-transparent",
+        "coarse:h-bar coarse:items-center",
+        "coarse:before:absolute coarse:before:inset-x-0 coarse:before:bottom-0 coarse:before:top-[calc((var(--fd-bar-height)-var(--fd-control-height))/2)] coarse:before:-z-1 coarse:before:rounded-t-md coarse:before:border coarse:before:border-b-0 coarse:before:border-transparent",
         selected && "coarse:before:border-tab-border coarse:before:bg-tab-active-bg",
         // The phone's path row is never accent-tinted (one panel), so the shown tab keeps the path
         // row's colour to join it and shows only the accent line.
@@ -123,7 +123,7 @@ export function StripTab(props: StripTabProps) {
             // In the grid's first column, adding no width (the sizer gives the frame its width).
             "col-start-1 row-start-1 h-auto min-w-0 gap-1.5 self-stretch rounded-none border-0 bg-transparent px-3 [contain:inline-size] hover:bg-transparent [-webkit-touch-callout:none]",
             FOCUS_RING_INSET,
-            "fine:justify-start fine:py-key-pad",
+            "fine:justify-start",
             // Phone: as tall as a control in the middle of the strip; its target reaches the strip's height.
             "coarse:h-control coarse:self-center",
             // The close button follows: the name ends close to it.

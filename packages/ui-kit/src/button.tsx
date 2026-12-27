@@ -34,17 +34,18 @@ export const buttonVariants = cva(
       size: {
         md: "h-control min-w-control",
         sm: "h-[calc(var(--fd-control-height)*0.8)] px-1",
-        icon: "size-control px-0 [&_svg]:size-(--fd-icon-size)",
+        icon: "size-control min-w-(--fd-target-min) px-0 [&_svg]:size-(--fd-icon-size)",
         /** A full-width entry of a list of choices (bookmarks, folders); long names wrap. */
         item: "min-h-control w-full justify-start px-2 py-1 text-left whitespace-normal wrap-anywhere",
         /** Fills a cell of a bar (function keys, action bar). */
         bar: "h-control min-w-0 flex-1 rounded-none",
         /**
          * Fills the height of a status line (owner decision 2026-12-21: a low line, its buttons
-         * wide rather than tall); the press area is the button itself, never past the line, and
-         * on coarse input at least 24 px square (owner decision 2026-12-23, WCAG 2.5.8).
+         * wide rather than tall); the press area is the button itself, at
+         * least `--fd-target-min` square (WCAG 2.5.8). A line with a mouse is lower, so there the button's transparent top
+         * border reaches over what is above it (`--fd-line-reach`); its background stays in the line.
          */
-        line: "h-auto min-h-0 min-w-(--fd-line-target) self-stretch rounded-none px-1.5 py-0 after:content-none [&_svg]:size-[1lh]",
+        line: "h-auto min-h-0 min-w-(--fd-target-min) -mt-(--fd-line-reach) self-stretch rounded-none border-x border-b-0 border-t-(length:--fd-line-reach) bg-clip-padding px-1.5 py-0 after:content-none [&_svg]:size-[1lh]",
       },
     },
     defaultVariants: { variant: "default", size: "md" },

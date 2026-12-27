@@ -210,8 +210,8 @@ export class AppHeader {
   }
 
   /**
-   * Without the Window Controls Overlay the title bar tokens fall back: no insets, the header as
-   * tall as its content (`auto`).
+   * Without the Window Controls Overlay the title bar tokens fall back: no insets, the header a bar
+   * of the frame.
    */
   async expectTitleBarFallbacks(): Promise<void> {
     const root = this.#page.getByTestId("ui-root");

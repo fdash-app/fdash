@@ -1,4 +1,5 @@
 import { expect, type Locator, type Page } from "@playwright/test";
+import { drawnTop } from "./drawn-part.ts";
 import { type ChipButton, expectTileTargets } from "./jobs-bar.ts";
 
 /** A job ends only when its files are on the disk, and a CI machine's disk may take seconds for that. */
@@ -252,10 +253,11 @@ export class JobsDrawer {
   /** The top of the jobs row while it is shown, else of the status lines (the jobs button's top). */
   async #rowOrStatusTop(): Promise<number> {
     const row = this.#page.getByRole("region", { name: "Pending jobs", exact: true });
-    const box = await ((await row.isVisible()) ? row : this.toggle).boundingBox();
-    if (box === null) throw new Error("Neither the jobs row nor the status lines are shown");
-    // The status line's border sits above the button.
-    return (await row.isVisible()) ? box.y : box.y - 1;
+    // The status line's border sits above what is drawn of the button.
+    if (!(await row.isVisible())) return (await drawnTop(this.toggle)) - 1;
+    const box = await row.boundingBox();
+    if (box === null) throw new Error("The jobs row is not shown");
+    return box.y;
   }
 
   /** The outcome cards above the jobs bar (desktop): failures, plugin reports and plans. */

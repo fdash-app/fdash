@@ -5,9 +5,10 @@ import { goesWithMain } from "./window-of-tab.ts";
 
 /**
  * The title bar's height (ADR-0028, `env(titlebar-area-height)`): the header is that high plus its
- * bottom line, which the buttons' box would cover.
+ * bottom line, which the buttons' box would cover. Together a bar of 1.5 units with a mouse (33 px,
+ * `--fd-bar-height` of ui-kit), as without the overlay.
  */
-const TITLE_BAR_HEIGHT = 36;
+const TITLE_BAR_HEIGHT = 32;
 
 export interface AppWindowOptions {
   readonly preload: string;

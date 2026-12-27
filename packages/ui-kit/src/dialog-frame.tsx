@@ -56,8 +56,9 @@ export function DialogFrame(props: DialogFrameProps) {
         <fieldset
           {...{ [ACTIONS_ATTRIBUTE]: "" }}
           className={cn(
-            "m-0 flex min-w-0 shrink-0 flex-wrap justify-end gap-2 coarse:gap-(--fd-control-gap)",
-            "border-0 border-t border-border pt-3 pb-[calc(var(--spacing)*3+var(--fd-safe-bottom))]",
+            "m-0 flex min-w-0 shrink-0 flex-wrap items-center justify-end gap-2 coarse:gap-(--fd-control-gap)",
+            // Two units: a bar with room around the buttons that end the dialog.
+            "min-h-[calc(2*var(--fd-unit)+var(--fd-safe-bottom))] border-0 border-t border-border pt-2 pb-[calc(var(--spacing)*2+var(--fd-safe-bottom))]",
             inset,
           )}
         >

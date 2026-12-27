@@ -1,5 +1,5 @@
 import { expect, type Locator, type Page } from "@playwright/test";
-import { type Density, listMetrics, PATH_ROW_HEIGHT_PX } from "../../packages/ui-kit/src/density.ts";
+import { type Density, listMetrics, UNIT_PX } from "../../packages/ui-kit/src/density.ts";
 import { MIN_TOUCH_TARGET_PX } from "../../packages/web-core/src/gestures/gesture-constants.ts";
 import { expectRootCrumbJoins } from "./crumb-gap.ts";
 
@@ -67,7 +67,7 @@ export class SingleLayoutChecks {
    * says for touch (36 px compact, 44 px comfortable) and can be hit over their whole height; a
    * row's type icon is a target of its own, the row's height and at least 48 px wide (owner
    * decision 2026-12-20). Controls of the path row (`pathRow`) are hit 44 px wide but only over the
-   * row's height, `PATH_ROW_HEIGHT_PX` (owner decision 2026-12-20: the row is mostly read).
+   * row's height, one unit (owner decisions 2026-12-20 and 2026-12-27: the row is mostly read).
    */
   async expectTouchTargets(
     targets: Locator,
@@ -108,7 +108,7 @@ export class SingleLayoutChecks {
         kind === "control"
           ? { x: control, y: control }
           : kind === "pathRow"
-            ? { x: control, y: PATH_ROW_HEIGHT_PX / 2 - 1 }
+            ? { x: control, y: UNIT_PX[density] / 2 - 1 }
             : { x: rowHeight / 2 - 1, y: rowHeight / 2 - 1 };
       const hit = await target.evaluate(hits, reach);
       expect(hit, `${name} hit at its centre, above, below, left and right`).toEqual([
@@ -139,7 +139,7 @@ export class SingleLayoutChecks {
     expect(Math.abs(slash - (box.x + box.width / 2)), "the / ends in the middle").toBeLessThanOrEqual(1);
     const half = MIN_TOUCH_TARGET_PX / 2;
     const y = box.y + box.height / 2;
-    const reachY = PATH_ROW_HEIGHT_PX / 2 - 1;
+    const reachY = UNIT_PX.compact / 2 - 1;
     for (const [x, py] of [
       [box.x + 2, y],
       [box.x + half - 2, y],
@@ -295,8 +295,8 @@ export class SingleLayoutChecks {
     await expect(banner.getByRole("status")).toHaveCount(0);
   }
 
-  /** The path row is as tall as `PATH_ROW_HEIGHT_PX` (36 px, a list row; owner decision 2026-12-20). */
-  async expectPathRowHeight(): Promise<void> {
+  /** The path row is a line of 1 unit, `UNIT_PX` (30 px, comfortable 34; owner decision 2026-12-27). */
+  async expectPathRowHeight(density: Density = "compact"): Promise<void> {
     const crumbs = this.#main.getByRole("navigation");
     await expect
       .poll(() =>
@@ -305,7 +305,7 @@ export class SingleLayoutChecks {
             Math.round(element.parentElement?.getBoundingClientRect().height ?? 0),
         ),
       )
-      .toBe(PATH_ROW_HEIGHT_PX);
+      .toBe(UNIT_PX[density]);
   }
 
   /**

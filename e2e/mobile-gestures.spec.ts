@@ -169,6 +169,8 @@ test("the comfortable density of this device makes rows 44 px tall", async ({ pa
   await app.settings.save();
   await app.single.checks.expectTouchTargets(app.single.rowTargets, "row", "comfortable");
   await app.single.checks.expectTouchTargets(app.single.rowIconTargets, "rowIcon", "comfortable");
+  await app.single.checks.expectPathRowHeight("comfortable");
+  await app.single.checks.expectTouchTargets(app.single.pathRowTargets, "pathRow", "comfortable");
   await app.single.checks.expectTouchTargets(app.single.actionTargets);
   await app.single.expectCompactRow("file-001.txt");
 });

@@ -1,5 +1,7 @@
+import { cn } from "./cn.ts";
 import type { IconSource } from "./glyph.tsx";
 import { LeadingIcon } from "./leading-icon.tsx";
+import { LINE } from "./line.ts";
 import { Toolbar, ToolbarButton } from "./toolbar.tsx";
 
 export interface FunctionKey {
@@ -20,11 +22,15 @@ export interface FunctionKeyBarProps {
 
 /**
  * The clickable function-key bar at the bottom of the desktop layout (brief 11.4): each button
- * shows its key, the command's icon and its label ("F5 [icon] Copy").
+ * shows its key, the command's icon and its label ("F5 [icon] Copy"). Its height is its buttons', so a scrollbar in a
+ * narrow window comes below them.
  */
 export function FunctionKeyBar({ label, keys, onSelect }: FunctionKeyBarProps) {
   return (
-    <Toolbar label={label} className="gap-0 overflow-x-auto border-t border-border bg-statusbar-bg">
+    <Toolbar
+      label={label}
+      className={cn(LINE, "h-auto gap-0 overflow-x-auto border-t border-border bg-statusbar-bg")}
+    >
       {keys.map((key) => (
         <ToolbarButton
           key={key.id}
@@ -32,7 +38,7 @@ export function FunctionKeyBar({ label, keys, onSelect }: FunctionKeyBarProps) {
           disabled={!key.enabled}
           keyShortcuts={key.key}
           onClick={() => onSelect(key.id)}
-          className="h-auto border-0 border-r border-border p-key-pad coarse:h-control"
+          className="border-0 border-r border-border px-1"
         >
           {/* The space keeps the key and the label apart in the text and the accessible name. */}
           <kbd className="font-bold">{key.key}</kbd>{" "}

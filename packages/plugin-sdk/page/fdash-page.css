@@ -26,12 +26,13 @@ body {
   display: flex;
   flex-direction: column;
 }
+/* With one row of buttons as high as a bar of fdash (1.5 units, the line below inside). */
 header {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 0.25rem 0.5rem;
-  padding: 0.25rem 0.5rem;
+  padding: 4px 0.5rem;
   border-bottom: 1px solid var(--fd-border, GrayText);
   background: var(--fd-surface, Canvas);
   color: var(--fd-muted-fg, GrayText);

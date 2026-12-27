@@ -12,8 +12,8 @@ export const NO_DRAG_REGION = "[-webkit-app-region:no-drag] [app-region:no-drag]
 
 /**
  * The height of a header that may be the window's title bar: that of the title bar area plus the
- * header's bottom line, which the OS buttons would cover inside the area; without the overlay the
- * content's (theme.css).
+ * header's bottom line, which the OS buttons would cover inside the area; without the overlay a
+ * bar's (theme.css).
  */
 export const HEADER_HEIGHT = "h-(--fd-header-height) min-h-(--fd-header-min-height)";
 

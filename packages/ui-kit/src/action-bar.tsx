@@ -103,7 +103,7 @@ function useSlots(
 /**
  * The bottom bar of the single layout (brief 11.7 item 7): icon buttons named by their commands,
  * with tooltips; in selection mode it starts with Done and the selected count and size. Buttons are
- * at most 36 px tall in a 48 px bar, with 44 px hit areas. It reports how many buttons fit
+ * 36 px tall in a bar of 1.5 units, with 44 px hit areas. It reports how many buttons fit
  * (`onSlotsChange`), so the app moves the rest into More; should it still be narrower than its
  * buttons it scrolls sideways inside (the page never does).
  */

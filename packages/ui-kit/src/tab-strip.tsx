@@ -141,7 +141,7 @@ function StripList(props: TabStripProps & { readonly listRef: (element: HTMLElem
       className={cn(
         "flex min-w-0 items-center self-stretch overflow-x-auto overflow-y-hidden select-none [scrollbar-width:none] fine:items-stretch",
         // With a finger the strip is finger-high, so a tab and its close button are finger-sized targets.
-        "coarse:h-strip coarse:gap-(--fd-control-gap) coarse:px-1",
+        "coarse:h-bar coarse:gap-(--fd-control-gap) coarse:px-1",
         // It sits in the header, the window's title bar (`TitleBar`): it scrolls, so no drag region.
         NO_DRAG_REGION,
       )}
@@ -214,7 +214,7 @@ function StripList(props: TabStripProps & { readonly listRef: (element: HTMLElem
         variant="ghost"
         tabIndex={-1}
         onClick={props.onNewTab}
-        className="shrink-0 fine:mt-1 fine:h-auto fine:w-auto fine:rounded-none fine:rounded-t-md fine:border-0 fine:px-3 fine:py-key-pad [-webkit-touch-callout:none]"
+        className="shrink-0 fine:mt-1 fine:h-auto fine:w-auto fine:rounded-none fine:rounded-t-md fine:border-0 fine:px-3 [-webkit-touch-callout:none]"
       >
         <Icon name="add" />
       </IconButton>

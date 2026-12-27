@@ -178,7 +178,7 @@ export function SettingsFrame(props: SettingsFrameProps) {
               )}
             >
               {narrow ? (
-                <div className="flex h-(--fd-settings-header-height) shrink-0 items-center gap-1 border-b border-border pr-1.5 pl-4">
+                <div className="flex h-bar shrink-0 items-center gap-1 border-b border-border pr-1.5 pl-4">
                   <RadixDialog.Title className="m-0 flex-1 text-lg font-semibold">
                     {props.title}
                   </RadixDialog.Title>
@@ -215,14 +215,13 @@ export function SettingsFrame(props: SettingsFrameProps) {
           <div className={cn("flex min-h-0 min-w-0 flex-col", narrow ? showsPage && "flex-1" : "h-full")}>
             {showsPage ? (
               <>
-                <div className={cn("shrink-0", !narrow && "border-b border-border")}>
+                {/* Beside the search field the room above lines the title up with it. */}
+                <div className={cn("shrink-0", !narrow && "border-b border-border pt-2")}>
                   <div
                     className={cn(
                       "flex items-center gap-2",
                       narrow ? "pr-1.5 pl-4" : "pr-3 pl-5",
-                      narrow && searching
-                        ? "sr-only"
-                        : "h-(--fd-settings-header-height) coarse:border-b coarse:border-border",
+                      narrow && searching ? "sr-only" : "h-bar coarse:border-b coarse:border-border",
                     )}
                   >
                     {back === undefined || (narrow && searching) ? null : (
@@ -278,7 +277,7 @@ export function SettingsFrame(props: SettingsFrameProps) {
             <div
               data-testid="settings-strip"
               className={cn(
-                "box-content flex min-h-(--fd-settings-strip-height) shrink-0 items-center gap-2 border-t border-border pb-(--fd-safe-bottom) text-sm",
+                "flex min-h-[calc(var(--fd-bar-height)+var(--fd-safe-bottom))] shrink-0 items-center gap-2 border-t border-border pb-(--fd-safe-bottom) text-sm",
                 narrow ? "px-4" : "px-5",
               )}
             >

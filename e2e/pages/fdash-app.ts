@@ -340,16 +340,6 @@ export class FdashApp {
     return this.#page.getByRole("button", { name: "Reload", exact: true });
   }
 
-  /** Rendered heights in CSS pixels of the viewport, the left panel and the function-key bar. */
-  async layoutHeights(): Promise<{ viewport: number; panel: number; functionKeys: number }> {
-    const height = async (locator: Locator): Promise<number> => (await locator.boundingBox())?.height ?? 0;
-    return {
-      viewport: this.#page.viewportSize()?.height ?? 0,
-      panel: await height(this.left.region),
-      functionKeys: await height(this.#page.getByRole("toolbar", { name: "Function keys" })),
-    };
-  }
-
   /** A button of the function-key bar, by its label ("Copy", "View", ...). */
   functionKey(label: string): Locator {
     return this.#page

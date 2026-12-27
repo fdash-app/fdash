@@ -54,7 +54,7 @@ export function DetailsPane({ title, covers, actions, children }: DetailsPanePro
       )}
     >
       {covers?.takesBack === true ? <BackEntry onBack={covers.onBack} /> : null}
-      <div className="flex min-h-control min-w-0 shrink-0 items-center gap-1 border-b border-border px-2 py-0.5">
+      <div className="flex min-h-bar min-w-0 shrink-0 items-center gap-1 border-b border-border px-2 py-0.5">
         {covers === undefined ? null : (
           <IconButton label={covers.backLabel} variant="ghost" onClick={covers.onBack}>
             <Icon name="back" />

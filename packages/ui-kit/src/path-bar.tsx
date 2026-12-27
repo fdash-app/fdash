@@ -6,6 +6,7 @@ import { cn } from "./cn.ts";
 import { Input } from "./form.tsx";
 import { IconButton } from "./icon-button.tsx";
 import { Icon } from "./icons.tsx";
+import { LINE } from "./line.ts";
 import { isMenuKey } from "./menu-key.ts";
 import { useDragScroll } from "./use-drag-scroll.ts";
 
@@ -56,11 +57,12 @@ export interface PathBarProps {
 const BAR =
   // The row clips what sticks out of it (the controls' 44 px hit areas), so a tap above or below
   // reaches the tab strip or the list, never a crumb through them.
-  "flex min-w-0 items-center gap-1 overflow-hidden border-b border-border px-2 coarse:h-pathbar coarse:gap-(--fd-control-gap)";
+  // On touch its icons are as low as the line and stand as far apart as their hit areas are wide.
+  "flex min-w-0 items-center gap-1 overflow-hidden border-b border-border px-2 coarse:gap-[calc(var(--fd-hit-area)-var(--fd-control-height))]";
 
 /** The classes of the row at the top of a panel, joined to the active tab above it by its colour. */
 export function barClass(active: boolean | undefined): string {
-  return cn(BAR, active === true ? "bg-pathbar-active-bg" : "bg-pathbar-bg");
+  return cn(LINE, BAR, active === true ? "bg-pathbar-active-bg" : "bg-pathbar-bg");
 }
 
 /**

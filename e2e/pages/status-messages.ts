@@ -1,5 +1,6 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 import { STATUS_INFO_MS } from "../../packages/web-core/src/status/status-messages.ts";
+import { drawnTop } from "./drawn-part.ts";
 import { JobsBar } from "./jobs-bar.ts";
 
 /** How far from an info's end `expectInfoGoes` looks (the clock runs on while the test talks to the page). */
@@ -95,8 +96,9 @@ export class StatusMessages {
     const end = band.x + band.width;
     expect(end, "never over All jobs").toBeLessThanOrEqual(jobs.x + 0.5);
     expect(jobs.x - end, "ends at All jobs").toBeLessThanOrEqual(1);
-    // The band covers the lines' top border too, All jobs sits below it.
-    expect(Math.abs(band.y - jobs.y), "on the line's top").toBeLessThanOrEqual(1);
+    // The band covers the lines' top border too, All jobs is drawn below it.
+    const jobsTop = await drawnTop(new JobsBar(this.#page).all);
+    expect(Math.abs(band.y - jobsTop), "on the line's top").toBeLessThanOrEqual(1);
     expect(
       Math.abs(band.y + band.height - (jobs.y + jobs.height)),
       "on the line's bottom",

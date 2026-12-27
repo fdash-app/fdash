@@ -8,6 +8,7 @@ import { cn } from "./cn.ts";
 import { listMetrics, PICTURE_ROW_HEIGHT_PX } from "./density.ts";
 import { focusIsFree } from "./focus-return.ts";
 import { useKeyedFocus } from "./keyed-focus.ts";
+import { LINE } from "./line.ts";
 import { type ListPlaceOptions, useListPlace } from "./list-place.ts";
 import { type MenuAnchor, pointAnchor } from "./menu.tsx";
 import { type RecordEditor, useRecordEditor } from "./record-editor.tsx";
@@ -239,13 +240,13 @@ function Header({
       aria-rowindex={1}
       className={cn(
         "sticky top-0 z-10 grid grid-cols-(--record-columns) items-center border-b border-border bg-columns-bg pr-2 pl-1 text-muted-fg",
-        isHidden && "sr-only",
+        isHidden ? "sr-only" : LINE,
       )}
     >
       {parts.ticks ? <span role="columnheader" /> : null}
       {columns.map(({ id, title, numeric, sortable }) => {
         const isSorted = sort?.column === id;
-        const look = cn("min-w-0 truncate py-line-pad pr-2 pl-1", numeric === true && "text-right");
+        const look = cn("min-w-0 truncate pr-2 pl-1", numeric === true && "text-right");
         return (
           <span
             key={id}
@@ -260,7 +261,7 @@ function Header({
                 onClick={() => onSort(id)}
                 className={cn(
                   look,
-                  "block h-auto min-h-0 w-full min-w-0 rounded-none border-0 text-left hover:bg-columns-hover-bg",
+                  "block w-full min-w-0 rounded-none border-0 text-left hover:bg-columns-hover-bg",
                   numeric === true && "text-right",
                   isSorted && "text-columns-sort-fg",
                 )}

@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "@playwright/test";
+import { UNIT_PX } from "../../packages/ui-kit/src/density.ts";
 import {
   DESKTOP_ROOT,
   desktopExecutable,
@@ -11,6 +12,7 @@ import {
 } from "../fixtures/desktop-app.ts";
 import { writeMediaFiles } from "../fixtures/media-files.ts";
 import { FdashApp } from "../pages/fdash-app.ts";
+import { frameHeights } from "../pages/frame-heights.ts";
 import { ImageViewerPage } from "../pages/image-viewer.ts";
 
 /**
@@ -29,6 +31,8 @@ test("starts, lists 10,000 entries and copies a file as a job", async () => {
     await expect(app.left.row("big")).toBeVisible({ timeout: 30_000 });
     await app.header.expectRoomToDrag();
     await app.header.expectLineBelowWindowButtons();
+    // As high as in a browser: `TITLE_BAR_HEIGHT` of the main process and the line below it.
+    expect((await frameHeights(page, app)).header).toBeCloseTo(UNIT_PX.fine * 1.5, 0);
     await app.left.goTo("/big");
     await expect(app.left.row(listingFile(0))).toBeVisible();
     await app.press("End");

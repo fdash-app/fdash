@@ -94,13 +94,11 @@
   --spacing-row2: var(--fd-row2-height);
   --spacing-row-icon: var(--fd-row-icon-size);
   --spacing-row-icon-hit: var(--fd-row-icon-hit);
+  --spacing-unit: var(--fd-unit);
   --spacing-bar: var(--fd-bar-height);
-  --spacing-strip: var(--fd-strip-height);
-  --spacing-pathbar: var(--fd-pathbar-height);
+  --spacing-bar-pad: var(--fd-bar-pad-y);
   --spacing-app-icon: var(--fd-app-icon-size);
   --spacing-icon-badge: var(--fd-icon-badge-size);
-  --spacing-line-pad: var(--fd-line-pad-y);
-  --spacing-key-pad: var(--fd-key-pad);
   --spacing-banner-pad: var(--fd-banner-pad-y);
   --spacing-inline-icon: var(--fd-inline-icon-size);
   --spacing-text-area: var(--fd-text-area-height);
@@ -320,7 +318,8 @@
     --fd-radius-lg: 0.5rem;
 
     /* Density: fine input (mouse) is the compact desktop. Rows match `FINE_METRICS` (density.ts). */
-    --fd-control-height: 24px;
+    --fd-unit-least: 22px;
+    --fd-control-least: 24px;
     --fd-row-height: 28px;
     --fd-row2-height: 36px;
     --fd-row-icon-size: 24px;
@@ -333,19 +332,11 @@
     /* The plugin badge in a corner of a command icon. */
     --fd-icon-badge-size: 10px;
     --fd-app-icon-size: 18px;
-    --fd-bar-height: auto;
-    --fd-strip-height: auto;
-    /* The path row (breadcrumbs): only as tall as its controls on fine input. */
-    --fd-pathbar-height: auto;
     --fd-hit-area: 0px;
     /*
-     * The status line's buttons (owner decision 2026-12-23, WCAG 2.5.8): on fine input as small as
-     * the line; on coarse input at least `--fd-line-target` square, inside the line, which is that
-     * tall plus its top border (`--fd-line-min-height`).
+     * The smallest target of a control on any input (WCAG 2.5.8), e.g. the inline rename field. With a mouse a line
+     * leaves its buttons less height, but never less width.
      */
-    --fd-line-target: 0px;
-    --fd-line-min-height: 0px;
-    /* The smallest target of a control on any input (WCAG 2.5.8), e.g. the inline rename field. */
     --fd-target-min: 24px;
     /* How far right of the pointer the drag image sits; a finger covers more (owner 2026-12-21). */
     --fd-drag-offset-x: 0.75rem;
@@ -384,12 +375,7 @@
     --fd-picture-card: 72px;
     --fd-picture-small: 96px;
     --fd-picture-large: 220px;
-    /*
-     * Paddings: of a thin line's content (the status line, the list's column headers), of a
-     * function key and a desktop tab (vertical), and of a banner (vertical).
-     */
-    --fd-line-pad-y: 0.2rem;
-    --fd-key-pad: 0.3rem;
+    /* The vertical padding of a banner. */
     --fd-banner-pad-y: 0.4rem;
     /* An icon as big as the text it sits in (the app menu's chevron). */
     --fd-inline-icon-size: 1em;
@@ -398,7 +384,7 @@
      * Overlay (ADR-0028): the OS draws its window buttons in the insets at its start (macOS) and
      * end (Windows, Linux), and the title bar area sets the header's height and top. Without the
      * overlay the `titlebar-area-*` variables are not defined: the insets are zero and the header
-     * is as tall as its content (`TitleBar`).
+     * is a bar (`--fd-header-height`, `TitleBar`).
      *
      * The OS paints its buttons' box over the whole title bar area, so the header is at least its
      * line's width taller than the area and the line runs through under the buttons (owner decision
@@ -414,7 +400,6 @@
       env(titlebar-area-height, 0px)
     );
     --fd-titlebar-top: env(titlebar-area-y, 0px);
-    --fd-header-height: env(titlebar-area-height, auto);
     --fd-header-min-height: calc(
       env(titlebar-area-height, 0px) +
       min(var(--fd-header-line-width), env(titlebar-area-height, 0px))
@@ -461,8 +446,6 @@
     --fd-settings-height: min(44rem, calc(100dvh - var(--fd-screen-inset)));
     --fd-settings-nav-width: 15rem;
     --fd-settings-nav-item-height: 2.15rem;
-    --fd-settings-header-height: 3.25rem;
-    --fd-settings-strip-height: 2.6rem;
     --fd-settings-control-height: 2rem;
     --fd-setting-row-height: 3.35rem;
     --fd-setting-keys-height: 2.4rem;
@@ -477,11 +460,12 @@
 
   /*
    * Coarse input (touch), compact density (the default, owner decision 2026-12-20): 36 px rows and
-   * controls whose clickable area reaches 44 px (brief 11.7 item 11); bars 48 px with 20 px icons (`--fd-icon-size`);
-   * the tab strip and path rows hold the 44 px hit areas. Rows match `COARSE_METRICS.compact`.
+   * controls whose clickable area reaches 44 px (brief 11.7 item 11); 20 px icons (`--fd-icon-size`);
+   * the tab strip and the bars hold the 44 px hit areas. Rows match `COARSE_METRICS.compact`.
    */
   [data-input="coarse"] {
-    --fd-control-height: 36px;
+    --fd-unit-least: 30px;
+    --fd-control-least: 36px;
     --fd-row-height: 36px;
     --fd-row2-height: 36px;
     --fd-row-icon-size: 28px;
@@ -493,20 +477,7 @@
     --fd-icon-size: 20px;
     --fd-icon-badge-size: 12px;
     --fd-app-icon-size: 24px;
-    --fd-bar-height: 48px;
-    --fd-strip-height: 44px;
-    /* The phone's header is the tab strip's row (the title bar's height under the overlay). */
-    --fd-header-height: env(titlebar-area-height, var(--fd-strip-height));
-    /*
-     * The path row is a row of the list's height, not 44 px (owner decision 2026-12-20: it is
-     * mostly read, not tapped): its crumbs are 36 px tall and at least 44 px wide to tap.
-     * `PATH_ROW_HEIGHT_PX` (density.ts).
-     */
-    --fd-pathbar-height: 36px;
     --fd-hit-area: 44px;
-    /* The status line stays low; its buttons are 24 px targets inside it (owner decision 2026-12-23). */
-    --fd-line-target: 24px;
-    --fd-line-min-height: calc(var(--fd-line-target) + 1px);
     /* Pills: a finger wide at least. */
     --fd-tab-min-width: var(--fd-hit-area);
     --fd-tab-max-width: 11rem;
@@ -523,8 +494,6 @@
     --fd-settings-width: 100vw;
     --fd-settings-height: 100dvh;
     --fd-settings-nav-item-height: 56px;
-    --fd-settings-header-height: 48px;
-    --fd-settings-strip-height: 46px;
     --fd-settings-control-height: 36px;
     --fd-setting-row-height: 60px;
     --fd-setting-keys-height: 48px;
@@ -544,8 +513,30 @@
     --fd-row-icon-size: 32px;
     --fd-name-size: 15px;
     --fd-meta-size: 12px;
-    --fd-bar-height: 52px;
+    --fd-unit-least: 34px;
     --fd-icon-size: 22px;
+  }
+
+  /*
+   * The unit that fdash's frame is measured in (owner decision 2026-12-27): one line of the app's text with its room,
+   * never less than the input needs (`--fd-unit-least`), and even, so that half a unit is whole pixels. A line (path,
+   * column header, status, function keys) is 1 unit, a bar with buttons (tabs, a viewer's tools, the phone's actions,
+   * the settings' header) 1.5, both with their dividing line inside. What repeats inside a component, such as the rows
+   * of a list, has a size of its own. `UNIT_PX` (density.ts) says the unit at the usual size of text.
+   * The rule names the input again: a custom property is computed where it is declared.
+   */
+  :root,
+  [data-input="coarse"] {
+    --fd-unit: max(var(--fd-unit-least), round(up, 1.5 * var(--fd-font-size) + 1px, 2px));
+    --fd-bar-height: calc(1.5 * var(--fd-unit));
+    --fd-control-height: max(var(--fd-control-least), var(--fd-unit));
+    /* The room over and under the controls of a bar whose content may need several rows. */
+    --fd-bar-pad-y: calc((var(--fd-bar-height) - 1px - var(--fd-control-height)) / 2);
+    /* A control in a line fills what the dividing line leaves (`LINE`, line.ts). */
+    --fd-line-control-height: calc(var(--fd-unit) - 1px);
+    /* How far a status line's buttons reach up, unseen, over what is above it, to be targets of `--fd-target-min`. */
+    --fd-line-reach: max(0px, var(--fd-target-min) - var(--fd-line-control-height));
+    --fd-header-height: env(titlebar-area-height, var(--fd-bar-height));
   }
 
   /* Theme override; without `data-theme` (or with "system") the OS preference applies. */

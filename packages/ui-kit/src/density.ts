@@ -36,11 +36,10 @@ export const COARSE_METRICS: Readonly<Record<Density, ListMetrics>> = {
 export const PANEL_MIN_WIDTH_PX = 280;
 
 /**
- * Height of the path row (breadcrumbs) on coarse input (`--fd-pathbar-height`), both densities:
- * a row of the list, not a 44 px hit area (owner decision 2026-12-20). Its crumbs stay at least
- * 44 px wide; the touch checks of the e2e suite reach this high, not 44 px.
+ * The unit of fdash's frame at the usual size of text (`--fd-unit`, owner decision 2026-12-27): a line, such as the
+ * path row or the status line, is 1 unit high and a bar with buttons 1.5. With larger text the unit grows.
  */
-export const PATH_ROW_HEIGHT_PX = 36;
+export const UNIT_PX = { fine: 22, compact: 30, comfortable: 34 };
 
 /**
  * One button slot of the phone's action bar on coarse input (both densities): the touch hit area

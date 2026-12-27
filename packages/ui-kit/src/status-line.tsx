@@ -38,8 +38,6 @@ export interface StatusLineProps {
   readonly end?: ReactNode;
 }
 
-const PADDING = "py-line-pad coarse:py-0.5";
-
 /**
  * A panel's status line (owner decision 2026-12-21): a low line at the bottom with the count, the
  * app's current message (icon and text, cut with an ellipsis; an error in the danger colour) and
@@ -50,7 +48,7 @@ export function StatusLine({ count, messages, end }: StatusLineProps) {
   const countHidden = note !== null && messages?.replacesCount === true;
   return (
     <div className={cn("flex min-w-0 items-stretch gap-2 px-2", LINE_SURFACE)}>
-      <div className={cn("min-w-0 truncate", PADDING, countHidden ? "sr-only" : "shrink-0")}>{count}</div>
+      <div className={cn("min-w-0 self-center truncate", countHidden ? "sr-only" : "shrink-0")}>{count}</div>
       {messages === undefined ? null : (
         <div role="status" aria-label={messages.label} className="flex min-w-0 flex-1 items-stretch gap-1">
           {note === null ? null : <Note note={note} messages={messages} />}
@@ -62,12 +60,8 @@ export function StatusLine({ count, messages, end }: StatusLineProps) {
   );
 }
 
-/**
- * The line's surface. On coarse input it is at least tall enough for 24 px targets
- * (`--fd-line-min-height`, owner decision 2026-12-23), which its buttons fill.
- */
-const LINE_SURFACE =
-  "min-h-(--fd-line-min-height) border-t border-border bg-statusbar-bg text-muted-fg coarse:text-meta";
+/** The line's surface, a line of the frame (`--fd-unit`), which its buttons fill below the dividing line. */
+const LINE_SURFACE = "h-unit border-t border-border bg-statusbar-bg text-muted-fg coarse:text-meta";
 
 /**
  * The desktop's message band (owner decision 2026-12-21): the live region "Messages" laid over
@@ -137,7 +131,7 @@ function NoteBody({
     </>
   );
   return onOpen === undefined ? (
-    <span className={cn("flex min-w-0 items-center gap-1", PADDING, tone)}>{body}</span>
+    <span className={cn("flex min-w-0 items-center gap-1", tone)}>{body}</span>
   ) : (
     <Button variant="ghost" size="line" onClick={onOpen} className={cn("min-w-0 justify-start", tone)}>
       {body}
