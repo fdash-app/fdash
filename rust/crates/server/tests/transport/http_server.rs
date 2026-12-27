@@ -169,6 +169,84 @@ async fn refuses_a_body_that_is_not_the_json_of_the_contract() {
     );
 }
 
+/// The bytes of a proxy that does not know whether a body follows.
+#[tokio::test]
+async fn takes_a_body_in_no_pieces_for_none() {
+    let server = server().await;
+    let mut connection = server.connect().await;
+    let chunked = ("transfer-encoding", "chunked");
+    let confirm = "/api/v1/plugins/staged/unknown-token-0001/confirm";
+    let plain = connection
+        .send(&request("POST", confirm, &[CSRF], ""))
+        .await;
+    assert_eq!((plain.status, &*plain.code()), (404, "NOT_FOUND"));
+    let restart = "/api/v1/system/restart";
+    let cancelled = connection
+        .send(&request("DELETE", restart, &[CSRF], ""))
+        .await;
+    for end in ["0\r\n\r\n", "0\r\nx-trailer: 1\r\n\r\n"] {
+        for (method, target, status) in [
+            ("POST", confirm, 404),
+            ("DELETE", restart, cancelled.status),
+            ("GET", "/api/v1/health", 200),
+        ] {
+            let head = request(method, target, &[CSRF, chunked], "");
+            // On one connection: nothing of a body is left for the next request.
+            let answer = connection.send(&(head + end)).await;
+            assert_eq!(answer.status, status, "{method} {}", answer.text());
+        }
+    }
+    // The proxy sent the headers first, and the end of the body later.
+    let head = request("POST", confirm, &[CSRF, chunked], "");
+    connection.write(head.as_bytes()).await;
+    assert_eq!(connection.send("0\r\n\r\n").await.status, 404);
+    // The guard comes first.
+    let foreign = request("POST", confirm, &[chunked], "") + "0\r\n\r\n";
+    assert_eq!(connection.send(&foreign).await.status, 403);
+}
+
+#[tokio::test]
+async fn says_and_logs_why_a_body_is_refused() {
+    let server = server().await;
+    let confirm = "/api/v1/plugins/staged/secret-token-0001/confirm";
+    let chunked = [CSRF, ("transfer-encoding", "chunked")];
+    let sent = request("POST", confirm, &chunked, "") + "6\r\nhidden\r\n0\r\n\r\n";
+    let refused = server.connect().await.send(&sent).await;
+    assert_eq!(refused.status, 400);
+    let reason = "Malformed request: its body has no Content-Type";
+    let expected = format!(r#""message":"{reason}","details":{{"reason":"noContentType"}}"#);
+    assert!(refused.text().contains(&expected), "{}", refused.text());
+    let records = server.core.logger.records.all();
+    let logged = records.iter().find(|record| record.level == LogLevel::Warn);
+    let logged = logged.unwrap();
+    let field = |name| logged.fields.get(name).cloned();
+    assert_eq!(field("method"), Some("POST".into()));
+    assert_eq!(
+        field("route"),
+        Some("/plugins/staged/:token/confirm".into())
+    );
+    assert_eq!(field("reason"), Some(reason.into()));
+    let all = format!("{records:?}");
+    assert!(!all.contains("hidden") && !all.contains("secret-token"));
+}
+
+/// A client that asks first whether it may send its body.
+#[tokio::test]
+async fn asks_for_a_body_that_waits_for_it() {
+    let server = server().await;
+    let mut connection = server.connect().await;
+    let headers = [
+        CSRF,
+        JSON,
+        ("expect", "100-continue"),
+        ("content-length", "2"),
+    ];
+    let head = request("POST", DRAFTS, &headers, "");
+    assert_eq!(connection.send(&head).await.status, 100);
+    let answer = connection.send("{}").await;
+    assert!(answer.text().contains(r#""issues""#), "{}", answer.text());
+}
+
 #[tokio::test]
 async fn needs_a_revision_as_if_match() {
     let server = server().await;

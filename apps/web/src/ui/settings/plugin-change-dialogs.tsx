@@ -1,5 +1,5 @@
 import type { PluginDto, StagedPluginDto } from "@fdash-app/contracts";
-import { Button, Checkbox, Modal } from "@fdash-app/ui-kit";
+import { Button, Checkbox, FormError, Modal } from "@fdash-app/ui-kit";
 import { stagedPermissions, stagedTitle } from "@fdash-app/web-core";
 import { type MouseEventHandler, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -17,17 +17,23 @@ function onceRead(answer: () => void): MouseEventHandler {
  * upgrade), what it may do, and the trust statement, including that the browser cannot hold its
  * pages to the network permissions. An update marks what it asks for besides the installed version, a step back to
  * an older version warns, and a plugin that is here from another source asks what becomes of its data (ADR-0047).
- * Nothing is installed before Install.
+ * Nothing is installed before Install. When that fails, the dialog says so and Install tries again.
  */
 export function PluginInstallDialog({
   staged,
   installed,
+  error,
+  installing,
   onConfirm,
   onCancel,
 }: {
   readonly staged: StagedPluginDto;
   /** The installed plugin of the same id. */
   readonly installed: PluginDto | undefined;
+  /** Why it was not installed when it was confirmed. */
+  readonly error: string | null;
+  /** It was confirmed, and the core has not answered yet. */
+  readonly installing: boolean;
   readonly onConfirm: (keepData: boolean) => void;
   readonly onCancel: () => void;
 }) {
@@ -40,7 +46,13 @@ export function PluginInstallDialog({
       actions={
         <>
           <Button onClick={onceRead(onCancel)}>{t("plugins.install.cancel")}</Button>
-          <Button variant="primary" onClick={onceRead(() => onConfirm(keepData))}>
+          <Button
+            variant="primary"
+            aria-disabled={installing}
+            onClick={onceRead(() => {
+              if (!installing) onConfirm(keepData);
+            })}
+          >
             {t("plugins.install.confirm")}
           </Button>
         </>
@@ -67,6 +79,7 @@ export function PluginInstallDialog({
         </div>
       ) : null}
       <p className="m-0">{t("plugins.install.trust")}</p>
+      {error === null ? null : <FormError>{error}</FormError>}
     </Modal>
   );
 }

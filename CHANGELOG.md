@@ -7,6 +7,12 @@ break things, which "Breaking changes" then names first; a new patch version (0.
 
 ## Unreleased
 
+### Fixed
+
+- Installing a plugin and other buttons that send nothing but the request itself (removing or enabling a plugin, stopping a job) work behind reverse proxies that announce a body and then send none, as Zoraxy does. fdash refused such requests as "Malformed request".
+- A request that fdash cannot read is refused with the reason, such as a body without a type or one that is too large. The log has the reason too, with the method and the route.
+- When a plugin could not be installed after you confirmed it, the question stays open, says so and lets you try again. Before, you had to choose or download the package once more.
+
 ## 0.12.0 - 2026-12-27
 
 ### Breaking changes

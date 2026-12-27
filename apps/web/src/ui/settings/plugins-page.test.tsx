@@ -284,6 +284,48 @@ describe("the plugins page (brief 8.8, 11.11)", () => {
     expect(notices).toEqual(["Posters installs after a restart"]);
   });
 
+  it("keeps the question of an install that failed, says why, and tries again", async () => {
+    const { calls, client } = core([enabled]);
+    const answers = [
+      { ok: false, error: { kind: "api", code: "VALIDATION_ERROR", message: "Malformed request" } },
+      { ok: true, value: { plugin: enabled, effective: "afterRestart" } },
+    ] as const;
+    const confirmPluginInstall: CoreClient["confirmPluginInstall"] = async () => {
+      const answer = answers[calls.filter((call) => call === "confirm").length];
+      calls.push("confirm");
+      if (answer === undefined) throw new Error("confirmed too often");
+      return answer;
+    };
+    const { dialog, notices } = show({ ...client, confirmPluginInstall }, [{ name: "a.fdplug", size: 10 }]);
+    fireEvent.click(await within(dialog()).findByRole("button", { name: "Install from file…" }));
+    const question = await screen.findByRole("dialog", { name: "Install Posters 2.0.0?" });
+    const install = within(question).getByRole("button", { name: "Install" });
+    fireEvent.click(install);
+    // A second press while the first is under way counts for nothing.
+    fireEvent.click(install);
+    const why = await within(question).findByRole("alert");
+    expect(why.textContent).toBe("The plugin could not be changed: The request is not valid.");
+    expect(screen.getAllByRole("alert", { hidden: true })).toHaveLength(1);
+    expect([calls.filter((call) => call === "confirm").length, notices]).toEqual([1, []]);
+    fireEvent.click(install);
+    await waitFor(() => expect(notices).toEqual(["Posters installs after a restart"]));
+    expect(screen.queryByRole("dialog", { name: "Install Posters 2.0.0?" })).toBeNull();
+  });
+
+  it("does not ask again for a package that fdash has discarded", async () => {
+    const { client } = core([enabled]);
+    const confirmPluginInstall: CoreClient["confirmPluginInstall"] = async () => ({
+      ok: false,
+      error: { kind: "api", code: "NOT_FOUND", message: "No staged plugin package with this token" },
+    });
+    const { dialog } = show({ ...client, confirmPluginInstall }, [{ name: "a.fdplug", size: 10 }]);
+    fireEvent.click(await within(dialog()).findByRole("button", { name: "Install from file…" }));
+    const question = await screen.findByRole("dialog", { name: "Install Posters 2.0.0?" });
+    fireEvent.click(within(question).getByRole("button", { name: "Install" }));
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Install Posters 2.0.0?" })).toBeNull());
+    expect(within(dialog()).getByRole("alert").textContent).toContain("could not be changed");
+  });
+
   it("uploads the chosen file whatever its name, as fdash goes by the content", async () => {
     const { calls, client } = core([enabled]);
     const { dialog } = show(client, [{ name: "posters.zip", size: 10 }]);
