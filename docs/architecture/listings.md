@@ -27,7 +27,7 @@ of a folder that still loads, and small callers.
   but no transfer, no check and no drawing.
 - **Compression** (`fdash-server` `http/gzip.rs`): JSON and JSON lines go out in gzip, level 1, when the client takes it.
   Each part is flushed, so it arrives as soon as before. Whatever announces its length is a file and stays as it is,
-  except the files of [plugin pages](plugin-pages.md). The desktop link is never compressed.
+  except those of the web app and of [plugin pages](plugin-pages.md). The desktop link is never compressed.
 - **The client.** `CoreClient.readListing` checks each line; the desktop app reads it over the `fdash:` scheme.
   `features/panel/listing-queries.ts` joins the rows (`web-core` `partRows`) and shows them when the last part is there, so rows
   never jump; until then the status line counts. The query keeps rows, not DTOs. A row makes its path when asked for it.

@@ -109,6 +109,7 @@ impl Transport {
         }
         let web = self.web.as_ref();
         let file = web.and_then(|web| web.respond(method.as_str(), path, &meta));
+        let file = file.map(|file| compressed_file(file, &meta));
         file.ok_or_else(|| {
             let message = format!("No route {method} {}", parts.uri);
             DomainError::new(DomainErrorCode::NotFound, message)
@@ -124,7 +125,7 @@ impl Transport {
         body: IncomingBody,
     ) -> Result<StreamResponse, DomainError> {
         if route.is_stream() {
-            // A page in a sandboxed frame loads its files anew each time: the browser keeps nothing for it.
+            // Chromium loads the files of a sandboxed page anew at each opening: it keeps nothing for an opaque origin.
             let is_plugin_file = route.route.name == RouteName::PluginAsset;
             let request = StreamRequest {
                 route,

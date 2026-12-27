@@ -36,4 +36,6 @@ Part of the [architecture overview](../architecture.md).
 document`, else `Accept: text/html`) outside `/api` and `/assets` with `index.html`; the mode
   counts because the service worker passes a page load on with the destination `empty`.
 - The server sends `Cache-Control: no-cache` for the page (also the SPA fallback), `sw.js`, the
-  manifest and icons, and `public, max-age=31536000, immutable` for `/assets/*`.
+  manifest and icons, and `public, max-age=31536000, immutable` for `/assets/*`. Code, pages and SVG go out in gzip as the files of
+  [plugin pages](plugin-pages.md) do, packed for each request from the bytes in memory. Both forms have the same weak `ETag`, so a
+  `304` is right for either; parts (`Range`) are always of the plain bytes. The scheme of the desktop app never packs.

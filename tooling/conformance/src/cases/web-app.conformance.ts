@@ -1,15 +1,24 @@
+import { gunzipSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
 import { useTestedCore } from "../harness/core.ts";
 import { rawRequest, refusal } from "../harness/requests.ts";
 
 const PAGE = "<!doctype html><title>fdash</title>";
 const SCRIPT = "export const answer = 42;";
+const LARGE = "export const more = 1;\n".repeat(20_000);
 /** What a browser says it wants when the user opens an address. */
 const NAVIGATION = { accept: "text/html,application/xhtml+xml,*/*;q=0.8" };
 
 describe("the web app", () => {
   const core = useTestedCore({
-    web: { "index.html": PAGE, "sw.js": "", "assets/app-1a2b.js": SCRIPT, ".secret": "hidden" },
+    web: {
+      "index.html": PAGE,
+      "sw.js": "",
+      "assets/app-1a2b.js": SCRIPT,
+      "assets/large-3c4d.js": LARGE,
+      "assets/large-3c4d.js.map": JSON.stringify([LARGE]),
+      ".secret": "hidden",
+    },
   });
   const get = (path: string, headers: Readonly<Record<string, string>> = {}) =>
     fetch(`${core().origin}${path}`, { headers });
@@ -55,6 +64,46 @@ describe("the web app", () => {
     expect([known.status, known.body]).toEqual([304, ""]);
     const part = await get("/assets/app-1a2b.js", { range: "bytes=0-5" });
     expect([part.status, await part.text()]).toEqual([206, "export"]);
+  });
+
+  it("comes in gzip to those who take it, with the same headers and the same 304", async () => {
+    const ask = (path: string, headers: Readonly<Record<string, string>> = {}, method = "GET") =>
+      rawRequest(core(), method, path, headers);
+    const gzip = { "accept-encoding": "br, gzip" };
+    for (const path of ["/assets/large-3c4d.js", "/assets/large-3c4d.js.map"]) {
+      const plain = await ask(path);
+      const packed = await ask(path, gzip);
+      const { "content-length": length, "accept-ranges": ranges, date: _, ...headers } = plain.headers;
+      expect([length, ranges]).toEqual([String(plain.bytes.length), "bytes"]);
+      expect(headers).toMatchObject({ vary: "accept-encoding" });
+      expect(headers["content-encoding"]).toBeUndefined();
+      const { date: _sent, "transfer-encoding": _how, ...packedHeaders } = packed.headers;
+      expect(packedHeaders).toEqual({ ...headers, "content-encoding": "gzip" });
+      expect(gunzipSync(packed.bytes).equals(plain.bytes)).toBe(true);
+      expect(packed.bytes.length).toBeLessThan(plain.bytes.length / 3);
+      const head = await ask(path, gzip, "HEAD");
+      expect([head.status, head.bytes.length, head.headers["content-encoding"]]).toEqual([200, 0, "gzip"]);
+      expect(head.headers["content-length"]).toBeUndefined();
+      // Whichever form the browser has, its version is the same.
+      const tag = { "if-none-match": String(plain.headers.etag) };
+      for (const encoding of [{}, gzip]) {
+        const known = await ask(path, { ...tag, ...encoding });
+        expect([known.status, known.bytes.length]).toEqual([304, 0]);
+        expect(known.headers["content-encoding"]).toBeUndefined();
+        expect(known.headers).toMatchObject({
+          etag: headers.etag,
+          vary: "accept-encoding",
+          "cache-control": headers["cache-control"],
+        });
+      }
+      // A part is one of the plain bytes.
+      const part = await ask(path, { ...gzip, range: "bytes=2-2001" });
+      expect([part.status, part.headers["content-encoding"]]).toEqual([206, undefined]);
+      expect(part.headers).toMatchObject({ vary: "accept-encoding", "content-length": "2000" });
+      expect(part.bytes.equals(plain.bytes.subarray(2, 2002))).toBe(true);
+    }
+    const small = await ask("/assets/app-1a2b.js", gzip);
+    expect([small.headers["content-encoding"], small.body]).toEqual([undefined, SCRIPT]);
   });
 
   it("never serves a hidden file or one outside of its folder", async () => {

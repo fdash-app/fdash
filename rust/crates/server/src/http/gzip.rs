@@ -1,5 +1,5 @@
-//! JSON leaves the server compressed for clients that take it (ADR-0057), and so do the files of plugin pages. Files of the
-//! user stay as they are: their length is known.
+//! JSON leaves the server compressed for clients that take it (ADR-0057), and so do the files of the
+//! web app and of plugin pages. Files of the user stay as they are: their length is known.
 
 use std::io::{self, Write as _};
 
@@ -50,24 +50,35 @@ pub(super) fn compressed(answer: StreamResponse, request: &RequestMeta) -> Strea
 }
 
 /// `answer` in gzip when it is a whole file of a type that shrinks and `request` allows it. It is packed while it is read,
-/// piece by piece, so its new length is not told. A `HEAD` gets the headers of the `GET`.
+/// piece by piece, so its new length is not told, and nobody may ask for a part of it. A `HEAD` gets the headers of the `GET`.
+/// Only for files of fdash itself, which are the same for everybody.
 pub(super) fn compressed_file(answer: StreamResponse, request: &RequestMeta) -> StreamResponse {
-    if !is_file_to_pack(&answer) {
+    let varies = match answer.status {
+        200 => is_file_to_pack(&answer),
+        // These name what the whole file would.
+        206 => shrinks(&answer),
+        304 => true,
+        _ => false,
+    };
+    if !varies {
         return answer;
     }
     let mut answer = answer.with("vary", "accept-encoding");
-    if !is_accepted(request) {
+    if answer.status != 200 || !is_accepted(request) {
         return answer;
     }
     answer.headers.remove("content-length");
-    if let ResponseBody::Stream(source) = answer.body {
-        answer.body = packed(source, false);
-    }
+    answer.headers.remove("accept-ranges");
+    answer.body = match answer.body {
+        ResponseBody::Empty => ResponseBody::Empty,
+        ResponseBody::Whole(bytes) => packed(pieces(bytes), false),
+        ResponseBody::Stream(source) => packed(source, false),
+    };
     answer.with("content-encoding", "gzip")
 }
 
-fn is_file_to_pack(answer: &StreamResponse) -> bool {
-    let shrinks = matches!(
+fn shrinks(answer: &StreamResponse) -> bool {
+    matches!(
         kind_of(answer),
         "text/html"
             | "text/javascript"
@@ -76,20 +87,26 @@ fn is_file_to_pack(answer: &StreamResponse) -> bool {
             | "application/json"
             | "application/wasm"
             | "image/svg+xml"
-    );
-    let length = answer.headers.get("content-length");
-    let length = length.and_then(|length| length.parse::<u64>().ok());
-    let min = u64::try_from(MIN_BYTES).unwrap_or(u64::MAX);
-    shrinks
-        && answer.status == 200
-        && length.is_some_and(|length| (min..=MAX_FILE_BYTES).contains(&length))
+    )
 }
 
-/// An answer that says its length is a file, also when it holds JSON; one with an encoding is packed already.
+fn is_file_to_pack(answer: &StreamResponse) -> bool {
+    let length = if let ResponseBody::Whole(bytes) = &answer.body {
+        u64::try_from(bytes.len()).ok()
+    } else {
+        let length = answer.headers.get("content-length");
+        length.and_then(|length| length.parse().ok())
+    };
+    let min = u64::try_from(MIN_BYTES).unwrap_or(u64::MAX);
+    shrinks(answer) && length.is_some_and(|length| (min..=MAX_FILE_BYTES).contains(&length))
+}
+
+/// An answer that says its length or its range is a file, also when it holds JSON; one with an encoding is packed already.
 fn is_json(answer: &StreamResponse) -> bool {
     let is_there = |name| answer.headers.get(name).is_some();
     matches!(kind_of(answer), "application/json" | "application/x-ndjson")
         && !is_there("content-length")
+        && !is_there("content-range")
         && !is_there("content-encoding")
 }
 
