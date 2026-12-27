@@ -7,6 +7,8 @@ break things, which "Breaking changes" then names first; a new patch version (0.
 
 ## Unreleased
 
+## 0.12.0 - 2026-12-27
+
 ### Breaking changes
 
 - The configuration file is `fdash.toml` now. `fdash.yaml` is not read any more and nothing converts it: before you update, write its values into `/config/fdash.toml` by hand; the keys are the same. If you mount the file itself or set `FDASH_CONFIG`, change the name there too. fdash never touches the old file; as long as `fdash.toml` is missing, the log warns about it. Without roots fdash does not start, as before; `FDASH_ROOTS` and the other variables work as they did. Roots before:

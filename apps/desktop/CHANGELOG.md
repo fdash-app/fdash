@@ -7,6 +7,8 @@ features and may break things, which "Breaking changes" then names first; a new 
 
 ## Unreleased
 
+## 0.4.0 - 2026-12-27
+
 ### Breaking changes
 
 - The file with your folders is `core/fdash.toml` in the app's data folder now (on Windows `%APPDATA%\fdash\core`). The app writes a new one with your home folder at its next start and does not read the old `fdash.yaml` any more, but leaves it there: if you added folders, made one read-only or switched the drives off, write that into the new file and start the app again. Until then the app shows your home folder and all drives, and all of them can be changed. A folder looked like `- id: media` with `path: 'D:\Media'` below; now it is
@@ -18,6 +20,10 @@ features and may break things, which "Breaking changes" then names first; a new 
   ```
 
 - Going back to 0.3 needs a step by hand: it does not start any more once this version has run, because this version upgrades the job database (`fdash.db`) at its first start. Back up the folder `core` in the app's data folder before you update; to go back, stop fdash and restore that backup.
+
+### Changed
+
+- The app has fdash 0.12.0 inside. What is new in it is in [the changelog of fdash](https://github.com/fdash-app/fdash/blob/main/CHANGELOG.md).
 
 ### Fixed
 
