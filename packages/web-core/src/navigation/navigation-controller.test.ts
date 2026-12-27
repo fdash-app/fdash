@@ -371,6 +371,28 @@ describe("loading an address", () => {
     expect(app.addresses()).toEqual(["/", "/?path=/work", "*/?path=/work/src/lib"]);
   });
 
+  it("goes back over what a reload closed, so that the first Back changes folders", () => {
+    const first = setup();
+    first.go(work);
+    first.go(src);
+    first.controller.pushBackEntry(() => undefined);
+    first.controller.pushBackEntry(() => undefined);
+    first.stop();
+    const app = setup({ history: first.history.reload("load-2") });
+    // What opens at once waits until the browser is there.
+    const closed: string[] = [];
+    app.controller.pushBackEntry(() => closed.push("dialog"));
+    app.history.settle();
+    expect(app.addresses()).toEqual(["/", "/?path=/work", "/?path=/work/src", "*/?path=/work/src"]);
+    expect(app.shown().location).toEqual(src);
+    app.history.back();
+    app.history.settle();
+    expect([closed, app.shown().location]).toEqual([["dialog"], src]);
+    app.history.back();
+    app.history.settle();
+    expect(app.shown().location).toEqual(work);
+  });
+
   it("starts from a workspace restored after a reload without entries or a copy of a locked tab", () => {
     const first = setup();
     first.go(work);

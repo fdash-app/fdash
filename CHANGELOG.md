@@ -63,6 +63,7 @@ break things, which "Breaking changes" then names first; a new patch version (0.
 - Files that appear, go or change above what you are looking at no longer move the list or make it jump to the cursor, also when the file under the cursor itself is deleted.
 - On a phone, going back from the details of a plugin's screen shows the list at once, with the phone's own Back as with the button. The phone's Back left the whole screen, and a key pressed right after the button was lost while the plugin answered.
 - Back still closes the details, dialog or viewer in front of you when another tab changes its folder meanwhile, such as when an archive it shows is gone. It left the whole screen of a plugin.
+- After a reload with a dialog, a menu or a selection open the first Back changes the folder again. It did nothing you could see.
 - An address, bookmark or reload that is still loading is no longer cancelled when a dialog or menu closes meanwhile.
 - A list no longer jumps back to the cursor when only its height changes: another window size, a turned phone, a bar that appears under it.
 - After a restart that it was told of, for installed, updated or removed plugins, the page loads itself again. Now and then it did not, and it went on with the old plugins, also in their windows, until you reloaded it.

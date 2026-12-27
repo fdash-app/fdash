@@ -186,6 +186,12 @@ export function pushBackEntry(state: TimelineState, id: string, unasked = false)
 export const isLeftOver = ({ entry, backEntries, current }: TimelineState): boolean =>
   entry.backEntry !== undefined && !backEntries.some(({ index }) => index === current);
 
+/** Nothing takes over an entry that is left over: goes back over it, so that Back does not meet it. */
+export function dropLeftOver(state: TimelineState): TimelineStep {
+  if (state.pending > 0 || !isLeftOver(state)) return { state, effects: [] };
+  return { state: { ...state, pending: 1 }, effects: [{ kind: "go", delta: -1 }] };
+}
+
 /**
  * Back entry `id` is no longer wanted (selection mode ended, the dialog closed another way). The
  * newest one is gone back over, so the history keeps no stray entry; an older one stays in the

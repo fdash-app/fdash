@@ -99,3 +99,17 @@ test("one Back closes one dialog after an address that showed nothing", async ({
   await app.history.back();
   await app.left.expectFolder("work");
 });
+
+test("one Back changes the folder after a reload with a dialog open", async ({ page }) => {
+  const app = new FdashApp(page);
+  await app.history.open("/?path=/work");
+  await app.left.goTo("/work/src");
+  await app.left.expectFolder("src");
+  await app.openSettings();
+  await expect(app.settings.dialog).toBeVisible();
+  await app.history.reload();
+  await expect(app.settings.dialog).toBeHidden();
+  await app.left.expectFolder("src");
+  await app.history.back();
+  await app.left.expectFolder("work");
+});

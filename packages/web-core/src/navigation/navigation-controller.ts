@@ -31,6 +31,7 @@ import { addressNamesFolder, addressOf, pathTextOfAddress } from "./folder-addre
 import { encodeHistoryEntry } from "./history-entry.ts";
 import { folderChanges, replayActions } from "./replay.ts";
 import {
+  dropLeftOver,
   isLeftOver,
   LEAVE_ENTRY,
   popped,
@@ -121,8 +122,10 @@ export class NavigationController implements BackEntries {
     this.#previous = this.#workspace.getState();
     const stopWorkspace = this.#workspace.subscribe(this.#changed);
     const stopHistory = this.#history.onPop(this.#popped);
-    // After a reload the browser may still show the entry of the viewer that is open, or of what lay over it.
+    // After a reload the browser may still show the entry of the viewer that is open, or of what lay over it; or of
+    // a dialog over a folder, which is gone.
     if (isLeftOver(this.#state())) this.#holdLeave(true);
+    this.#step(dropLeftOver(this.#state()));
     this.#showActiveFolder();
     return () => {
       stopWorkspace();

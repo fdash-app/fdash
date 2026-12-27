@@ -55,5 +55,5 @@ folder changes of all tabs.
   the timeline handles that first and the held `go` follows, as it may add the entry of a dialog that waited for it. Details that cover the list
   of a plugin's screen have such an entry too, while their tab is the active one (`BackEntry`); it is `unasked`, as often the plugin's answer
   opens them. When a reload leaves the browser on an entry whose dialog or details are gone, what lies there next uses it (`isLeftOver`),
-  so one Back is enough. A load that begins in the few
+  and over a folder the page goes back over it at once (`dropLeftOver`), so one Back is enough. A load that begins in the few
   milliseconds between a `go` and its `popstate` is still cancelled by the browser.
