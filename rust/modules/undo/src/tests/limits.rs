@@ -2,7 +2,18 @@
 
 use super::operations::{mv, rename};
 use super::previews::{goes_back, stays, world};
-use crate::rules::Limits;
+use crate::rules::{LeftList, Limits};
+
+/// The rules may not use the contracts, so both declare these.
+#[test]
+fn the_limits_are_those_the_contract_tells() {
+    let given = [Limits::default().operations, LeftList::MAX_SHOWN];
+    let declared = [
+        fdash_contracts::MAX_UNDO_OPERATIONS,
+        fdash_contracts::MAX_LEFT_OUT,
+    ];
+    assert_eq!(given.map(u64::try_from), declared.map(Ok));
+}
 
 /// `Docs` holds `a`, `sub` and `sub/b`.
 #[test]

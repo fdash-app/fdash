@@ -2,7 +2,7 @@
 
 #[derive(Debug, Clone, Copy)]
 pub(crate) struct Limits {
-    /// `MAX_UNDO_OPERATIONS` of the contract.
+    /// `MAX_UNDO_OPERATIONS` of the contract (`tests/limits.rs` keeps them equal).
     pub(crate) operations: usize,
     /// A job may have more steps than an undo has operations, because some of them never go back.
     pub(crate) records: usize,

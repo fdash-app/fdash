@@ -14,6 +14,8 @@ mod unused_folders;
 mod view;
 mod written_files;
 
+#[cfg(test)]
+pub(crate) use left_out::LeftList;
 pub(crate) use left_out::LeftOut;
 pub(crate) use limits::Limits;
 pub(crate) use undo_job::{UndoJob, UndoPreview};

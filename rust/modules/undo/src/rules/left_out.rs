@@ -72,7 +72,7 @@ pub(crate) struct LeftOut {
 
 /// The same item is named once, by the last thing the job did with it.
 #[derive(Debug, Default)]
-pub(super) struct LeftList {
+pub(crate) struct LeftList {
     /// The first of them, at most [`Self::MAX_SHOWN`].
     pub(super) shown: Vec<LeftOut>,
     paths: HashSet<VfsPath>,
@@ -82,8 +82,8 @@ pub(super) struct LeftList {
 }
 
 impl LeftList {
-    /// `MAX_LEFT_OUT` of the contract.
-    const MAX_SHOWN: usize = 1000;
+    /// `MAX_LEFT_OUT` of the contract (`tests/limits.rs` keeps them equal).
+    pub(crate) const MAX_SHOWN: usize = 1000;
 
     pub(super) fn add(&mut self, left: LeftOut) {
         if !self.paths.insert(left.path.clone()) {
