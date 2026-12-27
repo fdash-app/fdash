@@ -468,3 +468,4 @@ recommendation with confidence, the default used if unanswered, and how hard it 
 - **Recommendation:** A, confidence medium: a mouse hits 21 px, and B is code in three components for 3 px.
 - **Default without an answer:** A.
 - **Cost of change later:** low; C is one number.
+- **Answer (owner, 2026-12-27):** A.

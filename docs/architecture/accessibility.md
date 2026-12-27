@@ -50,7 +50,7 @@ Target WCAG 2.2 AA (brief 11.10, `docs/progress/m6-accessibility.md`).
   24 px high all the same: their transparent top border reaches over what is above them (`--fd-line-reach`), which nobody sees.
   **Not met with a mouse:** the path row's crumbs and icons and the titles of a list's columns (21 px, with targets right below), and a
   function key that stands under the jobs button (in windows narrower than about 1180 px). The axe scan passes, as it leaves
-  controls outside the Tab order undecided and finds the first key in it with free room above. Whether that stays is
-  [OQ-20](../progress/open-questions.md).
+  controls outside the Tab order undecided and finds the first key in it with free room above. The owner accepted
+  that ([OQ-20](../progress/open-questions.md), 2026-12-27).
 - **Title and overlay**: `useDocumentTitle` sets "folder - fdash" through `Platform.showFolderInTitle` (the app part is the page's own title); the
   restart overlay is a modal dialog that holds the focus.
