@@ -44,7 +44,7 @@ export function titleKeyNamespaces(source: string): string[] {
 
 /**
  * Whether a file belongs to a module: its folders (web-core, apps/web, contracts) and its e2e
- * specs and page objects (`e2e/*-<name>.spec.ts`, `e2e/pages/<name>-*.ts`).
+ * specs and page objects (`e2e/*-<name>.spec.ts`, those in `e2e/electron/`, `e2e/pages/<name>-*.ts`).
  */
 export function isModuleFile(file: string, folders: readonly string[]): boolean {
   return folders.some(
@@ -52,7 +52,7 @@ export function isModuleFile(file: string, folders: readonly string[]): boolean 
       file.startsWith(`packages/web-core/src/modules/${name}/`) ||
       file.startsWith(`apps/web/src/modules/${name}/`) ||
       file.startsWith(`packages/contracts/src/modules/${name}/`) ||
-      (file.startsWith("e2e/") && !file.slice(4).includes("/") && file.endsWith(`-${name}.spec.ts`)) ||
+      (/^e2e\/(?:electron\/)?[^/]+$/.test(file) && file.endsWith(`-${name}.spec.ts`)) ||
       file.startsWith(`e2e/pages/${name}-`),
   );
 }
@@ -77,5 +77,26 @@ export function moduleLeakViolations(file: string, source: string, names: Module
     return named === undefined
       ? []
       : [`${file}:${lineAt(source, match.index)}: names ${named} outside its module`];
+  });
+}
+
+const PAGE_OBJECT_IMPORT = /from\s+"\.{1,2}\/(?:pages\/)?([a-z0-9-]+)\.ts"/g;
+
+/**
+ * `file:line: ...` for each import of a module's page object by an e2e file that is not the module's own: the page
+ * object goes with the module, and the file that stays would not compile.
+ */
+export function modulePageObjectViolations(
+  file: string,
+  source: string,
+  folders: readonly string[],
+): string[] {
+  if (!file.startsWith("e2e/")) return [];
+  return [...source.matchAll(PAGE_OBJECT_IMPORT)].flatMap((match) => {
+    const page = `e2e/pages/${match[1] ?? ""}.ts`;
+    const owner = folders.find((name) => isModuleFile(page, [name]));
+    return owner === undefined || isModuleFile(file, [owner])
+      ? []
+      : [`${file}:${lineAt(source, match.index)}: imports ${page} of the module "${owner}"`];
   });
 }
