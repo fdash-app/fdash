@@ -34,7 +34,7 @@ export function AvailablePlugins(props: PluginsPageProps & { readonly downloads:
   const empty = emptyText(repositories ?? NONE, isPending || checking);
   const skipped = (repositories ?? NONE).flatMap((repository) => repository.skipped);
   return (
-    <div className="grid min-w-0 gap-2">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-2">
       <div className="pt-2">
         <Input
           type="search"

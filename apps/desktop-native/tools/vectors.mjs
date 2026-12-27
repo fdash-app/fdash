@@ -75,7 +75,7 @@ function sorting(core) {
         dir,
         showHidden,
         names: core
-          .viewEntries(entries, { sort: { key, dir }, showHidden, collator })
+          .folderView(entries, { sort: { key, dir }, showHidden, collator })
           .map((row) => row.displayName),
       })),
     ),

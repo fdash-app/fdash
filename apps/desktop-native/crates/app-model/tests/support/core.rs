@@ -16,8 +16,8 @@ pub mod texts;
 use std::collections::BTreeMap;
 
 use fdash_app_model::{
-    App, CoreCall, CoreFailure, CoreReply, CoreRequest, Effect, Event, Exchange, JobChange,
-    KeyPress, Setup,
+    App, ContentHead, CoreCall, CoreFailure, CoreReply, CoreRequest, Effect, Event, Exchange,
+    JobChange, KeyPress, Setup,
 };
 use fdash_json::Json;
 use jiff::tz::TimeZone;
@@ -151,10 +151,13 @@ pub fn answer(
     key: String,
 ) -> Result<CoreReply, CoreFailure> {
     let mut exchange = Exchange::new(request.clone(), key);
-    let (query, body) = match exchange.request() {
-        CoreRequest::Route { query, body, .. } => (query, body),
+    let body = match exchange.request() {
+        CoreRequest::Route { body, .. } => body,
         CoreRequest::Content { path, query, range } => {
-            let (head, body) = contents.answer(path, &query, range);
+            let (head, body) = match &request {
+                CoreCall::List(path) => listing(&path.to_string(), folders),
+                _ => contents.answer(path, &query, range),
+            };
             exchange.begin(head);
             // In parts, as they come over a link.
             for part in body.chunks(1000) {
@@ -168,18 +171,6 @@ pub fn answer(
         CoreCall::Settings => return Ok(CoreReply::Done),
         CoreCall::Jobs => r#"{"jobs":[]}"#.to_owned(),
         CoreCall::Roots => root_list(),
-        CoreCall::List(_) => {
-            let path = query.and_then(|query| query.get("path").cloned()).unwrap();
-            let path = path.to_string_lossy().into_owned();
-            let Some(names) = folders.get(&path) else {
-                return Err(CoreFailure {
-                    code: "NOT_FOUND".to_owned(),
-                    message: "gone".to_owned(),
-                    reason: String::new(),
-                });
-            };
-            listing(&path, names)
-        }
         CoreCall::TextToken(path) => contents.token(&path.to_string()),
         CoreCall::TextOptions => contents.options(None),
         CoreCall::SaveTextOption { .. } if contents.is_saving_refused => {
@@ -193,7 +184,7 @@ pub fn answer(
             with_facts,
         } => {
             let offer = contents.images.offer(&path.to_string(), edge, with_facts);
-            return exchange.answer(Json::parse(&offer).unwrap()).unwrap();
+            return exchange.answer(Json::parse(&offer).unwrap());
         }
         CoreCall::Submit { .. } => job("j1", "succeeded", ""),
         // The core has it no more.
@@ -204,7 +195,7 @@ pub fn answer(
         CoreCall::ChangeJob { .. } | CoreCall::AnswerJob { .. } => job("j1", "running", ""),
         _ => return Ok(CoreReply::Plan("plan".to_owned())),
     };
-    exchange.answer(Json::parse(&json).unwrap()).unwrap()
+    exchange.answer(Json::parse(&json).unwrap())
 }
 
 pub fn sample_folders() -> Folders {
@@ -285,26 +276,38 @@ fn root_list() -> String {
     format!(r#"{{"roots":[{},{}]}}"#, root("work"), root("media"))
 }
 
-fn listing(path: &str, names: &[String]) -> String {
-    let entry = |name: &String| {
-        let kind = if name.ends_with('/') {
-            "directory"
-        } else {
-            "file"
-        };
-        let name = name.trim_end_matches('/');
-        let hidden = name.starts_with('.');
-        let at = path_json(&format!("{path}/{name}"));
-        format!(
-            r#"{{"path":{at},"displayName":"{name}","kind":"{kind}","size":10,"mtimeMs":0,"isHidden":{hidden}}}"#
-        )
+/// A folder as the core streams it (ADR-0057).
+fn listing(path: &str, folders: &Folders) -> (ContentHead, Vec<u8>) {
+    let head = |status| ContentHead {
+        status,
+        headers: Vec::new(),
     };
-    let entries: Vec<_> = names.iter().map(entry).collect();
-    format!(
-        r#"{{"path":{},"entries":[{}],"complete":true}}"#,
-        path_json(path),
-        entries.join(",")
-    )
+    let Some(names) = folders.get(path) else {
+        let gone = r#"{"error":{"code":"NOT_FOUND","message":"gone"}}"#;
+        return (head(404), gone.into());
+    };
+    let mut lines = vec![format!(r#"{{"type":"start","path":{}}}"#, path_json(path))];
+    // Two entries in each part.
+    for part in names.chunks(2) {
+        let kinds: String = part
+            .iter()
+            .map(|name| if name.ends_with('/') { 'd' } else { 'f' })
+            .collect();
+        let shown: Vec<_> = part.iter().map(|name| name.trim_end_matches('/')).collect();
+        let numbered = (0..).zip(&shown);
+        let hidden: Vec<usize> = numbered
+            .filter(|(_, name)| name.starts_with('.'))
+            .map(|(at, _)| at)
+            .collect();
+        let sizes = vec![10; part.len()];
+        let times = vec![0; part.len()];
+        lines.push(format!(
+            r#"{{"type":"part","names":{shown:?},"kinds":"{kinds}","sizes":{sizes:?},"times":{times:?},"hidden":{hidden:?}}}"#
+        ));
+    }
+    let count = names.len();
+    lines.push(format!(r#"{{"type":"end","count":{count},"tag":"x"}}"#));
+    (head(200), (lines.join("\n") + "\n").into_bytes())
 }
 
 /// A copy job; `more` are further fields, each after a comma.

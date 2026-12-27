@@ -95,10 +95,9 @@ impl Plugins {
                 _ => return Err(failure("NOT_FOUND")),
             },
         };
-        let mut exchange = Exchange::new(call.clone(), key);
-        let reply = exchange.answer(Json::parse(&json).unwrap()).unwrap();
         // What this file writes is as agreed.
-        Ok(reply.unwrap())
+        let exchange = Exchange::new(call.clone(), key);
+        Ok(exchange.answer(Json::parse(&json).unwrap()).unwrap())
     }
 
     fn settings(&self) -> String {

@@ -141,15 +141,23 @@ export function nameCollator(locale: string): Intl.Collator {
 /** Entries in view order (hidden ones filtered); {@link withParentRow} adds the parent row. */
 export function viewEntries(entries: readonly Row[], options: ViewOptions): readonly Row[] {
   const visible = options.showHidden ? [...entries] : entries.filter((entry) => !entry.isHidden);
+  return visible.sort(rowOrder(options, visible));
+}
+
+/** The order of a view, as a comparison of the `rows` it is asked for. */
+export function rowOrder(
+  { sort, collator }: Pick<ViewOptions, "sort" | "collator">,
+  rows: readonly Row[],
+): (a: Row, b: Row) => number {
   const byName = (a: Row, b: Row) =>
-    options.collator.compare(a.displayName, b.displayName) || exactOrder(a.name, b.name);
-  const byKey = keyComparator(options.sort.key, options.collator, visible);
-  const direction = options.sort.dir === "asc" ? 1 : -1;
-  return visible.sort((a, b) => {
+    collator.compare(a.displayName, b.displayName) || exactOrder(a.name, b.name);
+  const byKey = keyComparator(sort.key, collator, rows);
+  const direction = sort.dir === "asc" ? 1 : -1;
+  return (a, b) => {
     const folders = Number(isFolder(b)) - Number(isFolder(a));
     if (folders !== 0) return folders;
     return direction * (byKey(a, b) || byName(a, b));
-  });
+  };
 }
 
 function keyComparator(
@@ -164,8 +172,8 @@ function keyComparator(
       // Each extension once, not twice per comparison (a sort compares n log n times).
       const extensions = new Map(rows.map((row) => [row, extensionOf(row)]));
       return (a, b) => {
-        const extA = extensions.get(a) ?? "";
-        const extB = extensions.get(b) ?? "";
+        const extA = extensions.get(a) ?? extensionOf(a);
+        const extB = extensions.get(b) ?? extensionOf(b);
         return extA === extB ? 0 : collator.compare(extA, extB);
       };
     }

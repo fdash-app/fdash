@@ -1,12 +1,13 @@
-//! The questions about the content of a file and how their answers are read: a part of its bytes, and the JSON lines of a scan
-//! (ADR-0051), which are read as they come.
+//! The questions whose answers come as a stream and how these are read: a part of a file, a picture, and the JSON lines of a
+//! scan (ADR-0051) or a folder, which are read as they come.
 
 use fdash_contracts::{
-    ApiError, Contract as _, ErrorBody, FormValueDto, Json, PluginSettingsPatchDto,
+    ApiError, Contract as _, ErrorBody, FormValueDto, Json, ListingItem, PluginSettingsPatchDto,
     PluginSettingsResponseDto, TextLinesItem, TextMatchesItem, Wire as _,
 };
 
 use super::image_calls::picture_request;
+use super::listing_parts::{self, FolderParts};
 use super::{ContentHead, CoreCall, CoreFailure, CoreReply, CoreRequest};
 use crate::image::PictureBytes;
 use crate::text::{
@@ -21,6 +22,9 @@ const LINE_NUMBERS: &str = "lineNumbers";
 pub(super) fn content_request(call: &CoreCall) -> CoreRequest {
     if let CoreCall::ImagePicture { token } = call {
         return picture_request(token);
+    }
+    if let CoreCall::List(path) = call {
+        return listing_parts::request(path);
     }
     let CoreCall::Scan(ask) = call else {
         let CoreCall::Range { path, from, to } = call else {
@@ -117,6 +121,7 @@ enum Kind {
     /// From this byte on, at most so many.
     Range(u64, usize),
     Picture,
+    Folder(FolderParts),
     Lines(Option<FoundLine>),
     Matches {
         matches: Vec<TextMatch>,
@@ -136,6 +141,9 @@ impl Reading {
                 Kind::Range(*from, most)
             }
             CoreCall::ImagePicture { .. } if head.status == 200 => Kind::Picture,
+            CoreCall::List(_) if head.status == 200 => {
+                FolderParts::new().map_or_else(Kind::Failed, Kind::Folder)
+            }
             CoreCall::Scan(ask) if head.status == 200 => match &ask.question {
                 ScanQuestion::Matches(question) => Kind::Matches {
                     matches: Vec::new(),
@@ -177,6 +185,7 @@ impl Reading {
         match self.kind {
             Kind::Refused => Err(refusal(&self.head, &self.bytes)),
             Kind::Picture => Ok(CoreReply::ImagePicture(PictureBytes(self.bytes.into()))),
+            Kind::Folder(parts) => parts.end(),
             Kind::Range(from, most) => range(&self.head, self.bytes, from, most),
             Kind::Lines(Some(line)) => Ok(CoreReply::Scan(ScanAnswer::Line(line))),
             Kind::Matches {
@@ -208,6 +217,7 @@ impl Kind {
         let json = json.ok_or_else(|| CoreFailure::protocol("The answer cannot be read."))?;
         let unknown = |_| CoreFailure::protocol("The answer cannot be read.");
         match self {
+            Self::Folder(parts) => parts.take(ListingItem::parse(json).map_err(unknown)?)?,
             Self::Lines(found) => match TextLinesItem::parse(json).map_err(unknown)? {
                 TextLinesItem::Waiting => return Ok(Some(ScanProgress::Waiting)),
                 TextLinesItem::Progress(told) => return Ok(Some(read_of(told.read, told.of))),

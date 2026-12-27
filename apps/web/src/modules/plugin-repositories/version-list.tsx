@@ -19,7 +19,7 @@ export function VersionList({ available, formats, busy, onInstall }: VersionList
   const [prereleases, setPrereleases] = useState(false);
   const { choices, hidden } = versionChoices(available, prereleases);
   return (
-    <div className="grid gap-1 pl-3">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-1 pl-3">
       {hidden === 0 && !prereleases ? null : (
         <Checkbox
           label={t("pluginRepositories.showPrereleases")}
@@ -32,7 +32,7 @@ export function VersionList({ available, formats, busy, onInstall }: VersionList
           const { version, notes } = choice.version;
           return (
             <li key={version} className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
-              <span className="font-semibold">{version}</span>
+              <span className="min-w-0 font-semibold wrap-anywhere">{version}</span>
               <span className="min-w-0 text-meta text-muted-fg wrap-anywhere">
                 {facts(t, choice, formats).join(" · ")}
               </span>
@@ -44,8 +44,13 @@ export function VersionList({ available, formats, busy, onInstall }: VersionList
                 />
               )}
               {choice.installable ? (
-                <Button size="sm" disabled={busy} onClick={() => onInstall(version)}>
-                  {t("pluginRepositories.install", { version })}
+                <Button
+                  size="sm"
+                  disabled={busy}
+                  aria-label={t("pluginRepositories.install", { version })}
+                  onClick={() => onInstall(version)}
+                >
+                  {t("pluginRepositories.installShort")}
                 </Button>
               ) : null}
             </li>

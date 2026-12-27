@@ -6,6 +6,7 @@ mod downloads;
 mod http_range;
 mod json_lines;
 mod listing_parts;
+mod own_origin;
 mod pages;
 mod renditions;
 mod request;
@@ -25,6 +26,7 @@ use futures_util::FutureExt as _;
 use futures_util::future::BoxFuture;
 
 pub use http_range::{RequestedRange, parse_range};
+pub use own_origin::OwnOrigin;
 pub use request::StreamRequest;
 pub use response::{ResponseBody, ResponseHeaders, StreamResponse, status_of};
 pub use security_headers::APP_HEADERS;

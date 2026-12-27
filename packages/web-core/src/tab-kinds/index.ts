@@ -2,6 +2,7 @@
 export { HISTORY_LIMIT } from "./folder/index.ts";
 export type { OpenBesideContext } from "./open-beside.ts";
 export * from "./page/index.ts";
+export { type SteppedList, steppedList } from "./stepped-list.ts";
 export type { KindTab, TabIcon, TabNames } from "./tab-kind.ts";
 export { isDetachable, openerOf, tabIcon, tabKeys } from "./tab-questions.ts";
 export * from "./viewer/index.ts";

@@ -57,3 +57,45 @@ test("Back closes an open dialog before it changes folders", async ({ page }) =>
   await app.history.back();
   await app.left.expectFolder("Roots");
 });
+
+test("an address that is loading still opens when a dialog closes meanwhile", async ({ page }) => {
+  const app = new FdashApp(page);
+  await app.history.open("/?path=/work");
+  await app.any.expectFolder("work");
+  await app.press("F7");
+  await app.fileDialog.expectOpen("New folder");
+  await app.history.openAndPress("/?path=/work/src", "Escape");
+  await app.any.expectFolder("src");
+});
+
+test("Back goes to the folder before when a dialog closed while an address was loading that shows nothing", async ({
+  page,
+}) => {
+  const app = new FdashApp(page);
+  await app.history.open("/?path=/work");
+  await app.left.goTo("/work/src");
+  await app.left.expectFolder("src");
+  await app.press("F7");
+  await app.fileDialog.expectOpen("New folder");
+  await app.history.stayAndPress("/?path=/media", "Escape");
+  await expect(app.fileDialog.named("New folder")).toBeHidden();
+  await app.history.back();
+  await app.left.expectFolder("work");
+});
+
+test("one Back closes one dialog after an address that showed nothing", async ({ page }) => {
+  const app = new FdashApp(page);
+  await app.history.open("/?path=/work");
+  await app.left.goTo("/work/src");
+  await app.left.expectFolder("src");
+  // As a link to write an e-mail: the page is about to go, and stays.
+  await app.history.stayAndPress("/?path=/media");
+  await app.press("Shift+F10");
+  await app.menus.choose("File actions", "New folder");
+  await app.fileDialog.expectOpen("New folder");
+  await app.history.back();
+  await app.fileDialog.expectClosed("New folder");
+  await app.left.expectFolder("src");
+  await app.history.back();
+  await app.left.expectFolder("work");
+});

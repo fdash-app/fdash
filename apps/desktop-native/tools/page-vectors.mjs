@@ -25,6 +25,14 @@ const ANSWERS = {
 };
 const DONE = { ok: true, value: null };
 
+/** What the native host does not offer (`NOT_OFFERED` in `page/rules.rs`). */
+const NOT_OFFERED = new Set(["frame.viewer.neighbours"]);
+
+function offered(message) {
+  if (message.type !== "init") return message;
+  return { ...message, capabilities: message.capabilities.filter((name) => !NOT_OFFERED.has(name)) };
+}
+
 /** A page host with everything it does written down. */
 class Recorder {
   constructor(core, page) {
@@ -67,7 +75,7 @@ class Recorder {
         findJob: ask("findJob"),
         data: Object.fromEntries(["get", "set", "delete", "list"].map((name) => [name, ask(`data.${name}`)])),
       },
-      post: (message) => this.out.posted.push(message),
+      post: (message) => this.out.posted.push(offered(message)),
       onKey: (chord) => this.out.keys.push(chord),
       onFocusLeave: () => {
         this.out.left += 1;

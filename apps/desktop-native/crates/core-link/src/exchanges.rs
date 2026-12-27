@@ -43,23 +43,20 @@ impl Exchanges {
         request
     }
 
-    /// Takes an answer; either it is the reply, or the next request of the same call follows.
+    /// Takes the answer of a JSON route.
     pub fn answered(
         &mut self,
         call: u64,
         outcome: DesktopCoreMessageReplyOutcome,
-    ) -> Option<Result<Reply, Outgoing>> {
-        let mut exchange = self.calls.remove(&call)?;
+    ) -> Option<Reply> {
+        let exchange = self.calls.remove(&call)?;
         let value = match outcome {
             DesktopCoreMessageReplyOutcome::OkTrue(answer) => answer.value,
             DesktopCoreMessageReplyOutcome::OkFalse(answer) => {
-                return Some(Ok((call, Err(CoreFailure::of(&answer.error)))));
+                return Some((call, Err(CoreFailure::of(&answer.error))));
             }
         };
-        match exchange.answer(value) {
-            Some(result) => Some(Ok((call, result))),
-            None => Some(Err(self.begin(call, exchange))),
-        }
+        Some((call, exchange.answer(value)))
     }
 
     /// The head of a content and the stream of its body; the reply at once when no body follows.

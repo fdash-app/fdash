@@ -2,6 +2,7 @@
 
 use fdash_application::ports::RequestMeta;
 use fdash_contracts::{CSRF_HEADER, CSRF_HEADER_VALUE};
+use fdash_core_api::OwnOrigin;
 use fdash_domain::{DomainError, DomainErrorCode};
 use fdash_json::Json;
 use url::Url;
@@ -27,6 +28,21 @@ impl OriginGuard {
         Self { public_origin }
     }
 
+    /// The address of this server as the browser sees it, for the policy of a plugin page: the origin of `publicUrl` or,
+    /// without one, that of the `Referer` when it is at the `Host` of the request. The app that frames the page is the
+    /// referrer. `Host` alone would not do: behind a proxy that rewrites it it names an address of the proxy's side, such
+    /// as `127.0.0.1:3000`, which in the browser is another computer. Nothing is named when the two differ or one is
+    /// missing.
+    pub(crate) fn own_origin(&self, request: &RequestMeta) -> Option<OwnOrigin> {
+        if let Some(origin) = &self.public_origin {
+            return OwnOrigin::new(origin);
+        }
+        let referrer = Url::parse(sole(request, "referer")?).ok()?;
+        let is_here = host_of(&referrer) == sole_host(request)?;
+        let origin = is_here.then(|| referrer.origin().ascii_serialization())?;
+        OwnOrigin::new(&origin)
+    }
+
     /// Whether a changing request may go on.
     pub(crate) fn check_change(&self, request: &RequestMeta) -> Result<(), DomainError> {
         if joined(request, CSRF_HEADER).as_deref() != Some(CSRF_HEADER_VALUE) {
@@ -47,7 +63,7 @@ impl OriginGuard {
         };
         // With `publicUrl` the full origin (scheme, host, port) must match. Without it only the host can
         // be compared: behind a TLS-terminating proxy the server does not know the browser's scheme.
-        let host = request.values("host").next();
+        let host = sole_host(request);
         let (expected, matches, hint) = match &self.public_origin {
             Some(expected) => {
                 let matches = url.origin().ascii_serialization() == *expected;
@@ -79,6 +95,19 @@ fn joined(request: &RequestMeta, name: &str) -> Option<String> {
     (!values.is_empty()).then(|| values.join(", "))
 }
 
+/// The `Host` of a request. It is compared as it is with the host of a URL, so one in capitals equals none; browsers
+/// send it in small letters.
+fn sole_host(request: &RequestMeta) -> Option<&str> {
+    sole(request, "host")
+}
+
+/// The header `name`, when it came once.
+fn sole<'a>(request: &'a RequestMeta, name: &'a str) -> Option<&'a str> {
+    let mut values = request.values(name);
+    let value = values.next();
+    value.filter(|_| values.next().is_none())
+}
+
 /// `URL.host`: with the port unless it is the scheme's own.
 fn host_of(url: &Url) -> String {
     let host = url.host_str().unwrap_or_default();
@@ -92,21 +121,117 @@ fn host_of(url: &Url) -> String {
 mod tests {
     use fdash_application::ports::RequestMeta;
 
-    use super::OriginGuard;
+    use super::{OriginGuard, OwnOrigin};
+
+    fn request(headers: &[(&str, &str)]) -> RequestMeta {
+        let headers = headers.iter();
+        let headers = headers.map(|(name, value)| ((*name).to_owned(), (*value).to_owned()));
+        RequestMeta {
+            headers: headers.collect(),
+            remote_address: None,
+        }
+    }
 
     /// Whether a request with these headers may change something.
     fn allows(public_url: Option<&str>, headers: &[(&str, &str)]) -> bool {
-        let headers = headers.iter();
-        let headers = headers.map(|(name, value)| ((*name).to_owned(), (*value).to_owned()));
-        let request = RequestMeta {
-            headers: headers.collect(),
-            remote_address: None,
-        };
-        OriginGuard::new(public_url).check_change(&request).is_ok()
+        let guard = OriginGuard::new(public_url);
+        guard.check_change(&request(headers)).is_ok()
     }
 
     const CSRF: (&str, &str) = ("x-fdash", "1");
     const HOST: (&str, &str) = ("host", "files.local");
+
+    /// The address named for a page that was asked for with these headers.
+    fn named(public_url: Option<&str>, headers: &[(&str, &str)]) -> Option<OwnOrigin> {
+        OriginGuard::new(public_url).own_origin(&request(headers))
+    }
+
+    #[test]
+    fn its_own_address_is_the_public_url_whatever_the_request_says() {
+        let forged = [
+            ("host", "evil.example"),
+            ("referer", "http://evil.example/"),
+        ];
+        for headers in [&[][..], &[HOST], &forged] {
+            let origin = named(Some("https://files.example.org/fdash"), headers);
+            assert_eq!(origin, OwnOrigin::new("https://files.example.org"));
+        }
+    }
+
+    #[test]
+    fn without_a_public_url_it_is_that_of_the_app_that_frames_the_page() {
+        for (host, referrer, origin) in [
+            ("files.local", "https://files.local/", "https://files.local"),
+            (
+                "files.local",
+                "http://files.local:80/window.html?a=b",
+                "http://files.local",
+            ),
+            (
+                "files.local:8443",
+                "https://files.local:8443/",
+                "https://files.local:8443",
+            ),
+            (
+                "10.0.0.2:3000",
+                "http://10.0.0.2:3000/",
+                "http://10.0.0.2:3000",
+            ),
+        ] {
+            let origin = OwnOrigin::new(origin);
+            assert!(origin.is_some());
+            assert_eq!(
+                named(None, &[("host", host), ("referer", referrer)]),
+                origin
+            );
+        }
+    }
+
+    #[test]
+    fn it_is_not_named_when_the_app_is_elsewhere_or_not_known() {
+        // A proxy that rewrites the host, another port, another site, and what is no address of a server.
+        for (host, referrer) in [
+            ("127.0.0.1:3000", "https://files.example.org/"),
+            ("files.local", "http://files.local:8080/"),
+            ("files.local", "https://evil.example/files.local"),
+            ("files.local", "https://files.local@evil.example/"),
+            ("files.local", "about:blank"),
+            ("files.local", "files.local"),
+            ("files.local", "ftp://files.local/"),
+            ("files.local", ""),
+            ("[::1]:3000", "http://[::1]:3000/"),
+            ("a; script-src *", "http://a; script-src */"),
+        ] {
+            let origin = named(None, &[("host", host), ("referer", referrer)]);
+            assert_eq!(origin, None, "{host} {referrer}");
+        }
+        let app = ("referer", "http://files.local/");
+        for headers in [
+            &[][..],
+            &[HOST],
+            &[app],
+            &[HOST, app, app],
+            &[app, ("x-forwarded-host", "files.local")],
+        ] {
+            assert_eq!(named(None, headers), None, "{headers:?}");
+        }
+    }
+
+    #[test]
+    fn the_host_is_read_alike_for_a_page_and_for_a_change() {
+        let app = ("referer", "http://files.local/");
+        let origin = ("origin", "http://files.local");
+        let both = |hosts: &[(&'static str, &'static str)]| {
+            let page = [hosts, &[app]].concat();
+            let change = [hosts, &[CSRF, origin]].concat();
+            (named(None, &page).is_some(), allows(None, &change))
+        };
+        assert_eq!(both(&[HOST]), (true, true));
+        assert_eq!(both(&[HOST, HOST]), (false, false));
+        assert_eq!(both(&[HOST, ("host", "evil.example")]), (false, false));
+        assert_eq!(both(&[("host", "Files.Local")]), (false, false));
+        assert_eq!(both(&[]), (false, false));
+    }
 
     #[test]
     fn a_change_needs_the_header_once() {

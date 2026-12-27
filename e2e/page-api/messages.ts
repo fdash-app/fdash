@@ -45,6 +45,15 @@ async function jobChanged({ page, api }: Opened): Promise<void> {
   await jobIn(api, jobId, "succeeded");
 }
 
+async function neighboursChanged({ app, api }: Opened): Promise<void> {
+  // A page that did not ask is told nothing, so the order changes once before the call and once after it.
+  await app.left.sortBy("Size");
+  await api.call("viewer.neighbours", { path: SHOWN });
+  await app.left.sortBy("Name");
+  await api.hear("neighbours.changed");
+  expect((await api.heard()).filter(({ type }) => type === "neighbours.changed")).toHaveLength(1);
+}
+
 async function filesDropped({ app, api }: Opened): Promise<void> {
   const drag = await app.left.startDrag("other.api");
   await drag.over(api.frame);
@@ -75,6 +84,7 @@ export const FROM_FDASH: Readonly<Record<HostToFrame["type"], PageCase>> = {
   theme: { slot: "viewer", run: theme },
   "context.changed": { slot: "viewer", run: contextChanged },
   "job.changed": { slot: "tab", run: jobChanged },
+  "neighbours.changed": { slot: "viewer", run: neighboursChanged },
   "files.dropped": { slot: "tab", run: filesDropped },
   "rpc.result": { slot: "viewer", run: rpcResult },
   "rpc.error": { slot: "tab", run: rpcError },

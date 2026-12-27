@@ -6,6 +6,7 @@ import {
   type FolderData,
   findTab,
   folderData,
+  folderView,
   itemCount,
   type ListingNarrowing,
   narrowView,
@@ -15,7 +16,6 @@ import {
   rootRows,
   successorIn,
   type TabState,
-  viewEntries,
   type WorkspaceState,
   withParentRow,
 } from "@fdash-app/web-core";
@@ -127,7 +127,7 @@ export function usePanelView(
   const loaded = source.data !== undefined;
   const whole = useMemo(() => {
     if (sort === undefined) return NO_ROWS;
-    const entries = viewEntries(all, { sort, showHidden, collator });
+    const entries = folderView(all, { sort, showHidden, collator });
     return loaded ? withParentRow(entries, folder) : entries;
   }, [all, sort, showHidden, collator, loaded, folder]);
   const rows = useMemo(

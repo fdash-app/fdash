@@ -1,6 +1,13 @@
 import { FRAME_CALL_CAPABILITIES, type PluginDto, type PluginPageDto } from "@fdash-app/contracts";
-import { type InputMode, needsTouchLayout } from "../layout/layout-policy.ts";
-import { lastExtension, MATCH_RANK, matchedExtension, mimeRank, mimeTypeOf } from "./file-match.ts";
+import { DEFAULT_INPUT, type InputMode, needsTouchLayout } from "../layout/layout-policy.ts";
+import {
+  lastExtension,
+  MATCH_RANK,
+  matchedExtension,
+  mimeRank,
+  mimeTypeOf,
+  nameEnding,
+} from "./file-match.ts";
 import { decideFileType, type FileTypeTable, resolveFileType } from "./file-types.ts";
 
 /** A viewer, or a page of a plugin's own (`pageById`), as the frame layer needs it (brief 8.7). */
@@ -19,6 +26,8 @@ export interface ViewerOption {
    * rendition while the page loads.
    */
   readonly renditions: boolean;
+  /** Its plugin uses `frame.viewer.neighbours`: the page hears when the files around the shown one change. */
+  readonly neighbours: boolean;
   /** Its plugin uses `frame.settings`: fdash reads the plugin's settings for the page while it loads. */
   readonly settings: boolean;
   /** Its plugin uses `frame.drop`: files dragged from a list can be dropped on its page in a tab. */
@@ -64,6 +73,7 @@ function viewerOption(plugin: PluginDto, viewer: PluginPageDto): ViewerOption {
     page: viewer.page,
     readsFiles: plugin.permissions.fs === "read",
     renditions: (plugin.capabilities ?? []).includes(FRAME_CALL_CAPABILITIES["rendition.url"]),
+    neighbours: (plugin.capabilities ?? []).includes(FRAME_CALL_CAPABILITIES["viewer.neighbours"]),
     settings: (plugin.capabilities ?? []).includes(FRAME_CALL_CAPABILITIES["settings.get"]),
     takesFiles: (plugin.capabilities ?? []).includes("frame.drop"),
     tasks: (plugin.capabilities ?? []).includes(FRAME_CALL_CAPABILITIES["task.start"]),
@@ -200,5 +210,34 @@ export function viewersFor(plugins: readonly PluginDto[], query: ViewerQuery): V
     viewers: chosen === undefined ? ranked : [chosen, ...ranked.filter((viewer) => viewer !== chosen)],
     extension,
     chosen: chosen !== undefined,
+  };
+}
+
+/**
+ * Whether a viewer that is open opens a file, going by the file's name alone; the rule is that of {@link viewersFor}, asked
+ * once for each ending, as a folder may have 100,000 files.
+ */
+export function opensByName(
+  plugins: readonly PluginDto[],
+  viewerId: string,
+  fileTypes: FileTypeTable,
+): (name: string) => boolean {
+  const only = plugins.flatMap((plugin) => {
+    const viewers = (plugin.viewers ?? []).filter((viewer) => viewer.id === viewerId);
+    return viewers.length === 0 ? [] : [{ ...plugin, viewers }];
+  });
+  const declared = [...only.flatMap((plugin) => plugin.viewers), ...fileTypes.types].flatMap(
+    (each) => each.extensions,
+  );
+  // A MIME type goes by the last part alone.
+  const parts = Math.max(1, ...declared.map((extension) => extension.split(".").length - 1));
+  const known = new Map<string, boolean>();
+  return (name) => {
+    const ending = nameEnding(name, parts);
+    const before = known.get(ending);
+    if (before !== undefined) return before;
+    const opens = viewersFor(only, { name, input: DEFAULT_INPUT, fileTypes, choices: {} }).viewers.length > 0;
+    known.set(ending, opens);
+    return opens;
   };
 }

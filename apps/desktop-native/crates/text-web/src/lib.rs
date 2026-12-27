@@ -86,7 +86,8 @@ pub extern "C" fn output_length() -> usize {
     OUTPUT.with_borrow(String::len)
 }
 
-#[unsafe(no_mangle)]
+// Outside the module the name is that of the system on Linux.
+#[cfg_attr(target_arch = "wasm32", unsafe(no_mangle))]
 pub extern "C" fn open(place: f64, word_wrap: bool, line_numbers: bool, now: f64) {
     let options = TextOptions {
         word_wrap,

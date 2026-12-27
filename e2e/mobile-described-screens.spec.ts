@@ -60,3 +60,62 @@ test("the field over a cell stands alone, without the second line of its row", a
   await library.editor("Tracks", "Title").press("Escape");
   await expect(library.below("Tracks", "Track 0", "Artist 0")).toBeVisible();
 });
+
+/** The Library with the details of its first track over the list. */
+async function openDetails(app: FdashApp, library: DescribedScreen): Promise<void> {
+  writeScreensFile();
+  await app.openSingle();
+  await library.openOnPhone(app);
+  await library.tapRow("Tracks", "Track 0");
+  await expect(library.details("Track 0")).toBeVisible();
+}
+
+test("the phone's Back closes the details as their button does, each time they open, and then leaves the screen", async ({
+  page,
+}) => {
+  const app = new FdashApp(page);
+  const library = new DescribedScreen(page, "Library");
+  await openDetails(app, library);
+  await app.history.back();
+  await expect(library.details("Track 0")).toBeHidden();
+  await library.tapRow("Tracks", "Track 1 Artist");
+  await library.goBackFrom("Track 1");
+  await expect(library.details("Track 1")).toBeHidden();
+  await library.tapRow("Tracks", "Track 1 Artist");
+  await expect(library.details("Track 1")).toBeVisible();
+  await app.history.back();
+  await expect(library.details("Track 1")).toBeHidden();
+  await expect(library.root).toBeVisible();
+  await app.history.back();
+  await app.single.expectFolder("screens");
+});
+
+test("the phone's Back closes a menu or a dialog over the details before the details", async ({ page }) => {
+  const app = new FdashApp(page);
+  const library = new DescribedScreen(page, "Library");
+  await openDetails(app, library);
+  await app.header.openMenu();
+  await app.history.back();
+  await expect(app.header.menu).toBeHidden();
+  await expect(library.details("Track 0")).toBeVisible();
+  await app.openSettings();
+  await expect(app.settings.dialog).toBeVisible();
+  await app.history.back();
+  await expect(app.settings.dialog).toBeHidden();
+  await expect(library.details("Track 0")).toBeVisible();
+  await app.history.back();
+  await expect(library.details("Track 0")).toBeHidden();
+  await expect(library.root).toBeVisible();
+});
+
+test("the phone's Back leaves the screen at once after a reload with the details open", async ({ page }) => {
+  const app = new FdashApp(page);
+  const library = new DescribedScreen(page, "Library");
+  await openDetails(app, library);
+  await page.reload();
+  // The variables of the plugin are kept no longer than its page.
+  await expect(library.row("Tracks", "Track 0")).toBeVisible();
+  await expect(library.details("Track 0")).toBeHidden();
+  await app.history.back();
+  await app.single.expectFolder("screens");
+});

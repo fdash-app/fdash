@@ -128,6 +128,7 @@ impl Transport {
                 route,
                 query,
                 head: *method == Method::HEAD,
+                own_origin: self.origins.own_origin(&meta),
                 meta,
                 body: Some(body.boxed()),
             };

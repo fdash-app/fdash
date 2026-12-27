@@ -9,6 +9,7 @@ use super::{common, entries, jobs, manifest_contributions, page_data, plugin_set
 
 pub const FRAME_CALL_CAPABILITIES: &[(&str, &str)] = &[
     ("viewer.showing", "frame.viewer.showing"),
+    ("viewer.neighbours", "frame.viewer.neighbours"),
     ("rendition.url", "frame.renditions"),
     ("settings.get", "frame.settings"),
     ("settings.set", "frame.settings.set"),
@@ -34,6 +35,7 @@ pub static FRAME_RPC: &[FrameCall] = &[
     FrameCall { name: "openPath", params: &FRAME_OPEN_PATH_PARAMS, result: &FRAME_OPEN_PATH_RESULT, normalize_result: normalize::<FrameOpenPathResult> },
     FrameCall { name: "showMessage", params: &FRAME_SHOW_MESSAGE_PARAMS, result: &FRAME_SHOW_MESSAGE_RESULT, normalize_result: normalize::<FrameShowMessageResult> },
     FrameCall { name: "viewer.showing", params: &FRAME_VIEWER_SHOWING_PARAMS, result: &FRAME_VIEWER_SHOWING_RESULT, normalize_result: normalize::<FrameViewerShowingResult> },
+    FrameCall { name: "viewer.neighbours", params: &FRAME_VIEWER_NEIGHBOURS_PARAMS, result: &FRAME_NEIGHBOURS_SCHEMA, normalize_result: normalize::<FrameNeighbours> },
     FrameCall { name: "rendition.url", params: &FRAME_RENDITION_URL_PARAMS, result: &FRAME_RENDITION_SCHEMA, normalize_result: normalize::<FrameRendition> },
     FrameCall { name: "settings.get", params: &FRAME_SETTINGS_GET_PARAMS, result: &plugin_settings_dto::FORM_VALUES_SCHEMA, normalize_result: normalize::<plugin_settings_dto::FormValuesDto> },
     FrameCall { name: "settings.set", params: &FRAME_SETTINGS_SET_PARAMS, result: &plugin_settings_dto::FORM_VALUES_SCHEMA, normalize_result: normalize::<plugin_settings_dto::FormValuesDto> },
@@ -55,6 +57,7 @@ pub const FRAME_RPC_METHODS: &[&str] = &[
     "openPath",
     "showMessage",
     "viewer.showing",
+    "viewer.neighbours",
     "rendition.url",
     "settings.get",
     "settings.set",
@@ -129,6 +132,35 @@ FrameJobKind = FRAME_JOB_KIND_SCHEMA {
 });
 
 pub static FRAME_JOB_KIND_SCHEMA: Schema = Schema::Values(&[Literal::Text("task"), Literal::Text("plan")]);
+
+/// `FrameNeighboursSchema`.
+#[derive(Debug, Clone, PartialEq)]
+pub struct FrameNeighbours {
+    pub index: u64,
+    pub count: u64,
+    pub first: FrameFile,
+    pub previous: Option<FrameFile>,
+    pub next: Option<FrameFile>,
+    pub last: FrameFile,
+}
+
+wire_object!(FrameNeighbours = FRAME_NEIGHBOURS_SCHEMA, [], {
+    required index "index",
+    required count "count",
+    required first "first",
+    optional previous "previous",
+    optional next "next",
+    required last "last",
+});
+
+pub static FRAME_NEIGHBOURS_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
+    Field { name: "index", required: true, schema: &Schema::Number { whole: true, checks: &[NumberCheck { bound: Bound::Min, limit: 0.0, inclusive: true }] } },
+    Field { name: "count", required: true, schema: &Schema::Number { whole: true, checks: &[NumberCheck { bound: Bound::Min, limit: 0.0, inclusive: false }] } },
+    Field { name: "first", required: true, schema: &FRAME_FILE_SCHEMA },
+    Field { name: "previous", required: false, schema: &FRAME_FILE_SCHEMA },
+    Field { name: "next", required: false, schema: &FRAME_FILE_SCHEMA },
+    Field { name: "last", required: true, schema: &FRAME_FILE_SCHEMA },
+] };
 
 /// `FrameRenditionSchema`.
 #[derive(Debug, Clone, PartialEq)]
@@ -219,6 +251,7 @@ FrameToHostRpcCallMethod = FRAME_TO_HOST_RPC_CALL_METHOD_SCHEMA {
     OpenPath = "openPath",
     ShowMessage = "showMessage",
     ViewerShowing = "viewer.showing",
+    ViewerNeighbours = "viewer.neighbours",
     RenditionUrl = "rendition.url",
     SettingsGet = "settings.get",
     SettingsSet = "settings.set",
@@ -231,7 +264,7 @@ FrameToHostRpcCallMethod = FRAME_TO_HOST_RPC_CALL_METHOD_SCHEMA {
     KvList = "kv.list",
 });
 
-pub static FRAME_TO_HOST_RPC_CALL_METHOD_SCHEMA: Schema = Schema::Values(&[Literal::Text("listDirectory"), Literal::Text("stat"), Literal::Text("file.url"), Literal::Text("text.url"), Literal::Text("invokeCommand"), Literal::Text("openPath"), Literal::Text("showMessage"), Literal::Text("viewer.showing"), Literal::Text("rendition.url"), Literal::Text("settings.get"), Literal::Text("settings.set"), Literal::Text("state.save"), Literal::Text("task.start"), Literal::Text("task.cancel"), Literal::Text("kv.get"), Literal::Text("kv.set"), Literal::Text("kv.delete"), Literal::Text("kv.list")]);
+pub static FRAME_TO_HOST_RPC_CALL_METHOD_SCHEMA: Schema = Schema::Values(&[Literal::Text("listDirectory"), Literal::Text("stat"), Literal::Text("file.url"), Literal::Text("text.url"), Literal::Text("invokeCommand"), Literal::Text("openPath"), Literal::Text("showMessage"), Literal::Text("viewer.showing"), Literal::Text("viewer.neighbours"), Literal::Text("rendition.url"), Literal::Text("settings.get"), Literal::Text("settings.set"), Literal::Text("state.save"), Literal::Text("task.start"), Literal::Text("task.cancel"), Literal::Text("kv.get"), Literal::Text("kv.set"), Literal::Text("kv.delete"), Literal::Text("kv.list")]);
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct FrameToHostKey {
@@ -288,19 +321,21 @@ pub enum HostToFrame {
     Theme(HostToFrameTheme),
     ContextChanged(HostToFrameContextChanged),
     JobChanged(HostToFrameJobChanged),
+    NeighboursChanged,
     FilesDropped(HostToFrameFilesDropped),
     RpcResult(HostToFrameRpcResult),
     RpcError(HostToFrameRpcError),
     FocusEnter,
 }
 
-wire_tagged!(HostToFrame = HOST_TO_FRAME_SCHEMA, "type", [FocusEnter: HostToFrameFocusEnter], [Init: [Literal::Text("init")], Theme: [Literal::Text("theme")], ContextChanged: [Literal::Text("context.changed")], JobChanged: [Literal::Text("job.changed")], FilesDropped: [Literal::Text("files.dropped")], RpcResult: [Literal::Text("rpc.result")], RpcError: [Literal::Text("rpc.error")]]);
+wire_tagged!(HostToFrame = HOST_TO_FRAME_SCHEMA, "type", [NeighboursChanged: HostToFrameNeighboursChanged, FocusEnter: HostToFrameFocusEnter], [Init: [Literal::Text("init")], Theme: [Literal::Text("theme")], ContextChanged: [Literal::Text("context.changed")], JobChanged: [Literal::Text("job.changed")], FilesDropped: [Literal::Text("files.dropped")], RpcResult: [Literal::Text("rpc.result")], RpcError: [Literal::Text("rpc.error")]]);
 
 pub static HOST_TO_FRAME_SCHEMA: Schema = Schema::Tagged { tag: "type", options: &[
     TaggedOption { values: &[Literal::Text("init")], schema: &HOST_TO_FRAME_INIT_SCHEMA },
     TaggedOption { values: &[Literal::Text("theme")], schema: &HOST_TO_FRAME_THEME_SCHEMA },
     TaggedOption { values: &[Literal::Text("context.changed")], schema: &HOST_TO_FRAME_CONTEXT_CHANGED_SCHEMA },
     TaggedOption { values: &[Literal::Text("job.changed")], schema: &HOST_TO_FRAME_JOB_CHANGED_SCHEMA },
+    TaggedOption { values: &[Literal::Text("neighbours.changed")], schema: &HOST_TO_FRAME_NEIGHBOURS_CHANGED_SCHEMA },
     TaggedOption { values: &[Literal::Text("files.dropped")], schema: &HOST_TO_FRAME_FILES_DROPPED_SCHEMA },
     TaggedOption { values: &[Literal::Text("rpc.result")], schema: &HOST_TO_FRAME_RPC_RESULT_SCHEMA },
     TaggedOption { values: &[Literal::Text("rpc.error")], schema: &HOST_TO_FRAME_RPC_ERROR_SCHEMA },
@@ -459,6 +494,15 @@ wire_object!(HostToFrameJobChanged = HOST_TO_FRAME_JOB_CHANGED_SCHEMA, ["type" =
 pub static HOST_TO_FRAME_JOB_CHANGED_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
     Field { name: "type", required: true, schema: &Schema::Values(&[Literal::Text("job.changed")]) },
     Field { name: "job", required: true, schema: &FRAME_JOB_SCHEMA },
+] };
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct HostToFrameNeighboursChanged {}
+
+wire_empty!(HostToFrameNeighboursChanged = HOST_TO_FRAME_NEIGHBOURS_CHANGED_SCHEMA, ["type" = Literal::Text("neighbours.changed")]);
+
+pub static HOST_TO_FRAME_NEIGHBOURS_CHANGED_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
+    Field { name: "type", required: true, schema: &Schema::Values(&[Literal::Text("neighbours.changed")]) },
 ] };
 
 #[derive(Debug, Clone, PartialEq)]
@@ -733,6 +777,20 @@ pub static FRAME_VIEWER_SHOWING_PARAMS: Schema = Schema::Object { others: OtherF
 pub type FrameViewerShowingResult = ();
 
 pub static FRAME_VIEWER_SHOWING_RESULT: Schema = Schema::Null;
+
+/// `FrameViewerNeighboursParams`.
+#[derive(Debug, Clone, PartialEq)]
+pub struct FrameViewerNeighboursParams {
+    pub path: common::VfsPathDto,
+}
+
+wire_object!(FrameViewerNeighboursParams = FRAME_VIEWER_NEIGHBOURS_PARAMS, [], {
+    required path "path",
+});
+
+pub static FRAME_VIEWER_NEIGHBOURS_PARAMS: Schema = Schema::Object { others: OtherFields::Refused, fields: &[
+    Field { name: "path", required: true, schema: &common::VFS_PATH_SCHEMA },
+] };
 
 /// `FrameRenditionUrlParams`.
 #[derive(Debug, Clone, PartialEq)]

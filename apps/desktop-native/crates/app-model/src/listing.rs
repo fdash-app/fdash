@@ -42,6 +42,16 @@ pub struct Entry {
     sort_key: Box<[u8]>,
 }
 
+/// What a listing says of an entry.
+pub(crate) struct Listed {
+    pub name: EntryName,
+    pub shown: String,
+    pub kind: RowKind,
+    pub size: Option<u64>,
+    pub mtime_ms: i64,
+    pub is_hidden: bool,
+}
+
 impl Entry {
     pub fn text(&self) -> String {
         let label = self.label.as_deref().map(str::to_owned);
@@ -101,12 +111,9 @@ impl NameOrder {
             Some(name) => name_from_dto(name)?,
             None => EntryName::parse("")?,
         };
-        let shown = entry.display_name.to_string_lossy();
-        Ok(Entry {
-            sort_key: self.key(&shown),
-            label: (name.as_str() != Some(&*shown)).then(|| shown.into()),
+        Ok(self.listed(Listed {
             name,
-            secondary: None,
+            shown: entry.display_name.to_string_lossy().into_owned(),
             kind: match entry.kind {
                 EntryKind::Directory => RowKind::Directory,
                 EntryKind::File => RowKind::File,
@@ -116,8 +123,22 @@ impl NameOrder {
             size: entry.size,
             mtime_ms: entry.mtime_ms,
             is_hidden: entry.is_hidden,
+        }))
+    }
+
+    pub(crate) fn listed(&self, entry: Listed) -> Entry {
+        let Listed { name, shown, .. } = entry;
+        Entry {
+            sort_key: self.key(&shown),
+            label: (name.as_str() != Some(&*shown)).then(|| shown.into()),
+            name,
+            secondary: None,
+            kind: entry.kind,
+            size: entry.size,
+            mtime_ms: entry.mtime_ms,
+            is_hidden: entry.is_hidden,
             is_read_only: false,
-        })
+        }
     }
 
     pub fn root(&self, root: &RootDto) -> Result<Entry, DomainError> {

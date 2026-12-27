@@ -52,6 +52,30 @@ async function viewerShowing({ app, api }: Opened): Promise<void> {
   expect(await api.refused("viewer.showing", { path: at("src", "a.txt") })).toBe("PERMISSION_DENIED");
 }
 
+async function viewerNeighbours({ app, api }: Opened): Promise<void> {
+  const path = SHOWN;
+  const around = async () => {
+    const { index, count, first, previous, next, last } = await api.call("viewer.neighbours", { path });
+    const names = [first, previous, next, last].map((file) => file?.displayName);
+    return { index, count, names };
+  };
+  // Only the files of this viewer, by name as the list has them.
+  expect(await around()).toEqual({
+    index: 1,
+    count: 2,
+    names: ["other.api", "other.api", undefined, "shown.api"],
+  });
+  await app.left.sortBy("Name");
+  await api.hear("neighbours.changed");
+  expect(await around()).toEqual({
+    index: 0,
+    count: 2,
+    names: ["shown.api", undefined, "other.api", "other.api"],
+  });
+  expect(await api.refused("viewer.neighbours", { path: at("media", "missing.api") })).toBe("NOT_FOUND");
+  expect(await api.refused("viewer.neighbours", { path: at("src", "a.txt") })).toBe("PERMISSION_DENIED");
+}
+
 async function renditionUrl({ api }: Opened): Promise<void> {
   const path = at("media", "b-wide.png");
   const { url = "", edge } = await api.call("rendition.url", { path, edge: 200 });
@@ -137,6 +161,7 @@ export const CALLS: Readonly<Record<FrameRpcMethod, PageCase>> = {
   openPath: { slot: "tab", run: openPath },
   showMessage: { slot: "viewer", run: showMessage },
   "viewer.showing": { slot: "viewer", run: viewerShowing },
+  "viewer.neighbours": { slot: "viewer", run: viewerNeighbours },
   "rendition.url": { slot: "viewer", run: renditionUrl },
   "settings.get": { slot: "viewer", run: settingsGet },
   "settings.set": { slot: "viewer", run: settingsSet },

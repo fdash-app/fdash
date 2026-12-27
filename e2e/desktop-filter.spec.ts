@@ -1,9 +1,11 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { writeOrderedImages } from "./fixtures/media-files.ts";
 import { expect, test } from "./fixtures/test.ts";
 import { WORK_ROOT, writeManyFiles } from "./fixtures/work-root.ts";
 import { FdashApp } from "./pages/fdash-app.ts";
 import { FilterBar } from "./pages/filter-bar.ts";
+import { ImageViewerPage } from "./pages/image-viewer.ts";
 import { ListScrollbar } from "./pages/list-scrollbar.ts";
 import { pressWithoutCode } from "./pages/press-without-code.ts";
 import { WindowFocus } from "./pages/window-focus.ts";
@@ -300,4 +302,28 @@ test("filtering a list that was scrolled away from its cursor shows the cursor, 
   await app.press("Escape");
   await filter.expectClosed();
   await expect(await app.left.cursorRow()).toBeInViewport();
+});
+
+test("an image viewer steps only through what the filter of its list shows, and follows the filter", async ({
+  page,
+}) => {
+  writeOrderedImages();
+  const app = new FdashApp(page);
+  await app.open();
+  await app.left.goTo("/work/order");
+  await app.left.cursorTo("b.png");
+  const filter = new FilterBar(page, app.left.region);
+  await filter.typeInList("b");
+  await expect(app.left.rows).toHaveCount(1);
+  await app.left.list.press("F3");
+  const viewer = new ImageViewerPage(page);
+  // The only one: there is no place among others to tell.
+  await expect(viewer.position).toHaveText("b.png");
+  await filter.edit("png");
+  await expect(viewer.position).toHaveText("2 of 3 · b.png");
+  // The image shown keeps its place although the filter hides it now.
+  await filter.edit("c.");
+  await expect(viewer.position).toHaveText("1 of 2 · b.png");
+  await viewer.button("Next image").click();
+  await expect(viewer.position).toHaveText("c.png");
 });

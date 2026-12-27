@@ -65,10 +65,27 @@ export class PluginRepositoriesPage {
 
   /** The confirmation says all of `texts`; Install stages the change and the plugins page comes back. */
   async confirm(title: string, texts: readonly string[]): Promise<void> {
-    const dialog = this.#page.getByRole("dialog", { name: title, exact: true });
+    const dialog = this.confirmation(title);
     for (const text of texts) await expect(dialog).toContainText(text);
     await dialog.getByRole("button", { name: "Install", exact: true }).click();
     await expect(this.plugins.dialog).toBeVisible();
+  }
+
+  confirmation(title: string): Locator {
+    return this.#page.getByRole("dialog", { name: title, exact: true });
+  }
+
+  /** Cancel in the confirmation: nothing is installed. */
+  async decline(title: string): Promise<void> {
+    await this.confirmation(title).getByRole("button", { name: "Cancel", exact: true }).click();
+    await expect(this.confirmation(title)).toBeHidden();
+  }
+
+  /** The other versions of an installed plugin, on its page. */
+  async openOtherVersions(plugin: string): Promise<void> {
+    const page = this.plugins.settingsOf(plugin);
+    await page.getByRole("button", { name: "Other versions…", exact: true }).click();
+    await expect(page.getByRole("list", { name: "Versions" })).toBeVisible();
   }
 
   async openVersions(plugin: string): Promise<void> {

@@ -50,8 +50,8 @@ impl Desk {
         fs::write(media.join("a.txt"), "first\nsecond").unwrap();
         let root = Json::from(media.display().to_string()).to_text();
         let config =
-            format!("roots:\n  - id: media\n    path: {root}\ndesktop:\n  drives: false\n");
-        fs::write(folder.join("state/fdash.yaml"), config).unwrap();
+            format!("[[roots]]\nid = \"media\"\npath = {root}\n[desktop]\ndrives = false\n");
+        fs::write(folder.join("state/fdash.toml"), config).unwrap();
         let (told, events) = channel();
         let setup = CoreSetup {
             executable,
@@ -386,6 +386,34 @@ fn an_image_comes_as_renditions_of_a_real_core() {
     let image = image_body(&desk.app).unwrap();
     assert_eq!((image.zoom.as_str(), image.note), ("100 %", None));
     assert!(image.drawn.unwrap().picture.bytes.0.len() > small.0.len());
+    drop(desk);
+    fs::remove_dir_all(&folder).unwrap();
+}
+
+#[test]
+#[expect(clippy::print_stderr, reason = "says that it was skipped")]
+fn a_folder_of_several_parts_is_listed_whole() {
+    let Some(executable) = core_executable() else {
+        eprintln!("skipped: no fdash-server; build it with `pnpm build:rust` or set FDASH_SERVER");
+        return;
+    };
+    let folder = folder("parts");
+    let mut desk = Desk::new(&folder, executable);
+    let count = 9_000;
+    for number in 0..count {
+        let name = format!("media/target/{number:05}.txt");
+        fs::write(folder.join(name), "").unwrap();
+    }
+    desk.until("the root", |app| names(app) == ["media"]);
+    desk.keys(&["Enter"]);
+    desk.until("the folder", |app| names(app).len() == 3);
+    desk.keys(&["Down", "Enter"]);
+    desk.until("the files", |app| names(app).len() > 3);
+    let rows = desk.app.rows(desk.app.active_side(), 0..count + 9);
+    assert_eq!(rows.len(), count + 1);
+    for (number, row) in rows.iter().skip(1).enumerate() {
+        assert_eq!(row.text, format!("{number:05}.txt"));
+    }
     drop(desk);
     fs::remove_dir_all(&folder).unwrap();
 }

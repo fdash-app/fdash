@@ -57,6 +57,7 @@ export class TableHands {
   readonly #around: () => TableAround;
   readonly #onChange: () => void;
   #column = 0;
+  #cursorAsked = 0;
   /** The row a range begins at: where the cursor was placed or a row was selected last. */
   #from: string | undefined;
   /** A range up to a row that is not known yet; it is selected once the row comes. */
@@ -76,6 +77,14 @@ export class TableHands {
     if (table === undefined) return { at: 0, column: undefined };
     const column = hasCellCursor(this.#shapeAt(table, 0)) ? table.columns[this.#column]?.key : undefined;
     return { at: this.#at, column };
+  }
+
+  /**
+   * How often a key asked for the cursor, also where it stays (Home on the first row, a cell that is edited, a menu): the
+   * table shows it then.
+   */
+  get cursorAsked(): number {
+    return this.#cursorAsked;
   }
 
   get editor(): CellEditor | undefined {
@@ -105,7 +114,10 @@ export class TableHands {
     const step = table && tableStep(press, this.#shapeAt(table, this.#at, pageRows));
     if (table === undefined || step === undefined) return undefined;
     if (step.do === "clipboard") return { is: "clipboard" };
-    if (step.do === "menu") return { is: "mine", menuAt: this.#at };
+    if (step.do === "menu") {
+      this.#askForCursor();
+      return { is: "mine", menuAt: this.#at };
+    }
     this.#take(step, table);
     return { is: step.do === "edit" && step.composes === true ? "composes" : "mine" };
   }
@@ -273,6 +285,11 @@ export class TableHands {
     this.#onChange();
   }
 
+  #askForCursor(): void {
+    this.#cursorAsked += 1;
+    this.#onChange();
+  }
+
   #take(step: TableStep, table: Table): void {
     const at = this.#at;
     const row = this.#rows.get(at);
@@ -281,17 +298,24 @@ export class TableHands {
         this.#selectTo(step.at);
         this.#moveTo(step);
       } else this.#place(step);
+      this.#askForCursor();
       return;
     }
+    if (step.do === "show") this.#askForCursor();
     if (step.do === "all") this.#act({ type: "select", id: this.#id, selected: step.selected });
     if (row === undefined) return;
     if (step.do === "open") this.#act({ type: "open", id: this.#id, row: row.key });
     else if (step.do === "tick") {
       this.tick(at);
-      if (step.goesOn) this.#moveTo({ at: Math.min(at + 1, table.rowCount - 1), column: this.#column });
+      if (step.goesOn) {
+        this.#moveTo({ at: Math.min(at + 1, table.rowCount - 1), column: this.#column });
+        this.#askForCursor();
+      }
     } else if (step.do === "fold") this.fold(at, step.collapsed);
-    else if (step.do === "edit") this.#beginEdit(at, this.#column, step.text);
-    else if (step.do === "fill") this.#fill(row, table);
+    else if (step.do === "edit") {
+      this.#askForCursor();
+      this.#beginEdit(at, this.#column, step.text);
+    } else if (step.do === "fill") this.#fill(row, table);
   }
 
   /** The text of the cell under the cursor goes into every selected row. */

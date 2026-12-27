@@ -22,7 +22,7 @@ const manifestOf = (when) => ({
   id: "sample-screens",
   name: "Sample screens",
   version: "1.0.0",
-  api: "^0.6.1",
+  api: "^0.6.2",
   entry: { server: "server.js" },
   capabilities: { requires: ["tasks", "commands", "screens"], uses: [] },
   permissions: { fs: "read", network: [] },

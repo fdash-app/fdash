@@ -1,0 +1,158 @@
+//! A folder as it comes in parts (`GET /fs/list/parts`, ADR-0057): the columns of each part become entries, and only a
+//! listing with its end is one.
+
+use fdash_contracts::{ApiError, ListingItem, ListingItemPart};
+use fdash_domain::VfsPath;
+
+use super::{CoreFailure, CoreReply, CoreRequest};
+use crate::listing::{Entry, Listed, NameOrder, RowKind};
+use crate::path_dto::name_from_dto;
+
+pub(super) fn request(path: &VfsPath) -> CoreRequest {
+    CoreRequest::Content {
+        path: "/fs/list/parts",
+        query: vec![("path", path.to_string()), ("hidden", "true".to_owned())],
+        range: None,
+    }
+}
+
+#[derive(Debug)]
+pub(super) struct FolderParts {
+    names: NameOrder,
+    entries: Vec<Entry>,
+    is_whole: bool,
+}
+
+impl FolderParts {
+    pub fn new() -> Result<Self, CoreFailure> {
+        Ok(Self {
+            names: NameOrder::new()?,
+            entries: Vec::new(),
+            is_whole: false,
+        })
+    }
+
+    pub fn take(&mut self, item: ListingItem) -> Result<(), CoreFailure> {
+        match item {
+            // Without `known` in the question no answer is the same as another one.
+            ListingItem::Start(_) | ListingItem::Same(_) => Ok(()),
+            ListingItem::Part(part) => self.add(&part),
+            ListingItem::Error(told) => Err(CoreFailure::of(&ApiError { error: told.error })),
+            ListingItem::End(end) => {
+                self.is_whole = end.count == self.entries.len() as u64;
+                Ok(())
+            }
+        }
+    }
+
+    pub fn end(self) -> Result<CoreReply, CoreFailure> {
+        if self.is_whole {
+            return Ok(CoreReply::Entries(self.entries.into()));
+        }
+        Err(incomplete())
+    }
+
+    fn add(&mut self, part: &ListingItemPart) -> Result<(), CoreFailure> {
+        let count = part.names.len();
+        if part.kinds.len() != count || part.sizes.len() != count || part.times.len() != count {
+            return Err(incomplete());
+        }
+        self.entries.reserve(count);
+        let mut hidden = part.hidden.iter().flatten().peekable();
+        let mut shown = part.display_names.iter().flatten().peekable();
+        let columns = part.names.iter().zip(part.kinds.bytes());
+        let columns = columns.zip(part.sizes.iter().zip(&part.times));
+        // What few entries have is in the order of the entries.
+        for (at, ((name, kind), (size, time))) in (0_u64..).zip(columns) {
+            let name = name_from_dto(name).map_err(|error| error.to_string())?;
+            let shown = shown.next_if(|shown| shown.at == at);
+            self.entries.push(self.names.listed(Listed {
+                shown: match shown {
+                    Some(shown) => shown.name.to_string_lossy().into_owned(),
+                    None => name.to_string(),
+                },
+                name,
+                kind: match kind {
+                    b'd' => RowKind::Directory,
+                    b'f' => RowKind::File,
+                    b's' => RowKind::Symlink,
+                    _ => RowKind::Other,
+                },
+                size: *size,
+                mtime_ms: *time,
+                is_hidden: hidden.next_if(|hidden| **hidden == at).is_some(),
+            }));
+        }
+        Ok(())
+    }
+}
+
+/// A part of a folder must never pass for the whole.
+fn incomplete() -> CoreFailure {
+    CoreFailure::protocol("The listing of this folder is not complete.")
+}
+
+#[cfg(test)]
+mod tests {
+    use fdash_contracts::{Contract as _, Json, ListingItem};
+
+    use super::FolderParts;
+    use crate::core_call::{CoreFailure, CoreReply};
+    use crate::listing::{Entry, RowKind};
+
+    fn listed(lines: &[&str]) -> Result<Vec<Entry>, CoreFailure> {
+        let mut parts = FolderParts::new()?;
+        for line in lines {
+            parts.take(ListingItem::parse(Json::parse(line).unwrap()).unwrap())?;
+        }
+        match parts.end()? {
+            CoreReply::Entries(entries) => Ok(entries.to_vec()),
+            _ => Err(CoreFailure::default()),
+        }
+    }
+
+    const START: &str = r#"{"type":"start","path":{"rootId":"work","segments":[]}}"#;
+    const PART: &str = r#"{"type":"part","names":["a",{"bytes":"Yv8="},"c"],"kinds":"dfs","sizes":[null,5,null],"times":[1,2,3],
+        "hidden":[2],"displayNames":[{"at":1,"name":"b?"}]}"#;
+
+    #[test]
+    fn the_columns_of_the_parts_are_one_folder() {
+        let more = r#"{"type":"part","names":["d"],"kinds":"o","sizes":[0],"times":[4]}"#;
+        let end = r#"{"type":"end","count":4,"tag":"x"}"#;
+        let entries = listed(&[START, PART, more, end]).unwrap();
+        let told: Vec<_> = entries
+            .iter()
+            .map(|entry| (entry.text(), entry.kind, entry.size, entry.is_hidden))
+            .collect();
+        assert_eq!(
+            told,
+            [
+                ("a".to_owned(), RowKind::Directory, None, false),
+                ("b?".to_owned(), RowKind::File, Some(5), false),
+                ("c".to_owned(), RowKind::Symlink, None, true),
+                ("d".to_owned(), RowKind::Other, Some(0), false),
+            ]
+        );
+        assert_eq!(entries.last().map(|entry| entry.mtime_ms), Some(4));
+    }
+
+    #[test]
+    fn an_empty_folder_has_an_end_too() {
+        let end = r#"{"type":"end","count":0,"tag":"x"}"#;
+        assert_eq!(listed(&[START, end]).unwrap(), []);
+    }
+
+    #[test]
+    fn a_part_of_a_folder_is_not_the_folder() {
+        let short = r#"{"type":"end","count":4,"tag":"x"}"#;
+        let uneven = r#"{"type":"part","names":["d","e"],"kinds":"o","sizes":[0,1],"times":[4,5]}"#;
+        assert!(listed(&[START, PART]).is_err());
+        assert!(listed(&[START, PART, short]).is_err());
+        assert!(listed(&[START, uneven]).is_err());
+        let failed = r#"{"type":"error","error":{"code":"NOT_FOUND","message":"gone"}}"#;
+        assert_eq!(
+            listed(&[START, PART, failed]).unwrap_err().code,
+            "NOT_FOUND"
+        );
+    }
+}

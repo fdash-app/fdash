@@ -278,7 +278,7 @@ export const pluginRoutes = {
    * A file of an enabled plugin's pages (brief 8.7, 14.1 item 6; API 4.1.0): only below the folder
    * of a declared page or in `assets/`, only for the plugin's current version. Served with the
    * sandbox CSP, `Access-Control-Allow-Origin: *` (the page has an opaque origin) and immutable
-   * caching. Clients never build this URL themselves: `CoreClient.pluginAssetUrl`.
+   * caching, but for the page itself. Clients never build this URL themselves: `CoreClient.pluginAssetUrl`.
    */
   pluginAsset: {
     method: "GET",

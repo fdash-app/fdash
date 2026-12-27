@@ -14,7 +14,8 @@ Server side (brief 8.7, 14.1 item 6):
   scripts; a page opened directly in a tab still has an opaque origin), `nosniff`,
   `Access-Control-Allow-Origin: *` and `Cross-Origin-Resource-Policy: cross-origin` (the page's
   requests come from an opaque origin) and `Cache-Control: public, max-age=31536000, immutable`
-  (the version is in the URL). Clients never build this URL: `CoreClient.pluginAssetUrl`.
+  (the version is in the URL). The page itself is `private, no-cache` and names this server in `connect-src`: its policy
+  depends on the configuration (ADR-0003, amendment 2026-12-26). Clients never build this URL: `CoreClient.pluginAssetUrl`.
 - Capability URLs (C-33). `GET /plugins/:id/file-url?path=` (`CreateFileUrl`) answers a token for
   one file the caller may read, only for an enabled plugin whose manifest grants
   `permissions.fs: "read"`. The token is `<payload>.<HMAC-SHA256>` in base64url (`UrlSigner`
@@ -29,8 +30,8 @@ Server side (brief 8.7, 14.1 item 6):
   preflight for `Range`. A restart ends every token. The token is in the query because it carries
   the path and may be longer than a path parameter.
 - `GET /plugins` lists each plugin's `viewers` and `fileTypes` (icons sanitised by the discovery
-  with the command icon sanitiser, ADR-0026). The host offers capabilities `frame.v2` and
-  `frame.viewer.showing` (plugin API 0.4, OQ-12); `frame.v1` (frame protocol 1) is withdrawn (M5-7).
+  with the command icon sanitiser, ADR-0026). The host offers capabilities `frame.v2`,
+  `frame.viewer.showing` (plugin API 0.4, OQ-12) and `frame.viewer.neighbours` (0.6.2) among others; `frame.v1` (frame protocol 1) is withdrawn (M5-7).
 
 Web side:
 
@@ -181,15 +182,29 @@ Web side:
   without a call on an older fdash), `FrameHost` takes it only from a viewer and only for a file of
   the folder the viewer was opened in, and web-core `followShownFile` changes the file of the viewer's tab (its
   name and the frame's follow, the page stays loaded) and puts the cursor of the tab it came from on it when that tab lists it, so closing the viewer leaves the cursor there.
+- Which file comes next is fdash's answer, not the page's: the frame call `viewer.neighbours` (plugin API 0.6.2, capability
+  `frame.viewer.neighbours`) names the files around one, the first, the last, its place and the count, never the whole folder.
+  The rule is web-core only. `steppedList` (`tab-kinds/`) says whose list counts: that of the tab the viewer came from
+  while it shows the file's folder, with its sort, hidden files and narrowing; else the folder as a new tab would show it.
+  `folderView` (`listing/`) sorts it once for the panel and the viewer. `fileNeighbours` leaves out folders and files the
+  viewer does not open (`opensByName`: by the manifest, not by content) and looks the file up, so a step does not
+  go through the folder again. A file the list hides counts at the place its sort gives it, only while it is the one asked for; so does one that was
+  deleted, by the newest listing that had it (`useNeighbours` keeps that one for each viewer).
+- apps/web `useNeighbours` keeps the folders of the viewers in sight loaded. When what the answer is made of changes (order,
+  hidden files, narrowing, the files), `FrameHost` tells a page that has asked before `neighbours.changed`, and it asks again.
 - `plugins/text-viewer` is a page only (no server entry) that shows a text file of any size: [text-viewer.md](text-viewer.md).
 - `plugins/image-viewer` is a page too: each image is a `Picture` (`src/picture.ts`) drawn in one
   layout box: the ThumbHash placeholder (`src/placeholder.ts`), a rendition sized to the stage,
   the original from a capability URL when zoom needs it or at once when it is not larger
   (`src/sources.ts`); fit and zoom (`src/zoom.ts`), pointer gestures (`src/gestures.ts`: swipe,
-  drag, pinch; the picture area has `touch-action: none`), and Next and Previous among the
-  folder's images, which it lists itself through `listDirectory` (`src/siblings.ts`), with their
+  drag, pinch; the picture area has `touch-action: none`), and Next and Previous in the
+  order of `viewer.neighbours` (`src/image-steps.ts`; an fdash without it: the folder's images by name, which the page lists
+  itself through `listDirectory`, `src/siblings.ts`), with their
   renditions fetched ahead (`src/rendition-store.ts`, at most three held). fdash's dialog keeps
   the opened file's title (OQ-12).
+  An SVG file comes as plain bytes, which no browser draws, so the page reads it and gives it to the `<img>` as an SVG
+  (`src/original-url.ts`): once, up to 5 MB, and only while it is the picture shown. A picture that loaded with a size is
+  shown also when `decode()` refuses it or does not answer within 2 s; one without a size is not (`src/decoded.ts`).
 - `plugins/pdf-viewer` shows PDF documents with pdf.js (`pdfjs-dist`, bundled by Vite). The browser's
   own PDF viewer cannot run there: the page CSP has `default-src 'none'` (no `object-src` or
   `frame-src`) and the page is sandboxed. A sandboxed page cannot start a worker either (its origin
@@ -197,8 +212,36 @@ Web side:
   own), reads the document through the capability URL in ranges, and uses its JavaScript image
   decoders (`useWasm: false`: the CSP compiles no WebAssembly). Its data files (character maps,
   Foxit standard fonts, the decoders) are copied by the build to `dist/ui/pdfjs/` under the names
-  pdf.js asks for (`src/pdf-data.ts`, `vite.config.ts`). Each page is a canvas drawn when it scrolls
-  into view (`aria-busy` until drawn); no text layer, links or forms yet.
+  pdf.js asks for (`src/pdf-data.ts`, `vite.config.ts`). The files of
+  its page: `main.ts` opens the document, `controls.ts` has the buttons and keys, `pdf-view.ts` the column of pages and the
+  zoom, `pdf-page.ts` one page. No links or forms yet.
+  - A page is a `role="group"` named "Page 3", `aria-busy` until it is drawn: a canvas, hidden from screen readers unless
+    the page has no text, and the text over it. It is drawn within one height of the view and lets its canvas go beyond three.
+    Its size is that of the first page until it is read; `keepPlace` then holds the page in view where it is
+    (`overflow-anchor: none`, as Safari has no scroll anchoring).
+  - The text layer (`page-layer.ts`) is the `TextLayer` of pdf.js, made when the page is idle after drawing. It scales with
+    `--total-scale-factor` alone, so a zoom keeps it and the selection in it. The styles it needs are in the page's own style,
+    from `web/pdf_viewer.css`.
+  - Selecting (`layer-selection.ts`): while the mouse selects, an element fills each layer under its text, or the selection would
+    jump to the end of the page between two lines. Chromium from 148 on and Firefox leave the selection alone over it; in older
+    Chromium and WebKit it moves along behind the text reached (the way of pdf.js). A press beside the text starts at the
+    nearest place in it (`place-beside.ts`), found in the direction the text there is read: from right to left, or on a turned
+    page. Beside text that stands aslant the browser decides. Copying gives plain text, as the styled one is transparent.
+  - Selected pages (`selected-pages.ts`) keep their text however far away they are, and those between that were never seen are
+    read, at most 100; when that is not all, the header says so.
+  - Search looks and answers as in the text viewer (`search-panel.ts`); `search-tool.ts` joins it to the document.
+    `document-search.ts` goes through the pages from the one in view on and then counts, with a pause every 8 ms of work
+    (`pace.ts`), and ends when the query changes. The text of a page (`document-texts.ts`) is read once and kept, up
+    to 16 million characters; beyond that those used longest ago are read again. A damaged page counts as empty, and what is
+    said of the whole document says it: "1 of 4, 1 page could not be read".
+    `find-text.ts` makes the query an expression over the pieces of a page joined with line ends (`page-text.ts`): case is
+    ignored, accents are not, a space is also a line end or the end of the page, a word broken at a line end is found
+    with a hyphen there or without one, and typed quotes find printed ones. Without one, as pdf.js leaves out a soft hyphen and
+    Chinese and Japanese have none; so "foobar" also finds a line that ends in "foo" before one that begins with "bar", which
+    is accepted. Not found: what goes over the end of a page, and text in pictures.
+  - Matches (`found-marks.ts`) are custom highlights (`found`, `current`) in the text layer, which is made at once for the page
+    of the current match and let go when another one is shown, unless the page is near the view or selected. Like the selection
+    they have a colour of their own (`--paper-mark`), the same in both themes, as the paper is white in both. Closing "Find" selects that match.
 
 File types and icons (OQ-7):
 

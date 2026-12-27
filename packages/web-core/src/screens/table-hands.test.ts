@@ -6,15 +6,15 @@ import { TableHands } from "./table-hands.ts";
 const ROOM = { isNarrow: false, away: new Map() };
 
 /** The keys and what they lead to are shared cases: packages/contracts/screens/user-interface/table-hands.json. */
-function songs() {
+function songs(more: { readonly selection?: "rows" } = {}) {
   const said: ScreenMessage[] = [];
   const session = new ScreenSession(
     (message) => said.push({ ...message, n: said.length + 1 }),
     () => undefined,
   );
-  const table = { type: "table", id: "0", label: "Songs", rowCount: 1 } as const;
+  const table = { type: "table", id: "0", label: "Songs", rowCount: 1, ...more } as const;
   const columns = [{ key: "Title", title: "Title", editable: true as const }];
-  const rows = [{ key: "a", cells: ["A"] }];
+  const rows = [{ key: "a", cells: ["A"], ...(more.selection && { selected: false }) }];
   session.update({
     version: 1,
     answers: 0,
@@ -61,4 +61,69 @@ it("tells what was typed into a table that went away", () => {
   });
   hands.leave();
   expect(session.view.notices).toEqual([{ n: 1, kind: "notStored", label: "Title", text: "B" }]);
+});
+
+it("counts the keys that ask for the cursor, also where it stays, so the table shows it", () => {
+  const { hands } = songs();
+  const press = (key: string) => hands.key({ ...ENTER, key }, 10);
+  for (const [times, key] of ["Home", "End", "ArrowUp", "ArrowDown", "PageUp", "PageDown"].entries()) {
+    press(key);
+    expect(hands.cursorAsked).toBe(times + 1);
+  }
+  hands.press(0, "Title", { ctrl: false, shift: false });
+  expect(hands.cursorAsked).toBe(6);
+});
+
+it("asks for the cursor for a cell that is edited and for the menu of a row", () => {
+  const { hands } = songs();
+  hands.key(ENTER, 10);
+  expect(hands.cursorAsked).toBe(1);
+  hands.endEdit("escape");
+  hands.key({ ...ENTER, key: "x" }, 10);
+  expect(hands.cursorAsked).toBe(2);
+  hands.endEdit("escape");
+  hands.key({ ...ENTER, key: "ContextMenu" }, 10);
+  expect(hands.cursorAsked).toBe(3);
+  // A double-click is where the cell is.
+  hands.open(0, "Title");
+  expect(hands.cursorAsked).toBe(3);
+});
+
+it("shows the row under the cursor when it is not known, before anything is done to it", () => {
+  const { said, session, hands } = songs({ selection: "rows" });
+  const rows = [{ key: "b", cells: ["B"], selected: false }];
+  // Scrolled far away: the plugin tells of the rows in view alone.
+  session.update({
+    version: 2,
+    answers: 0,
+    elements: [
+      {
+        type: "table",
+        id: "0",
+        label: "Songs",
+        rowCount: 5_000,
+        selection: "rows",
+        columns: [{ key: "Title", title: "Title", editable: true }],
+      },
+    ],
+  });
+  session.cursorTo("0", 0);
+  session.showRows("0", 3_000, 3_020);
+  session.update({ version: 3, answers: said.length, rows: [{ table: "0", from: 3_000, rows }] });
+  expect(session.view.screen.rows.get("0")?.has(0)).toBe(false);
+  for (const [times, key] of ["Enter", "F2", "Insert"].entries()) {
+    expect(hands.key({ ...ENTER, key }, 10)).toEqual({ is: "mine" });
+    expect(hands.cursorAsked).toBe(times + 1);
+    expect(hands.editor).toBeUndefined();
+  }
+  expect(said.some(({ type }) => type === "select" || type === "open")).toBe(false);
+});
+
+it("asks for the cursor when a tick goes on to the next row, also from the last one", () => {
+  const { said, hands } = songs({ selection: "rows" });
+  hands.key({ ...ENTER, key: "Insert" }, 10);
+  expect(said).toMatchObject([{ type: "select" }]);
+  expect(hands.cursorAsked).toBe(1);
+  hands.key({ ...ENTER, key: " " }, 10);
+  expect(hands.cursorAsked).toBe(1);
 });

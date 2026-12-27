@@ -105,14 +105,19 @@ export class PluginsPage {
   /** Stages the plugin's removal on its page, keeping or deleting its data, and goes back to the list. */
   async remove(name: string, deleteData: boolean): Promise<void> {
     await this.openSettings(name);
-    await this.settingsOf(name).getByRole("button", { name: "Remove…" }).click();
-    const ask = this.#page.getByRole("dialog", { name: `Remove ${name}?` });
+    const ask = await this.askRemoval(name);
     await ask
       .getByRole("checkbox", { name: "Also delete its settings and stored data" })
       .setChecked(deleteData);
     await ask.getByRole("button", { name: "Remove", exact: true }).click();
     await expect(this.settingsOf(name)).toContainText("Removed after restart");
     await this.leaveSettings(name);
+  }
+
+  /** "Remove…" on the open page of a plugin: the question that follows. */
+  async askRemoval(name: string): Promise<Locator> {
+    await this.settingsOf(name).getByRole("button", { name: "Remove…" }).click();
+    return this.#page.getByRole("dialog", { name: `Remove ${name}?` });
   }
 
   /** The page of a listed plugin, with its settings. */

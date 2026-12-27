@@ -5,6 +5,8 @@ import {
   type FrameRendition,
   fileAccess,
 } from "@fdash-app/plugin-sdk/web";
+import { decoded } from "./decoded.ts";
+import { SvgTooLarge, withOriginalUrl } from "./original-url.ts";
 import { decodePlaceholder, placeholderSize } from "./placeholder.ts";
 import type { RenditionStore } from "./rendition-store.ts";
 import {
@@ -25,8 +27,8 @@ export type Shown = Pick<FrameFile, "path" | "displayName" | "size">;
 /** What is drawn in the picture's place now. */
 export type Drawn = "none" | "placeholder" | "rendition" | "original";
 
-/** How a load ended: drawn, gone stale (another image is shown now) or failed. */
-type Outcome = "drawn" | "stale" | "failed";
+/** How a load ended: drawn, gone stale (another image is shown now), failed or not tried, as the file is too large. */
+type Outcome = "drawn" | "stale" | "failed" | "too-large";
 
 export interface PictureElements {
   readonly stage: HTMLElement;
@@ -67,6 +69,8 @@ export class Picture {
   #rendition: (Size & { readonly edge: number }) | undefined;
   /** A larger rendition or the original is on its way (the original once; a failure keeps what is drawn). */
   #upgrading = false;
+  /** Aborted once another image is shown. */
+  readonly #left = new AbortController();
 
   constructor(options: {
     readonly shown: Shown;
@@ -99,6 +103,11 @@ export class Picture {
   /** Whether `natural` is the source image's own size (so zoom percentages are true). */
   get sourceKnown(): boolean {
     return this.#sourceKnown;
+  }
+
+  /** Another image is shown now: what is still read of this one is no longer needed. */
+  leave(): void {
+    this.#left.abort();
   }
 
   /**
@@ -174,7 +183,7 @@ export class Picture {
     const decoding = new Image();
     decoding.src = offer.url;
     try {
-      await decoding.decode();
+      await decoded(decoding);
     } catch {
       return;
     }
@@ -217,17 +226,17 @@ export class Picture {
     const { image } = this.#elements;
     try {
       image.src = src;
-      await image.decode();
+      await decoded(image);
     } catch {
       return this.#current() ? "failed" : "stale";
     }
     if (!this.#current()) return "stale";
-    const decoded = { width: image.naturalWidth, height: image.naturalHeight };
-    this.#rendition = { ...decoded, edge: rendition.edge };
+    const drawn = { width: image.naturalWidth, height: image.naturalHeight };
+    this.#rendition = { ...drawn, edge: rendition.edge };
     const known = this.#sourceKnown ? this.#natural : undefined;
-    const source = sourceAfterRendition(known, decoded, rendition.edge);
+    const source = sourceAfterRendition(known, drawn, rendition.edge);
     if (source === undefined) {
-      this.#natural = decoded;
+      this.#natural = drawn;
       // The rendition is made now, so fdash may know the source's size: ask once more.
       void this.#askSource(rendition.edge);
     } else this.#setSource(source);
@@ -244,24 +253,22 @@ export class Picture {
 
   /**
    * The original through its capability URL. Replacing a rendition, it is decoded off screen first,
-   * so the sharper image takes the softer one's place at once; else it is drawn directly (as SVG
-   * must be: Chrome does not decode an SVG image outside the document).
+   * so the sharper image takes the softer one's place at once; else it is drawn directly.
    */
   async #drawOriginal(): Promise<Outcome> {
     const { image } = this.#elements;
     try {
-      // An element cannot see the answer's status: a failure asks fdash for a new URL, once.
-      return await this.#access.load(async (url): Promise<Outcome> => {
+      const draw = async (url: string): Promise<Outcome> => {
         if (!this.#current()) return "stale";
         const replacing = this.#drawn === "rendition";
         if (replacing) {
           const decoding = new Image();
           decoding.src = url;
-          await decoding.decode();
+          await decoded(decoding);
           if (!this.#current()) return "stale";
         }
         image.src = url;
-        await image.decode().catch((error: unknown) => {
+        await decoded(image).catch((error: unknown) => {
           if (!replacing) throw error;
         });
         if (!this.#current()) return "stale";
@@ -275,9 +282,12 @@ export class Picture {
             : before / this.#natural.width;
         this.#show("original", rebase);
         return "drawn";
-      });
-    } catch {
-      return this.#current() ? "failed" : "stale";
+      };
+      const file = { name: this.shown.displayName, access: this.#access, signal: this.#left.signal };
+      return await withOriginalUrl(file, draw);
+    } catch (error) {
+      if (!this.#current()) return "stale";
+      return error instanceof SvgTooLarge ? "too-large" : "failed";
     }
   }
 

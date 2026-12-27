@@ -70,7 +70,7 @@ describe("the rows of the settings", () => {
     expect(home.back(values)).toEqual({ homeFolder: null });
   });
 
-  it("say that the right button applies to the Total Commander mouse only", () => {
+  it("say that the right button applies only while a click moves the cursor", () => {
     const right = row("rightButton");
     expect(right.applies(values)).toBe(true);
     expect(right.applies({ ...values, mouseSelection: "standard" })).toBe(false);

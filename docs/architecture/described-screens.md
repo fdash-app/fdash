@@ -73,7 +73,8 @@ These are in the shared cases. Reading them is the quickest way to begin another
   the same field of the record that the answer shows. The whole rule, with who tells what is lost and what happens when a session, a tab or the
   page ends, is [Who owns a typed text](described-screens-notation.md#who-owns-a-typed-text). `tooling/screen-preview/src/typed-for-one-record.test.ts` checks it with
   random steps, and `typing-on-a-slow-line.test.ts` beside it at the speed of people over a line of up to a second.
-- **A dialog closes at once** when the user says so, whatever the plugin does (`dialogs.ts`), stays closed while its `onClose` is at work (`busy`), names its plugin, and gets no focus on its main button when no
+- **A dialog, and details that cover the list, close at once** when the user says so, whatever the plugin does (`closed-parts.ts`): the next key or tap is for
+  what shows then, not lost while the plugin answers. Details show again for another record, or after a later press that keeps them open. A dialog stays closed while its `onClose` is at work (`busy`), names its plugin, and gets no focus on its main button when no
   press led to it (`view.unasked`).
 - **Each element stands in one place.** A description with an element in itself, or in two places, ends the screen (`structure.ts`), and so does an
   error while drawing (`ScreenBoundary`). The rest of fdash goes on, and so it does after the page is loaded again.
@@ -91,11 +92,11 @@ These are in the shared cases. Reading them is the quickest way to begin another
 - **One main button at a time**: that of the open dialog, else of the details, else of the footer, else of the rest (`arranged`). Others with
   `style: "primary"` are drawn as usual ones.
 - **Bars and grids come from the order**: buttons that follow each other are a bar, fields that follow each other a grid (`blocksOf`).
-- **What keys do** is `tableStep`, `shortcutOf`, `numberedCards` and `buttonOfEnter`; clicks are `rowClick`: where rows are selected as in a file list
+- **What keys do** is `tableStep`, `shortcutOf`, `numberedCards` and `buttonOfEnter`; a key for a row that is not known, as it is scrolled far away, shows it first (`show`), and the next press acts; clicks are `rowClick`: where rows are selected as in a file list
   a plain click selects its row and nothing else, whatever the device setting "Mouse selection" says, and a tap leaves what was ticked. A drawing asks and does what the answer says. In a table `TableHands` does it: where a range begins, which cell is edited, paste and
   fill. An edited cell stays with its row, by the row's key.
 - **Escape** goes to the innermost: an open editor, a selection of rows, the dialog, then the details that cover the list. The details take
-  the focus when they cover the list and give it back.
+  the focus when they cover the list and give it back. The browser's Back, a phone's own, does the same as their button (`DetailsPane`, `takesBack`).
 - **The width that decides is the tab's**, not the window's, in rem, and only `room.ts` decides by it: from 64 the details stand beside the
   list, below 34 columns go to a second line and quiet texts of a footer are left out. `tableRoom` (`table-room.ts`) gives each column a least width by
   its kind and says which go when these do not fit, in any width: those marked `hide`, those marked `below`, then the others, of each the last one

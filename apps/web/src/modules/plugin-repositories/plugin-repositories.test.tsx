@@ -270,7 +270,7 @@ describe("the plugins of a repository on the plugins page", () => {
         .getAllByRole("listitem")
         .map((row) => row.textContent);
     expect(rows()).toEqual([
-      "1.1.02 KiBRelease notesInstall 1.1.0…",
+      "1.1.02 KiBRelease notesInstall",
       "1.0.0Withdrawn: It stopped at noon.",
       "0.9.02 KiB · Does not fit: it needs the plugin API ^0.1.0, this fdash has 0.6.0",
     ]);

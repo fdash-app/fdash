@@ -150,14 +150,8 @@ fn a_step_stays_in_the_folder() {
             _ => Step::Last,
         };
         let to = |value: &Vector| usize::try_from(whole(value)).unwrap();
-        let expected = expected
-            .number()
-            .filter(|index| *index >= 0.0)
-            .map(|_| to(&expected));
-        assert_eq!(
-            step_index(to(&index), to(&count), step),
-            expected,
-            "{case:?}"
-        );
+        let answer = step_index(to(&index), to(&count), step);
+        assert_eq!(answer, Some(to(&expected)), "{case:?}");
     }
+    assert_eq!(step_index(0, 0, Step::Next), None);
 }

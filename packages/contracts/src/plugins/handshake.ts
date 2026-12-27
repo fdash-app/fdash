@@ -65,6 +65,8 @@ export const PLUGIN_CAPABILITIES = [
   "plan.edit",
   // plugin API 0.6.1 (ADR-0051): fdash finds lines and searches in a text file for a page (frame call `text.url`).
   "frame.text",
+  // plugin API 0.6.2: a viewer page asks for the files before and after the one it shows (frame call `viewer.neighbours`).
+  "frame.viewer.neighbours",
 ] as const;
 
 /**

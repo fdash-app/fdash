@@ -208,11 +208,19 @@ export class CoreTraffic {
 
   /**
    * Fails the reads of file content by capability URL (`/fs/cap`, what viewer pages fetch) as a
-   * dropped connection would, until `restore` (m6-plan item 16).
+   * dropped connection would, until `restore` (m6-plan item 16); with `byte` only the reads of a part that has it.
    */
-  async dropContentReads(): Promise<{ readonly restore: () => Promise<void> }> {
+  async dropContentReads(byte?: number): Promise<{ readonly restore: () => Promise<void> }> {
     const matches = (url: URL) => url.pathname === "/api/v1/fs/cap";
-    const drop = (route: Route) => route.abort("connectionreset");
+    const drop = (route: Route) => {
+      const [begin = 0, end = Number.POSITIVE_INFINITY] = (route.request().headers().range ?? "")
+        .replace("bytes=", "")
+        .split("-")
+        .filter((part) => part !== "")
+        .map(Number);
+      const isMeant = byte === undefined || (begin <= byte && byte <= end);
+      return isMeant ? route.abort("connectionreset") : route.fallback();
+    };
     await this.#page.route(matches, drop);
     return { restore: () => this.#page.unroute(matches, drop) };
   }

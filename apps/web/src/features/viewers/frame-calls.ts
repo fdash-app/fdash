@@ -40,6 +40,8 @@ export interface FrameCallDeps {
   readonly showMessage: (level: "info" | "warning" | "error", text: string) => void;
   /** A viewer shows another file of its folder now (checked by `FrameHost`, OQ-12). */
   readonly showing: (path: VfsPathDto) => void;
+  /** The files around one of the viewer's folder (checked by `FrameHost`). */
+  readonly neighbours: (path: VfsPathDto) => Promise<FrameCallResult>;
   /** Keeps where the user is in `path`, the file the viewer shows; `undefined`: in a page with its own tab. */
   readonly saveState: (path: VfsPathDto | undefined, state: ViewState) => void;
 }
@@ -80,6 +82,7 @@ export function frameCalls(deps: FrameCallDeps): FrameCalls {
       deps.showing(path);
       return DONE;
     },
+    neighbours: deps.neighbours,
     saveState: async (path, state) => {
       deps.saveState(path, state);
       return DONE;

@@ -89,10 +89,13 @@ questions put off, cancel, resume, the list of all jobs; drag and drop between t
 ("Text viewer", "Image viewer" below); on Windows the web pages of plugins, PDF among them ("Pages of plugins");
 described screens in an example program.
 
+Folders are read by `GET /fs/list/parts` (ADR-0057) and shown when the last part is there. The app does not send `known` yet, so a
+reload of an unchanged folder transfers all of it again.
+
 Known differences from the web app: rename asks in a dialog; no clipboard for files, properties, bookmarks, settings
 pages, thumbnails, downloads and uploads; no splitter; links open as files; letter shortcuts follow
 the keyboard layout; two date styles and English texts only; an invalid name can only be put off; fields and cells of
-described screens are drawn but cannot be edited yet. Delete stays enabled in a read-only root; the core refuses it.
+described screens are drawn but cannot be edited yet; no windows of their own for tabs of plugins. Delete stays enabled in a read-only root; the core refuses it.
 
 ## Text viewer
 
@@ -136,6 +139,8 @@ file itself.
     picture until the new one is decoded, and an image that opens has the background of the lists until then;
   - no square pixels at a large zoom: GPUI has only smooth scaling, on Windows and Linux;
   - no scrollbars, and no zoom with two fingers;
+  - Next and Previous go by name and leave hidden files out, natively and in the plugin's page; the web app follows the list the
+    file was opened from. The app does not offer pages the call `viewer.neighbours`, so they list the folder themselves;
   - names are put in the same order whatever the language of the system; the web app follows that language.
 - **Needs the plugin `renditions` enabled;** the option is read from the plugin `image-viewer`.
 - **Open item:** renditions of GIF, BMP, AVIF, SVG and ICO, made by the core's plugin `renditions`. Then the web app gets
@@ -191,9 +196,10 @@ the jobs and dialogs lie over it with round corners and shadows, and a dialog di
 - **A copy that no longer fits GPUI** fails `tools/check.mjs`; cargo would only warn, and all menus over a page would be hidden.
 - **When the engine on Linux crashes** the panel offers Retry. Found on the way: WebKit's processes had inherited the socket, so the
   app did not notice.
-- **Open, Linux:** the image viewer's page says that a GIF or an SVG could not be shown. The picture is loaded, with its size, but
-  WebKitGTK 2.54.5 refuses `image.decode()` ("Decoding error."), which the plugin takes for a broken file. It would have to accept a
-  picture that is complete and has a size. The same is to be expected in the web app in such a browser, not tried.
+- **GIF and SVG on Linux are right** (2026-12-27, WebKitGTK, image viewer of `dev`): an animated GIF plays and zooms, an SVG is drawn.
+  The GIF of the earlier trial, which was not shown, was a broken file of ours; an SVG was refused because the core sends it as plain
+  bytes, and the viewer names it an SVG itself now.
+- **Find in a PDF** (viewer 1.5.0) works in the panel on Windows and Linux: the first Escape closes the search, the second the viewer.
 
 ## Run it
 
@@ -453,7 +459,7 @@ Tried so far, in a Debian 13 container without a graphics card (Mesa's lavapipe)
 | Open: a keyboard that was just plugged in | with a new virtual keyboard for each key, some first keys were lost under sway; whether by GPUI, sway or the tool was not looked into                      |
 | Pages of plugins, Wayland                 | a PDF in the panel; menu, dialog and jobs over it, clicks on and beside them, wheel, keys, F6, a second page and back, Escape; also with `FDASH_WEB_ABOVE` |
 | Pages of plugins, X11 (Xvfb)              | a PDF in the panel, a dialog over it, click, key and wheel                                                                                                 |
-| Open: GIF and SVG in the page             | WebKitGTK refuses `image.decode()`, see "Pages below the drawing"                                                                                          |
+| GIF and SVG in the page                   | shown, the GIF moves (2026-12-27); see "Pages below the drawing"                                                                                           |
 | Open: the first press after the start     | the first right click of a run under sway was lost once; whether by GPUI, sway or the tool was not looked into                                             |
 
 **Two title bars.** The app asks for a window without the system's bar. The answer is the system's: sway gives a tiled window

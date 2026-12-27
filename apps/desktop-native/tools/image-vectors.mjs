@@ -31,7 +31,21 @@ const NAMES = [
   "a-b.png",
 ];
 
-function siblings({ imageSiblings, isImageName, stepIndex }) {
+/** The index a step leads to among `count` images; the ends of the folder stop it. */
+function stepped(stepTo, index, count, step) {
+  const image = (at) => (at >= 0 && at < count ? { displayName: String(at) } : undefined);
+  const around = {
+    index,
+    count,
+    first: image(0),
+    previous: image(index - 1),
+    next: image(index + 1),
+    last: image(count - 1),
+  };
+  return stepTo(around, image(index), step)?.around.index ?? index;
+}
+
+function siblings({ imageSiblings, isImageName }, { stepTo }) {
   const entries = NAMES.map((name) => ({
     path: name,
     displayName: name,
@@ -44,8 +58,10 @@ function siblings({ imageSiblings, isImageName, stepIndex }) {
     shown: ".shown.png",
     images: imageSiblings(entries, (entry) => entry.path === ".shown.png").map((entry) => entry.displayName),
     names: NAMES.map((name) => [name, isImageName(name)]),
-    steps: [0, 1, 2].flatMap((count) =>
-      [0, 1].flatMap((index) => steps.map((step) => [index, count, step, stepIndex(index, count, step)])),
+    steps: [1, 2, 3].flatMap((count) =>
+      Array.from({ length: count }, (_, index) =>
+        steps.map((step) => [index, count, step, stepped(stepTo, index, count, step)]),
+      ).flat(),
     ),
   };
 }
@@ -71,7 +87,7 @@ export async function imageVectors(load) {
   const levels = ["small", "medium", "large", "auto"];
   const kept = (zoom) => (zoom.kind === "fit" ? null : zoom.scale);
   return {
-    siblings: siblings(await inEnglish(() => from("siblings"))),
+    siblings: siblings(await inEnglish(() => from("siblings")), await from("image-steps")),
     fits: IMAGES.flatMap((image) => STAGES.map((stage) => [image, stage, scaleOf(FIT, image, stage)])),
     zooms: SCALES.map((scale) => [
       scale,

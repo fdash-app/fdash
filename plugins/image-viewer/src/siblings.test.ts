@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { imageSiblings, isImageName, stepIndex } from "./siblings.ts";
+import { imageSiblings, isImageName } from "./siblings.ts";
 
 const entry = (displayName: string, kind = "file", isHidden = false) => ({
   path: displayName,
@@ -40,16 +40,5 @@ describe("imageSiblings", () => {
       true,
       false,
     ]);
-  });
-});
-
-describe("stepIndex", () => {
-  it("steps within the folder and stops at its ends", () => {
-    expect(stepIndex(0, 3, 1)).toBe(1);
-    expect(stepIndex(2, 3, 1)).toBe(2);
-    expect(stepIndex(0, 3, -1)).toBe(0);
-    expect(stepIndex(1, 3, "last")).toBe(2);
-    expect(stepIndex(2, 3, "first")).toBe(0);
-    expect(stepIndex(0, 0, 1)).toBe(-1);
   });
 });

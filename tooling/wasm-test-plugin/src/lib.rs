@@ -10,11 +10,11 @@ wit_bindgen::generate!({
         package fdash:test-plugin;
 
         world test-plugin {
-            include fdash:plugin/base@0.6.1;
-            export fdash:plugin/commands@0.6.1;
-            export fdash:plugin/tasks@0.6.1;
-            export fdash:plugin/operations@0.6.1;
-            export fdash:plugin/screens@0.6.1;
+            include fdash:plugin/base@0.6.2;
+            export fdash:plugin/commands@0.6.2;
+            export fdash:plugin/tasks@0.6.2;
+            export fdash:plugin/operations@0.6.2;
+            export fdash:plugin/screens@0.6.2;
         }
     "#,
     path: "../../packages/contracts/wit",
@@ -66,7 +66,7 @@ fn hog() -> ! {
 
 // Imports called without waiting for them, which the bindings do not offer: the memory they share is the plugin's,
 // but the host has a copy for each call.
-#[link(wasm_import_module = "fdash:plugin/bytes@0.6.1")]
+#[link(wasm_import_module = "fdash:plugin/bytes@0.6.2")]
 unsafe extern "C" {
     #[link_name = "[async-lower]open"]
     fn begin_open(call: u32, result: *mut u8) -> i32;
@@ -99,7 +99,7 @@ fn pile_reads() -> ! {
     hang()
 }
 
-#[link(wasm_import_module = "fdash:plugin/kv@0.6.1")]
+#[link(wasm_import_module = "fdash:plugin/kv@0.6.2")]
 unsafe extern "C" {
     #[link_name = "[async-lower]get"]
     fn begin_get(call: u32, scope: u32, key: *const u8, length: usize, result: *mut u8) -> i32;
@@ -247,7 +247,7 @@ fn report(title: Option<&str>, columns: &[(&str, &str, ColumnKind)], rows: Value
 
 impl lifecycle::Guest for Plugin {
     async fn hello(_hello: HostHello) -> Result<HelloReply, PluginError> {
-        Ok(HelloReply { api_version: "0.6.1".into(), requires: vec![], uses: vec![] })
+        Ok(HelloReply { api_version: "0.6.2".into(), requires: vec![], uses: vec![] })
     }
 
     async fn activate(_activation: Activation) -> Result<(), PluginError> {

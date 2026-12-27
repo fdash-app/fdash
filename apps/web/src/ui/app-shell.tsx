@@ -64,6 +64,7 @@ export function AppShell({
       noPanels: null,
       isAttended,
       rowsOfTab: shellState.rowsOfTab,
+      lists: { collator, tabDefaults, narrowing: modules.narrowing },
       startTask,
       jobs: data.knownJobs,
     },
