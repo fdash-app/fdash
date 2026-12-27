@@ -7,6 +7,8 @@ break things, which "Breaking changes" then names first; a new patch version (0.
 
 ## Unreleased
 
+## 0.12.1 - 2026-12-27
+
 ### Fixed
 
 - Installing a plugin and other buttons that send nothing but the request itself (removing or enabling a plugin, stopping a job) work behind reverse proxies that announce a body and then send none, as Zoraxy does. fdash refused such requests as "Malformed request".
