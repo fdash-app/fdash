@@ -415,6 +415,13 @@ apps/web tests import. A test builds a `BrowseContext` (or a wider command conte
 context gets its default in one place; `tooling/architecture/src/browse-context-fixtures.test.ts`
 fails on a context built by hand in a test.
 
+## The text viewer in two forms
+
+While the trial of ADR-0058 lasts, the end-to-end tests of the viewers hold for the page of the plugin and for text that fdash draws itself:
+`FDASH_E2E_SHARED_TEXT=1 pnpm test:e2e desktop-large-text desktop-viewers ...` runs the second form. CI runs only the first. What a frame has to
+do (stay loaded, be sandboxed) is tested with the image viewer. The logic has its tests in `rust/shared/text-model/tests`, run by `pnpm check:rust`, and its
+WebAssembly module in `text-logic.process.test.ts`.
+
 ## Described screens
 
 A screen that a plugin describes (ADR-0050, [Described screens](architecture/described-screens.md)) is tested at each layer:

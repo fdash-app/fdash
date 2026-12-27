@@ -3,7 +3,8 @@
 The trial behind [ADR-0058](../adr/0058-one-logic-for-the-web-and-the-native-app.md), on the branch `proto/shared-viewer-logic` (from the
 native prototype, not from `dev`), 2026-12-26 and 2026-12-27. It is not meant to be merged as it is.
 
-**Result: yes, in the form "places in the file".** The gain is one place for each rule, not fewer lines.
+**Result: yes, in the form "places in the file", because the native app stays** (the owner, 2026-12-27). The gain is one logic for two apps,
+not fewer lines: about 5 % fewer. The alternative and its costs are compared in the ADR.
 
 ## What was there twice
 
@@ -22,7 +23,7 @@ native prototype, not from `dev`), 2026-12-26 and 2026-12-27. It is not meant to
 | Wrapping                                        | the browser, with the widths of the real fonts | columns of one fixed font, widths from Unicode |
 | Screen reader                                   | the text                                       | header and status only                         |
 
-The trial keeps the native answers for the first read, select all and sizes; the timeout is in its web part and the guard in the shared logic.
+The trial keeps the native answers for select all and sizes, and the page's for the first read; the timeout is in its web part and the guard in the shared logic.
 
 ## The three forms
 
@@ -46,8 +47,8 @@ jump, mark beside its word: the renderer, `text-lines.ts` and `text-drawing.ts` 
 with heights a jump could come from either side.
 
 **Is it worth it against two viewers?** Yes, but not by a wide margin for texts alone, which are finished on both sides. It pays with
-every rule that changes later, and because images, screens and the rest of the app would follow the same way. If the native app
-were given up, there would be no reason for it.
+every rule that changes later. With one or two changes a year, two viewers held by shared cases would be simpler and good enough
+(ADR-0058, "The alternative, compared").
 
 ## Lines of code
 
@@ -55,23 +56,24 @@ Without blanks, comments and tests.
 
 | Text           | Before                | After                                             |
 | -------------- | --------------------- | ------------------------------------------------- |
-| Rules, in Rust | 3,646 (with wrapping) | 3,378 `text-model`, shared                        |
-| Web            | 2,928 (plugin page)   | 1,332 in the web app, 302 `text-web` (the module) |
+| Rules, in Rust | 3,646 (with wrapping) | 3,413 `text-model`, shared                        |
+| Web            | 2,928 (plugin page)   | 1,376 in the web app, 302 `text-web` (the module) |
 | Contract       |                       | 176                                               |
 | Native only    | 565 (drawing)         | 810 `text-grid`, 563 drawing, 110 words           |
-| **Together**   | **7,139**             | **6,671**                                         |
+| **Together**   | **7,139**             | **6,750**                                         |
 
 Not in it: 626 generated lines and 115 of the build script, a part of which the plugins in Rust use too. The first form of the trial
-had 6,354; the contract, the words outside the logic, the handling of a fault and the corrections below are the difference. The native side alone
-grew from 4,211 to 4,861.
+had 6,354; the contract, the words outside the logic, the handling of a fault, the lints of the core and the corrections below are the difference.
+The native side alone grew from 4,211 to 4,896.
 
-Deleted at the end: `plugins/text-viewer/src` and `ui`. Its unit cases are in `text-model/tests` now (1,551 lines). They found three
+Deleted at the end: `plugins/text-viewer/src` and `ui`. Its unit cases are in `rust/shared/text-model/tests` now (1,532 lines). They found three
 faults in the Rust code: an overflow in following a file that starts anew, silence after ten failed reads while following, and "Go to
 line" behind the known end of a file that had grown. The manifest stays.
 
-**Images (estimate, not built):** 981 lines in the plugin and 1,043 in `app-model` today, 326 of native drawing. What to ask for, siblings, zoom steps,
+**Images stay as they are.** A closer look at them (2026-12-27) found that sharing pays too little; it is decided anew once texts have shipped.
+The estimate from here: 981 lines in the plugin and 1,043 in `app-model` today, 326 of native drawing. What to ask for, siblings, zoom steps,
 buttons and loading would be shared, about 600 to 700 lines; drag, pinch and drawing stay with each renderer. The saving is a few hundred lines at
-most, so images come second and only if the text side proves itself.
+most.
 
 ## Wrapping, fonts and scripts
 
@@ -87,53 +89,47 @@ characters of the fixed font. With the browser as the only judge none of it matt
 
 ## Measured
 
-Five alternating rounds, medians, headless Chromium, release core, Ryzen 7 9800X3D. **The machine was not quiet:** builds of other
-agents kept the processor between 46 and 100 % for most of the time, so small differences mean nothing. "Page" is the plugin page of today,
-"places" the proposal; the other two forms are for comparison.
+Five alternating rounds of the page of today and the proposal ("places"), medians, headless Chromium, release core, Ryzen 7 9800X3D, 2026-12-27.
+Little else ran at the beginning; later other agents kept the processor between 17 and 77 %, so differences of a few milliseconds mean nothing.
 
 **Desktop**
 
-| File                 | Form    | First opening | Later openings | Memory of the browser's page processes | Page Down to the frame |
-| -------------------- | ------- | ------------- | -------------- | -------------------------------------- | ---------------------- |
-| 1 KB                 | page    | 103 ms        | 73 ms          | 69 MB                                  |                        |
-|                      | places  | 86 ms         | 61 ms          | 69 MB                                  |                        |
-|                      | heights | 81 ms         | 61 ms          | 69 MB                                  |                        |
-|                      | columns | 89 ms         | 61 ms          | 70 MB                                  |                        |
-| 1 MB                 | page    | 276 ms        | 230 ms         | 126 MB                                 | 29 ms                  |
-|                      | places  | 132 ms        | 82 ms          | 152 MB                                 | 31 ms                  |
-|                      | heights | 122 ms        | 83 ms          | 134 MB                                 | 3 ms                   |
-|                      | columns | 165 ms        | 108 ms         | 128 MB                                 | 3 ms                   |
-| Mixed scripts, 91 KB | page    | 189 ms        | 88 ms          | 88 MB                                  | 30 ms                  |
-|                      | places  | 130 ms        | 74 ms          | 96 MB                                  | 31 ms                  |
-|                      | heights | 159 ms        | 99 ms          | 91 MB                                  | 3 ms                   |
-|                      | columns | 183 ms        | 99 ms          | 92 MB                                  | 3 ms                   |
-| 5 GB                 | page    | 128 ms        | 80 ms          | 202 MB                                 | 30 ms                  |
-|                      | places  | 124 ms        | 91 ms          | 215 MB                                 | 30 ms                  |
-|                      | heights | 106 ms        | 70 ms          | 180 MB                                 | 4 ms                   |
-|                      | columns | 121 ms        | 78 ms          | 182 MB                                 | 4 ms                   |
+| File | Form | First opening | Later openings | Memory of the browser's page processes | Page Down to the frame | Frames while scrolling, 95 % / longest |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 KB | page | 92 ms | 63 ms | 68 MB |  |  |
+|  | places | 58 ms | 62 ms | 64 MB |  |  |
+| 1 MB | page | 227 ms | 193 ms | 125 MB | 30 ms | 17.6 / 19 ms |
+|  | places | 98 ms | 67 ms | 124 MB | 32 ms | 17.6 / 19 ms |
+| Mixed scripts, 91 KB | page | 111 ms | 76 ms | 88 MB | 32 ms | 17.6 / 18 ms |
+|  | places | 119 ms | 65 ms | 85 MB | 32 ms | 17.6 / 19 ms |
+| 5 GB | page | 92 ms | 67 ms | 201 MB | 32 ms | 17.5 / 18 ms |
+|  | places | 85 ms | 69 ms | 200 MB | 32 ms | 17.7 / 23 ms |
 
 **Phone profile, processor slowed four times**
 
-| File                 | Page, first / later | Places, first / later | Heights, first / later | Memory: page / places / heights |
-| -------------------- | ------------------- | --------------------- | ---------------------- | ------------------------------- |
-| 1 KB                 | 525 / 315 ms        | 411 / 186 ms          | 358 / 195 ms           | 72 / 71 / 70 MB                 |
-| 1 MB                 | 1,552 / 1,334 ms    | 732 / 504 ms          | 794 / 503 ms           | 125 / 127 / 116 MB              |
-| Mixed scripts, 91 KB | 913 / 591 ms        | 783 / 572 ms          | 843 / 644 ms           | 84 / 89 / 88 MB                 |
-| 5 GB                 | 737 / 425 ms        | 770 / 544 ms          | 656 / 425 ms           | 82 / 93 / 82 MB                 |
+| File | Page, first / later | Places, first / later | Memory: page / places | Page, 95 % of the frames | Places, 95 % of the frames |
+| --- | --- | --- | --- | --- | --- |
+| 1 KB | 486 / 277 ms | 388 / 161 ms | 67 / 65 MB |  |  |
+| 1 MB | 1,398 / 965 ms | 440 / 337 ms | 123 / 114 MB | 18.1 ms | 18.2 ms |
+| Mixed scripts, 91 KB | 864 / 534 ms | 594 / 341 ms | 82 / 81 MB | 18.2 ms | 18.1 ms |
+| 5 GB | 516 / 328 ms | 468 / 353 ms | 78 / 84 MB | 18.1 ms | 18.1 ms |
 
-- **Page Down** in the proposal is the browser's own smooth scroll, as on the page: about 30 ms until other text is at the top. The other forms
-  jumped without a motion.
-- **Scrolling:** 95 % of the frames within 18 to 21 ms on desktop and phone in the page and the proposal. On the 5 GB file the proposal had 4 frames over 25 ms
-  in 3 s, the page none; the longest was 67 ms against 24 ms.
-- **Dragging the bar of the 5 GB file:** 95 % of the frames within 51 ms, the page 43 ms.
-- **Where it is worse than the page:** later openings of the 5 GB file (by 11 ms, on the phone profile by 119 ms), and up to 26 MB more memory for the 1 MB file.
-  The likely place is how much is loaded ahead (64 KiB or 1,000 lines on each side); nothing was tuned.
+- **Dragging the bar of the 5 GB file:** 95 % of the frames within 35 ms, the page 33 ms.
+- **What was tuned.** In the first measurement later openings of the 5 GB file took 11 ms longer than the page and dragging 48 to 51 ms. The browser
+  painted only when three blocks of up to 1,000 lines were in the document. Now each block is painted before the next is loaded, and the first text is
+  there after 47 ms instead of 82 (one run). When a text opens deep in a file, only 8 KiB of its beginning are read, as the page does.
+- **Memory.** The 152 MB for the 1 MB file of the first measurement were not seen again. After closing a text the browser kept about 7 MB more than after
+  the page (1 to 3 runs before the tuning, not in rounds): the module and its script stay for the next text.
+- **Where it is worse than the page:** on the phone profile later openings of the 5 GB file by 25 ms and its memory by 6 MB; the longest frame while
+  scrolling that file on the desktop, 23 against 18 ms.
+- **The other two forms**, measured the day before with the first version: later openings took 61 to 108 ms and Page Down 3 to 4 ms, as they jumped without
+  the smooth scroll of the browser. Neither was a reason to choose them.
 
 **Over the network**
 
 |                              | Raw              | gzip           | brotli         |
 | ---------------------------- | ---------------- | -------------- | -------------- |
-| Module of the proposal       | 259.0 KB         | 111.5 KB       | 92.2 KB        |
+| Module of the proposal       | 259.3 KB         | 111.6 KB       | 91.9 KB        |
 | Module, heights / columns    | 191.6 / 212.1 KB | 90.9 / 99.9 KB | 78.6 / 85.8 KB |
 | Its script in the web app    | 23.4 KB          | 9.0 KB         | 8.2 KB         |
 | Plugin page: script and HTML | 169.8 KB         | 51.7 KB        |                |
@@ -144,21 +140,25 @@ opened, apart from the service worker, which fetches every build file in the bac
 
 ## What works, and what does not
 
-Existing end-to-end tests of the text viewer, run against the trial through the same page objects: **64 of 76 pass** (the plugin page: 76 of 76).
-Tab with one panel and the sideways finger work now. The other 12 are not changed yet:
+The end-to-end tests of the viewers pass in both forms, through the same page objects and **under the real security header** (which allows
+WebAssembly in a commit of its own on this branch): 82 with the text drawn by fdash, 82 with the plugin's page; 2 of each form are left out in the other.
 
-- **About the frame of the plugin page** (its element, scripts, mark, address, sandbox): 6 tests, which go to a viewer that keeps a frame.
-- **They stop reads at the address the plugin uses** (`/fs/cap`): 2 tests, which have to stop the reads of the app instead.
-- **Differences decided:** select all takes the whole file (2 tests), sizes as the panel shows them, the first read is 256 KiB.
-
-They ran without the real security header (`bypassCSP`), as it does not allow WebAssembly yet.
+- **About the frame of a page** (its background, sandbox, theme before it connects, staying loaded): these tests use the image viewer now, whose page
+  keeps its frame. The assertions are the same. What the user sees of it is tested with a text too.
+- **Reads held or failed:** those of the page and those of the app itself.
+- **Markup:** `desktop-text-markup.spec.ts` (ADR-0058, "Consequences").
+- **What the user gets another way**, with the expected values of each form side by side. The lines for the changelog belong into the step that
+  switches over, as until then nobody sees it:
+  - "Select all" in the text viewer takes the whole file, not only the part that is loaded.
+  - More than 2 MiB cannot be copied at once from the text viewer, and it says so. Before, it copied the loaded part.
+  - The text viewer writes the size of a file as the file list does (566 KiB, not 566.4 KiB).
 
 Works beside that: files of 5 GB, search with count, go to line, follow, wrap, numbers, selecting and copying, light and dark, phone, a window of its
 own, retry after a failed read, the place after a reload. The accessibility tree has the group, the status, the buttons with their state and
 the text as a document. **Not tried:** a real phone, Safari and Firefox, a real screen reader, a slow network, the look of the native app (its window
 cannot be photographed in this session; its tests pass).
 
-**Needed before it can ship:** `'wasm-unsafe-eval'` in the core's `script-src`. Without it the browser refuses the module (checked).
+**Needed before it can ship:** the owner's yes to `'wasm-unsafe-eval'` in the core's `script-src`. Without it the browser refuses the module (checked).
 The core sends static files uncompressed and the service worker keeps every build file, so the module costs its raw size there.
 
 ## How a plugin describes it
@@ -190,13 +190,13 @@ and a browser has that built in (`Intl.Collator`); without it about 390 KB brotl
 
 Each leaves `dev` releasable.
 
-1. **Prepare on dev:** the header for WebAssembly, compressed static files, the build of the module in CI with its pinned tools. The crates
-   `text-model` and `text-web` go to a place both apps may depend on. Nothing changes for the user.
-2. **Finish text in the web** behind the switch: all end-to-end tests in both forms and under the real security header, a file of markup and scripts,
-   memory and later openings, Firefox and Safari, a real phone.
+1. **Prepare on dev:** the header for WebAssembly, compressed static files, the build of the module in CI. The crates are in `rust/shared/`
+   already. Nothing changes for the user.
+2. **Finish text in the web** behind the switch: Firefox and Safari, a real phone, a real screen reader. Tests under the real header, markup, memory and
+   later openings are done.
 3. **Switch over:** the manifest entry instead of the page, the page's code deleted. The native app uses the same crates already.
-4. **Images** the same way, after a look at whether step 2 was as simple as the trial says.
-5. **The elements for other plugins** (`text-view`, then `picture-view`), with an API version, when a plugin needs them.
+4. **Images:** decided anew once texts have shipped.
+5. **The elements for other plugins** (`text-view`, perhaps `picture-view`), with an API version, when a plugin needs them.
 6. **The rest of the app** area by area. Before it `app` (3,707 lines, one state machine) has to be divided, `core_call` left behind for the desktop,
    and `view` and `dialog` taught phones and touch.
 
@@ -206,3 +206,7 @@ Each leaves `dev` releasable.
 module exports `memory`, `block`, `copied`, `input`, `output_length`, `settle`, `take` and `tell`, and messages are JSON of the contract. Paths of the
 machine are removed. A copy with the names of functions, for reading a fault, is `node_modules/.cache/fdash-text-logic/named.wasm`. The module
 is not in the repository.
+
+## For later
+
+- The table of Windows-1252 is written twice in Rust: `job-runtime/src/text_scan/decoded_text.rs` and `rust/shared/text-model/src/encoding.rs`.
