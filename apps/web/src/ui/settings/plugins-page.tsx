@@ -101,7 +101,9 @@ export function PluginQuestions({ page, modules, formats }: PluginsPageProps) {
           key={staged.token}
           staged={staged}
           installed={admin.plugins.find((plugin) => plugin.id === staged.plugin.id)}
-          onConfirm={(keepData) => admin.confirm(staged, keepData)}
+          error={admin.stagedError}
+          installing={admin.installing}
+          onConfirm={(keepData) => void admin.confirm(staged, keepData)}
           onCancel={() => admin.dismiss(staged)}
         />
       ) : null}

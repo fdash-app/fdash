@@ -16,7 +16,7 @@ use futures_util::StreamExt as _;
 
 use super::gzip::{compressed, compressed_file};
 use super::incoming_body::IncomingBody;
-use super::json_body::{DEFAULT_BODY_LIMIT, Malformed, read_json};
+use super::json_body::{DEFAULT_BODY_LIMIT, read_json};
 use super::origin_guard::OriginGuard;
 use super::outgoing::to_http;
 use crate::static_files::WebApp;
@@ -98,7 +98,9 @@ impl Transport {
         if !matches!(*method, Method::GET | Method::HEAD | Method::OPTIONS) {
             self.origins.check_change(&meta)?;
         }
-        if let Some(route) = route.map_err(|_| malformed(Malformed))? {
+        if let Some(route) =
+            route.map_err(|_| invalid("Malformed request: a broken escape in its path"))?
+        {
             // Strict decoding (G42): `+` stays a plus, invalid escapes and repeated keys are refused.
             let query = decode_query(parts.uri.query().unwrap_or_default());
             let query = query.ok_or_else(|| invalid("Malformed query string"))?;
@@ -146,8 +148,13 @@ impl Transport {
         let mut request = ApiRequest::from_headers(&meta, params, query);
         if !matches!(*method, Method::GET | Method::HEAD) {
             let limit = route.body_limit_bytes.unwrap_or(DEFAULT_BODY_LIMIT);
-            let body = read_json(&meta, body, limit).await;
-            request.body = body.map_err(malformed)?;
+            request.body = match read_json(&meta, body, limit).await {
+                Ok(body) => body,
+                Err(refusal) => {
+                    let error = self.api.refuse_body(route, &refusal.to_error());
+                    return Ok(StreamResponse::error(&error));
+                }
+            };
         }
         Ok(match self.api.call(route.name, request, &meta).await {
             Ok(answer) => StreamResponse::json(answer),
@@ -158,10 +165,6 @@ impl Transport {
 
 fn invalid(message: &str) -> DomainError {
     DomainError::new(DomainErrorCode::ValidationError, message)
-}
-
-fn malformed(Malformed: Malformed) -> DomainError {
-    invalid("Malformed request")
 }
 
 /// What the identity provider may read from a request: its headers and the peer address. A header is read

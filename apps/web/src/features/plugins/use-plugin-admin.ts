@@ -1,5 +1,5 @@
 import type { PluginDto, StagedPluginDto } from "@fdash-app/contracts";
-import type { ClientResult, CoreClientError, UploadFile } from "@fdash-app/web-core";
+import { type ClientResult, type CoreClientError, errorReason, type UploadFile } from "@fdash-app/web-core";
 import { useQueryClient } from "@tanstack/react-query";
 import type { TFunction } from "i18next";
 import { useCallback, useState } from "react";
@@ -17,7 +17,8 @@ const NO_PLUGINS: readonly PluginDto[] = [];
  * once, and installs, upgrades and removals staged for the next restart. Installing is two steps:
  * the chosen package is uploaded and checked (`staged` then holds what it asks for), and only the
  * owner's confirmation stages it. A second package waits until the first is decided, so the one on the screen never
- * changes under the pointer. A failure is shown on the page (`error`).
+ * changes under the pointer. A failure is shown on the page (`error`), that of a confirmation with its question, which
+ * then stays: the core keeps the package until it expires.
  */
 export function usePluginAdmin(t: TFunction, notify: PostMessage) {
   const client = useCoreClient();
@@ -27,18 +28,26 @@ export function usePluginAdmin(t: TFunction, notify: PostMessage) {
   const ask = useCallback((checked: StagedPluginDto) => setWaiting((others) => [...others, checked]), []);
   const decided = (token: string) => setWaiting((all) => all.filter((one) => one.token !== token));
   const [uploading, setUploading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [installing, setInstalling] = useState<string | null>(null);
+  /** The last failure, with the token of the package that was not installed. */
+  const [failure, setFailure] = useState<{ readonly text: string; readonly token?: string } | null>(null);
+  const staged = waiting[0] ?? null;
+  const isOfStaged = staged !== null && failure?.token === staged.token;
 
   const failed = useCallback(
-    (cause: CoreClientError) => setError(t("plugins.adminFailed", { message: errorText(t, cause) })),
+    (cause: CoreClientError, token?: string) =>
+      setFailure({
+        text: t("plugins.adminFailed", { message: errorText(t, cause) }),
+        ...(token === undefined ? {} : { token }),
+      }),
     [t],
   );
   /** Runs a change; the list and the restart state follow (the event also reloads them). */
   const change = useCallback(
-    async <T>(call: Promise<ClientResult<T>>, done?: (value: T) => void) => {
-      setError(null);
+    async <T>(call: Promise<ClientResult<T>>, done?: (value: T) => void, refused = failed) => {
+      setFailure(null);
       const result = await call;
-      if (!result.ok) return failed(result.error);
+      if (!result.ok) return refused(result.error);
       done?.(result.value);
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: pluginsQueryKey }),
@@ -51,8 +60,12 @@ export function usePluginAdmin(t: TFunction, notify: PostMessage) {
   return {
     plugins: query.data ?? NO_PLUGINS,
     loading: query.isPending,
-    error,
-    staged: waiting[0] ?? null,
+    error: isOfStaged ? null : (failure?.text ?? null),
+    staged,
+    /** Why the package that is asked about was not installed when it was confirmed. */
+    stagedError: isOfStaged ? failure.text : null,
+    /** Whether the package that is asked about is being installed. */
+    installing: staged !== null && installing === staged.token,
     uploading,
     enable: (id: string) => void change(client.enablePlugin({ params: { id } })),
     disable: (id: string) => void change(client.disablePlugin({ params: { id } })),
@@ -67,7 +80,7 @@ export function usePluginAdmin(t: TFunction, notify: PostMessage) {
     cancelChange: (id: string) => void change(client.cancelPluginChange({ params: { id } })),
     /** Uploads the chosen package; `staged` then asks for the confirmation. */
     upload: async (file: UploadFile) => {
-      setError(null);
+      setFailure(null);
       setUploading(true);
       const result = await client.installPlugin(file);
       setUploading(false);
@@ -77,12 +90,23 @@ export function usePluginAdmin(t: TFunction, notify: PostMessage) {
     /** Asks to confirm a package that was staged in another way than `upload` (a module downloaded it). */
     ask,
     /** Installs this package, the one the owner was shown; `keepData` keeps the data of the same plugin from another source. */
-    confirm: (confirmed: StagedPluginDto, keepData: boolean) => {
-      decided(confirmed.token);
+    confirm: async (confirmed: StagedPluginDto, keepData: boolean) => {
+      const { token } = confirmed;
+      setInstalling(token);
       const query = keepData ? { query: { keepData: "true" as const } } : {};
-      void change(client.confirmPluginInstall({ params: { token: confirmed.token }, ...query }), () =>
-        notify(t("plugins.install.staged", { name: confirmed.plugin.name })),
+      await change(
+        client.confirmPluginInstall({ params: { token }, ...query }),
+        () => {
+          decided(token);
+          notify(t("plugins.install.staged", { name: confirmed.plugin.name }));
+        },
+        (cause) => {
+          // The core has discarded it: another try would fail as well.
+          if (errorReason(cause) === "NOT_FOUND") decided(token);
+          failed(cause, token);
+        },
       );
+      setInstalling((current) => (current === token ? null : current));
     },
     /** Drops the package unconfirmed (the core discards it when it expires). */
     dismiss: (refused: StagedPluginDto) => decided(refused.token),

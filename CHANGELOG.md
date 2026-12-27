@@ -25,6 +25,14 @@ break things, which "Breaking changes" then names first; a new patch version (0.
 - The text viewer calls a file binary when more than 1 % of the bytes at its start are control characters, or one is a zero byte, as fdash decides whether a file without a known ending is text. The viewer allowed 10 % before. Text in UTF-16 with a byte order mark is still text in the viewer only. A binary file keeps its encoding now, so a UTF-8 text with control characters shows its accents.
 - A file whose ending belongs to two file types, such as `.ts`, gets its thumbnail in a list when a plugin makes one for either of them.
 
+## 0.12.1 - 2026-12-27
+
+### Fixed
+
+- Installing a plugin and other buttons that send nothing but the request itself (removing or enabling a plugin, stopping a job) work behind reverse proxies that announce a body and then send none, as Zoraxy does. fdash refused such requests as "Malformed request".
+- A request that fdash cannot read is refused with the reason, such as a body without a type or one that is too large. The log has the reason too, with the method and the route.
+- When a plugin could not be installed after you confirmed it, the question stays open, says so and lets you try again. Before, you had to choose or download the package once more.
+
 ## 0.12.0 - 2026-12-27
 
 ### Breaking changes

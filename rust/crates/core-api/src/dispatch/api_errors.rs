@@ -28,6 +28,18 @@ impl ApiErrors {
         to_api_error(error, &self.os_paths)
     }
 
+    /// A request whose body the transport could not read. The path of the route is logged, not that of the request, which
+    /// may hold a token.
+    pub(crate) fn unreadable(&self, route: &Route, error: &DomainError) -> ApiError {
+        let fields = [
+            ("method", route.method.as_str().into()),
+            ("route", route.path.into()),
+            ("reason", error.message.as_str().into()),
+        ];
+        self.logger.warn("Request rejected", fields);
+        self.body(error)
+    }
+
     /// A response that does not fit its contract is a bug: logged, and answered as `PROTOCOL_ERROR`.
     pub(crate) fn mismatch(&self, route: &Route, issues: &[Issue]) -> DomainError {
         let fields = [("route", route.path.into()), ("issues", messages(issues))];

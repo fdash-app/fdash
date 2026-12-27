@@ -5,7 +5,7 @@ use std::sync::Arc;
 use fdash_application::mounts::RootResolver;
 use fdash_application::ports::{Clock, IdentityProvider, Logger, RequestMeta, TaskSpawner};
 use fdash_application::use_cases::UseCases;
-use fdash_contracts::{ApiError, RouteName, UserDataDefinition};
+use fdash_contracts::{ApiError, Route, RouteName, UserDataDefinition};
 use fdash_domain::{DomainError, DomainErrorCode, UserIdentity};
 use futures_util::FutureExt as _;
 use futures_util::future::BoxFuture;
@@ -124,6 +124,12 @@ impl CoreApi {
     /// The error body of a failure the transport detects itself (CSRF, malformed framing).
     pub fn error_body(&self, error: &DomainError) -> ApiError {
         self.0.errors.body(error)
+    }
+
+    /// The error body for a request to `route` whose body the transport could not read. It is logged: what a proxy on the
+    /// way made of a request is seen nowhere else.
+    pub fn refuse_body(&self, route: &Route, error: &DomainError) -> ApiError {
+        self.0.errors.unreadable(route, error)
     }
 
     /// Build version of the deployed application.

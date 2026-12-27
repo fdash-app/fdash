@@ -2,9 +2,12 @@ import {
   API_PREFIX,
   API_VERSION,
   API_VERSION_HEADER,
+  ApiErrorSchema,
   BUILD_VERSION_HEADER,
   CSRF_HEADER,
   MAX_PLAN_SOURCES,
+  type RouteContract,
+  routes,
 } from "@fdash-app/contracts";
 import { describe, expect, it } from "vitest";
 import { TEST_VERSION, useTestedCore } from "../harness/core.ts";
@@ -101,6 +104,33 @@ describe("requests that change something", () => {
     await refusal(await send(""), 400, "VALIDATION_ERROR");
     await refusal(await send(JSON.stringify(NEW_FOLDER), "text/plain"), 400, "VALIDATION_ERROR");
     await refusal(await change(core(), "POST", "/plans/mkdir"), 400, "VALIDATION_ERROR");
+  });
+
+  // A proxy that takes HTTP/2 does not know that no body follows, and passes the request on like this.
+  it("without a body may say that one comes in pieces, of which there are none", async () => {
+    const all: [string, RouteContract][] = Object.entries(routes);
+    const bare = all.filter(([, route]) => route.mutating && !("body" in route) && !("streaming" in route));
+    expect(bare.map(([name]) => name)).toContain("confirmPluginInstall");
+    for (const [name, { method, path }] of bare) {
+      const target = API_PREFIX + path.replace(/:\w+/g, "unknown-item-0001");
+      const plain = await rawRequest(core(), method, target, CSRF);
+      const chunked = await rawRequest(core(), method, target, { ...CSRF, "transfer-encoding": "chunked" });
+      expect([name, chunked.status, chunked.body]).toEqual([name, plain.status, plain.body]);
+    }
+  });
+
+  it("say why a body is refused before its contract is asked", async () => {
+    const reason = async (body: string, headers: Readonly<Record<string, string>>) => {
+      const sent = { ...CSRF, ...headers, "content-length": Buffer.byteLength(body) };
+      const answer = await rawRequest(core(), "POST", `${API_PREFIX}/plans/mkdir`, sent, body);
+      expect(answer.status).toBe(400);
+      const { error } = ApiErrorSchema.parse(JSON.parse(answer.body));
+      expect(error.code).toBe("VALIDATION_ERROR");
+      return error.details?.reason;
+    };
+    expect(await reason("{}", {})).toBe("noContentType");
+    expect(await reason("{}", { "content-type": "text/xml" })).toBe("contentType");
+    expect(await reason("{", { "content-type": "application/json" })).toBe("noJson");
   });
 
   it("may have 1 MiB of JSON, more only where the contract says so", async () => {
