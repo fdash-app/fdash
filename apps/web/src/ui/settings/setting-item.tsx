@@ -86,37 +86,48 @@ export function SettingItem(props: SettingItemProps) {
           },
         }),
   };
-  const single = (draw: Parameters<typeof SettingRow>[0]["children"]): ReactNode => (
-    <SettingRow {...frame}>{draw}</SettingRow>
+  const single = (
+    draw: Parameters<typeof SettingRow>[0]["children"],
+    controls: "one" | "choice" | "switch" = "one",
+  ): ReactNode => (
+    <SettingRow {...frame} controls={controls}>
+      {draw}
+    </SettingRow>
   );
   switch (control.kind) {
     case "toggle":
-      return single(({ id, "aria-describedby": about }) => (
-        <Switch
-          id={id}
-          aria-describedby={about}
-          checked={value === true}
-          disabled={!applies}
-          onCheckedChange={(on) => onChange(on)}
-        />
-      ));
+      return single(
+        ({ id, "aria-describedby": about }) => (
+          <Switch
+            id={id}
+            aria-describedby={about}
+            checked={value === true}
+            disabled={!applies}
+            onCheckedChange={(on) => onChange(on)}
+          />
+        ),
+        "switch",
+      );
     case "choice":
-      return single((attributes) => (
-        <Select
-          {...attributes}
-          className="w-full"
-          value={typeof value === "string" ? value : ""}
-          disabled={!applies}
-          onChange={(event) => onChange(event.target.value)}
-        >
-          {control.options.some((option) => option.value === value) ? null : <option value="" />}
-          {control.options.map((option) => (
-            <option key={option.value} value={option.value}>
-              {settingText(t, option.text, examples)}
-            </option>
-          ))}
-        </Select>
-      ));
+      return single(
+        (attributes) => (
+          <Select
+            {...attributes}
+            className="w-full"
+            value={typeof value === "string" ? value : ""}
+            disabled={!applies}
+            onChange={(event) => onChange(event.target.value)}
+          >
+            {control.options.some((option) => option.value === value) ? null : <option value="" />}
+            {control.options.map((option) => (
+              <option key={option.value} value={option.value}>
+                {settingText(t, option.text, examples)}
+              </option>
+            ))}
+          </Select>
+        ),
+        "choice",
+      );
     case "text":
     case "number":
     case "lines":

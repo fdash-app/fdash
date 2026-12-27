@@ -4,6 +4,7 @@ import { FdashApp } from "./pages/fdash-app.ts";
 import { PluginsPage } from "./pages/plugins-page.ts";
 import { SettingsByFinger } from "./pages/settings-by-finger.ts";
 import { SettingsValues } from "./pages/settings-values.ts";
+import { enlargeText, expectChoicesWhole } from "./pages/widths.ts";
 
 /**
  * The settings on a phone, with a finger alone (owner 2026-12-26: "possible to control on a phone too"): the way in
@@ -91,9 +92,12 @@ test("the action bar is arranged without dragging", async ({ page }) => {
   await app.single.expectFirstAction("Sort");
 });
 
-for (const [name, width, height] of [
-  ["a narrow phone", 360, 740],
-  ["a phone on its side", 740, 360],
+for (const [name, width, height, percent] of [
+  ["a narrow phone", 360, 740, 100],
+  ["the narrowest phone", 320, 640, 100],
+  ["a phone on its side", 740, 360, 100],
+  ["the narrowest phone with larger text", 320, 640, 130],
+  ["a wide phone with larger text", 412, 840, 130],
 ] as const) {
   test(`every page fits ${name}`, async ({ page }) => {
     const app = new FdashApp(page);
@@ -101,6 +105,7 @@ for (const [name, width, height] of [
     const plugins = new PluginsPage(page);
     await app.open();
     await app.resizeTo(width, height);
+    await enlargeText(page, percent);
     await app.openSettings();
     await finger.expectFitsWidth();
     for (const category of [
@@ -115,10 +120,12 @@ for (const [name, width, height] of [
     ] as const) {
       await app.settings.show(category);
       await finger.expectFitsWidth();
+      await expectChoicesWhole(app.settings.dialog, category);
       await app.settings.expectStatusOnScreen("Changes are saved at once.");
     }
     await plugins.openSettings("Image viewer");
     await finger.expectFitsWidth();
+    await expectChoicesWhole(app.settings.dialog, "Image viewer");
   });
 }
 

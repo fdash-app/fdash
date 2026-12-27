@@ -53,6 +53,7 @@ break things, which "Breaking changes" then names first; a new patch version (0.
 
 ### Fixed
 
+- On a phone, a setting whose choices are long, or that has no room because your text is larger, shows its control below its name instead of cutting the chosen value.
 - "Available" on the plugins page fits a phone and a narrow window: a long name, description or version no longer makes the page scroll sideways or pushes the buttons out of sight. In the list of versions the button says "Install", as its version stands beside it.
 - A move to another disk with checksums switched on no longer loses what you save into a file while fdash reads the copy to check it. The changed file now stays where it is, and the job says so.
 - The PDF viewer lets go of pages you have scrolled away from. A long document took more memory with every page seen, several hundred MB after 150 pages.

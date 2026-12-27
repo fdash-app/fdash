@@ -524,7 +524,8 @@
     --fd-setting-row-height: 60px;
     --fd-setting-keys-height: 48px;
     --fd-setting-reset-width: 36px;
-    --fd-setting-control-width: 156px;
+    /* 156 px, growing with the text, as the texts of the controls do. */
+    --fd-setting-control-width: calc(156rem / 14);
     --fd-plugin-row-height: 60px;
     --fd-switch-width: 44px;
     --fd-switch-height: 26px;

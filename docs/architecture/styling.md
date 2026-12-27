@@ -108,7 +108,7 @@ shadcn/ui style, all in `ui-kit`.
   their own: `SettingsFrame` (the window: categories and search beside a page, or one after the other when its own width
   is under 600 px; its size comes from the screen, never from its content; it has no `actions`, as everything is saved at
   once), `SettingRow` with `SettingSection` (text, place of the reset button, control in columns of the same width in every
-  row), `Switch` (applies at once, where a `Checkbox` is confirmed later), `SegmentedChoice` (radio buttons side by side)
+  row; a control without room beside the text, as with a long choice or larger text on a phone, goes below it), `Switch` (applies at once, where a `Checkbox` is confirmed later), `SegmentedChoice` (radio buttons side by side)
   and `Tag` (a word after a name, filled in the accent tone, only outlined in the neutral one and in the one for attention). The app's components
   (`FileList` with `FileRow`, `ActionBar`, `FunctionKeyBar`, `TabStrip`, `PathBar`, ...) are built
   from them. Apps build their UI from these, so a change is made once.

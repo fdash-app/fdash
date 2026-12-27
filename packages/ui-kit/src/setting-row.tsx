@@ -33,27 +33,41 @@ export interface SettingRowProps {
     | { readonly text: string; readonly retry?: { readonly label: string; readonly onRetry: () => void } }
     | undefined;
   /**
-   * `one`: a single control in a column of fixed width, named by the label; `several`: the row is a group named by the
-   * label, and its controls take the room they need, under the text on a narrow screen; `keys`: the same, lower and
-   * without an explanation, for long lists.
+   * `one`: a single control in a column of fixed width, named by the label; `choice`: the same for a `Select`, which
+   * gets more where its texts need it; `switch`: the same for a `Switch`, which is never below the text;
+   * `several`: the row is a group named by the label, and its controls take the room they need, under the text on a
+   * narrow screen; `keys`: the same, lower and without an explanation, for long lists.
    */
-  readonly controls?: "one" | "several" | "keys";
+  readonly controls?: "one" | "choice" | "switch" | "several" | "keys";
   readonly children: ReactNode | ((control: SettingControlProps) => ReactNode);
   /** Shown under the whole row (a question the last change raised). */
   readonly below?: ReactNode;
 }
 
-const COLUMNS = {
-  one: "grid-cols-[minmax(0,1fr)_var(--fd-setting-reset-width)_var(--fd-setting-control-width)] min-h-(--fd-setting-row-height) py-1",
+/** A single control. The text takes all the control leaves; alone on its line the control has the whole width. */
+const LINE = "flex gap-y-1 min-h-(--fd-setting-row-height) py-1";
+
+const ROWS = {
+  one: `${LINE} flex-wrap`,
+  choice: `${LINE} flex-wrap`,
+  switch: LINE,
   several:
-    "grid-cols-[minmax(0,1fr)_auto_auto] min-h-(--fd-setting-row-height) py-1 coarse:grid-cols-[minmax(0,1fr)_auto]",
-  keys: "grid-cols-[minmax(0,1fr)_var(--fd-setting-reset-width)_minmax(0,auto)] min-h-(--fd-setting-keys-height) py-0.5",
+    "grid grid-cols-[minmax(0,1fr)_auto_auto] min-h-(--fd-setting-row-height) py-1 coarse:grid-cols-[minmax(0,1fr)_auto]",
+  keys: "grid grid-cols-[minmax(0,1fr)_var(--fd-setting-reset-width)_minmax(0,auto)] min-h-(--fd-setting-keys-height) py-0.5",
+} as const;
+
+const CONTROLS = {
+  one: "grow basis-(--fd-setting-control-width)",
+  choice: "grow basis-auto min-w-(--fd-setting-control-width)",
+  switch: "basis-(--fd-setting-control-width)",
+  several: "min-w-0 flex-wrap gap-2 coarse:col-span-2 coarse:justify-start",
+  keys: "min-w-0 flex-wrap",
 } as const;
 
 /**
  * One setting (docs/progress/settings-plan.md): its name and one line of explanation at the left, the control at the
  * right, before it the place of the reset button. The rows of a page line up, as the columns have the same width in
- * all of them.
+ * all of them. A control that has no room beside the text (a long choice, larger text on a phone) goes below it.
  */
 export function SettingRow({ controls = "one", children, ...row }: SettingRowProps) {
   const id = useId();
@@ -71,7 +85,7 @@ export function SettingRow({ controls = "one", children, ...row }: SettingRowPro
     row.problem === undefined ? undefined : `${id}-problem`,
   ].filter((part) => part !== undefined);
   const describedBy = described.length === 0 ? undefined : described.join(" ");
-  const single = controls === "one";
+  const single = controls !== "several" && controls !== "keys";
   const name = <MarkedText text={row.label} found={row.found} />;
   return (
     <div
@@ -82,47 +96,43 @@ export function SettingRow({ controls = "one", children, ...row }: SettingRowPro
         ? {}
         : { role: "group", "aria-labelledby": `${id}-label`, "aria-describedby": describedBy })}
     >
-      <div className={cn("grid items-center gap-x-2", COLUMNS[controls])}>
-        <div className={cn("min-w-0", reset === undefined && "col-span-2")}>
-          <div className="flex min-w-0 items-center gap-2">
-            {single ? (
-              <label htmlFor={id} className="min-w-0 wrap-anywhere">
-                {name}
-              </label>
-            ) : (
-              <span id={`${id}-label`} className="min-w-0 wrap-anywhere">
-                {name}
-              </span>
-            )}
-            {row.mark === undefined ? null : <Tag text={row.mark} tone="accent" />}
-          </div>
-          {text === undefined ? null : (
-            <div id={`${id}-text`} className="text-sm wrap-anywhere text-muted-fg">
-              {note === undefined ? (
-                row.description
+      <div className={cn("items-center gap-x-2", ROWS[controls])}>
+        <div className={single ? "flex shrink-0 grow-99999 basis-32 items-center gap-x-2" : "contents"}>
+          <div className={cn("min-w-0 flex-1", reset === undefined && "col-span-2")}>
+            <div className="flex min-w-0 items-center gap-2">
+              {single ? (
+                <label htmlFor={id} className="min-w-0 wrap-anywhere">
+                  {name}
+                </label>
               ) : (
-                <SettingNote
-                  {...note}
-                  onSelect={onSelect === undefined ? undefined : andFocusRow(onSelect)}
-                />
+                <span id={`${id}-label`} className="min-w-0 wrap-anywhere">
+                  {name}
+                </span>
               )}
+              {row.mark === undefined ? null : <Tag text={row.mark} tone="accent" />}
+            </div>
+            {text === undefined ? null : (
+              <div id={`${id}-text`} className="text-sm wrap-anywhere text-muted-fg">
+                {note === undefined ? (
+                  row.description
+                ) : (
+                  <SettingNote
+                    {...note}
+                    onSelect={onSelect === undefined ? undefined : andFocusRow(onSelect)}
+                  />
+                )}
+              </div>
+            )}
+          </div>
+          {reset === undefined ? null : (
+            <div className={cn("flex justify-center", single && "w-(--fd-setting-reset-width) shrink-0")}>
+              <IconButton label={reset.label} variant="ghost" onClick={andFocusRow(reset.onReset)}>
+                <Icon name="undo" />
+              </IconButton>
             </div>
           )}
         </div>
-        {reset === undefined ? null : (
-          <div className="flex justify-center">
-            <IconButton label={reset.label} variant="ghost" onClick={andFocusRow(reset.onReset)}>
-              <Icon name="undo" />
-            </IconButton>
-          </div>
-        )}
-        <div
-          className={cn(
-            "flex min-w-0 items-center justify-end gap-1",
-            controls !== "one" && "flex-wrap",
-            controls === "several" && "gap-2 coarse:col-span-2 coarse:justify-start",
-          )}
-        >
+        <div className={cn("flex items-center justify-end gap-1", CONTROLS[controls])}>
           {typeof children === "function"
             ? children({
                 id,

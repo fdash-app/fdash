@@ -6,11 +6,14 @@ export interface PageResetProps extends Pick<SettingRowProps, "mark" | "note"> {
   readonly reset: { readonly text: string; readonly disabled: boolean; readonly onReset: () => void };
 }
 
-/** The top of a page that is one setting as a whole: what it is, whether the phone has its own, and the way back. */
+/**
+ * The top of a page that is one setting as a whole: what it is, whether the phone has its own, and the way back, which
+ * goes below the text where there is no room beside it.
+ */
 export function PageReset({ help, mark, note, reset }: PageResetProps) {
   return (
-    <div className="flex items-start gap-4 pt-4">
-      <div className="min-w-0 flex-1">
+    <div className="flex flex-wrap items-start gap-x-4 gap-y-2 pt-4">
+      <div className="shrink-0 grow basis-32">
         <p className="m-0 text-sm text-muted-fg">{help}</p>
         {mark === undefined && note === undefined ? null : (
           <div className="flex flex-wrap items-center gap-2 pt-1">
