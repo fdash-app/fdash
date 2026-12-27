@@ -33,6 +33,13 @@ describe("release notes", () => {
     );
   });
 
+  it("keep the lines of an example, also of one in a list", () => {
+    const example = '  ```toml\n  [[roots]]\n  id = "media"\n\n  [jobs]\n  maxConcurrent = 4\n  ```';
+    const changes = `- Write\n  this:\n\n${example}\n\n  And\n  more.\n- Two.`;
+    const notes = renderReleaseNotes({ title: "t", changes, apiVersion: "1.0.0", images: [] });
+    expect(notes).toContain(`- Write this:\n\n${example}\n\n  And more.\n- Two.\n`);
+  });
+
   it("name the embedded core of a desktop release", () => {
     const notes = renderReleaseNotes({
       title: "fdash desktop 0.1.0",

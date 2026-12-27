@@ -13,9 +13,19 @@ export interface NotesInput {
   readonly coreVersion?: string;
 }
 
-/** Joins wrapped lines: GitHub breaks the text of a release at every line end, unlike that of a file. */
+/** The code blocks of a text, also those in a list. */
+const EXAMPLE = /(^ *```[\s\S]*?^ *```$)/m;
+
+/**
+ * Joins wrapped lines: GitHub breaks the text of a release at every line end, unlike that of a file. The lines of an example
+ * stay as they are.
+ */
 function unwrapped(text: string): string {
-  return text.replace(/(?<=^(?!#).*\S)\n(?=[^\n#])(?!\s*- )\s*/gm, " ");
+  const join = (part: string) => part.replace(/(?<=^(?!#).*\S)\n(?=[^\n#])(?!\s*- )\s*/gm, " ");
+  return text
+    .split(EXAMPLE)
+    .map((part) => (EXAMPLE.test(part) ? part : join(part)))
+    .join("");
 }
 
 export function renderReleaseNotes(input: NotesInput): string {
