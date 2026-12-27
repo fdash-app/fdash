@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import type { UserSettingsSetDto } from "@fdash-app/contracts";
+import type { PluginDto, UserSettingsSetDto } from "@fdash-app/contracts";
 import { type CoreClient, type StoredUserSettings, withPatch } from "@fdash-app/web-core";
 import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
@@ -280,6 +280,47 @@ describe("the values for the phone", () => {
     fireEvent.click(screen.getByRole("button", { name: "Show" }));
     isShown("Phone");
     expect(select("Theme").getAttribute("aria-invalid")).toBe("true");
+  });
+
+  it("have the shortcuts of plugins beside those of fdash, and find them", async () => {
+    const { client, patches } = core();
+    const shortcuts = [
+      { id: "find", title: "Find a book", keys: ["F5"] },
+      { id: "next", title: "Next book", keys: [] },
+    ];
+    const shelf = {
+      ...{ id: "shelf", name: "Shelf", version: "1.0.0", status: "enabled", commands: [], uses: [] },
+      ...{ permissions: { fs: "none", network: [] }, builtIn: false },
+      screens: [{ id: "shelf.books", title: "Books", shortcuts }],
+    } as unknown as PluginDto;
+    const { go, search } = showSettings(
+      {
+        ...client,
+        listPlugins: async () => ({ ok: true, value: { plugins: [shelf], restartRequired: false } }),
+      },
+      { commands: [{ id: "entry.copy", title: "Copy" }] },
+    );
+    go("Keyboard shortcuts");
+    expect(await screen.findByRole("region", { name: "Shelf › Books" })).toBeTruthy();
+    expect(screen.getByRole("group", { name: "Find a book" }).textContent).toContain(
+      "In this screen F5 does not run Copy.",
+    );
+    const next = () => within(screen.getByRole("group", { name: "Next book" }));
+    const press = (code: string) => {
+      fireEvent.click(next().getByRole("button", { name: "Add shortcut" }));
+      fireEvent.keyDown(next().getByRole("button", { name: "Press keys…" }), { code, key: "" });
+    };
+    press("Enter");
+    expect(next().getByRole("alert").textContent).toContain("fdash keeps Enter");
+    press("KeyN");
+    await waitFor(() => expect(patches).toEqual([{ keymap: { "shortcut.shelf.books.next": ["N"] } }]));
+    show("Phone");
+    fireEvent.click(next().getByRole("button", { name: "Remove N" }));
+    await waitFor(() =>
+      expect(patches.at(-1)).toEqual({ phone: { keymap: { "shortcut.shelf.books.next": [] } } }),
+    );
+    search("books");
+    expect(screen.getAllByRole("group", { name: /book$/ })).toHaveLength(2);
   });
 
   it("have shortcuts of their own, beginning with those of Everywhere", async () => {

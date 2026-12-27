@@ -48,10 +48,18 @@ export class Description implements Describer {
   #depth = 0;
   #hasFooter = false;
 
-  constructor(parts: Parts, known: Known) {
+  /** `shortcuts`: what keys do that belong to no element. */
+  constructor(parts: Parts, known: Known, shortcuts: Readonly<Record<string, () => Handled>> = {}) {
     this.#known = known;
     const children = this.children("", parts);
-    this.add({ type: "screen", id: SCREEN_ROOT, children: [...this.#top(known.banners), ...children] });
+    const names = Object.keys(shortcuts);
+    this.add({
+      type: "screen",
+      id: SCREEN_ROOT,
+      children: [...this.#top(known.banners), ...children],
+      ...(names.length === 0 ? {} : { shortcuts: names }),
+    });
+    this.listen(SCREEN_ROOT, "shortcut", ({ name }) => shortcuts[name]?.());
   }
 
   /** The same drawing with something above it, for when a newer one could not be made. */

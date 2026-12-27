@@ -19,6 +19,13 @@ export {
   knownOverrides,
 } from "./keymap.ts";
 export { pageKeys } from "./page-keys.ts";
+export {
+  type PluginShortcut,
+  pluginShortcuts,
+  shortcutId,
+  shortcutKeymap,
+  shortcutName,
+} from "./plugin-shortcuts.ts";
 export * from "./reserved-chords.ts";
 export * from "./shortcut-editor.ts";
 export * from "./shortcut-groups.ts";

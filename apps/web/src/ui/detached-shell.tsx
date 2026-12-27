@@ -15,7 +15,6 @@ import { FrameDeskProvider } from "../features/frames/frame-desk-context.ts";
 import { FrameLayer } from "../features/frames/frame-layer.tsx";
 import { useJobActions } from "../features/jobs/use-jobs.ts";
 import { useKeyboard } from "../features/keyboard/use-keyboard.ts";
-import { useKeymap } from "../features/keyboard/use-keymap.ts";
 import { useLayout } from "../features/layout/use-layout.ts";
 import { createFormatters } from "../features/panel/format.ts";
 import { usePluginList } from "../features/plugins/use-plugin-list.ts";
@@ -43,8 +42,6 @@ export interface DetachedShellProps extends Omit<DetachedTabDeps, "shape"> {
   readonly notice: { readonly notice: DetachedNotice } | null;
 }
 
-/** The user's keys hold also for commands this window does not have: a kind of tab asks for some (`keymapOf`). */
-const EVERY_COMMAND = { get: () => true };
 /** Every job this window is told of is its own. */
 const NONE_ELSEWHERE: ReadonlySet<string> = new Set();
 
@@ -57,7 +54,7 @@ export function DetachedShell(props: DetachedShellProps) {
   const shape = useLayout(props.deviceState, platform);
   const state = useDetachedTab({ ...props, shape });
   const { t, workspace, tab, data, status, picker, desk, outcomes, jobs, corner } = state;
-  const { attach, stay, setQuestions, noPanels } = state;
+  const { attach, stay, setQuestions, noPanels, everyKey } = state;
   const { post } = status;
   const { settings, roots } = data;
   const plugins = usePluginList().data;
@@ -88,7 +85,6 @@ export function DetachedShell(props: DetachedShellProps) {
       }),
     [registry],
   );
-  const everyKey = useKeymap(settings.keymap, EVERY_COMMAND);
   const keymap = useMemo(
     () => keymapOf(everyKey, (id) => registry.get(id) !== undefined),
     [everyKey, registry],

@@ -1,4 +1,4 @@
-import type { CarriedText, CarriedTexts } from "@fdash-app/contracts";
+import type { CarriedScreen, CarriedText, CarriedTexts } from "@fdash-app/contracts";
 import type { ScreenView } from "./screen-view.ts";
 import type { Unstored } from "./unstored.ts";
 
@@ -6,6 +6,19 @@ import type { Unstored } from "./unstored.ts";
 export interface Left {
   readonly view: Pick<ScreenView, "notices">;
   unstored(): readonly Unstored[];
+}
+
+/** What the other window shows as it was here. */
+export function carriedView(session: {
+  readonly view: Pick<ScreenView, "folded" | "notices">;
+  unstored(): readonly Unstored[];
+}): Pick<CarriedScreen, "folded" | "texts" | "notices"> {
+  const { folded, notices } = session.view;
+  return {
+    folded: [...folded].map(([id, isFolded]) => ({ id, isFolded })),
+    texts: session.unstored().map(carriedText),
+    notices: [...notices],
+  };
 }
 
 /** A text that nobody stored: the plugin refused it, never heard of it as it is no number, or ended before it answered. */

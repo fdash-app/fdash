@@ -270,4 +270,14 @@ impl PluginHostOffer {
 pub struct ManifestScreen {
     pub id: String,
     pub title: WireText,
+    pub shortcuts: Vec<ManifestShortcut>,
+}
+
+/// Keys that a screen names; the user may give it others.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ManifestShortcut {
+    /// Unique in its screen.
+    pub id: String,
+    pub title: WireText,
+    pub keys: Vec<WireText>,
 }

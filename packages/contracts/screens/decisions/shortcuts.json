@@ -1,13 +1,321 @@
 {
-  "about": "What keys mean anywhere in a screen. While typing, undo and redo belong to the field.",
+  "about": "Which shortcut of a screen a press is for: `keys` are those the plugin's have in the keymap. While typing, a field keeps what it needs.",
+  "keys": {
+    "find": ["Ctrl+F", "F7"],
+    "wrap": ["Alt+Z"],
+    "next": ["N", "ArrowRight"],
+    "invert": ["*"],
+    "all": ["Ctrl+A"],
+    "start": ["Ctrl+Home"],
+    "leave": ["Escape"],
+    "letter": ["Alt+C"],
+    "sign": ["Ctrl+Alt+Q"],
+    "none": []
+  },
   "cases": [
-    { "press": { "key": "z", "ctrl": true, "shift": false }, "typing": false, "shortcut": "undo" },
-    { "press": { "key": "Z", "ctrl": true, "shift": true }, "typing": false, "shortcut": "redo" },
-    { "press": { "key": "y", "ctrl": true, "shift": false }, "typing": false, "shortcut": "redo" },
-    { "press": { "key": "Enter", "ctrl": true, "shift": false }, "typing": false, "shortcut": "done" },
-    { "press": { "key": "Enter", "ctrl": true, "shift": false }, "typing": true, "shortcut": "done" },
-    { "press": { "key": "z", "ctrl": true, "shift": false }, "typing": true, "shortcut": null },
-    { "press": { "key": "z", "ctrl": false, "shift": false }, "typing": false, "shortcut": null },
-    { "press": { "key": "Enter", "ctrl": false, "shift": false }, "typing": false, "shortcut": null }
+    {
+      "what": "undo",
+      "press": {
+        "code": "KeyZ",
+        "key": "z",
+        "ctrl": true
+      },
+      "typing": false,
+      "shortcut": "undo"
+    },
+    {
+      "what": "redo",
+      "press": {
+        "code": "KeyZ",
+        "key": "Z",
+        "ctrl": true,
+        "shift": true
+      },
+      "typing": false,
+      "shortcut": "redo"
+    },
+    {
+      "what": "the other redo",
+      "press": {
+        "code": "KeyY",
+        "key": "y",
+        "ctrl": true
+      },
+      "typing": false,
+      "shortcut": "redo"
+    },
+    {
+      "what": "undo with Cmd",
+      "press": {
+        "code": "KeyZ",
+        "key": "z",
+        "meta": true
+      },
+      "typing": false,
+      "shortcut": "undo"
+    },
+    {
+      "what": "undo is the key that types the letter",
+      "press": {
+        "code": "KeyY",
+        "key": "z",
+        "ctrl": true
+      },
+      "typing": false,
+      "shortcut": "undo"
+    },
+    {
+      "what": "undo in a field is the field's",
+      "press": {
+        "code": "KeyZ",
+        "key": "z",
+        "ctrl": true
+      },
+      "typing": true,
+      "shortcut": null
+    },
+    {
+      "what": "done",
+      "press": {
+        "code": "Enter",
+        "key": "Enter",
+        "ctrl": true
+      },
+      "typing": false,
+      "shortcut": "done"
+    },
+    {
+      "what": "done in a field",
+      "press": {
+        "code": "Enter",
+        "key": "Enter",
+        "ctrl": true
+      },
+      "typing": true,
+      "shortcut": "done"
+    },
+    {
+      "what": "Enter alone",
+      "press": {
+        "code": "Enter",
+        "key": "Enter"
+      },
+      "typing": false,
+      "shortcut": null
+    },
+    {
+      "what": "the letter alone is not undo",
+      "press": {
+        "code": "KeyZ",
+        "key": "z"
+      },
+      "typing": false,
+      "shortcut": null
+    },
+    {
+      "what": "a key of the plugin",
+      "press": {
+        "code": "KeyF",
+        "key": "f",
+        "ctrl": true
+      },
+      "typing": false,
+      "shortcut": "find"
+    },
+    {
+      "what": "its other key",
+      "press": {
+        "code": "F7",
+        "key": "F7"
+      },
+      "typing": false,
+      "shortcut": "find"
+    },
+    {
+      "what": "Ctrl and a letter reach the plugin from a field",
+      "press": {
+        "code": "KeyF",
+        "key": "f",
+        "ctrl": true
+      },
+      "typing": true,
+      "shortcut": "find"
+    },
+    {
+      "what": "so does a function key",
+      "press": {
+        "code": "F7",
+        "key": "F7"
+      },
+      "typing": true,
+      "shortcut": "find"
+    },
+    {
+      "what": "more is held than the key has",
+      "press": {
+        "code": "KeyF",
+        "key": "F",
+        "ctrl": true,
+        "shift": true
+      },
+      "typing": false,
+      "shortcut": null
+    },
+    {
+      "what": "a letter alone",
+      "press": {
+        "code": "KeyN",
+        "key": "n"
+      },
+      "typing": false,
+      "shortcut": "next"
+    },
+    {
+      "what": "a letter alone is typed in a field",
+      "press": {
+        "code": "KeyN",
+        "key": "n"
+      },
+      "typing": true,
+      "shortcut": null
+    },
+    {
+      "what": "an arrow",
+      "press": {
+        "code": "ArrowRight",
+        "key": "ArrowRight"
+      },
+      "typing": false,
+      "shortcut": "next"
+    },
+    {
+      "what": "an arrow in a field",
+      "press": {
+        "code": "ArrowRight",
+        "key": "ArrowRight"
+      },
+      "typing": true,
+      "shortcut": null
+    },
+    {
+      "what": "a sign, wherever the keyboard has it",
+      "press": {
+        "code": "Digit8",
+        "key": "*",
+        "shift": true
+      },
+      "typing": false,
+      "shortcut": "invert"
+    },
+    {
+      "what": "a sign is typed in a field",
+      "press": {
+        "code": "Digit8",
+        "key": "*",
+        "shift": true
+      },
+      "typing": true,
+      "shortcut": null
+    },
+    {
+      "what": "all of a list",
+      "press": {
+        "code": "KeyA",
+        "key": "a",
+        "ctrl": true
+      },
+      "typing": false,
+      "shortcut": "all"
+    },
+    {
+      "what": "all of the text in a field",
+      "press": {
+        "code": "KeyA",
+        "key": "a",
+        "ctrl": true
+      },
+      "typing": true,
+      "shortcut": null
+    },
+    {
+      "what": "the start of a text in a field",
+      "press": {
+        "code": "Home",
+        "key": "Home",
+        "ctrl": true
+      },
+      "typing": true,
+      "shortcut": null
+    },
+    {
+      "what": "the same outside of it",
+      "press": {
+        "code": "Home",
+        "key": "Home",
+        "ctrl": true
+      },
+      "typing": false,
+      "shortcut": "start"
+    },
+    {
+      "what": "fdash keeps Escape, whatever is set",
+      "press": {
+        "code": "Escape",
+        "key": "Escape"
+      },
+      "typing": false,
+      "shortcut": null
+    },
+    {
+      "what": "Alt and a letter in a field",
+      "press": {
+        "code": "KeyZ",
+        "key": "z",
+        "alt": true
+      },
+      "typing": true,
+      "shortcut": "wrap"
+    },
+    {
+      "what": "Option types a letter in a field",
+      "press": {
+        "code": "KeyC",
+        "key": "ç",
+        "alt": true
+      },
+      "typing": true,
+      "shortcut": null
+    },
+    {
+      "what": "Option outside of a field goes by the place of the key",
+      "press": {
+        "code": "KeyC",
+        "key": "ç",
+        "alt": true
+      },
+      "typing": false,
+      "shortcut": "letter"
+    },
+    {
+      "what": "AltGr types a sign in a field",
+      "press": {
+        "code": "KeyQ",
+        "key": "\\",
+        "ctrl": true,
+        "alt": true
+      },
+      "typing": true,
+      "shortcut": null
+    },
+    {
+      "what": "a shortcut without keys",
+      "press": {
+        "code": "KeyU",
+        "key": "u",
+        "ctrl": true
+      },
+      "typing": false,
+      "shortcut": null
+    }
   ]
 }

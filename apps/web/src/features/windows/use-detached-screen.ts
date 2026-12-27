@@ -1,5 +1,5 @@
 import type { ErrorBody, JobDto } from "@fdash-app/contracts";
-import { type OpenDialogs, type Platform, screenById } from "@fdash-app/web-core";
+import { type Keymap, type OpenDialogs, type Platform, screenById } from "@fdash-app/web-core";
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import type { useFolderPicker } from "../folder-picker/use-folder-picker.ts";
@@ -22,6 +22,7 @@ export interface DetachedScreenDeps {
   readonly jobs: readonly JobDto[];
   readonly preview: ShownPlan | null;
   readonly openDialogs: OpenDialogs;
+  readonly keymap: Keymap;
   readonly isAttended: (tabId: string) => boolean;
   readonly startTask: StartPageTask;
   readonly picker: ReturnType<typeof useFolderPicker>;
@@ -48,6 +49,7 @@ export function useDetachedScreen(deps: DetachedScreenDeps): ScreensView {
     platform,
     input: shape.input,
     splits: useKeptSplits(shape),
+    keymap: deps.keymap,
     shell: {
       locale: i18n.language,
       isAttended: deps.isAttended,

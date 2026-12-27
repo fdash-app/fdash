@@ -97,13 +97,13 @@ fn check_ids(manifest: &PluginManifestInfo, problems: &mut Vec<String>) {
         ids!(contributes, "operations", operations),
     ];
     for ids in qualified.iter().chain(&own) {
-        check_unique(ids, problems);
+        check_unique(ids.kind, ids.ids.iter().copied(), problems);
     }
 }
 
-fn check_unique(Ids { kind, ids }: &Ids<'_>, problems: &mut Vec<String>) {
+fn check_unique<'a>(kind: &str, ids: impl Iterator<Item = &'a str>, problems: &mut Vec<String>) {
     let mut seen = HashSet::new();
-    let twice = ids.iter().filter(|id| !seen.insert(**id));
+    let twice = ids.filter(|id| !seen.insert(*id));
     problems.extend(twice.map(|id| format!("{kind} id '{id}' is declared twice")));
 }
 
@@ -151,7 +151,12 @@ fn check_renditions(manifest: &PluginManifestInfo, problems: &mut Vec<String>) {
     if !names_capability(manifest, "renditions") {
         problems.push("renditions are declared without the capability renditions".to_owned());
     }
-    check_unique(&ids!(contributes, "renditions", renditions), problems);
+    let renditions = contributes.renditions.iter();
+    check_unique(
+        "renditions",
+        renditions.map(|rendition| rendition.id.as_str()),
+        problems,
+    );
 }
 
 fn check_pages(manifest: &PluginManifestInfo, problems: &mut Vec<String>) {
@@ -171,6 +176,11 @@ fn check_pages(manifest: &PluginManifestInfo, problems: &mut Vec<String>) {
     }
     if !contributes.screens.is_empty() && !names_capability(manifest, "screens") {
         problems.push("screens are declared without the capability screens".to_owned());
+    }
+    for screen in &contributes.screens {
+        let ids = screen.shortcuts.iter().map(|shortcut| shortcut.id.as_str());
+        let kind = format!("screen '{}' shortcut", screen.id);
+        check_unique(&kind, ids, problems);
     }
     for command in &contributes.commands {
         if let Some(page) = &command.page

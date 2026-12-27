@@ -13,6 +13,8 @@ export interface ShortcutCommand {
   readonly id: string;
   readonly title: string;
   readonly group?: ShortcutGroup;
+  /** A plugin's shortcut: the screen it holds in, which has a section of its own. */
+  readonly screen?: { readonly id: string; readonly title: string };
 }
 
 export interface ShortcutRow {
@@ -24,17 +26,26 @@ export interface ShortcutRow {
   /** Waiting for a key press. */
   readonly recording: boolean;
   /** Chords of this command that other commands have too (a plugin's, a stored keymap's). */
-  readonly conflicts: readonly { readonly chord: string; readonly others: readonly string[] }[];
+  readonly conflicts: readonly SharedChord[];
+  /** Chords of a plugin's shortcut that commands of fdash have, which do not hear them in its screen. */
+  readonly covers: readonly SharedChord[];
+}
+
+export interface SharedChord {
+  readonly chord: string;
+  readonly others: readonly string[];
 }
 
 export interface ShortcutSection {
-  readonly group: ShortcutGroup;
+  /** The group, or the id of the screen of a plugin. */
+  readonly id: string;
+  readonly title: { readonly group: ShortcutGroup } | { readonly screen: string };
   readonly rows: readonly ShortcutRow[];
 }
 
 /**
- * The page's sections in group order, rows sorted by title with `compare`; empty sections are left
- * out. `query` matches a title or a chord as a part (case ignored), or a whole chord written in any
+ * The page's sections in group order, then those of the plugins' screens, rows sorted by title with `compare`; empty sections
+ * are left out. `query` matches a title or a chord as a part (case ignored), or a whole chord written in any
  * modifier order (`shift+ctrl+c`).
  */
 export function shortcutSections(
@@ -43,9 +54,12 @@ export function shortcutSections(
   query: string,
   compare: (a: string, b: string) => number,
 ): readonly ShortcutSection[] {
-  const conflicts = buildKeymap(editor.bindings).conflicts;
+  const { conflicts, bound } = buildKeymap(editor.bindings);
   const matches = matcher(query);
-  const declared = new Map(commands.map((command) => [command.id, command.group]));
+  const declared = new Map(commands.map((command) => [command.id, command]));
+  const screens = new Map(
+    commands.flatMap(({ screen }) => (screen === undefined ? [] : [[screen.id, screen]])),
+  );
   const rows = commands
     .map((command): ShortcutRow => {
       const chords = editedChords(editor, command.id);
@@ -58,14 +72,32 @@ export function shortcutSections(
         conflicts: conflicts
           .filter((conflict) => conflict.commandIds.includes(command.id))
           .map(({ chord, commandIds }) => ({ chord, others: commandIds.filter((id) => id !== command.id) })),
+        covers:
+          command.screen === undefined
+            ? []
+            : chords.flatMap((chord) => {
+                const covered = bound.get(chord);
+                return covered === undefined ? [] : [{ chord, others: [covered] }];
+              }),
       };
     })
     .filter(matches)
     .sort((a, b) => compare(a.title, b.title));
-  return SHORTCUT_GROUPS.map((group) => ({
-    group,
-    rows: rows.filter((row) => shortcutGroup(row.commandId, declared.get(row.commandId)) === group),
-  })).filter((section) => section.rows.length > 0);
+  const of = (row: ShortcutRow) => declared.get(row.commandId);
+  return [
+    ...SHORTCUT_GROUPS.map((group) => ({
+      id: group,
+      title: { group },
+      rows: rows.filter(
+        (row) => of(row)?.screen === undefined && shortcutGroup(row.commandId, of(row)?.group) === group,
+      ),
+    })),
+    ...[...screens.values()].map(({ id, title }) => ({
+      id,
+      title: { screen: title },
+      rows: rows.filter((row) => of(row)?.screen?.id === id),
+    })),
+  ].filter((section) => section.rows.length > 0);
 }
 
 function matcher(query: string): (row: ShortcutRow) => boolean {

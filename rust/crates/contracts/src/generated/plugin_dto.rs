@@ -854,7 +854,7 @@ pub struct PluginDto {
     pub categories: Option<Vec<PluginCategoryDto>>,
     pub viewers: Option<Vec<PluginViewerDto>>,
     pub pages: Option<Vec<PluginPageDto>>,
-    pub screens: Option<Vec<PluginScreensItem>>,
+    pub screens: Option<Vec<PluginScreen>>,
     pub file_types: Option<Vec<PluginFileTypeDto>>,
     pub downloads: Option<Vec<PluginDownloadDto>>,
     pub has_settings: Option<bool>,
@@ -906,7 +906,7 @@ pub static PLUGIN_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped
     Field { name: "categories", required: false, schema: &Schema::List { item: &PLUGIN_CATEGORY_SCHEMA, checks: &[] } },
     Field { name: "viewers", required: false, schema: &Schema::List { item: &PLUGIN_VIEWER_SCHEMA, checks: &[] } },
     Field { name: "pages", required: false, schema: &Schema::List { item: &PLUGIN_PAGE_SCHEMA, checks: &[] } },
-    Field { name: "screens", required: false, schema: &Schema::List { item: &PLUGIN_SCREENS_ITEM_SCHEMA, checks: &[] } },
+    Field { name: "screens", required: false, schema: &Schema::List { item: &PLUGIN_SCREEN_SCHEMA, checks: &[] } },
     Field { name: "fileTypes", required: false, schema: &Schema::List { item: &PLUGIN_FILE_TYPE_SCHEMA, checks: &[] } },
     Field { name: "downloads", required: false, schema: &Schema::List { item: &PLUGIN_DOWNLOAD_SCHEMA, checks: &[] } },
     Field { name: "hasSettings", required: false, schema: &Schema::Bool },
@@ -948,22 +948,6 @@ PluginPermissionsFs = PLUGIN_PERMISSIONS_FS_SCHEMA {
 
 pub static PLUGIN_PERMISSIONS_FS_SCHEMA: Schema = Schema::Values(&[Literal::Text("none"), Literal::Text("read")]);
 
-#[derive(Debug, Clone, PartialEq)]
-pub struct PluginScreensItem {
-    pub id: WireText,
-    pub title: WireText,
-}
-
-wire_object!(PluginScreensItem = PLUGIN_SCREENS_ITEM_SCHEMA, [], {
-    required id "id",
-    required title "title",
-});
-
-pub static PLUGIN_SCREENS_ITEM_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
-    Field { name: "id", required: true, schema: &Schema::Text { format: None, checks: &[TextCheck::Length(LengthCheck { bound: Bound::Min, limit: 1, message: None })] } },
-    Field { name: "title", required: true, schema: &Schema::Text { format: None, checks: &[TextCheck::Length(LengthCheck { bound: Bound::Min, limit: 1, message: None })] } },
-] };
-
 /// `PluginScreenParams`.
 #[derive(Debug, Clone, PartialEq)]
 pub struct PluginScreenParams {
@@ -979,6 +963,45 @@ wire_object!(PluginScreenParams = PLUGIN_SCREEN_PARAMS, [], {
 pub static PLUGIN_SCREEN_PARAMS: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
     Field { name: "id", required: true, schema: &Schema::Text { format: None, checks: &[TextCheck::Pattern { pattern: &PATTERN_2, message: None }] } },
     Field { name: "screenId", required: true, schema: &Schema::Text { format: None, checks: &[TextCheck::Length(LengthCheck { bound: Bound::Min, limit: 1, message: None }), TextCheck::Length(LengthCheck { bound: Bound::Max, limit: 130, message: None })] } },
+] };
+
+/// `PluginScreenSchema`.
+#[derive(Debug, Clone, PartialEq)]
+pub struct PluginScreen {
+    pub id: WireText,
+    pub title: WireText,
+    pub shortcuts: Option<Vec<PluginScreenShortcutsItem>>,
+}
+
+wire_object!(PluginScreen = PLUGIN_SCREEN_SCHEMA, [], {
+    required id "id",
+    required title "title",
+    optional shortcuts "shortcuts",
+});
+
+pub static PLUGIN_SCREEN_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
+    Field { name: "id", required: true, schema: &Schema::Text { format: None, checks: &[TextCheck::Length(LengthCheck { bound: Bound::Min, limit: 1, message: None })] } },
+    Field { name: "title", required: true, schema: &Schema::Text { format: None, checks: &[TextCheck::Length(LengthCheck { bound: Bound::Min, limit: 1, message: None })] } },
+    Field { name: "shortcuts", required: false, schema: &Schema::List { item: &PLUGIN_SCREEN_SHORTCUTS_ITEM_SCHEMA, checks: &[] } },
+] };
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct PluginScreenShortcutsItem {
+    pub id: WireText,
+    pub title: WireText,
+    pub keys: Vec<WireText>,
+}
+
+wire_object!(PluginScreenShortcutsItem = PLUGIN_SCREEN_SHORTCUTS_ITEM_SCHEMA, [], {
+    required id "id",
+    required title "title",
+    required keys "keys",
+});
+
+pub static PLUGIN_SCREEN_SHORTCUTS_ITEM_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
+    Field { name: "id", required: true, schema: &Schema::Text { format: None, checks: &[TextCheck::Length(LengthCheck { bound: Bound::Min, limit: 1, message: None })] } },
+    Field { name: "title", required: true, schema: &Schema::Text { format: None, checks: &[TextCheck::Length(LengthCheck { bound: Bound::Min, limit: 1, message: None })] } },
+    Field { name: "keys", required: true, schema: &Schema::List { item: &Schema::Text { format: None, checks: &[TextCheck::Length(LengthCheck { bound: Bound::Min, limit: 1, message: None })] }, checks: &[] } },
 ] };
 
 wire_values!(

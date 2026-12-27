@@ -6,7 +6,7 @@ export type { FrameJob } from "@fdash-app/contracts";
 export type { ButtonOptions, ButtonPart } from "./screen/button.ts";
 export type { FieldOptions, TextFieldOptions } from "./screen/fields.ts";
 export type { FilterChoice } from "./screen/filter.ts";
-export type { Part, Parts } from "./screen/part.ts";
+export type { Part, Parts, ShortcutOptions } from "./screen/part.ts";
 export {
   type PlanState,
   type ScreenContext,
@@ -15,6 +15,7 @@ export {
   type ScreenKv,
   screen,
   type View,
+  type ViewWithShortcuts,
 } from "./screen/screen.ts";
 export type { ScreenTask } from "./screen/screen-tasks.ts";
 export type {

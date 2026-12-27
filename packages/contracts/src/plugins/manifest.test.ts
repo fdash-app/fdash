@@ -162,6 +162,26 @@ describe("plugin manifest", () => {
     ).toBe(false);
   });
 
+  it("names the shortcuts of a screen, with keys that may be missing and never those fdash keeps", () => {
+    const named = (shortcut: object) =>
+      accepts(
+        withContributions({
+          screens: [
+            {
+              id: "movie-organizer.films",
+              title: "Films",
+              shortcuts: [{ id: "find", title: "Find", ...shortcut }],
+            },
+          ],
+        }),
+      );
+    for (const keys of [undefined, [], ["Ctrl+F"], ["N", "Alt+ArrowUp", "F3"]])
+      expect(named(keys === undefined ? {} : { keys }), String(keys)).toBe(true);
+    for (const key of ["Escape", "Tab", "Shift+Tab", "Enter", "Space", "Shift+F10", "ctrl+f", "Ctrl+"])
+      expect(named({ keys: [key] }), key).toBe(false);
+    for (const id of ["undo", "redo", "done", "find it", "a.b"]) expect(named({ id }), id).toBe(false);
+  });
+
   it("limits forms to the JSON Schema subset the core renders", () => {
     const form = (properties: object) => FormSchemaSchema.safeParse({ type: "object", properties }).success;
     expect(

@@ -1,6 +1,6 @@
 import type { CarriedScreen, ScreenCall, ScreenMessage, ScreenUpdate } from "@fdash-app/contracts";
 import { CameAlong } from "./came-along.ts";
-import { carriedText, type Left } from "./carried.ts";
+import { carriedView, type Left } from "./carried.ts";
 import { type ClosedPart, ClosedParts, closedBy } from "./closed-parts.ts";
 import {
   follows,
@@ -14,9 +14,10 @@ import { unaskedDialogs } from "./dialogs.ts";
 import type { DraftValue, ScreenCellPlace } from "./drafts.ts";
 import { EnteredField } from "./entered-field.ts";
 import { detailsPlaces } from "./field-places.ts";
-import { type ScreenNews, withNews } from "./notices.ts";
+import { AskedFocus } from "./focus.ts";
+import { lostWith, type ScreenNews, withNews } from "./notices.ts";
 import type { Unnumbered } from "./outbox.ts";
-import { Pastes, pastedText } from "./pastes.ts";
+import { Pastes } from "./pastes.ts";
 import { NOTHING_SHOWN, type ScreenView } from "./screen-view.ts";
 import { SessionBefore } from "./session-before.ts";
 import {
@@ -67,6 +68,8 @@ export class ScreenSession {
   readonly #before: SessionBefore;
   readonly #tables: TablesTold;
   readonly #pastes = new Pastes();
+  /** Where a drawing asks whether a field gets the focus. */
+  readonly askedFocus = new AskedFocus();
   #isRepeating = false;
 
   /** `say` sends a message and answers its number. `carried`: the session as the window left it that had it before. */
@@ -165,17 +168,8 @@ export class ScreenSession {
 
   /** For the window that goes on with this session, which is settled. `said`: the number of the last message. */
   carried(session: string, said: number): CarriedScreen {
-    const { folded, notices } = this.#view;
-    return {
-      session,
-      said,
-      pressed: this.#pressed,
-      closed: this.#closed.carried(),
-      folded: [...folded].map(([id, isFolded]) => ({ id, isFolded })),
-      tables: this.#tables.carried(),
-      texts: this.unstored().map(carriedText),
-      notices: [...notices],
-    };
+    const [closed, tables] = [this.#closed.carried(), this.#tables.carried()];
+    return { session, said, pressed: this.#pressed, closed, tables, ...carriedView(this) };
   }
 
   /** Says what is kept back, as no answer can be waited for any more. */
@@ -191,11 +185,8 @@ export class ScreenSession {
 
   /** fdash did not take a message to the plugin: what was typed or pasted with it is told as lost. */
   refused(message: ScreenMessage): void {
-    const isTyped = message.type === "change" || message.type === "edit";
-    if (!isTyped && message.type !== "paste") return;
-    const label = labelOf(this.#described.elements.get(message.id));
-    const text = message.type === "paste" ? pastedText(message.lines) : String(message.value);
-    this.tell({ kind: "notStored", label, text });
+    const lost = lostWith(message, this.#described);
+    if (lost !== undefined) this.tell(lost);
   }
 
   /** The user has read a notice. */
@@ -210,6 +201,7 @@ export class ScreenSession {
     const element = screen.elements.get(id);
     if (element === undefined) return;
     this.#before.isOver();
+    this.askedFocus.forget();
     const isEarly = detailsPlaces(screen).placeOf.has(id) && (this.isAhead || this.#isUnderWay);
     // On the way to another record nothing of this one is undone any more.
     const isStaying = !isEarly || this.#goneTo === "anywhere";
@@ -233,6 +225,7 @@ export class ScreenSession {
     const { screen } = this.#view;
     const { type, id } = action;
     this.#before.isOver();
+    this.askedFocus.forget();
     const isRow = (type === "select" || type === "open") && screen.elements.get(id)?.type === "table";
     const row = !isRow ? undefined : type === "select" ? (action.to ?? action.row) : action.row;
     const place = type === "submit" ? detailsPlaces(screen).placeOf.get(id) : undefined;
@@ -274,6 +267,15 @@ export class ScreenSession {
   /** The rows of a table that are in view now, from `first` up to `end`. */
   showRows(table: string, first: number, end: number): void {
     this.#tables.show(this.#view.screen, table, first, end);
+  }
+
+  /** The plugin wants the focus in a field with this label. `false`: there is none that can be used. */
+  focus(label: string): boolean {
+    const folded = this.askedFocus.ask(this.#view, label);
+    if (folded === undefined) return false;
+    this.#view = { ...this.#view, folded };
+    this.#onChange();
+    return true;
   }
 
   fold(section: string, isFolded: boolean): void {

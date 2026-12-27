@@ -359,6 +359,26 @@ describe("ScreenClient", () => {
     ]);
   });
 
+  it("puts the focus into a field once, not when the user is elsewhere, and says that there is none", async () => {
+    for (const isAttended of [true, false]) {
+      const bench = await started({ isAttended: () => isAttended });
+      const elements = [
+        { type: "textField" as const, id: "find", label: "Find", value: "" },
+        { type: "screen" as const, id: "root", children: ["find"] },
+      ];
+      const calls = ["Find", "Search"].map((field, id) => ({ name: "focus" as const, id, field }));
+      bench.tell("s1", { update: { version: 2, answers: 0, elements, calls } });
+      await bench.settle();
+      const { session } = bench.client;
+      const asked = [1, 2].map(() => session?.askedFocus.take("find"));
+      expect(asked).toEqual([isAttended, false]);
+      const answers = bench.said.flatMap((message) =>
+        message.type === "answer" ? [message.error?.code] : [],
+      );
+      expect(answers).toEqual([undefined, isAttended ? "NOT_FOUND" : undefined]);
+    }
+  });
+
   it("goes on without a message the core does not take, and tells what was typed", async () => {
     const bench = await started();
     const refused = {

@@ -45,6 +45,16 @@ export const ScreenCallSchema = z.discriminatedUnion("name", [
     id: z.int().nonnegative(),
     title: z.string().min(1).max(200).optional(),
   }),
+  /**
+   * Puts the focus into a field by its label, once, and selects what is in it: in an open dialog, else the first one in the
+   * screen; a folded section around it opens. `NOT_FOUND` when there is none that can be used. Nothing happens, and that is no
+   * error, when the user is not in the screen any more.
+   */
+  z.object({
+    name: z.literal("focus"),
+    id: z.int().nonnegative(),
+    field: z.string().max(SCREEN_LIMITS.label),
+  }),
   /** Closes the tab of the screen. */
   z.object({ name: z.literal("close"), id: z.int().nonnegative() }),
 ]);

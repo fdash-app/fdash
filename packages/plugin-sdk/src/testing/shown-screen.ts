@@ -1,4 +1,5 @@
 import {
+  OWN_SHORTCUTS,
   SCREEN_LIMITS,
   SCREEN_ROOT,
   type ScreenElement,
@@ -80,6 +81,46 @@ export class ShownScreen {
       );
     if (action.disabled === true) throw new Error(`The button '${label}' of the row '${row}' is disabled`);
     return { type: "press", id: place.id, row: place.row, action: action.id };
+  }
+
+  /** What the keys of a shortcut do now: what an element with its name does, else what the screen does itself. */
+  shortcut(name: string): Said {
+    const dialog = this.#inOrder.findLast(({ type }) => type === "dialog");
+    const inFront = dialog === undefined ? this.#inOrder : this.#below(dialog.id);
+    const element = inFront.find((one) => shortcutOf(one) === name);
+    if (element?.type === "button" && element.busy !== true) return this.press(element.label);
+    if (element?.type === "checkbox" && element.disabled !== true)
+      return { type: "change", id: element.id, value: !element.value };
+    if (element !== undefined) throw new Error(`The shortcut '${name}' does nothing now`);
+    if (dialog === undefined && this.#ownShortcuts.includes(name))
+      return { type: "shortcut", id: SCREEN_ROOT, name };
+    const there = [...inFront.map(shortcutOf), ...(dialog === undefined ? this.#ownShortcuts : [])];
+    const names = there.filter((one) => one !== undefined);
+    throw new Error(`The screen has no shortcut '${name}', but ${list(names)}`);
+  }
+
+  /** Names that are used but not in the manifest, so they have no keys. */
+  unknownShortcuts(declared: readonly string[]): readonly string[] {
+    const known: readonly (string | undefined)[] = [undefined, ...OWN_SHORTCUTS, ...declared];
+    const used = [...[...this.#elements.values()].map(shortcutOf), ...this.#ownShortcuts];
+    return used.filter((name) => name !== undefined).filter((name) => !known.includes(name));
+  }
+
+  /** Throws when `focus` finds no field. */
+  focus(label: string): void {
+    const canHave = (one: ScreenElement) => one.type !== "filter" && FIELDS.has(one.type);
+    const found = this.#inOrder.some(
+      (one) => canHave(one) && nameOf(one) === label && !("disabled" in one && one.disabled === true),
+    );
+    if (!found)
+      throw new Error(
+        `The screen has no field '${label}', but ${list(this.#inOrder.filter(canHave).map(nameOf))}`,
+      );
+  }
+
+  get #ownShortcuts(): readonly string[] {
+    const root = this.#elements.get(SCREEN_ROOT);
+    return root?.type === "screen" ? (root.shortcuts ?? []) : [];
   }
 
   edit(row: Key, column: string, value: string, table?: string): Said {
@@ -164,6 +205,8 @@ export class ShownScreen {
 
 const list = (names: readonly string[]) =>
   names.length === 0 ? "nothing of the kind" : names.map((name) => `'${name}'`).join(", ");
+
+const shortcutOf = (element: ScreenElement) => ("shortcut" in element ? element.shortcut : undefined);
 
 const nameOf = (element: ScreenElement): string =>
   "label" in element

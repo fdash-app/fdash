@@ -28,6 +28,11 @@ export interface OpenScreenOptions {
   /** Tasks the screen starts run in it, each to its end before the action that started it is over, and share the stored data. */
   readonly harness?: PluginHarness;
   /**
+   * The `shortcuts` of the screen in the manifest: a name that the screen uses and that is not among them is an error of the
+   * test. The preview takes their `keys`.
+   */
+  readonly shortcuts?: readonly { readonly id: string; readonly keys?: readonly string[] }[];
+  /**
    * Answers what the screen asks of fdash (`chooseFiles`, `showFile`, a `startTask` without a harness, ...); what it throws the
    * screen gets as an error. Without it a task gets a number and waits for `job`, and no file is chosen.
    */
@@ -54,6 +59,8 @@ export interface OpenedScreen {
   press(label: string, options?: InTable & { readonly row?: string | number }): Promise<void>;
   /** Types into a field, ticks a check box, chooses in a select or a filter by the key of the choice. */
   type(label: string, value: string | boolean): Promise<void>;
+  /** The keys of a shortcut, by its name; one whose element is disabled, or that a dialog covers, is an error. */
+  shortcut(name: string): Promise<void>;
   /** Enter in a field with `onSubmit`. */
   submit(label: string): Promise<void>;
   edit(row: string | number, column: string, value: string, options?: InTable): Promise<void>;
@@ -112,6 +119,7 @@ export async function openScreen(
   );
   const jobs = new TaskJobs(harness);
   const calls: ScreenCall[] = [];
+  const declared = options.shortcuts?.map(({ id }) => id);
   let known = 0;
 
   /** Answers what the screen asked for, asks for all rows, until nothing happens any more. */
@@ -123,6 +131,9 @@ export async function openScreen(
       known = session.updates.length;
       if (heardSettings !== settings.version) next.push({ type: "settings" });
       heardSettings = settings.version;
+      const [unknown] = declared === undefined ? [] : shown().unknownShortcuts(declared);
+      if (unknown !== undefined)
+        throw new Error(`The manifest names no shortcut '${unknown}' for the screen`);
       next.push(...jobs.take(), ...new ShownScreen(session.updates).missingRows());
       if (next.length > 0) await session.say(next);
       else if (!(await jobs.next())) return;
@@ -132,6 +143,7 @@ export async function openScreen(
     if (call.name !== "saveState") calls.push(call);
     try {
       const own = await onCall?.(call);
+      if (call.name === "focus") shown().focus(call.field);
       return { type: "answer", call: call.id, result: own ?? jobs.answer(call) ?? {} };
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
@@ -164,6 +176,7 @@ export async function openScreen(
     rows: (table) => shown().rowsOf(table),
     press: (label, { row, table } = {}) => say(shown().press(label, row, table)),
     type: (label, value) => say({ type: "change", id: shown().field(label).id, value }),
+    shortcut: (name) => say(shown().shortcut(name)),
     submit: (label) => say({ type: "submit", id: shown().field(label).id }),
     edit: (row, column, value, { table } = {}) => say(shown().edit(row, column, value, table)),
     open: (row, { table } = {}) => say(shown().open(row, table)),

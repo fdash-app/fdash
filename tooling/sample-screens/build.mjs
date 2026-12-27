@@ -3,6 +3,7 @@ import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { rolldown } from "rolldown";
+import { SHORTCUTS } from "../../packages/plugin-sdk/src/screen/samples/shortcuts-in-manifest.ts";
 
 const SCREENS = {
   library: "Library",
@@ -16,6 +17,7 @@ const SCREENS = {
   albums: "Albums",
   backup: "Backup",
   pictures: "Pictures",
+  shortcuts: "Shortcuts",
 };
 
 /** `when`: where the menu offers its commands; without it everywhere. */
@@ -35,7 +37,11 @@ const manifestOf = (when) => ({
       ...(when === undefined ? {} : { when }),
       page: `sample-screens.${id}`,
     })),
-    screens: Object.entries(SCREENS).map(([id, title]) => ({ id: `sample-screens.${id}`, title })),
+    screens: Object.entries(SCREENS).map(([id, title]) => ({
+      id: `sample-screens.${id}`,
+      title,
+      ...(id === "shortcuts" ? { shortcuts: SHORTCUTS } : {}),
+    })),
     settings: {
       type: "object",
       properties: {

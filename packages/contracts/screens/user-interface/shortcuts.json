@@ -1,0 +1,300 @@
+{
+  "about": "What the keys of a shortcut do, and which field gets the focus that the plugin asks for.",
+  "steps": [
+    {
+      "what": "at a button, at a check box, and one the plugin does itself",
+      "update": {
+        "version": 1,
+        "answers": 0,
+        "whole": true,
+        "elements": [
+          {
+            "type": "button",
+            "id": "next",
+            "label": "Next",
+            "shortcut": "next"
+          },
+          {
+            "type": "checkbox",
+            "id": "wrap",
+            "label": "Wrap",
+            "value": false,
+            "shortcut": "wrap"
+          },
+          {
+            "type": "button",
+            "id": "both",
+            "label": "Both",
+            "shortcut": "both"
+          },
+          {
+            "type": "textField",
+            "id": "find",
+            "label": "Find",
+            "value": ""
+          },
+          {
+            "type": "textField",
+            "id": "find2",
+            "label": "Find",
+            "value": ""
+          },
+          {
+            "type": "textField",
+            "id": "off",
+            "label": "Off",
+            "value": "",
+            "disabled": true
+          },
+          {
+            "type": "button",
+            "id": "go",
+            "label": "Go"
+          },
+          {
+            "type": "section",
+            "id": "more",
+            "title": "More",
+            "collapsed": "yes",
+            "children": ["inner"]
+          },
+          {
+            "type": "section",
+            "id": "inner",
+            "title": "Even more",
+            "collapsed": "yes",
+            "children": ["deep"]
+          },
+          {
+            "type": "select",
+            "id": "deep",
+            "label": "Order",
+            "value": "a",
+            "options": [
+              {
+                "key": "a",
+                "label": "A"
+              }
+            ]
+          },
+          {
+            "type": "screen",
+            "id": "root",
+            "children": ["next", "wrap", "both", "find", "find2", "off", "go", "more"],
+            "shortcuts": ["search", "both"]
+          }
+        ]
+      },
+      "shortcuts": {
+        "next": {
+          "do": "press",
+          "id": "next"
+        },
+        "wrap": {
+          "do": "toggle",
+          "id": "wrap"
+        },
+        "search": {
+          "do": "tell",
+          "name": "search"
+        },
+        "both": {
+          "do": "press",
+          "id": "both"
+        },
+        "unknown": {
+          "do": "nothing"
+        },
+        "undo": null
+      }
+    },
+    {
+      "what": "the plugin hears the name",
+      "user": {
+        "do": "act",
+        "action": {
+          "type": "shortcut",
+          "id": "root",
+          "name": "search"
+        }
+      },
+      "says": [
+        {
+          "type": "shortcut",
+          "id": "root",
+          "name": "search",
+          "seen": 1,
+          "n": 1
+        }
+      ]
+    },
+    {
+      "what": "the first field with the label gets the focus",
+      "user": {
+        "do": "focus",
+        "label": "Find"
+      },
+      "focus": "find",
+      "folded": {}
+    },
+    {
+      "what": "once",
+      "user": {
+        "do": "focus",
+        "label": "Find",
+        "isGiven": true
+      },
+      "focus": null
+    },
+    {
+      "what": "what the user does next ends it",
+      "user": {
+        "do": "focus",
+        "label": "Find"
+      },
+      "focus": "find"
+    },
+    {
+      "what": "they typed elsewhere",
+      "user": {
+        "do": "change",
+        "id": "find2",
+        "value": "a"
+      },
+      "focus": null
+    },
+    {
+      "what": "one that is disabled does not",
+      "user": {
+        "do": "focus",
+        "label": "Off"
+      },
+      "focus": null
+    },
+    {
+      "what": "a button is no field",
+      "user": {
+        "do": "focus",
+        "label": "Go"
+      },
+      "focus": null
+    },
+    {
+      "what": "the sections around it open",
+      "user": {
+        "do": "focus",
+        "label": "Order"
+      },
+      "focus": "deep",
+      "folded": {
+        "more": false,
+        "inner": false
+      }
+    },
+    {
+      "what": "disabled and at work: the keys do nothing",
+      "update": {
+        "version": 2,
+        "answers": 2,
+        "elements": [
+          {
+            "type": "button",
+            "id": "next",
+            "label": "Next",
+            "shortcut": "next",
+            "busy": true
+          },
+          {
+            "type": "checkbox",
+            "id": "wrap",
+            "label": "Wrap",
+            "value": false,
+            "shortcut": "wrap",
+            "disabled": true
+          },
+          {
+            "type": "button",
+            "id": "both",
+            "label": "Both",
+            "shortcut": "both",
+            "disabled": true
+          }
+        ]
+      },
+      "shortcuts": {
+        "next": {
+          "do": "nothing"
+        },
+        "wrap": {
+          "do": "nothing"
+        },
+        "both": {
+          "do": "nothing"
+        }
+      }
+    },
+    {
+      "what": "a dialog has only its own",
+      "update": {
+        "version": 3,
+        "answers": 2,
+        "elements": [
+          {
+            "type": "button",
+            "id": "yes",
+            "label": "Yes",
+            "shortcut": "next"
+          },
+          {
+            "type": "textField",
+            "id": "name",
+            "label": "Name",
+            "value": ""
+          },
+          {
+            "type": "dialog",
+            "id": "sure",
+            "title": "Sure?",
+            "children": ["yes", "name"]
+          },
+          {
+            "type": "screen",
+            "id": "root",
+            "children": ["next", "wrap", "both", "find", "find2", "off", "go", "more", "sure"],
+            "shortcuts": ["search"]
+          }
+        ]
+      },
+      "shortcuts": {
+        "next": {
+          "do": "press",
+          "id": "yes"
+        },
+        "wrap": {
+          "do": "nothing"
+        },
+        "search": {
+          "do": "nothing"
+        },
+        "undo": null
+      }
+    },
+    {
+      "what": "and its fields",
+      "user": {
+        "do": "focus",
+        "label": "Name"
+      },
+      "focus": "name"
+    },
+    {
+      "what": "not those behind it",
+      "user": {
+        "do": "focus",
+        "label": "Find",
+        "isGiven": true
+      },
+      "focus": null
+    }
+  ]
+}

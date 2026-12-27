@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { definePlugin } from "../define-plugin.ts";
+import { shortcuts } from "../screen/samples/shortcuts.ts";
+import { SHORTCUTS } from "../screen/samples/shortcuts-in-manifest.ts";
 import { type ScreenTask, screen, ui } from "../screen.ts";
 import { createPluginHarness } from "./harness.ts";
 import { openScreen } from "./open-screen.ts";
@@ -110,6 +112,32 @@ describe("openScreen", () => {
       files: [{ key: "x", path: place("x"), displayName: "x", kind: "file" }],
     });
     expect(again.element("textField", "Filter").value).toBe("A");
+  });
+
+  it("does what the keys of a shortcut do, by its name", async () => {
+    const test = await openScreen(shortcuts, { shortcuts: SHORTCUTS });
+    await test.shortcut("next");
+    await test.shortcut("wrap");
+    expect(test.texts).toContain("Page 2 of 3, wrapped");
+    await test.shortcut("find");
+    expect(test.element("textField", "Find").value).toBe("");
+    expect(test.calls.at(-1)).toMatchObject({ name: "focus", field: "Find" });
+    await test.shortcut("next");
+    await expect(async () => test.shortcut("next")).rejects.toThrow("disabled");
+    await expect(async () => test.shortcut("previous")).rejects.toThrow(
+      "The screen has no shortcut 'previous', but 'next', 'forget', 'wrap', 'find'",
+    );
+  });
+
+  it("names a shortcut that the manifest does not have, and a field that the focus does not find", async () => {
+    const opened = openScreen(shortcuts, { shortcuts: SHORTCUTS.slice(1) });
+    await expect(opened).rejects.toThrow("The manifest names no shortcut 'find' for the screen");
+    const lost = screen(({ focus }) => () => [ui.button("Go", () => focus("Nowhere"))]);
+    const test = await openScreen(lost);
+    await test.press("Go");
+    expect(test.element("button", "Go")).toMatchObject({
+      error: "The screen has no field 'Nowhere', but nothing of the kind",
+    });
   });
 
   it("gives the error of a screen that does not open", async () => {

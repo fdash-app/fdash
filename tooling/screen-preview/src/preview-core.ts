@@ -86,6 +86,7 @@ export class PreviewCore {
       ...(this.#sample.files === undefined ? {} : { files: this.#sample.files.map(screenFile) }),
       ...(this.#sample.state === undefined ? {} : { state: this.#sample.state }),
     }),
+    isAttended: () => true,
     saveState: () => null,
     startTask: async ({ taskId, input, title }) => {
       const call = {

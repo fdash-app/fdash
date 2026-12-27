@@ -43,6 +43,7 @@ export * from "./plugins/plugin-settings-dto.ts";
 export * from "./plugins/rendition-fit.ts";
 export * from "./plugins/runtime-envelope.ts";
 export * from "./plugins/runtime-paths.ts";
+export * from "./plugins/shortcuts.ts";
 export * from "./plugins/view-state.ts";
 export * from "./screens/index.ts";
 export * from "./settings.ts";

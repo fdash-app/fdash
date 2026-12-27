@@ -88,7 +88,7 @@ export function takeUpdate({ session }: Opening, update: unknown, left: Left | u
 
 /** Does what the plugin asks for, each once. */
 export function takeCalls(
-  { calls: taken, answering, outbox, jobs }: Opening,
+  { calls: taken, answering, outbox, jobs, session }: Opening,
   calls: readonly ScreenCall[],
   host: ScreenHost,
   schedule: Schedule,
@@ -98,7 +98,7 @@ export function takeCalls(
     if (taken.has(call.id)) continue;
     taken.add(call.id);
     answering.add(call.id);
-    void answerTo(call, host, wait).then((answer) => {
+    void answerTo(call, host, session, wait).then((answer) => {
       answering.delete(call.id);
       if ("error" in answer) {
         outbox.add({ type: "answer", call: call.id, error: answer.error });

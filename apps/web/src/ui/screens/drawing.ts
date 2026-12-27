@@ -39,6 +39,8 @@ export interface Drawing {
   readonly width: number;
   /** Asks first where the button wants it. */
   readonly press: (press: Press) => void;
+  /** The keys of a shortcut by its name, to show at its element. */
+  readonly keysOf: (shortcut: string | undefined) => readonly string[];
   readonly picture: (picture: ScreenPicture) => PictureSource;
   readonly snippets: SnippetFields;
 }

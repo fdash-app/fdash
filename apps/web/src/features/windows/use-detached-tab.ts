@@ -14,6 +14,7 @@ import { useCoreClient } from "../core-client-context.tsx";
 import { useFolderPicker } from "../folder-picker/use-folder-picker.ts";
 import { useFrameDesk } from "../frames/use-frame-desk.ts";
 import { useJobCorner } from "../jobs/use-job-corner.ts";
+import { useKeymap } from "../keyboard/use-keymap.ts";
 import type { LayoutState } from "../layout/use-layout.ts";
 import { useMountsInUse } from "../mounts/use-mounts-in-use.ts";
 import { usePageTasks } from "../plugins/use-page-tasks.ts";
@@ -26,6 +27,9 @@ import { useDetachedJobs } from "./use-detached-jobs.ts";
 import { useDetachedScreen } from "./use-detached-screen.ts";
 import { useQuestionAsked } from "./use-question-asked.ts";
 import { useTabCarrier } from "./use-tab-carrier.ts";
+
+/** The user's keys hold also for commands this window does not have: a kind of tab asks for some (`keymapOf`). */
+const EVERY_COMMAND = { get: () => true };
 
 export interface DetachedTabDeps {
   /** The way to the app's window, which owns the tab. */
@@ -80,6 +84,7 @@ export function useDetachedTab({ owner, store, luggage, platform, shape }: Detac
     dismissCard: corner.dismiss,
     onPlanWaits: (planId) => screens.open.planChanged(planId, "waiting"),
   });
+  const everyKey = useKeymap(data.settings.keymap, EVERY_COMMAND);
   const screens = useDetachedScreen({
     store,
     platform,
@@ -87,6 +92,7 @@ export function useDetachedTab({ owner, store, luggage, platform, shape }: Detac
     jobs: data.knownJobs,
     preview: outcomes.preview,
     openDialogs: outcomes.openDialogs,
+    keymap: everyKey,
     isAttended,
     startTask: tasks.start,
     picker,
@@ -123,6 +129,7 @@ export function useDetachedTab({ owner, store, luggage, platform, shape }: Detac
 
   return {
     t,
+    everyKey,
     workspace,
     tab,
     data,

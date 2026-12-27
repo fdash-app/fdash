@@ -40,6 +40,23 @@ async function moved(
   return { screen, window, inWindow };
 }
 
+test("the shortcuts of a screen work in its window, also one that puts the focus into a field", async ({
+  page,
+}) => {
+  const app = new FdashApp(page);
+  const { inWindow } = await moved(app, page, "Shortcuts", async (screen) => {
+    await screen.expectText("Page 1 of 3");
+    await screen.pressKeys("n");
+    await screen.expectText("Page 2 of 3");
+  });
+  await inWindow.expectText("Page 2 of 3");
+  await inWindow.expectKeys(inWindow.button("Next"), "N");
+  await inWindow.field("Wrap").focus();
+  await inWindow.pressKeys("n", "Control+f");
+  await inWindow.expectText("Page 3 of 3");
+  await expect(inWindow.field("Find")).toBeFocused();
+});
+
 test("a described screen moves with its changes, its cursor and a refused text, and back", async ({
   page,
 }) => {

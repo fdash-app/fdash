@@ -79,14 +79,24 @@ export interface CheckboxProps {
   readonly disabled?: boolean;
   /** More about the choice, below the label and its text. */
   readonly description?: ReactNode;
+  /** The keys that change it too, the usual one first: read out, and shown when the pointer rests on it. */
+  readonly keyShortcuts?: readonly string[];
+  readonly ref?: Ref<HTMLInputElement>;
 }
 
 /** A checkbox with its label; the whole label is the target. */
-export function Checkbox({ label, checked, onCheckedChange, disabled, description }: CheckboxProps) {
+export function Checkbox(props: CheckboxProps) {
+  const { label, checked, onCheckedChange, disabled, description, keyShortcuts = [], ref } = props;
   const descriptionId = useId();
+  const [shortcut] = keyShortcuts;
   const control = (
-    <label className="flex min-h-control items-center gap-2 coarse:min-h-hit">
+    <label
+      className="flex min-h-control items-center gap-2 coarse:min-h-hit"
+      {...(shortcut === undefined ? {} : { title: `${label} (${shortcut})` })}
+    >
       <input
+        ref={ref}
+        {...(shortcut === undefined ? {} : { "aria-keyshortcuts": keyShortcuts.join(" ") })}
         type="checkbox"
         checked={checked}
         disabled={disabled}

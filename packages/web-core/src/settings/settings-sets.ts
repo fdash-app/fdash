@@ -86,7 +86,8 @@ export function patchToSend(
   const { keymap, defaultViewers, ...sent } = change;
   const isEverywhere = target === "everywhere";
   const own: UserSettingsSetDto = isEverywhere ? settings : stored.sets[target];
-  const keysOf = (id: string) => (isEverywhere ? undefined : (settings.keymap[id] ?? defaultKeys(id)));
+  const keysOf = (id: string) =>
+    isEverywhere ? undefined : (settings.keymap[id] ?? DEFAULT_DESKTOP_KEYMAP[id]);
   const viewerOf = (id: string) => (isEverywhere ? undefined : settings.defaultViewers[id]);
   return {
     ...sent,
@@ -101,7 +102,7 @@ export function patchToSend(
 function withEntries<V, W>(
   own: Readonly<Record<string, W>> | undefined,
   changes: EntryChanges<V>,
-  baseOf: (id: string) => W | undefined,
+  baseOf: (id: string) => unknown,
   toStored: (value: V) => W,
 ): Record<string, W> | null {
   if (changes === null) return null;
@@ -181,11 +182,9 @@ function isEmptyRecord(value: unknown): boolean {
   );
 }
 
-const defaultKeys = (commandId: string): string[] => [...(DEFAULT_DESKTOP_KEYMAP[commandId] ?? [])];
-
-/** Keys that are the default ones say nothing: a set has them where Everywhere has others. */
+/** Keys that are fdash's default ones say nothing: a set has them where Everywhere has others. Those of plugins are not known here. */
 function withoutDefaultKeys(keymap: UserSettingsDto["keymap"]): UserSettingsDto["keymap"] {
   return Object.fromEntries(
-    Object.entries(keymap).filter(([commandId, chords]) => !sameSetting(chords, defaultKeys(commandId))),
+    Object.entries(keymap).filter(([id, chords]) => !sameSetting(chords, DEFAULT_DESKTOP_KEYMAP[id])),
   );
 }

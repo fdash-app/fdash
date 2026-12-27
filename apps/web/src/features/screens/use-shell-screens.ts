@@ -58,6 +58,7 @@ export function useShellScreens(deps: ShellScreensDeps): {
     platform,
     input: shellState.shape.input,
     splits: useKeptSplits(shellState.shape),
+    keymap: shellState.keymap,
     shell: screenShell({ shellState, startTask, isAttended }),
   });
   shellState.carrier.current = useTabCarrier({ open: screens.open, tabJobs, openDialogs, desk: deps.desk });

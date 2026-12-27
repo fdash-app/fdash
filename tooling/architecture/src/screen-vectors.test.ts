@@ -8,8 +8,8 @@ import {
 import {
   afterEdit,
   arranged,
+  buildKeymap,
   buttonOfEnter,
-  buttonOfShortcut,
   cellKey,
   type DraftValue,
   detailsBorder,
@@ -22,7 +22,9 @@ import {
   rowClick,
   type ScreenCellPlace,
   ScreenSession,
-  type ScreenShortcut,
+  type ShortcutAct,
+  shortcutAct,
+  shortcutId,
   shortcutOf,
   TableHands,
   type TablePress,
@@ -45,6 +47,8 @@ interface Step {
     | { readonly do: "cursorTo"; readonly table: string; readonly at: number }
     | { readonly do: "showRows"; readonly table: string; readonly first: number; readonly end: number }
     | { readonly do: "repeat" }
+    /** The plugin asks for it (`focus`), and it is given at once with `isGiven`. */
+    | { readonly do: "focus"; readonly label: string; readonly isGiven?: true }
     /** In the table `table`, through its `TableHands`. */
     | { readonly do: "key"; readonly table: string; readonly press: TablePress }
     | { readonly do: "typeInCell"; readonly table: string; readonly value: string }
@@ -75,7 +79,11 @@ interface Step {
   readonly footer?: Readonly<Record<string, { id: string; texts: string[]; buttons: string[] }>>;
   /** The cards that digits choose from. */
   readonly numbered?: string | null;
-  readonly shortcuts?: Readonly<Partial<Record<ScreenShortcut, string | null>>>;
+  /** What the keys of a shortcut do; `null`: they are not the screen's. */
+  readonly shortcuts?: Readonly<Record<string, ShortcutAct | null>>;
+  /** The field that gets the focus; asked with `do: "focus"`, which finds `null` when there is none. */
+  readonly focus?: string | null;
+  readonly folded?: Readonly<Record<string, boolean>>;
 }
 
 const FOLDER = new URL("../../../packages/contracts/screens/user-interface/", import.meta.url);
@@ -125,7 +133,10 @@ function act(
   user: NonNullable<Step["user"]>,
 ): void {
   if (user.do === "repeat") session.repeat();
-  else if (user.do === "key") handsOn(user.table).key(user.press, 10);
+  else if (user.do === "focus") {
+    session.focus(user.label);
+    if (user.isGiven === true) session.askedFocus.take(session.askedFocus.field ?? "");
+  } else if (user.do === "key") handsOn(user.table).key(user.press, 10);
   else if (user.do === "typeInCell") handsOn(user.table).type(user.value);
   else if (user.do === "endEdit") handsOn(user.table).endEdit(user.how);
   else if (user.do === "paste") handsOn(user.table).paste(user.text);
@@ -136,7 +147,7 @@ function act(
   else session.showRows(user.table, user.first, user.end);
 }
 
-function check(step: Step, { view }: ScreenSession, said: readonly ScreenMessage[]): void {
+function check(step: Step, { view, askedFocus }: ScreenSession, said: readonly ScreenMessage[]): void {
   const { what } = step;
   const { screen, drafts, tables } = view;
   if (step.says !== undefined) expect(said, what).toEqual(step.says);
@@ -175,8 +186,10 @@ function check(step: Step, { view }: ScreenSession, said: readonly ScreenMessage
   for (const [width, { id, ...parts }] of Object.entries(step.footer ?? {}))
     expect(footerParts(screen, id, Number(width)), what).toMatchObject(parts);
   if (step.numbered !== undefined) expect(numberedCards(screen) ?? null, what).toBe(step.numbered);
-  for (const [shortcut, button] of Object.entries(step.shortcuts ?? {}))
-    expect(buttonOfShortcut(screen, shortcut as ScreenShortcut) ?? null, what).toBe(button);
+  for (const [name, does] of Object.entries(step.shortcuts ?? {}))
+    expect(shortcutAct(screen, name) ?? null, what).toEqual(does);
+  if (step.focus !== undefined) expect(askedFocus.field ?? null, what).toBe(step.focus);
+  if (step.folded !== undefined) expect(Object.fromEntries(view.folded), what).toEqual(step.folded);
 }
 
 /** Decisions that need no session: a question and its answer (docs/architecture/described-screens.md). */
@@ -224,11 +237,22 @@ describe("what keys and clicks do", () => {
   });
 
   test("shortcuts of a screen", () => {
-    const { cases } = decisions<{ cases: { press: TablePress; typing: boolean; shortcut: string | null }[] }>(
-      "shortcuts.json",
+    type Press = { code: string; key: string; ctrl?: true; alt?: true; shift?: true; meta?: true };
+    const { keys, cases } = decisions<{
+      keys: Record<string, string[]>;
+      cases: { what: string; press: Press; typing: boolean; shortcut: string | null }[];
+    }>("shortcuts.json");
+    const keymap = buildKeymap(
+      Object.fromEntries(
+        Object.entries(keys).map(([name, chords]) => [shortcutId("shelf.books", name), chords]),
+      ),
     );
-    for (const { press, typing, shortcut } of cases)
-      expect(shortcutOf(press, typing) ?? null, JSON.stringify(press)).toBe(shortcut);
+    for (const { what, press, typing, shortcut } of cases) {
+      const { code, key, ctrl = false, alt = false, shift = false, meta = false } = press;
+      const input = { code, key, ctrlKey: ctrl, altKey: alt, shiftKey: shift, metaKey: meta };
+      expect(shortcutOf(input, typing, "shelf.books", keymap) ?? null, what).toBe(shortcut);
+      expect(shortcutOf(input, typing, "shelf.other", keymap), what).not.toBe("find");
+    }
   });
 });
 

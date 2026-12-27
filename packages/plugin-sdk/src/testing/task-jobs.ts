@@ -26,6 +26,7 @@ export class TaskJobs {
       case "followTask":
         throw new Error("fdash does not know this task any more");
       case "close":
+      case "focus":
       case "openSettings":
       case "saveState":
       case "showFile":

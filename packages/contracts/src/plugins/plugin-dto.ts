@@ -152,6 +152,15 @@ export const PluginColumnSchema = z.object({
   type: z.enum(["text", "number", "date", "badge"]),
 });
 
+/** A described screen, with the shortcuts that its plugin names (API 6.5); absent when it names none. */
+export const PluginScreenSchema = z.object({
+  id: z.string().min(1),
+  title: z.string().min(1),
+  shortcuts: z
+    .array(z.object({ id: z.string().min(1), title: z.string().min(1), keys: z.array(z.string().min(1)) }))
+    .optional(),
+});
+
 export const PluginSchema = z.object({
   id: z.string().min(1),
   /** From the manifest; the id when the manifest could not be read. */
@@ -178,7 +187,7 @@ export const PluginSchema = z.object({
   /** Pages for tabs of their own (ADR-0038); absent when it contributes none. */
   pages: z.array(PluginPageSchema).optional(),
   /** Screens fdash draws in tabs of their own (API 6.3, ADR-0050); absent when it contributes none. */
-  screens: z.array(z.object({ id: z.string().min(1), title: z.string().min(1) })).optional(),
+  screens: z.array(PluginScreenSchema).optional(),
   /** File types with icons (API 4.1.0, OQ-7); absent when it contributes none. */
   fileTypes: z.array(PluginFileTypeSchema).optional(),
   /** Download formats (API 4.3.0, ADR-0033); absent when it offers none. */

@@ -26,7 +26,7 @@ export interface ShortcutRowProps {
 /**
  * One command of the keyboard shortcuts page: its title, its chords as keycaps (each removable), a button that records
  * another, the reset button when it differs from the defaults, and below what the last recorded chord needs: a
- * conflict to answer or a chord the browser keeps.
+ * conflict to answer or a chord the browser or fdash keeps.
  */
 export function ShortcutRow({ t, row, found, notice, titleOf, editor, difference }: ShortcutRowProps) {
   const names = (ids: readonly string[]) => ids.map(titleOf).join(", ");
@@ -41,6 +41,11 @@ export function ShortcutRow({ t, row, found, notice, titleOf, editor, difference
           {row.conflicts.map(({ chord, others }) => (
             <p key={chord} className="m-0 pb-1 text-sm text-muted-fg">
               {t("shortcuts.alsoUsed", { chord, commands: names(others) })}
+            </p>
+          ))}
+          {row.covers.map(({ chord, others }) => (
+            <p key={chord} className="m-0 pb-1 text-sm text-muted-fg">
+              {t("shortcuts.covers", { chord, commands: names(others) })}
             </p>
           ))}
           {notice === null ? null : <Notice t={t} notice={notice} names={names} editor={editor} />}
@@ -93,7 +98,7 @@ function Notice({
       <span className="min-w-0 flex-1">
         {notice.kind === "conflict"
           ? t("shortcuts.conflict", { chord: notice.chord, commands: names(notice.others) })
-          : t("shortcuts.reserved", { chord: notice.chord })}
+          : t(notice.kind === "kept" ? "shortcuts.kept" : "shortcuts.reserved", { chord: notice.chord })}
       </span>
       {notice.kind === "conflict" ? (
         <>

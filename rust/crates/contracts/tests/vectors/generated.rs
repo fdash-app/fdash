@@ -153,6 +153,7 @@ pub(crate) const SCHEMAS: &[(&str, &Schema, Normalize)] = &[
     ("PluginRpcSuccessSchema", &PLUGIN_RPC_SUCCESS_SCHEMA, rewrite::<PluginRpcSuccess>),
     ("PluginSchema", &PLUGIN_SCHEMA, rewrite::<PluginDto>),
     ("PluginScreenParams", &PLUGIN_SCREEN_PARAMS, rewrite::<PluginScreenParams>),
+    ("PluginScreenSchema", &PLUGIN_SCREEN_SCHEMA, rewrite::<PluginScreen>),
     ("PluginSettingsPatchSchema", &PLUGIN_SETTINGS_PATCH_SCHEMA, rewrite::<PluginSettingsPatchDto>),
     ("PluginSettingsResponseSchema", &PLUGIN_SETTINGS_RESPONSE_SCHEMA, rewrite::<PluginSettingsResponseDto>),
     ("PluginStatusSchema", &PLUGIN_STATUS_SCHEMA, rewrite::<PluginStatus>),
@@ -203,6 +204,7 @@ pub(crate) const SCHEMAS: &[(&str, &Schema, Normalize)] = &[
     ("SetPluginDataRequestSchema", &SET_PLUGIN_DATA_REQUEST_SCHEMA, rewrite::<SetPluginDataRequest>),
     ("SettingsSetQuery", &SETTINGS_SET_QUERY, rewrite::<SettingsSetQuery>),
     ("Sha256Schema", &SHA256_SCHEMA, rewrite::<Sha256>),
+    ("ShortcutContributionSchema", &SHORTCUT_CONTRIBUTION_SCHEMA, rewrite::<ShortcutContribution>),
     ("StagedPluginParams", &STAGED_PLUGIN_PARAMS, rewrite::<StagedPluginParams>),
     ("StagedPluginSchema", &STAGED_PLUGIN_SCHEMA, rewrite::<StagedPluginDto>),
     ("StartDraftRequestSchema", &START_DRAFT_REQUEST_SCHEMA, rewrite::<StartDraftRequest>),
@@ -433,5 +435,6 @@ pub(crate) const PATTERNS: &[&Pattern] = &[
     PLUGIN_ID_PATTERN,
     PROVIDER_ID_PATTERN,
     ROOT_ID_PATTERN,
+    SHORTCUT_NAME_PATTERN,
     USER_DATA_KEY_PATTERN,
 ];

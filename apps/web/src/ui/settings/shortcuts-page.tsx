@@ -17,7 +17,7 @@ import { rowDifference, type SettingsScope } from "./scope.ts";
 import { ShortcutRow } from "./shortcut-row.tsx";
 
 export interface ShortcutsPageProps {
-  /** Every command of the registry with its translated title. */
+  /** Every command of the registry with its translated title, and the shortcuts that plugins name for their screens. */
   readonly commands: readonly ShortcutCommand[];
   /** The shortcuts of the values shown: what they start from and what is changed. */
   readonly keymap: KeymapIn;
@@ -29,10 +29,10 @@ export interface ShortcutsPageProps {
 }
 
 /**
- * The keyboard shortcuts page (owner decision 2026-12-20): every command in its group with its chords, recording,
- * conflicts, chords the browser keeps, reset per command and for all. Every change is saved at once. The model is
- * web-core's `ShortcutEditor`, which starts again when the stored keys are not what it left (changed in another
- * window, or not saved).
+ * The keyboard shortcuts page (owner decision 2026-12-20): every command in its group with its chords, then the shortcuts
+ * of the plugins' screens; recording, conflicts, chords the browser or fdash keeps, reset per command and for all. Every
+ * change is saved at once. The model is web-core's `ShortcutEditor`, which starts again when the stored keys are not what
+ * it left (changed in another window, or not saved).
  */
 export function ShortcutsPage(props: ShortcutsPageProps) {
   const { scope, commands } = props;
@@ -112,12 +112,12 @@ function ShortcutList({ commands, keymap, scope, onSave, only }: ShortcutListPro
         />
       ) : null}
       {editor.sections
-        .map(({ group, rows }) => ({ group, rows: rows.filter((row) => shown(row.commandId)) }))
+        .map((section) => ({ ...section, rows: section.rows.filter((row) => shown(row.commandId)) }))
         .filter(({ rows }) => rows.length > 0)
-        .map(({ group, rows }) => (
+        .map(({ id, title, rows }) => (
           <SettingSection
-            key={group}
-            title={`${only === undefined ? "" : `${t("shortcuts.title")} › `}${t(`shortcuts.groups.${group}`)}`}
+            key={id}
+            title={`${only === undefined ? "" : `${t("shortcuts.title")} › `}${"group" in title ? t(`shortcuts.groups.${title.group}`) : title.screen}`}
           >
             {rows.map((row) => (
               <ShortcutRow

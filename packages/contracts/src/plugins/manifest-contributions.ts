@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { FormSchemaSchema } from "./manifest-forms.ts";
+import { ShortcutContributionSchema } from "./shortcuts.ts";
 
 /**
  * Declarative contributions of a plugin manifest (brief 8.6, OQ-7). Ids of commands, columns, forms,
@@ -254,6 +255,8 @@ const PageContributionSchema = z.strictObject({
 const ScreenContributionSchema = z.strictObject({
   id: QualifiedIdSchema,
   title: z.string().min(1),
+  /** Keys that work anywhere in the screen (plugin API 0.6.3). Optional, not empty by default, as `screens` is. */
+  shortcuts: z.array(ShortcutContributionSchema).max(100).optional(),
 });
 
 export const ContributionsSchema = z

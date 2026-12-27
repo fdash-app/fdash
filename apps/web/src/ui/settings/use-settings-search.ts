@@ -97,11 +97,11 @@ function appEntries(
         texts: [...rowTexts(t, row, examples), t(titleKey), titleOf.get(category) ?? ""],
       })),
     ),
-    ...commands.map(({ id, title }) => ({
+    ...commands.map(({ id, title, screen }) => ({
       id: `${COMMAND}${id}`,
       category: "shortcuts" as const,
       label: title,
-      texts: chordsOf(id),
+      texts: [...chordsOf(id), ...(screen === undefined ? [] : [screen.title])],
     })),
   ];
 }

@@ -285,6 +285,7 @@ fn serves_the_pictures_of_a_plugin_with_only_described_screens() {
     screens.contributes.screens = vec![ManifestScreen {
         id: "screens.a".to_owned(),
         title: "A".into(),
+        shortcuts: Vec::new(),
     }];
     let Plugins { manager, .. } = Plugins::new([discovered(screens, PluginSource::Builtin)]);
     let served = run(manager.pages("screens")).unwrap();

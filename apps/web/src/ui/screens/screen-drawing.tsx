@@ -1,23 +1,30 @@
 import type { ScreenClient, ScreenOption, ScreenView } from "@fdash-app/web-core";
 import {
   arranged,
-  buttonOfShortcut,
   elementOf,
   isCovered,
   numberedCards,
+  type ShortcutAct,
+  shortcutAct,
+  shortcutKeys,
   shortcutOf,
 } from "@fdash-app/web-core";
-import { type KeyboardEvent, useCallback, useState } from "react";
+import { type KeyboardEvent, type Ref, useCallback, useImperativeHandle, useState } from "react";
+import { useScreenKeymap } from "../../features/screens/screens-context.ts";
 import { useScreenPictures } from "../../features/screens/use-screen-pictures.ts";
 import { type Drawing, DrawingProvider, type Press } from "./drawing.ts";
 import { ConfirmPress } from "./screen-buttons.tsx";
 import { ScreenNotices } from "./screen-notices.tsx";
 import { Blocks, ScreenDialog, ScreenFooter } from "./screen-parts.tsx";
 import { ScrolledParts } from "./scrolled-parts.tsx";
+import { shownValue } from "./shown-value.ts";
 import { SnippetFields } from "./snippet-fields.ts";
 
 const isTyping = (target: EventTarget) =>
-  target instanceof Element && target.closest("input, textarea, select") !== null;
+  target instanceof Element && target.closest("input:not([type=checkbox]), textarea, select") !== null;
+/** An open menu walks by letters and arrows itself. */
+const isInMenu = (target: EventTarget) =>
+  target instanceof Element && target.closest("[role=menu], [role=listbox]") !== null;
 
 /** Draws a described screen (ADR-0050): what stands where and what a key does comes from web-core, the controls from ui-kit. */
 export function ScreenDrawing(props: {
@@ -28,8 +35,11 @@ export function ScreenDrawing(props: {
   readonly isActive: boolean;
   /** The width of the tab in rem. */
   readonly width: number;
+  /** Takes the keys that are pressed while the focus is on the place around the screen. */
+  readonly keys?: Ref<(event: KeyboardEvent) => void>;
 }) {
   const { tabId, screen, client, view, isActive, width } = props;
+  const keymap = useScreenKeymap();
   const picture = useScreenPictures(screen);
   const [snippets] = useState(() => new SnippetFields());
   const [asked, setAsked] = useState<Press | null>(null);
@@ -57,26 +67,36 @@ export function ScreenDrawing(props: {
     picture,
     snippets,
     press: (press) => (press.button.confirm === undefined ? say(press) : setAsked(press)),
+    keysOf: (shortcut) => shortcutKeys(shortcut, screen.id, keymap),
   };
   const bar = isCovered(view.screen, width) ? undefined : elementOf(view.screen, footer ?? "", "footer");
+  const does = (act: ShortcutAct) => {
+    if (act.do === "tell") session()?.act({ type: "shortcut", id: "root", name: act.name });
+    if (act.do === "nothing" || act.do === "tell") return;
+    const button = elementOf(view.screen, act.id, "button");
+    if (button !== undefined) drawing.press({ id: button.id, button });
+    const checkbox = elementOf(view.screen, act.id, "checkbox");
+    if (checkbox !== undefined) client.typing?.change(act.id, !shownValue(view, checkbox));
+  };
   const onKeyDown = (event: KeyboardEvent) => {
-    if (event.altKey || event.repeat) return;
-    const keys = { key: event.key, ctrl: event.ctrlKey || event.metaKey, shift: event.shiftKey };
-    const shortcut = shortcutOf(keys, isTyping(event.target));
-    const button = elementOf(view.screen, buttonOfShortcut(view.screen, shortcut) ?? "", "button");
-    if (button !== undefined) {
+    const { nativeEvent, target } = event;
+    if (event.defaultPrevented || nativeEvent.isComposing || asked !== null || isInMenu(target)) return;
+    const shortcut = shortcutOf(nativeEvent, isTyping(target), screen.id, keymap);
+    const act = shortcut === undefined ? undefined : shortcutAct(view.screen, shortcut);
+    if (act !== undefined) {
       event.preventDefault();
       event.stopPropagation();
-      drawing.press({ id: button.id, button });
+      if (!event.repeat) does(act);
       return;
     }
-    if (keys.ctrl || isTyping(event.target)) return;
+    if (event.repeat || event.altKey || event.ctrlKey || event.metaKey || isTyping(target)) return;
     const card = elementOf(view.screen, numbered ?? "", "cards")?.items[Number(event.key) - 1];
     if (numbered === undefined || !/^[1-9]$/.test(event.key) || card === undefined) return;
     event.preventDefault();
     event.stopPropagation();
     session()?.act({ type: "open", id: numbered, row: card.key });
   };
+  useImperativeHandle(props.keys, () => onKeyDown);
   const front = elementOf(view.screen, dialog ?? "", "dialog");
   return (
     <DrawingProvider value={drawing}>

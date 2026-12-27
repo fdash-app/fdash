@@ -2,6 +2,7 @@ import { z } from "zod";
 import { ErrorBodySchema, IdSchema, VfsPathSchema } from "../common.ts";
 import { EntrySchema } from "../entries.ts";
 import { FrameJobSchema } from "../plugins/frame-protocol.ts";
+import { SHORTCUT_NAME_PATTERN } from "../plugins/shortcuts.ts";
 import { ScreenElementIdSchema } from "./screen-elements.ts";
 import { SCREEN_LIMITS } from "./screen-limits.ts";
 
@@ -48,6 +49,8 @@ export const ScreenMessageSchema = z.discriminatedUnion("type", [
     row: Key.optional(),
     action: Key.optional(),
   }),
+  /** The keys of a shortcut that the screen wants to hear of (`shortcuts` of the element `screen`, which `id` names). */
+  z.object({ type: z.literal("shortcut"), ...at, name: z.string().regex(SHORTCUT_NAME_PATTERN) }),
   /** The user closed a dialog. */
   z.object({ type: z.literal("dismiss"), ...at }),
   /** The rows of a table that the user interface wants to have, now and after every change. */

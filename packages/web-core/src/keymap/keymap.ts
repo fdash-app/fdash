@@ -6,6 +6,7 @@
  */
 import { ENABLED_MODULES } from "../modules/registry.ts";
 import { canonicalChord } from "./chord.ts";
+import { isKept, scopeOf } from "./plugin-shortcuts.ts";
 
 export type KeymapBindings = Readonly<Record<string, readonly string[]>>;
 
@@ -77,10 +78,13 @@ export const DEFAULT_DESKTOP_KEYMAP: KeymapBindings = { ...CORE_KEYMAP, ...ENABL
 export interface Keymap {
   /** The command bound to a canonical chord. */
   readonly commandFor: (chord: string) => string | undefined;
+  /** The shortcut of a plugin's screen bound to a canonical chord (`shortcutId`). */
+  readonly shortcutFor: (screenId: string, chord: string) => string | undefined;
   /** Every bound chord with the command it runs. */
   readonly bound: ReadonlyMap<string, string>;
-  /** Chords of a command, for menus and the function-key bar. */
+  /** Chords of a command or a plugin's shortcut, for menus, buttons and the function-key bar. */
   readonly chordsOf: (commandId: string) => readonly string[];
+  /** Only among what holds in the same place: a plugin's screen, or all of fdash. */
   readonly conflicts: readonly { readonly chord: string; readonly commandIds: readonly string[] }[];
   /** Chords in user settings that are not chords; they are ignored. */
   readonly invalid: readonly { readonly commandId: string; readonly chord: string }[];
@@ -103,25 +107,31 @@ export function buildKeymap(defaults: KeymapBindings, overrides: KeymapBindings 
     for (const chord of chords) {
       const parsed = canonicalChord(chord);
       if (parsed === null) invalid.push({ commandId, chord });
-      else if (!canonical.includes(parsed)) canonical.push(parsed);
+      else if (!isKept(commandId, parsed) && !canonical.includes(parsed)) canonical.push(parsed);
     }
     bindings.set(commandId, canonical);
   }
-  const byChord = new Map<string, string[]>();
+  /** By the place where they hold, then by chord. */
+  const scopes = new Map<string, Map<string, string[]>>();
   const ids = [...bindings.keys()].sort();
   const changed = (commandId: string) => commandId in overrides;
   for (const commandId of [...ids.filter(changed), ...ids.filter((id) => !changed(id))]) {
+    const scope = scopeOf(commandId);
+    const byChord = scopes.get(scope) ?? new Map<string, string[]>();
+    scopes.set(scope, byChord);
     for (const chord of bindings.get(commandId) ?? []) {
       byChord.set(chord, [...(byChord.get(chord) ?? []), commandId]);
     }
   }
-  const conflicts = [...byChord.entries()]
+  const conflicts = [...scopes.values()]
+    .flatMap((byChord) => [...byChord])
     .filter(([, commandIds]) => commandIds.length > 1)
     .map(([chord, commandIds]) => ({ chord, commandIds }));
   const bound = new Map<string, string>();
-  for (const [chord, [first]] of byChord) if (first !== undefined) bound.set(chord, first);
+  for (const [chord, [first]] of scopes.get("") ?? []) if (first !== undefined) bound.set(chord, first);
   return {
     commandFor: (chord) => bound.get(chord),
+    shortcutFor: (screenId, chord) => scopes.get(screenId)?.get(chord)?.[0],
     bound,
     chordsOf: (commandId) => bindings.get(commandId) ?? [],
     conflicts,

@@ -1,0 +1,267 @@
+{
+  "opening": {
+    "locale": "en"
+  },
+  "kv": {},
+  "steps": [
+    {
+      "what": "it opens",
+      "updates": [
+        {
+          "version": 1,
+          "answers": 0,
+          "whole": true,
+          "elements": [
+            {
+              "type": "button",
+              "id": "1.0",
+              "label": "Next",
+              "shortcut": "next"
+            },
+            {
+              "type": "button",
+              "id": "1.1",
+              "label": "Forget",
+              "confirm": "Forget everything?",
+              "shortcut": "forget"
+            },
+            {
+              "type": "checkbox",
+              "id": "1.2",
+              "label": "Wrap",
+              "value": false,
+              "shortcut": "wrap"
+            },
+            {
+              "type": "toolbar",
+              "id": "1",
+              "children": [
+                "1.0",
+                "1.1",
+                "1.2"
+              ]
+            },
+            {
+              "type": "text",
+              "id": "2",
+              "text": "Page 1 of 3, not wrapped"
+            },
+            {
+              "type": "screen",
+              "id": "root",
+              "children": [
+                "1",
+                "2"
+              ],
+              "shortcuts": [
+                "find"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "what": "the keys of a shortcut without an element: a field appears and gets the focus",
+      "messages": [
+        {
+          "type": "shortcut",
+          "id": "root",
+          "name": "find"
+        }
+      ],
+      "updates": [
+        {
+          "version": 2,
+          "answers": 1,
+          "elements": [
+            {
+              "type": "textField",
+              "id": "0",
+              "label": "Find",
+              "value": ""
+            },
+            {
+              "type": "screen",
+              "id": "root",
+              "children": [
+                "0",
+                "1",
+                "2"
+              ],
+              "shortcuts": [
+                "find"
+              ]
+            }
+          ],
+          "calls": [
+            {
+              "name": "focus",
+              "field": "Find",
+              "id": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "what": "the focus was given",
+      "messages": [
+        {
+          "type": "answer",
+          "call": 1,
+          "result": null
+        }
+      ],
+      "updates": [
+        {
+          "version": 3,
+          "answers": 2
+        }
+      ]
+    },
+    {
+      "what": "a name that the screen does not know",
+      "messages": [
+        {
+          "type": "shortcut",
+          "id": "root",
+          "name": "close"
+        }
+      ],
+      "updates": [
+        {
+          "version": 4,
+          "answers": 3
+        }
+      ]
+    },
+    {
+      "what": "the keys of a check box change it",
+      "messages": [
+        {
+          "type": "change",
+          "id": "1.2",
+          "value": true
+        }
+      ],
+      "updates": [
+        {
+          "version": 5,
+          "answers": 4,
+          "elements": [
+            {
+              "type": "checkbox",
+              "id": "1.2",
+              "label": "Wrap",
+              "value": true,
+              "shortcut": "wrap"
+            },
+            {
+              "type": "text",
+              "id": "2",
+              "text": "Page 1 of 3, wrapped"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "what": "the keys of a button press it",
+      "messages": [
+        {
+          "type": "press",
+          "id": "1.0"
+        },
+        {
+          "type": "press",
+          "id": "1.0"
+        }
+      ],
+      "updates": [
+        {
+          "version": 6,
+          "answers": 6,
+          "elements": [
+            {
+              "type": "button",
+              "id": "1.0",
+              "label": "Next",
+              "disabled": true,
+              "shortcut": "next"
+            },
+            {
+              "type": "text",
+              "id": "2",
+              "text": "Page 3 of 3, wrapped"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "what": "the focus could not be given",
+      "messages": [
+        {
+          "type": "shortcut",
+          "id": "root",
+          "name": "find"
+        },
+        {
+          "type": "answer",
+          "call": 2,
+          "error": {
+            "code": "NOT_FOUND",
+            "message": "The screen has no field 'Find' to use"
+          }
+        }
+      ],
+      "updates": [
+        {
+          "version": 7,
+          "answers": 8,
+          "calls": [
+            {
+              "name": "focus",
+              "field": "Find",
+              "id": 2
+            }
+          ]
+        },
+        {
+          "version": 8,
+          "answers": 8,
+          "elements": [
+            {
+              "type": "banner",
+              "id": "failure",
+              "tone": "error",
+              "text": "The screen has no field 'Find' to use",
+              "children": [
+                "failure.close"
+              ]
+            },
+            {
+              "type": "button",
+              "id": "failure.close",
+              "label": "Close"
+            },
+            {
+              "type": "screen",
+              "id": "root",
+              "children": [
+                "failure",
+                "0",
+                "1",
+                "2"
+              ],
+              "shortcuts": [
+                "find"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

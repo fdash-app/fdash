@@ -15,10 +15,11 @@ pub enum ScreenCall {
     OpenSettings(ScreenCallOpenSettings),
     ShowFile(ScreenCallShowFile),
     ChooseFiles(ScreenCallChooseFiles),
+    Focus(ScreenCallFocus),
     Close(ScreenCallClose),
 }
 
-wire_tagged!(ScreenCall = SCREEN_CALL_SCHEMA, "name", [], [StartTask: [Literal::Text("startTask")], CancelTask: [Literal::Text("cancelTask")], FollowTask: [Literal::Text("followTask")], SaveState: [Literal::Text("saveState")], OpenSettings: [Literal::Text("openSettings")], ShowFile: [Literal::Text("showFile")], ChooseFiles: [Literal::Text("chooseFiles")], Close: [Literal::Text("close")]]);
+wire_tagged!(ScreenCall = SCREEN_CALL_SCHEMA, "name", [], [StartTask: [Literal::Text("startTask")], CancelTask: [Literal::Text("cancelTask")], FollowTask: [Literal::Text("followTask")], SaveState: [Literal::Text("saveState")], OpenSettings: [Literal::Text("openSettings")], ShowFile: [Literal::Text("showFile")], ChooseFiles: [Literal::Text("chooseFiles")], Focus: [Literal::Text("focus")], Close: [Literal::Text("close")]]);
 
 pub static SCREEN_CALL_SCHEMA: Schema = Schema::Tagged { tag: "name", options: &[
     TaggedOption { values: &[Literal::Text("startTask")], schema: &SCREEN_CALL_START_TASK_SCHEMA },
@@ -28,6 +29,7 @@ pub static SCREEN_CALL_SCHEMA: Schema = Schema::Tagged { tag: "name", options: &
     TaggedOption { values: &[Literal::Text("openSettings")], schema: &SCREEN_CALL_OPEN_SETTINGS_SCHEMA },
     TaggedOption { values: &[Literal::Text("showFile")], schema: &SCREEN_CALL_SHOW_FILE_SCHEMA },
     TaggedOption { values: &[Literal::Text("chooseFiles")], schema: &SCREEN_CALL_CHOOSE_FILES_SCHEMA },
+    TaggedOption { values: &[Literal::Text("focus")], schema: &SCREEN_CALL_FOCUS_SCHEMA },
     TaggedOption { values: &[Literal::Text("close")], schema: &SCREEN_CALL_CLOSE_SCHEMA },
 ] };
 
@@ -157,6 +159,23 @@ pub static SCREEN_CALL_CHOOSE_FILES_SCHEMA: Schema = Schema::Object { others: Ot
     Field { name: "name", required: true, schema: &Schema::Values(&[Literal::Text("chooseFiles")]) },
     Field { name: "id", required: true, schema: &Schema::Number { whole: true, checks: &[NumberCheck { bound: Bound::Min, limit: 0.0, inclusive: true }] } },
     Field { name: "title", required: false, schema: &Schema::Text { format: None, checks: &[TextCheck::Length(LengthCheck { bound: Bound::Min, limit: 1, message: None }), TextCheck::Length(LengthCheck { bound: Bound::Max, limit: 200, message: None })] } },
+] };
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ScreenCallFocus {
+    pub id: u64,
+    pub field: WireText,
+}
+
+wire_object!(ScreenCallFocus = SCREEN_CALL_FOCUS_SCHEMA, ["name" = Literal::Text("focus")], {
+    required id "id",
+    required field "field",
+});
+
+pub static SCREEN_CALL_FOCUS_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
+    Field { name: "name", required: true, schema: &Schema::Values(&[Literal::Text("focus")]) },
+    Field { name: "id", required: true, schema: &Schema::Number { whole: true, checks: &[NumberCheck { bound: Bound::Min, limit: 0.0, inclusive: true }] } },
+    Field { name: "field", required: true, schema: &Schema::Text { format: None, checks: &[TextCheck::Length(LengthCheck { bound: Bound::Max, limit: 1_000, message: None })] } },
 ] };
 
 #[derive(Debug, Clone, PartialEq)]

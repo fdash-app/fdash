@@ -14,8 +14,9 @@ export function ScreenButtons({ ids }: { readonly ids: readonly string[] }) {
 
 export function ScreenButton({ element }: Drawn<ScreenElementOf<"button">>) {
   const { t } = useTranslation();
-  const { primary, press } = useDrawing();
+  const { primary, press, keysOf } = useDrawing();
   const { id, label, name, style, busy, disabled, error } = element;
+  const keys = keysOf(element.shortcut);
   const variant = style === "danger" ? "danger" : id === primary ? "primary" : "default";
   return (
     <span className="inline-grid max-w-full min-w-0 content-start gap-1">
@@ -25,6 +26,9 @@ export function ScreenButton({ element }: Drawn<ScreenElementOf<"button">>) {
         // One at work keeps the focus, so it is not `disabled`.
         {...(busy === true ? { "aria-disabled": true, "aria-busy": true } : {})}
         {...(name === undefined ? {} : { "aria-label": name, title: name })}
+        {...(keys[0] === undefined
+          ? {}
+          : { "aria-keyshortcuts": keys.join(" "), title: `${name ?? label} (${keys[0]})` })}
         onClick={() => {
           if (busy !== true) press({ id, button: element });
         }}

@@ -3,7 +3,7 @@
 
 use crate::schema::{Bound, Field, LengthCheck, Literal, NumberCheck, OtherFields, Pattern, Schema, TextCheck};
 use fdash_json::WireText;
-use super::{manifest_contributions, manifest_forms};
+use super::{manifest_contributions, manifest_forms, shortcuts};
 
 pub const MANIFEST_EXTENSION_PREFIX: &str = "x-";
 
@@ -569,16 +569,19 @@ pub static PLUGIN_MANIFEST_CONTRIBUTES_PAGES_ITEM_SCHEMA: Schema = Schema::Objec
 pub struct PluginManifestContributesScreensItem {
     pub id: String,
     pub title: WireText,
+    pub shortcuts: Option<Vec<shortcuts::ShortcutContribution>>,
 }
 
 wire_object!(PluginManifestContributesScreensItem = PLUGIN_MANIFEST_CONTRIBUTES_SCREENS_ITEM_SCHEMA, [], {
     required id "id",
     required title "title",
+    optional shortcuts "shortcuts",
 });
 
 pub static PLUGIN_MANIFEST_CONTRIBUTES_SCREENS_ITEM_SCHEMA: Schema = Schema::Object { others: OtherFields::Refused, fields: &[
     Field { name: "id", required: true, schema: &Schema::Text { format: None, checks: &[TextCheck::Pattern { pattern: &PATTERN_7, message: None }] } },
     Field { name: "title", required: true, schema: &Schema::Text { format: None, checks: &[TextCheck::Length(LengthCheck { bound: Bound::Min, limit: 1, message: None })] } },
+    Field { name: "shortcuts", required: false, schema: &Schema::List { item: &shortcuts::SHORTCUT_CONTRIBUTION_SCHEMA, checks: &[LengthCheck { bound: Bound::Max, limit: 100, message: None }] } },
 ] };
 
 #[derive(Debug, Clone, PartialEq)]

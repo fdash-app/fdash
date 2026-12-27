@@ -226,6 +226,10 @@ default; arrays default to empty.
 | `contributes.screens`                              |          | Screens that fdash draws from a description ([Described screens](#described-screens)). They need the capability `screens`.                                                                                                                         |
 | `contributes.screens[].id`                         | yes      | `<plugin id>.<name>`; a command opens it with `page`.                                                                                                                                                                                              |
 | `contributes.screens[].title`                      | yes      | The name of the tab.                                                                                                                                                                                                                               |
+| `contributes.screens[].shortcuts`                  |          | Its shortcuts, at most 100 ([Shortcuts](#shortcuts)).                                                                                                                                                                                              |
+| `contributes.screens[].shortcuts[].id`             | yes      | The name that the code uses: letters and digits. `undo`, `redo` and `done` are fdash's.                                                                                                                                                            |
+| `contributes.screens[].shortcuts[].title`          | yes      | What the settings call it.                                                                                                                                                                                                                         |
+| `contributes.screens[].shortcuts[].keys`           |          | The keys it begins with; without them the user sets some, or it has none.                                                                                                                                                                          |
 | `contributes.renditions`                           |          | Smaller images of files (thumbnails, previews; capability `renditions`, ADR-0034), made by `renditions` handlers.                                                                                                                                  |
 | `contributes.renditions[].id`                      | yes      | Rendition id, not prefixed; the key in `definePlugin({ renditions })`.                                                                                                                                                                             |
 | `contributes.renditions[].fileTypes`               |          | File type ids it renders (a type found by content counts too).                                                                                                                                                                                     |
@@ -1047,23 +1051,77 @@ changes the variables. There is nothing to subscribe to and nothing to update.
 
 ### Elements
 
-| Element                                                   | For                                                                                                                                             |
-| --------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| `text`, `banner`, `facts`, `image`, `link`                | Something to read. A banner has a tone and may have buttons; facts are names with values                                                        |
-| `button`                                                  | `style: "primary"` for the main one, `"danger"`, `confirm` for a question first, `rare` to keep it in the menu, `shortcut` for undo, redo, done |
-| `textField`, `numberField`, `checkbox`, `select`          | Fields. `multiline`, `suggestions`, `mixed` for several values, `onSubmit` for Enter                                                            |
-| `snippets`                                                | Texts that go into a field at its cursor, such as `{artist}` of a template                                                                      |
-| `filter`                                                  | Up to seven choices that all show, each with a count                                                                                            |
-| `table`                                                   | Rows and columns; measured with 100,000 rows, more may be slow                                                                                  |
-| `cards`                                                   | Things to choose from with a picture and more to say; the keys 1 to 9 choose                                                                    |
-| `progress`                                                | A task, with Cancel                                                                                                                             |
-| `toolbar`, `footer`, `section`, `split`, `step`, `dialog` | How parts belong together                                                                                                                       |
+| Element                                                   | For                                                                                                                                                               |
+| --------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `text`, `banner`, `facts`, `image`, `link`                | Something to read. A banner has a tone and may have buttons; facts are names with values                                                                          |
+| `button`                                                  | `style: "primary"` for the main one, `"danger"`, `confirm` for a question first, `rare` to keep it in the menu, `shortcut` for its keys ([Shortcuts](#shortcuts)) |
+| `textField`, `numberField`, `checkbox`, `select`          | Fields. `multiline`, `suggestions`, `mixed` for several values, `onSubmit` for Enter                                                                              |
+| `snippets`                                                | Texts that go into a field at its cursor, such as `{artist}` of a template                                                                                        |
+| `filter`                                                  | Up to seven choices that all show, each with a count                                                                                                              |
+| `table`                                                   | Rows and columns; measured with 100,000 rows, more may be slow                                                                                                    |
+| `cards`                                                   | Things to choose from with a picture and more to say; the keys 1 to 9 choose                                                                                      |
+| `progress`                                                | A task, with Cancel                                                                                                                                               |
+| `toolbar`, `footer`, `section`, `split`, `step`, `dialog` | How parts belong together                                                                                                                                         |
 
 You never say where something stands, how large it is or what happens on a small screen. fdash makes bars of buttons and grids of fields from their
 order. A `split` shows details beside the list, or over it where there is no room.
 
 **One main button.** Give `style: "primary"` to the one thing the user came for. When there are several, only that of the open dialog, else of the details,
 else of the footer is drawn as the main one.
+
+### Shortcuts
+
+A plugin names its shortcuts and says which keys they begin with. fdash lists them in the settings beside its own, where the user can set others, also for the
+phone alone, and tells you only the name of what was pressed (plugin API 0.6.3). They stand at the screen in the manifest:
+
+```jsonc
+"screens": [{
+  "id": "hello.notes",
+  "title": "Notes",
+  "shortcuts": [
+    { "id": "find", "title": "Find", "keys": ["Ctrl+F"] },
+    { "id": "next", "title": "Next note", "keys": ["N"] },
+    // It has no keys until the user sets some.
+    { "id": "clear", "title": "Clear everything", "keys": [] }
+  ]
+}]
+```
+
+An element with `shortcut` gets the keys, and they do what the element does. What has no element gets a handler beside the view:
+
+```ts
+const notes = screen(({ focus }) => {
+  let isFinding = false;
+  return {
+    view: () => [
+      isFinding && ui.textField("Find", wanted, setWanted),
+      ui.button("Next", next, { shortcut: "next", disabled: isLast }),
+      ui.button("Clear", clear, { shortcut: "clear", confirm: "Clear everything?" }),
+    ],
+    shortcuts: {
+      find: () => {
+        isFinding = true;
+        return focus("Find");
+      },
+    },
+  };
+});
+```
+
+- `shortcut` is for `button` and `checkbox`. fdash writes the keys into the tooltip or the menu and tells them to screen readers; never write them into a label.
+- An element goes before a handler of the same name. While its element is disabled or busy, or a dialog covers it, a shortcut does nothing, and
+  fdash does nothing else with its keys either. In an open dialog only the shortcuts of its own elements work.
+- `undo`, `redo` and `done` are shortcuts of fdash (Ctrl+Z, Ctrl+Y or Ctrl+Shift+Z, Ctrl+Enter), so use the names without the manifest. `done` presses the main
+  button when nothing has that name. The manifest cannot declare them.
+- Keys are written as `Ctrl+Shift+F`, `Alt+ArrowUp`, `F3` or `N`: the modifiers in the order Ctrl, Alt, Shift, Meta. A letter is the key that types it on the
+  keyboard of the user. The browser keeps some keys, such as Ctrl+W and Ctrl+T; do not begin with those.
+- **Who gets a key**: a field with the focus keeps what is typed and what edits its text (with Ctrl: A, C, V, X, Y and Z), so a shortcut without Ctrl, Alt or a
+  function key does not work there. A few keys are always fdash's and refused in the manifest: Escape, Tab, Shift+Tab, Enter, Space, the menu key, Shift+F10 and Alt+F10.
+  Then come tables and cards with the keys they walk with, then your shortcuts, then those of fdash.
+- Shortcuts work while the focus is in the screen. Two screens may use the same keys.
+- `await focus(label)` puts the focus into a field once and selects its text: a field that the same handler brings into the view, too. It throws when there is no
+  such field that can be used, and does nothing when the user went on to something else.
+- Pages in a frame, viewers among them, cannot name shortcuts yet; they handle their keys themselves.
 
 ### Tables
 
@@ -1179,6 +1237,7 @@ expect(test.kv.get("name")).toBe("Grace");
 ```
 
 - `rows()`, `element(type, label)` and `texts` say what shows; `open`, `edit`, `select`, `cursor`, `collapse` and `dismiss` do what the user does.
+- `shortcut(name)` does what the keys of a shortcut do. Give `openScreen` the `shortcuts` of the manifest, and a name that is missing there is an error.
 - With `harness: createPluginHarness(plugin, ...)` the tasks the screen starts really run in it, and both have the same `kv`.
 - `onCall` answers what the screen asks of fdash, such as `chooseFiles`; what it throws the screen gets as an error.
 - `openScreen(greeting, { state: test.state })` is the screen after a restart. No test waits for a clock: `pass(ms)`.

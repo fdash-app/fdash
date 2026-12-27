@@ -18,6 +18,7 @@ fn setup() -> PluginCore {
     manifest.contributes.screens = vec![ManifestScreen {
         id: SCREEN.1.to_owned(),
         title: "Books".into(),
+        shortcuts: Vec::new(),
     }];
     let test = PluginCore::new([discovered(manifest, PluginSource::Installed)]);
     test.answer_with(|_, _| Ok(PluginGuestAnswer::RunScreen(())));

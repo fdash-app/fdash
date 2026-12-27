@@ -1,12 +1,14 @@
 // @vitest-environment happy-dom
 import type { ScreenElement, ScreenMessage, ScreenRow } from "@fdash-app/contracts";
 import {
+  buildKeymap,
   type InputMode,
   OpenScreens,
   type ScreenClient,
   type ScreenOption,
   ScreenSession,
   type ScreenView,
+  shortcutId,
 } from "@fdash-app/web-core";
 import { act, cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { useSyncExternalStore } from "react";
@@ -23,6 +25,12 @@ afterEach(() => {
 
 const SCREEN = { id: "books", pluginId: "shelf", pluginName: "Shelf", pluginVersion: "1" } as ScreenOption;
 const field = (id: string, value = ""): ScreenElement => ({ type: "textField", id, label: id, value });
+/** What the user has for the shortcuts of the screen. */
+const KEYMAP = buildKeymap({
+  [shortcutId(SCREEN.id, "next")]: ["N"],
+  [shortcutId(SCREEN.id, "wrap")]: ["Alt+Z"],
+  [shortcutId(SCREEN.id, "find")]: ["Ctrl+F"],
+});
 const root = (...children: string[]): ScreenElement => ({ type: "screen", id: "root", children });
 
 function Drawn(props: {
@@ -71,6 +79,7 @@ function showOn(input: InputMode, ...elements: ScreenElement[]) {
     open: new OpenScreens(() => client),
     input,
     splits: { shares: {}, onMoved: () => undefined },
+    keymap: KEYMAP,
   };
   const subscribe = (draw: () => void) => {
     drawn.add(draw);
@@ -240,6 +249,64 @@ describe("a described screen", () => {
     expect(problem.textContent).toBe("");
     update([], [{ key: "a", cells: [{ text: "bad", error: "Not this one." }] }]);
     expect(problem.textContent).toBe("Title: Not this one.");
+  });
+
+  it("shows the keys of a shortcut at its element, and does with them what the element does", () => {
+    const next: ScreenElement = { type: "button", id: "next", label: "Next", shortcut: "next" };
+    const { said, update } = show(
+      next,
+      { type: "button", id: "drop", label: "Drop", shortcut: "drop" },
+      { type: "checkbox", id: "wrap", label: "Wrap", value: false, shortcut: "wrap" },
+      { type: "button", id: "back", label: "Back", shortcut: "undo" },
+      { ...root("next", "drop", "wrap", "back"), shortcuts: ["find"] } as ScreenElement,
+    );
+    const button = screen.getByRole("button", { name: "Next" });
+    const wrap = screen.getByRole("checkbox", { name: "Wrap" });
+    expect(button.getAttribute("aria-keyshortcuts")).toBe("N");
+    expect(button.title).toBe("Next (N)");
+    expect(wrap.getAttribute("aria-keyshortcuts")).toBe("Alt+Z");
+    // It has no keys now.
+    expect(screen.getByRole("button", { name: "Drop" }).getAttribute("aria-keyshortcuts")).toBeNull();
+    /** Whether fdash hears nothing of the press. */
+    const isTaken = (code: string, more: object = {}) =>
+      !fireEvent.keyDown(wrap, { code, key: code.replace("Key", "").toLowerCase(), ...more });
+    expect(isTaken("KeyN")).toBe(true);
+    expect(isTaken("KeyZ", { altKey: true })).toBe(true);
+    expect(isTaken("KeyF", { ctrlKey: true })).toBe(true);
+    expect(isTaken("KeyZ", { ctrlKey: true })).toBe(true);
+    expect(isTaken("KeyG", { ctrlKey: true })).toBe(false);
+    const all = [
+      { type: "press", id: "next" },
+      { type: "change", id: "wrap", value: true },
+      { type: "shortcut", id: "root", name: "find" },
+      { type: "press", id: "back" },
+    ];
+    expect(said).toMatchObject(all);
+    // Held down it is still the screen's, but nothing happens again; and nothing at all while it is disabled.
+    expect(isTaken("KeyN", { repeat: true })).toBe(true);
+    update([{ ...next, disabled: true }]);
+    expect(isTaken("KeyN")).toBe(true);
+    expect(said).toHaveLength(all.length);
+  });
+
+  it("leaves a letter to the field it is typed into, and gives the focus to the field that is asked for once", () => {
+    const { said, session, update } = show(
+      { type: "button", id: "next", label: "Next", shortcut: "next" },
+      root("next"),
+    );
+    update([field("Find", "abc"), field("Other"), root("Find", "Other", "next")]);
+    const find = screen.getByRole<HTMLInputElement>("textbox", { name: "Find" });
+    act(() => void session.focus("Find"));
+    expect(find.ownerDocument.activeElement).toBe(find);
+    expect([find.selectionStart, find.selectionEnd]).toEqual([0, 3]);
+    expect(fireEvent.keyDown(find, { code: "KeyN", key: "n" })).toBe(true);
+    expect(said).toEqual([]);
+    const other = screen.getByRole("textbox", { name: "Other" });
+    act(() => other.focus());
+    update([field("Find", "abcd")]);
+    expect(find.ownerDocument.activeElement).toBe(other);
+    act(() => void session.focus("Find"));
+    expect(find.ownerDocument.activeElement).toBe(find);
   });
 
   it("ends alone when it cannot be drawn", () => {

@@ -174,17 +174,20 @@ pub static SCREEN_ELEMENT_SCHEMA: Schema = Schema::Tagged { tag: "type", options
 pub struct ScreenElementScreen {
     pub id: ScreenElementId,
     pub children: Vec<ScreenElementId>,
+    pub shortcuts: Option<Vec<String>>,
 }
 
 wire_object!(ScreenElementScreen = SCREEN_ELEMENT_SCREEN_SCHEMA, ["type" = Literal::Text("screen")], {
     required id "id",
     required children "children",
+    optional shortcuts "shortcuts",
 });
 
 pub static SCREEN_ELEMENT_SCREEN_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
     Field { name: "type", required: true, schema: &Schema::Values(&[Literal::Text("screen")]) },
     Field { name: "id", required: true, schema: &SCREEN_ELEMENT_ID_SCHEMA },
     Field { name: "children", required: true, schema: &Schema::List { item: &SCREEN_ELEMENT_ID_SCHEMA, checks: &[LengthCheck { bound: Bound::Max, limit: 1_000, message: None }] } },
+    Field { name: "shortcuts", required: false, schema: &Schema::List { item: &Schema::Text { format: None, checks: &[TextCheck::Pattern { pattern: &PATTERN_1, message: None }] }, checks: &[LengthCheck { bound: Bound::Max, limit: 100, message: None }] } },
 ] };
 
 #[derive(Debug, Clone, PartialEq)]
@@ -430,7 +433,7 @@ pub struct ScreenElementButton {
     pub busy: bool,
     pub error: Option<WireText>,
     pub rare: bool,
-    pub shortcut: Option<ScreenElementButtonShortcut>,
+    pub shortcut: Option<String>,
 }
 
 wire_object!(ScreenElementButton = SCREEN_ELEMENT_BUTTON_SCHEMA, ["type" = Literal::Text("button")], {
@@ -457,17 +460,8 @@ pub static SCREEN_ELEMENT_BUTTON_SCHEMA: Schema = Schema::Object { others: Other
     Field { name: "busy", required: false, schema: &Schema::Values(&[Literal::Bool(true)]) },
     Field { name: "error", required: false, schema: &Schema::Text { format: None, checks: &[TextCheck::Length(LengthCheck { bound: Bound::Max, limit: 20_000, message: None })] } },
     Field { name: "rare", required: false, schema: &Schema::Values(&[Literal::Bool(true)]) },
-    Field { name: "shortcut", required: false, schema: &SCREEN_ELEMENT_BUTTON_SHORTCUT_SCHEMA },
+    Field { name: "shortcut", required: false, schema: &Schema::Text { format: None, checks: &[TextCheck::Pattern { pattern: &PATTERN_1, message: None }] } },
 ] };
-
-wire_values!(
-ScreenElementButtonShortcut = SCREEN_ELEMENT_BUTTON_SHORTCUT_SCHEMA {
-    Undo = "undo",
-    Redo = "redo",
-    Done = "done",
-});
-
-pub static SCREEN_ELEMENT_BUTTON_SHORTCUT_SCHEMA: Schema = Schema::Values(&[Literal::Text("undo"), Literal::Text("redo"), Literal::Text("done")]);
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct ScreenElementLink {
@@ -486,7 +480,7 @@ pub static SCREEN_ELEMENT_LINK_SCHEMA: Schema = Schema::Object { others: OtherFi
     Field { name: "type", required: true, schema: &Schema::Values(&[Literal::Text("link")]) },
     Field { name: "id", required: true, schema: &SCREEN_ELEMENT_ID_SCHEMA },
     Field { name: "label", required: true, schema: &Schema::Text { format: None, checks: &[TextCheck::Length(LengthCheck { bound: Bound::Max, limit: 1_000, message: None })] } },
-    Field { name: "url", required: true, schema: &Schema::Text { format: None, checks: &[TextCheck::Pattern { pattern: &PATTERN_1, message: None }, TextCheck::Length(LengthCheck { bound: Bound::Max, limit: 2_000, message: None })] } },
+    Field { name: "url", required: true, schema: &Schema::Text { format: None, checks: &[TextCheck::Pattern { pattern: &PATTERN_2, message: None }, TextCheck::Length(LengthCheck { bound: Bound::Max, limit: 2_000, message: None })] } },
 ] };
 
 #[derive(Debug, Clone, PartialEq)]
@@ -595,6 +589,7 @@ pub struct ScreenElementCheckbox {
     pub refused: bool,
     pub disabled: bool,
     pub value: bool,
+    pub shortcut: Option<String>,
 }
 
 wire_object!(ScreenElementCheckbox = SCREEN_ELEMENT_CHECKBOX_SCHEMA, ["type" = Literal::Text("checkbox")], {
@@ -606,6 +601,7 @@ wire_object!(ScreenElementCheckbox = SCREEN_ELEMENT_CHECKBOX_SCHEMA, ["type" = L
     flag refused "refused" (Literal::Bool(true)),
     flag disabled "disabled" (Literal::Bool(true)),
     required value "value",
+    optional shortcut "shortcut",
 });
 
 pub static SCREEN_ELEMENT_CHECKBOX_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
@@ -618,6 +614,7 @@ pub static SCREEN_ELEMENT_CHECKBOX_SCHEMA: Schema = Schema::Object { others: Oth
     Field { name: "refused", required: false, schema: &Schema::Values(&[Literal::Bool(true)]) },
     Field { name: "disabled", required: false, schema: &Schema::Values(&[Literal::Bool(true)]) },
     Field { name: "value", required: true, schema: &Schema::Bool },
+    Field { name: "shortcut", required: false, schema: &Schema::Text { format: None, checks: &[TextCheck::Pattern { pattern: &PATTERN_1, message: None }] } },
 ] };
 
 #[derive(Debug, Clone, PartialEq)]
@@ -1185,4 +1182,5 @@ ScreenTone = SCREEN_TONE_SCHEMA {
 
 pub static SCREEN_TONE_SCHEMA: Schema = Schema::Values(&[Literal::Text("info"), Literal::Text("success"), Literal::Text("warning"), Literal::Text("error"), Literal::Text("quiet")]);
 
-static PATTERN_1: Pattern = Pattern::new(r"^https:\/\/");
+static PATTERN_1: Pattern = Pattern::new("^[A-Za-z][A-Za-z0-9]{0,63}$");
+static PATTERN_2: Pattern = Pattern::new(r"^https:\/\/");

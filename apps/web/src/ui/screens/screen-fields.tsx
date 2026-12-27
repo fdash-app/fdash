@@ -10,16 +10,14 @@ import {
   Select,
   TextArea,
 } from "@fdash-app/ui-kit";
-import { buttonOfEnter, elementOf, type ScreenView } from "@fdash-app/web-core";
+import { buttonOfEnter, elementOf } from "@fdash-app/web-core";
 import { type KeyboardEvent, useCallback, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { draftProblemText } from "../../features/screens/draft-problem.ts";
 import { type Drawn, useDrawing } from "./drawing.ts";
+import { shownValue } from "./shown-value.ts";
+import { useAskedFocus } from "./use-asked-focus.ts";
 import { useTypedAt } from "./use-typed-at.ts";
-
-/** What stands in a field: what the user typed until the plugin has answered it, else the plugin's value. */
-const shownValue = <V extends string | boolean>(view: ScreenView, element: { id: string; value: V }): V =>
-  (view.drafts.get(element.id)?.value ?? element.value) as V;
 
 function useError({ id, error }: { readonly id: string; readonly error?: string | undefined }) {
   const { t } = useTranslation();
@@ -54,6 +52,7 @@ export function ScreenTextField({ element }: Drawn<ScreenElementOf<"textField">>
     const field = control.current;
     if (autoFocus === true && field !== null && focusIsFree(field)) field.focus({ preventScroll: true });
   }, [autoFocus]);
+  useAskedFocus(id, control);
   const onKeyDown = (event: KeyboardEvent) => {
     if (event.key !== "Enter" || event.nativeEvent.isComposing) return;
     // In a text of several lines Enter begins a new one.
@@ -113,11 +112,15 @@ export function ScreenTextField({ element }: Drawn<ScreenElementOf<"textField">>
 }
 
 export function ScreenCheckbox({ element }: Drawn<ScreenElementOf<"checkbox">>) {
-  const { view, typing } = useDrawing();
+  const { view, typing, keysOf } = useDrawing();
+  const control = useRef<HTMLInputElement>(null);
+  useAskedFocus(element.id, control);
   return (
     <DescribedField label={element.label} info={element.info} error={useError(element)} labelled="own">
       {() => (
         <Checkbox
+          ref={control}
+          keyShortcuts={keysOf(element.shortcut)}
           label={element.label}
           checked={shownValue(view, element)}
           disabled={element.disabled === true}
@@ -132,11 +135,14 @@ export function ScreenSelect({ element }: Drawn<ScreenElementOf<"select">>) {
   const { view, typing } = useDrawing();
   const value = shownValue(view, element);
   const isKnown = element.options.some(({ key }) => key === value);
+  const control = useRef<HTMLSelectElement>(null);
+  useAskedFocus(element.id, control);
   return (
     <DescribedField label={element.label} info={element.info} error={useError(element)}>
       {(described) => (
         <Select
           {...described}
+          ref={control}
           value={value}
           disabled={element.disabled === true}
           onChange={(event) => typing()?.change(element.id, event.target.value)}

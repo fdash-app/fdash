@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { SHORTCUT_NAME_PATTERN } from "../plugins/shortcuts.ts";
 import { SCREEN_LIMITS } from "./screen-limits.ts";
 
 /**
@@ -17,6 +18,8 @@ const Ids = z.array(ScreenElementIdSchema).max(SCREEN_LIMITS.items);
 /** Rows, options and items are known by keys the plugin gives, never by their place. */
 const Key = z.string().max(SCREEN_LIMITS.key);
 const Off = z.literal(true).optional();
+/** A shortcut of the screen's manifest entry, or one of `OWN_SHORTCUTS`. */
+const ShortcutName = z.string().regex(SHORTCUT_NAME_PATTERN);
 const Suggestions = z.array(Label).max(SCREEN_LIMITS.items);
 
 /** The id of the element that holds the whole screen. */
@@ -140,7 +143,13 @@ export const ScreenSortSchema = z.object({ column: Key, descending: z.boolean() 
 
 export const ScreenElementSchema = z.discriminatedUnion("type", [
   /** The whole screen, always {@link SCREEN_ROOT}. */
-  z.object({ type: z.literal("screen"), id: ScreenElementIdSchema, children: Ids }),
+  z.object({
+    type: z.literal("screen"),
+    id: ScreenElementIdSchema,
+    children: Ids,
+    /** Shortcuts the plugin wants to hear of itself (message `shortcut`), where no element in the screen has them. */
+    shortcuts: z.array(ShortcutName).max(100).optional(),
+  }),
   /** Parts that belong together, with a title; `collapsed` (it begins folded or not) lets the user fold it. */
   z.object({
     type: z.literal("section"),
@@ -219,8 +228,8 @@ export const ScreenElementSchema = z.discriminatedUnion("type", [
   z.object({
     type: z.literal("button"),
     ...button,
-    /** Keys that press it from anywhere in the screen, by what they mean: fdash knows those of the system. */
-    shortcut: z.enum(["undo", "redo", "done"]).optional(),
+    /** The keys of this name press it from anywhere in the screen. */
+    shortcut: ShortcutName.optional(),
   }),
   /** A page of the web, opened outside of fdash. */
   z.object({
@@ -256,7 +265,13 @@ export const ScreenElementSchema = z.discriminatedUnion("type", [
     /** `snippets` write into it, each between these two texts. */
     snippets: z.object({ before: Label, after: Label }).optional(),
   }),
-  z.object({ type: z.literal("checkbox"), ...field, value: z.boolean() }),
+  z.object({
+    type: z.literal("checkbox"),
+    ...field,
+    value: z.boolean(),
+    /** The keys of this name change it from anywhere in the screen. */
+    shortcut: ShortcutName.optional(),
+  }),
   z.object({
     type: z.literal("select"),
     ...field,

@@ -235,6 +235,7 @@ fn seed_plugin(core: &TestCore) {
     plugin.screens.push(ManifestScreen {
         id: SCREEN.into(),
         title: "Screen".into(),
+        shortcuts: Vec::new(),
     });
     let hosts = &core.plugin_hosts;
     hosts.answer_with(|_, call, _| match call {

@@ -12,11 +12,17 @@ export interface KeymapIn {
   readonly phone: KeymapBindings;
 }
 
-export function keymapIn({ settings, sets }: StoredUserSettings, target: SettingsTarget): KeymapIn {
+/** `plugins`: the keys that the shortcuts of plugins begin with. */
+export function keymapIn(
+  { settings, sets }: StoredUserSettings,
+  target: SettingsTarget,
+  plugins: KeymapBindings = {},
+): KeymapIn {
+  const defaults = { ...DEFAULT_DESKTOP_KEYMAP, ...plugins };
   return target === "everywhere"
-    ? { base: DEFAULT_DESKTOP_KEYMAP, overrides: settings.keymap, phone: sets.phone.keymap ?? {} }
+    ? { base: defaults, overrides: settings.keymap, phone: sets.phone.keymap ?? {} }
     : {
-        base: { ...DEFAULT_DESKTOP_KEYMAP, ...settings.keymap },
+        base: { ...defaults, ...settings.keymap },
         overrides: sets[target].keymap ?? {},
         phone: {},
       };

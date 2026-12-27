@@ -116,6 +116,9 @@ export function screenContext({ host, saved, tasks, calls, ...session }: Session
       const chosen = await drawnAfter(calls.call({ name: "chooseFiles", ...defined({ title }) }));
       return (chosen as { readonly files: readonly ScreenFile[] }).files.map(itemOf);
     },
+    focus: async (field) => {
+      await calls.call({ name: "focus", field });
+    },
     after: session.after,
     redraw: session.redraw,
     onClose: (listener) => void session.onClose(listener),

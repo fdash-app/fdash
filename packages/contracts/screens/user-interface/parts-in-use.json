@@ -38,7 +38,11 @@
         "34": { "id": "f", "texts": ["sum", "note"], "buttons": ["go"] }
       },
       "numbered": "c2",
-      "shortcuts": { "undo": "undo", "redo": null, "done": "save" }
+      "shortcuts": {
+        "undo": { "do": "press", "id": "undo" },
+        "redo": null,
+        "done": { "do": "press", "id": "save" }
+      }
     },
     {
       "what": "details that are closed",
@@ -56,7 +60,7 @@
       },
       "covered": { "63": false },
       "numbered": "c1",
-      "shortcuts": { "undo": "undo", "done": "go" }
+      "shortcuts": { "undo": { "do": "press", "id": "undo" }, "done": { "do": "press", "id": "go" } }
     },
     {
       "what": "undo that cannot be pressed",
@@ -67,7 +71,7 @@
           { "type": "button", "id": "undo", "label": "Undo", "shortcut": "undo", "disabled": true }
         ]
       },
-      "shortcuts": { "undo": null }
+      "shortcuts": { "undo": { "do": "nothing" } }
     },
     {
       "what": "an open dialog has only its own",
@@ -82,7 +86,7 @@
         ]
       },
       "numbered": null,
-      "shortcuts": { "undo": null, "done": "yes" }
+      "shortcuts": { "undo": null, "done": { "do": "press", "id": "yes" } }
     }
   ]
 }

@@ -4,6 +4,7 @@ import { greeting } from "../../../packages/plugin-sdk/src/screen/samples/greeti
 import { hardCases } from "../../../packages/plugin-sdk/src/screen/samples/hard-cases.ts";
 import { importer } from "../../../packages/plugin-sdk/src/screen/samples/importer.ts";
 import { rename } from "../../../packages/plugin-sdk/src/screen/samples/rename.ts";
+import { shortcuts } from "../../../packages/plugin-sdk/src/screen/samples/shortcuts.ts";
 import { albumList } from "./albums.ts";
 import { backup } from "./backup.ts";
 import { covers } from "./covers.ts";
@@ -26,6 +27,7 @@ const plugin = definePlugin({
     "sample-screens.albums": albumList,
     "sample-screens.backup": backup,
     "sample-screens.pictures": pictures,
+    "sample-screens.shortcuts": shortcuts,
   },
   tasks: TASKS,
 });

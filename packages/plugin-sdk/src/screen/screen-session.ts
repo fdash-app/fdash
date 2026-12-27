@@ -8,7 +8,7 @@ import { KeyNames } from "./key-names.ts";
 import { IS_INPUT, notDrawn, placeOf, typedIn } from "./message-places.ts";
 import type { AtCell, Handled } from "./part.ts";
 import { SavedState } from "./saved-state.ts";
-import type { PlanState, ScreenDefinition, ScreenItem, View } from "./screen.ts";
+import type { PlanState, ScreenDefinition, ScreenItem, View, ViewWithShortcuts } from "./screen.ts";
 import { itemOf, type ScreenHost, screenContext } from "./screen-context.ts";
 import { ScreenTasks } from "./screen-tasks.ts";
 import { TableStates } from "./table-states.ts";
@@ -45,6 +45,7 @@ export class ScreenSession {
   #isViewBroken = false;
   #fail: (error: unknown) => void = () => undefined;
   #view: View | undefined;
+  #shortcuts: ViewWithShortcuts["shortcuts"] = {};
   /** The newest drawing. */
   #drawn: Description | undefined;
   readonly #told: ToldScreen;
@@ -102,9 +103,11 @@ export class ScreenSession {
       onSettingsChanged: (listener) => this.#settingsListeners.push(listener),
     });
     try {
-      const view = await definition.open(context);
+      const answer = await definition.open(context);
+      const { view, shortcuts } = typeof answer === "function" ? { view: answer, shortcuts: {} } : answer;
       if (typeof view !== "function") throw new Error("A screen has to answer its view, a function");
       this.#view = view;
+      this.#shortcuts = shortcuts;
       this.#draw();
     } catch (error) {
       this.#log("error", "The screen could not be opened", error);
@@ -176,6 +179,7 @@ export class ScreenSession {
       case "change":
       case "submit":
       case "press":
+      case "shortcut":
       case "edit":
       case "paste":
         this.#byUser(message);
@@ -238,7 +242,7 @@ export class ScreenSession {
     if (!this.#isStale) return this.#drawn;
     try {
       const began = this.#host.now();
-      this.#drawn = new Description(this.#view(), this.#known());
+      this.#drawn = new Description(this.#view(), this.#known(), this.#shortcuts);
       this.#isStale = false;
       this.#isViewBroken = false;
       const ms = Math.round(this.#host.now() - began);

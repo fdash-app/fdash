@@ -908,8 +908,11 @@ export const EN = {
     replace: "Replace",
     keep: "Cancel",
     reserved: "{{chord}} is kept by the browser and never reaches fdash; choose another.",
+    kept: "fdash keeps {{chord}} for moving around in every screen; choose another.",
     dismiss: "OK",
     alsoUsed: "{{chord}} is also used by {{commands}}.",
+    /** At a shortcut of a plugin's screen. */
+    covers: "In this screen {{chord}} does not run {{commands}}.",
     groups: {
       navigation: "Navigation",
       selection: "Selection",

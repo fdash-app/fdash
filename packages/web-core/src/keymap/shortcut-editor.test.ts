@@ -155,7 +155,7 @@ describe("the shortcut page sections", () => {
 
   it("group commands in the page's order and sort them by title", () => {
     const sections = shortcutSections(startShortcutEditor(DEFAULTS), commands, "", byText);
-    expect(sections.map((section) => [section.group, section.rows.map((row) => row.title)])).toEqual([
+    expect(sections.map((section) => [section.id, section.rows.map((row) => row.title)])).toEqual([
       ["navigation", ["Up"]],
       ["files", ["Copy", "Rename"]],
       ["clipboard", ["Copy to clipboard"]],

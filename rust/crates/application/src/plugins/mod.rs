@@ -36,7 +36,7 @@ pub use manifest::{
     ColumnType, FileSignature, ManifestCategory, ManifestColumn, ManifestCommand,
     ManifestCommandVariant, ManifestContentRule, ManifestFileType, ManifestForm, ManifestIcon,
     ManifestMagic, ManifestOperation, ManifestPage, ManifestRendition, ManifestReport,
-    ManifestScreen, ManifestVfsProvider, ManifestViewer, PluginCapabilities,
+    ManifestScreen, ManifestShortcut, ManifestVfsProvider, ManifestViewer, PluginCapabilities,
     PluginCommandPlacement, PluginContributions, PluginDownloadRole, PluginEntry, PluginFileAccess,
     PluginHostOffer, PluginManifestInfo, PluginPermissions, PluginRuntime,
 };

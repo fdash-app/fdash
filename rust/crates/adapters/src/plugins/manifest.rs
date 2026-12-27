@@ -6,7 +6,7 @@ use fdash_application::plugins::{
     ColumnType, FileSignature, ManifestCategory, ManifestColumn, ManifestCommand,
     ManifestCommandVariant, ManifestContentRule, ManifestFileType, ManifestForm, ManifestIcon,
     ManifestMagic, ManifestOperation, ManifestPage, ManifestRendition, ManifestReport,
-    ManifestScreen, ManifestVfsProvider, ManifestViewer, PluginCapabilities,
+    ManifestScreen, ManifestShortcut, ManifestVfsProvider, ManifestViewer, PluginCapabilities,
     PluginCommandPlacement, PluginContributions, PluginDownloadRole, PluginEntry, PluginFileAccess,
     PluginManifestInfo, PluginPermissions, PluginRuntime,
 };
@@ -215,6 +215,13 @@ fn contributions(from: dto::PluginManifestContributes) -> PluginContributions {
         screens: each(from.screens.unwrap_or_default(), |screen| ManifestScreen {
             id: screen.id,
             title: screen.title,
+            shortcuts: each(screen.shortcuts.unwrap_or_default(), |shortcut| {
+                ManifestShortcut {
+                    id: shortcut.id,
+                    title: shortcut.title,
+                    keys: shortcut.keys,
+                }
+            }),
         }),
         settings: from.settings.map(from_form_schema),
     }

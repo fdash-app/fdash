@@ -80,6 +80,12 @@ export interface ScreenContext {
   showFile(path: ScreenItem["path"], options?: { readonly open?: boolean }): Promise<void>;
   /** The user chooses files and folders in fdash; an empty list when they chose none. */
   chooseFiles(title?: string): Promise<readonly ScreenItem[]>;
+  /**
+   * Puts the focus into a field by its label, once, and selects what is in it, so that typing replaces it: a field of the open
+   * dialog, else the first one in the screen. It may appear with the same change: `isOpen = true; return focus("Find");`. It
+   * rejects when there is no such field. A user who is not in the screen any more stays where they are.
+   */
+  focus(label: string): Promise<void>;
   /** What becomes of a plan that a task of the plugin proposed. */
   onPlan(listener: (planId: string, state: PlanState) => Handled): void;
   /** The user dropped files of a panel onto the screen. */
@@ -97,13 +103,24 @@ export interface ScreenContext {
 /** Says what the screen shows now. It only reads: it runs again after everything that happened. */
 export type View = () => Parts;
 
+/** A view with shortcuts that belong to no element. */
+export interface ViewWithShortcuts {
+  readonly view: View;
+  /**
+   * What the keys of a shortcut do, by its name in the manifest. An element with the same `shortcut` goes before it, and while a
+   * dialog is open only its elements have keys. What a handler throws stands above the screen.
+   */
+  readonly shortcuts: Readonly<Record<string, () => Handled>>;
+}
+
 /** A screen of a plugin, for `definePlugin({ screens: { "<id>": ... } })`. */
 export interface ScreenDefinition {
-  readonly open: (context: ScreenContext) => View | Promise<View>;
+  readonly open: (context: ScreenContext) => View | ViewWithShortcuts | Promise<View | ViewWithShortcuts>;
 }
 
 /**
- * A screen that fdash draws. `open` runs once for each opened one: its variables are the state, and it answers the view.
+ * A screen that fdash draws. `open` runs once for each opened one: its variables are the state, and it answers the view, with
+ * its `shortcuts` when keys do something that no element does.
  * Until it has, fdash says that the screen loads.
  *
  * ```ts

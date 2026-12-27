@@ -2,6 +2,7 @@ import type { JobDto } from "@fdash-app/contracts";
 import {
   allTabs,
   type InputMode,
+  type Keymap,
   type OpenDialogs,
   OpenScreens,
   type Platform,
@@ -34,6 +35,7 @@ export interface ScreensDeps {
   readonly platform: Pick<Platform, "newId" | "onLeaving">;
   readonly input: InputMode;
   readonly splits: ScreenSplits;
+  readonly keymap: Keymap;
 }
 
 /**
@@ -41,7 +43,7 @@ export interface ScreensDeps {
  * ask of it is done by the shell as it is then.
  */
 export function useScreens(deps: ScreensDeps): ScreensView {
-  const { workspace, shown, screenOf, jobs, preview, openDialogs, input, splits } = deps;
+  const { workspace, shown, screenOf, jobs, preview, openDialogs, input, splits, keymap } = deps;
   const { locale } = deps.shell;
   const client = useCoreClient();
   const latest = useRef(deps);
@@ -95,5 +97,5 @@ export function useScreens(deps: ScreensDeps): ScreensView {
     open.previewChanged(preview === null ? null : { planId: preview.plan.id, isAgreed });
     openDialogs.set("preview", preview !== null);
   }, [open, preview, isStarted, openDialogs]);
-  return useMemo(() => ({ screenOf, open, input, splits }), [screenOf, open, input, splits]);
+  return useMemo(() => ({ screenOf, open, input, splits, keymap }), [screenOf, open, input, splits, keymap]);
 }

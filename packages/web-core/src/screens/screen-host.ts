@@ -2,6 +2,7 @@ import type { ErrorBody, ScreenCall, ScreenFile, ScreenOpening, VfsPathDto } fro
 import type { FoundJob, FrameTask } from "../plugins/frame-calls.ts";
 import type { ClientResult } from "../ports/core-client.ts";
 import type { ScreenNews } from "./notices.ts";
+import type { ScreenSession } from "./screen-session.ts";
 
 type Refusal = ErrorBody | null;
 
@@ -9,6 +10,8 @@ type Refusal = ErrorBody | null;
 export interface ScreenHost {
   /** What the screen is opened with now: a tab that saved a state gives that. */
   opening(): ScreenOpening;
+  /** Whether the user is in the screen now. */
+  isAttended(): boolean;
   /** `null` forgets what was saved. */
   saveState(state: unknown): Refusal;
   startTask(task: FrameTask): Promise<ClientResult<{ readonly id: string }>>;
@@ -41,6 +44,7 @@ const errorOf = (failed: Extract<ClientResult<unknown>, { ok: false }>["error"])
 export async function answerTo(
   call: ScreenCall,
   host: ScreenHost,
+  screen: Pick<ScreenSession, "focus">,
   wait: (ms: number) => Promise<void>,
 ): Promise<CallAnswer> {
   switch (call.name) {
@@ -72,6 +76,12 @@ export async function answerTo(
     case "chooseFiles": {
       const files = await host.chooseFiles(call.title);
       return "code" in files ? { error: files } : { result: { files } };
+    }
+    case "focus": {
+      // Who went on to something else is not taken back.
+      if (!host.isAttended() || screen.focus(call.field)) return DONE;
+      const message = `The screen has no field '${call.field}' to use`;
+      return { error: { code: "NOT_FOUND", message } };
     }
     case "close":
       host.close();

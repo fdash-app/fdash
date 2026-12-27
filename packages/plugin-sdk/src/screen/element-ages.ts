@@ -36,5 +36,6 @@ export class ElementAges {
 const whatOf = (message: ScreenUserMessage) => {
   const { type, id } = message;
   if (type === "press") return JSON.stringify([type, id, message.row, message.action]);
+  if (type === "shortcut") return JSON.stringify([type, id, message.name]);
   return JSON.stringify([type, id, type === "open" ? message.row : undefined]);
 };

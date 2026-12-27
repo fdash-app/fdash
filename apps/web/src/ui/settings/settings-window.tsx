@@ -5,6 +5,7 @@ import {
   type InputMode,
   type Keymap,
   keymapIn,
+  pluginShortcuts,
   restartAttention,
   SETTINGS_CATEGORIES,
   type SettingsCategoryId,
@@ -12,6 +13,7 @@ import {
   type ShortcutCommand,
   type StoredUserSettings,
   settingsTargetOf,
+  shortcutKeymap,
   type UploadFile,
 } from "@fdash-app/web-core";
 import { useMemo, useState } from "react";
@@ -74,7 +76,7 @@ const NOT_LOADED: StoredUserSettings = { revision: 0, settings: USER_SETTINGS_DE
  */
 export function SettingsWindow(props: SettingsWindowProps) {
   const { t } = useTranslation();
-  const { commands, keymap, formats, modules, notify } = props;
+  const { keymap, formats, modules, notify } = props;
   const [category, setCategory] = useState<SettingsCategoryId>(
     props.startsWith === undefined ? "appearance" : "plugins",
   );
@@ -92,6 +94,18 @@ export function SettingsWindow(props: SettingsWindowProps) {
   const examples = useMemo(() => ({ date: formats.date(opened) }), [formats, opened]);
   const settings = useAppSettings(stored, scope, saver, notify, examples);
   const plugins = usePluginsPage(props.pickFiles, notify);
+  const ofPlugins = useMemo(() => pluginShortcuts(plugins.plugins), [plugins.plugins]);
+  const commands = useMemo(
+    (): readonly ShortcutCommand[] => [
+      ...props.commands,
+      ...ofPlugins.map(({ id, title, screenId, screenTitle }) => ({
+        id,
+        title,
+        screen: { id: screenId, title: screenTitle },
+      })),
+    ],
+    [props.commands, ofPlugins],
+  );
   const sources = useMemo(
     () => ({ commands, chordsOf: keymap.chordsOf, plugins: plugins.plugins, examples }),
     [commands, keymap, plugins.plugins, examples],
@@ -112,7 +126,7 @@ export function SettingsWindow(props: SettingsWindowProps) {
   const shortcuts = {
     commands,
     scope,
-    keymap: keymapIn(stored, target),
+    keymap: keymapIn(stored, target, shortcutKeymap(ofPlugins)),
     onSave: (changes: EntryChanges<readonly string[]>) => saveShortcuts(t, settings, commands, changes),
   };
 

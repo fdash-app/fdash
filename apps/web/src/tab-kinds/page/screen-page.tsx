@@ -14,7 +14,7 @@ import {
   type ScreenOption,
   type ScreenSnapshot,
 } from "@fdash-app/web-core";
-import { useEffect, useRef, useSyncExternalStore } from "react";
+import { type KeyboardEvent, useEffect, useRef, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
 import { useDropState } from "../../features/drag/drop-zones.ts";
 import { useScreenClient } from "../../features/screens/screens-context.ts";
@@ -41,6 +41,7 @@ export function ScreenPage({ tab, form, active, focusToken, onFocus, name, scree
   );
   const place = useRef<HTMLDivElement>(null);
   const header = useRef<HTMLElement>(null);
+  const keys = useRef<(event: KeyboardEvent) => void>(null);
   const width = useWidthInRem(place);
   const { phase, view } = snapshot;
   usePlaceOfUser(tab.id, place);
@@ -65,6 +66,7 @@ export function ScreenPage({ tab, form, active, focusToken, onFocus, name, scree
         className="relative flex min-h-0 min-w-0 flex-1 flex-col bg-list-bg outline-none data-drop-over:outline-2 data-drop-over:-outline-offset-2 data-drop-over:outline-drop-outline data-drop-over:outline-dashed"
         // Tab goes through the controls of the screen, as in any form, and never to the other panel.
         onKeyDown={(event) => {
+          if (event.target === event.currentTarget) keys.current?.(event);
           if (event.key === "Tab") event.stopPropagation();
         }}
       >
@@ -90,6 +92,7 @@ export function ScreenPage({ tab, form, active, focusToken, onFocus, name, scree
                 view={view}
                 isActive={active}
                 width={width}
+                keys={keys}
               />
             </ScreenBoundary>
           </div>

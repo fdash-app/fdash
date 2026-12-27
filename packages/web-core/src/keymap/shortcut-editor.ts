@@ -6,6 +6,7 @@
  */
 import { chordOf, type KeyInput } from "./chord.ts";
 import { buildKeymap, type KeymapBindings } from "./keymap.ts";
+import { isKept } from "./plugin-shortcuts.ts";
 import { isReservedChord } from "./reserved-chords.ts";
 
 /** Something the page tells about the last recorded chord. */
@@ -18,7 +19,9 @@ export type ShortcutNotice =
       readonly others: readonly string[];
     }
   /** The browser keeps the chord (`reserved-chords.ts`): refused. */
-  | { readonly kind: "reserved"; readonly commandId: string; readonly chord: string };
+  | { readonly kind: "reserved"; readonly commandId: string; readonly chord: string }
+  /** fdash keeps the chord in every screen of a plugin: refused. */
+  | { readonly kind: "kept"; readonly commandId: string; readonly chord: string };
 
 export interface ShortcutEditor {
   readonly defaults: KeymapBindings;
@@ -59,7 +62,7 @@ export function cancelRecording(editor: ShortcutEditor): ShortcutEditor {
 
 /**
  * A key pressed while recording. A modifier alone keeps waiting; Escape cancels; a chord the
- * browser keeps is refused; a chord bound elsewhere asks (`resolveConflict`); otherwise the chord
+ * browser or fdash keeps is refused; a chord bound elsewhere asks (`resolveConflict`); otherwise the chord
  * is added to the command. The keymap's `conflicts` decide what is bound elsewhere.
  */
 export function recordKey(editor: ShortcutEditor, input: KeyInput): ShortcutEditor {
@@ -69,12 +72,13 @@ export function recordKey(editor: ShortcutEditor, input: KeyInput): ShortcutEdit
   if (chord === "Escape") return cancelRecording(editor);
   const stopped = { ...editor, recording: null };
   if (isReservedChord(chord)) return { ...stopped, notice: { kind: "reserved", commandId, chord } };
+  if (isKept(commandId, chord)) return { ...stopped, notice: { kind: "kept", commandId, chord } };
   const current = editedChords(editor, commandId);
   if (current.includes(chord)) return { ...stopped, notice: null };
   const candidate = { ...editor.bindings, [commandId]: [...current, chord] };
   const others =
     buildKeymap(candidate)
-      .conflicts.find((conflict) => conflict.chord === chord)
+      .conflicts.find((one) => one.chord === chord && one.commandIds.includes(commandId))
       ?.commandIds.filter((id) => id !== commandId) ?? [];
   if (others.length > 0) return { ...stopped, notice: { kind: "conflict", commandId, chord, others } };
   return { ...stopped, bindings: candidate, notice: null };

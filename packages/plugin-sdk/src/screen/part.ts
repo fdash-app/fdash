@@ -86,6 +86,16 @@ export interface PartOptions {
   readonly key?: string | number | undefined;
 }
 
+/** Options of what a key can do in place of the mouse. */
+export interface ShortcutOptions {
+  /**
+   * The name of a shortcut: its keys do what the element does, from anywhere in the screen, and nothing while it is disabled. One
+   * that the manifest names under `contributes.screens[].shortcuts`, or one of fdash's own: `undo` and `redo` as everywhere on the
+   * system (in a field they are the field's), and `done`, which is Ctrl+Enter.
+   */
+  readonly shortcut?: string | undefined;
+}
+
 /** The key of a row or a card as text. */
 export const keyOf = (key: string | number) => String(key);
 

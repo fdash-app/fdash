@@ -70,7 +70,11 @@ describe.each(PLUGINS)("a described screen of a plugin in %s", { timeout: 60_000
   it("is told in the list of plugins, with the command that opens it", async () => {
     const { plugins } = ListPluginsResponseSchema.parse(await (await core().request("/plugins")).json());
     const plugin = plugins.find((each) => each.id === "screens");
-    expect(plugin?.screens).toEqual([{ id: "screens.echo", title: "Echo" }]);
+    const shortcuts = [
+      { id: "find", title: "Find", keys: ["Ctrl+F"] },
+      { id: "drop", title: "Drop", keys: [] },
+    ];
+    expect(plugin?.screens).toEqual([{ id: "screens.echo", title: "Echo", shortcuts }]);
     expect(plugin?.commands).toMatchObject([{ id: "screens.open", page: "screens.echo" }]);
   });
 
@@ -94,6 +98,16 @@ describe.each(PLUGINS)("a described screen of a plugin in %s", { timeout: 60_000
     await say(session, all, paste);
     expect(await Promise.all([2, 3].map(said))).toEqual([all, paste]);
     await refusal(await say(session, { ...paste, n: 3, lines: [] }), 400, "VALIDATION_ERROR");
+    await close(session);
+    events.close();
+  });
+
+  it("hears the name of a shortcut, not its keys", async () => {
+    const { events, session, said } = await opened();
+    const find = { n: 1, type: "shortcut", id: "root", seen: 1, name: "find" };
+    expect((await say(session, find)).status).toBe(204);
+    expect(await said(2)).toEqual(find);
+    await refusal(await say(session, { ...find, n: 2, name: "Ctrl+F" }), 400, "VALIDATION_ERROR");
     await close(session);
     events.close();
   });

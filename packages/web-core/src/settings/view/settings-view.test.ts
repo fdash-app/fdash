@@ -144,6 +144,17 @@ describe("the shortcuts of the values shown", () => {
     });
   });
 
+  it("begin with the keys of the plugins, which can be taken away for the phone alone", () => {
+    const plugins = { "shortcut.shelf.books.next": ["N"] };
+    expect(keymapIn(stored, "everywhere", plugins).base).toMatchObject(plugins);
+    const { base, overrides } = keymapIn(stored, "phone", plugins);
+    expect(base).toMatchObject({ ...plugins, "entry.move": [] });
+    const changes = keymapChanges(overrides, { ...overrides, "shortcut.shelf.books.next": [] });
+    expect(changes).toEqual({ "shortcut.shelf.books.next": [] });
+    const { phone } = withChange(stored, "phone", { keymap: changes }).sets;
+    expect(phone.keymap).toEqual({ "entry.copy": ["F9"], "shortcut.shelf.books.next": [] });
+  });
+
   it("are changed by the commands that differ, also one that has no keys now", () => {
     const { overrides } = keymapIn(stored, "phone");
     const changes = keymapChanges(overrides, { "entry.move": ["F6"], "folder.create": [] });

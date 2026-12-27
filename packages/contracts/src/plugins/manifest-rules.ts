@@ -109,6 +109,7 @@ function pageProblems(manifest: PluginManifest): string[] {
     ...(screens.length > 0 && !namesCapability(manifest, "screens")
       ? ["screens are declared without the capability screens"]
       : []),
+    ...screens.flatMap(({ id, shortcuts = [] }) => declaredTwice([`screen '${id}' shortcut`, shortcuts])),
     ...commands.flatMap(({ id, page }) =>
       page === undefined || opened.has(page)
         ? []

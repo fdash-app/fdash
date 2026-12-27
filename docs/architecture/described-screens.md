@@ -63,8 +63,22 @@ version of the plugin API that has it.
 **Rows of tables** are not in the element, which has only `rowCount`. The user interface asks for a window (`rows`, at most 400) around what is
 visible, and the plugin sends the rows that changed in it. So a table with 10,000 rows costs what 400 cost.
 
-**What a plugin wants of fdash** comes with an update as `calls` (start a task, choose files, show a file, save the state, close), and its answer is the
+**What a plugin wants of fdash** comes with an update as `calls` (start a task, choose files, show a file, save the state, put the focus into a field, close), and its answer is the
 message `answer`. What server code has anyway (`kv`, `settings`, `fetch`) it calls itself.
+
+### Shortcuts
+
+The manifest names the shortcuts of a screen with their first keys (`contributes.screens[].shortcuts`, contracts `plugins/shortcuts.ts`), and the list of plugins carries them to the user
+interface. There they are entries of the one keymap (web-core `keymap/plugin-shortcuts.ts`, id `shortcut.<screen id>.<name>`), so the page of the settings, the values for the phone and
+what the user stored (`keymap`) are those of fdash's commands. They hold only in their screen: they take no key from a command elsewhere, and a conflict is only one among those of the same
+screen. The settings say which command is covered there. `useKeymap` joins both, and the drawing gets the result with the other things of the window (`ScreensView`).
+
+A press goes: the part with the focus (a table, a menu, a field that types) → `shortcutOf` finds the name by the keymap → `shortcutAct` says what the name does now: press an element, change a
+check box, tell the plugin (message `shortcut`, only for the names that `root` lists), or nothing. The plugin never sees a key. A name of the manifest keeps its keys from fdash also while it does
+nothing. `KEPT_CHORDS` are refused in the manifest and in the settings, and left out when they are stored.
+
+The call `focus` finds a field by its label (`focus.ts`), after the update it came with. Each field asks `askedFocus` after it is drawn, which says yes once;
+what the user does before that ends the wish.
 
 ## Rules every user interface keeps
 
@@ -92,12 +106,12 @@ These are in the shared cases. Reading them is the quickest way to begin another
   interface passes over numbers of calls it knows.
 - **`seen` and `n`.** What the user does names the version of the drawing they saw. The plugin drops what was meant for another element,
   and says so.
-- **An update never moves** the cursor, the scroll position or the focus. The cursor of a table follows the key of its row. `table.cursor` counts
+- **An update never moves** the cursor, the scroll position or the focus; only the call `focus` does the last. The cursor of a table follows the key of its row. `table.cursor` counts
   only when it becomes another one. When its row goes and another one comes under the cursor, the plugin hears of that one.
 - **One main button at a time**: that of the open dialog, else of the details, else of the footer, else of the rest (`arranged`). Others with
   `style: "primary"` are drawn as usual ones.
 - **Bars and grids come from the order**: buttons that follow each other are a bar, fields that follow each other a grid (`blocksOf`).
-- **What keys do** is `tableStep`, `shortcutOf`, `numberedCards` and `buttonOfEnter`; a key for a row that is not known, as it is scrolled far away, shows it first (`show`), and the next press acts; clicks are `rowClick`: where rows are selected as in a file list
+- **What keys do** is `tableStep`, `shortcutOf` with `shortcutAct`, `numberedCards` and `buttonOfEnter`; a key for a row that is not known, as it is scrolled far away, shows it first (`show`), and the next press acts; clicks are `rowClick`: where rows are selected as in a file list
   a plain click selects its row and nothing else, whatever the device setting "Mouse selection" says, and a tap leaves what was ticked. A drawing asks and does what the answer says. In a table `TableHands` does it: where a range begins, which cell is edited, paste and
   fill. An edited cell stays with its row, by the row's key.
 - **Escape** goes to the innermost: an open editor, a selection of rows, the dialog, then the details that cover the list. The details take

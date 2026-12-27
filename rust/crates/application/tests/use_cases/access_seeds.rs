@@ -140,6 +140,7 @@ fn plugin() -> PluginManifestInfo {
         screens: vec![ManifestScreen {
             id: SCREEN.to_owned(),
             title: "Screen".into(),
+            shortcuts: Vec::new(),
         }],
         ..PluginContributions::default()
     };

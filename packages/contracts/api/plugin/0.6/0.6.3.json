@@ -3063,6 +3063,13 @@
                     "title": {
                       "type": "string",
                       "minLength": 1
+                    },
+                    "shortcuts": {
+                      "maxItems": 100,
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/types/ShortcutContribution"
+                      }
                     }
                   },
                   "required": ["id", "title"],
@@ -3298,6 +3305,30 @@
           }
         },
         "required": ["type", "properties"],
+        "additionalProperties": false
+      },
+      "ShortcutContribution": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^(?!(?:undo|redo|done)$)[A-Za-z][A-Za-z0-9]{0,63}$"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "keys": {
+            "default": [],
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^(?!(?:Escape|Tab|Shift\\+Tab|Enter|NumpadEnter|Space|ContextMenu|Shift\\+F10|Alt\\+F10)$)(?:Ctrl\\+)?(?:Alt\\+)?(?:Shift\\+)?(?:Meta\\+)?[^+\\s]+$"
+            }
+          }
+        },
+        "required": ["id", "title"],
         "additionalProperties": false
       },
       "FrameToHost": {

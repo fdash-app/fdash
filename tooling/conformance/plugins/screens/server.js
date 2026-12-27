@@ -5,7 +5,7 @@
 export default {
   create: (host) => ({
     lifecycle: {
-      hello: () => ({ apiVersion: "0.6.1", requires: [], uses: ["screens"] }),
+      hello: () => ({ apiVersion: "0.6.3", requires: [], uses: ["screens"] }),
       activate: () => undefined,
       deactivate: () => undefined,
     },

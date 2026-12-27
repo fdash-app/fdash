@@ -7,11 +7,17 @@ break things, which "Breaking changes" then names first; a new patch version (0.
 
 ## Unreleased
 
+### Added
+
+- Plugins can name keyboard shortcuts for the screens that fdash draws. They are in the settings under "Keyboard shortcuts" beside those of fdash, where you can change them, also for the phone alone, and give keys to those that begin without any. A button shows its keys in its tooltip.
+- For plugin authors (plugin API 0.6.3): `contributes.screens[].shortcuts` in the manifest, `shortcut` at a button or a check box, `shortcuts` beside the view of a screen, and `focus(label)`, which puts the focus into a field.
+
 ### Changed
 
 - For plugin authors (plugin API 0.6.3): `ctx.settings()`, `s.settings()` in a screen and `settings::get` in Rust answer the defaults of the manifest for settings that nobody changed, where the field was missing before. A stored value that the manifest does not allow any more is left out. The server code of a described screen saves settings of its plugin with `s.saveSettings({ ... })`, for the device it is open on; secrets stay the user's. The test harness does the same with your manifest and refuses settings it does not declare.
 - The bars and lines around the files have even heights now. With a mouse the path, the column titles, the status line and the function keys are a little lower, the tabs and the tools of a viewer a little higher; about half a file more fits on the screen. On a phone the path row is lower, and the line with the count and Jobs is higher and easier to tap.
 - For plugin authors: the `header` of a page with `fdash-page.css` is 1 px higher than before: as high as fdash's own bars, except in the comfortable density, where those are higher.
+- For plugin authors: in a described screen Ctrl+Shift+Enter no longer means `done`, and Ctrl+Z on a disabled button with `undo` does nothing, where it took back the last job of fdash.
 
 ### Fixed
 

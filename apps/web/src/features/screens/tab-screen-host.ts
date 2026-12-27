@@ -53,6 +53,7 @@ export function tabScreenHost(options: {
         ...(known?.state == null ? {} : { state: known.state }),
       };
     },
+    isAttended: () => shell().isAttended(tabId),
     saveState: (state) => {
       const checked = checkViewState(state);
       if (!checked.ok) return refusal("VALIDATION_ERROR", checked.problem);

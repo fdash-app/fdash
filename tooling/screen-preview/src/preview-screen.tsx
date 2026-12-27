@@ -1,7 +1,14 @@
 import type { ScreenDefinition } from "@fdash-app/plugin-sdk/screen";
 import type { OpenScreenOptions } from "@fdash-app/plugin-sdk/testing";
 import { Button, useWidthInRem } from "@fdash-app/ui-kit";
-import { type CoreClient, OpenScreens, ScreenClient, type ScreenOption } from "@fdash-app/web-core";
+import {
+  buildKeymap,
+  type CoreClient,
+  OpenScreens,
+  ScreenClient,
+  type ScreenOption,
+  shortcutId,
+} from "@fdash-app/web-core";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { CoreClientProvider } from "../../../apps/web/src/features/core-client-context.tsx";
 import { ScreensProvider } from "../../../apps/web/src/features/screens/screens-context.ts";
@@ -43,8 +50,13 @@ export function PreviewScreen(props: {
         onMoved: (key: string, share: number | undefined) =>
           setShares(share === undefined ? {} : { [key]: share }),
       },
+      keymap: buildKeymap(
+        Object.fromEntries(
+          (sample.shortcuts ?? []).map(({ id, keys = [] }) => [shortcutId(SCREEN.id, id), keys]),
+        ),
+      ),
     }),
-    [screen, shares],
+    [screen, shares, sample],
   );
   return (
     <CoreClientProvider client={core.client as CoreClient}>

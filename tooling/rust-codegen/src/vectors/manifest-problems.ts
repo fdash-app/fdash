@@ -35,7 +35,8 @@ function manifest(random: Random, wrong: number): unknown {
   const title = "Title";
   const page = () => (isWrong() ? "page.html" : random.pick(["ui/page.html", "dist/ui/page.html"]));
   const pages = some((at) => ({ id: qualified("page", at), title, page: page(), mobile: true }));
-  const screens = some((at) => ({ id: qualified("screen", at), title }));
+  const shortcuts = () => some((at) => ({ id: `key${isWrong() ? 0 : at}`, title, keys: ["Ctrl+F"] }));
+  const screens = some((at) => ({ id: qualified("screen", at), title, shortcuts: shortcuts() }));
   const opened = [...pages, ...screens].map(({ id }) => id);
   const when = () =>
     random.chance(wrong / 2) ? random.pick(["selectionCount >", "'open", "a b"]) : "allFiles";

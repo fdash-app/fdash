@@ -1,5 +1,13 @@
 import { type NumberRange, toNumber } from "./numbers.ts";
-import { type Describer, describe, type Handled, keyed, type Part, type PartOptions } from "./part.ts";
+import {
+  type Describer,
+  describe,
+  type Handled,
+  keyed,
+  type Part,
+  type PartOptions,
+  type ShortcutOptions,
+} from "./part.ts";
 import { defined, flag } from "./wire.ts";
 
 export interface FieldOptions extends PartOptions {
@@ -107,12 +115,14 @@ export const checkbox = (
   label: string,
   value: boolean,
   onChange: (checked: boolean) => Handled,
-  options: FieldOptions = {},
+  options: FieldOptions & ShortcutOptions = {},
 ): Part<"checkbox"> => ({
   type: "checkbox",
   ...keyed(options),
   [describe]: (id, to) => {
-    to.add({ type: "checkbox", id, label, value, ...defined(common(id, to, label, String(value), options)) });
+    const { shortcut } = options;
+    const own = defined({ ...common(id, to, label, String(value), options), shortcut });
+    to.add({ type: "checkbox", id, label, value, ...own });
     to.listen(id, "change", ({ value: checked }) => onChange(checked === true));
   },
 });

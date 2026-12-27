@@ -148,6 +148,16 @@ export class DescribedScreen {
     await expect(this.root).toContainText(text);
   }
 
+  /** Presses keys wherever the focus is. */
+  async pressKeys(...keys: readonly Key[]): Promise<void> {
+    for (const key of keys) await this.#page.keyboard.press(key);
+  }
+
+  /** The keys that a control says it has. */
+  async expectKeys(control: Locator, keys: string): Promise<void> {
+    await expect(control).toHaveAttribute("aria-keyshortcuts", keys);
+  }
+
   /** What the screen saves reaches the tab a moment after it shows (`saveState` is gathered). */
   async expectSaved(part: string): Promise<void> {
     const saved = () => this.#page.evaluate<string | null>("localStorage.getItem('fdash.workspace')");

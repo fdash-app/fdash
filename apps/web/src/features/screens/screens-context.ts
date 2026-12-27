@@ -1,4 +1,4 @@
-import type { InputMode, OpenScreens, ScreenClient, ScreenOption } from "@fdash-app/web-core";
+import type { InputMode, Keymap, OpenScreens, ScreenClient, ScreenOption } from "@fdash-app/web-core";
 import { createContext, useContext, useSyncExternalStore } from "react";
 
 /** The borders to the details that the user moved on this device, by `Drawing.screenKey`. */
@@ -15,6 +15,8 @@ export interface ScreensView {
   /** What tables are worked in with. */
   readonly input: InputMode;
   readonly splits: ScreenSplits;
+  /** With the shortcuts of the screens. */
+  readonly keymap: Keymap;
 }
 
 const ScreensContext = createContext<ScreensView | null>(null);
@@ -38,6 +40,12 @@ export function useScreenSplits(): ScreenSplits {
   const view = useContext(ScreensContext);
   if (view === null) throw new Error("useScreenSplits must be used inside ScreensProvider");
   return view.splits;
+}
+
+export function useScreenKeymap(): Keymap {
+  const view = useContext(ScreensContext);
+  if (view === null) throw new Error("useScreenKeymap must be used inside ScreensProvider");
+  return view.keymap;
 }
 
 /** What keeps the screen of a tab open; `undefined` until it started. */
