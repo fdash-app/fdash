@@ -10,6 +10,12 @@ pub(crate) struct Limits {
     pub(crate) walked: usize,
 }
 
+impl Limits {
+    /// Items a preview names of those that stay; it counts them all. `MAX_LEFT_OUT` of the contract (`tests/limits.rs` keeps
+    /// them equal).
+    pub(crate) const LEFT_OUT: usize = 1000;
+}
+
 impl Default for Limits {
     fn default() -> Self {
         Self {

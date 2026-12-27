@@ -4,6 +4,8 @@ use std::collections::HashSet;
 
 use fdash_domain::VfsPath;
 
+use super::limits::Limits;
+
 /// The values are explained in the contract (`LeftOutSchema`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Reason {
@@ -72,8 +74,8 @@ pub(crate) struct LeftOut {
 
 /// The same item is named once, by the last thing the job did with it.
 #[derive(Debug, Default)]
-pub(crate) struct LeftList {
-    /// The first of them, at most [`Self::MAX_SHOWN`].
+pub(super) struct LeftList {
+    /// The first of them, at most [`Limits::LEFT_OUT`].
     pub(super) shown: Vec<LeftOut>,
     paths: HashSet<VfsPath>,
     /// Folders that hold one of them, at any depth.
@@ -82,9 +84,6 @@ pub(crate) struct LeftList {
 }
 
 impl LeftList {
-    /// `MAX_LEFT_OUT` of the contract (`tests/limits.rs` keeps them equal).
-    pub(crate) const MAX_SHOWN: usize = 1000;
-
     pub(super) fn add(&mut self, left: LeftOut) {
         if !self.paths.insert(left.path.clone()) {
             return;
@@ -94,7 +93,7 @@ impl LeftList {
         while let Some(folder) = above.take_if(|folder| self.above.insert(folder.clone())) {
             above = folder.parent();
         }
-        if self.shown.len() < Self::MAX_SHOWN {
+        if self.shown.len() < Limits::LEFT_OUT {
             self.shown.push(left);
         }
     }

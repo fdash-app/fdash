@@ -2,12 +2,12 @@
 
 use super::operations::{mv, rename};
 use super::previews::{goes_back, stays, world};
-use crate::rules::{LeftList, Limits};
+use crate::rules::Limits;
 
 /// The rules may not use the contracts, so both declare these.
 #[test]
 fn the_limits_are_those_the_contract_tells() {
-    let given = [Limits::default().operations, LeftList::MAX_SHOWN];
+    let given = [Limits::default().operations, Limits::LEFT_OUT];
     let declared = [
         fdash_contracts::MAX_UNDO_OPERATIONS,
         fdash_contracts::MAX_LEFT_OUT,
