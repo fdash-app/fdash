@@ -11,33 +11,40 @@ interface Traces {
 }
 
 /**
- * Looks whether the markup of a file, whose every tag has a certain word, reached the app's document as anything but text:
+ * Looks whether the markup of a file, whose every tag has a certain word, reached a document of the app as anything but text:
  * no function that reads markup was called with it, no attribute or title has it, nothing of it was loaded and no script ran.
+ * The name of the file may have the word too: attributes, titles and addresses hold it as it is, and nothing reads it as markup.
  */
 export class MarkupTraces {
   readonly #page: Page;
   readonly #word: string;
+  readonly #name: string;
   readonly #requests: string[] = [];
 
-  private constructor(page: Page, word: string) {
+  private constructor(page: Page, word: string, name: string) {
     this.#page = page;
     this.#word = word;
-    page.on("request", (request) => {
-      if (request.url().includes(word)) this.#requests.push(request.url());
+    this.#name = name;
+    page.context().on("request", (request) => {
+      // The app's own search for what a test typed into Find.
+      if (new URL(request.url()).pathname.endsWith("/fs/text/matches")) return;
+      const url = decodeURIComponent(request.url());
+      if (url.replaceAll(name, "").includes(word)) this.#requests.push(url);
     });
-    page.on("dialog", (dialog) => {
+    page.context().on("dialog", (dialog) => {
       this.#requests.push(`dialog ${dialog.message()}`);
       void dialog.dismiss();
     });
   }
 
-  /** Watches the page for markup with this word; call before the page loads. */
-  static async watch(page: Page, word: string): Promise<MarkupTraces> {
-    await page.addInitScript(`(() => {
-      const word = ${JSON.stringify(word)};
+  /** Watches the page and the windows it opens for markup with this word in a file of this name; call before the page loads. */
+  static async watch(page: Page, word: string, name: string): Promise<MarkupTraces> {
+    await page.context().addInitScript(`(() => {
+      const [word, name] = ${JSON.stringify([word, name])};
       const calls = (globalThis.__markupCalls = []);
-      const note = (name, values) => {
-        if (values.some((value) => String(value).includes(word))) calls.push(name + " " + values.map(String).join(" "));
+      const note = (call, values) => {
+        const given = values.map(String).join(" ");
+        if ((call.startsWith("setAttribute") ? given.replaceAll(name, "") : given).includes(word)) calls.push(call + " " + given);
       };
       const watchCall = (owner, name) => {
         const own = owner[name];
@@ -53,17 +60,18 @@ export class MarkupTraces {
       watchCall(Range.prototype, "createContextualFragment");
       watchCall(DOMParser.prototype, "parseFromString");
     })()`);
-    return new MarkupTraces(page, word);
+    return new MarkupTraces(page, word, name);
   }
 
-  /** The markup is only characters. */
-  async expectNone(): Promise<void> {
-    const traces = await this.#page.evaluate<Traces>(`(() => {
-      const word = ${JSON.stringify(this.#word)};
-      const found = document.title.includes(word) ? ["the title of the document"] : [];
+  /** The markup is only characters, in the page or in a window it opened. */
+  async expectNone(page = this.#page): Promise<void> {
+    const traces = await page.evaluate<Traces>(`(() => {
+      const [word, name] = ${JSON.stringify([this.#word, this.#name])};
+      const hasWord = (text) => text.replaceAll(name, "").includes(word);
+      const found = hasWord(document.title) ? ["the title of the document"] : [];
       for (const element of document.querySelectorAll("*")) {
-        for (const { name, value } of element.attributes)
-          if (value.includes(word)) found.push(element.localName + " " + name);
+        for (const attribute of element.attributes)
+          if (hasWord(attribute.value)) found.push(element.localName + " " + attribute.name);
         if (element.localName !== "script" && element.localName !== "style") continue;
         if (element.textContent.includes(word)) found.push(element.localName);
       }
