@@ -3,6 +3,7 @@
 
 use fdash_contracts::TEXT_QUERY_MAX_LENGTH;
 
+use crate::said::{Said, SaidKey, said};
 use crate::scans::{Query, Scans};
 use crate::search::Search;
 
@@ -81,13 +82,11 @@ impl FindBar {
         self.is_long
     }
 
-    pub fn outcome(&self, search: &Search) -> String {
+    pub fn outcome(&self, search: &Search) -> Option<Said> {
         if self.waits_for_enter {
-            "Press Enter to search".to_owned()
-        } else if self.is_long && search.outcome().is_empty() {
-            "Searching…".to_owned()
-        } else {
-            search.outcome().to_owned()
+            return Some(said(SaidKey::PressEnter));
         }
+        let searching = || self.is_long.then(|| said(SaidKey::Searching));
+        search.outcome().cloned().or_else(searching)
     }
 }

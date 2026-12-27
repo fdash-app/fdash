@@ -110,12 +110,12 @@ impl App {
             });
         }
         let viewer = self.text_of(self.workspace.active)?;
-        let (label, text) = viewer.text.field()?;
+        let (panel, text) = viewer.text.field()?;
         Some(EditedText {
-            label: label.to_owned(),
+            label: self.panel_name(panel),
             text: text.to_owned(),
             selected: 0..text.len(),
-            is_focused: viewer.text.is_field_used(),
+            is_focused: viewer.is_field_used(),
         })
     }
 

@@ -55,6 +55,8 @@ pub struct GridViewer {
     left: f64,
     held: Option<(TextAxis, f64)>,
     pointer: Pointer,
+    /// The keys go to the field of the panel, not to the text.
+    is_field_used: bool,
     now: u64,
 }
 
@@ -72,6 +74,7 @@ impl GridViewer {
             left: 0.0,
             held: None,
             pointer: Pointer::default(),
+            is_field_used: false,
             now,
         }
     }
@@ -95,16 +98,42 @@ impl GridViewer {
             }
             GridAct::Bar(axis, act) => self.move_bar(axis, act),
             GridAct::Pointer(act) => self.point(act),
-            GridAct::Tool(tool) => self.text.act(TextAct::Tool(tool)),
-            GridAct::FieldPressed => self.text.act(TextAct::FieldPressed),
+            GridAct::Tool(tool) => self.with_panel(|text| text.act(TextAct::Tool(tool))),
+            GridAct::FieldPressed => self.is_field_used = self.text.field().is_some(),
         }
+    }
+
+    /// Whether what is typed goes to the field of the panel.
+    pub fn is_field_used(&self) -> bool {
+        self.is_field_used
+    }
+
+    /// The field of a panel that opens takes the keys; they go back to the text when it closes.
+    fn with_panel<T>(&mut self, act: impl FnOnce(&mut TextViewer) -> T) -> T {
+        let before = self.text.field().map(|(panel, _)| panel);
+        let done = act(&mut self.text);
+        let now = self.text.field().map(|(panel, _)| panel);
+        if now != before {
+            self.is_field_used = now.is_some();
+        }
+        done
     }
 
     /// `true` when the key was for the text.
     pub fn key(&mut self, chord: &str) -> bool {
-        match self.text.key(chord) {
+        let in_field = self.is_field_used;
+        match chord {
+            "Ctrl+C" | "Ctrl+Insert" if !in_field => {
+                self.text.copy();
+                return true;
+            }
+            "Tab" | "Shift+Tab" if in_field => return true,
+            _ => {}
+        }
+        match self.with_panel(|text| text.key(chord, in_field)) {
             KeyDone::NotMine => return false,
             KeyDone::Done => {}
+            KeyDone::Field => self.is_field_used = true,
             KeyDone::Scroll(Scroll::Rows(by)) => self.scroll_by(f64::from(by)),
             KeyDone::Scroll(Scroll::Pages(by)) => self.scroll_by(f64::from(by) * self.page()),
             KeyDone::Scroll(Scroll::Columns(by)) => {
@@ -122,7 +151,8 @@ impl GridViewer {
         self.now = now;
         self.pull();
         self.tell_seen();
-        let mut asks = self.text.settle(now);
+        // An answer may close the panel.
+        let mut asks = self.with_panel(|text| text.settle(now));
         self.divide();
         if let Some(show) = self.text.take_show() {
             self.show(show);

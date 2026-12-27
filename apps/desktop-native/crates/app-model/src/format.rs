@@ -1,8 +1,9 @@
 //! Sizes and times as text.
 
-use fdash_text_model::Sizes;
 use jiff::Timestamp;
 use jiff::tz::TimeZone;
+
+use crate::sizes::size;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DateStyle {
@@ -21,13 +22,7 @@ pub struct Formats {
 
 impl Formats {
     pub fn size(&self, bytes: u64) -> String {
-        self.sizes().size(bytes)
-    }
-
-    pub const fn sizes(&self) -> Sizes {
-        Sizes {
-            is_binary: self.is_binary,
-        }
+        size(bytes, self.is_binary)
     }
 
     pub fn date(&self, ms: i64) -> String {

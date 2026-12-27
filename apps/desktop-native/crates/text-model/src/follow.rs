@@ -1,13 +1,12 @@
 //! Following a file that grows: while it is on and the end is in view, the end stays in view (`follow.ts` of the web app's
 //! text viewer).
 
+use crate::said::SaidKey;
+
 /// How long after an answer the next question is asked.
 pub const ASK_EVERY_MS: u64 = 1000;
 /// A log that is rotated is missing for a moment.
 const MOST_FAILURES: u32 = 10;
-
-const STARTED_ANEW: &str = "The file was started anew.";
-const NOT_READ: &str = "The file cannot be read at the moment.";
 
 #[derive(Debug, Default)]
 pub struct Follow {
@@ -17,7 +16,7 @@ pub struct Follow {
     shown: u64,
     failures: u32,
     due: Option<u64>,
-    news: Option<&'static str>,
+    news: Option<SaidKey>,
 }
 
 impl Follow {
@@ -29,7 +28,7 @@ impl Follow {
         self.is_asking
     }
 
-    pub fn news(&self) -> Option<&'static str> {
+    pub fn news(&self) -> Option<SaidKey> {
         self.news
     }
 
@@ -90,7 +89,7 @@ impl Follow {
     pub fn missed(&mut self) -> bool {
         self.is_asking = false;
         self.failures += 1;
-        self.news = Some(NOT_READ);
+        self.news = Some(SaidKey::CannotRead);
         let is_over = self.failures >= MOST_FAILURES;
         if is_over {
             self.stop();
@@ -102,6 +101,6 @@ impl Follow {
     pub fn anew(&mut self) {
         self.is_asking = false;
         self.failures = 0;
-        self.news = Some(STARTED_ANEW);
+        self.news = Some(SaidKey::StartedAnew);
     }
 }

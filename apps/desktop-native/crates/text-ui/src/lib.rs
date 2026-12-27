@@ -1,8 +1,7 @@
 //! A second, small drawing of the same view models, as text. It proves that nothing of the app hides in the GPUI one.
 
 use fdash_app_model::image::ImageBody;
-use fdash_app_model::text::TextBody;
-use fdash_app_model::view::{BodyView, PathView, RowView};
+use fdash_app_model::view::{BodyView, PathView, RowView, TextView};
 use fdash_app_model::{App, Dialog, DialogPart, JobTile, Side};
 
 /// The whole app in `width` columns and as many lines as `rows` of a list need.
@@ -106,27 +105,24 @@ fn image_lines(image: &ImageBody) -> Vec<String> {
 }
 
 /// The header of a text, its open panel, and its rows.
-fn text_lines(text: &TextBody) -> Vec<String> {
-    let note = text
-        .frame
-        .note
-        .as_ref()
-        .map(|note| format!("  {}", note.text));
+fn text_lines(text: &TextView) -> Vec<String> {
+    let TextView { words, body } = text;
+    let note = words.note.as_ref().map(|note| format!("  {}", note.text));
     let mut lines = vec![format!(
         "{}  {}{}",
-        text.frame.status,
-        text.frame.place,
+        words.status,
+        words.place,
         note.unwrap_or_default()
     )];
     lines.extend(
-        text.frame
+        words
             .panel
             .as_ref()
             .map(|panel| format!("{}: {}_  {}", panel.label, panel.text, panel.outcome)),
     );
-    lines.extend(text.rows.iter().map(|row| {
+    lines.extend(body.rows.iter().map(|row| {
         let number = row.number.as_deref().unwrap_or_default();
-        let width = text.frame.number_columns.saturating_sub(2);
+        let width = body.number_columns.saturating_sub(2);
         let mut line = if width > 0 {
             format!("{number:>width$}  ")
         } else {

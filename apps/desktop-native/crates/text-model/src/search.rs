@@ -4,10 +4,10 @@
 use fdash_contracts::TEXT_MATCHES_MAX;
 
 use crate::encoding::TextEncoding;
+use crate::said::{Said, SaidKey, count, failed, said, said_with};
 use crate::scans::{
     Counts, MatchesQuestion, Query, ScanAnswer, ScanProgress, ScanQuestion, Scans, TextMatch,
 };
-use crate::sizes::count;
 
 /// The search for the next match, which goes on around the end of the file.
 #[derive(Debug, Clone, Copy)]
@@ -39,7 +39,7 @@ pub struct Search {
     last: Option<TextMatch>,
     finding: Option<Finding>,
     counting: Option<Counting>,
-    outcome: String,
+    outcome: Option<Said>,
 }
 
 /// How the file is asked.
@@ -65,8 +65,8 @@ impl Search {
         self.last
     }
 
-    pub fn outcome(&self) -> &str {
-        &self.outcome
+    pub fn outcome(&self) -> Option<&Said> {
+        self.outcome.as_ref()
     }
 
     pub fn is_busy(&self) -> bool {
@@ -78,8 +78,8 @@ impl Search {
             || self.counting.is_some_and(|counting| counting.scan == scan)
     }
 
-    fn say(&mut self, outcome: &str) {
-        outcome.clone_into(&mut self.outcome);
+    fn say(&mut self, outcome: SaidKey) {
+        self.outcome = Some(said(outcome));
     }
 
     /// Nothing is searched any more: the search is closed, or the file is another one.
@@ -107,9 +107,9 @@ impl Search {
         self.end(scans);
         self.is_uncounted = !was_finding;
         self.say(if was_finding {
-            "Stopped"
+            SaidKey::Stopped
         } else {
-            "Found, not counted"
+            SaidKey::FoundNotCounted
         });
     }
 
@@ -182,7 +182,7 @@ impl Search {
                 }
                 None if finding.is_around => {
                     self.current = None;
-                    self.say("Not found");
+                    self.say(SaidKey::NotFound);
                     None
                 }
                 None => {
@@ -240,7 +240,7 @@ impl Search {
             return self.ask_number(searched);
         }
         self.counted_end = searched.end;
-        self.ask_counting(None, None, 0, None, searched);
+        self.ask_counting(ScanQuestion::Counts(self.query.clone()), None, searched);
     }
 
     fn ask_number(&mut self, searched: &mut Searched<'_>) {
@@ -250,10 +250,14 @@ impl Search {
         let mut before = 0;
         for part in &counts.parts {
             if current.byte < part.byte + part.bytes {
-                let (from, to) = (part.byte, current.byte + 1);
-                let numbered = Some((current, before));
-                let most = TEXT_MATCHES_MAX;
-                return self.ask_counting(Some(from), Some(to), most, numbered, searched);
+                let question = ScanQuestion::Matches(MatchesQuestion {
+                    query: self.query.clone(),
+                    from: Some(part.byte),
+                    to: Some(current.byte + 1),
+                    back: false,
+                    limit: TEXT_MATCHES_MAX,
+                });
+                return self.ask_counting(question, Some((current, before)), searched);
             }
             before += part.matches;
         }
@@ -261,32 +265,23 @@ impl Search {
 
     fn ask_counting(
         &mut self,
-        from: Option<u64>,
-        to: Option<u64>,
-        limit: u64,
+        question: ScanQuestion,
         numbered: Option<(TextMatch, u64)>,
         searched: &mut Searched<'_>,
     ) {
-        let question = ScanQuestion::Matches(MatchesQuestion {
-            query: self.query.clone(),
-            from,
-            to,
-            back: false,
-            limit,
-        });
         let scan = searched.scans.ask(question, searched.encoding);
         self.counting = Some(Counting { scan, numbered });
     }
 
     pub fn progressed(&mut self, scan: u64, progress: ScanProgress) {
         if self.finding.is_some_and(|finding| finding.scan == scan) {
-            self.outcome = progress.text("Searching");
+            self.outcome = Some(progress.said(SaidKey::Searching, SaidKey::SearchingAt));
         } else if self.finding.is_none()
             && self
                 .counting
                 .is_some_and(|counting| counting.numbered.is_none())
         {
-            self.outcome = progress.text("Counting");
+            self.outcome = Some(progress.said(SaidKey::Counting, SaidKey::CountingAt));
         }
     }
 
@@ -296,16 +291,18 @@ impl Search {
         } else {
             self.counting = None;
         }
-        self.outcome = format!("Could not search: {message}");
+        self.outcome = Some(failed(SaidKey::SearchFailed, message));
     }
 
     fn say_number(&mut self) {
         let all = self.counts.as_ref().map(|counts| count(counts.matches));
-        self.outcome = match (all, self.number) {
-            (None, _) if self.is_uncounted => "Found, not counted".to_owned(),
-            (None, _) => "Found".to_owned(),
-            (Some(all), None) => format!("{all} found"),
-            (Some(all), Some(number)) => format!("{} of {all}", count(number)),
-        };
+        self.outcome = Some(match (all, self.number) {
+            (None, _) if self.is_uncounted => said(SaidKey::FoundNotCounted),
+            (None, _) => said(SaidKey::Found),
+            (Some(all), None) => said_with(SaidKey::FoundOf, [("all", all)]),
+            (Some(all), Some(number)) => {
+                said_with(SaidKey::NumberOf, [("number", count(number)), ("all", all)])
+            }
+        });
     }
 }

@@ -5,6 +5,9 @@ mod controls;
 mod pages;
 mod rows;
 mod tabs;
+mod text_view;
+
+pub use text_view::{TextNote, TextToolButton, TextToolPanel, TextView, TextWords};
 
 use std::ops::Range;
 
@@ -14,7 +17,6 @@ use crate::image::ImageBody;
 use crate::listing::RowKind;
 use crate::place::Place;
 use crate::tab::TabId;
-use crate::text::TextBody;
 use crate::titles::TabTitle;
 use crate::workspace::Side;
 
@@ -69,7 +71,7 @@ pub enum BodyView {
         reveal: u64,
     },
     /// The text of a file, as much of it as is seen.
-    Text(Box<TextBody>),
+    Text(Box<TextView>),
     Image(Box<ImageBody>),
     /// A page of a plugin, drawn by a browser over this place ([`PageView`]).
     Page {

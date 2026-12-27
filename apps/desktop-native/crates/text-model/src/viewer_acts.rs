@@ -1,10 +1,14 @@
 //! What the user does with a text: keys, the mouse, the bars and the buttons.
 
+/// A button of the header or of a panel.
+pub use fdash_contracts::{TextPanelDto as Panel, TextToolDto as TextTool};
+
 use crate::loaded::Target;
 use crate::options::TextOption;
 use crate::positions::target_of;
+use crate::said::SaidKey;
 use crate::selection::MOST_COPIED;
-use crate::viewer::{Panel, TextAsk, TextViewer};
+use crate::viewer::{TextAsk, TextViewer};
 
 /// How far a key scrolls. The drawing does it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -21,23 +25,8 @@ pub enum KeyDone {
     NotMine,
     Done,
     Scroll(Scroll),
-}
-
-/// A button of the header or of a panel.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum TextTool {
-    Find,
-    Line,
-    Numbers,
-    Wrap,
-    Follow,
-    Retry,
-    Previous,
-    Next,
-    MatchCase,
-    Stop,
-    Go,
-    Close,
+    /// The field of the panel is to take the focus, and all of its text to be selected.
+    Field,
 }
 
 /// What a drawing tells of a text. Places are bytes of the file.
@@ -48,15 +37,9 @@ pub enum TextAct {
     /// A finger began to scroll, or it and its momentum ended.
     Touched(bool),
     Selected(Option<(u64, u64)>),
-    /// The text was pressed with the mouse.
-    Pressed,
     /// The thumb of the bar is held at this part of its way, or let go.
     BarHeld(Option<f64>),
     Tool(TextTool),
-    /// The user went into the field of the panel with the mouse.
-    FieldPressed,
-    /// The focus went to the text.
-    TextFocused,
 }
 
 impl TextViewer {
@@ -76,14 +59,8 @@ impl TextViewer {
                 }
                 self.loaded.held = self.selection.range();
             }
-            TextAct::Pressed => {
-                self.is_field_used = false;
-                self.news = None;
-            }
             TextAct::BarHeld(position) => self.hold_bar(position),
             TextAct::Tool(tool) => self.press_tool(tool),
-            TextAct::FieldPressed => self.is_field_used = self.panel.is_some(),
-            TextAct::TextFocused => self.is_field_used = false,
         }
     }
 
@@ -99,6 +76,7 @@ impl TextViewer {
     fn hold_bar(&mut self, position: Option<f64>) {
         self.held = position.map(|position| position.clamp(0.0, 1.0));
         if let Some(position) = self.held {
+            self.wanted = None;
             let (byte, fraction) = target_of(position, self.file.start, self.file.end());
             self.loader.drag_to(Target {
                 byte,
@@ -132,9 +110,14 @@ impl TextViewer {
         self.asks.push(TextAsk::Toggle(option));
     }
 
-    /// Something is said beside the status until the text is pressed.
-    pub fn tell(&mut self, news: &str) {
-        self.news = Some(news.to_owned());
+    /// A switched option was not saved.
+    pub fn option_not_saved(&mut self) {
+        self.tell(SaidKey::OptionNotSaved);
+    }
+
+    /// Something is said beside the status until something is selected.
+    pub(super) fn tell(&mut self, news: SaidKey) {
+        self.news = Some(news);
     }
 
     fn toggle_follow(&mut self) {
@@ -164,12 +147,12 @@ impl TextViewer {
         }
     }
 
-    fn open_panel(&mut self, panel: Panel) {
+    fn open_panel(&mut self, panel: Panel) -> KeyDone {
         if self.panel != Some(panel) {
             self.close_panel();
         }
         self.panel = Some(panel);
-        self.is_field_used = true;
+        KeyDone::Field
     }
 
     pub(super) fn close_panel(&mut self) {
@@ -185,19 +168,16 @@ impl TextViewer {
             Some(Panel::Line) => self.line_bar.end(&mut self.scans),
             None => {}
         }
-        self.is_field_used = false;
     }
 
-    /// The text of the field in the open panel.
-    pub fn field(&self) -> Option<(&'static str, &str)> {
-        Some(match self.panel? {
-            Panel::Find => ("Find", self.find_bar.text.as_str()),
-            Panel::Line => ("Go to line", self.line_bar.text.as_str()),
-        })
-    }
-
-    pub fn is_field_used(&self) -> bool {
-        self.is_field_used
+    /// The open panel, and the text of its field.
+    pub fn field(&self) -> Option<(Panel, &str)> {
+        let panel = self.panel?;
+        let text = match panel {
+            Panel::Find => &self.find_bar.text,
+            Panel::Line => &self.line_bar.text,
+        };
+        Some((panel, text))
     }
 
     pub fn edited(&mut self, text: String) {
@@ -213,19 +193,18 @@ impl TextViewer {
         }
     }
 
-    /// A key while the text or its panel has the focus.
-    pub fn key(&mut self, chord: &str) -> KeyDone {
+    /// A key while the text or its panel has the focus; `in_field` when what is typed goes to the field of the panel.
+    pub fn key(&mut self, chord: &str, in_field: bool) -> KeyDone {
         match chord {
             "Escape" if self.panel.is_some() => self.close_panel(),
-            "Ctrl+F" => self.open_panel(Panel::Find),
+            "Ctrl+F" => return self.open_panel(Panel::Find),
             "Alt+C" if self.panel == Some(Panel::Find) => self.toggle_case(),
-            _ if self.is_field_used => return self.field_key(chord),
+            _ if in_field => return self.field_key(chord),
             "Alt+Z" => self.toggle(TextOption::WordWrap),
             "Alt+N" => self.toggle(TextOption::LineNumbers),
             "Alt+O" => self.toggle_follow(),
-            "Ctrl+G" => self.open_panel(Panel::Line),
+            "Ctrl+G" => return self.open_panel(Panel::Line),
             "Ctrl+A" => self.act(TextAct::Selected(Some((self.file.start, self.file.end())))),
-            "Ctrl+C" | "Ctrl+Insert" => self.copy(),
             "ArrowUp" => return self.scroll(Scroll::Rows(-1)),
             "ArrowDown" => return self.scroll(Scroll::Rows(1)),
             "PageUp" | "Shift+Space" => return self.scroll(Scroll::Pages(-1)),
@@ -235,8 +214,7 @@ impl TextViewer {
             "Home" | "Ctrl+Home" => self.go(self.file.start),
             "End" | "Ctrl+End" => {
                 // The end the file has now, not when it was looked at last.
-                self.is_end_wanted = true;
-                self.file.bytes.refresh();
+                self.want(Target::END);
             }
             _ => return KeyDone::NotMine,
         }
@@ -250,12 +228,21 @@ impl TextViewer {
             ..Target::top(byte)
         };
         self.loader.stay();
+        self.wanted = None;
         let is_loaded = (self.loaded.from()..self.loaded.to()).contains(&byte);
         if is_loaded && byte <= self.file.start && !self.loader.is_going() {
             self.loaded.show(target, false);
+        } else if byte >= self.file.end() {
+            self.want(target);
         } else {
             self.loader.go_to(target);
         }
+    }
+
+    /// Goes to a place at or behind the known end once it is known how large the file is now.
+    fn want(&mut self, target: Target) {
+        self.wanted = Some(target);
+        self.file.bytes.refresh();
     }
 
     fn field_key(&mut self, chord: &str) -> KeyDone {
@@ -263,20 +250,24 @@ impl TextViewer {
             ("Enter" | "NumpadEnter", Some(Panel::Line)) => self.press_tool(TextTool::Go),
             ("Enter" | "NumpadEnter", _) => self.find(false),
             ("Shift+Enter", Some(Panel::Find)) => self.find(true),
-            ("Tab" | "Shift+Tab" | "Shift+Enter", _) => {}
+            ("Shift+Enter", _) => {}
             _ => return KeyDone::NotMine,
         }
         KeyDone::Done
     }
 
-    fn copy(&mut self) {
-        let Some((from, to)) = self.selection.range() else {
-            return;
-        };
-        if to - from > MOST_COPIED {
-            self.tell("This is too much to copy at once: up to 2 MiB can be copied.");
-        } else {
-            self.copying = Some((from, to));
+    /// Asks for what is selected to be copied.
+    pub fn copy(&mut self) {
+        self.copying = self.copyable();
+    }
+
+    /// What is selected, when it is not too much to copy, which is said.
+    pub(super) fn copyable(&mut self) -> Option<(u64, u64)> {
+        let (from, to) = self.selection.range()?;
+        if to - from <= MOST_COPIED {
+            return Some((from, to));
         }
+        self.tell(SaidKey::TooMuchToCopy);
+        None
     }
 }

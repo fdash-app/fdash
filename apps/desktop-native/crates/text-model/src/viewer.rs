@@ -10,9 +10,11 @@ use crate::loader::{Loader, Work};
 use crate::marks::FoundMarks;
 use crate::numbers::LineNumbers;
 use crate::options::{TextOption, TextOptions};
+use crate::said::SaidKey;
 use crate::scans::{ScanAsk, ScanWish, Scans};
 use crate::search::Search;
 use crate::selection::{Selection, copied};
+use crate::viewer_acts::Panel;
 
 /// How long the text has to stand still until its place is kept with the tab.
 const REST_MS: u64 = 500;
@@ -28,12 +30,6 @@ pub enum TextAsk {
     CancelScan(u64),
     Copy(String),
     Toggle(TextOption),
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Panel {
-    Find,
-    Line,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -57,8 +53,6 @@ pub struct TextViewer {
     pub(super) scans: Scans,
     pub(super) selection: Selection,
     pub(super) panel: Option<Panel>,
-    /// The keys go to the field of the panel, not to the text.
-    pub(super) is_field_used: bool,
     pub(super) options: TextOptions,
     /// Where the thumb of the bar of the file is held.
     pub(super) held: Option<f64>,
@@ -66,11 +60,11 @@ pub struct TextViewer {
     /// Nothing is read until the file that is followed can be read again.
     pub(super) is_stalled: bool,
     /// Something is said until something else is.
-    pub(super) news: Option<String>,
+    pub(super) news: Option<SaidKey>,
     pub(super) is_shown: bool,
     pub(super) tries: u32,
-    /// The end the file has now is wanted, which is asked for first.
-    pub(super) is_end_wanted: bool,
+    /// A place at or behind the known end is wanted: how large the file is now is asked first.
+    pub(super) wanted: Option<Target>,
     pub(super) copying: Option<(u64, u64)>,
     pub(super) asks: Vec<TextAsk>,
     pub(super) now: u64,
@@ -97,7 +91,6 @@ impl TextViewer {
             scans: Scans::default(),
             selection: Selection::default(),
             panel: None,
-            is_field_used: false,
             options,
             held: None,
             failure: None,
@@ -105,7 +98,7 @@ impl TextViewer {
             news: None,
             is_shown: false,
             tries: TRIES,
-            is_end_wanted: false,
+            wanted: None,
             copying: None,
             asks: Vec::new(),
             now,
@@ -131,8 +124,13 @@ impl TextViewer {
         self.kept
     }
 
-    /// The text is out of sight: what can be read again is let go.
+    /// The text goes out of sight: its place is kept at once, and what can be read again is let go.
     pub fn rest(&mut self) {
+        if self.is_shown && !self.loader.is_going() {
+            self.seen = self.loaded.seen.0;
+            self.kept = self.seen;
+            self.rest_due = None;
+        }
         self.file.bytes.rest();
     }
 
@@ -257,7 +255,7 @@ impl TextViewer {
         self.line_bar.end(&mut self.scans);
         self.selection.clear();
         self.copying = None;
-        self.is_end_wanted = false;
+        self.wanted = None;
         self.is_stalled = false;
         if self.follow.is_on() {
             self.follow.anew();

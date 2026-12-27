@@ -93,7 +93,7 @@ fn fit_files(app: &App, told: &Sender<Option<Event>>) {
     };
     for side in Side::BOTH {
         let event = match app.body(side) {
-            BodyView::Text(text) if text.size != size => {
+            BodyView::Text(text) if text.body.size != size => {
                 let (rows, columns) = size;
                 let act = TextAct::Sized { rows, columns };
                 Event::Text { side, act }

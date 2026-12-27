@@ -12,7 +12,7 @@ publish.workspace = true
 crate-type = ["cdylib", "rlib"]
 
 [dependencies]
-fdash-json.workspace = true
+fdash-contracts.workspace = true
 fdash-text-model.workspace = true
 
 # As the workspace's, but for `unsafe_code`: functions a browser can call need `#[unsafe(no_mangle)]`, and its functions

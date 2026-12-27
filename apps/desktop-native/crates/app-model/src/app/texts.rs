@@ -8,7 +8,7 @@ use crate::core_call::{CoreCall, CoreFailure, CoreReply};
 use crate::jobs::error_text;
 use crate::tab::{FileView, TabContent, TabId};
 use crate::text::{
-    PointerAct, ScanFailure, ScanProgress, TextAct, TextAsk, TextOption, TextOptions, TextViewer,
+    PointerAct, ScanProgress, TextAct, TextAsk, TextOption, TextOptions, TextViewer,
 };
 use crate::workspace::Side;
 
@@ -50,6 +50,8 @@ impl App {
                 .any(|side| *self.on_screen.get(side) == id);
             if let Some(text) = self.texts_shown.get_mut(&id).filter(|_| !is_shown) {
                 text.text.rest();
+                let place = text.text.place();
+                self.workspace.keep_text_place(&id, place);
             }
         }
         let options = self.text_options.options;
@@ -138,12 +140,9 @@ impl App {
                 text.text.scanned(scan, Ok(answer));
             }
             (TextQuestion::Scan(scan), Err(failure)) => {
-                let why = match (failure.code.as_str(), failure.reason.as_str()) {
-                    (_, "sourceChanged") => ScanFailure::Changed,
-                    ("PERMISSION_DENIED", _) => ScanFailure::Token,
-                    _ => ScanFailure::Lasting,
-                };
-                text.text.scanned(scan, Err((why, said(&failure))));
+                let message = said(&failure);
+                text.text
+                    .scanned(scan, Err(CoreFailure { message, ..failure }));
             }
             // An answer of another kind than asked cannot come: the exchange made it.
             _ => {}
@@ -229,12 +228,10 @@ impl App {
         // Another window may have changed them.
         self.ask_text_options();
         if let Some(text) = self.text_mut(self.workspace.active) {
-            text.text.tell("The setting could not be saved.");
+            text.text.option_not_saved();
         } else {
-            self.tell(
-                "The setting could not be saved.".to_owned(),
-                MessageTone::Error,
-            );
+            let message = self.texts.get("textViewer.said.optionNotSaved");
+            self.tell(message, MessageTone::Error);
         }
     }
 }

@@ -5,8 +5,9 @@ use crate::encoding::{TextEncoding, steps};
 use crate::file::Block;
 use crate::lines::{break_length, text_of};
 use crate::loaded::LoadedBlock;
+use crate::said::SaidKey;
 use crate::scans::TextMatch;
-use crate::selection::{MOST_COPIED, copied};
+use crate::selection::copied;
 use crate::viewer::TextViewer;
 
 /// Behind a line; its own line feed, when it has one, is before it.
@@ -133,15 +134,14 @@ impl TextViewer {
 
     /// The selected text for a drawing that copies at once; a failure is said beside the status.
     pub fn copied(&mut self) -> Option<String> {
-        let (from, to) = self.selection.range()?;
-        if to - from > MOST_COPIED {
-            self.tell("This is too much to copy at once: up to 2 MiB can be copied.");
-            return None;
+        let (from, to) = self.copyable()?;
+        let shown = self.copied_from_blocks(from, to);
+        let text = shown.or_else(|| copied(&mut self.file, from, to).ok());
+        if text.is_none() {
+            // Its bytes are asked for now.
+            self.tell(SaidKey::CopyAgain);
         }
-        if let Some(text) = self.copied_from_blocks(from, to) {
-            return Some(text);
-        }
-        copied(&mut self.file, from, to).ok()
+        text
     }
 
     /// What is shown is here, whether its bytes are still kept or not.

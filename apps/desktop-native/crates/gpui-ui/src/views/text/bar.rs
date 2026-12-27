@@ -74,12 +74,14 @@ pub fn bar(
     side: Side,
     axis: TextAxis,
     view: BarView,
+    label: Option<String>,
     theme: &Theme,
     cx: &Context<Root>,
 ) -> impl IntoElement + use<> {
     let root = cx.entity();
     let colors = theme.colors;
-    let label = view.label.clone().map(|text| {
+    let is_held = label.is_some();
+    let label = label.map(|text| {
         div()
             .absolute()
             .right(THICKNESS + px(12.0))
@@ -93,7 +95,6 @@ pub fn bar(
             .whitespace_nowrap()
             .child(text)
     });
-    let is_held = view.label.is_some();
     let way_axis = axis_of(axis);
     div()
         .relative()

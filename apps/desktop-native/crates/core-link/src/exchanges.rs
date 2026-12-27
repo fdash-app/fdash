@@ -140,16 +140,15 @@ fn request_of(call: u64, exchange: &Exchange) -> Outgoing {
             };
             Outgoing::Text(DesktopClientMessage::Call(message).to_json_text())
         }
-        CoreRequest::Content { path, query, range } => {
-            let mut url = format!("fdash://app/api/v1{path}");
-            for (at, (name, value)) in query.iter().enumerate() {
+        CoreRequest::Content(content) => {
+            let mut url = format!("fdash://app/api/v1{}", content.path);
+            for (at, (name, value)) in content.query.iter().enumerate() {
                 let sign = if at == 0 { '?' } else { '&' };
                 url.push_str(&format!("{sign}{name}={}", query_text(value)));
             }
-            let range = range.map(|(from, to)| {
-                let last = to.saturating_sub(1);
-                ("range".into(), format!("bytes={from}-{last}").into())
-            });
+            let range = content
+                .range_header()
+                .map(|range| ("range".into(), range.into()));
             Outgoing::Message(DesktopLinkClientMessage::SchemeRequest(
                 DesktopLinkClientMessageSchemeRequest {
                     id: call,

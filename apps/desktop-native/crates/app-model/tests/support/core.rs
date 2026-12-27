@@ -153,7 +153,7 @@ pub fn answer(
     let mut exchange = Exchange::new(request.clone(), key);
     let (query, body) = match exchange.request() {
         CoreRequest::Route { query, body, .. } => (query, body),
-        CoreRequest::Content { path, query, range } => {
+        CoreRequest::Content(fdash_app_model::text::ContentRequest { path, query, range }) => {
             let (head, body) = contents.answer(path, &query, range);
             exchange.begin(head);
             // In parts, as they come over a link.

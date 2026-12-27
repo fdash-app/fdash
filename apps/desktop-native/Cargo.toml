@@ -67,6 +67,8 @@ opt-level = 1
 
 # The logic for the web app: every byte goes over the network.
 [profile.web]
+# The build takes the names of functions out and keeps a copy with them (tooling/rust/build-text-logic.mjs).
+strip = "none"
 inherits = "release"
 opt-level = "z"
 lto = "fat"

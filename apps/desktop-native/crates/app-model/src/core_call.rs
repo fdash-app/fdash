@@ -9,17 +9,18 @@ mod text_calls;
 use std::sync::Arc;
 
 use fdash_contracts::{
-    ApiError, ConflictPolicyDto, FormValuesDto, JobDto, Json, PlanDto, PluginCommandResultDto,
-    PluginDto, PluginSettingsResponseDto, Record, RouteName, TransferPlanRequestKind,
-    UserSettingsDto, WireText,
+    ConflictPolicyDto, FormValuesDto, JobDto, Json, PlanDto, PluginCommandResultDto, PluginDto,
+    PluginSettingsResponseDto, Record, RouteName, TransferPlanRequestKind, UserSettingsDto,
+    WireText,
 };
 use fdash_domain::{EntryName, VfsPath};
 
 use crate::image::{OfferState, PictureBytes, SizeLevel};
 use crate::listing::Entry;
 use crate::page::PageAsk;
-use crate::text::{RangeAnswer, ScanAnswer, ScanAsk, TextOption, TextOptions};
+use crate::text::{ContentRequest, RangeAnswer, ScanAnswer, ScanAsk, TextOption, TextOptions};
 
+pub use crate::text::{ContentHead, CoreFailure};
 pub use exchange::Exchange;
 
 #[derive(Debug, Clone, PartialEq)]
@@ -157,45 +158,6 @@ pub enum CoreReply {
     Done,
 }
 
-/// Why the core did not do what it was asked.
-#[derive(Debug, Clone, PartialEq, Eq, Default)]
-pub struct CoreFailure {
-    /// The code of the contract, such as `NOT_FOUND`; empty when no answer came.
-    pub code: String,
-    pub message: String,
-    /// `details.reason` of the contract, where a code has several.
-    pub reason: String,
-}
-
-impl CoreFailure {
-    pub fn of(error: &ApiError) -> Self {
-        let details = error.error.details.as_ref();
-        let reason = details.and_then(|details| details.get("reason")?.as_text());
-        Self {
-            code: error.error.code.as_str().to_owned(),
-            message: error.error.message.to_string_lossy().into_owned(),
-            reason: reason
-                .map(|reason| reason.to_string_lossy().into_owned())
-                .unwrap_or_default(),
-        }
-    }
-
-    fn protocol(message: impl Into<String>) -> Self {
-        Self {
-            code: "PROTOCOL_ERROR".to_owned(),
-            message: message.into(),
-            reason: String::new(),
-        }
-    }
-}
-
-/// What cannot be read of an answer.
-impl From<String> for CoreFailure {
-    fn from(message: String) -> Self {
-        Self::protocol(message)
-    }
-}
-
 /// How a request travels.
 #[derive(Debug, Clone, PartialEq)]
 pub enum CoreRequest {
@@ -209,26 +171,5 @@ pub enum CoreRequest {
         base_revision: Option<u64>,
         idempotency_key: Option<String>,
     },
-    /// Content that comes as a stream, by its place below the API.
-    Content {
-        path: &'static str,
-        query: Vec<(&'static str, String)>,
-        /// Up to but not including the second byte.
-        range: Option<(u64, u64)>,
-    },
-}
-
-/// The beginning of the answer to a [`CoreRequest::Content`].
-#[derive(Debug, Clone, PartialEq, Eq, Default)]
-pub struct ContentHead {
-    pub status: u16,
-    pub headers: Vec<(String, String)>,
-}
-
-impl ContentHead {
-    pub fn header(&self, name: &str) -> Option<&str> {
-        let mut headers = self.headers.iter();
-        let found = headers.find(|(known, _)| known.eq_ignore_ascii_case(name));
-        found.map(|(_, value)| value.as_str())
-    }
+    Content(ContentRequest),
 }

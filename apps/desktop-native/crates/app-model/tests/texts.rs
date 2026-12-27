@@ -11,7 +11,7 @@ mod support;
 use fdash_app_model::text::{
     BarAct, BarView, PieceMark, PointerAct, TextAct, TextAxis, TextBody, TextTool,
 };
-use fdash_app_model::view::BodyView;
+use fdash_app_model::view::{BodyView, TextView, TextWords};
 use fdash_app_model::{Event, Side};
 use support::core::Desk;
 use support::core::texts::{TestFile, numbered_line};
@@ -58,11 +58,19 @@ fn move_bar(desk: &mut Desk, by: BarAct) {
     act(desk, TextAct::Bar(TextAxis::Down, by));
 }
 
-fn body(desk: &Desk) -> TextBody {
+fn view(desk: &Desk) -> TextView {
     match desk.app.body(SIDE) {
         BodyView::Text(text) => *text,
         other => panic!("a text, not {other:?}"),
     }
+}
+
+fn body(desk: &Desk) -> TextBody {
+    view(desk).body
+}
+
+fn words(desk: &Desk) -> TextWords {
+    view(desk).words
 }
 
 fn rows(desk: &Desk) -> Vec<String> {
@@ -84,7 +92,7 @@ fn down(desk: &Desk) -> BarView {
 }
 
 fn outcome(desk: &Desk) -> String {
-    body(desk).frame.panel.unwrap().outcome
+    words(desk).panel.unwrap().outcome
 }
 
 fn lines(count: u64) -> String {
@@ -100,7 +108,7 @@ fn large(line: u64) -> String {
 fn a_small_text_is_shown_with_an_exact_bar() {
     let mut desk = with_text(lines(100));
     let text = body(&desk);
-    assert_eq!(text.frame.status, "792 B · UTF-8");
+    assert_eq!(words(&desk).status, "792 B · UTF-8");
     assert_eq!(rows(&desk)[..2], ["line 1", "line 2"]);
     assert_eq!(text.rows.len(), 10);
     assert_eq!(text.down.unwrap().share, Some(0.1));
@@ -134,9 +142,9 @@ fn an_option_that_cannot_be_saved_goes_back() {
     desk.contents.is_saving_refused = true;
     desk.keys(&["Alt+N"]);
     let text = body(&desk);
-    assert_eq!(text.frame.number_columns, 0);
+    assert_eq!(text.number_columns, 0);
     assert_eq!(
-        text.frame.note.unwrap().text,
+        words(&desk).note.unwrap().text,
         "The setting could not be saved."
     );
 }
@@ -161,7 +169,7 @@ fn a_file_of_5_gib_is_read_in_small_parts() {
 fn the_bar_of_a_large_file_goes_to_any_place_of_it() {
     let mut desk = with_large();
     move_bar(&mut desk, BarAct::Drag(0.5));
-    assert_eq!(down(&desk).label.as_deref(), Some("50 %, 2.5 GiB"));
+    assert_eq!(words(&desk).bar.as_deref(), Some("50 %, 2.5 GiB"));
     move_bar(&mut desk, BarAct::Drop);
     assert!((down(&desk).position - 0.5).abs() < 1e-6);
     let middle = 5 * GIB / 64 / 2;
@@ -170,7 +178,7 @@ fn the_bar_of_a_large_file_goes_to_any_place_of_it() {
         (middle - 10..=middle + 1).any(|line| large(line) == first),
         "{first}"
     );
-    assert!(body(&desk).frame.place.starts_with("50 %"));
+    assert!(words(&desk).place.starts_with("50 %"));
     let count = 5 * GIB / 64;
     move_bar(&mut desk, BarAct::Drag(1.0));
     assert_eq!(rows(&desk)[9], large(count));
@@ -214,7 +222,7 @@ fn numbers_and_a_line_of_a_large_file_come_from_the_core() {
     assert!(rows(&desk)[0].starts_with("line 00040000000 "));
     let text = body(&desk);
     assert_eq!(text.rows[0].number.as_deref(), Some("40000000"));
-    assert!(text.frame.panel.is_none());
+    assert!(words(&desk).panel.is_none());
 }
 
 #[test]
@@ -236,7 +244,7 @@ fn searching_marks_counts_and_goes_round() {
     assert_eq!(outcome(&desk), "Not found");
     // The first Escape closes the panel, the second one the text.
     desk.keys(&["Escape"]);
-    assert!(body(&desk).frame.panel.is_none());
+    assert!(words(&desk).panel.is_none());
     desk.keys(&["Escape"]);
     assert_eq!(desk.app.active_side(), Side::Left);
 }
@@ -302,9 +310,9 @@ fn a_file_that_became_another_one_is_told() {
     let mut desk = with_large();
     desk.contents.put(NOTES, "short");
     desk.keys(&["End"]);
-    let note = body(&desk).frame.note.unwrap();
+    let note = words(&desk).note.unwrap();
     assert_eq!(
-        (note.text.as_str(), note.is_failure),
+        (note.text.as_str(), note.retry.is_some()),
         ("The file has changed.", true)
     );
     press(&mut desk, TextTool::Retry);
@@ -345,7 +353,7 @@ fn too_much_is_not_copied() {
     let mut desk = with_large();
     desk.keys(&["Ctrl+A", "Ctrl+C"]);
     assert_eq!(desk.copied, None);
-    assert!(body(&desk).frame.note.unwrap().text.contains("up to 2 MiB"));
+    assert!(words(&desk).note.unwrap().text.contains("up to 2 MiB"));
 }
 
 #[test]
@@ -393,22 +401,15 @@ fn other_encodings_and_bytes_that_are_no_text() {
     utf16.extend("Ahoj\nsvěte 😀".encode_utf16().flat_map(u16::to_le_bytes));
     let desk = with_text(utf16);
     assert_eq!(rows(&desk), ["Ahoj", "světe 😀"]);
-    assert!(body(&desk).frame.status.contains("UTF-16"));
+    assert!(words(&desk).status.contains("UTF-16"));
 
     let desk = with_text(b"caf\xe9\n".to_vec());
     assert_eq!(rows(&desk)[0], "café");
-    assert!(
-        body(&desk)
-            .frame
-            .note
-            .unwrap()
-            .text
-            .contains("Windows-1252")
-    );
+    assert!(words(&desk).note.unwrap().text.contains("Windows-1252"));
 
     let desk = with_text(b"a\0b\x01".to_vec());
     assert_eq!(rows(&desk), ["a\u{2400}b\u{2401}"]);
-    assert!(body(&desk).frame.note.unwrap().text.contains("binary"));
+    assert!(words(&desk).note.unwrap().text.contains("binary"));
 
-    assert_eq!(body(&with_text("")).frame.status, "0 B · UTF-8");
+    assert_eq!(words(&with_text("")).status, "0 B · UTF-8");
 }

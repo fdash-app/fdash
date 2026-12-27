@@ -61,10 +61,10 @@ impl GridViewer {
             _ => Unit::Line,
         };
         self.pointer = Pointer::default();
+        self.is_field_used = false;
         let Some((from, to)) = self.unit_at(unit, row, self.text_column(column)) else {
             return self.text.act(TextAct::Selected(None));
         };
-        self.text.act(TextAct::Pressed);
         self.text.act(TextAct::Selected(Some((from, to))));
         self.pointer = Pointer {
             pressed: Some((unit, from, to)),

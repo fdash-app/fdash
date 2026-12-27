@@ -2,15 +2,13 @@
 //! text viewer).
 
 use crate::encoding::TextEncoding;
+use crate::said::{Said, SaidKey, count, failed, said, said_with};
 use crate::scans::{FoundLine, ScanProgress, ScanQuestion, Scans};
-use crate::sizes::count;
-
-const COUNTING: &str = "Counting lines";
 
 #[derive(Debug, Default)]
 pub struct LineBar {
     pub text: String,
-    outcome: String,
+    outcome: Option<Said>,
     /// The question and the line that was wanted.
     asked: Option<(u64, u64)>,
 }
@@ -25,8 +23,8 @@ pub fn typed_line(typed: &str) -> Option<u64> {
 }
 
 impl LineBar {
-    pub fn outcome(&self) -> &str {
-        &self.outcome
+    pub fn outcome(&self) -> Option<&Said> {
+        self.outcome.as_ref()
     }
 
     pub fn is_busy(&self) -> bool {
@@ -40,39 +38,39 @@ impl LineBar {
     pub fn go(&mut self, encoding: TextEncoding, scans: &mut Scans) {
         self.end(scans);
         let Some(line) = typed_line(&self.text) else {
-            "Type the number of a line.".clone_into(&mut self.outcome);
+            self.outcome = Some(said(SaidKey::TypeNumber));
             return;
         };
         self.asked = Some((scans.ask(ScanQuestion::StartOfLine(line), encoding), line));
-        self.outcome = ScanProgress::Waiting.text(COUNTING);
+        self.progressed(ScanProgress::Waiting);
     }
 
     pub fn end(&mut self, scans: &mut Scans) {
         if let Some((scan, _)) = self.asked.take() {
             scans.cancel(scan);
         }
-        self.outcome.clear();
+        self.outcome = None;
     }
 
     pub fn stop(&mut self, scans: &mut Scans) {
         self.end(scans);
-        "Stopped".clone_into(&mut self.outcome);
+        self.outcome = Some(said(SaidKey::Stopped));
     }
 
     /// The line is found; `true` when it is the wanted one, not the last of a file with fewer.
     pub fn answered(&mut self, found: FoundLine) -> bool {
         let wanted = self.asked.take().map(|(_, line)| line);
         let lines = count(found.lines.unwrap_or(found.line));
-        self.outcome = format!("The file has {lines} lines.");
+        self.outcome = Some(said_with(SaidKey::Lines, [("lines", lines)]));
         wanted == Some(found.line)
     }
 
     pub fn progressed(&mut self, progress: ScanProgress) {
-        self.outcome = progress.text(COUNTING);
+        self.outcome = Some(progress.said(SaidKey::CountingLines, SaidKey::CountingLinesAt));
     }
 
     pub fn failed(&mut self, message: &str) {
         self.asked = None;
-        self.outcome = format!("Could not count the lines: {message}");
+        self.outcome = Some(failed(SaidKey::CountFailed, message));
     }
 }

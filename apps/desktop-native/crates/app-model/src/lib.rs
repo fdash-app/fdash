@@ -22,6 +22,7 @@ mod place;
 mod rows;
 pub mod screen;
 mod sides;
+mod sizes;
 mod tab;
 mod texts;
 mod titles;
@@ -47,7 +48,6 @@ pub mod text {
     };
     pub use fdash_text_model::*;
 }
-pub use fdash_text_model::count;
 pub use format::{DateStyle, Formats};
 pub use jobs::{JOB_LINGER_MS, JobKind, JobTile, Jobs, LabelForm, job_label, job_tile};
 pub use keymap::{KeyAction, KeyFocus, Keymap};
@@ -57,6 +57,7 @@ pub use path_input::{NotAPlace, typed_place};
 pub use place::{Place, is_within, parent_of, place_text, root_name, trail_after, trail_places};
 pub use rows::{MarkedTotal, Rows};
 pub use sides::Sides;
+pub use sizes::count;
 pub use tab::{FileView, OwnPage, Tab, TabContent, TabId};
 pub use texts::Texts;
 pub use titles::{TabTitle, tab_titles};

@@ -8,13 +8,13 @@ use fdash_contracts::{
     SubmitJobRequest, TransferPlanRequest, UserSettingsResponse, Wire as _, WireText,
 };
 
-use super::image_calls::{IMAGE_VIEWER, level_of, offer_of, offer_request};
+use super::image_calls::{IMAGE_VIEWER, level_of, offer_of, offer_request, picture_request};
 use super::page_calls;
-use super::text_calls::{Reading, content_request, option_patch, options_of};
+use super::text_calls::{Reading, option_patch, options_of};
 use super::{ContentHead, CoreCall, CoreFailure, CoreReply, CoreRequest, JobChange};
 use crate::listing::{Entry, NameOrder};
 use crate::path_dto::{name_to_dto, to_dto};
-use crate::text::ScanProgress;
+use crate::text::{ContentRequest, ScanProgress};
 
 /// The plugin whose texts these are: its settings are the options, its rights those of the scans.
 const TEXT_VIEWER: &str = "text-viewer";
@@ -71,9 +71,11 @@ impl Exchange {
                 query.extend(self.cursor.clone().map(|cursor| ("cursor", cursor)));
                 read(RouteName::ListDirectory, query)
             }
-            CoreCall::Range { .. } | CoreCall::Scan(_) | CoreCall::ImagePicture { .. } => {
-                content_request(&self.call)
+            CoreCall::Range { path, from, to } => {
+                CoreRequest::Content(ContentRequest::range(path.to_string(), *from, *to))
             }
+            CoreCall::Scan(ask) => CoreRequest::Content(ContentRequest::scan(ask)),
+            CoreCall::ImagePicture { token } => picture_request(token),
             CoreCall::Plugins(ask) => page_calls::request(ask, &self.idempotency_key),
             CoreCall::TextToken(path) => CoreRequest::Route {
                 route: RouteName::PluginTextUrl,

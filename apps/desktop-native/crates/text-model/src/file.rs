@@ -82,7 +82,8 @@ impl TextFile {
 
     /// Finds out what is needed to show the file around the byte `at`: its size, and how it is decoded.
     pub fn open(&mut self, at: u64) -> Result<(), Missing> {
-        let near = if at > START_BYTES {
+        // The end, wherever it will be, is read once the size is known.
+        let near = if at > START_BYTES && at < u64::MAX {
             at.saturating_sub(BLOCK_BYTES)
         } else {
             0
@@ -95,12 +96,9 @@ impl TextFile {
         self.is_binary =
             mark.is_none_or(|(encoding, _)| encoding == TextEncoding::Utf8) && looks_binary(&start);
         self.start = mark.map_or(0, |(_, bytes)| bytes as u64);
-        self.is_decided = mark.is_some() || self.is_binary;
-        self.encoding = match mark {
-            Some((encoding, _)) => encoding,
-            None if self.is_binary => TextEncoding::Windows1252,
-            None => TextEncoding::Utf8,
-        };
+        // Its bytes tell the encoding of a binary file too: text with many controls keeps its accents.
+        self.is_decided = mark.is_some();
+        self.encoding = mark.map_or(TextEncoding::Utf8, |(encoding, _)| encoding);
         self.is_small = false;
         if self.end() <= SMALL_BYTES {
             let whole = self.bytes.read(0, self.end())?;

@@ -3,7 +3,8 @@
 mod bar;
 mod page;
 
-use fdash_app_model::text::{TextAct, TextAxis, TextBody, TextTool, ToolPanelView, ToolView};
+use fdash_app_model::text::{TextAct, TextAxis};
+use fdash_app_model::view::{TextToolButton, TextToolPanel, TextView, TextWords};
 use fdash_app_model::{Event, Side};
 use gpui::{
     ClickEvent, Context, InteractiveElement as _, IntoElement, MouseButton, MouseDownEvent,
@@ -28,23 +29,24 @@ pub enum TextHold {
 pub fn text(
     root: &Root,
     side: Side,
-    body: TextBody,
+    view: TextView,
     theme: &Theme,
     cx: &Context<Root>,
 ) -> impl IntoElement + use<> {
+    let TextView { words, body } = view;
     let bars = [
-        (TextAxis::Down, body.down.clone()),
-        (TextAxis::Across, body.across.clone()),
+        (TextAxis::Down, body.down.clone(), words.bar.clone()),
+        (TextAxis::Across, body.across.clone(), None),
     ];
-    let [down, across] =
-        bars.map(|(axis, view)| view.map(|view| bar::bar(side, axis, view, theme, cx)));
+    let [down, across] = bars
+        .map(|(axis, view, label)| view.map(|view| bar::bar(side, axis, view, label, theme, cx)));
     div()
         .size_full()
         .flex()
         .flex_col()
-        .child(header(side, &body, theme, cx))
+        .child(header(side, &words, theme, cx))
         .children(
-            body.frame
+            words
                 .panel
                 .as_ref()
                 .map(|panel| tool_panel(root, side, panel, theme, cx)),
@@ -67,23 +69,16 @@ pub fn text(
         )
 }
 
-fn header(side: Side, body: &TextBody, theme: &Theme, cx: &Context<Root>) -> impl IntoElement {
+fn header(side: Side, words: &TextWords, theme: &Theme, cx: &Context<Root>) -> impl IntoElement {
     let colors = theme.colors;
     let muted = |text: &str| div().text_color(colors.muted_fg).child(text.to_owned());
-    let retry = ToolView {
-        tool: TextTool::Retry,
-        text: "Retry",
-        label: "Retry",
-        key: None,
-        is_on: false,
-    };
-    let note = body.frame.note.as_ref().map(|note| {
-        let color = if note.is_failure {
+    let note = words.note.as_ref().map(|note| {
+        let color = if note.retry.is_some() {
             colors.danger
         } else {
             colors.muted_fg
         };
-        let retry = note.is_failure.then(|| tool(side, &retry, theme, cx));
+        let retry = note.retry.as_ref().map(|view| tool(side, view, theme, cx));
         div()
             .id("text-note")
             .role(Role::Status)
@@ -97,28 +92,19 @@ fn header(side: Side, body: &TextBody, theme: &Theme, cx: &Context<Root>) -> imp
             .children(retry)
     });
     tool_line(theme)
-        .child(muted(&body.frame.status))
-        .child(muted(&body.frame.place))
+        .child(muted(&words.status))
+        .child(muted(&words.place))
         .children(note)
         .child(div().flex_1())
-        .children(
-            body.frame
-                .tools
-                .iter()
-                .map(|view| tool(side, view, theme, cx)),
-        )
+        .children(words.tools.iter().map(|view| tool(side, view, theme, cx)))
 }
 
-fn tool(side: Side, view: &ToolView, theme: &Theme, cx: &Context<Root>) -> impl IntoElement {
-    let label = match view.key {
-        Some(key) => format!("{} ({key})", view.label),
-        None => view.label.to_owned(),
-    };
+fn tool(side: Side, view: &TextToolButton, theme: &Theme, cx: &Context<Root>) -> impl IntoElement {
     let act = TextAct::Tool(view.tool);
     tool_button(
         ("text-tool", view.tool as usize),
-        view.text,
-        label,
+        view.text.clone(),
+        view.label.clone(),
         view.is_on,
         theme,
     )
@@ -128,7 +114,7 @@ fn tool(side: Side, view: &ToolView, theme: &Theme, cx: &Context<Root>) -> impl 
 fn tool_panel(
     root: &Root,
     side: Side,
-    panel: &ToolPanelView,
+    panel: &TextToolPanel,
     theme: &Theme,
     cx: &Context<Root>,
 ) -> impl IntoElement {
@@ -144,8 +130,8 @@ fn tool_panel(
     tool_line(theme)
         .id("text-panel")
         .role(Role::Group)
-        .aria_label(panel.label)
-        .child(panel.label)
+        .aria_label(panel.label.clone())
+        .child(panel.label.clone())
         .child(
             div()
                 .id("text-field")

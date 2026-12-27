@@ -8,6 +8,7 @@ repository.workspace = true
 publish.workspace = true
 
 [dependencies]
+fdash-contracts.workspace = true
 fdash-text-model.workspace = true
 unicode-width.workspace = true
 

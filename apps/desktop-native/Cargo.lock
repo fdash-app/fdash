@@ -1562,6 +1562,7 @@ dependencies = [
 name = "fdash-text-grid"
 version = "0.0.0"
 dependencies = [
+ "fdash-contracts",
  "fdash-text-model",
  "unicode-width",
 ]
@@ -1589,7 +1590,7 @@ dependencies = [
 name = "fdash-text-web"
 version = "0.0.0"
 dependencies = [
- "fdash-json",
+ "fdash-contracts",
  "fdash-text-model",
 ]
 

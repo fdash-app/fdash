@@ -1,5 +1,7 @@
 //! How texts are shown, whichever file they come from.
 
+pub use fdash_contracts::TextOptionDto as TextOption;
+
 /// The options of the viewer, which are settings of the plugin that shows texts in the web app.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct TextOptions {
@@ -32,10 +34,4 @@ impl TextOptions {
         }
         self.is_on(option)
     }
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum TextOption {
-    WordWrap,
-    LineNumbers,
 }

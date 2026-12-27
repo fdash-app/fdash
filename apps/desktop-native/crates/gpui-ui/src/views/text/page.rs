@@ -133,7 +133,7 @@ fn paint(
 ) {
     let colors = look.theme.colors;
     let mut y = bounds.top() - grid.row * part(body.hidden);
-    let begin = columns(body.frame.number_columns);
+    let begin = columns(body.number_columns);
     let text_bounds = Bounds::from_corners(
         point(grid.x(begin) - px(1.0), bounds.top()),
         bounds.bottom_right(),

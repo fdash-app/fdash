@@ -3,6 +3,7 @@
 //! before (`line-numbers.ts` of the web app's text viewer).
 
 use crate::loaded::{Loaded, LoadedBlock};
+use crate::said::{Said, SaidKey, count, said, said_with};
 use crate::scans::{FoundLine, ScanProgress, ScanQuestion, Scans};
 
 /// How long a place has to stay before its number is asked for: a drag passes many.
@@ -17,7 +18,7 @@ pub struct LineNumbers {
     waiting: Option<(u64, u64)>,
     /// How many lines begin before a place, known from elsewhere.
     known: Option<(u64, u64)>,
-    progress: Option<String>,
+    progress: Option<Said>,
     /// Where counting failed: it is not tried again there.
     failed_at: Option<u64>,
     digits: usize,
@@ -96,7 +97,7 @@ impl LineNumbers {
                 self.stop(scans);
                 let scan = scans.ask(ScanQuestion::LineAt(first), loaded.encoding());
                 self.asked = Some((first, scan));
-                self.progress = Some(ScanProgress::Waiting.text("Counting lines"));
+                self.progressed(ScanProgress::Waiting);
             }
             Some(_) => {}
             None => {
@@ -123,16 +124,16 @@ impl LineNumbers {
     pub fn failed(&mut self) {
         if let Some((byte, _)) = self.asked.take() {
             self.failed_at = Some(byte);
-            self.progress = Some("Lines not counted".to_owned());
+            self.progress = Some(said(SaidKey::LinesNotCounted));
         }
     }
 
     pub fn progressed(&mut self, progress: ScanProgress) {
-        self.progress = Some(progress.text("Counting lines"));
+        self.progress = Some(progress.said(SaidKey::CountingLines, SaidKey::CountingLinesAt));
     }
 
     /// What the header says: the line at the top, or how far counting is.
-    pub fn detail(&self, loaded: &Loaded) -> Option<String> {
+    pub fn detail(&self, loaded: &Loaded) -> Option<Said> {
         if !self.is_on {
             return None;
         }
@@ -140,7 +141,7 @@ impl LineNumbers {
             .block_of(loaded.seen.0)
             .and_then(|block| Some(block.before? + beginning(block, loaded.seen.0 + 1)));
         match line {
-            Some(line) => Some(format!("Line {}", crate::sizes::count(line))),
+            Some(line) => Some(said_with(SaidKey::Line, [("line", count(line))])),
             None => self.progress.clone(),
         }
     }

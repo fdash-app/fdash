@@ -1,0 +1,6 @@
+# The toolchain of the native app and of the text logic that the web app shares with it; rustup adds all this by itself on
+# the first build. The version is that of plugins/rust-toolchain.toml (tooling/architecture/src/rust-toolchain.test.ts).
+[toolchain]
+channel = "1.100.1"
+components = ["clippy", "rustfmt"]
+targets = ["wasm32-unknown-unknown"]

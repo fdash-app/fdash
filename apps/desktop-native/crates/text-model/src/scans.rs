@@ -3,7 +3,9 @@
 
 use std::collections::BTreeMap;
 
+use crate::content::CoreFailure;
 use crate::encoding::TextEncoding;
+use crate::said::{Said, SaidKey, count, said, said_with};
 
 /// A token is not used in the last part of its life.
 const TOKEN_MARGIN_MS: u64 = 30_000;
@@ -22,7 +24,6 @@ pub struct MatchesQuestion {
     pub to: Option<u64>,
     /// The last ones instead of the first, the very last first.
     pub back: bool,
-    /// With 0 they are counted.
     pub limit: u64,
 }
 
@@ -33,6 +34,8 @@ pub enum ScanQuestion {
     /// Where the line of a number begins; the last line for a number past the end.
     StartOfLine(u64),
     Matches(MatchesQuestion),
+    /// How many matches there are in all of the file, and in its parts.
+    Counts(Query),
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -83,13 +86,15 @@ pub enum ScanProgress {
 }
 
 impl ScanProgress {
-    /// How far a scan is, after the name of what it does: `Searching, 34 %`.
-    pub fn text(self, doing: &str) -> String {
+    /// What a scan does, or with `at` how far it is.
+    pub fn said(self, doing: SaidKey, at: SaidKey) -> Said {
         match self {
             Self::Read { read, of } if of > 0 => {
-                format!("{doing}, {} %", u128::from(read) * 100 / u128::from(of))
+                let percent = u128::from(read) * 100 / u128::from(of);
+                let percent = u64::try_from(percent).unwrap_or(100);
+                said_with(at, [("percent", count(percent))])
             }
-            _ => format!("{doing}…"),
+            _ => said(doing),
         }
     }
 }
@@ -202,16 +207,17 @@ impl Scans {
     }
 
     /// Whether the failure of a question counts; else it is asked again, or nobody waits for it.
-    pub fn failed(&mut self, id: u64, why: ScanFailure) -> bool {
+    pub fn failed(&mut self, id: u64, why: &CoreFailure) -> bool {
+        let why = Passing::of(why);
         let Some(asked) = self.running.get_mut(&id) else {
             return false;
         };
-        if why == ScanFailure::Lasting || asked.is_second {
+        if why.is_none() || asked.is_second {
             self.running.remove(&id);
             return true;
         }
         (asked.is_second, asked.is_sent) = (true, false);
-        if why == ScanFailure::Token {
+        if why == Some(Passing::Token) {
             self.token = None;
         }
         false
@@ -222,11 +228,21 @@ impl Scans {
     }
 }
 
+/// A failure after which it is worth to ask again.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ScanFailure {
+enum Passing {
     /// The token does not hold any more.
     Token,
     /// The file was changed while it was read, which one that is written to often is.
     Changed,
-    Lasting,
+}
+
+impl Passing {
+    fn of(why: &CoreFailure) -> Option<Self> {
+        match (why.code.as_str(), why.reason.as_str()) {
+            (_, "sourceChanged") => Some(Self::Changed),
+            ("PERMISSION_DENIED", _) => Some(Self::Token),
+            _ => None,
+        }
+    }
 }

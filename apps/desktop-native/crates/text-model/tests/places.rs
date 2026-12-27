@@ -134,9 +134,12 @@ fn selected_text_stays_loaded() {
 #[test]
 fn the_drawing_scrolls_by_keys() {
     let mut text = opened("one\ntwo\n");
-    assert_eq!(text.key("PageDown"), KeyDone::Scroll(Scroll::Pages(1)));
-    assert_eq!(text.key("Home"), KeyDone::Done);
-    assert_eq!(text.key("F5"), KeyDone::NotMine);
+    assert_eq!(
+        text.key("PageDown", false),
+        KeyDone::Scroll(Scroll::Pages(1))
+    );
+    assert_eq!(text.key("Home", false), KeyDone::Done);
+    assert_eq!(text.key("F5", false), KeyDone::NotMine);
 }
 
 #[test]

@@ -205,6 +205,17 @@ impl Workspace {
         }
     }
 
+    /// Keeps where the text of a tab was left.
+    pub fn keep_text_place(&mut self, id: &str, now: u64) {
+        if let Some(TabContent::File {
+            view: FileView::Text { place },
+            ..
+        }) = self.tab_mut(id).map(|tab| &mut tab.content)
+        {
+            *place = now;
+        }
+    }
+
     /// Keeps what a page of a plugin's own saved.
     pub fn keep_page_state(&mut self, id: &str, saved: Option<Json>) {
         if let Some(TabContent::Page(page)) = self.tab_mut(id).map(|tab| &mut tab.content) {

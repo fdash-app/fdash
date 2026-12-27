@@ -9,6 +9,7 @@ use fdash_domain::VfsPath;
 use super::{CoreFailure, CoreReply, CoreRequest};
 use crate::image::{Extent, Offer, OfferState, SizeLevel};
 use crate::path_dto::to_dto;
+use crate::text::ContentRequest;
 
 /// The plugin that shows images in the web app; its setting says how sharp they are.
 pub(super) const IMAGE_VIEWER: &str = "image-viewer";
@@ -36,11 +37,11 @@ pub(super) fn offer_request(path: &VfsPath, edge: u64, with_facts: bool) -> Core
 }
 
 pub(super) fn picture_request(token: &str) -> CoreRequest {
-    CoreRequest::Content {
+    CoreRequest::Content(ContentRequest {
         path: "/fs/rendition",
         query: vec![("token", token.to_owned())],
         range: None,
-    }
+    })
 }
 
 pub(super) fn offer_of(answer: FileHintsResponse) -> Result<CoreReply, CoreFailure> {

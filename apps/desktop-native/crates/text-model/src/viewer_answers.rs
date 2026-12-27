@@ -1,9 +1,12 @@
 //! What comes back to a text from the core: bytes, the token of the scans, what they found.
 
 use crate::bytes::{News, RangeAnswer};
-use crate::scans::{ScanAnswer, ScanFailure, ScanProgress};
+use crate::content::CoreFailure;
+use crate::loaded::Target;
+use crate::scans::{ScanAnswer, ScanProgress};
 use crate::search::Searched;
-use crate::viewer::{Failure, Panel, TextViewer};
+use crate::viewer::{Failure, TextViewer};
+use crate::viewer_acts::Panel;
 
 impl TextViewer {
     pub fn ranged(&mut self, id: u64, answer: Result<RangeAnswer, String>) {
@@ -21,8 +24,10 @@ impl TextViewer {
     }
 
     fn refreshed(&mut self) {
-        if std::mem::take(&mut self.is_end_wanted) {
-            self.loader.go_to_end(&self.file, &self.loaded);
+        match self.wanted.take() {
+            Some(Target::END) => self.loader.go_to_end(&self.file, &self.loaded),
+            Some(target) => self.loader.go_to(target),
+            None => {}
         }
         if self.follow.is_asking() {
             self.follow.answered();
@@ -35,11 +40,12 @@ impl TextViewer {
     }
 
     fn range_failed(&mut self, message: String) {
-        self.is_end_wanted = false;
+        self.wanted = None;
         self.copying = None;
-        if self.follow.is_asking() && !self.follow.missed() {
-            self.is_stalled = true;
-        } else if !self.is_stalled {
+        if self.follow.is_asking() {
+            self.is_stalled = !self.follow.missed();
+        }
+        if !self.is_stalled {
             self.failure = Some(Failure::NotRead(message));
         }
     }
@@ -69,12 +75,12 @@ impl TextViewer {
         }
     }
 
-    pub fn scanned(&mut self, scan: u64, answer: Result<ScanAnswer, (ScanFailure, String)>) {
+    pub fn scanned(&mut self, scan: u64, answer: Result<ScanAnswer, CoreFailure>) {
         let answer = match answer {
             Ok(answer) => answer,
-            Err((why, message)) => {
-                if self.scans.failed(scan, why) {
-                    self.scan_failed(scan, &message);
+            Err(why) => {
+                if self.scans.failed(scan, &why) {
+                    self.scan_failed(scan, &why.message);
                 }
                 return;
             }

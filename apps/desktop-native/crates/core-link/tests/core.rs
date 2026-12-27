@@ -15,7 +15,7 @@ use std::time::{Duration, Instant};
 
 use fdash_app_model::image::{Extent, ImageAct, ImageBody, ImageStage, ImageTool};
 use fdash_app_model::text::{TextAct, TextBody};
-use fdash_app_model::view::BodyView;
+use fdash_app_model::view::{BodyView, TextWords};
 use fdash_app_model::{App, Effect, Event, JobKind, KeyPress, Setup, Side};
 use fdash_core_link::{CoreLink, CoreSetup, FileRequest};
 use fdash_json::Json;
@@ -139,7 +139,14 @@ fn repository() -> PathBuf {
 /// The text in the right panel.
 fn text_body(app: &App) -> Option<TextBody> {
     match app.body(Side::Right) {
-        BodyView::Text(text) => Some(*text),
+        BodyView::Text(text) => Some(text.body),
+        _ => None,
+    }
+}
+
+fn text_words(app: &App) -> Option<TextWords> {
+    match app.body(Side::Right) {
+        BodyView::Text(text) => Some(text.words),
         _ => None,
     }
 }
@@ -335,7 +342,7 @@ fn reads_counts_and_searches_a_large_text_through_a_real_core() {
         text_rows(app).contains(&large_line(1_234_567))
     });
     desk.until("the count", |app| {
-        let panel = text_body(app).and_then(|text| text.frame.panel);
+        let panel = text_words(app).and_then(|words| words.panel);
         panel.is_some_and(|panel| panel.outcome == "1 of 1")
     });
     drop(desk);

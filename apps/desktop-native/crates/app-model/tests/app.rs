@@ -376,7 +376,7 @@ fn a_file_opens_beside_and_closes_back() {
     let BodyView::Text(text) = desk.app.body(Side::Right) else {
         panic!("a text")
     };
-    assert_eq!(text.rows.len(), 3);
+    assert_eq!(text.body.rows.len(), 3);
     desk.keys(&["Alt+W"]);
     assert_eq!(desk.app.active_side(), Side::Left);
     assert_eq!(cursor(&desk), "readme.md");

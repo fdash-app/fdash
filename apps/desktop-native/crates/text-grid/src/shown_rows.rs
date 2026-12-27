@@ -1,6 +1,7 @@
 //! The rows of a text that are seen, as pieces of one look each: what is selected, found or gone to is marked.
 
-use fdash_text_model::{Sizes, TextFrame, TextMatch};
+use fdash_contracts::TextFrameDto;
+use fdash_text_model::TextMatch;
 
 use crate::bars::BarView;
 use crate::wrap::cells;
@@ -38,26 +39,29 @@ pub struct TextRowView {
 pub struct TextBody {
     /// How much fits, as it was told last: rows and columns.
     pub size: (f64, usize),
-    pub frame: TextFrame,
+    pub frame: TextFrameDto,
     pub down: Option<BarView>,
     pub across: Option<BarView>,
     /// Which part of the first row is scrolled out of sight.
     pub hidden: f64,
     /// Which part of the first column is.
     pub hidden_across: f64,
+    /// The columns of the numbers; 0 without them.
+    pub number_columns: usize,
     pub rows: Vec<TextRowView>,
 }
 
 impl GridViewer {
-    pub fn body(&self, sizes: Sizes) -> TextBody {
-        let frame = self.text.frame(sizes);
+    pub fn body(&self) -> TextBody {
+        let frame = self.text.frame();
         TextBody {
             size: (self.height, self.width),
-            down: self.down(frame.bar.clone()),
+            down: self.down(frame.bar.as_ref()),
             across: self.across(),
             frame,
             hidden: self.hidden,
             hidden_across: self.left.fract(),
+            number_columns: self.text.number_columns(),
             rows: self.shown_rows(),
         }
     }

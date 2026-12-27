@@ -138,9 +138,13 @@ pub fn text_of(line: &[u8], encoding: TextEncoding) -> String {
         .collect()
 }
 
-/// Whether the start of a file is binary: a NUL byte, or more than one in ten bytes a control.
+/// The bytes among which one control character is allowed; a single one is in any text.
+const PER_CONTROL: usize = 100;
+
+/// Whether the start of a file is binary: a NUL byte or more than a few controls. It is the text test of the core
+/// (`looks_like_text` in `content_probe.rs`).
 pub fn looks_binary(start: &[u8]) -> bool {
-    let is_control =
-        |byte: &&u8| (**byte < 0x09 || (**byte > 0x0d && **byte < 0x20)) && **byte != 0x1b;
-    start.contains(&0) || start.iter().filter(is_control).count() * 10 > start.len()
+    let is_control = |byte: &&u8| matches!(**byte, ..0x09 | 0x0e..=0x1a | 0x1c..0x20 | 0x7f);
+    let controls = start.iter().filter(is_control).count();
+    start.contains(&0) || (controls > 1 && controls * PER_CONTROL > start.len())
 }

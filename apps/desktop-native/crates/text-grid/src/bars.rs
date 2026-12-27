@@ -1,6 +1,7 @@
 //! The bars of a text on the grid. A file that is loaded whole tells how many rows it has; the place in any other one is
 //! told by the shared logic.
 
+use fdash_contracts::TextBarViewDto;
 use fdash_text_model::{LoadedBlock, TextAct};
 
 use crate::wrap::columns_of;
@@ -28,8 +29,6 @@ pub struct BarView {
     pub position: f64,
     /// Which part of the text is seen; a file that is not loaded whole does not tell.
     pub share: Option<f64>,
-    /// What the position is called while the thumb is held.
-    pub label: Option<String>,
 }
 
 impl GridViewer {
@@ -67,12 +66,11 @@ impl GridViewer {
         held.map(|(_, position)| position)
     }
 
-    pub(super) fn down(&self, of_file: Option<fdash_text_model::BarView>) -> Option<BarView> {
+    pub(super) fn down(&self, of_file: Option<&TextBarViewDto>) -> Option<BarView> {
         if let Some(view) = of_file {
             return Some(BarView {
                 position: view.position,
                 share: None,
-                label: view.label,
             });
         }
         let most = self.total() - self.height;
@@ -81,7 +79,6 @@ impl GridViewer {
                 .held_at(TextAxis::Down)
                 .unwrap_or(self.scrolled() / most),
             share: Some(self.height / self.total()),
-            label: None,
         })
     }
 
@@ -91,7 +88,6 @@ impl GridViewer {
         (most > 0.0).then(|| BarView {
             position: self.held_at(TextAxis::Across).unwrap_or(self.left / most),
             share: Some(1.0 - most / widest),
-            label: None,
         })
     }
 

@@ -3,6 +3,7 @@
 //! side to its answers. Nothing here waits: [`TextViewer::settle`] says what to ask, and the answers come back to it.
 
 mod bytes;
+mod content;
 mod encoding;
 mod file;
 mod find_bar;
@@ -16,17 +17,19 @@ mod numbers;
 mod options;
 mod places;
 mod positions;
+mod reading;
+mod said;
 mod scans;
 mod search;
 mod selection;
 mod show;
-mod sizes;
 mod viewer;
 mod viewer_acts;
 mod viewer_answers;
 mod viewer_finds;
 
 pub use bytes::{FileBytes, Missing, News, RangeAnswer, RangeAsk};
+pub use content::{ContentHead, ContentRequest, CoreFailure};
 pub use encoding::{TextEncoding, steps};
 pub use file::{Block, TextFile};
 pub use line_bar::typed_line;
@@ -35,11 +38,11 @@ pub use loaded::{LoadedBlock, Show, Target};
 pub use options::{TextOption, TextOptions};
 pub use places::{Spot, lines_of};
 pub use positions::{position_of, target_of};
+pub use reading::{ContentAnswer, Reading};
+pub use said::{Said, SaidKey, SaidValue};
 pub use scans::{
-    Counts, CountsPart, FoundLine, MatchesQuestion, Query, ScanAnswer, ScanAsk, ScanFailure,
-    ScanProgress, ScanQuestion, TextMatch,
+    Counts, CountsPart, FoundLine, MatchesQuestion, Query, ScanAnswer, ScanAsk, ScanProgress,
+    ScanQuestion, TextMatch,
 };
-pub use show::{BarView, NoteView, TextFrame, ToolPanelView, ToolView};
-pub use sizes::{Sizes, count};
 pub use viewer::{TextAsk, TextViewer};
-pub use viewer_acts::{KeyDone, Scroll, TextAct, TextTool};
+pub use viewer_acts::{KeyDone, Panel, Scroll, TextAct, TextTool};

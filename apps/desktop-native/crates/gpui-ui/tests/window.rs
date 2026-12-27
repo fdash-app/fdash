@@ -13,8 +13,7 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use fdash_app_model::image::ImageBody;
-use fdash_app_model::text::TextBody;
-use fdash_app_model::view::BodyView;
+use fdash_app_model::view::{BodyView, TextView};
 use fdash_app_model::{App as Model, CoreCall, Event, PageAct, Side};
 use fdash_gpui_ui::theme::Themes;
 use fdash_gpui_ui::{CoreAsk, Root, Shell};
@@ -179,7 +178,7 @@ fn a_page_is_as_long_as_the_list(cx: &mut TestAppContext) {
     assert_eq!(desk.cursor(), Some(22));
 }
 
-fn text(desk: &Desk) -> TextBody {
+fn text(desk: &Desk) -> TextView {
     desk.model(|model| match model.body(Side::Right) {
         BodyView::Text(text) => *text,
         other => panic!("a text, not {other:?}"),
@@ -187,7 +186,7 @@ fn text(desk: &Desk) -> TextBody {
 }
 
 fn first_row(desk: &Desk) -> String {
-    let row = text(desk).rows.into_iter().next().unwrap();
+    let row = text(desk).body.rows.into_iter().next().unwrap();
     row.pieces.into_iter().map(|piece| piece.text).collect()
 }
 
@@ -204,7 +203,7 @@ fn desk_with_text(cx: &mut TestAppContext) -> Desk<'_> {
 #[gpui::test]
 fn a_text_knows_how_much_of_it_fits(cx: &mut TestAppContext) {
     let desk = desk_with_text(cx);
-    let (rows, columns) = text(&desk).size;
+    let (rows, columns) = text(&desk).body.size;
     assert!((20.0..50.0).contains(&rows), "{rows}");
     assert!((40..200).contains(&columns), "{columns}");
 }
@@ -217,13 +216,13 @@ fn the_keys_of_a_text_reach_it_past_its_field(cx: &mut TestAppContext) {
     desk.keys("ctrl-f");
     desk.cx.simulate_input("line 50");
     desk.keys("enter");
-    let outcome = |desk: &Desk| text(desk).frame.panel.unwrap().outcome;
+    let outcome = |desk: &Desk| text(desk).words.panel.unwrap().outcome;
     // 50, and 500 to 509.
     assert_eq!(outcome(&desk), "1 of 11");
     desk.keys("enter shift-enter shift-enter");
     assert!(outcome(&desk).starts_with("11 of 11"), "{}", outcome(&desk));
     desk.keys("home backspace");
-    assert_eq!(text(&desk).frame.panel.unwrap().text, "line 50");
+    assert_eq!(text(&desk).words.panel.unwrap().text, "line 50");
     desk.keys("escape escape");
     assert_eq!(desk.model(Model::active_side), Side::Left);
 }
@@ -249,14 +248,14 @@ fn the_mouse_scrolls_selects_and_holds_the_bar(cx: &mut TestAppContext) {
     let to = point(px(1272.0), px(790.0));
     desk.cx.simulate_mouse_move(to, button, Modifiers::none());
     desk.settle();
-    assert_eq!(text(&desk).down.unwrap().position, 1.0);
+    assert_eq!(text(&desk).body.down.unwrap().position, 1.0);
     desk.cx
         .simulate_mouse_up(to, gpui::MouseButton::Left, Modifiers::none());
     desk.settle();
     // Let go, it stays.
     desk.cx.simulate_mouse_move(from, None, Modifiers::none());
     desk.settle();
-    assert_eq!(text(&desk).down.unwrap().position, 1.0);
+    assert_eq!(text(&desk).body.down.unwrap().position, 1.0);
 
     desk.click(900.0, 400.0);
     let place = point(px(900.0), px(400.0));
