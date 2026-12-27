@@ -76,11 +76,63 @@ characters of the fixed font. With the browser as the only judge none of it matt
 
 ## Measured
 
-@@MEASURED@@
+Five alternating rounds, medians, headless Chromium, release core, Ryzen 7 9800X3D. **The machine was not quiet:** builds of other
+agents kept the processor between 46 and 100 % for most of the time, so small differences mean nothing. "Page" is the plugin page of today,
+"places" the proposal; the other two forms are for comparison.
+
+**Desktop**
+
+| File               | Form    | First opening | Later openings | Memory of the browser's page processes | Page Down to the frame |
+| ------------------ | ------- | ------------- | -------------- | -------------------------------------- | ---------------------- |
+| 1 KB               | page    | 103 ms        | 73 ms          | 69 MB                                  |                        |
+|                    | places  | 86 ms         | 61 ms          | 69 MB                                  |                        |
+|                    | heights | 81 ms         | 61 ms          | 69 MB                                  |                        |
+|                    | columns | 89 ms         | 61 ms          | 70 MB                                  |                        |
+| 1 MB               | page    | 276 ms        | 230 ms         | 126 MB                                 | 29 ms                  |
+|                    | places  | 132 ms        | 82 ms          | 152 MB                                 | 31 ms                  |
+|                    | heights | 122 ms        | 83 ms          | 134 MB                                 | 3 ms                   |
+|                    | columns | 165 ms        | 108 ms         | 128 MB                                 | 3 ms                   |
+| Mixed scripts, 91 KB | page  | 189 ms        | 88 ms          | 88 MB                                  | 30 ms                  |
+|                    | places  | 130 ms        | 74 ms          | 96 MB                                  | 31 ms                  |
+|                    | heights | 159 ms        | 99 ms          | 91 MB                                  | 3 ms                   |
+|                    | columns | 183 ms        | 99 ms          | 92 MB                                  | 3 ms                   |
+| 5 GB               | page    | 128 ms        | 80 ms          | 202 MB                                 | 30 ms                  |
+|                    | places  | 124 ms        | 91 ms          | 215 MB                                 | 30 ms                  |
+|                    | heights | 106 ms        | 70 ms          | 180 MB                                 | 4 ms                   |
+|                    | columns | 121 ms        | 78 ms          | 182 MB                                 | 4 ms                   |
+
+**Phone profile, processor slowed four times**
+
+| File                 | Page, first / later | Places, first / later | Heights, first / later | Memory: page / places / heights |
+| -------------------- | ------------------- | --------------------- | ---------------------- | ------------------------------- |
+| 1 KB                 | 525 / 315 ms        | 411 / 186 ms          | 358 / 195 ms           | 72 / 71 / 70 MB                 |
+| 1 MB                 | 1,552 / 1,334 ms    | 732 / 504 ms          | 794 / 503 ms           | 125 / 127 / 116 MB              |
+| Mixed scripts, 91 KB | 913 / 591 ms        | 783 / 572 ms          | 843 / 644 ms           | 84 / 89 / 88 MB                 |
+| 5 GB                 | 737 / 425 ms        | 770 / 544 ms          | 656 / 425 ms           | 82 / 93 / 82 MB                 |
+
+- **Page Down** in the proposal is the browser's own smooth scroll, as on the page: about 30 ms until other text is at the top. The other forms
+  jumped without a motion.
+- **Scrolling:** 95 % of the frames within 18 to 21 ms on desktop and phone in the page and the proposal. On the 5 GB file the proposal had 4 frames over 25 ms
+  in 3 s, the page none; the longest was 67 ms against 24 ms.
+- **Dragging the bar of the 5 GB file:** 95 % of the frames within 51 ms, the page 43 ms.
+- **Where it is worse than the page:** later openings of the 5 GB file (by 11 ms, on the phone profile by 119 ms), and up to 26 MB more memory for the 1 MB file.
+  The likely place is how much is loaded ahead (64 KiB or 1,000 lines on each side); nothing was tuned.
+
+**Over the network**
+
+|                               | Raw       | gzip    | brotli  |
+| ----------------------------- | --------- | ------- | ------- |
+| Module of the proposal        | 184.4 KB  | 87.8 KB | 75.8 KB |
+| Module, heights / columns     | 191.6 / 212.1 KB | 90.9 / 99.9 KB | 78.6 / 85.8 KB |
+| Its script in the web app     | 23.9 KB   | 9.1 KB  | 8.3 KB  |
+| Plugin page: script and HTML  | 169.8 KB  | 51.7 KB |         |
+
+So a first text costs about twice as much over the network as today. The first load of the app does not have it: both files are fetched when a text is
+opened, apart from the service worker, which fetches every build file in the background.
 
 ## What works, and what does not
 
-Existing end-to-end tests of the text viewer, run against the trial through the same page objects: @@E2E@@
+Existing end-to-end tests of the text viewer, run against the trial through the same page objects: **62 of 76 pass** (the plugin page: 76 of 76). The other 14:
 
 - **About the frame of the plugin page** (its element, loading, mark, address): the tests would be rewritten or go.
 - **Differences to decide:** select all takes the whole file (2 tests), sizes have three digits, the first read is 256 KiB.
