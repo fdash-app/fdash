@@ -9,6 +9,7 @@ import { backup } from "./backup.ts";
 import { covers } from "./covers.ts";
 import { library } from "./library.ts";
 import { notes } from "./notes.ts";
+import { pictures } from "./pictures.ts";
 import { TASKS } from "./tasks.ts";
 
 /** The samples of the SDK as a plugin that works, with tasks that only pretend. */
@@ -24,6 +25,7 @@ const plugin = definePlugin({
     "sample-screens.notes": notes,
     "sample-screens.albums": albumList,
     "sample-screens.backup": backup,
+    "sample-screens.pictures": pictures,
   },
   tasks: TASKS,
 });

@@ -112,6 +112,15 @@ export class DescribedScreen {
     for (const key of keys) await this.table(table).press(key);
   }
 
+  /** Whether a picture is drawn; the sign for a missing one has the same name. */
+  async expectPicture(name: string, drawn: boolean): Promise<void> {
+    const width = () =>
+      this.root
+        .getByRole("img", { name, exact: true })
+        .evaluate((element: { readonly naturalWidth?: number }) => element.naturalWidth ?? "a sign");
+    await expect.poll(width).toBe(drawn ? 1 : "a sign");
+  }
+
   /** The details of what was chosen, by their title. */
   details(title: string): Locator {
     return this.root.getByRole("region", { name: title, exact: true });

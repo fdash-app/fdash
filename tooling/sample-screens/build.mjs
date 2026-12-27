@@ -15,6 +15,7 @@ const SCREENS = {
   notes: "Notes",
   albums: "Albums",
   backup: "Backup",
+  pictures: "Pictures",
 };
 
 /** `when`: where the menu offers its commands; without it everywhere. */

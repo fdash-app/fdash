@@ -31,7 +31,7 @@ export const ScreenToneSchema = z.enum(["info", "success", "warning", "error", "
 export const ScreenPictureShapeSchema = z.enum(["portrait", "square", "landscape"]);
 export const ScreenButtonStyleSchema = z.enum(["primary", "danger"]);
 
-/** A picture: a file of the plugin's folder `assets/`, or one a task of the plugin stored for the user as a `data:` URL. */
+/** A picture: a file of the plugin's folder `assets/`, or one a task of the plugin stored for the user as a `data:` URL of pixels, never SVG. */
 export const ScreenPictureSchema = z.discriminatedUnion("from", [
   z.object({
     from: z.literal("asset"),

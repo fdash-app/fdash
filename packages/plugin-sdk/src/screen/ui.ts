@@ -309,7 +309,7 @@ export const ui = {
     path,
     ...defined({ dark }),
   }),
-  /** A picture that a task stored for the user under `key`, as a `data:` URL. */
+  /** A picture that a task stored for the user under `key`, as a `data:` URL of pixels (PNG, JPEG, WebP, ...), never SVG. */
   stored: (key: string): ScreenPicture => ({ from: "kv", key }),
 } as const;
 

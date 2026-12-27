@@ -105,7 +105,7 @@ These are in the shared cases. Reading them is the quickest way to begin another
   list, below 34 columns go to a second line and quiet texts of a footer are left out. `tableRoom` (`table-room.ts`) gives each column a least width by
   its kind and says which go when these do not fit, in any width: those marked `hide`, those marked `below`, then the others, of each the last one
   first; the first column stays. A drawing takes what is missing from the `fit` columns before that. `decisions/columns.json` has the cases. An author never writes a condition on the width.
-- **Pictures** are names: a file in the plugin's `assets/`, or a `data:` URL that a task stored in `kv`. They are never recoloured; `dark` names another
+- **Pictures** are names: a file in the plugin's `assets/`, or a `data:` URL that a task stored in `kv`, of pixels only and never SVG (`stored-picture.ts`). They are never recoloured; `dark` names another
   file for the dark theme. The room for one is kept while it loads.
 
 A heading that stays at the top while its group scrolls is a **nicety of a user interface**, not a promise: GPUI's list cannot do it. In the same way a

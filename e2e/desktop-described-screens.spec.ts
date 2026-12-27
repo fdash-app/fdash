@@ -1,3 +1,4 @@
+import { storePluginData } from "./fixtures/plugin-data.ts";
 import { patchPluginSettings } from "./fixtures/plugin-settings.ts";
 import { expect, test } from "./fixtures/test.ts";
 import { writeScreensFile } from "./fixtures/work-root.ts";
@@ -11,6 +12,16 @@ const PLUGIN = "Sample screens";
 
 /** Screens that a plugin describes and fdash draws (ADR-0050), with a real plugin process behind them. */
 const TRACKS = "Tracks";
+/** One pixel. */
+const DOT =
+  "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
+/** Each group draws the one before it twice: 12 of them take some 100 ms, 30 would take hours. */
+const DEEP_SVG = `data:image/svg+xml,${encodeURIComponent(
+  `<svg xmlns="http://www.w3.org/2000/svg" width="9" height="9"><defs><rect id="g0" width="3" height="3"/>${Array.from(
+    { length: 12 },
+    (_, level) => `<g id="g${level + 1}"><use href="#g${level}"/><use href="#g${level}" x="1"/></g>`,
+  ).join("")}</defs><use href="#g12"/></svg>`,
+)}`;
 /** So wide that the details stand beside the list in half of the window. */
 test.use({ viewport: { width: 2400, height: 900 } });
 
@@ -202,6 +213,19 @@ test("the border to the details stays where it was put", async ({ page }) => {
   await library.expectBorder(String(Number(moved) + 5));
   await library.border.dblclick();
   await library.expectBorder("67");
+});
+
+test("a stored picture of pixels is drawn, an SVG that would stop fdash is not", async ({
+  page,
+  request,
+}) => {
+  const app = new FdashApp(page);
+  const pictures = new DescribedScreen(page, "Pictures");
+  await storePluginData(request, "sample-screens", { photo: DOT, drawing: DEEP_SVG });
+  await app.open();
+  await pictures.openFromList(app);
+  await pictures.expectPicture("A photo", true);
+  await pictures.expectPicture("A drawing", false);
 });
 
 test("it leads to the settings of its plugin and follows what is changed there", async ({

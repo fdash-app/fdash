@@ -1152,7 +1152,9 @@ has forgotten it: look at what it did before you offer it again.
 ### Pictures
 
 `{ from: "asset", path: "logo.svg", dark: "logo-dark.svg" }` is a file in the folder `assets/` of the package, `{ from: "kv", key }` one that a task stored
-with `kv` as a `data:` URL (`data:image/...`, at most 64 KiB). fdash loads those in view and never recolours them. Say with `pictures: "portrait"`
+with `kv` as a `data:` URL (at most 64 KiB) of a PNG, JPEG, WebP, AVIF, GIF, BMP or ICO file (`data:image/png;base64,...`). An SVG file belongs into
+`assets/`: a stored one is not drawn and counts as missing, as a small SVG from elsewhere can stop fdash for minutes. fdash loads the pictures in view and
+never recolours them. Say with `pictures: "portrait"`
 which room they get, or the rows move while pictures come.
 
 ### Testing a screen
