@@ -9,7 +9,7 @@ ways to show a picture instead (see "What to do instead"). This would change poi
 
 ## What there is today
 
-Lines without blanks, comments and tests.
+Lines without blanks, comments and tests, on `9cd1b94e`.
 
 | Kind of code                                                     | Web (plugin page)                                                  | Native app                                                             |
 | ---------------------------------------------------------------- | ------------------------------------------------------------------ | ---------------------------------------------------------------------- |
@@ -78,8 +78,8 @@ the native app does today.
 
 In this order, each on its own.
 
-1. **Keep the vectors.** Sizes, zoom steps and limits, when to ask again or for a sharper one, the size known afterwards, which names are images, their
-   order and the steps through them are exported from the plugin's own code (`tools/image-vectors.mjs`); a change on one side fails the check of the other.
+1. **Keep the vectors.** Sizes, zoom steps and limits, when to ask again or for a sharper one, the size known afterwards, which names are images and
+   the steps through them are exported from the plugin's own code (`tools/image-vectors.mjs`); a change on one side fails the check of the other.
 2. **Export the texts and keys** of the buttons and failures as `texts.json` is, when one of them changes next. They are typed twice today, and no test
    compares them. About 40 lines of tool, nothing at run time.
 3. **Renditions of BMP, AVIF and ICO** in the plugin `renditions` (an own decision: it means codecs in the core's plugin). The web app gets thumbnails of

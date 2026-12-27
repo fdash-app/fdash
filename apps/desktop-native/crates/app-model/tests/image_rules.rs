@@ -9,14 +9,10 @@
 mod support;
 
 use fdash_app_model::image::{
-    Extent, Offer, SizeLevel, Step, Zoom, ask_again, fit_scale, fitted_size, image_siblings,
-    is_image_name, is_too_small, needed_edge, percent, saved_zoom, source_after, step_index,
-    step_zoom,
+    Extent, Offer, SizeLevel, Step, Zoom, ask_again, fit_scale, fitted_size, is_image_name,
+    is_too_small, needed_edge, percent, saved_zoom, source_after, step_index, step_zoom,
 };
-use fdash_app_model::{Entry, NameOrder};
-use fdash_contracts::{Contract as _, EntryDto};
-use fdash_json::Json;
-use support::{Vector, name_of, vectors};
+use support::{Vector, vectors};
 
 fn images(name: &str) -> Vec<Vector> {
     let cases = vectors().get("images").get(name).items();
@@ -105,29 +101,9 @@ fn the_same_rendition_is_asked_for() {
     }
 }
 
-fn entry(value: &Vector, order: &NameOrder) -> Entry {
-    let name = value.get("displayName").text().unwrap();
-    let kind = value.get("kind").text().unwrap();
-    let hidden = value.get("isHidden").is_true();
-    let json = format!(
-        r#"{{"path":{{"rootId":"work","segments":[{name:?}]}},"displayName":{name:?},"kind":"{kind}","mtimeMs":0,"isHidden":{hidden}}}"#
-    );
-    let dto = EntryDto::parse(Json::parse(&json).unwrap()).unwrap();
-    order.entry(&dto).unwrap()
-}
-
 #[test]
-fn the_images_of_a_folder_come_in_the_same_order() {
-    let order = NameOrder::of_letters().unwrap();
+fn the_same_files_are_images() {
     let siblings = vectors().get("images").get("siblings");
-    let entries = siblings.get("entries").items();
-    let entries: Vec<_> = entries.iter().map(|value| entry(value, &order)).collect();
-    let shown = name_of(&siblings.get("shown").text().unwrap());
-    let images = image_siblings(&entries, &shown, &order);
-    let images: Vec<_> = images.iter().map(ToString::to_string).collect();
-    let expected = siblings.get("images").items();
-    let expected: Vec<_> = expected.iter().map(|name| name.text().unwrap()).collect();
-    assert_eq!(images, expected);
     for case in siblings.get("names").items() {
         let [name, is_image] = parts(&case);
         assert_eq!(

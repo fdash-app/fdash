@@ -15,7 +15,7 @@ pub(crate) use fit::fitted_edge;
 pub use fit::{Extent, fit_scale};
 pub(crate) use loading::Trouble;
 pub use show::{ImageBody, ImageNote, ImageToolView, PlacedPicture};
-pub use siblings::{Step, image_siblings, is_image_name, step_index};
+pub use siblings::{Step, is_image_name, step_index};
 pub use sources::{
     Offer, OfferState, Picture, PictureBytes, SizeLevel, ask_again, fitted_size, is_too_small,
     needed_edge, source_after,

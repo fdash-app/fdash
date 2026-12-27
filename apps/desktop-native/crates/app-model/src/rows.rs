@@ -3,7 +3,7 @@
 
 use std::cmp::Ordering;
 use std::collections::HashSet;
-use std::sync::Arc;
+use std::sync::{Arc, Weak};
 
 use fdash_domain::{EntryName, NameFilter};
 
@@ -62,6 +62,15 @@ impl Rows {
             order: self.order.iter().filter(keeps).copied().collect(),
             has_parent: self.has_parent,
         }
+    }
+
+    /// Says later whether these are still the rows, without holding them.
+    pub fn mark(&self) -> Weak<[u32]> {
+        Arc::downgrade(&self.order)
+    }
+
+    pub fn is_marked_by(&self, mark: &Weak<[u32]>) -> bool {
+        std::ptr::addr_eq(mark.as_ptr(), Arc::as_ptr(&self.order))
     }
 
     fn entry(&self, index: u32) -> Option<&Entry> {

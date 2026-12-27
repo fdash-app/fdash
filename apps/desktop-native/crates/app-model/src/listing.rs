@@ -81,19 +81,10 @@ pub struct NameOrder(CollatorBorrowed<'static>);
 impl NameOrder {
     /// Fails only when the order's data is not built in.
     pub fn new() -> Result<Self, String> {
-        Self::of_strength(Strength::Tertiary)
-    }
-
-    /// The same without case and accents: such names are equal.
-    pub fn of_letters() -> Result<Self, String> {
-        Self::of_strength(Strength::Primary)
-    }
-
-    fn of_strength(strength: Strength) -> Result<Self, String> {
         let mut preferences = CollatorPreferences::default();
         preferences.numeric_ordering = Some(CollationNumericOrdering::True);
         let mut options = CollatorOptions::default();
-        options.strength = Some(strength);
+        options.strength = Some(Strength::Tertiary);
         options.alternate_handling = Some(AlternateHandling::NonIgnorable);
         let collator = Collator::try_new(preferences, options);
         collator.map(Self).map_err(|error| error.to_string())

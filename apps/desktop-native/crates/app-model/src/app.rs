@@ -96,8 +96,6 @@ pub struct App {
     pub(crate) formats: Formats,
     pub(crate) theme: ThemeChoice,
     names: NameOrder,
-    /// Orders images as the web app's viewer does.
-    letters: NameOrder,
     run_id: String,
     pub(crate) workspace: Workspace,
     pub(crate) folders: HashMap<TabId, FolderView>,
@@ -152,7 +150,6 @@ impl App {
             },
             theme: ThemeChoice::System,
             names: NameOrder::new()?,
-            letters: NameOrder::of_letters()?,
             run_id: setup.run_id,
             workspace: Workspace::new(tab("left"), tab("right")),
             folders: HashMap::new(),

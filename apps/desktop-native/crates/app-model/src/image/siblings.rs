@@ -1,8 +1,4 @@
-//! The images of the folder an image is in, for the next and the previous one (`siblings.ts` of the plugin).
-
-use fdash_domain::EntryName;
-
-use crate::listing::{Entry, NameOrder, RowKind};
+//! Which files of a list are images, and the steps through them (`siblings.ts` and `image-steps.ts` of the plugin).
 
 const EXTENSIONS: [&str; 9] = [
     ".jpg", ".jpeg", ".png", ".gif", ".webp", ".avif", ".bmp", ".svg", ".ico",
@@ -13,19 +9,6 @@ pub fn is_image_name(name: &str) -> bool {
     let lower = name.to_lowercase();
     let ends = |extension: &&str| lower.len() > extension.len() && lower.ends_with(*extension);
     EXTENSIONS.iter().any(ends)
-}
-
-/// The images of a folder by name, `img2` before `img10`; the shown one also when it is hidden. `order` ignores case
-/// and accents ([`NameOrder::of_letters`]).
-pub fn image_siblings(entries: &[Entry], shown: &EntryName, order: &NameOrder) -> Vec<EntryName> {
-    let is_one = |entry: &&Entry| {
-        entry.kind == RowKind::File
-            && is_image_name(&entry.text())
-            && (!entry.is_hidden || entry.name == *shown)
-    };
-    let mut images: Vec<_> = entries.iter().filter(is_one).collect();
-    images.sort_by_cached_key(|entry| order.key(&entry.text()));
-    images.into_iter().map(|entry| entry.name.clone()).collect()
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

@@ -45,18 +45,9 @@ function stepped(stepTo, index, count, step) {
   return stepTo(around, image(index), step)?.around.index ?? index;
 }
 
-function siblings({ imageSiblings, isImageName }, { stepTo }) {
-  const entries = NAMES.map((name) => ({
-    path: name,
-    displayName: name,
-    kind: name === "icon.ico" ? "directory" : "file",
-    isHidden: name.startsWith("."),
-  }));
+function siblings({ isImageName }, { stepTo }) {
   const steps = [-1, 1, "first", "last"];
   return {
-    entries: entries.map(({ displayName, kind, isHidden }) => ({ displayName, kind, isHidden })),
-    shown: ".shown.png",
-    images: imageSiblings(entries, (entry) => entry.path === ".shown.png").map((entry) => entry.displayName),
     names: NAMES.map((name) => [name, isImageName(name)]),
     steps: [1, 2, 3].flatMap((count) =>
       Array.from({ length: count }, (_, index) =>
@@ -64,19 +55,6 @@ function siblings({ imageSiblings, isImageName }, { stepTo }) {
       ).flat(),
     ),
   };
-}
-
-/** The plugin orders names by the language of the browser; the vectors do so by English on every machine. */
-async function inEnglish(load) {
-  const { Collator } = Intl;
-  Intl.Collator = function EnglishCollator(_, options) {
-    return new Collator("en", options);
-  };
-  try {
-    return await load();
-  } finally {
-    Intl.Collator = Collator;
-  }
 }
 
 export async function imageVectors(load) {
@@ -87,7 +65,7 @@ export async function imageVectors(load) {
   const levels = ["small", "medium", "large", "auto"];
   const kept = (zoom) => (zoom.kind === "fit" ? null : zoom.scale);
   return {
-    siblings: siblings(await inEnglish(() => from("siblings")), await from("image-steps")),
+    siblings: siblings(await from("siblings"), await from("image-steps")),
     fits: IMAGES.flatMap((image) => STAGES.map((stage) => [image, stage, scaleOf(FIT, image, stage)])),
     zooms: SCALES.map((scale) => [
       scale,

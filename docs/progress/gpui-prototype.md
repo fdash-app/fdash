@@ -127,9 +127,9 @@ file itself.
   else. The neighbours are read only after the shown one is decoded, and a step cancels what nobody waits for any more. The
   old picture stays until the next one is decoded. Images in hidden tabs hold nothing.
 - **A larger zoom asks for a sharper rendition,** up to the largest one of 2,048 pixels.
-- **Where it is:** `app-model/src/image/` (1,042 lines) and 229 more that connect it to the app and the core; the drawing
+- **Where it is:** `app-model/src/image/` (1,055 lines) and 241 more that connect it to the app and the core; the drawing
   is 326 lines, which decode away from the window's thread with the decoders GPUI brings and paint one rectangle. Sizes,
-  zoom steps, the choice of a rendition and the order of names are held to the plugin's own code by vectors
+  zoom steps, the choice of a rendition and which files are images are held to the plugin's own code by vectors
   (`tools/image-vectors.mjs`); stepping, moving and loading by tests of ours only.
 - **Differences from the web app:**
   - GIF, BMP, AVIF, SVG and ICO have no rendition: they open in the page of the plugin `image-viewer`, so a browser is
@@ -139,8 +139,10 @@ file itself.
     picture until the new one is decoded, and an image that opens has the background of the lists until then;
   - no square pixels at a large zoom: GPUI has only smooth scaling, on Windows and Linux;
   - no scrollbars, and no zoom with two fingers;
-  - Next and Previous go by name and leave hidden files out, natively and in the plugin's page; the web app follows the list the
-    file was opened from. The app does not offer pages the call `viewer.neighbours`, so they list the folder themselves;
+  - Next and Previous follow the list the image was opened from (order, hidden files, filter), as in the web app. When that list does
+    not show the image any more (filtered, deleted, or the tab went elsewhere), the images known before stay; the web app puts
+    it where it would stand in the list of now. An image opened again at a start steps as a new tab would show the folder;
+  - the plugin's page goes by name and leaves hidden files out: the app does not offer pages the call `viewer.neighbours`;
   - names are put in the same order whatever the language of the system; the web app follows that language.
 - **Needs the plugin `renditions` enabled;** the option is read from the plugin `image-viewer`.
 - **Open item:** renditions of GIF, BMP, AVIF, SVG and ICO, made by the core's plugin `renditions`. Then the web app gets

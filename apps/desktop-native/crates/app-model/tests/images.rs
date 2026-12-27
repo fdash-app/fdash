@@ -10,7 +10,7 @@ mod support;
 
 use fdash_app_model::image::{Extent, ImageAct, ImageBody, ImageStage, ImageTool, Picture};
 use fdash_app_model::view::BodyView;
-use fdash_app_model::{CoreCall, CoreReply, Event, Side};
+use fdash_app_model::{CoreCall, CoreReply, Event, Side, SortKey};
 use support::core::Desk;
 use support::core::texts::Contents;
 
@@ -345,4 +345,69 @@ fn escape_closes_it_and_a_text_is_no_image() {
     assert!(matches!(desk.app.body(SIDE), BodyView::Text(_)));
     let offers = |call: &CoreCall| matches!(call, CoreCall::ImageOffer { path, .. } if path.to_string().ends_with("txt"));
     assert!(!desk.calls.iter().any(offers));
+}
+
+/// The names from the first image to the last.
+fn walk(desk: &mut Desk) -> Vec<String> {
+    keys(desk, &["Home"]);
+    let mut names = vec![body(desk).name];
+    while body(desk).steps[1].is_enabled {
+        keys(desk, &["PageDown"]);
+        names.push(body(desk).name);
+    }
+    names
+}
+
+#[test]
+fn the_steps_follow_the_list_the_image_was_opened_from() {
+    let mut desk = opened("p2.jpg");
+    let by_name = ["p1.JPG", "p2.jpg", "p3.png", "p4.webp", "p10.jpg"];
+    assert_eq!(walk(&mut desk), by_name);
+
+    // Another order of the list, with the image still open.
+    desk.send(Event::PanelPressed(Side::Left));
+    desk.send(Event::SortBy(SortKey::Name));
+    desk.send(Event::PanelPressed(SIDE));
+    let mut backwards = by_name;
+    backwards.reverse();
+    assert_eq!(body(&desk).position, "1 of 5 · p10.jpg");
+    assert_eq!(walk(&mut desk), backwards);
+
+    // Only what the filter of the list leaves, and what is new in the folder.
+    desk.send(Event::PanelPressed(Side::Left));
+    desk.keys(&["J", "P", "G"]);
+    assert_eq!(body(&desk).position, "3 of 3 · p1.JPG");
+    let files = desk.folders.get_mut("/work").unwrap();
+    files.push("p0.jpg".to_owned());
+    desk.send(Event::WindowFocused);
+    assert_eq!(body(&desk).position, "3 of 4 · p1.JPG");
+
+    // A list without the shown image, or of another folder: the images known before stay.
+    desk.keys(&["Escape", "P", "N", "G"]);
+    assert_eq!(desk.app.rows(Side::Left, 0..9).len(), 2);
+    assert_eq!(body(&desk).position, "5 of 6 · p1.JPG");
+    desk.keys(&["Escape", "Backspace"]);
+    desk.send(Event::PanelPressed(SIDE));
+    assert_eq!(body(&desk).position, "5 of 6 · p1.JPG");
+    keys(&mut desk, &["PageUp"]);
+    assert_eq!(body(&desk).name, "p2.jpg");
+
+    // The folder was never asked for beside the list.
+    let lists = desk
+        .calls
+        .iter()
+        .filter(|call| matches!(call, CoreCall::List { known: None, .. }));
+    assert_eq!(lists.count(), 1);
+}
+
+#[test]
+fn an_image_without_its_list_steps_as_a_new_tab_would_show_the_folder() {
+    let mut desk = opened("p2.jpg");
+    desk.send(Event::PanelPressed(Side::Left));
+    desk.send(Event::SortBy(SortKey::Name));
+    desk.send(Event::PanelPressed(SIDE));
+    let mut again = Desk::with(desk.session.clone(), desk.folders, Contents::default());
+    size(&mut again, 800.0, 600.0);
+    decode(&mut again);
+    assert_eq!(body(&again).position, "4 of 5 · p2.jpg");
 }
