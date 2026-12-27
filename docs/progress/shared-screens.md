@@ -1,6 +1,6 @@
 # One logic for described screens: a proposal
 
-On paper only, 2026-12-27; nothing is built. How described screens (ADR-0050) would follow the rule of
+2026-12-27, begun on the branch `feat/shared-screens`; see [State](#state). How described screens (ADR-0050) would follow the rule of
 [ADR-0058](../adr/0058-one-logic-for-the-web-and-the-native-app.md): the logic once in Rust, a renderer for the web and one for the native app.
 
 **Recommendation: yes, after texts are finished in the web.** Unlike images ([shared-images.md](shared-images.md)), most of a screen is logic without a
@@ -43,6 +43,15 @@ The native `app-model` has 553 lines that read and update a screen; they would g
 2. The 90 lines are written twice and held by vectors.
 
 The first is a width at the boundary, which ADR-0058 excludes ("no heights, rows, columns or pixels"), so the owner has to agree to it.
+
+## State
+
+The crate `apps/desktop-native/crates/screen-model` has the session, tables, arrangement, shortcuts and places of edits. It passes the shared cases of
+`packages/contracts/screens` (`user-interface` and `decisions`), the same files that web-core's tests read. Nothing uses it yet.
+
+It has **4,069 lines, more than the 3,000 to 3,600 expected for the whole**, and the client is still missing: sending messages again, opening again, handing over
+to another window and calls of the plugin. Work stopped there for a decision. The width of the screen stands only in the pure functions of `arrange`; whether
+it may is still open (above).
 
 ## Risks
 
