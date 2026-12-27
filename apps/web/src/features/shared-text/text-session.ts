@@ -7,6 +7,7 @@ import type {
   TextViewDto,
 } from "@fdash-app/contracts";
 import { formatPathText } from "@fdash-app/contracts";
+import { afterPaint } from "../../infrastructure/after-paint.ts";
 import { TextLogic } from "../../infrastructure/text-logic/text-logic.ts";
 import { TextSource, type TextSourceOptions } from "../../infrastructure/text-logic/text-source.ts";
 
@@ -33,7 +34,9 @@ export class TextSession {
   #owner: TextSessionOwner | undefined;
   #view: TextViewDto;
   #byte: number;
-  #wake: ReturnType<typeof setTimeout> | undefined;
+  /** Prevents that it goes on by itself. */
+  #stop: () => void = () => undefined;
+  #isDrawing = false;
   #isEnded = false;
   /** Not seen now: what comes meanwhile waits. */
   #isResting = true;
@@ -91,7 +94,7 @@ export class TextSession {
     if (this.#isResting) return;
     this.tell({ tell: "left" });
     this.#isResting = true;
-    clearTimeout(this.#wake);
+    this.#stop();
   }
 
   /** It failed or its tab was closed: nothing more comes of it. */
@@ -101,7 +104,7 @@ export class TextSession {
 
   end(): void {
     this.#isEnded = true;
-    clearTimeout(this.#wake);
+    this.#stop();
     this.#source.end();
     this.#listeners.clear();
   }
@@ -126,11 +129,21 @@ export class TextSession {
 
   #settle(): void {
     if (this.#isResting) return;
+    // The drawing says what is seen: what follows of that can wait until the user sees it too.
+    if (this.#isDrawing) {
+      this.#goOn(0);
+      return;
+    }
     const settled = this.#guarded(undefined, () => this.#logic.settle());
     if (settled === undefined) return;
     this.#view = settled.view;
     this.#guarded(undefined, () => this.#follow(settled.now));
-    for (const listener of this.#listeners) listener();
+    this.#isDrawing = true;
+    try {
+      for (const listener of this.#listeners) listener();
+    } finally {
+      this.#isDrawing = false;
+    }
   }
 
   #do(ask: TextAskDto): void {
@@ -152,12 +165,23 @@ export class TextSession {
     }
   }
 
+  /** What there is to do at once is done piece by piece, and each is painted before the next. */
+  #goOn(milliseconds: number): void {
+    this.#stop();
+    const act = () => this.#settle();
+    if (milliseconds <= 0) this.#stop = afterPaint(act);
+    else {
+      const timer = setTimeout(act, milliseconds);
+      this.#stop = () => clearTimeout(timer);
+    }
+  }
+
   /** Does what the logic asks for. */
   #follow(now: number): void {
     const { asks, wake, byte } = this.#view;
     for (const ask of asks) this.#do(ask);
-    clearTimeout(this.#wake);
-    if (wake !== null) this.#wake = setTimeout(() => this.#settle(), Math.max(0, wake - now));
+    this.#stop();
+    if (wake !== null) this.#goOn(wake - now);
     if (byte === this.#byte) return;
     this.#byte = byte;
     this.#owner?.onPlace(byte);

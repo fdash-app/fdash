@@ -63,6 +63,27 @@ describe("TextSession", () => {
     expect(drawn).toHaveBeenCalledTimes(1);
   });
 
+  it("lets the browser paint before it goes on with what there is to do at once, or with what the drawing says", async () => {
+    vi.stubGlobal("requestAnimationFrame", (act: () => void) => setTimeout(act, 16));
+    vi.stubGlobal("cancelAnimationFrame", clearTimeout);
+    const { session, owner, logic, told } = await started();
+    logic.view = { ...EMPTY_VIEW, wake: logic.now };
+    const drawn = vi.fn();
+    session.subscribe(drawn);
+    session.resume(owner);
+    expect(drawn).toHaveBeenCalledTimes(1);
+    logic.view = EMPTY_VIEW;
+    vi.advanceTimersByTime(15);
+    expect(drawn).toHaveBeenCalledTimes(1);
+    drawn.mockImplementationOnce(() => session.tell({ tell: "selected", span: null }));
+    vi.advanceTimersByTime(2);
+    expect(told()).toEqual(["open", "selected"]);
+    expect(drawn).toHaveBeenCalledTimes(2);
+    vi.advanceTimersByTime(20);
+    expect(drawn).toHaveBeenCalledTimes(3);
+    vi.unstubAllGlobals();
+  });
+
   it("does nothing while it is out of sight, and keeps its place at once", async () => {
     const { session, owner, logic, told } = await started();
     logic.view = { ...EMPTY_VIEW, wake: logic.now + 500 };
