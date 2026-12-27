@@ -28,3 +28,6 @@ templates
 tooling/wit-rust-guest/target
 # The Rust core is built in the image build (Dockerfile stage `rust-build`), never copied from here.
 rust/target
+# The same for the text logic (stage `text-logic-build`).
+apps/desktop-native/target
+apps/web/src/infrastructure/text-logic/text-logic.wasm

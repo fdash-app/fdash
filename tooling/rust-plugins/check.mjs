@@ -4,8 +4,9 @@
 import { spawnSync } from "node:child_process";
 import { join } from "node:path";
 import { buildDebug } from "../rust/cargo.mjs";
+import { TARGET } from "../rust/wasm-module.mjs";
 import { clangVariables, findClang } from "./clang.mjs";
-import { ALL, cache, here, PLUGINS, repo, TARGET, target, workspace } from "./plugins.mjs";
+import { ALL, cache, here, PLUGINS, repo, target, workspace } from "./plugins.mjs";
 
 const SDK = "fdash-plugin-sdk";
 const ids = process.argv.length > 2 ? process.argv.slice(2) : Object.keys(PLUGINS);

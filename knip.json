@@ -9,7 +9,7 @@
         "tooling/rust/*.{mjs,d.mts}",
         "tooling/startup/*.mjs",
         "tooling/desktop/*.mjs",
-        "apps/desktop-native/tools/{check,export-shared,web-module}.mjs",
+        "apps/desktop-native/tools/{check,export-shared}.mjs",
         "apps/desktop-native/tools/trial-plugin/**/*.js",
         "apps/desktop-native/tools/try-web-view.mjs",
         "rust/crates/*/tests/fixtures/**/*.{js,mjs}",

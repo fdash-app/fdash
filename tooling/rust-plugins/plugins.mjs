@@ -8,7 +8,6 @@ export const workspace = join(repo, "plugins");
 export const cache = join(repo, "node_modules/.cache/fdash-plugins");
 /** The same as in plugins/.cargo/config.toml. */
 export const target = join(cache, "target");
-export const TARGET = "wasm32-unknown-unknown";
 
 /** `features`: of the crate; `c`: has C in it, so it needs clang. */
 export const PLUGINS = {

@@ -12,7 +12,8 @@ const WORKFLOWS = ".github/workflows";
 const NAMED = /\b(?:RUSTUP_TOOLCHAIN[:=] ?|rust:)(\d+\.\d+\.\d+)/g;
 
 const read = (path: string) => readFileSync(join(repo, path), "utf8");
-const pinned = /^channel = "(\d+\.\d+\.\d+)"$/m.exec(read("plugins/rust-toolchain.toml"))?.[1];
+const channelOf = (path: string) => /^channel = "(\d+\.\d+\.\d+)"$/m.exec(read(path))?.[1];
+const pinned = channelOf("plugins/rust-toolchain.toml");
 
 describe("the Rust toolchain", () => {
   const files = [
@@ -34,6 +35,10 @@ describe("the Rust toolchain", () => {
         ...["advisories", "ci", "release"].map((name) => `${WORKFLOWS}/${name}.yml`),
       ]),
     );
+  });
+
+  it("is the same for the native app and the text logic of the web app", () => {
+    expect(channelOf("apps/desktop-native/rust-toolchain.toml")).toBe(pinned);
   });
 
   it("is new enough for the core", () => {

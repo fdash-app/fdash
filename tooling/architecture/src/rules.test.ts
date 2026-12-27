@@ -217,6 +217,21 @@ function buildCases(): Case[] {
       content: `import { gone } from "./missing.ts";\nexport const used = gone;\n`,
       rule: "not-to-unresolvable",
     },
+    {
+      file: "apps/web/src/infrastructure/built.ts",
+      content: `import url from "./text-logic.wasm?url";\nexport const used = url;\n`,
+      rule: undefined,
+    },
+    {
+      file: "apps/web/src/infrastructure/not-built.ts",
+      content: `import url from "./other.wasm?url";\nexport const used = url;\n`,
+      rule: "not-to-unresolvable",
+    },
+    {
+      file: "apps/web/src/infrastructure/started.process.test.ts",
+      content: `import { readFileSync } from "node:fs";\nexport const used = readFileSync;\n`,
+      rule: undefined,
+    },
   );
   for (const key of ["plugins", "plugin-template"] as const) {
     for (const builtin of PLUGIN_FORBIDDEN_BUILTINS) {
