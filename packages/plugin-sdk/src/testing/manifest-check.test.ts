@@ -22,6 +22,15 @@ describe("the check of a manifest before packaging", () => {
     );
   });
 
+  it("names required capabilities that fdash does not offer or no longer offers", () => {
+    const requiring = (...requires: string[]) =>
+      manifestProblem({ ...manifest, capabilities: { requires, uses: ["no.such", "frame.v1"] } });
+    expect(requiring("commands", "frame.v2")).toBeUndefined();
+    expect(requiring("commands", "no.such", "frame.v1")).toBe(
+      "The manifest is not valid:\nrequires capabilities fdash does not offer: no.such, frame.v1 (use frame.v2)",
+    );
+  });
+
   it("names a broken when clause", () => {
     expect(problemOf({ commands: [{ ...command, when: "selectionCount >" }] })).toContain(
       "contributes.commands.0.when: ",
