@@ -133,7 +133,7 @@ agents kept the processor between 46 and 100 % for most of the time, so small di
 
 |                              | Raw              | gzip           | brotli         |
 | ---------------------------- | ---------------- | -------------- | -------------- |
-| Module of the proposal       | 258.0 KB         | 111.3 KB       | 91.9 KB        |
+| Module of the proposal       | 259.0 KB         | 111.5 KB       | 92.2 KB        |
 | Module, heights / columns    | 191.6 / 212.1 KB | 90.9 / 99.9 KB | 78.6 / 85.8 KB |
 | Its script in the web app    | 23.4 KB          | 9.0 KB         | 8.2 KB         |
 | Plugin page: script and HTML | 169.8 KB         | 51.7 KB        |                |
