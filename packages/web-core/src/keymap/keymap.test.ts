@@ -27,7 +27,7 @@ const press = (code: string, mods: Partial<KeyInput> = {}): KeyInput => ({
 });
 
 describe("chords", () => {
-  it("are built from the physical key in canonical modifier order", () => {
+  it("are built from the key in canonical modifier order", () => {
     expect(chordOf(press("KeyT", { altKey: true }))).toBe("Alt+T");
     expect(chordOf(press("KeyK", { shiftKey: true, ctrlKey: true, metaKey: true }))).toBe(
       "Ctrl+Shift+Meta+K",
@@ -37,7 +37,7 @@ describe("chords", () => {
     expect(chordOf(press("ShiftLeft", { shiftKey: true }))).toBeNull();
   });
 
-  it("ignore the layout: Option+T on macOS types a dagger but is still Alt+T", () => {
+  it("keep the letter of the key where a modifier types a sign: Option+T on macOS types a dagger but is still Alt+T", () => {
     expect(chordOf(press("KeyT", { altKey: true, key: "†" }))).toBe("Alt+T");
   });
 

@@ -37,9 +37,9 @@ export function pluginFile(extensions: string, what: string) {
 
 /**
  * A key chord in canonical keymap notation: modifiers in the order Ctrl, Alt, Shift, Meta, each at
- * most once, then the key (`Alt+F5`, `Ctrl+Shift+K`). Matched on the physical key. Canonical form
- * makes equal chords equal strings, so "take the recommended key only when it is free" is a plain
- * comparison.
+ * most once, then the key (`Alt+F5`, `Ctrl+Shift+K`). A letter is the key that types it, any other
+ * key is matched by its place (`chordCode`). Canonical form makes equal chords equal strings, so "take the
+ * recommended key only when it is free" is a plain comparison.
  */
 export const KeyChordSchema = z
   .string()

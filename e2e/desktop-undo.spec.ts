@@ -4,6 +4,7 @@ import { expect, test } from "./fixtures/test.ts";
 import { WORK_ROOT, workNames, writeManyFiles } from "./fixtures/work-root.ts";
 import { FdashApp } from "./pages/fdash-app.ts";
 import { ListScrollbar } from "./pages/list-scrollbar.ts";
+import { pressControlOnLayout } from "./pages/press-on-layout.ts";
 import { UNDO, UndoDialog } from "./pages/undo-dialog.ts";
 
 /**
@@ -68,6 +69,16 @@ test("Ctrl+Z previews the undo of the last job; what the user did meanwhile stay
   await undo.expectStays("/work/dst/a.txt", "Its old place is taken by another item.");
   await undo.confirmButton("Close").click();
   expect([read("src/a.txt"), read("dst/a.txt")]).toEqual(["mine", "A"]);
+});
+
+test("Ctrl+Z is the key labelled Z also on a German or Czech keyboard", async ({ page }) => {
+  const app = new FdashApp(page);
+  await moveA(app);
+  await app.left.click("b.txt");
+  const undo = new UndoDialog(page, MOVED);
+  // It is where a US keyboard has Y.
+  await pressControlOnLayout(page, "z", "KeyY");
+  await undo.expectSummary("1 item goes back.");
 });
 
 test("Ctrl+Z names a newer job that cannot be undone; in the jobs list it is for the row with the focus", async ({

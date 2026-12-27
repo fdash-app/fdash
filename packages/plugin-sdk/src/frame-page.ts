@@ -1,6 +1,7 @@
 import {
   checkTaskInput,
   checkViewState,
+  chordCode,
   FRAME_CALL_CAPABILITIES,
   FRAME_PROTOCOL_VERSION,
   FRAME_RPC,
@@ -8,7 +9,6 @@ import {
   type FrameToHost,
   HostToFrameSchema,
   parseFrameRpcParams,
-  physicalCode,
   preloadedRenditionFits,
   type ViewState,
 } from "@fdash-app/contracts";
@@ -146,7 +146,7 @@ export function connect(view: FrameWindow): Promise<FramePage> {
         post({
           type: "key",
           token,
-          code: physicalCode(event),
+          code: chordCode(event),
           ctrl: event.ctrlKey,
           alt: event.altKey,
           shift: event.shiftKey,
@@ -324,7 +324,7 @@ const MODIFIERS = /^(?:Control|Alt|Shift|Meta|OS)(?:Left|Right)$/;
 
 /** The canonical chord of a key press (`Ctrl+Shift+K`, `F3`), the form fdash's `appKeys` use. */
 function chordOf(event: FrameKeyEvent): string | null {
-  const code = physicalCode(event);
+  const code = chordCode(event);
   if (code === "" || MODIFIERS.test(code)) return null;
   const key = /^Key[A-Z]$/.test(code) ? code.slice(3) : /^Digit[0-9]$/.test(code) ? code.slice(5) : code;
   const parts = [

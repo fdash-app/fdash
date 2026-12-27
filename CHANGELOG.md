@@ -20,6 +20,7 @@ break things, which "Breaking changes" then names first; a new patch version (0.
 
 ### Fixed
 
+- Shortcuts with a letter follow the letter on your keyboard: Ctrl+Z is the key labelled Z also on Czech, German and French keyboards, where it was the key labelled Y or W. A keyboard without Latin letters keeps the places of a US one, as before. If you set a shortcut on a letter that your keyboard has elsewhere, it now needs the letter that the settings show.
 - The text viewer calls a file binary when more than 1 % of the bytes at its start are control characters, or one is a zero byte, as fdash decides whether a file without a known ending is text. The viewer allowed 10 % before. Text in UTF-16 with a byte order mark is still text in the viewer only. A binary file keeps its encoding now, so a UTF-8 text with control characters shows its accents.
 - A file whose ending belongs to two file types, such as `.ts`, gets its thumbnail in a list when a plugin makes one for either of them.
 

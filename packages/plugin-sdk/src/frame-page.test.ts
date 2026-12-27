@@ -231,6 +231,18 @@ describe("connect", () => {
     ]);
   });
 
+  it("forwards the letter a key types, as the app takes it on that keyboard", async () => {
+    const page = fakeWindow();
+    const connecting = connect(page.view);
+    page.fromParent({ ...INIT, appKeys: ["Alt+Z"] });
+    await connecting;
+    expect(page.key("KeyZ", { key: "y", altKey: true })).toBe(false);
+    expect(page.key("KeyY", { key: "z", altKey: true })).toBe(true);
+    expect(page.sent.slice(1)).toEqual([
+      { type: "key", token: TOKEN, code: "KeyZ", ctrl: false, alt: true, shift: false, meta: false },
+    ]);
+  });
+
   it("refuses files the page does nothing with, and leaves the rest alone", () => {
     const page = fakeWindow();
     void connect(page.view);
