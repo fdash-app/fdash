@@ -58,4 +58,4 @@ folders the job made, and today's operations merge folders and delete without co
 - Only jobs that ran with the new records can be undone. "Clear finished" removes the possibility with the job.
 - A program that writes into every folder makes moved folders stay, and some network shares offer less undo.
 - One undo has at most 50,000 operations. A larger job is refused with a message until the worker reads the steps in pages.
-- When undo is built, the brief changes as proposed in the plan, with the owner's approval.
+- The brief names undo since 2026-12-27, as proposed in the plan (owner's approval).

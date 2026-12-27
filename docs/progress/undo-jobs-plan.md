@@ -1,7 +1,7 @@
 # Undo of a finished job
 
 Plan of 2026-12-26. The decision is [ADR-0055](../adr/0055-undo-of-finished-jobs.md) (`Accepted` by the owner, 2026-12-26). **Step 1,
-the records, is built** (section 13); nothing a user sees is. The brief is unchanged; the wording proposed for it is in section 11.
+the records, is built** (section 13); nothing a user sees is. The brief names it since 2026-12-27, with the wording of section 11.
 Section 1 describes the code before step 1.
 
 Decided by the owner: a finished job can be taken back in the core, for every plugin and for a move or rename done by
@@ -289,7 +289,7 @@ step, not in each branch. File systems that report neither creation times nor st
 less Undo. A program that writes into every folder (thumbnails, indexes) makes moved folders stay. Undo may invite careless
 jobs, so the preview has to name what is lost.
 
-## 11. Wording proposed for the brief (not applied)
+## 11. Wording for the brief (applied 2026-12-27 with the owner's yes)
 
 - Section 1.3: "Trash, undo history." becomes "Trash. (Undo of a finished job left this list: ADR-0055.)"
 - Section 5.3, after the domain services: "**Undo.** The core can build a plan that takes a finished job back, from the steps the
