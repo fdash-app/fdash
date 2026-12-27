@@ -75,11 +75,7 @@ test("lists every version with the reason why one cannot be installed", async ({
   await repositories.showTab("Available");
   await repositories.check();
   await repositories.openVersions(name);
-  const stable = [
-    /^1\.0\.0.*Install 1\.0\.0…$/,
-    /^0\.2\.0.*Does not fit: .*\^0\.1\.0/,
-    /It was always late\.$/,
-  ];
+  const stable = [/^1\.0\.0.*Install$/, /^0\.2\.0.*Does not fit: .*\^0\.1\.0/, /It was always late\.$/];
   await repositories.expectVersions(name, stable);
   await repositories.showPrereleases(name);
   await repositories.expectVersions(name, [/^2\.0\.0-beta\.1Pre-release.*Install/, ...stable]);
