@@ -39,6 +39,7 @@ test("the available plugins with their versions and a failed download fit", asyn
   await repositories.expectText(LONG.offered);
   await expectFits("available plugins");
   await repositories.openVersions(LONG.offered);
+  await repositories.expectDescription(LONG.offered, LONG.description);
   await repositories.showPrereleases(LONG.offered);
   await long.failDownloads();
   await repositories.chooseVersion(LONG.offered, LONG.update);

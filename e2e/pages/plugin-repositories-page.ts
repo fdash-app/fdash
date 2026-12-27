@@ -96,6 +96,11 @@ export class PluginRepositoriesPage {
     await expect(this.#versions(plugin)).toBeVisible();
   }
 
+  /** The whole description of an opened plugin, on as many lines as it needs. */
+  async expectDescription(plugin: string, text: string): Promise<void> {
+    await expect(this.plugins.plugin(plugin).getByRole("paragraph")).toHaveText([text]);
+  }
+
   async showPrereleases(plugin: string): Promise<void> {
     await this.plugins.plugin(plugin).getByRole("checkbox", { name: "Show pre-releases" }).check();
   }

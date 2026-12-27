@@ -264,7 +264,15 @@ describe("the plugins of a repository on the plugins page", () => {
     const calls = show({ known: read });
     openAvailable();
     const clock = await entry("Clock");
+    const texts = () =>
+      within(clock)
+        .queryAllByRole("paragraph")
+        .map((text) => text.textContent);
+    expect(texts()).toEqual([]);
     press(clock, "Clock, versions");
+    // The whole description stands above them, and no longer cut in the row.
+    expect(texts()).toEqual(["Shows the time"]);
+    expect(clock.textContent.match(/Shows the time/g)).toHaveLength(1);
     const rows = () =>
       within(within(clock).getByRole("list", { name: "Versions" }))
         .getAllByRole("listitem")

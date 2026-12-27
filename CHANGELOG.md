@@ -43,6 +43,7 @@ break things, which "Breaking changes" then names first; a new patch version (0.
 
 ### Changed
 
+- A plugin opened in "Available" shows its whole description above its versions. On a phone it was cut to one line.
 - Next and Previous in the image viewer follow the list you opened the image from: its order and direction, its hidden files when they are shown, and only what its filter leaves. When you sort or filter the list while an image is open, they follow at once. Before, they always went by name and left hidden files out.
 - The setting "A click" in "Layout and input" says what a click does: "Moves the cursor" or "Selects". They are the two choices from before with plainer names, and yours stays as it is.
 - A plugin's plan that is open for review in two windows is decided once: the other preview closes with a message, and fdash refuses to start the plan again with other choices.

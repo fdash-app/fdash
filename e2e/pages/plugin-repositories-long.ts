@@ -14,6 +14,8 @@ export const LONG = {
   installed: `Collected journeys with ${WORD}`,
   /** Installed and could not start. */
   broken: `Unfinished ${WORD}${WORD}`,
+  /** Of the offered plugin. */
+  description: TEXT.repeat(3).trim(),
   update: "13.0.0-preview.20261227.build-fedcba9876543210",
   version: VERSION,
 } as const;
@@ -42,7 +44,7 @@ const repository = {
   ...{ id: "main", name: LINK, url: LINK, standard: true, readAt: 1_798_300_000_000 },
   problem: "refusedAddress",
   plugins: [
-    { id: "long-offered", name: LONG.offered, description: TEXT.repeat(3), offered: LONG.update, versions },
+    { id: "long-offered", name: LONG.offered, description: LONG.description, offered: LONG.update, versions },
     {
       ...{ id: "long-installed", name: LONG.installed, description: TEXT, versions },
       ...{ offered: LONG.update, update: LONG.update },
