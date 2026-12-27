@@ -17,7 +17,8 @@ folder changes of all tabs.
   `go`, `runBack`, `undo`, `redo`). A `popstate` reports only the entry landed on, so moves are
   resolved by index: back entries above it are used (newest first), the folder changes between are
   undone or redone. Back entries removed while still the newest are gone back over; older ones
-  stay and are skipped in the direction of travel. While a move the app started is under way,
+  stay and are skipped in the direction of travel. A folder change in the active tab ends the back entries (selection mode, the
+  dialog it came from); one in another tab goes under them. While a move the app started is under way,
   changes wait in a queue.
 - A tab whose kind says so (`TabKind.leaveCommand`: a viewer) is left by Back. `NavigationController` keeps one back entry for
   that, for whichever such tab is active: set when the user activates one, taken away when another tab is shown. After a reload the

@@ -210,9 +210,11 @@ export class NavigationController implements BackEntries {
     this.#previous = next;
     if (this.#replaying) return;
     this.#dropLeave();
+    const active = activeTab(next);
     for (const navigation of folderChanges(before, next, this.#history.loadId)) {
       this.#moved = true;
-      this.#step(recordNavigation(this.#state(), navigation, folderOf(activeTab(next))));
+      const isElsewhere = navigation.tabId !== active.id;
+      this.#step(recordNavigation(this.#state(), navigation, folderOf(active), isElsewhere));
     }
     if (activeTab(before).id !== activeTab(next).id) this.#holdLeave(false);
     this.#showActiveFolder();

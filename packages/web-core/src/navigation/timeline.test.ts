@@ -79,7 +79,7 @@ describe("the timeline's decisions", () => {
     state = recordNavigation(removal.state, toSrc, src).state;
     state = pushBackEntry(state, "t").state;
     state = removeBackEntry(state, "t").state;
-    expect(state.queue).toEqual([{ kind: "navigate", navigation: toSrc, shown: src }]);
+    expect(state.queue).toEqual([{ kind: "navigate", navigation: toSrc, shown: src, isElsewhere: false }]);
     const arrived = popped(state, {
       address: "/?path=/work",
       state: encodeHistoryEntry({ index: 1, navigation: toWork }),
