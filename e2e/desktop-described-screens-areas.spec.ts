@@ -3,6 +3,7 @@ import { writeScreensFile } from "./fixtures/work-root.ts";
 import { AccessibilityScan } from "./pages/accessibility-scan.ts";
 import { DescribedScreen } from "./pages/described-screen.ts";
 import { FdashApp } from "./pages/fdash-app.ts";
+import { FittedMenu } from "./pages/fitted-menu.ts";
 
 /** Rows, columns, bars and panels of a described screen, arranged for the room the tab has (ADR-0060). */
 const WIDE = 2400;
@@ -76,6 +77,20 @@ test("a menu full of what should stay takes a second line, and nothing is lost",
   const rest = await bar.notInBar(["About the library", "Print"]);
   await page.keyboard.press("Enter");
   await bar.expectMenu(rest);
+});
+
+/** The menus of "Workbench" with the title before them. */
+const MENUS = [
+  ["Header tools", "Albums by their year"],
+  ["Bar tools", "Sorted by their name"],
+  ["Own tools"],
+] as const;
+
+test("a menu takes the room it needs and gives the rest away, wherever it stands", async ({ page }) => {
+  const app = new FdashApp(page);
+  await app.open();
+  await new DescribedScreen(page, "Workbench").openFromList(app);
+  for (const [name, title] of MENUS) await new FittedMenu(page, "Workbench", name, title).expectRoomUsed();
 });
 
 test("the other arrangement keeps the focus and what is typed", async ({ page }) => {

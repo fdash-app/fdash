@@ -44,7 +44,7 @@ export type DetailsOptions = AreaOptions & {
    * new ones, so nothing typed for one record can get into another. Nothing that is edited there belongs into it, such as a name.
    */
   readonly of: string | number | readonly (string | number)[];
-  /** Small buttons at the title, such as "Previous" and "Next". They keep the focus when the details become others. */
+  /** Small buttons at the title, such as "Previous" and "Next"; one with an `icon` is that alone. They keep the focus when the details become others. */
   readonly actions?: Parts<Part<"button">> | undefined;
   /**
    * Where there is no room beside the others, the details cover the screen. `false` leaves them out there, so a screen that shows

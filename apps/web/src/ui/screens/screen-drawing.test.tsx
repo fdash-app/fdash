@@ -1038,6 +1038,25 @@ describe("a described screen", () => {
     expect(screen.getByRole("menuitem", { name: "Tea" }).getAttribute("aria-description")).toBe("Green");
   });
 
+  it("shows an icon alone at the title of details and of a section, and a label where there is no icon", () => {
+    const next: ScreenElement = { type: "button", id: "next", label: "Next", icon: "next", error: "no" };
+    show(
+      { type: "row", id: "row", children: ["about"] },
+      {
+        ...{ type: "details", id: "about", record: "a", title: "Alien", open: true },
+        ...{ actions: ["next", "lend"], children: ["parts"] },
+      },
+      next,
+      { type: "button", id: "lend", label: "Lend" },
+      { type: "section", id: "parts", title: "Parts", actions: ["add"], children: [] },
+      { type: "button", id: "add", label: "Add", icon: "add" },
+      root("row"),
+    );
+    const seen = (name: string) => screen.getByRole("button", { name }).textContent;
+    expect([seen("Next"), seen("Lend"), seen("Add")]).toEqual(["", "Lend", ""]);
+    expect(screen.getByRole("alert").textContent).toContain("no");
+  });
+
   it("names a check box that is an icon alone, with a mouse and with a finger", () => {
     vi.useFakeTimers();
     onTestFinished(() => void vi.useRealTimers());

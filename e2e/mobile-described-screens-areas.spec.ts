@@ -4,6 +4,7 @@ import { writeScreensFile } from "./fixtures/work-root.ts";
 import { AccessibilityScan } from "./pages/accessibility-scan.ts";
 import { DescribedScreen } from "./pages/described-screen.ts";
 import { FdashApp } from "./pages/fdash-app.ts";
+import { FittedMenu } from "./pages/fitted-menu.ts";
 
 /** The dots of the menu in "Full bar", which has a name. */
 const DOTS = "Tools for the pages";
@@ -44,6 +45,19 @@ test("a menu full of what should stay keeps all of it within reach on a phone", 
   const rest = await bar.notInBar(["About the library", "Print"]);
   await bar.button(DOTS).tap();
   await bar.expectMenu(rest);
+});
+
+test("a menu takes the room it needs and gives the rest away, with a finger too", async ({ page }) => {
+  writeScreensFile();
+  const app = new FdashApp(page);
+  await app.openSingle();
+  await new DescribedScreen(page, "Workbench").openOnPhone(app);
+  for (const [name, title] of [
+    ["Header tools", "Albums by their year"],
+    ["Bar tools", "Sorted by their name"],
+    ["Own tools"],
+  ] as const)
+    await new FittedMenu(page, "Workbench", name, title).expectRoomUsed();
 });
 
 test("the details lie over the whole screen on a phone, and Back gives it again", async ({ page }, info) => {

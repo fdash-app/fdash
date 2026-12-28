@@ -7,14 +7,14 @@ import { iconOf } from "./button-icon.ts";
 import { type Drawn, needsPlugin, type Press, useDrawing } from "./drawing.ts";
 import { PartMark } from "./focus-keeper.tsx";
 
-/** Buttons at a title. */
+/** Buttons at a title, where there is as little room as in a menu: one with an icon is that icon alone. */
 export function ScreenButtons({ ids }: { readonly ids: readonly string[] }) {
   const { view } = useDrawing();
   return ids
     .flatMap((id) => elementOf(view.screen, id, "button") ?? [])
     .map((element) => (
       <PartMark key={element.id} id={element.id}>
-        <ScreenButton element={element} />
+        <ScreenButton element={element} size={element.icon === undefined ? "md" : "icon"} />
       </PartMark>
     ));
 }
@@ -71,14 +71,16 @@ export function ScreenButton({
   } as const;
   const sign = busy === true ? "refresh" : icon === undefined ? undefined : iconOf(icon);
   const turns = busy === true && "animate-spin motion-reduce:animate-none";
-  if (size === "icon")
-    return (
-      <IconButton {...control} label={name ?? label} className={cn(open === true && IS_OPEN)}>
+  const drawn =
+    size === "icon" ? (
+      <IconButton
+        {...control}
+        label={name ?? label}
+        className={cn("justify-self-start", open === true && IS_OPEN)}
+      >
         <Icon name={sign ?? "plugin"} className={cn(turns)} />
       </IconButton>
-    );
-  return (
-    <span className={cn("inline-grid max-w-full min-w-0 gap-1", !isLine && "content-start")}>
+    ) : (
       <Button
         {...(name === undefined ? {} : { "aria-label": name, title: name })}
         {...control}
@@ -90,6 +92,11 @@ export function ScreenButton({
         )}
         <span className="truncate">{label}</span>
       </Button>
+    );
+  if (size === "icon" && isBare) return drawn;
+  return (
+    <span className={cn("inline-grid max-w-full min-w-0 gap-1", !isLine && "content-start")}>
+      {drawn}
       {error === undefined || isBare ? null : (
         <span role="alert" className="max-w-(--fd-prose-width) text-meta wrap-anywhere text-danger">
           {t("screens.pressFailed", { message: error })}

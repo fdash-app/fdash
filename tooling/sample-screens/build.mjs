@@ -26,6 +26,7 @@ const SCREENS = {
   shortcuts: "Shortcuts",
   reader: "Reader",
   log: "Log",
+  workbench: "Workbench",
 };
 
 const FACTS_KEYS = [

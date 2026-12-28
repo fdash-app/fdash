@@ -36,7 +36,7 @@ export interface BannerOptions extends PartOptions {
 }
 
 export interface SectionOptions extends PartOptions {
-  /** Buttons at the title. */
+  /** Buttons at the title; one with an `icon` is that alone. */
   readonly actions?: Parts<Part<"button">> | undefined;
   /** The user can fold it; `true` begins folded, `"auto"` only where there is little room. */
   readonly collapsed?: boolean | "auto" | undefined;

@@ -1304,7 +1304,7 @@ return () => [
   the room.
 - **`panel(label, parts, onClose)`** holds controls for one thing, such as a search, with a button that closes them. Escape closes the panel the focus is in, else the last one, before it closes details that lie over the list or a viewer; a dialog closes before a panel in it. Call
   `focus` with the key of its field in the handler that opens it; what the user opened it with has the focus again afterwards.
-- **`details(title, parts, onClose, { of, open })`** in a row show what was chosen in the others. `of` says which record they are of ([Details of a row](#tables)). `actions` are small buttons at the title, such as "Previous" and "Next", which keep the focus when the details become others.
+- **`details(title, parts, onClose, { of, open })`** in a row show what was chosen in the others. `of` says which record they are of ([Details of a row](#tables)). `actions` are small buttons at the title, such as "Previous" and "Next": with an `icon` they are that icon alone, as in a [menu](#menus). They keep the focus when the details become others.
   They stand beside the others where each part has its room (12 units, or its `atLeast`), and else cover the whole screen; with `open: false` they are left out then.
 
 **Borders the user may move.** A border is fixed unless you put a `ui.splitter()` between two parts of a row or a column:
@@ -1424,7 +1424,7 @@ ui.header([ui.title(file.displayName), ui.spacer(), tools()]);
 
 - Write it once, in the list of the screen itself, not inside another part. It stands on top wherever it is in the list. An empty one counts as none.
 - It is 1 unit high, with a finger too, whatever is in it. A finger hits its buttons over that height and 44 px to the sides, as in the row with the path.
-- **`title`** is cut first when there is little room, and has the whole text as its tooltip. Then menus hide what they may and fields get narrower. A header never wraps, so put
+- **`title`** is cut first when there is little room, down to about 12 letters, and has the whole text as its tooltip. Then menus hide what they may and fields get narrower. A header never wraps, so put
   buttons into a menu, or the last part is cut off in a narrow panel.
 - **It takes what a bar takes**, fields too, and need not have a title:
 
@@ -1457,10 +1457,11 @@ const tools = () =>
   );
 ```
 
+- It is as wide as what is seen of it, so a `ui.spacer()` before it keeps it at the end of the line. What it hides leaves its room to the title and the spacer.
 - **`show`** says where an action stands: `"always"` in sight, `"never"` only behind "…". Without it, it is seen while there is room, and the last ones go behind the dots first.
   The main button is no exception: give it `show: "always"`.
 - Buttons, check boxes, selects, filters and links may stand in it. Behind the dots a check box has a tick, and a select or a filter is an entry that opens its choices.
-- **`icon`** shows a button or a check box in a menu as that icon alone, with its label as the tooltip and for those who hear the screen. Behind the dots, and for a button outside of a menu, the icon stands before the label. You name what it means and fdash draws it: `search`, `goTo`, `previous`, `next`,
+- **`icon`** shows a button or a check box in a menu, and a button at the title of a section or of details, as that icon alone, with its label as the tooltip and for those who hear the screen. Behind the dots, and for a button anywhere else, the icon stands before the label. You name what it means and fdash draws it: `search`, `goTo`, `previous`, `next`,
   `add`, `edit`, `delete`, `save`, `refresh`, `undo`, `redo`, `copy`, `download`, `settings`, `info`.
 - **`open`** is for a button that opens something on the screen, such as a `ui.panel`, and closes it when it is pressed again: say whether that is open now. The button looks pressed meanwhile. When its shortcut
   is also that of a field in what it opened, the keys go to the field while it is open.

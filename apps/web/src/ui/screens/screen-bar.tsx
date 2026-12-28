@@ -51,7 +51,7 @@ export function Bar(
 ) {
   const { parts, place, label } = props;
   const items = parts.map((part): ControlBarItem => {
-    const takes = TAKES[part.type];
+    const takes = part.type === "text" && part.style === "title" ? "title" : TAKES[part.type];
     return {
       id: part.id,
       content: (

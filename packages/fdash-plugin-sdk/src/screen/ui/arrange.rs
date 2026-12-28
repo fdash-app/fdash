@@ -130,7 +130,8 @@ impl<S: 'static> Details<S> {
         self
     }
 
-    /// Small buttons at the title, such as "Previous" and "Next". They keep the focus when the details become others.
+    /// Small buttons at the title, such as "Previous" and "Next"; one with an `icon` is that alone. They keep the focus when the
+    /// details become others.
     pub fn actions(self, buttons: impl FnOnce(&mut Buttons<S>)) -> Self {
         let ids = buttons_of(&self.spot, ".actions", Some(&self.record), buttons);
         self.spot.set("actions", ids);
@@ -142,7 +143,7 @@ impl<S: 'static> Details<S> {
 pub struct Section<S>(pub(crate) SpotOf<S>);
 
 impl<S: 'static> Section<S> {
-    /// Buttons at the title.
+    /// Buttons at the title; one with an `icon` is that alone.
     pub fn actions(self, buttons: impl FnOnce(&mut Buttons<S>)) -> Self {
         let ids = buttons_of(&self.0, ".actions", None, buttons);
         self.0.set("actions", ids);

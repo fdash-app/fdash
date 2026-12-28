@@ -19,6 +19,7 @@ import { log } from "./log.ts";
 import { lookup } from "./lookup.ts";
 import { notes } from "./notes.ts";
 import { pictures } from "./pictures.ts";
+import { workbench } from "./workbench.ts";
 
 /** The sample screens by their full id. */
 export const SCREENS: Readonly<Record<string, ScreenDefinition>> = {
@@ -42,4 +43,5 @@ export const SCREENS: Readonly<Record<string, ScreenDefinition>> = {
   "sample-screens.reader": reader,
   "sample-screens.lines": lines,
   "sample-screens.log": log,
+  "sample-screens.workbench": workbench,
 };

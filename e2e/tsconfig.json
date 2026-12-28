@@ -11,6 +11,7 @@
     "../playwright.electron.config.ts",
     "../tooling/dev/src/repository-core.ts",
     "../packages/web-core/src/gestures/gesture-constants.ts",
+    "../packages/web-core/src/layout/layout-policy.ts",
     "../packages/web-core/src/status/status-messages.ts",
     "../packages/ui-kit/src/density.ts",
     "../tooling/bench/src/process-descendants.ts"

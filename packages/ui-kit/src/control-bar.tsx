@@ -1,17 +1,19 @@
 import type { ReactNode } from "react";
 import { cn } from "./cn.ts";
+import { CONTROL_BAR } from "./use-fitting.ts";
 import { NO_DRAG_REGION } from "./window-region.ts";
 
 export interface ControlBarItem {
   readonly id: string;
   readonly content: ReactNode;
   /**
-   * `field`: as wide as there is room, between its least and its most width. `choice`: a drop-down list, as wide as it is. Both are hit over the
-   * whole height of the bar. `text`: it is cut with dots before anything else gives way. `menu`: a `FittedMenu`. `rest`: nothing but the
-   * room that is left. Without it, as wide as it is.
+   * `field`: as wide as there is room, between its least and its most width. `choice`: a drop-down list, as wide as it is.
+   * Both are hit over the whole height of the bar. `text`: it is cut with dots before anything else gives way. `title`: the
+   * same, but more letters of it stay. `menu`: a `FittedMenu`. `rest`: nothing but the room that is left. Without it, as wide
+   * as it is.
    */
-  readonly takes?: "field" | "choice" | "text" | "menu" | "rest";
-  /** About how many letters of a `text` stay at least. */
+  readonly takes?: "field" | "choice" | "text" | "title" | "menu" | "rest";
+  /** How many letters a `text` or a `title` has; about 8 of a text stay, and 12 of a title. */
   readonly letters?: number;
 }
 
@@ -43,12 +45,13 @@ const TAKES = {
     FULL_HEIGHT,
     "max-w-(--fd-bar-field-most) min-w-0 shrink grow-1000000 basis-(--fd-bar-field-least)",
   ),
-  text: "max-w-max min-w-(--least) shrink-0 grow-1000 basis-0 truncate",
+  text: "max-w-max min-w-[min(var(--letters),var(--fd-bar-text-least))] shrink-0 grow-1000 basis-0 truncate",
+  // Its letters are bold, and it has some room around them.
+  title:
+    "max-w-max min-w-[calc(min(var(--letters),var(--fd-bar-title-least))+var(--spacing)*4)] shrink-0 grow-1000 basis-0 truncate text-base font-semibold",
   menu: "contents",
   rest: "min-w-0 flex-1",
 };
-/** What stays of a longer text. */
-const LETTERS = 8;
 
 /**
  * One line of things beside each other, as high as a bar of fdash. It only arranges them: when even their least widths do not fit, it takes a
@@ -56,7 +59,11 @@ const LETTERS = 8;
  */
 export function ControlBar({ label, items, place = "bar" }: ControlBarProps) {
   return (
-    <div {...(label === undefined ? {} : { role: "group", "aria-label": label })} className={PLACES[place]}>
+    <div
+      {...{ [CONTROL_BAR]: "" }}
+      {...(label === undefined ? {} : { role: "group", "aria-label": label })}
+      className={PLACES[place]}
+    >
       {items.map(({ id, content, takes, letters = 0 }, at) => {
         // A tap above or below a field is one on it, as its label is.
         const Holder = takes === "field" || takes === "choice" ? "label" : "span";
@@ -65,12 +72,12 @@ export function ControlBar({ label, items, place = "bar" }: ControlBarProps) {
             key={id}
             className={cn(
               // Not the texts and the free room: the header of a window drags it.
-              takes !== "text" && takes !== "rest" && NO_DRAG_REGION,
+              takes !== "text" && takes !== "title" && takes !== "rest" && NO_DRAG_REGION,
               takes === undefined ? "flex max-w-full min-w-0 shrink-0" : TAKES[takes],
               // At the end of a bar its dots are at the end too, however little is seen.
               takes === "menu" && at > 0 && at === items.length - 1 && "[--menu-justify:flex-end]",
             )}
-            style={{ "--least": takes === "text" ? `${Math.min(LETTERS, letters)}ch` : undefined }}
+            style={{ "--letters": takes === "text" || takes === "title" ? `${letters}ch` : undefined }}
           >
             {content}
           </Holder>

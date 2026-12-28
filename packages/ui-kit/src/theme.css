@@ -371,6 +371,9 @@
     /* How narrow a field in a bar gets before anything takes a second line, and how wide where there is room. */
     --fd-bar-field-least: calc(8 * var(--fd-unit));
     --fd-bar-field-most: calc(16 * var(--fd-unit));
+    /* What stays of a longer text and of a longer title in a bar or a header before a menu there hides anything. */
+    --fd-bar-text-least: 8ch;
+    --fd-bar-title-least: 12ch;
     --fd-card-min-width: 18rem;
     --fd-prose-width: 44rem;
     /* The heights of pictures in a record table's row, a card and on their own. */

@@ -29,18 +29,21 @@ export interface FittedMenuProps {
   readonly fits: DecideFitting;
 }
 
-/** With touch its icons stand as far apart as a finger hits them, as in the row with the path. */
+/**
+ * It is as wide as what is seen of it; while its bar is measured, as wide as it may get there (`useFitting`). With touch its
+ * icons stand as far apart as a finger hits them, as in the row with the path.
+ */
 const LINE_OF_ITEMS =
-  "flex max-w-(--whole) min-w-0 shrink-1 grow-1000000000 basis-(--least) items-center justify-(--menu-justify) gap-x-2 gap-y-[calc(2*var(--fd-bar-pad-y))] [flex-wrap:var(--menu-wrap,wrap)] coarse:gap-x-[max(--spacing(2),calc(var(--fd-hit-area)-var(--fd-control-height)))]";
+  "flex min-w-0 shrink-1 basis-(--taken) in-data-measuring:max-w-(--whole) in-data-measuring:grow-1000000000 in-data-measuring:basis-(--least) items-center justify-(--menu-justify) gap-x-2 gap-y-[calc(2*var(--fd-bar-pad-y))] [flex-wrap:var(--menu-wrap,wrap)] coarse:gap-x-[max(--spacing(2),calc(var(--fd-hit-area)-var(--fd-control-height)))]";
 
 /**
  * Actions in one line that decides which of them are seen in the room it is given; the others stand behind three dots at its end. It may
- * stand in any row: it takes its room before the texts there, so those are cut first, and never more than it needs. When even those that are
- * always seen do not fit, they take a second line.
+ * stand in any row: it takes its room before the texts there, so those are cut first, down to their least width, and never
+ * more than what is seen of it. When even those that are always seen do not fit, they take a second line.
  */
 export function FittedMenu({ label, moreLabel, items, onMenuSelect, fits }: FittedMenuProps) {
   const line = useRef<HTMLDivElement>(null);
-  const { shown, whole, least } = useFitting(line, items, fits);
+  const { shown, whole, least, taken } = useFitting(line, items, fits);
   const focus = useBarFocus(line);
   const behind = items.filter((_, at) => !shown.has(at));
   return (
@@ -48,7 +51,7 @@ export function FittedMenu({ label, moreLabel, items, onMenuSelect, fits }: Fitt
       ref={line}
       {...(label === undefined ? {} : { role: "group", "aria-label": label })}
       className={LINE_OF_ITEMS}
-      style={{ "--whole": inPx(whole), "--least": inPx(least) }}
+      style={{ "--whole": inPx(whole), "--least": inPx(least), "--taken": inPx(taken) }}
       {...focus}
     >
       {items.map(({ id, content }, at) =>
