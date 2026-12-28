@@ -9,8 +9,8 @@ use serde_json::{Map, Value};
 use super::placed::Placed;
 use super::wire::object;
 
-/// Where a state stood in the beginning.
-const MARK: &str = "state";
+/// Where a state stood in the beginning. No field and no variant of an author has such a name.
+const MARK: &str = "\0state";
 
 type States = Vec<Rc<dyn Any>>;
 
@@ -129,5 +129,42 @@ impl Beginnings {
         });
         NOW.set(Now::Usual);
         read
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use serde::{Deserialize, Serialize};
+    use serde_json::json;
+
+    use super::*;
+    use crate::screen::State;
+
+    #[derive(Serialize, Deserialize)]
+    #[serde(rename_all = "camelCase")]
+    enum Shown {
+        State(u64),
+        Width(State<f64>),
+    }
+
+    #[derive(Serialize, Deserialize)]
+    struct Look {
+        shown: Shown,
+        width: State<f64>,
+    }
+
+    #[test]
+    fn a_variant_named_state_is_no_mark() {
+        let (shown, width) = (Shown::State(0), State::new(25.0));
+        let look = Look { shown, width };
+        let beginnings = Beginnings::new(|| serde_json::to_value(look)).unwrap();
+        let kept = json!({ "shown": { "width": 200 }, "width": 200 });
+        let look: Look = beginnings.read(kept, None).unwrap();
+        // The beginning of `width` is not that of the state in the enum, which has none.
+        assert!(look.width.put_right(|_| false));
+        let Shown::Width(shown) = look.shown else {
+            panic!("another variant");
+        };
+        assert!(!shown.put_right(|_| false));
     }
 }

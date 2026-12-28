@@ -318,3 +318,44 @@ fn a_state_is_written_as_it_is_everywhere_else() {
     assert_eq!(copies.kv("order"), Some("title".into()));
     assert_eq!(copies.remembered(), kept);
 }
+
+/// Keeps an open row for the tab, or forgets to say so.
+struct Rows<const ANSWERS: bool> {
+    row: Option<State<String>>,
+}
+
+impl<const ANSWERS: bool> Screen for Rows<ANSWERS> {
+    async fn open(cx: Cx<Self>) -> Result<Self> {
+        let row = cx.saved_state();
+        Ok(Self { row })
+    }
+
+    fn saved_state(&self) -> impl Serialize {
+        self.row.as_ref().filter(|_| ANSWERS)
+    }
+
+    fn view(&self, ui: &mut Area<Self>) {
+        ui.text("Rows");
+        ui.button("Close").on_press(|this| this.row = None);
+    }
+}
+
+#[test]
+fn a_saved_state_that_nobody_answers_stays() {
+    let mut rows = open_screen::<Rows<false>>(Options::default().state(Some(json!("find"))));
+    rows.pass(1000);
+    rows.press("Close");
+    rows.pass(1000);
+    assert_eq!(rows.state(), Some(json!("find")));
+    let log = rows.log();
+    assert_eq!(log.len(), 1, "{log:?}");
+    assert!(log[0].contains("has no `fn saved_state`"), "{log:?}");
+
+    let mut rows = open_screen::<Rows<true>>(Options::default().state(Some(json!("find"))));
+    rows.pass(1000);
+    assert_eq!(rows.state(), Some(json!("find")));
+    rows.press("Close");
+    rows.pass(1000);
+    assert_eq!(rows.state(), Some(Value::Null));
+    assert_eq!(rows.log(), [""; 0]);
+}

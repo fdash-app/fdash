@@ -285,7 +285,7 @@ fdash_plugin_sdk::export!(Hello: screens);
   - A field that cannot be read any more, as an older version kept it as another type, stays as it begins. A choice that the bound select or filter does not
     have (yet), or a border out of its place, is shown as the beginning; the kept one stays until the user or your code changes the state, and is shown once it is offered.
   - Answer all fields each time: fdash drops the value of a name that is not there at the next change. So no `skip_serializing_if` in it. A state inside
-    an enum or under `#[serde(flatten)]` is kept, too, but does not know its beginning: it has the kept value though the element cannot show it.
+    an enum (but not directly in an untagged one) or under `#[serde(flatten)]` is kept, too, but does not know its beginning: it has the kept value though the element cannot show it.
   - Where one state is bound to two elements with different choices, each shows what it can, and the state has what the last one shows.
 - **The cursor goes to an element by its key**: `ui.key("title").text_field("Title")` and `Self::focus("title")` in a handler, `cx.focus("title")` in `open` and in work.
 - **Bars and details:** `ui.bar(...)` is a line of controls, wherever it stands, at the top or at the end of the screen. A list with the details of what was

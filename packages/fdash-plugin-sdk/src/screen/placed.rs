@@ -167,6 +167,10 @@ impl<'de> Deserializer<'de> for Name {
         deserialize_u16 visit_u64 u64;
         deserialize_u32 visit_u64 u64;
         deserialize_u64 visit_u64 u64;
+        deserialize_i128 visit_i128 i128;
+        deserialize_u128 visit_u128 u128;
+        deserialize_f32 visit_f32 f32;
+        deserialize_f64 visit_f64 f64;
     }
 
     fn deserialize_option<V: Visitor<'de>>(self, visitor: V) -> Result<V::Value, Error> {
@@ -192,6 +196,58 @@ impl<'de> Deserializer<'de> for Name {
     }
 
     forward_to_deserialize_any! {
-        i128 u128 f32 f64 char str string bytes byte_buf unit unit_struct seq tuple tuple_struct map struct identifier ignored_any
+        char str string bytes byte_buf unit unit_struct seq tuple tuple_struct map struct identifier ignored_any
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::collections::BTreeMap;
+    use std::marker::PhantomData;
+
+    use serde::Deserialize;
+    use serde::de::DeserializeOwned;
+    use serde_json::json;
+
+    use super::*;
+
+    fn read<T: DeserializeOwned>(value: Value) -> T {
+        T::deserialize(Placed::new(value, None)).unwrap()
+    }
+
+    #[test]
+    fn keys_of_a_map_may_be_numbers_of_any_kind() {
+        let large = json!({ u128::MAX.to_string(): 1 });
+        assert_eq!(read::<BTreeMap<u128, u8>>(large), [(u128::MAX, 1)].into());
+        let small = json!({ i128::MIN.to_string(): 1 });
+        assert_eq!(read::<BTreeMap<i128, u8>>(small), [(i128::MIN, 1)].into());
+        let short = json!({ "-3": 1 });
+        assert_eq!(read::<BTreeMap<i8, u8>>(short), [(-3, 1)].into());
+        assert_eq!(read::<Key<f64>>(json!({ "0.5": 1 })).0.to_string(), "0.5");
+        assert_eq!(read::<Key<f32>>(json!({ "0.1": 1 })).0.to_string(), "0.1");
+    }
+
+    /// The key of an object with one: numbers with a point have no order, so no map takes them.
+    struct Key<T>(T);
+
+    struct First<T>(PhantomData<T>);
+
+    impl<'de, T: Deserialize<'de>> Visitor<'de> for First<T> {
+        type Value = Key<T>;
+
+        fn expecting(&self, to: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            to.write_str("an object")
+        }
+
+        fn visit_map<M: MapAccess<'de>>(self, mut map: M) -> Result<Key<T>, M::Error> {
+            let (key, _) = map.next_entry::<T, u8>()?.unwrap();
+            Ok(Key(key))
+        }
+    }
+
+    impl<'de, T: Deserialize<'de>> Deserialize<'de> for Key<T> {
+        fn deserialize<From: Deserializer<'de>>(from: From) -> Result<Self, From::Error> {
+            from.deserialize_map(First(PhantomData))
+        }
     }
 }

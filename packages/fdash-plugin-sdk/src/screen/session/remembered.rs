@@ -38,6 +38,9 @@ pub(crate) const REMEMBERED: Work = Work {
 };
 
 fn tell_saved(shared: &mut Shared, now: Result<Value>) {
+    if shared.saved.is_forgotten(&now) {
+        return shared.mistake("The state is not saved: `open` reads `cx.saved_state()`, but the screen has no `fn saved_state` that answers it, such as `&self.saved`");
+    }
     if let Some(changed) = shared.saved.changed(now) {
         // `null` is a state too.
         let says = Map::from_iter([("state".to_owned(), changed.all.clone())]);

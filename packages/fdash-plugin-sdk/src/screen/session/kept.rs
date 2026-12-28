@@ -20,6 +20,8 @@ pub(crate) struct Kept {
     refused: Option<Value>,
     /// How fdash is told, once the author has read it: a plugin that keeps nothing does not hold the code.
     pub work: Option<Work>,
+    /// The screen has answered something. Until then `null` means that the author forgot to.
+    is_answered: bool,
     /// Why it cannot be sent as it is now.
     unfit: Option<String>,
     /// Why fdash did not take it. It stands until fdash took it, or it would blink with each change.
@@ -48,6 +50,7 @@ impl Kept {
             told: Value::Null,
             refused: None,
             work: None,
+            is_answered: false,
             unfit: None,
             refusal: None,
         }
@@ -94,6 +97,12 @@ impl Kept {
         }
         self.told = all;
         Ok(value)
+    }
+
+    /// Whether `now` is no answer of the screen though there was something to answer.
+    pub fn is_forgotten(&mut self, now: &Result<Value>) -> bool {
+        self.is_answered |= !matches!(now, Ok(Value::Null));
+        !self.is_answered && !self.told.is_null()
     }
 
     /// What to tell fdash now; nothing when it has all, or does not take it (`problem`).
