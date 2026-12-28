@@ -75,6 +75,7 @@ export function jobIn(core: TestedCore, id: string, ...statuses: JobDto["status"
   return until(
     () => getJob(core, id),
     ({ status }) => statuses.includes(status),
+    { progress: ({ progress }) => JSON.stringify(progress) },
   );
 }
 

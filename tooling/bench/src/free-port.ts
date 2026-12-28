@@ -1,25 +1,28 @@
 import { createServer } from "node:net";
 
-/** The ports above 1023 that `fetch` never connects to (Fetch standard, "port blocking"). */
-export const BLOCKED_PORTS: ReadonlySet<number> = new Set([
-  1719, 1720, 1723, 2049, 3659, 4045, 4190, 5060, 5061, 6000, 6566, 6665, 6666, 6667, 6668, 6669, 6679, 6697,
-  10080,
-]);
+/**
+ * Where ports are taken from. No system gives a port from here on its own (Linux gives them from 32768, macOS and Windows from 49152;
+ * Windows with Hyper-V from 1024 up to about 15000), so no connection of another program takes one between this answer and the start of
+ * a server. `fetch` refuses none of them.
+ */
+export const PORTS = { from: 20_000, to: 31_999 } as const;
 
-/** A port of the loopback address that is free right now and that `fetch` can reach, asked from the OS. */
+const given = new Set<number>();
+
+/** A free port of the loopback address: by chance, so that runs side by side hardly meet, and never the same twice. */
 export async function freePort(): Promise<number> {
   for (;;) {
-    const port = await anyFreePort();
-    // Windows may give ports from 1024 on: a core there would never look healthy.
-    if (!BLOCKED_PORTS.has(port)) return port;
+    const port = PORTS.from + Math.floor(Math.random() * (PORTS.to - PORTS.from + 1));
+    if (given.has(port) || !(await isFree(port))) continue;
+    given.add(port);
+    return port;
   }
 }
 
-async function anyFreePort(): Promise<number> {
+function isFree(port: number): Promise<boolean> {
   const server = createServer();
-  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
-  const address = server.address();
-  await new Promise<void>((resolve) => server.close(() => resolve()));
-  if (address === null || typeof address === "string") throw new Error("no port");
-  return address.port;
+  return new Promise((resolve) => {
+    server.once("error", () => resolve(false));
+    server.listen(port, "127.0.0.1", () => server.close(() => resolve(true)));
+  });
 }

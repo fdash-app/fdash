@@ -1,8 +1,10 @@
-import { cp, mkdir, mkdtemp, readFile, realpath, rm, writeFile } from "node:fs/promises";
+import { randomUUID } from "node:crypto";
+import { cp, mkdir, mkdtemp, readFile, realpath, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { type CoreInstance, launch } from "@fdash-app/bench/core-target";
 import { freePort } from "@fdash-app/bench/free-port";
 import { API_PREFIX } from "@fdash-app/contracts";
+import { removePath } from "@fdash-app/dev/remove-path";
 import { afterAll, beforeAll, expect } from "vitest";
 import { answered, pluginCalls } from "../api-coverage/record.ts";
 import { isRunning } from "./processes.ts";
@@ -10,12 +12,14 @@ import { recordPlugins } from "./record-plugins.ts";
 import { currentTarget, REPOSITORY, serverCommand, stageApp } from "./target.ts";
 import { makeWorkerDisk, type WorkerDisk } from "./worker-disk.ts";
 
-/** The version every core of the suite is told to be. */
-export const TEST_VERSION = "0.0.0-conformance";
+/** A version for one core of the suite, by which its answers are known from those of another core. */
+const testVersion = () => `0.0.0-conformance.${randomUUID()}`;
 
 /** A running core with a writable root `media`, and the others a case asks for, in a folder of its own. */
 export interface TestedCore {
   readonly origin: string;
+  /** The version it was told to be. */
+  readonly version: string;
   /** The folder of the root `media`. */
   readonly media: string;
   /** The folder of its configuration and state. */
@@ -128,9 +132,10 @@ export async function startTestedCore(setup: CoreSetup): Promise<TestedCore> {
   const settingsFolder = join(folder, "settings");
   const ownPlugins = setup.plugins === true || setup.prepare !== undefined;
   const pluginsFolder = join(folder, "plugins");
+  const version = testVersion();
   const extraEnv = {
     ...env,
-    FDASH_VERSION: TEST_VERSION,
+    FDASH_VERSION: version,
     FDASH_ROOTS: roots
       .map(
         ({ id, dir, windowsNames, readOnly }) =>
@@ -173,14 +178,14 @@ export async function startTestedCore(setup: CoreSetup): Promise<TestedCore> {
     if (ownPlugins) await recordPlugins(pluginsFolder);
     instance = await start(port, false);
   } catch (error) {
-    await removeFolder(folder);
+    await removePath(folder);
     throw error;
   }
   const end = async () => {
     try {
       return (await instance.stop()).exitCode;
     } finally {
-      await removeFolder(folder);
+      await removePath(folder);
     }
   };
   let ended: Promise<number | null> | undefined;
@@ -191,6 +196,7 @@ export async function startTestedCore(setup: CoreSetup): Promise<TestedCore> {
   const gone = () => expect.poll(() => isRunning(instance.pid), { timeout: 15_000 }).toBe(false);
   return {
     origin: instance.origin,
+    version,
     media: rootFolder("media"),
     root: rootFolder,
     config,
@@ -246,7 +252,3 @@ async function writeFiles(folder: string, files: Readonly<Record<string, string>
     await writeFile(file, content);
   }
 }
-
-/** On Windows a process that has just ended may hold its files for a moment. */
-const removeFolder = (folder: string) =>
-  rm(folder, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });

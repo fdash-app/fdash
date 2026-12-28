@@ -1,6 +1,6 @@
 import { API_PREFIX, API_VERSION, revisionTag } from "@fdash-app/contracts";
 import { describe, expect, it } from "vitest";
-import { TEST_VERSION, useTestedCore } from "../harness/core.ts";
+import { useTestedCore } from "../harness/core.ts";
 import { EventClient } from "../harness/events.ts";
 import { runCommand } from "../harness/plugins.ts";
 import { change, inMedia, jobIn, makePlan, rawRequest, refusal, submit } from "../harness/requests.ts";
@@ -14,7 +14,7 @@ describe("the event stream", () => {
     const client = await EventClient.connect(core());
     client.send(HELLO);
     const { payload } = await client.next("welcome");
-    expect(payload).toMatchObject({ apiVersion: API_VERSION, build: TEST_VERSION, resumed: false });
+    expect(payload).toMatchObject({ apiVersion: API_VERSION, build: core().version, resumed: false });
     client.close();
   });
 

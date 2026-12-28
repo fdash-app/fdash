@@ -1,7 +1,8 @@
 import { type ChildProcess, spawn } from "node:child_process";
-import { mkdir, rm } from "node:fs/promises";
+import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
 import { HealthResponseSchema } from "@fdash-app/contracts";
+import { removePath } from "@fdash-app/dev/remove-path";
 import { endGroupWithUs } from "./end-with-us.ts";
 
 /** A root the core serves: its id and the local folder holding its files. */
@@ -79,11 +80,13 @@ const nextTurn = () => new Promise<void>((done) => setImmediate(done));
 /**
  * Polls `GET /api/v1/health` until it answers 200 with a valid body; answers the build version. It
  * asks again at once: a timer waits up to 16 ms on Windows, as long as a fast core takes to start.
+ * An answer with another version than `expected` is from another core that got the port first.
  */
 export async function waitForHealth(
   origin: string,
   timeoutMs: number,
   alive: () => boolean,
+  expected?: string,
 ): Promise<string> {
   const started = performance.now();
   for (;;) {
@@ -91,7 +94,10 @@ export async function waitForHealth(
     if (performance.now() - started > timeoutMs)
       throw new Error(`the core was not healthy within ${timeoutMs} ms`);
     const response = await fetch(`${origin}/api/v1/health`).catch(() => undefined);
-    if (response?.ok) return HealthResponseSchema.parse(await response.json()).version;
+    if (response?.ok) {
+      const { version } = HealthResponseSchema.parse(await response.json());
+      if (expected === undefined || version === expected) return version;
+    }
     await nextTurn();
   }
 }
@@ -106,7 +112,7 @@ export async function startCore(
   configDir: string,
   roots: readonly BenchRoot[],
 ): Promise<CoreInstance> {
-  if (spec.keepState !== true) await rm(configDir, { recursive: true, force: true });
+  if (spec.keepState !== true) await removePath(configDir);
   await mkdir(configDir, { recursive: true });
   const [executable, ...args] = spec.command;
   if (executable === undefined) throw new Error("empty core command");
@@ -184,7 +190,8 @@ export async function launch(
   const instance = await startCore(spec, configDir, roots);
   const alive = () => instance.pid !== undefined && processAlive(instance.pid);
   try {
-    return { instance, build: await waitForHealth(instance.origin, timeoutMs, alive) };
+    const version = spec.extraEnv.FDASH_VERSION;
+    return { instance, build: await waitForHealth(instance.origin, timeoutMs, alive, version) };
   } catch (error) {
     await instance.stop().catch(() => undefined);
     throw new Error(`${error instanceof Error ? error.message : String(error)}\n${instance.log()}`);

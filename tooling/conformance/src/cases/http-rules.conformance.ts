@@ -10,7 +10,7 @@ import {
   routes,
 } from "@fdash-app/contracts";
 import { describe, expect, it } from "vitest";
-import { TEST_VERSION, useTestedCore } from "../harness/core.ts";
+import { useTestedCore } from "../harness/core.ts";
 import { CSRF, change, inMedia, rawRequest, refusal } from "../harness/requests.ts";
 
 const NEW_FOLDER = { parent: inMedia(), name: "new" };
@@ -22,7 +22,7 @@ describe("rules of every request", () => {
     for (const path of ["/health", "/roots", "/nope", "/plans/unknown"]) {
       const { headers } = await core().request(path);
       expect(headers.get(API_VERSION_HEADER), path).toBe(API_VERSION);
-      expect(headers.get(BUILD_VERSION_HEADER), path).toBe(TEST_VERSION);
+      expect(headers.get(BUILD_VERSION_HEADER), path).toBe(core().version);
     }
   });
 

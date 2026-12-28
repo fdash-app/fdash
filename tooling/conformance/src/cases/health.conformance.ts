@@ -1,6 +1,6 @@
 import { HealthResponseSchema } from "@fdash-app/contracts";
 import { describe, expect, it } from "vitest";
-import { TEST_VERSION, useTestedCore } from "../harness/core.ts";
+import { useTestedCore } from "../harness/core.ts";
 
 describe("health", () => {
   const core = useTestedCore();
@@ -11,7 +11,7 @@ describe("health", () => {
     expect(response.headers.get("content-type")).toMatch(/^application\/json\b/);
     expect(HealthResponseSchema.strict().parse(await response.json())).toEqual({
       status: "ok",
-      version: TEST_VERSION,
+      version: core().version,
     });
   });
 
