@@ -103,21 +103,21 @@ describe("the texts of a screen", () => {
     texts.drawn(1, (act) => void done.push(act.do));
     // What the plugin only hears of the text is nothing the user did.
     texts.tell(1, { news: news(1) });
-    session.actInText({ view: 1, do: "goToEnd" });
+    session.actInText({ view: 1, do: "goToEnd" }, { id: "next" });
     expect(done).toEqual(["goToEnd"]);
     session.change("find", "a");
     session.change("find", "ab");
-    session.actInText({ view: 1, do: "findNext" });
+    session.actInText({ view: 1, do: "findNext" }, { id: "next" });
     session.change("find", "abc");
     await bench.settle();
     // A key that is held says it again, so nothing of it is kept.
-    session.actInText({ view: 1, do: "findPrevious" }, true);
+    session.actInText({ view: 1, do: "findPrevious" }, { id: "next", isHeld: true });
     // The news, "a", and "ab", which would have waited for the answer to "a".
     await update(2);
     expect(done).toEqual(["goToEnd"]);
     await update(3);
     expect(done).toEqual(["goToEnd", "findNext"]);
-    session.actInText({ view: 2, do: "findNext" });
+    session.actInText({ view: 2, do: "findNext" }, { id: "next" });
     expect(done).toHaveLength(2);
   });
 
@@ -130,5 +130,30 @@ describe("the texts of a screen", () => {
     await update(0, [{ do: "findNext" }]);
     const refused = said("answer").filter(({ error }) => error?.code === "VALIDATION_ERROR");
     expect(refused).toHaveLength(1);
+  });
+
+  it("do nothing of what the user meant for the file before of a viewer", async () => {
+    const { bench, session, texts, update } = await opened();
+    const done: string[] = [];
+    texts.drawn(1, (act) => void done.push(act.do));
+    const step = (answers: number, version: number, id: number) => {
+      const path = { rootId: "home", segments: [`${id}.txt`] };
+      bench.tell("s1", { update: { version, answers, calls: [{ id, name: "showing", path }] } });
+      return bench.settle();
+    };
+    // Enter after a text that was begun for the file before, which the plugin refuses.
+    session.change("find", "of a");
+    await step(0, 3, 1);
+    session.actInText({ view: 1, do: "findNext" }, { id: "find" });
+    // Pressed before the next file showed, and done only after it.
+    session.change("find", "of b");
+    session.actInText({ view: 1, do: "goToEnd" }, { id: "next" });
+    await step(0, 4, 2);
+    bench.tell("s1", { update: { version: 5, answers: 9 } });
+    await bench.settle();
+    expect(done).toEqual([]);
+    session.actInText({ view: 1, do: "findPrevious" }, { id: "find" });
+    expect(done).toEqual(["findPrevious"]);
+    await update(9);
   });
 });

@@ -1,6 +1,13 @@
 import type { ScreenKeyAct } from "@fdash-app/contracts";
 import { useUnitInRem } from "@fdash-app/ui-kit";
-import type { MovedBorders, ScreenClient, ScreenOption, ScreenView, UserAction } from "@fdash-app/web-core";
+import type {
+  ByKey,
+  MovedBorders,
+  ScreenClient,
+  ScreenOption,
+  ScreenView,
+  UserAction,
+} from "@fdash-app/web-core";
 import {
   arranged,
   elementOf,
@@ -97,16 +104,16 @@ export function ScreenDrawing(props: {
   /** The plugin has answered everything: a held key gets no further ahead of it than one step. */
   const canFollow = () => session()?.isSettled === true;
   /** Does something with a text, also while the plugin hears nothing. */
-  const actInText = (act: ScreenKeyAct, isHeld = false) => {
+  const actInText = (act: ScreenKeyAct, by: ByKey) => {
     const now = isAway ? undefined : session();
-    if (now !== undefined) now.actInText(act, isHeld);
+    if (now !== undefined) now.actInText(act, by);
     // What was typed counts only once the plugin has it.
     else if (view.drafts.size === 0) texts.of(act.view)?.tell({ tell: "act", act: { do: act.do } });
   };
   /** `seen`: the drawing the user pressed it in, when that is not the last one. */
   const say = ({ id, row, action, held, button }: Press, seen?: number) => {
     if (button.act !== undefined) {
-      actInText(button.act, held);
+      actInText(button.act, { id, isHeld: held, seen });
       return;
     }
     act(
@@ -156,7 +163,7 @@ export function ScreenDrawing(props: {
     },
     submit: ({ id, repeats, act: own }, held) => {
       if (own !== undefined) {
-        if (!held || repeatsHeld({ repeats })) actInText(own, held);
+        if (!held || repeatsHeld({ repeats })) actInText(own, { id, isHeld: held });
       } else if (!held) act({ type: "submit", id });
       else if (repeatsHeld({ repeats }) && canFollow()) act({ type: "submit", id, held });
     },

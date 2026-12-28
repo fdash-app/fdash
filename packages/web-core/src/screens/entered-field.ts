@@ -27,6 +27,8 @@ export class EnteredField {
     if (isForThese({ goneTo: this.#goneTo, place: this.#place, record: this.#record }, screen))
       this.next.record = recordOf.get(this.#place);
     const id = idAt.get(this.#place);
-    return id === undefined ? undefined : ({ type: "submit", id, seen: shownFile.isAfter(began) ? began : screen.version } as const);
+    return id === undefined
+      ? undefined
+      : ({ type: "submit", id, seen: shownFile.isAfter(began) ? began : screen.version } as const);
   }
 }

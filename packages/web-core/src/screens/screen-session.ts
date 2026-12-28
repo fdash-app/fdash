@@ -4,17 +4,18 @@ import { carriedView, type Left } from "./carried.ts";
 import { type ClosedPart, ClosedParts, closedBy } from "./closed-parts.ts";
 import { follows, kept, NOTHING_DESCRIBED, type ScreenDescription, withUpdate } from "./description.ts";
 import { unaskedDialogs } from "./dialogs.ts";
+import { doAhead } from "./do-ahead.ts";
 import type { DraftValue, ScreenCellPlace } from "./drafts.ts";
 import { EnteredField } from "./entered-field.ts";
 import { detailsPlaces } from "./field-places.ts";
 import { AskedFocus } from "./focus.ts";
-import { lostWith, Notices, notStored, type ScreenNews } from "./notices.ts";
+import { lostWith, Notices, type ScreenNews } from "./notices.ts";
 import type { Unnumbered } from "./outbox.ts";
-import { ScreenTexts } from "./screen-texts.ts";
+import { type ByKey, ScreenTexts } from "./screen-texts.ts";
 import { NOTHING_SHOWN, type ScreenView } from "./screen-view.ts";
 import { SessionBefore } from "./session-before.ts";
 import { ShownFile } from "./shown-file.ts";
-import { type Ahead, isThereStill, StepsAhead, shownIn, type TypedElsewhere, textOf } from "./steps-ahead.ts";
+import { StepsAhead, type TypedElsewhere } from "./steps-ahead.ts";
 import { structureProblem } from "./structure.ts";
 import { TablesTold } from "./tables-told.ts";
 import type { TypedAt } from "./typed-ahead.ts";
@@ -55,7 +56,7 @@ export class ScreenSession {
   /** Where a drawing asks whether a field gets the focus. */
   readonly askedFocus = new AskedFocus();
   /** Where a drawing of a text says how it is, and hears what to do. */
-  readonly texts = new ScreenTexts((message) => this.#say(message));
+  readonly texts = new ScreenTexts((message) => this.#say(message), this.shownFile);
   #isRepeating = false;
 
   /** `say` sends a message and answers its number. `carried`: the session as the window left it that had it before. */
@@ -255,12 +256,17 @@ export class ScreenSession {
     this.#changed();
   }
 
-  /** The user does something with a text, which the plugin need not hear of. What they did before may change that text or its search. */
-  actInText(act: ScreenKeyAct, isHeld = false): void {
+  /**
+   * The user does something with a text by the button or field `id`, which the plugin need not hear of. What they did before may change
+   * that text or its search. `seen`: as in `act`; what was for the file before of a viewer is not done in the next one.
+   */
+  actInText(act: ScreenKeyAct, { id, isHeld = false, seen = this.#view.screen.version }: ByKey): void {
+    const began = this.#texts.seenFor(id, seen);
     this.#before.isOver();
     this.askedFocus.acted();
     this.#step(false, () => {
-      this.texts.actOfUser(act, Math.max(this.#steppedAt, this.#texts.sendHeld()), isHeld);
+      const after = Math.max(this.#steppedAt, this.#texts.sendHeld());
+      this.texts.actOfUser({ act, after, seen: began }, isHeld);
     });
   }
 
@@ -354,23 +360,12 @@ export class ScreenSession {
     for (;;) {
       const next = this.#ahead.next(!this.#isUnderWay);
       if (next === undefined) return;
-      this.#doNow(next);
-    }
-  }
-
-  #doNow(next: Ahead): void {
-    if (next.kind === "step") next.run();
-    else if (next.kind === "text") {
-      if (isThereStill(next, this.#view.screen)) this.#texts.typeAt(this.#view.screen, next);
-      else this.#notices.note(notStored(next.element, String(next.value)));
-    } else {
-      const { screen } = this.#view;
-      const found = this.#ahead.placeOf(next, screen, this.#texts.drafts);
-      if (found !== undefined) {
-        this.#cameAlong.add(found.id, next, shownIn(screen, this.#texts.drafts, found.id));
-        this.#texts.typeInField(screen, found.id, found.draft.value, found.draft);
-      } else if (textOf(next) !== "")
-        this.#notices.note({ kind: "notStored", label: next.label, text: textOf(next) });
+      doAhead(next, this.#view.screen, {
+        ahead: this.#ahead,
+        texts: this.#texts,
+        cameAlong: this.#cameAlong,
+        note: (news) => this.#notices.note(news),
+      });
     }
   }
 

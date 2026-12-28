@@ -9,6 +9,7 @@ import type {
 import type { ScreenDescription } from "./description.ts";
 import { Latest } from "./latest.ts";
 import type { Unnumbered } from "./outbox.ts";
+import type { ShownFile } from "./shown-file.ts";
 
 /** How a view of a text is: what is told of it once something is seen, and why nothing more of it is read. */
 export interface TextNews {
@@ -42,10 +43,18 @@ interface Way {
   readonly end: (answer: TextAnswer) => void;
 }
 
-/** Something the user did, which waits until the plugin has answered the message `after`. */
+/** The button or field that the user did something with. `seen`: the drawing they did it in, when that is not the last one. */
+export interface ByKey {
+  readonly id: string;
+  readonly isHeld?: boolean | undefined;
+  readonly seen?: number | undefined;
+}
+
+/** Something the user did, which is for how the text is once the plugin has answered the message `after`. `seen`: the drawing it is of. */
 interface ByUser {
   readonly after: number;
   readonly act: ScreenKeyAct;
+  readonly seen: number;
 }
 
 const DONE: TextAnswer = { result: null };
@@ -59,6 +68,7 @@ const refused = async (code: ErrorBody["code"], message: string): Promise<TextAn
 /** The views of texts in a screen, by their numbers: what the plugin does with them, and what it is told of them. */
 export class ScreenTexts {
   readonly #say: (message: Unnumbered) => number;
+  readonly #shownFile: ShownFile;
   readonly #news = new Latest<TextNews>();
   readonly #told = new Map<string, string>();
   readonly #hands = new Map<number, TextHand>();
@@ -68,8 +78,9 @@ export class ScreenTexts {
   #answers = 0;
   #elements: ScreenDescription["elements"] = new Map();
 
-  constructor(say: (message: Unnumbered) => number) {
+  constructor(say: (message: Unnumbered) => number, shownFile: ShownFile) {
     this.#say = say;
+    this.#shownFile = shownFile;
   }
 
   /** Tells the plugin how a view is now, when that is another way than before. */
@@ -92,7 +103,7 @@ export class ScreenTexts {
     for (const { view, end } of this.#ways) if (this.#elementOf(view) === undefined) end(LEFT);
     const due = this.#byUser;
     this.#byUser = [];
-    for (const { act, after } of due) this.actOfUser(act, after);
+    for (const one of due) this.actOfUser(one);
     for (const [key, news] of this.#news.answered(answers)) this.#send(key, news);
   }
 
@@ -150,13 +161,14 @@ export class ScreenTexts {
     });
   }
 
-  /** The user does something with a view, which is for how the text is once the plugin has answered the message `after`. A held key waits for nothing. */
-  actOfUser(act: ScreenKeyAct, after: number, isHeld = false): void {
+  /** The user does something with a view. A held key waits for nothing. */
+  actOfUser(one: ByUser, isHeld = false): void {
+    const { act, after } = one;
     if (after > this.#answers) {
-      if (!isHeld) this.#byUser = [...this.#byUser, { act, after }];
+      if (!isHeld) this.#byUser = [...this.#byUser, one];
     }
-    // A text that is gone meanwhile needs nothing any more.
-    else void this.act(act.view, { do: act.do });
+    // What was for the file before is not for this one, and a text that is gone meanwhile needs nothing any more.
+    else if (!this.#shownFile.isAfter(one.seen)) void this.act(act.view, { do: act.do });
   }
 
   #elementOf(view: number): ScreenElementOf<"textView"> | undefined {
