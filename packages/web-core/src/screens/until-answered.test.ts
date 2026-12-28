@@ -80,6 +80,16 @@ describe("a border whose place the plugin keeps", () => {
     ]);
   });
 
+  it.each([
+    ["when they stand", (session: ScreenSession) => session.bordersStand()],
+    ["before a press", (session: ScreenSession) => session.act({ type: "press", id: "go" })],
+  ])("moved by keys after others, is told after them %s", (_, go) => {
+    const { session, said } = opened();
+    for (const [at, id] of ["one", "two", "three"].entries()) session.moveBorder(id, 10 + at);
+    go(session);
+    expect(said.flatMap((one) => (one.type === "change" ? [one.id] : []))).toEqual(["one", "two", "three"]);
+  });
+
   it("moved by keys, waits on while a table asks for its rows, which nobody did", () => {
     const { session, said } = opened();
     const table: ScreenElement = {

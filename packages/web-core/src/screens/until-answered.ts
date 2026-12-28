@@ -72,11 +72,10 @@ export class UntilAnswered {
   }
 
   sayHeld(say: (message: Unnumbered) => number): void {
-    for (const one of this.#told) {
-      if (!one.isHeld) continue;
-      one.isHeld = false;
-      one.n = say({ type: "change", id: one.id, seen: one.seen, value: one.place });
-    }
+    const held = this.#told.filter(({ isHeld }) => isHeld);
+    // All at first: whoever says something may ask for what is held before it.
+    for (const one of held) one.isHeld = false;
+    for (const one of held) one.n = say({ type: "change", id: one.id, seen: one.seen, value: one.place });
   }
 
   answered(answers: number, { elements }: ScreenDescription): void {
