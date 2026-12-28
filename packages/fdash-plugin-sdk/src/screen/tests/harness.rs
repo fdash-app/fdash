@@ -149,7 +149,7 @@ fn a_test_answers_for_fdash() {
     screen.open_card("Which one stays?", "k");
     assert_eq!(screen.element("cards", "")["items"][0]["selected"], true);
     screen.dismiss("");
-    assert_eq!(screen.element("split", "")["details"]["open"], Value::Null);
+    assert_eq!(screen.element("details", "")["open"], Value::Null);
 }
 
 #[test]

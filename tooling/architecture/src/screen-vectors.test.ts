@@ -176,11 +176,16 @@ function act(
 }
 
 const WIDE = "80";
+/** The unit in rem, that of a mouse. */
+const UNIT = 1.375;
 
 function check(step: Step, { view, askedFocus }: ScreenSession, said: readonly ScreenMessage[]): void {
   const { what } = step;
   const { screen, drafts, tables } = view;
-  const frontAt = (width: string) => frontOf(screen, { widthInRem: Number(width), folded: view.folded });
+  const at = (width: string) => {
+    const stands = standing(screen, { rem: Number(width), unit: UNIT }).screen;
+    return { stands, front: frontOf(stands, { widthInRem: Number(width), folded: view.folded }) };
+  };
   if (step.says !== undefined) expect(said, what).toEqual(step.says);
   for (const [id, value] of Object.entries(step.shows ?? {})) {
     const element = screen.elements.get(id);
@@ -210,7 +215,7 @@ function check(step: Step, { view, askedFocus }: ScreenSession, said: readonly S
   if (step.dialog !== undefined) expect(arranged(screen).dialog ?? null, what).toBe(step.dialog);
   if (step.unasked !== undefined) expect([...view.unasked], what).toEqual(step.unasked);
   if (step.arranged !== undefined)
-    expect({ ...arranged(screen), primary: frontAt(WIDE).primary }, what).toEqual({
+    expect({ ...arranged(screen), primary: at(WIDE).front.primary }, what).toEqual({
       top: [],
       bottom: [],
       covering: [],
@@ -218,19 +223,20 @@ function check(step: Step, { view, askedFocus }: ScreenSession, said: readonly S
     });
   const { enter, numbered, keysIn = {} } = step;
   for (const [width, keys] of [[WIDE, { enter, numbered }] as const, ...Object.entries(keysIn)]) {
-    const front = frontAt(width);
+    const { stands, front } = at(width);
     for (const [id, button] of Object.entries(keys.enter ?? {}))
-      expect(buttonOfEnter(screen, id, front) ?? null, `${what}: Enter at ${width}`).toBe(button);
+      expect(buttonOfEnter(stands, id, front) ?? null, `${what}: Enter at ${width}`).toBe(button);
     if (keys.numbered !== undefined) expect(front.numbered ?? null, what).toBe(keys.numbered);
     if ("primary" in keys) expect(front.primary ?? null, `${what}: main at ${width}`).toBe(keys.primary);
   }
   for (const [width, covered] of Object.entries(step.covered ?? {}))
-    expect(isCovered(screen, Number(width)), what).toBe(covered);
+    expect(isCovered(at(width).stands, Number(width)), `${what}: covered at ${width}`).toBe(covered);
   for (const [width, { id, ...parts }] of Object.entries(step.footer ?? {}))
     expect(footerParts(screen, id, Number(width)), what).toMatchObject(parts);
   for (const [width, shortcuts] of Object.entries({ [WIDE]: step.shortcuts ?? {}, ...step.shortcutsIn }))
     for (const [name, does] of Object.entries(shortcuts)) {
-      const place = { screen, front: frontAt(width), screenId: "", keymap: buildKeymap({}) };
+      const { stands, front } = at(width);
+      const place = { screen: stands, front, screenId: "", keymap: buildKeymap({}) };
       expect(shortcutAct(place, name) ?? null, `${what}: ${name} at ${width}`).toEqual(does);
     }
   if (step.focus !== undefined) expect(askedFocus.field ?? null, what).toBe(step.focus);

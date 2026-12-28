@@ -47,7 +47,7 @@ const ELEMENTS: readonly ScreenElement[] = [
   { type: "screen", id: "root", children: ["next", "find", "row"] },
   { type: "button", id: "next", label: "Next" },
   { type: "textField", id: "find", label: "Find", value: "" },
-  { type: "toolbar", id: "row", children: ["word", "go"] },
+  { type: "bar", id: "row", children: ["word", "go"] },
   { type: "textField", id: "word", label: "Word", value: "" },
   { type: "button", id: "go", label: "Go" },
 ];

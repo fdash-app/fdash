@@ -2,7 +2,7 @@
   "about": "Enter, the main button, the cards of the digits and shortcuts choose only among what is drawn and not covered. What is not drawn, as in closed details of a narrow tab or in a folded section, is passed over; what is covered does nothing. The widths are in rem.",
   "steps": [
     {
-      "what": "open details cover the main button beside them and the footer in a narrow tab",
+      "what": "open details cover the main button beside them and the bar at the end in a narrow tab",
       "update": {
         "version": 1,
         "answers": 0,
@@ -61,25 +61,32 @@
             ]
           },
           {
-            "type": "footer",
+            "type": "bar",
             "id": "foot",
             "children": ["save"]
           },
           {
-            "type": "split",
-            "id": "split",
-            "main": ["kinds", "go"],
-            "details": {
-              "record": "a",
-              "title": "A",
-              "children": ["word"],
-              "open": true
-            }
+            "type": "column",
+            "id": "main",
+            "children": ["kinds", "go"]
+          },
+          {
+            "type": "details",
+            "id": "details",
+            "record": "a",
+            "title": "A",
+            "children": ["word"],
+            "open": true
+          },
+          {
+            "type": "row",
+            "id": "row",
+            "children": ["main", "details"]
           },
           {
             "type": "screen",
             "id": "root",
-            "children": ["split", "foot"]
+            "children": ["row", "foot"]
           }
         ]
       },
@@ -88,7 +95,7 @@
       },
       "numbered": "kinds",
       "keysIn": {
-        "40": {
+        "30": {
           "enter": {
             "word": null
           },
@@ -101,7 +108,7 @@
       }
     },
     {
-      "what": "an Enter goes no further than a main button that is covered, and the main button is one that shows",
+      "what": "they cover the whole screen there, also what stands above their row; an Enter goes no further than a main button that is covered",
       "update": {
         "version": 2,
         "answers": 0,
@@ -109,16 +116,16 @@
           {
             "type": "screen",
             "id": "root",
-            "children": ["top", "split"]
+            "children": ["top", "row"]
           }
         ]
       },
       "keysIn": {
-        "40": {
+        "30": {
           "enter": {
             "word": null
           },
-          "primary": "top"
+          "primary": null
         },
         "80": {
           "enter": {
@@ -135,19 +142,21 @@
         "answers": 0,
         "elements": [
           {
-            "type": "split",
-            "id": "split",
-            "main": ["word", "kinds"],
-            "details": {
-              "record": "a",
-              "title": "A",
-              "children": ["apply", "found"]
-            }
+            "type": "column",
+            "id": "main",
+            "children": ["word", "kinds"]
+          },
+          {
+            "type": "details",
+            "id": "details",
+            "record": "a",
+            "title": "A",
+            "children": ["apply", "found"]
           },
           {
             "type": "screen",
             "id": "root",
-            "children": ["split", "foot"]
+            "children": ["row", "foot"]
           }
         ]
       },
@@ -156,7 +165,7 @@
       },
       "numbered": "found",
       "keysIn": {
-        "40": {
+        "30": {
           "enter": {
             "word": "save"
           },
@@ -302,7 +311,7 @@
         "word": "fast"
       },
       "keysIn": {
-        "40": {
+        "30": {
           "enter": {
             "word": "top"
           },

@@ -134,13 +134,16 @@ const SONGS: ScreenElement = {
 const SONG_ROWS: readonly ScreenRow[] = ["a", "b"].map((key) => ({ key, cells: [key] }));
 /** The details of a song, with its title to type in. */
 const details = (key: string, value: string): ScreenElement[] => [
-  { type: "textField", id: `split.details${key}.0`, label: "Title", value },
+  { type: "textField", id: `row.details${key}.0`, label: "Title", value },
   {
-    type: "split",
-    id: "split",
-    main: ["songs"],
-    details: { open: true, record: key, title: key, children: [`split.details${key}.0`] },
+    type: "details",
+    id: "details",
+    open: true,
+    record: key,
+    title: key,
+    children: [`row.details${key}.0`],
   },
+  { type: "row", id: "row", children: ["songs", "details"] },
 ];
 
 describe("a described screen", () => {
@@ -154,7 +157,7 @@ describe("a described screen", () => {
   });
 
   it("keeps the focus in a field of the details, with the letters typed before the next record was there", () => {
-    const { said, session, update } = show(SONGS, ...details("a", "First"), root("split"));
+    const { said, session, update } = show(SONGS, ...details("a", "First"), root("row"));
     update([], SONG_ROWS);
     const title = screen.getByRole<HTMLInputElement>("textbox", { name: "Title" });
     act(() => session.cursorTo("songs", 1));
@@ -167,11 +170,11 @@ describe("a described screen", () => {
     expect(screen.getByRole("textbox", { name: "Title" })).toBe(title);
     expect(title.ownerDocument.activeElement).toBe(title);
     expect([title.value, title.selectionStart]).toEqual(["S-econd", 2]);
-    expect(said.at(-1)).toMatchObject({ type: "change", id: "split.detailsb.0", value: "S-econd" });
+    expect(said.at(-1)).toMatchObject({ type: "change", id: "row.detailsb.0", value: "S-econd" });
   });
 
   it("keeps all of a field selected for the next record, before the browser has told of the selection", () => {
-    const { update } = show(SONGS, ...details("a", "First"), root("split"));
+    const { update } = show(SONGS, ...details("a", "First"), root("row"));
     update([], SONG_ROWS);
     const title = screen.getByRole<HTMLInputElement>("textbox", { name: "Title" });
     title.focus();
@@ -185,7 +188,7 @@ describe("a described screen", () => {
   });
 
   it("leaves what an undo brought back in the field of the next record", () => {
-    const { session, update } = show(SONGS, ...details("a", "First"), root("split"));
+    const { session, update } = show(SONGS, ...details("a", "First"), root("row"));
     update([], SONG_ROWS);
     const title = screen.getByRole<HTMLInputElement>("textbox", { name: "Title" });
     const type = (from: number, value: string, selectionStart: number, selectionEnd: number) => {
@@ -548,19 +551,19 @@ describe("a described screen", () => {
     });
     const enter = (name: string, more: object = {}) =>
       fireEvent.keyDown(screen.getByRole("textbox", { name }), { code: "Enter", key: "Enter", ...more });
-    const split = (inside: string[], ...beside: string[]): ScreenElement => ({
-      type: "split",
-      id: "split",
-      main: beside,
-      details: { record: "a", title: "Alien", children: inside, open: true },
-    });
-    const FOOTER: ScreenElement = { type: "footer", id: "foot", children: ["Save"] };
+    const withDetails = (inside: string[], ...beside: string[]): ScreenElement[] => [
+      { type: "column", id: "list", children: beside },
+      { type: "details", id: "about", record: "a", title: "Alien", children: inside, open: true },
+      { type: "row", id: "row", children: ["list", "about"] },
+    ];
+    const BAR: ScreenElement = { type: "bar", id: "end", children: ["Save"] };
 
     it("nothing that open details of a narrow tab cover", () => {
       const { said, inWidth } = show(
-        ...[field("Note"), main("Go"), main("Save"), split(["Note"], "Go"), FOOTER],
-        root("split", "foot"),
+        ...[field("Note"), main("Go"), main("Save"), ...withDetails(["Note"], "Go"), BAR],
+        root("row", "end"),
       );
+      inWidth(20);
       enter("Note");
       enter("Note", { ctrlKey: true });
       expect(said).toEqual([]);
@@ -571,10 +574,11 @@ describe("a described screen", () => {
 
     it("what shows, where a narrow tab does not show the details", () => {
       const { said, inWidth } = show(
-        ...[field("Name"), cards("Kinds"), main("Apply"), cards("Found"), main("Save"), FOOTER],
-        split(["Apply", "Found"], "Name", "Kinds"),
-        root("split", "foot"),
+        ...[field("Name"), cards("Kinds"), main("Apply"), cards("Found"), main("Save"), BAR],
+        ...withDetails(["Apply", "Found"], "Name", "Kinds"),
+        root("row", "end"),
       );
+      inWidth(20);
       const { Name, ...at } = { Name: "Name", code: "Digit1", key: "1" };
       fireEvent.click(screen.getByRole("button", { name: "Back" }));
       enter(Name);
@@ -795,15 +799,12 @@ describe("a described screen", () => {
     const parts = (more: { readonly open?: true }): ScreenElement[] => [
       field("Find"),
       table,
-      {
-        type: "split",
-        id: "split",
-        main: ["songs"],
-        details: { ...more, record: "1", title: "One", children: ["Find"] },
-      },
-      root("split"),
+      { type: "details", id: "about", ...more, record: "1", title: "One", children: ["Find"] },
+      { type: "row", id: "row", children: ["songs", "about"] },
+      root("row"),
     ];
-    const { session, update } = show(...parts({}));
+    const { session, update, inWidth } = show(...parts({}));
+    inWidth(20);
     expect(screen.queryByRole("textbox", { name: "Find" })).toBeNull();
     act(() => void session.focus("find"));
     update(parts({ open: true }));

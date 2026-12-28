@@ -20,23 +20,23 @@
           { "type": "button", "id": "go", "label": "Go", "style": "primary" },
           { "type": "text", "id": "note", "text": "Nothing is written yet", "style": "quiet" },
           { "type": "text", "id": "sum", "text": "3 rows" },
-          { "type": "footer", "id": "f", "children": ["sum", "note", "go"] },
+          { "type": "bar", "id": "f", "children": ["sum", "note", "go"] },
+          { "type": "column", "id": "s.c", "children": ["c1", "t"] },
           {
-            "type": "split",
-            "id": "s",
-            "details": { "record": "\"one\"", "title": "One", "open": true, "children": ["c2", "save"] },
-            "main": ["c1", "t"]
+            "type": "details",
+            "id": "s.d",
+            "record": "\"one\"",
+            "title": "One",
+            "open": true,
+            "children": ["c2", "save"]
           },
+          { "type": "row", "id": "s", "children": ["s.c", "s.d"] },
           { "type": "cards", "id": "c2", "label": "Found", "items": [{ "key": "b", "title": "B" }] },
           { "type": "button", "id": "save", "label": "Save", "style": "primary" },
           { "type": "screen", "id": "root", "children": ["undo", "s", "f"] }
         ]
       },
-      "covered": { "63": true, "64": false },
-      "footer": {
-        "33": { "id": "f", "texts": ["sum"], "buttons": ["go"] },
-        "34": { "id": "f", "texts": ["sum", "note"], "buttons": ["go"] }
-      },
+      "covered": { "32": true, "33": false },
       "numbered": "c2",
       "shortcuts": {
         "undo": { "do": "press", "id": "undo" },
@@ -49,16 +49,9 @@
       "update": {
         "version": 2,
         "answers": 0,
-        "elements": [
-          {
-            "type": "split",
-            "id": "s",
-            "details": { "record": "\"one\"", "title": "One", "children": [] },
-            "main": ["c1", "t"]
-          }
-        ]
+        "elements": [{ "type": "details", "id": "s.d", "record": "\"one\"", "title": "One", "children": [] }]
       },
-      "covered": { "63": false },
+      "covered": { "32": false },
       "numbered": "c1",
       "shortcuts": { "undo": { "do": "press", "id": "undo" }, "done": { "do": "press", "id": "go" } }
     },

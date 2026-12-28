@@ -93,54 +93,53 @@ function songs(isAsync = false, isNoteEntered: false | "stays" | "goes on" = fal
     const open = all.filter(({ isDone }) => !isDone);
     const song = open.find(({ id }) => id === current) ?? open[0];
     return [
-      ui.split(
-        [
-          ui.table("Songs", open, {
-            rowKey: ({ id }) => id,
-            onCursor: async ({ id }) => {
-              if (isAsync) await new Promise<void>((resolve) => after(400, resolve));
-              go(id);
-            },
-            columns: [{ title: "Id", value: ({ id }) => id }],
-          }),
-        ],
-        song && {
-          key: song.id,
-          title: song.id,
-          onClose: () => undefined,
-          parts: [
-            song.artist !== undefined &&
-              ui.section("Artist", [
+      ui.row([
+        ui.table("Songs", open, {
+          rowKey: ({ id }) => id,
+          onCursor: async ({ id }) => {
+            if (isAsync) await new Promise<void>((resolve) => after(400, resolve));
+            go(id);
+          },
+          columns: [{ title: "Id", value: ({ id }) => id }],
+        }),
+        song &&
+          ui.details(
+            song.id,
+            [
+              song.artist !== undefined &&
+                ui.section("Artist", [
+                  ui
+                    .textField("Name")
+                    .value(song.artist)
+                    .onChange((typed) => void Object.assign(song, { artist: typed })),
+                ]),
+              ui.section("Album", [
                 ui
                   .textField("Name")
-                  .value(song.artist)
-                  .onChange((typed) => void Object.assign(song, { artist: typed })),
+                  .value(song.album)
+                  .onChange((typed) => void Object.assign(song, { album: typed })),
               ]),
-            ui.section("Album", [
               ui
-                .textField("Name")
-                .value(song.album)
-                .onChange((typed) => void Object.assign(song, { album: typed })),
-            ]),
-            ui
-              .textField("Note", {
-                ...(isNoteEntered === false
-                  ? {}
-                  : {
-                      onSubmit: () => {
-                        if (isNoteEntered === "goes on") next(song);
-                      },
-                    }),
-              })
-              .value(song.note)
-              .onChange((typed) => void Object.assign(song, { note: typed })),
-            ui
-              .textField("Mood")
-              .value(song.mood)
-              .onChange((typed) => void Object.assign(song, { mood: typed })),
-          ],
-        },
-      ),
+                .textField("Note", {
+                  ...(isNoteEntered === false
+                    ? {}
+                    : {
+                        onSubmit: () => {
+                          if (isNoteEntered === "goes on") next(song);
+                        },
+                      }),
+                })
+                .value(song.note)
+                .onChange((typed) => void Object.assign(song, { note: typed })),
+              ui
+                .textField("Mood")
+                .value(song.mood)
+                .onChange((typed) => void Object.assign(song, { mood: typed })),
+            ],
+            () => undefined,
+            { of: song.id },
+          ),
+      ]),
       ui.button("Done", () => void Object.assign(song ?? {}, { isDone: true })),
       ui.button("Next", () => next(song)),
       ui.button("Count", () => undefined),

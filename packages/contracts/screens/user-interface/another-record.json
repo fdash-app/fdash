@@ -10,7 +10,7 @@
         "elements": [
           {
             "type": "table",
-            "id": "0.main.0",
+            "id": "0.0",
             "label": "Films",
             "columns": [
               {
@@ -32,27 +32,29 @@
           },
           {
             "type": "textField",
-            "id": "0.details\"a\".0",
+            "id": "0.1.details\"a\".0",
             "label": "Title",
             "value": "Film a"
           },
           {
             "type": "textField",
-            "id": "0.details\"a\".1",
+            "id": "0.1.details\"a\".1",
             "label": "Year",
             "value": "1986",
             "kind": "number"
           },
           {
-            "type": "split",
+            "type": "details",
+            "id": "0.1",
+            "record": "\"a\"",
+            "title": "Film",
+            "children": ["0.1.details\"a\".0", "0.1.details\"a\".1"],
+            "open": true
+          },
+          {
+            "type": "row",
             "id": "0",
-            "main": ["0.main.0"],
-            "details": {
-              "record": "\"a\"",
-              "title": "Film",
-              "children": ["0.details\"a\".0", "0.details\"a\".1"],
-              "open": true
-            }
+            "children": ["0.0", "0.1"]
           },
           {
             "type": "screen",
@@ -62,7 +64,7 @@
         ],
         "rows": [
           {
-            "table": "0.main.0",
+            "table": "0.0",
             "from": 0,
             "rows": [
               {
@@ -86,13 +88,13 @@
       "what": "typed",
       "user": {
         "do": "change",
-        "id": "0.details\"a\".0",
+        "id": "0.1.details\"a\".0",
         "value": "Aliens"
       },
       "says": [
         {
           "type": "change",
-          "id": "0.details\"a\".0",
+          "id": "0.1.details\"a\".0",
           "seen": 1,
           "value": "Aliens",
           "n": 1
@@ -103,7 +105,7 @@
       "what": "typed on, held back",
       "user": {
         "do": "change",
-        "id": "0.details\"a\".0",
+        "id": "0.1.details\"a\".0",
         "value": "Aliens 2"
       },
       "says": []
@@ -112,12 +114,12 @@
       "what": "no number, which the plugin does not hear of",
       "user": {
         "do": "change",
-        "id": "0.details\"a\".1",
+        "id": "0.1.details\"a\".1",
         "value": "19x"
       },
       "says": [],
       "problems": {
-        "0.details\"a\".1": {
+        "0.1.details\"a\".1": {
           "kind": "number"
         }
       }
@@ -126,20 +128,20 @@
       "what": "to the next film: what was held goes first",
       "user": {
         "do": "cursorTo",
-        "table": "0.main.0",
+        "table": "0.0",
         "at": 1
       },
       "says": [
         {
           "type": "change",
-          "id": "0.details\"a\".0",
+          "id": "0.1.details\"a\".0",
           "seen": 1,
           "value": "Aliens 2",
           "n": 2
         },
         {
           "type": "cursor",
-          "id": "0.main.0",
+          "id": "0.0",
           "seen": 1,
           "row": "b",
           "n": 3
@@ -150,7 +152,7 @@
       "what": "typed before the details of the next film are there: it shows, and waits",
       "user": {
         "do": "change",
-        "id": "0.details\"a\".0",
+        "id": "0.1.details\"a\".0",
         "value": "Brazil",
         "at": {
           "from": 0,
@@ -159,7 +161,7 @@
       },
       "says": [],
       "shows": {
-        "0.details\"a\".0": "Brazil"
+        "0.1.details\"a\".0": "Brazil"
       }
     },
     {
@@ -170,7 +172,7 @@
         "elements": [
           {
             "type": "textField",
-            "id": "0.details\"a\".0",
+            "id": "0.1.details\"a\".0",
             "label": "Title",
             "value": "Aliens"
           }
@@ -178,14 +180,14 @@
       },
       "says": [],
       "shows": {
-        "0.details\"a\".0": "Brazil"
+        "0.1.details\"a\".0": "Brazil"
       }
     },
     {
       "what": "typed on at its end",
       "user": {
         "do": "change",
-        "id": "0.details\"a\".0",
+        "id": "0.1.details\"a\".0",
         "value": "Brazil 2",
         "at": {
           "from": 6,
@@ -194,7 +196,7 @@
       },
       "says": [],
       "shows": {
-        "0.details\"a\".0": "Brazil 2"
+        "0.1.details\"a\".0": "Brazil 2"
       }
     },
     {
@@ -205,7 +207,7 @@
         "elements": [
           {
             "type": "table",
-            "id": "0.main.0",
+            "id": "0.0",
             "label": "Films",
             "columns": [
               {
@@ -227,43 +229,40 @@
           },
           {
             "type": "textField",
-            "id": "0.details\"b\".0",
+            "id": "0.1.details\"b\".0",
             "label": "Title",
             "value": "Film b"
           },
           {
             "type": "textField",
-            "id": "0.details\"b\".1",
+            "id": "0.1.details\"b\".1",
             "label": "Year",
             "value": "1986",
             "kind": "number"
           },
           {
-            "type": "split",
-            "id": "0",
-            "main": ["0.main.0"],
-            "details": {
-              "record": "\"b\"",
-              "title": "Film",
-              "children": ["0.details\"b\".0", "0.details\"b\".1"],
-              "open": true
-            }
+            "type": "details",
+            "id": "0.1",
+            "record": "\"b\"",
+            "title": "Film",
+            "children": ["0.1.details\"b\".0", "0.1.details\"b\".1"],
+            "open": true
           }
         ],
-        "removed": ["0.details\"a\".0", "0.details\"a\".1"]
+        "removed": ["0.1.details\"a\".0", "0.1.details\"a\".1"]
       },
       "says": [
         {
           "type": "change",
-          "id": "0.details\"b\".0",
+          "id": "0.1.details\"b\".0",
           "seen": 3,
           "value": "Brazil 2",
           "n": 4
         }
       ],
       "shows": {
-        "0.details\"b\".0": "Brazil 2",
-        "0.details\"b\".1": "1986"
+        "0.1.details\"b\".0": "Brazil 2",
+        "0.1.details\"b\".1": "1986"
       },
       "problems": {},
       "notices": [
@@ -282,12 +281,12 @@
       "what": "typed for it",
       "user": {
         "do": "change",
-        "id": "0.details\"b\".0",
+        "id": "0.1.details\"b\".0",
         "value": "Brazil 3"
       },
       "says": [],
       "shows": {
-        "0.details\"b\".0": "Brazil 3"
+        "0.1.details\"b\".0": "Brazil 3"
       }
     },
     {
@@ -298,34 +297,31 @@
         "elements": [
           {
             "type": "textField",
-            "id": "0.details\"c\".0",
+            "id": "0.1.details\"c\".0",
             "label": "Title",
             "value": "Film c"
           },
           {
             "type": "textField",
-            "id": "0.details\"c\".1",
+            "id": "0.1.details\"c\".1",
             "label": "Year",
             "value": "1986",
             "kind": "number"
           },
           {
-            "type": "split",
-            "id": "0",
-            "main": ["0.main.0"],
-            "details": {
-              "record": "\"c\"",
-              "title": "Film",
-              "children": ["0.details\"c\".0", "0.details\"c\".1"],
-              "open": true
-            }
+            "type": "details",
+            "id": "0.1",
+            "record": "\"c\"",
+            "title": "Film",
+            "children": ["0.1.details\"c\".0", "0.1.details\"c\".1"],
+            "open": true
           }
         ],
-        "removed": ["0.details\"b\".0", "0.details\"b\".1"]
+        "removed": ["0.1.details\"b\".0", "0.1.details\"b\".1"]
       },
       "says": [],
       "shows": {
-        "0.details\"c\".0": "Film c"
+        "0.1.details\"c\".0": "Film c"
       },
       "notices": [
         {

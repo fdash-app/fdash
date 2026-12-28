@@ -19,15 +19,22 @@
             "text": "Details"
           },
           {
-            "type": "split",
+            "type": "column",
+            "id": "0.0",
+            "children": ["1"]
+          },
+          {
+            "type": "details",
+            "id": "0.1",
+            "record": "a",
+            "title": "A",
+            "children": ["2"],
+            "open": true
+          },
+          {
+            "type": "row",
             "id": "0",
-            "main": ["1"],
-            "details": {
-              "record": "a",
-              "title": "A",
-              "children": ["2"],
-              "open": true
-            }
+            "children": ["0.0", "0.1"]
           },
           {
             "type": "screen",
@@ -37,7 +44,7 @@
         ]
       },
       "covered": {
-        "40": true,
+        "30": true,
         "80": false
       }
     },
@@ -47,19 +54,19 @@
         "do": "act",
         "action": {
           "type": "dismiss",
-          "id": "0"
+          "id": "0.1"
         }
       },
       "says": [
         {
           "type": "dismiss",
-          "id": "0",
+          "id": "0.1",
           "seen": 1,
           "n": 1
         }
       ],
       "covered": {
-        "40": false
+        "30": false
       }
     },
     {
@@ -69,20 +76,17 @@
         "answers": 1,
         "elements": [
           {
-            "type": "split",
-            "id": "0",
-            "main": ["1"],
-            "details": {
-              "record": "a",
-              "title": "Still A",
-              "children": ["2"],
-              "open": true
-            }
+            "type": "details",
+            "id": "0.1",
+            "record": "a",
+            "title": "Still A",
+            "children": ["2"],
+            "open": true
           }
         ]
       },
       "covered": {
-        "40": false
+        "30": false
       }
     },
     {
@@ -95,7 +99,7 @@
         }
       },
       "covered": {
-        "40": false
+        "30": false
       }
     },
     {
@@ -105,7 +109,7 @@
         "answers": 2
       },
       "covered": {
-        "40": true
+        "30": true
       }
     },
     {
@@ -114,11 +118,11 @@
         "do": "act",
         "action": {
           "type": "dismiss",
-          "id": "0"
+          "id": "0.1"
         }
       },
       "covered": {
-        "40": false
+        "30": false
       }
     },
     {
@@ -128,20 +132,17 @@
         "answers": 3,
         "elements": [
           {
-            "type": "split",
-            "id": "0",
-            "main": ["1"],
-            "details": {
-              "record": "b",
-              "title": "B",
-              "children": ["2"],
-              "open": true
-            }
+            "type": "details",
+            "id": "0.1",
+            "record": "b",
+            "title": "B",
+            "children": ["2"],
+            "open": true
           }
         ]
       },
       "covered": {
-        "40": true
+        "30": true
       }
     },
     {
@@ -150,11 +151,11 @@
         "do": "act",
         "action": {
           "type": "dismiss",
-          "id": "0"
+          "id": "0.1"
         }
       },
       "covered": {
-        "40": false
+        "30": false
       }
     },
     {
@@ -164,19 +165,16 @@
         "answers": 4,
         "elements": [
           {
-            "type": "split",
-            "id": "0",
-            "main": ["1"],
-            "details": {
-              "record": "b",
-              "title": "B",
-              "children": ["2"]
-            }
+            "type": "details",
+            "id": "0.1",
+            "record": "b",
+            "title": "B",
+            "children": ["2"]
           }
         ]
       },
       "covered": {
-        "40": false
+        "30": false
       }
     },
     {
@@ -186,20 +184,17 @@
         "answers": 4,
         "elements": [
           {
-            "type": "split",
-            "id": "0",
-            "main": ["1"],
-            "details": {
-              "record": "b",
-              "title": "B",
-              "children": ["2"],
-              "open": true
-            }
+            "type": "details",
+            "id": "0.1",
+            "record": "b",
+            "title": "B",
+            "children": ["2"],
+            "open": true
           }
         ]
       },
       "covered": {
-        "40": true
+        "30": true
       }
     },
     {
@@ -209,15 +204,12 @@
         "answers": 4,
         "elements": [
           {
-            "type": "split",
-            "id": "0",
-            "main": ["1"],
-            "details": {
-              "record": "same",
-              "title": "C",
-              "children": ["2"],
-              "open": true
-            }
+            "type": "details",
+            "id": "0.1",
+            "record": "same",
+            "title": "C",
+            "children": ["2"],
+            "open": true
           },
           {
             "type": "dialog",
@@ -234,7 +226,7 @@
       },
       "dialog": "same",
       "covered": {
-        "40": true
+        "30": true
       }
     },
     {
@@ -248,7 +240,7 @@
       },
       "dialog": null,
       "covered": {
-        "40": true
+        "30": true
       }
     },
     {
@@ -257,12 +249,12 @@
         "do": "act",
         "action": {
           "type": "dismiss",
-          "id": "0"
+          "id": "0.1"
         }
       },
       "dialog": null,
       "covered": {
-        "40": false
+        "30": false
       }
     },
     {
@@ -271,17 +263,6 @@
         "version": 8,
         "answers": 6,
         "elements": [
-          {
-            "type": "split",
-            "id": "0",
-            "main": ["1"],
-            "details": {
-              "record": "same",
-              "title": "C",
-              "children": ["2"],
-              "open": true
-            }
-          },
           {
             "type": "dialog",
             "id": "same",
@@ -297,7 +278,7 @@
       },
       "dialog": null,
       "covered": {
-        "40": false
+        "30": false
       }
     }
   ]

@@ -43,7 +43,7 @@
               "disabled": true
             },
             {
-              "type": "toolbar",
+              "type": "bar",
               "id": "0",
               "children": [
                 "0.0",

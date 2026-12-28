@@ -21,7 +21,7 @@ export const shortcuts = screen(({ focus }) => {
         ui
           .textField("Find", { key: "find", shortcut: "find", onSubmit: goBy(1), repeats: true })
           .bind(wanted),
-      ui.toolbar([
+      ui.bar([
         ui.button("Next", goBy(1), { shortcut: "next", disabled: place >= 3 }),
         ui.button("Back", goBy(-1), { shortcut: "undo", disabled: place <= 1 }),
         ui.button(

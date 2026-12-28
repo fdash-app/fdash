@@ -1,6 +1,6 @@
 //! A long list to review: how much there is of each kind, details beside the list, the main button always in sight.
 use fdash_plugin_sdk::screen::{
-    Area, Card, Choice, Cx, FilePath, InBar, Result, Screen, State, Tone, Work,
+    Area, Card, Choice, Cx, FilePath, InBar, Result, Row, Screen, State, Tone, Work,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::json;
@@ -42,7 +42,23 @@ impl Shown {
     }
 }
 
+/// Where the user puts the border: it stands there again when the screen is opened next.
+#[derive(Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct Look {
+    list_width: State<f64>,
+}
+
+impl Default for Look {
+    fn default() -> Self {
+        Self {
+            list_width: State::new(50.0),
+        }
+    }
+}
+
 pub struct Duplicates {
+    look: Look,
     groups: Vec<Group>,
     shown: State<Shown>,
     current: Option<String>,
@@ -52,6 +68,7 @@ pub struct Duplicates {
 impl Screen for Duplicates {
     async fn open(cx: Cx<Self>) -> Result<Self> {
         Ok(Self {
+            look: cx.remembered(),
             groups: cx.kv().get("groups").await?.unwrap_or_default(),
             shown: State::new(Shown::Open),
             current: None,
@@ -59,9 +76,13 @@ impl Screen for Duplicates {
         })
     }
 
+    fn remember(&self) -> impl Serialize {
+        &self.look
+    }
+
     fn view(&self, ui: &mut Area<Self>) {
         let (open, chosen) = (self.count(&Shown::Open), self.count(&Shown::Chosen));
-        ui.toolbar(|bar| {
+        ui.bar(|bar| {
             let kinds = [
                 Choice::new(Shown::Open, "To check")
                     .count(open)
@@ -74,20 +95,27 @@ impl Screen for Duplicates {
                 .on_press(Self::find)
                 .in_bar(InBar::Never);
         });
-        let list = ui
-            .split(|ui| self.list(ui))
-            .empty("Choose a file to see its copies.");
-        if let Some(group) = self.current() {
-            list.details(
-                format!("{} copies, {}", group.copies.len(), group.size),
-                &group.id,
-                self.is_open,
-                |ui| self.copies(ui, group),
-                |this| this.is_open = false,
-            );
-        }
-        ui.footer(|bar| {
+        ui.row(|row| {
+            self.list(row);
+            row.splitter()
+                .label("Width of the list")
+                .bind(&self.look.list_width);
+            if let Some(group) = self.current() {
+                let title = format!("{} copies, {}", group.copies.len(), group.size);
+                row.details(title, &group.id, |ui| self.copies(ui, group))
+                    .on_close(|this| this.is_open = false)
+                    .open(self.is_open);
+            } else {
+                // What stands there until a file is chosen; without room for both the list has all of it.
+                row.column(|ui| {
+                    ui.text("Choose a file to see its copies.").quiet();
+                })
+                .hides();
+            }
+        });
+        ui.bar(|bar| {
             bar.text(format!("{chosen} of {} chosen", self.groups.len()));
+            bar.spacer();
             bar.button("Remove the others")
                 .on_press(Self::remove)
                 .primary()
@@ -97,10 +125,10 @@ impl Screen for Duplicates {
 }
 
 impl Duplicates {
-    fn list(&self, ui: &mut Area<Self>) {
+    fn list(&self, row: &mut Row<Self>) {
         let shown = self.shown.get();
         let rows = self.groups.iter().filter(|group| shown.has(group));
-        ui.table("Files with copies", rows, |group| &group.id)
+        row.table("Files with copies", rows, |group| &group.id)
             .cursor(self.current.as_ref())
             .on_cursor(|this, id| this.current = Some(id))
             .on_open(|this, id| {

@@ -29,7 +29,7 @@ impl Screen for Pages {
                 .on_submit(Self::next)
                 .repeats();
         }
-        ui.toolbar(|bar| {
+        ui.bar(|bar| {
             bar.button("Next")
                 .on_press(Self::next)
                 .shortcut("next")

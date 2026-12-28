@@ -12,18 +12,20 @@ async function names() {
       at += 1;
     });
     return () => [
-      ui.split([ui.text("All")], {
-        key: at,
-        title: "Name",
-        onClose: () => undefined,
-        parts: [
-          ui
-            .textField("Name")
-            .value(`name ${at}`)
-            .onChange((typed) => void stored.push(`${at} ${typed}`)),
-        ],
-        actions: [ui.button("Store", () => void stored.push(`${at} pressed`))],
-      }),
+      ui.row([
+        ui.column([ui.text("All")]),
+        ui.details(
+          "Name",
+          [
+            ui
+              .textField("Name")
+              .value(`name ${at}`)
+              .onChange((typed) => void stored.push(`${at} ${typed}`)),
+          ],
+          () => undefined,
+          { of: at, actions: [ui.button("Store", () => void stored.push(`${at} pressed`))] },
+        ),
+      ]),
       ui.button("Other", () => undefined),
     ];
   });
@@ -86,15 +88,15 @@ it("records with long names get different fields, and the same records in anothe
     context.onFilesDropped(() => {
       key = key.length === 1 ? keys : [...key].reverse();
     });
-    return () => [ui.split([], { key, title: "", onClose: () => undefined, parts: [ui.text("One")] })];
+    return () => [ui.row([ui.details("", [ui.text("One")], () => undefined, { of: key })])];
   });
   const test = new TestSession(view, {}, {});
   await test.pass(30);
   const id = () => {
-    const split = test.updates
+    const details = test.updates
       .flatMap(({ elements = [] }) => elements)
-      .findLast(({ type }) => type === "split");
-    return split?.type === "split" ? split.details?.children[0] : undefined;
+      .findLast(({ type }) => type === "details");
+    return details?.type === "details" ? details.children[0] : undefined;
   };
   const one = id();
   await test.say([{ type: "files", files: [] }]);
@@ -144,19 +146,21 @@ it("asks again for what it has no answer to when the user interface lost somethi
 it("tells the author when typing changed the key of the details", async () => {
   const file = { path: "old.txt" };
   const view = screen(() => () => [
-    ui.split([], {
-      key: file.path,
-      title: "File",
-      onClose: () => undefined,
-      parts: [
-        ui
-          .textField("Name")
-          .value(file.path)
-          .onChange((typed) => {
-            file.path = typed;
-          }),
-      ],
-    }),
+    ui.row([
+      ui.details(
+        "File",
+        [
+          ui
+            .textField("Name")
+            .value(file.path)
+            .onChange((typed) => {
+              file.path = typed;
+            }),
+        ],
+        () => undefined,
+        { of: file.path },
+      ),
+    ]),
   ]);
   const test = new TestSession(view, {}, {});
   await test.pass(30);

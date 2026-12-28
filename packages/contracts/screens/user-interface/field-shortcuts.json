@@ -67,20 +67,27 @@
             "children": ["inner"]
           },
           {
-            "type": "split",
-            "id": "split",
-            "main": ["list"],
-            "details": {
-              "record": "a",
-              "title": "A",
-              "children": ["note"],
-              "open": true
-            }
+            "type": "column",
+            "id": "main",
+            "children": ["list"]
+          },
+          {
+            "type": "details",
+            "id": "details",
+            "record": "a",
+            "title": "A",
+            "children": ["note"],
+            "open": true
+          },
+          {
+            "type": "row",
+            "id": "row",
+            "children": ["main", "details"]
           },
           {
             "type": "screen",
             "id": "root",
-            "children": ["find", "off", "outer", "split"],
+            "children": ["find", "off", "outer", "row"],
             "shortcuts": ["note", "deep"]
           }
         ]
@@ -110,7 +117,7 @@
         }
       },
       "shortcutsIn": {
-        "40": {
+        "30": {
           "note": {
             "do": "goTo",
             "id": "note"
@@ -157,14 +164,11 @@
         "answers": 0,
         "elements": [
           {
-            "type": "split",
-            "id": "split",
-            "main": ["list"],
-            "details": {
-              "record": "a",
-              "title": "A",
-              "children": ["note"]
-            }
+            "type": "details",
+            "id": "details",
+            "record": "a",
+            "title": "A",
+            "children": ["note"]
           }
         ]
       },
@@ -175,7 +179,7 @@
         }
       },
       "shortcutsIn": {
-        "40": {
+        "30": {
           "note": {
             "do": "tell",
             "name": "note"
@@ -209,7 +213,7 @@
           {
             "type": "screen",
             "id": "root",
-            "children": ["find", "outer", "split", "ask"],
+            "children": ["find", "outer", "row", "ask"],
             "shortcuts": ["note", "deep"]
           }
         ]

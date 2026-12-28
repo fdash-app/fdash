@@ -1,7 +1,9 @@
 //! A table worked in like a spreadsheet: rows in groups, selected as in a file list, one step back for every change.
 use std::collections::BTreeSet;
 
-use fdash_plugin_sdk::screen::{About, Area, Cx, Group, Result, Rows, Screen, Selection, Work};
+use fdash_plugin_sdk::screen::{
+    About, Area, Cx, Group, Result, Row, Rows, Screen, Selection, Work,
+};
 use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Serialize, Deserialize)]
@@ -39,7 +41,7 @@ impl Screen for Contacts {
     }
 
     fn view(&self, ui: &mut Area<Self>) {
-        ui.toolbar(|bar| {
+        ui.bar(|bar| {
             bar.button("Undo")
                 .on_press(Self::undo)
                 .shortcut("undo")
@@ -48,21 +50,21 @@ impl Screen for Contacts {
                 .on_press(|_| Self::work(async |cx| cx.close().await))
                 .shortcut("done");
         });
-        let list = ui.split(|ui| self.table(ui));
-        if !self.selected.is_empty() {
-            list.details(
-                format!("{} selected", self.selected.len()),
-                About::all(&self.selected),
-                self.is_open,
-                |ui| self.together(ui),
-                |this| this.is_open = false,
-            );
-        }
+        ui.row(|row| {
+            self.table(row);
+            row.splitter().label("Width of the details");
+            if !self.selected.is_empty() {
+                let title = format!("{} selected", self.selected.len());
+                row.details(title, About::all(&self.selected), |ui| self.together(ui))
+                    .on_close(|this| this.is_open = false)
+                    .open(self.is_open);
+            }
+        });
     }
 }
 
 impl Contacts {
-    fn table(&self, ui: &mut Area<Self>) {
+    fn table(&self, row: &mut Row<Self>) {
         let mut teams: Vec<&str> = vec![];
         for contact in &self.all {
             if !teams.contains(&contact.team.as_str()) {
@@ -80,7 +82,7 @@ impl Contacts {
                 .info(count)
                 .collapsed(self.folded.contains(team))
         });
-        ui.editable_table(
+        row.editable_table(
             "Contacts",
             Rows::groups(groups),
             |contact| &contact.id,

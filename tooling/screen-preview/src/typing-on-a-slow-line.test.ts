@@ -34,29 +34,28 @@ function library() {
         });
     return [
       ui.textField("Search").bind(wanted),
-      ui.split(
-        [
-          ui.table("Tracks", found, {
-            rowKey: ({ id }) => id,
-            cursor: current,
-            onCursor: ({ id }) => {
-              current = id;
-            },
-            selection: "rows",
-            selected: ({ id }) => selected.has(id),
-            onSelect: (rows, isSelected) => {
-              for (const { id } of rows) isSelected ? selected.add(id) : selected.delete(id);
-            },
-            columns: [{ title: "Title", value: ({ title }) => title }],
-          }),
-        ],
-        first !== undefined && {
-          key: chosen.map(({ id }) => id),
-          title: "Details",
-          onClose: () => undefined,
-          parts: [field("Title", "title"), field("Artist", "artist"), field("Album", "album")],
-        },
-      ),
+      ui.row([
+        ui.table("Tracks", found, {
+          rowKey: ({ id }) => id,
+          cursor: current,
+          onCursor: ({ id }) => {
+            current = id;
+          },
+          selection: "rows",
+          selected: ({ id }) => selected.has(id),
+          onSelect: (rows, isSelected) => {
+            for (const { id } of rows) isSelected ? selected.add(id) : selected.delete(id);
+          },
+          columns: [{ title: "Title", value: ({ title }) => title }],
+        }),
+        first !== undefined &&
+          ui.details(
+            "Details",
+            [field("Title", "title"), field("Artist", "artist"), field("Album", "album")],
+            () => undefined,
+            { of: chosen.map(({ id }) => id) },
+          ),
+      ]),
     ];
   });
   return { definition, tracks, wanted: wanted.get };

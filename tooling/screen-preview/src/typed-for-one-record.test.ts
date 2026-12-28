@@ -41,49 +41,48 @@ function library(stored: (songs: readonly Song[], text: string) => void) {
   const definition: ScreenDefinition = screen((context) => {
     redraw = context.redraw;
     return () => [
-      ui.split(
-        [
-          ui.table("Songs", songs, {
-            rowKey: ({ id }) => id,
-            cursor: current,
-            onCursor: ({ id }) => {
-              current = id;
-            },
-            selected: ({ id }) => selected.has(id),
-            onSelect: (rows, isSelected) => {
-              for (const { id } of rows) isSelected ? selected.add(id) : selected.delete(id);
-            },
-            columns: [
-              {
-                title: "Name",
-                value: ({ name }) => name,
-                onEdit: (song, typed) => {
-                  song.name = typed;
-                  stored([song], typed);
-                },
+      ui.row([
+        ui.table("Songs", songs, {
+          rowKey: ({ id }) => id,
+          cursor: current,
+          onCursor: ({ id }) => {
+            current = id;
+          },
+          selected: ({ id }) => selected.has(id),
+          onSelect: (rows, isSelected) => {
+            for (const { id } of rows) isSelected ? selected.add(id) : selected.delete(id);
+          },
+          columns: [
+            {
+              title: "Name",
+              value: ({ name }) => name,
+              onEdit: (song, typed) => {
+                song.name = typed;
+                stored([song], typed);
               },
-            ],
-          }),
-        ],
-        shown().length > 0 && {
-          key: shown().map(({ id }) => id),
-          title: "Details",
-          onClose: () => undefined,
-          parts: [
-            ui
-              .textField("Name")
-              .value(shown()[0]?.name ?? "")
-              .onChange(store),
-            ui
-              .numberField("Year")
-              .value(shown()[0]?.year)
-              .onChange((typed) => {
-                for (const song of shown()) song.year = typed;
-                if (typed !== undefined) stored(shown(), String(typed));
-              }),
+            },
           ],
-        },
-      ),
+        }),
+        shown().length > 0 &&
+          ui.details(
+            "Details",
+            [
+              ui
+                .textField("Name")
+                .value(shown()[0]?.name ?? "")
+                .onChange(store),
+              ui
+                .numberField("Year")
+                .value(shown()[0]?.year)
+                .onChange((typed) => {
+                  for (const song of shown()) song.year = typed;
+                  if (typed !== undefined) stored(shown(), String(typed));
+                }),
+            ],
+            () => undefined,
+            { of: shown().map(({ id }) => id) },
+          ),
+      ]),
       ...PRESSES.map((what) => ui.button(what, () => (what === "count" ? undefined : byItself(what)))),
     ];
   });
@@ -378,10 +377,10 @@ class Both {
     // Whatever is on its way, no letter is refused.
     expect(standing()).toBe(value);
     // What waits for nothing is for the record that shows, and so is what is typed after a press: that names no other one.
-    const [split] = [...elements.values()].filter((one) => one.type === "split");
-    const [shownOne = this.#under] = JSON.parse(split?.details?.record ?? "[]") as string[];
+    const [details] = [...elements.values()].filter((one) => one.type === "details");
+    const [shownOne = this.#under] = JSON.parse(details?.record ?? "[]") as string[];
     const cursor = this.#user.isAhead && this.#ledBy === "row" ? this.#under : shownOne;
-    const shown = split?.details?.record ?? "";
+    const shown = details?.record ?? "";
     const isForNobody = this.#user.isAhead && this.#ledBy === "both";
     this.typed.push({
       selected: isForNobody ? [] : [...this.#selected],

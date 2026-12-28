@@ -10,7 +10,7 @@
         "elements": [
           {
             "type": "table",
-            "id": "0.main.0",
+            "id": "0.0",
             "label": "Films",
             "columns": [
               {
@@ -33,27 +33,29 @@
           },
           {
             "type": "textField",
-            "id": "0.details\"a\".0",
+            "id": "0.1.details\"a\".0",
             "label": "Title",
             "value": "Film a"
           },
           {
             "type": "textField",
-            "id": "0.details\"a\".1",
+            "id": "0.1.details\"a\".1",
             "label": "Year",
             "value": "1986",
             "kind": "number"
           },
           {
-            "type": "split",
+            "type": "details",
+            "id": "0.1",
+            "record": "\"a\"",
+            "title": "Film",
+            "children": ["0.1.details\"a\".0", "0.1.details\"a\".1"],
+            "open": true
+          },
+          {
+            "type": "row",
             "id": "0",
-            "main": ["0.main.0"],
-            "details": {
-              "record": "\"a\"",
-              "title": "Film",
-              "children": ["0.details\"a\".0", "0.details\"a\".1"],
-              "open": true
-            }
+            "children": ["0.0", "0.1"]
           },
           {
             "type": "screen",
@@ -63,7 +65,7 @@
         ],
         "rows": [
           {
-            "table": "0.main.0",
+            "table": "0.0",
             "from": 0,
             "rows": [
               {
@@ -92,7 +94,7 @@
         "do": "act",
         "action": {
           "type": "select",
-          "id": "0.main.0",
+          "id": "0.0",
           "row": "b",
           "selected": true
         }
@@ -100,7 +102,7 @@
       "says": [
         {
           "type": "select",
-          "id": "0.main.0",
+          "id": "0.0",
           "row": "b",
           "selected": true,
           "seen": 1,
@@ -112,12 +114,12 @@
       "what": "typed before the details of both are there",
       "user": {
         "do": "change",
-        "id": "0.details\"a\".0",
+        "id": "0.1.details\"a\".0",
         "value": "Both"
       },
       "says": [],
       "shows": {
-        "0.details\"a\".0": "Both"
+        "0.1.details\"a\".0": "Both"
       }
     },
     {
@@ -128,43 +130,40 @@
         "elements": [
           {
             "type": "textField",
-            "id": "0.details\"a,b\".0",
+            "id": "0.1.details\"a,b\".0",
             "label": "Title",
             "value": "",
             "mixed": true
           },
           {
             "type": "textField",
-            "id": "0.details\"a,b\".1",
+            "id": "0.1.details\"a,b\".1",
             "label": "Year",
             "value": "1986",
             "kind": "number"
           },
           {
-            "type": "split",
-            "id": "0",
-            "main": ["0.main.0"],
-            "details": {
-              "record": "\"a,b\"",
-              "title": "Film",
-              "children": ["0.details\"a,b\".0", "0.details\"a,b\".1"],
-              "open": true
-            }
+            "type": "details",
+            "id": "0.1",
+            "record": "\"a,b\"",
+            "title": "Film",
+            "children": ["0.1.details\"a,b\".0", "0.1.details\"a,b\".1"],
+            "open": true
           }
         ],
-        "removed": ["0.details\"a\".0", "0.details\"a\".1"]
+        "removed": ["0.1.details\"a\".0", "0.1.details\"a\".1"]
       },
       "says": [
         {
           "type": "change",
-          "id": "0.details\"a,b\".0",
+          "id": "0.1.details\"a,b\".0",
           "seen": 2,
           "value": "Both",
           "n": 2
         }
       ],
       "shows": {
-        "0.details\"a,b\".0": "Both"
+        "0.1.details\"a,b\".0": "Both"
       }
     }
   ]

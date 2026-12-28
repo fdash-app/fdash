@@ -1,8 +1,8 @@
 {
-  "about": "Shortcuts act only on what is in front: the open dialog, else the details that lie over the screen, else the screen, of which a narrow tab shows either the details of a split or what they belong to. What is only covered keeps its keys and does nothing; what the plugin does itself goes on under details.",
+  "about": "Shortcuts act only on what is in front: the open dialog, else the details that lie over the screen, else the screen. Details lie over the whole screen where their row has not enough room, and closed ones are not there. What is only covered keeps its keys and does nothing; what the plugin does itself goes on under details.",
   "steps": [
     {
-      "what": "a split beside its details, or in a narrow tab under them",
+      "what": "details beside a list, or in a narrow tab over the screen",
       "update": {
         "version": 1,
         "answers": 0,
@@ -51,25 +51,32 @@
             "style": "primary"
           },
           {
-            "type": "footer",
+            "type": "bar",
             "id": "foot",
             "children": ["save"]
           },
           {
-            "type": "split",
-            "id": "split",
-            "main": ["back", "first", "find"],
-            "details": {
-              "record": "a",
-              "title": "A",
-              "children": ["inside", "second"],
-              "open": true
-            }
+            "type": "column",
+            "id": "main",
+            "children": ["back", "first", "find"]
+          },
+          {
+            "type": "details",
+            "id": "details",
+            "record": "a",
+            "title": "A",
+            "children": ["inside", "second"],
+            "open": true
+          },
+          {
+            "type": "row",
+            "id": "row",
+            "children": ["main", "details"]
           },
           {
             "type": "screen",
             "id": "root",
-            "children": ["above", "split", "foot"],
+            "children": ["above", "row", "foot"],
             "shortcuts": ["search", "previous"]
           }
         ]
@@ -105,10 +112,9 @@
         }
       },
       "shortcutsIn": {
-        "40": {
+        "30": {
           "above": {
-            "do": "press",
-            "id": "above"
+            "do": "nothing"
           },
           "previous": {
             "do": "nothing"
@@ -139,11 +145,11 @@
         "do": "act",
         "action": {
           "type": "dismiss",
-          "id": "split"
+          "id": "details"
         }
       },
       "shortcutsIn": {
-        "40": {
+        "30": {
           "previous": {
             "do": "press",
             "id": "back"

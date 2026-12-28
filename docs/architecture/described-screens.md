@@ -269,6 +269,9 @@ heading is as high as the other rows, because lists with one height for all are 
 `sessions/` are also ready screens to draw: every update in them is a real one. After a change on purpose `vitest -u` writes them
 again; read the difference, as it is what plugins will see.
 
+The widths in `user-interface/` are in rem, with a unit of 1.375 rem (the one for a mouse): the test lets the screen stand in the width (`standing`) and asks then what is in front, as the drawing does.
+`old-parts.json` has what `split` and `footer` do and goes with them.
+
 ## The SDK in Rust
 
 `packages/fdash-plugin-sdk/src/screen/` is written after the one in TypeScript and passes the same sessions; its ids of elements are others, so the test finds

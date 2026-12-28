@@ -25,7 +25,7 @@ test("keys do what their elements do, or what the screen does itself, and a fiel
   await screen.expectText("Page 2 of 3");
   await screen.pressKeys("Alt+z");
   await screen.expectText("Page 2 of 3, wrapped");
-  await expect(screen.field("Wrap")).toBeChecked();
+  await expect(screen.button("Wrap")).toHaveAttribute("aria-pressed", "true");
   // Not the search of the browser: it shows the field of the screen and goes into it.
   await screen.pressKeys("Control+f");
   await expect(screen.field("Find")).toBeFocused();

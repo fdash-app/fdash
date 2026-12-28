@@ -28,7 +28,7 @@ impl Screen for Tags {
     }
 
     fn view(&self, ui: &mut Area<Self>) {
-        ui.toolbar(|bar| {
+        ui.bar(|bar| {
             bar.text_field("Filter").bind(&self.wanted);
             bar.button("Read again").on_press(Self::read);
             bar.button("Write tags")

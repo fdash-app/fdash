@@ -193,21 +193,17 @@ describe("what the user does while a viewer goes to the next file", () => {
           ui.button("Next", async () => {
             if (next !== undefined) shown = await viewer.show(next);
           }),
-          ui.split(
-            [
-              ui.table("Lines", ["1", "2"], {
-                rowKey: (line) => line,
-                onCursor: (line) => {
-                  current = line;
-                },
-                columns: [{ title: "Line", value: (line) => line }],
-              }),
-            ],
-            {
-              key: current,
-              title: current,
-              onClose: () => undefined,
-              parts: [
+          ui.row([
+            ui.table("Lines", ["1", "2"], {
+              rowKey: (line) => line,
+              onCursor: (line) => {
+                current = line;
+              },
+              columns: [{ title: "Line", value: (line) => line }],
+            }),
+            ui.details(
+              current,
+              [
                 ui
                   .textField("Remark", {
                     onSubmit: () => void done.push(`${shown.displayName} ${current} entered`),
@@ -215,8 +211,10 @@ describe("what the user does while a viewer goes to the next file", () => {
                   .value("")
                   .onChange((typed) => void done.push(`${shown.displayName} ${current} '${typed}'`)),
               ],
-            },
-          ),
+              () => undefined,
+              { of: current },
+            ),
+          ]),
         ];
       };
     });

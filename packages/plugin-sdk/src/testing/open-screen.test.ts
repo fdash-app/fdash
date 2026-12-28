@@ -30,30 +30,29 @@ const songs = screen(async ({ kv, startTask, savedState, chooseFiles, showFile }
     }),
     ui.button("Never", () => undefined, { disabled: true }),
     search?.error && ui.banner(search.error, { tone: "error" }),
-    ui.split(
-      [
-        ui.table(
-          "Songs",
-          titles.filter((title) => title.includes(saved.filter.get())),
-          {
-            rowKey: (title) => title,
-            onOpen: (title) => {
-              details = title;
-            },
-            actions: (title) => [ui.button("Show", () => showFile(place(title)))],
-            columns: [{ title: "Title", value: (title) => title }],
+    ui.row([
+      ui.table(
+        "Songs",
+        titles.filter((title) => title.includes(saved.filter.get())),
+        {
+          rowKey: (title) => title,
+          onOpen: (title) => {
+            details = title;
           },
-        ),
-      ],
-      details !== undefined && {
-        key: details,
-        title: details,
-        parts: [ui.text("One song")],
-        onClose: () => {
-          details = undefined;
+          actions: (title) => [ui.button("Show", () => showFile(place(title)))],
+          columns: [{ title: "Title", value: (title) => title }],
         },
-      },
-    ),
+      ),
+      details !== undefined &&
+        ui.details(
+          details,
+          [ui.text("One song")],
+          () => {
+            details = undefined;
+          },
+          { of: details },
+        ),
+    ]),
   ];
 });
 

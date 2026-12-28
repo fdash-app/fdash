@@ -40,7 +40,7 @@
               "shortcut": "wrap"
             },
             {
-              "type": "toolbar",
+              "type": "bar",
               "id": "1",
               "children": [
                 "1.0",

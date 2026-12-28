@@ -322,7 +322,7 @@ const EVERYTHING: readonly ScreenElement[] = [
   button("Go"),
   button("Rare", { inBar: "never" }),
   button("Seldom", { inBar: "never" }),
-  { type: "toolbar", id: "tools", children: ["Go", "Rare"] },
+  { type: "bar", id: "tools", children: ["Go", "Rare"] },
   { type: "bar", id: "bar", children: ["Seldom", "wrap"] },
   { type: "checkbox", id: "wrap", label: "Wrap", value: false },
   { type: "progress", id: "work", label: "Work", cancellable: true },

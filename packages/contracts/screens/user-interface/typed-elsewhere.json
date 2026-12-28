@@ -27,37 +27,39 @@
             "label": "Next"
           },
           {
-            "type": "split",
+            "type": "details",
+            "id": "2.0",
+            "record": "a",
+            "title": "A",
+            "children": ["2.0.detailsa.0", "2.0.detailsa.1"],
+            "open": true
+          },
+          {
+            "type": "row",
             "id": "2",
-            "main": [],
-            "details": {
-              "record": "a",
-              "title": "A",
-              "children": ["2.detailsa.0", "2.detailsa.1"],
-              "open": true
-            }
+            "children": ["2.0"]
           },
           {
             "type": "section",
-            "id": "2.detailsa.0",
+            "id": "2.0.detailsa.0",
             "title": "Artist",
-            "children": ["2.detailsa.0.0"]
+            "children": ["2.0.detailsa.0.0"]
           },
           {
             "type": "textField",
-            "id": "2.detailsa.0.0",
+            "id": "2.0.detailsa.0.0",
             "label": "Name",
             "value": "Artist a"
           },
           {
             "type": "section",
-            "id": "2.detailsa.1",
+            "id": "2.0.detailsa.1",
             "title": "Album",
-            "children": ["2.detailsa.1.0"]
+            "children": ["2.0.detailsa.1.0"]
           },
           {
             "type": "textField",
-            "id": "2.detailsa.1.0",
+            "id": "2.0.detailsa.1.0",
             "label": "Name",
             "value": "Album a"
           },
@@ -234,7 +236,7 @@
       "what": "typed before it is answered",
       "user": {
         "do": "change",
-        "id": "2.detailsa.1.0",
+        "id": "2.0.detailsa.1.0",
         "value": "New",
         "at": {
           "from": 0,
@@ -243,7 +245,7 @@
       },
       "says": [],
       "shows": {
-        "2.detailsa.1.0": "New"
+        "2.0.detailsa.1.0": "New"
       }
     },
     {
@@ -255,14 +257,14 @@
       "says": [
         {
           "type": "change",
-          "id": "2.detailsa.1.0",
+          "id": "2.0.detailsa.1.0",
           "seen": 4,
           "value": "New",
           "n": 5
         }
       ],
       "shows": {
-        "2.detailsa.1.0": "New"
+        "2.0.detailsa.1.0": "New"
       }
     },
     {
@@ -273,7 +275,7 @@
         "elements": [
           {
             "type": "textField",
-            "id": "2.detailsa.1.0",
+            "id": "2.0.detailsa.1.0",
             "label": "Name",
             "value": "New"
           }
@@ -302,7 +304,7 @@
       "what": "typed before it is answered",
       "user": {
         "do": "change",
-        "id": "2.detailsa.1.0",
+        "id": "2.0.detailsa.1.0",
         "value": "Newer",
         "at": {
           "from": 3,
@@ -311,7 +313,7 @@
       },
       "says": [],
       "shows": {
-        "2.detailsa.1.0": "Newer"
+        "2.0.detailsa.1.0": "Newer"
       }
     },
     {
@@ -321,46 +323,43 @@
         "answers": 6,
         "elements": [
           {
-            "type": "split",
-            "id": "2",
-            "main": [],
-            "details": {
-              "record": "b",
-              "title": "B",
-              "children": ["2.detailsb.0", "2.detailsb.1"],
-              "open": true
-            }
+            "type": "details",
+            "id": "2.0",
+            "record": "b",
+            "title": "B",
+            "children": ["2.0.detailsb.0", "2.0.detailsb.1"],
+            "open": true
           },
           {
             "type": "section",
-            "id": "2.detailsb.0",
+            "id": "2.0.detailsb.0",
             "title": "Artist",
-            "children": ["2.detailsb.0.0"]
+            "children": ["2.0.detailsb.0.0"]
           },
           {
             "type": "textField",
-            "id": "2.detailsb.0.0",
+            "id": "2.0.detailsb.0.0",
             "label": "Name",
             "value": "Artist b"
           },
           {
             "type": "section",
-            "id": "2.detailsb.1",
+            "id": "2.0.detailsb.1",
             "title": "Album",
-            "children": ["2.detailsb.1.0"]
+            "children": ["2.0.detailsb.1.0"]
           },
           {
             "type": "textField",
-            "id": "2.detailsb.1.0",
+            "id": "2.0.detailsb.1.0",
             "label": "Name",
             "value": "Album b"
           }
         ],
-        "removed": ["2.detailsa.0", "2.detailsa.0.0", "2.detailsa.1", "2.detailsa.1.0"]
+        "removed": ["2.0.detailsa.0", "2.0.detailsa.0.0", "2.0.detailsa.1", "2.0.detailsa.1.0"]
       },
       "says": [],
       "shows": {
-        "2.detailsb.1.0": "Album b"
+        "2.0.detailsb.1.0": "Album b"
       },
       "notices": [
         {

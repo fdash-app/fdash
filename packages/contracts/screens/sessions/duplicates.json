@@ -55,7 +55,7 @@
               "inBar": "never"
             },
             {
-              "type": "toolbar",
+              "type": "bar",
               "id": "0",
               "children": [
                 "0.0",
@@ -64,12 +64,12 @@
             },
             {
               "type": "button",
-              "id": "1.main.0.0",
+              "id": "1.0.0",
               "label": "Look for copies"
             },
             {
               "type": "table",
-              "id": "1.main.0",
+              "id": "1.0",
               "label": "Files with copies",
               "columns": [
                 {
@@ -94,18 +94,40 @@
               "empty": {
                 "title": "Nothing to check",
                 "children": [
-                  "1.main.0.0"
+                  "1.0.0"
                 ]
               },
               "followsCursor": true
             },
             {
-              "type": "split",
+              "type": "splitter",
+              "id": "1.1",
+              "label": "Width of the list",
+              "value": 50,
+              "beginning": 50
+            },
+            {
+              "type": "text",
+              "id": "1.3.0",
+              "text": "Choose a file to see its copies.",
+              "style": "quiet"
+            },
+            {
+              "type": "column",
+              "id": "1.3",
+              "littleRoom": "hide",
+              "children": [
+                "1.3.0"
+              ]
+            },
+            {
+              "type": "row",
               "id": "1",
-              "main": [
-                "1.main.0"
-              ],
-              "empty": "Choose a file to see its copies."
+              "children": [
+                "1.0",
+                "1.1",
+                "1.3"
+              ]
             },
             {
               "type": "text",
@@ -113,18 +135,23 @@
               "text": "0 of 0 chosen"
             },
             {
+              "type": "spacer",
+              "id": "2.1"
+            },
+            {
               "type": "button",
-              "id": "2.1",
+              "id": "2.2",
               "label": "Remove the others",
               "style": "primary",
               "disabled": true
             },
             {
-              "type": "footer",
+              "type": "bar",
               "id": "2",
               "children": [
                 "2.0",
-                "2.1"
+                "2.1",
+                "2.2"
               ]
             },
             {
@@ -145,7 +172,7 @@
       "messages": [
         {
           "type": "press",
-          "id": "1.main.0.0"
+          "id": "1.0.0"
         }
       ],
       "updates": [
@@ -155,7 +182,7 @@
           "elements": [
             {
               "type": "button",
-              "id": "1.main.0.0",
+              "id": "1.0.0",
               "label": "Look for copies",
               "busy": true
             }
@@ -354,12 +381,12 @@
             },
             {
               "type": "button",
-              "id": "1.main.0.0",
+              "id": "1.0.0",
               "label": "Look for copies"
             },
             {
               "type": "table",
-              "id": "1.main.0",
+              "id": "1.0",
               "label": "Files with copies",
               "columns": [
                 {
@@ -384,7 +411,7 @@
               "empty": {
                 "title": "Nothing to check",
                 "children": [
-                  "1.main.0.0"
+                  "1.0.0"
                 ]
               },
               "followsCursor": true
@@ -397,7 +424,7 @@
           ],
           "rows": [
             {
-              "table": "1.main.0",
+              "table": "1.0",
               "from": 0,
               "rows": [
                 {
@@ -429,7 +456,7 @@
       "messages": [
         {
           "type": "cursor",
-          "id": "1.main.0",
+          "id": "1.0",
           "row": "g1"
         }
       ],
@@ -440,7 +467,7 @@
           "elements": [
             {
               "type": "table",
-              "id": "1.main.0",
+              "id": "1.0",
               "label": "Files with copies",
               "columns": [
                 {
@@ -465,7 +492,7 @@
               "empty": {
                 "title": "Nothing to check",
                 "children": [
-                  "1.main.0.0"
+                  "1.0.0"
                 ]
               },
               "followsCursor": true,
@@ -476,7 +503,7 @@
             },
             {
               "type": "cards",
-              "id": "1.details\"g1\".0",
+              "id": "1.2.details\"g1\".0",
               "label": "Which one stays?",
               "items": [
                 {
@@ -493,25 +520,32 @@
             },
             {
               "type": "button",
-              "id": "1.details\"g1\".1",
+              "id": "1.2.details\"g1\".1",
               "label": "Show the first"
             },
             {
-              "type": "split",
+              "type": "details",
+              "id": "1.2",
+              "record": "\"g1\"",
+              "title": "2 copies, 3 MB",
+              "children": [
+                "1.2.details\"g1\".0",
+                "1.2.details\"g1\".1"
+              ]
+            },
+            {
+              "type": "row",
               "id": "1",
-              "main": [
-                "1.main.0"
-              ],
-              "empty": "Choose a file to see its copies.",
-              "details": {
-                "record": "\"g1\"",
-                "title": "2 copies, 3 MB",
-                "children": [
-                  "1.details\"g1\".0",
-                  "1.details\"g1\".1"
-                ]
-              }
+              "children": [
+                "1.0",
+                "1.1",
+                "1.2"
+              ]
             }
+          ],
+          "removed": [
+            "1.3.0",
+            "1.3"
           ]
         }
       ]
@@ -521,7 +555,7 @@
       "messages": [
         {
           "type": "open",
-          "id": "1.main.0",
+          "id": "1.0",
           "row": "g1"
         }
       ],
@@ -531,21 +565,15 @@
           "answers": 5,
           "elements": [
             {
-              "type": "split",
-              "id": "1",
-              "main": [
-                "1.main.0"
+              "type": "details",
+              "id": "1.2",
+              "record": "\"g1\"",
+              "title": "2 copies, 3 MB",
+              "children": [
+                "1.2.details\"g1\".0",
+                "1.2.details\"g1\".1"
               ],
-              "empty": "Choose a file to see its copies.",
-              "details": {
-                "record": "\"g1\"",
-                "title": "2 copies, 3 MB",
-                "children": [
-                  "1.details\"g1\".0",
-                  "1.details\"g1\".1"
-                ],
-                "open": true
-              }
+              "open": true
             }
           ]
         }
@@ -556,7 +584,7 @@
       "messages": [
         {
           "type": "open",
-          "id": "1.details.:g1/0",
+          "id": "1.2.details\"g1\".0",
           "row": "[\"music\",[\"two\",\"a (2).jpg\"]]"
         }
       ],
@@ -566,27 +594,128 @@
           "answers": 6,
           "elements": [
             {
-              "type": "banner",
-              "id": "failure",
-              "tone": "error",
-              "text": "The screen changed meanwhile, so this did not count",
-              "children": [
-                "failure.close"
+              "type": "filter",
+              "id": "0.0",
+              "label": "Show",
+              "value": "open",
+              "options": [
+                {
+                  "key": "open",
+                  "label": "To check",
+                  "count": 1,
+                  "tone": "warning"
+                },
+                {
+                  "key": "chosen",
+                  "label": "Chosen",
+                  "count": 1
+                },
+                {
+                  "key": "all",
+                  "label": "All",
+                  "count": 2
+                }
+              ]
+            },
+            {
+              "type": "table",
+              "id": "1.0",
+              "label": "Files with copies",
+              "columns": [
+                {
+                  "key": "Name",
+                  "title": "Name",
+                  "width": "wide"
+                },
+                {
+                  "key": "Copies",
+                  "title": "Copies",
+                  "kind": "number",
+                  "narrow": "below"
+                },
+                {
+                  "key": "Size",
+                  "title": "Size",
+                  "width": "fit",
+                  "narrow": "hide"
+                }
+              ],
+              "rowCount": 1,
+              "empty": {
+                "title": "Nothing to check",
+                "children": [
+                  "1.0.0"
+                ]
+              },
+              "followsCursor": true,
+              "cursor": {
+                "row": "g2",
+                "at": 0
+              }
+            },
+            {
+              "type": "cards",
+              "id": "1.2.details\"g2\".0",
+              "label": "Which one stays?",
+              "items": [
+                {
+                  "key": "[\"music\",[\"one\",\"b.jpg\"]]",
+                  "title": "b.jpg",
+                  "subtitle": "one"
+                },
+                {
+                  "key": "[\"music\",[\"two\",\"b.jpg\"]]",
+                  "title": "b.jpg",
+                  "subtitle": "two"
+                }
               ]
             },
             {
               "type": "button",
-              "id": "failure.close",
-              "label": "Close"
+              "id": "1.2.details\"g2\".1",
+              "label": "Show the first"
             },
             {
-              "type": "screen",
-              "id": "root",
+              "type": "details",
+              "id": "1.2",
+              "record": "\"g2\"",
+              "title": "2 copies, 1 MB",
               "children": [
-                "failure",
-                "0",
-                "1",
-                "2"
+                "1.2.details\"g2\".0",
+                "1.2.details\"g2\".1"
+              ],
+              "open": true
+            },
+            {
+              "type": "text",
+              "id": "2.0",
+              "text": "1 of 2 chosen"
+            },
+            {
+              "type": "button",
+              "id": "2.2",
+              "label": "Remove the others",
+              "style": "primary"
+            }
+          ],
+          "removed": [
+            "1.2.details\"g1\".0",
+            "1.2.details\"g1\".1"
+          ],
+          "rows": [
+            {
+              "table": "1.0",
+              "from": 0,
+              "rows": [
+                {
+                  "key": "g2",
+                  "cells": [
+                    "b.jpg",
+                    "2",
+                    "1 MB"
+                  ],
+                  "opens": true
+                }
               ]
             }
           ]
@@ -598,7 +727,7 @@
       "messages": [
         {
           "type": "dismiss",
-          "id": "1"
+          "id": "1.2"
         }
       ],
       "updates": [
@@ -607,34 +736,15 @@
           "answers": 7,
           "elements": [
             {
-              "type": "split",
-              "id": "1",
-              "main": [
-                "1.main.0"
-              ],
-              "empty": "Choose a file to see its copies.",
-              "details": {
-                "record": "\"g1\"",
-                "title": "2 copies, 3 MB",
-                "children": [
-                  "1.details\"g1\".0",
-                  "1.details\"g1\".1"
-                ]
-              }
-            },
-            {
-              "type": "screen",
-              "id": "root",
+              "type": "details",
+              "id": "1.2",
+              "record": "\"g2\"",
+              "title": "2 copies, 1 MB",
               "children": [
-                "0",
-                "1",
-                "2"
+                "1.2.details\"g2\".0",
+                "1.2.details\"g2\".1"
               ]
             }
-          ],
-          "removed": [
-            "failure",
-            "failure.close"
           ]
         }
       ]
@@ -662,13 +772,13 @@
                 {
                   "key": "open",
                   "label": "To check",
-                  "count": 2,
+                  "count": 1,
                   "tone": "warning"
                 },
                 {
                   "key": "chosen",
                   "label": "Chosen",
-                  "count": 0
+                  "count": 1
                 },
                 {
                   "key": "all",
@@ -679,7 +789,7 @@
             },
             {
               "type": "table",
-              "id": "1.main.0",
+              "id": "1.0",
               "label": "Files with copies",
               "columns": [
                 {
@@ -700,14 +810,31 @@
                   "narrow": "hide"
                 }
               ],
-              "rowCount": 0,
+              "rowCount": 1,
               "empty": {
                 "title": "Nothing to check",
                 "children": [
-                  "1.main.0.0"
+                  "1.0.0"
                 ]
               },
               "followsCursor": true
+            }
+          ],
+          "rows": [
+            {
+              "table": "1.0",
+              "from": 0,
+              "rows": [
+                {
+                  "key": "g1",
+                  "cells": [
+                    "a.jpg",
+                    "2",
+                    "3 MB"
+                  ],
+                  "opens": true
+                }
+              ]
             }
           ]
         }
@@ -734,13 +861,116 @@
       "messages": [
         {
           "type": "press",
-          "id": "2.1"
+          "id": "2.2"
         }
       ],
       "updates": [
         {
           "version": 12,
-          "answers": 10
+          "answers": 10,
+          "elements": [
+            {
+              "type": "button",
+              "id": "2.2",
+              "label": "Remove the others",
+              "style": "primary",
+              "busy": true
+            }
+          ],
+          "calls": [
+            {
+              "name": "startTask",
+              "taskId": "duplicates.remove",
+              "input": {
+                "groups": [
+                  {
+                    "id": "g1",
+                    "size": "3 MB",
+                    "copies": [
+                      {
+                        "key": "[\"music\",[\"one\",\"a.jpg\"]]",
+                        "path": {
+                          "rootId": "music",
+                          "mounts": [],
+                          "segments": [
+                            {
+                              "tag": "text",
+                              "val": "one"
+                            },
+                            {
+                              "tag": "text",
+                              "val": "a.jpg"
+                            }
+                          ]
+                        },
+                        "name": "a.jpg",
+                        "folder": "one"
+                      },
+                      {
+                        "key": "[\"music\",[\"two\",\"a (2).jpg\"]]",
+                        "path": {
+                          "rootId": "music",
+                          "mounts": [],
+                          "segments": [
+                            {
+                              "tag": "text",
+                              "val": "two"
+                            },
+                            {
+                              "tag": "text",
+                              "val": "a (2).jpg"
+                            }
+                          ]
+                        },
+                        "name": "a (2).jpg",
+                        "folder": "two"
+                      }
+                    ],
+                    "kept": "[\"music\",[\"two\",\"a (2).jpg\"]]"
+                  }
+                ]
+              },
+              "title": "Removing copies",
+              "id": 2
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "what": "the user moves the border, which is remembered",
+      "messages": [
+        {
+          "type": "change",
+          "id": "1.1",
+          "value": 35
+        }
+      ],
+      "updates": [
+        {
+          "version": 13,
+          "answers": 11,
+          "elements": [
+            {
+              "type": "splitter",
+              "id": "1.1",
+              "label": "Width of the list",
+              "value": 35,
+              "beginning": 50
+            }
+          ],
+          "calls": [
+            {
+              "name": "remember",
+              "values": {
+                "listWidth": 35
+              },
+              "names": [
+                "listWidth"
+              ],
+              "id": 3
+            }
+          ]
         }
       ]
     }

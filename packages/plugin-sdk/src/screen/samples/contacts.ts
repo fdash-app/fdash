@@ -45,81 +45,80 @@ export const contacts = screen(async ({ kv, close }) => {
   const phones = () => [...new Set(chosen().map(({ phone }) => phone))];
 
   return () => [
-    ui.toolbar([
+    ui.bar([
       ui.button("Undo", undo, { shortcut: "undo", disabled: before.length === 0 }),
       ui.button("Done", close, { shortcut: "done" }),
     ]),
-    ui.split(
-      [
-        ui.table(
-          "Contacts",
-          {
-            groups: teams().map((team) => {
-              const rows = all.filter((contact) => contact.team === team);
-              return {
-                key: team,
-                title: team,
-                info: `${rows.length}`,
-                rows,
-                collapsed: folded.has(team),
-                onCollapse: (isFolded) => void (isFolded ? folded.add(team) : folded.delete(team)),
-              };
-            }),
-          },
-          {
-            rowKey: ({ id }) => id,
-            selection: "rows",
-            selected: ({ id }) => selected.has(id),
-            onSelect: (rows, isSelected) => {
-              for (const { id } of rows) isSelected ? selected.add(id) : selected.delete(id);
-            },
-            menu: [
-              ui.button("Change together", () => {
-                isOpen = true;
-              }),
-              ui.button(`Remove ${selected.size}`, remove, { style: "danger" }),
-            ],
-            onEdited: changed,
-            columns: [
-              {
-                title: "Name",
-                value: ({ name }) => name,
-                sort: true,
-                editable: ({ isListed }) => !isListed,
-                onEdit: (contact, typed) => {
-                  if (typed === "") throw new Error("A contact needs a name");
-                  contact.name = typed;
-                },
-              },
-              {
-                title: "Phone",
-                value: ({ phone }) => phone,
-                suggestions: ["none"],
-                onEdit: (contact, typed) => {
-                  contact.phone = typed;
-                },
-              },
-            ],
-          },
-        ),
-      ],
-      selected.size > 0 && {
-        key: [...selected],
-        title: `${selected.size} selected`,
-        parts: [
-          ui
-            .textField("Phone", { mixed: phones().length > 1 })
-            .value(phones().length > 1 ? "" : (phones()[0] ?? ""))
-            .onChange(async (typed) => {
-              for (const contact of chosen()) contact.phone = typed;
-              await changed();
-            }),
-        ],
-        open: isOpen,
-        onClose: () => {
-          isOpen = false;
+    ui.row([
+      ui.table(
+        "Contacts",
+        {
+          groups: teams().map((team) => {
+            const rows = all.filter((contact) => contact.team === team);
+            return {
+              key: team,
+              title: team,
+              info: `${rows.length}`,
+              rows,
+              collapsed: folded.has(team),
+              onCollapse: (isFolded) => void (isFolded ? folded.add(team) : folded.delete(team)),
+            };
+          }),
         },
-      },
-    ),
+        {
+          rowKey: ({ id }) => id,
+          selection: "rows",
+          selected: ({ id }) => selected.has(id),
+          onSelect: (rows, isSelected) => {
+            for (const { id } of rows) isSelected ? selected.add(id) : selected.delete(id);
+          },
+          menu: [
+            ui.button("Change together", () => {
+              isOpen = true;
+            }),
+            ui.button(`Remove ${selected.size}`, remove, { style: "danger" }),
+          ],
+          onEdited: changed,
+          columns: [
+            {
+              title: "Name",
+              value: ({ name }) => name,
+              sort: true,
+              editable: ({ isListed }) => !isListed,
+              onEdit: (contact, typed) => {
+                if (typed === "") throw new Error("A contact needs a name");
+                contact.name = typed;
+              },
+            },
+            {
+              title: "Phone",
+              value: ({ phone }) => phone,
+              suggestions: ["none"],
+              onEdit: (contact, typed) => {
+                contact.phone = typed;
+              },
+            },
+          ],
+        },
+      ),
+      ui.splitter({ label: "Width of the details" }),
+      selected.size > 0 &&
+        ui.details(
+          `${selected.size} selected`,
+          [
+            ui
+              .textField("Phone", { mixed: phones().length > 1 })
+              .value(phones().length > 1 ? "" : (phones()[0] ?? ""))
+              .onChange(async (typed) => {
+                for (const contact of chosen()) contact.phone = typed;
+                await changed();
+              }),
+          ],
+          () => {
+            isOpen = false;
+          },
+          { of: [...selected], open: isOpen },
+        ),
+    ]),
   ];
 });

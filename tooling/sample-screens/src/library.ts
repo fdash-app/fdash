@@ -4,11 +4,13 @@ import { IN_ALBUM, shared, type Track, tracksOf } from "./tracks.ts";
 type Shown = "all" | "changed" | "unchanged";
 
 /** A long table with groups that is worked in, with the details of a row: what a tag editor needs. */
-export const library = screen(({ startTask }) => {
+export const library = screen(({ remembered, startTask }) => {
   const tracks = tracksOf(10_000);
   const folded = new Set<number>();
   const shown = state<Shown>("all");
   const wanted = state("");
+  // Where the user puts the border: it stands there again when the screen is opened next.
+  const look = remembered({ listWidth: state(67) });
   let current: Track | undefined;
   let isOpen = false;
   let writing: ScreenTask | undefined;
@@ -54,17 +56,16 @@ export const library = screen(({ startTask }) => {
   }
   keep();
 
+  const close = () => {
+    isOpen = false;
+  };
+
   /** The fields of all selected tracks at once. */
   const together = (some: readonly Track[]) => {
     const artists = new Set(some.map(({ artist }) => artist));
-    return {
-      key: some.map(({ key }) => key),
-      title: `${some.length} tracks`,
-      open: isOpen,
-      onClose: () => {
-        isOpen = false;
-      },
-      parts: [
+    return ui.details(
+      `${some.length} tracks`,
+      [
         ui
           .textField("Artist", { mixed: artists.size > 1, suggestions: [...artists] })
           .value(artists.size === 1 ? (some[0]?.artist ?? "") : "")
@@ -85,72 +86,76 @@ export const library = screen(({ startTask }) => {
             for (const track of some) change(track, { year: typed });
           }),
       ],
-    };
+      close,
+      { of: some.map(({ key }) => key), open: isOpen, atLeast: 16 },
+    );
   };
 
-  const details = (track: Track) => ({
-    key: track.key,
-    title: track.title,
-    actions: [
-      ui.button("Previous", () => step(track, -1), { disabled: track.key === 0 }),
-      ui.button("Next", () => step(track, 1), { disabled: track.key === tracks.length - 1 }),
-    ],
-    open: isOpen,
-    onClose: () => {
-      isOpen = false;
-    },
-    parts: [
-      ui.image(ui.asset("logo.svg", { dark: "logo-dark.svg" }), "Logo of the sample", {
-        size: "line",
-      }),
-      ui
-        .textField("Title")
-        .value(track.title)
-        .onChange((typed) => change(track, { title: typed })),
-      ui
-        .textField("Artist")
-        .value(track.artist)
-        .onChange((typed) => change(track, { artist: typed })),
-      ui
-        .textField("Genre")
-        .value(track.genre)
-        .onChange((typed) => change(track, { genre: typed })),
-      ui
-        .textField("Year")
-        .value(track.year)
-        .onChange((typed) => change(track, { year: typed })),
-      ui
-        .numberField("Track", { min: 1, max: 99 })
-        .value(track.number)
-        .onChange((typed) => change(track, { number: typed })),
-      ui.section(
-        "File",
-        [
-          ui.facts([
-            { name: "Path", value: track.path },
-            { name: "Length", value: track.length, info: "Read from the file" },
-            { name: "Title", value: track.title, was: track.isChanged ? `Track ${track.key}` : undefined },
-          ]),
-        ],
-        { collapsed: "auto" },
-      ),
-      ui.section("The same album", [
-        ui.table("Tracks of the album", inAlbum(track.album), {
-          rowKey: ({ key }) => key,
-          columns: [
-            { title: "Title", value: ({ title }) => title, width: "wide" },
-            { title: "Track", kind: "number", value: ({ number }) => number },
-            { title: "Length", value: ({ length }) => length, width: "fit", narrow: "below" },
-          ],
+  const details = (track: Track) =>
+    ui.details(
+      track.title,
+      [
+        ui.image(ui.asset("logo.svg", { dark: "logo-dark.svg" }), "Logo of the sample", {
+          size: "line",
         }),
-      ]),
-    ],
-  });
+        ui
+          .textField("Title")
+          .value(track.title)
+          .onChange((typed) => change(track, { title: typed })),
+        ui
+          .textField("Artist")
+          .value(track.artist)
+          .onChange((typed) => change(track, { artist: typed })),
+        ui
+          .textField("Genre")
+          .value(track.genre)
+          .onChange((typed) => change(track, { genre: typed })),
+        ui
+          .textField("Year")
+          .value(track.year)
+          .onChange((typed) => change(track, { year: typed })),
+        ui
+          .numberField("Track", { min: 1, max: 99 })
+          .value(track.number)
+          .onChange((typed) => change(track, { number: typed })),
+        ui.section(
+          "File",
+          [
+            ui.facts([
+              { name: "Path", value: track.path },
+              { name: "Length", value: track.length, info: "Read from the file" },
+              { name: "Title", value: track.title, was: track.isChanged ? `Track ${track.key}` : undefined },
+            ]),
+          ],
+          { collapsed: "auto" },
+        ),
+        ui.section("The same album", [
+          ui.table("Tracks of the album", inAlbum(track.album), {
+            rowKey: ({ key }) => key,
+            columns: [
+              { title: "Title", value: ({ title }) => title, width: "wide" },
+              { title: "Track", kind: "number", value: ({ number }) => number },
+              { title: "Length", value: ({ length }) => length, width: "fit", narrow: "below" },
+            ],
+          }),
+        ]),
+      ],
+      close,
+      {
+        of: track.key,
+        actions: [
+          ui.button("Previous", () => step(track, -1), { disabled: track.key === 0 }),
+          ui.button("Next", () => step(track, 1), { disabled: track.key === tracks.length - 1 }),
+        ],
+        open: isOpen,
+        atLeast: 16,
+      },
+    );
 
   return () => {
     const changed = tracks.filter(({ isChanged }) => isChanged).length;
     return [
-      ui.toolbar([
+      ui.bar([
         ui
           .filter("Show", {
             all: { label: "All", count: tracks.length },
@@ -166,85 +171,98 @@ export const library = screen(({ startTask }) => {
         ui.button("Unfold all", () => folded.clear(), { inBar: "never" }),
       ]),
       writing && ui.progress(writing),
-      ui.split(
-        [
-          ui.table(
-            "Tracks",
-            { groups: albums() },
-            {
-              rowKey: ({ key }) => key,
-              selection: "rows",
-              selected: ({ isTicked }) => isTicked,
-              onSelect: (rows, isTicked) => {
-                for (const row of rows) row.isTicked = isTicked;
-              },
-              menu: [
-                ui.button("Forget the track numbers", () => {
-                  keep();
-                  for (const track of ticked()) change(track, { number: undefined });
-                }),
-              ],
-              onEdited: () => keep(),
-              onCursor: (row) => {
-                current = row;
-              },
-              onOpen: (row) => {
-                current = row;
-                isOpen = true;
-              },
-              actions: (row) => [
-                ui.button("Take the name of the file", () => change(row, { title: `${row.key}` })),
-                ui.button("Fail", () => {
-                  throw new Error("The file is read-only.");
-                }),
-                ui.button("Forget the title", () => change(row, { title: "" }), {
-                  confirm: `Forget the title of ${row.title}?`,
-                  style: "danger",
-                }),
-              ],
-              columns: [
-                {
-                  title: "Title",
-                  width: "wide",
-                  sort: true,
-                  value: ({ title, isChanged }) => ({ text: title, tone: isChanged ? "success" : undefined }),
-                  onEdit: (row, typed) => {
-                    if (typed === "bad") throw new Error("Not this one.");
-                    change(row, { title: typed });
+      ui.row([
+        ui.column(
+          [
+            ui.table(
+              "Tracks",
+              { groups: albums() },
+              {
+                rowKey: ({ key }) => key,
+                selection: "rows",
+                selected: ({ isTicked }) => isTicked,
+                onSelect: (rows, isTicked) => {
+                  for (const row of rows) row.isTicked = isTicked;
+                },
+                menu: [
+                  ui.button("Forget the track numbers", () => {
+                    keep();
+                    for (const track of ticked()) change(track, { number: undefined });
+                  }),
+                ],
+                onEdited: () => keep(),
+                onCursor: (row) => {
+                  current = row;
+                },
+                onOpen: (row) => {
+                  current = row;
+                  isOpen = true;
+                },
+                actions: (row) => [
+                  ui.button("Take the name of the file", () => change(row, { title: `${row.key}` })),
+                  ui.button("Fail", () => {
+                    throw new Error("The file is read-only.");
+                  }),
+                  ui.button("Forget the title", () => change(row, { title: "" }), {
+                    confirm: `Forget the title of ${row.title}?`,
+                    style: "danger",
+                  }),
+                ],
+                columns: [
+                  {
+                    title: "Title",
+                    width: "wide",
+                    sort: true,
+                    value: ({ title, isChanged }) => ({
+                      text: title,
+                      tone: isChanged ? "success" : undefined,
+                    }),
+                    onEdit: (row, typed) => {
+                      if (typed === "bad") throw new Error("Not this one.");
+                      change(row, { title: typed });
+                    },
                   },
-                },
-                {
-                  title: "Artist",
-                  narrow: "below",
-                  sort: true,
-                  value: ({ artist }) => artist,
-                  suggestions: ["Artist 0", "Artist 1", "Somebody else"],
-                  editable: ({ key }) => key % IN_ALBUM !== 2,
-                  onEdit: (row, typed) => change(row, { artist: typed }),
-                },
-                {
-                  title: "Track",
-                  kind: "number",
-                  min: 1,
-                  max: 99,
-                  narrow: "hide",
-                  value: ({ number }) => number,
-                  onEdit: (row, typed) => change(row, { number: typed }),
-                },
-                {
-                  title: "Length",
-                  width: "fit",
-                  narrow: "below",
-                  value: ({ length }) => ({ text: length, tone: "quiet" }),
-                },
-              ],
-              empty: { title: "Nothing found", text: "Search for something else, or show all tracks." },
-            },
-          ),
-        ],
-        ticked().length > 1 ? together(ticked()) : current && details(current),
-        { empty: "Choose a track to see its details.", share: "less" },
-      ),
+                  {
+                    title: "Artist",
+                    narrow: "below",
+                    sort: true,
+                    value: ({ artist }) => artist,
+                    suggestions: ["Artist 0", "Artist 1", "Somebody else"],
+                    editable: ({ key }) => key % IN_ALBUM !== 2,
+                    onEdit: (row, typed) => change(row, { artist: typed }),
+                  },
+                  {
+                    title: "Track",
+                    kind: "number",
+                    min: 1,
+                    max: 99,
+                    narrow: "hide",
+                    value: ({ number }) => number,
+                    onEdit: (row, typed) => change(row, { number: typed }),
+                  },
+                  {
+                    title: "Length",
+                    width: "fit",
+                    narrow: "below",
+                    value: ({ length }) => ({ text: length, tone: "quiet" }),
+                  },
+                ],
+                empty: { title: "Nothing found", text: "Search for something else, or show all tracks." },
+              },
+            ),
+          ],
+          { atLeast: 24 },
+        ),
+        ui.splitter({ label: "Width of the details" }).bind(look.listWidth),
+        ticked().length > 1
+          ? together(ticked())
+          : current
+            ? details(current)
+            : ui.column([ui.text("Choose a track to see its details.", { style: "quiet" })], {
+                atLeast: 16,
+                hides: true,
+              }),
+      ]),
       isAsked &&
         ui.dialog(
           "Rename the album",
@@ -265,9 +283,10 @@ export const library = screen(({ startTask }) => {
             isAsked = false;
           },
         ),
-      ui.footer([
+      ui.bar([
         ui.text(`${changed} changed, ${ticked().length} ticked`),
         ui.text("Nothing is written before you confirm the plan.", { style: "quiet" }),
+        ui.spacer(),
         ui.button("Rename the album", () => {
           isAsked = true;
         }),
