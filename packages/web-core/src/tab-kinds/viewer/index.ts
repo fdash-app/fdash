@@ -1,6 +1,6 @@
 /** The tab kind `viewer`: a file in a plugin's viewer page. */
 export { VIEWER_HEADER_COMMANDS } from "./header-commands.ts";
 export { OpenedByName, type ToldByContent } from "./open-by-name.ts";
-export { rightViewer } from "./right-viewer.ts";
+export { RightViewers } from "./right-viewer.ts";
 export { isSureTab, type ViewerData, viewedName, viewerData } from "./viewer-kind.ts";
 export { followShownFile, leaveViewer, openViewer, saveViewState, switchViewer } from "./viewer-tabs.ts";

@@ -8,7 +8,7 @@ import {
   type WorkspaceAction,
   type WorkspaceState,
 } from "../../workspace/workspace-state.ts";
-import { isSureTab, OpenedByName, openViewer, rightViewer, switchViewer, viewerData } from "./index.ts";
+import { isSureTab, OpenedByName, openViewer, RightViewers, switchViewer, viewerData } from "./index.ts";
 
 const PATH: VfsPathDto = { rootId: "media", segments: ["photo.log"] };
 const FILE = { viewerId: "text", path: PATH, opener: "a" };
@@ -31,6 +31,13 @@ function app(before: (context: Parameters<typeof openViewer>[0]) => void = () =>
   });
   before(context());
   const byName = new OpenedByName(context);
+  const right = new RightViewers({
+    getState: () => state,
+    subscribe: (listener) => {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+  });
   const { promise, resolve } = Promise.withResolvers<string | undefined>();
   let asked = 0;
   const views = () =>
@@ -47,15 +54,8 @@ function app(before: (context: Parameters<typeof openViewer>[0]) => void = () =>
     asked: () => asked,
     unsure: () => allTabs(state).flatMap((tab) => (isSureTab(tab) ? [] : [tab.id])),
     left: () => byName.left(state),
-    isRight: (tabId: string) => {
-      const tab = allTabs(state).find(({ id }) => id === tabId);
-      if (tab === undefined) throw new Error("No such tab");
-      const subscribe = (listener: () => void) => {
-        listeners.add(listener);
-        return () => listeners.delete(listener);
-      };
-      return rightViewer({ getState: () => state, subscribe }, tab);
-    },
+    right: () => right.of(allTabs(state)),
+    listening: () => listeners.size,
     resume: () =>
       byName.resume(() => ({
         told: promise,
@@ -93,16 +93,29 @@ describe("opening a file by its name", () => {
       ["text", "images", undefined].map(async (told) => {
         const it = app();
         it.open();
-        const right = it.isRight("v1");
+        const right = it.right().get("v1");
+        expect(it.right().get("v1")).toBe(right);
         await it.tell(told);
-        return [await right, await it.isRight(it.active())];
+        return [await right, it.right().size, it.listening()];
       }),
     );
     expect(outcomes).toEqual([
-      [true, true],
-      [false, true],
-      [false, true],
+      [true, 0, 0],
+      [false, 0, 0],
+      [false, 0, 0],
     ]);
+  });
+
+  it("keeps nothing of a tab that was closed before the answer, also when it comes back", async () => {
+    const it = app();
+    it.open();
+    const right = it.right().get("v1");
+    it.dispatch({ type: "closeTab", tabId: "v1" });
+    expect([await right, it.right().size, it.listening()]).toEqual([false, 0, 0]);
+    openViewer({ ...it.context(), newTabId: () => "v1" }, { ...FILE, byName: true });
+    const again = it.right().get("v1");
+    switchViewer(it.context(), "v1", "text");
+    expect([again === right, await again]).toEqual([false, true]);
   });
 
   it("asks again for tabs from before a reload, once", async () => {

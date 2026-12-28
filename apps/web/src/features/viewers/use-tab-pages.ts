@@ -11,8 +11,8 @@ import {
   pageKeys,
   pageSettings,
   pageShortcuts,
+  RightViewers,
   type Row,
-  rightViewer,
   type TabState,
   type WorkspaceState,
 } from "@fdash-app/web-core";
@@ -95,7 +95,7 @@ export function useTabPages(deps: TabPagesDeps): readonly FramePage[] {
   }, [jobs]);
 
   /** Whether the pages turn out to be right that are loaded before that is known. */
-  const right = useRef(new Map<string, Promise<boolean>>());
+  const right = useMemo(() => new RightViewers(store), [store]);
 
   const open = allTabs(workspace).flatMap((tab) => {
     const page = tabPage(tab, {
@@ -121,16 +121,13 @@ export function useTabPages(deps: TabPagesDeps): readonly FramePage[] {
     return known === undefined ? undefined : pageSettings(known, device);
   };
 
+  const isRight = right.of(open.map(({ tab }) => tab));
   return open.map(({ tab, page, name, start, calls, onFiles, makeWay }): FramePage => {
     const tabId = tab.id;
     const keys = pageKeys(tab, keymap, (id) => deps.commandOn(tab.id, id) !== undefined);
     const settings = settingsOf(page.pluginId);
     const isSure = isSureTab(tab);
     const shown = isSure && deps.shown.includes(tab);
-    const pageKey = `${tabId} ${page.id}`;
-    if (isSure) right.current.delete(pageKey);
-    else if (!right.current.has(pageKey)) right.current.set(pageKey, rightViewer(store, tab));
-    const isRight = right.current.get(pageKey);
     const neighbours = around.madeOf(tabId);
     return {
       key: { tabId, page: `${page.id}@${page.pluginVersion}` },
@@ -159,7 +156,7 @@ export function useTabPages(deps: TabPagesDeps): readonly FramePage[] {
         settings: page.settings,
         ...(page.tasks ? { jobs: jobsOf(page.pluginId) } : {}),
         ...(neighbours === undefined ? {} : { neighbours }),
-        calls: callsOf(isRight, {
+        calls: callsOf(isRight.get(tabId), {
           ...calls,
           client,
           pluginId: page.pluginId,
