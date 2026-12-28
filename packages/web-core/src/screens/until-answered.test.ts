@@ -80,6 +80,24 @@ describe("a border whose place the plugin keeps", () => {
     ]);
   });
 
+  it("moved by keys, waits on while a table asks for its rows, which nobody did", () => {
+    const { session, said } = opened();
+    const table: ScreenElement = {
+      type: "table",
+      id: "songs",
+      label: "Songs",
+      columns: [{ key: "Title", title: "Title" }],
+      rowCount: 1_000,
+    };
+    const root: ScreenElement = { type: "screen", id: "root", children: ["border", "songs"] };
+    session.update({ version: 2, answers: 0, elements: [root, table] });
+    session.moveBorder("border", 55);
+    session.showRows("songs", 500, 520);
+    expect(said).toMatchObject([{ type: "rows" }]);
+    session.bordersStand();
+    expect(said).toMatchObject([{ type: "rows" }, { type: "change", value: 55 }]);
+  });
+
   it("moved in the file before goes into no session that shows the next one", () => {
     const { session } = opened();
     session.moveBorder("border", 55);

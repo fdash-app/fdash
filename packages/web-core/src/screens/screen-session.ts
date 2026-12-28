@@ -61,15 +61,18 @@ export class ScreenSession {
     [this.#said, this.#pressed] = [said, pressed];
     this.#closed = new ClosedParts(closed);
     this.#view = { ...NOTHING_SHOWN, folded: new Map(folded.map(({ id, isFolded }) => [id, isFolded])) };
-    this.#say = (message) => {
-      // What the plugin does next may take the border away, or build on its place.
-      this.#waiting.sayHeld(this.#say);
+    const sayAlone = (message: Unnumbered) => {
       this.#said = say(message);
       return this.#said;
     };
+    this.#say = (message) => {
+      // What the plugin does next may take the border away, or build on its place.
+      this.#waiting.sayHeld(this.#say);
+      return sayAlone(message);
+    };
     this.#onChange = onChange;
     this.#texts = new TypedTexts(this.#say, this.shownFile, (news) => this.#notices.note(news));
-    this.#tables = new TablesTold({ step: (message) => this.#sayStep(message), rows: this.#say }, tables);
+    this.#tables = new TablesTold({ step: (message) => this.#sayStep(message), rows: sayAlone }, tables);
     this.#before = new SessionBefore(this.#texts, this.#waiting, this.#notices, (one) => this.#sayStep(one));
   }
 
