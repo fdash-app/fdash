@@ -278,7 +278,8 @@ export class SingleLayout extends SinglePager {
   /** A small movement that stays below the direction lock distance. */
   async wiggle(name: string): Promise<void> {
     const from = await this.touch.pointOf(this.row(name));
-    await this.touch.swipe(from, { x: from.x + DIRECTION_LOCK_DISTANCE_PX - 4, y: from.y }, 60, 3);
+    const to = { x: from.x + DIRECTION_LOCK_DISTANCE_PX - 4, y: from.y };
+    await this.touch.onStoppedClock(() => this.touch.swipe(from, to, 60, 3));
   }
 
   async tapRow(name: string): Promise<void> {

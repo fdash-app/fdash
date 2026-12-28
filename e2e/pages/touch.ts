@@ -76,6 +76,18 @@ export class Touch {
   }
 
   /**
+   * Makes a gesture on a stopped clock, so that a busy machine does not turn a short touch into a long-press: only the time the
+   * gesture names passes.
+   */
+  async onStoppedClock(gesture: () => Promise<void>): Promise<void> {
+    const now = Number(await this.#page.evaluate("Date.now()"));
+    // A moment ahead: the clock runs on while this call travels, and cannot be set back.
+    await this.#page.clock.pauseAt(now + 1000);
+    await gesture();
+    await this.#page.clock.resume();
+  }
+
+  /**
    * After a finger lifted: lets the pages' glide run its course on the page's clock, then waits
    * until the browser's own scrolling (a fling, which runs on real frames) is at rest: no scroll
    * event for {@link QUIET_FRAMES} frames.

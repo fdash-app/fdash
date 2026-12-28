@@ -36,6 +36,7 @@ test.use({ realClock: true, viewport: { width: 1600, height: 900 } });
 async function twoWindows(app: FdashApp, mainPage: Page, board: string, file?: string) {
   const screen = new DescribedScreen(mainPage, "Backup");
   await screen.openFromList(app, file);
+  await screen.expectDrawn(NAME);
   const screenWindow = await DetachedWindow.openFromHeader(app, mainPage, "Backup");
   const inWindow = new DescribedScreen(screenWindow.page, "Backup");
   await expect(inWindow.root).toBeVisible();
@@ -90,6 +91,7 @@ test("a text that cannot be sent is not lost when the app's window is loaded aga
   await app.open();
   const screen = new DescribedScreen(page, "Backup");
   await screen.openFromList(app);
+  await screen.expectDrawn(NAME);
   const window = await DetachedWindow.openFromHeader(app, page, "Backup");
   const inWindow = new DescribedScreen(window.page, "Backup");
   await inWindow.field(NAME).click();

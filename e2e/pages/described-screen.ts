@@ -62,6 +62,14 @@ export class DescribedScreen {
     await expect(this.root).toBeVisible();
   }
 
+  /**
+   * The plugin has described it, with this field in it. A test that routes the live events waits for this before it opens a window: Playwright loses the
+   * messages of a routed WebSocket while a popup opens (docs/testing.md "Time and motion").
+   */
+  async expectDrawn(field: string): Promise<void> {
+    await expect(this.field(field)).toBeVisible();
+  }
+
   async closeTab(): Promise<void> {
     await this.#page.getByRole("tab", { name: this.#name, exact: true }).click({ button: "middle" });
     await expect(this.root).toBeHidden();
