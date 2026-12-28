@@ -22,7 +22,7 @@ const PAGE_CACHE: &str = "private, no-cache";
 /// The type of a page itself, unlike what it loads.
 const PAGE_TYPE: &str = "text/html";
 
-/// `GET /plugins/:id/:version/assets/*`: a file of a plugin page.
+/// `GET /public/plugins/:id/:version/assets/*`: a file of a plugin page.
 pub(super) async fn plugin_asset(api: &Context, request: StreamRequest) -> StreamResponse {
     let policy = plugin_page_policy(request.own_origin.as_ref());
     let answer = match asset(api, request).await {
@@ -58,7 +58,7 @@ async fn asset(api: &Context, request: StreamRequest) -> Result<StreamResponse, 
         .with("cache-control", ASSET_CACHE))
 }
 
-/// `GET /fs/cap`: content a plugin page reads with a capability token.
+/// `GET /public/files/content`: content a plugin page reads with a capability token.
 pub(super) async fn capability_content(api: &Context, request: StreamRequest) -> StreamResponse {
     let options = ContentOptions::new(
         &request.meta,

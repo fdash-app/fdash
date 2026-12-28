@@ -8,7 +8,7 @@ pub const TEXT_MATCHES_MAX: u64 = 10_000;
 
 pub const TEXT_QUERY_MAX_LENGTH: u64 = 1_000;
 
-pub const TEXT_ROUTES_PATH: &str = "/fs/text";
+pub const TEXT_ROUTES_PATH: &str = "/public/files/text";
 
 wire_values!(
 /// `TextDirectionSchema`.

@@ -8,7 +8,7 @@ use fdash_contracts::{
     DesktopLinkCoreMessageSchemeHead, decode_query,
 };
 use fdash_core_api::{
-    CoreApi, ResponseBody, RouteMatch, StreamRequest, StreamResponse, match_route,
+    CoreApi, ResponseBody, RouteMatch, StreamRequest, StreamResponse, has_preflight, match_route,
 };
 use fdash_domain::{DomainError, DomainErrorCode};
 use fdash_json::WireText;
@@ -16,7 +16,6 @@ use futures_util::{StreamExt as _, stream};
 use url::Url;
 
 use super::app_link::{Announced, AppLink};
-use crate::http::CAPABILITY_PATH;
 use crate::static_files::WebApp;
 
 /// The origin of the app's own page.
@@ -92,7 +91,7 @@ impl Scheme {
             };
             return Ok(self.api.stream(request).await);
         }
-        if method == "OPTIONS" && path == CAPABILITY_PATH {
+        if method == "OPTIONS" && has_preflight(path) {
             return Ok(StreamResponse::capability_preflight());
         }
         let web = self.web.as_ref();

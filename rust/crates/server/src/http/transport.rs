@@ -9,14 +9,18 @@ use axum::http::request::Parts;
 use axum::response::Response;
 use fdash_application::ports::RequestMeta;
 use fdash_contracts::{ApiError, RouteName, decode_query};
-use fdash_core_api::{ApiRequest, CoreApi, RouteMatch, StreamRequest, StreamResponse, match_route};
+use fdash_core_api::{
+    ApiRequest, CoreApi, RouteMatch, StreamRequest, StreamResponse, has_preflight, match_route,
+};
 use fdash_domain::{DomainError, DomainErrorCode};
 use fdash_json::JsonObject;
 use futures_util::StreamExt as _;
 
+use super::connection::CutTarget;
 use super::gzip::{compressed, compressed_file};
 use super::incoming_body::IncomingBody;
 use super::json_body::{DEFAULT_BODY_LIMIT, read_json};
+use super::login_rules::check_query;
 use super::origin_guard::OriginGuard;
 use super::outgoing::to_http;
 use crate::static_files::WebApp;
@@ -35,8 +39,11 @@ pub(crate) struct Transport {
 pub(super) async fn answer(
     transport: Arc<Transport>,
     address: SocketAddr,
-    request: Request,
+    request: Result<Request, CutTarget>,
 ) -> Response {
+    let Ok(request) = request else {
+        return transport.refuse_target();
+    };
     let (parts, body) = request.into_parts();
     let meta = request_meta(&parts, address);
     // Whatever answers: the rest of the body is read or its connection closed.
@@ -53,8 +60,6 @@ pub(super) async fn answer(
 }
 
 const EVENTS_PATH: &str = "/api/v1/events";
-/// The one stream route a page of another origin reads, so the one with a preflight.
-pub(crate) const CAPABILITY_PATH: &str = "/api/v1/fs/cap";
 
 impl Transport {
     fn send(&self, answer: StreamResponse, request: &RequestMeta) -> Response {
@@ -66,6 +71,12 @@ impl Transport {
 
     fn refuse(&self, error: &DomainError) -> StreamResponse {
         StreamResponse::error(&self.api.error_body(error))
+    }
+
+    /// Nothing of the request is looked at, so its answer is not compressed either.
+    fn refuse_target(&self) -> Response {
+        let refused = self.refuse(&invalid("Malformed request: a # in its target"));
+        to_http(refused.with_versions(self.api.version()))
     }
 
     /// `WS /api/v1/events`. Browsers cannot add headers to an upgrade, so the Origin check is the CSRF
@@ -98,15 +109,16 @@ impl Transport {
         if !matches!(*method, Method::GET | Method::HEAD | Method::OPTIONS) {
             self.origins.check_change(&meta)?;
         }
-        if let Some(route) =
-            route.map_err(|_| invalid("Malformed request: a broken escape in its path"))?
-        {
+        if let Some(route) = route.map_err(|_| {
+            invalid("Malformed request: a broken escape, a / or dots in a part of its path")
+        })? {
+            check_query(&route, parts.uri.query().unwrap_or_default())?;
             // Strict decoding (G42): `+` stays a plus, invalid escapes and repeated keys are refused.
             let query = decode_query(parts.uri.query().unwrap_or_default());
             let query = query.ok_or_else(|| invalid("Malformed query string"))?;
             return self.serve_route(method, route, query, meta, body).await;
         }
-        if *method == Method::OPTIONS && path == CAPABILITY_PATH {
+        if *method == Method::OPTIONS && has_preflight(path) {
             return Ok(StreamResponse::capability_preflight());
         }
         let web = self.web.as_ref();

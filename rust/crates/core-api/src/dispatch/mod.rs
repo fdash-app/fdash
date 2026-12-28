@@ -19,4 +19,4 @@ pub(crate) use prepare::prepare;
 pub use prepare::{ApiRequest, BaseRevision};
 pub use reply::Answer;
 pub use reply::Reply;
-pub use route_table::{BadPath, RouteMatch, match_route};
+pub use route_table::{BadPath, RouteMatch, has_preflight, match_route};

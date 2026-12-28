@@ -196,7 +196,7 @@ test("shows a large image's placeholder, then its rendition, and the original on
   await app.left.goTo("/work/photos");
   const viewer = new ImageViewerPage(page);
   const reads = viewer.recordReads();
-  const renditions = await app.traffic.holdRequests("/fs/rendition");
+  const renditions = await app.traffic.holdRequests("/public/files/rendition");
   await app.left.cursorTo("p1.png");
   await app.left.list.press("F3");
   await renditions.expectHeld();

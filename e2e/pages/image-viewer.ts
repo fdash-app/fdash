@@ -67,9 +67,9 @@ export class ImageViewerPage {
     this.#page.on("request", (request) => {
       if (!fromFrame(request, this.#page)) return;
       const url = new URL(request.url());
-      if (url.pathname === "/api/v1/fs/rendition")
+      if (url.pathname === "/api/v1/public/files/rendition")
         renditions.push(fileOfToken(url.searchParams.get("token")));
-      if (url.pathname === "/api/v1/fs/cap" && request.method() === "GET") originals += 1;
+      if (url.pathname === "/api/v1/public/files/content" && request.method() === "GET") originals += 1;
     });
     return { renditions: () => [...renditions], originals: () => originals };
   }

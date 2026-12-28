@@ -11,7 +11,7 @@ use super::security_headers::RENDITION_HEADERS;
 use super::started_source::started;
 use crate::dispatch::Context;
 
-/// `GET /fs/rendition?token=` (ADR-0034): a rendition from the cache, or made now by its plugin. A client
+/// `GET /public/files/rendition?token=` (ADR-0034): a rendition from the cache, or made now by its plugin. A client
 /// that goes away before its turn drops the render.
 pub(super) async fn rendition(api: &Context, request: StreamRequest) -> StreamResponse {
     let answer = image(api, request).await;

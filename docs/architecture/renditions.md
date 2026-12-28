@@ -13,7 +13,7 @@ Part of the [architecture overview](../architecture.md).
   what the cache knows of the file at any bucket (`cached_facts`): a placeholder and the source
   image's pixel size (`pixelSize`, API 5.5.0), so a viewer's large bucket gets the placeholder
   the list's thumbnail brought.
-- **Rendering.** `GET /fs/rendition?token=` (`ReadRendition`, identity from the token) serves the
+- **Rendering.** `GET /public/files/rendition?token=` (`ReadRendition`, identity from the token) serves the
   cached bytes or asks `RenditionRenderer`: one render at a time per plugin, duplicate requests
   joined, requests whose caller left dropped, a call timeout, and the host
   recycled after a failed call. The plugin reads the file through the host's source stream

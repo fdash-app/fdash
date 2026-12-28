@@ -111,7 +111,7 @@ export class LargeText {
   async holdSearches(): Promise<{ readonly release: () => Promise<void> }> {
     let release: () => void = () => undefined;
     const released = new Promise<void>((resolve) => (release = resolve));
-    const url = /\/fs\/text\/matches\?/;
+    const url = /\/public\/files\/text\/matches\?/;
     await this.#page.route(url, async (route) => {
       await released;
       // The page may have given up on it.

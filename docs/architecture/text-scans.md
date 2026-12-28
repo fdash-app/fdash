@@ -11,7 +11,7 @@ numbers, never text; the page reads the text it shows with ranges of the content
 - **The user's way.** What fdash itself draws for a plugin asks `GET /fs/lines` and `GET /fs/matches`: the same questions and answers with
   `path` and `plugin` in place of the token, and `GET /fs/content` takes `plugin` too. They have addresses of their own because the routes with a
   token answer without a caller, to any origin and past the login of a proxy: a path there would open every file to everybody. The use cases are the same (`ScanOf`).
-- **The answer** of `GET /fs/text/lines` and `GET /fs/text/matches` is a stream of JSON lines (`contracts/src/http/text-scans.ts`: `waiting`, `progress`, what was
+- **The answer** of `GET /public/files/text/lines` and `GET /public/files/text/matches` is a stream of JSON lines (`contracts/src/http/text-scans.ts`: `waiting`, `progress`, what was
   found, `end` or `error`). A failure before the first of them is a normal error body. Closing the answer ends the scan, over HTTP and over the core link.
   `core-api/src/streams/text_scans.rs` writes it and `fdash-application`'s `text_scans/scan_news.rs` feeds it: the scan runs in the
   background and never waits for a slow reader.
@@ -19,7 +19,7 @@ numbers, never text; the page reads the text it shows with ranges of the content
   the one root, read-only. `fdash-job-runtime` `text_scan/` reads and counts. It is not a job: nothing is stored or announced, and it is
   killed as soon as nobody listens. At most four run (`MAX_SCANS`), the others wait in the order they came. Heartbeats
   and sleeping disks are those of jobs; a scan that hangs or dies is an `IO_ERROR` with a reason.
-- **Search** (`text_scan/search.rs`, `found_text.rs`): `GET /fs/text/matches` finds the first or the last matches of a plain text between two places, or counts
+- **Search** (`text_scan/search.rs`, `found_text.rs`): `GET /public/files/text/matches` finds the first or the last matches of a plain text between two places, or counts
   them for each part of the file. `memchr` searches the bytes of UTF-8; other encodings are decoded part by part with their
   places kept (`decoded_text.rs`). To ignore case, text and query are folded first (`folded_text.rs`): the simple case folding of Unicode, one character for one, alike in every
   language. So `ς`, `σ` and `Σ` are one letter, `ß` is `ẞ` but not `ss`, and the Turkish `İ` and `ı` are only themselves, never `i` or `I`. Back, it reads a megabyte of whole lines at a time from the end on; in an archive it always goes forward. A search

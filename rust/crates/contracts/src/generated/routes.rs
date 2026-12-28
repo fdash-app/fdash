@@ -1068,7 +1068,7 @@ pub static ROUTES: &[Route] = &[
     Route {
         name: RouteName::PluginAsset,
         method: HttpMethod::Get,
-        path: "/plugins/:id/:version/assets/*",
+        path: "/public/plugins/:id/:version/assets/*",
         params: Some(&plugin_dto::PLUGIN_ASSET_PARAMS),
         query: None,
         body: None,
@@ -1096,7 +1096,7 @@ pub static ROUTES: &[Route] = &[
     Route {
         name: RouteName::CapabilityContent,
         method: HttpMethod::Get,
-        path: "/fs/cap",
+        path: "/public/files/content",
         params: None,
         query: Some(&plugin_dto::CAPABILITY_QUERY),
         body: None,
@@ -1180,7 +1180,7 @@ pub static ROUTES: &[Route] = &[
     Route {
         name: RouteName::RenditionContent,
         method: HttpMethod::Get,
-        path: "/fs/rendition",
+        path: "/public/files/rendition",
         params: None,
         query: Some(&RENDITION_CONTENT_QUERY),
         body: None,
@@ -1208,7 +1208,7 @@ pub static ROUTES: &[Route] = &[
     Route {
         name: RouteName::TextLines,
         method: HttpMethod::Get,
-        path: "/fs/text/lines",
+        path: "/public/files/text/lines",
         params: None,
         query: Some(&TEXT_LINES_QUERY),
         body: None,
@@ -1222,7 +1222,7 @@ pub static ROUTES: &[Route] = &[
     Route {
         name: RouteName::TextMatches,
         method: HttpMethod::Get,
-        path: "/fs/text/matches",
+        path: "/public/files/text/matches",
         params: None,
         query: Some(&TEXT_MATCHES_QUERY),
         body: None,

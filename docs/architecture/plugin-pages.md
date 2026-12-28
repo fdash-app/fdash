@@ -4,7 +4,7 @@ Part of the [architecture overview](../architecture.md).
 
 Server side (brief 8.7, 14.1 item 6):
 
-- Page files. `GET /plugins/:id/:version/assets/*` (`ReadPluginAsset`) serves a file of an
+- Page files. `GET /public/plugins/:id/:version/assets/*` (`ReadPluginAsset`) serves a file of an
   enabled plugin, of its current version only, and only below the folder of one of its declared
   pages or `assets/`, so server code and the manifest are never served; a
   page must lie in a folder of its own (`checkManifest`) and exist (`FsPluginDiscovery`). Files go
@@ -23,7 +23,7 @@ Server side (brief 8.7, 14.1 item 6):
   `permissions.fs: "read"`. The token is `<payload>.<HMAC-SHA256>` in base64url (`UrlSigner`
   port, `RotatingUrlSigner`: HMAC-SHA256 with a random in-memory key per day, the previous day's
   key still verifying): it names the path, the user, the
-  plugin and the expiry (3600 s), so nothing is stored. `GET /fs/cap?token=`
+  plugin and the expiry (3600 s), so nothing is stored. `GET /public/files/content?token=`
   (`ReadContentByCapability`, no identity, cookies ignored) checks the signature, the expiry and
   that the plugin is still enabled and may read files, then reads as the token's user (access
   checked again). Answers support `Range` (shared with `GET /fs/content` in
@@ -32,10 +32,15 @@ Server side (brief 8.7, 14.1 item 6):
   preflight for `Range`. The type goes by the ending of the name, never by the content, so an `<img>` that draws the URL asks
   with `crossorigin="anonymous"`: a browser refuses a picture sent as text, JSON or PDF only to a request without CORS. A restart ends every token. The token is in the query because it carries
   the path and may be longer than a path parameter.
-- A proxy with a login has to let the requests of pages pass: the page files and the routes that a token alone
-  opens (`/fs/cap`, `/fs/text/lines`, `/fs/text/matches`, `/fs/rendition`), never one that takes a path. The rules are in
-  `deploy/authelia/configuration.yml`; `login-bypass.test.ts` compares them with the contracts, `deploy/verify.sh` with a
-  running Authelia.
+- **`/public/`** (`PUBLIC_PREFIX`) is what a proxy with a login lets pass, in one rule. The name says that no login is asked for, not
+  that the content is public: fdash itself checks a signed key of its own in every request below it, but for the files of plugin pages, which
+  hold no user data. Below it routes are ordered by kind (`/public/plugins/...`, `/public/files/...`). A route lies there exactly
+  when it answers without a user and needs a token; `contracts/src/http/public-routes.test.ts` holds that and names the two exceptions,
+  the page files (no token) and `/health` (no user, behind the login). `login-bypass.test.ts` compares the rule in
+  `deploy/authelia/configuration.yml` with the prefix, `public-routes.conformance.ts` asks a core, and `deploy/verify.sh` a running Authelia.
+  A proxy decodes a path before it compares it, so `/jobs/..%2Fpublic%2Fa` passes that rule too. `match_route` therefore refuses, for every
+  route behind the login, a decoded parameter with `/`, `\`, `%`, `?` or `#`, or that is `.` or `..`; a test over all routes tries it. The
+  check belongs to fdash for good: no rule of a proxy can replace it.
 - `GET /plugins` lists each plugin's `viewers` and `fileTypes` (icons sanitised by the discovery
   with the command icon sanitiser, ADR-0026). The host offers capabilities `frame.v2`,
   `frame.viewer.showing` (plugin API 0.4, OQ-12) and `frame.viewer.neighbours` (0.6.2) among others; `frame.v1` (frame protocol 1) is withdrawn (M5-7).

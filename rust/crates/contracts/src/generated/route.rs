@@ -16,6 +16,8 @@ pub static IDEMPOTENCY_KEY_PATTERN: &Pattern = &PATTERN_1;
 
 pub const LARGE_BODY_LIMIT_BYTES: u64 = 33_554_432;
 
+pub const PUBLIC_PREFIX: &str = "/public";
+
 /// `IdParams`.
 #[derive(Debug, Clone, PartialEq)]
 pub struct IdParams {

@@ -45,7 +45,7 @@ describe("a text in memory", () => {
     'finds "$query" in "$text" as the core does',
     async ({ text, query, matchCase, matches }) => {
       const asked = { query, limit: "100", ...(matchCase ? { matchCase: "true" } : {}) };
-      const found = await opened(text).scan("/fs/text/matches", asked);
+      const found = await opened(text).scan("/public/files/text/matches", asked);
       expect(found).toEqual([
         ...matches.map(([byte, bytes]) => ({ type: "match", byte, bytes })),
         { type: "end", size: new TextEncoder().encode(text).length },
@@ -56,24 +56,24 @@ describe("a text in memory", () => {
   it("gives matches from a place, from the end, and their number", async () => {
     const { scan } = opened("aa a aa");
     const bytes = async (query: Record<string, string>) =>
-      (await scan("/fs/text/matches", { query: "a", ...query })).flatMap((item) => {
+      (await scan("/public/files/text/matches", { query: "a", ...query })).flatMap((item) => {
         const { byte } = item as { byte?: number };
         return byte === undefined ? [] : [byte];
       });
     expect(await bytes({ limit: "2" })).toEqual([0, 1]);
     expect(await bytes({ limit: "2", direction: "back" })).toEqual([6, 5]);
     expect(await bytes({ limit: "9", from: "1", to: "5" })).toEqual([1, 3]);
-    expect(await scan("/fs/text/matches", { query: "a", limit: "0" })).toEqual([
+    expect(await scan("/public/files/text/matches", { query: "a", limit: "0" })).toEqual([
       { type: "part", byte: 0, bytes: 7, matches: 5 },
       { type: "end", size: 7, matches: 5 },
     ]);
     const none = [{ type: "end", size: 7, matches: 0 }];
-    expect(await scan("/fs/text/matches", { query: "b", limit: "0" })).toEqual(none);
+    expect(await scan("/public/files/text/matches", { query: "b", limit: "0" })).toEqual(none);
   });
 
   it("knows its lines", async () => {
     const line = async (text: string, query: Record<string, string>) =>
-      (await opened(text).scan("/fs/text/lines", query))[0];
+      (await opened(text).scan("/public/files/text/lines", query))[0];
     const text = "á\nb\n\nc\n";
     expect(await line(text, { byte: "0" })).toEqual({ type: "line", line: 1, byte: 0, lines: 4 });
     expect(await line(text, { byte: "2" })).toMatchObject({ line: 1, byte: 0 });

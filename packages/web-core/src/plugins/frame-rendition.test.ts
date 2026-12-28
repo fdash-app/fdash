@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { frameRendition } from "./frame-rendition.ts";
 
-const url = (token: string) => `https://fdash/api/v1/fs/rendition?token=${token}`;
+const url = (token: string) => `https://fdash/api/v1/public/files/rendition?token=${token}`;
 const placeholder = { format: "thumbhash", value: "1QcSHQRnh493V4dIh4eXh1h4kJUI" };
 
 describe("frameRendition", () => {

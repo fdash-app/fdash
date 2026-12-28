@@ -9,6 +9,8 @@ use std::time::Duration;
 
 use axum::body::{Body, Bytes};
 use axum::extract::Request;
+use axum::http::header::CONNECTION;
+use axum::http::{HeaderValue, StatusCode};
 use axum::response::Response;
 use hyper::body::{Body as HttpBody, Frame, Incoming, SizeHint};
 use hyper::server::conn::http1;
@@ -17,6 +19,8 @@ use hyper_util::rt::TokioIo;
 use tokio::io::{AsyncRead, AsyncWrite, ReadBuf};
 use tokio::sync::watch;
 use tokio::time::{Instant, sleep_until};
+
+use super::request_heads::RequestHeads;
 
 /// How long a connection may wait. While a request is served nothing limits it, however long its upload
 /// or its download takes, and an upgraded connection is the WebSocket's.
@@ -28,23 +32,39 @@ pub(super) struct ConnectionLimits {
     pub(super) idle: Duration,
 }
 
+/// A request with a `#` in its target, of which the parser shows only what stands before it. No client sends
+/// one (RFC 9112, 3.2), and a proxy may have asked about the whole target whether the request may pass.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) struct CutTarget;
+
 /// Serves the requests of one connection until it ends, waits for too long or `stopped` becomes true: then
 /// the request being served gets its answer first.
 pub(super) async fn serve_connection<I, A>(
     io: I,
     limits: ConnectionLimits,
-    answer: impl Fn(Request) -> A,
+    answer: impl Fn(Result<Request, CutTarget>) -> A,
     mut stopped: watch::Receiver<bool>,
 ) where
     I: AsyncRead + AsyncWrite + Unpin + Send + 'static,
     A: Future<Output = Response>,
 {
     let waiting = Waiting::new(limits);
+    let heads = RequestHeads::default();
+    // Called as soon as the headers of a request are read, before anything else is.
     let service = service_fn(|request: hyper::Request<Incoming>| {
         let served = Served::begin(&waiting);
-        let answer = answer(request.map(Body::new));
+        let is_cut = heads.begin(request.body().size_hint().exact());
+        let request = request.map(Body::new);
+        let answer = answer(if is_cut { Err(CutTarget) } else { Ok(request) });
+        let heads = heads.clone();
         async move {
-            let answer = answer.await;
+            let mut answer = answer.await;
+            if answer.status() == StatusCode::SWITCHING_PROTOCOLS {
+                heads.upgrade();
+            } else if is_cut {
+                let close = HeaderValue::from_static("close");
+                answer.headers_mut().insert(CONNECTION, close);
+            }
             Ok::<_, Infallible>(answer.map(|body| AnswerBody {
                 body,
                 _served: served,
@@ -54,6 +74,8 @@ pub(super) async fn serve_connection<I, A>(
     let io = WatchedIo {
         io,
         waiting: waiting.clone(),
+        heads: heads.clone(),
+        held: Bytes::new(),
     };
     let mut builder = http1::Builder::new();
     // It would count the time between two requests as well.
@@ -183,6 +205,9 @@ impl HttpBody for AnswerBody {
 struct WatchedIo<I> {
     io: I,
     waiting: Waiting,
+    heads: RequestHeads,
+    /// What came with the end of a request's headers and belongs to what follows.
+    held: Bytes,
 }
 
 impl<I: AsyncRead + Unpin> AsyncRead for WatchedIo<I> {
@@ -191,11 +216,23 @@ impl<I: AsyncRead + Unpin> AsyncRead for WatchedIo<I> {
         context: &mut Context<'_>,
         buffer: &mut ReadBuf<'_>,
     ) -> Poll<io::Result<()>> {
-        let before = buffer.filled().len();
-        ready!(Pin::new(&mut self.io).poll_read(context, buffer))?;
-        if buffer.filled().len() > before {
-            self.waiting.received();
+        if self.held.is_empty() {
+            let before = buffer.filled().len();
+            ready!(Pin::new(&mut self.io).poll_read(context, buffer))?;
+            let (_, came) = buffer.filled().split_at(before);
+            if came.is_empty() {
+                return Poll::Ready(Ok(()));
+            }
+            let passed = self.heads.pass(came).ok_or_else(read_too_far)?;
+            let (_, rest) = came.split_at(passed);
+            self.held = Bytes::copy_from_slice(rest);
+            buffer.set_filled(before + passed);
+        } else {
+            let (next, _) = self.held.split_at(self.held.len().min(buffer.remaining()));
+            let passed = self.heads.pass(next).ok_or_else(read_too_far)?;
+            buffer.put_slice(&self.held.split_to(passed));
         }
+        self.waiting.received();
         Poll::Ready(Ok(()))
     }
 }
@@ -234,6 +271,10 @@ impl<I: AsyncWrite + Unpin> AsyncWrite for WatchedIo<I> {
     }
 }
 
+fn read_too_far() -> io::Error {
+    io::Error::other("more was read before the last request was served")
+}
+
 #[cfg(test)]
 mod tests {
     use std::time::Duration;
@@ -246,14 +287,17 @@ mod tests {
     use tokio::sync::watch;
     use tokio::time::{Instant, sleep};
 
-    use super::{ConnectionLimits, serve_connection};
+    use super::{ConnectionLimits, CutTarget, serve_connection};
 
     const HEADERS: Duration = Duration::from_secs(60);
     const IDLE: Duration = Duration::from_secs(72);
     const GET: &[u8] = b"GET / HTTP/1.1\r\nhost: h\r\n\r\n";
 
     /// Answers with the number of bytes of the body; `/slow` sends ten pieces, one a minute.
-    async fn answer(request: Request) -> Response {
+    async fn answer(request: Result<Request, CutTarget>) -> Response {
+        let Ok(request) = request else {
+            return Response::new(Body::from("cut"));
+        };
         if request.uri().path() == "/slow" {
             let pieces = stream::unfold(0, |sent| async move {
                 sleep(Duration::from_secs(60)).await;
@@ -382,5 +426,58 @@ mod tests {
         stop.send_replace(true);
         read_to(&mut busy, "\r\n0\r\n\r\n").await;
         assert_about(kept(&mut busy).await, Duration::ZERO);
+    }
+
+    /// Sends `bytes` in pieces of `size` and answers the bodies of the answers until the connection ends.
+    async fn bodies(bytes: &[u8], size: usize) -> Vec<String> {
+        let (client, _stop) = connect();
+        let (mut answers, mut requests) = tokio::io::split(client);
+        let mut text = String::new();
+        let send = async {
+            for piece in bytes.chunks(size) {
+                // The connection may have ended by then.
+                if requests.write_all(piece).await.is_err() {
+                    break;
+                }
+                tokio::task::yield_now().await;
+            }
+        };
+        tokio::join!(send, answers.read_to_string(&mut text))
+            .1
+            .unwrap();
+        let answers = text.split("HTTP/1.1 200 OK").skip(1);
+        let body = |answer: &str| answer.split_once("\r\n\r\n").unwrap().1.to_owned();
+        answers.map(body).collect()
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_cut_target_is_told_and_ends_the_connection_wherever_it_stands() {
+        let put = "PUT / HTTP/1.1\r\nhost: h\r\ncontent-length: 34\r\n\r\n";
+        let body = "\r\n\r\nGET /a#b HTTP/1.1\r\nhost: h\r\n\r\n";
+        assert_eq!(body.len(), 34);
+        let get = "GET / HTTP/1.1\r\nhost: h\r\n\r\n";
+        let cut = "GET /#/a HTTP/1.1\r\nhost: h\r\n\r\n";
+        let all = [put, body, get, put, body, cut, get].concat();
+        for size in (1..=all.len()).step_by(3) {
+            assert_eq!(
+                bodies(all.as_bytes(), size).await,
+                ["34", "0", "34", "cut"],
+                "{size}"
+            );
+        }
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_body_in_chunks_is_not_looked_at_and_the_request_after_it_is() {
+        let put = "PUT / HTTP/1.1\r\nhost: h\r\ntransfer-encoding: chunked\r\n\r\n";
+        let chunks = "15\r\nGET /a#b HTTP/1.1\r\n\r\n\r\n0\r\n\r\n";
+        let cut = "GET /#/a HTTP/1.1\r\nhost: h\r\n\r\n";
+        let get = "GET / HTTP/1.1\r\nhost: h\r\n\r\n";
+        let none = "0\r\n\r\n";
+        let all = [put, chunks, put, none, get, put, chunks, cut, get].concat();
+        for size in 1..=all.len() {
+            let bodies = bodies(all.as_bytes(), size).await;
+            assert_eq!(bodies, ["21", "0", "0", "21", "cut"], "{size}");
+        }
     }
 }

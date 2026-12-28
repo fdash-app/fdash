@@ -74,11 +74,11 @@ impl ContentRequest {
         let path = match &ask.question {
             ScanQuestion::LineAt(byte) => {
                 query.push(("byte", byte.to_string()));
-                "/fs/text/lines"
+                "/public/files/text/lines"
             }
             ScanQuestion::StartOfLine(line) => {
                 query.push(("line", line.to_string()));
-                "/fs/text/lines"
+                "/public/files/text/lines"
             }
             ScanQuestion::Matches(question) => {
                 query.extend(query_of(&question.query));
@@ -88,13 +88,13 @@ impl ContentRequest {
                 }
                 query.extend(question.from.map(|from| ("from", from.to_string())));
                 query.extend(question.to.map(|to| ("to", to.to_string())));
-                "/fs/text/matches"
+                "/public/files/text/matches"
             }
             ScanQuestion::Counts(wanted) => {
                 query.extend(query_of(wanted));
                 // The core counts instead of naming them.
                 query.push(("limit", "0".to_owned()));
-                "/fs/text/matches"
+                "/public/files/text/matches"
             }
         };
         Self {
@@ -144,4 +144,39 @@ impl ContentHead {
 
 pub fn json_of(bytes: &[u8]) -> Option<Json> {
     Json::parse(std::str::from_utf8(bytes).ok()?).ok()
+}
+
+#[cfg(test)]
+mod tests {
+    use fdash_contracts::RouteName;
+
+    use super::super::encoding::TextEncoding;
+    use super::{ContentRequest, Query, ScanAsk, ScanQuestion};
+
+    #[test]
+    fn scans_ask_the_routes_of_the_contracts() {
+        let path = |question| {
+            let (token, encoding) = ("t".to_owned(), TextEncoding::Utf8);
+            let ask = ScanAsk {
+                token,
+                encoding,
+                question,
+            };
+            Some(ContentRequest::scan(&ask).path)
+        };
+        let route = |name: RouteName| name.route().map(|route| route.path);
+        assert_eq!(path(ScanQuestion::LineAt(0)), route(RouteName::TextLines));
+        assert_eq!(
+            path(ScanQuestion::StartOfLine(1)),
+            route(RouteName::TextLines)
+        );
+        let query = Query {
+            text: "a".to_owned(),
+            match_case: false,
+        };
+        assert_eq!(
+            path(ScanQuestion::Counts(query)),
+            route(RouteName::TextMatches)
+        );
+    }
 }

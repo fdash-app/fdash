@@ -9,6 +9,7 @@ import {
 import type { RouteContract } from "./route.ts";
 import {
   TEXT_QUERY_MAX_LENGTH,
+  TEXT_ROUTES_PATH,
   TextDirectionSchema,
   TextEncodingSchema,
   TextLinesItemSchema,
@@ -68,7 +69,7 @@ export const textRoutes = {
    */
   textLines: {
     method: "GET",
-    path: "/fs/text/lines",
+    path: `${TEXT_ROUTES_PATH}/lines`,
     query: CapabilityQuery.extend(LINE_QUESTION),
     response: null,
     items: TextLinesItemSchema,
@@ -85,7 +86,7 @@ export const textRoutes = {
    */
   textMatches: {
     method: "GET",
-    path: "/fs/text/matches",
+    path: `${TEXT_ROUTES_PATH}/matches`,
     query: CapabilityQuery.extend(MATCHES_QUESTION),
     response: null,
     items: TextMatchesItemSchema,

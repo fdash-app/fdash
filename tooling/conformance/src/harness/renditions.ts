@@ -16,4 +16,4 @@ export async function hintOf(
 }
 
 export const readRendition = (core: TestedCore, token: string | undefined): Promise<Response> =>
-  core.request(`/fs/rendition?token=${encodeURIComponent(token ?? "")}`);
+  core.request(`/public/files/rendition?token=${encodeURIComponent(token ?? "")}`);

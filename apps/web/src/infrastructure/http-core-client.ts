@@ -1,6 +1,7 @@
 import {
   API_PREFIX,
   encodeQuery,
+  PUBLIC_PREFIX,
   routes,
   type SettingsSet,
   TEXT_ROUTES_PATH,
@@ -106,7 +107,7 @@ export function createHttpCoreClient(options: HttpCoreClientOptions = {}): CoreC
     pluginAssetUrl: (pluginId, version, file) => {
       const parts = [pluginId, version].map(encodeURIComponent).join("/");
       const encodedFile = file.split("/").map(encodeURIComponent).join("/");
-      return `${baseUrl}${API_PREFIX}/plugins/${parts}/assets/${encodedFile}`;
+      return `${baseUrl}${API_PREFIX}${PUBLIC_PREFIX}/plugins/${parts}/assets/${encodedFile}`;
     },
     pluginFileUrl: (pluginId, path) =>
       capabilityUrl(routes.pluginFileUrl, routes.capabilityContent.path, pluginId, path),

@@ -29,8 +29,8 @@ export interface RouteContract {
   /** True for requests that change state; they require the CSRF header and an Origin check. */
   readonly mutating: boolean;
   /**
-   * `"none"` for routes that must answer without resolving a user (the health check, brief 9).
-   * Default: the identity is required.
+   * `"none"` for routes that must answer without resolving a user: the health check (brief 9), and those below
+   * {@link PUBLIC_PREFIX} that a token opens. Default: the identity is required.
    */
   readonly identity?: "none";
   /**
@@ -49,6 +49,14 @@ export interface RouteContract {
 }
 
 export const API_PREFIX = "/api/v1";
+
+/**
+ * What the paths of the routes begin with that need no login, so that a proxy with one lets them pass (brief 12). What they
+ * answer is not public: fdash itself checks a signed key of its own in each request, but for the files of plugin pages,
+ * which hold no user data. Today the pages of plugins ask them, whose sandboxed frames send no cookies (brief 8.7). The next
+ * part of the path is the kind of thing: `/public/plugins/...`, `/public/files/...`.
+ */
+export const PUBLIC_PREFIX = "/public";
 
 /** Body limit of routes that take a list of up to `MAX_PLAN_SOURCES` paths (G30). */
 export const LARGE_BODY_LIMIT_BYTES = 32 * 1024 * 1024;

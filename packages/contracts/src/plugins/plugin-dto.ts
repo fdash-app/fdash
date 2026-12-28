@@ -281,7 +281,7 @@ export const RemovePluginQuery = z.object({ deleteData: z.enum(["true", "false"]
 export const PluginIdParams = z.object({ id: z.string().regex(PLUGIN_ID_PATTERN) });
 
 /**
- * `:id`, `:version` and the file (`*`) of `GET /plugins/:id/:version/assets/*`: a file of a plugin
+ * `:id`, `:version` and the file (`*`) of `GET /public/plugins/:id/:version/assets/*`: a file of a plugin
  * page, relative to the plugin folder (`/`-separated, no `..`, no leading `/`).
  */
 export const PluginAssetParams = z.object({
@@ -312,7 +312,7 @@ export const PluginFileUrlResponseSchema = z.object({
 });
 
 /**
- * `GET /fs/cap?token=`: in the query, because the token carries the path and can be longer than
+ * `GET /public/files/content?token=`: in the query, because the token carries the path and can be longer than
  * a path parameter may be.
  */
 export const CapabilityQuery = z.object({

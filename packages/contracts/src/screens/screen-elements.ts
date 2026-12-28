@@ -50,7 +50,7 @@ export const ScreenPictureSchema = z.discriminatedUnion("from", [
 /** The author named it, so it is the same one with another label; without this another label makes it another field. */
 const Keyed = z.literal(true).optional();
 
-/** The name that the author gave it, by which a `focus` finds it (API 6.5.0). */
+/** The name that the author gave it, by which a `focus` finds it (API 7.0.0). */
 const FieldKey = Key.optional();
 
 /** What all fields have. */

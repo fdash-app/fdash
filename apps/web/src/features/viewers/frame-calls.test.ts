@@ -10,7 +10,7 @@ const NO_SETTINGS = { settings: vi.fn(), saveSettings: vi.fn() };
 function calls(fileHints: CoreClient["fileHints"]) {
   const client = {
     fileHints,
-    renditionUrl: (token: string) => `http://fdash/api/v1/fs/rendition?token=${token}`,
+    renditionUrl: (token: string) => `http://fdash/api/v1/public/files/rendition?token=${token}`,
   } as unknown as CoreClient;
   return frameCalls({
     settings: NO_SETTINGS,
@@ -68,7 +68,7 @@ describe("frameCalls rendition (ADR-0034, viewer use)", () => {
     expect(answer).toEqual({
       ok: true,
       value: {
-        url: "http://fdash/api/v1/fs/rendition?token=t",
+        url: "http://fdash/api/v1/public/files/rendition?token=t",
         edge: 2048,
         pixelSize: { width: 4000, height: 3000 },
       },

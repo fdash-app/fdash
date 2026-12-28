@@ -53,19 +53,23 @@ const missing = await ask(content("/media/nothing.txt"));
 assert.deepEqual([missing.status, await code(missing)], [404, "NOT_FOUND"]);
 const invalid = await ask("/api/v1/fs/content?path=a%FF");
 assert.deepEqual([invalid.status, await code(invalid)], [400, "VALIDATION_ERROR"]);
-for (const path of ["/api/v1/roots", "/api/v1/plugins/%FF/1.0.0/assets/ui/index.html", "/assets/gone.js"])
+for (const path of [
+  "/api/v1/roots",
+  "/api/v1/public/plugins/%FF/1.0.0/assets/ui/index.html",
+  "/assets/gone.js",
+])
   assert.equal(await status(await ask(path)), 404, path);
 
 // The page of a plugin, and the file it reads by capability.
-const asset = await ask("/api/v1/plugins/viewer/1.0.0/assets/ui/index.html");
+const asset = await ask("/api/v1/public/plugins/viewer/1.0.0/assets/ui/index.html");
 assert.deepEqual([asset.status, await asset.text()], [200, "<p>plugin</p>"]);
 assert.match(asset.headers.get("content-security-policy"), /^sandbox allow-scripts;/);
-assert.equal(await status(await ask("/api/v1/plugins/viewer/1.0.0/assets/manifest.json")), 404);
+assert.equal(await status(await ask("/api/v1/public/plugins/viewer/1.0.0/assets/manifest.json")), 404);
 const grant = await page.call("pluginFileUrl", {
   params: { id: "viewer" },
   query: { path: "/media/a.txt" },
 });
-const capability = `/api/v1/fs/cap${encodeQuery({ token: grant.value.token })}`;
+const capability = `/api/v1/public/files/content${encodeQuery({ token: grant.value.token })}`;
 const read = await ask(capability, { headers: { range: "bytes=0-1" } });
 assert.deepEqual([read.status, await read.text()], [206, "he"]);
 const preflight = await ask(capability, { method: "OPTIONS" });

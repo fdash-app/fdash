@@ -364,7 +364,7 @@ describe("connect", () => {
     const page = fakeWindow();
     const connecting = connect(page.view);
     const preloaded = {
-      url: "http://fdash/api/v1/fs/rendition?token=t",
+      url: "http://fdash/api/v1/public/files/rendition?token=t",
       edge: 2048,
       pixelSize: { width: 4000, height: 3000 },
       placeholder: { format: "thumbhash", value: "AAAA" },

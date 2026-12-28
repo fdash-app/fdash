@@ -71,6 +71,12 @@ reverse proxy that authenticates users, for example Caddy or Traefik with
   at startup when it listens on a non-loopback address, as a reminder.
 - Set `FDASH_PUBLIC_URL` to the address users open (`https://files.example.com`): mutating requests
   must carry a custom header and an `Origin` that matches it (CSRF protection).
+- nginx passes an unescaped `#` in an address on as it came, and what checks the login may read such an address
+  otherwise than fdash. fdash refuses it (400); versions up to 0.13.0 do not. To have nginx refuse it too, put
+  `if ($request_uri ~ "#") { return 400; }` into the `server` block of fdash.
+- If you took the rules for Authelia from the example of an older version, replace those with `policy: bypass` in your
+  `authelia/configuration.yml` by its one rule of today, `- "^/api/v[0-9]+/public/"`. Authelia compares a rule with the
+  path and the query together, and the one up to 0.13.0 let more pass without a login; fdash refuses these requests itself.
 - fdash only serves the folders configured as roots; read-only roots cannot be changed through it.
 - The container drops root before fdash starts and runs as `PUID`/`PGID` (or as the `--user` you
   give it). Plugins run in separate processes, as WebAssembly in a sandbox or as JavaScript with
@@ -134,9 +140,9 @@ particular changes between minor versions.
 
 For Traefik or another proxy, keep the same structure: the proxy authenticates every request to
 fdash with Authelia (see Authelia's integration guide for your proxy), and fdash has no published
-port. The paths under `policy: bypass` in `authelia/configuration.yml`, and no others, have to pass without a login:
-the pages of plugins send no cookies, and fdash itself checks the token in these requests. Without them viewers of
-plugins stay empty, show no pictures or cannot search.
+port. Let the prefix `/api/v1/public/` pass without a login and keep everything else behind it: the pages of plugins
+send no cookies, and what is there is not public, because fdash itself checks a signed key of its own in each request (only
+the files of these pages, which hold no user data, need none). Without it the pages and viewers of plugins stay empty.
 
 ### Verifying the example
 

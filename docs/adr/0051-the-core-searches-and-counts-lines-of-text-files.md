@@ -126,7 +126,13 @@ quiet machine (docs/benchmarks, 2026-12-24) and 11.5 ms on this one. So one proc
 ## Amendment 2026-12-28: the user's own way to the scans
 
 What fdash draws for a plugin (the text element of described screens) runs in the app, with the user's own requests, so it needs no token.
-`GET /fs/lines` and `GET /fs/matches` (HTTP API 6.5.0) take `path` and `plugin` in place of the token and are otherwise the routes of 2;
+`GET /fs/lines` and `GET /fs/matches` (HTTP API 7.0.0) take `path` and `plugin` in place of the token and are otherwise the routes of 2;
 `GET /fs/content` takes `plugin` as well. At each of them the caller's access is asked, and the plugin has to be enabled and to have
 `permissions.fs: "read"`. Taking either a token or a path at one address was rejected: the routes with a token have no caller, allow any origin
 and are meant to pass a login proxy, so a path there would open every file to everybody.
+
+## Amendment 2026-12-28: the addresses with a token are below `/public/`
+
+`GET /fs/text/lines` and `GET /fs/text/matches` of 2 are `GET /public/files/text/lines` and `GET /public/files/text/matches` since HTTP API 7.0, as
+all routes that a token opens (`docs/architecture/plugin-pages.md`): a proxy with a login lets one prefix pass instead of a list that has
+to be kept by hand (owner decision 2026-12-28). Built pages go on, because they put `/lines` or `/matches` behind the address that fdash gives them.

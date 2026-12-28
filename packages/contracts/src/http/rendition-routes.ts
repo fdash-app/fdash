@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { VfsPathSchema } from "../common.ts";
-import type { RouteContract } from "./route.ts";
+import { PUBLIC_PREFIX, type RouteContract } from "./route.ts";
 
 /** The most items one hints request asks about (a screen of rows and a margin). */
 export const MAX_FILE_HINTS = 200;
@@ -31,7 +31,7 @@ export const PixelSizeSchema = z.object({
  * - `failed`: the plugin could not make it (a broken or too large file); remembered until the file
  *   or the plugin changes, so the type icon stays;
  * - `none`: no rendition plugin covers the file.
- * `token` belongs to `GET /fs/rendition` and changes with the file, the plugin version, the size
+ * `token` belongs to `GET /public/files/rendition` and changes with the file, the plugin version, the size
  * and every {@link RENDITION_TOKEN_STEP_MS}; it expires {@link RENDITION_TOKEN_LIFE_MS} after the
  * start of its step at the latest (18 to 24 hours after it was given), so a client asks for hints
  * again within a step and once more when reading a token fails.
@@ -116,7 +116,7 @@ export const renditionRoutes = {
    */
   renditionContent: {
     method: "GET",
-    path: "/fs/rendition",
+    path: `${PUBLIC_PREFIX}/files/rendition`,
     query: z.object({ token: z.string().min(1).max(4096) }),
     response: null,
     mutating: false,

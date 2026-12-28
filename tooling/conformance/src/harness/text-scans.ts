@@ -19,10 +19,10 @@ export async function textToken(core: TestedCore, path: string): Promise<string>
 
 export type LineQuestion = Readonly<Record<string, string>>;
 
-/** Asks `GET /fs/text/lines`, in UTF-8 unless the question names another encoding. */
+/** Asks `GET /public/files/text/lines`, in UTF-8 unless the question names another encoding. */
 export function askLines(core: TestedCore, token: string, question: LineQuestion, init?: RequestInit) {
   const query = encodeQuery({ token, encoding: "utf-8", ...question });
-  return core.request(`/fs/text/lines${query}`, init);
+  return core.request(`/public/files/text/lines${query}`, init);
 }
 
 /** Asks `GET /fs/lines` or `GET /fs/matches`, the user's own way: a file by its path, for a plugin. */
@@ -45,10 +45,10 @@ export async function lineOf(response: Response) {
   return { ...line, size: last.size };
 }
 
-/** Asks `GET /fs/text/matches`, in UTF-8 and for at most 100 matches unless the question says otherwise. */
+/** Asks `GET /public/files/text/matches`, in UTF-8 and for at most 100 matches unless the question says otherwise. */
 export function askMatches(core: TestedCore, token: string, question: LineQuestion, init?: RequestInit) {
   const query = encodeQuery({ token, encoding: "utf-8", limit: "100", ...question });
-  return core.request(`/fs/text/matches${query}`, init);
+  return core.request(`/public/files/text/matches${query}`, init);
 }
 
 /** What an answer found, without how far it was meanwhile. */

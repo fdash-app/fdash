@@ -5,6 +5,7 @@
  */
 
 import {
+  routes,
   SCREEN_LIMITS,
   type TextAskDto,
   type TextLinesItem,
@@ -94,7 +95,7 @@ export class OwnTextSource {
   }
 
   #scan(path: string, query: Read["query"]): readonly [Head, Uint8Array] {
-    const items = path === "/fs/text/lines" ? this.#lines(query) : this.#matches(query);
+    const items = path === routes.textLines.path ? this.#lines(query) : this.#matches(query);
     const lines = items.map((item) => `${JSON.stringify(item)}\n`).join("");
     return [{ status: 200, contentRange: null, lastModified: null }, encoder.encode(lines)];
   }

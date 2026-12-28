@@ -114,7 +114,7 @@ export interface CoreClient extends RouteCalls {
   renditionUrl(token: string): string;
   /**
    * The URL of a file of a plugin's pages (brief 8.7, 14.1 item 6), for a sandboxed iframe: over
-   * HTTP `/api/v1/plugins/<id>/<version>/assets/<file>`, in a desktop shell a custom protocol.
+   * HTTP `/api/v1/public/plugins/<id>/<version>/assets/<file>`, in a desktop shell a custom protocol.
    * Plugin pages never build URLs to the core themselves.
    */
   pluginAssetUrl(pluginId: string, version: string, file: string): string;

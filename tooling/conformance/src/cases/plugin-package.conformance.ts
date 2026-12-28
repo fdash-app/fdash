@@ -104,7 +104,9 @@ describe("a plugin made from the template", { timeout: 60_000 }, () => {
     const done = await jobIn(core(), job.id, "succeeded", "failed");
     succeeded(done);
     expect((await reportOf(core(), done.id)).rows).toEqual([expect.objectContaining({ words: 3 })]);
-    const page = await core().request(`/plugins/word-count/${plugin.version}/assets/dist/ui/index.html`);
+    const page = await core().request(
+      `/public/plugins/word-count/${plugin.version}/assets/dist/ui/index.html`,
+    );
     expect(page.status).toBe(200);
     expect(await page.text()).toContain("fdash-theme.js");
 
