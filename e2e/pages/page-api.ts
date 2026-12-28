@@ -91,6 +91,14 @@ export class PageApi {
     return (answer as Message<"rpc.result">).result as Result<M>;
   }
 
+  /**
+   * The core answered this command. The page hears only that it was begun, and the first one starts the plugin's process,
+   * which may take longer on a busy machine than an `expect` waits.
+   */
+  async commandRan(commandId: string): Promise<void> {
+    await this.#page.waitForResponse((response) => response.url().endsWith(`/commands/${commandId}`));
+  }
+
   /** The code a call is refused with. */
   async refused(method: FrameRpcMethod, params: unknown): Promise<string> {
     const answer = await this.#answer(method, params);

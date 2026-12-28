@@ -33,7 +33,9 @@ async function textUrl({ api }: Opened): Promise<void> {
 
 async function invokeCommand({ app, api }: Opened): Promise<void> {
   await api.focus();
+  const ran = api.commandRan("e2e-api.say");
   expect(await api.call("invokeCommand", { commandId: "e2e-api.say" })).toBeNull();
+  await ran;
   await expect(app.notice).toHaveText("Said by the command");
   expect(await api.refused("invokeCommand", { commandId: "e2e-demo.greet" })).toBe("PERMISSION_DENIED");
 }
