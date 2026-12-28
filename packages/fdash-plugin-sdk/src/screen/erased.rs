@@ -4,14 +4,14 @@ use std::cell::RefCell;
 use std::marker::PhantomData;
 use std::rc::Rc;
 
-use serde_json::{Map, Value, json};
+use serde_json::Value;
 
 use super::context::{Cx, Timer};
 use super::definition::{Run, Screen, Shortcuts};
 use super::error::Result;
-use super::session::{Aside, Due, Job, Listeners, SharedCell};
+use super::kept_json::keeping;
+use super::session::{Due, Job, Listeners, SharedCell, remember, save};
 use super::ui::{Area, Parts, PartsOf};
-use super::wire::object;
 use super::work::{AnyWork, Handled, Hears, LocalFuture, Once};
 
 /// Marks what is written for the screen `S` and holds nothing of it.
@@ -39,11 +39,11 @@ impl<S: Screen> AnyScreen for S {
     }
 
     fn saved(&self) -> Result<Value> {
-        Ok(serde_json::to_value(self.saved_state())?)
+        Ok(keeping(|| serde_json::to_value(self.saved_state()))?)
     }
 
     fn liked(&self) -> Result<Value> {
-        Ok(serde_json::to_value(self.remember())?)
+        Ok(keeping(|| serde_json::to_value(self.remember()))?)
     }
 }
 
@@ -125,35 +125,17 @@ impl AnyCx {
     pub fn save(&self) {
         let state = self.state.borrow();
         let Some(state) = state.as_ref() else { return };
-        let mut shared = self.shared.borrow_mut();
-        if let Some(changed) = shared.saved.changed(state.saved()) {
-            // `null` is a state too.
-            let says = Map::from_iter([("state".to_owned(), changed.all.clone())]);
-            match shared.ask("saveState", says) {
-                Ok(call) => shared.asides.push((call, Aside::SaveState(changed))),
-                Err(problem) => shared.saved.refuse(changed, &problem),
-            }
-        }
+        let now = state.saved();
+        save(&mut self.shared.borrow_mut(), now);
     }
 
-    /// Tells what fdash remembers of the screen, when it is another one than before: only what changed, and all names there are, as fdash
-    /// drops the others. It goes out with the drawing that comes next.
+    /// Tells what fdash remembers of the screen, when it is another one than before. It goes out with the drawing that comes next.
     pub fn remember(&self) {
         let state = self.state.borrow();
         let Some(state) = state.as_ref() else { return };
-        let mut shared = self.shared.borrow_mut();
-        if let Some(changed) = shared.remembered.changed(state.liked()) {
-            let names = changed.all.as_object().into_iter().flatten();
-            let names: Vec<_> = names.map(|(name, _)| name.as_str()).collect();
-            let says = object(vec![
-                ("values", changed.fields.clone().into()),
-                ("names", json!(names)),
-            ]);
-            match shared.calls.ask("remember", says) {
-                Ok(call) => shared.asides.push((call, Aside::Remember(changed))),
-                Err(problem) => shared.remembered.refuse(changed, &problem),
-            }
-        }
+        // Before the borrow: what the author writes there may ask `cx` for something.
+        let now = state.liked();
+        remember(&mut self.shared.borrow_mut(), now);
     }
 
     pub fn later(&self, ms: u64, run: Once) -> Timer {

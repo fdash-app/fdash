@@ -254,12 +254,39 @@ fdash_plugin_sdk::export!(Hello: screens);
   field or the cell. A handler itself answers no `Result`: what may fail there goes into the work, or into `Self::refuse(error.to_string())`.
 - **`fn saved_state(&self) -> impl Serialize`** is for this tab, **`fn remember(&self) -> impl Serialize`** for this user, and both answer a reference to a
   part of the state (`&self.saved`). Write `impl Serialize` as it stands here; with the type itself (`-> &Saved`) the compiler warns. Read them in
-  `open` with `cx.saved_state()` and `cx.remembered()`.
+  `open` with `cx.saved_state()` and `cx.remembered()`: with only one of the two nothing is kept, and the log says so.
+
+  ```rust
+  #[derive(Serialize, Deserialize)]
+  struct Look {
+      wrap: State<bool>,
+      width: State<f64>,
+  }
+
+  // `#[derive(Default)]` is enough where all begin as `false`, 0 or empty.
+  impl Default for Look {
+      fn default() -> Self {
+          Self { wrap: State::new(true), width: State::new(25.0) }
+      }
+  }
+
+  // In `impl Screen`:
+  async fn open(cx: Cx<Self>) -> Result<Self> {
+      Ok(Self { look: cx.remembered() })
+  }
+
+  fn remember(&self) -> impl Serialize {
+      &self.look
+  }
+  ```
+
   - What is remembered is how the user likes the screen: fdash stores each field under its name on the server, for computers and phones apart, until the user takes "Reset the view".
     Nothing has to be told to it: what a field has after a handler is compared with what fdash has.
   - A field that cannot be read any more, as an older version kept it as another type, stays as it begins. A choice that the bound select or filter does not
     have (yet), or a border out of its place, is shown as the beginning; the kept one stays until the user or your code changes the state, and is shown once it is offered.
-  - Answer all fields each time: fdash drops the value of a name that is not there at the next change. So no `skip_serializing_if` in it.
+  - Answer all fields each time: fdash drops the value of a name that is not there at the next change. So no `skip_serializing_if` in it. A state inside
+    an enum or under `#[serde(flatten)]` is kept, too, but does not know its beginning: it has the kept value though the element cannot show it.
+  - Where one state is bound to two elements with different choices, each shows what it can, and the state has what the last one shows.
 - **The cursor goes to an element by its key**: `ui.key("title").text_field("Title")` and `Self::focus("title")` in a handler, `cx.focus("title")` in `open` and in work.
 - **Bars and details:** `ui.bar(...)` is a line of controls, wherever it stands, at the top or at the end of the screen. A list with the details of what was
   chosen in it is `ui.row(...)` with a table and `row.details(...)`.
@@ -316,6 +343,7 @@ border to a `State` to keep it.
 | A column with numbers and texts is sorted by what is shown                    | Its numbers stand before its texts                           | An order in which both kinds have their place is the same whatever else is there    |
 | A handler or a view that throws leaves the screen as it was                   | A panic ends the plugin's process, with all its screens      | A component cannot catch a panic; answer `Self::refuse(...)` or an error            |
 | `kind: "number"` at a column, whose cells with more have a `text`             | `Cell::number(stars).info("of 10")`                          | The type says that the column is one of numbers                                     |
+| `remembered({ ... })` is one call, and so is `savedState`                      | `cx.remembered()` in `open` and `fn remember`                 | The compiler needs the type for reading, and fdash the values after each change     |
 | A `Set` or a `NaN` in what is kept is an error                                 | What serde writes is kept: a `NaN` as `null`                 | serde has one way of writing each type                                              |
 | `null` is kept for an emptied value                                           | `None` of an `Option`                                        | The type says what may be empty                                                     |
 | Timers and "this view is slow" by the clock                                   | Timers may be late while messages come; no such warning      | A component has no clock                                                            |

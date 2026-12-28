@@ -166,3 +166,155 @@ fn the_focus_that_open_gives_goes_out_with_the_first_drawing() {
     assert_eq!(first["calls"], focus);
     assert_eq!(books.log(), [""; 0]);
 }
+
+/// The keys of a map are numbers here.
+#[derive(Default, Serialize, Deserialize)]
+struct Pages(std::collections::BTreeMap<u32, State<f64>>);
+
+/// What is around the states changes with what was kept.
+#[derive(Serialize, Deserialize)]
+struct Lists {
+    widths: Vec<State<f64>>,
+    order: Option<State<String>>,
+    by_name: std::collections::BTreeMap<String, State<f64>>,
+    pages: Pages,
+    main: State<f64>,
+}
+
+impl Default for Lists {
+    fn default() -> Self {
+        Self {
+            widths: vec![State::new(30.0)],
+            order: None,
+            by_name: [("a".to_owned(), State::new(40.0))].into(),
+            pages: Pages([(1, State::new(60.0))].into()),
+            main: State::new(50.0),
+        }
+    }
+}
+
+struct Panes(Lists);
+
+impl Screen for Panes {
+    async fn open(cx: Cx<Self>) -> Result<Self> {
+        Ok(Self(cx.remembered()))
+    }
+
+    fn remember(&self) -> impl Serialize {
+        &self.0
+    }
+
+    fn view(&self, ui: &mut Area<Self>) {
+        ui.row(|row| {
+            row.column(|ui| {
+                ui.text(format!("{} {}", self.0.main.get(), self.0.widths[0].get()));
+            });
+            row.splitter().label("Main").bind(&self.0.main);
+            row.column(|ui| {
+                ui.text(self.0.by_name["a"].get().to_string());
+            });
+            row.splitter().label("First").bind(&self.0.widths[0]);
+            row.column(|ui| {
+                ui.text("Right");
+            });
+            row.splitter().label("Named").bind(&self.0.by_name["a"]);
+            row.column(|ui| {
+                ui.text(self.0.pages.0[&1].get().to_string());
+            });
+            row.splitter().label("Page").bind(&self.0.pages.0[&1]);
+            row.column(|ui| {
+                ui.text("End");
+            });
+        });
+    }
+}
+
+#[test]
+fn a_state_knows_its_beginning_whatever_else_was_kept() {
+    let kept = json!({
+        "widths": [200, 20, 10],
+        "order": "title",
+        "by_name": { "a": 0, "b": 1 },
+        "pages": { "1": 300, "2": 5 },
+        "main": 200,
+    });
+    let panes = open_screen::<Panes>(Options::default().remembered(values(kept.clone())));
+    assert!(panes.texts().contains(&"50 30".to_owned()));
+    assert!(panes.texts().contains(&"40".to_owned()));
+    assert!(panes.texts().contains(&"60".to_owned()));
+    assert_eq!(panes.remembered(), values(kept));
+}
+
+/// A screen whose `fn remember` and `open` do not fit together.
+struct Mistaken<const READS: bool, const ANSWERS: u8> {
+    look: Look,
+}
+
+impl<const READS: bool, const ANSWERS: u8> Screen for Mistaken<READS, ANSWERS> {
+    async fn open(cx: Cx<Self>) -> Result<Self> {
+        let look = if READS {
+            cx.remembered()
+        } else {
+            Look::default()
+        };
+        Ok(Self { look })
+    }
+
+    fn remember(&self) -> impl Serialize {
+        match ANSWERS {
+            0 => Value::Null,
+            1 => json!(self.look.wrap),
+            2 => json!([self.look.wrap]),
+            _ => json!(self.look),
+        }
+    }
+
+    fn view(&self, ui: &mut Area<Self>) {
+        ui.checkbox("Wrap").bind(&self.look.wrap);
+    }
+}
+
+fn mistaken<const READS: bool, const ANSWERS: u8>(fix: &str) {
+    let kept = values(json!({ "width": 40 }));
+    let options = Options::default().remembered(kept.clone());
+    let mut screen = open_screen::<Mistaken<READS, ANSWERS>>(options);
+    screen.enter("Wrap", true);
+    screen.enter("Wrap", false);
+    assert_eq!(screen.remembered(), kept);
+    let log = screen.log();
+    assert_eq!(log.len(), 1, "{log:?}");
+    assert!(log[0].contains(fix), "{log:?}");
+}
+
+#[test]
+fn a_mistake_of_the_author_takes_nothing_from_the_user() {
+    mistaken::<true, 0>("has no `fn remember`");
+    mistaken::<true, 1>("a struct whose fields have names");
+    mistaken::<true, 2>("a struct whose fields have names");
+    mistaken::<false, 3>("Begin with `cx.remembered()`");
+}
+
+#[test]
+fn a_state_is_written_as_it_is_everywhere_else() {
+    struct Copies(Look);
+    impl Screen for Copies {
+        async fn open(cx: Cx<Self>) -> Result<Self> {
+            Ok(Self(cx.remembered()))
+        }
+        fn remember(&self) -> impl Serialize {
+            &self.0
+        }
+        fn view(&self, ui: &mut Area<Self>) {
+            ui.select("Order", [("title", "Title")]).bind(&self.0.order);
+            ui.button("Copy").on_press(|this| {
+                let order = json!(this.0.order);
+                Self::work(async move |cx| cx.kv().set("order", order).await)
+            });
+        }
+    }
+    let kept = values(json!({ "order": "year" }));
+    let mut copies = open_screen::<Copies>(Options::default().remembered(kept.clone()));
+    copies.press("Copy");
+    assert_eq!(copies.kv("order"), Some("title".into()));
+    assert_eq!(copies.remembered(), kept);
+}

@@ -1,7 +1,7 @@
 //! A screen whose view a test writes by itself.
 use std::cell::RefCell;
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
 use crate::screen::testing::host::TestHost;
@@ -23,16 +23,22 @@ pub(super) struct Page {
     pub text: State<String>,
 }
 
+#[derive(Default, Serialize, Deserialize)]
+struct Saved {
+    text: State<String>,
+}
+
 impl Screen for Page {
     async fn open(cx: Cx<Self>) -> Result<Self> {
         cx.on_files_dropped(|page, _| page.at += 1);
         cx.on_plan(|_, plan, state| hear(format!("{plan} {state:?}")));
         cx.on_settings_changed(|_| hear("settings"));
+        let Saved { text } = cx.saved_state();
         Ok(Self {
             view: VIEW.take().unwrap(),
             at: 0,
             is_on: false,
-            text: State::default(),
+            text,
         })
     }
 

@@ -1,10 +1,11 @@
 //! A value that the user changes in an element, which the element is bound to.
-use std::any::Any;
 use std::cell::{Ref, RefCell};
 use std::fmt;
 use std::rc::Rc;
 
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
+
+use super::kept_json::{Written, beginning_here, written_as};
 
 /// A value that an element changes by itself once it is bound to it: `ui.checkbox("Wrap").bind(&self.wrap)`.
 ///
@@ -79,55 +80,33 @@ impl<T: fmt::Debug> fmt::Debug for State<T> {
     }
 }
 
-/// What fdash has to keep: a kept value that no element could show stays until somebody changes the state.
-impl<T: Serialize> Serialize for State<T> {
+/// What [`State::get`] says. For what is kept of a screen see `kept_json.rs`.
+impl<T: Serialize + 'static> Serialize for State<T> {
     fn serialize<To: Serializer>(&self, to: To) -> Result<To::Ok, To::Error> {
-        match &*self.0.kept.borrow() {
-            Some(kept) if kept.is_hidden => kept.other.value.borrow().serialize(to),
-            _ => self.0.value.borrow().serialize(to),
+        match written_as(&self.0) {
+            Written::Value => self.0.value.borrow().serialize(to),
+            Written::Mark(mark) => mark.serialize(to),
+            Written::Kept => match &*self.0.kept.borrow() {
+                Some(kept) if kept.is_hidden => kept.other.value.borrow().serialize(to),
+                _ => self.0.value.borrow().serialize(to),
+            },
         }
     }
 }
 
 impl<'de, T: Deserialize<'de> + 'static> Deserialize<'de> for State<T> {
     fn deserialize<From: Deserializer<'de>>(from: From) -> Result<Self, From::Error> {
+        // First, before another state is read inside this one.
+        let beginning = beginning_here();
         let state = Self::new(T::deserialize(from)?);
-        READ.with_borrow_mut(|read| {
-            if let Some(read) = read {
-                read.push(Rc::clone(&state.0) as Rc<dyn AnyState>);
-            }
-        });
+        if let Some(other) = beginning.and_then(|beginning| beginning.downcast().ok()) {
+            state.0.kept.replace(Some(Restored {
+                other,
+                is_hidden: false,
+            }));
+        }
         Ok(state)
     }
-}
-
-thread_local! {
-    /// The states that are read now, in their order, for [`states_in`].
-    static READ: RefCell<Option<Vec<Rc<dyn AnyState>>>> = const { RefCell::new(None) };
-}
-
-/// A state whatever its type.
-pub(crate) trait AnyState: Any {
-    /// Takes the value of another state as its beginning.
-    fn begin_as(&self, beginning: Rc<dyn Any>);
-}
-
-impl<T: 'static> AnyState for Held<T> {
-    fn begin_as(&self, beginning: Rc<dyn Any>) {
-        let other = beginning.downcast().ok();
-        self.kept.replace(other.map(|other| Restored {
-            other,
-            is_hidden: false,
-        }));
-    }
-}
-
-/// What `read` answers, and the states that it has read. The values of a screen have no other way to be found: only the author knows
-/// their type.
-pub(crate) fn states_in<T>(read: impl FnOnce() -> T) -> (T, Vec<Rc<dyn AnyState>>) {
-    READ.set(Some(vec![]));
-    let value = read();
-    (value, READ.take().unwrap_or_default())
 }
 
 impl<T> State<T> {

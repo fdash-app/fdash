@@ -44,6 +44,8 @@ pub(crate) struct Shared {
     pub locale: String,
     pub saved: Kept,
     pub remembered: Kept,
+    /// What the author was told already.
+    pub mistakes: Vec<&'static str>,
     /// The field that `open` puts the focus into; it is there with the first drawing.
     pub first_focus: Option<String>,
 }
@@ -69,6 +71,7 @@ impl Shared {
             locale: of("locale").as_str().unwrap_or("en").to_owned(),
             saved: Kept::new("The saved state of a screen", of("state")),
             remembered: Kept::new("What is remembered of a screen", of("remembered")),
+            mistakes: vec![],
             first_focus: None,
         }))
     }

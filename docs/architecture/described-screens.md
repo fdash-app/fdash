@@ -212,7 +212,7 @@ for each shared id the one that always belongs to it.
   (`l12c9f3a07b1c2#2`), or its key.
 - What waits for steps 7 and 8 of the [plan](../progress/viewers-as-plugins-plan.md): texts, and a screen as a viewer.
 - `saved_state` and `remember` answer a value of the author, whose fields are what is kept (`session/kept.rs`), compared as JSON with numbers as JavaScript writes them. A `State` that was read from what was kept
-  knows its beginning (`states_in` in `state.rs` finds the states while serde reads them) and is written as the kept value while an element cannot show that one, by the same rule as in TypeScript.
+  knows its beginning (`kept_json.rs` marks each place in the beginning where one stands, `placed.rs` says while serde reads which place it is in) and is written as the kept value while an element cannot show that one, by the same rule as in TypeScript.
 - `session/open_files.rs` hears of changed files as `open-files.ts` does. Its questions to the host go on beside the handlers (`Shared::begun`, polled in the order in which they
   began), and only `on_change` and `close` bring them into a plugin. The files of a test are in `testing/files.rs`.
 - Only thin shells know the type of a screen or a row (`erased.rs`, `work.rs`, `SpotOf`, `PartsOf`): what is behind them works with `dyn Any` and is in a plugin once, whatever

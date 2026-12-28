@@ -3,10 +3,11 @@ use serde::Serialize;
 use serde::de::DeserializeOwned;
 use serde_json::{Map, Value};
 
+use super::shared::Shared;
 use super::size::size_of;
 use crate::screen::error::{Error, Result};
+use crate::screen::kept_json::Beginnings;
 use crate::screen::limits::KEPT_BYTES;
-use crate::screen::state::states_in;
 use crate::screen::ui::number;
 
 /// `saved_state` of a tab, or what is remembered of a screen.
@@ -17,10 +18,18 @@ pub(crate) struct Kept {
     told: Value,
     /// As it was when fdash did not take it: it is asked again once it is another one.
     refused: Option<Value>,
+    /// How fdash is told, once the author has read it: a plugin that keeps nothing does not hold the code.
+    pub work: Option<Work>,
     /// Why it cannot be sent as it is now.
     unfit: Option<String>,
     /// Why fdash did not take it. It stands until fdash took it, or it would blink with each change.
     refusal: Option<String>,
+}
+
+#[derive(Clone, Copy)]
+pub(crate) struct Work {
+    pub tell: fn(&mut Shared, Result<Value>),
+    pub refuse: fn(&mut Kept, Changed, &Error),
 }
 
 /// What fdash has to be told.
@@ -38,6 +47,7 @@ impl Kept {
             before,
             told: Value::Null,
             refused: None,
+            work: None,
             unfit: None,
             refusal: None,
         }
@@ -53,38 +63,34 @@ impl Kept {
     /// an element that cannot show what was kept.
     pub fn read<T: Default + Serialize + DeserializeOwned>(&mut self) -> Result<T> {
         let mut value = T::default();
-        let beginning = in_script(serde_json::to_value(&value)?);
-        let mut all = beginning.clone();
-        let mut kept = vec![];
-        let mut take = |next: Value| {
-            if let (Ok(read), states) = states_in(|| serde_json::from_value::<T>(next)) {
+        let mut now = serde_json::to_value(&value)?;
+        let mut all = in_script(now.clone());
+        let beginnings = Beginnings::new(|| serde_json::to_value(&value))?;
+        let mut names = vec![];
+        let mut take = |next: Value, names: Option<&[&String]>| {
+            if let Ok(read) = beginnings.read(next, names) {
                 all = in_script(serde_json::to_value(&read)?);
-                (value, kept) = (read, states);
+                value = read;
+                return Ok::<_, Error>(true);
             }
-            Ok::<_, Error>(all.clone())
+            Ok(false)
         };
         match &self.before {
             Value::Object(before) => {
-                let mut now = beginning.clone();
                 for (name, one) in before {
                     let mut next = now.clone();
                     if let Some(place) = next.as_object_mut().and_then(|next| next.get_mut(name)) {
                         *place = one.clone();
-                        now = take(next)?;
+                        names.push(name);
+                        match take(next.clone(), Some(&names))? {
+                            true => now = next,
+                            false => drop(names.pop()),
+                        }
                     }
                 }
             }
             Value::Null => {}
-            before => drop(take(before.clone())?),
-        }
-        if !kept.is_empty() {
-            let (_, beginnings) = states_in(|| serde_json::from_value::<T>(beginning));
-            // Others than there were, such as in a list that has grown, have no beginning.
-            if beginnings.len() == kept.len() {
-                for (state, beginning) in kept.iter().zip(beginnings) {
-                    state.begin_as(beginning);
-                }
-            }
+            before => drop(take(before.clone(), None)?),
         }
         self.told = all;
         Ok(value)
@@ -129,32 +135,35 @@ impl Kept {
 
     /// fdash did not take what `changed` answered.
     pub fn refuse(&mut self, changed: Changed, problem: &Error) {
-        match self.told.as_object_mut() {
-            Some(told) => {
-                for (name, value) in &changed.fields {
-                    if told.get(name) == Some(value) {
-                        told.remove(name);
-                    }
+        let mut told = Map::new();
+        if let Value::Object(before) = self.told.take() {
+            // Without `remove`, which is 8 KB in every plugin.
+            for (name, value) in before {
+                if changed.fields.get(&name) != Some(&value) {
+                    told.insert(name, value);
                 }
             }
-            None => self.told = Value::Null,
         }
+        self.told = told.into();
         self.refused = Some(changed.all);
         self.refusal = Some(problem.message().to_owned());
     }
 }
 
 /// With numbers as JavaScript writes them: 25, not 25.0. fdash compares and shows them so.
-fn in_script(value: Value) -> Value {
-    match value {
-        Value::Number(one) if one.is_f64() => one.as_f64().map_or(Value::Null, number),
-        Value::Array(all) => all.into_iter().map(in_script).collect(),
-        Value::Object(all) => {
-            let all = all.into_iter().map(|(name, one)| (name, in_script(one)));
-            Value::Object(all.collect())
+fn in_script(mut value: Value) -> Value {
+    fn put_right(value: &mut Value) {
+        match value {
+            Value::Number(one) if one.is_f64() => {
+                *value = one.as_f64().map_or(Value::Null, number);
+            }
+            Value::Array(all) => all.iter_mut().for_each(put_right),
+            Value::Object(all) => all.values_mut().for_each(put_right),
+            _ => {}
         }
-        other => other,
     }
+    put_right(&mut value);
+    value
 }
 
 #[cfg(test)]
@@ -164,6 +173,7 @@ mod tests {
 
     use super::*;
     use crate::screen::State;
+    use crate::screen::kept_json::keeping;
 
     #[derive(Serialize, Deserialize)]
     struct Look {
@@ -203,7 +213,11 @@ mod tests {
         let look = read();
         assert!(look.size.put_right(|size| *size < 20));
         assert_eq!((look.size.get(), look.wrap.get()), (14, false));
-        assert_eq!(json!(look), json!({ "wrap": false, "size": 20 }));
+        assert_eq!(
+            keeping(|| json!(look)),
+            json!({ "wrap": false, "size": 20 })
+        );
+        assert_eq!(json!(look), json!({ "wrap": false, "size": 14 }));
         assert!(!look.size.put_right(|size| *size < 20));
         assert!(look.size.put_right(|size| *size == 20));
         assert_eq!(look.size.get(), 20);
@@ -259,6 +273,7 @@ mod tests {
     #[test]
     fn refuses_what_is_too_large() {
         let mut kept = Kept::new("The saved state of a screen", Value::Null);
+        kept.read::<Value>().unwrap();
         assert_eq!(kept.changed(Ok("x".repeat(20_000).into())), None);
         assert_eq!(
             kept.problem(),

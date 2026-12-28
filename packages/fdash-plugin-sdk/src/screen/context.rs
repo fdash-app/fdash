@@ -13,7 +13,8 @@ use super::error::Result;
 use super::file::{File, FilePath};
 use super::open_file::OpenScreenFile;
 use super::session::{
-    Aside, Due, Job, Kept, PlanState, Shared, SharedCell, Task, call, cancel, drawn_after,
+    Aside, Due, Job, Kept, PlanState, REMEMBERED, SAVED, Shared, SharedCell, Task, Work, call,
+    cancel, drawn_after,
 };
 use super::wire::object;
 use super::work::Handled;
@@ -71,20 +72,26 @@ impl<S: Screen> Cx<S> {
     /// What [`Screen::saved_state`] answered in this tab before the screen was opened again, each field that still fits, and the others
     /// as they begin.
     pub fn saved_state<T: Default + Serialize + DeserializeOwned>(&self) -> T {
-        self.read(|shared| &mut shared.saved)
+        self.read(|shared| &mut shared.saved, SAVED)
     }
 
     /// What [`Screen::remember`] answered whenever the user had this screen open, each field that still fits, and the others as they
     /// begin.
     pub fn remembered<T: Default + Serialize + DeserializeOwned>(&self) -> T {
-        self.read(|shared| &mut shared.remembered)
+        self.read(|shared| &mut shared.remembered, REMEMBERED)
     }
 
     fn read<T: Default + Serialize + DeserializeOwned>(
         &self,
         of: fn(&mut Shared) -> &mut Kept,
+        work: Work,
     ) -> T {
-        let read = of(&mut self.0.shared.borrow_mut()).read();
+        let read = {
+            let mut shared = self.0.shared.borrow_mut();
+            let kept = of(&mut shared);
+            kept.work = Some(work);
+            kept.read()
+        };
         read.unwrap_or_else(|error| {
             self.log(
                 LogLevel::Error,

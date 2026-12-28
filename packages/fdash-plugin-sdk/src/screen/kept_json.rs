@@ -1,0 +1,133 @@
+//! States in the JSON of what fdash keeps of a screen: how each finds its beginning, whatever stands around it.
+use std::any::Any;
+use std::cell::RefCell;
+use std::rc::Rc;
+
+use serde::de::DeserializeOwned;
+use serde_json::{Map, Value};
+
+use super::placed::Placed;
+use super::wire::object;
+
+/// Where a state stood in the beginning.
+const MARK: &str = "state";
+
+type States = Vec<Rc<dyn Any>>;
+
+/// What the states write and read now. Only the author knows their type and where they are, so the way there is through serde.
+enum Now {
+    /// Something of the author, such as a value for `kv`.
+    Usual,
+    /// What fdash has to keep.
+    Keeping,
+    /// Where they are.
+    Marking(States),
+    /// What was kept. `here`: the beginning of what stands in the place that is read now.
+    Reading { states: States, here: Option<usize> },
+}
+
+thread_local! {
+    static NOW: RefCell<Now> = const { RefCell::new(Now::Usual) };
+}
+
+/// What a state writes.
+pub(crate) enum Written {
+    /// What the state has.
+    Value,
+    /// Also when no element could show it.
+    Kept,
+    Mark(Map<String, Value>),
+}
+
+pub(crate) fn written_as<T: 'static>(state: &Rc<T>) -> Written {
+    NOW.with_borrow_mut(|now| match now {
+        Now::Usual | Now::Reading { .. } => Written::Value,
+        Now::Keeping => Written::Kept,
+        Now::Marking(states) => {
+            states.push(Rc::clone(state) as Rc<dyn Any>);
+            Written::Mark(object(vec![(MARK, (states.len() - 1).into())]))
+        }
+    })
+}
+
+/// The state that stood in the beginning where one is read now.
+pub(crate) fn beginning_here() -> Option<Rc<dyn Any>> {
+    NOW.with_borrow_mut(|now| match now {
+        Now::Reading { states, here } => states.get(here.take()?).cloned(),
+        _ => None,
+    })
+}
+
+/// Reads what stands in a place with these marks.
+pub(super) fn read_at<T>(marks: Option<&Value>, read: impl FnOnce() -> T) -> T {
+    let mark = marks.and_then(|marks| marks.get(MARK)?.as_u64());
+    let set = |to: Option<usize>| {
+        NOW.with_borrow_mut(|now| {
+            if let Now::Reading { here, .. } = now {
+                *here = to;
+            }
+        });
+    };
+    set(mark.and_then(|mark| usize::try_from(mark).ok()));
+    let value = read();
+    // Something else than a state may stand there now.
+    set(None);
+    value
+}
+
+/// Writes what fdash has to keep: a kept value that no element could show stays until somebody changes the state.
+pub(crate) fn keeping<T>(write: impl FnOnce() -> T) -> T {
+    NOW.set(Now::Keeping);
+    let written = write();
+    NOW.set(Now::Usual);
+    written
+}
+
+/// The states of a beginning, and where they are.
+pub(crate) struct Beginnings {
+    states: States,
+    /// The beginning as JSON with a mark in the place of each state.
+    marks: Value,
+}
+
+impl Beginnings {
+    /// `write` writes the beginning.
+    pub fn new<E>(write: impl FnOnce() -> Result<Value, E>) -> Result<Self, E> {
+        NOW.set(Now::Marking(vec![]));
+        let marks = write();
+        let states = match NOW.replace(Now::Usual) {
+            Now::Marking(states) => states,
+            _ => vec![],
+        };
+        let marks = marks?;
+        Ok(Self { states, marks })
+    }
+
+    /// Reads `value`; the states in it know their beginnings then. `kept`: the fields that fdash has, or nothing when all of it is what
+    /// fdash has.
+    pub fn read<T: DeserializeOwned>(
+        &self,
+        value: Value,
+        kept: Option<&[&String]>,
+    ) -> serde_json::Result<T> {
+        let marks = match kept {
+            None => self.marks.clone(),
+            Some(names) => {
+                let mut marks = Map::new();
+                for name in names {
+                    if let Some(one) = self.marks.get(name) {
+                        marks.insert((*name).clone(), one.clone());
+                    }
+                }
+                marks.into()
+            }
+        };
+        let states = self.states.clone();
+        NOW.set(Now::Reading { states, here: None });
+        let read = read_at(Some(&marks), || {
+            T::deserialize(Placed::new(value, Some(&marks)))
+        });
+        NOW.set(Now::Usual);
+        read
+    }
+}

@@ -8,6 +8,7 @@ mod listeners;
 mod messages;
 mod newest;
 mod open_files;
+mod remembered;
 mod runs;
 mod session_work;
 mod shared;
@@ -23,13 +24,14 @@ use serde_json::Value;
 
 pub(crate) use jobs::cancel;
 pub use jobs::{Job, Progress, Task, TaskStatus};
-pub(crate) use kept::Kept;
+pub(crate) use kept::{Kept, Work};
 pub use key_names::About;
 pub(crate) use key_names::KeyNames;
 pub(crate) use listeners::Listeners;
 pub use listeners::PlanState;
 use open_files::end_files;
 pub(crate) use open_files::{Open, listen, stop_listening};
+pub(crate) use remembered::{REMEMBERED, SAVED, remember, save};
 pub(crate) use runs::{Place, Runs};
 pub(crate) use shared::{Aside, Shared, SharedCell, call, drawn_after};
 pub(crate) use timers::Due;
@@ -163,13 +165,17 @@ impl Session {
                 }
                 (Aside::SaveState(changed), Err(error)) => {
                     let mut shared = self.cx.shared.borrow_mut();
-                    shared.saved.refuse(changed, &error);
+                    if let Some(work) = shared.saved.work {
+                        (work.refuse)(&mut shared.saved, changed, &error);
+                    }
                     drop(shared);
                     self.refused("The state was not saved", &error);
                 }
                 (Aside::Remember(changed), Err(error)) => {
                     let mut shared = self.cx.shared.borrow_mut();
-                    shared.remembered.refuse(changed, &error);
+                    if let Some(work) = shared.remembered.work {
+                        (work.refuse)(&mut shared.remembered, changed, &error);
+                    }
                     drop(shared);
                     self.refused("What is remembered was not saved", &error);
                 }
