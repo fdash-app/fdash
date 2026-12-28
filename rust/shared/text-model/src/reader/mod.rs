@@ -9,6 +9,7 @@ mod file;
 mod letters;
 mod lines;
 mod parts;
+mod piece_length;
 mod questions;
 mod ranges;
 mod reading;

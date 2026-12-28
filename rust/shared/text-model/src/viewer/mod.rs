@@ -77,6 +77,7 @@ impl TextViewer {
     fn of(mut text: Text, place: u64, options: TextOptions, now: u64) -> Self {
         let key = text.open(place, now);
         text.at(&key).set_line_numbers(options.line_numbers);
+        text.cut_lines_after(options.break_lines_after);
         Self {
             text,
             key,
@@ -105,6 +106,7 @@ impl TextViewer {
 
     pub fn set_options(&mut self, options: TextOptions) {
         self.at().set_line_numbers(options.line_numbers);
+        self.text.cut_lines_after(options.break_lines_after);
         self.options = options;
     }
 

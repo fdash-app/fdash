@@ -20,6 +20,7 @@ break things, which "Breaking changes" then names first; a new patch version (0.
 - The keys of the PDF viewer and the image viewer are in the settings, too, where you can change them. Space, and the arrows in a picture, stay as they are.
 - The keys that plugins recommend for their commands work: Alt+F5 packs into a zip, Alt+F9 unpacks here and Alt+Shift+F9 unpacks to a folder. They did nothing before. Menus show them, and the settings change them. A key that is taken is not given, and the settings say at the command why.
 - The screens that plugins draw with fdash can remember how you like them, such as the width of a part or a switch: for you, on the server, for computers and phones apart. "Reset the view" in the menu of the tab takes one back, "Reset" on the page of the plugin in the settings all of them.
+- You choose from which length on the text viewer breaks a line that is very long, also without Wrap: "Break lines longer than" on its page in the settings, from 2 KiB, as it was until now, to 16 KiB. A text that is open changes at once and stays at its place.
 - For programs that use the API of fdash: its version is 7.0. In `GET /plugins` a viewer has either `page` or `screen`, so `page` may be missing.
 - The text viewer shows files in Windows-1250 and ISO-8859-2 right, as older Czech or Polish ones are, beside UTF-8, UTF-16 and Windows-1252. When the encoding is in doubt, a line above the text says so and lets you choose another one, and the tab keeps it. The same holds for every text that fdash draws for a plugin.
 

@@ -5,11 +5,18 @@
 
 import { z } from "zod";
 import { TextEncodingSchema } from "./http/text-scans.ts";
-import { ScreenTextActSchema, ScreenTextLineSchema, ScreenTextNewsSchema } from "./screens/screen-text.ts";
+import {
+  ScreenTextActSchema,
+  ScreenTextLineSchema,
+  ScreenTextNewsSchema,
+  screenTextElement,
+} from "./screens/screen-text.ts";
 
 export const TextOptionsSchema = z.object({
   wordWrap: z.boolean(),
   lineNumbers: z.boolean(),
+  /** A line is cut when it has more bytes than this; absent: than the logic takes by itself. */
+  breakLinesAfter: screenTextElement.shape.breakLinesAfter,
 });
 export type TextOptionsDto = z.infer<typeof TextOptionsSchema>;
 

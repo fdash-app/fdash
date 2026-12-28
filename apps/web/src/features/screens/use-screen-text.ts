@@ -31,9 +31,10 @@ interface Known {
   readonly failed?: string;
 }
 
-const optionsOf = ({ wrap, lineNumbers }: Element) => ({
+const optionsOf = ({ wrap, lineNumbers, breakLinesAfter }: Element) => ({
   wordWrap: wrap === true,
   lineNumbers: lineNumbers === true,
+  ...(breakLinesAfter === undefined ? {} : { breakLinesAfter }),
 });
 
 /** What the plugin says of the view, which does nothing where it says the same as before. */

@@ -133,6 +133,7 @@ put the field into its bar and has the same search.
   lie over it; only a dialog closes before a panel in it.
 - **After "Stop"** the button is gone, and the focus is in its row, so Escape and Tab go on from there.
 - **Shortcuts** stand in the settings and can be changed. Wrap and line numbers are no longer among the settings of the plugin; "Reset the view" takes them back.
+  The one setting is a new one, "Break lines longer than" ([text-viewer.md](../architecture/text-viewer.md)).
 
 **Upgrading from 0.13.1**, tried on 2026-12-28 with a core built from the tag, then this branch on the same state, port and browser, a text open and scrolled to line 457:
 

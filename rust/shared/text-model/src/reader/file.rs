@@ -1,16 +1,19 @@
 //! The text of a file from any place on: which bytes are read for it, how they are decoded and where its lines begin.
 
+use std::mem::replace;
+use std::num::NonZeroUsize;
+
 use super::block::Block;
 use super::bytes::{FileBytes, PART_BYTES, index};
 use super::charset::{Charset, TextEncoding, character_start, is_part_utf8, mark_of};
 use super::letters::{EncodingAsk, Letters};
 use super::lines::{
-    Edge, PIECE_BYTES, Piece, break_after, break_before, count_breaks, lines_from, looks_binary,
+    Edge, Piece, break_after, break_before, count_breaks, lines_from, looks_binary,
 };
+use super::piece_length::{BLOCK_BYTES, PieceLength};
 use super::ranges::{Missing, News, RangeAnswer};
 
-/// The most a block has.
-pub(crate) const BLOCK_BYTES: u64 = 64 * 1024;
+/// The most lines of a block.
 pub(crate) const BLOCK_LINES: usize = 1000;
 /// So many lines are enough for the first paint of most windows; what is missing of a higher one follows at once.
 pub(crate) const FIRST_LINES: usize = 150;
@@ -50,6 +53,8 @@ pub struct TextFile {
     is_own: bool,
     /// Behind the byte order mark.
     pub start: u64,
+    /// The most of a line shown as one.
+    piece: PieceLength,
 }
 
 impl TextFile {
@@ -95,6 +100,12 @@ impl TextFile {
 
     pub fn end(&self) -> u64 {
         self.bytes.size()
+    }
+
+    /// Cuts lines from now on only when they have more bytes than this, or than usual; `false` when it was so already.
+    pub(crate) fn cut_lines_after(&mut self, bytes: Option<NonZeroUsize>) -> bool {
+        let was = replace(&mut self.piece, PieceLength::of(bytes));
+        self.piece != was
     }
 
     /// Whether it is small enough to be laid out whole; one that grows ends to be.
@@ -241,26 +252,31 @@ impl TextFile {
     pub fn edge_at(&mut self, at: u64) -> Result<Edge, Missing> {
         let place = at.min(self.end()).max(self.start);
         self.reach(place + 4)?;
-        let nearest = self.aligned(place.saturating_sub(BLOCK_BYTES).max(self.start));
+        let nearest = self.aligned(
+            place
+                .saturating_sub(self.piece.block_bytes())
+                .max(self.start),
+        );
+        let piece_bytes = self.piece.bytes();
         // A little more on both sides, to see where characters begin.
         let from = nearest.saturating_sub(4).max(self.start);
         let bytes = self.bytes.read(from, place + 4)?;
         let found = break_before(&bytes, index(self.aligned(place) - from), &self.charset);
         let character = |at: usize| from + character_start(&bytes, at, &self.charset) as u64;
         if found.is_none() && from > self.start {
-            let piece = nearest.max(place - place % PIECE_BYTES as u64);
+            let piece = nearest.max(place - place % piece_bytes as u64);
             return Ok(Edge {
                 at: character(index(piece - from)),
                 starts_line: false,
             });
         }
         let line = found.unwrap_or_default();
-        let pieces = (index(place - from) - line) / PIECE_BYTES;
+        let pieces = (index(place - from) - line) / piece_bytes;
         Ok(Edge {
             at: if pieces == 0 {
                 from + line as u64
             } else {
-                character(line + pieces * PIECE_BYTES)
+                character(line + pieces * piece_bytes)
             },
             starts_line: pieces == 0,
         })
@@ -276,18 +292,19 @@ impl TextFile {
         if edge.at >= self.end() {
             return Ok(None);
         }
-        self.reach(edge.at + BLOCK_BYTES + 4)?;
+        let most_bytes = self.piece.block_bytes();
+        self.reach(edge.at + most_bytes + 4)?;
         // A little more than a block, to see where its last character ends.
-        let mut bytes = self.bytes.read(edge.at, edge.at + BLOCK_BYTES + 4)?;
+        let mut bytes = self.bytes.read(edge.at, edge.at + most_bytes + 4)?;
         self.decide(edge.at, &bytes)?;
-        if bytes.len() as u64 > BLOCK_BYTES {
-            bytes.truncate(character_start(&bytes, index(BLOCK_BYTES), &self.charset));
+        if bytes.len() as u64 > most_bytes {
+            bytes.truncate(character_start(&bytes, index(most_bytes), &self.charset));
             // A line that goes on behind the block is cut there; its pieces go on in the next one.
             if let Some(last) = break_before(&bytes, bytes.len(), &self.charset) {
                 bytes.truncate(last);
             }
         }
-        let lines = lines_from(edge.at, &bytes, edge, &self.charset, most);
+        let lines = lines_from(edge.at, &bytes, edge, &self.charset, most, self.piece);
         Ok(self.block(lines, &bytes, edge.at))
     }
 
@@ -302,7 +319,7 @@ impl TextFile {
             return Ok(None);
         }
         self.reach(to)?;
-        let from = self.aligned(to.saturating_sub(BLOCK_BYTES).max(self.start));
+        let from = self.aligned(to.saturating_sub(self.piece.block_bytes()).max(self.start));
         // A little more than a block, to see whether a line or a character begins there.
         let read_from = from.saturating_sub(4).max(self.start);
         let bytes = self.bytes.read(read_from, to)?;
@@ -320,7 +337,14 @@ impl TextFile {
             at: read_from + edge.0 as u64,
             starts_line: edge.1,
         };
-        let mut lines = lines_from(read_from, &bytes, edge, &self.charset, usize::MAX);
+        let mut lines = lines_from(
+            read_from,
+            &bytes,
+            edge,
+            &self.charset,
+            usize::MAX,
+            self.piece,
+        );
         lines.drain(..lines.len().saturating_sub(most));
         Ok(self.block(lines, &bytes, read_from))
     }

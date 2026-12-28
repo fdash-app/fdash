@@ -173,7 +173,8 @@ export function textView(text: Text): TextView {
   return made;
 }
 
-function whole(what: string, number: number, least: number): number {
-  if (Number.isSafeInteger(number) && number >= least) return number;
-  throw new RangeError(`${what} is a whole number from ${least} on, not ${number}`);
+export function whole(what: string, number: number, least: number, most?: number): number {
+  if (Number.isSafeInteger(number) && number >= least && number <= (most ?? number)) return number;
+  const range = most === undefined ? `${least} on` : `${least} to ${most}`;
+  throw new RangeError(`${what} is a whole number from ${range}, not ${number}`);
 }

@@ -5310,6 +5310,11 @@
             "type": "boolean",
             "const": true
           },
+          "breakLinesAfter": {
+            "type": "integer",
+            "minimum": 1024,
+            "maximum": 16384
+          },
           "follow": {
             "type": "boolean",
             "const": true

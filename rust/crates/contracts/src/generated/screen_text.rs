@@ -400,6 +400,7 @@ pub struct ScreenTextElement {
     pub source: ScreenTextSource,
     pub wrap: bool,
     pub line_numbers: bool,
+    pub break_lines_after: Option<u64>,
     pub follow: bool,
     pub search: Option<ScreenTextElementSearch>,
 }
@@ -412,6 +413,7 @@ wire_object!(ScreenTextElement = SCREEN_TEXT_ELEMENT, ["type" = Literal::Text("t
     required source "source",
     flag wrap "wrap" (Literal::Bool(true)),
     flag line_numbers "lineNumbers" (Literal::Bool(true)),
+    optional break_lines_after "breakLinesAfter",
     flag follow "follow" (Literal::Bool(true)),
     optional search "search",
 });
@@ -425,6 +427,7 @@ pub static SCREEN_TEXT_ELEMENT: Schema = Schema::Object { others: OtherFields::D
     Field { name: "source", required: true, schema: &SCREEN_TEXT_SOURCE_SCHEMA },
     Field { name: "wrap", required: false, schema: &Schema::Values(&[Literal::Bool(true)]) },
     Field { name: "lineNumbers", required: false, schema: &Schema::Values(&[Literal::Bool(true)]) },
+    Field { name: "breakLinesAfter", required: false, schema: &Schema::Number { whole: true, checks: &[NumberCheck { bound: Bound::Min, limit: 1_024.0, inclusive: true }, NumberCheck { bound: Bound::Max, limit: 16_384.0, inclusive: true }] } },
     Field { name: "follow", required: false, schema: &Schema::Values(&[Literal::Bool(true)]) },
     Field { name: "search", required: false, schema: &SCREEN_TEXT_ELEMENT_SEARCH_SCHEMA },
 ] };

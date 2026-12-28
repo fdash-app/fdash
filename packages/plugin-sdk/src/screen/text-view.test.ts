@@ -203,6 +203,20 @@ describe("an own text", () => {
   });
 });
 
+it("says from which length on a line is broken", async () => {
+  const length = state(16 * 1024);
+  const view = textView(openText("a"));
+  const test = await openScreen(
+    screen(() => () => [
+      ui.textView(view, { label: "A", breakLinesAfter: length }),
+      ui.button("Shorter", () => length.set(1024)),
+    ]),
+  );
+  expect(elementOf(test).breakLinesAfter).toBe(16 * 1024);
+  await test.press("Shorter");
+  expect(elementOf(test).breakLinesAfter).toBe(1024);
+});
+
 describe("mistakes of the author", () => {
   const failure = async (view: () => ReturnType<typeof ui.textView>[]) =>
     new TestSession(
@@ -228,6 +242,15 @@ describe("mistakes of the author", () => {
     expect(() => view.findMatch(0.5)).toThrow(RangeError);
     expect(() => view.select({ from: 0, to: Number.NaN })).toThrow(RangeError);
     await expect(view.goToLine(0)).rejects.toThrow("A line is a whole number from 1 on, not 0");
+  });
+
+  it("a length of lines that fdash does not take", async () => {
+    const view = textView(openText("a"));
+    const of = (breakLinesAfter: number) =>
+      failure(() => [ui.textView(view, { label: "A", breakLinesAfter })]);
+    const why = "`breakLinesAfter` is a whole number from 1024 to 16384";
+    expect(await of(1000)).toContain(`${why}, not 1000`);
+    expect(await of(100_000)).toContain(`${why}, not 100000`);
   });
 
   it("the text of a file that only a task has", async () => {

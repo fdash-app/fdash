@@ -120,6 +120,7 @@ fn a_text_from_memory_has_no_encoding_to_choose() {
     let options = TextOptions {
         word_wrap: false,
         line_numbers: false,
+        break_lines_after: None,
     };
     let mut reader = Reader::of(TestFile::of(""));
     reader.file = TestFile::of(CZECH);
@@ -154,6 +155,7 @@ fn a_text_opens_in_the_encoding_that_was_chosen_before() {
     let options = TextOptions {
         word_wrap: false,
         line_numbers: false,
+        break_lines_after: None,
     };
     reader.file = czech();
     reader.text = TextViewer::new(0, options, 0);

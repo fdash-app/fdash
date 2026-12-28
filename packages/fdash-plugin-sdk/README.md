@@ -299,7 +299,7 @@ fdash_plugin_sdk::export!(Hello: screens);
   ui.button("Next match").does(self.view.find_next());
   ```
 
-  - The options `wrap`, `line_numbers`, `follow`, `search` and `match_case` take a value or a `&State`, which the element only reads. With `None` the search is over.
+  - The options `wrap`, `line_numbers`, `break_lines_after` (bytes, from 1,024 to 16,384; 2,048 without it), `follow`, `search` and `match_case` take a value or a `&State`, which the element only reads. With `None` the search is over.
   - What a view does (`find_next`, `find_previous`, `stop_search`, `find_match`, `go_to`, `go_to_line`, `go_to_end`, `select`) is the answer of a handler, or work waits for it:
     `view.go_to_line(5).await?` on a clone of the view, which is the same one. Without either nothing happens, and the compiler warns.
   - `self.view` says the `place`, `line`, `selection`, `search`, `counting` and `problem`; the text says its `encoding`, `size`, and whether it `is_binary`, `has_broken` bytes or `is_small`.

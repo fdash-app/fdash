@@ -14,5 +14,8 @@ pub(crate) const NEIGHBOURS: usize = 50;
 pub(crate) const CALLS_AT_ONCE: usize = 100;
 /// A text of the plugin's own in a view, in UTF-8.
 pub(crate) const OWN_TEXT_BYTES: usize = 256 * 1024;
+/// Where a long line of a text may be broken, in bytes.
+pub(crate) const BROKEN_LINE_LEAST: u64 = 1024;
+pub(crate) const BROKEN_LINE_MOST: u64 = 16 * 1024;
 /// What a tab keeps, and what is remembered.
 pub(crate) const KEPT_BYTES: usize = 16 * 1024;

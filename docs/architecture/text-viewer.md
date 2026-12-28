@@ -52,6 +52,10 @@ The logic (`rust/shared/text-model/src/`) has four layers. A layer uses only tho
   letters in its first part waits for all of it.
 - **Blocks** (`reader/file.rs`, `lines.rs`): at most 64 KiB and 1,000 lines, the first one 150 lines (`FIRST_LINES`), as laying lines out is what takes longest on a phone. What a higher window lacks comes
   with the next block, right after the first paint. They are cut from any byte on, forwards or backwards. A line over 2 KiB is shown in pieces, a break that is not in the file.
+- **The length of a piece** (`reader/piece_length.rs`) is `breakLinesAfter` of the text element, 1 to 16 KiB. A block holds whole pieces only, so four of the longest fit into one, and what is read ahead need not grow. A row is laid out and
+  painted whole, however little of it is seen. So without word wrap a file that is one long line of Japanese is what costs most: on a phone profile a frame took up to 0.3 s with 16 KiB, 1 s with 32 and 2 s with 64. ASCII costs far less.
+  A change breaks the loaded text anew from the bytes that are kept, at the same place (`OpenView::load_again`). A text that is opened ahead of its plugin begins with 2 KiB and
+  gets the length with the first answer. The viewer offers it as its setting "Break lines longer than".
 - **Which file an answer belongs to** (`reader/bytes.rs`). One with the size and the time that are known is of the file that is known. Any other waits for a look: the last KiB of the last part that is kept is read again, asked for
   after the answer came. When it is the same, the file was the same one all the time in between: the answers that waited are taken, or asked for again when only the time changed; then no part is kept, and what was compared stays for the next look. After three times in vain it is a failure. Else it is another file. A question asked
   before the bytes that are kept were there is outside that time, so its answer is asked for again. An answer that has these bytes itself and is of a larger file, as those of Follow, needs no look. How large the file is goes by the

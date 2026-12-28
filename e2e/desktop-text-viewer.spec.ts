@@ -1,7 +1,8 @@
 import type { Page } from "@playwright/test";
+import { patchPluginSettings } from "./fixtures/plugin-settings.ts";
 import { rememberedOn } from "./fixtures/remembered-screens.ts";
 import { expect, test } from "./fixtures/test.ts";
-import { HUGE_LINES, hugeLine, writeHugeText } from "./fixtures/work-root.ts";
+import { HUGE_LINES, hugeLine, writeHugeText, writeText } from "./fixtures/work-root.ts";
 import { FdashApp } from "./pages/fdash-app.ts";
 import { holdKey } from "./pages/held-key.ts";
 import { LargeText } from "./pages/large-text.ts";
@@ -13,13 +14,13 @@ const MESSAGES = "/plugins/text-viewer/screens/text-viewer.view/messages";
 
 test.beforeEach(() => writeHugeText());
 
-async function view(app: FdashApp, page: Page): Promise<LargeText> {
+async function view(app: FdashApp, page: Page, file = HUGE): Promise<LargeText> {
   await app.open();
   await app.left.goTo("/work/texts");
   await app.left.expectFolder("texts");
-  await app.left.cursorTo(HUGE);
+  await app.left.cursorTo(file);
   await app.left.list.press("F3");
-  const text = new LargeText(page, HUGE);
+  const text = new LargeText(page, file);
   await text.expectFirstLine(1);
   return text;
 }
@@ -59,7 +60,7 @@ test("after a press in the bar the arrows and Page Down scroll the text", async 
   await text.expectFirstLine(1);
 });
 
-test("a text that is there after a reload asks for no settings, which its viewer has none of", async ({
+test("a text that is there after a reload asks for no settings, which its plugin reads itself", async ({
   page,
 }) => {
   const app = new FdashApp(page);
@@ -120,6 +121,22 @@ test("a text that takes long says that it is loading", async ({ page }) => {
   await text.expectFirstLine(1);
   await expect(text.loading).toBeHidden();
   await expect(text.text).toHaveAttribute("aria-busy", "false");
+});
+
+test("the setting says from which length on a line is broken, also in a text that is open", async ({
+  page,
+  request,
+}) => {
+  const long = "long-lines.txt";
+  writeText(long, `Line 1 ${"x".repeat(5000)}\nLine 2 end\n`);
+  const app = new FdashApp(page);
+  const text = await view(app, page, long);
+  await text.button("Wrap").click();
+  await text.expectFirstRowLength(2048);
+  await patchPluginSettings(request, "text-viewer", { breakLinesAfter: "16" });
+  await text.expectFirstRowLength(5007);
+  await patchPluginSettings(request, "text-viewer", { breakLinesAfter: null });
+  await text.expectFirstRowLength(2048);
 });
 
 test("a held Enter goes from match to match", async ({ page }) => {

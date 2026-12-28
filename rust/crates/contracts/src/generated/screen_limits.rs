@@ -18,4 +18,6 @@ pub const SCREEN_LIMITS: &[(&str, i64)] = &[
     ("key", 8_000),
     ("text", 20_000),
     ("ownTextBytes", 262_144),
+    ("brokenLineLeast", 1_024),
+    ("brokenLineMost", 16_384),
 ];

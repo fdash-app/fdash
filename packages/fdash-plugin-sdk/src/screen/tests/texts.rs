@@ -31,6 +31,7 @@ impl Screen for Log {
     fn view(&self, ui: &mut Area<Self>) {
         ui.key("log")
             .text_view("Log", &self.view)
+            .break_lines_after(16 * 1024)
             .follow(&self.follow);
         let text = &self.text;
         let flags = [text.is_binary(), text.has_broken(), text.is_small()];
@@ -81,6 +82,7 @@ fn it_names_the_file_until_the_plugin_closes_it() {
     let element = screen.element("textView", "Log");
     let path = json!({ "rootId": "media", "segments": ["log.txt"] });
     assert_eq!(element["source"], json!({ "from": "file", "path": path }));
+    assert_eq!(element["breakLinesAfter"], 16 * 1024);
     assert_eq!(
         (&element["key"], &element["follow"]),
         (&json!("log"), &json!(true))
@@ -279,6 +281,7 @@ fn numbers_that_are_none_of_a_place_never_reach_fdash() {
 struct Mistakes {
     text: Text<OwnText>,
     view: TextView,
+    other: TextView,
     mistake: &'static str,
 }
 
@@ -287,6 +290,7 @@ impl Screen for Mistakes {
         let text = open_text("one\r\ntwo");
         Ok(Self {
             view: text_view(&text),
+            other: text_view(&text),
             text,
             mistake: "",
         })
@@ -297,10 +301,11 @@ impl Screen for Mistakes {
         match self.mistake {
             "twice" => drop(ui.text_view("Again", &self.view)),
             "drawn" => drop(ui.text_view("New", &text_view(&self.text))),
+            "short" => drop(ui.text_view("Short", &self.other).break_lines_after(1000)),
             "place" => ui.text_place(&text_view(&self.text)),
             _ => {}
         }
-        for mistake in ["twice", "drawn", "place"] {
+        for mistake in ["twice", "drawn", "short", "place"] {
             ui.key(mistake)
                 .button(mistake)
                 .on_press(move |this| this.mistake = mistake);
@@ -317,6 +322,10 @@ fn a_mistake_leaves_the_screen_as_it_was_and_says_what_it_is() {
     for (button, why) in [
         ("twice", "A view of a text stands in one place"),
         ("drawn", "Make a view of a text in `open`"),
+        (
+            "short",
+            "`break_lines_after` is 1000, and it has to be from 1024 to 16384",
+        ),
         ("place", "Make a view of a text in `open`"),
     ] {
         let mut screen = open_screen::<Mistakes>(Options::default());

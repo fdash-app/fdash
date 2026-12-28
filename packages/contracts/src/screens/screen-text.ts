@@ -40,6 +40,11 @@ export const screenTextElement = z.object({
   source: ScreenTextSourceSchema,
   wrap: z.literal(true).optional(),
   lineNumbers: z.literal(true).optional(),
+  /**
+   * A line of more bytes is broken there, also without `wrap`: 2 KiB when absent. What is seen of a line is laid out whole, so with
+   * more a long line scrolls slower.
+   */
+  breakLinesAfter: z.int().min(SCREEN_LIMITS.brokenLineLeast).max(SCREEN_LIMITS.brokenLineMost).optional(),
   /** The end stays in view while the text grows, unless the user scrolls up. */
   follow: z.literal(true).optional(),
   /**

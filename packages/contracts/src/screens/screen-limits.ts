@@ -35,4 +35,7 @@ export const SCREEN_LIMITS = {
   text: 20_000,
   /** A text of the plugin's own that is shown as a file is, in UTF-8. */
   ownTextBytes: 256 * 1024,
+  /** What `breakLinesAfter` of a text may be, in bytes. */
+  brokenLineLeast: 1024,
+  brokenLineMost: 16 * 1024,
 } as const;

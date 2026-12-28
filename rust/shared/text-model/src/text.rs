@@ -2,6 +2,7 @@
 //! is closed leaves no question behind.
 
 use std::collections::BTreeMap;
+use std::num::NonZeroUsize;
 
 use crate::reader::{
     Charset, CoreFailure, News, RangeAnswer, ReaderAsk, ScanAnswer, ScanProgress, Scanned,
@@ -72,6 +73,13 @@ impl Text {
     /// Whether its bytes are in no encoding that can be told for sure: the core said the likeliest.
     pub fn is_guessed(&self) -> bool {
         self.chosen_encoding().is_none() && Charset::of(self.encoding()).is_none()
+    }
+
+    /// Lines are cut only when they have more bytes than this, or than usual. What is loaded is cut anew, and every view stays where it is.
+    pub fn cut_lines_after(&mut self, bytes: Option<NonZeroUsize>) {
+        if self.reader.file.cut_lines_after(bytes) {
+            self.each(|mut view| view.load_again());
+        }
     }
 
     /// Opens a view that shows the text from the byte `place` on.

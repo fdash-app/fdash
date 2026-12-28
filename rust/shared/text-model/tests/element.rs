@@ -194,6 +194,7 @@ fn the_place_and_its_line_are_told_together_once_it_stands_still() {
     reader.text.set_options(TextOptions {
         word_wrap: false,
         line_numbers: true,
+        break_lines_after: None,
     });
     reader.wait(SECOND);
     assert_eq!((news(&reader).place, news(&reader).line), (0, Some(1)));
@@ -415,6 +416,7 @@ fn it_says_the_part_of_the_way_only_of_a_text_that_is_not_seen_whole() {
     let options = TextOptions {
         word_wrap: false,
         line_numbers: true,
+        break_lines_after: None,
     };
     let mut reader = small();
     assert_eq!(place(&reader), [] as [String; 0]);

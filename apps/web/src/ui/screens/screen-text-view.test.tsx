@@ -222,13 +222,19 @@ const text = (): HTMLElement => screen.getByRole("document", { name: "Log" });
 
 describe("the text of a described screen", () => {
   it("opens where it was left, with what the plugin says of it, and without panels", async () => {
-    const { logic } = show({ ...LOG, wrap: true, follow: true, search: { text: "two" } });
+    const { logic } = show({
+      ...LOG,
+      wrap: true,
+      breakLinesAfter: 4096,
+      follow: true,
+      search: { text: "two" },
+    });
     expect((await logic()).told.slice(0, 3)).toEqual([
       {
         tell: "open",
         path: "/media/a.log",
         byte: 7,
-        options: { wordWrap: true, lineNumbers: false },
+        options: { wordWrap: true, lineNumbers: false, breakLinesAfter: 4096 },
         encoding: null,
       },
       { tell: "search", text: "two", matchCase: false },

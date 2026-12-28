@@ -93,6 +93,19 @@
         ],
         "mimeTypes": ["text/*", "application/json", "application/xml", "application/yaml"]
       }
-    ]
+    ],
+    "settings": {
+      "type": "object",
+      "properties": {
+        "breakLinesAfter": {
+          "type": "string",
+          "title": "Break lines longer than",
+          "description": "A longer line goes on in the next row, also without Wrap. With more, a file with very long lines can scroll slowly, on a phone most of all.",
+          "enum": ["2", "4", "8", "16"],
+          "enumTitles": ["2 KiB", "4 KiB", "8 KiB", "16 KiB"],
+          "default": "2"
+        }
+      }
+    }
   }
 }

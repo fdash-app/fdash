@@ -85,6 +85,19 @@ fn a_tab_of_the_viewer_before_it_opens_as_a_new_one() {
 }
 
 #[test]
+fn long_lines_break_where_the_settings_say() {
+    let screen = opened(options());
+    assert_eq!(view(&screen).get("breakLinesAfter"), None);
+    let mut screen = opened(options().setting("breakLinesAfter", "16"));
+    assert_eq!(view(&screen)["breakLinesAfter"], 16 * 1024);
+    screen.change_setting("breakLinesAfter", "2");
+    assert_eq!(view(&screen)["breakLinesAfter"], 2 * 1024);
+    // Settings that cannot be read keep no text from opening.
+    let screen = opened(options().setting("breakLinesAfter", 16));
+    assert_eq!(view(&screen).get("breakLinesAfter"), None);
+}
+
+#[test]
 fn a_text_is_searched_only_while_the_row_is_open() {
     let mut screen = opened(options());
     screen.press("Find");

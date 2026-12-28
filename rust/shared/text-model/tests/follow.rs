@@ -148,6 +148,7 @@ fn it_rests_after_a_file_was_emptied_whose_lines_were_still_to_be_counted() {
     reader.text.set_options(TextOptions {
         word_wrap: false,
         line_numbers: true,
+        break_lines_after: None,
     });
     // Each time the end has moved, its lines are counted once it stood still there.
     grow(&mut reader, 100_010);

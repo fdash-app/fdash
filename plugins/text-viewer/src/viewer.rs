@@ -17,6 +17,8 @@ pub struct TextViewer {
     /// How often a line was asked for, and which of these ended before the view was there.
     line_asked: u32,
     line_stopped: Option<u32>,
+    /// Where a long line is broken, in bytes; `None`: where fdash does it by itself.
+    break_lines_after: Option<u64>,
     look: Look,
     saved: Saved,
 }
@@ -35,6 +37,21 @@ impl Default for Look {
             numbers: State::new(false),
         }
     }
+}
+
+/// What the manifest declares.
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct Settings {
+    /// In KiB.
+    break_lines_after: Option<String>,
+}
+
+/// `None` too when the settings cannot be read: a text is shown without them.
+async fn length_of_lines(cx: &Cx<TextViewer>) -> Option<u64> {
+    let settings: Settings = cx.settings().await.ok()?;
+    let kib: u64 = settings.break_lines_after?.parse().ok()?;
+    Some(kib * 1024)
 }
 
 /// Where the user is in this tab. The place in the text is kept by the view itself.
@@ -60,6 +77,13 @@ impl Screen for TextViewer {
     async fn open(cx: Cx<Self>) -> Result<Self> {
         let file = cx.viewer()?.file();
         let text = open_text(&file);
+        cx.on_settings_changed(|_| {
+            Self::work(async |cx| {
+                let length = length_of_lines(&cx).await;
+                cx.update(|this| this.break_lines_after = length);
+                Ok(())
+            })
+        });
         Ok(Self {
             file,
             view: text_view(&text),
@@ -67,6 +91,7 @@ impl Screen for TextViewer {
             last_line: None,
             line_asked: 0,
             line_stopped: None,
+            break_lines_after: length_of_lines(&cx).await,
             look: cx.remembered(),
             saved: cx.saved_state(),
         })
@@ -104,6 +129,7 @@ impl Screen for TextViewer {
             .text_view(self.file.display_name(), &self.view)
             .wrap(&self.look.wrap)
             .line_numbers(&self.look.numbers)
+            .break_lines_after(self.break_lines_after)
             .follow(&self.saved.follow)
             .search((row == Some(Row::Find)).then_some(&self.saved.find))
             .match_case(&self.saved.match_case);

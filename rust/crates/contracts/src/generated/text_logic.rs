@@ -238,16 +238,19 @@ pub static TEXT_NOTE_VIEW_SCHEMA: Schema = Schema::Object { others: OtherFields:
 pub struct TextOptionsDto {
     pub word_wrap: bool,
     pub line_numbers: bool,
+    pub break_lines_after: Option<u64>,
 }
 
 wire_object!(TextOptionsDto = TEXT_OPTIONS_SCHEMA, [], {
     required word_wrap "wordWrap",
     required line_numbers "lineNumbers",
+    optional break_lines_after "breakLinesAfter",
 });
 
 pub static TEXT_OPTIONS_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
     Field { name: "wordWrap", required: true, schema: &Schema::Bool },
     Field { name: "lineNumbers", required: true, schema: &Schema::Bool },
+    Field { name: "breakLinesAfter", required: false, schema: &Schema::Number { whole: true, checks: &[NumberCheck { bound: Bound::Min, limit: 1_024.0, inclusive: true }, NumberCheck { bound: Bound::Max, limit: 16_384.0, inclusive: true }] } },
 ] };
 
 wire_values!(

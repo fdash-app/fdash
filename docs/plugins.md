@@ -1567,7 +1567,9 @@ return () => [
 ```
 
 - Make the view once, beside the states. Several views may show one text, each at its own place; one view stands in one place of the screen.
-- `wrap`, `lineNumbers`, `follow`, and `text` and `matchCase` of `search` take a value or a `State`. The element only reads the state.
+- `wrap`, `lineNumbers`, `breakLinesAfter`, `follow`, and `text` and `matchCase` of `search` take a value or a `State`. The element only reads the state.
+- `breakLinesAfter` is a length in bytes, from 1,024 to 16,384: a longer line is broken there, also without `wrap`. Without it that is 2,048, so that one very long line does not
+  make scrolling slow. A line is laid out whole as soon as some of it is seen, so give more only for texts whose long lines are to be read in one row.
 - **What you do with it**: `findNext()`, `findPrevious()`, `stopSearch()`, `findMatch(number)`, `goTo(byte)`, `goToLine(line)`, `goToEnd()` and
   `select({ from, to })` or `select(null)`. What you do before the view is on the screen waits until it is.
 - **A button or Enter that needs no choice of yours**: give `view.findNext`, `findPrevious`, `stopSearch` or `goToEnd` to a button or `onSubmit` as it is, without calling it. Then fdash does it

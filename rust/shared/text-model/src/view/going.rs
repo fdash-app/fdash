@@ -155,6 +155,22 @@ impl OpenView<'_> {
         }
     }
 
+    /// Loads the text around the place anew, as its lines are cut in another way now. What is selected and found stays.
+    pub(crate) fn load_again(&mut self) {
+        if !self.view.is_shown || self.view.loader.is_going() {
+            // What is loaded next is cut so already.
+            return;
+        }
+        let (top, bottom) = self.view.loaded.seen;
+        let is_at_end = self.view.loader.is_ending()
+            || (top > self.reader.start() && bottom >= self.reader.end());
+        self.view.loader.go_to(if is_at_end {
+            Target::END
+        } else {
+            Target::top(top)
+        });
+    }
+
     /// Goes to the end the file has now, not when it was looked at last.
     pub fn go_to_end(&mut self) {
         self.leave_line();

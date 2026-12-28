@@ -45,6 +45,8 @@ it("the SDK in Rust keeps the limits that the contract says", () => {
     NEIGHBOURS: SCREEN_LIMITS.neighbours,
     CALLS_AT_ONCE: z.toJSONSchema(ScreenUpdateSchema.shape.calls.unwrap()).maxItems,
     OWN_TEXT_BYTES: SCREEN_LIMITS.ownTextBytes,
+    BROKEN_LINE_LEAST: SCREEN_LIMITS.brokenLineLeast,
+    BROKEN_LINE_MOST: SCREEN_LIMITS.brokenLineMost,
     KEPT_BYTES: VIEW_STATE_MAX_BYTES,
   });
   // One constant stands for both.

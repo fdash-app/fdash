@@ -24,6 +24,7 @@ impl Opening {
         let options = TextOptions {
             word_wrap: true,
             line_numbers: false,
+            break_lines_after: None,
         };
         let mut text = TextViewer::new(place, options, 0);
         let asks = text.settle(0);

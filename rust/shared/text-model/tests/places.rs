@@ -14,6 +14,7 @@ use fdash_text_model::{
 const WRAPPED: TextOptions = TextOptions {
     word_wrap: true,
     line_numbers: false,
+    break_lines_after: None,
 };
 
 /// Answers all that is asked until there is nothing more to do.

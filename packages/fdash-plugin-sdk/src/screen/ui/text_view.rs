@@ -2,6 +2,7 @@
 use serde_json::{Map, Value};
 
 use super::parts::{Spot, SpotOf};
+use crate::screen::limits::{BROKEN_LINE_LEAST, BROKEN_LINE_MOST};
 use crate::screen::state::State;
 use crate::screen::text_view::{KeyAct, TextView};
 
@@ -14,6 +15,7 @@ pub trait Given<T>: sealed::Sealed {
 mod sealed {
     pub trait Sealed {}
     impl Sealed for bool {}
+    impl Sealed for u64 {}
     impl Sealed for &str {}
     impl Sealed for String {}
     impl<T> Sealed for &super::State<T> {}
@@ -21,6 +23,12 @@ mod sealed {
 }
 
 impl Given<Self> for bool {
+    fn read(self) -> Option<Self> {
+        Some(self)
+    }
+}
+
+impl Given<Self> for u64 {
     fn read(self) -> Option<Self> {
         Some(self)
     }
@@ -103,6 +111,22 @@ impl<S: 'static> ShownView<S> {
 
     pub fn line_numbers(self, are_on: impl Given<bool>) -> Self {
         self.flag("lineNumbers", are_on)
+    }
+
+    /// Breaks a line of more bytes there, also without [`wrap`](Self::wrap): from 1,024 to 16,384, and 2,048 without this. With more, very
+    /// long lines scroll slower.
+    pub fn break_lines_after(self, bytes: impl Given<u64>) -> Self {
+        let bytes = bytes.read();
+        if let Some(bytes) = bytes
+            && !(BROKEN_LINE_LEAST..=BROKEN_LINE_MOST).contains(&bytes)
+        {
+            self.spot.fail(format!(
+                "`break_lines_after` is {bytes}, and it has to be from {BROKEN_LINE_LEAST} to {BROKEN_LINE_MOST}"
+            ));
+        }
+        self.spot
+            .set("breakLinesAfter", bytes.map_or(Value::Null, Value::from));
+        self
     }
 
     /// Begins at the end, and stays there while the file grows, unless the user scrolls up.

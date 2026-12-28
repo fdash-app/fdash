@@ -2,7 +2,10 @@
 
 mod support;
 
-use fdash_text_model::TextAct;
+use std::num::NonZeroUsize;
+
+use fdash_contracts::ScreenTextAct;
+use fdash_text_model::{TextAct, TextOptions};
 use support::{Content, LINE_BYTES, Reader, TestFile, lines, numbered};
 
 fn line(number: u64) -> String {
@@ -212,4 +215,120 @@ fn nothing_is_read_after_a_failure_until_it_is_tried_again() {
         (reader.seen()[0].clone(), reader.is_failed()),
         (line(600_001), false)
     );
+}
+
+const KIB: usize = 1024;
+
+/// Short lines and long ones in turn, in a file that is not loaded whole.
+fn uneven() -> TestFile {
+    let turn = format!("short\n{}\n{}\n", "a".repeat(5 * KIB), "b".repeat(40 * KIB));
+    TestFile::of(turn.repeat(60))
+}
+
+fn break_after(reader: &mut Reader, bytes: usize) {
+    let options = TextOptions {
+        break_lines_after: NonZeroUsize::new(bytes),
+        ..reader.text.options()
+    };
+    reader.text.set_options(options);
+    reader.settle();
+}
+
+/// How long the shown rows are, without their breaks; `None` for one that goes on a line.
+fn rows(reader: &Reader) -> Vec<Option<u64>> {
+    let blocks = reader.text.blocks().flat_map(|loaded| &loaded.block.lines);
+    let rows = blocks.map(|line| line.starts_line.then(|| line.to - line.from - 1));
+    rows.collect()
+}
+
+#[test]
+fn a_line_up_to_the_chosen_length_is_one_row_wherever_the_text_is_entered() {
+    let turn = 6 + 5 * KIB as u64 + 1 + 40 * KIB as u64 + 1;
+    for place in [0, 20 * turn, 20 * turn + 30 * KIB as u64, 60 * turn - 5] {
+        let mut reader = Reader::at(uneven(), place, 3);
+        assert!(rows(&reader).contains(&None), "it is cut by itself");
+        break_after(&mut reader, 64 * KIB);
+        for row in rows(&reader) {
+            let expected = [5, 5 * KIB as u64, 40 * KIB as u64].map(Some);
+            assert!(expected.contains(&row), "{row:?} from {place}");
+        }
+    }
+}
+
+#[test]
+fn a_longer_line_is_cut_into_whole_pieces_also_at_the_end_of_a_block() {
+    for length in [KIB, 3000, 16 * KIB, 50_000, 64 * KIB] {
+        let mut reader = Reader::at(TestFile::of("x".repeat(3 * KIB * KIB)), 0, 3);
+        break_after(&mut reader, length);
+        let blocks = reader.text.blocks().flat_map(|loaded| &loaded.block.lines);
+        for (number, line) in blocks.enumerate() {
+            let from = (number * length) as u64;
+            assert_eq!((line.from, line.to), (from, from + length as u64));
+        }
+    }
+}
+
+#[test]
+fn lines_are_cut_anew_at_once_and_the_reader_stays() {
+    let file = || TestFile::of(format!("{}\n", "x".repeat(100)).repeat(60_000));
+    let mut reader = Reader::at(file(), 3030 * 101, 40);
+    reader.text.act(TextAct::Selected(Some((5, 3040 * 101))));
+    reader.settle();
+    let asked = reader.file.asked.len();
+    break_after(&mut reader, 16 * KIB);
+    assert_eq!(reader.text.seen().0, 3030 * 101);
+    assert_eq!(reader.text.selected(), Some((5, 3040 * 101)));
+    assert_eq!(reader.file.asked.len(), asked, "all of it was here");
+    let shows = reader.shows;
+    break_after(&mut reader, 16 * KIB);
+    assert_eq!(reader.shows, shows, "nothing is new");
+
+    let mut reader = Reader::at(file(), 0, 40);
+    reader.text.do_act(&ScreenTextAct::GoToEnd);
+    reader.settle();
+    let seen = reader.text.seen();
+    break_after(&mut reader, 16 * KIB);
+    assert_eq!(reader.text.seen(), seen, "the end is still in view");
+}
+
+#[test]
+fn what_is_on_its_way_is_cut_by_the_new_length_too() {
+    // The bar is let go in the middle, held on to another place, or nothing is on its way but what is read ahead.
+    let ways: [&[f64]; 3] = [&[0.5], &[0.3, 0.7], &[]];
+    for way in ways {
+        let mut reader = Reader::at(uneven(), 0, 3);
+        for position in way {
+            reader.text.act(TextAct::BarHeld(Some(*position)));
+        }
+        let asks = reader.text.settle(reader.now);
+        assert_eq!(asks.is_empty(), way.is_empty(), "{way:?}");
+        let options = TextOptions {
+            break_lines_after: NonZeroUsize::new(64 * KIB),
+            ..reader.text.options()
+        };
+        reader.text.set_options(options);
+        for ask in asks {
+            reader.answer(ask);
+        }
+        reader.settle();
+        assert!(!rows(&reader).contains(&None), "{way:?}");
+    }
+}
+
+#[test]
+fn the_way_to_the_end_goes_on_when_lines_are_cut_anew() {
+    for rounds in 0..5 {
+        let mut reader = Reader::at(TestFile::numbered(600_000), 0, 40);
+        reader.text.do_act(&ScreenTextAct::GoToEnd);
+        reader.settle();
+        reader.file.write(Content::Lines(605_000));
+        reader.text.do_act(&ScreenTextAct::GoToEnd);
+        for _ in 0..rounds {
+            for ask in reader.text.settle(reader.now) {
+                reader.answer(ask);
+            }
+        }
+        break_after(&mut reader, 16 * KIB);
+        assert_eq!(reader.text.seen().1, 605_000 * LINE_BYTES, "{rounds}");
+    }
 }

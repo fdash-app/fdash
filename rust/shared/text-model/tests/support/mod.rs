@@ -261,6 +261,7 @@ impl Reader {
         let options = TextOptions {
             word_wrap: false,
             line_numbers: false,
+            break_lines_after: None,
         };
         let mut reader = Self {
             text: TextViewer::new(place, options, 0),

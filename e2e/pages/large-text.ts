@@ -247,6 +247,11 @@ export class LargeText {
     return this.firstLine();
   }
 
+  /** How many letters the row at the top has, those out of view too. */
+  async expectFirstRowLength(letters: number): Promise<void> {
+    await expect.poll(async () => (await this.#rowAt(12)).length).toBe(letters);
+  }
+
   async expectFirstLine(line: number): Promise<void> {
     await expect.poll(() => this.firstLine()).toBe(line);
   }

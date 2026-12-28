@@ -1,6 +1,7 @@
 //! A text of a page: what the page tells it, and the answers of the core that come through the page.
 
 use std::collections::HashMap;
+use std::num::NonZeroUsize;
 
 use fdash_contracts::{
     TextKeyDoneDto, TextOptionsDto, TextSpanDto, TextSpotDto, TextToldAnswer, TextToldDto,
@@ -32,10 +33,13 @@ fn text_of(text: &WireText) -> String {
     text.to_string_lossy().into_owned()
 }
 
-const fn options_of(options: &TextOptionsDto) -> TextOptions {
+fn options_of(options: &TextOptionsDto) -> TextOptions {
     TextOptions {
         word_wrap: options.word_wrap,
         line_numbers: options.line_numbers,
+        break_lines_after: options
+            .break_lines_after
+            .and_then(|bytes| NonZeroUsize::new(usize::try_from(bytes).ok()?)),
     }
 }
 

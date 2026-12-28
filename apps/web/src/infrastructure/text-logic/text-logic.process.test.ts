@@ -177,6 +177,18 @@ describe("the text logic as the web app calls it", () => {
     expect(await openedOwn("one\ntwo", 5000).shown()).toContain("two");
   });
 
+  it("breaks long lines where the options say, at once", () => {
+    const text = new Opened(`${"x".repeat(5000)}\nend`);
+    const rows = () =>
+      text.view.blocks.flatMap(({ id }) => text.logic.block(id).split("\u0002").slice(0, -1));
+    expect(rows().map((row) => row.length)).toEqual([2048, 2049, 906, 3]);
+    const options = { wordWrap: false, lineNumbers: false };
+    text.tell({ tell: "options", options: { ...options, breakLinesAfter: 16 * 1024 } });
+    expect(rows().map((row) => row.length)).toEqual([5001, 3]);
+    text.tell({ tell: "options", options });
+    expect(rows()).toHaveLength(4);
+  });
+
   it("takes options, follows, and says what is odd and what failed", () => {
     const text = new Opened("one\n\u0001\u0002two");
     text.tell({ tell: "options", options: { wordWrap: false, lineNumbers: false } });

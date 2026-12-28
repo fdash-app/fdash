@@ -12,6 +12,7 @@ fn with_numbers(file: TestFile) -> Reader {
     reader.text.set_options(TextOptions {
         word_wrap: false,
         line_numbers: true,
+        break_lines_after: None,
     });
     reader.settle();
     reader

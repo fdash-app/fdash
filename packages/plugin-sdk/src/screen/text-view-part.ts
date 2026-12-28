@@ -1,6 +1,7 @@
+import { SCREEN_LIMITS } from "@fdash-app/contracts";
 import { describe, keyed, type Part, type PartOptions } from "./part.ts";
 import { putRight, type State } from "./state.ts";
-import { innerView, type TextView } from "./text-view.ts";
+import { innerView, type TextView, whole } from "./text-view.ts";
 import { defined, flag } from "./wire.ts";
 
 /** A value, or the state that has it. The element only reads the state. */
@@ -12,6 +13,11 @@ export interface TextViewOptions extends PartOptions {
   /** Breaks long lines; else they are scrolled. */
   readonly wrap?: Given<boolean> | undefined;
   readonly lineNumbers?: Given<boolean> | undefined;
+  /**
+   * A line of more bytes is broken there, also without `wrap`: from 1,024 to 16,384, and 2,048 when absent. With more, very long lines
+   * scroll slower. It throws a `RangeError` for another number.
+   */
+  readonly breakLinesAfter?: Given<number> | undefined;
   /** Begins at the end, and stays there while the file grows, unless the user scrolls up. */
   readonly follow?: Given<boolean> | undefined;
   /**
@@ -25,11 +31,12 @@ export interface TextViewOptions extends PartOptions {
 
 /** What stands on the screen: the text of a view, to scroll, select and copy in. It fills the room there is, as a table does. */
 export function textViewPart(view: TextView, options: TextViewOptions): Part<"textView"> {
-  const { label, wrap, lineNumbers, follow, search } = options;
+  const { label, wrap, lineNumbers, breakLinesAfter, follow, search } = options;
   const { text } = innerView(view);
   const shown = {
     wrap: flag(isOn(wrap)),
     lineNumbers: flag(isOn(lineNumbers)),
+    breakLinesAfter: breakLinesAfter === undefined ? undefined : lengthOf(breakLinesAfter),
     follow: flag(isOn(follow)),
     search: search && {
       text: read(search.text, (value) => typeof value === "string"),
@@ -64,8 +71,14 @@ export const textPlacePart = (view: TextView, options: PartOptions = {}): Part<"
 const isOn = (given: Given<boolean> | undefined) =>
   given === undefined ? undefined : read<boolean>(given, (value) => typeof value === "boolean");
 
+function lengthOf(given: Given<number>): number {
+  const { brokenLineLeast, brokenLineMost } = SCREEN_LIMITS;
+  const length = read<number>(given, (value) => typeof value === "number");
+  return whole("`breakLinesAfter`", length, brokenLineLeast, brokenLineMost);
+}
+
 /** What a state has, where the element can show it. */
-function read<T extends boolean | string>(given: Given<T>, canShow: (value: unknown) => boolean): T {
+function read<T extends boolean | string | number>(given: Given<T>, canShow: (value: unknown) => boolean): T {
   if (typeof given !== "object") return given;
   putRight(given, canShow);
   return given.get();

@@ -1,9 +1,7 @@
 //! Cuts the bytes of a file into the lines that are shown.
 
 use super::charset::{Charset, character_start, line_feed, steps};
-
-/// The most bytes of a line shown as one; a longer one is cut into pieces.
-pub(crate) const PIECE_BYTES: usize = 2 * 1024;
+use super::piece_length::PieceLength;
 
 /// A line of the file, or a piece of a very long one, with its line break.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -61,13 +59,14 @@ pub(crate) fn count_breaks(bytes: &[u8], charset: &Charset) -> usize {
 }
 
 /// The lines from `edge` on, at most `most` of them, to the end of `bytes`, which begin at `from` in the file. The last
-/// one may be cut off there: it has no line break then.
+/// one may be cut off there: it has no line break then. A line longer than `length` is cut.
 pub(crate) fn lines_from(
     from: u64,
     bytes: &[u8],
     edge: Edge,
     charset: &Charset,
     most: usize,
+    length: PieceLength,
 ) -> Vec<Piece> {
     let mut lines = Vec::new();
     let mut at = usize::try_from(edge.at.saturating_sub(from)).unwrap_or(usize::MAX);
@@ -79,7 +78,7 @@ pub(crate) fn lines_from(
         let start = at;
         let mut piece = 1;
         while at < line_end && lines.len() < most {
-            let nominal = start + piece * PIECE_BYTES;
+            let nominal = start + piece * length.bytes();
             let cut = if nominal >= line_end {
                 line_end
             } else {
