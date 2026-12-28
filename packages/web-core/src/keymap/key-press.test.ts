@@ -144,6 +144,17 @@ describe("what a key press does", () => {
     expect(press("ArrowDown", "ArrowDown", "panel")).toEqual({ kind: "ignore" });
   });
 
+  it("takes the keypad's Enter for a key of the tab's kind only where no command has it itself", () => {
+    const back = new Map([["Alt+Enter", "viewer.back"]]);
+    const pressed = (overrides: Record<string, string[]>) =>
+      press(
+        ...(["NumpadEnter", "Enter", "control", { altKey: true }] as const),
+        ...([buildKeymap(DEFAULT_DESKTOP_KEYMAP, overrides), () => true, back] as const),
+      );
+    expect(pressed({})).toEqual({ kind: "command", commandId: "viewer.back" });
+    expect(pressed({ "tab.new": ["Alt+NumpadEnter"] })).toEqual({ kind: "command", commandId: "tab.new" });
+  });
+
   it("gives keys the meaning the active tab's kind has for them, but in dialogs and text fields", () => {
     const kindKeys = new Map([
       ["Escape", "viewer.close"],
