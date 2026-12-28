@@ -1,7 +1,9 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 
+/** A desktop, in the dual layout. */
+export const WIDEST = 1400;
 /** The window widths the page must fit at: phones, the layout switch and a desktop. */
-const PAGE_FIT_WIDTHS = [320, 412, 860, 940, 1400] as const;
+const PAGE_FIT_WIDTHS = [320, 412, 860, 940, WIDEST] as const;
 
 /** Runs `check` at every width of {@link PAGE_FIT_WIDTHS}, in the layout each width gets. */
 export async function atEveryWidth(

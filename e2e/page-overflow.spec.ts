@@ -1,7 +1,7 @@
 import { expect, test } from "./fixtures/test.ts";
 import { DEEP_PATH, LONG_FILE_NAME, writeLongNames } from "./fixtures/work-root.ts";
 import { FdashApp } from "./pages/fdash-app.ts";
-import { atEveryWidth } from "./pages/page-fit.ts";
+import { atEveryWidth, WIDEST } from "./pages/page-fit.ts";
 
 /**
  * The app never scrolls or overflows as a whole (owner requirement for M4, docs/testing.md), on
@@ -58,36 +58,48 @@ test("the reload notice, the jobs and a clipboard draft", async ({ page }) => {
   });
 });
 
-test("every dialog fits the window", async ({ page }) => {
-  const app = new FdashApp(page);
-  await app.open();
-  await app.showFolder(DEEP_PATH, DEEP_FOLDER);
+// The actions of each dialog stay in view at every width (owner 2026-12-21). Rename is no dialog
+// on a desktop (it edits in the row, owner decision 2026-12-22); its phone dialog is New folder's.
+// `from`: the width it is opened at. The dual layout also on the phone, where Bookmarks is a drawer in the single one.
+const DIALOGS: {
+  name: string;
+  actions: string[];
+  from: (app: FdashApp) => number;
+  open: (app: FdashApp) => Promise<void>;
+}[] = [
+  {
+    name: "Settings",
+    actions: ["Close"],
+    from: (app) => app.viewportWidth(),
+    open: (app) => app.openSettings(),
+  },
+  { name: "New folder", actions: ["Cancel", "Create"], from: () => WIDEST, open: (app) => app.press("F7") },
+  { name: "Delete", actions: ["Cancel", "Delete"], from: () => WIDEST, open: (app) => app.press("F8") },
+  { name: "Copy to folder", actions: ["Cancel"], from: () => WIDEST, open: (app) => app.press("F5") },
+  { name: "Bookmarks", actions: [], from: () => WIDEST, open: async (app) => void (await app.openPlaces()) },
+];
 
-  // The actions of each dialog stay in view at every width (owner 2026-12-21). Rename is no dialog
-  // on a desktop (it edits in the row, owner decision 2026-12-22); its phone dialog is New folder's.
-  const dialogs: { name: string; actions: string[]; open: () => Promise<void> }[] = [
-    { name: "Settings", actions: ["Close"], open: () => app.openSettings() },
-    { name: "New folder", actions: ["Cancel", "Create"], open: () => app.press("F7") },
-    { name: "Delete", actions: ["Cancel", "Delete"], open: () => app.press("F8") },
-    { name: "Copy to folder", actions: ["Cancel"], open: () => app.press("F5") },
-    { name: "Bookmarks", actions: [], open: async () => void (await app.openPlaces()) },
-  ];
-  for (const dialog of dialogs) {
-    // The last width was the widest: the dual layout.
+// A test for each: all of them in one are over a thousand questions to the browser, too many for one test on a busy machine.
+for (const { name, actions, from, open } of DIALOGS) {
+  test(`the dialog "${name}" fits the window`, async ({ page }) => {
+    const app = new FdashApp(page);
+    await app.open();
+    await app.showFolder(DEEP_PATH, DEEP_FOLDER);
+    await app.resizeTo(from(app));
     await (await app.activeList()).focus();
     // Delete needs an entry under the cursor (the parent row has no actions).
     await app.cursorToFirstEntry();
-    await dialog.open();
-    const shown = app.dialog(dialog.name);
+    await open(app);
+    const shown = app.dialog(name);
     await expect(shown).toBeVisible();
     await atEveryWidth(app, async () => {
       await app.expectNoPageOverflow();
-      await app.dialogFrame.expectActionsPinned(shown, dialog.actions, false);
+      await app.dialogFrame.expectActionsPinned(shown, actions, false);
     });
     await app.press("Escape");
     await expect(shown).toBeHidden();
-  }
-});
+  });
+}
 
 test("the overflow check itself catches a shell that overflows or scrolls", async ({ page }) => {
   const app = new FdashApp(page);
@@ -101,17 +113,20 @@ test("the overflow check itself catches a shell that overflows or scrolls", asyn
   await expect(app.expectNoPageOverflow()).rejects.toThrow(/content (width|height)|scroll/);
 });
 
-test("menus and the copy or move and conflict dialogs fit the window", async ({ page }) => {
-  const app = new FdashApp(page);
+/** Shows two folders; the answer checks every width, then goes back to the layout the test started in. */
+async function twoFolders(app: FdashApp): Promise<() => Promise<void>> {
   const start = app.viewportWidth();
   await app.open();
   await app.any.showTwoFolders(["/work/src", "src"], ["/work/dst", "dst"]);
-  /** Checks every width, then goes back to the layout the test started in. */
-  const sweep = async () => {
+  return async () => {
     await atEveryWidth(app, () => app.expectNoPageOverflow());
     await app.resizeTo(start);
   };
+}
 
+test("menus fit the window", async ({ page }) => {
+  const app = new FdashApp(page);
+  const sweep = await twoFolders(app);
   for (const menu of await app.any.menus("src")) {
     await menu.open();
     await app.menus.expectOpen(menu.title);
@@ -119,7 +134,12 @@ test("menus and the copy or move and conflict dialogs fit the window", async ({ 
     await app.press("Escape");
     await app.menus.expectClosed(menu.title);
   }
+});
 
+test("the copy or move and conflict dialogs fit the window", async ({ page }) => {
+  const app = new FdashApp(page);
+  const start = app.viewportWidth();
+  const sweep = await twoFolders(app);
   // c.txt exists in dst: copying it there asks about the conflict (a finger's drop opens the drop menu first).
   await app.any.copyByDragToTab("c.txt", "dst", sweep);
   await expect(app.conflict.dialog).toBeVisible();
