@@ -203,11 +203,12 @@ function removeModule() {
   return removed;
 }
 
+// First: without pnpm there is nothing to copy the tree for.
+const [pnpm, ...pnpmArgs] = pnpmCommand();
 const inCore = existsSync(join(root, "rust/modules", name));
 copyTree();
 const removed = removeModule();
 console.log(`Removed the module "${name}" in ${copy}:\n  ${removed.join("\n  ")}`);
-const [pnpm, ...pnpmArgs] = pnpmCommand();
 // Without the data of a module the HTTP API is another one, whose version rises when the module really goes (ADR-0048).
 // Deleted in the copy: `--exclude` of the command line does not reach Vitest's projects.
 rmSync(join(copy, "tooling/api-guard/src/fingerprints.test.ts"));
