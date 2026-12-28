@@ -98,6 +98,7 @@ impl TextViewer {
     pub fn rest(&mut self) {
         self.view.rest();
         self.reader.rest();
+        self.follow.rest();
     }
 
     /// Does all that can be done now, and says what to ask for the rest.

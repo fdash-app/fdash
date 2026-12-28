@@ -83,8 +83,11 @@ describe.each(READERS)(
     it("are told when they grow, vanish, come back and are replaced", async () => {
       const screen = await opened();
       await screen.see(true);
-      expect(await screen.watch("log.txt", "later.txt")).toEqual({ "log.txt": 3, "later.txt": "notFound" });
       const next = () => screen.watch("log.txt", "later.txt");
+      // Each file is told as soon as it was looked at, so the two come in one answer or in two.
+      const first: object = Object(await next()) as object;
+      if (Object.keys(first).length < 2) Object.assign(first, await next());
+      expect(first).toEqual({ "log.txt": 3, "later.txt": "notFound" });
 
       const grown = next();
       await appendFile(file("log.txt"), " two");

@@ -60,17 +60,19 @@ The code of a screen reads files with `files.stat` and `files.readFile` and hear
   the screen, at each read and each look. A list of a folder is refused: a screen may read files, tasks go through folders.
 - **`files.changes` is one question for all files of a screen.** It waits until a file is another than what it told last, and answers those. A new question ends the
   one before. Size, time, identity (another file may have the size and time of the old one) and the reason why a file cannot be read are compared, so nothing is told twice and a file that came back is news.
-- **How often** (`adapters/src/plugins/plugin_process/screen_files.rs`): `rest_after_look` in `fdash-contracts` is the one rule, for the
-  [text viewer](text-viewer.md) that follows a file as well: a second, and as long as the look took when that was longer, at most 10 seconds.
+- **How often** (`adapters/src/plugins/plugin_process/watched_files.rs`): each file has a rest of its own, `rest_after_look` in `fdash-contracts`: a second, and
+  as long as the look took when that was longer, at most 10 seconds.
   Screens with the same file share a look younger than a second (`FileLooks`); access is still asked for each.
 - **Only while it is seen.** The page says with `seen` in its messages whether the user sees the screen: its tab is in front and its window is visible. Unseen, or while the
   page goes away, nothing is looked at; back in sight, at once. A page that never says it (one loaded before an update of fdash) might be looked at or not, so its files
   are looked at every 30 seconds: news come late, and a forgotten tab costs little.
 - **A disk that sleeps.** fdash cannot ask a disk whether it sleeps, and there is no way to look at a file that surely leaves it asleep. The system often answers
   from its memory, but nothing promises it. So a listener on a file of such a disk may wake it once or keep it from sleeping, as long as the user sees the
-  screen, and no longer. A look that has to wake the disk holds only its own screen and those that wait for the same file; other
-  screens and the plugin go on. The tests have a slow file in the adapter for it, not a real disk.
-- **Limits.** 32 watched files (`SCREEN_LIMITS.watchedFiles`), 8 reads at once for a screen; a further one waits 10 seconds and then fails.
+  screen, and no longer. The tests have a slow file in the adapter for it, not a real disk.
+- **A disk that hangs.** The files are looked at side by side, at most 8 at a time. A look that waits holds up only those who wait for the same file; one that never
+  ends is not begun again, and its file is silent until the disk answers. Eight such files leave no place for the others.
+- **It ends with the call.** `RunningCall` closes the link when the plugin ends its screen or its process ends, and what still looks, reads or waits stops with it.
+- **Limits.** 32 watched files (`SCREEN_LIMITS.watchedFiles`), 8 `files.stat` and `files.readFile` at once for a screen; a further one waits 10 seconds and then fails.
 - **Elements need nothing of their own.** One that shows a file names its path with size and time, and the page reads it at the signed addresses it has already.
 
 ## Elements and updates

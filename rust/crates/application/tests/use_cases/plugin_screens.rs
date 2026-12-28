@@ -407,18 +407,20 @@ fn a_page_says_whether_its_screen_is_seen() {
     let test = setup();
     test.open("one", SCREEN.1).unwrap();
     let link = test.link();
-    let sight = || test.run(poll_immediate(pin!(link.in_sight())));
-    assert_eq!(sight(), Some(Sight::Unsaid));
+    let sight = || link.sight();
+    assert_eq!(sight(), Sight::Unsaid);
     test.see(None, false);
-    assert_eq!(sight(), Some(Sight::Unsaid));
+    assert_eq!(sight(), Sight::Unsaid);
     test.see(Some(true), false);
-    assert_eq!(sight(), Some(Sight::Seen));
+    assert_eq!(sight(), Sight::Seen);
     test.see(None, false);
-    assert_eq!(sight(), Some(Sight::Seen));
+    assert_eq!(sight(), Sight::Seen);
+    let mut change = pin!(link.sight_other_than(Sight::Seen));
+    assert_eq!(test.run(poll_immediate(change.as_mut())), None);
     test.see(Some(false), false);
-    assert_eq!(sight(), None);
+    assert_eq!(test.run(poll_immediate(change)), Some(Sight::Hidden));
     test.see(Some(true), false);
     // The page goes away, whatever it says of the screen.
     test.see(Some(true), true);
-    assert_eq!(sight(), None);
+    assert_eq!(sight(), Sight::Hidden);
 }

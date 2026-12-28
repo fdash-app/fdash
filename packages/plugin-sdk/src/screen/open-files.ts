@@ -38,9 +38,18 @@ interface Open {
   entry: pluginRuntime.Entry;
   problem: pluginRuntime.PluginError | undefined;
   readonly listeners: (() => Handled)[];
-  /** The first news may be what `stat` said already. */
-  isNew: boolean;
 }
+
+interface FileState extends Pick<Open, "problem"> {
+  /** Not known of a file that was missing from the beginning. */
+  readonly entry: pluginRuntime.Entry | undefined;
+}
+
+/** Whether the author sees the same. */
+const isSame = (one: FileState, other: FileState): boolean =>
+  one.entry?.size === other.entry?.size &&
+  one.entry?.mtimeMs === other.entry?.mtimeMs &&
+  one.problem?.code === other.problem?.code;
 
 /** The open files of one screen. */
 export class OpenFiles {
@@ -48,6 +57,10 @@ export class OpenFiles {
   readonly #run: (listener: () => Handled) => void;
   readonly #onError: (error: unknown) => void;
   readonly #open = new Set<Open>();
+  /** The files that fdash is asked about: since which round without a break, and what it told last since then. */
+  readonly #asked = new Map<string, { readonly since: number; told?: FileState }>();
+  /** The files that fdash has to tell again, as somebody opened one as it is not told. */
+  readonly #anew = new Set<string>();
   #round = 0;
   #isAsked = false;
   #isClosed = false;
@@ -64,13 +77,7 @@ export class OpenFiles {
   }
 
   async open(path: VfsPath): Promise<OpenScreenFile> {
-    const open: Open = {
-      path,
-      entry: await this.#host.stat(path),
-      problem: undefined,
-      listeners: [],
-      isNew: true,
-    };
+    const open: Open = { path, entry: await this.#host.stat(path), problem: undefined, listeners: [] };
     if (!this.#isClosed) this.#open.add(open);
     const check = () => {
       if (!this.#open.has(open)) throw pluginError("cancelled", "The file is closed");
@@ -106,7 +113,9 @@ export class OpenFiles {
         const key = fileKey(path);
         if (!watched.has(key) && watched.size >= SCREEN_LIMITS.watchedFiles)
           throw new Error(`A screen watches at most ${SCREEN_LIMITS.watchedFiles} files at once`);
-        if (watched.has(key)) open.isNew = false;
+        const told = this.#asked.get(key)?.told;
+        // fdash is silent while the file is as it told last, whichever of the two is the newer one.
+        if (told !== undefined && !isSame(told, open)) this.#anew.add(key);
         open.listeners.push(listener);
         this.#watch();
       },
@@ -134,8 +143,9 @@ export class OpenFiles {
     this.#isAsked = true;
     void Promise.resolve().then(async () => {
       this.#isAsked = false;
-      this.#round += 1;
       try {
+        this.#forget();
+        this.#round += 1;
         await this.#ask(this.#round);
       } catch (error) {
         if (!this.#isClosed) this.#onError(error);
@@ -143,29 +153,53 @@ export class OpenFiles {
     });
   }
 
+  /** Asks without the files that are to be told again; the question after it brings them back. */
+  #forget(): void {
+    if (this.#anew.size === 0) return;
+    this.#round += 1;
+    const others = [...this.#watched()].filter(([key]) => !this.#anew.has(key));
+    for (const key of this.#anew) this.#asked.delete(key);
+    this.#anew.clear();
+    // What is wrong with it is wrong with the next one too, which says it.
+    this.#take(
+      others.map(([, path]) => path),
+      this.#round,
+    ).catch(() => undefined);
+  }
+
   async #ask(round: number): Promise<void> {
     while (round === this.#round && !this.#isClosed) {
-      const paths = [...this.#watched().values()];
-      // What an ended call still answers is news too: fdash does not say it again.
-      for (const change of await this.#host.changes(paths)) this.#changed(change);
+      const watched = this.#watched();
+      const paths = [...watched.values()];
+      // fdash forgets them too, and tells how they are when they are watched again.
+      for (const key of this.#asked.keys()) if (!watched.has(key)) this.#asked.delete(key);
+      for (const key of watched.keys()) if (!this.#asked.has(key)) this.#asked.set(key, { since: round });
+      await this.#take(paths, round);
       if (paths.length === 0) return;
     }
   }
 
-  #changed({ path, entry, problem }: pluginRuntime.FileChange): void {
+  /** What an ended question still answers is news too: fdash does not say it again. */
+  async #take(paths: VfsPath[], round: number): Promise<void> {
+    for (const change of await this.#host.changes(paths)) this.#changed(change, round);
+  }
+
+  #changed({ path, entry, problem }: pluginRuntime.FileChange, round: number): void {
     const key = fileKey(path);
+    const asked = this.#asked.get(key);
+    const known = asked !== undefined && asked.since <= round ? asked : undefined;
+    const told = known?.told;
     for (const open of [...this.#open]) {
       if (fileKey(open.path) !== key) continue;
-      const isKnown =
-        entry !== undefined &&
-        open.isNew &&
-        entry.size === open.entry.size &&
-        entry.mtimeMs === open.entry.mtimeMs;
-      open.isNew = false;
-      open.entry = entry ?? open.entry;
+      const now = { entry: entry ?? open.entry, problem };
+      // Told anew though it looks the same: another file took its place.
+      const isReplaced = told !== undefined && isSame(told, { ...now, entry: entry ?? told.entry });
+      const isKnown = isSame(open, now) && !isReplaced;
+      open.entry = now.entry;
       open.problem = problem;
       if (isKnown) continue;
       for (const listener of open.listeners) this.#run(listener);
     }
+    if (known !== undefined) known.told = { entry: entry ?? told?.entry, problem };
   }
 }

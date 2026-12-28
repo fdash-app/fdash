@@ -1,6 +1,6 @@
 //! Following a file that grows: while it is on and the end is in view, the end stays in view.
 
-use fdash_contracts::rest_after_look;
+use fdash_contracts::REST_MS;
 
 use super::said::SaidKey;
 
@@ -15,8 +15,8 @@ pub(crate) struct Follow {
     shown: u64,
     failures: u32,
     due: Option<u64>,
-    /// When the last question was asked, until its answer was seen.
-    asked: Option<u64>,
+    /// It was out of sight: the next question does not wait.
+    was_away: bool,
     news: Option<SaidKey>,
 }
 
@@ -55,6 +55,12 @@ impl Follow {
         *self = Self::default();
     }
 
+    /// Nobody sees it for a while.
+    pub(crate) fn rest(&mut self) {
+        self.due = None;
+        self.was_away = true;
+    }
+
     /// The end is shown.
     pub(crate) fn reached(&mut self, end: u64) {
         self.shown = end;
@@ -67,21 +73,16 @@ impl Follow {
         }
         if !is_at_end {
             self.due = None;
-            self.asked = None;
             return false;
         }
-        let due = *self.due.get_or_insert_with(|| {
-            let took = self
-                .asked
-                .take()
-                .map_or(0, |asked| now.saturating_sub(asked));
-            now + rest_after_look(took)
-        });
+        // How long the answer took says nothing of the disk: it came over a line, and the device may have slept.
+        let rest = if self.was_away { 0 } else { REST_MS };
+        let due = *self.due.get_or_insert(now + rest);
         if now < due {
             return false;
         }
         self.due = None;
-        self.asked = Some(now);
+        self.was_away = false;
         self.is_asking = true;
         true
     }

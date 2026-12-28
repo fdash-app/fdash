@@ -66,8 +66,12 @@ impl Drop for RunningCall<'_> {
     fn drop(&mut self) {
         let mut state = self.shared.state();
         state.callers.remove(&self.id);
-        state.screens.remove(&self.id);
+        let screen = state.screens.remove(&self.id);
         drop(state);
+        // What still waits for news of the screen ends with it, however its call ended.
+        if let Some(screen) = screen {
+            screen.link.close();
+        }
         self.shared.streams.call_ended(self.id);
     }
 }

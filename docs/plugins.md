@@ -1374,6 +1374,8 @@ const log = screen(async ({ files, openFile }) => {
   as the code `notFound`, and `size` and `modifiedAt` stay as they were last; `problem` ends by itself when the file is back.
 - fdash looks at the file about once a second, less often when the disk is slow to answer, and only while the user sees the screen. What changed meanwhile is
   told once, as soon as they see it again. A change within the file that leaves both its size and its time as they were is not noticed.
+- Each file is looked at for itself. When a disk or a share hangs, its files say nothing until it answers, neither news nor a `problem`, and the others go on;
+  eight files that hang silence them too.
 - Without a listener fdash looks at nothing. A listener on a file of a disk that would go to sleep may keep it awake while the screen is seen, so listen only
   where the user expects news.
 - `close()` ends the listeners and the reads of this file; closing the screen does it for all. Reading a closed file fails with `cancelled`.
@@ -1392,7 +1394,7 @@ const log = screen(async ({ files, openFile }) => {
 | Rows of one paste                                                                  | 2,000                      |
 | Letters of a label, a title or a cell; of a field or a long text; of a key         | 1,000; 20,000; 8,000       |
 | `savedState`                                                                       | 16 KiB                     |
-| Files with a listener; reads at once (a further one waits, and fails after 10 s)   | 32; 8                      |
+| Files with a listener; opened or read at once (more wait up to 10 s, then fail)    | 32; 8                      |
 
 Only the rows in view are sent, so a long table is no matter; a long list of texts is, and so is a task that gets thousands of paths. Let the task find them itself, or
 put them into `kv` and give it the key. When a step shows too much, the screen stays as it was with the reason above it, a button whose task got too much says so,

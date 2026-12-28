@@ -5,7 +5,7 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use async_trait::async_trait;
-use fdash_application::ports::{ByteRange, ByteSource, PluginHostPool as _, RunScreen};
+use fdash_application::ports::{ByteRange, ByteSource, ExitStatus, PluginHostPool as _, RunScreen};
 use fdash_application::screens::{ScreenFiles, ScreenLink, Sight};
 use fdash_application::testing::{FakeScreenFiles, Recording, test_path};
 use fdash_domain::{DomainError, Entry, VfsPath};
@@ -31,13 +31,17 @@ async fn screen() -> Screen {
     screen_on(Duration::ZERO).await
 }
 
-/// Files on a disk that takes that long to answer.
+/// Files on a disk that takes that long to answer, and never for those below `hung-`.
 #[derive(Debug)]
 struct Slow(Arc<FakeScreenFiles>, Duration);
 
 #[async_trait]
 impl ScreenFiles for Slow {
     async fn stat(&self, path: &VfsPath, max_age_ms: i64) -> Result<Entry, DomainError> {
+        if path.to_string().contains("hung-") {
+            self.0.looks.push(path.clone());
+            return std::future::pending().await;
+        }
         if !self.1.is_zero() {
             tokio::time::sleep(self.1).await;
         }
@@ -281,20 +285,53 @@ async fn a_closed_screen_ends_its_watch_and_its_reads() {
 }
 
 #[tokio::test(start_paused = true)]
+async fn nothing_is_looked_at_for_a_screen_that_ended_by_itself_or_with_its_process() {
+    let by_itself = |screen: &Screen| {
+        let answer = format!(r#"{{"jsonrpc":"2.0","id":{},"result":null}}"#, screen.call);
+        screen.host.say(&answer);
+    };
+    let with_its_process = |screen: &Screen| screen.host.exit(ExitStatus::Code(3));
+    let ends: [&dyn Fn(&Screen); 2] = [&by_itself, &with_its_process];
+    for end in ends {
+        let screen = screen().await;
+        screen.link.say_sight(Sight::Seen);
+        screen.put("a", "1", 1);
+        screen.watch(&["a"]);
+        settle().await;
+        screen.watch(&["a"]);
+        advance(seconds(2)).await;
+        assert_ne!(screen.looks(), 0);
+        end(&screen);
+        advance(seconds(1)).await;
+        assert!(screen.link.is_closed());
+        screen.looks();
+        for _ in 0..60 {
+            advance(seconds(1)).await;
+        }
+        assert_eq!(screen.looks(), 0);
+    }
+}
+
+#[tokio::test(start_paused = true)]
 async fn a_screen_reads_and_watches_no_more_than_the_limits() {
     let screen = screen().await;
     let many: Vec<_> = (0..33).map(|number| number.to_string()).collect();
     let many: Vec<_> = many.iter().map(String::as_str).collect();
     let refused = screen.watch(&many);
-    let all = screen.watch(&many[..32]);
     settle().await;
     let refused = screen.answer(refused).expect("an answer");
     assert!(refused.contains("at most 32 files"), "{refused}");
-    assert!(
-        screen
-            .answer(all)
-            .is_some_and(|said| said.contains("31=notFound"))
-    );
+    // Eight at a time, each told once.
+    let mut told = Vec::new();
+    while told.len() < 32 {
+        let some = screen.watch(&many[..32]);
+        settle().await;
+        let some = screen.answer(some).expect("news");
+        told.extend(some.split(' ').map(str::to_owned));
+    }
+    told.sort_unstable();
+    told.dedup();
+    assert_eq!(told.len(), 32);
 
     screen.put("a", "x", 1);
     screen.files.hangs.store(true, Ordering::SeqCst);
@@ -321,6 +358,49 @@ async fn a_screen_has_no_folders() {
             .answer(id)
             .is_some_and(|said| said.contains("not available here"))
     );
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_file_that_never_answers_silences_no_other_and_is_not_asked_again() {
+    let screen = screen().await;
+    screen.link.say_sight(Sight::Seen);
+    screen.put("a", "1", 1);
+    let first = screen.watch(&["hung-1", "a", "hung-2"]);
+    settle().await;
+    assert_eq!(screen.answer(first).as_deref(), Some("a=1"));
+    for time in 2..10 {
+        let id = screen.watch(&["hung-1", "a", "hung-2"]);
+        screen.put("a", "22", time);
+        advance(seconds(1)).await;
+        assert_eq!(screen.answer(id).as_deref(), Some("a=2"));
+    }
+    let looks = screen.files.looks.take();
+    let hung = looks
+        .iter()
+        .filter(|path| path.to_string().contains("hung-"));
+    assert_eq!(hung.count(), 2);
+}
+
+#[tokio::test(start_paused = true)]
+async fn asking_how_a_file_is_counts_with_the_reads() {
+    let screen = screen().await;
+    let path = format!(r#""path":{}"#, runtime_path("hung-1"));
+    for _ in 0..8 {
+        screen.ask("files.stat", &path);
+    }
+    settle().await;
+    screen.put("a", "x", 1);
+    let file = format!(r#""file":{{"tag":"path","val":{}}}"#, runtime_path("a"));
+    let read = screen.ask("files.readFile", &file);
+    let stat = screen.ask("files.stat", &path);
+    settle().await;
+    assert_eq!((screen.answer(read), screen.answer(stat)), (None, None));
+    advance(seconds(10)).await;
+    for id in [read, stat] {
+        let refused = screen.answer(id).expect("an answer");
+        assert!(refused.contains("reads 8 files already"), "{refused}");
+    }
+    assert_eq!(screen.looks(), 8);
 }
 
 #[tokio::test(start_paused = true)]

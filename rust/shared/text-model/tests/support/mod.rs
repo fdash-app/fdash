@@ -302,7 +302,7 @@ impl Reader {
         self.settle();
     }
 
-    fn answer(&mut self, ask: TextAsk) {
+    pub(crate) fn answer(&mut self, ask: TextAsk) {
         match ask {
             TextAsk::Range(ask) => {
                 let answer = match &self.broken {

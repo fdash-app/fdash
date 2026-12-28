@@ -99,6 +99,44 @@ fn it_pauses_while_the_reader_is_elsewhere() {
 }
 
 #[test]
+fn it_asks_at_once_when_it_is_seen_again_however_long_that_took() {
+    let mut reader = followed(1000);
+    // A question is on its way when the window goes out of sight.
+    reader.now += SECOND;
+    let asks = reader.text.settle(reader.now);
+    assert_eq!(asks.len(), 1);
+    reader.text.rest();
+    reader.now += 300 * SECOND;
+    for ask in asks {
+        reader.answer(ask);
+    }
+    let asked = reader.file.asked.len();
+    grow(&mut reader, 1010);
+    reader.settle();
+    assert_eq!(reader.file.asked.len(), asked + 1);
+    assert_eq!(last(&reader), numbered(1010));
+    // Then once a second as before.
+    reader.wait(3 * SECOND);
+    assert_eq!(reader.file.asked.len(), asked + 4);
+}
+
+#[test]
+fn it_rests_a_second_after_a_slow_answer_too() {
+    let mut reader = followed(1000);
+    reader.now += SECOND;
+    let asks = reader.text.settle(reader.now);
+    assert_eq!(asks.len(), 1);
+    reader.now += 8 * SECOND;
+    for ask in asks {
+        reader.answer(ask);
+    }
+    reader.settle();
+    let asked = reader.file.asked.len();
+    reader.wait(SECOND);
+    assert_eq!(reader.file.asked.len(), asked + 1);
+}
+
+#[test]
 fn it_starts_anew_with_a_file_that_took_the_place_of_the_old_one() {
     let mut reader = followed(1000);
     grow(&mut reader, 200);

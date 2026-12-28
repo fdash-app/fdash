@@ -85,9 +85,8 @@ impl ScreenLink {
         });
     }
 
-    /// Waits until somebody may see the screen.
-    pub async fn in_sight(&self) -> Sight {
-        self.sight_other_than(Sight::Hidden).await
+    pub fn sight(&self) -> Sight {
+        self.state.borrow().sight
     }
 
     /// Waits until it is another one.

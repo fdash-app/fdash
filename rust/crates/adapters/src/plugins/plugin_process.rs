@@ -7,6 +7,7 @@ mod link;
 mod running_call;
 mod screen_files;
 mod served_mounts;
+mod watched_files;
 
 use std::collections::HashMap;
 use std::fmt;

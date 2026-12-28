@@ -162,7 +162,6 @@ fn end(shared: &Shared) {
     let reason = {
         let mut state = shared.state();
         state.mounts.clear();
-        state.screens.clear();
         if state.broken.is_some() {
             PluginHostExitReason::ProtocolError
         } else if state.stop_requested {

@@ -1,4 +1,5 @@
-//! How often a file is looked at for changes, by a viewer that follows it and by the core for a screen of a plugin.
+//! How often a file is looked at for changes: by the core for a screen of a plugin, and by a viewer that follows it, which
+//! rests [`REST_MS`] after each answer.
 
 /// The shortest rest between two looks.
 pub const REST_MS: u64 = 1_000;
