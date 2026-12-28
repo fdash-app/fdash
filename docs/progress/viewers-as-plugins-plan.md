@@ -196,6 +196,12 @@ that wrap and numbers need no round trip, only if the delay is felt (ADR-0060 "A
     error with Retry. When the plugin names another file, the element goes there (not tried). Previous, next, larger, smaller, fit and 1:1 are acts of the element that a button or a shortcut is
     bound to: as plain buttons of the plugin they cost a round trip and rest while it is away. The trial had no such buttons, shortcuts, saved zoom or settings.
   - **Only a real phone can tell:** how it feels under the finger, 90 and 120 Hz, the system's back gesture at the edge, memory with large originals, and Safari, where the layout may behave otherwise.
+- **13, one placeholder for every picture.** Today a ThumbHash is decoded in two places: for the thumbnails of lists (`placeholder-image.ts` in `apps/web/src/modules/thumbnails`, drawn by
+  `row-thumbnail.tsx` of ui-kit) and in `plugins/image-viewer/src/placeholder.ts`. The `image` element of screens (`picture.tsx` of ui-kit) has none, as it takes only pictures from `asset` and `kv`.
+  - Step 13 makes one inner component of ui-kit, "the placeholder until the picture is there", and decodes in one place. The thumbnails of lists, `image`, cards, the rows of tables and `ui.imageView`
+    use it. The two decoders of today go.
+  - The author of a plugin writes nothing about it: no element gets a property for it. fdash takes the placeholder from the hints of the file. A picture from `asset` or `kv` has no such hints and
+    stays without one, as does a file whose hints name none.
 - **7, 8, 10 and 13, while the plugin is away** (one rule for all screens, no exception for an element): nothing is dimmed or taken away. Only what needs the plugin rests, its buttons, and what the
   app does itself goes on: scrolling a text, zooming, stepping. In the trial pinching and stepping went on with the plugin killed. What the branch of step 8 does otherwise (`screen-view.tsx`, read at
   9fc671441), for texts and pictures alike:
