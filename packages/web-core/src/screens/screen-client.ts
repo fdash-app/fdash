@@ -199,7 +199,7 @@ export class ScreenClient {
 
   /** Something around the screen that the plugin hears of. */
   tell(news: ShellNews): void {
-    this.#now?.outbox.add(news);
+    this.#now?.tell(news);
   }
 
   /** What waited for the plugin to answer everything. */

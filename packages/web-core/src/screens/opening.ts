@@ -2,7 +2,7 @@ import { type CarriedScreen, type FrameJob, type ScreenCall, ScreenUpdateSchema 
 import { FrameJobs } from "../plugins/frame-jobs.ts";
 import type { CoreClient } from "../ports/core-client.ts";
 import type { Left } from "./carried.ts";
-import { Outbox, type Schedule } from "./outbox.ts";
+import { Outbox, type Schedule, type Unnumbered } from "./outbox.ts";
 import type { RememberedValues } from "./remembered-values.ts";
 import { answerTo, type ScreenHost } from "./screen-host.ts";
 import { ScreenSession } from "./screen-session.ts";
@@ -14,6 +14,8 @@ export interface Opening {
   readonly session: ScreenSession;
   readonly outbox: Outbox;
   readonly jobs: FrameJobs;
+  /** Tells the plugin what happened around the screen. */
+  readonly tell: (news: Unnumbered) => void;
   /** The calls of the plugin that were taken: after something was lost it sends all again that it has no answer to. */
   readonly calls: Set<number>;
   /** Those of them that fdash still works on. */
@@ -72,7 +74,12 @@ export function newOpening(options: OpeningOptions): Opening {
     (jobId) => host.findJob(jobId),
   );
   jobs.changed(knownJobs);
-  return { id, session, outbox, jobs, calls: new Set(), answering: new Set() };
+  const tell = (news: Unnumbered) => {
+    // Dropped files are the user's, as a press is, so a border they moved before goes first.
+    if (news.type === "files") session.bordersStand();
+    outbox.add(news);
+  };
+  return { id, session, outbox, jobs, tell, calls: new Set(), answering: new Set() };
 }
 
 /** Says and hears nothing more in it; the core still has the session. */

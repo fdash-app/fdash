@@ -60,6 +60,17 @@ describe("ScreenClient", () => {
     expect(bench.closed).toEqual([]);
   });
 
+  it("tells where keys put a border before files that are dropped on the screen, but not for other news", async () => {
+    const bench = await started();
+    const splitter = { type: "splitter", id: "border", value: 50 } as const;
+    bench.tell("s1", { update: { version: 2, answers: 0, elements: [splitter] } });
+    bench.client.session?.moveBorder("border", 60);
+    bench.client.tell({ type: "locale", locale: "cs" });
+    bench.client.tell({ type: "files", files: [] });
+    await bench.settle();
+    expect(bench.said.map(({ type }) => type)).toEqual(["locale", "change", "files"]);
+  });
+
   it("says at once whether the user sees the screen, and with everything after that", async () => {
     const bench = await started();
     const said = () => bench.sent.splice(0).map(({ seen, leaving }) => [seen, leaving]);
