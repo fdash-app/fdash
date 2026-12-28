@@ -110,7 +110,7 @@ class StoredData implements Iterable<[string, JsonValue]> {
     this.#prefix = prefix;
   }
 
-  get = (key: string) => this.#all.get(this.#prefix + key);
+  get = (key: string): JsonValue | undefined => this.#all.get(this.#prefix + key);
   set = (key: string, value: JsonValue) => void this.#all.set(this.#prefix + key, value);
   delete = (key: string) => void this.#all.delete(this.#prefix + key);
 

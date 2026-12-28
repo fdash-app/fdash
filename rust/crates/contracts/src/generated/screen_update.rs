@@ -3,7 +3,7 @@
 
 use crate::schema::{Bound, Field, LengthCheck, Literal, NumberCheck, OtherFields, Schema, TaggedOption, TextCheck};
 use fdash_json::{Json, WireText};
-use super::{common, screen_elements};
+use super::{common, screen_element_id, screen_elements};
 
 /// `ScreenCallSchema`.
 #[derive(Debug, Clone, PartialEq)]
@@ -199,7 +199,7 @@ pub struct ScreenUpdate {
     pub answers: u64,
     pub whole: bool,
     pub elements: Option<Vec<screen_elements::ScreenElement>>,
-    pub removed: Option<Vec<screen_elements::ScreenElementId>>,
+    pub removed: Option<Vec<screen_element_id::ScreenElementId>>,
     pub rows: Option<Vec<ScreenUpdateRowsItem>>,
     pub calls: Option<Vec<ScreenCall>>,
 }
@@ -219,14 +219,14 @@ pub static SCREEN_UPDATE_SCHEMA: Schema = Schema::Object { others: OtherFields::
     Field { name: "answers", required: true, schema: &Schema::Number { whole: true, checks: &[NumberCheck { bound: Bound::Min, limit: 0.0, inclusive: true }] } },
     Field { name: "whole", required: false, schema: &Schema::Values(&[Literal::Bool(true)]) },
     Field { name: "elements", required: false, schema: &Schema::List { item: &screen_elements::SCREEN_ELEMENT_SCHEMA, checks: &[LengthCheck { bound: Bound::Max, limit: 2_000, message: None }] } },
-    Field { name: "removed", required: false, schema: &Schema::List { item: &screen_elements::SCREEN_ELEMENT_ID_SCHEMA, checks: &[LengthCheck { bound: Bound::Max, limit: 2_000, message: None }] } },
+    Field { name: "removed", required: false, schema: &Schema::List { item: &screen_element_id::SCREEN_ELEMENT_ID_SCHEMA, checks: &[LengthCheck { bound: Bound::Max, limit: 2_000, message: None }] } },
     Field { name: "rows", required: false, schema: &Schema::List { item: &SCREEN_UPDATE_ROWS_ITEM_SCHEMA, checks: &[LengthCheck { bound: Bound::Max, limit: 400, message: None }] } },
     Field { name: "calls", required: false, schema: &Schema::List { item: &SCREEN_CALL_SCHEMA, checks: &[LengthCheck { bound: Bound::Max, limit: 100, message: None }] } },
 ] };
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct ScreenUpdateRowsItem {
-    pub table: screen_elements::ScreenElementId,
+    pub table: screen_element_id::ScreenElementId,
     pub from: u64,
     pub rows: Vec<screen_elements::ScreenRow>,
 }
@@ -238,7 +238,7 @@ wire_object!(ScreenUpdateRowsItem = SCREEN_UPDATE_ROWS_ITEM_SCHEMA, [], {
 });
 
 pub static SCREEN_UPDATE_ROWS_ITEM_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
-    Field { name: "table", required: true, schema: &screen_elements::SCREEN_ELEMENT_ID_SCHEMA },
+    Field { name: "table", required: true, schema: &screen_element_id::SCREEN_ELEMENT_ID_SCHEMA },
     Field { name: "from", required: true, schema: &Schema::Number { whole: true, checks: &[NumberCheck { bound: Bound::Min, limit: 0.0, inclusive: true }] } },
     Field { name: "rows", required: true, schema: &Schema::List { item: &screen_elements::SCREEN_ROW_SCHEMA, checks: &[LengthCheck { bound: Bound::Max, limit: 400, message: None }] } },
 ] };

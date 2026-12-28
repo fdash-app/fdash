@@ -31,9 +31,9 @@ describe("the panel splitter", () => {
   });
 
   it("moves by 5 % with the arrows, to the ends with Home and End, back to 50 with Enter", () => {
-    expect(splitAfterKey(50, "left", WIDTH, MIN)).toBe(45);
-    expect(splitAfterKey(50, "right", WIDTH, MIN)).toBe(55);
-    expect(splitAfterKey(22, "left", WIDTH, MIN)).toBe(20);
+    expect(splitAfterKey(50, "less", WIDTH, MIN)).toBe(45);
+    expect(splitAfterKey(50, "more", WIDTH, MIN)).toBe(55);
+    expect(splitAfterKey(22, "less", WIDTH, MIN)).toBe(20);
     expect(splitAfterKey(50, "home", WIDTH, MIN)).toBe(20);
     expect(splitAfterKey(50, "end", WIDTH, MIN)).toBe(80);
     expect(splitAfterKey(73.4, "reset", WIDTH, MIN)).toBe(50);

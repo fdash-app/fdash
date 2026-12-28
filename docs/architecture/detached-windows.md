@@ -109,6 +109,6 @@ Known limits, all rare and accepted:
   back" says then that the main window does not answer; the text can be copied from the window.
 - While a text is on its way to a slow plugin, a browser asks before it closes the window; the desktop app leaves it open without a word, as its
   main window. The next close works once the plugin has answered.
-- The place of a splitter in a screen is stored per device; of two windows the last one wins.
+- The border of a `split` in a screen is stored per device; of two windows the last one wins. A `splitter` that the user moved goes along with its tab.
 - A job that a page's command started in the app's window, outside a task, stays with that window when the tab moves.
 - Undoing a tab set does nothing when a panel held only the tab that is in a window by now.

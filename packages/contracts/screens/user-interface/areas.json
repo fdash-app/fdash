@@ -1,0 +1,257 @@
+{
+  "about": "Bars, lines and panels at the ends of a screen stay in sight; a panel closes at once.",
+  "steps": [
+    {
+      "what": "bars at both ends",
+      "update": {
+        "version": 1,
+        "answers": 0,
+        "whole": true,
+        "elements": [
+          {
+            "type": "banner",
+            "id": "n",
+            "tone": "info",
+            "text": "New"
+          },
+          {
+            "type": "bar",
+            "id": "top",
+            "children": ["find"]
+          },
+          {
+            "type": "button",
+            "id": "find",
+            "label": "find"
+          },
+          {
+            "type": "panel",
+            "id": "panel",
+            "label": "Find",
+            "children": ["close"]
+          },
+          {
+            "type": "button",
+            "id": "close",
+            "label": "close"
+          },
+          {
+            "type": "table",
+            "id": "table",
+            "label": "table",
+            "columns": [
+              {
+                "key": "T",
+                "title": "T"
+              }
+            ],
+            "rowCount": 0
+          },
+          {
+            "type": "bar",
+            "id": "in",
+            "children": []
+          },
+          {
+            "type": "text",
+            "id": "text",
+            "text": "x"
+          },
+          {
+            "type": "line",
+            "id": "line",
+            "children": []
+          },
+          {
+            "type": "bar",
+            "id": "end",
+            "children": ["go"]
+          },
+          {
+            "type": "button",
+            "id": "go",
+            "label": "go",
+            "style": "primary"
+          },
+          {
+            "type": "screen",
+            "id": "root",
+            "children": ["n", "top", "panel", "table", "in", "text", "line", "end"]
+          }
+        ]
+      },
+      "arranged": {
+        "top": ["n", "top", "panel"],
+        "blocks": [
+          {
+            "kind": "one",
+            "id": "table",
+            "fills": false
+          },
+          {
+            "kind": "one",
+            "id": "in",
+            "fills": false
+          },
+          {
+            "kind": "one",
+            "id": "text",
+            "fills": false
+          }
+        ],
+        "bottom": ["line", "end"],
+        "primary": "go"
+      }
+    },
+    {
+      "what": "the panel is closed",
+      "user": {
+        "do": "act",
+        "action": {
+          "type": "dismiss",
+          "id": "panel"
+        }
+      },
+      "says": [
+        {
+          "type": "dismiss",
+          "id": "panel",
+          "seen": 1,
+          "n": 1
+        }
+      ],
+      "arranged": {
+        "top": ["n", "top"],
+        "blocks": [
+          {
+            "kind": "one",
+            "id": "table",
+            "fills": false
+          },
+          {
+            "kind": "one",
+            "id": "in",
+            "fills": false
+          },
+          {
+            "kind": "one",
+            "id": "text",
+            "fills": false
+          }
+        ],
+        "bottom": ["line", "end"],
+        "primary": "go"
+      }
+    },
+    {
+      "what": "the plugin still works on closing it",
+      "update": {
+        "version": 2,
+        "answers": 1,
+        "elements": [
+          {
+            "type": "panel",
+            "id": "panel",
+            "label": "Find",
+            "children": ["close"],
+            "busy": true
+          }
+        ]
+      },
+      "arranged": {
+        "top": ["n", "top"],
+        "blocks": [
+          {
+            "kind": "one",
+            "id": "table",
+            "fills": false
+          },
+          {
+            "kind": "one",
+            "id": "in",
+            "fills": false
+          },
+          {
+            "kind": "one",
+            "id": "text",
+            "fills": false
+          }
+        ],
+        "bottom": ["line", "end"],
+        "primary": "go"
+      }
+    },
+    {
+      "what": "a banner without a bar scrolls; a row with a table takes the height",
+      "update": {
+        "version": 3,
+        "answers": 0,
+        "whole": true,
+        "elements": [
+          {
+            "type": "banner",
+            "id": "n",
+            "tone": "info",
+            "text": "New"
+          },
+          {
+            "type": "row",
+            "id": "row",
+            "children": ["col"]
+          },
+          {
+            "type": "column",
+            "id": "col",
+            "children": ["table"]
+          },
+          {
+            "type": "table",
+            "id": "table",
+            "label": "table",
+            "columns": [
+              {
+                "key": "T",
+                "title": "T"
+              }
+            ],
+            "rowCount": 0
+          },
+          {
+            "type": "column",
+            "id": "last",
+            "children": ["text"]
+          },
+          {
+            "type": "text",
+            "id": "text",
+            "text": "x"
+          },
+          {
+            "type": "screen",
+            "id": "root",
+            "children": ["n", "row", "last"]
+          }
+        ]
+      },
+      "arranged": {
+        "blocks": [
+          {
+            "kind": "one",
+            "id": "n",
+            "fills": false
+          },
+          {
+            "kind": "one",
+            "id": "row",
+            "fills": true
+          },
+          {
+            "kind": "one",
+            "id": "last",
+            "fills": false
+          }
+        ]
+      }
+    }
+  ]
+}

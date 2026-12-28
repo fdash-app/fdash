@@ -14,6 +14,7 @@ break things, which "Breaking changes" then names first; a new patch version (0.
 - The keys that plugins recommend for their commands work: Alt+F5 packs into a zip, Alt+F9 unpacks here and Alt+Shift+F9 unpacks to a folder. They did nothing before. Menus show them, and the settings change them. A key that is taken is not given, and the settings say at the command why.
 - For plugin authors (plugin API 0.6.3): `contributes.screens[].shortcuts` in the manifest, `shortcut` at a button or a check box, `shortcuts` beside the view of a screen, and `focus(label)`, which puts the focus into a field, unless the user is typing in another one.
 - For plugin authors (plugin API 0.6.3): viewers and pages name shortcuts in the manifest, too. The page says what they do with `page.onShortcut(name, handler)`, and `showShortcut` shows their keys at a button. Two shortcuts of one viewer, page or screen with the same first key are refused.
+- For plugin authors: a described screen can be arranged now (plugin API 0.6.3): `ui.row`, `ui.column`, `ui.bar`, `ui.line`, `ui.panel`, `ui.details` and `ui.spacer`, with sizes in units. A bar puts what does not fit into a menu, an item's `inBar` says that it stays in sight (`"always"`) or stands in the menu (`"never"`, before `rare: true`), `ui.byRoom` gives another arrangement for little room, and `ui.splitter` lets the user move a border.
 
 ### Changed
 

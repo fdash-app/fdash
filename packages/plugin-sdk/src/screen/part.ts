@@ -31,7 +31,13 @@ export interface Describer {
    * another record; what was done to them for the one before does not count for it.
    */
   children(id: string, parts: Parts, about?: string): string[];
-  /** A short name of what the details of a split are about; never the same for two. */
+  /** Describes the two arrangements of a `ui.byRoom`; a part that stands in both is one element. */
+  arrangements(
+    id: string,
+    wide: Parts,
+    narrow: Parts,
+  ): { readonly wide: string[]; readonly narrow: string[] };
+  /** A short name of what details are about; never the same for two. */
   nameOf(keys: string | number | readonly (string | number)[]): string;
   listen<T extends ScreenMessageType>(id: string, type: T, listener: Listener<T>): void;
   /** What the runtime knows of a button: its handler is at work, or failed. */
@@ -54,7 +60,7 @@ export interface PressState {
   readonly error?: string;
 }
 
-/** Stands between the id of a split and the key of its details in the ids of what is in them. */
+/** Stands between the id of a split or of details and the key of its details in the ids of what is in them. */
 export const DETAILS = ".details";
 
 /** Not exported by the package: what a part is inside is no business of a plugin. */

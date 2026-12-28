@@ -1,20 +1,23 @@
 import type { ScreenElement, ScreenElementOf } from "@fdash-app/contracts";
-import { Button, cn, FoldSection, Modal, OverflowBar, type OverflowBarItem } from "@fdash-app/ui-kit";
+import { ClosablePanel, cn, FoldSection, OverflowBar, type OverflowBarItem } from "@fdash-app/ui-kit";
 import {
-  type Block,
-  BlockKeys,
+  areaOf,
   blocksOf,
   drawnName,
   elementOf,
   fitting,
-  footerParts,
+  placeInBar,
   standBeside,
 } from "@fdash-app/web-core";
-import { type ReactNode, useState } from "react";
+import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { type Drawn, useDrawing } from "./drawing.ts";
-import { PluginName, ScreenButton, ScreenButtons, ScreenLink } from "./screen-buttons.tsx";
+import { PART, PartMark } from "./focus-keeper.tsx";
+import { ScreenBar, ScreenLine } from "./screen-bar.tsx";
+import { type BlocksProps, DrawnBlocks, type PartPlace } from "./screen-blocks.tsx";
+import { ScreenButton, ScreenButtons, ScreenLink } from "./screen-buttons.tsx";
 import { ScreenCheckbox, ScreenFilter, ScreenSelect, ScreenTextField } from "./screen-fields.tsx";
+import { ScreenRow } from "./screen-row.tsx";
 import { ScreenSplit } from "./screen-split.tsx";
 import { ScreenTable } from "./screen-table.tsx";
 import {
@@ -29,12 +32,33 @@ import {
 import { ScrolledParts } from "./scrolled-parts.tsx";
 
 /** Draws one element by its type; one that this fdash does not know is left out. */
-function Part({ element, fills = false }: { readonly element: ScreenElement; readonly fills?: boolean }) {
+function Part({
+  element,
+  fills = false,
+  isBelowBar = false,
+}: PartPlace & { readonly element: ScreenElement }) {
   switch (element.type) {
     case "section":
       return <ScreenSection element={element} />;
     case "split":
-      return <ScreenSplit element={element} column={(ids) => <Column ids={ids} isTop />} />;
+      return <ScreenSplit element={element} column={(ids) => <Area ids={ids} place="screen" />} />;
+    case "row":
+      return (
+        <ScreenRow
+          element={element}
+          isFilling={fills}
+          area={(ids) => <Area ids={ids} />}
+          flow={(ids) => <Flow ids={ids} />}
+        />
+      );
+    case "column":
+      return fills ? <Area ids={element.children} /> : <Flow ids={element.children} />;
+    case "bar":
+      return <ScreenBar element={element} />;
+    case "line":
+      return <ScreenLine element={element} />;
+    case "panel":
+      return <ScreenPanel element={element} />;
     case "toolbar":
       return <ScreenToolbar element={element} />;
     case "text":
@@ -56,7 +80,7 @@ function Part({ element, fills = false }: { readonly element: ScreenElement; rea
     case "filter":
       return <ScreenFilter element={element} />;
     case "table":
-      return <ScreenTable element={element} fills={fills} />;
+      return <ScreenTable element={element} fills={fills} isBelowBar={isBelowBar} />;
     case "cards":
       return <ScreenCards element={element} />;
     case "facts":
@@ -65,7 +89,13 @@ function Part({ element, fills = false }: { readonly element: ScreenElement; rea
       return <ScreenImage element={element} />;
     case "snippets":
       return <ScreenSnippets element={element} />;
+    // The block they stand in is all there is of them.
+    case "spacer":
+    case "splitter":
+    // web-core puts one of its arrangements in its place.
+    case "byRoom":
     // Their places are of their own: the whole screen, its end, in front of it.
+    case "details":
     case "screen":
     case "footer":
     case "dialog":
@@ -73,58 +103,88 @@ function Part({ element, fills = false }: { readonly element: ScreenElement; rea
   }
 }
 
-function PartOf({ id, fills = false }: { readonly id: string; readonly fills?: boolean }) {
+export function PartOf({ id, ...place }: PartPlace & { readonly id: string }) {
   const element = useDrawing().view.screen.elements.get(id);
-  return element === undefined ? null : <Part element={element} fills={fills} />;
-}
-
-/** The parts that follow each other, arranged by web-core. */
-export function Blocks({ blocks }: { readonly blocks: readonly Block[] }): ReactNode {
-  const [names] = useState(() => new BlockKeys());
-  const { screen } = useDrawing().view;
-  const nameOf = (id: string) => drawnName(screen, id);
-  const keys = names.keysOf(blocks, nameOf);
-  return blocks.map((block, at) => {
-    if (block.kind === "one") {
-      return (
-        <div
-          key={keys[at]}
-          className={cn(
-            "min-w-0",
-            block.fills
-              ? "-mx-3 flex min-h-(--fd-fill-min-height) flex-1 flex-col first:-mt-3 last:-mb-3"
-              : "shrink-0",
-          )}
-        >
-          <PartOf id={block.id} fills={block.fills} />
-        </div>
-      );
-    }
-    return (
-      <div
-        key={keys[at]}
-        className={
-          block.kind === "buttons"
-            ? "flex min-w-0 shrink-0 flex-wrap items-start gap-2"
-            : "grid min-w-0 shrink-0 grid-cols-[repeat(auto-fit,minmax(min(100%,var(--fd-field-min-width)),1fr))] gap-3"
-        }
-      >
-        {block.ids.map((id) => (
-          <PartOf key={nameOf(id)} id={id} />
-        ))}
-      </div>
-    );
-  });
-}
-
-/** Parts below each other that scroll together; a table or a split among them takes the height that is left. */
-function Column({ ids, isTop }: { readonly ids: readonly string[]; readonly isTop: boolean }) {
-  const { tabId, view } = useDrawing();
-  const blocks = blocksOf(view.screen, ids, isTop);
+  if (element === undefined) return null;
   return (
-    <ScrolledParts tabId={tabId} name={`/${ids[0] ?? ""}`} blocks={blocks}>
-      <Blocks blocks={blocks} />
-    </ScrolledParts>
+    <PartMark id={id}>
+      <Part element={element} {...place} />
+    </PartMark>
+  );
+}
+
+export const Blocks = (props: BlocksProps) => (
+  <DrawnBlocks {...props} part={(id, place) => <PartOf id={id} {...place} />} />
+);
+
+/** Parts below each other in a height of their own: bars at both ends stay in sight, what is between them scrolls together. */
+export function Area(props: {
+  readonly ids: readonly string[];
+  readonly place?: "screen" | "area";
+  /** Which of the areas in the tab it is. */
+  readonly name?: string;
+  /** Stands above what scrolls, and scrolls with it. */
+  readonly children?: ReactNode;
+}) {
+  const { ids, place = "area", name = `/${ids[0] ?? ""}`, children } = props;
+  const { tabId, view } = useDrawing();
+  const { top, blocks, bottom } = areaOf(view.screen, ids, place);
+  return (
+    <>
+      <InSight ids={top} className="border-b" />
+      <ScrolledParts tabId={tabId} name={name} blocks={blocks}>
+        {children}
+        <Blocks blocks={blocks} isBelowBar={top.length > 0 || place === "area"} />
+      </ScrolledParts>
+      <InSight ids={bottom} className="border-t" />
+    </>
+  );
+}
+
+/** Bars, lines and panels at an end of an area, each with a line towards what scrolls. */
+function InSight({ ids, className }: { readonly ids: readonly string[]; readonly className: string }) {
+  const { screen } = useDrawing().view;
+  return ids.map((id) => (
+    <div
+      key={drawnName(screen, id)}
+      className={cn(
+        "min-w-0 shrink-0 border-border",
+        className,
+        screen.elements.get(id)?.type === "banner" && "px-3 py-2",
+      )}
+    >
+      <PartOf id={id} />
+    </div>
+  ));
+}
+
+/** Parts below each other among others, as high as what is in them. */
+function Flow({ ids }: { readonly ids: readonly string[] }) {
+  const { screen } = useDrawing().view;
+  return (
+    <div className="flex min-w-0 flex-col gap-3">
+      <Blocks blocks={blocksOf(screen, ids, "flow")} />
+    </div>
+  );
+}
+
+function ScreenPanel({ element: { id, label, children } }: Drawn<ScreenElementOf<"panel">>) {
+  const { t } = useTranslation();
+  const { view, session, isActive } = useDrawing();
+  const isFlush = children.every((one) =>
+    ["bar", "line"].includes(view.screen.elements.get(one)?.type ?? "bar"),
+  );
+  return (
+    <ClosablePanel
+      label={label}
+      closeLabel={t("screens.closePanel", { label })}
+      onClose={() => session()?.act({ type: "dismiss", id })}
+      takesFocusFrom={(opener) => isActive && opener.closest(`[${PART}]`) !== null}
+    >
+      <div className={cn("min-w-0 bg-surface", !isFlush && "px-3 py-2")}>
+        <Flow ids={children} />
+      </div>
+    </ClosablePanel>
   );
 }
 
@@ -140,7 +200,7 @@ function ScreenSection({ element }: Drawn<ScreenElementOf<"section">>) {
       {...(actions.length === 0 ? {} : { actions: <ScreenButtons ids={actions} /> })}
     >
       <div className="grid min-w-0 gap-3">
-        <Blocks blocks={blocksOf(view.screen, element.children, false)} />
+        <Blocks blocks={blocksOf(view.screen, element.children, "flow")} />
       </div>
     </FoldSection>
   );
@@ -153,7 +213,8 @@ function ScreenToolbar({ element }: Drawn<ScreenElementOf<"toolbar">>) {
     const child = view.screen.elements.get(id);
     if (child === undefined) return [];
     const item = { id, content: <Part element={child} />, grows: child.type === "textField" };
-    if (child.type !== "button" || id === primary) return [item];
+    const place = placeInBar(child);
+    if (child.type !== "button" || id === primary || place === "always") return [item];
     const { label, name, disabled, busy } = child;
     const [shortcut] = keysOf(child.shortcut);
     const menu = {
@@ -161,7 +222,7 @@ function ScreenToolbar({ element }: Drawn<ScreenElementOf<"toolbar">>) {
       disabled: disabled === true || busy === true,
       ...(shortcut === undefined ? {} : { shortcut }),
     };
-    return [{ ...item, menu, rare: child.rare === true }];
+    return [{ ...item, menu, rare: place === "never" }];
   });
   return (
     <OverflowBar
@@ -174,59 +235,5 @@ function ScreenToolbar({ element }: Drawn<ScreenElementOf<"toolbar">>) {
         if (button !== undefined) press({ id, button });
       }}
     />
-  );
-}
-
-/** The bar at the end of the screen: texts below each other at its start, buttons at its end. */
-export function ScreenFooter({ element }: Drawn<ScreenElementOf<"footer">>) {
-  const { view, width } = useDrawing();
-  const { texts, buttons, isNarrow } = footerParts(view.screen, element.id, width);
-  return (
-    <footer className="flex min-w-0 shrink-0 flex-wrap items-center gap-x-4 gap-y-2 border-t border-border bg-surface px-3 py-2">
-      {texts.length === 0 ? null : (
-        <div className="grid min-w-0 grow-9999 basis-(--fd-field-min-width) gap-1">
-          <Blocks blocks={blocksOf(view.screen, texts, false)} />
-        </div>
-      )}
-      {buttons.length === 0 ? null : (
-        <div
-          className={cn(
-            "ml-auto flex max-w-full flex-wrap justify-end gap-2",
-            // Those that get a line of their own fill it.
-            isNarrow && "grow *:grow *:*:justify-self-stretch",
-          )}
-        >
-          <ScreenButtons ids={buttons} />
-        </div>
-      )}
-    </footer>
-  );
-}
-
-/** A dialog of the screen; the buttons at its end are its actions. */
-export function ScreenDialog({ element }: Drawn<ScreenElementOf<"dialog">>) {
-  const { t } = useTranslation();
-  const { view, session } = useDrawing();
-  const [isUnasked] = useState(view.unasked.has(element.id));
-  const blocks = blocksOf(view.screen, element.children, false);
-  const last = blocks.at(-1);
-  const actions = last?.kind === "buttons" ? last.ids : [];
-  const close = () => session()?.act({ type: "dismiss", id: element.id });
-  return (
-    <Modal
-      title={element.title}
-      onClose={close}
-      unasked={isUnasked}
-      actions={
-        actions.length === 0 ? (
-          <Button onClick={close}>{t("screens.close")}</Button>
-        ) : (
-          actions.map((id) => <PartOf key={id} id={id} />)
-        )
-      }
-    >
-      <Blocks blocks={actions.length === 0 ? blocks : blocks.slice(0, -1)} />
-      <PluginName />
-    </Modal>
   );
 }

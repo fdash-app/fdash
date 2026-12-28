@@ -35,7 +35,7 @@ export function DrillMenu({ label, items, onSelect, onAction, backLabel }: Drill
   useLayoutEffect(() => {
     if (path.length === 0 && cameFrom.current === null) return;
     const items = [
-      ...(frame.current?.querySelectorAll<HTMLElement>('[role="menuitem"]:not(:disabled)') ?? []),
+      ...(frame.current?.querySelectorAll<HTMLElement>('[role^="menuitem"]:not(:disabled)') ?? []),
     ];
     const back =
       cameFrom.current === null

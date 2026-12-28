@@ -3,6 +3,7 @@ import { frameJobs } from "../plugins/frame-jobs.ts";
 import type { ScreenOption } from "../plugins/viewers.ts";
 import { type Left, leftOf } from "./carried.ts";
 import type { HandedOver, HandOver } from "./leaving.ts";
+import type { MovedBorders } from "./movable-borders.ts";
 import { CLOSING_MS, type ScreenClient } from "./screen-client.ts";
 
 /** A tab that shows a described screen. */
@@ -20,6 +21,8 @@ export interface ScreenPreview {
   readonly isAgreed: boolean;
 }
 
+const NONE_MOVED: MovedBorders = {};
+
 type PlanState = Extract<ScreenMessage, { type: "plan" }>["state"];
 
 /** The described screens that are open in this window, by their tabs, and what all of them hear of fdash. */
@@ -31,6 +34,8 @@ export class OpenScreens {
   #closing: readonly ScreenClient[] = [];
   /** Screens that came from another window and are not drawn here yet, by their tabs. */
   readonly #received = new Map<string, HandedOver>();
+  /** Where the user put borders, by the tab and then by the name of the border (`drawnName`). It goes with the tab. */
+  readonly #borders = new Map<string, MovedBorders>();
   #jobs: readonly JobDto[] = [];
   #preview: ScreenPreview | null = null;
 
@@ -63,13 +68,17 @@ export class OpenScreens {
       client.close(openTabs.includes(tabId));
       this.#closing = [...this.#closing, client].filter(({ isFinished }) => !isFinished);
     }
+    for (const tabId of this.#borders.keys())
+      if (!tabs.some((tab) => tab.tabId === tabId)) this.#borders.delete(tabId);
     for (const tab of tabs) {
       const received = this.#received.get(tab.tabId);
-      const isWaitedFor = tab.isShown || received !== undefined || left.get(tab.tabId) !== undefined;
+      const comesRunning = received?.screen !== undefined || received?.typed !== undefined;
+      const isWaitedFor = tab.isShown || comesRunning || left.get(tab.tabId) !== undefined;
       if (!isWaitedFor || kept.has(tab.tabId)) continue;
       const client = this.#open(tab);
       kept.set(tab.tabId, { screen: tab.screen, client });
       client.jobsChanged(frameJobs(this.#jobs, tab.screen.pluginId));
+      if (received?.borders !== undefined) this.#borders.set(tab.tabId, received.borders);
       const typed = received?.typed === undefined ? undefined : leftOf(received.typed);
       client.start(received?.screen, left.get(tab.tabId) ?? typed);
       this.#received.delete(tab.tabId);
@@ -85,8 +94,14 @@ export class OpenScreens {
   /** Stops the screen of a tab for another window ({@link ScreenClient.handOver}). */
   async handOver(tabId: string, how: HandOver): Promise<HandedOver | undefined> {
     const client = this.clientOf(tabId);
-    if (client !== undefined) return client.handOver(how);
-    return (await how.dialogs.whenNone(CLOSING_MS)) ? {} : undefined;
+    const left =
+      client === undefined
+        ? (await how.dialogs.whenNone(CLOSING_MS))
+          ? {}
+          : undefined
+        : await client.handOver(how);
+    const borders = this.#borders.get(tabId);
+    return left === undefined || borders === undefined ? left : { ...left, borders };
   }
 
   /** The other window did not take it. */
@@ -97,6 +112,7 @@ export class OpenScreens {
   /** The other window has it. */
   release(tabId: string): void {
     this.clientOf(tabId)?.release();
+    this.#borders.delete(tabId);
     const others = [...this.#clients].filter(([id]) => id !== tabId);
     this.#clients = new Map(others);
   }
@@ -104,6 +120,18 @@ export class OpenScreens {
   /** A tab that comes from another window goes on with its screen. */
   receive(tabId: string, screen: HandedOver): void {
     this.#received.set(tabId, screen);
+  }
+
+  readonly bordersOf = (tabId: string): MovedBorders => this.#borders.get(tabId) ?? NONE_MOVED;
+
+  /** The user moved borders; `undefined`: one is back where the plugin wants it. */
+  moveBorders(tabId: string, moved: Readonly<Record<string, number | undefined>>): void {
+    const all = Object.entries({ ...this.bordersOf(tabId), ...moved });
+    this.#borders.set(
+      tabId,
+      Object.fromEntries(all.filter((one): one is [string, number] => one[1] !== undefined)),
+    );
+    for (const listener of this.#listeners) listener();
   }
 
   /** The list of jobs came again. */

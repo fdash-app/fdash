@@ -1,3 +1,4 @@
+import type { InBarOptions } from "./in-bar.ts";
 import { type NumberRange, toNumber } from "./numbers.ts";
 import {
   type Describer,
@@ -17,6 +18,9 @@ export interface FieldOptions extends PartOptions {
   readonly error?: string | undefined;
   readonly disabled?: boolean | undefined;
 }
+
+/** Of a field that a bar may put into its menu. */
+export type ChoiceOptions = FieldOptions & InBarOptions;
 
 export interface TextFieldOptions extends FieldOptions {
   readonly placeholder?: string | undefined;
@@ -115,13 +119,13 @@ export const checkbox = (
   label: string,
   value: boolean,
   onChange: (checked: boolean) => Handled,
-  options: FieldOptions & ShortcutOptions = {},
+  options: ChoiceOptions & ShortcutOptions = {},
 ): Part<"checkbox"> => ({
   type: "checkbox",
   ...keyed(options),
   [describe]: (id, to) => {
-    const { shortcut } = options;
-    const own = defined({ ...common(id, to, label, String(value), options), shortcut });
+    const { inBar, shortcut } = options;
+    const own = defined({ ...common(id, to, label, String(value), options), inBar, shortcut });
     to.add({ type: "checkbox", id, label, value, ...own });
     to.listen(id, "change", ({ value: checked }) => onChange(checked === true));
   },
@@ -133,7 +137,7 @@ export const select = <const Choice extends string>(
   value: NoInfer<Choice> | undefined,
   choices: Readonly<Record<Choice, string>>,
   onChange: (choice: NoInfer<Choice>) => Handled,
-  options: FieldOptions = {},
+  options: ChoiceOptions = {},
 ): Part<"select"> => ({
   type: "select",
   ...keyed(options),
@@ -145,7 +149,7 @@ export const select = <const Choice extends string>(
       label,
       value: value ?? "",
       options: offered,
-      ...defined(common(id, to, label, value ?? "", options)),
+      ...defined({ ...common(id, to, label, value ?? "", options), inBar: options.inBar }),
     });
     to.listen(id, "change", ({ value: chosen }) => {
       const isOffered = typeof chosen === "string" && Object.hasOwn(choices, chosen);

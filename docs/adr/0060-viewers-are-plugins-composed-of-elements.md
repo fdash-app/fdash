@@ -26,11 +26,13 @@ The notation, the layout and the handles below were tried in a spike on a local 
      progress bars and grips have no units.
    - A `spacer` has no look and takes the room that is left, so what follows it goes to the other end. It works across and down, by what it stands in, and several
      share the room.
+   - A border is fixed unless the author puts a `splitter` between two parts of a row or a column (owner, 2026-12-28). fdash keeps its place as long as the tab is open, as a share, and stores nothing.
+     A plugin may keep the place itself, as the `value` of the splitter: it hears of a new one once at the end, and what it describes holds. One border has one owner, never both.
    - Parts of a row that lack room (`at_least`, 12 units without it) stand under each other. `hides` leaves one out, `details` lie over the rest.
      One function decides this for every user interface. The author names no widths of screens.
-   - In a bar that is too narrow the last buttons go into a menu "..." first, which stands where they were and keeps their order. `keep` holds one in sight; the
-     main button is held by itself. A group goes as a whole. In the menu a switch has a tick.
-   - An author may write another arrangement for little room. fdash picks by the room there really is, not by the device, and does not ask the plugin.
+   - In a bar that is too narrow the last buttons go into a menu "..." first, which stands where they were and keeps their order. One option of the item says otherwise (`inBar`): `always` in sight, or `never`, so always in the menu; the
+     main button is held by itself. In the menu a switch has a tick. (Groups that go as a whole are not built.)
+   - An author may write another arrangement for little room. fdash picks by the room there really is (24 units), not by the device, and does not ask the plugin.
 3. **An opened file is the one way of reading for all plugin code on the server:** screens, tasks, operations, archives and renditions.
    - It has a name, a size, a range of its bytes (`read`) and its bytes one after another (`stream`). Both stay: a range fits in memory, a whole file does not.
    - Opening takes what fdash told about a file (an entry, an input, the file of an archive or a rendition), so it costs no message of its own.

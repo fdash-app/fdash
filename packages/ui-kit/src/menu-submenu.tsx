@@ -22,7 +22,7 @@ interface SubmenuFlyoutProps {
 
 /** The first item of a menu that can take focus. */
 function focusFirstItem(content: Element | null): void {
-  content?.querySelector<HTMLElement>('[role="menuitem"]:not(:disabled)')?.focus();
+  content?.querySelector<HTMLElement>('[role^="menuitem"]:not(:disabled)')?.focus();
 }
 
 /**

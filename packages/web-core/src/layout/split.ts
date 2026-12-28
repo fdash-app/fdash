@@ -39,8 +39,8 @@ export function splitFromOffset(offset: number, width: number, minPanelPx: numbe
   return clampSplit(snapped, width, minPanelPx);
 }
 
-/** Keys of the focused splitter (`role="separator"`). */
-export type SplitKey = "left" | "right" | "home" | "end" | "reset";
+/** Keys of the focused splitter (`role="separator"`); `less`: towards its start. */
+export type SplitKey = "less" | "more" | "home" | "end" | "reset";
 
 /**
  * The ratio after a key: Left and Right move by {@link SPLIT_KEY_STEP} percent, Home and End to
@@ -49,9 +49,9 @@ export type SplitKey = "left" | "right" | "home" | "end" | "reset";
 export function splitAfterKey(ratio: number, key: SplitKey, width: number, minPanelPx: number): number {
   const { min, max } = splitBounds(width, minPanelPx);
   switch (key) {
-    case "left":
+    case "less":
       return clampSplit(ratio - SPLIT_KEY_STEP, width, minPanelPx);
-    case "right":
+    case "more":
       return clampSplit(ratio + SPLIT_KEY_STEP, width, minPanelPx);
     case "home":
       return min;

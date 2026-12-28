@@ -1,0 +1,205 @@
+import { DETAILS, describe, type Handled, keyed, type Part, type PartOptions, type Parts } from "./part.ts";
+import { defined, flag } from "./wire.ts";
+
+/**
+ * How much room a part of a row or a column takes: `shares` of what the others leave, or a number of `units`. A unit is a line of the
+ * app's text with its room, the same in both directions; units go in halves, and 1 is the least. fdash says how large one is.
+ */
+type Size =
+  | {
+      /** 1 beside others without it. In a column it makes the part take the height that is left and scroll by itself. */
+      readonly shares?: number | undefined;
+      readonly units?: undefined;
+    }
+  | {
+      /** Down it is the least: a part grows with what is in it. */
+      readonly units?: number | undefined;
+      readonly shares?: undefined;
+    };
+
+export type AreaOptions = PartOptions &
+  Size & {
+    /**
+     * The least it can be used with, in units: 12 across and 6 down without. Parts of a row that do not fit beside each other stand
+     * below each other, and a border is not moved further (`ui.splitter`).
+     */
+    readonly atLeast?: number | undefined;
+    /** It is left out where the row has not enough room for all. */
+    readonly hides?: boolean | undefined;
+  };
+
+export type DetailsOptions = AreaOptions & {
+  /**
+   * What the details are about: the `rowKey` of the row, or of all rows they are for together. With another one the parts are
+   * new ones, so nothing typed for one record can get into another. Nothing that is edited there belongs into it, such as a name.
+   */
+  readonly of: string | number | readonly (string | number)[];
+  /** Small buttons at the title, such as "Previous" and "Next". They keep the focus when the details become others. */
+  readonly actions?: Parts<Part<"button">> | undefined;
+  /**
+   * Where there is no room beside the others, the details cover the screen. `false` leaves them out there, so a screen that shows
+   * the details of the row under the cursor sets it to `true` only when the user opens a row.
+   */
+  readonly open?: boolean | undefined;
+};
+
+/** What may stand in a row: parts that have a width to fill. Buttons, fields and bars go into a `ui.column`. */
+export type RowPart = Part<
+  "row" | "column" | "details" | "spacer" | "splitter" | "table" | "cards" | "image" | "section" | "facts"
+>;
+
+/** What may stand in a line. */
+export type LinePart = Part<"text" | "button" | "link" | "progress" | "spacer">;
+
+/** What may stand in a bar. */
+export type BarPart = Part<
+  "button" | "filter" | "textField" | "select" | "checkbox" | "text" | "link" | "spacer"
+>;
+
+function sizeOf({ shares, units, atLeast, hides }: AreaOptions) {
+  for (const [name, value] of Object.entries({ units, atLeast }))
+    if (value !== undefined && !(value >= 1 && value <= 200 && Number.isInteger(value * 2)))
+      throw new Error(`\`${name}\` is ${value}, and it has to be from 1 to 200, in halves`);
+  if (shares !== undefined && !(shares >= 0.01 && shares <= 1000))
+    throw new Error(`\`shares\` is ${shares}, and it has to be from 0.01 to 1000`);
+  return defined({ shares, units, atLeast, littleRoom: hides === true ? ("hide" as const) : undefined });
+}
+
+/** A part that only holds others. */
+const holder =
+  <Type extends "line" | "bar", P extends Part>(type: Type) =>
+  (parts: Parts<P>, options: PartOptions = {}): Part<Type> => ({
+    type,
+    ...keyed(options),
+    [describe]: (id, to) => to.add({ type, id, children: to.children(id, parts) }),
+  });
+
+const area =
+  <Type extends "row" | "column", P extends Part>(type: Type) =>
+  (parts: Parts<P>, options: AreaOptions = {}): Part<Type> => ({
+    type,
+    ...keyed(options),
+    [describe]: (id, to) => to.add({ type, id, ...sizeOf(options), children: to.children(id, parts) }),
+  });
+
+/** Parts beside each other. Where they lack room fdash puts them below each other, leaves out those with `hides`, and lays details over. */
+export const row = area<"row", RowPart>("row");
+
+/** Parts below each other. Bars, lines and panels at its two ends stay in sight, and what is between them scrolls. */
+export const column = area<"column", Part>("column");
+
+/** One low line of small things, such as a status: 1 unit high. */
+export const line = holder<"line", LinePart>("line");
+
+/**
+ * One line of buttons and fields, 1.5 units high. What does not fit goes into a menu "…" where it stood, the last one first; the
+ * primary button and what has `inBar: "always"` always show, and a field only gets narrower.
+ */
+export const bar = holder<"bar", BarPart>("bar");
+
+/** Takes the room that is left, so that what follows it goes to the other end: across in a row, a bar and a line, down in a column. */
+export const spacer = (): Part<"spacer"> => ({
+  type: "spacer",
+  [describe]: (id, to) => to.add({ type: "spacer", id }),
+});
+
+export interface SplitterOptions extends PartOptions {
+  /** What it is called for those who do not see it, such as "Width of the shelves"; worth it where a screen has several. */
+  readonly label?: string | undefined;
+}
+
+/** What the part before the border has of the two beside it, in percent, 1 to 99; the plugin keeps it. */
+export interface SplitterValue {
+  readonly value: number;
+  /** Runs once, when the user lets go. */
+  readonly onChange: (value: number) => Handled;
+}
+
+/**
+ * Lets the user move the border between the part before it and the part after it, in a row or a column; other borders are fixed. The
+ * sizes the two parts have in the view are where it begins, and `atLeast` is how small they get. fdash keeps its place as long as the
+ * tab is open.
+ *
+ * With `value` and `onChange` the plugin keeps the place instead, as the value of a field: it counts in place of the sizes of the two
+ * parts. Then the plugin can store it, offer some of its own, or go back.
+ */
+export const splitter = ({
+  label,
+  value,
+  onChange,
+  ...options
+}: SplitterOptions &
+  (
+    | SplitterValue
+    | { readonly value?: undefined; readonly onChange?: undefined }
+  ) = {}): Part<"splitter"> => ({
+  type: "splitter",
+  ...keyed(options),
+  [describe]: (id, to) => {
+    if (value !== undefined && !(value >= 1 && value <= 99))
+      throw new Error(`The value of a splitter is a percentage from 1 to 99, not ${value}`);
+    to.add({ type: "splitter", id, ...defined({ label, value }) });
+    if (onChange !== undefined)
+      to.listen(id, "change", ({ value: place }) =>
+        typeof place === "number" ? onChange(place) : undefined,
+      );
+  },
+});
+
+/** Controls for one thing that the user opened, such as a search, with a button that closes them. It stays as long as the view has it. */
+export const panel = (
+  label: string,
+  parts: Parts,
+  onClose: () => Handled,
+  options: PartOptions = {},
+): Part<"panel"> => ({
+  type: "panel",
+  ...keyed(options),
+  [describe]: (id, to) => {
+    const busy = to.isClosing(id) ? { busy: true as const } : {};
+    to.add({ type: "panel", id, label, children: to.children(id, parts), ...busy });
+    to.listen(id, "dismiss", onClose);
+  },
+});
+
+/** What was chosen in the other parts of a `ui.row`. Without room beside them it covers the screen, with a way back (`onClose`). */
+export const details = (
+  title: string,
+  parts: Parts,
+  onClose: () => Handled,
+  options: DetailsOptions,
+): Part<"details"> => ({
+  type: "details",
+  ...keyed(options),
+  [describe]: (id, to) => {
+    const { of, actions, open = true } = options;
+    const record = to.nameOf(of);
+    const children = to.children(`${id}${DETAILS}${record}`, parts);
+    const more = {
+      actions: actions && to.children(`${id}.actions`, actions, record),
+      open: flag(open),
+    };
+    to.add({ type: "details", id, record, title, children, ...sizeOf(options), ...defined(more) });
+    to.listen(id, "dismiss", onClose);
+  },
+});
+
+/**
+ * Two arrangements of one place: `narrow` where that place has little room (under 24 units: about 530 px with a mouse, 720 with a
+ * finger), else `wide`. fdash picks one by the room there is, not by the device, and the plugin does not hear which. A part with the
+ * same `key` in both is the same one, and so is one that was made once and put into both.
+ */
+export const byRoom = <Wide extends Part, Narrow extends Part>({
+  wide,
+  narrow,
+}: {
+  readonly wide: Parts<Wide>;
+  readonly narrow: Parts<Narrow>;
+}): Part<(Wide | Narrow)["type"]> => {
+  const either: Part = {
+    type: "byRoom",
+    [describe]: (id, to) => to.add({ type: "byRoom", id, ...to.arrangements(id, wide, narrow) }),
+  };
+  // It may stand wherever the parts in it may.
+  return either;
+};

@@ -76,10 +76,10 @@ export class AuthorAdvice {
   }
 }
 
-/** What the details of all splits are of. */
+/** What all details are of. */
 const recordsOf = (drawing: Description | undefined): string =>
   JSON.stringify(
     [...(drawing?.elements.values() ?? [])].flatMap((one) =>
-      one.type === "split" ? [one.details?.record ?? null] : [],
+      one.type === "split" ? [one.details?.record ?? null] : one.type === "details" ? [one.record] : [],
     ),
   );

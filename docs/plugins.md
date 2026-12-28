@@ -1104,20 +1104,21 @@ changes the variables. There is nothing to subscribe to and nothing to update.
 
 ### Elements
 
-| Element                                                   | For                                                                                                                                                               |
-| --------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `text`, `banner`, `facts`, `image`, `link`                | Something to read. A banner has a tone and may have buttons; facts are names with values                                                                          |
-| `button`                                                  | `style: "primary"` for the main one, `"danger"`, `confirm` for a question first, `rare` to keep it in the menu, `shortcut` for its keys ([Shortcuts](#shortcuts)) |
-| `textField`, `numberField`, `checkbox`, `select`          | Fields. `multiline`, `suggestions`, `mixed` for several values, `onSubmit` for Enter                                                                              |
-| `snippets`                                                | Texts that go into a field at its cursor, such as `{artist}` of a template                                                                                        |
-| `filter`                                                  | Up to seven choices that all show, each with a count                                                                                                              |
-| `table`                                                   | Rows and columns; measured with 100,000 rows, more may be slow                                                                                                    |
-| `cards`                                                   | Things to choose from with a picture and more to say; the keys 1 to 9 choose                                                                                      |
-| `progress`                                                | A task, with Cancel                                                                                                                                               |
-| `toolbar`, `footer`, `section`, `split`, `step`, `dialog` | How parts belong together                                                                                                                                         |
+| Element                                                   | For                                                                                                                                                                                       |
+| --------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `text`, `banner`, `facts`, `image`, `link`                | Something to read. A banner has a tone and may have buttons; facts are names with values                                                                                                  |
+| `button`                                                  | `style: "primary"` for the main one, `"danger"`, `confirm` for a question first, `inBar` for [its place in a bar](#arranging-a-screen), `shortcut` for its keys ([Shortcuts](#shortcuts)) |
+| `textField`, `numberField`, `checkbox`, `select`          | Fields. `multiline`, `suggestions`, `mixed` for several values, `onSubmit` for Enter                                                                                                      |
+| `snippets`                                                | Texts that go into a field at its cursor, such as `{artist}` of a template                                                                                                                |
+| `filter`                                                  | Up to seven choices that all show, each with a count                                                                                                                                      |
+| `table`                                                   | Rows and columns; measured with 100,000 rows, more may be slow                                                                                                                            |
+| `cards`                                                   | Things to choose from with a picture and more to say; the keys 1 to 9 choose                                                                                                              |
+| `progress`                                                | A task, with Cancel                                                                                                                                                                       |
+| `row`, `column`, `bar`, `line`, `panel`, `details`        | Where parts stand ([Arranging a screen](#arranging-a-screen), plugin API 0.6.3); `spacer` and `splitter` between them, `byRoom` for another arrangement                                   |
+| `toolbar`, `footer`, `section`, `split`, `step`, `dialog` | How parts belong together                                                                                                                                                                 |
 
-You never say where something stands, how large it is or what happens on a small screen. fdash makes bars of buttons and grids of fields from their
-order. A `split` shows details beside the list, or over it where there is no room.
+You need not say where something stands: fdash makes bars of buttons and grids of fields from their order, and a `split` shows details beside the
+list, or over it where there is no room. When that is not enough, arrange the screen yourself.
 
 **One main button.** Give `style: "primary"` to the one thing the user came for. When there are several, only that of the open dialog, else of the details,
 else of the footer is drawn as the main one.
@@ -1191,6 +1192,89 @@ showShortcut(page, findButton, "find"); // title "Find" becomes "Find (Ctrl+F)",
 - Never write a key into the page: it may be another one tomorrow. `page.shortcut(name)` has `text` for a tooltip and `aria` for `aria-keyshortcuts` where
   `showShortcut` does not fit; ask it again in `page.onContext`.
 - Listen to `keydown` yourself only for what depends on the place of the focus, such as Enter in a field, arrows in a list or Escape in a dialog.
+
+### Arranging a screen
+
+```ts
+return () => [
+  ui.bar([
+    ui.textField("Search", query, search, { kind: "search" }),
+    ui.button("Sort", sort),
+    ui.button("Export", exportAll),
+    ui.spacer(),
+    ui.button("Help", help, { inBar: "always" }),
+    ui.button("Add book", add, { style: "primary" }),
+  ]),
+  ui.row([
+    ui.column([shelves], { units: 10, hides: true }),
+    ui.column([books], { shares: 2 }),
+    book && ui.details(book.title, [facts, note], close, { of: book.id, open: isOpen }),
+  ]),
+  ui.line([ui.text(`${read} read`), ui.spacer(), ui.button("Undo", undo)]),
+];
+```
+
+- **`row`** puts parts beside each other and **`column`** below each other, one inside the other as you like. Buttons and fields in a row go into a
+  `column` or a `bar` first.
+- **`shares` or `units`** say how much room a part takes: so many shares of what the others leave (1 without a word), or a fixed number. A unit is a
+  line of text with the room around it: 22 px with a mouse, 30 px with a finger, 34 px in the comfortable density. Units go in halves, and 1 is the least. Down
+  they are the least height, as a part grows with what is in it.
+- **`line`** is 1 unit high, for a status, small buttons and progress. **`bar`** is 1.5 units high, for buttons and fields. You write no height for them.
+  Bars, lines and panels at the top and the end of a screen or a column stay in sight, and what is between them scrolls.
+- **`spacer`** takes the room that is left, so what follows it goes to the other end: across in a row, a bar and a line, down in a column. Several share
+  the room.
+- **`panel(label, parts, onClose)`** holds controls for one thing, such as a search, with a button that closes them; Escape does the same. A field with
+  `autoFocus` gets the focus when the user opens the panel, and what they opened it with has it again afterwards.
+- **`details(title, parts, onClose, { of, open })`** in a row show what was chosen in the others. `of` and `open` mean what `key` and `open` mean in a `split`.
+
+**Borders the user may move.** A border is fixed unless you put a `ui.splitter()` between two parts of a row or a column:
+
+```ts
+ui.row([ui.column([shelves], { units: 10 }), ui.splitter(), ui.column([books], { shares: 2 })]);
+```
+
+- The sizes in the view are where the border begins, and `atLeast` is how small a part gets: 12 units across and 6 down without it. A double click or Enter puts the border back.
+- fdash keeps its place as a share as long as the tab is open, so it holds in a window of another width, and your plugin does not hear of it. Nothing is stored:
+  the next tab, or the page loaded again, begins with your sizes.
+- In a column the splitter stands between two of `row`, `column` and `table`. Beside anything else it is not there, and neither where the parts of a row stand below each other
+  or one of the two is left out. What was kept waits for it.
+- **To keep the place yourself** give it a `value` and `onChange`, as a field has them. The value is what the part before the border has of the two, in percent (1 to 99), and
+  counts in place of their own sizes. You hear of a new one once, when the user lets go, and your view has to say it. Store it where you like, offer widths of your own, or go back
+  to the first one. fdash then keeps nothing for this border, and a double click does nothing.
+
+  ```ts
+  ui.column([shelves]),
+  ui.splitter({ value: width, onChange: (percent) => { width = percent; } }),
+  ui.column([books]),
+  ```
+
+- Give each a `label` when a screen has several ("Width of the shelves"), for those who hear the screen.
+- A splitter is known by its place in the list, as every part is. `isOpen && part` keeps the places of what follows. When the list itself changes, such as one made with `map`, give the
+  splitter a `key`, or the user finds another border moved.
+
+**A bar never wraps.** What does not fit goes into a menu "…", the last one first; the menu stands where these parts stood and keeps their order. The main
+button stays, and so does what has `inBar: "always"`; what has `inBar: "never"` is in the menu also where there is room. A field gets narrower and never goes into the menu, a text is cut, a link stays. A `checkbox` in a bar is a button that stays
+pressed, and has a tick in the menu; a `select` and a `filter` have a menu of their own there. A bar measures itself, so it works the same in a narrow column. The label
+of a field in a bar shows only while the field is empty, and what is wrong with it stands below the bar.
+
+**Little room.** Where the parts of a row do not fit beside each other, those with `hides` go first, then details cover the screen, and then the others stand below each
+other. A part needs 12 units, or what you give as `atLeast`. For another arrangement altogether:
+
+```ts
+const search = ui.textField("Search", query, onSearch, { kind: "search" });
+const topic = ui.filter("Topic", chosen, topics, onTopic);
+
+ui.byRoom({
+  wide: [ui.bar([topic, search, ...tools])],
+  narrow: [ui.bar(tools), ui.bar([topic, search])],
+});
+```
+
+- fdash takes `narrow` where the place has less than 24 units (528 px with a mouse, 720 px with a finger). It goes by the room and not by the device, so half of a small window gets it
+  too, and your code does not hear which one shows.
+- **Put the same part into both**, made once as above or with the same `key`. Then what is typed, the focus and the place in it go along when the room changes.
+- One place needs one `byRoom`: two beside each other are decided each by itself, and a part cannot stand in both of them.
+- Both arrangements count towards the number of elements.
 
 ### Tables
 
@@ -1307,6 +1391,7 @@ expect(test.kv.get("name")).toBe("Grace");
 
 - `rows()`, `element(type, label)` and `texts` say what shows; `open`, `edit`, `select`, `cursor`, `collapse` and `dismiss` do what the user does.
 - `shortcut(name)` does what the keys of a shortcut do. Give `openScreen` the `shortcuts` of the manifest, and a name that is missing there is an error.
+- `openScreen(shelf, { room: "narrow" })` shows the arrangement for little room of each `byRoom`; without it the test sees `wide`. `moveSplitter(40)` moves a border with `onChange`.
 - With `harness: createPluginHarness(plugin, ...)` the tasks the screen starts really run in it, and both have the same `kv`.
 - `onCall` answers what the screen asks of fdash, such as `chooseFiles`; what it throws the screen gets as an error.
 - `openScreen(greeting, { state: test.state })` is the screen after a restart. No test waits for a clock: `pass(ms)`.

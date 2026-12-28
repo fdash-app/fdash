@@ -13,7 +13,7 @@ export const ACTIONS_ATTRIBUTE = "data-dialog-actions";
 /** Elements where Enter does something itself: a new line, pressing that button, following a link. */
 const OWN_ENTER =
   "textarea, button, a[href], select, summary, [contenteditable=''], [contenteditable='true'], " +
-  "[role=button], [role=link], [role=menuitem], [role=option], [role=checkbox], [role=switch], " +
+  "[role=button], [role=link], [role^=menuitem], [role=option], [role=checkbox], [role=switch], " +
   "[role=radio], [role=tab], [role=combobox], [role=slider]";
 
 const FOCUSABLE =

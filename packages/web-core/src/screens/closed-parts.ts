@@ -1,4 +1,4 @@
-import { type CarriedScreen, SCREEN_ROOT, type ScreenElementOf } from "@fdash-app/contracts";
+import type { CarriedScreen, ScreenElement } from "@fdash-app/contracts";
 import { elementOf, type ScreenDescription } from "./description.ts";
 
 type Kind = "dialogs" | "records";
@@ -12,13 +12,13 @@ export interface ClosedPart {
 
 /** What a `dismiss` of this element closes. */
 export function closedBy(screen: ScreenDescription, id: string): ClosedPart | undefined {
-  if (elementOf(screen, id, "dialog") !== undefined) return { kind: "dialogs", id };
-  const record = elementOf(screen, id, "split")?.details?.record;
+  if (dialogOrPanel(screen, id) !== undefined) return { kind: "dialogs", id };
+  const record = elementOf(screen, id, "split")?.details?.record ?? elementOf(screen, id, "details")?.record;
   return record === undefined ? undefined : { kind: "records", id: record };
 }
 
 /**
- * What lies over the screen and the user closed: dialogs by their id, details that cover the list by their record (a plugin
+ * What the user closed: dialogs and panels by their id, details that cover the list by their record (a plugin
  * chooses both names, so they are kept apart). fdash closes them itself, so what the user does next reaches what they see then,
  * whenever the plugin answers; and a plugin that does not take them away must not keep the user in them.
  */
@@ -49,11 +49,8 @@ export class ClosedParts {
     const { dialogs, records } = this.#closed;
     if (this.#isEmpty) return screen;
     const elements = new Map(screen.elements);
-    for (const element of screen.elements.values())
-      if (element.type === "split") elements.set(element.id, uncovered(element, records));
-    const root = elementOf(screen, SCREEN_ROOT, "screen");
-    if (root !== undefined)
-      elements.set(SCREEN_ROOT, { ...root, children: root.children.filter((id) => !dialogs.has(id)) });
+    for (const [id, element] of screen.elements)
+      elements.set(id, withoutClosed(uncovered(element, records), dialogs));
     return { ...screen, elements };
   }
 
@@ -65,16 +62,17 @@ export class ClosedParts {
   answered(screen: ScreenDescription, pressed: number, answers: number): void {
     if (this.#isEmpty) return;
     const covering = new Set(
-      [...screen.elements.values()].flatMap((one) =>
-        one.type === "split" && one.details?.open === true ? [one.details.record] : [],
-      ),
+      [...screen.elements.values()].flatMap((one) => {
+        const details = one.type === "split" ? one.details : one.type === "details" ? one : undefined;
+        return details?.open === true ? [details.record] : [];
+      }),
     );
     const isAskedAgain = (n: number) => pressed > n && answers >= pressed;
     const { dialogs, records } = this.#closed;
     this.#closed = {
       dialogs: new Map(
         [...dialogs].filter(([id, n]) => {
-          const dialog = elementOf(screen, id, "dialog");
+          const dialog = dialogOrPanel(screen, id);
           return dialog !== undefined && (dialog.busy === true || !isAskedAgain(n));
         }),
       ),
@@ -88,8 +86,26 @@ export class ClosedParts {
 }
 
 /** The details stay described: they stand beside the list as soon as there is room. */
-function uncovered(split: ScreenElementOf<"split">, records: Closed): ScreenElementOf<"split"> {
-  if (split.details?.open !== true || !records.has(split.details.record)) return split;
-  const { open: _, ...details } = split.details;
-  return { ...split, details };
+function uncovered(element: ScreenElement, records: Closed): ScreenElement {
+  if (element.type === "details" && records.has(element.record)) {
+    const { open: _, ...details } = element;
+    return details;
+  }
+  if (element.type !== "split" || element.details === undefined || !records.has(element.details.record))
+    return element;
+  const { open: _, ...details } = element.details;
+  return { ...element, details };
 }
+
+/** A panel may stand in any part, a dialog in the screen itself. */
+function withoutClosed(element: ScreenElement, closed: Closed): ScreenElement {
+  const isOpen = (id: string) => !closed.has(id);
+  if (element.type === "byRoom")
+    return { ...element, wide: element.wide.filter(isOpen), narrow: element.narrow.filter(isOpen) };
+  if (!("children" in element) || element.children === undefined || element.children.every(isOpen))
+    return element;
+  return { ...element, children: element.children.filter(isOpen) };
+}
+
+const dialogOrPanel = (screen: ScreenDescription, id: string) =>
+  elementOf(screen, id, "dialog") ?? elementOf(screen, id, "panel");

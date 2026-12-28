@@ -1,4 +1,5 @@
 import type { ScreenTone } from "@fdash-app/contracts";
+import type { InBarOptions } from "./in-bar.ts";
 import { describe, type Handled, keyed, type Part, type PartOptions } from "./part.ts";
 import { defined, flag } from "./wire.ts";
 
@@ -9,7 +10,7 @@ export interface FilterChoice {
   readonly tone?: ScreenTone | undefined;
 }
 
-export interface FilterOptions extends PartOptions {
+export interface FilterOptions extends PartOptions, InBarOptions {
   readonly disabled?: boolean | undefined;
 }
 
@@ -37,7 +38,7 @@ export const filter = <const Choice extends string>(
       label,
       value,
       options: offered,
-      ...defined({ disabled: flag(options.disabled) }),
+      ...defined({ disabled: flag(options.disabled), inBar: options.inBar }),
     });
     to.listen(id, "change", ({ value: chosen }) => {
       const isOffered = typeof chosen === "string" && Object.hasOwn(choices, chosen);

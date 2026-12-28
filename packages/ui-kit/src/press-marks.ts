@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 
 /** What a press marks: buttons, menu items and tabs (every `Button` is a `<button>`). */
-const PRESSABLE = 'button, [role="menuitem"], [role="tab"]';
+const PRESSABLE = 'button, [role^="menuitem"], [role="tab"]';
 
 /** The attribute the press veil keys on (`press-feedback.ts`). */
 const PRESSED_ATTRIBUTE = "data-pressed";

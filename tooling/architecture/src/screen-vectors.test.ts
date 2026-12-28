@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import {
   type ScreenColumn,
+  type ScreenElement,
   type ScreenMessage,
   type ScreenUpdate,
   ScreenUpdateSchema,
@@ -26,6 +27,7 @@ import {
   shortcutAct,
   shortcutId,
   shortcutOf,
+  standing,
   TableHands,
   type TablePress,
   type TableShape,
@@ -74,7 +76,8 @@ interface Step {
   readonly cursor?: Readonly<Record<string, unknown>>;
   /** The first known row of a table and the one after the last. */
   readonly known?: Readonly<Record<string, readonly [number, number]>>;
-  readonly arranged?: unknown;
+  /** What is missing of `top`, `bottom` and `covering` is empty. */
+  readonly arranged?: object;
   readonly enter?: Readonly<Record<string, string | null>>;
   /** By the width of the tab in rem. */
   readonly covered?: Readonly<Record<string, boolean>>;
@@ -181,7 +184,8 @@ function check(step: Step, { view, askedFocus }: ScreenSession, said: readonly S
   if (step.notices !== undefined) expect(view.notices, what).toEqual(step.notices);
   if (step.dialog !== undefined) expect(arranged(screen).dialog ?? null, what).toBe(step.dialog);
   if (step.unasked !== undefined) expect([...view.unasked], what).toEqual(step.unasked);
-  if (step.arranged !== undefined) expect(arranged(screen), what).toEqual(step.arranged);
+  if (step.arranged !== undefined)
+    expect(arranged(screen), what).toEqual({ top: [], bottom: [], covering: [], ...step.arranged });
   for (const [id, button] of Object.entries(step.enter ?? {}))
     expect(buttonOfEnter(screen, id) ?? null, what).toBe(button);
   for (const [width, covered] of Object.entries(step.covered ?? {}))
@@ -305,6 +309,57 @@ describe("the columns of a table", () => {
     }
     expect(before).toBe(columns.length);
   });
+});
+
+describe("how a screen stands in its room", () => {
+  const { cases } = decisions<{
+    cases: {
+      what: string;
+      elements: ScreenElement[];
+      width: number;
+      moved?: number;
+      /** Where the user put the splitters. */
+      borders?: Record<string, number>;
+      rows: Record<string, { widths: Record<string, number>; borders?: unknown[] }>;
+      children?: Record<string, string[]>;
+      types?: Record<string, string>;
+      covering?: string[];
+    }[];
+  }>("standing.json");
+  const rounded = (number: number) => Math.round(number * 10) / 10;
+  test.each(cases)(
+    "$what",
+    ({ elements, width, moved, borders, rows, children = {}, types = {}, covering }) => {
+      const described = {
+        version: 1,
+        elements: new Map(elements.map((one) => [one.id, one])),
+        rows: new Map(),
+      };
+      const stands = standing(described, {
+        rem: width,
+        unit: 1,
+        moved,
+        ...(borders === undefined ? {} : { borders }),
+      });
+      const drawn = [...stands.rows].map(([id, { parts, sizes, borders: movable }]) => {
+        const widths = Object.fromEntries(parts.map((part) => [part.id, rounded(sizes.get(part.id) ?? 0)]));
+        const all = movable.map(({ id: name, at, ratio, min, max }) => ({
+          id: name,
+          at,
+          ratio: rounded(ratio),
+          min: rounded(min),
+          max: rounded(max),
+        }));
+        return [id, { widths, ...(all.length === 0 ? {} : { borders: all }) }];
+      });
+      expect(Object.fromEntries(drawn)).toEqual(rows);
+      for (const [id, inside] of Object.entries(children))
+        expect(stands.screen.elements.get(id), id).toMatchObject({ children: inside });
+      for (const [id, type] of Object.entries(types))
+        expect(stands.screen.elements.get(id)?.type, id).toBe(type);
+      if (covering !== undefined) expect(arranged(stands.screen).covering).toEqual(covering);
+    },
+  );
 });
 
 test("where the border to the details stands", () => {

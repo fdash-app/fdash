@@ -97,6 +97,8 @@ export const TabLuggageSchema = z.object({
   screen: CarriedScreenSchema.optional(),
   /** Of a screen that ended and waits for the user: what it left, for the one that is opened in its place. */
   typed: CarriedTextsSchema.optional(),
+  /** Where the user put the borders of its screen, by their names: what the part before one has of both, in percent. */
+  borders: z.record(z.string(), z.number().min(0).max(100)).optional(),
   /** Scroll places in the tab, by their names in it. */
   places: z.array(z.object({ id: z.string(), place: CarriedPlaceSchema })),
   jobs: z.array(CarriedJobSchema),

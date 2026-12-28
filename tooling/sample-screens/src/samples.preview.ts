@@ -3,6 +3,7 @@ import { contacts } from "../../../packages/plugin-sdk/src/screen/samples/contac
 import { duplicates } from "../../../packages/plugin-sdk/src/screen/samples/duplicates.ts";
 import { greeting } from "../../../packages/plugin-sdk/src/screen/samples/greeting.ts";
 import { hardCases } from "../../../packages/plugin-sdk/src/screen/samples/hard-cases.ts";
+import { shelf } from "../../../packages/plugin-sdk/src/screen/samples/shelf.ts";
 import { shortcuts } from "../../../packages/plugin-sdk/src/screen/samples/shortcuts.ts";
 import { SHORTCUTS } from "../../../packages/plugin-sdk/src/screen/samples/shortcuts-in-manifest.ts";
 import { library } from "./library.ts";
@@ -40,6 +41,7 @@ export const previews = {
     samples: { some: { kv: { groups: copies(12) } }, none: {} },
   },
   Greeting: { screen: greeting, samples: { empty: {}, "a name": { kv: { name: "Ada" } } } },
+  Shelf: { screen: shelf, samples: { books: {} } },
   Shortcuts: { screen: shortcuts, samples: { "their first keys": { shortcuts: SHORTCUTS } } },
   "Hard cases": { screen: hardCases, samples: { plain: {} } },
 } satisfies ScreenPreviews;

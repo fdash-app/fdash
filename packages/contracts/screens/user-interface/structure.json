@@ -133,6 +133,101 @@
           }
         ]
       }
+    },
+    {
+      "what": "in both arrangements",
+      "update": {
+        "version": 1,
+        "answers": 0,
+        "whole": true,
+        "elements": [
+          {
+            "type": "byRoom",
+            "id": "0",
+            "wide": ["a", "b"],
+            "narrow": ["c"]
+          },
+          {
+            "type": "column",
+            "id": "c",
+            "children": ["b", "a"]
+          },
+          {
+            "type": "text",
+            "id": "a",
+            "text": "a"
+          },
+          {
+            "type": "text",
+            "id": "b",
+            "text": "b"
+          },
+          {
+            "type": "screen",
+            "id": "root",
+            "children": ["0"]
+          }
+        ]
+      }
+    },
+    {
+      "what": "twice in one arrangement",
+      "update": {
+        "version": 1,
+        "answers": 0,
+        "whole": true,
+        "elements": [
+          {
+            "type": "byRoom",
+            "id": "0",
+            "wide": ["a", "c"],
+            "narrow": []
+          },
+          {
+            "type": "column",
+            "id": "c",
+            "children": ["a"]
+          },
+          {
+            "type": "text",
+            "id": "a",
+            "text": "a"
+          },
+          {
+            "type": "screen",
+            "id": "root",
+            "children": ["0"]
+          }
+        ]
+      },
+      "wrong": "The element 'a' stands in more than one place"
+    },
+    {
+      "what": "in an arrangement and beside it",
+      "update": {
+        "version": 1,
+        "answers": 0,
+        "whole": true,
+        "elements": [
+          {
+            "type": "byRoom",
+            "id": "0",
+            "wide": ["a"],
+            "narrow": []
+          },
+          {
+            "type": "text",
+            "id": "a",
+            "text": "a"
+          },
+          {
+            "type": "screen",
+            "id": "root",
+            "children": ["0", "a"]
+          }
+        ]
+      },
+      "wrong": "The element 'a' stands in more than one place"
     }
   ]
 }

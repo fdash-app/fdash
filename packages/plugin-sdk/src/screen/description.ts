@@ -7,6 +7,7 @@ import {
   type ScreenMessageType,
   type ScreenRow,
 } from "@fdash-app/contracts";
+import { Arrangements } from "./arrangements.ts";
 import {
   type AtCell,
   type Describer,
@@ -46,6 +47,10 @@ export class Description implements Describer {
   /** The ids of the banners above everything, and of their buttons. */
   readonly #banners = new Set<string>();
   #depth = 0;
+  /** Inside a `ui.byRoom`. */
+  #arrangements: Arrangements | undefined;
+  /** What is described stands in the other arrangement too, and was described for that. */
+  #isAgain = false;
   #hasFooter = false;
 
   /** `shortcuts`: what keys do that belong to no element. */
@@ -79,14 +84,28 @@ export class Description implements Describer {
   }
 
   add(element: ScreenElement): void {
-    if (this.elements.size >= SCREEN_LIMITS.elements)
+    const known = this.elements.get(element.id);
+    if (known === undefined && this.elements.size >= SCREEN_LIMITS.elements)
       throw new Error(`A screen has at most ${SCREEN_LIMITS.elements} elements; show many things in a table`);
-    const isKeyed = this.#named.has(element.id) && "value" in element;
-    this.elements.set(element.id, isKeyed ? { ...element, keyed: true } : element);
+    const isKeyed = this.#named.has(element.id) && isField(element);
+    const now = isKeyed ? { ...element, keyed: true as const } : element;
+    if (known !== undefined && JSON.stringify(known) !== JSON.stringify(now)) throw notAlike(now);
+    this.elements.set(element.id, now);
   }
 
   nameOf(keys: string | number | readonly (string | number)[]): string {
     return this.#known.nameOf(keys);
+  }
+
+  arrangements(id: string, wide: Parts, narrow: Parts) {
+    const before = this.#arrangements;
+    const inside = before ?? new Arrangements(id);
+    this.#arrangements = inside;
+    const describeIn = (side: "wide" | "narrow", parts: Parts) =>
+      inside.in({ byRoom: id, side }, () => this.children(`${id}.${side}`, parts));
+    const both = { wide: describeIn("wide", wide), narrow: describeIn("narrow", narrow) };
+    this.#arrangements = before;
+    return both;
   }
 
   children(id: string, parts: Parts, about?: string): string[] {
@@ -96,11 +115,18 @@ export class Description implements Describer {
     const ids: string[] = [];
     const place = (part: Part, name: string) => {
       if (part.type === "footer") this.#takeFooter(id);
-      const child = id === "" ? name : `${id}.${name}`;
-      if (this.elements.has(child)) throw new Error(`Two parts beside each other have the key '${part.key}'`);
-      if (part.key !== undefined && !part[isPlaced]) this.#named.add(child);
+      const isNamed = part.key !== undefined && !part[isPlaced];
+      const own = id === "" ? name : `${id}.${name}`;
+      const place = this.#arrangements?.place(part, isNamed ? part.key : undefined, own);
+      const child = place?.id ?? own;
+      const before = this.#isAgain;
+      this.#isAgain = before || place?.isAgain === true;
+      if (this.elements.has(child) && !this.#isAgain)
+        throw new Error(`Two parts beside each other have the key '${part.key}'`);
+      if (isNamed) this.#named.add(child);
       if (about !== undefined) this.#about.set(child, about);
       part[describe](child, this);
+      this.#isAgain = before;
       ids.push(child);
     };
     for (const [index, part] of parts.entries()) {
@@ -140,7 +166,7 @@ export class Description implements Describer {
     const element = this.elements.get(id);
     if (element === undefined) return undefined;
     if (element.type === "button") return this.#identity("button", element.label, id);
-    return "value" in element ? this.#identity("field", element.label, id) : element.type;
+    return isField(element) ? this.#identity("field", element.label, id) : element.type;
   }
 
   #identity(type: string, label: string, id: string, row?: string): string {
@@ -193,7 +219,19 @@ export class Description implements Describer {
   }
 }
 
+function notAlike(element: ScreenElement): Error {
+  const name = "label" in element ? element.label : "title" in element ? element.title : element.id;
+  const what = `The ${element.type} '${name}' stands in both arrangements of ui.byRoom, but not alike`;
+  return new Error(`${what}. Make it once and put it into both, or give the two another \`key\``);
+}
+
 const isPart = (part: object): part is Part => !Array.isArray(part);
 
 /** The place or the key; the colon keeps the two apart. */
 const nameOf = ({ key }: Part, index: number) => (key === undefined ? String(index) : `:${key}`);
+
+/** The user types or chooses in it. */
+const isField = (
+  element: ScreenElement,
+): element is Exclude<Extract<ScreenElement, { value: unknown }>, { type: "splitter" }> =>
+  "value" in element && element.type !== "splitter";

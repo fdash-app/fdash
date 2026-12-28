@@ -1,0 +1,1244 @@
+{
+  "about": "How a screen stands in its room: what is left out, what lies over it, and how wide the parts of a row are. All widths are units, borders percent.",
+  "cases": [
+    {
+      "what": "shares divide what the parts with units leave; the details can be moved",
+      "elements": [
+        {
+          "type": "screen",
+          "id": "root",
+          "children": ["row"]
+        },
+        {
+          "type": "row",
+          "id": "row",
+          "children": ["side", "list", "border", "details"]
+        },
+        {
+          "type": "column",
+          "id": "side",
+          "children": [],
+          "units": 8,
+          "littleRoom": "hide"
+        },
+        {
+          "type": "column",
+          "id": "list",
+          "children": ["a"],
+          "shares": 2
+        },
+        {
+          "type": "text",
+          "id": "a",
+          "text": "a"
+        },
+        {
+          "type": "details",
+          "id": "details",
+          "record": "r",
+          "title": "details",
+          "children": [],
+          "open": true
+        },
+        {
+          "type": "splitter",
+          "id": "border"
+        }
+      ],
+      "width": 68,
+      "rows": {
+        "row": {
+          "widths": {
+            "side": 8,
+            "list": 40,
+            "details": 20
+          },
+          "borders": [
+            {
+              "id": "border",
+              "at": 2,
+              "ratio": 66.7,
+              "min": 20,
+              "max": 80
+            }
+          ]
+        }
+      },
+      "covering": []
+    },
+    {
+      "what": "the user moved the border: the part before the details gives, the others stay",
+      "elements": [
+        {
+          "type": "screen",
+          "id": "root",
+          "children": ["row"]
+        },
+        {
+          "type": "row",
+          "id": "row",
+          "children": ["side", "list", "border", "details"]
+        },
+        {
+          "type": "column",
+          "id": "side",
+          "children": [],
+          "units": 8,
+          "littleRoom": "hide"
+        },
+        {
+          "type": "column",
+          "id": "list",
+          "children": ["a"],
+          "shares": 2
+        },
+        {
+          "type": "text",
+          "id": "a",
+          "text": "a"
+        },
+        {
+          "type": "details",
+          "id": "details",
+          "record": "r",
+          "title": "details",
+          "children": [],
+          "open": true
+        },
+        {
+          "type": "splitter",
+          "id": "border"
+        }
+      ],
+      "width": 68,
+      "rows": {
+        "row": {
+          "widths": {
+            "side": 8,
+            "list": 26,
+            "details": 34
+          },
+          "borders": [
+            {
+              "id": "border",
+              "at": 2,
+              "ratio": 43.3,
+              "min": 20,
+              "max": 80
+            }
+          ]
+        }
+      },
+      "borders": {
+        "border": 43.33
+      }
+    },
+    {
+      "what": "no part gets less than its least",
+      "elements": [
+        {
+          "type": "screen",
+          "id": "root",
+          "children": ["row"]
+        },
+        {
+          "type": "row",
+          "id": "row",
+          "children": ["side", "list", "border", "details"]
+        },
+        {
+          "type": "column",
+          "id": "side",
+          "children": [],
+          "units": 8,
+          "littleRoom": "hide"
+        },
+        {
+          "type": "column",
+          "id": "list",
+          "children": ["a"],
+          "shares": 2
+        },
+        {
+          "type": "text",
+          "id": "a",
+          "text": "a"
+        },
+        {
+          "type": "details",
+          "id": "details",
+          "record": "r",
+          "title": "details",
+          "children": [],
+          "open": true
+        },
+        {
+          "type": "splitter",
+          "id": "border"
+        }
+      ],
+      "width": 33,
+      "rows": {
+        "row": {
+          "widths": {
+            "side": 8,
+            "list": 13,
+            "details": 12
+          },
+          "borders": [
+            {
+              "id": "border",
+              "at": 2,
+              "ratio": 52,
+              "min": 48,
+              "max": 52
+            }
+          ]
+        }
+      }
+    },
+    {
+      "what": "what may be left out goes first",
+      "elements": [
+        {
+          "type": "screen",
+          "id": "root",
+          "children": ["row"]
+        },
+        {
+          "type": "row",
+          "id": "row",
+          "children": ["side", "list", "border", "details"]
+        },
+        {
+          "type": "column",
+          "id": "side",
+          "children": [],
+          "units": 8,
+          "littleRoom": "hide"
+        },
+        {
+          "type": "column",
+          "id": "list",
+          "children": ["a"],
+          "shares": 2
+        },
+        {
+          "type": "text",
+          "id": "a",
+          "text": "a"
+        },
+        {
+          "type": "details",
+          "id": "details",
+          "record": "r",
+          "title": "details",
+          "children": [],
+          "open": true
+        },
+        {
+          "type": "splitter",
+          "id": "border"
+        }
+      ],
+      "width": 31.5,
+      "rows": {
+        "row": {
+          "widths": {
+            "list": 19.5,
+            "details": 12
+          },
+          "borders": [
+            {
+              "id": "border",
+              "at": 1,
+              "ratio": 61.9,
+              "min": 38.1,
+              "max": 61.9
+            }
+          ]
+        }
+      },
+      "children": {
+        "row": ["list", "details"]
+      }
+    },
+    {
+      "what": "then the details, which lie over the screen while they are open",
+      "elements": [
+        {
+          "type": "screen",
+          "id": "root",
+          "children": ["row"]
+        },
+        {
+          "type": "row",
+          "id": "row",
+          "children": ["side", "list", "details"]
+        },
+        {
+          "type": "column",
+          "id": "side",
+          "children": [],
+          "units": 8,
+          "littleRoom": "hide"
+        },
+        {
+          "type": "column",
+          "id": "list",
+          "children": ["a"],
+          "shares": 2
+        },
+        {
+          "type": "text",
+          "id": "a",
+          "text": "a"
+        },
+        {
+          "type": "details",
+          "id": "details",
+          "record": "r",
+          "title": "details",
+          "children": [],
+          "open": true
+        }
+      ],
+      "width": 23.5,
+      "rows": {
+        "row": {
+          "widths": {
+            "list": 23.5
+          }
+        }
+      },
+      "children": {
+        "root": ["row", "details"],
+        "row": ["list"]
+      },
+      "covering": ["details"]
+    },
+    {
+      "what": "and are left out while they are not",
+      "elements": [
+        {
+          "type": "screen",
+          "id": "root",
+          "children": ["row"]
+        },
+        {
+          "type": "row",
+          "id": "row",
+          "children": ["side", "list", "details"]
+        },
+        {
+          "type": "column",
+          "id": "side",
+          "children": [],
+          "units": 8,
+          "littleRoom": "hide"
+        },
+        {
+          "type": "column",
+          "id": "list",
+          "children": ["a"],
+          "shares": 2
+        },
+        {
+          "type": "text",
+          "id": "a",
+          "text": "a"
+        },
+        {
+          "type": "details",
+          "id": "details",
+          "record": "r",
+          "title": "details",
+          "children": []
+        }
+      ],
+      "width": 23.5,
+      "rows": {
+        "row": {
+          "widths": {
+            "list": 23.5
+          }
+        }
+      },
+      "children": {
+        "root": ["row"]
+      },
+      "covering": []
+    },
+    {
+      "what": "beside the list they show whether they are open or not",
+      "elements": [
+        {
+          "type": "screen",
+          "id": "root",
+          "children": ["row"]
+        },
+        {
+          "type": "row",
+          "id": "row",
+          "children": ["side", "list", "border", "details"]
+        },
+        {
+          "type": "column",
+          "id": "side",
+          "children": [],
+          "units": 8,
+          "littleRoom": "hide"
+        },
+        {
+          "type": "column",
+          "id": "list",
+          "children": ["a"],
+          "shares": 2
+        },
+        {
+          "type": "text",
+          "id": "a",
+          "text": "a"
+        },
+        {
+          "type": "details",
+          "id": "details",
+          "record": "r",
+          "title": "details",
+          "children": []
+        },
+        {
+          "type": "splitter",
+          "id": "border"
+        }
+      ],
+      "width": 24,
+      "rows": {
+        "row": {
+          "widths": {
+            "list": 12,
+            "details": 12
+          },
+          "borders": [
+            {
+              "id": "border",
+              "at": 1,
+              "ratio": 50,
+              "min": 50,
+              "max": 50
+            }
+          ]
+        }
+      }
+    },
+    {
+      "what": "others stand below each other",
+      "elements": [
+        {
+          "type": "screen",
+          "id": "root",
+          "children": ["row"]
+        },
+        {
+          "type": "row",
+          "id": "row",
+          "children": ["one", "two"]
+        },
+        {
+          "type": "column",
+          "id": "one",
+          "children": [],
+          "shares": 3
+        },
+        {
+          "type": "column",
+          "id": "two",
+          "children": []
+        }
+      ],
+      "width": 23.5,
+      "rows": {},
+      "children": {
+        "row": ["one", "two"]
+      },
+      "types": {
+        "row": "column"
+      }
+    },
+    {
+      "what": "24 units are enough for two",
+      "elements": [
+        {
+          "type": "screen",
+          "id": "root",
+          "children": ["row"]
+        },
+        {
+          "type": "row",
+          "id": "row",
+          "children": ["one", "two"]
+        },
+        {
+          "type": "column",
+          "id": "one",
+          "children": [],
+          "shares": 3
+        },
+        {
+          "type": "column",
+          "id": "two",
+          "children": []
+        }
+      ],
+      "width": 24,
+      "rows": {
+        "row": {
+          "widths": {
+            "one": 12,
+            "two": 12
+          }
+        }
+      },
+      "types": {
+        "row": "row"
+      }
+    },
+    {
+      "what": "in more room by their shares",
+      "elements": [
+        {
+          "type": "screen",
+          "id": "root",
+          "children": ["row"]
+        },
+        {
+          "type": "row",
+          "id": "row",
+          "children": ["one", "two"]
+        },
+        {
+          "type": "column",
+          "id": "one",
+          "children": [],
+          "shares": 3
+        },
+        {
+          "type": "column",
+          "id": "two",
+          "children": []
+        }
+      ],
+      "width": 60,
+      "rows": {
+        "row": {
+          "widths": {
+            "one": 45,
+            "two": 15
+          }
+        }
+      }
+    },
+    {
+      "what": "a spacer takes a share and has no least",
+      "elements": [
+        {
+          "type": "screen",
+          "id": "root",
+          "children": ["row"]
+        },
+        {
+          "type": "row",
+          "id": "row",
+          "children": ["one", "gap", "two"]
+        },
+        {
+          "type": "column",
+          "id": "one",
+          "children": [],
+          "units": 12
+        },
+        {
+          "type": "spacer",
+          "id": "gap"
+        },
+        {
+          "type": "column",
+          "id": "two",
+          "children": [],
+          "units": 12
+        }
+      ],
+      "width": 30,
+      "rows": {
+        "row": {
+          "widths": {
+            "one": 12,
+            "gap": 6,
+            "two": 12
+          }
+        }
+      }
+    },
+    {
+      "what": "and goes where the others stand below each other",
+      "elements": [
+        {
+          "type": "screen",
+          "id": "root",
+          "children": ["row"]
+        },
+        {
+          "type": "row",
+          "id": "row",
+          "children": ["one", "gap", "two"]
+        },
+        {
+          "type": "column",
+          "id": "one",
+          "children": []
+        },
+        {
+          "type": "spacer",
+          "id": "gap"
+        },
+        {
+          "type": "column",
+          "id": "two",
+          "children": []
+        }
+      ],
+      "width": 20,
+      "rows": {},
+      "children": {
+        "row": ["one", "two"]
+      }
+    },
+    {
+      "what": "the wide arrangement stands in the place of a byRoom",
+      "elements": [
+        {
+          "type": "screen",
+          "id": "root",
+          "children": ["both", "after"]
+        },
+        {
+          "type": "byRoom",
+          "id": "both",
+          "wide": ["a", "b"],
+          "narrow": ["b"]
+        },
+        {
+          "type": "text",
+          "id": "a",
+          "text": "a"
+        },
+        {
+          "type": "text",
+          "id": "b",
+          "text": "b"
+        },
+        {
+          "type": "text",
+          "id": "after",
+          "text": "after"
+        }
+      ],
+      "width": 24,
+      "rows": {},
+      "children": {
+        "root": ["a", "b", "after"]
+      }
+    },
+    {
+      "what": "the narrow one under 24 units",
+      "elements": [
+        {
+          "type": "screen",
+          "id": "root",
+          "children": ["both", "after"]
+        },
+        {
+          "type": "byRoom",
+          "id": "both",
+          "wide": ["a", "b"],
+          "narrow": ["b"]
+        },
+        {
+          "type": "text",
+          "id": "a",
+          "text": "a"
+        },
+        {
+          "type": "text",
+          "id": "b",
+          "text": "b"
+        },
+        {
+          "type": "text",
+          "id": "after",
+          "text": "after"
+        }
+      ],
+      "width": 23.5,
+      "rows": {},
+      "children": {
+        "root": ["b", "after"]
+      }
+    },
+    {
+      "what": "what counts is the room of its place, not of the tab",
+      "elements": [
+        {
+          "type": "screen",
+          "id": "root",
+          "children": ["row"]
+        },
+        {
+          "type": "row",
+          "id": "row",
+          "children": ["one", "two"]
+        },
+        {
+          "type": "column",
+          "id": "one",
+          "children": ["both"],
+          "units": 20
+        },
+        {
+          "type": "column",
+          "id": "two",
+          "children": []
+        },
+        {
+          "type": "byRoom",
+          "id": "both",
+          "wide": ["a"],
+          "narrow": ["b"]
+        },
+        {
+          "type": "text",
+          "id": "a",
+          "text": "a"
+        },
+        {
+          "type": "text",
+          "id": "b",
+          "text": "b"
+        }
+      ],
+      "width": 60,
+      "rows": {
+        "row": {
+          "widths": {
+            "one": 20,
+            "two": 40
+          }
+        }
+      },
+      "children": {
+        "one": ["b"]
+      }
+    },
+    {
+      "what": "a dialog has little room in any tab",
+      "elements": [
+        {
+          "type": "screen",
+          "id": "root",
+          "children": ["dialog"]
+        },
+        {
+          "type": "dialog",
+          "id": "dialog",
+          "title": "Sure?",
+          "children": ["both"]
+        },
+        {
+          "type": "byRoom",
+          "id": "both",
+          "wide": ["a"],
+          "narrow": ["b"]
+        },
+        {
+          "type": "text",
+          "id": "a",
+          "text": "a"
+        },
+        {
+          "type": "text",
+          "id": "b",
+          "text": "b"
+        }
+      ],
+      "width": 90,
+      "rows": {},
+      "children": {
+        "dialog": ["b"]
+      }
+    },
+    {
+      "what": "details in no row lie over the screen",
+      "elements": [
+        {
+          "type": "screen",
+          "id": "root",
+          "children": ["a", "details"]
+        },
+        {
+          "type": "text",
+          "id": "a",
+          "text": "a"
+        },
+        {
+          "type": "details",
+          "id": "details",
+          "record": "r",
+          "title": "details",
+          "children": [],
+          "open": true
+        }
+      ],
+      "width": 90,
+      "rows": {},
+      "children": {
+        "root": ["a", "details"]
+      },
+      "covering": ["details"]
+    },
+    {
+      "what": "without a splitter a border is fixed",
+      "elements": [
+        {
+          "type": "screen",
+          "id": "root",
+          "children": ["row"]
+        },
+        {
+          "type": "row",
+          "id": "row",
+          "children": ["a", "b"]
+        },
+        {
+          "type": "column",
+          "id": "a",
+          "children": []
+        },
+        {
+          "type": "column",
+          "id": "b",
+          "children": [],
+          "shares": 3
+        }
+      ],
+      "width": 80,
+      "rows": {
+        "row": {
+          "widths": {
+            "a": 20,
+            "b": 60
+          }
+        }
+      }
+    },
+    {
+      "what": "a moved border divides what the two parts beside it had; the third keeps its width",
+      "elements": [
+        {
+          "type": "screen",
+          "id": "root",
+          "children": ["row"]
+        },
+        {
+          "type": "row",
+          "id": "row",
+          "children": ["a", "s", "b", "c"]
+        },
+        {
+          "type": "column",
+          "id": "a",
+          "children": []
+        },
+        {
+          "type": "splitter",
+          "id": "s"
+        },
+        {
+          "type": "column",
+          "id": "b",
+          "children": []
+        },
+        {
+          "type": "column",
+          "id": "c",
+          "children": [],
+          "shares": 2
+        }
+      ],
+      "width": 80,
+      "borders": {
+        "s": 75
+      },
+      "rows": {
+        "row": {
+          "widths": {
+            "a": 28,
+            "b": 12,
+            "c": 40
+          },
+          "borders": [
+            {
+              "id": "s",
+              "at": 1,
+              "ratio": 70,
+              "min": 30,
+              "max": 70
+            }
+          ]
+        }
+      }
+    },
+    {
+      "what": "a splitter with a value counts in place of the sizes of the parts beside it",
+      "elements": [
+        { "type": "screen", "id": "root", "children": ["row"] },
+        { "type": "row", "id": "row", "children": ["a", "s", "b"] },
+        { "type": "column", "id": "a", "children": [], "shares": 3 },
+        { "type": "splitter", "id": "s", "value": 25 },
+        { "type": "column", "id": "b", "children": [] }
+      ],
+      "width": 80,
+      "rows": {
+        "row": {
+          "widths": { "a": 20, "b": 60 },
+          "borders": [{ "id": "s", "at": 1, "ratio": 25, "min": 15, "max": 85 }]
+        }
+      }
+    },
+    {
+      "what": "two borders at one part",
+      "elements": [
+        {
+          "type": "screen",
+          "id": "root",
+          "children": ["row"]
+        },
+        {
+          "type": "row",
+          "id": "row",
+          "children": ["a", "s", "b", "t", "c"]
+        },
+        {
+          "type": "column",
+          "id": "a",
+          "children": []
+        },
+        {
+          "type": "splitter",
+          "id": "s"
+        },
+        {
+          "type": "column",
+          "id": "b",
+          "children": []
+        },
+        {
+          "type": "splitter",
+          "id": "t"
+        },
+        {
+          "type": "column",
+          "id": "c",
+          "children": []
+        }
+      ],
+      "width": 100,
+      "borders": {
+        "s": 50,
+        "t": 40
+      },
+      "rows": {
+        "row": {
+          "widths": {
+            "a": 28.6,
+            "b": 28.6,
+            "c": 42.9
+          },
+          "borders": [
+            {
+              "id": "s",
+              "at": 1,
+              "ratio": 50,
+              "min": 21,
+              "max": 79
+            },
+            {
+              "id": "t",
+              "at": 2,
+              "ratio": 40,
+              "min": 16.8,
+              "max": 83.2
+            }
+          ]
+        }
+      }
+    },
+    {
+      "what": "a part with units is moved in shares and keeps its least",
+      "elements": [
+        {
+          "type": "screen",
+          "id": "root",
+          "children": ["row"]
+        },
+        {
+          "type": "row",
+          "id": "row",
+          "children": ["a", "s", "b"]
+        },
+        {
+          "type": "column",
+          "id": "a",
+          "children": [],
+          "units": 20,
+          "atLeast": 8
+        },
+        {
+          "type": "splitter",
+          "id": "s"
+        },
+        {
+          "type": "column",
+          "id": "b",
+          "children": []
+        }
+      ],
+      "width": 80,
+      "borders": {
+        "s": 3
+      },
+      "rows": {
+        "row": {
+          "widths": {
+            "a": 8,
+            "b": 72
+          },
+          "borders": [
+            {
+              "id": "s",
+              "at": 1,
+              "ratio": 10,
+              "min": 10,
+              "max": 85
+            }
+          ]
+        }
+      }
+    },
+    {
+      "what": "the place of a border holds in another width",
+      "elements": [
+        {
+          "type": "screen",
+          "id": "root",
+          "children": ["row"]
+        },
+        {
+          "type": "row",
+          "id": "row",
+          "children": ["a", "s", "b"]
+        },
+        {
+          "type": "column",
+          "id": "a",
+          "children": [],
+          "units": 20
+        },
+        {
+          "type": "splitter",
+          "id": "s"
+        },
+        {
+          "type": "column",
+          "id": "b",
+          "children": []
+        }
+      ],
+      "width": 40,
+      "borders": {
+        "s": 50
+      },
+      "rows": {
+        "row": {
+          "widths": {
+            "a": 20,
+            "b": 20
+          },
+          "borders": [
+            {
+              "id": "s",
+              "at": 1,
+              "ratio": 50,
+              "min": 30,
+              "max": 70
+            }
+          ]
+        }
+      }
+    },
+    {
+      "what": "a splitter without one of its parts is not there, and what is kept for it moves nothing",
+      "elements": [
+        {
+          "type": "screen",
+          "id": "root",
+          "children": ["row"]
+        },
+        {
+          "type": "row",
+          "id": "row",
+          "children": ["a", "s", "t", "c"]
+        },
+        {
+          "type": "column",
+          "id": "a",
+          "children": []
+        },
+        {
+          "type": "splitter",
+          "id": "s"
+        },
+        {
+          "type": "splitter",
+          "id": "t"
+        },
+        {
+          "type": "column",
+          "id": "c",
+          "children": []
+        }
+      ],
+      "width": 80,
+      "borders": {
+        "s": 80,
+        "t": 80
+      },
+      "rows": {
+        "row": {
+          "widths": {
+            "a": 40,
+            "c": 40
+          }
+        }
+      }
+    },
+    {
+      "what": "below each other the splitter is not there",
+      "elements": [
+        {
+          "type": "screen",
+          "id": "root",
+          "children": ["row"]
+        },
+        {
+          "type": "row",
+          "id": "row",
+          "children": ["a", "s", "b"]
+        },
+        {
+          "type": "column",
+          "id": "a",
+          "children": []
+        },
+        {
+          "type": "splitter",
+          "id": "s"
+        },
+        {
+          "type": "column",
+          "id": "b",
+          "children": []
+        }
+      ],
+      "width": 20,
+      "borders": {
+        "s": 80
+      },
+      "rows": {},
+      "children": {
+        "row": ["a", "b"]
+      },
+      "types": {
+        "row": "column"
+      }
+    },
+    {
+      "what": "an arrangement goes by the room that the user gave its part",
+      "elements": [
+        {
+          "type": "screen",
+          "id": "root",
+          "children": ["row"]
+        },
+        {
+          "type": "row",
+          "id": "row",
+          "children": ["a", "s", "b"]
+        },
+        {
+          "type": "column",
+          "id": "a",
+          "children": ["r"]
+        },
+        {
+          "type": "byRoom",
+          "id": "r",
+          "wide": ["w"],
+          "narrow": ["n"]
+        },
+        {
+          "type": "text",
+          "id": "w",
+          "text": "w"
+        },
+        {
+          "type": "text",
+          "id": "n",
+          "text": "n"
+        },
+        {
+          "type": "splitter",
+          "id": "s"
+        },
+        {
+          "type": "column",
+          "id": "b",
+          "children": []
+        }
+      ],
+      "width": 60,
+      "borders": {
+        "s": 30
+      },
+      "rows": {
+        "row": {
+          "widths": {
+            "a": 18,
+            "b": 42
+          },
+          "borders": [
+            {
+              "id": "s",
+              "at": 1,
+              "ratio": 30,
+              "min": 20,
+              "max": 80
+            }
+          ]
+        }
+      },
+      "children": {
+        "a": ["n"]
+      }
+    }
+  ]
+}

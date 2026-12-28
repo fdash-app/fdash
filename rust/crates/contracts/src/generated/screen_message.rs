@@ -3,7 +3,7 @@
 
 use crate::schema::{Bound, Field, LengthCheck, Literal, NumberCheck, OtherFields, Pattern, Schema, TaggedOption, TextCheck};
 use fdash_json::{Json, WireText};
-use super::{common, frame_protocol, screen_elements};
+use super::{common, frame_protocol, screen_element_id};
 
 /// `ScreenFileSchema`.
 #[derive(Debug, Clone, PartialEq)]
@@ -88,7 +88,7 @@ pub static SCREEN_MESSAGE_SCHEMA: Schema = Schema::Tagged { tag: "type", options
 #[derive(Debug, Clone, PartialEq)]
 pub struct ScreenMessageChange {
     pub n: u64,
-    pub id: screen_elements::ScreenElementId,
+    pub id: screen_element_id::ScreenElementId,
     pub seen: u64,
     pub value: ScreenMessageChangeValue,
 }
@@ -103,7 +103,7 @@ wire_object!(ScreenMessageChange = SCREEN_MESSAGE_CHANGE_SCHEMA, ["type" = Liter
 pub static SCREEN_MESSAGE_CHANGE_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
     Field { name: "type", required: true, schema: &Schema::Values(&[Literal::Text("change")]) },
     Field { name: "n", required: true, schema: &Schema::Number { whole: true, checks: &[NumberCheck { bound: Bound::Min, limit: 0.0, inclusive: false }] } },
-    Field { name: "id", required: true, schema: &screen_elements::SCREEN_ELEMENT_ID_SCHEMA },
+    Field { name: "id", required: true, schema: &screen_element_id::SCREEN_ELEMENT_ID_SCHEMA },
     Field { name: "seen", required: true, schema: &Schema::Number { whole: true, checks: &[NumberCheck { bound: Bound::Min, limit: 0.0, inclusive: true }] } },
     Field { name: "value", required: true, schema: &SCREEN_MESSAGE_CHANGE_VALUE_SCHEMA },
 ] };
@@ -112,19 +112,21 @@ pub static SCREEN_MESSAGE_CHANGE_SCHEMA: Schema = Schema::Object { others: Other
 pub enum ScreenMessageChangeValue {
     Text(WireText),
     Bool(bool),
+    Number(f64),
 }
 
-wire_union!(ScreenMessageChangeValue = SCREEN_MESSAGE_CHANGE_VALUE_SCHEMA, [Text, Bool]);
+wire_union!(ScreenMessageChangeValue = SCREEN_MESSAGE_CHANGE_VALUE_SCHEMA, [Text, Bool, Number]);
 
 pub static SCREEN_MESSAGE_CHANGE_VALUE_SCHEMA: Schema = Schema::Union(&[
     &Schema::Text { format: None, checks: &[TextCheck::Length(LengthCheck { bound: Bound::Max, limit: 20_000, message: None })] },
     &Schema::Bool,
+    &Schema::Number { whole: false, checks: &[NumberCheck { bound: Bound::Min, limit: 1.0, inclusive: true }, NumberCheck { bound: Bound::Max, limit: 99.0, inclusive: true }] },
 ]);
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct ScreenMessageSubmit {
     pub n: u64,
-    pub id: screen_elements::ScreenElementId,
+    pub id: screen_element_id::ScreenElementId,
     pub seen: u64,
 }
 
@@ -137,14 +139,14 @@ wire_object!(ScreenMessageSubmit = SCREEN_MESSAGE_SUBMIT_SCHEMA, ["type" = Liter
 pub static SCREEN_MESSAGE_SUBMIT_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
     Field { name: "type", required: true, schema: &Schema::Values(&[Literal::Text("submit")]) },
     Field { name: "n", required: true, schema: &Schema::Number { whole: true, checks: &[NumberCheck { bound: Bound::Min, limit: 0.0, inclusive: false }] } },
-    Field { name: "id", required: true, schema: &screen_elements::SCREEN_ELEMENT_ID_SCHEMA },
+    Field { name: "id", required: true, schema: &screen_element_id::SCREEN_ELEMENT_ID_SCHEMA },
     Field { name: "seen", required: true, schema: &Schema::Number { whole: true, checks: &[NumberCheck { bound: Bound::Min, limit: 0.0, inclusive: true }] } },
 ] };
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct ScreenMessagePress {
     pub n: u64,
-    pub id: screen_elements::ScreenElementId,
+    pub id: screen_element_id::ScreenElementId,
     pub seen: u64,
     pub row: Option<WireText>,
     pub action: Option<WireText>,
@@ -161,7 +163,7 @@ wire_object!(ScreenMessagePress = SCREEN_MESSAGE_PRESS_SCHEMA, ["type" = Literal
 pub static SCREEN_MESSAGE_PRESS_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
     Field { name: "type", required: true, schema: &Schema::Values(&[Literal::Text("press")]) },
     Field { name: "n", required: true, schema: &Schema::Number { whole: true, checks: &[NumberCheck { bound: Bound::Min, limit: 0.0, inclusive: false }] } },
-    Field { name: "id", required: true, schema: &screen_elements::SCREEN_ELEMENT_ID_SCHEMA },
+    Field { name: "id", required: true, schema: &screen_element_id::SCREEN_ELEMENT_ID_SCHEMA },
     Field { name: "seen", required: true, schema: &Schema::Number { whole: true, checks: &[NumberCheck { bound: Bound::Min, limit: 0.0, inclusive: true }] } },
     Field { name: "row", required: false, schema: &Schema::Text { format: None, checks: &[TextCheck::Length(LengthCheck { bound: Bound::Max, limit: 8_000, message: None })] } },
     Field { name: "action", required: false, schema: &Schema::Text { format: None, checks: &[TextCheck::Length(LengthCheck { bound: Bound::Max, limit: 8_000, message: None })] } },
@@ -170,7 +172,7 @@ pub static SCREEN_MESSAGE_PRESS_SCHEMA: Schema = Schema::Object { others: OtherF
 #[derive(Debug, Clone, PartialEq)]
 pub struct ScreenMessageShortcut {
     pub n: u64,
-    pub id: screen_elements::ScreenElementId,
+    pub id: screen_element_id::ScreenElementId,
     pub seen: u64,
     pub name: String,
 }
@@ -185,7 +187,7 @@ wire_object!(ScreenMessageShortcut = SCREEN_MESSAGE_SHORTCUT_SCHEMA, ["type" = L
 pub static SCREEN_MESSAGE_SHORTCUT_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
     Field { name: "type", required: true, schema: &Schema::Values(&[Literal::Text("shortcut")]) },
     Field { name: "n", required: true, schema: &Schema::Number { whole: true, checks: &[NumberCheck { bound: Bound::Min, limit: 0.0, inclusive: false }] } },
-    Field { name: "id", required: true, schema: &screen_elements::SCREEN_ELEMENT_ID_SCHEMA },
+    Field { name: "id", required: true, schema: &screen_element_id::SCREEN_ELEMENT_ID_SCHEMA },
     Field { name: "seen", required: true, schema: &Schema::Number { whole: true, checks: &[NumberCheck { bound: Bound::Min, limit: 0.0, inclusive: true }] } },
     Field { name: "name", required: true, schema: &Schema::Text { format: None, checks: &[TextCheck::Pattern { pattern: &PATTERN_1, message: None }] } },
 ] };
@@ -193,7 +195,7 @@ pub static SCREEN_MESSAGE_SHORTCUT_SCHEMA: Schema = Schema::Object { others: Oth
 #[derive(Debug, Clone, PartialEq)]
 pub struct ScreenMessageDismiss {
     pub n: u64,
-    pub id: screen_elements::ScreenElementId,
+    pub id: screen_element_id::ScreenElementId,
     pub seen: u64,
 }
 
@@ -206,14 +208,14 @@ wire_object!(ScreenMessageDismiss = SCREEN_MESSAGE_DISMISS_SCHEMA, ["type" = Lit
 pub static SCREEN_MESSAGE_DISMISS_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
     Field { name: "type", required: true, schema: &Schema::Values(&[Literal::Text("dismiss")]) },
     Field { name: "n", required: true, schema: &Schema::Number { whole: true, checks: &[NumberCheck { bound: Bound::Min, limit: 0.0, inclusive: false }] } },
-    Field { name: "id", required: true, schema: &screen_elements::SCREEN_ELEMENT_ID_SCHEMA },
+    Field { name: "id", required: true, schema: &screen_element_id::SCREEN_ELEMENT_ID_SCHEMA },
     Field { name: "seen", required: true, schema: &Schema::Number { whole: true, checks: &[NumberCheck { bound: Bound::Min, limit: 0.0, inclusive: true }] } },
 ] };
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct ScreenMessageRows {
     pub n: u64,
-    pub id: screen_elements::ScreenElementId,
+    pub id: screen_element_id::ScreenElementId,
     pub from: u64,
     pub count: u64,
 }
@@ -228,7 +230,7 @@ wire_object!(ScreenMessageRows = SCREEN_MESSAGE_ROWS_SCHEMA, ["type" = Literal::
 pub static SCREEN_MESSAGE_ROWS_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
     Field { name: "type", required: true, schema: &Schema::Values(&[Literal::Text("rows")]) },
     Field { name: "n", required: true, schema: &Schema::Number { whole: true, checks: &[NumberCheck { bound: Bound::Min, limit: 0.0, inclusive: false }] } },
-    Field { name: "id", required: true, schema: &screen_elements::SCREEN_ELEMENT_ID_SCHEMA },
+    Field { name: "id", required: true, schema: &screen_element_id::SCREEN_ELEMENT_ID_SCHEMA },
     Field { name: "from", required: true, schema: &Schema::Number { whole: true, checks: &[NumberCheck { bound: Bound::Min, limit: 0.0, inclusive: true }] } },
     Field { name: "count", required: true, schema: &Schema::Number { whole: true, checks: &[NumberCheck { bound: Bound::Min, limit: 0.0, inclusive: true }, NumberCheck { bound: Bound::Max, limit: 400.0, inclusive: true }] } },
 ] };
@@ -236,7 +238,7 @@ pub static SCREEN_MESSAGE_ROWS_SCHEMA: Schema = Schema::Object { others: OtherFi
 #[derive(Debug, Clone, PartialEq)]
 pub struct ScreenMessageSelect {
     pub n: u64,
-    pub id: screen_elements::ScreenElementId,
+    pub id: screen_element_id::ScreenElementId,
     pub seen: u64,
     pub row: Option<WireText>,
     pub to: Option<WireText>,
@@ -257,7 +259,7 @@ wire_object!(ScreenMessageSelect = SCREEN_MESSAGE_SELECT_SCHEMA, ["type" = Liter
 pub static SCREEN_MESSAGE_SELECT_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
     Field { name: "type", required: true, schema: &Schema::Values(&[Literal::Text("select")]) },
     Field { name: "n", required: true, schema: &Schema::Number { whole: true, checks: &[NumberCheck { bound: Bound::Min, limit: 0.0, inclusive: false }] } },
-    Field { name: "id", required: true, schema: &screen_elements::SCREEN_ELEMENT_ID_SCHEMA },
+    Field { name: "id", required: true, schema: &screen_element_id::SCREEN_ELEMENT_ID_SCHEMA },
     Field { name: "seen", required: true, schema: &Schema::Number { whole: true, checks: &[NumberCheck { bound: Bound::Min, limit: 0.0, inclusive: true }] } },
     Field { name: "row", required: false, schema: &Schema::Text { format: None, checks: &[TextCheck::Length(LengthCheck { bound: Bound::Max, limit: 8_000, message: None })] } },
     Field { name: "to", required: false, schema: &Schema::Text { format: None, checks: &[TextCheck::Length(LengthCheck { bound: Bound::Max, limit: 8_000, message: None })] } },
@@ -268,7 +270,7 @@ pub static SCREEN_MESSAGE_SELECT_SCHEMA: Schema = Schema::Object { others: Other
 #[derive(Debug, Clone, PartialEq)]
 pub struct ScreenMessageCollapse {
     pub n: u64,
-    pub id: screen_elements::ScreenElementId,
+    pub id: screen_element_id::ScreenElementId,
     pub seen: u64,
     pub row: WireText,
     pub collapsed: bool,
@@ -285,7 +287,7 @@ wire_object!(ScreenMessageCollapse = SCREEN_MESSAGE_COLLAPSE_SCHEMA, ["type" = L
 pub static SCREEN_MESSAGE_COLLAPSE_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
     Field { name: "type", required: true, schema: &Schema::Values(&[Literal::Text("collapse")]) },
     Field { name: "n", required: true, schema: &Schema::Number { whole: true, checks: &[NumberCheck { bound: Bound::Min, limit: 0.0, inclusive: false }] } },
-    Field { name: "id", required: true, schema: &screen_elements::SCREEN_ELEMENT_ID_SCHEMA },
+    Field { name: "id", required: true, schema: &screen_element_id::SCREEN_ELEMENT_ID_SCHEMA },
     Field { name: "seen", required: true, schema: &Schema::Number { whole: true, checks: &[NumberCheck { bound: Bound::Min, limit: 0.0, inclusive: true }] } },
     Field { name: "row", required: true, schema: &Schema::Text { format: None, checks: &[TextCheck::Length(LengthCheck { bound: Bound::Max, limit: 8_000, message: None })] } },
     Field { name: "collapsed", required: true, schema: &Schema::Bool },
@@ -294,7 +296,7 @@ pub static SCREEN_MESSAGE_COLLAPSE_SCHEMA: Schema = Schema::Object { others: Oth
 #[derive(Debug, Clone, PartialEq)]
 pub struct ScreenMessageOpen {
     pub n: u64,
-    pub id: screen_elements::ScreenElementId,
+    pub id: screen_element_id::ScreenElementId,
     pub seen: u64,
     pub row: WireText,
 }
@@ -309,7 +311,7 @@ wire_object!(ScreenMessageOpen = SCREEN_MESSAGE_OPEN_SCHEMA, ["type" = Literal::
 pub static SCREEN_MESSAGE_OPEN_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
     Field { name: "type", required: true, schema: &Schema::Values(&[Literal::Text("open")]) },
     Field { name: "n", required: true, schema: &Schema::Number { whole: true, checks: &[NumberCheck { bound: Bound::Min, limit: 0.0, inclusive: false }] } },
-    Field { name: "id", required: true, schema: &screen_elements::SCREEN_ELEMENT_ID_SCHEMA },
+    Field { name: "id", required: true, schema: &screen_element_id::SCREEN_ELEMENT_ID_SCHEMA },
     Field { name: "seen", required: true, schema: &Schema::Number { whole: true, checks: &[NumberCheck { bound: Bound::Min, limit: 0.0, inclusive: true }] } },
     Field { name: "row", required: true, schema: &Schema::Text { format: None, checks: &[TextCheck::Length(LengthCheck { bound: Bound::Max, limit: 8_000, message: None })] } },
 ] };
@@ -317,7 +319,7 @@ pub static SCREEN_MESSAGE_OPEN_SCHEMA: Schema = Schema::Object { others: OtherFi
 #[derive(Debug, Clone, PartialEq)]
 pub struct ScreenMessageCursor {
     pub n: u64,
-    pub id: screen_elements::ScreenElementId,
+    pub id: screen_element_id::ScreenElementId,
     pub seen: u64,
     pub row: WireText,
 }
@@ -332,7 +334,7 @@ wire_object!(ScreenMessageCursor = SCREEN_MESSAGE_CURSOR_SCHEMA, ["type" = Liter
 pub static SCREEN_MESSAGE_CURSOR_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
     Field { name: "type", required: true, schema: &Schema::Values(&[Literal::Text("cursor")]) },
     Field { name: "n", required: true, schema: &Schema::Number { whole: true, checks: &[NumberCheck { bound: Bound::Min, limit: 0.0, inclusive: false }] } },
-    Field { name: "id", required: true, schema: &screen_elements::SCREEN_ELEMENT_ID_SCHEMA },
+    Field { name: "id", required: true, schema: &screen_element_id::SCREEN_ELEMENT_ID_SCHEMA },
     Field { name: "seen", required: true, schema: &Schema::Number { whole: true, checks: &[NumberCheck { bound: Bound::Min, limit: 0.0, inclusive: true }] } },
     Field { name: "row", required: true, schema: &Schema::Text { format: None, checks: &[TextCheck::Length(LengthCheck { bound: Bound::Max, limit: 8_000, message: None })] } },
 ] };
@@ -340,7 +342,7 @@ pub static SCREEN_MESSAGE_CURSOR_SCHEMA: Schema = Schema::Object { others: Other
 #[derive(Debug, Clone, PartialEq)]
 pub struct ScreenMessageSort {
     pub n: u64,
-    pub id: screen_elements::ScreenElementId,
+    pub id: screen_element_id::ScreenElementId,
     pub seen: u64,
     pub column: WireText,
     pub descending: bool,
@@ -357,7 +359,7 @@ wire_object!(ScreenMessageSort = SCREEN_MESSAGE_SORT_SCHEMA, ["type" = Literal::
 pub static SCREEN_MESSAGE_SORT_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
     Field { name: "type", required: true, schema: &Schema::Values(&[Literal::Text("sort")]) },
     Field { name: "n", required: true, schema: &Schema::Number { whole: true, checks: &[NumberCheck { bound: Bound::Min, limit: 0.0, inclusive: false }] } },
-    Field { name: "id", required: true, schema: &screen_elements::SCREEN_ELEMENT_ID_SCHEMA },
+    Field { name: "id", required: true, schema: &screen_element_id::SCREEN_ELEMENT_ID_SCHEMA },
     Field { name: "seen", required: true, schema: &Schema::Number { whole: true, checks: &[NumberCheck { bound: Bound::Min, limit: 0.0, inclusive: true }] } },
     Field { name: "column", required: true, schema: &Schema::Text { format: None, checks: &[TextCheck::Length(LengthCheck { bound: Bound::Max, limit: 8_000, message: None })] } },
     Field { name: "descending", required: true, schema: &Schema::Bool },
@@ -366,7 +368,7 @@ pub static SCREEN_MESSAGE_SORT_SCHEMA: Schema = Schema::Object { others: OtherFi
 #[derive(Debug, Clone, PartialEq)]
 pub struct ScreenMessageEdit {
     pub n: u64,
-    pub id: screen_elements::ScreenElementId,
+    pub id: screen_element_id::ScreenElementId,
     pub seen: u64,
     pub row: WireText,
     pub column: WireText,
@@ -385,7 +387,7 @@ wire_object!(ScreenMessageEdit = SCREEN_MESSAGE_EDIT_SCHEMA, ["type" = Literal::
 pub static SCREEN_MESSAGE_EDIT_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
     Field { name: "type", required: true, schema: &Schema::Values(&[Literal::Text("edit")]) },
     Field { name: "n", required: true, schema: &Schema::Number { whole: true, checks: &[NumberCheck { bound: Bound::Min, limit: 0.0, inclusive: false }] } },
-    Field { name: "id", required: true, schema: &screen_elements::SCREEN_ELEMENT_ID_SCHEMA },
+    Field { name: "id", required: true, schema: &screen_element_id::SCREEN_ELEMENT_ID_SCHEMA },
     Field { name: "seen", required: true, schema: &Schema::Number { whole: true, checks: &[NumberCheck { bound: Bound::Min, limit: 0.0, inclusive: true }] } },
     Field { name: "row", required: true, schema: &Schema::Text { format: None, checks: &[TextCheck::Length(LengthCheck { bound: Bound::Max, limit: 8_000, message: None })] } },
     Field { name: "column", required: true, schema: &Schema::Text { format: None, checks: &[TextCheck::Length(LengthCheck { bound: Bound::Max, limit: 8_000, message: None })] } },
@@ -395,7 +397,7 @@ pub static SCREEN_MESSAGE_EDIT_SCHEMA: Schema = Schema::Object { others: OtherFi
 #[derive(Debug, Clone, PartialEq)]
 pub struct ScreenMessagePaste {
     pub n: u64,
-    pub id: screen_elements::ScreenElementId,
+    pub id: screen_element_id::ScreenElementId,
     pub seen: u64,
     pub row: WireText,
     pub columns: Vec<WireText>,
@@ -416,7 +418,7 @@ wire_object!(ScreenMessagePaste = SCREEN_MESSAGE_PASTE_SCHEMA, ["type" = Literal
 pub static SCREEN_MESSAGE_PASTE_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
     Field { name: "type", required: true, schema: &Schema::Values(&[Literal::Text("paste")]) },
     Field { name: "n", required: true, schema: &Schema::Number { whole: true, checks: &[NumberCheck { bound: Bound::Min, limit: 0.0, inclusive: false }] } },
-    Field { name: "id", required: true, schema: &screen_elements::SCREEN_ELEMENT_ID_SCHEMA },
+    Field { name: "id", required: true, schema: &screen_element_id::SCREEN_ELEMENT_ID_SCHEMA },
     Field { name: "seen", required: true, schema: &Schema::Number { whole: true, checks: &[NumberCheck { bound: Bound::Min, limit: 0.0, inclusive: true }] } },
     Field { name: "row", required: true, schema: &Schema::Text { format: None, checks: &[TextCheck::Length(LengthCheck { bound: Bound::Max, limit: 8_000, message: None })] } },
     Field { name: "columns", required: true, schema: &Schema::List { item: &Schema::Text { format: None, checks: &[TextCheck::Length(LengthCheck { bound: Bound::Max, limit: 8_000, message: None })] }, checks: &[LengthCheck { bound: Bound::Min, limit: 1, message: None }, LengthCheck { bound: Bound::Max, limit: 24, message: None }] } },

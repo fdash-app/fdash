@@ -9,6 +9,9 @@ import {
 } from "@fdash-app/contracts";
 import type { Said } from "./test-session.ts";
 
+/** Which arrangement of a `ui.byRoom` is there. */
+export type TestRoom = "wide" | "narrow";
+
 type Key = string | number;
 type Field = ScreenElementOf<"textField" | "checkbox" | "select" | "filter">;
 const FIELDS: ReadonlySet<string> = new Set(["textField", "checkbox", "select", "filter"]);
@@ -19,8 +22,9 @@ export class ShownScreen {
   readonly #rows = new Map<string, Map<number, ScreenRow>>();
   /** From the top down. */
   readonly #inOrder: readonly ScreenElement[];
+  readonly #room: TestRoom;
 
-  constructor(updates: readonly ScreenUpdate[]) {
+  constructor(updates: readonly ScreenUpdate[], room: TestRoom = "wide") {
     for (const { whole, elements = [], removed = [], rows = [] } of updates) {
       if (whole) this.#elements.clear();
       for (const element of elements) this.#elements.set(element.id, element);
@@ -31,12 +35,15 @@ export class ShownScreen {
         this.#rows.set(table, known);
       }
     }
+    this.#room = room;
     this.#inOrder = this.#below(SCREEN_ROOT);
   }
 
   #below(id: string): readonly ScreenElement[] {
     const element = this.#elements.get(id);
-    return element === undefined ? [] : [element, ...idsIn(element).flatMap((one) => this.#below(one))];
+    if (element === undefined) return [];
+    if (element.type === "byRoom") return element[this.#room].flatMap((one) => this.#below(one));
+    return [element, ...idsIn(element).flatMap((one) => this.#below(one))];
   }
 
   texts(): string[] {
@@ -159,12 +166,34 @@ export class ShownScreen {
     return { id: element.id, row: described.key, described };
   }
 
-  /** What `dismiss` closes. */
-  inFront(): string {
-    const dialog = this.#inOrder.findLast(({ type }) => type === "dialog");
-    const split = this.#inOrder.find((one) => one.type === "split" && one.details !== undefined);
-    const front = dialog ?? split;
-    if (front === undefined) throw new Error("Neither a dialog nor details are open");
+  /** The border whose place the plugin keeps. */
+  splitter(label?: string): string {
+    const isKept = (one: ScreenElement) => one.type === "splitter" && one.value !== undefined;
+    const found = this.#inOrder.filter(
+      (one) => isKept(one) && (label === undefined || nameOf(one) === label),
+    );
+    const what =
+      label === undefined ? "a splitter with `onChange`" : `a splitter '${label}' with \`onChange\``;
+    return this.#only(found, what, isKept).id;
+  }
+
+  /** What `dismiss` closes: what has this name, else what is in front. */
+  inFront(name?: string): string {
+    const open = this.#inOrder.filter(
+      (one) =>
+        ["dialog", "details", "panel"].includes(one.type) ||
+        (one.type === "split" && one.details !== undefined),
+    );
+    const titleOf = (one: ScreenElement) => (one.type === "split" ? one.details?.title : nameOf(one));
+    if (name !== undefined)
+      return this.#only(
+        open.filter((one) => titleOf(one) === name),
+        `'${name}' to close`,
+        (one) => open.includes(one),
+      ).id;
+    const last = (...types: string[]) => open.findLast(({ type }) => types.includes(type));
+    const front = last("dialog") ?? last("details", "split") ?? last("panel");
+    if (front === undefined) throw new Error("No dialog, details or panel is open");
     return front.id;
   }
 
@@ -210,7 +239,7 @@ const shortcutOf = (element: ScreenElement) => ("shortcut" in element ? element.
 
 const nameOf = (element: ScreenElement): string =>
   "label" in element
-    ? element.label
+    ? (element.label ?? "")
     : "title" in element
       ? element.title
       : "text" in element

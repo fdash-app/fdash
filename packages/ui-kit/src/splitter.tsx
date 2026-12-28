@@ -3,48 +3,56 @@ import { cn } from "./cn.ts";
 import { FOCUS_RING } from "./focus-ring.ts";
 
 /** A key the focused splitter understands; the app turns it into a ratio. */
-export type SplitterKey = "left" | "right" | "home" | "end" | "reset";
+export type SplitterKey = "less" | "more" | "home" | "end" | "reset";
 
 export interface SplitterProps {
+  /** `across`: between parts beside each other. `down`: between parts below each other. */
+  readonly direction?: "across" | "down";
+  readonly className?: string;
   /** Accessible name, e.g. "Panel width". */
   readonly label: string;
-  /** The left side's share in percent (`aria-valuenow`). */
+  /** The share of the first side in percent (`aria-valuenow`). */
   readonly value: number;
   readonly min: number;
   readonly max: number;
   /** The ratio as read out and shown in the tip while dragging, e.g. "60 : 40". */
   readonly valueText: string;
-  /**
-   * The pointer is at `offset` pixels from the left edge of the splitter's container, `width`
-   * pixels wide (while dragging).
-   */
-  readonly onDrag: (offset: number, width: number) => void;
+  /** The pointer is `offset` pixels from the start of the area before the splitter; both areas beside it have `total` (while dragging). */
+  readonly onDrag: (offset: number, total: number) => void;
   /** A drag ended: the value now is the one to keep. */
   readonly onDragEnd: () => void;
   readonly onKey: (key: SplitterKey) => void;
-  /** Double click: back to half each. */
+  /** Double click: back to where it was at first. */
   readonly onReset: () => void;
 }
 
-const KEYS: Readonly<Record<string, SplitterKey>> = {
-  ArrowLeft: "left",
-  ArrowRight: "right",
-  Home: "home",
-  End: "end",
-  Enter: "reset",
+const ANY_WAY = { Home: "home", End: "end", Enter: "reset" } as const;
+const KEYS: Readonly<Record<"across" | "down", Readonly<Record<string, SplitterKey>>>> = {
+  across: { ...ANY_WAY, ArrowLeft: "less", ArrowRight: "more" },
+  down: { ...ANY_WAY, ArrowUp: "less", ArrowDown: "more" },
+};
+
+const LINE_OF = {
+  // The grab zone: about 8 px around the visible line, and 24 px for a finger.
+  across: "w-px cursor-col-resize before:inset-y-0 before:-inset-x-1 coarse:before:-inset-x-3",
+  down: "h-px cursor-row-resize before:inset-x-0 before:-inset-y-1 coarse:before:-inset-y-3",
 };
 
 /**
- * A vertical splitter between two side-by-side areas (owner decision 2026-12-20): a 1 px line with
+ * A splitter between two areas beside or below each other (owner decision 2026-12-20): a 1 px line with
  * a wider grab zone, the accent colour on hover, focus and while dragging, a tip with the ratio
- * while dragging. Keyboard focusable (`role="separator"`): Left and Right, Home and End, Enter.
- * Props in, events out: the ratio maths is the app's. Its container is its parent element.
+ * while dragging. Keyboard focusable (`role="separator"`): the arrows of its direction, Home and End, Enter.
+ * Props in, events out: the ratio maths is the app's. The areas are the elements before and after it.
  */
 export function Splitter(props: SplitterProps) {
   const [dragging, setDragging] = useState(false);
-  const report = (event: PointerEvent<HTMLDivElement>) => {
-    const box = event.currentTarget.parentElement?.getBoundingClientRect();
-    if (box !== undefined) props.onDrag(event.clientX - box.left, box.width);
+  const { direction = "across" } = props;
+  const report = ({ currentTarget, clientX, clientY }: PointerEvent<HTMLDivElement>) => {
+    const before = currentTarget.previousElementSibling?.getBoundingClientRect();
+    const after = currentTarget.nextElementSibling?.getBoundingClientRect();
+    if (before === undefined || after === undefined) return;
+    if (direction === "across") props.onDrag(clientX - before.left, after.right - before.left);
+    else props.onDrag(clientY - before.top, after.bottom - before.top);
   };
   return (
     // biome-ignore lint/a11y/useSemanticElements: a focusable window splitter (WAI-ARIA) is a separator with a value; <hr> cannot take focus or a value.
@@ -52,18 +60,18 @@ export function Splitter(props: SplitterProps) {
       role="separator"
       tabIndex={0}
       aria-label={props.label}
-      aria-orientation="vertical"
+      aria-orientation={direction === "across" ? "vertical" : "horizontal"}
       aria-valuenow={Math.round(props.value)}
       aria-valuemin={Math.round(props.min)}
       aria-valuemax={Math.round(props.max)}
       aria-valuetext={props.valueText}
       data-dragging={dragging ? "" : undefined}
       className={cn(
-        "relative z-10 w-px cursor-col-resize touch-none bg-border",
+        "relative z-10 shrink-0 touch-none bg-border before:absolute before:content-['']",
+        LINE_OF[direction],
         FOCUS_RING,
-        // The grab zone: about 8 px around the visible line.
-        "before:absolute before:inset-y-0 before:-inset-x-1 before:content-['']",
         "hover:bg-accent focus-visible:bg-accent data-dragging:bg-accent",
+        props.className,
       )}
       onPointerDown={(event) => {
         if (event.button !== 0) return;
@@ -86,7 +94,7 @@ export function Splitter(props: SplitterProps) {
       }}
       onDoubleClick={props.onReset}
       onKeyDown={(event: KeyboardEvent) => {
-        const key = KEYS[event.key];
+        const key = KEYS[direction][event.key];
         if (key === undefined) return;
         event.preventDefault();
         // The app keymap must not see these keys as list commands.

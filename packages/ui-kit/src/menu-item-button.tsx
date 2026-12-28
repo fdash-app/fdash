@@ -34,7 +34,14 @@ export function MenuItemButton({
       <button
         ref={ref}
         type="button"
-        role="menuitem"
+        role={
+          item.checked === undefined
+            ? "menuitem"
+            : item.oneOfSeveral === true
+              ? "menuitemradio"
+              : "menuitemcheckbox"
+        }
+        {...(item.checked === undefined ? {} : { "aria-checked": item.checked })}
         // Named by the label alone; the shortcut is announced as a shortcut.
         aria-label={item.label}
         aria-keyshortcuts={ariaKeys(item.shortcut === undefined ? [] : [item.shortcut])}
@@ -59,6 +66,11 @@ export function MenuItemButton({
           PRESS_FEEDBACK,
         )}
       >
+        {item.checked === undefined ? null : (
+          <span aria-hidden="true" className="mr-2 flex size-(--fd-icon-size) shrink-0">
+            {item.checked ? <Icon name="done" className="size-(--fd-icon-size)" /> : null}
+          </span>
+        )}
         {item.icon === undefined ? null : (
           <span
             aria-hidden="true"

@@ -3,8 +3,17 @@
  * them to `definePlugin({ screens })`; their code runs there.
  */
 export type { FrameJob } from "@fdash-app/contracts";
+export type {
+  AreaOptions,
+  BarPart,
+  DetailsOptions,
+  LinePart,
+  RowPart,
+  SplitterOptions,
+  SplitterValue,
+} from "./screen/areas.ts";
 export type { ButtonOptions, ButtonPart } from "./screen/button.ts";
-export type { FieldOptions, TextFieldOptions } from "./screen/fields.ts";
+export type { ChoiceOptions, FieldOptions, TextFieldOptions } from "./screen/fields.ts";
 export type { FilterChoice } from "./screen/filter.ts";
 export type { Part, Parts, ShortcutOptions } from "./screen/part.ts";
 export {

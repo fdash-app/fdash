@@ -37,11 +37,19 @@ function Drawn(props: {
   readonly client: ScreenClient;
   readonly subscribe: (draw: () => void) => () => void;
   readonly view: () => ScreenView;
+  readonly width: number;
 }) {
   const view = useSyncExternalStore(props.subscribe, props.view);
   return (
     <ScreenBoundary client={props.client}>
-      <ScreenDrawing tabId="1" screen={SCREEN} client={props.client} view={view} isActive width={60} />
+      <ScreenDrawing
+        tabId="1"
+        screen={SCREEN}
+        client={props.client}
+        view={view}
+        isActive
+        width={props.width}
+      />
     </ScreenBoundary>
   );
 }
@@ -74,24 +82,24 @@ function showOn(input: InputMode, ...elements: ScreenElement[]) {
     });
   };
   update(elements);
-  const context = {
-    screenOf: () => SCREEN,
-    open: new OpenScreens(() => client),
-    input,
-    splits: { shares: {}, onMoved: () => undefined },
-    keymap: KEYMAP,
-  };
+  const open = new OpenScreens(() => client);
+  const splits = { shares: {}, onMoved: () => undefined };
+  const context = { screenOf: () => SCREEN, open, input, splits, keymap: KEYMAP };
   const subscribe = (draw: () => void) => {
     drawn.add(draw);
     return () => drawn.delete(draw);
   };
-  renderWithApp(
+  const drawing = (width: number) => (
     <ScreensProvider value={context}>
-      <Drawn client={client} subscribe={subscribe} view={() => session.view} />
-    </ScreensProvider>,
+      <Drawn client={client} subscribe={subscribe} view={() => session.view} width={width} />
+    </ScreensProvider>
   );
+  const { rerender } = renderWithApp(drawing(60));
   return {
+    /** Gives the tab another width, in rem. */
+    inWidth: (width: number) => rerender(drawing(width)),
     said,
+    moved: () => open.bordersOf("1"),
     session,
     notDrawn,
     update: (next: readonly ScreenElement[], rows?: readonly ScreenRow[]) => act(() => update(next, rows)),
@@ -337,6 +345,118 @@ describe("a described screen", () => {
     update(parts({ open: true }));
     const find = screen.getByRole("textbox", { name: "Find" });
     expect(find.ownerDocument.activeElement).not.toBe(find);
+  });
+
+  it("keeps the focus, the text and the caret when the other arrangement is used", () => {
+    const { inWidth } = show(
+      { type: "byRoom", id: "0", wide: ["wide"], narrow: ["narrow"] },
+      { type: "bar", id: "wide", children: ["Title"] },
+      { type: "column", id: "narrow", children: ["Title"] },
+      field("Title", "Alien"),
+      root("0"),
+    );
+    const before = screen.getByRole<HTMLInputElement>("textbox", { name: "Title" });
+    before.focus();
+    fireEvent.input(before, { target: { value: "Aliens" } });
+    before.setSelectionRange(2, 4);
+    inWidth(20);
+    const after = screen.getByRole<HTMLInputElement>("textbox", { name: "Title" });
+    expect(after).not.toBe(before);
+    expect(after.ownerDocument.activeElement).toBe(after);
+    expect([after.value, after.selectionStart, after.selectionEnd]).toEqual(["Aliens", 2, 4]);
+  });
+
+  it("lays the details of a row over the screen without room, and leaves the rest out of reach", () => {
+    const { inWidth, said } = show(
+      { type: "row", id: "row", children: ["list", "border", "about"] },
+      { type: "splitter", id: "border" },
+      { type: "column", id: "list", children: ["Filter"] },
+      field("Filter"),
+      { type: "details", id: "about", record: "a", title: "Alien", children: ["Note"], open: true },
+      field("Note"),
+      root("row"),
+    );
+    const isOutOfReach = () => screen.getByLabelText("Filter").matches("[inert] *");
+    expect(screen.queryByRole("button", { name: "Back" })).toBeNull();
+    expect(screen.getByRole("separator", { name: "Border between the parts" })).toBeDefined();
+    expect(isOutOfReach()).toBe(false);
+    inWidth(20);
+    expect(isOutOfReach()).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "Back" }));
+    expect(screen.queryByRole("region", { name: "Alien" })).toBeNull();
+    expect(isOutOfReach()).toBe(false);
+    expect(said).toMatchObject([{ type: "dismiss", id: "about" }]);
+  });
+
+  const two = (type: "row" | "column", value?: number): ScreenElement[] => [
+    { type, id: "area", children: ["a", "border", "b"], shares: 1 },
+    { type: "column", id: "a", children: [], shares: 1 },
+    { type: "column", id: "b", children: [], shares: 1 },
+    { type: "splitter", id: "border", ...(value === undefined ? {} : { value }) },
+  ];
+  const border = () => screen.getByRole("separator", { name: "Border between the parts" });
+
+  it.each([
+    ["row", "ArrowRight"],
+    ["column", "ArrowDown"],
+  ] as const)("moves a border in a %s, keeps it with the tab, and puts it back", (type, key) => {
+    const { moved, said, inWidth } = show(...two(type), root("area"));
+    expect(border().getAttribute("aria-valuenow")).toBe("50");
+    fireEvent.keyDown(border(), { key });
+    fireEvent.keyDown(border(), { key });
+    expect(border().getAttribute("aria-valuenow")).toBe("60");
+    expect(Object.values(moved()).map(Math.round)).toEqual([60]);
+    if (type === "row") {
+      inWidth(20);
+      expect(screen.queryByRole("separator")).toBeNull();
+      inWidth(90);
+      expect(border().getAttribute("aria-valuenow")).toBe("60");
+    }
+    fireEvent.doubleClick(border());
+    expect(border().getAttribute("aria-valuenow")).toBe("50");
+    expect(moved()).toEqual({});
+    expect(said).toEqual([]);
+  });
+
+  it("tells a plugin that keeps the sizes itself, and shows what it says then", () => {
+    const { moved, said, update } = show(...two("row", 50), root("area"));
+    fireEvent.keyDown(border(), { key: "ArrowRight" });
+    expect(said).toMatchObject([{ type: "change", id: "border", value: 55 }]);
+    expect(moved()).toEqual({});
+    // Until it answers the border stays where the user left it.
+    expect(border().getAttribute("aria-valuenow")).toBe("55");
+    fireEvent.doubleClick(border());
+    expect(said).toHaveLength(1);
+    update([{ type: "splitter", id: "border", value: 33 }]);
+    expect(border().getAttribute("aria-valuenow")).toBe("33");
+  });
+
+  it("shows the keys of a shortcut in a bar and in its menu", () => {
+    show(
+      { type: "bar", id: "bar", children: ["wrap", "next"] },
+      { type: "checkbox", id: "wrap", label: "Wrap", value: false, inBar: "always", shortcut: "wrap" },
+      { type: "button", id: "next", label: "Next", inBar: "never", shortcut: "next" },
+      root("bar"),
+    );
+    const wrap = screen.getByRole("button", { name: "Wrap" });
+    expect([wrap.title, wrap.getAttribute("aria-keyshortcuts")]).toEqual(["Wrap (Alt+Z)", "Alt+Z"]);
+    fireEvent.click(screen.getByRole("button", { name: "More" }));
+    expect(screen.getByRole("menuitem", { name: "Next" }).getAttribute("aria-keyshortcuts")).toBe("N");
+  });
+
+  it("says below a bar what is wrong in it", () => {
+    const wrong = { ...field("Year"), error: "Not a year" } as ScreenElement;
+    show(
+      { type: "bar", id: "bar", children: ["Year", "go", "on"] },
+      wrong,
+      { type: "button", id: "go", label: "Go", error: "No room" },
+      { type: "checkbox", id: "on", label: "Wrap", value: true, inBar: "always" },
+      root("bar"),
+    );
+    const texts = screen.getAllByRole("alert").map(({ textContent }) => textContent);
+    expect(texts).toEqual(["Year: Not a year", "Go: It did not work: No room"]);
+    expect(screen.getByRole("textbox", { name: "Year" }).getAttribute("aria-invalid")).toBe("true");
+    expect(screen.getByRole("button", { name: "Wrap" }).getAttribute("aria-pressed")).toBe("true");
   });
 
   it("ends alone when it cannot be drawn", () => {

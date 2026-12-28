@@ -1,4 +1,5 @@
 import type { ScreenElementOf, ScreenPicture, ScreenPictureShape, ScreenTone } from "@fdash-app/contracts";
+import { bar, byRoom, column, details, line, panel, row, spacer, splitter } from "./areas.ts";
 import { button } from "./button.ts";
 import { checkbox, numberField, select, textField } from "./fields.ts";
 import { filter } from "./filter.ts";
@@ -127,6 +128,16 @@ export const ui = {
   /** A page of the web (`https:`), opened outside of fdash. */
   link: (label: string, url: string, options: PartOptions = {}): Part<"link"> =>
     plain("link", options, { label, url }),
+
+  row,
+  column,
+  line,
+  bar,
+  spacer,
+  splitter,
+  panel,
+  details,
+  byRoom,
 
   textField,
   numberField,

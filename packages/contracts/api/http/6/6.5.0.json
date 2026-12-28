@@ -4771,6 +4771,11 @@
                   },
                   {
                     "type": "boolean"
+                  },
+                  {
+                    "type": "number",
+                    "minimum": 1,
+                    "maximum": 99
                   }
                 ]
               }

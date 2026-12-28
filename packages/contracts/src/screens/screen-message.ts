@@ -34,11 +34,14 @@ export const ScreenOpeningSchema = z.object({
  * that is another one since the update they saw does not count (`seen`).
  */
 export const ScreenMessageSchema = z.discriminatedUnion("type", [
-  /** The new value of a field. While one waits for its answer the next is held back, and only the newest is sent. */
+  /**
+   * The new value of a field. While one waits for its answer the next is held back, and only the newest is sent. A number: the
+   * new place of a splitter with a `value`.
+   */
   z.object({
     type: z.literal("change"),
     ...at,
-    value: z.union([z.string().max(SCREEN_LIMITS.text), z.boolean()]),
+    value: z.union([z.string().max(SCREEN_LIMITS.text), z.boolean(), z.number().min(1).max(99)]),
   }),
   /** Enter in a field with `submits`. */
   z.object({ type: z.literal("submit"), ...at }),

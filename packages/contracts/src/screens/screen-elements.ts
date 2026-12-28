@@ -1,7 +1,3 @@
-import { z } from "zod";
-import { SHORTCUT_NAME_PATTERN } from "../plugins/shortcuts.ts";
-import { SCREEN_LIMITS } from "./screen-limits.ts";
-
 /**
  * The elements of a described screen (ADR-0050): what a plugin says, never how it looks. A screen is a flat list of
  * elements; an element with others inside names them by id. So nothing here calls itself, an update names just the
@@ -10,7 +6,13 @@ import { SCREEN_LIMITS } from "./screen-limits.ts";
  * What fdash receives may gain optional fields and new elements within a line of the plugin API; a reader draws an
  * element it does not know as nothing (`ScreenElementSchema` is only for the known ones).
  */
-export const ScreenElementIdSchema = z.string().min(1).max(1_000);
+import { z } from "zod";
+import { SHORTCUT_NAME_PATTERN } from "../plugins/shortcuts.ts";
+import { arrangementElements, InBar } from "./screen-arrangement.ts";
+import { ScreenElementIdSchema } from "./screen-element-id.ts";
+import { SCREEN_LIMITS } from "./screen-limits.ts";
+
+export { ScreenElementIdSchema } from "./screen-element-id.ts";
 
 const Label = z.string().max(SCREEN_LIMITS.label);
 const Text = z.string().max(SCREEN_LIMITS.text);
@@ -74,7 +76,7 @@ const button = {
   busy: Off,
   /** Its last press failed; shown at the button until the next one. */
   error: Text.optional(),
-  /** Seldom wanted: it stands in the menu of its toolbar, also where there is room. */
+  /** What plugins made for API 0.6.2 say for `inBar: "never"`. */
   rare: Off,
 };
 
@@ -228,6 +230,7 @@ export const ScreenElementSchema = z.discriminatedUnion("type", [
   z.object({
     type: z.literal("button"),
     ...button,
+    inBar: InBar,
     /** The keys of this name press it from anywhere in the screen. */
     shortcut: ShortcutName.optional(),
   }),
@@ -268,6 +271,7 @@ export const ScreenElementSchema = z.discriminatedUnion("type", [
   z.object({
     type: z.literal("checkbox"),
     ...field,
+    inBar: InBar,
     value: z.boolean(),
     /** The keys of this name change it from anywhere in the screen. */
     shortcut: ShortcutName.optional(),
@@ -275,6 +279,7 @@ export const ScreenElementSchema = z.discriminatedUnion("type", [
   z.object({
     type: z.literal("select"),
     ...field,
+    inBar: InBar,
     /** The key of an option; one that no option has shows nothing chosen. */
     value: Key,
     options: z.array(z.object({ key: Key, label: Label })).max(SCREEN_LIMITS.items),
@@ -285,6 +290,7 @@ export const ScreenElementSchema = z.discriminatedUnion("type", [
     id: ScreenElementIdSchema,
     label: Label,
     keyed: Keyed,
+    inBar: InBar,
     value: Key,
     options: z
       .array(
@@ -377,6 +383,7 @@ export const ScreenElementSchema = z.discriminatedUnion("type", [
       .max(SCREEN_LIMITS.items),
     disabled: Off,
   }),
+  ...arrangementElements,
 ]);
 
 export type ScreenTone = z.infer<typeof ScreenToneSchema>;

@@ -1,5 +1,5 @@
 import type { ScreenElementOf } from "@fdash-app/contracts";
-import { ariaKeys, Button, ExternalLink, Icon, Modal } from "@fdash-app/ui-kit";
+import { ariaKeys, Button, cn, ExternalLink, Icon, Modal } from "@fdash-app/ui-kit";
 import { elementOf } from "@fdash-app/web-core";
 import { useTranslation } from "react-i18next";
 import { type Drawn, type Press, useDrawing } from "./drawing.ts";
@@ -12,16 +12,26 @@ export function ScreenButtons({ ids }: { readonly ids: readonly string[] }) {
     .map((element) => <ScreenButton key={element.id} element={element} />);
 }
 
-export function ScreenButton({ element }: Drawn<ScreenElementOf<"button">>) {
+export function ScreenButton({
+  element,
+  isBare = false,
+  size = "md",
+}: Drawn<ScreenElementOf<"button">> & {
+  /** Whoever draws the bar around it says why its press failed. */
+  readonly isBare?: boolean;
+  readonly size?: "md" | "line";
+}) {
   const { t } = useTranslation();
   const { primary, press, keysOf } = useDrawing();
   const { id, label, name, style, busy, disabled, error } = element;
   const keys = keysOf(element.shortcut);
-  const variant = style === "danger" ? "danger" : id === primary ? "primary" : "default";
+  const isLine = size === "line";
+  const variant = isLine ? "ghost" : style === "danger" ? "danger" : id === primary ? "primary" : "default";
   return (
-    <span className="inline-grid max-w-full min-w-0 content-start gap-1">
+    <span className={cn("inline-grid max-w-full min-w-0 gap-1", !isLine && "content-start")}>
       <Button
         variant={variant}
+        size={size}
         disabled={disabled === true}
         // One at work keeps the focus, so it is not `disabled`.
         {...(busy === true ? { "aria-disabled": true, "aria-busy": true } : {})}
@@ -41,7 +51,7 @@ export function ScreenButton({ element }: Drawn<ScreenElementOf<"button">>) {
         ) : null}
         <span className="truncate">{label}</span>
       </Button>
-      {error === undefined ? null : (
+      {error === undefined || isBare ? null : (
         <span role="alert" className="max-w-(--fd-prose-width) text-meta wrap-anywhere text-danger">
           {t("screens.pressFailed", { message: error })}
         </span>
@@ -50,8 +60,11 @@ export function ScreenButton({ element }: Drawn<ScreenElementOf<"button">>) {
   );
 }
 
-export const ScreenLink = ({ element }: Drawn<ScreenElementOf<"link">>) => (
-  <span className="inline-flex min-h-control items-center">
+export const ScreenLink = ({
+  element,
+  isSmall = false,
+}: Drawn<ScreenElementOf<"link">> & { readonly isSmall?: boolean }) => (
+  <span className={cn("inline-flex items-center", !isSmall && "min-h-control")}>
     <ExternalLink href={element.url} text={element.label} />
   </span>
 );

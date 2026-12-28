@@ -52,7 +52,7 @@
               "type": "button",
               "id": "0.1",
               "label": "Look again",
-              "rare": true
+              "inBar": "never"
             },
             {
               "type": "toolbar",

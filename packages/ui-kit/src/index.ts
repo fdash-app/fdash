@@ -26,6 +26,7 @@ export { type CardItem, CardList, type CardListProps } from "./card-list.tsx";
 export { CheckRow, type CheckRowProps } from "./check-row.tsx";
 export { type Choice, type ChoiceAction, ChoiceList, type ChoiceListProps } from "./choice-list.tsx";
 export { clicksAfterDrag } from "./clicks-after-drag.ts";
+export { ClosablePanel, type ClosablePanelProps } from "./closable-panel.tsx";
 export { cn } from "./cn.ts";
 export { CornerPanel, type CornerPanelProps, KEY_PANEL_SELECTOR } from "./corner-panel.tsx";
 export { type CountBadge, CountBadges } from "./count-badges.tsx";
@@ -77,6 +78,7 @@ export {
 export { type FileIconType, FileTypeIcon } from "./file-type-icon.tsx";
 export { FilterBar, type FilterBarProps, type FilterChoice } from "./filter-bar.tsx";
 export { type FilterChip, FilterChips, type FilterChipsProps } from "./filter-chips.tsx";
+export { FittedBar, type FittedBarItem, type FittedBarProps } from "./fitted-bar.tsx";
 export { focusFirst } from "./focus-first.ts";
 export { focusIsFree } from "./focus-return.ts";
 export { FoldSection, type FoldSectionProps } from "./fold-section.tsx";
@@ -151,6 +153,7 @@ export {
   type SettingsFrameProps,
 } from "./settings-frame.tsx";
 export { Sheet, type SheetProps } from "./sheet.tsx";
+export { SmallLine, type SmallLineItem } from "./small-line.tsx";
 export {
   SortableList,
   type SortableListItem,
@@ -195,6 +198,8 @@ export {
   type UiRootProps,
   usePortalContainer,
 } from "./ui-root.tsx";
+export { useSharedHeight } from "./use-shared-height.ts";
+export { useUnitInRem } from "./use-unit.ts";
 export { useWidthInRem } from "./use-width.ts";
 export { type ViewTab, ViewTabs, type ViewTabsProps } from "./view-tabs.tsx";
 export { focusFrameHeader, ViewerFrame, type ViewerFrameProps } from "./viewer-frame.tsx";

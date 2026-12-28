@@ -404,6 +404,8 @@ export const EN = {
     cancel: "Cancel",
     close: "Close",
     more: "More",
+    border: "Border between the parts",
+    closePanel: "Close “{{label}}”",
     split: "Width of the details",
     tools: "Tools",
     pressFailed: "It did not work: {{message}}",

@@ -9,7 +9,7 @@ import type {
 import type { PlanState, ScreenDefinition, ScreenItem } from "../screen/screen.ts";
 import type { PluginHarness } from "./harness.ts";
 import { screenFile } from "./screen-file.ts";
-import { ShownScreen } from "./shown-screen.ts";
+import { ShownScreen, type TestRoom } from "./shown-screen.ts";
 import { TaskJobs } from "./task-jobs.ts";
 import { type Said, TestSession } from "./test-session.ts";
 import { TestSettings } from "./test-settings.ts";
@@ -23,6 +23,8 @@ export interface OpenScreenOptions {
   readonly settings?: JsonValue;
   /** The `state` of a screen that was open before: it comes back with it. */
   readonly state?: JsonValue | undefined;
+  /** Which arrangement of every `ui.byRoom` the user has; `wide` by default. */
+  readonly room?: TestRoom;
   /** `en` by default. */
   readonly locale?: string;
   /** Tasks the screen starts run in it, each to its end before the action that started it is over, and share the stored data. */
@@ -74,8 +76,10 @@ export interface OpenedScreen {
     options?: InTable & { readonly to?: string | number },
   ): Promise<void>;
   collapse(row: string | number, collapsed: boolean, options?: InTable): Promise<void>;
-  /** Closes the open dialog, else goes back from the details. */
-  dismiss(): Promise<void>;
+  /** Closes the open dialog, else goes back from the details, else closes the panel; with `title` the one that has it. */
+  dismiss(title?: string): Promise<void>;
+  /** Moves a border with `onChange`; `label` where there are several. */
+  moveSplitter(value: number, label?: string): Promise<void>;
   drop(files: readonly ScreenItem[]): Promise<void>;
   /** What became of a plan that a task proposed. */
   plan(planId: string, state: PlanState): Promise<void>;
@@ -118,6 +122,7 @@ export async function openScreen(
     { settings, ...(harness === undefined ? {} : { stored: harness.kv }) },
   );
   const jobs = new TaskJobs(harness);
+  const shown = () => new ShownScreen(session.updates, options.room);
   const calls: ScreenCall[] = [];
   const declared = options.shortcuts?.map(({ id }) => id);
   let known = 0;
@@ -134,7 +139,7 @@ export async function openScreen(
       const [unknown] = declared === undefined ? [] : shown().unknownShortcuts(declared);
       if (unknown !== undefined)
         throw new Error(`The manifest names no shortcut '${unknown}' for the screen`);
-      next.push(...jobs.take(), ...new ShownScreen(session.updates).missingRows());
+      next.push(...jobs.take(), ...shown().missingRows());
       if (next.length > 0) await session.say(next);
       else if (!(await jobs.next())) return;
     }
@@ -159,8 +164,6 @@ export async function openScreen(
     await session.say(said);
     await rest();
   };
-  const shown = () => new ShownScreen(session.updates);
-
   await session.pass(30);
   // An `open` or a first view that threw is the error of the test.
   await Promise.race([session.session.failed, Promise.resolve()]);
@@ -190,7 +193,8 @@ export async function openScreen(
       }),
     collapse: (row, collapsed, { table } = {}) =>
       say({ type: "collapse", ...shown().row(row, table), collapsed }),
-    dismiss: () => say({ type: "dismiss", id: shown().inFront() }),
+    dismiss: (title) => say({ type: "dismiss", id: shown().inFront(title) }),
+    moveSplitter: (value, label) => say({ type: "change", id: shown().splitter(label), value }),
     drop: (dropped) => say({ type: "files", files: dropped.map(screenFile) }),
     plan: (planId, state) => say({ type: "plan", planId, state }),
     job: (job) => say({ type: "job", job }),

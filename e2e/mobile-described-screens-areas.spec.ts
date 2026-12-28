@@ -1,0 +1,45 @@
+import { expect, test } from "./fixtures/test.ts";
+import { writeScreensFile } from "./fixtures/work-root.ts";
+import { AccessibilityScan } from "./pages/accessibility-scan.ts";
+import { DescribedScreen } from "./pages/described-screen.ts";
+import { FdashApp } from "./pages/fdash-app.ts";
+
+/** The arrangement of a described screen for little room, on a phone (ADR-0060). */
+test("a phone gets the arrangement for little room, with the rest of a bar in its menu", async ({
+  page,
+}, info) => {
+  writeScreensFile();
+  const app = new FdashApp(page);
+  const shelf = new DescribedScreen(page, "Shelf");
+  const scan = new AccessibilityScan(page, info);
+  await app.openSingle();
+  await shelf.openOnPhone(app);
+  await expect(shelf.button("Add book")).toBeVisible();
+  await expect(shelf.field("Search")).toBeVisible();
+  await expect(shelf.button("Forget all")).toBeHidden();
+  await shelf.expectNoSidewaysScroll();
+  await scan.expectNoViolations("a screen of areas on a phone");
+  await shelf.button("More").tap();
+  await scan.expectNoViolations("the menu of a bar on a phone");
+  await shelf.expectMenu(["Export", "Usual widths", "Forget all"]);
+});
+
+test("the details lie over the whole screen on a phone, and Back gives it again", async ({ page }, info) => {
+  writeScreensFile();
+  const app = new FdashApp(page);
+  const shelf = new DescribedScreen(page, "Shelf");
+  const scan = new AccessibilityScan(page, info);
+  await app.openSingle();
+  await shelf.openOnPhone(app);
+  await shelf.tapRow("Books", "Emma");
+  await expect(shelf.details("Emma")).toBeVisible();
+  await scan.expectNoViolations("the details over a screen of areas");
+  await shelf.typeInDetails("Emma", "Note", "Again");
+  await shelf.goBackFrom("Emma");
+  await expect(shelf.details("Emma")).toBeHidden();
+  await shelf.tapRow("Books", "Emma");
+  await shelf.expectInDetails("Emma", "Note", "Again");
+  await app.history.back();
+  await expect(shelf.details("Emma")).toBeHidden();
+  await expect(shelf.root).toBeVisible();
+});

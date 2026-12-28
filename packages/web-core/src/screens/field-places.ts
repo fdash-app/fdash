@@ -3,7 +3,7 @@ import { childrenOf, labelOf, type ScreenDescription } from "./description.ts";
 
 type Elements = Pick<ScreenDescription, "elements">;
 
-/** The details of splits, whatever record they are of: each part in them by what stays the same for the next record. */
+/** The details of a screen, whatever record they are of: each part in them by what stays the same for the next record. */
 export interface DetailsPlaces {
   /** The place of an element in the details, by its id. */
   readonly placeOf: ReadonlyMap<string, string>;
@@ -32,10 +32,11 @@ export function detailsPlaces({ elements }: Elements): DetailsPlaces {
     const within = element.type === "section" ? [...inside, element.title] : inside;
     for (const child of childrenOf(element)) take(within, record, child);
   };
-  for (const { type, ...split } of elements.values()) {
-    if (type !== "split" || !("details" in split) || placeOf.has(split.id)) continue;
-    const { record = "", children = [] } = split.details ?? {};
-    for (const id of children) take([split.id], record, id);
+  for (const element of elements.values()) {
+    const details =
+      element.type === "split" ? element.details : element.type === "details" ? element : undefined;
+    if (details === undefined || placeOf.has(element.id)) continue;
+    for (const id of details.children) take([element.id], details.record, id);
   }
   const places = { placeOf, idAt, recordOf };
   PLACES.set(elements, places);
@@ -59,6 +60,11 @@ const STAY: ReadonlySet<ScreenElementType> = new Set([
   "filter",
   "section",
   "toolbar",
+  "row",
+  "column",
+  "bar",
+  "panel",
+  "splitter",
 ]);
 
 /**

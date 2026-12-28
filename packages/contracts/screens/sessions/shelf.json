@@ -1,0 +1,596 @@
+{
+  "opening": {
+    "locale": "en"
+  },
+  "kv": {},
+  "steps": [
+    {
+      "what": "both arrangements are described, with the same filter and field in them",
+      "updates": [
+        {
+          "version": 1,
+          "answers": 0,
+          "whole": true,
+          "elements": [
+            {
+              "type": "filter",
+              "id": "0.wide.0.0",
+              "label": "Topic",
+              "value": "all",
+              "options": [
+                {
+                  "key": "all",
+                  "label": "All"
+                },
+                {
+                  "key": "space",
+                  "label": "Space"
+                },
+                {
+                  "key": "people",
+                  "label": "People"
+                }
+              ]
+            },
+            {
+              "type": "textField",
+              "id": "0.wide.0.1",
+              "label": "Search",
+              "value": "",
+              "kind": "search"
+            },
+            {
+              "type": "button",
+              "id": "0.wide.0.2",
+              "label": "Lend"
+            },
+            {
+              "type": "checkbox",
+              "id": "0.wide.0.3",
+              "label": "Large",
+              "value": false
+            },
+            {
+              "type": "button",
+              "id": "0.wide.0.4",
+              "label": "Sort"
+            },
+            {
+              "type": "button",
+              "id": "0.wide.0.5",
+              "label": "Export"
+            },
+            {
+              "type": "button",
+              "id": "0.wide.0.6",
+              "label": "Usual widths"
+            },
+            {
+              "type": "button",
+              "id": "0.wide.0.7",
+              "label": "Forget all",
+              "confirm": "Forget all books?"
+            },
+            {
+              "type": "spacer",
+              "id": "0.wide.0.8"
+            },
+            {
+              "type": "button",
+              "id": "0.wide.0.9",
+              "label": "Help",
+              "inBar": "always"
+            },
+            {
+              "type": "button",
+              "id": "0.wide.0.10",
+              "label": "Add book",
+              "style": "primary"
+            },
+            {
+              "type": "bar",
+              "id": "0.wide.0",
+              "children": [
+                "0.wide.0.0",
+                "0.wide.0.1",
+                "0.wide.0.2",
+                "0.wide.0.3",
+                "0.wide.0.4",
+                "0.wide.0.5",
+                "0.wide.0.6",
+                "0.wide.0.7",
+                "0.wide.0.8",
+                "0.wide.0.9",
+                "0.wide.0.10"
+              ]
+            },
+            {
+              "type": "bar",
+              "id": "0.narrow.0",
+              "children": [
+                "0.wide.0.2",
+                "0.wide.0.3",
+                "0.wide.0.4",
+                "0.wide.0.5",
+                "0.wide.0.6",
+                "0.wide.0.7",
+                "0.wide.0.8",
+                "0.wide.0.9",
+                "0.wide.0.10"
+              ]
+            },
+            {
+              "type": "bar",
+              "id": "0.narrow.1",
+              "children": [
+                "0.wide.0.0",
+                "0.wide.0.1"
+              ]
+            },
+            {
+              "type": "byRoom",
+              "id": "0",
+              "wide": [
+                "0.wide.0"
+              ],
+              "narrow": [
+                "0.narrow.0",
+                "0.narrow.1"
+              ]
+            },
+            {
+              "type": "text",
+              "id": "2.0.0",
+              "text": "Shelves",
+              "style": "strong"
+            },
+            {
+              "type": "text",
+              "id": "2.0.1",
+              "text": "Small covers",
+              "style": "quiet"
+            },
+            {
+              "type": "spacer",
+              "id": "2.0.2"
+            },
+            {
+              "type": "text",
+              "id": "2.0.3",
+              "text": "Four books in all",
+              "style": "quiet"
+            },
+            {
+              "type": "column",
+              "id": "2.0",
+              "shares": 8,
+              "atLeast": 6,
+              "littleRoom": "hide",
+              "children": [
+                "2.0.0",
+                "2.0.1",
+                "2.0.2",
+                "2.0.3"
+              ]
+            },
+            {
+              "type": "splitter",
+              "id": "2.1",
+              "label": "Width of the shelves",
+              "value": 25
+            },
+            {
+              "type": "table",
+              "id": "2.2.0.0",
+              "label": "Books",
+              "columns": [
+                {
+                  "key": "Title",
+                  "title": "Title",
+                  "width": "wide"
+                },
+                {
+                  "key": "Author",
+                  "title": "Author"
+                },
+                {
+                  "key": "Year",
+                  "title": "Year",
+                  "width": "fit"
+                }
+              ],
+              "rowCount": 4,
+              "empty": "No book has this title.",
+              "followsCursor": true
+            },
+            {
+              "type": "column",
+              "id": "2.2.0",
+              "shares": 3,
+              "children": [
+                "2.2.0.0"
+              ]
+            },
+            {
+              "type": "splitter",
+              "id": "2.2.1",
+              "label": "Height of the books"
+            },
+            {
+              "type": "text",
+              "id": "2.2.2.0",
+              "text": "What happened",
+              "style": "strong"
+            },
+            {
+              "type": "text",
+              "id": "2.2.2.1",
+              "text": "Nothing changed"
+            },
+            {
+              "type": "column",
+              "id": "2.2.2",
+              "atLeast": 3,
+              "children": [
+                "2.2.2.0",
+                "2.2.2.1"
+              ]
+            },
+            {
+              "type": "column",
+              "id": "2.2",
+              "shares": 24,
+              "children": [
+                "2.2.0",
+                "2.2.1",
+                "2.2.2"
+              ]
+            },
+            {
+              "type": "splitter",
+              "id": "2.3",
+              "label": "Width of the book"
+            },
+            {
+              "type": "row",
+              "id": "2",
+              "children": [
+                "2.0",
+                "2.1",
+                "2.2",
+                "2.3"
+              ]
+            },
+            {
+              "type": "text",
+              "id": "3.0",
+              "text": "0 of 4 read",
+              "style": "status"
+            },
+            {
+              "type": "spacer",
+              "id": "3.1"
+            },
+            {
+              "type": "text",
+              "id": "3.2",
+              "text": "Nothing changed",
+              "style": "quiet"
+            },
+            {
+              "type": "button",
+              "id": "3.3",
+              "label": "Undo"
+            },
+            {
+              "type": "line",
+              "id": "3",
+              "children": [
+                "3.0",
+                "3.1",
+                "3.2",
+                "3.3"
+              ]
+            },
+            {
+              "type": "screen",
+              "id": "root",
+              "children": [
+                "0",
+                "2",
+                "3"
+              ]
+            }
+          ],
+          "rows": [
+            {
+              "table": "2.2.0.0",
+              "from": 0,
+              "rows": [
+                {
+                  "key": "dune",
+                  "cells": [
+                    "Dune",
+                    "Frank Herbert",
+                    "1965"
+                  ],
+                  "opens": true
+                },
+                {
+                  "key": "emma",
+                  "cells": [
+                    "Emma",
+                    "Jane Austen",
+                    "1815"
+                  ],
+                  "opens": true
+                },
+                {
+                  "key": "solaris",
+                  "cells": [
+                    "Solaris",
+                    "Stanisław Lem",
+                    "1961"
+                  ],
+                  "opens": true
+                },
+                {
+                  "key": "ulysses",
+                  "cells": [
+                    "Ulysses",
+                    "James Joyce",
+                    "1922"
+                  ],
+                  "opens": true
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "what": "typed into the field that stands in both",
+      "messages": [
+        {
+          "type": "change",
+          "id": "0.wide.0.1",
+          "value": "s"
+        }
+      ],
+      "updates": [
+        {
+          "version": 2,
+          "answers": 1,
+          "elements": [
+            {
+              "type": "textField",
+              "id": "0.wide.0.1",
+              "label": "Search",
+              "value": "s",
+              "kind": "search"
+            },
+            {
+              "type": "table",
+              "id": "2.2.0.0",
+              "label": "Books",
+              "columns": [
+                {
+                  "key": "Title",
+                  "title": "Title",
+                  "width": "wide"
+                },
+                {
+                  "key": "Author",
+                  "title": "Author"
+                },
+                {
+                  "key": "Year",
+                  "title": "Year",
+                  "width": "fit"
+                }
+              ],
+              "rowCount": 2,
+              "empty": "No book has this title.",
+              "followsCursor": true
+            },
+            {
+              "type": "text",
+              "id": "3.0",
+              "text": "0 of 2 read",
+              "style": "status"
+            }
+          ],
+          "rows": [
+            {
+              "table": "2.2.0.0",
+              "from": 0,
+              "rows": [
+                {
+                  "key": "solaris",
+                  "cells": [
+                    "Solaris",
+                    "Stanisław Lem",
+                    "1961"
+                  ],
+                  "opens": true
+                },
+                {
+                  "key": "ulysses",
+                  "cells": [
+                    "Ulysses",
+                    "James Joyce",
+                    "1922"
+                  ],
+                  "opens": true
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "what": "a book is chosen and its details opened",
+      "messages": [
+        {
+          "type": "cursor",
+          "id": "2.1.0",
+          "row": "ulysses"
+        },
+        {
+          "type": "open",
+          "id": "2.1.0",
+          "row": "ulysses"
+        }
+      ],
+      "updates": [
+        {
+          "version": 3,
+          "answers": 3,
+          "elements": [
+            {
+              "type": "banner",
+              "id": "failure",
+              "tone": "error",
+              "text": "The screen changed meanwhile, so this did not count",
+              "children": [
+                "failure.close"
+              ]
+            },
+            {
+              "type": "button",
+              "id": "failure.close",
+              "label": "Close"
+            },
+            {
+              "type": "screen",
+              "id": "root",
+              "children": [
+                "failure",
+                "0",
+                "2",
+                "3"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "what": "back from the details",
+      "messages": [
+        {
+          "type": "dismiss",
+          "id": "2.2"
+        }
+      ],
+      "updates": [
+        {
+          "version": 4,
+          "answers": 4
+        }
+      ]
+    },
+    {
+      "what": "the panel is opened",
+      "messages": [
+        {
+          "type": "press",
+          "id": "0.wide.0.2"
+        }
+      ],
+      "updates": [
+        {
+          "version": 5,
+          "answers": 5,
+          "elements": [
+            {
+              "type": "textField",
+              "id": "1.0.0",
+              "label": "To whom",
+              "value": "",
+              "autoFocus": true
+            },
+            {
+              "type": "text",
+              "id": "1.0.1",
+              "text": "Choose a book first",
+              "style": "status"
+            },
+            {
+              "type": "button",
+              "id": "1.0.2",
+              "label": "Write down",
+              "disabled": true
+            },
+            {
+              "type": "bar",
+              "id": "1.0",
+              "children": [
+                "1.0.0",
+                "1.0.1",
+                "1.0.2"
+              ]
+            },
+            {
+              "type": "panel",
+              "id": "1",
+              "label": "Lend a book",
+              "children": [
+                "1.0"
+              ]
+            },
+            {
+              "type": "screen",
+              "id": "root",
+              "children": [
+                "0",
+                "1",
+                "2",
+                "3"
+              ]
+            }
+          ],
+          "removed": [
+            "failure",
+            "failure.close"
+          ]
+        }
+      ]
+    },
+    {
+      "what": "and closed",
+      "messages": [
+        {
+          "type": "dismiss",
+          "id": "1"
+        }
+      ],
+      "updates": [
+        {
+          "version": 6,
+          "answers": 6,
+          "elements": [
+            {
+              "type": "screen",
+              "id": "root",
+              "children": [
+                "0",
+                "2",
+                "3"
+              ]
+            }
+          ],
+          "removed": [
+            "1.0.0",
+            "1.0.1",
+            "1.0.2",
+            "1.0",
+            "1"
+          ]
+        }
+      ]
+    }
+  ]
+}

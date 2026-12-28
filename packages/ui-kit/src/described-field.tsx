@@ -16,13 +16,22 @@ export interface DescribedFieldProps {
   readonly error?: string | undefined;
   /** `above`; `hidden`: only read out; `own`: the control brings its own (a checkbox). */
   readonly labelled?: "above" | "hidden" | "own";
+  /** In a bar nothing stands below the control: whoever draws the bar says what is wrong. */
+  readonly isBare?: boolean;
   readonly children: (control: DescribedControl) => ReactNode;
 }
 
 /** A control with its label, and one line below it that helps or says what is wrong. */
-export function DescribedField({ label, info, error, labelled = "above", children }: DescribedFieldProps) {
+export function DescribedField({
+  label,
+  info,
+  error,
+  labelled = "above",
+  isBare = false,
+  children,
+}: DescribedFieldProps) {
   const id = useId();
-  const text = error ?? info;
+  const text = isBare ? undefined : (error ?? info);
   const control = children({
     "aria-describedby": text === undefined ? undefined : id,
     "aria-invalid": error === undefined ? undefined : true,

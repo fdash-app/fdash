@@ -1,8 +1,9 @@
 import type { ScreenPicture } from "@fdash-app/contracts";
 import type { PictureSource } from "@fdash-app/ui-kit";
-import type { ScreenSession, ScreenView } from "@fdash-app/web-core";
+import type { MovedBorders, ScreenSession, ScreenView, Sizes } from "@fdash-app/web-core";
 import { createContext, useContext } from "react";
 import type { SnippetFields } from "./snippet-fields.ts";
+import type { SplitterOf } from "./use-splitters.ts";
 
 /** A button that was pressed, before the user confirmed it. */
 export interface Press {
@@ -24,7 +25,15 @@ export interface Drawing {
   readonly screenKey: string;
   /** The name of the plugin. */
   readonly plugin: string;
+  /** Its `screen` is the one that stands in the room of the tab (web-core `standing`). */
   readonly view: ScreenView;
+  /** The rows whose parts stand beside each other. */
+  readonly rows: ReadonlyMap<string, Sizes>;
+  /** Where the user put the borders. */
+  readonly moved: MovedBorders;
+  readonly splitterOf: SplitterOf;
+  /** The unit in rem. */
+  readonly unit: number;
   /** The session as it is now; `undefined` while the plugin hears nothing. */
   readonly session: () => ScreenSession | undefined;
   /** Where fields take what is typed, also while the plugin comes back. */

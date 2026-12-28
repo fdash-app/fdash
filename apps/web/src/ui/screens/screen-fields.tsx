@@ -1,5 +1,7 @@
 import type { ScreenElementOf } from "@fdash-app/contracts";
 import {
+  ariaKeys,
+  Button,
   Checkbox,
   cn,
   type DescribedControl,
@@ -25,7 +27,15 @@ function useError({ id, error }: { readonly id: string; readonly error?: string 
   return problem === undefined ? error : draftProblemText(t, problem);
 }
 
-export function ScreenTextField({ element }: Drawn<ScreenElementOf<"textField">>) {
+/** In a bar: its label is read out only, and whoever draws the bar says what is wrong. */
+interface InBar {
+  readonly isBare?: boolean;
+}
+
+/** As high as the buttons beside it; the bar gives it the finger's room above and below. */
+const IN_BAR = "coarse:min-h-control";
+
+export function ScreenTextField({ element, isBare = false }: Drawn<ScreenElementOf<"textField">> & InBar) {
   const { id, kind, label, snippets: takesSnippets } = element;
   const { view, session, typing, press, snippets } = useDrawing();
   const { t } = useTranslation();
@@ -70,7 +80,7 @@ export function ScreenTextField({ element }: Drawn<ScreenElementOf<"textField">>
   const isSearch = kind === "search";
   const { mixed, suggestions } = element;
   const placeholder =
-    mixed === true ? t("screens.mixed") : (element.placeholder ?? (isSearch ? label : undefined));
+    mixed === true ? t("screens.mixed") : (element.placeholder ?? (isSearch || isBare ? label : undefined));
   const props = (described: DescribedControl) => ({
     ...described,
     ref: made,
@@ -90,9 +100,15 @@ export function ScreenTextField({ element }: Drawn<ScreenElementOf<"textField">>
       : { spellCheck: false, autoComplete: "off", autoCapitalize: "off", autoCorrect: "off" }),
   });
   return (
-    <DescribedField label={label} info={element.info} error={error} labelled={isSearch ? "hidden" : "above"}>
+    <DescribedField
+      label={label}
+      info={element.info}
+      error={error}
+      labelled={isSearch || isBare ? "hidden" : "above"}
+      isBare={isBare}
+    >
       {(described) =>
-        element.multiline === true ? (
+        element.multiline === true && !isBare ? (
           <TextArea
             {...props(described)}
             className={cn("field-sizing-content max-h-[40dvh]", kind === "code" && "font-mono")}
@@ -103,7 +119,7 @@ export function ScreenTextField({ element }: Drawn<ScreenElementOf<"textField">>
             {...(suggestions === undefined ? {} : { suggestions })}
             type={isSearch ? "search" : "text"}
             {...(kind === "number" ? { inputMode: "decimal" as const } : {})}
-            className={cn(kind === "code" && "font-mono")}
+            className={cn(kind === "code" && "font-mono", isBare && IN_BAR)}
           />
         )
       }
@@ -131,18 +147,48 @@ export function ScreenCheckbox({ element }: Drawn<ScreenElementOf<"checkbox">>) 
   );
 }
 
-export function ScreenSelect({ element }: Drawn<ScreenElementOf<"select">>) {
+/** A check box in a bar: a button that stays pressed. */
+export function ScreenSwitch({ element }: Drawn<ScreenElementOf<"checkbox">>) {
+  const { view, typing, keysOf } = useDrawing();
+  const control = useRef<HTMLButtonElement>(null);
+  useAskedFocus(element.id, control);
+  const keys = keysOf(element.shortcut);
+  const title = keys[0] === undefined ? element.info : `${element.info ?? element.label} (${keys[0]})`;
+  const isOn = shownValue(view, element);
+  return (
+    <Button
+      ref={control}
+      aria-pressed={isOn}
+      disabled={element.disabled === true}
+      aria-keyshortcuts={ariaKeys(keys)}
+      {...(title === undefined ? {} : { title })}
+      onClick={() => typing()?.change(element.id, !isOn)}
+      className={cn("max-w-full", isOn && "border-accent bg-selected-bg hover:bg-selected-bg")}
+    >
+      <span className="truncate">{element.label}</span>
+    </Button>
+  );
+}
+
+export function ScreenSelect({ element, isBare = false }: Drawn<ScreenElementOf<"select">> & InBar) {
   const { view, typing } = useDrawing();
   const value = shownValue(view, element);
   const isKnown = element.options.some(({ key }) => key === value);
   const control = useRef<HTMLSelectElement>(null);
   useAskedFocus(element.id, control);
   return (
-    <DescribedField label={element.label} info={element.info} error={useError(element)}>
+    <DescribedField
+      label={element.label}
+      info={element.info}
+      error={useError(element)}
+      labelled={isBare ? "hidden" : "above"}
+      isBare={isBare}
+    >
       {(described) => (
         <Select
           {...described}
           ref={control}
+          {...(isBare ? { title: element.label, className: IN_BAR } : {})}
           value={value}
           disabled={element.disabled === true}
           onChange={(event) => typing()?.change(element.id, event.target.value)}

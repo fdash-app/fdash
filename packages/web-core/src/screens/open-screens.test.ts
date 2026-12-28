@@ -62,6 +62,30 @@ describe("the open screens", () => {
     expect(take()).toEqual(["a back"]);
   });
 
+  it("keep where borders were put until the tab closes, also with another version of the plugin", () => {
+    const { open } = opened();
+    open.keep([tab("a", screenOf("x"))]);
+    open.moveBorders("a", { list: 40, text: 60 });
+    open.moveBorders("a", { list: undefined });
+    open.keep([tab("a", screenOf("x", "2"), false)]);
+    expect(open.bordersOf("a")).toEqual({ text: 60 });
+    open.keep([]);
+    expect(open.bordersOf("a")).toEqual({});
+  });
+
+  it("take them along to another window", async () => {
+    const [{ open }, other] = [opened(), opened()];
+    open.moveBorders("a", { list: 40 });
+    const dialogs = { isNone: true, subscribe: () => () => undefined, whenNone: async () => true };
+    const left = await open.handOver("a", { leaveFields: () => undefined, dialogs });
+    expect(left).toEqual({ borders: { list: 40 } });
+    open.release("a");
+    expect(open.bordersOf("a")).toEqual({});
+    other.open.receive("a", left ?? {});
+    other.open.keep([tab("a", screenOf("x"))]);
+    expect(other.open.bordersOf("a")).toEqual({ list: 40 });
+  });
+
   it("begin anew with another version of their plugin", () => {
     const { open, take } = opened();
     open.keep([tab("a", screenOf("x"))]);

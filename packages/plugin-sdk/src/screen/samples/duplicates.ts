@@ -77,7 +77,7 @@ export const duplicates = screen(async ({ files, kv, runTask, showFile }) => {
           shown = choice;
         },
       ),
-      ui.button("Look again", find, { rare: true }),
+      ui.button("Look again", find, { inBar: "never" }),
     ]),
     ui.split(
       [

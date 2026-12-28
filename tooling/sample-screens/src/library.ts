@@ -156,7 +156,7 @@ export const library = screen(({ startTask }) => {
         ui.button("Fold all", () => {
           for (const { album } of tracks) folded.add(album);
         }),
-        ui.button("Unfold all", () => folded.clear(), { rare: true }),
+        ui.button("Unfold all", () => folded.clear(), { inBar: "never" }),
       ]),
       writing && ui.progress(writing),
       ui.split(

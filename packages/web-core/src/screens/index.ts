@@ -1,11 +1,16 @@
 /** Described screens of plugins (ADR-0050): everything a user interface needs to draw one, without any drawing. */
 export {
+  type Area,
   type ArrangedScreen,
+  areaOf,
   arranged,
   type Block,
+  type BlocksPlace,
   blocksOf,
   buttonOfEnter,
+  fills,
   footerParts,
+  heightsIn,
   idsOfBlocks,
   isCovered,
   isPressable,
@@ -24,8 +29,17 @@ export {
 } from "./drafts.ts";
 export { drawnName } from "./field-places.ts";
 export type { HandedOver, HandOver } from "./leaving.ts";
+export {
+  afterMove,
+  type MovableBorder,
+  type MovedBorders,
+  movedWith,
+  type Sizes,
+  sizesWith,
+} from "./movable-borders.ts";
 export type { ScreenNews, ScreenNotice } from "./notices.ts";
 export { OpenScreens, type ScreenPreview, type ScreenTab } from "./open-screens.ts";
+export { placeInBar } from "./place-in-bar.ts";
 export { detailsBorder, fitting, standBeside } from "./room.ts";
 export { ScreenClient } from "./screen-client.ts";
 export type { ScreenClientDeps } from "./screen-client-deps.ts";
@@ -34,6 +48,7 @@ export type { ScreenPhase, ScreenSnapshot } from "./screen-phase.ts";
 export { ScreenSession } from "./screen-session.ts";
 export type { ScreenView } from "./screen-view.ts";
 export { type ShortcutAct, shortcutAct, shortcutKeys, shortcutOf } from "./shortcuts.ts";
+export { type ScreenRoom, type StandingScreen, standing } from "./standing.ts";
 export { type KeyTaken, type TableAround, TableHands } from "./table-hands.ts";
 export {
   afterEdit,

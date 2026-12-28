@@ -195,7 +195,8 @@ export function shownIn(
   id: string,
 ): DraftValue | undefined {
   const element = elements.get(id);
-  return drafts.get(id)?.value ?? (element !== undefined && "value" in element ? element.value : undefined);
+  const isField = element !== undefined && "value" in element && element.type !== "splitter";
+  return drafts.get(id)?.value ?? (isField ? element.value : undefined);
 }
 
 /** The text of its own that was typed, for telling that it is lost; empty when letters were only taken away. */

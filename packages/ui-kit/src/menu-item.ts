@@ -7,6 +7,10 @@ export interface MenuItem {
   /** An icon before the label (decorative: the item is named by its label). */
   readonly icon?: IconSource;
   readonly disabled?: boolean;
+  /** Whether it is on: a tick stands before the label. */
+  readonly checked?: boolean;
+  /** Of the items with `checked` in this menu one is on at a time. */
+  readonly oneOfSeveral?: boolean;
   /** The key chord that runs it too, shown after the label as a hint (e.g. "F8"). */
   readonly shortcut?: string;
   /** A separator line goes before the item (a group of items starts). */

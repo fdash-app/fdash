@@ -3,7 +3,7 @@ import type { OpenDialogs } from "../plugins/open-dialogs.ts";
 import type { Schedule } from "./outbox.ts";
 
 /** The screen as it goes to another window: its session, or what one that ended left; without both it is opened there. */
-export type HandedOver = Pick<TabLuggage, "screen" | "typed">;
+export type HandedOver = Pick<TabLuggage, "screen" | "typed" | "borders">;
 
 /** What a screen waits for before it leaves its window. */
 export interface HandOver {

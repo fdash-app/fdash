@@ -106,7 +106,16 @@ export function childrenOf(element: ScreenElement): readonly string[] {
     case "footer":
     case "toolbar":
     case "dialog":
+    case "row":
+    case "column":
+    case "line":
+    case "bar":
+    case "panel":
       return element.children;
+    case "details":
+      return [...(element.actions ?? []), ...element.children];
+    case "byRoom":
+      return [...new Set([...element.wide, ...element.narrow])];
     case "banner":
       return element.children ?? [];
     case "text":
@@ -121,6 +130,8 @@ export function childrenOf(element: ScreenElement): readonly string[] {
     case "facts":
     case "image":
     case "snippets":
+    case "spacer":
+    case "splitter":
       return [];
   }
 }
@@ -139,4 +150,4 @@ export function kept<T>(
 
 /** What an element is called; empty for one without a label. */
 export const labelOf = (element: ScreenElement | undefined): string =>
-  element !== undefined && "label" in element ? element.label : "";
+  element !== undefined && "label" in element ? (element.label ?? "") : "";

@@ -35,7 +35,7 @@ export function useTabCarrier({
         tabJobs.release(tabId);
       },
       receive: (tabId, { places: carried, jobs, ...screen }) => {
-        if (screen.screen !== undefined || screen.typed !== undefined) open.receive(tabId, screen);
+        open.receive(tabId, screen);
         places?.receive(tabId, carried);
         tabJobs.receive(tabId, jobs);
       },

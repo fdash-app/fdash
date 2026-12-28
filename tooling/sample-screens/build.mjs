@@ -17,6 +17,7 @@ const SCREENS = {
   albums: "Albums",
   backup: "Backup",
   pictures: "Pictures",
+  shelf: "Shelf",
   shortcuts: "Shortcuts",
 };
 

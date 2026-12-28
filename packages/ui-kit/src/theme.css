@@ -368,6 +368,9 @@
        how wide lines of text get. */
     --fd-field-min-width: 12rem;
     --fd-fill-min-height: 14rem;
+    /* How narrow a field in a bar gets before anything goes into the menu, and how wide where there is room. */
+    --fd-bar-field-least: calc(8 * var(--fd-unit));
+    --fd-bar-field-most: calc(16 * var(--fd-unit));
     --fd-card-min-width: 18rem;
     --fd-prose-width: 44rem;
     /* The heights of pictures in a record table's row, a card and on their own. */
@@ -536,6 +539,8 @@
     --fd-line-control-height: calc(var(--fd-unit) - 1px);
     /* How far a status line's buttons reach up, unseen, over what is above it, to be targets of `--fd-target-min`. */
     --fd-line-reach: max(0px, var(--fd-target-min) - var(--fd-line-control-height));
+    /* The same in a line of a plugin's screen, which stands on the status line: that one's buttons reach into it, but for the dividing line. */
+    --fd-stacked-line-reach: max(0px, var(--fd-target-min) - var(--fd-unit) + var(--fd-line-reach) - 1px);
     --fd-header-height: env(titlebar-area-height, var(--fd-bar-height));
   }
 

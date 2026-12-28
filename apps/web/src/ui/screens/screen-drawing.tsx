@@ -1,4 +1,5 @@
-import type { ScreenClient, ScreenOption, ScreenView } from "@fdash-app/web-core";
+import { useUnitInRem } from "@fdash-app/ui-kit";
+import type { MovedBorders, ScreenClient, ScreenOption, ScreenView } from "@fdash-app/web-core";
 import {
   arranged,
   elementOf,
@@ -8,18 +9,30 @@ import {
   shortcutAct,
   shortcutKeys,
   shortcutOf,
+  standing,
 } from "@fdash-app/web-core";
-import { type KeyboardEvent, type Ref, useCallback, useImperativeHandle, useState } from "react";
-import { useScreenKeymap } from "../../features/screens/screens-context.ts";
+import {
+  type KeyboardEvent,
+  type Ref,
+  useCallback,
+  useImperativeHandle,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import { useScreenKeymap, useScreenSplits } from "../../features/screens/screens-context.ts";
 import { useScreenPictures } from "../../features/screens/use-screen-pictures.ts";
 import { type Drawing, DrawingProvider, type Press } from "./drawing.ts";
+import { FocusKeeper } from "./focus-keeper.tsx";
 import { ConfirmPress } from "./screen-buttons.tsx";
+import { ScreenDialog, ScreenFooter } from "./screen-frame.tsx";
 import { ScreenNotices } from "./screen-notices.tsx";
-import { Blocks, ScreenDialog, ScreenFooter } from "./screen-parts.tsx";
-import { ScrolledParts } from "./scrolled-parts.tsx";
+import { Area } from "./screen-parts.tsx";
+import { ScreenDetails } from "./screen-row.tsx";
 import { shownValue } from "./shown-value.ts";
 import { SnippetFields } from "./snippet-fields.ts";
 import { useFocusOfUser } from "./use-asked-focus.ts";
+import { useSplitters } from "./use-splitters.ts";
 
 const isTyping = (target: EventTarget) =>
   target instanceof Element && target.closest("input:not([type=checkbox]), textarea, select") !== null;
@@ -39,14 +52,28 @@ export function ScreenDrawing(props: {
   /** Takes the keys that are pressed while the focus is on the place around the screen. */
   readonly keys?: Ref<(event: KeyboardEvent) => void>;
 }) {
-  const { tabId, screen, client, view, isActive, width } = props;
+  const { tabId, screen, client, isActive, width } = props;
   const keymap = useScreenKeymap();
+  const screenKey = `${screen.pluginId}/${screen.id}`;
+  const probe = useRef<HTMLDivElement>(null);
+  const unit = useUnitInRem(probe);
+  const session = useCallback(() => client.session, [client]);
+  const focusOfUser = useFocusOfUser(session, props.view);
+  const described = props.view.screen;
+  const { moved, splitterOf } = useSplitters(described, tabId, session);
+  const ofSplit = useScreenSplits().shares[screenKey];
+  // By what they say, as they are made anew each time.
+  const borders = JSON.stringify(moved);
+  const stands = useMemo(
+    () =>
+      standing(described, { rem: width, unit, moved: ofSplit, borders: JSON.parse(borders) as MovedBorders }),
+    [described, width, unit, ofSplit, borders],
+  );
+  const view = { ...props.view, screen: stands.screen };
   const picture = useScreenPictures(screen);
   const [snippets] = useState(() => new SnippetFields());
   const [asked, setAsked] = useState<Press | null>(null);
-  const session = useCallback(() => client.session, [client]);
-  const focusOfUser = useFocusOfUser(session, view);
-  const { blocks, footer, dialog, primary } = arranged(view.screen);
+  const { footer, dialog, covering, primary } = arranged(view.screen);
   const numbered = numberedCards(view.screen);
   const say = ({ id, row, action }: Press) =>
     session()?.act({
@@ -57,9 +84,13 @@ export function ScreenDrawing(props: {
     });
   const drawing: Drawing = {
     tabId,
-    screenKey: `${screen.pluginId}/${screen.id}`,
+    screenKey,
     plugin: screen.pluginName,
     view,
+    rows: stands.rows,
+    moved,
+    splitterOf,
+    unit,
     session,
     typing: () => client.typing,
     primary,
@@ -104,11 +135,23 @@ export function ScreenDrawing(props: {
     <DrawingProvider value={drawing}>
       {/* biome-ignore lint/a11y/noStaticElementInteractions: it only hears what the parts inside leave over. */}
       <div className="contents" onKeyDown={onKeyDown} {...focusOfUser}>
-        <ScrolledParts tabId={tabId} name="/main" blocks={blocks}>
-          <ScreenNotices />
-          <Blocks blocks={blocks} />
-        </ScrolledParts>
-        {bar === undefined ? null : <ScreenFooter element={bar} />}
+        <div ref={probe} aria-hidden="true" className="invisible absolute h-unit w-0" />
+        <FocusKeeper arrangement={stands.arrangement}>
+          <div className="contents" inert={covering.length > 0}>
+            <Area ids={elementOf(view.screen, "root", "screen")?.children ?? []} place="screen" name="/main">
+              <ScreenNotices />
+            </Area>
+            {bar === undefined ? null : <ScreenFooter element={bar} />}
+          </div>
+          {covering.map((id) => {
+            const element = elementOf(view.screen, id, "details");
+            return element === undefined ? null : (
+              <div key={id} className="contents" inert={id !== covering.at(-1)}>
+                <ScreenDetails element={element} covers area={(ids) => <Area ids={ids} />} />
+              </div>
+            );
+          })}
+        </FocusKeeper>
         {front === undefined ? null : <ScreenDialog key={front.id} element={front} />}
         {asked === null ? null : (
           <ConfirmPress

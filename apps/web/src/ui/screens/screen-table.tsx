@@ -18,7 +18,15 @@ const NO_ROWS: ReadonlyMap<number, ScreenRow> = new Map();
 const MOST_AMONG_OTHERS = 20;
 
 /** A table of the plugin's rows; what keys and clicks do is in web-core (`TableHands`). */
-export function ScreenTable({ element, fills }: Drawn<Table> & { readonly fills: boolean }) {
+export function ScreenTable({
+  element,
+  fills,
+  isBelowBar = false,
+}: Drawn<Table> & {
+  readonly fills: boolean;
+  /** What is above it has a line at its end already. */
+  readonly isBelowBar?: boolean;
+}) {
   const { t } = useTranslation();
   const { tabId, view, session, picture } = useDrawing();
   const { id, rowCount, sort } = element;
@@ -53,7 +61,11 @@ export function ScreenTable({ element, fills }: Drawn<Table> & { readonly fills:
   return (
     <div
       ref={box}
-      className={cn("min-w-0 border-border", fills ? "min-h-0 flex-1 border-t" : "rounded-sm border")}
+      className={cn(
+        "min-w-0 border-border",
+        fills ? "min-h-0 flex-1" : "rounded-sm border",
+        fills && !isBelowBar && "border-t",
+      )}
     >
       {isEmpty ? (
         <EmptyTable element={element} />

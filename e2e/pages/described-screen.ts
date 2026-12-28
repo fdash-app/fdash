@@ -139,6 +139,31 @@ export class DescribedScreen {
     await this.#page.mouse.up();
   }
 
+  /** A border in a row or a column that the user may move. */
+  splitter(name: string): Locator {
+    return this.root.getByRole("separator", { name, exact: true });
+  }
+
+  /** Drags a border of a row (`dx`) or a column (`dy`). */
+  async dragSplitter(
+    name: string,
+    { dx = 0, dy = 0 }: { readonly dx?: number; readonly dy?: number },
+  ): Promise<void> {
+    const start = await pointOn(this.splitter(name));
+    await this.#page.mouse.move(start.x, start.y);
+    await this.#page.mouse.down();
+    await this.#page.mouse.move(start.x + dx, start.y + dy, { steps: 8 });
+    await this.#page.mouse.up();
+  }
+
+  async shareAt(name: string): Promise<number> {
+    return Number(await this.splitter(name).getAttribute("aria-valuenow"));
+  }
+
+  async expectShare(name: string, percent: number): Promise<void> {
+    await expect(this.splitter(name)).toHaveAttribute("aria-valuenow", String(percent));
+  }
+
   async expectBorder(percent: string): Promise<void> {
     await expect(this.border).toHaveAttribute("aria-valuenow", percent);
   }
@@ -225,13 +250,41 @@ export class DescribedScreen {
   }
 
   async goBackFrom(title: string): Promise<void> {
-    await this.details(title).getByRole("button", { name: "Back" }).tap();
+    await this.details(title).getByRole("button", { name: "Back", exact: true }).tap();
   }
 
   /** A button that stands in the menu of the toolbar. */
   async chooseRare(name: string): Promise<void> {
     await this.button("More").click();
     await this.#page.getByRole("menuitem", { name, exact: true }).click();
+  }
+
+  /** What the open menu of a bar offers, in its order; `switches` are those that are on or off. */
+  async expectMenu(
+    names: readonly string[],
+    switches: Readonly<Record<string, boolean>> = {},
+  ): Promise<void> {
+    const items = this.#page.getByRole("menuitem").or(this.#page.getByRole("menuitemcheckbox"));
+    await expect(items).toHaveText([...names]);
+    for (const [name, checked] of Object.entries(switches))
+      await expect(this.#page.getByRole("menuitemcheckbox", { name, exact: true })).toBeChecked({ checked });
+  }
+
+  async chooseSwitch(name: string): Promise<void> {
+    await this.#page.getByRole("menuitemcheckbox", { name, exact: true }).click();
+  }
+
+  /** A panel that opened in the screen, by its name. */
+  panel(name: string): Locator {
+    return this.root.getByRole("region", { name, exact: true });
+  }
+
+  async expectNoSidewaysScroll(): Promise<void> {
+    const over = await this.root.evaluate(
+      (element: { readonly scrollWidth: number; readonly clientWidth: number }) =>
+        element.scrollWidth - element.clientWidth,
+    );
+    expect(over).toBeLessThanOrEqual(0);
   }
 }
 

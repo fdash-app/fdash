@@ -1,4 +1,11 @@
-import type { InputMode, Keymap, OpenScreens, ScreenClient, ScreenOption } from "@fdash-app/web-core";
+import type {
+  InputMode,
+  Keymap,
+  MovedBorders,
+  OpenScreens,
+  ScreenClient,
+  ScreenOption,
+} from "@fdash-app/web-core";
 import { createContext, useContext, useSyncExternalStore } from "react";
 
 /** The borders to the details that the user moved on this device, by `Drawing.screenKey`. */
@@ -53,4 +60,16 @@ export function useScreenClient(tabId: string): ScreenClient | undefined {
   const view = useContext(ScreensContext);
   if (view === null) throw new Error("useScreenClient must be used inside ScreensProvider");
   return useSyncExternalStore(view.open.subscribe, () => view.open.clientOf(tabId));
+}
+
+/** Where the user put the borders of a tab's screen, as long as the tab is open. */
+export function useScreenBorders(tabId: string): {
+  readonly borders: MovedBorders;
+  readonly move: (moved: Readonly<Record<string, number | undefined>>) => void;
+} {
+  const view = useContext(ScreensContext);
+  if (view === null) throw new Error("useScreenBorders must be used inside ScreensProvider");
+  const { open } = view;
+  const borders = useSyncExternalStore(open.subscribe, () => open.bordersOf(tabId));
+  return { borders, move: (moved) => open.moveBorders(tabId, moved) };
 }

@@ -113,8 +113,20 @@ These are in the shared cases. Reading them is the quickest way to begin another
   and says so.
 - **An update never moves** the cursor, the scroll position or the focus; only the call `focus` does the last. The cursor of a table follows the key of its row. `table.cursor` counts
   only when it becomes another one. When its row goes and another one comes under the cursor, the plugin hears of that one.
-- **One main button at a time**: that of the open dialog, else of the details, else of the footer, else of the rest (`arranged`). Others with
+- **One main button at a time**: that of the open dialog, else of the details, else of the footer, else of the rest (`arranged`), and that of bars at the end of the screen counts as the footer's. Others with
   `style: "primary"` are drawn as usual ones.
+- **An author may arrange the screen** (ADR-0060): `row`, `column`, `bar`, `line`, `panel`, `details`, `spacer`, `splitter`, `byRoom`. `standing.ts` is the one function that decides by the
+  room: it takes the description and the width in units and answers the parts that stand, with their widths. In a row without room those with `littleRoom: "hide"` go,
+  then the details cover the screen, then the row is a column. A part needs 12 units, a `byRoom` takes `wide` from 24. Only rows and dialogs narrow the width, so
+  it is a question of the description and the tab alone, and a drawing measures nothing for it. `decisions/standing.json` has the cases.
+- **Only a border with a `splitter` moves**, and one side owns its size. fdash keeps one number for it as long as the tab is open (`OpenScreens.bordersOf`, by the tab and `drawnName`; it goes along to another window): what the part before it has of
+  the two beside it, in percent. With a `value`, the same number, the plugin hears of a new one once at the end (`change`, as of a field), fdash keeps nothing, and the border stays where the user left it until the next drawing. `movable-borders.ts` has
+  the maths for both directions: parts joined by moved borders divide the room they had together, all others keep theirs. A splitter counts only between the two parts it was described between, so a kept
+  number is never used for others. Across, the room is known from the tab; down, a drawing has to say how much height the parts share (web: `useSharedHeight`).
+- **A bar measures itself**: `fitting` decides which parts show, and the menu stands where the last one that went stood.
+- **An element may be in both branches of a `byRoom`** with the same id; only the branch in use stands. A drawing keeps the focus, the text and the caret when the branch changes
+  (web: `FocusKeeper`). The browser's own undo of a field begins anew there.
+- **Details in a row that lacks room cover the whole screen**, however deep the row is, and what they cover is out of reach.
 - **Bars and grids come from the order**: buttons that follow each other are a bar, fields that follow each other a grid (`blocksOf`).
 - **What keys do** is `tableStep`, `shortcutOf` with `shortcutAct`, `numberedCards` and `buttonOfEnter`; a key for a row that is not known, as it is scrolled far away, shows it first (`show`), and the next press acts; clicks are `rowClick`: where rows are selected as in a file list
   a plain click selects its row and nothing else, whatever the device setting "Mouse selection" says, and a tap leaves what was ticked. A drawing asks and does what the answer says. In a table `TableHands` does it: where a range begins, which cell is edited, paste and
@@ -124,7 +136,7 @@ These are in the shared cases. Reading them is the quickest way to begin another
 - **The width that decides is the tab's**, not the window's, in rem, and only `room.ts` decides by it: from 64 the details stand beside the
   list, below 34 columns go to a second line and quiet texts of a footer are left out. `tableRoom` (`table-room.ts`) gives each column a least width by
   its kind and says which go when these do not fit, in any width: those marked `hide`, those marked `below`, then the others, of each the last one
-  first; the first column stays. A drawing takes what is missing from the `fit` columns before that. `decisions/columns.json` has the cases. An author never writes a condition on the width.
+  first; the first column stays. A drawing takes what is missing from the `fit` columns before that. `decisions/columns.json` has the cases. An author writes no condition on the width, only the two branches of a `byRoom`.
 - **Pictures** are names: a file in the plugin's `assets/`, or a `data:` URL that a task stored in `kv`, of pixels only and never SVG (`stored-picture.ts`). They are never recoloured; `dark` names another
   file for the dark theme. The room for one is kept while it loads.
 
@@ -133,11 +145,11 @@ heading is as high as the other rows, because lists with one height for all are 
 
 ## Shared cases
 
-| Folder in `packages/contracts/screens/` | What it proves                                                                                                                           | Run by                                                 |
-| --------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
-| `sessions/`                             | An SDK: the sample screens (`plugin-sdk/src/screen/samples/`) answer these messages with exactly these updates                           | `samples.test.ts`; most of them also the trial in Rust |
-| `user-interface/`                       | An interpreter: after these updates and this input it says these messages and shows these values, cursors and buttons                    | `tooling/architecture/src/screen-vectors.test.ts`      |
-| `decisions/`                            | Questions with one answer: keys in a table, clicks, shortcuts, what is pasted, which buttons fit, where the border to the details stands | The same                                               |
+| Folder in `packages/contracts/screens/` | What it proves                                                                                                                                                                                         | Run by                                                 |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------ |
+| `sessions/`                             | An SDK: the sample screens (`plugin-sdk/src/screen/samples/`) answer these messages with exactly these updates                                                                                         | `samples.test.ts`; most of them also the trial in Rust |
+| `user-interface/`                       | An interpreter: after these updates and this input it says these messages and shows these values, cursors and buttons                                                                                  | `tooling/architecture/src/screen-vectors.test.ts`      |
+| `decisions/`                            | Questions with one answer: keys in a table, clicks, shortcuts, what is pasted, which buttons fit, where the border to the details stands, how a row with its splitters and a `byRoom` stand in a width | The same                                               |
 
 `sessions/` are also ready screens to draw: every update in them is a real one. After a change on purpose `vitest -u` writes them
 again; read the difference, as it is what plugins will see.
@@ -148,7 +160,7 @@ again; read the difference, as it is what plugins will see.
 - `ui/screens/screen-drawing.tsx` draws the blocks, one file for each kind of part. A component gets the element and calls
   `session()`; it holds no state of the screen. `use-table-hands.ts` is all that ties a table to web-core.
 - Bars and grids get their React keys from `BlockKeys`, so a field that appears does not take the focus from the one after it.
-- `ui-kit` got `RecordTable`, `CardList`, `DetailsPane`, `Notice`, `OverflowBar`, `Picture`, which know nothing of plugins.
+- `ui-kit` got `RecordTable`, `CardList`, `DetailsPane`, `Notice`, `OverflowBar`, `FittedBar`, `SmallLine`, `ClosablePanel`, `Picture`, which know nothing of plugins.
 
 `tooling/sample-screens` is a plugin with these screens and a larger one, "Library", which has every element; "Backup" ends in a plan and a job. Use it to look at a change.
 
@@ -195,6 +207,6 @@ Both make a session with many rows smaller; neither is built.
 - **Possible later**, each a new optional field or element: tabs, several values in one select, dates, a tree that loads its branches, rows
   moved by dragging, a chart, a question asked inside a handler (`await confirm(...)`), groups of the operations in a plan's preview
   (`plan.groups`), files besides folders in `chooseFiles` (fdash has only a chooser of folders).
-- **Not planned**: colours, sizes, HTML, positions, a condition on the width or the device. What needs them is a page.
+- **Not planned**: colours, sizes, HTML, positions, a condition on the width or the device (but `byRoom`). What needs them is a page.
 - Two user interfaces with one session at the same time. Each window opens its own; when a tab moves to another window, its session goes there
   ([detached windows](detached-windows.md)).

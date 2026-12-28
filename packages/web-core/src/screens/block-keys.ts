@@ -13,7 +13,7 @@ export class BlockKeys {
     const now = new Map<string, string>();
     const taken = new Set<string>();
     const keys = blocks.map((block) => {
-      if (block.kind === "one") return nameOf(block.id);
+      if (!("ids" in block)) return nameOf(block.id);
       const names = block.ids.map(nameOf);
       const before = names.flatMap((id) => this.#known.get(`${block.kind} ${id}`) ?? []);
       const key = before.find((one) => !taken.has(one)) ?? this.#next(block.kind);

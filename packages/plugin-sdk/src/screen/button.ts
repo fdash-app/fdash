@@ -1,7 +1,8 @@
+import type { InBarOptions } from "./in-bar.ts";
 import { describe, type Handled, keyed, type Part, type PartOptions, type ShortcutOptions } from "./part.ts";
 import { defined, flag } from "./wire.ts";
 
-export interface ButtonOptions extends PartOptions, ShortcutOptions {
+export interface ButtonOptions extends PartOptions, InBarOptions, ShortcutOptions {
   /**
    * `primary`: what the user most likely wants; Enter in a field beside it and Ctrl+Enter press it. `danger`: it cannot
    * be taken back.
@@ -10,8 +11,6 @@ export interface ButtonOptions extends PartOptions, ShortcutOptions {
   readonly disabled?: boolean | undefined;
   /** Asked before the handler runs: "Delete 3 files?" */
   readonly confirm?: string | undefined;
-  /** Seldom wanted: it always stands in the menu of its toolbar. */
-  readonly rare?: boolean | undefined;
   /** What a screen reader says and a tooltip shows, when the label is only a sign such as "↑". */
   readonly name?: string | undefined;
 }
@@ -30,21 +29,26 @@ interface RowButton {
     readonly name?: string;
     readonly disabled?: true;
     readonly confirm?: string;
-    readonly rare?: true;
   };
   readonly onPress: () => Handled;
 }
 
 /** While its handler works the button is busy, and when it fails the reason stands at it. */
 export function button(label: string, onPress: () => Handled, options: ButtonOptions = {}): ButtonPart {
-  const { style, name, disabled, confirm, rare, shortcut } = options;
-  const says = { label, ...defined({ style, name, disabled: flag(disabled), confirm, rare: flag(rare) }) };
+  const { style, name, disabled, confirm, inBar, shortcut } = options;
+  const says = { label, ...defined({ style, name, disabled: flag(disabled), confirm }) };
   return {
     type: "button",
     ...keyed(options),
     [inRow]: { says, onPress },
     [describe]: (id, to) => {
-      to.add({ type: "button", id, ...says, ...defined({ shortcut }), ...to.pressState(label, id) });
+      to.add({
+        type: "button",
+        id,
+        ...says,
+        ...defined({ inBar, shortcut }),
+        ...to.pressState(label, id),
+      });
       to.listen(id, "press", onPress);
     },
   };
