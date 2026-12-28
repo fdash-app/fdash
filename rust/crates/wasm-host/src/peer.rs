@@ -4,14 +4,17 @@ use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use fdash_application::ports::MessageTransport;
-use fdash_contracts::plugin_runtime::{ErrorCode, GUEST_METHODS, PluginError};
+use fdash_contracts::plugin_runtime::{ErrorCode, GUEST_METHODS, PluginError, STREAM_ID_SCHEMA};
 use fdash_contracts::{
     CompiledPlugin, Contract as _, PLUGIN_RPC_CANCEL, PLUGIN_RPC_COMPILED, PLUGIN_RPC_STREAM,
     PluginRpcCancelParams, PluginRpcFailure, PluginRpcFailureError, PluginRpcMessage,
-    PluginRpcNotification, PluginRpcRequest, PluginRpcSuccess, RuntimeMethod, Wire as _, rpc_codes,
+    PluginRpcNotification, PluginRpcRequest, PluginRpcSuccess, RuntimeMethod, Schema, Wire as _,
+    rpc_codes,
 };
 use fdash_json::{Json, JsonObject, WireText};
 use tokio::sync::oneshot;
+
+use crate::streams::Streams;
 
 pub(crate) type Answer = Result<Json, PluginError>;
 
@@ -72,13 +75,48 @@ struct State {
 #[derive(Debug)]
 pub(crate) struct Peer {
     link: Arc<dyn MessageTransport>,
+    streams: Arc<Streams>,
     state: Mutex<State>,
 }
 
+/// The wait for an answer. The plugin may give it up at any moment, also when the answer is there already.
+struct Waiting<'p> {
+    peer: &'p Peer,
+    method: &'static RuntimeMethod,
+    answer: oneshot::Receiver<Answer>,
+}
+
+impl Drop for Waiting<'_> {
+    fn drop(&mut self) {
+        // From here on nothing can be sent, so `settle` sees that nobody waits.
+        self.answer.close();
+        if let Ok(answer) = self.answer.try_recv() {
+            self.peer.unheard(self.method, answer);
+        }
+    }
+}
+
+/// The streams that an answer names, so that whoever gets it can read them.
+fn streams_in(schema: &'static Schema, answer: &Json, to: &mut Vec<u32>) {
+    if std::ptr::eq(schema, STREAM_ID_SCHEMA) {
+        let id = answer.as_number().and_then(fdash_json::to_integer);
+        to.extend(id.and_then(|id| u32::try_from(id).ok()));
+        return;
+    }
+    if let (Schema::Object { fields, .. }, Some(object)) = (schema, answer.as_object()) {
+        for field in *fields {
+            if let Some(value) = object.get(field.name) {
+                streams_in(field.schema, value, to);
+            }
+        }
+    }
+}
+
 impl Peer {
-    pub(crate) fn new(link: Arc<dyn MessageTransport>) -> Self {
+    pub(crate) fn new(link: Arc<dyn MessageTransport>, streams: Arc<Streams>) -> Self {
         Self {
             link,
+            streams,
             state: Mutex::default(),
         }
     }
@@ -191,8 +229,22 @@ impl Peer {
             let message = format!("Invalid result of '{}'", request.method.name);
             Err(failure(ErrorCode::PluginError, message))
         });
-        // The plugin may have given up the wait.
-        let _heard = request.answer.send(answer);
+        if let Err(answer) = request.answer.send(answer) {
+            self.unheard(request.method, answer);
+        }
+    }
+
+    /// The plugin gave up the wait and will never read the streams of the answer, so the core need not send them. It would hold a
+    /// file open for each until the call ends, and a screen may read only a few at a time.
+    fn unheard(&self, method: &RuntimeMethod, answer: Answer) {
+        let (Ok(answer), Some(schema)) = (answer, method.result) else {
+            return;
+        };
+        let mut streams = Vec::new();
+        streams_in(schema, &answer, &mut streams);
+        for stream in streams {
+            self.streams.cancel(stream);
+        }
     }
 
     /// Answers a call; a notification has no answer.
@@ -275,7 +327,12 @@ impl Peer {
             self.state().pending.remove(&id);
             return Err(failure(ErrorCode::IoError, "The process link is closed"));
         }
-        answered.await.unwrap_or_else(|_| cancelled())
+        let mut waiting = Waiting {
+            peer: self,
+            method,
+            answer: answered,
+        };
+        (&mut waiting.answer).await.unwrap_or_else(|_| cancelled())
     }
 }
 
@@ -298,7 +355,8 @@ fn error_of(error: PluginRpcFailureError) -> PluginError {
 
 #[cfg(test)]
 mod tests {
-    use fdash_application::testing::transport_pair;
+    use fdash_application::ports::LinkEvent;
+    use fdash_application::testing::{InMemoryTransport, transport_pair};
     use futures_util::FutureExt as _;
 
     use super::*;
@@ -322,10 +380,76 @@ mod tests {
         assert_eq!(error(rpc_codes::PLUGIN_ERROR, None), ErrorCode::PluginError);
     }
 
+    fn peer_of(link: InMemoryTransport) -> Peer {
+        let link: Arc<dyn MessageTransport> = Arc::new(link);
+        let streams = Arc::new(Streams::new(Arc::clone(&link)));
+        Peer::new(link, streams)
+    }
+
+    fn method(name: &str) -> &'static RuntimeMethod {
+        let mut all = fdash_contracts::plugin_runtime::HOST_METHODS.iter();
+        all.find(|method| method.name == name).unwrap()
+    }
+
+    /// Whether the core still sends a stream that the answer to a request names, when the plugin gives the request up `before` the
+    /// answer comes or right after it.
+    fn is_read_after(name: &str, answer_of: fn(u32) -> String, before: bool) -> bool {
+        let [(core, _), (plugin, mut arriving)] = transport_pair();
+        let peer = peer_of(plugin);
+        let call = Json::Number(fdash_json::from_integer(7));
+        let mut request =
+            Box::pin(peer.request(method(name), [("call", call)].into_iter().collect()));
+        assert!((&mut request).now_or_never().is_none());
+        let stream = core.open_stream();
+        let Ok(LinkEvent::Stream(arrived)) = arriving.try_recv() else {
+            panic!("no stream");
+        };
+        peer.streams.arrived(arrived);
+        let result = answer_of(stream.id());
+        let answer = format!(r#"{{"jsonrpc":"2.0","id":1,"result":{result}}}"#);
+        let answer = Json::parse(&answer).unwrap();
+        if before {
+            drop(request);
+            peer.receive(answer);
+        } else {
+            peer.receive(answer);
+            drop(request);
+        }
+        peer.streams.is_reading(stream.id())
+    }
+
+    #[test]
+    fn a_stream_in_an_answer_that_nobody_waits_for_is_given_up() {
+        let body = |id| format!(r#"{{"status":200,"headers":[],"body":{id}}}"#);
+        for before in [true, false] {
+            let file = is_read_after("files.readFile", |id| id.to_string(), before);
+            assert!(!file, "before the answer: {before}");
+            let page = is_read_after("http.fetch", body, before);
+            assert!(!page, "before the answer: {before}");
+        }
+    }
+
+    #[test]
+    fn a_stream_in_an_answer_that_is_heard_stays() {
+        let [(core, _), (plugin, mut arriving)] = transport_pair();
+        let peer = peer_of(plugin);
+        let mut request = Box::pin(peer.request(method("files.readFile"), JsonObject::default()));
+        assert!((&mut request).now_or_never().is_none());
+        let stream = core.open_stream();
+        let Ok(LinkEvent::Stream(arrived)) = arriving.try_recv() else {
+            panic!("no stream");
+        };
+        peer.streams.arrived(arrived);
+        let answer = format!(r#"{{"jsonrpc":"2.0","id":1,"result":{}}}"#, stream.id());
+        peer.receive(Json::parse(&answer).unwrap());
+        assert!(request.now_or_never().expect("it is there").is_ok());
+        assert!(peer.streams.is_reading(stream.id()));
+    }
+
     #[tokio::test]
     async fn a_cancelled_call_that_asks_nothing_is_told_by_its_next_request() {
         let [_core, (plugin, _)] = transport_pair();
-        let peer = Peer::new(Arc::new(plugin));
+        let peer = peer_of(plugin);
         let say = |text: &str| peer.receive(Json::parse(text).unwrap());
         let call = r#"{"id":7,"caller":{"userId":"owner","displayName":"Owner"}}"#;
         let request = r#"{"taskId":"a","input":null}"#;

@@ -153,6 +153,11 @@ impl Streams {
         arrival.await.map_err(|_| failed("The stream never came"))
     }
 
+    #[cfg(test)]
+    pub(crate) fn is_reading(&self, id: u32) -> bool {
+        self.state().reading.contains_key(&id)
+    }
+
     fn forget(&self, id: u32) {
         self.state().reading.remove(&id);
     }

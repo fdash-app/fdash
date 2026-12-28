@@ -24,15 +24,16 @@ const MAX_CALLS: usize = 10_000;
 #[derive(Debug)]
 pub(crate) struct Core {
     pub(crate) peer: Peer,
-    pub(crate) streams: Streams,
+    pub(crate) streams: Arc<Streams>,
     pub(crate) pending: PendingCalls,
 }
 
 impl Core {
     pub(crate) fn new(link: Arc<dyn MessageTransport>) -> Self {
+        let streams = Arc::new(Streams::new(Arc::clone(&link)));
         Self {
-            peer: Peer::new(Arc::clone(&link)),
-            streams: Streams::new(link),
+            peer: Peer::new(link, Arc::clone(&streams)),
+            streams,
             pending: PendingCalls::default(),
         }
     }
