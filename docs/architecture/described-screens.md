@@ -202,6 +202,7 @@ These are in the shared cases. Reading them is the quickest way to begin another
   what the user did to something of the file before is refused in the same way (`change`, `submit`, `edit`, `paste`, `select`, an `open` of a card, and a press of a button that has `confirm` or `danger` now or had it since `seen`), and what only steps or
   belongs to the user counts (any other press, and what is bound to a remembered state), as who steps fast presses before they see the next file. The user interface knows the step by the call `showing`
   (`shown-file.ts`): it ends an open question then, drops and tells a refused or unsendable text that still stands in a field, says Enter with the `seen` of the text before it, and after a crash of the plugin it tells what was typed for the file before, where it puts back what was typed for this one.
+  A border that keys moved in the file before goes back untold when the plugin crashes after the step and before it heard of the move, also one of a remembered state: the user interface does not know which borders are the user's.
   The SDK ends the refusals in fields and cells at the step; one that comes later stands above the screen.
 - **An update never moves** the cursor, the scroll position or the focus; only the call `focus` does the last. The cursor of a table follows the key of its row. `table.cursor` counts
   only when it becomes another one. When its row goes and another one comes under the cursor, the plugin hears of that one.

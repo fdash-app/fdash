@@ -12,6 +12,16 @@ pub(crate) struct Place {
     pub in_row: Option<String>,
     /// A button is busy while its handler works.
     pub is_button: bool,
+    /// Enter in a field, whose text another handler takes: neither does the work of the other.
+    pub is_enter: bool,
+}
+
+/// A handler at a place that has not ended.
+struct Begun {
+    place: Place,
+    number: u64,
+    /// The user has done the same again since then, so only that counts, however it ends.
+    is_outdated: bool,
 }
 
 #[derive(Default)]
@@ -47,6 +57,7 @@ impl Failure {
 pub(crate) struct Runs {
     /// Few at a time, so a list is enough.
     runs: Vec<(Place, Run)>,
+    begun: Vec<Begun>,
     last: u64,
     /// The last one that began for the file before: it has no place in the one that a viewer shows now.
     last_before: u64,
@@ -215,6 +226,16 @@ impl Runs {
                 ..Run::default()
             };
             self.put(place.clone(), run);
+            // One from before a step was for another file, so the same done in this one says nothing of it.
+            let before = self.last_before;
+            for older in &mut self.begun {
+                older.is_outdated |= older.place == *place && older.number > before;
+            }
+            self.begun.push(Begun {
+                place: place.clone(),
+                number: self.last,
+                is_outdated: false,
+            });
         }
         self.last
     }
@@ -235,6 +256,9 @@ impl Runs {
 
     /// The handler with this number is done.
     pub fn end(&mut self, place: Option<&Place>, number: u64, failed: Option<&Error>) {
+        let at = self.begun.iter().position(|one| one.number == number);
+        let is_outdated = at.is_some_and(|at| self.begun.swap_remove(at).is_outdated);
+        let failed = failed.filter(|error| error.is_change || !is_outdated);
         let mut place = place;
         if number <= self.last_before {
             // It has no place in the next file, and what the user did there since then was for that one.
@@ -254,7 +278,7 @@ impl Runs {
                     run.error = Some(error.reason());
                 }
                 None if !is_known => self.failure = Some(Failure::new(error.reason())),
-                // The user has done the same again, and only that counts.
+                // Something newer stands there.
                 None => {}
             },
             _ => {

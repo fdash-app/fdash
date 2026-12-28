@@ -73,5 +73,5 @@ export function placeOf(message: ScreenUserMessage, drawing: Description): Place
     return { id, row: message.row, inRow: message.action, isButton: true };
   if (type === "edit") return { id, row: message.row, inRow: message.column, isButton: false };
   if (element === undefined || !HAVE_ERRORS.has(element.type)) return undefined;
-  return { id, isButton: element.type === "button" };
+  return { id, isButton: element.type === "button", isEnter: type === "submit" };
 }

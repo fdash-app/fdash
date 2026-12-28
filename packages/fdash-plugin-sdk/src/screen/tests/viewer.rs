@@ -1028,3 +1028,68 @@ fn a_refusal_that_comes_after_the_step_stands_above_and_not_in_the_field_of_the_
         assert_eq!(screen.element("banner", "")["text"], "Disk full");
     }
 }
+
+/// Saves a title until `Fail`, which refuses the save of "a".
+struct Saving {
+    viewer: Viewer,
+    fails: Rc<Cell<bool>>,
+}
+
+impl Screen for Saving {
+    async fn open(cx: Cx<Self>) -> Result<Self> {
+        Ok(Self {
+            viewer: cx.viewer()?,
+            fails: Rc::default(),
+        })
+    }
+
+    fn view(&self, ui: &mut Area<Self>) {
+        let next = self.viewer.around().next;
+        ui.button("Next").on_press(move |this| {
+            let (viewer, next) = (this.viewer.clone(), next.clone());
+            Self::work(async move |_| {
+                if let Some(next) = next {
+                    viewer.show(&next).await?;
+                }
+                Ok(())
+            })
+        });
+        ui.button("Fail").on_press(|this| this.fails.set(true));
+        ui.text_field("Title")
+            .value("")
+            .on_change(|this, typed| {
+                let fails = Rc::clone(&this.fails);
+                Self::work(async move |_| {
+                    if typed != "a" {
+                        return Ok(());
+                    }
+                    std::future::poll_fn(|_| match fails.get() {
+                        true => Poll::Ready(()),
+                        false => Poll::Pending,
+                    })
+                    .await;
+                    Err(crate::screen::Error::new("Conflict"))
+                })
+            })
+            .on_submit(|_| ());
+    }
+}
+
+#[test]
+fn a_save_that_fails_after_a_newer_one_of_the_same_field_is_told_only_when_that_was_an_enter() {
+    for (enters, steps) in [(false, false), (false, true), (true, false), (true, true)] {
+        let mut screen = open_screen::<Saving>(four());
+        let id = screen.element("textField", "Title")["id"].clone();
+        screen.say(json!({ "type": "change", "id": id, "value": "a" }));
+        screen.say(match enters {
+            true => json!({ "type": "submit", "id": id }),
+            false => json!({ "type": "change", "id": id, "value": "ab" }),
+        });
+        if steps {
+            screen.press("Next");
+        }
+        screen.press("Fail");
+        let is_told = screen.texts().contains(&"Conflict".to_owned());
+        assert_eq!(is_told, enters, "enters: {enters}, steps: {steps}");
+    }
+}
