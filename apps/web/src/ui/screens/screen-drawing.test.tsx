@@ -699,6 +699,21 @@ describe("a described screen", () => {
     expect(fireEvent.keyDown(find, { ...n, repeat: true })).toBe(true);
   });
 
+  it("opens the folded section of the arrangement that shows for the shortcut of a field in it", () => {
+    show(
+      { ...field("Find"), shortcut: "find" } as ScreenElement,
+      { type: "button", id: "Go", label: "Go" },
+      { type: "section", id: "more", title: "More", collapsed: "yes", children: ["Find"] },
+      { type: "byRoom", id: "room", wide: ["Find"], narrow: ["more"] },
+      { type: "row", id: "row", children: ["side", "Go"] },
+      { type: "column", id: "side", children: ["room"], units: 13 },
+      root("row"),
+    );
+    expect(screen.queryByRole("textbox", { name: "Find" })).toBeNull();
+    fireEvent.keyDown(screen.getByRole("button", { name: "Go" }), { code: "KeyF", key: "f", ctrlKey: true });
+    expect(screen.getByRole("textbox", { name: "Find" }).matches(":focus")).toBe(true);
+  });
+
   it("takes Ctrl+Enter in several lines that submit nothing for the button that is done", () => {
     const { said } = show(
       { ...field("Text"), multiline: true } as ScreenElement,

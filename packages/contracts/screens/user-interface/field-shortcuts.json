@@ -229,6 +229,52 @@
           "do": "nothing"
         }
       }
+    },
+    {
+      "what": "a field in both arrangements of a place: the sections around it open in each, as only the drawing knows which one shows",
+      "update": {
+        "version": 4,
+        "answers": 0,
+        "elements": [
+          {
+            "type": "textField",
+            "id": "two",
+            "label": "two",
+            "value": "",
+            "shortcut": "two",
+            "keyed": true,
+            "key": "two"
+          },
+          {
+            "type": "section",
+            "id": "small",
+            "title": "Small",
+            "collapsed": "yes",
+            "children": ["two"]
+          },
+          {
+            "type": "byRoom",
+            "id": "room",
+            "wide": ["two"],
+            "narrow": ["small"]
+          },
+          {
+            "type": "screen",
+            "id": "root",
+            "children": ["room", "outer"]
+          }
+        ]
+      },
+      "user": {
+        "do": "goTo",
+        "field": "two"
+      },
+      "focus": "two",
+      "folded": {
+        "outer": false,
+        "inner": false,
+        "small": false
+      }
     }
   ]
 }

@@ -5,12 +5,6 @@ import type { ScreenView } from "./screen-view.ts";
 
 const TAKE_FOCUS: ReadonlySet<string> = new Set(["textField", "checkbox", "select"]);
 
-interface FieldToFocus {
-  readonly id: string;
-  /** The sections around it, which may be folded. */
-  readonly sections: readonly string[];
-}
-
 /** The field that a plugin wants the focus in. It is given once, by who draws that field; what the user does before that ends it. */
 export class AskedFocus {
   #field: string | undefined;
@@ -30,23 +24,17 @@ export class AskedFocus {
     { screen, folded }: Pick<ScreenView, "screen" | "folded">,
     key: string,
   ): ScreenView["folded"] | undefined {
-    const found = fieldIn(
-      screen,
-      [arranged(screen).dialog ?? SCREEN_ROOT],
-      (element) => keyOf(element) === key,
-      [],
-    );
+    const found = fieldIn(screen, [arranged(screen).dialog ?? SCREEN_ROOT], key);
     if (found !== undefined && this.#isInText && !this.#isAnswered) return folded;
-    this.#field = found?.id ?? this.#field;
-    return found && opened(folded, found.sections);
+    this.#field = found ?? this.#field;
+    return found === undefined ? undefined : opened(folded, sectionsAround(screen, found));
   }
 
   /** The user goes into this field by its shortcut, so a plugin does not take them away. Answers the sections as `ask` does. */
   goTo({ screen, folded }: Pick<ScreenView, "screen" | "folded">, field: string): ScreenView["folded"] {
     this.entered();
     this.#field = field;
-    const found = fieldIn(screen, [SCREEN_ROOT], ({ id }) => id === field, []);
-    return opened(folded, found?.sections ?? []);
+    return opened(folded, sectionsAround(screen, field));
   }
 
   /** The field that still gets it. */
@@ -100,20 +88,26 @@ const opened = (folded: ScreenView["folded"], sections: readonly string[]): Scre
 
 const keyOf = (element: ScreenElement) => ("keyed" in element ? element.key : undefined);
 
-function fieldIn(
-  screen: ScreenDescription,
-  ids: readonly string[],
-  isIt: (element: ScreenElement) => boolean,
-  sections: readonly string[],
-): FieldToFocus | undefined {
+/** The first field that can be used and is the one. */
+function fieldIn(screen: ScreenDescription, ids: readonly string[], key: string): string | undefined {
   for (const id of ids) {
     const element = screen.elements.get(id);
     if (element === undefined) continue;
     const isOff = "disabled" in element && element.disabled === true;
-    if (TAKE_FOCUS.has(element.type) && isIt(element) && !isOff) return { id, sections };
-    const around = element.type === "section" ? [...sections, id] : sections;
-    const inside = fieldIn(screen, childrenOf(element), isIt, around);
+    if (TAKE_FOCUS.has(element.type) && keyOf(element) === key && !isOff) return id;
+    const inside = fieldIn(screen, childrenOf(element), key);
     if (inside !== undefined) return inside;
   }
   return undefined;
+}
+
+/** The sections around a field, in every arrangement of a `byRoom` that has it: which one shows is known only to the drawing. */
+function sectionsAround(screen: ScreenDescription, field: string): readonly string[] {
+  const around = (ids: readonly string[], sections: readonly string[]): readonly string[] =>
+    ids.flatMap((id) => {
+      const element = screen.elements.get(id);
+      if (id === field || element === undefined) return id === field ? sections : [];
+      return around(childrenOf(element), element.type === "section" ? [...sections, id] : sections);
+    });
+  return around([SCREEN_ROOT], []);
 }
