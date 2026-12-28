@@ -155,6 +155,15 @@ that wrap and numbers need no round trip, only if the delay is felt (ADR-0060 "A
 - **11:** an encoding chosen by hand is set in `Decoding` (`reader/file.rs`), which the views already take over; the loaded blocks have to be cut anew and `has_broken` worked out again.
 - **7 and 11:** the plugin, the search and the page have to read a file with the same encoding. The core says which; the page decides itself only for a mark or
   valid UTF-8, by the same rule over the same first piece of the file. When a later piece proves it wrong, the core's answer holds for all.
+- **5, 7 and 8, opening adds no round trip.** Today a text waits for one answer of the core, its first bytes: the tab opens at the tap by the name of the file, and the
+  content probe, the settings and the code run beside the read or were loaded before (`OpenedByName`, "What a text waits for" in `text-viewer.md`). With a viewer that is a plugin
+  this has to stay true, tests that count the round trips hold it:
+  - Step 5: opening a file is no request of its own before the first read. fdash knows the file it opens a viewer for, so the web app reads its beginning at the tap, and
+    the file that the plugin opens in its code is the same one: the element over it takes the bytes that are on their way instead of asking again.
+  - Step 7: the text element starts with the first bytes, before its options are known. Encoding and small or large are found out as today, never asked of the plugin first.
+  - Step 8: the start of the screen's session runs beside the read and the probe, not after them. Until the probe agrees nothing of the screen is seen, as with a page in a
+    frame; when it does not, the session ends and the right viewer comes into the same tab. What the plugin's code did by then must be harmless: a viewer only reads.
+  - Settings of the plugin that decide the first paint come with the start of the session or are known in the app already.
 - **10:** what the plugin sends first. The text may be asked for before the plugin answered, else a plugin that has to start holds it up.
 
 ## The last step
