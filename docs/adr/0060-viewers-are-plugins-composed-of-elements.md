@@ -31,8 +31,10 @@ The notation, the layout and the handles below were tried in a spike on a local 
    - Parts of a row that lack room (`at_least`, 12 units without it) stand under each other. `hides` leaves one out, `details` lie over the rest.
      One function decides this for every user interface. The author names no widths of screens.
    - Loose parts stay simple: buttons and links that follow each other make a bar, fields that follow each other a grid. It is a rule of its own, not a rest of the older elements.
-   - In a bar that is too narrow the last buttons go into a menu "..." first, which stands where they were and keeps their order. One option of the item says otherwise (`inBar`): `always` in sight, or `never`, so always in the menu; the
-     main button is held by itself. In the menu a switch has a tick. (Groups that go as a whole are not built.)
+   - A `bar` only arranges. What may hide is a `menu`, a part of its own that stands in a bar, in the header or anywhere on the screen (owner, 2026-12-28). Its last actions go behind "..." first. One option of an action says otherwise (`show`): `always`
+     in sight, or `never`, so always behind the dots; the main button is no exception. Behind the dots a switch has a tick. A bar that still lacks room wraps onto a second line, the header never does.
+   - **What a plugin does not write is not there** (owner, 2026-12-28). It fills the `header` of its tab itself, with the name, a spacer, fields and menus as it likes. Without it there is none, fdash writes no name in its place, and there is
+     no switch to turn it off. Only a window of its own always has a strip on top, with the name and the way back. fdash's own actions are in the menu of the tab, never between those of the plugin.
    - An author may write another arrangement for little room. fdash picks by the room there really is (24 units), not by the device, and does not ask the plugin.
 3. **An opened file is the one way of reading for all plugin code on the server:** screens, tasks, operations, archives and renditions.
    - It has a name, a size, a range of its bytes (`read`) and its bytes one after another (`stream`). Both stay: a range fits in memory, a whole file does not.
@@ -54,7 +56,7 @@ The notation, the layout and the handles below were tried in a spike on a local 
    only what was saved. The code has the type; the test harness opens the screen with the manifest, so a name that does not fit fails there.
 8. **The Rust SDK gets notation A:** a trait with `open` and `view`, handlers as methods, work as a value that a handler answers.
 9. **There is one way to do a thing** (owner, 2026-12-28). A second one needs a clear reason and a use case. From that follow, for both SDKs:
-   - Where an item of a bar goes when there is little room is one option (`inBar`), not two that say the opposite.
+   - Where an action goes when there is little room is one option (`show`), not two that say the opposite.
    - A handler in Rust answers one type: nothing, or work to be done.
    - The focus goes to an element by its name, as shortcuts do, never by its label.
    - The same things have the same names in Rust and TypeScript, the saved state of a tab included. Only the way of writing differs (`on_change`, `onChange`).

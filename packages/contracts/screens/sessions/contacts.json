@@ -51,40 +51,53 @@
           "whole": true,
           "elements": [
             {
-              "type": "button",
+              "type": "text",
               "id": "0.0",
+              "text": "Contacts",
+              "style": "title"
+            },
+            {
+              "type": "bar",
+              "id": "0",
+              "children": [
+                "0.0"
+              ]
+            },
+            {
+              "type": "button",
+              "id": "1.0",
               "label": "Undo",
               "disabled": true,
               "shortcut": "undo"
             },
             {
               "type": "button",
-              "id": "0.1",
+              "id": "1.1",
               "label": "Done",
               "shortcut": "done"
             },
             {
               "type": "bar",
-              "id": "0",
+              "id": "1",
               "children": [
-                "0.0",
-                "0.1"
+                "1.0",
+                "1.1"
               ]
             },
             {
               "type": "button",
-              "id": "1.0.menu.0",
+              "id": "2.0.menu.0",
               "label": "Change together"
             },
             {
               "type": "button",
-              "id": "1.0.menu.1",
+              "id": "2.0.menu.1",
               "label": "Remove 0",
               "style": "danger"
             },
             {
               "type": "table",
-              "id": "1.0",
+              "id": "2.0",
               "label": "Contacts",
               "columns": [
                 {
@@ -105,35 +118,36 @@
               "rowCount": 7,
               "selection": "rows",
               "menu": [
-                "1.0.menu.0",
-                "1.0.menu.1"
+                "2.0.menu.0",
+                "2.0.menu.1"
               ]
             },
             {
               "type": "splitter",
-              "id": "1.1",
+              "id": "2.1",
               "label": "Width of the details"
             },
             {
               "type": "row",
-              "id": "1",
+              "id": "2",
               "children": [
-                "1.0",
-                "1.1"
+                "2.0",
+                "2.1"
               ]
             },
             {
               "type": "screen",
               "id": "root",
               "children": [
-                "0",
-                "1"
-              ]
+                "1",
+                "2"
+              ],
+              "header": "0"
             }
           ],
           "rows": [
             {
-              "table": "1.0",
+              "table": "2.0",
               "from": 0,
               "rows": [
                 {
@@ -214,7 +228,7 @@
       "messages": [
         {
           "type": "rows",
-          "id": "1.0",
+          "id": "2.0",
           "from": 0,
           "count": 50
         }
@@ -231,7 +245,7 @@
       "messages": [
         {
           "type": "select",
-          "id": "1.0",
+          "id": "2.0",
           "row": "b",
           "to": "d",
           "selected": true,
@@ -245,39 +259,39 @@
           "elements": [
             {
               "type": "button",
-              "id": "1.0.menu.1",
+              "id": "2.0.menu.1",
               "label": "Remove 3",
               "style": "danger"
             },
             {
               "type": "textField",
-              "id": "1.2.details[\"b\",\"c\",\"d\"].0",
+              "id": "2.2.details[\"b\",\"c\",\"d\"].0",
               "label": "Phone",
               "value": "",
               "mixed": true
             },
             {
               "type": "details",
-              "id": "1.2",
+              "id": "2.2",
               "record": "[\"b\",\"c\",\"d\"]",
               "title": "3 selected",
               "children": [
-                "1.2.details[\"b\",\"c\",\"d\"].0"
+                "2.2.details[\"b\",\"c\",\"d\"].0"
               ]
             },
             {
               "type": "row",
-              "id": "1",
+              "id": "2",
               "children": [
-                "1.0",
-                "1.1",
-                "1.2"
+                "2.0",
+                "2.1",
+                "2.2"
               ]
             }
           ],
           "rows": [
             {
-              "table": "1.0",
+              "table": "2.0",
               "from": 0,
               "rows": [
                 {
@@ -295,7 +309,7 @@
               ]
             },
             {
-              "table": "1.0",
+              "table": "2.0",
               "from": 2,
               "rows": [
                 {
@@ -348,7 +362,7 @@
       "messages": [
         {
           "type": "paste",
-          "id": "1.0",
+          "id": "2.0",
           "row": "b",
           "columns": [
             "Phone"
@@ -368,20 +382,20 @@
           "elements": [
             {
               "type": "button",
-              "id": "0.0",
+              "id": "1.0",
               "label": "Undo",
               "shortcut": "undo"
             },
             {
               "type": "textField",
-              "id": "1.2.details[\"b\",\"c\",\"d\"].0",
+              "id": "2.2.details[\"b\",\"c\",\"d\"].0",
               "label": "Phone",
               "value": "7"
             }
           ],
           "rows": [
             {
-              "table": "1.0",
+              "table": "2.0",
               "from": 2,
               "rows": [
                 {
@@ -406,7 +420,7 @@
               ]
             },
             {
-              "table": "1.0",
+              "table": "2.0",
               "from": 5,
               "rows": [
                 {
@@ -428,7 +442,7 @@
       "messages": [
         {
           "type": "press",
-          "id": "0.0"
+          "id": "1.0"
         }
       ],
       "updates": [
@@ -438,7 +452,7 @@
           "elements": [
             {
               "type": "button",
-              "id": "0.0",
+              "id": "1.0",
               "label": "Undo",
               "disabled": true,
               "shortcut": "undo",
@@ -446,7 +460,7 @@
             },
             {
               "type": "textField",
-              "id": "1.2.details[\"b\",\"c\",\"d\"].0",
+              "id": "2.2.details[\"b\",\"c\",\"d\"].0",
               "label": "Phone",
               "value": "",
               "mixed": true
@@ -454,7 +468,7 @@
           ],
           "rows": [
             {
-              "table": "1.0",
+              "table": "2.0",
               "from": 2,
               "rows": [
                 {
@@ -479,7 +493,7 @@
               ]
             },
             {
-              "table": "1.0",
+              "table": "2.0",
               "from": 5,
               "rows": [
                 {
@@ -500,7 +514,7 @@
           "elements": [
             {
               "type": "button",
-              "id": "0.0",
+              "id": "1.0",
               "label": "Undo",
               "disabled": true,
               "shortcut": "undo"
@@ -514,7 +528,7 @@
       "messages": [
         {
           "type": "paste",
-          "id": "1.0",
+          "id": "2.0",
           "row": "a",
           "columns": [
             "Name",
@@ -543,14 +557,14 @@
           "elements": [
             {
               "type": "button",
-              "id": "0.0",
+              "id": "1.0",
               "label": "Undo",
               "shortcut": "undo"
             }
           ],
           "rows": [
             {
-              "table": "1.0",
+              "table": "2.0",
               "from": 1,
               "rows": [
                 {
@@ -595,7 +609,7 @@
       "messages": [
         {
           "type": "select",
-          "id": "1.0",
+          "id": "2.0",
           "row": "group:Support",
           "selected": true,
           "only": true
@@ -608,33 +622,33 @@
           "elements": [
             {
               "type": "button",
-              "id": "1.0.menu.1",
+              "id": "2.0.menu.1",
               "label": "Remove 2",
               "style": "danger"
             },
             {
               "type": "textField",
-              "id": "1.2.details[\"d\",\"e\"].0",
+              "id": "2.2.details[\"d\",\"e\"].0",
               "label": "Phone",
               "value": "",
               "mixed": true
             },
             {
               "type": "details",
-              "id": "1.2",
+              "id": "2.2",
               "record": "[\"d\",\"e\"]",
               "title": "2 selected",
               "children": [
-                "1.2.details[\"d\",\"e\"].0"
+                "2.2.details[\"d\",\"e\"].0"
               ]
             }
           ],
           "removed": [
-            "1.2.details[\"b\",\"c\",\"d\"].0"
+            "2.2.details[\"b\",\"c\",\"d\"].0"
           ],
           "rows": [
             {
-              "table": "1.0",
+              "table": "2.0",
               "from": 0,
               "rows": [
                 {
@@ -652,7 +666,7 @@
               ]
             },
             {
-              "table": "1.0",
+              "table": "2.0",
               "from": 2,
               "rows": [
                 {
@@ -693,7 +707,7 @@
               ]
             },
             {
-              "table": "1.0",
+              "table": "2.0",
               "from": 6,
               "rows": [
                 {
@@ -715,7 +729,7 @@
       "messages": [
         {
           "type": "collapse",
-          "id": "1.0",
+          "id": "2.0",
           "row": "group:Sales",
           "collapsed": true
         }
@@ -727,7 +741,7 @@
           "elements": [
             {
               "type": "table",
-              "id": "1.0",
+              "id": "2.0",
               "label": "Contacts",
               "columns": [
                 {
@@ -748,14 +762,14 @@
               "rowCount": 4,
               "selection": "rows",
               "menu": [
-                "1.0.menu.0",
-                "1.0.menu.1"
+                "2.0.menu.0",
+                "2.0.menu.1"
               ]
             }
           ],
           "rows": [
             {
-              "table": "1.0",
+              "table": "2.0",
               "from": 0,
               "rows": [
                 {
@@ -809,7 +823,7 @@
       "messages": [
         {
           "type": "select",
-          "id": "1.0",
+          "id": "2.0",
           "selected": true
         }
       ],
@@ -820,33 +834,33 @@
           "elements": [
             {
               "type": "button",
-              "id": "1.0.menu.1",
+              "id": "2.0.menu.1",
               "label": "Remove 5",
               "style": "danger"
             },
             {
               "type": "textField",
-              "id": "1.2.details[\"a\",\"b\",\"c\",\"d\",\"e\"].0",
+              "id": "2.2.details[\"a\",\"b\",\"c\",\"d\",\"e\"].0",
               "label": "Phone",
               "value": "",
               "mixed": true
             },
             {
               "type": "details",
-              "id": "1.2",
+              "id": "2.2",
               "record": "[\"a\",\"b\",\"c\",\"d\",\"e\"]",
               "title": "5 selected",
               "children": [
-                "1.2.details[\"a\",\"b\",\"c\",\"d\",\"e\"].0"
+                "2.2.details[\"a\",\"b\",\"c\",\"d\",\"e\"].0"
               ]
             }
           ],
           "removed": [
-            "1.2.details[\"d\",\"e\"].0"
+            "2.2.details[\"d\",\"e\"].0"
           ],
           "rows": [
             {
-              "table": "1.0",
+              "table": "2.0",
               "from": 0,
               "rows": [
                 {
@@ -872,7 +886,7 @@
       "messages": [
         {
           "type": "select",
-          "id": "1.0",
+          "id": "2.0",
           "selected": false
         }
       ],
@@ -883,26 +897,26 @@
           "elements": [
             {
               "type": "button",
-              "id": "1.0.menu.1",
+              "id": "2.0.menu.1",
               "label": "Remove 0",
               "style": "danger"
             },
             {
               "type": "row",
-              "id": "1",
+              "id": "2",
               "children": [
-                "1.0",
-                "1.1"
+                "2.0",
+                "2.1"
               ]
             }
           ],
           "removed": [
-            "1.2.details[\"a\",\"b\",\"c\",\"d\",\"e\"].0",
-            "1.2"
+            "2.2.details[\"a\",\"b\",\"c\",\"d\",\"e\"].0",
+            "2.2"
           ],
           "rows": [
             {
-              "table": "1.0",
+              "table": "2.0",
               "from": 0,
               "rows": [
                 {

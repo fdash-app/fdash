@@ -164,6 +164,20 @@ pub static SCREEN_TEXT_COUNTING_SCHEMA: Schema = Schema::Object { others: OtherF
     Field { name: "percent", required: false, schema: &Schema::Number { whole: true, checks: &[NumberCheck { bound: Bound::Min, limit: 0.0, inclusive: true }, NumberCheck { bound: Bound::Max, limit: 100.0, inclusive: true }] } },
 ] };
 
+wire_values!(
+/// `ScreenTextEncodingSchema`.
+ScreenTextEncoding = SCREEN_TEXT_ENCODING_SCHEMA {
+    Automatic = "automatic",
+    Utf8 = "utf-8",
+    Windows1250 = "windows-1250",
+    Iso88592 = "iso-8859-2",
+    Windows1252 = "windows-1252",
+    Utf16le = "utf-16le",
+    Utf16be = "utf-16be",
+});
+
+pub static SCREEN_TEXT_ENCODING_SCHEMA: Schema = Schema::Values(&[Literal::Text("automatic"), Literal::Text("utf-8"), Literal::Text("windows-1250"), Literal::Text("iso-8859-2"), Literal::Text("windows-1252"), Literal::Text("utf-16le"), Literal::Text("utf-16be")]);
+
 /// `ScreenTextLineSchema`.
 #[derive(Debug, Clone, PartialEq)]
 pub struct ScreenTextLine {
@@ -192,6 +206,7 @@ pub struct ScreenTextNews {
     pub size: u64,
     pub encoding: text_scans::TextEncodingDto,
     pub has_chosen_encoding: bool,
+    pub has_guessed_encoding: bool,
     pub is_binary: bool,
     pub has_broken: bool,
     pub is_small: bool,
@@ -206,6 +221,7 @@ wire_object!(ScreenTextNews = SCREEN_TEXT_NEWS_SCHEMA, [], {
     required size "size",
     required encoding "encoding",
     flag has_chosen_encoding "hasChosenEncoding" (Literal::Bool(true)),
+    flag has_guessed_encoding "hasGuessedEncoding" (Literal::Bool(true)),
     flag is_binary "isBinary" (Literal::Bool(true)),
     flag has_broken "hasBroken" (Literal::Bool(true)),
     flag is_small "isSmall" (Literal::Bool(true)),
@@ -220,6 +236,7 @@ pub static SCREEN_TEXT_NEWS_SCHEMA: Schema = Schema::Object { others: OtherField
     Field { name: "size", required: true, schema: &Schema::Number { whole: true, checks: &[NumberCheck { bound: Bound::Min, limit: 0.0, inclusive: true }] } },
     Field { name: "encoding", required: true, schema: &text_scans::TEXT_ENCODING_SCHEMA },
     Field { name: "hasChosenEncoding", required: false, schema: &Schema::Values(&[Literal::Bool(true)]) },
+    Field { name: "hasGuessedEncoding", required: false, schema: &Schema::Values(&[Literal::Bool(true)]) },
     Field { name: "isBinary", required: false, schema: &Schema::Values(&[Literal::Bool(true)]) },
     Field { name: "hasBroken", required: false, schema: &Schema::Values(&[Literal::Bool(true)]) },
     Field { name: "isSmall", required: false, schema: &Schema::Values(&[Literal::Bool(true)]) },
@@ -401,6 +418,7 @@ pub struct ScreenTextElement {
     pub wrap: bool,
     pub line_numbers: bool,
     pub break_lines_after: Option<u64>,
+    pub encoding: Option<ScreenTextEncoding>,
     pub follow: bool,
     pub search: Option<ScreenTextElementSearch>,
 }
@@ -414,6 +432,7 @@ wire_object!(ScreenTextElement = SCREEN_TEXT_ELEMENT, ["type" = Literal::Text("t
     flag wrap "wrap" (Literal::Bool(true)),
     flag line_numbers "lineNumbers" (Literal::Bool(true)),
     optional break_lines_after "breakLinesAfter",
+    optional encoding "encoding",
     flag follow "follow" (Literal::Bool(true)),
     optional search "search",
 });
@@ -428,6 +447,7 @@ pub static SCREEN_TEXT_ELEMENT: Schema = Schema::Object { others: OtherFields::D
     Field { name: "wrap", required: false, schema: &Schema::Values(&[Literal::Bool(true)]) },
     Field { name: "lineNumbers", required: false, schema: &Schema::Values(&[Literal::Bool(true)]) },
     Field { name: "breakLinesAfter", required: false, schema: &Schema::Number { whole: true, checks: &[NumberCheck { bound: Bound::Min, limit: 1_024.0, inclusive: true }, NumberCheck { bound: Bound::Max, limit: 16_384.0, inclusive: true }] } },
+    Field { name: "encoding", required: false, schema: &SCREEN_TEXT_ENCODING_SCHEMA },
     Field { name: "follow", required: false, schema: &Schema::Values(&[Literal::Bool(true)]) },
     Field { name: "search", required: false, schema: &SCREEN_TEXT_ELEMENT_SEARCH_SCHEMA },
 ] };

@@ -17,6 +17,8 @@ export interface MenuItemButtonProps {
   readonly onKeyDown?: (event: KeyboardEvent<HTMLButtonElement>) => void;
   /** The item opens a submenu: announced as such, with an arrow after the label. */
   readonly submenu?: { readonly expanded: boolean };
+  /** Other items of the menu have a tick or its place; one with nothing before its label begins where theirs do. */
+  readonly amongTicks?: boolean;
   readonly ref?: Ref<HTMLButtonElement>;
 }
 
@@ -27,8 +29,10 @@ export function MenuItemButton({
   onPointerEnter,
   onKeyDown,
   submenu,
+  amongTicks = false,
   ref,
 }: MenuItemButtonProps) {
+  const description = item.attention ?? item.value;
   return (
     <RovingFocus.Item asChild focusable={item.disabled !== true}>
       <button
@@ -45,7 +49,7 @@ export function MenuItemButton({
         // Named by the label alone; the shortcut is announced as a shortcut.
         aria-label={item.label}
         aria-keyshortcuts={ariaKeys(item.shortcut === undefined ? [] : [item.shortcut])}
-        {...(item.attention === undefined ? {} : { "aria-description": item.attention })}
+        {...(description === undefined ? {} : { "aria-description": description })}
         {...(submenu === undefined
           ? {}
           : { "aria-haspopup": "menu" as const, "aria-expanded": submenu.expanded })}
@@ -69,9 +73,9 @@ export function MenuItemButton({
           PRESS_FEEDBACK,
         )}
       >
-        {item.checked === undefined ? null : (
+        {item.checked === undefined && (!amongTicks || item.icon !== undefined) ? null : (
           <span aria-hidden="true" className="mr-2 flex size-(--fd-icon-size) shrink-0">
-            {item.checked ? <Icon name="done" className="size-(--fd-icon-size)" /> : null}
+            {item.checked === true ? <Icon name="done" className="size-(--fd-icon-size)" /> : null}
           </span>
         )}
         {item.icon === undefined ? null : (
@@ -85,13 +89,21 @@ export function MenuItemButton({
         )}
         <span className="min-w-0 flex-1">{item.label}</span>
         {item.attention === undefined ? null : <AttentionDot className="ml-2" />}
+        {item.value === undefined ? null : (
+          <span className="min-w-0 truncate pl-4 text-muted-fg" aria-hidden="true">
+            {item.value}
+          </span>
+        )}
         {item.shortcut === undefined ? null : (
           <span className="shrink-0 pl-4 text-meta text-muted-fg coarse:hidden" aria-hidden="true">
             {item.shortcut}
           </span>
         )}
         {submenu === undefined ? null : (
-          <span aria-hidden="true" className="flex shrink-0 pl-4 text-muted-fg">
+          <span
+            aria-hidden="true"
+            className={cn("flex shrink-0 text-muted-fg", item.value === undefined ? "pl-4" : "pl-1")}
+          >
             <Icon name="submenu" className="size-(--fd-icon-size)" />
           </span>
         )}

@@ -33,8 +33,9 @@ type Ids = readonly string[];
 
 /** The one place that says what is in front: the open dialog, else the details that lie over the screen, else the screen. */
 export function frontOf(screen: ScreenDescription, room: FrontRoom): ScreenFront {
-  const { dialog, covering } = arranged(screen);
-  const root = elementOf(screen, SCREEN_ROOT, "screen")?.children ?? [];
+  const { header, dialog, covering } = arranged(screen);
+  const parts = elementOf(screen, SCREEN_ROOT, "screen")?.children ?? [];
+  const root = header === undefined ? parts : [header, ...parts];
   const over = dialog ?? covering.at(-1);
   const all = new Set<string>();
   const add = (ids: Ids, found: Set<string>, partsOf: (element: ScreenElement) => Ids) => {
@@ -55,7 +56,7 @@ export function frontOf(screen: ScreenDescription, room: FrontRoom): ScreenFront
     return found;
   };
   const ids = frontWith(false);
-  const [details, end] = [inDetails(screen, root), areaOf(screen, root, "screen").bottom];
+  const [details, end] = [inDetails(screen, root), areaOf(screen, parts, "screen").bottom];
   const first = (find: typeof primaryIn, places: readonly Ids[]) =>
     (dialog === undefined ? places : [[dialog]])
       .map((place) => find(screen, place, ids))

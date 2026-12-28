@@ -1,5 +1,5 @@
 import type { VfsPathDto } from "@fdash-app/contracts";
-import { VIEWER_HEADER_COMMANDS, viewedName, viewerData } from "@fdash-app/web-core";
+import { viewedName, viewerData } from "@fdash-app/web-core";
 import { useTranslation } from "react-i18next";
 import { useScreenOf } from "../../features/screens/screens-context.ts";
 import { useTextAhead } from "../../features/screens/use-text-ahead.ts";
@@ -29,20 +29,13 @@ export function ViewerView(place: PageViewPlace) {
         {viewer?.reads === "text" ? (
           <TextAhead tabId={place.tab.id} pluginId={screen.pluginId} path={data.path} />
         ) : null}
-        <ScreenTab
-          {...place}
-          name={viewedName(data)}
-          screen={screen}
-          buttons={VIEWER_HEADER_COMMANDS}
-          icon="file"
-        />
+        <ScreenTab {...place} name={viewedName(data)} screen={screen} icon="file" />
       </>
     );
   return (
     <PageView
       {...place}
       name={viewedName(data)}
-      buttons={VIEWER_HEADER_COMMANDS}
       missing={isGone ? t("viewers.missing") : undefined}
       icon="file"
     />

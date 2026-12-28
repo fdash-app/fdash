@@ -295,7 +295,7 @@ for (const { language, plugin, ending } of FACTS_SAMPLES) {
         const app = await openList(page);
         const facts = await view(app, page, A);
         await facts.field("Note").fill("About the first");
-        const window = await DetachedWindow.openFromHeader(app, page, A);
+        const window = await DetachedWindow.open(app, page, A);
         const inWindow = new DescribedScreen(window.page, A);
         await expect(inWindow.field("Note")).toHaveValue("About the first");
         await inWindow.expectText("File 1 of 3");

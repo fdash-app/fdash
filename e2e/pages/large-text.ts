@@ -67,19 +67,9 @@ export class LargeText {
     return this.#frame.getByRole("status");
   }
 
-  /** The choice of the encoding, above a text whose encoding may be another one. */
+  /** The choice of the encoding that fdash has above a text whose encoding may be another one, where the plugin has none itself. */
   get encoding(): Locator {
     return (this.#screen ?? this.#frame).getByRole("combobox", { name: "Encoding", exact: true });
-  }
-
-  /** A finger hits the choice, it is all in a window of this width, and a phone does not zoom the page into it. */
-  async expectEncodingForFinger(width: number): Promise<void> {
-    const box = await this.encoding.boundingBox();
-    if (box === null) throw new Error("The choice of the encoding is not shown");
-    expect(box.height).toBeGreaterThanOrEqual(44);
-    expect(box.x).toBeGreaterThanOrEqual(0);
-    expect(box.x + box.width).toBeLessThanOrEqual(width);
-    await this.expectNotZoomedInto(this.encoding);
   }
 
   async expectEncoding(name: string): Promise<void> {
@@ -88,26 +78,51 @@ export class LargeText {
 
   /** A button of the viewer's header. */
   button(name: string): Locator {
-    return this.#frame.getByRole("button", { name, exact: true });
+    return new Viewers(this.#page).viewer(this.#fileName).getByRole("button", { name, exact: true });
   }
 
-  /** Taps a button of the header, in the menu "More" where the phone has no room for it. */
-  async tapTool(name: string): Promise<void> {
-    const more = this.button("More");
-    const isThere = async () => (await this.button(name).isVisible()) || (await more.isVisible());
-    await expect.poll(isThere).toBe(true);
-    if (await this.button(name).isVisible()) return this.button(name).tap();
-    await more.tap();
-    const menu = new CommandMenus(this.#page).named("More");
-    const item = menu.getByRole("menuitem", { name, exact: true });
-    await item.or(menu.getByRole("menuitemcheckbox", { name, exact: true })).tap();
+  /** Opens the menu behind the dots of the header. */
+  async #openMore(): Promise<Locator> {
+    await this.button("More").click();
+    return new CommandMenus(this.#page).named("More");
   }
 
-  async expectPressed(name: string, isPressed: boolean): Promise<void> {
-    await expect(this.button(name)).toHaveAttribute("aria-pressed", String(isPressed));
+  /** Switches Wrap, Follow or Numbers behind the dots of the header. */
+  async switch(name: string): Promise<void> {
+    const menu = await this.#openMore();
+    await menu.getByRole("menuitemcheckbox", { name, exact: true }).click();
+    await expect(menu).toBeHidden();
   }
 
-  /** The number of the line at the top, as the header says it, is the one the line says of itself. */
+  async expectSwitched(name: string, isOn: boolean): Promise<void> {
+    const menu = await this.#openMore();
+    await expect(menu.getByRole("menuitemcheckbox", { name, exact: true })).toBeChecked({ checked: isOn });
+    await this.#page.keyboard.press("Escape");
+    await expect(menu).toBeHidden();
+    // It was only looked at: whoever reads is in the text.
+    await this.text.focus();
+  }
+
+  /** The encodings behind the dots of the header. */
+  async openEncodings(): Promise<Locator> {
+    const menu = await this.#openMore();
+    await menu.getByRole("menuitem", { name: "Encoding", exact: true }).click();
+    return this.#page.getByRole("menuitemradio");
+  }
+
+  async chooseEncoding(name: string): Promise<void> {
+    await this.openEncodings();
+    await this.pickEncoding(name);
+  }
+
+  /** Of the encodings that are open. */
+  async pickEncoding(name: string): Promise<void> {
+    const choice = this.#page.getByRole("menuitemradio", { name, exact: true });
+    await choice.click();
+    await expect(choice).toBeHidden();
+  }
+
+  /** The number of the line at the top, as the line under the text says it, is the one the line says of itself. */
   async expectNumbered(): Promise<void> {
     await expect(async () => {
       const line = (await this.firstLine()).toLocaleString("en-US");

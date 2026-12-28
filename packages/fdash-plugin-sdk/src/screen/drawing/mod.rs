@@ -71,6 +71,8 @@ pub(crate) struct Drawing {
     pub loops: Vec<Loop>,
     /// The views of texts with their numbers, and the elements that show them.
     pub views: Vec<(TextView, u64, String)>,
+    /// The bar in the header of the tab.
+    header: Option<String>,
 }
 
 /// While it is written. The parts of a view hold it, so that nobody has to hand it on.
@@ -95,6 +97,7 @@ impl Drawing {
             depth: 0,
             loops: vec![],
             views: vec![],
+            header: None,
         }
     }
 
@@ -110,6 +113,20 @@ impl Drawing {
             ),
         }
         number
+    }
+
+    pub fn take_header(&mut self, id: &str, is_inside: bool) {
+        if is_inside {
+            self.fail("A `ui.header` stands in the screen itself, not inside another part");
+        } else if self.header.is_some() {
+            self.fail("A screen has one `ui.header`");
+        }
+        self.header = Some(id.to_owned());
+    }
+
+    /// It is no child of the screen.
+    pub fn is_header(&self, id: &str) -> bool {
+        self.header.as_deref() == Some(id)
     }
 
     pub fn fail(&mut self, why: impl Into<String>) {

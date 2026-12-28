@@ -101,6 +101,8 @@ export function childrenOf(element: ScreenElement): readonly string[] {
         ...(typeof element.empty === "object" ? (element.empty.children ?? []) : []),
       ];
     case "screen":
+      return [...(element.header === undefined ? [] : [element.header]), ...element.children];
+    case "menu":
     case "dialog":
     case "row":
     case "column":
@@ -129,6 +131,7 @@ export function childrenOf(element: ScreenElement): readonly string[] {
     case "textView":
     case "textPlace":
     case "spacer":
+    case "separator":
     case "splitter":
       return [];
   }

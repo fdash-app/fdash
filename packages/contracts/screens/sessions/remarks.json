@@ -81,37 +81,50 @@
           "whole": true,
           "elements": [
             {
-              "type": "button",
+              "type": "text",
+              "id": "0.0",
+              "text": "a.txt",
+              "style": "title"
+            },
+            {
+              "type": "bar",
               "id": "0",
-              "label": "Next"
+              "children": [
+                "0.0"
+              ]
             },
             {
               "type": "button",
               "id": "1",
+              "label": "Next"
+            },
+            {
+              "type": "button",
+              "id": "2",
               "label": "Delete the remark",
               "confirm": "Delete it?"
             },
             {
               "type": "text",
-              "id": "2",
+              "id": "3",
               "text": "a.txt: 0 chosen, "
             },
             {
               "type": "textField",
-              "id": "3",
+              "id": "4",
               "label": "Search",
               "value": ""
             },
             {
               "type": "textField",
-              "id": "4.0.0",
+              "id": "5.0.0",
               "label": "Remark",
               "value": "",
               "submits": true
             },
             {
               "type": "select",
-              "id": "4.0.1",
+              "id": "5.0.1",
               "label": "Colour",
               "value": "red",
               "options": [
@@ -127,21 +140,21 @@
             },
             {
               "type": "column",
-              "id": "4.0",
+              "id": "5.0",
               "children": [
-                "4.0.0",
-                "4.0.1"
+                "5.0.0",
+                "5.0.1"
               ]
             },
             {
               "type": "splitter",
-              "id": "4.1",
+              "id": "5.1",
               "value": 50,
               "beginning": 50
             },
             {
               "type": "table",
-              "id": "4.2.0",
+              "id": "5.2.0",
               "label": "Lines",
               "columns": [
                 {
@@ -155,34 +168,34 @@
             },
             {
               "type": "column",
-              "id": "4.2",
+              "id": "5.2",
               "children": [
-                "4.2.0"
+                "5.2.0"
               ]
             },
             {
               "type": "row",
-              "id": "4",
+              "id": "5",
               "children": [
-                "4.0",
-                "4.1",
-                "4.2"
+                "5.0",
+                "5.1",
+                "5.2"
               ]
             },
             {
               "type": "textField",
-              "id": "5",
+              "id": "6",
               "label": "Title",
               "value": ""
             },
             {
               "type": "button",
-              "id": "6",
+              "id": "7",
               "label": "Reset"
             },
             {
               "type": "cards",
-              "id": "7",
+              "id": "8",
               "label": "Cover",
               "items": [
                 {
@@ -195,20 +208,21 @@
               "type": "screen",
               "id": "root",
               "children": [
-                "0",
                 "1",
                 "2",
                 "3",
                 "4",
                 "5",
                 "6",
-                "7"
-              ]
+                "7",
+                "8"
+              ],
+              "header": "0"
             }
           ],
           "rows": [
             {
-              "table": "4.2.0",
+              "table": "5.2.0",
               "from": 0,
               "rows": [
                 {
@@ -256,7 +270,7 @@
       "messages": [
         {
           "type": "change",
-          "id": "4.0.0",
+          "id": "5.0.0",
           "value": "about a"
         }
       ],
@@ -267,14 +281,14 @@
           "elements": [
             {
               "type": "textField",
-              "id": "4.0.0",
+              "id": "5.0.0",
               "label": "Remark",
               "value": "about a",
               "submits": true
             },
             {
               "type": "button",
-              "id": "6",
+              "id": "7",
               "label": "Reset",
               "confirm": "Forget the remark?"
             }
@@ -287,7 +301,7 @@
       "messages": [
         {
           "type": "change",
-          "id": "5",
+          "id": "6",
           "value": "of a"
         }
       ],
@@ -298,7 +312,7 @@
           "elements": [
             {
               "type": "textField",
-              "id": "5",
+              "id": "6",
               "label": "Title",
               "value": "",
               "error": "Too short",
@@ -313,7 +327,7 @@
       "messages": [
         {
           "type": "press",
-          "id": "0"
+          "id": "1"
         }
       ],
       "updates": [
@@ -327,25 +341,31 @@
           "elements": [
             {
               "type": "text",
-              "id": "2",
+              "id": "0.0",
+              "text": "b.txt",
+              "style": "title"
+            },
+            {
+              "type": "text",
+              "id": "3",
               "text": "b.txt: 0 chosen, "
             },
             {
               "type": "textField",
-              "id": "4.0.0",
+              "id": "5.0.0",
               "label": "Remark",
               "value": "",
               "submits": true
             },
             {
               "type": "textField",
-              "id": "5",
+              "id": "6",
               "label": "Title",
               "value": ""
             },
             {
               "type": "button",
-              "id": "6",
+              "id": "7",
               "label": "Reset"
             }
           ],
@@ -369,13 +389,13 @@
       "messages": [
         {
           "type": "change",
-          "id": "4.0.0",
+          "id": "5.0.0",
           "value": "about a",
           "seen": 1
         },
         {
           "type": "submit",
-          "id": "4.0.0",
+          "id": "5.0.0",
           "seen": 1
         }
       ],
@@ -403,15 +423,16 @@
               "id": "root",
               "children": [
                 "failure",
-                "0",
                 "1",
                 "2",
                 "3",
                 "4",
                 "5",
                 "6",
-                "7"
-              ]
+                "7",
+                "8"
+              ],
+              "header": "0"
             }
           ]
         }
@@ -422,7 +443,7 @@
       "messages": [
         {
           "type": "edit",
-          "id": "4.2.0",
+          "id": "5.2.0",
           "row": "1",
           "column": "Mark",
           "value": "of a",
@@ -452,7 +473,7 @@
       "messages": [
         {
           "type": "change",
-          "id": "4.1",
+          "id": "5.1",
           "value": 30,
           "seen": 1
         }
@@ -480,7 +501,7 @@
       "messages": [
         {
           "type": "change",
-          "id": "3",
+          "id": "4",
           "value": "abc",
           "seen": 1
         }
@@ -492,7 +513,7 @@
           "elements": [
             {
               "type": "textField",
-              "id": "3",
+              "id": "4",
               "label": "Search",
               "value": "abc"
             }
@@ -517,12 +538,12 @@
       "messages": [
         {
           "type": "change",
-          "id": "3",
+          "id": "4",
           "value": "abcde"
         },
         {
           "type": "submit",
-          "id": "4.0.0",
+          "id": "5.0.0",
           "seen": 1
         }
       ],
@@ -533,7 +554,7 @@
           "elements": [
             {
               "type": "textField",
-              "id": "3",
+              "id": "4",
               "label": "Search",
               "value": "abcde"
             }
@@ -558,12 +579,12 @@
       "messages": [
         {
           "type": "change",
-          "id": "3",
+          "id": "4",
           "value": "abcd"
         },
         {
           "type": "change",
-          "id": "4.0.1",
+          "id": "5.0.1",
           "value": "blue",
           "seen": 1
         }
@@ -575,7 +596,7 @@
           "elements": [
             {
               "type": "textField",
-              "id": "3",
+              "id": "4",
               "label": "Search",
               "value": "abcd"
             }
@@ -600,12 +621,12 @@
       "messages": [
         {
           "type": "change",
-          "id": "3",
+          "id": "4",
           "value": "abc"
         },
         {
           "type": "select",
-          "id": "4.2.0",
+          "id": "5.2.0",
           "row": "1",
           "selected": true,
           "seen": 1
@@ -618,7 +639,7 @@
           "elements": [
             {
               "type": "textField",
-              "id": "3",
+              "id": "4",
               "label": "Search",
               "value": "abc"
             }
@@ -643,12 +664,12 @@
       "messages": [
         {
           "type": "change",
-          "id": "3",
+          "id": "4",
           "value": "abcd"
         },
         {
           "type": "paste",
-          "id": "4.2.0",
+          "id": "5.2.0",
           "row": "1",
           "columns": [
             "Mark"
@@ -668,7 +689,7 @@
           "elements": [
             {
               "type": "textField",
-              "id": "3",
+              "id": "4",
               "label": "Search",
               "value": "abcd"
             }
@@ -693,12 +714,12 @@
       "messages": [
         {
           "type": "change",
-          "id": "3",
+          "id": "4",
           "value": "abc"
         },
         {
           "type": "press",
-          "id": "1",
+          "id": "2",
           "seen": 1
         }
       ],
@@ -709,7 +730,7 @@
           "elements": [
             {
               "type": "textField",
-              "id": "3",
+              "id": "4",
               "label": "Search",
               "value": "abc"
             }
@@ -734,12 +755,12 @@
       "messages": [
         {
           "type": "change",
-          "id": "3",
+          "id": "4",
           "value": "abcd"
         },
         {
           "type": "press",
-          "id": "4.2.0",
+          "id": "5.2.0",
           "row": "1",
           "action": "Clear",
           "seen": 1
@@ -752,7 +773,7 @@
           "elements": [
             {
               "type": "textField",
-              "id": "3",
+              "id": "4",
               "label": "Search",
               "value": "abcd"
             }
@@ -777,12 +798,12 @@
       "messages": [
         {
           "type": "change",
-          "id": "3",
+          "id": "4",
           "value": "abc"
         },
         {
           "type": "press",
-          "id": "6",
+          "id": "7",
           "seen": 3
         }
       ],
@@ -793,7 +814,7 @@
           "elements": [
             {
               "type": "textField",
-              "id": "3",
+              "id": "4",
               "label": "Search",
               "value": "abc"
             }
@@ -818,12 +839,12 @@
       "messages": [
         {
           "type": "change",
-          "id": "3",
+          "id": "4",
           "value": "abcd"
         },
         {
           "type": "open",
-          "id": "7",
+          "id": "8",
           "row": "1",
           "seen": 1
         }
@@ -835,7 +856,7 @@
           "elements": [
             {
               "type": "textField",
-              "id": "3",
+              "id": "4",
               "label": "Search",
               "value": "abcd"
             }
@@ -860,7 +881,7 @@
       "messages": [
         {
           "type": "press",
-          "id": "0",
+          "id": "1",
           "seen": 1
         }
       ],
@@ -875,7 +896,13 @@
           "elements": [
             {
               "type": "text",
-              "id": "2",
+              "id": "0.0",
+              "text": "c.txt",
+              "style": "title"
+            },
+            {
+              "type": "text",
+              "id": "3",
               "text": "c.txt: 0 chosen, "
             }
           ],
@@ -899,34 +926,34 @@
       "messages": [
         {
           "type": "change",
-          "id": "4.0.0",
+          "id": "5.0.0",
           "value": "about c"
         },
         {
           "type": "submit",
-          "id": "4.0.0"
+          "id": "5.0.0"
         },
         {
           "type": "change",
-          "id": "4.0.1",
+          "id": "5.0.1",
           "value": "blue"
         },
         {
           "type": "select",
-          "id": "4.2.0",
+          "id": "5.2.0",
           "row": "1",
           "selected": true
         },
         {
           "type": "edit",
-          "id": "4.2.0",
+          "id": "5.2.0",
           "row": "1",
           "column": "Mark",
           "value": "of c"
         },
         {
           "type": "change",
-          "id": "4.1",
+          "id": "5.1",
           "value": 30
         }
       ],
@@ -937,19 +964,19 @@
           "elements": [
             {
               "type": "text",
-              "id": "2",
+              "id": "3",
               "text": "c.txt: 1 chosen, stored 'about c'"
             },
             {
               "type": "textField",
-              "id": "4.0.0",
+              "id": "5.0.0",
               "label": "Remark",
               "value": "about c",
               "submits": true
             },
             {
               "type": "select",
-              "id": "4.0.1",
+              "id": "5.0.1",
               "label": "Colour",
               "value": "blue",
               "options": [
@@ -965,13 +992,13 @@
             },
             {
               "type": "splitter",
-              "id": "4.1",
+              "id": "5.1",
               "value": 30,
               "beginning": 50
             },
             {
               "type": "button",
-              "id": "6",
+              "id": "7",
               "label": "Reset",
               "confirm": "Forget the remark?"
             },
@@ -987,7 +1014,7 @@
           ],
           "rows": [
             {
-              "table": "4.2.0",
+              "table": "5.2.0",
               "from": 0,
               "rows": [
                 {
@@ -1015,7 +1042,7 @@
       "messages": [
         {
           "type": "press",
-          "id": "4.2.0",
+          "id": "5.2.0",
           "row": "1",
           "action": "Clear"
         }
@@ -1027,7 +1054,7 @@
           "elements": [
             {
               "type": "text",
-              "id": "2",
+              "id": "3",
               "text": "c.txt: 1 chosen, cleared 1"
             }
           ]
@@ -1039,7 +1066,7 @@
       "messages": [
         {
           "type": "press",
-          "id": "1"
+          "id": "2"
         }
       ],
       "updates": [
@@ -1049,19 +1076,19 @@
           "elements": [
             {
               "type": "text",
-              "id": "2",
+              "id": "3",
               "text": "c.txt: 1 chosen, deleted"
             },
             {
               "type": "textField",
-              "id": "4.0.0",
+              "id": "5.0.0",
               "label": "Remark",
               "value": "",
               "submits": true
             },
             {
               "type": "button",
-              "id": "6",
+              "id": "7",
               "label": "Reset"
             }
           ]
@@ -1088,11 +1115,11 @@
       "messages": [
         {
           "type": "press",
-          "id": "0"
+          "id": "1"
         },
         {
           "type": "change",
-          "id": "4.0.0",
+          "id": "5.0.0",
           "value": "about c again"
         }
       ],
@@ -1103,20 +1130,20 @@
           "elements": [
             {
               "type": "button",
-              "id": "0",
+              "id": "1",
               "label": "Next",
               "disabled": true
             },
             {
               "type": "textField",
-              "id": "4.0.0",
+              "id": "5.0.0",
               "label": "Remark",
               "value": "about c again",
               "submits": true
             },
             {
               "type": "button",
-              "id": "6",
+              "id": "7",
               "label": "Reset",
               "confirm": "Forget the remark?"
             }
@@ -1128,19 +1155,25 @@
           "elements": [
             {
               "type": "text",
-              "id": "2",
+              "id": "0.0",
+              "text": "d.txt",
+              "style": "title"
+            },
+            {
+              "type": "text",
+              "id": "3",
               "text": "d.txt: 0 chosen, "
             },
             {
               "type": "textField",
-              "id": "4.0.0",
+              "id": "5.0.0",
               "label": "Remark",
               "value": "",
               "submits": true
             },
             {
               "type": "select",
-              "id": "4.0.1",
+              "id": "5.0.1",
               "label": "Colour",
               "value": "red",
               "options": [
@@ -1156,19 +1189,19 @@
             },
             {
               "type": "splitter",
-              "id": "4.1",
+              "id": "5.1",
               "value": 50,
               "beginning": 50
             },
             {
               "type": "button",
-              "id": "6",
+              "id": "7",
               "label": "Reset"
             }
           ],
           "rows": [
             {
-              "table": "4.2.0",
+              "table": "5.2.0",
               "from": 0,
               "rows": [
                 {
@@ -1208,12 +1241,12 @@
       "messages": [
         {
           "type": "open",
-          "id": "7",
+          "id": "8",
           "row": "1"
         },
         {
           "type": "press",
-          "id": "6"
+          "id": "7"
         }
       ],
       "updates": [
@@ -1223,7 +1256,7 @@
           "elements": [
             {
               "type": "text",
-              "id": "2",
+              "id": "3",
               "text": "d.txt: 0 chosen, reset"
             }
           ]

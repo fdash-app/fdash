@@ -27,6 +27,7 @@ impl Screen for HardCases {
     }
 
     fn view(&self, ui: &mut Area<Self>) {
+        ui.header(|header| header.title("Hard cases"));
         let changed = self.changed;
         ui.text_field("Tag")
             .value(&self.saved.tag)

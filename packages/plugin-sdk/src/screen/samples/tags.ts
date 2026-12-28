@@ -23,6 +23,7 @@ export const tags = screen(({ files, kv, startTask, runTask }) => {
   }
 
   return () => [
+    ui.header([ui.title("Tags")]),
     ui.bar([
       ui.textField("Filter").bind(wanted),
       ui.button("Read again", read),

@@ -1,155 +1,99 @@
 import type { ScreenElement, ScreenElementOf } from "@fdash-app/contracts";
 import {
+  ControlBar,
+  type ControlBarItem,
+  type ControlBarProps,
   cn,
-  FittedBar,
-  type FittedBarItem,
-  type MenuItem,
+  FrameTitle,
   ProgressBar,
   SmallLine,
   type SmallLineItem,
   ToneIcon,
   toneText,
 } from "@fdash-app/ui-kit";
-import { elementOf, fitting, placeInBar } from "@fdash-app/web-core";
-import type { TFunction } from "i18next";
+import { elementOf, type ScreenDescription } from "@fdash-app/web-core";
 import { useTranslation } from "react-i18next";
-import { draftProblemText } from "../../features/screens/draft-problem.ts";
-import { openExternalPage } from "../../infrastructure/external-page.ts";
-import { buttonInMenu } from "./button-in-menu.ts";
-import { type Drawing, type Drawn, useDrawing } from "./drawing.ts";
+import { type Drawn, useDrawing } from "./drawing.ts";
 import { PartMark } from "./focus-keeper.tsx";
+import { PartProblems } from "./part-problems.tsx";
 import { ROW_OF_CONTROLS } from "./screen-blocks.tsx";
 import { ScreenButton, ScreenLink } from "./screen-buttons.tsx";
 import { ScreenFilter, ScreenSelect, ScreenSwitch, ScreenTextField } from "./screen-fields.tsx";
+import { ScreenMenu } from "./screen-menu.tsx";
 import { ScreenTextPlace } from "./screen-text-place.tsx";
+import { ScreenTitle } from "./screen-texts.tsx";
 
 type Holder<T extends "bar" | "line"> = Drawn<ScreenElementOf<T>>;
 
-/** A line of controls. What is wrong with one of them stands below it, also for those in its menu. */
-export function ScreenBar({ element }: Holder<"bar">) {
+/** A line of controls, or a menu that stands alone, which is one too. What is wrong with one of them stands below it. */
+export function ScreenBar({ element }: Drawn<ScreenElementOf<"bar"> | ScreenElementOf<"menu">>) {
   const { t } = useTranslation();
-  const drawing = useDrawing();
-  const parts = element.children.flatMap((id) => drawing.view.screen.elements.get(id) ?? []);
-  /** What the items of the menu do, by their ids. */
-  const does = new Map<string, () => void>();
-  const items = parts.map((part): FittedBarItem => {
-    const menu = inMenu(part, drawing, does);
-    const isMain = part.id === drawing.front.primary;
-    const place = placeInBar(part);
+  const { screen } = useDrawing().view;
+  const parts = element.type === "menu" ? [element] : partsOf(element, screen);
+  // A menu says its own name.
+  const label = element.type === "menu" ? undefined : (element.label ?? t("screens.tools"));
+  return (
+    <div {...{ [ROW_OF_CONTROLS]: "" }} className="min-w-0 overflow-clip bg-surface px-2">
+      <Bar parts={parts} {...(label === undefined ? {} : { label })} />
+      <PartProblems parts={parts} />
+    </div>
+  );
+}
+
+export const partsOf = (
+  { children }: ScreenElementOf<"bar">,
+  screen: ScreenDescription,
+): readonly ScreenElement[] => children.flatMap((id) => screen.elements.get(id) ?? []);
+
+/** The parts of a bar, wherever it stands. */
+export function Bar(
+  props: { readonly parts: readonly ScreenElement[] } & Pick<ControlBarProps, "label" | "place">,
+) {
+  const { parts, place, label } = props;
+  const items = parts.map((part): ControlBarItem => {
     const takes = TAKES[part.type];
     return {
       id: part.id,
       content: (
         <PartMark id={part.id}>
-          <BarPart element={part} />
+          <BarPart element={part} isInHeader={place === "header"} />
         </PartMark>
       ),
       ...(takes === undefined ? {} : { takes }),
-      ...(menu === undefined ? {} : { menu }),
-      ...(isMain ? { leaves: "last" } : place === "always" ? { leaves: "later" } : {}),
-      ...(!isMain && place === "never" ? { rare: true } : {}),
+      ...(part.type === "text" ? { letters: part.text.length } : {}),
     };
   });
-  const problems = parts.flatMap((part) => problemOf(part, drawing, t));
   return (
-    <div {...{ [ROW_OF_CONTROLS]: "" }} className="min-w-0 overflow-clip bg-surface px-2">
-      <FittedBar
-        label={element.label ?? t("screens.tools")}
-        menuLabel={t("screens.more")}
-        items={items}
-        fits={fitting}
-        onMenuSelect={(id) => does.get(id)?.()}
-      />
-      {problems.map(({ id, text }) => (
-        <p key={id} role="alert" className="m-0 pb-1 text-meta wrap-anywhere text-danger">
-          {text}
-        </p>
-      ))}
-    </div>
+    <ControlBar
+      items={items}
+      {...(label === undefined ? {} : { label })}
+      {...(place === undefined ? {} : { place })}
+    />
   );
 }
 
-const TAKES: Partial<Record<ScreenElement["type"], FittedBarItem["takes"]>> = {
+const TAKES: Partial<Record<ScreenElement["type"], ControlBarItem["takes"]>> = {
   textField: "field",
   select: "choice",
   text: "text",
   textPlace: "text",
+  menu: "menu",
   spacer: "rest",
 };
 
-function BarPart({ element }: { readonly element: ScreenElement }) {
+function BarPart({ element, isInHeader }: { readonly element: ScreenElement; readonly isInHeader: boolean }) {
   if (element.type === "button") return <ScreenButton element={element} isBare />;
+  if (element.type === "menu") return <ScreenMenu element={element} />;
   if (element.type === "link") return <ScreenLink element={element} />;
   if (element.type === "textField") return <ScreenTextField element={element} isBare />;
   if (element.type === "checkbox") return <ScreenSwitch element={element} />;
   if (element.type === "select") return <ScreenSelect element={element} isBare />;
   if (element.type === "filter") return <ScreenFilter element={element} />;
+  if (element.type === "text" && element.style === "title")
+    return isInHeader ? <FrameTitle text={element.text} /> : <ScreenTitle text={element.text} />;
   if (element.type === "text") return <SmallText element={element} />;
   if (element.type === "textPlace") return <ScreenTextPlace element={element} />;
   return null;
-}
-
-/** What stands for a part in the menu; nothing for one that no menu can hold. */
-function inMenu(
-  part: ScreenElement,
-  drawing: Drawing,
-  does: Map<string, () => void>,
-): Omit<MenuItem, "id"> | undefined {
-  const { view, press, typing, keysOf } = drawing;
-  const keysIn = (name: string | undefined) => {
-    const [shortcut] = keysOf(name);
-    return shortcut === undefined ? {} : { shortcut };
-  };
-  if (part.type === "button") {
-    const { id } = part;
-    does.set(id, () => press({ id, button: part }));
-    return buttonInMenu(part, drawing);
-  }
-  if (part.type === "checkbox") {
-    const checked = view.drafts.get(part.id)?.value ?? part.value;
-    does.set(part.id, () => typing()?.change(part.id, checked !== true));
-    return {
-      label: part.label,
-      checked: checked === true,
-      disabled: part.disabled === true,
-      ...keysIn(part.shortcut),
-    };
-  }
-  if (part.type === "link") {
-    does.set(part.id, () => openExternalPage(part.url));
-    return { label: part.label };
-  }
-  if (part.type === "select" || part.type === "filter") {
-    const chosen = view.drafts.get(part.id)?.value ?? part.value;
-    const isOff = part.disabled === true;
-    const children = part.options.map(({ key, label }) => {
-      const id = JSON.stringify([part.id, key]);
-      does.set(id, () => typing()?.change(part.id, key));
-      return { id, label, checked: key === chosen, oneOfSeveral: true, disabled: isOff };
-    });
-    return { label: part.label, children };
-  }
-  return undefined;
-}
-
-function problemOf(
-  part: ScreenElement,
-  { view }: Drawing,
-  t: TFunction,
-): { readonly id: string; readonly text: string }[] {
-  if (part.type === "button")
-    return part.error === undefined
-      ? []
-      : [
-          {
-            id: part.id,
-            text: `${part.name ?? part.label}: ${t("screens.pressFailed", { message: part.error })}`,
-          },
-        ];
-  if (part.type !== "textField" && part.type !== "checkbox" && part.type !== "select") return [];
-  const problem = view.drafts.get(part.id)?.problem;
-  const text = problem === undefined ? part.error : draftProblemText(t, problem);
-  return text === undefined ? [] : [{ id: part.id, text: `${part.label}: ${text}` }];
 }
 
 /** A text of a line or a bar: cut where there is no room, and whole when one rests on it. */
@@ -160,7 +104,7 @@ function SmallText({ element: { text, tone, style } }: Drawn<ScreenElementOf<"te
       title={text}
       className={cn(
         style === "quiet" && "text-muted-fg",
-        style === "strong" && "font-semibold",
+        (style === "strong" || style === "title") && "font-semibold",
         toneText(tone),
       )}
     >

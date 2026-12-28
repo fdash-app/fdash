@@ -30,7 +30,10 @@ pub use open_file::OpenFile;
 pub use paging::page;
 pub use plugin::{PLUGIN_API_VERSION, Plugin, offered};
 pub use streams::{Incoming, Outgoing};
-pub use text::{Lines, NumberedLine, OpensText, OwnText, Text, TextSource, open_text};
+pub use text::{
+    Lines, NumberedLine, OpensText, OwnText, ReadAs, Text, TextSource, encoding_name, encodings,
+    open_text,
+};
 pub use wit_bindgen::spawn_local;
 
 macro_rules! guest_interfaces {

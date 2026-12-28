@@ -41,6 +41,7 @@ impl Screen for Contacts {
     }
 
     fn view(&self, ui: &mut Area<Self>) {
+        ui.header(|header| header.title("Contacts"));
         ui.bar(|bar| {
             bar.button("Undo")
                 .on_press(Self::undo)

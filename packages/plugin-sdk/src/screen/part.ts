@@ -72,6 +72,8 @@ export const DETAILS = ".details";
 
 /** Not exported by the package: what a part is inside is no business of a plugin. */
 export const describe = Symbol("describe");
+/** It stands in the header of the tab, not where the author wrote it. */
+export const inHeader = Symbol("inHeader");
 /** Its `key` was made from its place by `ui.step`: the author did not name it. */
 export const isPlaced = Symbol("isPlaced");
 
@@ -85,6 +87,7 @@ export interface Part<Type extends string = string> {
   readonly key?: string;
   readonly [isPlaced]?: true;
   readonly [ownKey]?: string;
+  readonly [inHeader]?: true;
   readonly [describe]: (id: string, to: Describer) => void;
 }
 

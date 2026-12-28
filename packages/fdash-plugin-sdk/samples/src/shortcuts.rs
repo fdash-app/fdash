@@ -21,6 +21,7 @@ impl Screen for Pages {
     }
 
     fn view(&self, ui: &mut Area<Self>) {
+        ui.header(|header| header.title("Shortcuts"));
         if self.is_finding {
             ui.key("find")
                 .text_field("Find")

@@ -45,9 +45,12 @@ const toldOf = ({ search, follow }: Element): readonly TextToldDto[] => [
 
 const ownOf = ({ source }: Element) => (source.from === "own" ? source.text : undefined);
 const isClosed = ({ source }: Element) => source.from === "file" && source.closed === true;
+/** The one that the user chose in the screen (`null`: fdash finds it out), where the plugin offers the choice. */
+const chosenOf = ({ encoding }: Element) => (encoding === "automatic" ? null : encoding);
 /** The encoding that the plugin reads the file in. */
 const encodingOf = ({ source }: Element) => (source.from === "file" ? (source.encoding ?? null) : null);
-const saidOf = (element: Element) => JSON.stringify([optionsOf(element), toldOf(element), isClosed(element)]);
+const saidOf = (element: Element) =>
+  JSON.stringify([optionsOf(element), toldOf(element), isClosed(element), element.encoding]);
 
 /** Tells a text everything the plugin says of the view, when that is another thing than before. */
 function tellerOf(
@@ -63,6 +66,8 @@ function tellerOf(
     last = said;
     session.refuse(refusalOf(element));
     session.tell({ tell: "options", options: optionsOf(element) });
+    const chosen = chosenOf(element);
+    if (chosen !== undefined && own === undefined) session.readAs(chosen);
     for (const told of toldOf(element)) session.tell(told);
   };
 }
@@ -70,6 +75,10 @@ function tellerOf(
 /** The place is another text's or an older one: a reload would go there. */
 function keepNow(place: Opened["kept"]["place"], { byte }: TextSession): void {
   if (place.byte !== byte) place.keep({ byte });
+}
+
+function keepChosen(place: Opened["kept"]["place"], encoding: TextEncodingDto | null): void {
+  if (place.encoding !== encoding) place.keep({ encoding });
 }
 
 async function goToLine(session: TextSession, line: number, say: () => Say): Promise<TextAnswer> {
@@ -135,7 +144,8 @@ export function useScreenText(options: {
       const byte = path !== null || isFirst ? kept.place.byte : 0;
       // The user may have chosen that the bytes tell it. A text of the plugin's own has none, whatever was chosen for a file here.
       const left = path === null ? null : kept.place.encoding;
-      const encoding = left === undefined ? encodingOf(element) : left;
+      const chosen = path === null ? undefined : chosenOf(element);
+      const encoding = chosen !== undefined ? chosen : left === undefined ? encodingOf(element) : left;
       const how = { options: optionsOf(element), first: toldOf(element), refusal: refusalOf(element) };
       const opening = { client, tabs, pluginId, slot: { tabId, view }, source, key, byte, encoding, ...how };
       const text = await openScreenText(code, opening, () => !isGone);
@@ -178,6 +188,10 @@ export function useScreenText(options: {
       views.kept(element.id);
     }
     tellAll?.(element);
+    const chosen = chosenOf(element);
+    // So that a page that is loaded again reads the file right at once, before the plugin said how.
+    if (chosen !== undefined && own === undefined && opened !== undefined)
+      keepChosen(opened.kept.place, chosen);
     if (own !== undefined && opened !== undefined) keepNow(opened.kept.place, opened.text.session);
   }, [tellAll, said, own, opened, tabId, view, views]);
 

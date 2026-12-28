@@ -425,6 +425,20 @@ describe("the text of a described screen", () => {
     expect(logics[1]?.told[0]).toMatchObject({ tell: "open", encoding: null });
   });
 
+  it("leaves the choice to a screen that offers it, and keeps it for the page that is loaded again", async () => {
+    const { logic, session, kept, update } = show({ ...LOG, encoding: "automatic" });
+    const shown = await logic();
+    expect(shown.told[0]).toMatchObject({ tell: "open", encoding: null });
+    shown.view = inDoubt(null);
+    await act(() => session.texts.act(1, { do: "goToEnd" }));
+    // Its row is not there, but what is wrong is said.
+    expect(screen.queryByRole("combobox")).toBeNull();
+    expect(screen.getAllByRole("status").some((note) => note.textContent.includes("binary file"))).toBe(true);
+    update({ ...LOG, encoding: "windows-1250" });
+    expect(shown.told).toContainEqual({ tell: "encoding", encoding: "windows-1250" });
+    expect(kept).toContainEqual({ element: "log", file: "a.log", encoding: "windows-1250" });
+  });
+
   it("does not read a text of the plugin's own in the encoding that was chosen for the file there", async () => {
     const { logic, logics, places, reopen } = show();
     await logic();

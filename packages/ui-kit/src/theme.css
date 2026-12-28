@@ -368,7 +368,7 @@
        how wide lines of text get. */
     --fd-field-min-width: 12rem;
     --fd-fill-min-height: 14rem;
-    /* How narrow a field in a bar gets before anything goes into the menu, and how wide where there is room. */
+    /* How narrow a field in a bar gets before anything takes a second line, and how wide where there is room. */
     --fd-bar-field-least: calc(8 * var(--fd-unit));
     --fd-bar-field-most: calc(16 * var(--fd-unit));
     --fd-card-min-width: 18rem;
@@ -395,13 +395,10 @@
      */
     --fd-header-line-width: 1px;
     --fd-titlebar-start: env(titlebar-area-x, 0px);
-    /* With a square before the buttons that no tab strip fills, so the window can always be dragged. */
-    --fd-titlebar-end: calc(
-      100vw -
-      env(titlebar-area-x, 0px) -
-      env(titlebar-area-width, 100vw) +
-      env(titlebar-area-height, 0px)
-    );
+    /* The buttons of the system at the end. */
+    --fd-titlebar-buttons: calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw));
+    /* With a square before them that no tab strip fills, so the window can always be dragged. */
+    --fd-titlebar-end: calc(var(--fd-titlebar-buttons) + env(titlebar-area-height, 0px));
     --fd-titlebar-top: env(titlebar-area-y, 0px);
     --fd-header-min-height: calc(
       env(titlebar-area-height, 0px) +
@@ -523,7 +520,7 @@
   /*
    * The unit that fdash's frame is measured in (owner decision 2026-12-27): one line of the app's text with its room,
    * never less than the input needs (`--fd-unit-least`), and even, so that half a unit is whole pixels. A line (path,
-   * column header, status, function keys) is 1 unit, a bar with buttons (tabs, a viewer's tools, the phone's actions,
+   * column header, header of a tab, status, function keys) is 1 unit, a bar with buttons (tabs, the bars of a screen, the phone's actions,
    * the settings' header) 1.5, both with their dividing line inside. What repeats inside a component, such as the rows
    * of a list, has a size of its own. `UNIT_PX` (density.ts) says the unit at the usual size of text.
    * The rule names the input again: a custom property is computed where it is declared.
@@ -537,6 +534,9 @@
     --fd-bar-pad-y: calc((var(--fd-bar-height) - 1px - var(--fd-control-height)) / 2);
     /* A control in a line fills what the dividing line leaves (`LINE`, line.ts). */
     --fd-line-control-height: calc(var(--fd-unit) - 1px);
+    /* A plugin's controls in such a line, which leave a pixel free above and below them, and a line of text within their borders. */
+    --fd-tool-control-height: calc(var(--fd-line-control-height) - 2px);
+    --fd-tool-text-height: calc(var(--fd-tool-control-height) - 2px);
     /* How far a status line's buttons reach up, unseen, over what is above it, to be targets of `--fd-target-min`. */
     --fd-line-reach: max(0px, var(--fd-target-min) - var(--fd-line-control-height));
     /* The same in a line of a plugin's screen, which stands on the status line: that one's buttons reach into it, but for the dividing line. */

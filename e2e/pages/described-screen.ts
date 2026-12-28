@@ -156,6 +156,11 @@ export class DescribedScreen {
     return this.table(table).getByRole("row", { name: text });
   }
 
+  /** The rows of a table that have such a text, how many there may be. */
+  async expectRows(table: string, text: RegExp, count: number): Promise<void> {
+    await expect(this.table(table).getByRole("row", { name: text })).toHaveCount(count);
+  }
+
   cell(table: string, text: string): Locator {
     return this.table(table).getByRole("gridcell", { name: text, exact: true });
   }

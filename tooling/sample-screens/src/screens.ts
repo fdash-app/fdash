@@ -9,12 +9,14 @@ import { shelf } from "../../../packages/plugin-sdk/src/screen/samples/shelf.ts"
 import { shortcuts } from "../../../packages/plugin-sdk/src/screen/samples/shortcuts.ts";
 import { albumList } from "./albums.ts";
 import { backup } from "./backup.ts";
+import { bare } from "./bare.ts";
 import { covers } from "./covers.ts";
 import { facts } from "./facts.ts";
 import { fullBar } from "./full-bar.ts";
 import { library } from "./library.ts";
 import { lines } from "./lines.ts";
 import { log } from "./log.ts";
+import { lookup } from "./lookup.ts";
 import { notes } from "./notes.ts";
 import { pictures } from "./pictures.ts";
 
@@ -33,6 +35,8 @@ export const SCREENS: Readonly<Record<string, ScreenDefinition>> = {
   "sample-screens.pictures": pictures,
   "sample-screens.shelf": shelf,
   "sample-screens.full-bar": fullBar,
+  "sample-screens.lookup": lookup,
+  "sample-screens.bare": bare,
   "sample-screens.shortcuts": shortcuts,
   "sample-screens.facts": facts,
   "sample-screens.reader": reader,

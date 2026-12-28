@@ -1,4 +1,4 @@
-import type { InBarOptions } from "./in-bar.ts";
+import type { ScreenIcon } from "@fdash-app/contracts";
 import { type NumberRange, toNumber } from "./numbers.ts";
 import {
   type Describer,
@@ -9,6 +9,7 @@ import {
   type PartOptions,
   type ShortcutOptions,
 } from "./part.ts";
+import type { ShowOptions } from "./show.ts";
 import { type NeedsValue, needsValue } from "./state.ts";
 import { keyActOf } from "./text-view.ts";
 import { defined, flag } from "./wire.ts";
@@ -21,8 +22,8 @@ export interface FieldOptions extends PartOptions {
   readonly disabled?: boolean | undefined;
 }
 
-/** Of a field that a bar may put into its menu. */
-export type ChoiceOptions = FieldOptions & InBarOptions;
+/** Of a field that a `ui.menu` may hold. */
+export type ChoiceOptions = FieldOptions & ShowOptions;
 
 export interface TextFieldOptions extends FieldOptions, ShortcutOptions {
   readonly placeholder?: string | undefined;
@@ -142,15 +143,15 @@ export function numberField<Required extends boolean = false>(
 
 export const checkbox = (
   label: string,
-  options: ChoiceOptions & ShortcutOptions = {},
+  options: ChoiceOptions & ShortcutOptions & { readonly icon?: ScreenIcon | undefined } = {},
 ): NeedsValue<Part<"checkbox">, boolean> =>
   needsValue(
     (value, onChange) => ({
       type: "checkbox",
       ...keyed(options),
       [describe]: (id, to) => {
-        const { inBar, shortcut } = options;
-        const own = defined({ ...common(id, to, label, String(value), options), inBar, shortcut });
+        const { show, icon, shortcut } = options;
+        const own = defined({ ...common(id, to, label, String(value), options), show, icon, shortcut });
         to.add({ type: "checkbox", id, label, value, ...own });
         to.listen(id, "change", ({ value: checked }) => onChange(checked === true));
       },
@@ -176,7 +177,7 @@ export const select = <const Choice extends string>(
           label,
           value: value ?? "",
           options: offered,
-          ...defined({ ...common(id, to, label, value ?? "", options), inBar: options.inBar }),
+          ...defined({ ...common(id, to, label, value ?? "", options), show: options.show }),
         });
         to.listen(id, "change", ({ value: chosen }) => {
           const isOffered = typeof chosen === "string" && Object.hasOwn(choices, chosen);

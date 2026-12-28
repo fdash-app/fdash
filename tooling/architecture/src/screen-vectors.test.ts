@@ -346,22 +346,22 @@ test("what is pasted", () => {
     );
 });
 
-test("which buttons stand in a bar", () => {
-  const { gap, menu, cases } = decisions<{
+test("which actions of a menu are seen", () => {
+  const { gap, more, cases } = decisions<{
     gap: number;
-    menu: number;
+    more: number;
     cases: {
       what: string;
       widths: number[];
-      leaves: ("first" | "later" | "last" | null)[];
+      stays: boolean[];
       room: number;
-      hasMenu?: boolean;
+      hasMore?: boolean;
       shown: number[];
     }[];
   }>("fitting.json");
-  for (const { what, widths, leaves, room, hasMenu = false, shown } of cases) {
-    const parts = widths.map((width, at) => ({ width, leaves: leaves[at] ?? undefined }));
-    expect([...fitting(parts, { room, gap, menu, hasMenu })], what).toEqual(shown);
+  for (const { what, widths, stays, room, hasMore = false, shown } of cases) {
+    const parts = widths.map((width, at) => ({ width, stays: stays[at] === true }));
+    expect([...fitting(parts, { room, gap, more, hasMore })], what).toEqual(shown);
   }
 });
 

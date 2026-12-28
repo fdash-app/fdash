@@ -40,7 +40,7 @@ export const shelf = screen(({ focus, remembered }) => {
     const search = ui.textField("Search", { kind: "search" }).bind(query);
     const read = shown.filter(({ isRead }) => isRead).length;
 
-    const tools = [
+    const tools = ui.menu([
       ui.button("Lend", () => {
         isLending = !isLending;
         return isLending ? focus("lender") : undefined;
@@ -52,10 +52,9 @@ export const shelf = screen(({ focus, remembered }) => {
         look.shelvesWidth.set(25);
       }),
       ui.button("Forget all", say("Forgotten"), { confirm: "Forget all books?" }),
-      ui.spacer(),
-      ui.button("Help", say("Nobody can help"), { inBar: "always" }),
-      ui.button("Add book", say("Added"), { style: "primary" }),
-    ];
+      ui.button("Help", say("Nobody can help"), { show: "always" }),
+      ui.button("Add book", say("Added"), { style: "primary", show: "always" }),
+    ]);
 
     const table = ui.column(
       [
@@ -87,9 +86,10 @@ export const shelf = screen(({ focus, remembered }) => {
     );
 
     return [
+      ui.header([ui.title("Shelf")]),
       ui.byRoom({
-        wide: [ui.bar([byTopic, search, ...tools])],
-        narrow: [ui.bar(tools), ui.bar([byTopic, search])],
+        wide: [ui.bar([byTopic, search, ui.spacer(), tools])],
+        narrow: [tools, ui.bar([byTopic, search])],
       }),
       isLending &&
         ui.panel(

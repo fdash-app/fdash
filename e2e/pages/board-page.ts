@@ -95,14 +95,9 @@ export class BoardPage {
     await expect(this.#content.getByLabel("Escapes")).toHaveText(String(count));
   }
 
-  /** The page's name in its header, outside the page. */
+  /** The page's name in its header, outside the page; where Tab leads past the page's last control. */
   get heading(): Locator {
     return this.region.getByRole("heading", { name: "Board", exact: true });
-  }
-
-  /** Where Tab leads past the page's last control: the button in its header. */
-  get headerEnd(): Locator {
-    return this.region.getByRole("button", { name: "Move to a new window", exact: true });
   }
 
   /** The header has these buttons and none that closes the page: that is the X of its tab. */

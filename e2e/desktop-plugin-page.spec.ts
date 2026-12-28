@@ -38,7 +38,7 @@ test("a command opens the page in the other panel with the marked files, and Esc
   await board.expectEscapes(1);
   await board.expectOpen();
   await board.expectReadRefused("UNSUPPORTED");
-  await board.expectHeaderButtons(["Move to a new window"]);
+  await board.expectHeaderButtons([]);
   await board.close();
   await board.expectHidden();
   await expect(app.right.tab("Board")).toHaveCount(0);
@@ -52,14 +52,14 @@ test("Tab past the page's last control goes to its header, from where the keys o
   const board = new BoardPage(page);
   await openBoard(app, board);
   await board.expectFocused();
-  await new KeyboardAccess(page).tabTo(board.headerEnd, 10);
+  await new KeyboardAccess(page).tabTo(board.heading, 10);
   await app.press("Alt+F10");
   await app.right.expectTabFocused("Roots");
   await app.press("ArrowLeft", "ArrowRight");
   await app.right.expectTabFocused("Roots");
   await app.press("Escape");
   await board.expectFocused();
-  await new KeyboardAccess(page).tabTo(board.headerEnd, 10);
+  await new KeyboardAccess(page).tabTo(board.heading, 10);
   await app.press("Alt+w");
   await board.expectHidden();
   await app.left.expectFocused();
@@ -75,7 +75,7 @@ test("a page whose plugin is switched off says so and closes with its tab", asyn
   await plugins.setEnabled("E2E board", false);
   await app.settings.close();
   await board.expectMissing();
-  await board.expectHeaderButtons(["Move to a new window"]);
+  await board.expectHeaderButtons([]);
   await board.close();
   await board.expectHidden();
   await app.right.expectFolder("Roots");

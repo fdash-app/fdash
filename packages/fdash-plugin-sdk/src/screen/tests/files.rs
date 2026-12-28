@@ -256,20 +256,21 @@ fn png(width: u32, height: u32) -> Vec<u8> {
 fn the_sample_shows_the_size_of_a_picture_as_it_is_now() {
     use super::samples::picture_size::PictureSize;
 
+    const TITLE: &str = "Size of a picture";
     let picture = file("media", ["log.txt"]);
     let options = Options::default()
         .content(&picture.path, png(640, 480))
         .files([picture]);
     let mut screen = open_screen::<PictureSize>(options);
-    assert_eq!(screen.texts(), ["640 x 480"]);
+    assert_eq!(screen.texts(), [TITLE, "640 x 480"]);
     screen.change_file(&log_file(), png(70_000, 2));
-    assert_eq!(screen.texts(), ["70000 x 2"]);
+    assert_eq!(screen.texts(), [TITLE, "70000 x 2"]);
     screen.change_file(&log_file(), "x".repeat(24));
-    assert_eq!(screen.texts(), ["Not a PNG"]);
+    assert_eq!(screen.texts(), [TITLE, "Not a PNG"]);
     screen.change_file(&log_file(), &png(1, 1)[..20]);
-    assert_eq!(screen.texts(), ["Not a PNG"]);
+    assert_eq!(screen.texts(), [TITLE, "Not a PNG"]);
     screen.remove_file(&log_file());
-    assert_eq!(screen.texts(), ["'log.txt' does not exist"]);
+    assert_eq!(screen.texts(), [TITLE, "'log.txt' does not exist"]);
     let screen = open_screen::<PictureSize>(Options::default());
-    assert_eq!(screen.texts(), ["Choose a file first."]);
+    assert_eq!(screen.texts(), [TITLE, "Choose a file first."]);
 }

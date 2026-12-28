@@ -38,6 +38,7 @@ impl Screen for Importer {
     }
 
     fn view(&self, ui: &mut Area<Self>) {
+        ui.header(|header| header.title("Importer"));
         match self.saved.step {
             Step::Source => ui.step("source", |ui| self.source(ui)),
             Step::Check => ui.step("check", |ui| self.check(ui)),

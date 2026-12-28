@@ -1,6 +1,6 @@
-import type { ScreenElementOf } from "@fdash-app/contracts";
+import type { ScreenElementOf, ScreenTextEncoding } from "@fdash-app/contracts";
 import { describe, expect, it } from "vitest";
-import { type OpenScreenFile, type State, screen, state, textView, ui } from "../screen.ts";
+import { encodings, type OpenScreenFile, type State, screen, state, textView, ui } from "../screen.ts";
 import { definePlugin, openText } from "../server.ts";
 import { createPluginHarness } from "../testing/harness.ts";
 import { type OpenedScreen, openScreen } from "../testing/open-screen.ts";
@@ -83,6 +83,32 @@ describe("a view of a file", () => {
     await test.seeText({ encoding: "utf-8" });
     await test.press("Read");
     expect(test.texts).toContain("Lines: a\0b\0");
+  });
+
+  it("is read in the encoding that the user chooses in the screen, and says when the one of fdash is a guess", async () => {
+    const around = harness();
+    const log = screen(async ({ openFile }) => {
+      const text = openText(await openFile(around.path("log.txt")));
+      const view = textView(text);
+      const encoding = state<ScreenTextEncoding>("automatic");
+      return () => [
+        ui.header([ui.menu([ui.select("Encoding", encodings(), { show: "never" }).bind(encoding)])]),
+        ui.textView(view, { label: "Log", encoding }),
+        ui.text(`guessed: ${text.isEncodingGuessed}`),
+      ];
+    });
+    const test = await openScreen(log, { harness: around });
+    expect(elementOf(test).encoding).toBe("automatic");
+    expect(test.element("select").options.slice(0, 2)).toEqual([
+      { key: "automatic", label: "Automatic" },
+      { key: "utf-8", label: "UTF-8" },
+    ]);
+    await test.seeText({ encoding: "windows-1250", hasGuessedEncoding: true });
+    expect(test.texts).toContain("guessed: true");
+    await test.type("Encoding", "windows-1252");
+    expect(elementOf(test).encoding).toBe("windows-1252");
+    await test.seeText({ encoding: "windows-1252", hasChosenEncoding: true });
+    expect(test.texts).toContain("guessed: false");
   });
 
   it("says where the user is in it at any place of the screen", async () => {

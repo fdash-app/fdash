@@ -173,7 +173,7 @@ test("shows text that is not UTF-8 in the encoding it seems to have and a binary
   await app.left.cursorTo("latin1.txt");
   await app.left.list.press("F3");
   await expect(app.viewers.textOf("latin1.txt")).toHaveText("café €\n");
-  await app.viewers.expectSaid("latin1.txt", "This file is not valid UTF-8: shown as Windows-1252.");
+  await app.viewers.expectSaid("latin1.txt", "Windows-1252 (guessed)");
   await app.viewers.close("latin1.txt");
   await app.left.cursorTo("binary.txt");
   await app.left.list.press("F3");

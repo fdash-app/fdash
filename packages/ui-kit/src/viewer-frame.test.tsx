@@ -6,7 +6,7 @@ import { Button } from "./button.tsx";
 import { PluginFrame } from "./plugin-frame.tsx";
 import { UiRoot } from "./ui-root.tsx";
 import { focusFrameHeader, ViewerFrame } from "./viewer-frame.tsx";
-import { DRAG_REGION, HEADER_HEIGHT, NO_DRAG_REGION, TITLE_BAR_INSETS } from "./window-region.ts";
+import { DRAG_REGION, HEADER_HEIGHT, NO_DRAG_REGION } from "./window-region.ts";
 
 afterEach(cleanup);
 
@@ -47,7 +47,7 @@ describe("ViewerFrame", () => {
     render(<Harness />);
     fireEvent.click(screen.getByRole("button", { name: "View" }));
     const classes = (element: Element) => element.getAttribute("class")?.split(/\s+/) ?? [];
-    const wanted = `${HEADER_HEIGHT} ${TITLE_BAR_INSETS} ${DRAG_REGION}`.split(" ");
+    const wanted = `${HEADER_HEIGHT} pr-(--fd-titlebar-buttons) ${DRAG_REGION}`.split(" ");
     expect(classes(screen.getByRole("banner"))).toEqual(expect.arrayContaining(wanted));
     expect(classes(screen.getByRole("button", { name: "Open with" }))).toEqual(
       expect.arrayContaining(NO_DRAG_REGION.split(" ")),
@@ -68,6 +68,19 @@ describe("ViewerFrame", () => {
     expect(header(true)).not.toContain("app-region");
     expect(header(true)).toContain("bg-pathbar-active-bg");
     expect(header(false)).toContain("bg-pathbar-bg");
+  });
+
+  it("gives the room of its header to what wants none, but not in a window, which is moved by it", () => {
+    const frame = (form: "panel" | "window") => (
+      <ViewerFrame form={form} active title="a" isBare>
+        {null}
+      </ViewerFrame>
+    );
+    const { rerender } = render(frame("panel"));
+    expect(screen.queryByRole("banner")).toBeNull();
+    expect(screen.getByRole("region", { name: "a" })).toBeDefined();
+    rerender(frame("window"));
+    expect(screen.getByRole("heading", { name: "a" })).toBeDefined();
   });
 
   it("tells when the focus left it, not when it moves inside", () => {

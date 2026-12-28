@@ -21,6 +21,8 @@ const SCREENS = {
   pictures: "Pictures",
   shelf: "Shelf",
   "full-bar": "Full bar",
+  lookup: "Lookup",
+  bare: "Bare",
   shortcuts: "Shortcuts",
   reader: "Reader",
   log: "Log",

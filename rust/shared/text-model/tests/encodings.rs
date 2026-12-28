@@ -53,8 +53,10 @@ fn a_short_note_with_few_accents_is_guessed_and_can_be_chosen() {
             Some((TextEncoding::Windows1250, None))
         )
     );
+    assert!(reader.text.news().unwrap().has_guessed_encoding);
     // As if the guess had been wrong.
     choose(&mut reader, Some(TextEncoding::Windows1252));
+    assert!(!reader.text.news().unwrap().has_guessed_encoding);
     assert_ne!(reader.seen(), [text]);
     choose(&mut reader, Some(TextEncoding::Windows1250));
     assert_eq!(reader.seen(), [text]);
@@ -73,6 +75,7 @@ fn a_large_file_is_read_as_the_part_with_its_first_letters_tells() {
 fn there_is_no_choice_for_a_file_without_doubt() {
     for text in [CZECH.as_bytes(), b"\xff\xfea\0\n\0", b"plain\n"] {
         let reader = Reader::of(TestFile::of(text));
+        assert!(!reader.text.news().unwrap().has_guessed_encoding);
         assert_eq!((choice(&reader), reader.note().as_str()), (None, ""));
     }
     let binary = Reader::of(TestFile::of(*b"\x7fELF\0\x01\x02"));

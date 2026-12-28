@@ -64,7 +64,7 @@ export function RecordTableRow(props: RecordRowProps) {
         "group/row absolute inset-x-0 top-(--row-top) grid h-(--row-height) cursor-default grid-cols-(--record-columns) items-center pr-2 pl-1 select-none",
         row.heading ? "bg-columns-bg font-semibold" : "hover:bg-hover-bg",
         isSelected && "bg-selected-bg hover:bg-selected-bg",
-        isCell ? !isSelected && cursor !== "none" && "bg-hover-bg" : cursorState(cursor),
+        isCell ? !isSelected && cursor === "active" && "bg-hover-bg" : cursorState(cursor),
         isSelected && !isCell && "fine:bg-selected-bg group-data-keyed/list:bg-selected-bg",
       )}
       style={{ "--row-top": `${top}px` }}

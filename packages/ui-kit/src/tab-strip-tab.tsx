@@ -96,6 +96,8 @@ export function StripTab(props: StripTabProps) {
           aria-selected={selected}
           aria-controls={props.controls}
           aria-label={label}
+          // It may be cut, and what the tab shows may say its name nowhere else.
+          title={label}
           onClick={() => props.onActivate(tab.id)}
           onPointerDown={(event: PointerEvent) => {
             props.onPress(tab.id);

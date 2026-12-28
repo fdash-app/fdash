@@ -32,6 +32,7 @@ export const facts = viewerScreen(async ({ file, viewer, savedState, log }) => {
       );
     const { displayName, size = 0, problem } = shown;
     return [
+      ui.header([ui.title(displayName)]),
       ui.bar([
         step("Previous", previous, "previous"),
         step("Next", next, "next"),

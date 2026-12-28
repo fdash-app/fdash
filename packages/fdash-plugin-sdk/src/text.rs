@@ -3,11 +3,13 @@
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
+use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use serde_json::Value;
 
 use crate::OpenFile;
 use crate::bindings::host::fdash::plugin::files::TextEncoding;
 use crate::edits::FileReader;
+use crate::screen::Choice;
 use crate::types::PluginError;
 
 /// A line of a text, without its line break (`\n` or `\r\n`).
@@ -129,6 +131,7 @@ struct Found {
     /// The encoding that is chosen, which may be none; `None` while no view told of it.
     chosen: Option<Option<TextEncoding>>,
     size: Option<u64>,
+    is_encoding_guessed: bool,
     is_binary: bool,
     has_broken: bool,
     is_small: bool,
@@ -180,7 +183,13 @@ impl<File: TextSource> Text<File> {
         self.file.size_now(self.found.get().size)
     }
 
-    /// It looks like no text at all. Only a [view](crate::screen::text_view) finds it out, as the two below.
+    /// fdash guessed the encoding from the letters, and nobody chose it: it may be wrong. Only a [view](crate::screen::text_view) finds it
+    /// out, as the three below.
+    pub fn is_encoding_guessed(&self) -> bool {
+        self.found.get().is_encoding_guessed
+    }
+
+    /// It looks like no text at all.
     pub fn is_binary(&self) -> bool {
         self.found.get().is_binary
     }
@@ -207,6 +216,7 @@ impl<File: TextSource> Text<File> {
             encoding,
             chosen: Some(encoding.filter(|_| is("hasChosenEncoding"))),
             size: news.get("size").and_then(Value::as_u64),
+            is_encoding_guessed: is("hasGuessedEncoding"),
             is_binary: is("isBinary"),
             has_broken: is("hasBroken"),
             is_small: is("isSmall"),
@@ -221,6 +231,60 @@ impl<File: TextSource> Text<File> {
             read: None,
             cut: LineCutter::default(),
         }
+    }
+}
+
+/// What the user chose to read a file in, for a `select` of [`encodings`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum ReadAs {
+    /// fdash finds it out.
+    #[default]
+    Automatic,
+    In(TextEncoding),
+}
+
+impl ReadAs {
+    /// As it stands in the contracts.
+    pub(crate) fn name(self) -> &'static str {
+        match self {
+            Self::Automatic => "automatic",
+            Self::In(encoding) => name_of(encoding).unwrap_or("automatic"),
+        }
+    }
+}
+
+impl Serialize for ReadAs {
+    fn serialize<S: Serializer>(&self, to: S) -> std::result::Result<S::Ok, S::Error> {
+        to.serialize_str(self.name())
+    }
+}
+
+impl<'de> Deserialize<'de> for ReadAs {
+    fn deserialize<D: Deserializer<'de>>(from: D) -> std::result::Result<Self, D::Error> {
+        // One that this SDK does not know must not lose what else was kept.
+        let name = String::deserialize(from)?;
+        Ok(named(&name).map_or(Self::Automatic, Self::In))
+    }
+}
+
+/// What a text can be read in, for a `select`: `menu.select("Encoding", encodings()).bind(&self.saved.encoding)`, where that is a
+/// `State<ReadAs>`. What is chosen goes to [`encoding`](crate::screen::ShownView::encoding) of the text view.
+pub fn encodings() -> Vec<Choice<ReadAs>> {
+    let all = NAMES.iter();
+    let all = all.map(|(encoding, _)| Choice::new(ReadAs::In(*encoding), encoding_name(*encoding)));
+    let automatic = Choice::new(ReadAs::Automatic, "Automatic");
+    std::iter::once(automatic).chain(all).collect()
+}
+
+/// What an encoding is called: "UTF-8".
+pub const fn encoding_name(encoding: TextEncoding) -> &'static str {
+    match encoding {
+        TextEncoding::Utf8 => "UTF-8",
+        TextEncoding::Windows1250 => "Windows-1250",
+        TextEncoding::Iso88592 => "ISO-8859-2",
+        TextEncoding::Windows1252 => "Windows-1252",
+        TextEncoding::Utf16le => "UTF-16 LE",
+        TextEncoding::Utf16be => "UTF-16 BE",
     }
 }
 

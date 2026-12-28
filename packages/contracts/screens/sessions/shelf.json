@@ -18,8 +18,21 @@
           "whole": true,
           "elements": [
             {
+              "type": "text",
+              "id": "0.0",
+              "text": "Shelf",
+              "style": "title"
+            },
+            {
+              "type": "bar",
+              "id": "0",
+              "children": [
+                "0.0"
+              ]
+            },
+            {
               "type": "filter",
-              "id": "0.wide.0.0",
+              "id": "1.wide.0.0",
               "label": "Topic",
               "value": "all",
               "options": [
@@ -39,155 +52,148 @@
             },
             {
               "type": "textField",
-              "id": "0.wide.0.1",
+              "id": "1.wide.0.1",
               "label": "Search",
               "value": "",
               "kind": "search"
             },
             {
+              "type": "spacer",
+              "id": "1.wide.0.2"
+            },
+            {
               "type": "button",
-              "id": "0.wide.0.2",
+              "id": "1.wide.0.3.0",
               "label": "Lend"
             },
             {
               "type": "checkbox",
-              "id": "0.wide.0.3",
+              "id": "1.wide.0.3.1",
               "label": "Large",
               "value": false
             },
             {
               "type": "button",
-              "id": "0.wide.0.4",
+              "id": "1.wide.0.3.2",
               "label": "Sort"
             },
             {
               "type": "button",
-              "id": "0.wide.0.5",
+              "id": "1.wide.0.3.3",
               "label": "Export"
             },
             {
               "type": "button",
-              "id": "0.wide.0.6",
+              "id": "1.wide.0.3.4",
               "label": "Usual widths"
             },
             {
               "type": "button",
-              "id": "0.wide.0.7",
+              "id": "1.wide.0.3.5",
               "label": "Forget all",
               "confirm": "Forget all books?"
             },
             {
-              "type": "spacer",
-              "id": "0.wide.0.8"
-            },
-            {
               "type": "button",
-              "id": "0.wide.0.9",
+              "id": "1.wide.0.3.6",
               "label": "Help",
-              "inBar": "always"
+              "show": "always"
             },
             {
               "type": "button",
-              "id": "0.wide.0.10",
+              "id": "1.wide.0.3.7",
               "label": "Add book",
-              "style": "primary"
+              "style": "primary",
+              "show": "always"
             },
             {
-              "type": "bar",
-              "id": "0.wide.0",
+              "type": "menu",
+              "id": "1.wide.0.3",
               "children": [
-                "0.wide.0.0",
-                "0.wide.0.1",
-                "0.wide.0.2",
-                "0.wide.0.3",
-                "0.wide.0.4",
-                "0.wide.0.5",
-                "0.wide.0.6",
-                "0.wide.0.7",
-                "0.wide.0.8",
-                "0.wide.0.9",
-                "0.wide.0.10"
+                "1.wide.0.3.0",
+                "1.wide.0.3.1",
+                "1.wide.0.3.2",
+                "1.wide.0.3.3",
+                "1.wide.0.3.4",
+                "1.wide.0.3.5",
+                "1.wide.0.3.6",
+                "1.wide.0.3.7"
               ]
             },
             {
               "type": "bar",
-              "id": "0.narrow.0",
+              "id": "1.wide.0",
               "children": [
-                "0.wide.0.2",
-                "0.wide.0.3",
-                "0.wide.0.4",
-                "0.wide.0.5",
-                "0.wide.0.6",
-                "0.wide.0.7",
-                "0.wide.0.8",
-                "0.wide.0.9",
-                "0.wide.0.10"
+                "1.wide.0.0",
+                "1.wide.0.1",
+                "1.wide.0.2",
+                "1.wide.0.3"
               ]
             },
             {
               "type": "bar",
-              "id": "0.narrow.1",
+              "id": "1.narrow.1",
               "children": [
-                "0.wide.0.0",
-                "0.wide.0.1"
+                "1.wide.0.0",
+                "1.wide.0.1"
               ]
             },
             {
               "type": "byRoom",
-              "id": "0",
+              "id": "1",
               "wide": [
-                "0.wide.0"
+                "1.wide.0"
               ],
               "narrow": [
-                "0.narrow.0",
-                "0.narrow.1"
+                "1.wide.0.3",
+                "1.narrow.1"
               ]
             },
             {
               "type": "text",
-              "id": "2.0.0",
+              "id": "3.0.0",
               "text": "Shelves",
               "style": "strong"
             },
             {
               "type": "text",
-              "id": "2.0.1",
+              "id": "3.0.1",
               "text": "Small covers",
               "style": "quiet"
             },
             {
               "type": "spacer",
-              "id": "2.0.2"
+              "id": "3.0.2"
             },
             {
               "type": "text",
-              "id": "2.0.3",
+              "id": "3.0.3",
               "text": "Four books in all",
               "style": "quiet"
             },
             {
               "type": "column",
-              "id": "2.0",
+              "id": "3.0",
               "shares": 8,
               "atLeast": 6,
               "littleRoom": "hide",
               "children": [
-                "2.0.0",
-                "2.0.1",
-                "2.0.2",
-                "2.0.3"
+                "3.0.0",
+                "3.0.1",
+                "3.0.2",
+                "3.0.3"
               ]
             },
             {
               "type": "splitter",
-              "id": "2.1",
+              "id": "3.1",
               "label": "Width of the shelves",
               "value": 30,
               "beginning": 25
             },
             {
               "type": "table",
-              "id": "2.2.0.0",
+              "id": "3.2.0.0",
               "label": "Books",
               "columns": [
                 {
@@ -211,85 +217,54 @@
             },
             {
               "type": "column",
-              "id": "2.2.0",
+              "id": "3.2.0",
               "shares": 3,
               "children": [
-                "2.2.0.0"
+                "3.2.0.0"
               ]
             },
             {
               "type": "splitter",
-              "id": "2.2.1",
+              "id": "3.2.1",
               "label": "Height of the books"
             },
             {
               "type": "text",
-              "id": "2.2.2.0",
+              "id": "3.2.2.0",
               "text": "What happened",
               "style": "strong"
             },
             {
               "type": "text",
-              "id": "2.2.2.1",
+              "id": "3.2.2.1",
               "text": "Nothing changed"
             },
             {
               "type": "column",
-              "id": "2.2.2",
+              "id": "3.2.2",
               "atLeast": 3,
               "children": [
-                "2.2.2.0",
-                "2.2.2.1"
+                "3.2.2.0",
+                "3.2.2.1"
               ]
             },
             {
               "type": "column",
-              "id": "2.2",
+              "id": "3.2",
               "shares": 24,
               "children": [
-                "2.2.0",
-                "2.2.1",
-                "2.2.2"
+                "3.2.0",
+                "3.2.1",
+                "3.2.2"
               ]
             },
             {
               "type": "splitter",
-              "id": "2.3",
+              "id": "3.3",
               "label": "Width of the book"
             },
             {
               "type": "row",
-              "id": "2",
-              "children": [
-                "2.0",
-                "2.1",
-                "2.2",
-                "2.3"
-              ]
-            },
-            {
-              "type": "text",
-              "id": "3.0",
-              "text": "0 of 4 read",
-              "style": "status"
-            },
-            {
-              "type": "spacer",
-              "id": "3.1"
-            },
-            {
-              "type": "text",
-              "id": "3.2",
-              "text": "Nothing changed",
-              "style": "quiet"
-            },
-            {
-              "type": "button",
-              "id": "3.3",
-              "label": "Undo"
-            },
-            {
-              "type": "line",
               "id": "3",
               "children": [
                 "3.0",
@@ -299,18 +274,50 @@
               ]
             },
             {
+              "type": "text",
+              "id": "4.0",
+              "text": "0 of 4 read",
+              "style": "status"
+            },
+            {
+              "type": "spacer",
+              "id": "4.1"
+            },
+            {
+              "type": "text",
+              "id": "4.2",
+              "text": "Nothing changed",
+              "style": "quiet"
+            },
+            {
+              "type": "button",
+              "id": "4.3",
+              "label": "Undo"
+            },
+            {
+              "type": "line",
+              "id": "4",
+              "children": [
+                "4.0",
+                "4.1",
+                "4.2",
+                "4.3"
+              ]
+            },
+            {
               "type": "screen",
               "id": "root",
               "children": [
-                "0",
-                "2",
-                "3"
-              ]
+                "1",
+                "3",
+                "4"
+              ],
+              "header": "0"
             }
           ],
           "rows": [
             {
-              "table": "2.2.0.0",
+              "table": "3.2.0.0",
               "from": 0,
               "rows": [
                 {
@@ -360,7 +367,7 @@
       "messages": [
         {
           "type": "change",
-          "id": "0.wide.0.1",
+          "id": "1.wide.0.1",
           "value": "s"
         }
       ],
@@ -371,14 +378,14 @@
           "elements": [
             {
               "type": "textField",
-              "id": "0.wide.0.1",
+              "id": "1.wide.0.1",
               "label": "Search",
               "value": "s",
               "kind": "search"
             },
             {
               "type": "table",
-              "id": "2.2.0.0",
+              "id": "3.2.0.0",
               "label": "Books",
               "columns": [
                 {
@@ -402,14 +409,14 @@
             },
             {
               "type": "text",
-              "id": "3.0",
+              "id": "4.0",
               "text": "0 of 2 read",
               "style": "status"
             }
           ],
           "rows": [
             {
-              "table": "2.2.0.0",
+              "table": "3.2.0.0",
               "from": 0,
               "rows": [
                 {
@@ -441,12 +448,12 @@
       "messages": [
         {
           "type": "cursor",
-          "id": "2.1.0",
+          "id": "3.1.0",
           "row": "ulysses"
         },
         {
           "type": "open",
-          "id": "2.1.0",
+          "id": "3.1.0",
           "row": "ulysses"
         }
       ],
@@ -474,10 +481,11 @@
               "id": "root",
               "children": [
                 "failure",
-                "0",
-                "2",
-                "3"
-              ]
+                "1",
+                "3",
+                "4"
+              ],
+              "header": "0"
             }
           ]
         }
@@ -488,7 +496,7 @@
       "messages": [
         {
           "type": "dismiss",
-          "id": "2.2"
+          "id": "3.2"
         }
       ],
       "updates": [
@@ -503,79 +511,13 @@
       "messages": [
         {
           "type": "press",
-          "id": "0.wide.0.2"
+          "id": "1.wide.0.2"
         }
       ],
       "updates": [
         {
           "version": 5,
-          "answers": 5,
-          "elements": [
-            {
-              "type": "button",
-              "id": "0.wide.0.2",
-              "label": "Lend",
-              "busy": true
-            },
-            {
-              "type": "textField",
-              "id": "1.0.:lender",
-              "label": "To whom",
-              "value": "",
-              "keyed": true,
-              "key": "lender"
-            },
-            {
-              "type": "text",
-              "id": "1.0.1",
-              "text": "Choose a book first",
-              "style": "status"
-            },
-            {
-              "type": "button",
-              "id": "1.0.2",
-              "label": "Write down",
-              "disabled": true
-            },
-            {
-              "type": "bar",
-              "id": "1.0",
-              "children": [
-                "1.0.:lender",
-                "1.0.1",
-                "1.0.2"
-              ]
-            },
-            {
-              "type": "panel",
-              "id": "1",
-              "label": "Lend a book",
-              "children": [
-                "1.0"
-              ]
-            },
-            {
-              "type": "screen",
-              "id": "root",
-              "children": [
-                "0",
-                "1",
-                "2",
-                "3"
-              ]
-            }
-          ],
-          "removed": [
-            "failure",
-            "failure.close"
-          ],
-          "calls": [
-            {
-              "name": "focus",
-              "field": "lender",
-              "id": 1
-            }
-          ]
+          "answers": 5
         }
       ]
     },
@@ -584,31 +526,13 @@
       "messages": [
         {
           "type": "dismiss",
-          "id": "1"
+          "id": "2"
         }
       ],
       "updates": [
         {
           "version": 6,
-          "answers": 6,
-          "elements": [
-            {
-              "type": "screen",
-              "id": "root",
-              "children": [
-                "0",
-                "2",
-                "3"
-              ]
-            }
-          ],
-          "removed": [
-            "1.0.:lender",
-            "1.0.1",
-            "1.0.2",
-            "1.0",
-            "1"
-          ]
+          "answers": 6
         }
       ]
     },
@@ -617,41 +541,14 @@
       "messages": [
         {
           "type": "change",
-          "id": "0.wide.0.3",
+          "id": "1.wide.0.3",
           "value": true
         }
       ],
       "updates": [
         {
           "version": 7,
-          "answers": 7,
-          "elements": [
-            {
-              "type": "checkbox",
-              "id": "0.wide.0.3",
-              "label": "Large",
-              "value": true
-            },
-            {
-              "type": "text",
-              "id": "2.0.1",
-              "text": "Large covers",
-              "style": "quiet"
-            }
-          ],
-          "calls": [
-            {
-              "name": "remember",
-              "values": {
-                "isLarge": true
-              },
-              "names": [
-                "isLarge",
-                "shelvesWidth"
-              ],
-              "id": 2
-            }
-          ]
+          "answers": 7
         }
       ]
     },
@@ -676,35 +573,13 @@
       "messages": [
         {
           "type": "press",
-          "id": "0.wide.0.6"
+          "id": "1.wide.0.6"
         }
       ],
       "updates": [
         {
           "version": 9,
-          "answers": 9,
-          "elements": [
-            {
-              "type": "splitter",
-              "id": "2.1",
-              "label": "Width of the shelves",
-              "value": 25,
-              "beginning": 25
-            }
-          ],
-          "calls": [
-            {
-              "name": "remember",
-              "values": {
-                "shelvesWidth": 25
-              },
-              "names": [
-                "isLarge",
-                "shelvesWidth"
-              ],
-              "id": 3
-            }
-          ]
+          "answers": 9
         }
       ]
     },
@@ -729,7 +604,7 @@
       "messages": [
         {
           "type": "change",
-          "id": "2.1",
+          "id": "3.1",
           "value": 40
         }
       ],
@@ -740,11 +615,25 @@
           "elements": [
             {
               "type": "splitter",
-              "id": "2.1",
+              "id": "3.1",
               "label": "Width of the shelves",
               "value": 40,
               "beginning": 25
+            },
+            {
+              "type": "screen",
+              "id": "root",
+              "children": [
+                "1",
+                "3",
+                "4"
+              ],
+              "header": "0"
             }
+          ],
+          "removed": [
+            "failure",
+            "failure.close"
           ],
           "calls": [
             {
@@ -756,7 +645,7 @@
                 "isLarge",
                 "shelvesWidth"
               ],
-              "id": 4
+              "id": 1
             }
           ]
         }
@@ -783,7 +672,7 @@
       "messages": [
         {
           "type": "change",
-          "id": "2.1",
+          "id": "3.1",
           "value": 25
         }
       ],
@@ -794,7 +683,7 @@
           "elements": [
             {
               "type": "splitter",
-              "id": "2.1",
+              "id": "3.1",
               "label": "Width of the shelves",
               "value": 25,
               "beginning": 25
@@ -810,7 +699,7 @@
                 "isLarge",
                 "shelvesWidth"
               ],
-              "id": 5
+              "id": 2
             }
           ]
         }

@@ -44,7 +44,6 @@ export {
 } from "./movable-borders.ts";
 export type { NotForgotten, ScreenNews, ScreenNotice } from "./notices.ts";
 export { OpenScreens, type ScreenPreview, type ScreenTab } from "./open-screens.ts";
-export { placeInBar } from "./place-in-bar.ts";
 export { fitting } from "./room.ts";
 export { ScreenClient } from "./screen-client.ts";
 export type { ScreenClientDeps } from "./screen-client-deps.ts";

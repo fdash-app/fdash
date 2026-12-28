@@ -17,6 +17,7 @@ export const reader = screen(({ focus, remembered }) => {
   view.goTo(13);
 
   return () => [
+    ui.header([ui.title("Reader")]),
     ui.bar([
       ui.checkbox("Wrap").bind(look.wrap),
       ui.checkbox("Numbers").bind(look.lineNumbers),

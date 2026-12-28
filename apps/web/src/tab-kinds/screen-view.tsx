@@ -10,6 +10,7 @@ import {
   ViewerFrame,
 } from "@fdash-app/ui-kit";
 import {
+  arranged,
   isSureTab,
   type ScreenClient,
   type ScreenOption,
@@ -22,6 +23,7 @@ import {
   useEffect,
   useLayoutEffect,
   useRef,
+  useState,
   useSyncExternalStore,
 } from "react";
 import { useTranslation } from "react-i18next";
@@ -41,19 +43,17 @@ export interface ScreenTabProps extends PageViewPlace {
   /** The heading and the accessible name: the file of a viewer, or the title of the page. */
   readonly name: string;
   readonly screen: ScreenOption;
-  /** Commands with a button in the header; those that cannot run are left out. */
-  readonly buttons: readonly string[];
   readonly icon: IconName;
 }
 
 const NOT_STARTED: ScreenSnapshot = { phase: { kind: "opening" }, view: undefined, isReached: true };
 
 /**
- * A tab with a described screen of a plugin (ADR-0050), a viewer's or one of its own: the header as of any page, and the screen
- * drawn by fdash itself.
+ * A tab with a described screen of a plugin (ADR-0050), a viewer's or one of its own, drawn by fdash itself, with the header that the
+ * plugin writes. Until it has drawn something the header is fdash's.
  */
 export function ScreenTab(props: ScreenTabProps) {
-  const { tab, form, active, focusToken, onFocus, name, screen, buttons, icon } = props;
+  const { tab, form, active, focusToken, onFocus, name, screen, icon } = props;
   const { t } = useTranslation();
   const client = useScreenClient(tab.id);
   const snapshot = useSyncExternalStore(
@@ -64,10 +64,12 @@ export function ScreenTab(props: ScreenTabProps) {
   const header = useRef<HTMLElement>(null);
   const keys = useRef<(event: KeyboardEvent) => void>(null);
   const width = useWidthInRem(place);
+  const [titlePlace, setTitlePlace] = useState<HTMLElement | null>(null);
   const { isReached } = snapshot;
   // It is opened at once, and seen when it is known to be the right one for the file.
   const isSure = isSureTab(tab);
   const { phase, view } = isSure ? snapshot : NOT_STARTED;
+  const hasHeader = view !== undefined && arranged(view.screen).header !== undefined;
   const away = useAway(phase, isReached);
   const { chordsOf } = useScreenKeymap();
   const hasOther = useViewersView().commandOn(tab.id, "panel.focusOther") !== undefined;
@@ -87,7 +89,9 @@ export function ScreenTab(props: ScreenTabProps) {
       active={active}
       title={name}
       headerRef={header}
-      tools={<HeaderTools tabId={tab.id} commandIds={buttons} />}
+      titlePlace={hasHeader ? setTitlePlace : undefined}
+      isBare={view !== undefined && !hasHeader}
+      tools={<HeaderTools tabId={tab.id} />}
       {...(onFocus === undefined ? {} : { onFocus })}
     >
       {/* biome-ignore lint/a11y/useSemanticElements: a fieldset groups the controls of one form; this holds a whole screen. */}
@@ -107,11 +111,12 @@ export function ScreenTab(props: ScreenTabProps) {
           const isInViewer = tabKeys(tab, chordsOf).has("Tab");
           if (!isInViewer || isAmongFields(event.target)) event.stopPropagation();
           if (!isInViewer || event.shiftKey || hasOther || !(event.target instanceof Element)) return;
-          // Without another panel Tab goes from the end of a viewer back to its header, as from a page.
-          if (header.current === null || !isLastControl(event.currentTarget, event.target)) return;
+          // Without another panel Tab goes from the end of a viewer back to its header, as from a page, or to its beginning.
+          if (!isLastControl(event.currentTarget, event.target)) return;
           event.preventDefault();
           event.stopPropagation();
-          focusFrameHeader(header.current);
+          if (header.current === null) focusFirst(event.currentTarget);
+          else focusFrameHeader(header.current);
         }}
       >
         {phase.kind === "ended" && view === undefined ? (
@@ -135,6 +140,8 @@ export function ScreenTab(props: ScreenTabProps) {
                 isAway={away.isAway}
                 words={awayWords(away, phase, client)}
                 width={width}
+                header={titlePlace}
+                isLeaving={phase.kind === "moving"}
                 keys={keys}
               />
             </ScreenBoundary>

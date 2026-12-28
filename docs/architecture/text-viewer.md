@@ -3,16 +3,16 @@
 fdash draws texts itself, without a frame ([ADR-0058](../adr/0058-fdash-draws-texts-itself.md)). It shows a text file of any size with little memory. The first
 design and what was measured for it: [plan](../progress/large-text-viewer-plan.md).
 
-| Part                                      | What it does                                                                                           |
-| ----------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| `plugins/text-viewer`                     | The viewer: a described screen in Rust around one text element. It has the bar, the rows and the words |
-| `rust/shared/text-model`                  | The logic. No I/O, no drawing: it says what to ask, and the answers come back to it                    |
-| `rust/shared/text-web`                    | The logic as a WebAssembly module, one instance for each open text                                     |
-| `packages/contracts/src/text-logic.ts`    | The messages between the module and the web app                                                        |
-| `apps/web/src/infrastructure/text-logic/` | The module (`text-logic.ts`), what it asks of the core (`text-source.ts`), the lines in the document   |
-| `apps/web/src/features/text-viewer/`      | An open text (`text-session.ts`, `open-texts.ts`), its drawing (`text-drawing.ts`)                     |
-| `apps/web/src/features/screens/`          | The text element: opening it (`open-screen-text.ts`), ahead of the plugin too (`use-text-ahead.ts`)    |
-| `apps/web/src/ui/text-viewer/`            | The scrolled text and its bars, loaded with the first text                                             |
+| Part                                      | What it does                                                                                              |
+| ----------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `plugins/text-viewer`                     | The viewer: a described screen in Rust around one text element. It has the header, the rows and the words |
+| `rust/shared/text-model`                  | The logic. No I/O, no drawing: it says what to ask, and the answers come back to it                       |
+| `rust/shared/text-web`                    | The logic as a WebAssembly module, one instance for each open text                                        |
+| `packages/contracts/src/text-logic.ts`    | The messages between the module and the web app                                                           |
+| `apps/web/src/infrastructure/text-logic/` | The module (`text-logic.ts`), what it asks of the core (`text-source.ts`), the lines in the document      |
+| `apps/web/src/features/text-viewer/`      | An open text (`text-session.ts`, `open-texts.ts`), its drawing (`text-drawing.ts`)                        |
+| `apps/web/src/features/screens/`          | The text element: opening it (`open-screen-text.ts`), ahead of the plugin too (`use-text-ahead.ts`)       |
+| `apps/web/src/ui/text-viewer/`            | The scrolled text and its bars, loaded with the first text                                                |
 
 **The viewer is a plugin as any other** ([how it was moved](../progress/text-viewer-plugin.md)): fdash has only the text element, and no source of it names the viewer.
 
@@ -45,8 +45,9 @@ The logic (`rust/shared/text-model/src/`) has four layers. A layer uses only tho
 - **Encoding** (`reader/charset.rs`, `letters.rs`): the one that was chosen, else a mark (UTF-8, UTF-16), else all of a small file (2 MiB) decides, else the first part of a large one with bytes over 127. The module knows only UTF-8 and UTF-16. For a file that is
   neither it asks the core once (`GET /fs/encoding`, [text-scans.md](text-scans.md)), which answers the encoding and its 128 letters from 0x80 on; UTF-8 costs no question more. Of a file opened deep only the first 8 KiB
   are read for it. A file is binary by the core's text test; a test compares both. The reader finds it out once: a view that opens later takes what is known, until it is another file.
-- **The choice of the encoding** (`Text::read_as`, `TextEncodingViewDto`): the frame offers it where there is a doubt (guessed, broken bytes, binary) or a choice was made, and the text element draws it above the text, so it is the same for every
-  plugin. It is kept with the tab beside the place (`TextPlace.encoding`; `null`: the user chose that the bytes tell it). Another encoding opens every view of the text anew where it stands, as another file does.
+- **The choice of the encoding** (`Text::read_as`, `TextEncodingViewDto`): it belongs to the screen that gives `encoding` to the element, as the text viewer does in its menu, and says itself when the encoding is a guess (`hasGuessedEncoding`). For a screen that
+  does not, the frame offers it where there is a doubt (guessed, broken bytes, binary) or a choice was made, and the text element draws it above the text. The note about broken or binary bytes is fdash's in both cases. The choice
+  is kept with the tab beside the place (`TextPlace.encoding`; `null`: the user chose that the bytes tell it), also that of a screen (`keepChosen`), so a reload reads the text right at once. Another encoding opens every view of the text anew where it stands, as another file does.
 - **A small file is shown before all of it is here** when its first 256 KiB are ASCII only, which reads the same in every encoding without a mark (`Decoding::Begun`). Nothing behind them is
   read as text before all of it is here, so the text never changes under the reader. Whether it has too many lines to be loaded whole goes by its first part until then. A file with other
   letters in its first part waits for all of it.

@@ -11,11 +11,14 @@ const NARROW = 1000;
 /** What may leave the first bar of "Shelf", in its order. */
 const TOOLS = ["Lend", "Large", "Sort", "Export", "Usual widths", "Forget all"];
 
+/** The dots of a menu with a name have it, too. */
+const DOTS = "Tools for the pages";
+
 test.use({ viewport: { width: WIDE, height: 900 } });
 
 test.beforeEach(() => writeScreensFile());
 
-test("a bar puts what has no room into its menu, and keeps what must stay", async ({ page }, info) => {
+test("a menu puts what has no room behind its dots, and keeps what must stay", async ({ page }, info) => {
   const app = new FdashApp(page);
   const shelf = new DescribedScreen(page, "Shelf");
   const scan = new AccessibilityScan(page, info);
@@ -25,7 +28,7 @@ test("a bar puts what has no room into its menu, and keeps what must stay", asyn
   await expect(shelf.button("More")).toBeHidden();
   await scan.expectNoViolations("a screen of areas with room");
 
-  await shelf.inWindow(420);
+  await shelf.inWindow(340);
   await expect(shelf.button("Help")).toBeVisible();
   await expect(shelf.button("Add book")).toBeVisible();
   await expect(shelf.button("Export")).toBeHidden();
@@ -54,23 +57,23 @@ test("a switch works from the menu of a bar as from the bar", async ({ page }) =
   await shelf.expectText("Small covers");
 });
 
-test("a bar full of what should stay keeps its menu in sight, and nothing is lost", async ({ page }) => {
+test("a menu full of what should stay takes a second line, and nothing is lost", async ({ page }) => {
   const app = new FdashApp(page);
   const bar = new DescribedScreen(page, "Full bar");
   await app.open();
   await bar.openFromList(app);
-  await expect(bar.button("More")).toBeHidden();
+  await expect(bar.button(DOTS)).toBeHidden();
   // One panel already: with the other layout the whole screen is drawn anew.
   await bar.inWindow(700);
-  await bar.button("Next").focus();
+  await bar.button("Print").focus();
   for (const width of [485, 406, 306]) {
     await bar.inWindow(width);
-    await expect(bar.button("More")).toBeInViewport({ ratio: 1 });
-    await expect(bar.button("Write everything down")).toBeInViewport({ ratio: 1 });
+    for (const name of ["Previous", "Next", "Compare", "Write everything down", DOTS])
+      await expect(bar.button(name)).toBeInViewport({ ratio: 1 });
+    await bar.expectNoSidewaysScroll();
   }
-  await expect(bar.button("Next")).toBeHidden();
-  await expect(bar.button("More")).toBeFocused();
-  const rest = await bar.notInBar(["Previous", "Next", "Compare", "About the library", "Print"]);
+  await expect(bar.button(DOTS)).toBeFocused();
+  const rest = await bar.notInBar(["About the library", "Print"]);
   await page.keyboard.press("Enter");
   await bar.expectMenu(rest);
 });

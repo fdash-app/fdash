@@ -29,6 +29,9 @@ impl Drawing {
         let repeats = shortcuts.iter().filter(|keys| keys.repeats).map(named);
         let repeats: Vec<Value> = repeats.collect();
         let mut says = vec![("type", "screen".into()), ("children", all.into())];
+        if let Some(header) = &self.header {
+            says.push(("header", header.as_str().into()));
+        }
         if !names.is_empty() {
             says.push(("shortcuts", names.into()));
         }
@@ -60,6 +63,7 @@ impl Drawing {
             parts: self.parts.clone(),
             order: self.order.clone(),
             views: self.views.clone(),
+            header: self.header.clone(),
             ..Self::new(&self.known)
         };
         for part in same.parts.values_mut().filter(|part| part.is_banner) {

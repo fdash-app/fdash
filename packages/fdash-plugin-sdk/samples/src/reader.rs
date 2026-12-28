@@ -57,6 +57,7 @@ impl Screen for Reader {
     }
 
     fn view(&self, ui: &mut Area<Self>) {
+        ui.header(|header| header.title("Reader"));
         ui.bar(|bar| {
             bar.checkbox("Wrap").bind(&self.look.wrap);
             bar.checkbox("Numbers").bind(&self.look.line_numbers);

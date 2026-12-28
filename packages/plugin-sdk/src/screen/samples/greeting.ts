@@ -6,6 +6,7 @@ import { ui } from "../ui.ts";
 export const greeting = screen(async ({ kv }) => {
   const name = state(await kv.get("name", ""));
   return () => [
+    ui.header([ui.title("Greeting")]),
     ui.textField("Your name").bind(name),
     ui.button("Save", () => kv.set("name", name.get()), { style: "primary" }),
   ];

@@ -36,6 +36,13 @@ describe("TabStrip close buttons", () => {
     expect(log).toEqual(["close t2", "close t1"]);
   });
 
+  it("shows the whole name of a tab under the pointer, and says it once", () => {
+    renderStrip([], [{ id: "t1", label: "A long name of an album", locked: false }]);
+    const tab = screen.getByRole("tab", { name: "A long name of an album" });
+    expect(tab.title).toBe(tab.getAttribute("aria-label"));
+    expect(tab.getAttribute("aria-description")).toBeNull();
+  });
+
   it("gives a locked tab no close button", () => {
     renderStrip(
       [],

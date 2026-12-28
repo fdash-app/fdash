@@ -14,6 +14,7 @@ export const backup = screen(({ files, savedState, startTask, onPlan, onJob, sho
     if (job.kind === "plan") copying = job.status;
   });
   return () => [
+    ui.header([ui.title("Backup")]),
     ui.textField("Name of the copy").bind(saved.name),
     ui
       .textField("Note", { multiline: true })

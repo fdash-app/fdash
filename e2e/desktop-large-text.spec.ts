@@ -103,30 +103,33 @@ test("word wrap is switched in the viewer, keeps the place and holds in every vi
   writeWideText();
   const app = new FdashApp(page);
   const text = await view(app, page, WIDE);
-  await text.expectPressed("Wrap", true);
+  await text.expectSwitched("Wrap", true);
   await expect(text.lowerBar).toBeHidden();
-  await text.dragBar(0.5);
-  await text.drop();
-  await text.expectPosition(45, 55);
-  const line = await text.firstLine();
+  // From the first row of a line: of one whose last row alone was in view, only some pixels would stay.
+  const line = 15_000;
+  await app.viewers.pressInPage(WIDE, "Text viewer", "Control+g");
+  const { field } = text.panel("Go to line");
+  await field.fill(String(line));
+  await field.press("Enter");
+  await text.expectFirstLine(line);
 
   await app.viewers.pressInPage(WIDE, "Text viewer", "Alt+z");
-  await text.expectPressed("Wrap", false);
+  await text.expectSwitched("Wrap", false);
   await expect(text.lowerBar).toBeVisible();
   await text.expectFirstLine(line);
 
   await expect.poll(() => rememberedOn(request, "text-viewer")).toEqual(["computer"]);
   const other = await context.newPage();
   const second = await view(new FdashApp(other), other, WIDE);
-  await second.expectPressed("Wrap", false);
+  await second.expectSwitched("Wrap", false);
   await expect(second.lowerBar).toBeVisible();
 
   // Pressed on the bar beside its thumb, the text goes sideways only.
   await text.pressLowerBarEnd();
   await expect(text.lowerBar).not.toHaveAttribute("aria-valuenow", "0");
 
-  await text.button("Wrap").click();
-  await text.expectPressed("Wrap", true);
+  await text.switch("Wrap");
+  await text.expectSwitched("Wrap", true);
   await text.expectFirstLine(line);
   await expect(text.lowerBar).toBeHidden();
 });
@@ -138,7 +141,7 @@ test("Follow keeps the end of a growing file in view, pauses for the reader and 
   const text = await view(app, page);
   await text.expectFirstLine(1);
   await app.stopTime();
-  await text.button("Follow").click();
+  await text.switch("Follow");
   await app.passTime(50);
   await text.expectLastRow(hugeLine(HUGE_LINES));
 
@@ -165,7 +168,7 @@ test("Follow keeps the end of a growing file in view, pauses for the reader and 
   await app.passTime(5000);
   expect(await text.firstLine()).toBe(line);
   expect(ranges).toEqual([]);
-  await text.expectPressed("Follow", true);
+  await text.expectSwitched("Follow", true);
 
   // End goes on with it.
   await app.viewers.pressInPage(HUGE, "Text viewer", "End");
@@ -181,7 +184,7 @@ test("Follow keeps the end of a growing file in view, pauses for the reader and 
     await app.viewers.expectSaid(HUGE, "The file was started anew.", { timeout: 100 });
   }).toPass();
   await expect(app.viewers.textOf(HUGE)).toHaveText(`${hugeLine(1)}\n${hugeLine(2)}\n`);
-  await text.button("Follow").click();
+  await text.switch("Follow");
   await app.viewers.expectNotSaid(HUGE, "started anew");
 });
 
@@ -207,7 +210,7 @@ test("line numbers are right after a jump, for wrapped lines too", async ({ page
   const app = new FdashApp(page);
   const text = await view(app, page, WIDE);
   await app.viewers.pressInPage(WIDE, "Text viewer", "Alt+n");
-  await text.expectPressed("Numbers", true);
+  await text.expectSwitched("Numbers", true);
   await text.expectNumbered();
   await text.dragBar(0.6);
   await text.drop();
@@ -216,9 +219,11 @@ test("line numbers are right after a jump, for wrapped lines too", async ({ page
   for (let step = 0; step < 5; step += 1) await app.mouse.wheelOver(text.text, -2500);
   await text.expectNumbered();
   await text.expectNumbersDrawn();
-  await text.button("Wrap").click();
+  await text.switch("Wrap");
   await text.expectNumbered();
-  await app.viewers.pressInPage(WIDE, "Text viewer", "End");
+  // From the dots of the header, where the focus is again: its keys are the text's.
+  await expect(text.button("More")).toBeFocused();
+  await page.keyboard.press("End");
   await text.expectPosition(100);
   await text.expectNumbered();
   await text.expectNumbersDrawn();
@@ -237,7 +242,7 @@ test("Go to line goes there, says how many lines there are, and Escape closes on
   await text.expectFirstLine(120_000);
   await expect(text.text).toBeFocused();
 
-  await text.button("Go to line").click();
+  await text.button("Go to").click();
   await panel.field.fill("999999");
   await panel.field.press("Enter");
   await expect(panel.outcome).toHaveText(/^The file has 150,00[01] lines\.$/);
@@ -327,7 +332,7 @@ test("a small file is searched while the reader types, and a match far to the si
   const app = new FdashApp(page);
   const text = await view(app, page, "small.txt");
   await app.viewers.pressInPage("small.txt", "Text viewer", "Alt+z");
-  await text.expectPressed("Wrap", false);
+  await text.expectSwitched("Wrap", false);
   await app.viewers.pressInPage("small.txt", "Text viewer", "Alt+n");
   await app.viewers.pressInPage("small.txt", "Text viewer", "Control+f");
   const panel = text.panel("Find");
@@ -351,7 +356,7 @@ test("Follow goes to the end of a file that grew since it was opened, and stays 
   };
   await app.stopTime();
   grow(3);
-  await text.button("Follow").click();
+  await text.switch("Follow");
   for (const lines of [1, 300, 1]) {
     await expect(async () => {
       await app.passTime(1000);
@@ -419,7 +424,7 @@ test("select all of a large file is all of it, without its line numbers", async 
   writeText("log.txt", lines);
   const text = await view(app, page, "log.txt");
   await app.viewers.pressInPage("log.txt", "Text viewer", "Alt+n");
-  await text.expectPressed("Numbers", true);
+  await text.expectSwitched("Numbers", true);
   await app.viewers.pressInPage("log.txt", "Text viewer", "Control+a");
   await expect.poll(() => text.copied()).toBe(lines);
   expect(await text.loadedCharacters()).toBeLessThan(lines.length / 2);

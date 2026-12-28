@@ -1,6 +1,6 @@
 //! The parts that arrange a screen: a bar that fits any width, a panel, details beside the list, and another arrangement for little room.
 use fdash_plugin_sdk::screen::{
-    Area, Bar, Cx, Fact, FieldKind, InBar, Line, Result, Screen, State, Work,
+    Area, Bar, Cx, Fact, FieldKind, Line, Menu, Result, Screen, Show, State, Work,
 };
 use serde::{Deserialize, Serialize};
 
@@ -95,16 +95,18 @@ impl Screen for Shelf {
     }
 
     fn view(&self, ui: &mut Area<Self>) {
+        ui.header(|header| header.title("Shelf"));
         // The same lines write what is in both arrangements, so what is typed and the focus stay when the room changes.
         ui.by_room(
             |wide| {
                 wide.bar(|bar| {
                     self.find(bar);
-                    self.tools(bar);
+                    bar.spacer();
+                    bar.menu(self.tools());
                 });
             },
             |narrow| {
-                narrow.bar(|bar| self.tools(bar));
+                narrow.menu(self.tools());
                 narrow.bar(|bar| self.find(bar));
             },
         );
@@ -170,23 +172,25 @@ impl Shelf {
             .kind(FieldKind::Search);
     }
 
-    fn tools(&self, bar: &mut Bar<Self>) {
-        bar.button("Lend").on_press(Self::begin_to_lend);
-        bar.checkbox("Large").bind(&self.look.is_large);
-        bar.button("Sort").on_press(Self::say("Sorted"));
-        bar.button("Export").on_press(Self::say("Exported"));
-        bar.button("Usual widths")
-            .on_press(|this| this.look.shelves_width.set(25.0));
-        bar.button("Forget all")
-            .on_press(Self::say("Forgotten"))
-            .confirm("Forget all books?");
-        bar.spacer();
-        bar.button("Help")
-            .on_press(Self::say("Nobody can help"))
-            .in_bar(InBar::Always);
-        bar.button("Add book")
-            .on_press(Self::say("Added"))
-            .primary();
+    fn tools(&self) -> Menu<'_, Self> {
+        Self::menu(|menu| {
+            menu.button("Lend").on_press(Self::begin_to_lend);
+            menu.checkbox("Large").bind(&self.look.is_large);
+            menu.button("Sort").on_press(Self::say("Sorted"));
+            menu.button("Export").on_press(Self::say("Exported"));
+            menu.button("Usual widths")
+                .on_press(|this| this.look.shelves_width.set(25.0));
+            menu.button("Forget all")
+                .on_press(Self::say("Forgotten"))
+                .confirm("Forget all books?");
+            menu.button("Help")
+                .on_press(Self::say("Nobody can help"))
+                .show(Show::Always);
+            menu.button("Add book")
+                .on_press(Self::say("Added"))
+                .primary()
+                .show(Show::Always);
+        })
     }
 
     fn begin_to_lend(&mut self) -> Work<Self> {

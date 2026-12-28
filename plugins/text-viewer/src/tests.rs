@@ -45,6 +45,53 @@ fn it_says_how_large_the_text_is_and_its_encoding() {
     says(&screen, "8 B · Windows-1252");
     screen.see_text("log.txt", json!({ "size": 8, "encoding": "iso-8859-2" }));
     says(&screen, "8 B · ISO-8859-2");
+    let guessed = json!({ "size": 8, "encoding": "windows-1252", "hasGuessedEncoding": true });
+    screen.see_text("log.txt", guessed);
+    says(&screen, "8 B · Windows-1252 (guessed)");
+}
+
+#[test]
+fn the_header_has_the_name_and_what_is_used_most() {
+    let screen = opened(options());
+    let header = screen.element("screen", "")["header"].clone();
+    assert!(header.is_string(), "{header}");
+    says(&screen, "log.txt");
+    for (kind, label, show) in [
+        ("button", "Find", "always"),
+        ("button", "Go to", "always"),
+        ("checkbox", "Wrap", "never"),
+        ("checkbox", "Follow", "never"),
+        ("checkbox", "Numbers", "never"),
+        ("select", "Encoding", "never"),
+    ] {
+        assert_eq!(screen.element(kind, label)["show"], show, "{label}");
+    }
+}
+
+#[test]
+fn a_button_opens_its_row_and_closes_it() {
+    let mut screen = opened(options());
+    let is_open =
+        |screen: &Opened<TextViewer>, label| screen.element("button", label)["open"] == true;
+    screen.press("Find");
+    assert!(is_open(&screen, "Find") && !is_open(&screen, "Go to"));
+    screen.press("Go to");
+    assert!(!is_open(&screen, "Find") && is_open(&screen, "Go to"));
+    assert_eq!(last_focus(&screen), "line");
+    screen.press("Go to");
+    assert!(!is_open(&screen, "Go to"));
+    assert_eq!(last_focus(&screen), "text");
+}
+
+#[test]
+fn the_encoding_belongs_to_the_tab() {
+    let mut screen = opened(options());
+    assert_eq!(view(&screen)["encoding"], "automatic");
+    screen.enter("Encoding", "windows-1250");
+    assert_eq!(view(&screen)["encoding"], "windows-1250");
+    screen.pass(1000);
+    let again = opened(options().state(screen.state()));
+    assert_eq!(view(&again)["encoding"], "windows-1250");
 }
 
 #[test]
@@ -184,7 +231,7 @@ fn a_line_behind_the_end_is_said_and_the_row_stays() {
     let mut screen = opened(options().on_call(|call| {
         (call["act"]["do"] == "goToLine").then(|| Ok(json!({ "line": 150_000, "lines": 150_000 })))
     }));
-    screen.press("Line…");
+    screen.press("Go to");
     screen.enter("Go to line", "900000");
     screen.press("Go");
     says(&screen, "The file has 150,000 lines.");
@@ -199,18 +246,19 @@ fn it_is_said_that_the_way_to_a_line_was_stopped() {
         (call["act"]["do"] == "goToLine")
             .then(|| Err(Error::new("The view went elsewhere").with_code("CANCELLED")))
     }));
-    screen.press("Line…");
+    screen.press("Go to");
     screen.enter("Go to line", "900000");
     screen.press("Go");
     says(&screen, "Stopped");
-    screen.press("Line…");
+    screen.press("Go to");
+    screen.press("Go to");
     assert!(!screen.texts().contains(&"Stopped".to_owned()));
 }
 
 #[test]
 fn what_is_no_line_is_refused_where_it_was_typed() {
     let mut screen = opened(options());
-    screen.press("Line…");
+    screen.press("Go to");
     screen.enter("Go to line", "two");
     screen.submit("Go to line");
     says(&screen, "Type the number of a line.");

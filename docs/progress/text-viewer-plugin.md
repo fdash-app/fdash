@@ -56,13 +56,15 @@ Still missing for an author:
 | ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------- |
 | No plugin can write "3.9 MiB" or "150,000" as fdash does, by the language and the settings | It writes both in English itself (`words.rs`)                                                     |
 | A checkbox has no longer name beside its label                                             | "Wrap" and "Numbers" are also what a screen reader says; they were "Word wrap" and "Line numbers" |
-| A button cannot say that its row is open                                                   | Nothing says it. The row takes the focus                                                          |
 | A number field has no `on_submit`, and does not read "120 000"                             | "Go to line" is a text field that reads the number itself. A phone shows its keyboard for letters |
 | An element that shows a file has to be given that file's name                              | It is given                                                                                       |
 
 ## 3. The bar
 
-`[x]` is a button, `(x)` a switch that stays pressed. The header with the name and its buttons is the app's and not drawn.
+**Since 2026-12-28 (owner) there is no bar above the text.** Find and "Go to" (it was "Line…") are icons in the header beside the name, and Wrap, Follow, Numbers and the encoding are behind "..." there, on a computer and on a phone. Size, encoding and
+place stand under the text on both; "guessed" after the encoding says that fdash is not sure. The drawings below show the bar that was built first, and the rows of Find and "Go to" are as drawn.
+
+`[x]` is a button, `(x)` a switch that stays pressed. The header with the name is not drawn.
 
 **On a computer, before and now:**
 
@@ -98,7 +100,7 @@ phone  | [ needle_______ ] [↑] [↓] [...]  ✕ |     before on a phone: the f
 | Find never goes into the menu              | It is what a viewer is opened for most, also a guess                                                                                       |
 | On a phone the place stands under the text | A bar is one line now. The text gets the room of the second or third one. Agreed by the owner                                              |
 | On a phone "3 of 35" has a line of its own | It has to be readable from 320 px on. The line is always there while the row is open, so the text does not jump. "Go to line" has the same |
-| Pressing Find again does not close its row | Ctrl+F and the button are one thing now, and Ctrl+F has to go back into the field. Escape and ✕ close it                                   |
+| Pressing Find again closes its row         | The button looks pressed while the row is open. Ctrl+F goes back into the field then, and Escape and ✕ close the row too                   |
 | "Go to line" has no words beside its field | The label of a field in a bar shows only while the field is empty; a screen reader says it always                                          |
 | Notes are a line under the bar, not in it  | They are sentences and would be cut in a bar                                                                                               |
 

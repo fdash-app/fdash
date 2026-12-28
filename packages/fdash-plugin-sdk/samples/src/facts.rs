@@ -35,6 +35,7 @@ impl Screen for Facts {
     }
 
     fn view(&self, ui: &mut Area<Self>) {
+        ui.header(|header| header.title(self.viewer.file().display_name()));
         let around = self.viewer.around();
         ui.bar(|bar| {
             Self::step(bar, "Previous", "previous", around.previous);

@@ -27,6 +27,7 @@ interface MenuListProps {
  */
 export function MenuList({ label, items, onSelect, onAction, submenus, onKeyDown }: MenuListProps) {
   const [open, setOpen] = useState<{ readonly id: string; readonly byKeyboard: boolean } | null>(null);
+  const amongTicks = items.some(({ checked }) => checked !== undefined);
   return (
     <RovingFocus.Root asChild orientation="vertical" loop>
       <div
@@ -47,7 +48,7 @@ export function MenuList({ label, items, onSelect, onAction, submenus, onKeyDown
                 onOpen={(byKeyboard) => setOpen({ id: item.id, byKeyboard })}
                 onClose={() => setOpen(null)}
                 onSelect={onSelect}
-                renderItem={(props) => <MenuItemButton item={item} {...props} />}
+                renderItem={(props) => <MenuItemButton item={item} amongTicks={amongTicks} {...props} />}
                 renderList={(listProps) => (
                   <MenuList
                     label={item.label}
@@ -63,6 +64,7 @@ export function MenuList({ label, items, onSelect, onAction, submenus, onKeyDown
               <WithAction item={item} onAction={onAction} onPointerEnter={() => setOpen(null)}>
                 <MenuItemButton
                   item={item}
+                  amongTicks={amongTicks}
                   onClick={() =>
                     hasSubmenu(item) && submenus.kind === "drill" ? submenus.onDrill(item) : onSelect(item.id)
                   }

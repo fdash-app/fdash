@@ -9,6 +9,7 @@ export const covers = screen(async ({ settings, onSettingsChanged, openSettings 
   };
   onSettingsChanged(read);
   return () => [
+    ui.header([ui.title("Covers")]),
     ui.text(size === "large" ? "The covers are large." : "The covers are small."),
     ui.button("Settings", () => openSettings()),
   ];

@@ -12,7 +12,7 @@ import {
 } from "@fdash-app/web-core";
 import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { useSyncExternalStore } from "react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { ScreensProvider } from "../../features/screens/screens-context.ts";
 import { renderWithApp } from "../../test-support/render.tsx";
 import { ScreenBoundary } from "./screen-boundary.tsx";
@@ -994,11 +994,11 @@ describe("a described screen", () => {
     expect(texts).toEqual(["2 of 4 read", "1 is late", "Nothing changed"]);
   });
 
-  it("shows the keys of a shortcut in a bar and in its menu", () => {
+  it("shows the keys of a shortcut in a menu and behind its dots", () => {
     show(
-      { type: "bar", id: "bar", children: ["wrap", "next"] },
-      { type: "checkbox", id: "wrap", label: "Wrap", value: false, inBar: "always", shortcut: "wrap" },
-      { type: "button", id: "next", label: "Next", inBar: "never", shortcut: "next" },
+      { type: "menu", id: "bar", children: ["wrap", "next"] },
+      { type: "checkbox", id: "wrap", label: "Wrap", value: false, show: "always", shortcut: "wrap" },
+      { type: "button", id: "next", label: "Next", show: "never", shortcut: "next" },
       root("bar"),
     );
     const wrap = screen.getByRole("button", { name: "Wrap" });
@@ -1007,13 +1007,59 @@ describe("a described screen", () => {
     expect(screen.getByRole("menuitem", { name: "Next" }).getAttribute("aria-keyshortcuts")).toBe("N");
   });
 
+  it("shows an icon alone in a menu, and with its label in a bar and behind the dots", () => {
+    const find: ScreenElement = { type: "button", id: "find", label: "Find", icon: "search", open: true };
+    show(
+      { type: "bar", id: "bar", children: ["again", "menu"] },
+      { type: "menu", id: "menu", children: ["find", "wrap", "line", "copy", "tea"] },
+      find,
+      { ...find, id: "again", label: "Find again", open: false },
+      { type: "checkbox", id: "wrap", label: "Wrap", value: true, show: "never" },
+      { type: "separator", id: "line" },
+      { type: "button", id: "copy", label: "Copy", icon: "copy", show: "never" },
+      {
+        ...{ type: "select", id: "tea", label: "Tea", value: "g", show: "never" },
+        options: [
+          { key: "g", label: "Green" },
+          { key: "b", label: "Black" },
+        ],
+      },
+      root("bar"),
+    );
+    const find1 = screen.getByRole("button", { name: "Find", expanded: true });
+    expect([find1.textContent, find1.title]).toEqual(["", "Find"]);
+    expect(screen.getByRole("button", { name: "Find again", expanded: false }).textContent).toBe(
+      "Find again",
+    );
+    fireEvent.click(screen.getByRole("button", { name: "More" }));
+    expect(screen.getByRole("menuitemcheckbox", { name: "Wrap" }).getAttribute("aria-checked")).toBe("true");
+    expect(screen.getByRole("menuitem", { name: "Copy" })).toBeTruthy();
+    expect(screen.getAllByRole("separator")).toHaveLength(1);
+    expect(screen.getByRole("menuitem", { name: "Tea" }).getAttribute("aria-description")).toBe("Green");
+  });
+
+  it("names a check box that is an icon alone, with a mouse and with a finger", () => {
+    vi.useFakeTimers();
+    onTestFinished(() => void vi.useRealTimers());
+    show(
+      { type: "menu", id: "menu", children: ["all"] },
+      { type: "checkbox", id: "all", label: "Hidden", info: "Files too", icon: "info", value: false },
+      root("menu"),
+    );
+    const all = screen.getByRole("button", { name: "Hidden", pressed: false });
+    expect([all.title, all.textContent]).toEqual(["Hidden: Files too", ""]);
+    fireEvent.pointerDown(all, { pointerType: "touch" });
+    act(() => void vi.advanceTimersByTime(500));
+    expect(all.textContent).toBe("Hidden");
+  });
+
   it("says below a bar what is wrong in it", () => {
     const wrong = { ...field("Year"), info: "Of the first print", error: "Not a year" } as ScreenElement;
     show(
       { type: "bar", id: "bar", children: ["Year", "go", "on"] },
       wrong,
       { type: "button", id: "go", label: "Go", error: "No room" },
-      { type: "checkbox", id: "on", label: "Wrap", value: true, inBar: "always" },
+      { type: "checkbox", id: "on", label: "Wrap", value: true, show: "always" },
       root("bar"),
     );
     const texts = screen.getAllByRole("alert").map(({ textContent }) => textContent);

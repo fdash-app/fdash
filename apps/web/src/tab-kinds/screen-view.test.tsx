@@ -43,17 +43,26 @@ const SCREEN: ScreenOption = {
   pluginVersion: "1",
 };
 const VIEWER: ViewerOption = { id: "notes.text", title: "Notes", pluginId: "notes", screen: SCREEN };
+const WORD: ScreenElement = { type: "textField", id: "word", label: "Word", value: "" };
 const ELEMENTS: readonly ScreenElement[] = [
   { type: "screen", id: "root", children: ["next", "find", "row"] },
   { type: "button", id: "next", label: "Next" },
   { type: "textField", id: "find", label: "Find", value: "" },
   { type: "bar", id: "row", children: ["word", "go"] },
-  { type: "textField", id: "word", label: "Word", value: "" },
+  WORD,
   { type: "button", id: "go", label: "Go" },
 ];
 
 /** The tab of a viewer whose plugin describes a screen; the test is the plugin and the connection. */
-function show({ byName, focusToken = 0 }: { readonly byName?: true; readonly focusToken?: number } = {}) {
+function show({
+  byName,
+  focusToken = 0,
+  form = "panel",
+}: {
+  readonly byName?: true;
+  readonly focusToken?: number;
+  readonly form?: "panel" | "window";
+} = {}) {
   const store = new WorkspaceStore();
   const { getState: workspace, dispatch, newTabId } = store;
   openViewer(
@@ -116,7 +125,7 @@ function show({ byName, focusToken = 0 }: { readonly byName?: true; readonly foc
         <ViewersProvider value={viewers}>
           {/* biome-ignore lint/a11y/noStaticElementInteractions: stands for the shell, which hears the keys that a tab leaves. */}
           <div onKeyDown={onKeyDown}>
-            <ViewerView tab={of} form="panel" active focusToken={focusToken} />
+            <ViewerView tab={of} form={form} active focusToken={focusToken} />
           </div>
         </ViewersProvider>
       </ScreensProvider>
@@ -150,6 +159,16 @@ function show({ byName, focusToken = 0 }: { readonly byName?: true; readonly foc
     retried,
     look: () => be({ view: session.view }),
     phase: (kind: Exclude<ScreenPhase["kind"], "ended">) => be({ phase: { kind } }),
+    drawnWith: (header: string | undefined, elements: readonly ScreenElement[]) => {
+      const root = { type: "screen" as const, id: "root", children: [], ...(header && { header }) };
+      session.update({
+        version: said.length + 1,
+        answers: said.length,
+        whole: true,
+        elements: [root, ...elements],
+      });
+      be({ phase: { kind: "open" }, view: session.view });
+    },
     drawn: () => {
       session.update({ version: 1, answers: 0, whole: true, elements: [...ELEMENTS] });
       be({ phase: { kind: "open" }, view: session.view });
@@ -164,6 +183,65 @@ const wait = (ms: number) =>
 const text = () => screen.getByRole("region", { name: "a.txt" }).textContent;
 
 describe("a viewer whose plugin describes a screen", () => {
+  it("has the header that its plugin arranges in the place of its own, before the buttons of fdash", () => {
+    const { drawnWith, said } = show();
+    const region = () => within(screen.getByRole("region", { name: "a.txt" }));
+    expect(region().getByRole("heading", { name: "a.txt" })).toBeTruthy();
+    drawnWith("tools", [
+      { type: "bar", id: "tools", children: ["name", "gap", "menu"] },
+      { type: "text", id: "name", text: "Letter", style: "title" },
+      { type: "spacer", id: "gap" },
+      { type: "menu", id: "menu", children: ["find"] },
+      { type: "button", id: "find", label: "Find", icon: "search", error: "No room" },
+    ]);
+    expect(
+      region()
+        .getAllByRole("heading")
+        .map(({ textContent }) => textContent),
+    ).toEqual(["Letter"]);
+    const buttons = region()
+      .getAllByRole("button")
+      .map((one) => one.getAttribute("aria-label") ?? one.textContent);
+    expect(buttons.slice(0, 2)).toEqual(["Find", "Move to a new window"]);
+    // The header has one line, so what is wrong stands in the screen.
+    expect(region().getByRole("alert").textContent).toContain("No room");
+    fireEvent.click(region().getByRole("button", { name: "Find" }));
+    expect(said).toMatchObject([{ type: "press", id: "find" }]);
+  });
+
+  it("has no header when its plugin writes none, or an empty one, but fdash's until it is drawn", () => {
+    const { drawnWith } = show();
+    const region = () => within(screen.getByRole("region", { name: "a.txt" }));
+    expect(region().getByRole("heading", { name: "a.txt" })).toBeTruthy();
+    const next: ScreenElement = { type: "button", id: "next", label: "Next" };
+    drawnWith(undefined, [next]);
+    expect(region().queryByRole("banner")).toBeNull();
+    expect(region().queryByRole("heading")).toBeNull();
+    const title: ScreenElement = { type: "text", id: "name", text: "Letter", style: "title" };
+    drawnWith("tools", [{ type: "bar", id: "tools", children: ["name"] }, title]);
+    expect(region().getByRole("heading").textContent).toBe("Letter");
+    drawnWith("tools", [{ type: "bar", id: "tools", children: [] }]);
+    expect(region().queryByRole("banner")).toBeNull();
+  });
+
+  it("keeps its strip with the name and fdash's buttons in a window of its own, whatever its plugin writes", () => {
+    const { drawnWith } = show({ form: "window" });
+    const names = () => screen.getAllByRole("button").map((button) => button.getAttribute("aria-label"));
+    const strip = () => within(screen.getByRole("banner"));
+    const attach = names();
+    expect(attach).toHaveLength(1);
+    drawnWith(undefined, []);
+    expect(strip().getByRole("heading", { name: "a.txt" })).toBeTruthy();
+    expect(names()).toEqual(attach);
+    drawnWith("tools", [
+      { type: "bar", id: "tools", children: ["word", "go"] },
+      { type: "textField", id: "word", label: "Word", value: "" },
+      { type: "button", id: "go", label: "Go" },
+    ]);
+    expect(strip().queryByRole("heading")).toBeNull();
+    expect(names()).toEqual([null, ...attach]);
+  });
+
   it("shows the name of the file at once, and says that it opens only when that lasts", () => {
     const { drawn } = show();
     expect(text()).not.toContain("Opening");
@@ -286,5 +364,20 @@ describe("a viewer whose plugin describes a screen", () => {
     expect(leaves(screen.getByRole("button", { name: "Next" }))).toBe(true);
     expect(leaves(screen.getByRole("textbox", { name: "Word" }))).toBe(false);
     expect(leaves(screen.getByRole("button", { name: "Go" }))).toBe(false);
+  });
+
+  it("does not leave a header with a field at Tab either", () => {
+    const { drawnWith, onKeyDown } = show();
+    const leaves = (element: HTMLElement) => {
+      onKeyDown.mockClear();
+      fireEvent.keyDown(element, { key: "Tab", code: "Tab" });
+      return onKeyDown.mock.calls.length > 0;
+    };
+    const go: ScreenElement = { type: "button", id: "go", label: "Go" };
+    drawnWith("top", [{ type: "bar", id: "top", children: ["word", "go"] }, WORD, go]);
+    expect(leaves(screen.getByRole("textbox", { name: "Word" }))).toBe(false);
+    expect(leaves(screen.getByRole("button", { name: "Go" }))).toBe(false);
+    drawnWith("top", [{ type: "bar", id: "top", children: ["go"] }, go]);
+    expect(leaves(screen.getByRole("button", { name: "Go" }))).toBe(true);
   });
 });

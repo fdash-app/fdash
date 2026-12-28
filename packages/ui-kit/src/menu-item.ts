@@ -15,6 +15,8 @@ export interface MenuItem {
   readonly oneOfSeveral?: boolean;
   /** The key chord that runs it too, shown after the label as a hint (e.g. "F8"). */
   readonly shortcut?: string;
+  /** What is chosen in it now, shown at the end of its row; for one with `children`. */
+  readonly value?: string;
   /** A separator line goes before the item (a group of items starts). */
   readonly separatorBefore?: boolean;
   /** The default choice: drawn in the accent colour, and focus starts on it. */

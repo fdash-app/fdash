@@ -13,8 +13,21 @@
           "whole": true,
           "elements": [
             {
-              "type": "textField",
+              "type": "text",
+              "id": "0.0",
+              "text": "Hard cases",
+              "style": "title"
+            },
+            {
+              "type": "bar",
               "id": "0",
+              "children": [
+                "0.0"
+              ]
+            },
+            {
+              "type": "textField",
+              "id": "1",
               "label": "Tag",
               "value": ""
             },
@@ -25,28 +38,28 @@
             },
             {
               "type": "button",
-              "id": "2",
+              "id": "3",
               "label": "Forget 0 tags"
             },
             {
               "type": "textField",
-              "id": "3",
+              "id": "4",
               "label": "Pattern for 0 tags",
               "value": ""
             },
             {
               "type": "button",
-              "id": "4",
+              "id": "5",
               "label": "Rename"
             },
             {
               "type": "button",
-              "id": "5",
+              "id": "6",
               "label": "Break"
             },
             {
               "type": "table",
-              "id": "6",
+              "id": "7",
               "label": "Rows",
               "columns": [
                 {
@@ -60,19 +73,20 @@
               "type": "screen",
               "id": "root",
               "children": [
-                "0",
+                "1",
                 ":write",
-                "2",
                 "3",
                 "4",
                 "5",
-                "6"
-              ]
+                "6",
+                "7"
+              ],
+              "header": "0"
             }
           ],
           "rows": [
             {
-              "table": "6",
+              "table": "7",
               "from": 0,
               "rows": [
                 {
@@ -92,7 +106,7 @@
       "messages": [
         {
           "type": "change",
-          "id": "0",
+          "id": "1",
           "value": "Jazz"
         },
         {
@@ -108,7 +122,7 @@
           "elements": [
             {
               "type": "textField",
-              "id": "0",
+              "id": "1",
               "label": "Tag",
               "value": "Jazz"
             },
@@ -119,12 +133,12 @@
             },
             {
               "type": "button",
-              "id": "2",
+              "id": "3",
               "label": "Forget 1 tags"
             },
             {
               "type": "textField",
-              "id": "3",
+              "id": "4",
               "label": "Pattern for 1 tags",
               "value": "Jazz"
             }
@@ -137,12 +151,12 @@
       "messages": [
         {
           "type": "change",
-          "id": "0",
+          "id": "1",
           "value": "Jazzy"
         },
         {
           "type": "press",
-          "id": "2"
+          "id": "3"
         }
       ],
       "updates": [
@@ -152,7 +166,7 @@
           "elements": [
             {
               "type": "textField",
-              "id": "0",
+              "id": "1",
               "label": "Tag",
               "value": "Jazzy"
             },
@@ -163,13 +177,13 @@
             },
             {
               "type": "button",
-              "id": "2",
+              "id": "3",
               "label": "Forget 2 tags",
               "error": "The screen changed meanwhile, so this did not count"
             },
             {
               "type": "textField",
-              "id": "3",
+              "id": "4",
               "label": "Pattern for 2 tags",
               "value": "Jazz"
             }
@@ -182,7 +196,7 @@
       "messages": [
         {
           "type": "press",
-          "id": "2"
+          "id": "3"
         }
       ],
       "updates": [
@@ -192,12 +206,12 @@
           "elements": [
             {
               "type": "button",
-              "id": "2",
+              "id": "3",
               "label": "Forget 2 tags"
             },
             {
               "type": "textField",
-              "id": "3",
+              "id": "4",
               "label": "Pattern for 2 tags",
               "value": ""
             }
@@ -210,12 +224,12 @@
       "messages": [
         {
           "type": "change",
-          "id": "0",
+          "id": "1",
           "value": "Blues"
         },
         {
           "type": "change",
-          "id": "3",
+          "id": "4",
           "value": "x"
         }
       ],
@@ -226,7 +240,7 @@
           "elements": [
             {
               "type": "textField",
-              "id": "0",
+              "id": "1",
               "label": "Tag",
               "value": "Blues"
             },
@@ -237,12 +251,12 @@
             },
             {
               "type": "button",
-              "id": "2",
+              "id": "3",
               "label": "Forget 3 tags"
             },
             {
               "type": "textField",
-              "id": "3",
+              "id": "4",
               "label": "Pattern for 3 tags",
               "value": ""
             },
@@ -265,14 +279,15 @@
               "id": "root",
               "children": [
                 "failure",
-                "0",
+                "1",
                 ":write",
-                "2",
                 "3",
                 "4",
                 "5",
-                "6"
-              ]
+                "6",
+                "7"
+              ],
+              "header": "0"
             }
           ]
         }
@@ -283,7 +298,7 @@
       "messages": [
         {
           "type": "change",
-          "id": "3",
+          "id": "4",
           "value": "xy"
         }
       ],
@@ -294,7 +309,7 @@
           "elements": [
             {
               "type": "textField",
-              "id": "3",
+              "id": "4",
               "label": "Pattern for 3 tags",
               "value": "xy"
             }
@@ -307,7 +322,7 @@
       "messages": [
         {
           "type": "press",
-          "id": "4"
+          "id": "5"
         }
       ],
       "updates": [
@@ -317,7 +332,7 @@
           "elements": [
             {
               "type": "button",
-              "id": "4",
+              "id": "5",
               "label": "Renaming",
               "busy": true
             }
@@ -339,12 +354,12 @@
       "messages": [
         {
           "type": "press",
-          "id": "4",
+          "id": "5",
           "seen": 1
         },
         {
           "type": "press",
-          "id": "4"
+          "id": "5"
         }
       ],
       "updates": [
@@ -421,7 +436,7 @@
           "elements": [
             {
               "type": "button",
-              "id": "4",
+              "id": "5",
               "label": "Rename",
               "error": "The disk is full"
             }
@@ -439,7 +454,7 @@
       "messages": [
         {
           "type": "press",
-          "id": "5"
+          "id": "6"
         }
       ],
       "updates": [
@@ -458,14 +473,15 @@
               "id": "root",
               "children": [
                 "problem",
-                "0",
+                "1",
                 ":write",
-                "2",
                 "3",
                 "4",
                 "5",
-                "6"
-              ]
+                "6",
+                "7"
+              ],
+              "header": "0"
             }
           ],
           "removed": [
@@ -490,8 +506,21 @@
           "whole": true,
           "elements": [
             {
-              "type": "textField",
+              "type": "text",
+              "id": "0.0",
+              "text": "Hard cases",
+              "style": "title"
+            },
+            {
+              "type": "bar",
               "id": "0",
+              "children": [
+                "0.0"
+              ]
+            },
+            {
+              "type": "textField",
+              "id": "1",
               "label": "Tag",
               "value": "Blues"
             },
@@ -502,28 +531,28 @@
             },
             {
               "type": "button",
-              "id": "2",
+              "id": "3",
               "label": "Forget 0 tags"
             },
             {
               "type": "textField",
-              "id": "3",
+              "id": "4",
               "label": "Pattern for 0 tags",
               "value": "xy"
             },
             {
               "type": "button",
-              "id": "4",
+              "id": "5",
               "label": "Rename"
             },
             {
               "type": "button",
-              "id": "5",
+              "id": "6",
               "label": "Break"
             },
             {
               "type": "table",
-              "id": "6",
+              "id": "7",
               "label": "Rows",
               "columns": [
                 {
@@ -537,19 +566,20 @@
               "type": "screen",
               "id": "root",
               "children": [
-                "0",
+                "1",
                 ":write",
-                "2",
                 "3",
                 "4",
                 "5",
-                "6"
-              ]
+                "6",
+                "7"
+              ],
+              "header": "0"
             }
           ],
           "rows": [
             {
-              "table": "6",
+              "table": "7",
               "from": 0,
               "rows": [
                 {

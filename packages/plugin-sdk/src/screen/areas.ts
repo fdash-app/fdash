@@ -1,4 +1,13 @@
-import { DETAILS, describe, type Handled, keyed, type Part, type PartOptions, type Parts } from "./part.ts";
+import {
+  DETAILS,
+  describe,
+  type Handled,
+  inHeader,
+  keyed,
+  type Part,
+  type PartOptions,
+  type Parts,
+} from "./part.ts";
 import { type NeedsValue, needsValue } from "./state.ts";
 import { defined, flag } from "./wire.ts";
 
@@ -54,7 +63,16 @@ export type LinePart = Part<"text" | "textPlace" | "button" | "link" | "progress
 
 /** What may stand in a bar. */
 export type BarPart = Part<
-  "button" | "filter" | "textField" | "select" | "checkbox" | "text" | "textPlace" | "link" | "spacer"
+  | "button"
+  | "menu"
+  | "filter"
+  | "textField"
+  | "select"
+  | "checkbox"
+  | "text"
+  | "textPlace"
+  | "link"
+  | "spacer"
 >;
 
 function sizeOf({ shares, units, atLeast, hides }: AreaOptions) {
@@ -93,14 +111,25 @@ export interface BarOptions extends PartOptions {
 }
 
 /**
- * One line of buttons and fields, 1.5 units high. What does not fit goes into a menu "…" where it stood, the last one first. What has
- * `inBar: "always"` and the primary button go only when nothing else helps, and a field only gets narrower.
+ * One line of things beside each other, 1.5 units high. It only arranges them: a `ui.spacer` puts what follows at the other end. Where there
+ * is not enough room texts are cut first, then a `ui.menu` in it hides what it may, then fields get narrower. Buttons beside a menu are
+ * always seen, so more than one or two belong into it.
  */
 export const bar = (parts: Parts<BarPart>, options: BarOptions = {}): Part<"bar"> => ({
   type: "bar",
   ...keyed(options),
   [describe]: (id, to) =>
     to.add({ type: "bar", id, children: to.children(id, parts), ...defined({ label: options.label }) }),
+});
+
+/**
+ * The header of the tab, up to the buttons that fdash has at its end. It takes and does what a `ui.bar` does:
+ * `ui.header([ui.title(file.displayName), ui.spacer(), tools])`. Once, and in the screen itself, wherever in the list. Without it there is
+ * no header, and its room goes to the screen; only a window of its own then has the name of the file or the page there.
+ */
+export const header = (parts: Parts<BarPart>, options: BarOptions = {}): Part<"bar"> => ({
+  ...bar(parts, options),
+  [inHeader]: true,
 });
 
 /** Takes the room that is left, so that what follows it goes to the other end: across in a row, a bar and a line, down in a column. */

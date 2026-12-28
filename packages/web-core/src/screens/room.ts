@@ -7,26 +7,27 @@ const NARROW_BELOW = 34;
 export const opensSections = (widthInRem: number): boolean => widthInRem >= OPEN_FROM;
 export const isNarrowTable = (widthInRem: number): boolean => widthInRem < NARROW_BELOW;
 
-/** A part of a bar: how wide it is, and when it goes into the menu; without `leaves` it never does. */
+/** An action of a menu: how wide it is, and whether it is always seen. */
 interface FittingPart {
   readonly width: number;
-  readonly leaves: "first" | "later" | "last" | undefined;
+  readonly stays: boolean;
 }
 
-/** Which parts of a bar stand in it, by their places. What goes, goes from the end, and the menu that takes it always has its room. */
+/** Which actions of a menu are seen, by their places. The others go behind its dots, from the end, and the dots always have their room. */
 export function fitting(
   parts: readonly FittingPart[],
   {
     room,
     gap,
-    menu,
-    hasMenu,
+    more,
+    hasMore,
   }: {
     readonly room: number;
     readonly gap: number;
-    readonly menu: number;
-    /** The menu is there also when all of them fit. */
-    readonly hasMenu: boolean;
+    /** The width of the dots. */
+    readonly more: number;
+    /** They are there also when all of them fit. */
+    readonly hasMore: boolean;
   },
 ): ReadonlySet<number> {
   const shown = new Set(parts.keys());
@@ -34,15 +35,12 @@ export function fitting(
   if (room <= 0) return shown;
   const isFitting = () => {
     const widths = [...shown].map((at) => parts[at]?.width ?? 0);
-    if (hasMenu || shown.size < parts.length) widths.push(menu);
+    if (hasMore || shown.size < parts.length) widths.push(more);
     return widths.reduce((sum, width) => sum + width, 0) + Math.max(0, widths.length - 1) * gap <= room;
   };
-  const fromTheEnd = [...parts.entries()].reverse();
-  for (const turn of ["first", "later", "last"] as const)
-    for (const [at, { leaves }] of fromTheEnd) {
-      if (leaves !== turn) continue;
-      if (isFitting()) return shown;
-      shown.delete(at);
-    }
+  for (const [at, { stays }] of [...parts.entries()].reverse()) {
+    if (isFitting()) return shown;
+    if (!stays) shown.delete(at);
+  }
   return shown;
 }

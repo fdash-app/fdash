@@ -68,7 +68,10 @@ impl Shown {
         let ids: Vec<&Value> = match (text(element, "type"), self.room) {
             ("byRoom", Room::Wide) => list(element, "wide").collect(),
             ("byRoom", Room::Narrow) => list(element, "narrow").collect(),
-            _ => list(element, "actions")
+            _ => element
+                .get("header")
+                .into_iter()
+                .chain(list(element, "actions"))
                 .chain(list(element, "children"))
                 .chain(list(element, "menu"))
                 .chain(list(empty, "children"))
@@ -143,8 +146,7 @@ impl Shown {
     #[track_caller]
     pub fn shortcut(&self, name: &str) -> Option<Value> {
         let (has_dialog, in_front) = self.for_keys();
-        let own = in_front.iter().find(|one| text(one, "shortcut") == name);
-        if let Some(element) = own {
+        if let Some(element) = with_shortcut(&in_front, name) {
             let is_off = is_on(element, "disabled") || is_on(element, "busy");
             let id = element.get("id");
             return match text(element, "type") {
@@ -169,8 +171,7 @@ impl Shown {
     /// What the same keys do when they are held and said again; mostly nothing.
     pub fn held_shortcut(&self, name: &str) -> Option<Value> {
         let (has_dialog, in_front) = self.for_keys();
-        let own = in_front.iter().find(|one| text(one, "shortcut") == name);
-        if let Some(element) = own {
+        if let Some(element) = with_shortcut(&in_front, name) {
             // A field that repeats does that with its Enter.
             let is_off = is_on(element, "disabled")
                 || is_on(element, "busy")
@@ -273,4 +274,11 @@ impl Shown {
         });
         missing.collect()
     }
+}
+
+/// The first one with the shortcut; a button whose panel is open steps back for what is in it.
+fn with_shortcut<'a>(in_front: &[&'a Value], name: &str) -> Option<&'a Value> {
+    let own = || in_front.iter().filter(|one| text(one, "shortcut") == name);
+    let closed = own().find(|one| !is_on(one, "open"));
+    closed.or_else(|| own().next()).copied()
 }

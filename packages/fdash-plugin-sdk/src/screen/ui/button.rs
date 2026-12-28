@@ -6,7 +6,7 @@ use std::rc::Rc;
 use serde_json::{Map, Value};
 
 use super::parts::SpotOf;
-use super::words::InBar;
+use super::words::{Icon, Show};
 use crate::screen::erased::{Of, hears};
 use crate::screen::text_view::KeyAct;
 use crate::screen::wire::object;
@@ -51,8 +51,23 @@ impl<S: 'static> Button<S> {
         HeldButton(self)
     }
 
-    pub fn in_bar(self, place: InBar) -> Self {
-        self.0.set("inBar", place);
+    /// Whether it is seen in a [`Menu`](super::Menu).
+    pub fn show(self, show: Show) -> Self {
+        self.0.set("show", show);
+        self
+    }
+
+    /// Stands before the label, and in place of it in a [`Menu`](super::Menu), where the label is the tooltip.
+    pub fn icon(self, icon: Icon) -> Self {
+        self.0.set("icon", icon);
+        self
+    }
+
+    /// For a button that opens something on the screen and closes it when it is pressed again, such as a panel: whether that is open. The
+    /// button shows it, and a screen reader says it. While it is `true`, the keys of its shortcut go to another element that has the same
+    /// one, if there is one: give it to the field in the panel, and they lead back there instead of closing it.
+    pub fn open(self, is_open: bool) -> Self {
+        self.0.set("open", is_open);
         self
     }
 
@@ -79,8 +94,14 @@ impl<S: 'static> HeldButton<S> {
         Self(self.0.shortcut(name))
     }
 
-    pub fn in_bar(self, place: InBar) -> Self {
-        Self(self.0.in_bar(place))
+    /// Whether it is seen in a [`Menu`](super::Menu).
+    pub fn show(self, show: Show) -> Self {
+        Self(self.0.show(show))
+    }
+
+    /// As [`Button::icon`].
+    pub fn icon(self, icon: Icon) -> Self {
+        Self(self.0.icon(icon))
     }
 
     /// As [`Button::primary`].

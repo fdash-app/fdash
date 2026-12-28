@@ -93,25 +93,25 @@ Settled by the owner on 2026-12-27: one way for all plugin code on the server, a
 
 Everything comes to both SDKs. TypeScript has screens already, so it gets each part with its step; Rust gets reading in step 4 and all of screens at once in step 9.
 
-| Step | TypeScript SDK                                                                | Rust SDK                                                                   |
-| ---- | ----------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
-| 1    | settings with their defaults, saving them, news of a change                   | settings with their defaults for tasks and operations                      |
-| 2    | the parts of the arrangement, `spacer`, `splitter`, `inBar`, shares and units | in step 9                                                                  |
-| 3    | shortcuts by name, at an element or alone                                     | in step 9                                                                  |
-| 3a   | `page.onShortcut` in the entry point `web`                                    | nothing: a page in a frame is written for the browser                      |
-| 4    | the opened file in tasks, operations, archives and renditions                 | the same                                                                   |
-| 5    | the opened file in screens, with the listener                                 | in step 9                                                                  |
-| 6    | nothing                                                                       | nothing                                                                    |
-| 7    | `Text` and `TextView`, a text of the plugin's own; `Text` in tasks            | the same                                                                   |
-| 8    | a screen as the viewer of a file, what a tab keeps                            | in step 9                                                                  |
-| 8a   | `state`, `bind`, `remembered`, focus by name, shared names                    | in step 9                                                                  |
-| 9    | nothing                                                                       | screens with all of steps 1 to 3, 5, 8 and 8a, one return type of handlers |
-| 9a   | nothing; what the move shows to be missing is added to both                   | the same                                                                   |
-| 10   | nothing                                                                       | nothing; the first built-in plugin that uses it all                        |
-| 11   | the encodings and the choice of one for a `Text`                              | the same                                                                   |
-| 12   | `split`, `toolbar`, `footer`, `fileReader` and `source` go                    | `source` and `HostFile` go                                                 |
-| 13   | the image over an opened file, with zoom, and thumbnails                      | the same                                                                   |
-| 14   | whatever old way is still there goes                                          | the same                                                                   |
+| Step | TypeScript SDK                                                               | Rust SDK                                                                   |
+| ---- | ---------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| 1    | settings with their defaults, saving them, news of a change                  | settings with their defaults for tasks and operations                      |
+| 2    | the parts of the arrangement, `spacer`, `splitter`, `menu`, shares and units | in step 9                                                                  |
+| 3    | shortcuts by name, at an element or alone                                    | in step 9                                                                  |
+| 3a   | `page.onShortcut` in the entry point `web`                                   | nothing: a page in a frame is written for the browser                      |
+| 4    | the opened file in tasks, operations, archives and renditions                | the same                                                                   |
+| 5    | the opened file in screens, with the listener                                | in step 9                                                                  |
+| 6    | nothing                                                                      | nothing                                                                    |
+| 7    | `Text` and `TextView`, a text of the plugin's own; `Text` in tasks           | the same                                                                   |
+| 8    | a screen as the viewer of a file, what a tab keeps                           | in step 9                                                                  |
+| 8a   | `state`, `bind`, `remembered`, focus by name, shared names                   | in step 9                                                                  |
+| 9    | nothing                                                                      | screens with all of steps 1 to 3, 5, 8 and 8a, one return type of handlers |
+| 9a   | nothing; what the move shows to be missing is added to both                  | the same                                                                   |
+| 10   | nothing                                                                      | nothing; the first built-in plugin that uses it all                        |
+| 11   | the encodings and the choice of one for a `Text`                             | the same                                                                   |
+| 12   | `split`, `toolbar`, `footer`, `fileReader` and `source` go                   | `source` and `HostFile` go                                                 |
+| 13   | the image over an opened file, with zoom, and thumbnails                     | the same                                                                   |
+| 14   | whatever old way is still there goes                                         | the same                                                                   |
 
 Shared cases hold both SDKs to the same names and the same behaviour: one case says what the user does and what the screen or the call has to answer, and a plugin in
 each language runs it. The names differ only in the way of writing (`atLeast`, `at_least`). A step that adds a part to TypeScript adds its case; step 9 has to
@@ -197,6 +197,9 @@ that wrap and numbers need no round trip, only if the delay is felt (ADR-0060 "A
     error with Retry. When the plugin names another file, the element goes there (not tried). Previous, next, larger, smaller, fit and 1:1 are acts of the element that a button or a shortcut is
     bound to: as plain buttons of the plugin they cost a round trip and rest while it is away. The trial had no such buttons, shortcuts, saved zoom or settings.
   - **Only a real phone can tell:** how it feels under the finger, 90 and 120 Hz, the system's back gesture at the edge, memory with large originals, and Safari, where the layout may behave otherwise.
+- **Later: a page in a frame fills its header too** (asked for on 2026-12-28, not begun). The header of a described screen is plain data (`bar`, `menu`, `text`, fields; `screen-elements.ts`) and its drawing asks nothing of the screen but what
+  was pressed or changed. A page needs three things: a message of the page API that hands over such a list of elements, messages back for a press and a change, and the same drawing in the frame of the tab
+  (`ScreenHeader` of apps/web) with a session that answers to the page instead of the server code. Until then fdash writes the name above a page.
 - **13, one placeholder for every picture.** Today a ThumbHash is decoded in two places: for the thumbnails of lists (`placeholder-image.ts` in `apps/web/src/modules/thumbnails`, drawn by
   `row-thumbnail.tsx` of ui-kit) and in `plugins/image-viewer/src/placeholder.ts`. The `image` element of screens (`picture.tsx` of ui-kit) has none, as it takes only pictures from `asset` and `kv`.
   - Step 13 makes one inner component of ui-kit, "the placeholder until the picture is there", and decodes in one place. The thumbnails of lists, `image`, cards, the rows of tables and `ui.imageView`

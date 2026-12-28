@@ -40,7 +40,13 @@ export function walkButtons(root: Document, panel: PanelIndex, leave: () => void
     walk = null;
   });
   const options = { capture: true, signal: end.signal };
-  root.addEventListener("pointerdown", () => end.abort(), options);
+  root.addEventListener(
+    "pointerdown",
+    ({ target }) => {
+      if (!(target instanceof Element && isInLayer(target))) end.abort();
+    },
+    options,
+  );
   root.addEventListener(
     "focusin",
     ({ target }) => {

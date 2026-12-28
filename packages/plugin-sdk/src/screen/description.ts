@@ -13,6 +13,7 @@ import {
   type Describer,
   describe,
   type Handled,
+  inHeader,
   isPlaced,
   type Listener,
   ownKey,
@@ -64,6 +65,7 @@ export class Description implements Describer {
   #arrangements: Arrangements | undefined;
   /** What is described stands in the other arrangement too, and was described for that. */
   #isAgain = false;
+  #header: string | undefined;
 
   /** `shortcuts`: what keys do that belong to no element. */
   constructor(parts: Parts, known: Known, shortcuts: Readonly<Record<string, ShortcutHandler>> = {}) {
@@ -77,6 +79,7 @@ export class Description implements Describer {
       type: "screen",
       id: SCREEN_ROOT,
       children: [...this.#top(known.banners), ...children],
+      ...(this.#header === undefined ? {} : { header: this.#header }),
       ...(names.length === 0 ? {} : { shortcuts: names }),
       ...(repeating.length === 0 ? {} : { repeats: repeating }),
     });
@@ -161,7 +164,8 @@ export class Description implements Describer {
       if (about !== undefined) this.#about.set(child, about);
       part[describe](child, this);
       this.#isAgain = before;
-      ids.push(child);
+      if (part[inHeader]) this.#takeHeader(id, child);
+      else ids.push(child);
     };
     for (const [index, part] of parts.entries()) {
       if (!part) continue;
@@ -170,6 +174,12 @@ export class Description implements Describer {
     }
     this.#depth -= 1;
     return ids;
+  }
+
+  #takeHeader(inside: string, header: string): void {
+    if (inside !== "") throw new Error("A `ui.header` stands in the screen itself, not inside another part");
+    if (this.#header !== undefined) throw new Error("A screen has one `ui.header`");
+    this.#header = header;
   }
 
   listen<T extends ScreenMessageType>(id: string, type: T, listener: Listener<T>): void {

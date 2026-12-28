@@ -31,12 +31,31 @@ words! {
         /// It needs nobody.
         Quiet = "quiet",
     }
-    /// Where something stands in a bar without room for all: the last ones go first without it. The primary button goes last of all.
-    InBar {
-        /// It stays in sight until nothing else helps.
+    /// Whether an action in a [`Menu`](super::Menu) is seen. Without it, while there is room, and the last ones go behind the three dots
+    /// first. It means nothing outside of a menu.
+    Show {
+        /// It is always seen.
         Always = "always",
-        /// It is seldom wanted and stands in the menu, also where there is room.
+        /// It stands only behind the three dots.
         Never = "never",
+    }
+    /// What the sign of an action means. fdash draws it.
+    Icon {
+        Search = "search",
+        GoTo = "goTo",
+        Previous = "previous",
+        Next = "next",
+        Add = "add",
+        Edit = "edit",
+        Delete = "delete",
+        Save = "save",
+        Refresh = "refresh",
+        Undo = "undo",
+        Redo = "redo",
+        Copy = "copy",
+        Download = "download",
+        Settings = "settings",
+        Info = "info",
     }
     /// What a text field is for.
     FieldKind {

@@ -42,6 +42,7 @@ impl Screen for Notes {
     }
 
     fn view(&self, ui: &mut Area<Self>) {
+        ui.header(|header| header.title("Notes"));
         ui.bar(|bar| self.tools(bar));
         ui.row(|row| {
             row.table("Notes", self.shown(), |note| &note.id)

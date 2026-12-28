@@ -13,6 +13,7 @@ const EVERY_FILE = Array.from({ length: 700 }, (_, at) => `${at} ${"file ".repea
 export const albumList = screen(() => {
   let isAll = false;
   return () => [
+    ui.header([ui.title("Albums")]),
     ui.button("Show every file", () => {
       isAll = true;
     }),

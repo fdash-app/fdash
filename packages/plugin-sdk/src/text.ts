@@ -27,7 +27,9 @@ export interface Text {
   readonly encoding: TextEncoding | undefined;
   /** The size of the file in bytes, when it is known. */
   readonly size: number | undefined;
-  /** Only a view finds it out, as the three below: it looks like no text at all. */
+  /** Only a view finds it out, as the three below: fdash guessed the encoding from the letters, and nobody chose it. It may be wrong. */
+  readonly isEncodingGuessed: boolean;
+  /** It looks like no text at all. */
   readonly isBinary: boolean;
   /** Some of the bytes near what the view shows are no text in this encoding. */
   readonly hasBroken: boolean;
@@ -155,6 +157,9 @@ function textFrom(origin: Origin, source: ShownText["source"] | undefined) {
     },
     get isBinary() {
       return news?.isBinary === true;
+    },
+    get isEncodingGuessed() {
+      return news?.hasGuessedEncoding === true;
     },
     get hasBroken() {
       return news?.hasBroken === true;

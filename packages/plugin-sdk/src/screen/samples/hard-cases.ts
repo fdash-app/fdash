@@ -21,6 +21,7 @@ export const hardCases = screen(({ savedState, runTask }) => {
     // Two rows with one key: that cannot be drawn.
     const rows = saved.isBroken.get() ? ["a", "a"] : ["a"];
     return [
+      ui.header([ui.title("Hard cases")]),
       ui
         .textField("Tag")
         .bind(saved.tag)

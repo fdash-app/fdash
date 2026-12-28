@@ -1,6 +1,4 @@
-//! Numbers as the user writes and reads them, and names.
-use fdash_plugin_sdk::TextEncoding;
-
+//! Numbers as the user writes and reads them.
 const UNITS: [&str; 6] = ["B", "KiB", "MiB", "GiB", "TiB", "PiB"];
 
 /// "3.9 MiB"; one decimal below ten, as in the lists of fdash.
@@ -19,17 +17,6 @@ pub fn size(bytes: u64) -> String {
     match tenths % 10 {
         0 => format!("{} {name}", tenths / 10),
         tenth => format!("{}.{tenth} {name}", tenths / 10),
-    }
-}
-
-pub const fn encoding(encoding: TextEncoding) -> &'static str {
-    match encoding {
-        TextEncoding::Utf8 => "UTF-8",
-        TextEncoding::Utf16le => "UTF-16 LE",
-        TextEncoding::Utf16be => "UTF-16 BE",
-        TextEncoding::Windows1250 => "Windows-1250",
-        TextEncoding::Iso88592 => "ISO-8859-2",
-        TextEncoding::Windows1252 => "Windows-1252",
     }
 }
 

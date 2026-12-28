@@ -35,15 +35,28 @@
           "whole": true,
           "elements": [
             {
-              "type": "textField",
+              "type": "text",
+              "id": "0.0",
+              "text": "Rename",
+              "style": "title"
+            },
+            {
+              "type": "bar",
               "id": "0",
+              "children": [
+                "0.0"
+              ]
+            },
+            {
+              "type": "textField",
+              "id": "1",
               "label": "Pattern",
               "value": "{name}",
               "info": "{name} is the old name"
             },
             {
               "type": "table",
-              "id": "1",
+              "id": "2",
               "label": "Files",
               "columns": [
                 {
@@ -60,7 +73,7 @@
             },
             {
               "type": "button",
-              "id": "2",
+              "id": "3",
               "label": "Rename",
               "style": "primary",
               "confirm": "Rename 2 files?"
@@ -69,15 +82,16 @@
               "type": "screen",
               "id": "root",
               "children": [
-                "0",
                 "1",
-                "2"
-              ]
+                "2",
+                "3"
+              ],
+              "header": "0"
             }
           ],
           "rows": [
             {
-              "table": "1",
+              "table": "2",
               "from": 0,
               "rows": [
                 {
@@ -121,7 +135,7 @@
       "messages": [
         {
           "type": "change",
-          "id": "0",
+          "id": "1",
           "value": "old {name}"
         }
       ],
@@ -132,7 +146,7 @@
           "elements": [
             {
               "type": "textField",
-              "id": "0",
+              "id": "1",
               "label": "Pattern",
               "value": "old {name}",
               "info": "{name} is the old name"
@@ -140,7 +154,7 @@
           ],
           "rows": [
             {
-              "table": "1",
+              "table": "2",
               "from": 0,
               "rows": [
                 {
@@ -184,14 +198,14 @@
       "messages": [
         {
           "type": "edit",
-          "id": "1",
+          "id": "2",
           "row": "[\"music\",[\"a.txt\"]]",
           "column": "New name",
           "value": "x.txt"
         },
         {
           "type": "edit",
-          "id": "1",
+          "id": "2",
           "row": "[\"music\",[\"b.txt\"]]",
           "column": "New name",
           "value": "x.txt"
@@ -204,7 +218,7 @@
           "elements": [
             {
               "type": "button",
-              "id": "2",
+              "id": "3",
               "label": "Rename",
               "style": "primary",
               "disabled": true,
@@ -213,7 +227,7 @@
           ],
           "rows": [
             {
-              "table": "1",
+              "table": "2",
               "from": 0,
               "rows": [
                 {
@@ -259,7 +273,7 @@
       "messages": [
         {
           "type": "edit",
-          "id": "1",
+          "id": "2",
           "row": "[\"music\",[\"b.txt\"]]",
           "column": "New name",
           "value": "c/d"
@@ -271,7 +285,7 @@
           "answers": 4,
           "rows": [
             {
-              "table": "1",
+              "table": "2",
               "from": 1,
               "rows": [
                 {
@@ -302,7 +316,7 @@
       "messages": [
         {
           "type": "edit",
-          "id": "1",
+          "id": "2",
           "row": "[\"music\",[\"b.txt\"]]",
           "column": "New name",
           "value": "c.txt"
@@ -315,7 +329,7 @@
           "elements": [
             {
               "type": "button",
-              "id": "2",
+              "id": "3",
               "label": "Rename",
               "style": "primary",
               "confirm": "Rename 2 files?"
@@ -323,7 +337,7 @@
           ],
           "rows": [
             {
-              "table": "1",
+              "table": "2",
               "from": 0,
               "rows": [
                 {
@@ -367,7 +381,7 @@
       "messages": [
         {
           "type": "press",
-          "id": "1",
+          "id": "2",
           "row": "[\"music\",[\"a.txt\"]]",
           "action": "Skip"
         }
@@ -379,7 +393,7 @@
           "elements": [
             {
               "type": "table",
-              "id": "1",
+              "id": "2",
               "label": "Files",
               "columns": [
                 {
@@ -396,7 +410,7 @@
             },
             {
               "type": "button",
-              "id": "2",
+              "id": "3",
               "label": "Rename",
               "style": "primary",
               "confirm": "Rename 1 files?"
@@ -404,7 +418,7 @@
           ],
           "rows": [
             {
-              "table": "1",
+              "table": "2",
               "from": 0,
               "rows": [
                 {
@@ -433,7 +447,7 @@
       "messages": [
         {
           "type": "press",
-          "id": "2"
+          "id": "3"
         }
       ],
       "updates": [
@@ -443,7 +457,7 @@
           "elements": [
             {
               "type": "button",
-              "id": "2",
+              "id": "3",
               "label": "Rename",
               "style": "primary",
               "confirm": "Rename 1 files?",

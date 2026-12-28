@@ -1,5 +1,6 @@
 /** Tab kinds: what a tab can show, one folder per kind (ADR-0038). */
 export { HISTORY_LIMIT } from "./folder/index.ts";
+export { HEADER_COMMANDS } from "./header-commands.ts";
 export type { OpenBesideContext } from "./open-beside.ts";
 export * from "./page/index.ts";
 export { type SteppedList, steppedList } from "./stepped-list.ts";

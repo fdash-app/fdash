@@ -7,6 +7,7 @@ use super::choice::Choice;
 use super::content::{Card, Fact, Image, NewCards, ShownText};
 use super::field::{Chosen, NewField};
 use super::kinds::{Check, Digits, Pick, Sift, Text};
+use super::menu::{Link, Menu, MenuItems};
 use super::new_fields::Splitter;
 use super::numbers::Number;
 use super::text_view::{ShownView, text_place};
@@ -61,12 +62,27 @@ macro_rules! holds {
             NewButton::new(self.0.spot(Location::caller()), &label.into())
         }
     };
+    (@title) => {
+        /// A text that is the heading of what follows, such as the name in the header. Where there is no room it is cut, and whole as a tooltip.
+        #[track_caller]
+        pub fn title(&mut self, text: impl Into<String>) {
+            let mut spot = self.0.spot(Location::caller());
+            spot.add("text", vec![("text", text.into().into()), ("style", "title".into())]);
+        }
+    };
+    (@menu) => {
+        /// Puts a [`Menu`] here.
+        pub fn menu(&mut self, menu: Menu<'_, S>) {
+            menu.put_into(&mut self.0);
+        }
+    };
     (@link) => {
         /// A page of the web (`https:`), opened outside of fdash.
         #[track_caller]
-        pub fn link(&mut self, label: impl Into<String>, url: impl Into<String>) {
+        pub fn link(&mut self, label: impl Into<String>, url: impl Into<String>) -> Link<S> {
             let mut spot = self.0.spot(Location::caller());
             spot.add("link", vec![("label", label.into().into()), ("url", url.into().into())]);
+            Link(spot)
         }
     };
     (@spacer) => {
@@ -96,7 +112,8 @@ macro_rules! holds {
         pub fn number_field<N: Number>(&mut self, label: impl Into<String>) -> NewField<S, Digits<N>> {
             new_fields::number_field(self.0.spot(Location::caller()), &label.into())
         }
-
+    };
+    (@choices) => {
         #[track_caller]
         pub fn checkbox(&mut self, label: impl Into<String>) -> NewField<S, Check> {
             let spot = self.0.spot(Location::caller());
@@ -242,7 +259,8 @@ macro_rules! holds {
     };
 }
 
-holds!(Area: text text_place button link spacer progress fields areas);
+holds!(Area: text title text_place button menu link spacer progress fields choices areas);
 holds!(Row: spacer areas details);
 holds!(Line: text text_place button link spacer progress);
-holds!(Bar: text text_place button link spacer fields);
+holds!(Bar: text title text_place button menu link spacer fields choices);
+holds!(MenuItems: button link choices);

@@ -19,6 +19,7 @@ export const remarks = viewerScreen(({ file, viewer, savedState, remembered }) =
   return () => {
     const { next } = viewer.around();
     return [
+      ui.header([ui.title(shown.displayName)]),
       ui.button(
         "Next",
         async () => {

@@ -25,6 +25,7 @@ impl Screen for PictureSize {
     }
 
     fn view(&self, ui: &mut Area<Self>) {
+        ui.header(|header| header.title("Size of a picture"));
         let problem = self.file.as_ref().and_then(OpenScreenFile::problem);
         ui.text(problem.map_or_else(|| self.size.clone(), |problem| problem.message));
     }

@@ -12,6 +12,7 @@ impl Screen for Greeting {
     }
 
     fn view(&self, ui: &mut Area<Self>) {
+        ui.header(|header| header.title("Greeting"));
         ui.text_field("Your name").bind(&self.name);
         ui.button("Save").on_press(Self::save).primary();
     }

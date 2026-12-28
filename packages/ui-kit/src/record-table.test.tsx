@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { cursorState } from "./cursor-state.ts";
 import { listMetrics } from "./density.ts";
 import { RecordTable } from "./record-table.tsx";
 import { UiRoot } from "./ui-root.tsx";
@@ -19,7 +20,7 @@ afterEach(() => {
 const ignore = () => undefined;
 const PLACES = { get: ignore, set: ignore };
 
-function table(cursorAsked: number) {
+function table(cursorAsked: number, isActive = true) {
   return (
     <UiRoot input="fine" density="compact" theme="system">
       <RecordTable
@@ -36,6 +37,7 @@ function table(cursorAsked: number) {
         selectsRows={false}
         tall={false}
         cursor={{ index: 0, column: undefined, asked: cursorAsked }}
+        isActive={isActive}
         sort={undefined}
         strings={{ tick: "Tick", collapse: "Collapse", expand: "Expand", actions: "Actions", was: String }}
         editor={undefined}
@@ -55,6 +57,16 @@ function table(cursorAsked: number) {
     </UiRoot>
   );
 }
+
+it("draws the cursor as a file list does, otherwise while its panel is not the active one", () => {
+  const row = () => screen.getByRole("row", { name: "Song 0" });
+  const { rerender } = render(table(0));
+  expect(row().getAttribute("data-cursor")).toBe("active");
+  expect(row().getAttribute("class")).toContain(cursorState("active"));
+  rerender(table(0, false));
+  expect(row().getAttribute("data-cursor")).toBe("inactive");
+  expect(row().getAttribute("class")).toContain(cursorState("inactive"));
+});
 
 it("shows a cursor that is asked for again where it stays", () => {
   const { rerender } = render(table(0));

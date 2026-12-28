@@ -5,7 +5,7 @@ use super::content::ShownText;
 use super::field::{Chosen, NewField};
 use super::kinds::{Check, Digits, Pick, Sift, Text};
 use super::numbers::Number;
-use super::{Area, Bar};
+use super::{Area, Bar, Link, Menu};
 use crate::screen::text_view::TextView;
 
 mod sealed {
@@ -25,8 +25,9 @@ pub trait Controls<S: 'static>: sealed::Sealed {
     fn text_place(&mut self, view: &TextView);
     #[track_caller]
     fn button(&mut self, label: impl Into<String>) -> NewButton<S>;
+    fn menu(&mut self, menu: Menu<'_, S>);
     #[track_caller]
-    fn link(&mut self, label: impl Into<String>, url: impl Into<String>);
+    fn link(&mut self, label: impl Into<String>, url: impl Into<String>) -> Link<S>;
     #[track_caller]
     fn spacer(&mut self);
     #[track_caller]
@@ -72,9 +73,13 @@ macro_rules! controls {
                 self.button(label)
             }
 
+            fn menu(&mut self, menu: Menu<'_, S>) {
+                self.menu(menu);
+            }
+
             #[track_caller]
-            fn link(&mut self, label: impl Into<String>, url: impl Into<String>) {
-                self.link(label, url);
+            fn link(&mut self, label: impl Into<String>, url: impl Into<String>) -> Link<S> {
+                self.link(label, url)
             }
 
             #[track_caller]

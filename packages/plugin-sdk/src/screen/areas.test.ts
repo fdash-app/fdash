@@ -83,6 +83,75 @@ it("refuses sizes that no user interface could draw", async () => {
   await expect(described(() => [ui.column([], { shares: 0 })])).rejects.toThrow("`shares` is 0,");
 });
 
+describe("ui.header", () => {
+  const rootOf = (elements: readonly ScreenElement[]) => one(elements, "root");
+
+  it("is what the screen writes, stands before nothing, and may come and go", async () => {
+    const books = screen(() => {
+      const [isShown, year] = [state(true), state("")];
+      return () => [
+        isShown.get() && ui.header([ui.title("Books"), ui.spacer(), ui.textField("Year").bind(year)]),
+        ui.checkbox("Header").bind(isShown),
+      ];
+    });
+    const opened = await openScreen(books);
+    const { id } = opened.element("bar");
+    expect(opened.element("screen")).toMatchObject({ header: id, children: [expect.not.stringMatching(id)] });
+    expect(opened.element("text", "Books")).toMatchObject({ style: "title" });
+    await opened.type("Header", false);
+    expect(opened.element("screen").header).toBeUndefined();
+    expect(opened.texts).not.toContain("Books");
+  });
+
+  it("stands once, and in the screen itself", async () => {
+    const top = () => ui.header([ui.title("Books")]);
+    await expect(described(() => [ui.column([top()])])).rejects.toThrow("stands in the screen itself");
+    await expect(described(() => [top(), top()])).rejects.toThrow("A screen has one `ui.header`");
+    expect(rootOf(await described(() => []))).not.toHaveProperty("header");
+  });
+});
+
+describe("ui.menu", () => {
+  it("is made on its own and stands in a bar, in the header or by itself", async () => {
+    const tools = () =>
+      ui.menu(
+        [
+          ui.button("Find", nothing, { icon: "search", show: "always", open: false }),
+          ui.separator(),
+          ui.select("Order", { title: "By title" }, { show: "never" }).value("title").onChange(nothing),
+          ui.link("Help", "https://example.org", { show: "never" }),
+        ],
+        { label: "Tools" },
+      );
+    const elements = await described(() => [ui.header([tools()]), ui.bar([tools()]), tools()]);
+    const menus = elements.filter(({ type }) => type === "menu");
+    expect(menus).toHaveLength(3);
+    for (const menu of menus) expect(menu).toMatchObject({ label: "Tools", children: { length: 4 } });
+    const [find] = elements.filter(({ type }) => type === "button");
+    expect(find).toMatchObject({ icon: "search", show: "always", open: false });
+    for (const hidden of ["select", "link"])
+      expect(elements.find(({ type }) => type === hidden)).toMatchObject({ show: "never" });
+  });
+
+  it("has a button that opens a part, whose shortcut goes into the part once it is open", async () => {
+    const books = screen(() => {
+      const isOpen = state(false);
+      const words = state("");
+      return () => [
+        ui.button("Find", () => isOpen.set(!isOpen.get()), { open: isOpen.get(), shortcut: "find" }),
+        isOpen.get() && ui.textField("Words", { shortcut: "find" }).bind(words),
+      ];
+    });
+    const opened = await openScreen(books, { shortcuts: [{ id: "find" }] });
+    await opened.shortcut("find");
+    expect(opened.element("button").open).toBe(true);
+    await opened.shortcut("find");
+    expect(opened.element("button").open).toBe(true);
+    await opened.press("Find");
+    expect(opened.element("button").open).toBe(false);
+  });
+});
+
 describe("ui.splitter", () => {
   it("is the user's and fdash's alone without a handler", async () => {
     const elements = await described(() => [ui.column([]), ui.splitter(), ui.column([])]);

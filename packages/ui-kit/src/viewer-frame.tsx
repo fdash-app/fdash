@@ -1,17 +1,18 @@
-import { type FocusEvent, type ReactNode, type Ref, useId } from "react";
+import type { FocusEvent, ReactNode, Ref } from "react";
 import { Banner } from "./banner.tsx";
 import { BUTTON_ROW_MARK } from "./button-rows.ts";
 import { cn } from "./cn.ts";
-import { FOCUS_RING_INSET } from "./focus-ring.ts";
+import { FOCUS_RINGS_INSIDE } from "./focus-ring.ts";
+import { FrameTitle } from "./frame-title.tsx";
 import { barClass } from "./path-bar.tsx";
-import { DRAG_REGION, HEADER_HEIGHT, TITLE_BAR_INSETS } from "./window-region.ts";
+import { DRAG_REGION, HEADER_HEIGHT } from "./window-region.ts";
 
 export interface ViewerFrameProps {
   /** Where it is: in the panel of its tab, or alone in a window of its own. */
   readonly form: "panel" | "window";
   /** Its panel is the active one (the header is tinted like a path row). */
   readonly active: boolean;
-  /** The visible heading and accessible name: what is shown (the file's name). */
+  /** The accessible name: what is shown (the file's name). It is also the heading, unless there is a `titlePlace`. */
   readonly title: string;
   /** The page did not start (its files did not load): the message and Retry, shown above it. */
   readonly failure?: {
@@ -21,6 +22,13 @@ export interface ViewerFrameProps {
   };
   /** Controls of the header. It has no Close: the X of the tab or the window closes the page. */
   readonly tools?: ReactNode;
+  /** Takes the place of the heading, for a view that draws the header itself, up to the `tools`: a `ControlBar` with a `FrameTitle`. */
+  readonly titlePlace?: Ref<HTMLElement> | undefined;
+  /**
+   * What is shown wants no header, and has its room. In a window of its own the header stays: the window is moved by it, and the buttons of
+   * the system lie over it.
+   */
+  readonly isBare?: boolean;
   /** The header, where focus goes when the page hands it back (`focusFrameHeader`). */
   readonly headerRef?: Ref<HTMLElement>;
   /** The focus came to one of its controls. */
@@ -31,6 +39,9 @@ export interface ViewerFrameProps {
   readonly children: ReactNode;
 }
 
+/** It is a line as the path row is, whatever stands in it; its controls leave a pixel free above and below them, as fields may be among them. */
+const PANEL_HEADER = "[--fd-control-height:var(--fd-tool-control-height)]";
+
 /** The header in a window of its own is that window's title bar (ADR-0028). */
 const WINDOW_HEADER = cn(
   "flex shrink-0 border-b border-border bg-header-bg",
@@ -38,7 +49,8 @@ const WINDOW_HEADER = cn(
   // colour, which the box of the OS buttons has too.
   "bg-linear-to-r from-tabs-bg to-tabs-bg bg-no-repeat bg-size-[100%_var(--fd-header-min-height)]",
   HEADER_HEIGHT,
-  TITLE_BAR_INSETS,
+  // Its last button stands beside those of the system. Its name and its free room drag the window, so it needs no place for that.
+  "pr-(--fd-titlebar-buttons) pl-(--fd-titlebar-start)",
   DRAG_REGION,
 );
 
@@ -51,36 +63,41 @@ const WINDOW_HEADER = cn(
  * buttons, the rest of it drags the window.
  */
 export function ViewerFrame(props: ViewerFrameProps) {
-  const { form, active, title, tools, failure, headerRef, onFocus, onBlur, children } = props;
-  const heading = useId();
+  const { form, active, title, tools, titlePlace, isBare = false, failure } = props;
+  const { headerRef, onFocus, onBlur, children } = props;
   const left = (event: FocusEvent<HTMLElement>) => {
     if (!event.currentTarget.contains(event.relatedTarget)) onBlur?.();
   };
   return (
     <section
-      aria-labelledby={heading}
+      aria-label={title}
       onFocus={onFocus}
       onBlur={left}
       className={cn("flex h-full min-h-0 min-w-0 flex-col text-fg", form === "window" && "bg-list-bg")}
     >
-      <header
-        {...BUTTON_ROW_MARK}
-        {...(headerRef === undefined ? {} : { ref: headerRef })}
-        className={form === "window" ? WINDOW_HEADER : barClass(active)}
-      >
-        {/* As high as with a button, so it lines up with the path row of the other panel. */}
-        <div className="flex min-h-control min-w-0 flex-1 items-center gap-2 px-2">
-          <h2
-            id={heading}
-            // No stop of its own: the focus comes here where nothing below has it (`focusFrameHeading`, `focusFrameHeader`).
-            tabIndex={-1}
-            className={cn("m-0 min-w-0 flex-1 truncate px-2 text-base font-semibold", FOCUS_RING_INSET)}
-          >
-            {title}
-          </h2>
-          {tools}
-        </div>
-      </header>
+      {isBare && form === "panel" ? null : (
+        <header
+          {...BUTTON_ROW_MARK}
+          {...(headerRef === undefined ? {} : { ref: headerRef })}
+          tabIndex={-1}
+          className={cn(
+            form === "window" ? WINDOW_HEADER : cn(barClass(active), PANEL_HEADER),
+            FOCUS_RINGS_INSIDE,
+          )}
+        >
+          {/* As high as with a button, so it lines up with the path row of the other panel. */}
+          <div className="flex min-h-control min-w-0 flex-1 items-center gap-2 px-2">
+            {titlePlace === undefined ? (
+              <div className="min-w-0 flex-1">
+                <FrameTitle text={title} />
+              </div>
+            ) : (
+              <span ref={titlePlace} className="contents" />
+            )}
+            {tools}
+          </div>
+        </header>
+      )}
       {failure === undefined ? null : (
         <Banner message={failure.message} actionLabel={failure.retryLabel} onAction={failure.onRetry} />
       )}
@@ -94,7 +111,8 @@ export function ViewerFrame(props: ViewerFrameProps) {
  * still hold the Enter that opened it.
  */
 export function focusFrameHeading(header: HTMLElement): void {
-  header.querySelector<HTMLElement>("h2")?.focus();
+  // A plugin may write no heading.
+  (header.querySelector<HTMLElement>("h2") ?? header).focus();
 }
 
 /**

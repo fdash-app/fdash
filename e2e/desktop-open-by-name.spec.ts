@@ -96,14 +96,14 @@ test("a viewer that goes by the name stays in its panel, and the next key opens 
   await probe.expectHeld();
   await app.viewers.expectFocusInside("hello.txt");
   await page.keyboard.press("Enter");
-  await expect(app.viewers.windowButton("hello.txt")).toBeHidden();
   await app.right.openTabMenu("hello.txt");
   await app.menus.expectNoItem("Tab hello.txt", "Move to a new window");
   await page.keyboard.press("Escape");
   await probe.release();
   await expect(app.viewers.textOf("hello.txt")).toHaveText(HELLO);
-  await expect(app.viewers.windowButton("hello.txt")).toBeVisible();
   await app.viewers.expectPageFocused("hello.txt", "Text viewer");
+  await app.right.openTabMenu("hello.txt");
+  await app.menus.expectItem("Tab hello.txt", "Move to a new window");
   expect(page.context().pages()).toHaveLength(1);
 });
 

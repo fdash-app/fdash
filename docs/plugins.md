@@ -1090,6 +1090,7 @@ import { screen, state, ui } from "@fdash-app/plugin-sdk/screen";
 const greeting = screen(async ({ kv }) => {
   const name = state(await kv.get("name", ""));
   return () => [
+    ui.header([ui.title("Greeting")]),
     ui.textField("Your name").bind(name),
     ui.button("Save", () => kv.set("name", name.get()), { style: "primary" }),
   ];
@@ -1109,6 +1110,9 @@ export default definePlugin({
   "screens": [{ "id": "hello.greeting", "title": "Greeting" }]
 }
 ```
+
+**What a plugin does not write is not there**, the header with the name too: a screen without `ui.header` has none, and its room goes to the
+screen. So write the title ([The header](#the-header)).
 
 ### The state and the view
 
@@ -1161,20 +1165,22 @@ wrap.set(false); // in a handler, as any other change
 
 ### Elements
 
-| Element                                            | For                                                                                                                                                                                       |
-| -------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `text`, `banner`, `facts`, `image`, `link`         | Something to read. A banner has a tone and may have buttons; facts are names with values                                                                                                  |
-| `button`                                           | `style: "primary"` for the main one, `"danger"`, `confirm` for a question first, `inBar` for [its place in a bar](#arranging-a-screen), `shortcut` for its keys ([Shortcuts](#shortcuts)) |
-| `textField`, `numberField`, `checkbox`, `select`   | Fields. `multiline`, `suggestions`, `mixed` for several values, `onSubmit` for [Enter](#shortcuts)                                                                                        |
-| `snippets`                                         | Texts that go into a field at its cursor, such as `{artist}` of a template                                                                                                                |
-| `textView`                                         | A text of any size to scroll, search and follow ([Texts in a screen](#texts-in-a-screen))                                                                                                 |
-| `textPlace`                                        | Where the user is in a `textView`, in a line, a bar or anywhere else                                                                                                                      |
-| `filter`                                           | Up to seven choices that all show, each with a count                                                                                                                                      |
-| `table`                                            | Rows and columns; measured with 100,000 rows, more may be slow                                                                                                                            |
-| `cards`                                            | Things to choose from with a picture and more to say; the keys 1 to 9 choose                                                                                                              |
-| `progress`                                         | A task, with Cancel                                                                                                                                                                       |
-| `row`, `column`, `bar`, `line`, `panel`, `details` | Where parts stand ([Arranging a screen](#arranging-a-screen)); `spacer` and `splitter` between them, `byRoom` for another arrangement                                                     |
-| `section`, `step`, `dialog`                        | How parts belong together                                                                                                                                                                 |
+| Element                                            | For                                                                                                                                                                               |
+| -------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `text`, `banner`, `facts`, `image`, `link`         | Something to read. A banner has a tone and may have buttons; facts are names with values                                                                                          |
+| `button`                                           | `style: "primary"` for the main one, `"danger"`, `confirm` for a question first, `icon`, `open` and `show` in a [menu](#menus), `shortcut` for its keys ([Shortcuts](#shortcuts)) |
+| `textField`, `numberField`, `checkbox`, `select`   | Fields. `multiline`, `suggestions`, `mixed` for several values, `onSubmit` for [Enter](#shortcuts)                                                                                |
+| `snippets`                                         | Texts that go into a field at its cursor, such as `{artist}` of a template                                                                                                        |
+| `textView`                                         | A text of any size to scroll, search and follow ([Texts in a screen](#texts-in-a-screen))                                                                                         |
+| `textPlace`                                        | Where the user is in a `textView`, in a line, a bar or anywhere else                                                                                                              |
+| `filter`                                           | Up to seven choices that all show, each with a count                                                                                                                              |
+| `table`                                            | Rows and columns; measured with 100,000 rows, more may be slow                                                                                                                    |
+| `cards`                                            | Things to choose from with a picture and more to say; the keys 1 to 9 choose                                                                                                      |
+| `progress`                                         | A task, with Cancel                                                                                                                                                               |
+| `row`, `column`, `bar`, `line`, `panel`, `details` | Where parts stand ([Arranging a screen](#arranging-a-screen)); `spacer` and `splitter` between them, `byRoom` for another arrangement                                             |
+| `header`, `title`                                  | The [header](#the-header) of the tab, and the name in it                                                                                                                          |
+| `menu`, `separator`                                | [Actions that hide behind "…"](#menus) where they lack room, and a line between two groups of them                                                                                |
+| `section`, `step`, `dialog`                        | How parts belong together                                                                                                                                                         |
 
 Write into `confirm` what the button is about (`Delete ${name}?`). The question closes when the label or the question of its button changes, or the button is
 off or gone, and then nothing is pressed. So count nothing in them that changes by itself (`Delete (${left} left)`), or the question closes each time it
@@ -1266,15 +1272,17 @@ showShortcut(page, findButton, "find"); // title "Find" becomes "Find (Ctrl+F)",
 ### Arranging a screen
 
 ```ts
-return () => [
-  ui.bar([
-    ui.textField("Search", { kind: "search" }).bind(query),
+const tools = () =>
+  ui.menu([
     ui.button("Sort", sort),
     ui.button("Export", exportAll),
-    ui.spacer(),
-    ui.button("Help", help, { inBar: "always" }),
-    ui.button("Add book", add, { style: "primary" }),
-  ]),
+    ui.button("Help", help, { show: "never" }),
+    ui.button("Add book", add, { style: "primary", show: "always" }),
+  ]);
+
+return () => [
+  ui.header([ui.title("Books")]),
+  ui.bar([ui.textField("Search", { kind: "search" }).bind(query), ui.spacer(), tools()]),
   ui.row([
     ui.column([shelves], { units: 10, hides: true }),
     ui.column([books], { shares: 2 }),
@@ -1319,11 +1327,10 @@ ui.row([ui.column([shelves], { units: 10 }), ui.splitter(), ui.column([books], {
 - A splitter is known by its place in the list, as every part is. `isOpen && part` keeps the places of what follows. When the list itself changes, such as one made with `map`, give the
   splitter a `key`, or the user finds another border moved.
 
-**A bar never wraps.** What does not fit goes into a menu "…", the last one first; the menu stands where these parts stood and keeps their order. What has
-`inBar: "always"` goes only when nothing else helps, and the main button last of all; what has `inBar: "never"` is in the menu also where there is room. A field gets narrower and never goes into the menu, a text is cut, a link opens from the menu too. A `checkbox` in a bar is a button that stays
-pressed, and has a tick in the menu; a `select` and a `filter` have a menu of their own there. A bar measures itself, so it works the same in a narrow column. The label
-of a field in a bar shows only while the field is empty, and what is wrong with it stands below the bar. Give a bar a `label` when a screen has several (`{ label: "Tools for the shelves" }`),
-for those who hear the screen.
+**When a bar lacks room**, texts in it are cut first, then its menus hide what they may, then fields get narrower, and what still does not fit goes onto a second
+line. A button that stands in the bar itself is always seen, so put more than one or two into a `ui.menu`. The label of a field in a bar shows only while the field is empty, and what is
+wrong with it stands below the bar. A bar measures itself, so it works the same in a narrow column. Give a bar a `label` when a screen has several
+(`{ label: "Tools for the shelves" }`), for those who hear the screen.
 
 **Little room.** Where the parts of a row do not fit beside each other, those with `hides` go first, then details cover the screen, and then the others stand below each
 other. A part needs 12 units, or what you give as `atLeast`. For another arrangement altogether:
@@ -1407,6 +1414,59 @@ A screen changes no files. It starts a [task](#tasks), which may propose a plan,
 - The user may move the screen to a window of its own and back. You need not do anything: the screen goes on where it was, and previews, questions and
   progress show in that window. `showFile` and `openSettings` need the main window, so there they are refused with an error, which fdash shows at the button.
 
+### The header
+
+The header of the tab is a bar that you fill. Without it there is none:
+
+```ts
+ui.header([ui.title(file.displayName), ui.spacer(), tools()]);
+```
+
+- Write it once, in the list of the screen itself, not inside another part. It stands on top wherever it is in the list. An empty one counts as none.
+- It is 1 unit high, with a finger too, whatever is in it. A finger hits its buttons over that height and 44 px to the sides, as in the row with the path.
+- **`title`** is cut first when there is little room, and has the whole text as its tooltip. Then menus hide what they may and fields get narrower. A header never wraps, so put
+  buttons into a menu, or the last part is cut off in a narrow panel.
+- **It takes what a bar takes**, fields too, and need not have a title:
+
+  ```ts
+  ui.header([ui.textField("Artist").bind(artist), ui.numberField("Year").bind(year), ui.spacer(), tools()]);
+  ```
+
+  What is wrong with such a field stands below the header.
+- The tab keeps its name in any case: that of the file, or the `title` of the screen in the manifest. So it has one for those who hear it, with or without a header.
+- fdash puts nothing of its own into the header of a tab. "Open with another viewer" and "Move to a new window" are in the menu of the tab.
+- **In a window of its own** the header is also the title bar. That strip is always there: without a header of yours it has the name, and at its end "Attach back". The user moves the
+  window by the free places of the header, and never by a button or a field. So keep a title or a spacer in every header, or nothing is left to move it by.
+- A [page in a frame](#pages-in-tabs) cannot fill the header yet: there fdash writes the name.
+
+### Menus
+
+`ui.menu` is a row of actions that knows how to do with little room. It is a part like any other: put it into the header, a bar, or anywhere on the screen, more than once if you like.
+
+```ts
+const tools = () =>
+  ui.menu(
+    [
+      ui.button("Find", find, { icon: "search", show: "always", open: isFinding, shortcut: "find" }),
+      ui.button("Reload", reload, { icon: "refresh" }),
+      ui.checkbox("Wrap", { show: "never" }).bind(wrap),
+      ui.separator(),
+      ui.select("Encoding", encodings(), { show: "never" }).bind(encoding),
+    ],
+    { label: "Tools for the text" },
+  );
+```
+
+- **`show`** says where an action stands: `"always"` in sight, `"never"` only behind "…". Without it, it is seen while there is room, and the last ones go behind the dots first.
+  The main button is no exception: give it `show: "always"`.
+- Buttons, check boxes, selects, filters and links may stand in it. Behind the dots a check box has a tick, and a select or a filter is an entry that opens its choices.
+- **`icon`** shows a button or a check box in a menu as that icon alone, with its label as the tooltip and for those who hear the screen. Behind the dots, and for a button outside of a menu, the icon stands before the label. You name what it means and fdash draws it: `search`, `goTo`, `previous`, `next`,
+  `add`, `edit`, `delete`, `save`, `refresh`, `undo`, `redo`, `copy`, `download`, `settings`, `info`.
+- **`open`** is for a button that opens something on the screen, such as a `ui.panel`, and closes it when it is pressed again: say whether that is open now. The button looks pressed meanwhile. When its shortcut
+  is also that of a field in what it opened, the keys go to the field while it is open.
+- A `separator` is a line between two groups, seen behind the dots only.
+- `label` names the menu, and so the dots, for those who hear the screen. It is worth it where a screen has several.
+
 ### Files in a screen
 
 `openFile(path)` of the screen opens a file for reading, with the capability `files.read` and `permissions.fs: "read"`. It is the
@@ -1475,8 +1535,9 @@ export const notes = viewerScreen(({ file, viewer, savedState }) => {
         { disabled: to === undefined, shortcut: label.toLowerCase(), repeats: true },
       );
     return [
+      ui.header([ui.title(shown.displayName)]),
       ui.bar([step("Previous", previous), step("Next", next)]),
-      ui.text(`${shown.displayName}, ${position ?? "?"} of ${count ?? "?"}`),
+      ui.text(`${position ?? "?"} of ${count ?? "?"}`),
       ui.textView(view, { label: shown.displayName, wrap: true }),
       ui.textField("Remark").bind(saved.remark),
     ];
@@ -1566,7 +1627,7 @@ return () => [
 ```
 
 - Make the view once, beside the states. Several views may show one text, each at its own place; one view stands in one place of the screen.
-- `wrap`, `lineNumbers`, `breakLinesAfter`, `follow`, and `text` and `matchCase` of `search` take a value or a `State`. The element only reads the state.
+- `wrap`, `lineNumbers`, `breakLinesAfter`, `encoding`, `follow`, and `text` and `matchCase` of `search` take a value or a `State`. The element only reads the state.
 - `breakLinesAfter` is a length in bytes, from 1,024 to 16,384: a longer line is broken there, also without `wrap`. Without it that is 2,048, so that one very long line does not
   make scrolling slow. A line is laid out whole as soon as some of it is seen, so give more only for texts whose long lines are to be read in one row.
 - **What you do with it**: `findNext()`, `findPrevious()`, `stopSearch()`, `findMatch(number)`, `goTo(byte)`, `goToLine(line)`, `goToEnd()` and
@@ -1583,8 +1644,18 @@ return () => [
 - `ui.textPlace(view)` says where the user is, as fdash's own viewer does: "40 %, 12 MB", or the line at the top with `lineNumbers`. It keeps up with the scrolling without your
   plugin, so take it for a status line instead of `view.place`, which comes later. It is empty while the view is not on the screen, and may stand in several places.
 - **How the text is**: `text.size`, `text.encoding`, `text.isBinary`, `text.hasBroken` (bytes that are no text) and `text.isSmall`, once a view shows it.
-- **The encoding** is a matter between fdash and the user: where it is in doubt (no UTF-8, bytes that are no text, or no text at all), a line above the text says so and lets the user choose another
-  one, so say nothing of it yourself. fdash keeps the choice with the tab. It goes before the `encoding` you gave to `openText`; `text.encoding` tells it, and `text.lines()` reads in it.
+- **The encoding**: give what the user chose as `encoding`, and fdash leaves the choice to you:
+
+  ```ts
+  const encoding = state<ScreenTextEncoding>("automatic");
+  ui.select("Encoding", encodings(), { show: "never" }).bind(encoding); // in a menu
+  ui.textView(view, { label: file.displayName, encoding });
+  ```
+
+  `encodings()` has "Automatic", which fdash finds out, and all it can read. Then say yourself when the text may be read wrong: `text.isEncodingGuessed` is true while fdash has guessed, and `encodingName(text.encoding)` is what to call it.
+  Without `encoding`, fdash draws a line above the text where there is a doubt (no UTF-8, bytes that are no text), with the choice in it, and keeps what was chosen with the tab.
+  Either way fdash itself says that a file has bytes that are no text, or is no text at all.
+- What the user chose goes before the `encoding` you gave to `openText`; `text.encoding` tells it, and `text.lines()` reads in it.
 - Places are bytes of the file, not letters. A selection goes from its first byte up to but not including `to`.
 - **A search** of a small text (`isSmall`) goes to the next match while the user types. A large one says `waiting` until `findNext` or another act asks for a match, so give the field
   `onSubmit`. `view.search.state` is `waiting`, `searching` (`percent`), `found` (`number` of `count`, once they are known; `isUncounted` when the counting was stopped), `notFound`, `stopped` or `failed` (`reason`). A search that

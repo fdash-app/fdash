@@ -12,7 +12,7 @@ const CLOSES_WITH_ITS_TAB = `
 `;
 
 /**
- * A viewer or the tab of a plugin in a window of its own (ADR-0038): "Move to a new window" in the tab menu or its header
+ * A viewer or the tab of a plugin in a window of its own (ADR-0038): "Move to a new window" in the tab menu
  * opens it, "Attach back" in its header gives the tab back. Of the shell it has the dialogs, the messages and the tab's jobs.
  */
 export class DetachedWindow {
@@ -35,13 +35,6 @@ export class DetachedWindow {
     return new DetachedWindow(await opened);
   }
 
-  /** Moves the viewer on `name` to a window with the button in its header. */
-  static async openFromHeader(app: FdashApp, mainPage: Page, name: string): Promise<DetachedWindow> {
-    const opened = mainPage.waitForEvent("popup");
-    await app.viewers.viewer(name).getByRole("button", { name: "Move to a new window", exact: true }).click();
-    return new DetachedWindow(await opened);
-  }
-
   /** Moves the shown tab `name` to a window that takes it and is closed before it shows it, so that the tab stays. */
   static async closedTooEarly(app: FdashApp, mainPage: Page, name: string): Promise<void> {
     const isWindow = (url: URL) => url.pathname === "/window.html";
@@ -49,7 +42,7 @@ export class DetachedWindow {
     await context.route(isWindow, (route) =>
       route.fulfill({ contentType: "text/html", body: `<script>${CLOSES_WITH_ITS_TAB}</script>` }),
     );
-    await app.viewers.viewer(name).getByRole("button", { name: "Move to a new window", exact: true }).click();
+    await DetachedWindow.ask(app, name);
     await expect(app.messages.region).toContainText("The new window was closed before it showed the tab");
     await context.unroute(isWindow);
   }

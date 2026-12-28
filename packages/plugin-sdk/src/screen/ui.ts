@@ -1,9 +1,10 @@
 import type { ScreenElementOf, ScreenPicture, ScreenPictureShape, ScreenTone } from "@fdash-app/contracts";
-import { bar, byRoom, column, details, line, panel, row, spacer, splitter } from "./areas.ts";
+import { bar, byRoom, column, details, header, line, panel, row, spacer, splitter } from "./areas.ts";
 import { button } from "./button.ts";
 import { checkbox, numberField, select, textField } from "./fields.ts";
 import { filter } from "./filter.ts";
 import { ScreenChangedError } from "./handler-runs.ts";
+import { menu, separator } from "./menu.ts";
 import {
   describe,
   type Handled,
@@ -17,6 +18,7 @@ import {
   type Parts,
 } from "./part.ts";
 import type { ScreenTask } from "./screen-tasks.ts";
+import type { ShowOptions } from "./show.ts";
 import { table } from "./table.ts";
 import { textPlacePart, textViewPart } from "./text-view-part.ts";
 import { defined, flag } from "./wire.ts";
@@ -82,6 +84,10 @@ export const ui = {
   text: (text: string, options: TextOptions = {}): Part<"text"> =>
     plain("text", options, defined({ text, style: options.style, tone: options.tone })),
 
+  /** A text that is the heading of what follows, such as the name in `ui.header`. Where there is no room it is cut, and whole as a tooltip. */
+  title: (text: string, options: PartOptions = {}): Part<"text"> =>
+    plain("text", options, { text, style: "title" }),
+
   /** Something the user should not miss. */
   banner: (text: string, options: BannerOptions = {}): Part<"banner"> => ({
     type: "banner",
@@ -93,15 +99,18 @@ export const ui = {
   }),
 
   button,
+  menu,
+  separator,
 
   /** A page of the web (`https:`), opened outside of fdash. */
-  link: (label: string, url: string, options: PartOptions = {}): Part<"link"> =>
-    plain("link", options, { label, url }),
+  link: (label: string, url: string, options: PartOptions & ShowOptions = {}): Part<"link"> =>
+    plain("link", options, { label, url, ...defined({ show: options.show }) }),
 
   row,
   column,
   line,
   bar,
+  header,
   spacer,
   splitter,
   panel,

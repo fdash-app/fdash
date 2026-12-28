@@ -15,14 +15,27 @@
           "whole": true,
           "elements": [
             {
-              "type": "textField",
+              "type": "text",
+              "id": "0.0",
+              "text": "Greeting",
+              "style": "title"
+            },
+            {
+              "type": "bar",
               "id": "0",
+              "children": [
+                "0.0"
+              ]
+            },
+            {
+              "type": "textField",
+              "id": "1",
               "label": "Your name",
               "value": "Ada"
             },
             {
               "type": "button",
-              "id": "1",
+              "id": "2",
               "label": "Save",
               "style": "primary"
             },
@@ -30,9 +43,10 @@
               "type": "screen",
               "id": "root",
               "children": [
-                "0",
-                "1"
-              ]
+                "1",
+                "2"
+              ],
+              "header": "0"
             }
           ]
         }
@@ -43,7 +57,7 @@
       "messages": [
         {
           "type": "change",
-          "id": "0",
+          "id": "1",
           "value": "Grace"
         }
       ],
@@ -54,7 +68,7 @@
           "elements": [
             {
               "type": "textField",
-              "id": "0",
+              "id": "1",
               "label": "Your name",
               "value": "Grace"
             }
@@ -67,7 +81,7 @@
       "messages": [
         {
           "type": "press",
-          "id": "1"
+          "id": "2"
         }
       ],
       "updates": [
@@ -77,7 +91,7 @@
           "elements": [
             {
               "type": "button",
-              "id": "1",
+              "id": "2",
               "label": "Save",
               "style": "primary",
               "busy": true
@@ -90,7 +104,7 @@
           "elements": [
             {
               "type": "button",
-              "id": "1",
+              "id": "2",
               "label": "Save",
               "style": "primary"
             }
@@ -112,14 +126,27 @@
           "whole": true,
           "elements": [
             {
-              "type": "textField",
+              "type": "text",
+              "id": "0.0",
+              "text": "Greeting",
+              "style": "title"
+            },
+            {
+              "type": "bar",
               "id": "0",
+              "children": [
+                "0.0"
+              ]
+            },
+            {
+              "type": "textField",
+              "id": "1",
               "label": "Your name",
               "value": "Grace"
             },
             {
               "type": "button",
-              "id": "1",
+              "id": "2",
               "label": "Save",
               "style": "primary"
             },
@@ -127,9 +154,10 @@
               "type": "screen",
               "id": "root",
               "children": [
-                "0",
-                "1"
-              ]
+                "1",
+                "2"
+              ],
+              "header": "0"
             }
           ]
         }

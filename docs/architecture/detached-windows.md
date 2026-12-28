@@ -2,10 +2,12 @@
 
 Part of the [architecture overview](../architecture.md).
 
-The tab of a viewer or of a plugin can move to a window of its own ("Move to a new window" in the tab menu and
-in the tab's header, `tab.detach`) and back ("Attach back" in the window's header, `viewer.attach`, its only button). A page is loaded again in the
+The tab of a viewer or of a plugin can move to a window of its own ("Move to a new window" in the tab menu, `tab.detach`)
+and back ("Attach back", `viewer.attach`, fdash's only button in the window's header). A page is loaded again in the
 other window and gets its saved state; a described screen goes on where it was.
 
+- **The strip on top** is the window's title bar, so it is there whatever the plugin does: while the page loads, when it failed, and when a screen has [no header](described-screens.md). It has the plugin's header, or
+  the name when there is none, and "Attach back" last (`ViewerFrame`, form `window`), in the browser and in the desktop app alike. The window is dragged by its free places; buttons and fields are no part of the drag region.
 - **Who may.** The kind says whether its tabs can have a window and what the app keeps of what that window reports
   (`TabKind.detached`): `viewer` and `page`. The input decides whether windows are offered at all (`offersWindows`, not on
   touch), and the environment whether it opens any (`BrowseContext.detachTab`).

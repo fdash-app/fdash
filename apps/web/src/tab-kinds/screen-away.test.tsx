@@ -80,7 +80,6 @@ async function show(...elements: ScreenElement[]) {
               focusToken={0}
               name="a.txt"
               screen={SCREEN}
-              buttons={[]}
               icon="file"
             />
           </ViewersProvider>
@@ -319,10 +318,11 @@ it("keeps a border where it was put while its plugin was away, and tells of it o
 /** Whatever needs the plugin, once, and beside it what fdash does itself. */
 const EVERYTHING: readonly ScreenElement[] = [
   button("Go"),
-  button("Rare", { inBar: "never" }),
-  button("Seldom", { inBar: "never" }),
-  { type: "bar", id: "tools", children: ["Go", "Rare"] },
-  { type: "bar", id: "bar", children: ["Seldom", "wrap"] },
+  button("Rare", { show: "never" }),
+  button("Seldom", { show: "never" }),
+  { type: "menu", id: "tools", children: ["Go", "Rare"] },
+  { type: "menu", id: "others", children: ["Seldom"] },
+  { type: "bar", id: "bar", children: ["others", "wrap"] },
   { type: "checkbox", id: "wrap", label: "Wrap", value: false },
   { type: "progress", id: "work", label: "Work", cancellable: true },
   { type: "cards", id: "cards", label: "Books", items: [{ key: "x", title: "Emma" }] },

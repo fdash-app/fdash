@@ -1,4 +1,5 @@
-import { SCREEN_LIMITS } from "@fdash-app/contracts";
+import { SCREEN_LIMITS, type ScreenTextEncoding } from "@fdash-app/contracts";
+import { isEncoding } from "./encodings.ts";
 import { describe, keyed, type Part, type PartOptions } from "./part.ts";
 import { putRight, type State } from "./state.ts";
 import { innerView, type TextView, whole } from "./text-view.ts";
@@ -18,6 +19,12 @@ export interface TextViewOptions extends PartOptions {
    * scroll slower. It throws a `RangeError` for another number.
    */
   readonly breakLinesAfter?: Given<number> | undefined;
+  /**
+   * What the user chose in a `ui.select` of `encodings()`. Give it for a file, so that another encoding can be chosen when fdash guessed
+   * wrong; `text.isEncodingGuessed` says when it may have. Without it fdash itself offers the choice above the text while the encoding
+   * is in doubt.
+   */
+  readonly encoding?: Given<ScreenTextEncoding> | undefined;
   /** Begins at the end, and stays there while the file grows, unless the user scrolls up. */
   readonly follow?: Given<boolean> | undefined;
   /**
@@ -31,12 +38,13 @@ export interface TextViewOptions extends PartOptions {
 
 /** What stands on the screen: the text of a view, to scroll, select and copy in. It fills the room there is, as a table does. */
 export function textViewPart(view: TextView, options: TextViewOptions): Part<"textView"> {
-  const { label, wrap, lineNumbers, breakLinesAfter, follow, search } = options;
+  const { label, wrap, lineNumbers, breakLinesAfter, encoding, follow, search } = options;
   const { text } = innerView(view);
   const shown = {
     wrap: flag(isOn(wrap)),
     lineNumbers: flag(isOn(lineNumbers)),
     breakLinesAfter: breakLinesAfter === undefined ? undefined : lengthOf(breakLinesAfter),
+    encoding: encoding === undefined ? undefined : read(encoding, isEncoding),
     follow: flag(isOn(follow)),
     search: search && {
       text: read(search.text, (value) => typeof value === "string"),

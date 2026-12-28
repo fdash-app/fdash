@@ -8,7 +8,7 @@
  */
 import { z } from "zod";
 import { SHORTCUT_NAME_PATTERN } from "../plugins/shortcuts.ts";
-import { arrangementElements, InBar } from "./screen-arrangement.ts";
+import { arrangementElements, Show } from "./screen-arrangement.ts";
 import { ScreenElementIdSchema } from "./screen-element-id.ts";
 import { SCREEN_LIMITS } from "./screen-limits.ts";
 import { ScreenKeyActSchema, screenTextElement, screenTextPlaceElement } from "./screen-text.ts";
@@ -36,6 +36,25 @@ export const ScreenToneSchema = z.enum(["info", "success", "warning", "error", "
 /** The room pictures get: it is kept while one loads, and a sign stands in it when there is none. */
 export const ScreenPictureShapeSchema = z.enum(["portrait", "square", "landscape"]);
 export const ScreenButtonStyleSchema = z.enum(["primary", "danger"]);
+
+/** What the sign of an action means; whoever draws it chooses the sign. */
+export const ScreenIconSchema = z.enum([
+  "search",
+  "goTo",
+  "previous",
+  "next",
+  "add",
+  "edit",
+  "delete",
+  "save",
+  "refresh",
+  "undo",
+  "redo",
+  "copy",
+  "download",
+  "settings",
+  "info",
+]);
 
 /** A picture: a file of the plugin's folder `assets/`, or one a task of the plugin stored for the user as a `data:` URL of pixels, never SVG. */
 export const ScreenPictureSchema = z.discriminatedUnion("from", [
@@ -152,6 +171,11 @@ export const ScreenElementSchema = z.discriminatedUnion("type", [
     type: z.literal("screen"),
     id: ScreenElementIdSchema,
     children: Ids,
+    /**
+     * A `bar` that is the header of the tab, up to the buttons that fdash has at its end. It is no child of the screen. Without it,
+     * or with nothing in it, the tab has no header and its room goes to the screen. In a window of its own fdash writes the name there.
+     */
+    header: ScreenElementIdSchema.optional(),
     /** Shortcuts the plugin wants to hear of itself (message `shortcut`), where no element in the screen has them. */
     shortcuts: z.array(ShortcutName).max(100).optional(),
     /** Those of them that a held key says again and again. */
@@ -181,8 +205,8 @@ export const ScreenElementSchema = z.discriminatedUnion("type", [
     type: z.literal("text"),
     id: ScreenElementIdSchema,
     text: Text,
-    /** `status` is read out by a screen reader when it changes. */
-    style: z.enum(["quiet", "strong", "status"]).optional(),
+    /** `status` is read out by a screen reader when it changes. `title` is the heading of what follows, such as in the header. */
+    style: z.enum(["quiet", "strong", "status", "title"]).optional(),
     tone: ScreenToneSchema.optional(),
   }),
   /** Something the user should not miss; `children` are buttons. */
@@ -205,7 +229,14 @@ export const ScreenElementSchema = z.discriminatedUnion("type", [
   z.object({
     type: z.literal("button"),
     ...button,
-    inBar: InBar,
+    /** Before its label; in a `menu` in place of it. */
+    icon: ScreenIconSchema.optional(),
+    /**
+     * It opens and closes something on the screen, such as a panel, and whether that is open now. While it is, the keys of its shortcut
+     * go to another element that has the same one, if there is one: so they lead back into the field of an open panel.
+     */
+    open: z.boolean().optional(),
+    show: Show,
     /** The keys of this name press it from anywhere in the screen. */
     shortcut: ShortcutName.optional(),
     /** What a press does; without it the plugin hears of the press. */
@@ -222,6 +253,7 @@ export const ScreenElementSchema = z.discriminatedUnion("type", [
       .string()
       .regex(/^https:\/\//)
       .max(2_000),
+    show: Show,
   }),
   z.object({
     type: z.literal("textField"),
@@ -254,15 +286,16 @@ export const ScreenElementSchema = z.discriminatedUnion("type", [
   z.object({
     type: z.literal("checkbox"),
     ...field,
-    inBar: InBar,
+    show: Show,
     value: z.boolean(),
+    icon: ScreenIconSchema.optional(),
     /** The keys of this name change it from anywhere in the screen. */
     shortcut: ShortcutName.optional(),
   }),
   z.object({
     type: z.literal("select"),
     ...field,
-    inBar: InBar,
+    show: Show,
     /** The key of an option; one that no option has shows nothing chosen. */
     value: Key,
     options: z.array(z.object({ key: Key, label: Label })).max(SCREEN_LIMITS.items),
@@ -274,7 +307,7 @@ export const ScreenElementSchema = z.discriminatedUnion("type", [
     label: Label,
     keyed: Keyed,
     key: FieldKey,
-    inBar: InBar,
+    show: Show,
     value: Key,
     options: z
       .array(
@@ -374,6 +407,7 @@ export const ScreenElementSchema = z.discriminatedUnion("type", [
 
 export type ScreenTone = z.infer<typeof ScreenToneSchema>;
 export type ScreenPictureShape = z.infer<typeof ScreenPictureShapeSchema>;
+export type ScreenIcon = z.infer<typeof ScreenIconSchema>;
 export type ScreenPicture = z.infer<typeof ScreenPictureSchema>;
 export type ScreenCell = z.infer<typeof ScreenCellSchema>;
 export type ScreenRow = z.infer<typeof ScreenRowSchema>;

@@ -25,35 +25,48 @@
           "whole": true,
           "elements": [
             {
-              "type": "textField",
+              "type": "text",
               "id": "0.0",
+              "text": "Tags",
+              "style": "title"
+            },
+            {
+              "type": "bar",
+              "id": "0",
+              "children": [
+                "0.0"
+              ]
+            },
+            {
+              "type": "textField",
+              "id": "1.0",
               "label": "Filter",
               "value": ""
             },
             {
               "type": "button",
-              "id": "0.1",
+              "id": "1.1",
               "label": "Read again"
             },
             {
               "type": "button",
-              "id": "0.2",
+              "id": "1.2",
               "label": "Write tags",
               "style": "primary",
               "disabled": true
             },
             {
               "type": "bar",
-              "id": "0",
+              "id": "1",
               "children": [
-                "0.0",
-                "0.1",
-                "0.2"
+                "1.0",
+                "1.1",
+                "1.2"
               ]
             },
             {
               "type": "table",
-              "id": "2",
+              "id": "3",
               "label": "Tracks",
               "columns": [
                 {
@@ -81,9 +94,10 @@
               "type": "screen",
               "id": "root",
               "children": [
-                "0",
-                "2"
-              ]
+                "1",
+                "3"
+              ],
+              "header": "0"
             }
           ]
         }
@@ -94,7 +108,7 @@
       "messages": [
         {
           "type": "press",
-          "id": "0.2"
+          "id": "1.2"
         }
       ],
       "updates": [
@@ -109,7 +123,7 @@
       "messages": [
         {
           "type": "press",
-          "id": "0.1"
+          "id": "1.1"
         }
       ],
       "updates": [
@@ -119,7 +133,7 @@
           "elements": [
             {
               "type": "button",
-              "id": "0.1",
+              "id": "1.1",
               "label": "Read again",
               "busy": true
             }
@@ -159,7 +173,7 @@
       "messages": [
         {
           "type": "press",
-          "id": "0.1"
+          "id": "1.1"
         }
       ],
       "updates": [
@@ -191,7 +205,7 @@
           "elements": [
             {
               "type": "progress",
-              "id": "1",
+              "id": "2",
               "label": "Reading tags",
               "done": 0,
               "cancellable": true
@@ -200,10 +214,11 @@
               "type": "screen",
               "id": "root",
               "children": [
-                "0",
                 "1",
-                "2"
-              ]
+                "2",
+                "3"
+              ],
+              "header": "0"
             }
           ]
         }
@@ -235,7 +250,7 @@
           "elements": [
             {
               "type": "progress",
-              "id": "1",
+              "id": "2",
               "label": "Reading tags",
               "done": 1,
               "total": 2,
@@ -287,7 +302,7 @@
           "elements": [
             {
               "type": "text",
-              "id": "1",
+              "id": "2",
               "text": ""
             }
           ]
@@ -298,18 +313,18 @@
           "elements": [
             {
               "type": "button",
-              "id": "0.1",
+              "id": "1.1",
               "label": "Read again"
             },
             {
               "type": "button",
-              "id": "0.2",
+              "id": "1.2",
               "label": "Write tags",
               "style": "primary"
             },
             {
               "type": "table",
-              "id": "2",
+              "id": "3",
               "label": "Tracks",
               "columns": [
                 {
@@ -336,7 +351,7 @@
           ],
           "rows": [
             {
-              "table": "2",
+              "table": "3",
               "from": 0,
               "rows": [
                 {
@@ -378,7 +393,7 @@
       "messages": [
         {
           "type": "edit",
-          "id": "2",
+          "id": "3",
           "row": "b.mp3",
           "column": "Title",
           "value": "So What"
@@ -390,7 +405,7 @@
           "answers": 7,
           "rows": [
             {
-              "table": "2",
+              "table": "3",
               "from": 1,
               "rows": [
                 {
@@ -418,7 +433,7 @@
       "messages": [
         {
           "type": "edit",
-          "id": "2",
+          "id": "3",
           "row": "a.mp3",
           "column": "Year",
           "value": "soon"
@@ -430,7 +445,7 @@
           "answers": 8,
           "rows": [
             {
-              "table": "2",
+              "table": "3",
               "from": 0,
               "rows": [
                 {
@@ -462,7 +477,7 @@
       "messages": [
         {
           "type": "edit",
-          "id": "2",
+          "id": "3",
           "row": "a.mp3",
           "column": "Artist",
           "value": "Nina Simone"
@@ -474,7 +489,7 @@
           "answers": 9,
           "rows": [
             {
-              "table": "2",
+              "table": "3",
               "from": 0,
               "rows": [
                 {
@@ -506,7 +521,7 @@
       "messages": [
         {
           "type": "edit",
-          "id": "2",
+          "id": "3",
           "row": "a.mp3",
           "column": "Year",
           "value": "1966"
@@ -518,7 +533,7 @@
           "answers": 10,
           "rows": [
             {
-              "table": "2",
+              "table": "3",
               "from": 0,
               "rows": [
                 {
@@ -546,7 +561,7 @@
       "messages": [
         {
           "type": "edit",
-          "id": "2",
+          "id": "3",
           "row": "a.mp3",
           "column": "Year",
           "value": ""
@@ -558,7 +573,7 @@
           "answers": 11,
           "rows": [
             {
-              "table": "2",
+              "table": "3",
               "from": 0,
               "rows": [
                 {
@@ -586,7 +601,7 @@
       "messages": [
         {
           "type": "edit",
-          "id": "2",
+          "id": "3",
           "row": "a.mp3",
           "column": "Album",
           "value": "x"
@@ -616,10 +631,11 @@
               "id": "root",
               "children": [
                 "failure",
-                "0",
                 "1",
-                "2"
-              ]
+                "2",
+                "3"
+              ],
+              "header": "0"
             }
           ]
         }
@@ -630,7 +646,7 @@
       "messages": [
         {
           "type": "change",
-          "id": "0.0",
+          "id": "1.0",
           "value": "What"
         }
       ],
@@ -641,13 +657,13 @@
           "elements": [
             {
               "type": "textField",
-              "id": "0.0",
+              "id": "1.0",
               "label": "Filter",
               "value": "What"
             },
             {
               "type": "table",
-              "id": "2",
+              "id": "3",
               "label": "Tracks",
               "columns": [
                 {
@@ -674,7 +690,7 @@
           ],
           "rows": [
             {
-              "table": "2",
+              "table": "3",
               "from": 0,
               "rows": [
                 {
@@ -702,7 +718,7 @@
       "messages": [
         {
           "type": "press",
-          "id": "0.2"
+          "id": "1.2"
         }
       ],
       "updates": [
@@ -712,7 +728,7 @@
           "elements": [
             {
               "type": "button",
-              "id": "0.2",
+              "id": "1.2",
               "label": "Write tags",
               "style": "primary",
               "busy": true
@@ -796,7 +812,7 @@
           "elements": [
             {
               "type": "button",
-              "id": "0.2",
+              "id": "1.2",
               "label": "Write tags",
               "style": "primary",
               "error": "The disk is full"
@@ -810,7 +826,7 @@
       "messages": [
         {
           "type": "change",
-          "id": "0.0",
+          "id": "1.0",
           "value": "So"
         }
       ],
@@ -821,7 +837,7 @@
           "elements": [
             {
               "type": "textField",
-              "id": "0.0",
+              "id": "1.0",
               "label": "Filter",
               "value": "So"
             }
@@ -834,7 +850,7 @@
       "messages": [
         {
           "type": "press",
-          "id": "2",
+          "id": "3",
           "row": "b.mp3",
           "action": "Remove"
         }
@@ -846,7 +862,7 @@
           "elements": [
             {
               "type": "table",
-              "id": "2",
+              "id": "3",
               "label": "Tracks",
               "columns": [
                 {

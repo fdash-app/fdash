@@ -65,6 +65,7 @@ impl Screen for Greeting {
     }
 
     fn view(&self, ui: &mut Area<Self>) {
+        ui.header(|header| header.title("Greeting"));
         ui.text_field("Your name").bind(&self.name);
         ui.button("Save").on_press(Self::save).primary();
     }
@@ -124,6 +125,7 @@ impl Screen for Notes {
     }
 
     fn view(&self, ui: &mut Area<Self>) {
+        ui.header(|header| header.title("Notes"));
         ui.bar(|bar| self.tools(bar));
         ui.row(|row| {
             row.table("Notes", self.shown(), |note| &note.id)
@@ -299,14 +301,35 @@ fdash_plugin_sdk::export!(Hello: screens);
   ui.button("Next match").does(self.view.find_next());
   ```
 
-  - The options `wrap`, `line_numbers`, `break_lines_after` (bytes, from 1,024 to 16,384; 2,048 without it), `follow`, `search` and `match_case` take a value or a `&State`, which the element only reads. With `None` the search is over.
+  - The options `wrap`, `line_numbers`, `break_lines_after` (bytes, from 1,024 to 16,384; 2,048 without it), `encoding` (what the user chose of `encodings()`), `follow`, `search` and `match_case` take a value or a `&State`, which the element only reads. With `None` the search is over.
   - What a view does (`find_next`, `find_previous`, `stop_search`, `find_match`, `go_to`, `go_to_line`, `go_to_end`, `select`) is the answer of a handler, or work waits for it:
     `view.go_to_line(5).await?` on a clone of the view, which is the same one. Without either nothing happens, and the compiler warns.
-  - `self.view` says the `place`, `line`, `selection`, `search`, `counting` and `problem`; the text says its `encoding`, `size`, and whether it `is_binary`, `has_broken` bytes or `is_small`.
+  - `self.view` says the `place`, `line`, `selection`, `search`, `counting` and `problem`; the text says its `encoding`, `size`, and whether it `is_binary`, `has_broken` bytes, `is_small` or `is_encoding_guessed`; `encoding_name(...)` is what to call an encoding.
   - `.does(...)` at a button, and at a text field for Enter, stands in place of `on_press` and `on_submit` for the four acts without a choice: `find_next`, `find_previous`, `stop_search`,
     `go_to_end`. fdash does it itself, also while the plugin is busy.
   - `ui.text_place(&self.view)` says where the user is, in a line, a bar or anywhere else.
   - All else is as in ["Texts in a screen"](https://github.com/fdash-app/fdash/blob/main/docs/plugins.md#texts-in-a-screen).
+- **The header and menus:** `ui.header(|header| ...)` fills the header of the tab as a bar; a screen without it has none, so write the title. `Self::menu(|menu| ...)` makes a menu on its own, and
+  `.menu(...)` of a header, a bar or the screen puts it there. What lacks room in it goes behind "…"; `.show(Show::Always)` keeps an action in sight, the main button too, and `Show::Never` always hides it:
+
+  ```rust
+  // In `fn view`:
+  ui.header(|header| {
+      header.title(self.file.display_name());
+      header.spacer();
+      header.menu(self.tools());
+  });
+
+  fn tools(&self) -> Menu<'_, Self> {
+      Self::menu(|menu| {
+          menu.button("Find").on_press(Self::find).icon(Icon::Search).show(Show::Always).open(self.is_finding);
+          menu.checkbox("Wrap").bind(&self.wrap).show(Show::Never);
+          menu.select("Encoding", encodings()).bind(&self.encoding).show(Show::Never);
+      })
+  }
+  ```
+
+  All else is as in ["The header"](https://github.com/fdash-app/fdash/blob/main/docs/plugins.md#the-header) and ["Menus"](https://github.com/fdash-app/fdash/blob/main/docs/plugins.md#menus).
 - **Bars and details:** `ui.bar(...)` is a line of controls, wherever it stands, at the top or at the end of the screen. A list with the details of what was
   chosen in it is `ui.row(...)` with a table and `row.details(...)`.
 - **A method that writes parts** takes `&mut Area<Self>`, `&mut Bar<Self>` or what else holds them. One for an area and a bar takes

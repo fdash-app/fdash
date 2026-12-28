@@ -2,7 +2,7 @@
 // biome-ignore-all lint/a11y/noStaticElementInteractions: its role is `grid` or `treegrid`, which the rule cannot see.
 // biome-ignore-all lint/a11y/useAriaPropsSupportedByRole: as above.
 // biome-ignore-all lint/a11y/useFocusableInteractive: the grid holds the focus and hears the keys; its rows and cells are named by `aria-activedescendant`.
-import { type KeyboardEvent, type ReactNode, useEffect, useId, useLayoutEffect, useRef } from "react";
+import { type KeyboardEvent, type ReactNode, useEffect, useId, useRef } from "react";
 import { Button } from "./button.tsx";
 import { cn } from "./cn.ts";
 import { listMetrics, PICTURE_ROW_HEIGHT_PX } from "./density.ts";
@@ -14,6 +14,7 @@ import { type MenuAnchor, pointAnchor } from "./menu.tsx";
 import { type RecordEditor, useRecordEditor } from "./record-editor.tsx";
 import { RecordTableRow } from "./record-row.tsx";
 import type { RecordColumn, RecordParts, RecordRow, RecordStrings } from "./record-types.ts";
+import { recordTemplate, useFitWidths } from "./record-widths.ts";
 import { useRowWindow } from "./row-window.ts";
 import { useDensity, useInputDensity } from "./ui-root.tsx";
 
@@ -43,6 +44,8 @@ export interface RecordTableProps {
     readonly column: string | undefined;
     readonly asked: number;
   };
+  /** Its panel is the active one: otherwise the cursor is drawn as in a file list of the other panel. */
+  readonly isActive: boolean;
   readonly sort: { readonly column: string; readonly dir: "asc" | "desc" } | undefined;
   readonly strings: RecordStrings;
   /** Ticking, folding and sorting can do nothing for the moment (`ButtonProps.resting`). */
@@ -151,7 +154,7 @@ export function RecordTable(props: RecordTableProps) {
         // Half a row more says that there are others.
         "--most-height": `${((props.mostRows ?? 0) + 1.5) * rowHeight}px`,
         "--list-height": `${list.listHeight}px`,
-        "--record-columns": template(shown, parts, widths),
+        "--record-columns": recordTemplate(shown, parts, widths),
         "--record-count": shown.length,
       }}
       {...keyed.props}
@@ -201,7 +204,7 @@ export function RecordTable(props: RecordTableProps) {
               )}
               parts={parts}
               isTree={isTree}
-              cursor={index === cursor.index ? "active" : "none"}
+              cursor={index !== cursor.index ? "none" : props.isActive ? "active" : "inactive"}
               cursorColumn={cursor.column}
               strings={strings}
               resting={props.resting === true}
@@ -284,60 +287,4 @@ function Header({
       {parts.actions ? <span role="columnheader" /> : null}
     </div>
   );
-}
-
-/** Letters a `fit` column may take before its texts are cut. */
-const MOST_LETTERS = 28;
-
-/** The most letters each `fit` column had to show so far: a column never gets narrower while one scrolls. */
-function useFitWidths(
-  shown: readonly RecordColumn[],
-  columns: readonly RecordColumn[],
-  rows: readonly (readonly [number, RecordRow | undefined])[],
-): ReadonlyMap<string, number> {
-  const known = useRef<ReadonlyMap<string, number>>(new Map());
-  const next = new Map<string, number>();
-  for (const column of shown) {
-    if (column.width !== "fit") continue;
-    const at = columns.indexOf(column);
-    const texts = rows.map(([, row]) => (row === undefined || row.heading ? 0 : lettersOf(row, at)));
-    const least = Math.max(known.current.get(column.id) ?? 0, column.title.length + 2);
-    next.set(column.id, Math.min(MOST_LETTERS, Math.max(least, ...texts)));
-  }
-  useLayoutEffect(() => {
-    known.current = next;
-  });
-  return next;
-}
-
-function lettersOf(row: RecordRow, at: number): number {
-  const cell = row.cells[at];
-  if (cell === undefined) return 0;
-  const hasSign = cell.error !== undefined || (cell.tone !== undefined && cell.tone !== "quiet");
-  const before = cell.was === undefined ? 0 : cell.was.length + 1;
-  return Math.max(cell.text.length + before + (hasSign ? 3 : 0), cell.info?.length ?? 0);
-}
-
-/** What does not fit is taken from the `fit` columns first, down to their least width; then the app takes columns away. */
-function template(
-  columns: readonly RecordColumn[],
-  { ticks, actions }: RecordParts,
-  widths: ReadonlyMap<string, number>,
-): string {
-  const own = columns.map((column) => {
-    const letters = widths.get(column.id);
-    // Alone it takes whatever there is.
-    const least = columns.length === 1 ? "0" : `${column.least}rem`;
-    if (letters !== undefined) return `minmax(${least}, calc(${letters}ch + var(--fd-space) * 3))`;
-    return `minmax(${least}, ${column.width === "wide" ? 3 : 1}fr)`;
-  });
-  // One that takes what is left, or a table of short columns would leave the end empty.
-  const [first] = columns;
-  const all =
-    widths.size === columns.length
-      ? [`minmax(${columns.length === 1 ? 0 : (first?.least ?? 0)}rem, 1fr)`, ...own.slice(1)]
-      : own;
-  return [ticks ? "var(--fd-row-height)" : "", ...all, actions ? "var(--fd-row-icon-hit)" : ""]
-    .join(" ")
-    .trim();
 }

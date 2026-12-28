@@ -5,6 +5,7 @@ use super::parts::{Spot, SpotOf};
 use crate::screen::limits::{BROKEN_LINE_LEAST, BROKEN_LINE_MOST};
 use crate::screen::state::State;
 use crate::screen::text_view::{KeyAct, TextView};
+use crate::text::ReadAs;
 
 /// What an option of a text takes: a value, or the [`State`] that has it, which the element only reads. `None` is as without the option.
 pub trait Given<T>: sealed::Sealed {
@@ -16,6 +17,7 @@ mod sealed {
     pub trait Sealed {}
     impl Sealed for bool {}
     impl Sealed for u64 {}
+    impl Sealed for super::ReadAs {}
     impl Sealed for &str {}
     impl Sealed for String {}
     impl<T> Sealed for &super::State<T> {}
@@ -29,6 +31,12 @@ impl Given<Self> for bool {
 }
 
 impl Given<Self> for u64 {
+    fn read(self) -> Option<Self> {
+        Some(self)
+    }
+}
+
+impl Given<Self> for ReadAs {
     fn read(self) -> Option<Self> {
         Some(self)
     }
@@ -126,6 +134,16 @@ impl<S: 'static> ShownView<S> {
         }
         self.spot
             .set("breakLinesAfter", bytes.map_or(Value::Null, Value::from));
+        self
+    }
+
+    /// What the user chose in a `select` of [`encodings`](crate::encodings). Give it for a file, so that another encoding can be chosen when
+    /// fdash guessed wrong; [`is_encoding_guessed`](crate::Text::is_encoding_guessed) says when it may have. Without it fdash itself offers the
+    /// choice above the text while the encoding is in doubt.
+    pub fn encoding(self, chosen: impl Given<ReadAs>) -> Self {
+        let chosen = chosen.read().map(ReadAs::name);
+        self.spot
+            .set("encoding", chosen.map_or(Value::Null, Value::from));
         self
     }
 

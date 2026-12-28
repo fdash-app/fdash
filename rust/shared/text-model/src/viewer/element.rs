@@ -233,6 +233,7 @@ impl TextViewer {
             // The text may still wait for the letters of the chosen one.
             encoding: chosen.unwrap_or_else(|| self.text.encoding()),
             has_chosen_encoding: chosen.is_some(),
+            has_guessed_encoding: self.text.is_guessed(),
             is_binary: self.text.is_binary(),
             has_broken: self.view().has_broken(),
             is_small: self.text.is_small(),

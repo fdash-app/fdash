@@ -107,6 +107,7 @@ export function ScreenTextView({
       ) : (
         <>
           <NoteOf
+            hasOwnChoice={element.encoding !== undefined}
             text={text}
             say={say}
             onRetried={() => shown.current?.focus({ preventScroll: true })}
@@ -127,8 +128,12 @@ export function ScreenTextView({
   );
 }
 
-/** What fdash itself has to say of the text: why it is not read any more, or how it is read, with the choice of another encoding. */
+/**
+ * What fdash itself has to say of the text: why it is not read any more, or how it is read, with the choice of another encoding. A plugin
+ * that offers the choice says itself that the encoding was guessed.
+ */
 function NoteOf(props: {
+  readonly hasOwnChoice: boolean;
   readonly text: OpenText;
   readonly say: Say;
   /** The button goes with what it repeats, and the focus was on it. */
@@ -136,7 +141,9 @@ function NoteOf(props: {
   readonly onEncoding: (encoding: TextEncodingDto | null) => void;
 }) {
   const { session } = props.text;
-  const { note, encoding } = useSyncExternalStore(session.subscribe, session.view).frame;
+  const { frame } = useSyncExternalStore(session.subscribe, session.view);
+  const encoding = props.hasOwnChoice ? null : frame.encoding;
+  const note = props.hasOwnChoice && frame.note?.said.key === "notUtf8" ? null : frame.note;
   if (note === null && encoding === null) return null;
   const retry = () => {
     props.onRetried();

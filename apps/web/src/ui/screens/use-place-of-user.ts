@@ -1,12 +1,14 @@
 import { useEffect } from "react";
 import { useFrameDesk } from "../../features/frames/frame-desk-context.ts";
 import { DIALOG_OF_TAB } from "./screen-buttons.tsx";
+import { HEADER_OF_TAB } from "./screen-header.tsx";
 
-/** Whether an element is in the screen of a tab, or in one of its dialogs, which are drawn elsewhere. */
+/** Whether an element is in the screen of a tab, or in one of its dialogs or in what it has in the header, which are drawn elsewhere. */
 function isInScreen(tabId: string, screen: HTMLElement, element: Element): boolean {
   const dialog = element.closest("[role=dialog]");
   const marked = dialog?.querySelector(`[${DIALOG_OF_TAB}]`)?.getAttribute(DIALOG_OF_TAB);
-  return marked === tabId || screen.contains(element);
+  const header = element.closest(`[${HEADER_OF_TAB}]`)?.getAttribute(HEADER_OF_TAB);
+  return marked === tabId || header === tabId || screen.contains(element);
 }
 
 /** Whether the user is in the screen: only then may a preview open for it (ADR-0045). Also takes them out of its field. */

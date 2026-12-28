@@ -1,12 +1,21 @@
-import type { InBarOptions } from "./in-bar.ts";
+import type { ScreenIcon } from "@fdash-app/contracts";
 import { describe, type Handled, keyed, type Part, type PartOptions, type ShortcutOptions } from "./part.ts";
+import type { ShowOptions } from "./show.ts";
 import { keyActOf } from "./text-view.ts";
 import { defined, flag } from "./wire.ts";
 
-interface EveryButtonOptions extends PartOptions, InBarOptions, ShortcutOptions {
+interface EveryButtonOptions extends PartOptions, ShowOptions, ShortcutOptions {
   readonly disabled?: boolean | undefined;
   /** What a screen reader says and a tooltip shows, when the label is only a sign such as "↑". */
   readonly name?: string | undefined;
+  /** Stands before the label, and in place of it in a `ui.menu`, where the label is the tooltip. */
+  readonly icon?: ScreenIcon | undefined;
+  /**
+   * For a button that opens something on the screen and closes it when it is pressed again, such as a `ui.panel`: whether that is open.
+   * The button shows it, and a screen reader says it. While it is `true`, the keys of its `shortcut` go to another element that has the
+   * same one, if there is one: give it to the field in the panel, and they lead back there instead of closing it.
+   */
+  readonly open?: boolean | undefined;
 }
 
 interface PressedOnce {
@@ -56,7 +65,7 @@ interface RowButton {
  * handler are done by fdash itself, also while the plugin is busy.
  */
 export function button(label: string, onPress: () => Handled, options: ButtonOptions = {}): ButtonPart {
-  const { style, name, disabled, confirm, inBar, shortcut, repeats } = options;
+  const { style, name, disabled, confirm, show, shortcut, repeats, icon, open } = options;
   // JavaScript has no types to refuse it.
   const isDangerous = confirm !== undefined || (style as string | undefined) === "danger";
   if (repeats === true && isDangerous)
@@ -74,7 +83,7 @@ export function button(label: string, onPress: () => Handled, options: ButtonOpt
         type: "button",
         id,
         ...says,
-        ...defined({ inBar, shortcut, act, repeats: flag(repeats) }),
+        ...defined({ icon, open, show, shortcut, act, repeats: flag(repeats) }),
         ...to.pressState(label, id),
       });
       if (act === undefined) to.listen(id, "press", onPress);

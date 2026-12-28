@@ -65,6 +65,7 @@ export interface ActionBarInput {
 export const LISTED_ONLY_WHEN_ENABLED: ReadonlySet<string> = new Set([
   "entry.download",
   "tab.detach",
+  "viewer.switch",
   "tab.resetScreen",
   ...ENABLED_MODULES.actionBar
     .filter((entry) => entry.onlyWhenEnabled === true)

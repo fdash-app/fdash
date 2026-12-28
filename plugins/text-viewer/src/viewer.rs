@@ -1,9 +1,9 @@
 //! Shows a text file of any size. fdash reads, draws and searches it; this says what stands around it.
 use fdash_plugin_sdk::screen::{
-    Area, Bar, Cx, FieldKind, InBar, OpenScreenFile, Result, Screen, State, TextSearch, TextView,
-    Work, text_view,
+    Area, Bar, Cx, FieldKind, Icon, Menu, OpenScreenFile, Result, Screen, Show, State, TextSearch,
+    TextView, Work, text_view,
 };
-use fdash_plugin_sdk::{Text, open_text};
+use fdash_plugin_sdk::{ReadAs, Text, encoding_name, encodings, open_text};
 use serde::{Deserialize, Serialize};
 
 use crate::words;
@@ -63,9 +63,11 @@ struct Saved {
     match_case: State<bool>,
     line: State<String>,
     follow: State<bool>,
+    #[serde(default)]
+    encoding: State<ReadAs>,
 }
 
-/// The row that is open under the bar.
+/// The row that is open under the header.
 #[derive(Clone, Copy, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 enum Row {
@@ -106,19 +108,11 @@ impl Screen for TextViewer {
     }
 
     fn view(&self, ui: &mut Area<Self>) {
-        ui.by_room(
-            |ui| {
-                ui.bar(|bar| {
-                    bar.text(self.about()).quiet();
-                    bar.text_place(&self.view);
-                    bar.spacer();
-                    self.tools(bar);
-                });
-            },
-            |ui| {
-                ui.bar(|bar| self.tools(bar));
-            },
-        );
+        ui.header(|header| {
+            header.title(self.file.display_name());
+            header.spacer();
+            header.menu(self.tools());
+        });
         let row = self.saved.row.get();
         match row {
             Some(Row::Find) => self.find_row(ui),
@@ -130,41 +124,56 @@ impl Screen for TextViewer {
             .wrap(&self.look.wrap)
             .line_numbers(&self.look.numbers)
             .break_lines_after(self.break_lines_after)
+            .encoding(&self.saved.encoding)
             .follow(&self.saved.follow)
             .search((row == Some(Row::Find)).then_some(&self.saved.find))
             .match_case(&self.saved.match_case);
-        ui.by_room(
-            |_| {},
-            |ui| {
-                ui.line(|line| {
-                    line.text(self.about()).quiet();
-                    line.text_place(&self.view);
-                });
-            },
-        );
+        ui.line(|line| {
+            line.text(self.about()).quiet();
+            line.text_place(&self.view);
+        });
     }
 }
 
 impl TextViewer {
-    fn tools(&self, bar: &mut Bar<Self>) {
-        bar.button("Find")
-            .on_press(|this| this.open_row(Row::Find))
-            .shortcut("find")
-            .in_bar(InBar::Always);
-        bar.button("Line…")
-            .on_press(|this| this.open_row(Row::Line))
-            .name("Go to line")
-            .shortcut("line");
-        bar.checkbox("Wrap").bind(&self.look.wrap).shortcut("wrap");
-        bar.checkbox("Follow")
-            .bind(&self.saved.follow)
-            .shortcut("follow");
-        bar.checkbox("Numbers")
-            .bind(&self.look.numbers)
-            .shortcut("numbers");
+    fn tools(&self) -> Menu<'_, Self> {
+        Self::menu(|menu| {
+            let row = self.saved.row.get();
+            menu.button("Find")
+                .on_press(|this| this.switch_row(Row::Find))
+                .icon(Icon::Search)
+                .show(Show::Always)
+                .open(row == Some(Row::Find))
+                .shortcut("find");
+            menu.button("Go to")
+                .on_press(|this| this.switch_row(Row::Line))
+                .icon(Icon::GoTo)
+                .show(Show::Always)
+                .open(row == Some(Row::Line))
+                .shortcut("line");
+            menu.checkbox("Wrap")
+                .bind(&self.look.wrap)
+                .show(Show::Never)
+                .shortcut("wrap");
+            menu.checkbox("Follow")
+                .bind(&self.saved.follow)
+                .show(Show::Never)
+                .shortcut("follow");
+            menu.checkbox("Numbers")
+                .bind(&self.look.numbers)
+                .show(Show::Never)
+                .shortcut("numbers");
+            menu.select("Encoding", encodings())
+                .bind(&self.saved.encoding)
+                .show(Show::Never);
+        })
     }
 
-    fn open_row(&mut self, row: Row) -> Work<Self> {
+    /// Its button opens a row and closes it.
+    fn switch_row(&mut self, row: Row) -> Work<Self> {
+        if self.saved.row.get() == Some(row) {
+            return self.close_row();
+        }
         self.last_line = None;
         self.line_stopped = None;
         self.saved.row.set(Some(row));
@@ -186,25 +195,34 @@ impl TextViewer {
                     .text_field("Find")
                     .bind(&self.saved.find)
                     .kind(FieldKind::Search)
+                    .shortcut("find")
                     .does(self.view.find_next())
                     .repeats();
-                bar.button("↑")
-                    .does(self.view.find_previous())
-                    .repeats()
-                    .name("Previous")
-                    .shortcut("previous");
-                bar.button("↓")
-                    .does(self.view.find_next())
-                    .repeats()
-                    .name("Next");
-                bar.checkbox("Match case")
-                    .bind(&self.saved.match_case)
-                    .shortcut("matchCase");
+                bar.menu(self.steps());
                 self.outcome(bar, self.found(), self.is_searching());
             });
             self.outcome_below(ui, self.found(), self.is_searching());
         })
         .on_close(Self::close_row);
+    }
+
+    fn steps(&self) -> Menu<'_, Self> {
+        Self::menu(|menu| {
+            menu.button("↑")
+                .does(self.view.find_previous())
+                .repeats()
+                .name("Previous")
+                .show(Show::Always)
+                .shortcut("previous");
+            menu.button("↓")
+                .does(self.view.find_next())
+                .repeats()
+                .name("Next")
+                .show(Show::Always);
+            menu.checkbox("Match case")
+                .bind(&self.saved.match_case)
+                .shortcut("matchCase");
+        })
     }
 
     /// What came of a row, in its bar where there is room.
@@ -270,8 +288,9 @@ impl TextViewer {
                 bar.key("line")
                     .text_field("Go to line")
                     .bind(&self.saved.line)
+                    .shortcut("line")
                     .on_submit(Self::go);
-                bar.button("Go").on_press(Self::go).in_bar(InBar::Always);
+                bar.button("Go").on_press(Self::go);
                 self.outcome(bar, self.came(), self.view.counting().is_some());
             });
             self.outcome_below(ui, self.came(), self.view.counting().is_some());
@@ -317,10 +336,14 @@ impl TextViewer {
         })
     }
 
-    /// The size and the encoding.
+    /// The size and the encoding, and whether that may be wrong.
     fn about(&self) -> String {
         let size = self.text.size().map(words::size);
-        let encoding = self.text.encoding().map(words::encoding).map(str::to_owned);
+        let encoding = self.text.encoding().map(encoding_name);
+        let encoding = encoding.map(|name| match self.text.is_encoding_guessed() {
+            true => format!("{name} (guessed)"),
+            false => name.to_owned(),
+        });
         let known: Vec<_> = size.into_iter().chain(encoding).collect();
         known.join(" · ")
     }

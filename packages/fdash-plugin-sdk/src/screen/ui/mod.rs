@@ -10,6 +10,7 @@ mod controls;
 mod field;
 mod holds;
 mod kinds;
+mod menu;
 mod new_fields;
 mod numbers;
 mod parts;
@@ -23,13 +24,14 @@ pub use choice::Choice;
 pub use content::{Banner, Card, Cards, Fact, Image, NewCards, ShownText, Snippet, Snippets};
 pub use controls::Controls;
 pub use field::{Bound, Chosen, Decided, Field, IsBound, NewField, NewValue, Submitted};
+pub use menu::{Link, Menu, MenuItems};
 pub use new_fields::Splitter;
 pub use numbers::Number;
 pub(crate) use numbers::Range;
 pub(crate) use parts::{Parts, PartsOf, Spot, SpotOf, written};
 pub use text_view::{Given, ShownView};
 pub(crate) use words::number;
-pub use words::{Collapsed, FieldKind, ImageSize, InBar, Picture, PictureShape, Tone};
+pub use words::{Collapsed, FieldKind, Icon, ImageSize, Picture, PictureShape, Show, Tone};
 
 use super::drawing::DETAILS;
 use super::session::About;
@@ -40,8 +42,9 @@ pub struct Area<S>(PartsOf<S>);
 pub struct Row<S>(PartsOf<S>);
 /// One low line of small things, 1 unit high.
 pub struct Line<S>(PartsOf<S>);
-/// One line of buttons and fields, 1.5 units high. What does not fit goes into a menu "…" where it stood, the last one first. What
-/// has `InBar::Always` and the primary button go only when nothing else helps, and a field only gets narrower.
+/// One line of things beside each other, 1.5 units high. It only arranges them: `spacer` puts what follows at the other end. Where there is not
+/// enough room texts are cut first, then a [`Menu`] in it hides what it may, then fields get narrower. Buttons beside a menu are always seen,
+/// so more than one or two belong into it.
 pub struct Bar<S>(PartsOf<S>);
 /// Buttons at a title, in a banner or in the menu of a table.
 pub struct Buttons<S>(PartsOf<S>);

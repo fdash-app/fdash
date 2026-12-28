@@ -130,7 +130,7 @@ test("a small text of the plugin's own is searched as it is typed, and becomes a
   await reader.expectText("2 of 2");
   await reader.button("Match case").click();
   await reader.expectText("1 of 1");
-  await reader.chooseRare("Shorter");
+  await reader.button("Shorter").click();
   // The match was in view, so the other text is searched by itself.
   await reader.expectText("notFound");
   await expect(text.text).toHaveText("Tea");

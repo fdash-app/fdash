@@ -57,6 +57,11 @@ impl Parts {
         Self { about, ..self }
     }
 
+    /// They stand in another part, not in the screen itself.
+    pub fn is_inside(&self) -> bool {
+        !self.inside.is_empty()
+    }
+
     pub fn name_next(&mut self, key: String) {
         self.key = Some(key);
     }
@@ -124,7 +129,9 @@ impl Parts {
     fn ids(self) -> Vec<String> {
         let drawing = self.to.borrow();
         let children = self.children.into_iter();
-        children.filter(|id| drawing.has(id)).collect()
+        children
+            .filter(|id| drawing.has(id) && !drawing.is_header(id))
+            .collect()
     }
 }
 

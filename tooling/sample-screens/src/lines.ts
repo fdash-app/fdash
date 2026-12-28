@@ -24,6 +24,7 @@ export const lines = viewerScreen(({ file, viewer }) => {
       );
     const { search } = view;
     return [
+      ui.header([ui.title(shown.displayName)]),
       ui.bar([
         step("Previous", previous),
         step("Next", next),

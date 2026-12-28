@@ -29,8 +29,6 @@ export interface PageViewPlace {
 export interface PageViewProps extends PageViewPlace {
   /** The heading and the accessible name: the file, or the page's title. */
   readonly name: string;
-  /** Commands with a button in the header; those that cannot run are left out. */
-  readonly buttons: readonly string[];
   /** Why there is no page to show, as its plugin is gone; `undefined` when there is one. */
   readonly missing: string | undefined;
   readonly icon: IconName;
@@ -43,7 +41,7 @@ export interface PageViewProps extends PageViewPlace {
  * frame layer draws there. When the plugin is gone it says so. The header has no Close: the X of the tab closes it.
  */
 export function PageView(props: PageViewProps) {
-  const { tab, form, active, focusToken, onFocus, name, icon, buttons, takesFiles = false } = props;
+  const { tab, form, active, focusToken, onFocus, name, icon, takesFiles = false } = props;
   const { t } = useTranslation();
   const { failed, retry } = useFrameStatus(tab.id);
   // Where focus goes when the page hands it back (Tab past its last control).
@@ -99,7 +97,7 @@ export function PageView(props: PageViewProps) {
       {...(failed
         ? { failure: { message: t("viewers.pageFailed"), retryLabel: t("viewers.retry"), onRetry: retry } }
         : {})}
-      tools={<HeaderTools tabId={tab.id} commandIds={buttons} />}
+      tools={<HeaderTools tabId={tab.id} />}
     >
       {props.missing !== undefined ? (
         <div className="grid content-start p-4">

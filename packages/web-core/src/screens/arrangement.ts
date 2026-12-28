@@ -126,9 +126,9 @@ export interface Area {
   readonly bottom: readonly string[];
 }
 
-const IN_SIGHT: ReadonlySet<ScreenElement["type"]> = new Set(["bar", "line", "panel"]);
+const IN_SIGHT: ReadonlySet<ScreenElement["type"]> = new Set(["bar", "menu", "line", "panel"]);
 
-/** Bars, lines and panels at the two ends stay in sight, and so do the banners above such a bar. */
+/** Bars, menus, lines and panels at the two ends stay in sight, and so do the banners above such a bar. */
 export function areaOf(screen: ScreenDescription, all: readonly string[], place: "screen" | "area"): Area {
   const typeOf = (id: string) => screen.elements.get(id)?.type;
   const ids = all.filter((id) => !ELSEWHERE.has(typeOf(id) ?? "dialog"));
@@ -148,16 +148,23 @@ export const idsOfBlocks = (blocks: readonly Block[]): readonly string[] =>
 const isLong = (element: ScreenElement) => element.type === "textField" && element.multiline === true;
 
 export interface ArrangedScreen extends Area {
+  /** The bar in the header of the tab. Without one the tab has no header; one with nothing in it is none. */
+  readonly header: string | undefined;
   /** The dialog in front of everything: the last one described. */
   readonly dialog: string | undefined;
   /** The details that lie over the screen, the last one in front. */
   readonly covering: readonly string[];
 }
 
+const headerOf = (screen: ScreenDescription, id = "") =>
+  elementOf(screen, id, "bar")?.children.length ? id : undefined;
+
 export function arranged(screen: ScreenDescription): ArrangedScreen {
-  const ids = elementOf(screen, "root", "screen")?.children ?? [];
+  const root = elementOf(screen, "root", "screen");
+  const ids = root?.children ?? [];
   return {
     ...areaOf(screen, ids, "screen"),
+    header: headerOf(screen, root?.header),
     dialog: ids.findLast((id) => screen.elements.get(id)?.type === "dialog"),
     covering: ids.filter((id) => screen.elements.get(id)?.type === "details"),
   };

@@ -12,10 +12,10 @@ const Title = z.string().max(SCREEN_LIMITS.label);
 const Units = z.number().min(1).max(200);
 
 /**
- * Where it stands in a bar: `never` in sight but in the menu, `always` in sight until nothing else helps. Without it, in sight while
- * there is room. The main button goes last.
+ * Whether it is seen in a `menu`: `always`, or `never` but behind the three dots. Without it, while there is room; the last ones go behind
+ * the dots first. Elsewhere it means nothing.
  */
-export const InBar = z.enum(["always", "never"]).optional();
+export const Show = z.enum(["always", "never"]).optional();
 
 /** How much room a part takes of what it stands in, along the direction of that. */
 const placed = {
@@ -39,13 +39,29 @@ export const arrangementElements = [
   z.object({ type: z.literal("column"), id: ScreenElementIdSchema, children: Ids, ...placed }),
   /** One line of small things, 1 unit high: texts, small buttons, progress. */
   z.object({ type: z.literal("line"), id: ScreenElementIdSchema, children: Ids }),
-  /** One line of controls. What does not fit goes into a menu, the last one first. `label`: its name for those who do not see it. */
+  /**
+   * One line of things beside each other, as a part of the screen or as the header of its tab. It only arranges them: where they lack room
+   * texts are cut, then a `menu` in it hides what it may, then fields get narrower. `label`: its name for those who do not see it.
+   */
   z.object({
     type: z.literal("bar"),
     id: ScreenElementIdSchema,
     label: Title.optional(),
     children: Ids,
   }),
+  /**
+   * Actions in one line, wherever they stand. Those with an `icon` show as that alone. Which ones are seen says their `show` and the room it
+   * is given; the others stand behind three dots at its end, as a menu: a check box with a tick, a select or a filter as an entry that opens
+   * its options. Its children are buttons, check boxes, selects, filters, links and separators.
+   */
+  z.object({
+    type: z.literal("menu"),
+    id: ScreenElementIdSchema,
+    label: Title.optional(),
+    children: Ids,
+  }),
+  /** A line between two groups of a `menu`, behind its dots. */
+  z.object({ type: z.literal("separator"), id: ScreenElementIdSchema }),
   /** Controls for one thing that the user opened and closes again (`dismiss`), such as a search. */
   z.object({
     type: z.literal("panel"),

@@ -5,6 +5,9 @@ import { AccessibilityScan } from "./pages/accessibility-scan.ts";
 import { DescribedScreen } from "./pages/described-screen.ts";
 import { FdashApp } from "./pages/fdash-app.ts";
 
+/** The dots of the menu in "Full bar", which has a name. */
+const DOTS = "Tools for the pages";
+
 /** The arrangement of a described screen for little room, on a phone (ADR-0060). */
 test("a phone gets the arrangement for little room, with the rest of a bar in its menu", async ({
   page,
@@ -27,19 +30,19 @@ test("a phone gets the arrangement for little room, with the rest of a bar in it
   await shelf.expectMenu(rest);
 });
 
-test("a bar full of what should stay keeps its menu within reach on a phone", async ({ page }, info) => {
+test("a menu full of what should stay keeps all of it within reach on a phone", async ({ page }, info) => {
   writeScreensFile();
   const app = new FdashApp(page);
   const bar = new DescribedScreen(page, "Full bar");
   const scan = new AccessibilityScan(page, info);
   await app.openSingle();
   await bar.openOnPhone(app);
-  for (const name of ["Previous", "Next", "More", "Write everything down"])
+  for (const name of ["Previous", "Next", "Compare", "Write everything down", DOTS])
     await expect(bar.button(name)).toBeInViewport({ ratio: 1 });
   await bar.expectNoSidewaysScroll();
   await scan.expectNoViolations("a full bar on a phone");
-  const rest = await bar.notInBar(["Previous", "Next", "Compare", "About the library", "Print"]);
-  await bar.button("More").tap();
+  const rest = await bar.notInBar(["About the library", "Print"]);
+  await bar.button(DOTS).tap();
   await bar.expectMenu(rest);
 });
 

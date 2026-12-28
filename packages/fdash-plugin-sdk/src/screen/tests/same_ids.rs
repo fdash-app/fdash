@@ -42,9 +42,18 @@ fn ids_in(element: &Value) -> Vec<Vec<String>> {
     let more = HOLD_MORE.iter().filter_map(|name| element.get(name));
     let all = [element].into_iter().chain(more);
     let lists = all.flat_map(|one| HOLD_IDS.iter().map(move |name| list(one, name)));
-    lists
+    let mut ids: Vec<Vec<String>> = lists
         .map(|ids| ids.filter_map(Value::as_str).map(str::to_owned).collect())
-        .collect()
+        .collect();
+    ids.push(
+        element
+            .get("header")
+            .and_then(Value::as_str)
+            .map(str::to_owned)
+            .into_iter()
+            .collect(),
+    );
+    ids
 }
 
 #[derive(Default)]
@@ -102,6 +111,9 @@ impl SameIds {
             Value::from(self.to_shared.get(id).map_or(id, String::as_str))
         };
         let within = |value: &mut Value| {
+            if let Some(id) = value.get_mut("header") {
+                *id = name(id);
+            }
             for ids in HOLD_IDS {
                 for id in value
                     .get_mut(ids)

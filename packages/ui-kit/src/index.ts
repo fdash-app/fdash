@@ -28,6 +28,7 @@ export { type Choice, type ChoiceAction, ChoiceList, type ChoiceListProps } from
 export { clicksAfterDrag } from "./clicks-after-drag.ts";
 export { ClosablePanel, type ClosablePanelProps } from "./closable-panel.tsx";
 export { cn } from "./cn.ts";
+export { ControlBar, type ControlBarItem, type ControlBarProps } from "./control-bar.tsx";
 export { CornerPanel, type CornerPanelProps, KEY_PANEL_SELECTOR } from "./corner-panel.tsx";
 export { type CountBadge, CountBadges } from "./count-badges.tsx";
 export { DataTable, type DataTableColumn, type DataTableProps } from "./data-table.tsx";
@@ -78,7 +79,7 @@ export {
 export { type FileIconType, FileTypeIcon } from "./file-type-icon.tsx";
 export { FilterBar, type FilterBarProps, type FilterChoice } from "./filter-bar.tsx";
 export { type FilterChip, FilterChips, type FilterChipsProps } from "./filter-chips.tsx";
-export { FittedBar, type FittedBarItem, type FittedBarProps } from "./fitted-bar.tsx";
+export { FittedMenu, type FittedMenuItem, type FittedMenuProps } from "./fitted-menu.tsx";
 export { focusFirst, isLastControl } from "./focus-first.ts";
 export { focusIsFree } from "./focus-return.ts";
 export { FoldSection, type FoldSectionProps } from "./fold-section.tsx";
@@ -98,6 +99,7 @@ export {
   type TextAreaProps,
 } from "./form.tsx";
 export { type FormFieldInput, type FormFieldItem, FormFields, type FormFieldsProps } from "./form-fields.tsx";
+export { FrameTitle } from "./frame-title.tsx";
 export { type FunctionKey, FunctionKeyBar, type FunctionKeyBarProps } from "./function-key-bar.tsx";
 export { Glyph, type IconSource } from "./glyph.tsx";
 export { HoldIndicator, type HoldIndicatorProps } from "./hold-indicator.tsx";

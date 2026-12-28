@@ -27,6 +27,7 @@ impl Screen for Rename {
     }
 
     fn view(&self, ui: &mut Area<Self>) {
+        ui.header(|header| header.title("Rename"));
         let mut count = HashMap::new();
         for row in &self.rows {
             *count.entry(self.new_name(row)).or_insert(0) += 1;

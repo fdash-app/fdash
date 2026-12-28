@@ -1,6 +1,6 @@
 //! A long list to review: how much there is of each kind, details beside the list, the main button always in sight.
 use fdash_plugin_sdk::screen::{
-    Area, Card, Choice, Cx, FilePath, InBar, Result, Row, Screen, State, Tone, Work,
+    Area, Card, Choice, Cx, FilePath, Menu, Result, Row, Screen, Show, State, Tone, Work,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::json;
@@ -81,6 +81,7 @@ impl Screen for Duplicates {
     }
 
     fn view(&self, ui: &mut Area<Self>) {
+        ui.header(|header| header.title("Duplicates"));
         let (open, chosen) = (self.count(&Shown::Open), self.count(&Shown::Chosen));
         ui.bar(|bar| {
             let kinds = [
@@ -91,9 +92,7 @@ impl Screen for Duplicates {
                 Choice::new(Shown::All, "All").count(self.groups.len()),
             ];
             bar.filter("Show", kinds).bind(&self.shown);
-            bar.button("Look again")
-                .on_press(Self::find)
-                .in_bar(InBar::Never);
+            bar.menu(self.tools());
         });
         ui.row(|row| {
             self.list(row);
@@ -125,6 +124,14 @@ impl Screen for Duplicates {
 }
 
 impl Duplicates {
+    fn tools(&self) -> Menu<'_, Self> {
+        Self::menu(|menu| {
+            menu.button("Look again")
+                .on_press(Self::find)
+                .show(Show::Never);
+        })
+    }
+
     fn list(&self, row: &mut Row<Self>) {
         let shown = self.shown.get();
         let rows = self.groups.iter().filter(|group| shown.has(group));

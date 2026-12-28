@@ -155,6 +155,7 @@ export const library = screen(({ remembered, startTask }) => {
   return () => {
     const changed = tracks.filter(({ isChanged }) => isChanged).length;
     return [
+      ui.header([ui.title("Library")]),
       ui.bar([
         ui
           .filter("Show", {
@@ -164,11 +165,13 @@ export const library = screen(({ remembered, startTask }) => {
           })
           .bind(shown),
         ui.textField("Search", { kind: "search" }).bind(wanted),
-        ui.button("Undo", undo, { shortcut: "undo", disabled: past.length < 2 }),
-        ui.button("Fold all", () => {
-          for (const { album } of tracks) folded.add(album);
-        }),
-        ui.button("Unfold all", () => folded.clear(), { inBar: "never" }),
+        ui.menu([
+          ui.button("Undo", undo, { shortcut: "undo", disabled: past.length < 2 }),
+          ui.button("Fold all", () => {
+            for (const { album } of tracks) folded.add(album);
+          }),
+          ui.button("Unfold all", () => folded.clear(), { show: "never" }),
+        ]),
       ]),
       writing && ui.progress(writing),
       ui.row([

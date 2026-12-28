@@ -26,7 +26,7 @@ test("a described screen moves to a new window, works there and comes back", asy
     const screen = new DescribedScreen(page, "Backup");
     await screen.openFromList(app);
     await screen.field("Name of the copy").fill("other.screens");
-    const window = await DetachedWindow.openFromHeader(app, page, "Backup");
+    const window = await DetachedWindow.open(app, page, "Backup");
     const inWindow = new DescribedScreen(window.page, "Backup");
     await expect(inWindow.field("Name of the copy")).toHaveValue("other.screens");
     await inWindow.button("Back up").click();
@@ -48,7 +48,7 @@ test("the main window is loaded again while a plugin's window holds an unsent te
     const app = new FdashApp(page);
     await expect(app.left.row("big")).toBeVisible({ timeout: 30_000 });
     await new DescribedScreen(page, "Backup").openFromList(app);
-    const window = await DetachedWindow.openFromHeader(app, page, "Backup");
+    const window = await DetachedWindow.open(app, page, "Backup");
     const inWindow = new DescribedScreen(window.page, "Backup");
     // Typing counts as the user's action, without which a page may not ask to stay.
     await inWindow.field("Name of the copy").fill("typed.screens");

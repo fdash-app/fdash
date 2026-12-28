@@ -142,7 +142,10 @@ export class ShownScreen {
   #withShortcut(name: string) {
     const dialog = this.#inOrder.findLast(({ type }) => type === "dialog");
     const inFront = dialog === undefined ? this.#inOrder : this.#below(dialog.id);
-    return { dialog, inFront, element: inFront.find((one) => shortcutOf(one) === name) };
+    const own = inFront.filter((one) => shortcutOf(one) === name);
+    // A button whose part is open steps back for what is in it.
+    const closed = own.find((one) => one.type !== "button" || one.open !== true);
+    return { dialog, inFront, element: closed ?? own[0] };
   }
 
   /** Names that are used but not in the manifest, so they have no keys. */
@@ -284,6 +287,7 @@ const nameOf = (element: ScreenElement): string =>
 /** The ids inside an element, in the order they are read. */
 function idsIn(element: ScreenElement): readonly string[] {
   const {
+    header,
     main = [],
     details,
     actions = [],
@@ -291,6 +295,7 @@ function idsIn(element: ScreenElement): readonly string[] {
     menu = [],
     empty,
   } = element as {
+    readonly header?: string;
     readonly main?: readonly string[];
     readonly details?: { readonly actions?: readonly string[]; readonly children: readonly string[] };
     readonly actions?: readonly string[];
@@ -300,6 +305,7 @@ function idsIn(element: ScreenElement): readonly string[] {
   };
   const inEmpty = typeof empty === "object" ? (empty.children ?? []) : [];
   return [
+    ...(header === undefined ? [] : [header]),
     ...main,
     ...(details?.actions ?? []),
     ...(details?.children ?? []),

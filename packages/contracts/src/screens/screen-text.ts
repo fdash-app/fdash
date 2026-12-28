@@ -28,6 +28,8 @@ export const ScreenTextSourceSchema = z.discriminatedUnion("from", [
   z.object({ from: z.literal("own"), text: z.string().max(SCREEN_LIMITS.ownTextBytes) }),
 ]);
 
+export const ScreenTextEncodingSchema = z.enum(["automatic", ...TextEncodingSchema.options]);
+
 /** A text to scroll, select and copy in, of any size. It has a height of its own, as a table has. */
 export const screenTextElement = z.object({
   type: z.literal("textView"),
@@ -45,6 +47,11 @@ export const screenTextElement = z.object({
    * more a long line scrolls slower.
    */
   breakLinesAfter: z.int().min(SCREEN_LIMITS.brokenLineLeast).max(SCREEN_LIMITS.brokenLineMost).optional(),
+  /**
+   * The encoding that the user chose, where the plugin offers the choice: `automatic` lets fdash find it out. The plugin then also says
+   * when it was only guessed (`hasGuessedEncoding`). Without it fdash offers the choice above the text while the encoding is in doubt.
+   */
+  encoding: ScreenTextEncodingSchema.optional(),
   /** The end stays in view while the text grows, unless the user scrolls up. */
   follow: z.literal(true).optional(),
   /**
@@ -136,6 +143,8 @@ export const ScreenTextNewsSchema = z.object({
   encoding: TextEncodingSchema,
   /** The user or the plugin chose it. */
   hasChosenEncoding: z.literal(true).optional(),
+  /** fdash guessed it from the letters: no mark names it, it is not UTF-8, and nobody chose it. */
+  hasGuessedEncoding: z.literal(true).optional(),
   /** It looks like no text at all. */
   isBinary: z.literal(true).optional(),
   /** Some of the bytes near the view are no text in this encoding. */
@@ -144,6 +153,7 @@ export const ScreenTextNewsSchema = z.object({
   isSmall: z.literal(true).optional(),
 });
 
+export type ScreenTextEncoding = z.infer<typeof ScreenTextEncodingSchema>;
 export type ScreenTextRange = z.infer<typeof ScreenTextRangeSchema>;
 export type ScreenTextSource = z.infer<typeof ScreenTextSourceSchema>;
 export type ScreenTextAct = z.infer<typeof ScreenTextActSchema>;

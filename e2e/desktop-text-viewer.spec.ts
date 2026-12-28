@@ -47,16 +47,18 @@ test("while the plugin answers nothing the text scrolls and the next match is fo
   await expect(find.outcome).toHaveText(/ of 35$/);
 });
 
-test("after a press in the bar the arrows and Page Down scroll the text", async ({ page }) => {
+test("after a press in the header the arrows and Page Down scroll the text", async ({ page }) => {
   const app = new FdashApp(page);
   const text = await view(app, page);
-  const numbers = text.button("Numbers");
-  await numbers.click();
-  await numbers.press("ArrowDown");
+  await text.switch("Numbers");
+  // The focus came back from the menu to what opened it.
+  const more = text.button("More");
+  await expect(more).toBeFocused();
+  await more.press("ArrowDown");
   await text.expectFirstLineIn(2, 5);
-  await numbers.press("PageDown");
+  await more.press("PageDown");
   await text.expectFirstLineIn(15, 100);
-  await numbers.press("Home");
+  await more.press("Home");
   await text.expectFirstLine(1);
 });
 
@@ -85,10 +87,10 @@ test("Escape closes the open row first and then the viewer, wherever the focus i
   await text.text.focus();
   await app.press("Escape");
   await expect(find.row).toBeHidden();
-  await text.button("Go to line").click();
+  await text.button("Go to").click();
   const line = text.panel("Go to line");
   await expect(line.field).toBeFocused();
-  await text.button("Numbers").focus();
+  await text.button("More").focus();
   await app.press("Escape");
   await expect(line.row).toBeHidden();
   await expect(text.text).toBeVisible();
@@ -131,7 +133,7 @@ test("the setting says from which length on a line is broken, also in a text tha
   writeText(long, `Line 1 ${"x".repeat(5000)}\nLine 2 end\n`);
   const app = new FdashApp(page);
   const text = await view(app, page, long);
-  await text.button("Wrap").click();
+  await text.switch("Wrap");
   await text.expectFirstRowLength(2048);
   await patchPluginSettings(request, "text-viewer", { breakLinesAfter: "16" });
   await text.expectFirstRowLength(5007);
@@ -156,7 +158,7 @@ test("the open row and its text are there after a reload, and the look for the n
 }) => {
   const app = new FdashApp(page);
   const text = await view(app, page);
-  await text.button("Numbers").click();
+  await text.switch("Numbers");
   await expect.poll(() => rememberedOn(request, "text-viewer")).toEqual(["computer"]);
   await text.button("Find").click();
   const find = text.panel("Find");
@@ -166,5 +168,60 @@ test("the open row and its text are there after a reload, and the look for the n
   await app.history.reload();
   await expect(find.field).toHaveValue("needle");
   await expect(find.outcome).toHaveText("Press Enter to search");
-  await text.expectPressed("Numbers", true);
+  await text.expectSwitched("Numbers", true);
+});
+
+test("Find in the header opens its row and closes it, and says which", async ({ page }) => {
+  const app = new FdashApp(page);
+  const text = await view(app, page);
+  const [find, line] = [text.panel("Find"), text.panel("Go to line")];
+  const button = text.button("Find");
+  await expect(button).toHaveAttribute("aria-expanded", "false");
+  await button.click();
+  await expect(find.field).toBeFocused();
+  await expect(button).toHaveAttribute("aria-expanded", "true");
+  // The keys that opened it lead back into it.
+  await text.text.focus();
+  await app.press("Control+f");
+  await expect(find.field).toBeFocused();
+  await text.button("Go to").click();
+  await expect(line.field).toBeFocused();
+  await expect(find.row).toBeHidden();
+  await expect(button).toHaveAttribute("aria-expanded", "false");
+  await text.button("Go to").click();
+  await expect(line.row).toBeHidden();
+  await expect(text.text).toBeFocused();
+});
+
+test("the name in the header is cut before a tool goes, in a narrow panel", async ({ page }) => {
+  const name = `${"a-long-name-".repeat(12)}.txt`;
+  writeText(name, `${hugeLine(1)}\n`);
+  const app = new FdashApp(page);
+  await view(app, page, name);
+  await app.resizeTo(800);
+  await app.viewers.expectHeaderButtons(name, ["Find", "Go to", "More"]);
+  await app.expectNoPageOverflow();
+});
+
+test("the encoding is chosen behind the dots, and the line under the text says when it was guessed", async ({
+  page,
+}) => {
+  const name = "czech.txt";
+  // "Příliš žluťoučký kůň" in Windows-1250.
+  writeText(name, Buffer.from("50f8ed6c699a209e6c759d6f75e86bfd206bf9f20a", "hex"));
+  const app = new FdashApp(page);
+  await app.open();
+  await app.left.goTo("/work/texts");
+  await app.left.cursorTo(name);
+  await app.left.list.press("F3");
+  const text = new LargeText(page, name);
+  await expect(text.text).toContainText("Příliš žluťoučký kůň");
+  await app.viewers.expectSaid(name, "Windows-1250 (guessed)");
+  // The choice is the viewer's, so fdash has none above the text.
+  await expect(text.encoding).toHaveCount(0);
+  await text.chooseEncoding("Windows-1252");
+  await expect(text.text).toContainText("Pøíliš");
+  await app.viewers.expectNotSaid(name, "(guessed)");
+  await text.chooseEncoding("Automatic");
+  await expect(text.text).toContainText("Příliš žluťoučký kůň");
 });

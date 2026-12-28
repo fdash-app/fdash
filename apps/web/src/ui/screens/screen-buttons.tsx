@@ -1,8 +1,9 @@
 import type { ScreenElementOf } from "@fdash-app/contracts";
-import { ariaKeys, Button, cn, ExternalLink, Icon, Modal } from "@fdash-app/ui-kit";
+import { ariaKeys, Button, cn, ExternalLink, Icon, IconButton, Modal } from "@fdash-app/ui-kit";
 import { elementOf } from "@fdash-app/web-core";
-import type { ReactNode } from "react";
+import type { KeyboardEvent, ReactNode } from "react";
 import { useTranslation } from "react-i18next";
+import { iconOf } from "./button-icon.ts";
 import { type Drawn, needsPlugin, type Press, useDrawing } from "./drawing.ts";
 import { PartMark } from "./focus-keeper.tsx";
 
@@ -18,6 +19,9 @@ export function ScreenButtons({ ids }: { readonly ids: readonly string[] }) {
     ));
 }
 
+/** As a check box in a bar that is on. */
+const IS_OPEN = "border-accent bg-selected-bg hover:bg-selected-bg";
+
 export function ScreenButton({
   element,
   isBare = false,
@@ -25,54 +29,65 @@ export function ScreenButton({
 }: Drawn<ScreenElementOf<"button">> & {
   /** Whoever draws the bar around it says why its press failed. */
   readonly isBare?: boolean;
-  readonly size?: "md" | "line";
+  /** `icon`: its sign stands for it. */
+  readonly size?: "md" | "line" | "icon";
 }) {
   const { t } = useTranslation();
   const { front, press, keysOf, isAway, heldKey } = useDrawing();
-  const { id, label, name, style, busy, disabled, error } = element;
+  const { id, label, name, icon, open, style, busy, disabled, error } = element;
   const keys = keysOf(element.shortcut);
   const isLine = size === "line";
-  const variant = isLine
-    ? "ghost"
-    : style === "danger"
+  const variant =
+    style === "danger" && !isLine
       ? "danger"
-      : id === front.primary
+      : id === front.primary && !isLine
         ? "primary"
-        : "default";
+        : isLine || size === "icon"
+          ? "ghost"
+          : "default";
+  const control = {
+    variant,
+    disabled: disabled === true,
+    // One at work keeps the focus, so it is not `disabled`.
+    ...(busy === true ? { "aria-disabled": true, "aria-busy": true } : {}),
+    resting: isAway && busy !== true && needsPlugin(element),
+    "aria-keyshortcuts": ariaKeys(keys),
+    ...(open === undefined ? {} : { "aria-expanded": open }),
+    ...(keys[0] === undefined ? {} : { title: `${name ?? label} (${keys[0]})` }),
+    onClick: () => {
+      if (busy !== true) press({ id, button: element });
+    },
+    onKeyDown: (event: KeyboardEvent) => {
+      if (event.key !== "Enter" || event.ctrlKey || event.altKey || event.metaKey) return;
+      const what = `Enter on ${id}`;
+      if (!event.repeat) {
+        heldKey.begin(what);
+        return;
+      }
+      // The browser would press it again itself.
+      event.preventDefault();
+      if (busy !== true && heldKey.isFor(what)) press({ id, button: element, held: true });
+    },
+  } as const;
+  const sign = busy === true ? "refresh" : icon === undefined ? undefined : iconOf(icon);
+  const turns = busy === true && "animate-spin motion-reduce:animate-none";
+  if (size === "icon")
+    return (
+      <IconButton {...control} label={name ?? label} className={cn(open === true && IS_OPEN)}>
+        <Icon name={sign ?? "plugin"} className={cn(turns)} />
+      </IconButton>
+    );
   return (
     <span className={cn("inline-grid max-w-full min-w-0 gap-1", !isLine && "content-start")}>
       <Button
-        variant={variant}
-        size={size}
-        disabled={disabled === true}
-        // One at work keeps the focus, so it is not `disabled`.
-        {...(busy === true ? { "aria-disabled": true, "aria-busy": true } : {})}
-        resting={isAway && busy !== true && needsPlugin(element)}
         {...(name === undefined ? {} : { "aria-label": name, title: name })}
-        aria-keyshortcuts={ariaKeys(keys)}
-        {...(keys[0] === undefined ? {} : { title: `${name ?? label} (${keys[0]})` })}
-        onClick={() => {
-          if (busy !== true) press({ id, button: element });
-        }}
-        onKeyDown={(event) => {
-          if (event.key !== "Enter" || event.ctrlKey || event.altKey || event.metaKey) return;
-          const what = `Enter on ${id}`;
-          if (!event.repeat) {
-            heldKey.begin(what);
-            return;
-          }
-          // The browser would press it again itself.
-          event.preventDefault();
-          if (busy !== true && heldKey.isFor(what)) press({ id, button: element, held: true });
-        }}
-        className="max-w-full justify-self-start"
+        {...control}
+        size={size}
+        className={cn("max-w-full justify-self-start", open === true && IS_OPEN)}
       >
-        {busy === true ? (
-          <Icon
-            name="refresh"
-            className="size-(--fd-inline-icon-size) animate-spin motion-reduce:animate-none"
-          />
-        ) : null}
+        {sign === undefined ? null : (
+          <Icon name={sign} className={cn("size-(--fd-inline-icon-size)", turns)} />
+        )}
         <span className="truncate">{label}</span>
       </Button>
       {error === undefined || isBare ? null : (

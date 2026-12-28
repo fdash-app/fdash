@@ -1,69 +1,62 @@
 {
-  "about": "Which parts of a bar stand in it; the others are in its menu. The gap is 10 and the button of the menu 40 wide. `leaves`: when a part goes, null for one that stays. `hasMenu`: the menu is there anyway.",
+  "about": "Which actions of a menu are seen; the others stand behind its dots. The gap is 10 and the dots are 40 wide. `stays`: the author wants it always seen. `hasMore`: the dots are there anyway.",
   "gap": 10,
-  "menu": 40,
+  "more": 40,
   "cases": [
     {
       "what": "all fit",
       "widths": [100, 100, 100],
-      "leaves": ["first", "first", "first"],
+      "stays": [false, false, false],
       "room": 320,
       "shown": [0, 1, 2]
     },
     {
       "what": "the last go first",
       "widths": [100, 100, 100],
-      "leaves": ["first", "first", "first"],
+      "stays": [false, false, false],
       "room": 319,
       "shown": [0, 1]
     },
     {
-      "what": "the menu needs room too",
+      "what": "the dots need room too",
       "widths": [100, 100, 100],
-      "leaves": ["first", "first", "first"],
+      "stays": [false, false, false],
       "room": 250,
       "shown": [0]
     },
     {
-      "what": "also a menu that is there anyway",
+      "what": "also dots that are there anyway",
       "widths": [100, 100],
-      "leaves": ["first", "first"],
+      "stays": [false, false],
       "room": 259,
-      "hasMenu": true,
+      "hasMore": true,
       "shown": [0]
     },
     {
       "what": "some stay",
       "widths": [100, 100, 100],
-      "leaves": ["first", "first", null],
+      "stays": [false, false, true],
       "room": 260,
       "shown": [0, 2]
     },
     {
       "what": "however narrow",
       "widths": [100, 100, 100],
-      "leaves": ["first", "first", null],
+      "stays": [false, false, true],
       "room": 50,
       "shown": [2]
     },
     {
-      "what": "what is held goes after the others",
+      "what": "one that stays keeps none before it",
       "widths": [100, 100, 100],
-      "leaves": ["later", "first", "last"],
-      "room": 270,
-      "shown": [0, 2]
+      "stays": [false, true, false],
+      "room": 200,
+      "shown": [1]
     },
     {
-      "what": "and the main one last",
+      "what": "until only the dots have room",
       "widths": [100, 100, 100],
-      "leaves": ["later", "first", "last"],
-      "room": 160,
-      "shown": [2]
-    },
-    {
-      "what": "until only the menu has room",
-      "widths": [100, 100, 100],
-      "leaves": ["later", "first", "last"],
+      "stays": [false, false, false],
       "room": 100,
       "shown": []
     }

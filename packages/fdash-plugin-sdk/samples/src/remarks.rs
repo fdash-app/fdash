@@ -65,6 +65,7 @@ impl Screen for Remarks {
     }
 
     fn view(&self, ui: &mut Area<Self>) {
+        ui.header(|header| header.title(self.viewer.file().display_name()));
         let next = self.viewer.around().next;
         let is_last = next.is_none();
         ui.button("Next")

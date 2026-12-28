@@ -4,6 +4,7 @@ import { screen, state, ui } from "@fdash-app/plugin-sdk/screen";
 export const notes = screen(async ({ kv }) => {
   const text = state(await kv.get("notes", ""));
   return () => [
+    ui.header([ui.title("Notes")]),
     ui
       .textField("Notes")
       .bind(text)

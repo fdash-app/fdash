@@ -67,7 +67,10 @@ export const duplicates = screen(async ({ files, kv, remembered, runTask, showFi
       { of: group.id, open: isOpen },
     );
 
+  const tools = ui.menu([ui.button("Look again", find, { show: "never" })]);
+
   return () => [
+    ui.header([ui.title("Duplicates")]),
     ui.bar([
       ui
         .filter("Show", {
@@ -76,7 +79,7 @@ export const duplicates = screen(async ({ files, kv, remembered, runTask, showFi
           all: { label: "All", count: groups.length },
         })
         .bind(shown),
-      ui.button("Look again", find, { inBar: "never" }),
+      tools,
     ]),
     ui.row([
       ui.table("Files with copies", lists[shown.get()](), {

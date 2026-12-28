@@ -383,19 +383,13 @@ export class Viewers {
     await this.expectClosed(fileName);
   }
 
-  /** The button of the open viewer that asks for another one. */
-  switchButton(fileName: string): Locator {
-    return this.viewer(fileName).getByRole("button", { name: "Open with another viewer", exact: true });
-  }
-
-  /** The open viewer's "Open with another viewer". */
+  /** The menu of the viewer's tab, opened with the keyboard, has "Open with another viewer". */
   async switchViewer(fileName: string): Promise<void> {
-    await this.switchButton(fileName).click();
-  }
-
-  /** The button of the open viewer that moves it to a window of its own. */
-  windowButton(fileName: string): Locator {
-    return this.viewer(fileName).getByRole("button", { name: "Move to a new window", exact: true });
+    await this.#page.getByRole("tab", { name: fileName }).press("Shift+F10");
+    await this.#page
+      .getByRole("menu", { name: `Tab ${fileName}`, exact: true })
+      .getByRole("menuitem", { name: "Open with another viewer", exact: true })
+      .click();
   }
 
   openWith(fileName: string): Locator {

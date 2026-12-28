@@ -3547,6 +3547,10 @@
             "type": "boolean",
             "const": true
           },
+          "hasGuessedEncoding": {
+            "type": "boolean",
+            "const": true
+          },
           "isBinary": {
             "type": "boolean",
             "const": true
@@ -3896,6 +3900,9 @@
                   "$ref": "#/types/ScreenElementId"
                 }
               },
+              "header": {
+                "$ref": "#/types/ScreenElementId"
+              },
               "shortcuts": {
                 "maxItems": 100,
                 "type": "array",
@@ -3994,7 +4001,7 @@
               },
               "style": {
                 "type": "string",
-                "enum": ["quiet", "strong", "status"]
+                "enum": ["quiet", "strong", "status", "title"]
               },
               "tone": {
                 "$ref": "#/types/ScreenTone"
@@ -4097,7 +4104,13 @@
                 "type": "string",
                 "maxLength": 20000
               },
-              "inBar": {
+              "icon": {
+                "$ref": "#/types/ScreenIcon"
+              },
+              "open": {
+                "type": "boolean"
+              },
+              "show": {
                 "type": "string",
                 "enum": ["always", "never"]
               },
@@ -4133,6 +4146,10 @@
                 "type": "string",
                 "maxLength": 2000,
                 "pattern": "^https:\\/\\/"
+              },
+              "show": {
+                "type": "string",
+                "enum": ["always", "never"]
               }
             },
             "required": ["type", "id", "label", "url"]
@@ -4288,12 +4305,15 @@
                 "type": "boolean",
                 "const": true
               },
-              "inBar": {
+              "show": {
                 "type": "string",
                 "enum": ["always", "never"]
               },
               "value": {
                 "type": "boolean"
+              },
+              "icon": {
+                "$ref": "#/types/ScreenIcon"
               },
               "shortcut": {
                 "type": "string",
@@ -4340,7 +4360,7 @@
                 "type": "boolean",
                 "const": true
               },
-              "inBar": {
+              "show": {
                 "type": "string",
                 "enum": ["always", "never"]
               },
@@ -4391,7 +4411,7 @@
                 "type": "string",
                 "maxLength": 8000
               },
-              "inBar": {
+              "show": {
                 "type": "string",
                 "enum": ["always", "never"]
               },
@@ -4839,6 +4859,43 @@
             "properties": {
               "type": {
                 "type": "string",
+                "const": "menu"
+              },
+              "id": {
+                "$ref": "#/types/ScreenElementId"
+              },
+              "label": {
+                "type": "string",
+                "maxLength": 1000
+              },
+              "children": {
+                "maxItems": 1000,
+                "type": "array",
+                "items": {
+                  "$ref": "#/types/ScreenElementId"
+                }
+              }
+            },
+            "required": ["type", "id", "children"]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "separator"
+              },
+              "id": {
+                "$ref": "#/types/ScreenElementId"
+              }
+            },
+            "required": ["type", "id"]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
                 "const": "panel"
               },
               "id": {
@@ -4995,6 +5052,26 @@
       "ScreenButtonStyle": {
         "type": "string",
         "enum": ["primary", "danger"]
+      },
+      "ScreenIcon": {
+        "type": "string",
+        "enum": [
+          "search",
+          "goTo",
+          "previous",
+          "next",
+          "add",
+          "edit",
+          "delete",
+          "save",
+          "refresh",
+          "undo",
+          "redo",
+          "copy",
+          "download",
+          "settings",
+          "info"
+        ]
       },
       "ScreenKeyAct": {
         "type": "object",
@@ -5158,6 +5235,9 @@
             "minimum": 1024,
             "maximum": 16384
           },
+          "encoding": {
+            "$ref": "#/types/ScreenTextEncoding"
+          },
           "follow": {
             "type": "boolean",
             "const": true
@@ -5216,6 +5296,10 @@
             "required": ["from", "text"]
           }
         ]
+      },
+      "ScreenTextEncoding": {
+        "type": "string",
+        "enum": ["automatic", "utf-8", "windows-1250", "iso-8859-2", "windows-1252", "utf-16le", "utf-16be"]
       },
       "screenTextPlaceElement": {
         "type": "object",

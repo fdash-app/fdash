@@ -7,7 +7,8 @@ export const log = screen(async ({ files, savedState, openFile, focus }) => {
   // fdash tells the files until something is saved, and saves only what was set.
   if (files?.[0] !== undefined) saved.item.set(files[0]);
   const first = saved.item.get();
-  if (first === undefined) return () => [ui.text("Open it from the menu of a file.")];
+  if (first === undefined)
+    return () => [ui.header([ui.title("Log")]), ui.text("Open it from the menu of a file.")];
   const file = await openFile(first.path);
   const text = openText(file);
   const view = textView(text);
@@ -20,6 +21,7 @@ export const log = screen(async ({ files, savedState, openFile, focus }) => {
   let said = "";
 
   return () => [
+    ui.header([ui.title("Log")]),
     ui.bar([
       ui.checkbox("Follow").bind(follow),
       ui.checkbox("Wrap").bind(wrap),

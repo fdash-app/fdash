@@ -234,8 +234,13 @@ These are in the shared cases. Reading them is the quickest way to begin another
   the two beside it, in percent. With a `value`, the same number, the plugin hears of a new one once at the end (`change`, as of a field), fdash keeps nothing, and the border stays where the user left it until the plugin has answered (`UntilAnswered`). A double click sends its `beginning`, which the SDKs take from the bound state, as a `change` too. Keys end 400 ms after the last press, or before the plugin hears of anything else that the user does and as the tab goes (`ScreenSession.moveBorder`), as what comes next may take the border away. `movable-borders.ts` has
   the maths for both directions: parts joined by moved borders divide the room they had together, all others keep theirs. A splitter counts only between the two parts it was described between, so a kept
   number is never used for others. Across, the room is known from the tab; down, a drawing has to say how much height the parts share (web: `useSharedHeight`).
-- **A bar measures itself**: `fitting` decides which parts show, always with room for the menu; what the author holds goes later, the main button last. The menu stands where the last one that went stood, and
-  gets the focus when what had it goes there (`useBarFocus`). When a row or details stand otherwise, `standing` answers another `arrangement`, and `FocusKeeper` puts the focus back where it was.
+- **A `menu` hides, a `bar` only arranges.** `menu` holds actions and measures the room it has: `fitting` decides which of them show by `show` ("always", "never", or while there is room), the rest goes behind one "…" at its end, which
+  gets the focus when what had it goes there (`useBarFocus`). It is an element of its own, so it stands in a header, a bar or alone. A bar measures nothing: texts give way first, then menus, then fields, then it wraps
+  (`control-bar.tsx` of ui-kit). An `icon` is a word of a fixed list in the contract (`ScreenIconSchema`); the drawing picks the sign, so another user interface has its own.
+  When a row or details stand otherwise, `standing` answers another `arrangement`, and `FocusKeeper` puts the focus back where it was.
+- **The header is the plugin's.** `screen.header` names a `bar` that is no child of the screen; `arranged` hands it to the frame of the tab, which draws it as any bar, only that it never wraps. Without one, or with an empty one, there is no
+  header and no default for it: what a plugin does not write is not there. A [window of its own](detached-windows.md) keeps its strip. The description is plain data and not tied to screens, so that a plugin's page in a frame can hand over
+  the same one later; that is not built, and until then fdash writes the name above such a page.
 - **An element may be in both branches of a `byRoom`** with the same id; only the branch in use stands. A drawing keeps the focus, the text and the caret when the branch changes
   (web: `FocusKeeper`). The browser's own undo of a field begins anew there. A known limit: where the window itself goes from two panels to one, the whole layout is another one, and the focus and the caret are lost;
   what was typed stays.
@@ -312,7 +317,7 @@ are the plugin's own rows. With 10,000 rows in groups: heap 2.6 and 2.3 MB, of w
 - `ui/screens/screen-drawing.tsx` draws the blocks, one file for each kind of part. A component gets the element and calls
   `session()`; it holds no state of the screen. `use-table-hands.ts` is all that ties a table to web-core.
 - Bars and grids get their React keys from `BlockKeys`, so a field that appears does not take the focus from the one after it.
-- `ui-kit` got `RecordTable`, `CardList`, `DetailsPane`, `Notice`, `FittedBar`, `SmallLine`, `ClosablePanel`, `Picture`, which know nothing of plugins.
+- `ui-kit` got `RecordTable`, `CardList`, `DetailsPane`, `Notice`, `ControlBar`, `FittedMenu`, `SmallLine`, `ClosablePanel`, `Picture`, which know nothing of plugins.
 
 `tooling/sample-screens` is a plugin with these screens and a larger one, "Library", which has every element; "Backup" ends in a plan and a job. Use it to look at a change.
 

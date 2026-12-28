@@ -1,4 +1,4 @@
-import { PAGE_HEADER_COMMANDS, pageData, type TabState } from "@fdash-app/web-core";
+import { pageData, type TabState } from "@fdash-app/web-core";
 import { useTranslation } from "react-i18next";
 import { useScreenOf } from "../../features/screens/screens-context.ts";
 import { useViewersView } from "../../features/viewers/viewers-context.ts";
@@ -13,9 +13,7 @@ function OwnPage(place: PageViewPlace) {
   const screen = useScreenOf(place.tab);
   if (data === undefined) return null;
   if (screen !== undefined) {
-    return (
-      <ScreenTab {...place} name={data.title} screen={screen} buttons={PAGE_HEADER_COMMANDS} icon="plugin" />
-    );
+    return <ScreenTab {...place} name={data.title} screen={screen} icon="plugin" />;
   }
   const page = pageOf(data.pageId);
   const missing = loaded && page === undefined ? t("viewers.pageMissing") : undefined;
@@ -23,7 +21,6 @@ function OwnPage(place: PageViewPlace) {
     <PageView
       {...place}
       name={data.title}
-      buttons={PAGE_HEADER_COMMANDS}
       missing={missing}
       icon="plugin"
       takesFiles={page?.takesFiles === true}

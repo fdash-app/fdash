@@ -1,84 +1,105 @@
 import { useLayoutEffect, useRef, useState } from "react";
 
-/** When an item goes into the menu: the `first` before those that go `later`, and the `last` when nothing else helps. */
-type Leaves = "first" | "later" | "last";
-
-/** Which of these parts fit, by their places; the app decides (web-core `fitting`). Without `leaves` a part stays. */
+/** Which of these parts fit, by their places; the app decides (web-core `fitting`). One that `stays` always does. */
 export type DecideFitting = (
-  parts: readonly { readonly width: number; readonly leaves: Leaves | undefined }[],
+  parts: readonly { readonly width: number; readonly stays: boolean }[],
   room: {
     readonly room: number;
     readonly gap: number;
-    readonly menu: number;
-    /** The menu is there also when all of them fit. */
-    readonly hasMenu: boolean;
+    /** The width of the dots. */
+    readonly more: number;
+    /** The dots are there also when all of them fit. */
+    readonly hasMore: boolean;
   },
 ) => ReadonlySet<number>;
 
-/** An item of a bar whose others go into a menu; its element has `data-bar-item` with its place. */
-export interface FittedItem {
-  readonly id: string;
-  /** What stands for it in the menu; an item without it always stays in the bar. */
-  readonly menu?: unknown;
-  /** `first` without it. */
-  readonly leaves?: Leaves;
-  /** It takes the room that is left, and gives it back first: only its least width counts. */
-  readonly grows?: boolean;
-  /** Its text is cut before anything goes into the menu. */
-  readonly isCut?: boolean;
-  /** It stands in the menu also where there is room. */
-  readonly rare?: boolean;
+interface Fitted {
+  /** The places of the items that are seen. */
+  readonly shown: ReadonlySet<number>;
+  /** How wide it is with everything that may be seen, and with no more than what always is. */
+  readonly whole: number | undefined;
+  readonly least: number | undefined;
 }
 
-const GAP = 8;
-const MENU = 44;
-/** What stays of a text that is cut, in px. */
-const LEAST_TEXT = 64;
+/** The width of the dots until they were seen. */
+const MORE = 44;
 
-/** Measures the items that show and decides anew when the bar or its items change. An item in the menu keeps its last width. */
+/**
+ * Measures the items that show (`data-bar-item`) and decides anew when the line or its items change. An item behind the dots keeps its last
+ * width.
+ */
 export function useFitting(
-  bar: { readonly current: HTMLDivElement | null },
-  items: readonly FittedItem[],
+  line: { readonly current: HTMLDivElement | null },
+  items: readonly { readonly id: string; readonly show?: "always" | "never" }[],
   fits: DecideFitting,
-): ReadonlySet<number> {
+): Fitted {
   const widths = useRef(new Map<string, number>());
-  const [shown, setShown] = useState<ReadonlySet<number>>(() => new Set(items.keys()));
+  const more = useRef(MORE);
+  const [fitted, setFitted] = useState<Fitted>(() => ({
+    shown: new Set([...items.keys()].filter((at) => items[at]?.show !== "never")),
+    whole: undefined,
+    least: undefined,
+  }));
   const latest = useRef({ items, fits });
   latest.current = { items, fits };
   const decide = () => {
-    const box = bar.current;
+    const box = line.current;
     if (box === null) return;
+    const gap = Number.parseFloat(getComputedStyle(box).columnGap) || 0;
     const now = latest.current;
     for (const element of box.querySelectorAll<HTMLElement>("[data-bar-item]")) {
       const item = now.items[Number(element.dataset.barItem)];
-      // One that grows is as wide as the bar lets it, which says nothing: it needs its least width.
-      const { minWidth, flexBasis } = getComputedStyle(element);
-      const least = Math.max(Number.parseFloat(minWidth) || 0, Number.parseFloat(flexBasis) || 0);
-      if (item === undefined) continue;
-      const own = item.isCut === true ? Math.min(LEAST_TEXT, element.scrollWidth) : element.offsetWidth;
-      widths.current.set(item.id, item.grows === true ? least : own);
+      if (item !== undefined) widths.current.set(item.id, element.getBoundingClientRect().width);
     }
-    const places = [...now.items.entries()].filter(([, { rare }]) => rare !== true);
-    const parts = places.map(([, { id, menu, leaves = "first" }]) => ({
+    const dots = box.querySelector("[data-bar-more]")?.getBoundingClientRect().width ?? 0;
+    if (dots > 0) more.current = dots;
+    const places = [...now.items.entries()].filter(([, { show }]) => show !== "never");
+    const parts = places.map(([, { id, show }]) => ({
       width: widths.current.get(id) ?? 0,
-      leaves: menu === undefined ? undefined : leaves,
+      stays: show === "always",
     }));
-    const hasMenu = places.length < now.items.length;
-    const fitting = now.fits(parts, { room: box.clientWidth, gap: GAP, menu: MENU, hasMenu });
-    const next = new Set(places.flatMap(([at], index) => (fitting.has(index) ? [at] : [])));
-    setShown((before) =>
-      before.size === next.size && [...next].every((at) => before.has(at)) ? before : next,
-    );
+    const hasMore = places.length < now.items.length;
+    const staying = parts.filter(({ stays }) => stays);
+    const whole = widthOf(parts, gap, hasMore ? more.current : undefined);
+    const least = widthOf(staying, gap, staying.length < now.items.length ? more.current : undefined);
+    const seen = now.fits(parts, {
+      room: box.getBoundingClientRect().width,
+      gap,
+      more: more.current,
+      hasMore,
+    });
+    const next: Fitted = {
+      shown: new Set(places.flatMap(([at], index) => (seen.has(index) ? [at] : []))),
+      whole,
+      least: Math.min(whole, least),
+    };
+    setFitted((before) => (isSame(before, next) ? before : next));
   };
   // Without a list of dependencies: what an item shows may have changed its width.
   useLayoutEffect(decide);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: `bar` is a ref, and `decide` reads the latest items.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `line` is a ref, and `decide` reads the latest items.
   useLayoutEffect(() => {
-    const box = bar.current;
+    const box = line.current;
     if (box === null || typeof ResizeObserver === "undefined") return undefined;
     const observer = new ResizeObserver(() => decide());
     observer.observe(box);
     return () => observer.disconnect();
   }, []);
-  return shown;
+  return fitted;
 }
+
+/** Rounded up, so that everything has room in it. */
+function widthOf(
+  parts: readonly { readonly width: number }[],
+  gap: number,
+  more: number | undefined,
+): number {
+  const all = [...parts.map(({ width }) => width), ...(more === undefined ? [] : [more])];
+  return Math.ceil(all.reduce((sum, width) => sum + width, 0) + Math.max(0, all.length - 1) * gap);
+}
+
+const isSame = (one: Fitted, other: Fitted) =>
+  one.whole === other.whole &&
+  one.least === other.least &&
+  one.shown.size === other.shown.size &&
+  [...one.shown].every((at) => other.shown.has(at));

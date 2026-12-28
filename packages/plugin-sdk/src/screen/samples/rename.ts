@@ -27,6 +27,7 @@ export const rename = screen(({ files = [], runTask, close }) => {
     for (const name of rows.map(newName)) count.set(name, (count.get(name) ?? 0) + 1);
     const isTwice = (row: Row) => (count.get(newName(row)) ?? 0) > 1;
     return [
+      ui.header([ui.title("Rename")]),
       ui.textField("Pattern", { info: "{name} is the old name" }).bind(pattern),
       ui.table("Files", rows, {
         rowKey: (row) => row.file.key,

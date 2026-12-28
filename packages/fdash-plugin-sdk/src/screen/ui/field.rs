@@ -7,7 +7,7 @@ use serde_json::{Map, Value};
 use super::kinds::{Check, Digits, Kind, Pick, Sift, Text, refusal};
 use super::numbers::{Number, Range};
 use super::parts::{Spot, SpotOf};
-use super::words::{FieldKind, InBar, number};
+use super::words::{FieldKind, Icon, Show, number};
 use crate::screen::state::State;
 use crate::screen::text_view::KeyAct;
 use crate::screen::wire::object;
@@ -242,19 +242,26 @@ macro_rules! lines_below {
 }
 lines_below!(<> Text, <> Check, <N> Digits<N>, <T> Pick<T>);
 
-macro_rules! stands_in_bar {
+macro_rules! stands_in_menu {
     ($(<$($type:ident)?> $kind:ty),+) => {$(
         impl<S: 'static, How, $($type: 'static)?> Field<S, $kind, How> {
-            pub fn in_bar(self, place: InBar) -> Self {
-                self.spot.set("inBar", place);
+            /// Whether it is seen in a [`Menu`](super::Menu).
+            pub fn show(self, show: Show) -> Self {
+                self.spot.set("show", show);
                 self
             }
         }
     )+};
 }
-stands_in_bar!(<> Check, <T> Pick<T>, <T> Sift<T>);
+stands_in_menu!(<> Check, <T> Pick<T>, <T> Sift<T>);
 
 impl<S: 'static, How> Field<S, Check, How> {
+    /// As [`Button::icon`](super::Button::icon).
+    pub fn icon(self, icon: Icon) -> Self {
+        self.spot.set("icon", icon);
+        self
+    }
+
     /// The name of a shortcut, as at a [`Button`](super::Button).
     pub fn shortcut(self, name: &str) -> Self {
         self.spot.set("shortcut", name);

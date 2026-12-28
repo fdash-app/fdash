@@ -45,6 +45,8 @@ function Part({
     case "column":
       return fills ? <Area ids={element.children} /> : <Flow ids={element.children} />;
     case "bar":
+    // It stands alone.
+    case "menu":
       return <ScreenBar element={element} />;
     case "line":
       return <ScreenLine element={element} />;
@@ -89,6 +91,8 @@ function Part({
     case "byRoom":
     // Their places are of their own: the whole screen, over it, in front of it.
     case "details":
+    // It stands only in a menu.
+    case "separator":
     case "screen":
     case "dialog":
       return null;
@@ -164,7 +168,7 @@ function ScreenPanel({ element: { id, label, children } }: Drawn<ScreenElementOf
   const { t } = useTranslation();
   const { view, dismiss } = useDrawing();
   const isFlush = children.every((one) =>
-    ["bar", "line"].includes(view.screen.elements.get(one)?.type ?? "bar"),
+    ["bar", "menu", "line"].includes(view.screen.elements.get(one)?.type ?? "bar"),
   );
   return (
     <ClosablePanel label={label} closeLabel={t("screens.closePanel", { label })} onClose={() => dismiss(id)}>

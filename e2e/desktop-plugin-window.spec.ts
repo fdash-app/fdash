@@ -33,7 +33,7 @@ async function moved(
   await app.open();
   await screen.openFromList(app);
   await before(screen);
-  const window = await DetachedWindow.openFromHeader(app, mainPage, name);
+  const window = await DetachedWindow.open(app, mainPage, name);
   const inWindow = new DescribedScreen(window.page, name);
   await expect(inWindow.root).toBeVisible();
   await expect(screen.root).toBeHidden();
@@ -113,7 +113,7 @@ test("an undo brings no text of another record back, in the window or after a mo
   await library.expectInDetails("x", "Title", "x");
   await library.expectText("1 changed, 1 ticked");
 
-  const window = await DetachedWindow.openFromHeader(app, page, "Library");
+  const window = await DetachedWindow.open(app, page, "Library");
   const inWindow = new DescribedScreen(window.page, "Library");
   await expect(inWindow.details("x")).toBeVisible();
   await inWindow.undoIn("Title");
@@ -236,7 +236,7 @@ test("a plugin's own page has its state, its forms and its plans in the window, 
   await app.menus.choose("File actions", "Open the board");
   await board.expectOpen();
   await board.save();
-  const window = await DetachedWindow.openFromHeader(app, page, "Board");
+  const window = await DetachedWindow.open(app, page, "Board");
   const inWindow = new BoardPage(window.page);
   await inWindow.expectOpen();
   await inWindow.expectStarted("unknown", 1);

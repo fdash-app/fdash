@@ -123,10 +123,14 @@ export const repeatsHeld = ({
 }: Partial<Pick<ScreenElementOf<"button">, "repeats" | "confirm" | "style">>): boolean =>
   repeats === true && confirm === undefined && style !== "danger";
 
+/** The first one with the shortcut; a button whose panel is open steps back for what is in it. */
 function withShortcut(screen: ScreenDescription, ids: Iterable<string>, name: string): string | undefined {
+  let opened: string | undefined;
   for (const id of ids) {
     const element = screen.elements.get(id);
-    if (element !== undefined && "shortcut" in element && element.shortcut === name) return id;
+    if (element === undefined || !("shortcut" in element) || element.shortcut !== name) continue;
+    if (element.type !== "button" || element.open !== true) return id;
+    opened ??= id;
   }
-  return undefined;
+  return opened;
 }

@@ -24,3 +24,6 @@ export const FOCUS_RING_INSET =
  */
 export const FOCUS_RING_OUTLINED =
   "focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus-ring forced-colors:focus-visible:outline-3";
+
+/** For a line that clips what sticks out of it and is no higher than its controls: the rings of all of them are drawn inside. */
+export const FOCUS_RINGS_INSIDE = "[&_:focus-visible]:ring-inset [&_:focus-visible]:ring-offset-0";

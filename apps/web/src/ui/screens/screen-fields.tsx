@@ -7,6 +7,8 @@ import {
   type DescribedControl,
   DescribedField,
   FilterBar,
+  Icon,
+  IconButton,
   Input,
   Select,
   TextArea,
@@ -15,6 +17,7 @@ import { buttonOfEnter, elementOf } from "@fdash-app/web-core";
 import { type KeyboardEvent, useCallback, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { draftProblemText } from "../../features/screens/draft-problem.ts";
+import { iconOf } from "./button-icon.ts";
 import { type Drawn, useDrawing } from "./drawing.ts";
 import { shownValue } from "./shown-value.ts";
 import { useAskedFocus } from "./use-asked-focus.ts";
@@ -27,14 +30,14 @@ function useError({ id, error }: { readonly id: string; readonly error?: string 
 }
 
 /** In a bar: its label is read out only, and whoever draws the bar says what is wrong. */
-interface InBar {
+interface Bare {
   readonly isBare?: boolean;
 }
 
 /** As high as the buttons beside it; the bar gives it the finger's room above and below. */
-const IN_BAR = "coarse:min-h-control";
+const BESIDE_BUTTONS = "coarse:min-h-control";
 
-export function ScreenTextField({ element, isBare = false }: Drawn<ScreenElementOf<"textField">> & InBar) {
+export function ScreenTextField({ element, isBare = false }: Drawn<ScreenElementOf<"textField">> & Bare) {
   const { id, kind, label, snippets: takesSnippets } = element;
   const { view, front, typing, press, submit, snippets, heldKey, enterOfShortcut, keysOf } = useDrawing();
   const { t } = useTranslation();
@@ -116,7 +119,7 @@ export function ScreenTextField({ element, isBare = false }: Drawn<ScreenElement
             {...(suggestions === undefined ? {} : { suggestions })}
             type={isSearch ? "search" : "text"}
             {...(kind === "number" ? { inputMode: "decimal" as const } : {})}
-            className={cn(kind === "code" && "font-mono", isBare && IN_BAR)}
+            className={cn(kind === "code" && "font-mono", isBare && BESIDE_BUTTONS)}
           />
         )
       }
@@ -144,36 +147,52 @@ export function ScreenCheckbox({ element }: Drawn<ScreenElementOf<"checkbox">>) 
   );
 }
 
-/** A check box in a bar: a button that stays pressed. */
-export function ScreenSwitch({ element }: Drawn<ScreenElementOf<"checkbox">>) {
+/** A check box in a bar: a button that stays pressed. `isInMenu`: its icon stands for it, if it has one. */
+export function ScreenSwitch({
+  element,
+  isInMenu = false,
+}: Drawn<ScreenElementOf<"checkbox">> & { readonly isInMenu?: boolean }) {
   const { view, typing, keysOf } = useDrawing();
-  const { id, label, info, disabled, shortcut } = element;
+  const { id, label, info, icon, disabled, shortcut } = element;
   const control = useRef<HTMLButtonElement>(null);
   useAskedFocus(id, control);
   const keys = keysOf(shortcut);
-  const title = keys[0] === undefined ? info : `${info ?? label} (${keys[0]})`;
+  const named = keys[0] === undefined ? label : `${label} (${keys[0]})`;
   const isOn = shownValue(view, element);
   return (
     <DescribedField label={label} info={info} error={useError(element)} labelled="own" isBare>
-      {({ "aria-describedby": described }) => (
-        <Button
-          ref={control}
-          aria-pressed={isOn}
-          aria-describedby={described}
-          disabled={disabled === true}
-          aria-keyshortcuts={ariaKeys(keys)}
-          {...(title === undefined ? {} : { title })}
-          onClick={() => typing()?.change(id, !isOn)}
-          className={cn("max-w-full", isOn && "border-accent bg-selected-bg hover:bg-selected-bg")}
-        >
-          <span className="truncate">{label}</span>
-        </Button>
-      )}
+      {({ "aria-describedby": described }) => {
+        const shared = {
+          ref: control,
+          "aria-pressed": isOn,
+          "aria-describedby": described,
+          disabled: disabled === true,
+          "aria-keyshortcuts": ariaKeys(keys),
+          onClick: () => typing()?.change(id, !isOn),
+          className: cn("max-w-full", isOn && "border-accent bg-selected-bg hover:bg-selected-bg"),
+        };
+        if (isInMenu && icon !== undefined)
+          return (
+            // Nothing else shows its name.
+            <IconButton {...shared} label={label} title={info === undefined ? named : `${named}: ${info}`}>
+              <Icon name={iconOf(icon)} />
+            </IconButton>
+          );
+        const title = keys[0] === undefined ? info : `${info ?? label} (${keys[0]})`;
+        return (
+          <Button {...shared} {...(title === undefined ? {} : { title })}>
+            {icon === undefined ? null : (
+              <Icon name={iconOf(icon)} className="size-(--fd-inline-icon-size)" />
+            )}
+            <span className="truncate">{label}</span>
+          </Button>
+        );
+      }}
     </DescribedField>
   );
 }
 
-export function ScreenSelect({ element, isBare = false }: Drawn<ScreenElementOf<"select">> & InBar) {
+export function ScreenSelect({ element, isBare = false }: Drawn<ScreenElementOf<"select">> & Bare) {
   const { view, typing } = useDrawing();
   const value = shownValue(view, element);
   const isKnown = element.options.some(({ key }) => key === value);
@@ -191,7 +210,7 @@ export function ScreenSelect({ element, isBare = false }: Drawn<ScreenElementOf<
         <Select
           {...described}
           ref={control}
-          {...(isBare ? { title: element.label, className: IN_BAR } : {})}
+          {...(isBare ? { title: element.label, className: BESIDE_BUTTONS } : {})}
           value={value}
           disabled={element.disabled === true}
           onChange={(event) => typing()?.change(element.id, event.target.value)}

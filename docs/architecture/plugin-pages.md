@@ -69,9 +69,8 @@ Web side:
   - A page in such a tab hears `shown: false` and has no focus. It may read; what changes something or is told to the user waits, and is done
     once the viewer is known to be right, or never (`heldCalls`, `held-calls.ts`: a new call does not compile until it is put into one of
     the two groups).
-- The header of a viewer has the buttons of `VIEWER_HEADER_COMMANDS` that can run (`ViewersView.commandOn`): another viewer,
-  a window of its own, back from it. No X: its tab has one (owner decision 2026-12-25). The header of a plugin's own tab
-  has the last two (`PAGE_HEADER_COMMANDS`).
+- fdash has no button in the header of a tab. "Open with another viewer" and "Move to a new window" are in the menu of the tab, while they can run. Only a window of its own has one, "Attach back"
+  (`HEADER_COMMANDS`). No X: the tab has one (owner decision 2026-12-25). A page in a frame has the name in its header; it does not fill the header itself yet.
 - Where a viewer or a plugin's page opens is one function, `openBeside` (`tab-kinds/open-beside.ts`; owner decision
   2026-12-25): at the end of the panel opposite the tab it came from, so that stays in view, or right behind it in the
   single layout. A full panel is said and nothing opens. When such a tab goes, its panel shows the tab it covered

@@ -1,0 +1,83 @@
+import { type ReactNode, useRef } from "react";
+import { cn } from "./cn.ts";
+import type { MenuItem } from "./menu.tsx";
+import { MenuButton } from "./menu-button.tsx";
+import { BAR_ITEM, useBarFocus } from "./use-bar-focus.ts";
+import { type DecideFitting, useFitting } from "./use-fitting.ts";
+import { NO_DRAG_REGION } from "./window-region.ts";
+
+export interface FittedMenuItem {
+  readonly id: string;
+  /** How it is seen. */
+  readonly content: ReactNode;
+  /** What stands for it behind the dots. */
+  readonly menu: Omit<MenuItem, "id">;
+  /** `always` seen, or `never` but behind the dots; without it while there is room. */
+  readonly show?: "always" | "never";
+  /** Behind the dots a line stands between two groups. */
+  readonly group?: number;
+}
+
+export interface FittedMenuProps {
+  /** Its accessible name, where a screen has several. */
+  readonly label?: string;
+  /** The name of the dots. */
+  readonly moreLabel: string;
+  readonly items: readonly FittedMenuItem[];
+  /** An item behind the dots, or one of its options. */
+  readonly onMenuSelect: (id: string) => void;
+  readonly fits: DecideFitting;
+}
+
+/** With touch its icons stand as far apart as a finger hits them, as in the row with the path. */
+const LINE_OF_ITEMS =
+  "flex max-w-(--whole) min-w-0 shrink-1 grow-1000000000 basis-(--least) items-center justify-(--menu-justify) gap-x-2 gap-y-[calc(2*var(--fd-bar-pad-y))] [flex-wrap:var(--menu-wrap,wrap)] coarse:gap-x-[max(--spacing(2),calc(var(--fd-hit-area)-var(--fd-control-height)))]";
+
+/**
+ * Actions in one line that decides which of them are seen in the room it is given; the others stand behind three dots at its end. It may
+ * stand in any row: it takes its room before the texts there, so those are cut first, and never more than it needs. When even those that are
+ * always seen do not fit, they take a second line.
+ */
+export function FittedMenu({ label, moreLabel, items, onMenuSelect, fits }: FittedMenuProps) {
+  const line = useRef<HTMLDivElement>(null);
+  const { shown, whole, least } = useFitting(line, items, fits);
+  const focus = useBarFocus(line);
+  const behind = items.filter((_, at) => !shown.has(at));
+  return (
+    <div
+      ref={line}
+      {...(label === undefined ? {} : { role: "group", "aria-label": label })}
+      className={LINE_OF_ITEMS}
+      style={{ "--whole": inPx(whole), "--least": inPx(least) }}
+      {...focus}
+    >
+      {items.map(({ id, content }, at) =>
+        shown.has(at) ? (
+          <span
+            key={id}
+            data-bar-item={at}
+            {...{ [BAR_ITEM]: id }}
+            className={cn("flex shrink-0", NO_DRAG_REGION)}
+          >
+            {content}
+          </span>
+        ) : null,
+      )}
+      {behind.length === 0 ? null : (
+        <span data-bar-more="" className="flex shrink-0">
+          <MenuButton
+            label={label ?? moreLabel}
+            items={behind.map(({ id, menu, group }, at) => ({
+              id,
+              ...menu,
+              ...(at > 0 && behind[at - 1]?.group !== group ? { separatorBefore: true } : {}),
+            }))}
+            onSelect={onMenuSelect}
+          />
+        </span>
+      )}
+    </div>
+  );
+}
+
+const inPx = (width: number | undefined) => (width === undefined ? undefined : `${width}px`);

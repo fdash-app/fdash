@@ -68,16 +68,14 @@ const focusOf = () => screen.getByLabelText("Elsewhere").ownerDocument.activeEle
 
 describe("ViewerView", () => {
   it("is named after the file and runs its commands on its own tab", () => {
-    const { run, tab } = show();
+    const { run, tab } = show({
+      commandOn: (_tabId, id) => COMMANDS[id] ?? { titleKey: "commands.viewer.attach", icon: "attachTab" },
+    });
     const region = screen.getByRole("region", { name: "notes.txt" });
-    for (const name of ["Open with another viewer", "Move to a new window"])
-      fireEvent.click(within(region).getByRole("button", { name }));
-    // No Close: the tab has its own X. "Attach back" cannot run here.
-    expect(within(region).getAllByRole("button")).toHaveLength(2);
-    expect(run.mock.calls).toEqual([
-      [tab.id, "viewer.switch"],
-      [tab.id, "tab.detach"],
-    ]);
+    // No Close: the tab has its own X. The other commands are in the menu of the tab.
+    fireEvent.click(within(region).getByRole("button"));
+    expect(within(region).getByRole("button", { name: "Attach back" })).toBeTruthy();
+    expect(run.mock.calls).toEqual([[tab.id, "viewer.attach"]]);
   });
 
   it("has no button where no command can run (touch), and the focus the page hands back is on its name", () => {
@@ -118,7 +116,7 @@ describe("ViewerView", () => {
     const place = screen.getByRole("group", { name: "notes.txt" });
     expect(place.tabIndex).toBe(0);
     act(() => desk.leaveFocus(tab.id));
-    expect(focusOf()).toBe(screen.getByRole("button", { name: "Move to a new window" }));
+    expect(focusOf()).toBe(screen.getByRole("heading", { name: "notes.txt" }));
     expect(place.tabIndex).toBe(-1);
     act(() => screen.getByLabelText("Elsewhere").focus());
     expect(place.tabIndex).toBe(0);

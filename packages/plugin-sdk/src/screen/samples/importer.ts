@@ -48,5 +48,5 @@ export const importer = screen(async ({ kv, savedState, runTask, startTask, foll
       ui.button("Close", close, { style: "primary", disabled: importing?.isRunning }),
     ],
   };
-  return () => ui.step(step.get(), views[step.get()]());
+  return () => [ui.header([ui.title("Importer")]), ...ui.step(step.get(), views[step.get()]())];
 });

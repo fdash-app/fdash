@@ -17,6 +17,7 @@ export const shortcuts = screen(({ focus }) => {
   };
   return {
     view: () => [
+      ui.header([ui.title("Shortcuts")]),
       isFinding &&
         ui
           .textField("Find", { key: "find", shortcut: "find", onSubmit: goBy(1), repeats: true })

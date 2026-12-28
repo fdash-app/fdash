@@ -45,6 +45,7 @@ export const contacts = screen(async ({ kv, close }) => {
   const phones = () => [...new Set(chosen().map(({ phone }) => phone))];
 
   return () => [
+    ui.header([ui.title("Contacts")]),
     ui.bar([
       ui.button("Undo", undo, { shortcut: "undo", disabled: before.length === 0 }),
       ui.button("Done", close, { shortcut: "done" }),

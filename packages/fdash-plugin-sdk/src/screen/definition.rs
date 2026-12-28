@@ -8,7 +8,7 @@ use serde::Serialize;
 use super::context::Cx;
 use super::erased::{Of, typed};
 use super::error::{Error, Result};
-use super::ui::Area;
+use super::ui::{Area, Menu, MenuItems};
 use super::work::{AnyWork, Handled, Work};
 
 /// A screen that fdash draws. Its fields are the state. The README has an example.
@@ -40,6 +40,12 @@ pub trait Screen: Sized + 'static {
         F: Future<Output = Result> + 'static,
     {
         Work::new(run)
+    }
+
+    /// Actions in one line, which is put into a bar or into the header: `Self::menu(|menu| ...)`, see [`Menu`].
+    #[track_caller]
+    fn menu<'a>(items: impl FnOnce(&mut MenuItems<Self>) + 'a) -> Menu<'a, Self> {
+        Menu::new(items)
     }
 
     /// What the user did does not count, and `reason` stands where they did it.

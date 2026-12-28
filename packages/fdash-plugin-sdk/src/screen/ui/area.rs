@@ -30,19 +30,19 @@ impl<S: 'static> Area<S> {
     /// One line of buttons and fields.
     #[track_caller]
     pub fn bar(&mut self, parts: impl FnOnce(&mut Bar<S>)) -> Barred<S> {
-        Barred(self.bar_of("bar", Location::caller(), parts))
+        Barred(self.0.spot(Location::caller()).bar(parts))
     }
 
-    fn bar_of(
-        &mut self,
-        kind: &str,
-        at: &'static Location<'static>,
-        parts: impl FnOnce(&mut Bar<S>),
-    ) -> SpotOf<S> {
-        let spot = self.0.spot(at);
-        let mut inside = Bar(spot.parts(""));
-        parts(&mut inside);
-        spot.holding(kind, inside.0)
+    /// The header of the tab, up to the buttons that fdash has at its end. It takes and does what a [`bar`](Self::bar) does:
+    /// `ui.header(|bar| { bar.title(self.file.display_name()); bar.spacer(); bar.menu(self.tools()); })`. Once, and in the screen itself,
+    /// wherever in `view`. Without it there is no header, and its room goes to the screen; only a window of its own then has the name of the
+    /// file or the page there.
+    #[track_caller]
+    pub fn header(&mut self, parts: impl FnOnce(&mut Bar<S>)) -> Barred<S> {
+        let is_inside = self.0.is_inside();
+        let spot = self.0.spot(Location::caller());
+        spot.to.borrow_mut().take_header(&spot.id, is_inside);
+        Barred(spot.bar(parts))
     }
 
     /// Controls for one thing that the user opened, such as a search, with a button that closes them. It stays as long as the view writes
@@ -104,5 +104,13 @@ impl<S: 'static> Area<S> {
         let before = self.0.step.replace(name.to_owned());
         parts(self);
         self.0.step = before;
+    }
+}
+
+impl<S: 'static> SpotOf<S> {
+    fn bar(self, parts: impl FnOnce(&mut Bar<S>)) -> Self {
+        let mut inside = Bar(self.parts(""));
+        parts(&mut inside);
+        self.holding("bar", inside.0)
     }
 }

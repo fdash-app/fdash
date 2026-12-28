@@ -1,7 +1,8 @@
 //! Parts beside each other, borders that move, and two arrangements of one place.
 use super::page::{Page, refused, shown};
-use crate::screen::testing::Room;
-use crate::screen::{Area, State};
+use crate::screen::testing::{Opened, Room};
+use crate::screen::{Area, Icon, Menu, Screen, Show, State};
+use serde_json::{Value, json};
 
 #[test]
 fn a_part_is_the_same_in_both_arrangements_by_its_key_or_its_line() {
@@ -144,4 +145,105 @@ fn a_bar_has_a_name_for_who_does_not_see_it() {
     let bar = screen.element("bar", "Tools for the shelves");
     assert_eq!(bar["label"], "Tools for the shelves");
     assert_eq!(Room::default(), Room::Wide);
+}
+
+/// The last description of the screen itself.
+fn root(screen: &Opened<Page>) -> Value {
+    screen.element("screen", "")
+}
+
+#[test]
+fn the_header_is_what_the_screen_writes_and_may_come_and_go() {
+    let mut screen = shown(|page, ui| {
+        if !page.is_on {
+            ui.header(|header| {
+                header.title("Books");
+                header.spacer();
+                header.text_field("Year").bind(&page.text);
+            });
+        }
+        ui.button("Hide").on_press(|page| page.is_on = true);
+    });
+    let id = root(&screen)["header"].clone();
+    let header = screen.element("bar", "");
+    assert_eq!(header["id"], id);
+    assert_eq!(header["children"].as_array().unwrap().len(), 3);
+    assert_eq!(screen.element("text", "Books")["style"], "title");
+    // It is no part of what stands below each other.
+    assert_eq!(root(&screen)["children"].as_array().unwrap().len(), 1);
+    screen.press("Hide");
+    assert_eq!(root(&screen).get("header"), None);
+    assert!(!screen.texts().contains(&"Books".to_owned()));
+}
+
+#[test]
+fn a_header_stands_once_and_in_the_screen_itself() {
+    let inside = refused(|_, ui| {
+        ui.column(|ui| {
+            ui.header(|header| header.title("Books"));
+        });
+    });
+    assert!(inside.contains("stands in the screen itself"), "{inside}");
+    let twice = refused(|_, ui| {
+        ui.header(|header| header.title("Books"));
+        ui.header(|header| header.title("Films"));
+    });
+    assert!(twice.contains("A screen has one `ui.header`"), "{twice}");
+}
+
+/// Made on its own, as a plugin does that puts it into several places.
+fn tools(page: &Page) -> Menu<'_, Page> {
+    Page::menu(|menu| {
+        menu.button("Find")
+            .on_press(|page| page.is_on = !page.is_on)
+            .icon(Icon::Search)
+            .show(Show::Always)
+            .open(page.is_on);
+        menu.separator();
+        menu.select("Order", [("title", "By title"), ("year", "By year")])
+            .bind(&page.text)
+            .show(Show::Never);
+    })
+}
+
+#[test]
+fn a_menu_is_made_on_its_own_and_stands_where_it_is_put() {
+    let mut screen = shown(|page, ui| {
+        ui.header(|header| {
+            header.menu(tools(page));
+        });
+        ui.bar(|bar| {
+            bar.menu(tools(page).label("Tools for the books"));
+        });
+        ui.button("Next").on_press(|page| page.is_on = !page.is_on);
+    });
+    let named = screen.element("menu", "Tools for the books");
+    assert_eq!(named["children"].as_array().unwrap().len(), 3);
+    let updates = screen.updates();
+    let all = updates[0]["elements"].as_array().unwrap();
+    let of = |kind: &str| {
+        all.iter()
+            .filter(|one| one["type"] == kind)
+            .collect::<Vec<_>>()
+    };
+    assert_eq!((of("menu").len(), of("separator").len()), (2, 2));
+    let shows: Vec<_> = of("select").iter().map(|one| one["show"].clone()).collect();
+    assert_eq!(shows, [json!("never"), json!("never")]);
+    for find in of("button").iter().filter(|one| one["label"] == "Find") {
+        assert_eq!(
+            (&find["icon"], &find["show"]),
+            (&json!("search"), &json!("always"))
+        );
+        // A button that says nothing of a part is another one than a button whose part is closed.
+        assert_eq!(find["open"], false);
+    }
+    screen.press("Next");
+    let updates = screen.updates();
+    let changed = updates.last().unwrap()["elements"].as_array().unwrap();
+    assert!(
+        changed
+            .iter()
+            .filter(|one| one["label"] == "Find")
+            .all(|one| one["open"] == true)
+    );
 }

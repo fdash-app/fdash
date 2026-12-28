@@ -60,6 +60,7 @@ class Placing {
     const root = this.#from.elements.get(SCREEN_ROOT);
     if (root?.type === "screen") {
       const children = this.#children(root.children, this.#tab);
+      if (root.header !== undefined) this.#children([root.header], this.#tab);
       this.#elements.set(SCREEN_ROOT, { ...root, children: [...children, ...this.#covering] });
     }
     return {

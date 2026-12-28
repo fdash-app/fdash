@@ -60,6 +60,7 @@ const STAY: ReadonlySet<ScreenElementType> = new Set([
   "row",
   "column",
   "bar",
+  "menu",
   "panel",
   "splitter",
 ]);

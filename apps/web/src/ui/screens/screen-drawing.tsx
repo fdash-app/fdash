@@ -31,12 +31,16 @@ import {
   useRef,
   useState,
 } from "react";
+import { createPortal } from "react-dom";
 import { useScreenKeymap } from "../../features/screens/screens-context.ts";
 import { useScreenPictures } from "../../features/screens/use-screen-pictures.ts";
 import { type Drawing, DrawingProvider, type Press } from "./drawing.ts";
 import { FocusKeeper } from "./focus-keeper.tsx";
+import { PartProblems } from "./part-problems.tsx";
+import { partsOf } from "./screen-bar.tsx";
 import { ConfirmPress } from "./screen-buttons.tsx";
 import { ScreenDialog } from "./screen-frame.tsx";
+import { ScreenHeader } from "./screen-header.tsx";
 import { DroppedQuestion, ScreenNotices } from "./screen-notices.tsx";
 import { Area } from "./screen-parts.tsx";
 import { ScreenDetails } from "./screen-row.tsx";
@@ -70,10 +74,24 @@ export function ScreenDrawing(props: {
   readonly words: ReactNode;
   /** The width of the tab in rem. */
   readonly width: number;
+  /** The place in the header of the tab for what the plugin arranges there; `null` until there is one. */
+  readonly header?: HTMLElement | null;
+  /** It goes to another window, and nothing in it can be used. */
+  readonly isLeaving?: boolean;
   /** Takes the keys that are pressed while the focus is on the place around the screen. */
   readonly keys?: Ref<(event: KeyboardEvent) => void>;
 }) {
-  const { tabId, screen, client, isActive, isAway, words, width } = props;
+  const {
+    tabId,
+    screen,
+    client,
+    isActive,
+    isAway,
+    words,
+    width,
+    header: headerPlace,
+    isLeaving = false,
+  } = props;
   const keymap = useScreenKeymap();
   const probe = useRef<HTMLDivElement>(null);
   const unit = useUnitInRem(probe);
@@ -94,7 +112,7 @@ export function ScreenDrawing(props: {
   const [snippets] = useState(() => new SnippetFields());
   const [texts] = useState(() => new ShownTexts());
   const question = useQuestion(session);
-  const { dialog, covering } = arranged(view.screen);
+  const { header, dialog, covering } = arranged(view.screen);
   const front = frontOf(view.screen, { widthInRem: width, folded: view.folded });
   const { numbered } = front;
   const place = { screen: view.screen, front, screenId: screen.id, keymap };
@@ -233,6 +251,7 @@ export function ScreenDrawing(props: {
     drawing.act({ type: "open", id: numbered, row: card.key });
   };
   useImperativeHandle(props.keys, () => onKeyDown);
+  const inHeader = elementOf(view.screen, header ?? "", "bar");
   const open = elementOf(view.screen, dialog ?? "", "dialog");
   const dropped =
     question.dropped === null ? null : (
@@ -243,11 +262,18 @@ export function ScreenDrawing(props: {
       {/* biome-ignore lint/a11y/noStaticElementInteractions: it only hears what the parts inside leave over. */}
       <div className="contents" onKeyDown={onKeyDown} {...focusOfUser}>
         <div ref={probe} aria-hidden="true" className="invisible absolute h-unit w-0" />
+        {inHeader === undefined || headerPlace == null
+          ? null
+          : createPortal(
+              <ScreenHeader element={inHeader} inert={isLeaving || covering.length > 0} />,
+              headerPlace,
+            )}
         <FocusKeeper arrangement={stands.arrangement}>
           <div className="contents" inert={covering.length > 0}>
             <Area ids={elementOf(view.screen, "root", "screen")?.children ?? []} place="screen" name="/main">
               {open === undefined ? dropped : null}
               <ScreenNotices />
+              {inHeader === undefined ? null : <PartProblems parts={partsOf(inHeader, view.screen)} />}
             </Area>
           </div>
           {covering.map((id) => {

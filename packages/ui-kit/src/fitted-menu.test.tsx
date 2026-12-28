@@ -2,63 +2,70 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ClosablePanel } from "./closable-panel.tsx";
-import { FittedBar, type FittedBarItem } from "./fitted-bar.tsx";
+import { FittedMenu, type FittedMenuItem } from "./fitted-menu.tsx";
 import { UiRoot } from "./ui-root.tsx";
 
 afterEach(cleanup);
 
-const item = (id: string, more: Partial<FittedBarItem> = {}): FittedBarItem => ({
+const item = (id: string, more: Partial<FittedMenuItem> = {}): FittedMenuItem => ({
   id,
   content: <button type="button">{id}</button>,
   menu: { label: id },
   ...more,
 });
 
-describe("FittedBar", () => {
-  const draw = (items: readonly FittedBarItem[], shown: readonly number[], onMenuSelect = vi.fn()) => {
-    render(
-      <UiRoot theme="dark" input="fine">
-        <FittedBar
-          label="Tools"
-          items={items}
-          menuLabel="More"
-          onMenuSelect={onMenuSelect}
-          fits={() => new Set(shown)}
-        />
-      </UiRoot>,
-    );
+describe("FittedMenu", () => {
+  const menu = (items: readonly FittedMenuItem[], shown: readonly number[], onMenuSelect = vi.fn()) => (
+    <UiRoot theme="dark" input="fine">
+      <FittedMenu items={items} moreLabel="More" onMenuSelect={onMenuSelect} fits={() => new Set(shown)} />
+    </UiRoot>
+  );
+  const draw = (items: readonly FittedMenuItem[], shown: readonly number[], onMenuSelect = vi.fn()) => {
+    render(menu(items, shown, onMenuSelect));
     return onMenuSelect;
   };
   const names = () =>
     screen.getAllByRole("button").map((button) => button.getAttribute("aria-label") ?? button.textContent);
 
-  it("has the menu where the first one to go stood, whatever follows it", () => {
-    const items = [item("Scan"), item("Clear"), item("Sort"), item("space", { takes: "rest" }), item("Help")];
-    draw(items, [0, 3, 4]);
-    expect(names()).toEqual(["Scan", "More", "space", "Help"]);
-    fireEvent.click(screen.getByRole("button", { name: "More" }));
-    expect(screen.getAllByRole("menuitem").map(({ textContent }) => textContent)).toEqual(["Clear", "Sort"]);
+  it("has its dots at the end, only when something is behind them", () => {
+    const { rerender } = render(menu([item("Scan"), item("Clear")], [0, 1]));
+    expect(names()).toEqual(["Scan", "Clear"]);
+    rerender(menu([item("Scan"), item("Clear")], [0]));
+    expect(names()).toEqual(["Scan", "More"]);
   });
 
-  it("gives the focus to the menu when the item that has it goes there", () => {
-    const bar = (shown: readonly number[]) => (
+  it("never shows what stands only behind the dots, and asks about the others alone", () => {
+    const fits = vi.fn(() => new Set([0, 1]));
+    render(
       <UiRoot theme="dark" input="fine">
-        <FittedBar
-          label="Tools"
-          items={[item("Clear"), item("Scan")]}
-          menuLabel="More"
+        <FittedMenu
+          items={[item("Sort", { show: "never" }), item("Scan"), item("Help", { show: "always" })]}
+          moreLabel="More"
           onMenuSelect={vi.fn()}
-          fits={() => new Set(shown)}
+          fits={fits}
         />
-      </UiRoot>
+      </UiRoot>,
     );
-    const { rerender } = render(bar([0, 1]));
-    screen.getByRole("button", { name: "Clear" }).focus();
-    // The menu stands in another place once more items are in it.
-    for (const shown of [[1], []]) {
-      rerender(bar(shown));
-      expect(screen.getByRole("button", { name: "More" }).matches(":focus")).toBe(true);
-    }
+    expect(names()).toEqual(["Scan", "Help", "More"]);
+    expect(fits).toHaveBeenLastCalledWith(
+      [expect.objectContaining({ stays: false }), expect.objectContaining({ stays: true })],
+      expect.objectContaining({ hasMore: true }),
+    );
+  });
+
+  it("has a line between two groups behind the dots, none before the first", () => {
+    const items = [item("a", { group: 1 }), item("b", { group: 1 }), item("c", { group: 2 })];
+    draw(items, []);
+    fireEvent.click(screen.getByRole("button", { name: "More" }));
+    expect(screen.getAllByRole("separator")).toHaveLength(1);
+  });
+
+  it("gives the focus to the dots when the item that has it goes there", () => {
+    const items = [item("Clear"), item("Scan")];
+    const { rerender } = render(menu(items, [0, 1]));
+    screen.getByRole("button", { name: "Scan" }).focus();
+    rerender(menu(items, [0]));
+    expect(screen.getByRole("button", { name: "More" }).matches(":focus")).toBe(true);
   });
 
   it("says in the menu what is on, and chooses in a submenu", () => {

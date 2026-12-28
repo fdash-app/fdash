@@ -19,6 +19,7 @@ import { insertAtCaret } from "./snippet-fields.ts";
 
 export function ScreenText({ element }: Drawn<ScreenElementOf<"text">>) {
   const { text, tone, style } = element;
+  if (style === "title") return <ScreenTitle text={text} />;
   return (
     <p
       {...(style === "status" ? { role: "status" } : {})}
@@ -34,6 +35,13 @@ export function ScreenText({ element }: Drawn<ScreenElementOf<"text">>) {
     </p>
   );
 }
+
+/** A heading that the plugin writes among its parts, or in a bar. */
+export const ScreenTitle = ({ text }: { readonly text: string }) => (
+  <h3 title={text} className="m-0 min-w-0 truncate text-base font-semibold">
+    {text}
+  </h3>
+);
 
 export function ScreenBanner({ element }: Drawn<ScreenElementOf<"banner">>) {
   const { view } = useDrawing();

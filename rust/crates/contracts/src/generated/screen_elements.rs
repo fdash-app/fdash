@@ -142,6 +142,8 @@ pub enum ScreenElement {
     Column(ScreenElementColumn),
     Line(ScreenElementLine),
     Bar(ScreenElementBar),
+    Menu(ScreenElementMenu),
+    Separator(ScreenElementSeparator),
     Panel(ScreenElementPanel),
     Details(ScreenElementDetails),
     Spacer(ScreenElementSpacer),
@@ -149,7 +151,7 @@ pub enum ScreenElement {
     ByRoom(ScreenElementByRoom),
 }
 
-wire_tagged!(ScreenElement = SCREEN_ELEMENT_SCHEMA, "type", [], [Screen: [Literal::Text("screen")], Section: [Literal::Text("section")], Dialog: [Literal::Text("dialog")], Text: [Literal::Text("text")], Banner: [Literal::Text("banner")], Progress: [Literal::Text("progress")], Button: [Literal::Text("button")], Link: [Literal::Text("link")], TextField: [Literal::Text("textField")], Checkbox: [Literal::Text("checkbox")], Select: [Literal::Text("select")], Filter: [Literal::Text("filter")], Table: [Literal::Text("table")], Cards: [Literal::Text("cards")], Facts: [Literal::Text("facts")], Image: [Literal::Text("image")], Snippets: [Literal::Text("snippets")], TextView: [Literal::Text("textView")], TextPlace: [Literal::Text("textPlace")], Row: [Literal::Text("row")], Column: [Literal::Text("column")], Line: [Literal::Text("line")], Bar: [Literal::Text("bar")], Panel: [Literal::Text("panel")], Details: [Literal::Text("details")], Spacer: [Literal::Text("spacer")], Splitter: [Literal::Text("splitter")], ByRoom: [Literal::Text("byRoom")]]);
+wire_tagged!(ScreenElement = SCREEN_ELEMENT_SCHEMA, "type", [], [Screen: [Literal::Text("screen")], Section: [Literal::Text("section")], Dialog: [Literal::Text("dialog")], Text: [Literal::Text("text")], Banner: [Literal::Text("banner")], Progress: [Literal::Text("progress")], Button: [Literal::Text("button")], Link: [Literal::Text("link")], TextField: [Literal::Text("textField")], Checkbox: [Literal::Text("checkbox")], Select: [Literal::Text("select")], Filter: [Literal::Text("filter")], Table: [Literal::Text("table")], Cards: [Literal::Text("cards")], Facts: [Literal::Text("facts")], Image: [Literal::Text("image")], Snippets: [Literal::Text("snippets")], TextView: [Literal::Text("textView")], TextPlace: [Literal::Text("textPlace")], Row: [Literal::Text("row")], Column: [Literal::Text("column")], Line: [Literal::Text("line")], Bar: [Literal::Text("bar")], Menu: [Literal::Text("menu")], Separator: [Literal::Text("separator")], Panel: [Literal::Text("panel")], Details: [Literal::Text("details")], Spacer: [Literal::Text("spacer")], Splitter: [Literal::Text("splitter")], ByRoom: [Literal::Text("byRoom")]]);
 
 pub static SCREEN_ELEMENT_SCHEMA: Schema = Schema::Tagged { tag: "type", options: &[
     TaggedOption { values: &[Literal::Text("screen")], schema: &SCREEN_ELEMENT_SCREEN_SCHEMA },
@@ -175,6 +177,8 @@ pub static SCREEN_ELEMENT_SCHEMA: Schema = Schema::Tagged { tag: "type", options
     TaggedOption { values: &[Literal::Text("column")], schema: &SCREEN_ELEMENT_COLUMN_SCHEMA },
     TaggedOption { values: &[Literal::Text("line")], schema: &SCREEN_ELEMENT_LINE_SCHEMA },
     TaggedOption { values: &[Literal::Text("bar")], schema: &SCREEN_ELEMENT_BAR_SCHEMA },
+    TaggedOption { values: &[Literal::Text("menu")], schema: &SCREEN_ELEMENT_MENU_SCHEMA },
+    TaggedOption { values: &[Literal::Text("separator")], schema: &SCREEN_ELEMENT_SEPARATOR_SCHEMA },
     TaggedOption { values: &[Literal::Text("panel")], schema: &SCREEN_ELEMENT_PANEL_SCHEMA },
     TaggedOption { values: &[Literal::Text("details")], schema: &SCREEN_ELEMENT_DETAILS_SCHEMA },
     TaggedOption { values: &[Literal::Text("spacer")], schema: &SCREEN_ELEMENT_SPACER_SCHEMA },
@@ -186,6 +190,7 @@ pub static SCREEN_ELEMENT_SCHEMA: Schema = Schema::Tagged { tag: "type", options
 pub struct ScreenElementScreen {
     pub id: screen_element_id::ScreenElementId,
     pub children: Vec<screen_element_id::ScreenElementId>,
+    pub header: Option<screen_element_id::ScreenElementId>,
     pub shortcuts: Option<Vec<String>>,
     pub repeats: Option<Vec<String>>,
 }
@@ -193,6 +198,7 @@ pub struct ScreenElementScreen {
 wire_object!(ScreenElementScreen = SCREEN_ELEMENT_SCREEN_SCHEMA, ["type" = Literal::Text("screen")], {
     required id "id",
     required children "children",
+    optional header "header",
     optional shortcuts "shortcuts",
     optional repeats "repeats",
 });
@@ -201,6 +207,7 @@ pub static SCREEN_ELEMENT_SCREEN_SCHEMA: Schema = Schema::Object { others: Other
     Field { name: "type", required: true, schema: &Schema::Values(&[Literal::Text("screen")]) },
     Field { name: "id", required: true, schema: &screen_element_id::SCREEN_ELEMENT_ID_SCHEMA },
     Field { name: "children", required: true, schema: &Schema::List { item: &screen_element_id::SCREEN_ELEMENT_ID_SCHEMA, checks: &[LengthCheck { bound: Bound::Max, limit: 1_000, message: None }] } },
+    Field { name: "header", required: false, schema: &screen_element_id::SCREEN_ELEMENT_ID_SCHEMA },
     Field { name: "shortcuts", required: false, schema: &Schema::List { item: &Schema::Text { format: None, checks: &[TextCheck::Pattern { pattern: &PATTERN_1, message: None }] }, checks: &[LengthCheck { bound: Bound::Max, limit: 100, message: None }] } },
     Field { name: "repeats", required: false, schema: &Schema::List { item: &Schema::Text { format: None, checks: &[TextCheck::Pattern { pattern: &PATTERN_1, message: None }] }, checks: &[LengthCheck { bound: Bound::Max, limit: 100, message: None }] } },
 ] };
@@ -291,9 +298,10 @@ ScreenElementTextStyle = SCREEN_ELEMENT_TEXT_STYLE_SCHEMA {
     Quiet = "quiet",
     Strong = "strong",
     Status = "status",
+    Title = "title",
 });
 
-pub static SCREEN_ELEMENT_TEXT_STYLE_SCHEMA: Schema = Schema::Values(&[Literal::Text("quiet"), Literal::Text("strong"), Literal::Text("status")]);
+pub static SCREEN_ELEMENT_TEXT_STYLE_SCHEMA: Schema = Schema::Values(&[Literal::Text("quiet"), Literal::Text("strong"), Literal::Text("status"), Literal::Text("title")]);
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct ScreenElementBanner {
@@ -354,7 +362,9 @@ pub struct ScreenElementButton {
     pub confirm: Option<WireText>,
     pub busy: bool,
     pub error: Option<WireText>,
-    pub in_bar: Option<ScreenElementButtonInBar>,
+    pub icon: Option<ScreenIcon>,
+    pub open: Option<bool>,
+    pub show: Option<ScreenElementButtonShow>,
     pub shortcut: Option<String>,
     pub act: Option<screen_text::ScreenKeyAct>,
     pub repeats: bool,
@@ -369,7 +379,9 @@ wire_object!(ScreenElementButton = SCREEN_ELEMENT_BUTTON_SCHEMA, ["type" = Liter
     optional confirm "confirm",
     flag busy "busy" (Literal::Bool(true)),
     optional error "error",
-    optional in_bar "inBar",
+    optional icon "icon",
+    optional open "open",
+    optional show "show",
     optional shortcut "shortcut",
     optional act "act",
     flag repeats "repeats" (Literal::Bool(true)),
@@ -385,31 +397,35 @@ pub static SCREEN_ELEMENT_BUTTON_SCHEMA: Schema = Schema::Object { others: Other
     Field { name: "confirm", required: false, schema: &Schema::Text { format: None, checks: &[TextCheck::Length(LengthCheck { bound: Bound::Max, limit: 1_000, message: None })] } },
     Field { name: "busy", required: false, schema: &Schema::Values(&[Literal::Bool(true)]) },
     Field { name: "error", required: false, schema: &Schema::Text { format: None, checks: &[TextCheck::Length(LengthCheck { bound: Bound::Max, limit: 20_000, message: None })] } },
-    Field { name: "inBar", required: false, schema: &SCREEN_ELEMENT_BUTTON_IN_BAR_SCHEMA },
+    Field { name: "icon", required: false, schema: &SCREEN_ICON_SCHEMA },
+    Field { name: "open", required: false, schema: &Schema::Bool },
+    Field { name: "show", required: false, schema: &SCREEN_ELEMENT_BUTTON_SHOW_SCHEMA },
     Field { name: "shortcut", required: false, schema: &Schema::Text { format: None, checks: &[TextCheck::Pattern { pattern: &PATTERN_1, message: None }] } },
     Field { name: "act", required: false, schema: &screen_text::SCREEN_KEY_ACT_SCHEMA },
     Field { name: "repeats", required: false, schema: &Schema::Values(&[Literal::Bool(true)]) },
 ] };
 
 wire_values!(
-ScreenElementButtonInBar = SCREEN_ELEMENT_BUTTON_IN_BAR_SCHEMA {
+ScreenElementButtonShow = SCREEN_ELEMENT_BUTTON_SHOW_SCHEMA {
     Always = "always",
     Never = "never",
 });
 
-pub static SCREEN_ELEMENT_BUTTON_IN_BAR_SCHEMA: Schema = Schema::Values(&[Literal::Text("always"), Literal::Text("never")]);
+pub static SCREEN_ELEMENT_BUTTON_SHOW_SCHEMA: Schema = Schema::Values(&[Literal::Text("always"), Literal::Text("never")]);
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct ScreenElementLink {
     pub id: screen_element_id::ScreenElementId,
     pub label: WireText,
     pub url: WireText,
+    pub show: Option<ScreenElementLinkShow>,
 }
 
 wire_object!(ScreenElementLink = SCREEN_ELEMENT_LINK_SCHEMA, ["type" = Literal::Text("link")], {
     required id "id",
     required label "label",
     required url "url",
+    optional show "show",
 });
 
 pub static SCREEN_ELEMENT_LINK_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
@@ -417,7 +433,16 @@ pub static SCREEN_ELEMENT_LINK_SCHEMA: Schema = Schema::Object { others: OtherFi
     Field { name: "id", required: true, schema: &screen_element_id::SCREEN_ELEMENT_ID_SCHEMA },
     Field { name: "label", required: true, schema: &Schema::Text { format: None, checks: &[TextCheck::Length(LengthCheck { bound: Bound::Max, limit: 1_000, message: None })] } },
     Field { name: "url", required: true, schema: &Schema::Text { format: None, checks: &[TextCheck::Pattern { pattern: &PATTERN_2, message: None }, TextCheck::Length(LengthCheck { bound: Bound::Max, limit: 2_000, message: None })] } },
+    Field { name: "show", required: false, schema: &SCREEN_ELEMENT_LINK_SHOW_SCHEMA },
 ] };
+
+wire_values!(
+ScreenElementLinkShow = SCREEN_ELEMENT_LINK_SHOW_SCHEMA {
+    Always = "always",
+    Never = "never",
+});
+
+pub static SCREEN_ELEMENT_LINK_SHOW_SCHEMA: Schema = Schema::Values(&[Literal::Text("always"), Literal::Text("never")]);
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct ScreenElementTextField {
@@ -534,8 +559,9 @@ pub struct ScreenElementCheckbox {
     pub error: Option<WireText>,
     pub refused: bool,
     pub disabled: bool,
-    pub in_bar: Option<ScreenElementCheckboxInBar>,
+    pub show: Option<ScreenElementCheckboxShow>,
     pub value: bool,
+    pub icon: Option<ScreenIcon>,
     pub shortcut: Option<String>,
 }
 
@@ -548,8 +574,9 @@ wire_object!(ScreenElementCheckbox = SCREEN_ELEMENT_CHECKBOX_SCHEMA, ["type" = L
     optional error "error",
     flag refused "refused" (Literal::Bool(true)),
     flag disabled "disabled" (Literal::Bool(true)),
-    optional in_bar "inBar",
+    optional show "show",
     required value "value",
+    optional icon "icon",
     optional shortcut "shortcut",
 });
 
@@ -563,18 +590,19 @@ pub static SCREEN_ELEMENT_CHECKBOX_SCHEMA: Schema = Schema::Object { others: Oth
     Field { name: "error", required: false, schema: &Schema::Text { format: None, checks: &[TextCheck::Length(LengthCheck { bound: Bound::Max, limit: 1_000, message: None })] } },
     Field { name: "refused", required: false, schema: &Schema::Values(&[Literal::Bool(true)]) },
     Field { name: "disabled", required: false, schema: &Schema::Values(&[Literal::Bool(true)]) },
-    Field { name: "inBar", required: false, schema: &SCREEN_ELEMENT_CHECKBOX_IN_BAR_SCHEMA },
+    Field { name: "show", required: false, schema: &SCREEN_ELEMENT_CHECKBOX_SHOW_SCHEMA },
     Field { name: "value", required: true, schema: &Schema::Bool },
+    Field { name: "icon", required: false, schema: &SCREEN_ICON_SCHEMA },
     Field { name: "shortcut", required: false, schema: &Schema::Text { format: None, checks: &[TextCheck::Pattern { pattern: &PATTERN_1, message: None }] } },
 ] };
 
 wire_values!(
-ScreenElementCheckboxInBar = SCREEN_ELEMENT_CHECKBOX_IN_BAR_SCHEMA {
+ScreenElementCheckboxShow = SCREEN_ELEMENT_CHECKBOX_SHOW_SCHEMA {
     Always = "always",
     Never = "never",
 });
 
-pub static SCREEN_ELEMENT_CHECKBOX_IN_BAR_SCHEMA: Schema = Schema::Values(&[Literal::Text("always"), Literal::Text("never")]);
+pub static SCREEN_ELEMENT_CHECKBOX_SHOW_SCHEMA: Schema = Schema::Values(&[Literal::Text("always"), Literal::Text("never")]);
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct ScreenElementSelect {
@@ -586,7 +614,7 @@ pub struct ScreenElementSelect {
     pub error: Option<WireText>,
     pub refused: bool,
     pub disabled: bool,
-    pub in_bar: Option<ScreenElementSelectInBar>,
+    pub show: Option<ScreenElementSelectShow>,
     pub value: WireText,
     pub options: Vec<ScreenElementSelectOptionsItem>,
 }
@@ -600,7 +628,7 @@ wire_object!(ScreenElementSelect = SCREEN_ELEMENT_SELECT_SCHEMA, ["type" = Liter
     optional error "error",
     flag refused "refused" (Literal::Bool(true)),
     flag disabled "disabled" (Literal::Bool(true)),
-    optional in_bar "inBar",
+    optional show "show",
     required value "value",
     required options "options",
 });
@@ -615,18 +643,18 @@ pub static SCREEN_ELEMENT_SELECT_SCHEMA: Schema = Schema::Object { others: Other
     Field { name: "error", required: false, schema: &Schema::Text { format: None, checks: &[TextCheck::Length(LengthCheck { bound: Bound::Max, limit: 1_000, message: None })] } },
     Field { name: "refused", required: false, schema: &Schema::Values(&[Literal::Bool(true)]) },
     Field { name: "disabled", required: false, schema: &Schema::Values(&[Literal::Bool(true)]) },
-    Field { name: "inBar", required: false, schema: &SCREEN_ELEMENT_SELECT_IN_BAR_SCHEMA },
+    Field { name: "show", required: false, schema: &SCREEN_ELEMENT_SELECT_SHOW_SCHEMA },
     Field { name: "value", required: true, schema: &Schema::Text { format: None, checks: &[TextCheck::Length(LengthCheck { bound: Bound::Max, limit: 8_000, message: None })] } },
     Field { name: "options", required: true, schema: &Schema::List { item: &SCREEN_ELEMENT_SELECT_OPTIONS_ITEM_SCHEMA, checks: &[LengthCheck { bound: Bound::Max, limit: 1_000, message: None }] } },
 ] };
 
 wire_values!(
-ScreenElementSelectInBar = SCREEN_ELEMENT_SELECT_IN_BAR_SCHEMA {
+ScreenElementSelectShow = SCREEN_ELEMENT_SELECT_SHOW_SCHEMA {
     Always = "always",
     Never = "never",
 });
 
-pub static SCREEN_ELEMENT_SELECT_IN_BAR_SCHEMA: Schema = Schema::Values(&[Literal::Text("always"), Literal::Text("never")]);
+pub static SCREEN_ELEMENT_SELECT_SHOW_SCHEMA: Schema = Schema::Values(&[Literal::Text("always"), Literal::Text("never")]);
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct ScreenElementSelectOptionsItem {
@@ -650,7 +678,7 @@ pub struct ScreenElementFilter {
     pub label: WireText,
     pub keyed: bool,
     pub key: Option<WireText>,
-    pub in_bar: Option<ScreenElementFilterInBar>,
+    pub show: Option<ScreenElementFilterShow>,
     pub value: WireText,
     pub options: Vec<ScreenElementFilterOptionsItem>,
     pub disabled: bool,
@@ -661,7 +689,7 @@ wire_object!(ScreenElementFilter = SCREEN_ELEMENT_FILTER_SCHEMA, ["type" = Liter
     required label "label",
     flag keyed "keyed" (Literal::Bool(true)),
     optional key "key",
-    optional in_bar "inBar",
+    optional show "show",
     required value "value",
     required options "options",
     flag disabled "disabled" (Literal::Bool(true)),
@@ -673,19 +701,19 @@ pub static SCREEN_ELEMENT_FILTER_SCHEMA: Schema = Schema::Object { others: Other
     Field { name: "label", required: true, schema: &Schema::Text { format: None, checks: &[TextCheck::Length(LengthCheck { bound: Bound::Max, limit: 1_000, message: None })] } },
     Field { name: "keyed", required: false, schema: &Schema::Values(&[Literal::Bool(true)]) },
     Field { name: "key", required: false, schema: &Schema::Text { format: None, checks: &[TextCheck::Length(LengthCheck { bound: Bound::Max, limit: 8_000, message: None })] } },
-    Field { name: "inBar", required: false, schema: &SCREEN_ELEMENT_FILTER_IN_BAR_SCHEMA },
+    Field { name: "show", required: false, schema: &SCREEN_ELEMENT_FILTER_SHOW_SCHEMA },
     Field { name: "value", required: true, schema: &Schema::Text { format: None, checks: &[TextCheck::Length(LengthCheck { bound: Bound::Max, limit: 8_000, message: None })] } },
     Field { name: "options", required: true, schema: &Schema::List { item: &SCREEN_ELEMENT_FILTER_OPTIONS_ITEM_SCHEMA, checks: &[LengthCheck { bound: Bound::Min, limit: 1, message: None }, LengthCheck { bound: Bound::Max, limit: 7, message: None }] } },
     Field { name: "disabled", required: false, schema: &Schema::Values(&[Literal::Bool(true)]) },
 ] };
 
 wire_values!(
-ScreenElementFilterInBar = SCREEN_ELEMENT_FILTER_IN_BAR_SCHEMA {
+ScreenElementFilterShow = SCREEN_ELEMENT_FILTER_SHOW_SCHEMA {
     Always = "always",
     Never = "never",
 });
 
-pub static SCREEN_ELEMENT_FILTER_IN_BAR_SCHEMA: Schema = Schema::Values(&[Literal::Text("always"), Literal::Text("never")]);
+pub static SCREEN_ELEMENT_FILTER_SHOW_SCHEMA: Schema = Schema::Values(&[Literal::Text("always"), Literal::Text("never")]);
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct ScreenElementFilterOptionsItem {
@@ -1073,6 +1101,40 @@ pub static SCREEN_ELEMENT_BAR_SCHEMA: Schema = Schema::Object { others: OtherFie
 ] };
 
 #[derive(Debug, Clone, PartialEq)]
+pub struct ScreenElementMenu {
+    pub id: screen_element_id::ScreenElementId,
+    pub label: Option<WireText>,
+    pub children: Vec<screen_element_id::ScreenElementId>,
+}
+
+wire_object!(ScreenElementMenu = SCREEN_ELEMENT_MENU_SCHEMA, ["type" = Literal::Text("menu")], {
+    required id "id",
+    optional label "label",
+    required children "children",
+});
+
+pub static SCREEN_ELEMENT_MENU_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
+    Field { name: "type", required: true, schema: &Schema::Values(&[Literal::Text("menu")]) },
+    Field { name: "id", required: true, schema: &screen_element_id::SCREEN_ELEMENT_ID_SCHEMA },
+    Field { name: "label", required: false, schema: &Schema::Text { format: None, checks: &[TextCheck::Length(LengthCheck { bound: Bound::Max, limit: 1_000, message: None })] } },
+    Field { name: "children", required: true, schema: &Schema::List { item: &screen_element_id::SCREEN_ELEMENT_ID_SCHEMA, checks: &[LengthCheck { bound: Bound::Max, limit: 1_000, message: None }] } },
+] };
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ScreenElementSeparator {
+    pub id: screen_element_id::ScreenElementId,
+}
+
+wire_object!(ScreenElementSeparator = SCREEN_ELEMENT_SEPARATOR_SCHEMA, ["type" = Literal::Text("separator")], {
+    required id "id",
+});
+
+pub static SCREEN_ELEMENT_SEPARATOR_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
+    Field { name: "type", required: true, schema: &Schema::Values(&[Literal::Text("separator")]) },
+    Field { name: "id", required: true, schema: &screen_element_id::SCREEN_ELEMENT_ID_SCHEMA },
+] };
+
+#[derive(Debug, Clone, PartialEq)]
 pub struct ScreenElementPanel {
     pub id: screen_element_id::ScreenElementId,
     pub label: WireText,
@@ -1192,6 +1254,28 @@ pub static SCREEN_ELEMENT_BY_ROOM_SCHEMA: Schema = Schema::Object { others: Othe
     Field { name: "wide", required: true, schema: &Schema::List { item: &screen_element_id::SCREEN_ELEMENT_ID_SCHEMA, checks: &[LengthCheck { bound: Bound::Max, limit: 1_000, message: None }] } },
     Field { name: "narrow", required: true, schema: &Schema::List { item: &screen_element_id::SCREEN_ELEMENT_ID_SCHEMA, checks: &[LengthCheck { bound: Bound::Max, limit: 1_000, message: None }] } },
 ] };
+
+wire_values!(
+/// `ScreenIconSchema`.
+ScreenIcon = SCREEN_ICON_SCHEMA {
+    Search = "search",
+    GoTo = "goTo",
+    Previous = "previous",
+    Next = "next",
+    Add = "add",
+    Edit = "edit",
+    Delete = "delete",
+    Save = "save",
+    Refresh = "refresh",
+    Undo = "undo",
+    Redo = "redo",
+    Copy = "copy",
+    Download = "download",
+    Settings = "settings",
+    Info = "info",
+});
+
+pub static SCREEN_ICON_SCHEMA: Schema = Schema::Values(&[Literal::Text("search"), Literal::Text("goTo"), Literal::Text("previous"), Literal::Text("next"), Literal::Text("add"), Literal::Text("edit"), Literal::Text("delete"), Literal::Text("save"), Literal::Text("refresh"), Literal::Text("undo"), Literal::Text("redo"), Literal::Text("copy"), Literal::Text("download"), Literal::Text("settings"), Literal::Text("info")]);
 
 /// `ScreenPictureSchema`.
 #[derive(Debug, Clone, PartialEq)]

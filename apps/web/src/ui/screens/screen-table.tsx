@@ -28,7 +28,7 @@ export function ScreenTable({
   readonly isBelowBar?: boolean;
 }) {
   const { t } = useTranslation();
-  const { tabId, view, session, act, isAway, picture } = useDrawing();
+  const { tabId, view, session, act, isActive, isAway, picture } = useDrawing();
   const { id, rowCount, sort } = element;
   const box = useRef<HTMLDivElement>(null);
   const width = useWidthInRem(box);
@@ -90,6 +90,7 @@ export function ScreenTable({
           tall={view.tables.get(id)?.isTall === true}
           mostRows={fills ? undefined : MOST_AMONG_OTHERS}
           cursor={cursor}
+          isActive={isActive}
           sort={
             sort === undefined ? undefined : { column: sort.column, dir: sort.descending ? "desc" : "asc" }
           }
