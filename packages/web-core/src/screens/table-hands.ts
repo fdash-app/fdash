@@ -32,7 +32,7 @@ export interface TableAround {
   /** `undefined` while the plugin hears nothing. */
   readonly session: ScreenSession | undefined;
   /** Where what is typed goes, also while the plugin hears nothing. */
-  readonly typing: Pick<ScreenSession, "edit" | "tell"> | undefined;
+  readonly typing: Pick<ScreenSession, "edit" | "tell" | "cursorTo"> | undefined;
   /** What only the plugin can do; nothing happens while it rests. */
   readonly act: (action: UserAction) => void;
   /** Nothing is edited in a column that is away; the details are for that. */
@@ -68,8 +68,8 @@ export class TableHands {
   /** A range up to a row that is not known yet; it is selected once the row comes. */
   #awaited: number | undefined;
   #edit: CellEdit | undefined;
-  /** The name of the table that is edited: after a restart of the plugin another one may have its id. */
-  #edited = "";
+  /** The table that is edited, by its session and its name: after a restart of the plugin another one may have its id. */
+  #edited: { readonly label: string; readonly of: TableAround["typing"] } | undefined;
 
   /** `onChange`: the cursor or the edited cell is another one, so the table is drawn again. */
   constructor(id: string, around: () => TableAround, onChange: () => void) {
@@ -110,7 +110,10 @@ export class TableHands {
       : "gone";
     // The plugin says that the text was not stored.
     if (index === "gone") this.leave();
-    else this.#edit = { ...this.#edit, index };
+    else {
+      this.#edit = { ...this.#edit, index };
+      this.#edited = { label: this.#table?.label ?? "", of: this.#around().typing };
+    }
   }
 
   /** The table goes away: what is typed into a cell counts. */
@@ -264,9 +267,12 @@ export class TableHands {
     };
   }
 
+  /** In one session the id says it, and the plugin may name the table and its columns anew ("Songs (2 of 9)"). */
   #isSameTable({ column, title }: CellEdit): boolean {
-    const table = this.#table;
-    return table?.label === this.#edited && table.columns[column]?.title === title;
+    const [table, edited] = [this.#table, this.#edited];
+    if (table === undefined) return false;
+    if (this.#around().typing === edited?.of) return true;
+    return table.label === edited?.label && table.columns[column]?.title === title;
   }
 
   /** The place of a column that was pressed; beside all of them the cursor stays in its own. */
@@ -278,7 +284,8 @@ export class TableHands {
   #moveTo({ at, column }: TablePlace): void {
     const isOther = column !== this.#column;
     this.#column = column;
-    this.#around().session?.cursorTo(this.#id, at);
+    const { session, typing } = this.#around();
+    typing?.cursorTo(this.#id, at, session !== undefined);
     if (isOther) this.#onChange();
   }
 
@@ -305,7 +312,7 @@ export class TableHands {
     const [table, row] = [this.#table, this.#rows.get(index)];
     if (table === undefined || row === undefined) return;
     this.#edit = cellEdit(table, this.#around().view.drafts, row, { index, column, typed });
-    this.#edited = table.label;
+    this.#edited = { label: table.label, of: this.#around().typing };
     this.#onChange();
   }
 

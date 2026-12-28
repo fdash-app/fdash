@@ -1,7 +1,7 @@
 import type { ScreenElementOf } from "@fdash-app/contracts";
 import { Button, cn, Modal } from "@fdash-app/ui-kit";
 import { blocksOf, footerParts } from "@fdash-app/web-core";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { type Drawn, useDrawing } from "./drawing.ts";
 import { PluginName, ScreenButtons, WordsInDialog } from "./screen-buttons.tsx";
@@ -33,8 +33,11 @@ export function ScreenFooter({ element }: Drawn<ScreenElementOf<"footer">>) {
   );
 }
 
-/** A dialog of the screen; the buttons at its end are its actions. */
-export function ScreenDialog({ element }: Drawn<ScreenElementOf<"dialog">>) {
+/** A dialog of the screen; the buttons at its end are its actions. `told`: what fdash says, which the dialog would cover elsewhere. */
+export function ScreenDialog({
+  element,
+  told,
+}: Drawn<ScreenElementOf<"dialog">> & { readonly told: ReactNode }) {
   const { t } = useTranslation();
   const { view, dismiss } = useDrawing();
   const [isUnasked] = useState(view.unasked.has(element.id));
@@ -57,7 +60,7 @@ export function ScreenDialog({ element }: Drawn<ScreenElementOf<"dialog">>) {
     >
       <Blocks blocks={actions.length === 0 ? blocks : blocks.slice(0, -1)} />
       <PluginName />
-      <WordsInDialog />
+      <WordsInDialog>{told}</WordsInDialog>
     </Modal>
   );
 }

@@ -1,6 +1,7 @@
 import type { ScreenElementOf } from "@fdash-app/contracts";
 import { ariaKeys, Button, cn, ExternalLink, Icon, Modal } from "@fdash-app/ui-kit";
 import { elementOf } from "@fdash-app/web-core";
+import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { type Drawn, type Press, useDrawing } from "./drawing.ts";
 import { PartMark } from "./focus-keeper.tsx";
@@ -120,10 +121,16 @@ export function ConfirmPress(props: {
   );
 }
 
-/** At the end of a dialog, in view however long the dialog is. */
-export function WordsInDialog() {
+/** At the end of a dialog, in view however long the dialog is. `children`: what else fdash has to say there. */
+export function WordsInDialog({ children = null }: { readonly children?: ReactNode }) {
   const { words } = useDrawing();
-  return words === null ? null : <div className="sticky bottom-0">{words}</div>;
+  if (words === null && children === null) return null;
+  return (
+    <div className="sticky bottom-0">
+      {children}
+      {words}
+    </div>
+  );
 }
 
 /** Marks a dialog with the tab whose screen it belongs to: who is in the one is in the other. */

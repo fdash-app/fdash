@@ -131,3 +131,20 @@ it("asks for the cursor when a tick goes on to the next row, also from the last 
   hands.key({ ...ENTER, key: " " }, 10);
   expect(hands.cursorAsked).toBe(1);
 });
+
+it.each([
+  { name: "with new rows", rows: [{ table: "0", from: 0, rows: [{ key: "a", cells: ["A"] }] }] },
+  { name: "without new rows", rows: [] },
+])("keeps an edit while the plugin names the table and the column anew, $name", ({ rows }) => {
+  const { said, session, hands } = songs();
+  hands.key(ENTER, 10);
+  hands.type("B");
+  const columns = [{ key: "Title", title: "Title (1)", editable: true as const }];
+  const table = { type: "table", id: "0", label: "Songs (2 of 9)", rowCount: 1, columns } as const;
+  session.update({ version: 2, answers: 0, elements: [table], rows });
+  hands.rowsChanged();
+  expect(hands.editor?.value).toBe("B");
+  hands.endEdit("enter");
+  expect(said).toMatchObject([{ type: "edit", row: "a", value: "B" }]);
+  expect(session.view.notices).toEqual([]);
+});

@@ -173,6 +173,10 @@ export function ScreenDrawing(props: {
   };
   useImperativeHandle(props.keys, () => onKeyDown);
   const front = elementOf(view.screen, dialog ?? "", "dialog");
+  const dropped =
+    question.dropped === null ? null : (
+      <DroppedQuestion press={question.dropped} onClose={question.forgetDropped} />
+    );
   return (
     <DrawingProvider value={drawing}>
       {/* biome-ignore lint/a11y/noStaticElementInteractions: it only hears what the parts inside leave over. */}
@@ -181,9 +185,7 @@ export function ScreenDrawing(props: {
         <FocusKeeper arrangement={stands.arrangement}>
           <div className="contents" inert={covering.length > 0}>
             <Area ids={elementOf(view.screen, "root", "screen")?.children ?? []} place="screen" name="/main">
-              {question.dropped === null ? null : (
-                <DroppedQuestion press={question.dropped} onClose={question.forgetDropped} />
-              )}
+              {front === undefined ? dropped : null}
               <ScreenNotices />
             </Area>
             {bar === undefined ? null : <ScreenFooter element={bar} />}
@@ -197,7 +199,7 @@ export function ScreenDrawing(props: {
             );
           })}
         </FocusKeeper>
-        {front === undefined ? null : <ScreenDialog key={front.id} element={front} />}
+        {front === undefined ? null : <ScreenDialog key={front.id} element={front} told={dropped} />}
         {question.asked === null ? null : (
           <ConfirmPress
             press={question.asked}

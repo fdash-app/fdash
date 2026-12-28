@@ -238,6 +238,19 @@ describe("a described screen", () => {
       expect(screen.queryByRole("alert")).toBeNull();
     });
 
+    it("says in the dialog that covers the screen that it was closed", () => {
+      const sure: ScreenElement = { type: "dialog", id: "sure", title: "Songs", children: ["0"] };
+      const { update } = show(sure, button("0", "a"), root("sure"));
+      ask("Delete a");
+      update([button("0", "b")]);
+      const dialog = () => screen.getByRole("dialog", { name: "Songs" });
+      expect(within(dialog()).getByRole("alert").textContent).toContain("“Delete a” was not done");
+      // Without the dialog it stands on the screen.
+      fireEvent.keyDown(dialog(), { key: "Escape" });
+      expect(screen.queryByRole("dialog")).toBeNull();
+      expect(screen.getByRole("alert").textContent).toContain("“Delete a” was not done");
+    });
+
     it("is closed when its button went or is off", () => {
       const { update, session } = show(button("0", "a"), root("0"));
       ask("Delete a");

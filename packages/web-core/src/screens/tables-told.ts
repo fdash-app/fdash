@@ -110,18 +110,19 @@ export class TablesTold {
     for (const [table, wanted] of this.#windows.answered(answers)) this.#ask(table, wanted);
   }
 
-  /** Puts the cursor of a table on a row. Answers whether it moved, with the key of the row when that is known. */
+  /** Puts the cursor of a table on a row. Answers whether it moved, with the key of the row when that is known. `tells`: `tellMove` follows. */
   moveTo(
     screen: ScreenDescription,
     table: string,
     at: number,
+    tells = true,
   ): { readonly row: string | undefined } | undefined {
     const view = this.#views.get(table) ?? NEW_TABLE;
     const rowCount = elementOf(screen, table, "table")?.rowCount ?? 0;
     const row = screen.rows.get(table)?.get(at)?.key;
     const isSame = at === view.cursor.at && row === view.cursor.row;
     if (at < 0 || at >= rowCount || isSame) return undefined;
-    this.#willTell(table);
+    if (tells) this.#willTell(table);
     this.#views = new Map(this.#views).set(table, { ...view, cursor: { at, row } });
     return { row };
   }

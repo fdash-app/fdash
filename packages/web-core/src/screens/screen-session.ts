@@ -246,15 +246,16 @@ export class ScreenSession {
     this.#changed();
   }
 
-  /** The user moved the cursor of a table to a place. */
-  cursorTo(table: string, at: number): void {
-    const moved = this.#tables.moveTo(this.#view.screen, table, at);
+  /** The user moved the cursor of a table to a place. `isHeard`: the plugin follows; else what stands beside the table stays of the row before. */
+  cursorTo(table: string, at: number, isHeard = true): void {
+    const moved = this.#tables.moveTo(this.#view.screen, table, at, isHeard);
     if (moved === undefined) return;
-    const { row } = moved;
-    this.#before.isOver();
-    this.#goneTo = row === undefined ? undefined : { table, row, cursor: row };
     this.#view = { ...this.#view, tables: this.#tables.views };
-    this.#moved(table, row);
+    if (isHeard) {
+      this.#before.isOver();
+      this.#goneTo = moved.row === undefined ? undefined : { table, row: moved.row, cursor: moved.row };
+      this.#moved(table, moved.row);
+    }
     this.#changed();
   }
 

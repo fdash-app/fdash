@@ -103,6 +103,13 @@ async function show(...elements: ScreenElement[]) {
     draw,
     pass,
     end,
+    /** The tab is closed: its drawing goes first. */
+    close: () =>
+      act(async () => {
+        cleanup();
+        open.keep([]);
+        await bench.settle();
+      }),
     /** Its plugin ends until fdash tries no more; the next session is the sixth. */
     giveUp: async () => {
       for (let attempt = 1; attempt <= 5; attempt += 1) {
@@ -218,6 +225,16 @@ it("goes on with a cell whose edit began before its plugin was away, and says wh
   expect(screen.getByRole("alert").textContent).toContain("Morning");
 });
 
+it("tells of a cell that is still edited when its tab is closed while its plugin is away", async () => {
+  const { bench, end, edit, close } = await editing();
+  await edit();
+  await typeInCell("Morning");
+  await end("s1");
+  await close();
+  await act(async () => void vi.advanceTimersByTime(10_000));
+  expect(bench.told).toMatchObject([{ kind: "notStored", text: "Morning" }]);
+});
+
 it("writes a cell that is still edited into no other table that has its place", async () => {
   const { bench, end, pass, tell, edit } = await editing();
   await edit();
@@ -311,7 +328,7 @@ const EVERYTHING: readonly ScreenElement[] = [
   { type: "progress", id: "work", label: "Work", cancellable: true },
   { type: "cards", id: "cards", label: "Books", items: [{ key: "x", title: "Emma" }] },
   {
-    ...{ type: "table", id: "songs", label: "Songs", rowCount: 1, selection: "rows" },
+    ...{ type: "table", id: "songs", label: "Songs", rowCount: 2, selection: "rows", followsCursor: true },
     columns: [
       { key: "t", title: "Title", sortable: true },
       { key: "n", title: "Number" },
@@ -324,9 +341,16 @@ const EVERY_ROW: ScreenRow = {
   actions: [{ id: "0", label: "Play" }],
 };
 
+/** What a reader of the screen hears of the row under the cursor. */
+const rowAtCursor = () => {
+  const grid = screen.getByRole("treegrid", { name: "Songs" });
+  const id = grid.getAttribute("aria-activedescendant");
+  return screen.getAllByRole("row").find((row) => row.id === id)?.textContent;
+};
+
 it("rests all that needs its plugin, in bars, menus, cards and tables, and nothing else", async () => {
   const { bench, end, tell } = await show(...EVERYTHING);
-  await tell("s1", { version: 2, elements: [...EVERYTHING], rows: rowsOf(EVERY_ROW) });
+  await tell("s1", { version: 2, elements: [...EVERYTHING], rows: rowsOf(EVERY_ROW, song("b")) });
   const buttons = () =>
     screen
       .getAllByRole("button")
@@ -360,6 +384,10 @@ it("rests all that needs its plugin, in bars, menus, cards and tables, and nothi
   expect(screen.getByRole("menuitem", { name: "Play" }).getAttribute("aria-disabled")).toBe("true");
   fireEvent.keyDown(screen.getByRole("menuitem", { name: "Play" }), { key: "Escape" });
   fireEvent.keyDown(screen.getByRole("group", { name: "a.txt" }), { key: "1" });
+  // The cursor needs no plugin.
+  expect(rowAtCursor()).toContain("Song a");
+  fireEvent.keyDown(screen.getByRole("treegrid", { name: "Songs" }), { key: "ArrowDown" });
+  expect(rowAtCursor()).toContain("Song b");
   await act(async () => bench.settle());
   expect(said()).toEqual([]);
 });

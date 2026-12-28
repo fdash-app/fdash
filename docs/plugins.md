@@ -1179,7 +1179,8 @@ wrap.set(false); // in a handler, as any other change
 | `toolbar`, `footer`, `section`, `split`, `step`, `dialog` | How parts belong together                                                                                                                                                                 |
 
 Write into `confirm` what the button is about (`Delete ${name}?`). The question closes when the label or the question of its button changes, or the button is
-off or gone, and then nothing is pressed. fdash cannot see that the same question is about something else by now.
+off or gone, and then nothing is pressed. So count nothing in them that changes by itself (`Delete (${left} left)`), or the question closes each time it
+does. fdash cannot see that the same question is about something else by now: the key of a row names the thing in it, never its position.
 
 You need not say where something stands: fdash makes bars of buttons and grids of fields from their order, and a `split` shows details beside the
 list, or over it where there is no room. When that is not enough, arrange the screen yourself.
