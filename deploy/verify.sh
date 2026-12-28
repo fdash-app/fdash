@@ -124,6 +124,15 @@ if [ "$code" != 200 ]; then
 else
   fail "the API answered 200 without a session"
 fi
+# Authelia compares a rule with the path and the query, so no query may meet the one for plugin pages.
+for route in "GET settings?/x/assets/" "GET image-viewer/file-url?path=%2Fmedia&/assets/" "POST image-viewer/disable?/assets/"; do
+  code="$("${CURL[@]}" -X "${route%% *}" -H 'X-Fdash: 1' -o /dev/null -w '%{http_code}' "$FILES/api/v1/plugins/${route#* }")"
+  if [[ "$code" == 30[23] || "$code" = 401 ]]; then
+    pass "Authelia asks for a login for plugins/${route#* } ($code)"
+  else
+    fail "${route} without a session: got $code"
+  fi
+done
 
 # ---- 2. wrong password ----
 code="$("${CURL[@]}" -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json' \

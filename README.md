@@ -71,6 +71,12 @@ reverse proxy that authenticates users, for example Caddy or Traefik with
   at startup when it listens on a non-loopback address, as a reminder.
 - Set `FDASH_PUBLIC_URL` to the address users open (`https://files.example.com`): mutating requests
   must carry a custom header and an `Origin` that matches it (CSRF protection).
+- nginx passes an unescaped `#` in an address on as it came, and what checks the login may read such an address
+  otherwise than fdash. fdash refuses it (400); versions up to 0.13.0 do not. To have nginx refuse it too, put
+  `if ($request_uri ~ "#") { return 400; }` into the `server` block of fdash.
+- If you took the rules for Authelia from the example of 0.13.0 or older, correct the one for plugin pages in your
+  `authelia/configuration.yml`: `- "^/api/v1/plugins/[^/?]+/[^/?]+/assets/"`. Authelia compares a rule with the
+  path and the query together, and the old one let more pass without a login; fdash refuses these requests itself.
 - fdash only serves the folders configured as roots; read-only roots cannot be changed through it.
 - The container drops root before fdash starts and runs as `PUID`/`PGID` (or as the `--user` you
   give it). Plugins run in separate processes, as WebAssembly in a sandbox or as JavaScript with

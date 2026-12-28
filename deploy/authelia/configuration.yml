@@ -25,9 +25,10 @@ access_control:
     # and one purpose (the content, the text or a picture of it), for an hour, a picture for a day at most.
     # Whoever has such a URL can read that much until then. First match wins.
     # Add no other route: fdash itself asks nobody who they are.
+    # Authelia compares these with the path and the query, so [^/?] keeps a query from meeting the first.
     - domain: files.example.com
       resources:
-        - "^/api/v1/plugins/[^/]+/[^/]+/assets/"
+        - "^/api/v1/plugins/[^/?]+/[^/?]+/assets/"
         - "^/api/v1/fs/cap([?].*)?$"
         - "^/api/v1/fs/text/(lines|matches)([?].*)?$"
         - "^/api/v1/fs/rendition([?].*)?$"

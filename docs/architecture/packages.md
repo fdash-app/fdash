@@ -92,6 +92,10 @@ When a browser goes away, the future of its request is dropped. Work that must n
 
 A request whose headers have come is never cut, however long its body, its answer or its WebSocket lasts. A connection over a limit is closed without an answer. At its end the server takes no more connections, closes the event connections and those that wait for a request, and waits for the requests that still run; the caller limits how long.
 
+A request with a `#` in its target is answered with 400 before anything looks at it, and its connection ends: `http::Uri` drops the `#` and what follows, so fdash would serve another address than the one a proxy asked about. `request_heads.rs` sees the first line of each request on its way to `hyper`. It does not guess where one begins: `hyper` gets bytes only up to the end of a request's headers or of a body, so when it answers with a request, the last lines it got are the request's, and it says how long the body is. `chunked_body.rs` finds the end of a body in chunks; content is never split. When that end is not clear, the next request of the connection is refused.
+
+`login_rules.rs` refuses (400) what the example's old rule for Authelia lets through besides the files of plugin pages: a `/assets/` in the query of a route below `/plugins/`, and on every route a path parameter with a `/` or dots. Installations keep their rules when fdash is updated, so the check stays as long as the old rule may be in use.
+
 ## `contracts`
 
 zod schemas (all convertible to JSON Schema, tested): structured paths and their text form, versions (`versioning.ts`), common types and error codes, entries, plans, jobs, settings, restart state (`system.ts`), HTTP route table (`routes`) (per-route body limit for plan and draft routes), WebSocket messages (including `job.removed`, `userData.changed`), the per-user data store (`defineUserData`, `modules/<name>/` declarations in `USER_DATA_REGISTRY`), worker protocol, `fdash.toml`; plugin manifest, handshake and capabilities, RPC, runtime interfaces, per-method iframe RPC (`FRAME_RPC`) and plugin DTOs as M5 drafts

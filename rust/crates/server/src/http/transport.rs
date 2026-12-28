@@ -14,9 +14,11 @@ use fdash_domain::{DomainError, DomainErrorCode};
 use fdash_json::JsonObject;
 use futures_util::StreamExt as _;
 
+use super::connection::CutTarget;
 use super::gzip::{compressed, compressed_file};
 use super::incoming_body::IncomingBody;
 use super::json_body::{DEFAULT_BODY_LIMIT, read_json};
+use super::login_rules::check_address;
 use super::origin_guard::OriginGuard;
 use super::outgoing::to_http;
 use crate::static_files::WebApp;
@@ -35,8 +37,11 @@ pub(crate) struct Transport {
 pub(super) async fn answer(
     transport: Arc<Transport>,
     address: SocketAddr,
-    request: Request,
+    request: Result<Request, CutTarget>,
 ) -> Response {
+    let Ok(request) = request else {
+        return transport.refuse_target();
+    };
     let (parts, body) = request.into_parts();
     let meta = request_meta(&parts, address);
     // Whatever answers: the rest of the body is read or its connection closed.
@@ -66,6 +71,12 @@ impl Transport {
 
     fn refuse(&self, error: &DomainError) -> StreamResponse {
         StreamResponse::error(&self.api.error_body(error))
+    }
+
+    /// Nothing of the request is looked at, so its answer is not compressed either.
+    fn refuse_target(&self) -> Response {
+        let refused = self.refuse(&invalid("Malformed request: a # in its target"));
+        to_http(refused.with_versions(self.api.version()))
     }
 
     /// `WS /api/v1/events`. Browsers cannot add headers to an upgrade, so the Origin check is the CSRF
@@ -101,6 +112,7 @@ impl Transport {
         if let Some(route) =
             route.map_err(|_| invalid("Malformed request: a broken escape in its path"))?
         {
+            check_address(&route, parts.uri.query().unwrap_or_default())?;
             // Strict decoding (G42): `+` stays a plus, invalid escapes and repeated keys are refused.
             let query = decode_query(parts.uri.query().unwrap_or_default());
             let query = query.ok_or_else(|| invalid("Malformed query string"))?;

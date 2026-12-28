@@ -48,6 +48,13 @@ break things, which "Breaking changes" then names first; a new patch version (0.
 - When the screen of a plugin changes while it asks you something before a button, such as "Delete a?", your answer no longer goes to what took the place of that button. The question closes and fdash says that nothing was done.
 - When a plugin starts again while you are far down in one of its tables, the rows in view come back; they stayed empty until you scrolled.
 
+## 0.13.1 - 2026-12-28
+
+### Fixed
+
+- **Security:** behind nginx with Authelia, a request with a crafted address could reach fdash without a login, because the two read the address differently. fdash now refuses every request whose address holds an unescaped `#`, which no browser sends. If nginx stands in front of your fdash, update; if you cannot yet, let nginx refuse such requests with the line under "Security model" in the README. Caddy, as in the example of the README, escapes the `#` and is not concerned, nor is the desktop app.
+- **Security:** a rule for Authelia in the example of fdash let more requests pass without a login than the files of plugin pages it was meant for. This concerns you if you use the rules of the example, with any reverse proxy. Updating fdash is enough: it now refuses these requests itself. Please correct the rule in your `authelia/configuration.yml` too: `- "^/api/v1/plugins/[^/?]+/[^/?]+/assets/"`. If you call the API with your own scripts: a `/` in the query of a plugin's route has to be written as `%2F`, as fdash does.
+
 ## 0.13.0 - 2026-12-27
 
 ### Breaking changes
