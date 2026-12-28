@@ -17,6 +17,7 @@ import { pluginsQueryKey } from "./plugin-keys.ts";
 import { usePluginList } from "./use-plugin-list.ts";
 
 const NO_PLUGINS: readonly PluginDto[] = [];
+const versionOf = ({ plugin }: StagedPluginDto) => `${plugin.id} ${plugin.version}`;
 
 /**
  * The plugins page's data and actions (brief 8.4, 11.11): the list, enabling and disabling at
@@ -32,12 +33,15 @@ export function usePluginAdmin(t: TFunction, notify: PostMessage) {
   const queryClient = useQueryClient();
   const query = usePluginList();
   const [waiting, setWaiting] = useState<readonly StagedPluginDto[]>([]);
-  /** The packages of which the same version waited for the restart already when they were asked about. */
+  /**
+   * The packages of which the same version may have waited for the restart already when they were asked about, by token,
+   * and those installed here, by `versionOf`: that such a version waits does not tell that this package was installed.
+   */
   const waitedBefore = useRef(new Set<string>());
   const ask = useCallback(
     (checked: StagedPluginDto) => {
-      const known = queryClient.getQueryData<readonly PluginDto[]>(pluginsQueryKey) ?? NO_PLUGINS;
-      if (isInstallPending(known, checked)) waitedBefore.current.add(checked.token);
+      const known = queryClient.getQueryData<readonly PluginDto[]>(pluginsQueryKey);
+      if (known === undefined || isInstallPending(known, checked)) waitedBefore.current.add(checked.token);
       setWaiting((others) => [...others, checked]);
     },
     [queryClient],
@@ -87,7 +91,9 @@ export function usePluginAdmin(t: TFunction, notify: PostMessage) {
     if (!read.ok) return false;
     const { plugins } = read.value;
     queryClient.setQueryData(pluginsQueryKey, plugins);
-    return !waitedBefore.current.has(confirmed.token) && isInstallPending(plugins, confirmed);
+    const before = waitedBefore.current;
+    if (before.has(confirmed.token) || before.has(versionOf(confirmed))) return false;
+    return isInstallPending(plugins, confirmed);
   };
 
   return {
@@ -130,6 +136,7 @@ export function usePluginAdmin(t: TFunction, notify: PostMessage) {
       await change(
         client.confirmPluginInstall({ params: { token }, ...query }),
         () => {
+          waitedBefore.current.add(versionOf(confirmed));
           decided(token);
           notify(t("plugins.install.staged", { name: confirmed.plugin.name }));
         },
@@ -143,7 +150,13 @@ export function usePluginAdmin(t: TFunction, notify: PostMessage) {
       );
       setInstalling((current) => (current === token ? null : current));
     },
-    /** Drops the package unconfirmed (the core discards it when it expires). */
-    dismiss: (refused: StagedPluginDto) => decided(refused.token),
+    /**
+     * Drops the package unconfirmed (the core discards it when it expires), or only its question when the core has not
+     * answered for long: the list then tells what became of it.
+     */
+    dismiss: (refused: StagedPluginDto) => {
+      decided(refused.token);
+      if (installing === refused.token) void queryClient.invalidateQueries({ queryKey: pluginsQueryKey });
+    },
   };
 }

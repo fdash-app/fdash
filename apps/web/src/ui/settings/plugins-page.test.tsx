@@ -6,8 +6,8 @@ import type {
   StagedPluginDto,
 } from "@fdash-app/contracts";
 import type { CoreClient, UploadFile } from "@fdash-app/web-core";
-import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { showSettings } from "../../test-support/settings-window.tsx";
 
 afterEach(cleanup);
@@ -377,6 +377,66 @@ describe("the plugins page (brief 8.8, 11.11)", () => {
     expect(screen.queryByRole("dialog", { name: "Install Posters 2.0.0?" })).toBeNull();
     expect(within(dialog()).queryByRole("alert")).toBeNull();
     expect(await entry("Posters")).toBeTruthy();
+  });
+
+  it("can be left when the core does not answer for long, and tells what became of it", async () => {
+    const plugins = [enabled];
+    const { client } = core(plugins);
+    const answer = Promise.withResolvers<Awaited<ReturnType<CoreClient["confirmPluginInstall"]>>>();
+    const confirmPluginInstall: CoreClient["confirmPluginInstall"] = () => answer.promise;
+    const { dialog, notices } = show({ ...client, confirmPluginInstall }, [{ name: "a.fdplug", size: 10 }]);
+    fireEvent.click(await within(dialog()).findByRole("button", { name: "Install from file…" }));
+    const question = await screen.findByRole("dialog", { name: "Install Posters 2.0.0?" });
+    const cancel = within(question).getByRole("button", { name: "Cancel" });
+    vi.useFakeTimers();
+    try {
+      fireEvent.click(within(question).getByRole("button", { name: "Install" }));
+      act(() => void vi.advanceTimersByTime(9_999));
+      expect(cancel.getAttribute("aria-disabled")).toBe("true");
+      act(() => void vi.advanceTimersByTime(1));
+    } finally {
+      vi.useRealTimers();
+    }
+    expect(cancel.getAttribute("aria-disabled")).toBe("false");
+    plugins.push({ ...posters, pending: { kind: "install", version: "2.0.0" } });
+    fireEvent.click(cancel);
+    expect(screen.queryByRole("dialog", { name: "Install Posters 2.0.0?" })).toBeNull();
+    expect(await entry("Posters")).toBeTruthy();
+    expect(notices).toEqual([]);
+    answer.resolve({ ok: false, error: { kind: "network", message: "Failed to fetch" } });
+    await waitFor(() => expect(notices).toEqual(["Posters installs after a restart"]));
+  });
+
+  it("stays failed when another package of the same version was installed just before", async () => {
+    const plugins = [enabled];
+    const { client } = core(plugins);
+    let uploads = 0;
+    const installPlugin: CoreClient["installPlugin"] = async () => {
+      uploads += 1;
+      return { ok: true, value: { ...staged, token: `staged-token-000${uploads}` } };
+    };
+    const confirmPluginInstall: CoreClient["confirmPluginInstall"] = async ({ params: { token } }) => {
+      if (token !== "staged-token-0001")
+        return { ok: false, error: { kind: "network", message: "Failed to fetch" } };
+      const plugin: PluginDto = { ...posters, pending: { kind: "install", version: "2.0.0" } };
+      plugins.push(plugin);
+      return { ok: true, value: { plugin, effective: "afterRestart" } };
+    };
+    const { dialog, notices } = show({ ...client, installPlugin, confirmPluginInstall }, [
+      { name: "a.fdplug", size: 10 },
+    ]);
+    const upload = await within(dialog()).findByRole("button", { name: "Install from file…" });
+    fireEvent.click(upload);
+    const question = () => screen.findByRole("dialog", { name: "Install Posters 2.0.0?" });
+    await question();
+    // The second one waits until the first is decided.
+    fireEvent.click(upload);
+    await waitFor(() => expect(uploads).toBe(2));
+    fireEvent.click(within(await question()).getByRole("button", { name: "Install" }));
+    await waitFor(() => expect(notices).toEqual(["Posters installs after a restart"]));
+    fireEvent.click(within(await question()).getByRole("button", { name: "Install" }));
+    await within(await question()).findByRole("alert");
+    expect(notices).toHaveLength(1);
   });
 
   it("stays failed when the same version waited for the restart before", async () => {

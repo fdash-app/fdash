@@ -1,9 +1,13 @@
 import type { PluginDto, StagedPluginDto } from "@fdash-app/contracts";
-import { Button, Checkbox, FormError, Modal } from "@fdash-app/ui-kit";
+import { BackEntry, Button, Checkbox, FormError, Modal } from "@fdash-app/ui-kit";
 import { stagedPermissions, stagedTitle } from "@fdash-app/web-core";
-import { type MouseEventHandler, useState } from "react";
+import { type MouseEventHandler, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { schedule } from "../../features/schedule.ts";
 import { pluginText } from "./plugin-entry.tsx";
+
+/** How long an install may keep its question open (milliseconds): the core only moves the package. */
+const LONGEST_INSTALL = 10_000;
 
 /** Leaves out the second click of a double click: it was meant for the confirmation that stood here before. */
 function onceRead(answer: () => void): MouseEventHandler {
@@ -18,7 +22,8 @@ function onceRead(answer: () => void): MouseEventHandler {
  * pages to the network permissions. An update marks what it asks for besides the installed version, a step back to
  * an older version warns, and a plugin that is here from another source asks what becomes of its data (ADR-0047).
  * Nothing is installed before Install. Until the core has answered, nothing closes the dialog: it would look as if that
- * stopped the install. When it fails, the dialog says so and Install tries again.
+ * stopped the install. A core that does not answer for long holds nobody up: Cancel then closes the question. When the
+ * install fails, the dialog says so and Install tries again.
  */
 export function PluginInstallDialog({
   staged,
@@ -40,8 +45,17 @@ export function PluginInstallDialog({
 }) {
   const { t } = useTranslation();
   const [keepData, setKeepData] = useState(false);
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    setSlow(false);
+    return installing ? schedule(LONGEST_INSTALL, () => setSlow(true)) : undefined;
+  }, [installing]);
+  const held = installing && !slow;
+  /** How often closing was refused: Back was used up by that, and is there again for the next time. */
+  const [refused, setRefused] = useState(0);
   const cancel = () => {
-    if (!installing) onCancel();
+    if (held) setRefused((times) => times + 1);
+    else onCancel();
   };
   return (
     <Modal
@@ -49,7 +63,7 @@ export function PluginInstallDialog({
       onClose={cancel}
       actions={
         <>
-          <Button aria-disabled={installing} onClick={onceRead(cancel)}>
+          <Button aria-disabled={held} onClick={onceRead(cancel)}>
             {t("plugins.install.cancel")}
           </Button>
           <Button
@@ -64,6 +78,7 @@ export function PluginInstallDialog({
         </>
       }
     >
+      {refused === 0 ? null : <BackEntry key={refused} onBack={cancel} />}
       {staged.plugin.description === undefined ? null : <p className="mb-3">{staged.plugin.description}</p>}
       <h3 className="m-0 text-base font-semibold">{t("plugins.permissions.title")}</h3>
       <ul className="mb-3 list-disc pl-5">
