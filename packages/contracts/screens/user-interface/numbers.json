@@ -110,7 +110,7 @@
       }
     },
     {
-      "what": "put right",
+      "what": "put right, for the drawing in which it was begun",
       "user": {
         "do": "change",
         "id": "0",
@@ -120,7 +120,7 @@
         {
           "type": "change",
           "id": "0",
-          "seen": 2,
+          "seen": 1,
           "value": "7",
           "n": 1
         }

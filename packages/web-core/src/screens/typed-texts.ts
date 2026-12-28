@@ -24,6 +24,11 @@ export class TypedTexts {
   readonly #tell: (news: ScreenNews) => void;
   /** `seen`: the drawing it was typed into, as the plugin takes it only for what stood there then. */
   readonly #changes = new Latest<{ readonly draft: Draft; readonly seen: number }>();
+  /**
+   * The drawing in which a text was begun, until it is answered. Who goes on typing adds to what was meant for that one: in a viewer
+   * the same field may be about another file by now.
+   */
+  readonly #begun = new Map<string, number>();
   readonly #returned = new Set<string>();
   #drafts: ReadonlyMap<string, Draft> = new Map();
 
@@ -74,6 +79,7 @@ export class TypedTexts {
       drafts.delete(key);
       this.#returned.delete(key);
       this.#changes.forget(key);
+      this.#begun.delete(key);
     };
     // First what has no place any more, or the text would go to what stands there now.
     for (const [key, draft] of this.#drafts) {
@@ -82,13 +88,12 @@ export class TypedTexts {
       forget(key);
     }
     for (const [key, change] of this.#changes.answered(answers)) this.#send(key, change);
-    for (const [key, draft] of drafts)
-      if (
-        !this.#changes.isWaiting(key) &&
-        draft.problem === undefined &&
-        !placeNow(key, draft, before, screen).isRefused
-      )
-        forget(key);
+    for (const [key, draft] of drafts) {
+      if (this.#changes.isWaiting(key) || draft.problem !== undefined) continue;
+      // It stays with the reason, and whoever puts it right sees the drawing that says so.
+      if (placeNow(key, draft, before, screen).isRefused) this.#begun.delete(key);
+      else forget(key);
+    }
     if (drafts.size !== this.#drafts.size) this.#drafts = drafts;
   }
 
@@ -128,7 +133,9 @@ export class TypedTexts {
     return true;
   }
 
-  #type(key: string, draft: Draft, seen: number): void {
+  #type(key: string, draft: Draft, now: number): void {
+    const seen = this.#begun.get(key) ?? now;
+    this.#begun.set(key, seen);
     this.#drafts = new Map(this.#drafts).set(key, draft);
     if (draft.problem === undefined && this.#changes.offer(key, { draft, seen }))
       this.#send(key, { draft, seen });

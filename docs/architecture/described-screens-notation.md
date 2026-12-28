@@ -1057,6 +1057,8 @@ Nobody refuses a letter because the network or the plugin is slow.
    of their record. It shows in the field at once. An element outside the details never waits for anything but its own last text.
    The address is of the field that stood there at the key press: with another type, or with another label and no `key` of the author (`keyed`), the
    same id is another field. So the message names the drawing of the key press (`seen`), however long the text was kept back.
+   Whoever goes on typing before the text is answered adds to what they began, so the message names the drawing in which they began: the field of a viewer may be about the next
+   file by then, and the text is refused as a whole. A plugin that draws while the user types refuses nothing by this, as the field stays the same one.
 2. **In the details a text belongs to the record the user went to.** A step that may lead to another record is a press, a choice or a move of the
    cursor. A move and a choice name their row, so what is typed next is for that one. A press names none: what is typed next is for the
    record that shows, and when the press leads to another one (`details.record`) it is told, not stored there, as nobody can have meant a record
