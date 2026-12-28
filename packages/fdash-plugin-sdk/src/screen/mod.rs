@@ -21,11 +21,12 @@ pub mod testing;
 #[cfg(test)]
 mod tests;
 mod ui;
+mod viewer;
 mod wire;
 mod work;
 
 pub use context::{Cx, Kv, Timer};
-pub use definition::{Screen, Shortcuts};
+pub use definition::{Screen, Shortcut, Shortcuts};
 pub use error::{Error, Result};
 pub use file::{File, FileKind, FilePath};
 pub use open_file::{FileStream, OpenScreenFile};
@@ -34,4 +35,5 @@ pub use session::{About, Job, PlanState, Progress, Task, TaskStatus};
 pub use state::State;
 pub use table::*;
 pub use ui::*;
+pub use viewer::{Around, Neighbour, Viewer};
 pub use work::{Handled, Work};

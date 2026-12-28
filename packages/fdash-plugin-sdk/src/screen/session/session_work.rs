@@ -16,6 +16,8 @@ use crate::screen::work::{AnyWork, LocalFuture, Once, Paste};
 
 pub(super) struct AtWork {
     place: Option<Place>,
+    /// What the user pressed.
+    pressed: Option<String>,
     /// Which run of the handler at this place it is.
     number: u64,
     future: LocalFuture<Result>,
@@ -107,14 +109,17 @@ impl Session {
             AnyWork::Future(start) => {
                 let mut future = start(self.cx.clone());
                 let mut waker = Context::from_waker(Waker::noop());
+                self.cx.shared.borrow_mut().is_step = false;
                 match future.as_mut().poll(&mut waker) {
                     Poll::Ready(ended) => ended,
                     Poll::Pending => {
-                        if let Some(place) = &place {
+                        let is_step = self.cx.shared.borrow().is_step;
+                        if let Some(place) = place.as_ref().filter(|_| !is_step) {
                             self.known.borrow_mut().runs.works(place);
                         }
                         self.works.push(AtWork {
                             place,
+                            pressed: None,
                             number,
                             future,
                             closes: None,
@@ -179,6 +184,11 @@ impl Session {
         ended: Result,
         pasted: Option<(Rc<Pasted>, String)>,
     ) {
+        let ended = match ended {
+            // The button has a newer step by now.
+            Err(error) if error.is_overtaken => Ok(()),
+            ended => ended,
+        };
         if let Err(error) = &ended {
             self.log(LogLevel::Warn, "A handler of the screen failed", error);
         }
@@ -196,7 +206,9 @@ impl Session {
     pub(super) fn go_on(&mut self, waker: &mut Context<'_>) {
         let mut at = 0;
         while let Some(work) = self.works.get_mut(at) {
-            let Poll::Ready(ended) = work.future.as_mut().poll(waker) else {
+            let polled = work.future.as_mut().poll(waker);
+            self.cx.after_step();
+            let Poll::Ready(ended) = polled else {
                 at += 1;
                 continue;
             };
@@ -231,6 +243,21 @@ impl Session {
             last.closes = Some(id.to_owned());
             self.known.borrow_mut().closing.push(id.to_owned());
         }
+        last.pressed = pressed(message);
         last.watch = self.advice.watch(message);
     }
+
+    /// Whether what a held key does is still being done from the time before.
+    pub(super) fn is_at_work(&self, message: &Value) -> bool {
+        let pressed = pressed(message);
+        self.works
+            .iter()
+            .any(|work| work.pressed.is_some() && work.pressed == pressed)
+    }
+}
+
+/// Says which button or shortcut it is; nothing for another message.
+fn pressed(message: &Value) -> Option<String> {
+    let is_press = matches!(text(message, "type"), "press" | "shortcut");
+    is_press.then(|| format!("{} {}", text(message, "id"), text(message, "name")))
 }

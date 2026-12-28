@@ -19,6 +19,8 @@ type OnCall = Box<dyn FnMut(&Value) -> Option<Result<Value>>>;
 #[derive(Default)]
 pub struct Options {
     pub(super) files: Option<Vec<File>>,
+    pub(super) file: Option<FilePath>,
+    pub(super) list: Option<Vec<FilePath>>,
     pub(super) content: Vec<(FilePath, Vec<u8>)>,
     pub(super) kv: Vec<(String, Value)>,
     pub(super) settings: Map<String, Value>,
@@ -41,6 +43,19 @@ impl Options {
     /// not exist. Whether the manifest lets the plugin read files is not checked.
     pub fn content(mut self, path: &FilePath, content: impl AsRef<[u8]>) -> Self {
         self.content.push((path.clone(), content.as_ref().to_vec()));
+        self
+    }
+
+    /// The file that the screen of a viewer is opened with, one with [`content`](Self::content).
+    pub fn file(mut self, path: &FilePath) -> Self {
+        self.file = Some(path.clone());
+        self
+    }
+
+    /// The files that the user sees in the list they opened it from, in that order, for `viewer.around()`. Without it these are all files of
+    /// the folder by their names.
+    pub fn list(mut self, files: impl IntoIterator<Item = FilePath>) -> Self {
+        self.list = Some(files.into_iter().collect());
         self
     }
 

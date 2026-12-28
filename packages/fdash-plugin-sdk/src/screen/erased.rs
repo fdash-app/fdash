@@ -7,7 +7,7 @@ use std::rc::Rc;
 use serde_json::Value;
 
 use super::context::{Cx, Timer};
-use super::definition::{Run, Screen, Shortcuts};
+use super::definition::{Keys, Screen, Shortcuts};
 use super::error::Result;
 use super::kept_json::keeping;
 use super::session::{Due, Job, Listeners, SharedCell, remember, save};
@@ -20,7 +20,7 @@ pub(crate) type Of<S> = PhantomData<fn(&mut S)>;
 /// The state of a screen, whatever its type.
 pub(crate) trait AnyScreen: Any {
     fn draw(&self, to: Parts) -> Parts;
-    fn keys(&self) -> Vec<(String, Run)>;
+    fn keys(&self) -> Vec<Keys>;
     /// `None`: the screen has no `fn saved_state`.
     fn saved(&self) -> Result<Option<Value>>;
     fn liked(&self) -> Result<Value>;
@@ -33,7 +33,7 @@ impl<S: Screen> AnyScreen for S {
         ui.parts().into_any()
     }
 
-    fn keys(&self) -> Vec<(String, Run)> {
+    fn keys(&self) -> Vec<Keys> {
         let mut keys = Shortcuts::new();
         self.shortcuts(&mut keys);
         keys.all
@@ -95,6 +95,8 @@ impl AnyCx {
     }
 
     pub fn begin(&self, state: Box<dyn AnyScreen>) {
+        // A step in `open` was before there was a state.
+        self.shared.borrow_mut().saved.is_new = false;
         self.state.replace(Some(state));
     }
 
@@ -115,6 +117,8 @@ impl AnyCx {
         reason = "a mistake of the author that no user can put right; the README says where it may stand"
     )]
     pub fn update(&self, change: &mut dyn FnMut(&mut dyn Any)) {
+        // What this changes is about the new file already.
+        self.after_step();
         self.shared.borrow_mut().redraw_soon();
         let Ok(mut state) = self.state.try_borrow_mut() else {
             panic!(
@@ -144,6 +148,27 @@ impl AnyCx {
         // Before the borrow: what the author writes there may ask `cx` for something.
         let now = state.liked();
         remember(&mut self.shared.borrow_mut(), now);
+    }
+
+    /// Right after a step of a viewer, before the plugin changes anything: the screen saves what began anew then.
+    pub fn after_step(&self) {
+        if !self.shared.borrow().saved.is_new {
+            return;
+        }
+        let Ok(state) = self.state.try_borrow() else {
+            return;
+        };
+        if let Some(Ok(saved)) = state.as_ref().map(|state| state.saved()) {
+            let mut shared = self.shared.borrow_mut();
+            // Without `fn saved_state` there is nothing to compare; `save` says that it is missing.
+            let Some(saved) = saved else {
+                shared.saved.is_new = false;
+                return;
+            };
+            if !shared.saved.is_beginning(saved) {
+                shared.mistake("A viewer went to another file, but `fn saved_state` still answers what is about the one before, so that is not saved. Answer the States that `cx.saved_state()` gave in `open`");
+            }
+        }
     }
 
     pub fn later(&self, ms: u64, run: Once) -> Timer {

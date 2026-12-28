@@ -1,6 +1,8 @@
 //! Why something in a screen did not work, as the user reads it.
 use std::fmt;
 
+use serde_json::Value;
+
 use crate::types::{ErrorCode, PluginError};
 
 /// Its text stands where the user did something: at the button, the field or the cell.
@@ -12,6 +14,8 @@ pub struct Error {
     pub(crate) is_change: bool,
     /// A text of the user is lost.
     pub(crate) is_loss: bool,
+    /// The user went on to another file meanwhile, so nobody is told of it.
+    pub(crate) is_overtaken: bool,
 }
 
 pub type Result<T = (), E = Error> = std::result::Result<T, E>;
@@ -23,6 +27,7 @@ impl Error {
             code: None,
             is_change: false,
             is_loss: false,
+            is_overtaken: false,
         }
     }
 
@@ -72,26 +77,55 @@ impl fmt::Display for Error {
 impl<E: std::error::Error + 'static> From<E> for Error {
     fn from(error: E) -> Self {
         match (&error as &dyn std::error::Error).downcast_ref::<PluginError>() {
-            Some(PluginError { code, message, .. }) => Self::coded(message, Some(name_of(*code))),
+            Some(PluginError {
+                code,
+                message,
+                details,
+            }) => Self {
+                is_overtaken: details.as_deref() == Some(OVERTAKEN),
+                ..Self::coded(message, Some(name_of(*code)))
+            },
             None => Self::new(error.to_string()),
         }
     }
 }
 
-fn name_of(code: ErrorCode) -> &'static str {
-    match code {
-        ErrorCode::NotFound => "notFound",
-        ErrorCode::AlreadyExists => "alreadyExists",
-        ErrorCode::NotADirectory => "notADirectory",
-        ErrorCode::PermissionDenied => "permissionDenied",
-        ErrorCode::InvalidInput => "invalidInput",
-        ErrorCode::Unsupported => "unsupported",
-        ErrorCode::Cancelled => "cancelled",
-        ErrorCode::Timeout => "timeout",
-        ErrorCode::IoError => "ioError",
-        ErrorCode::NoSpace => "noSpace",
-        ErrorCode::Busy => "busy",
-        ErrorCode::Changed => "changed",
-        ErrorCode::PluginError => "pluginError",
+/// The details of an error that is no matter any more, so that it is known also after a function of the author handed it on.
+const OVERTAKEN: &str = "\"overtaken\"";
+
+pub(crate) fn overtaken(message: &str) -> PluginError {
+    PluginError {
+        details: Some(OVERTAKEN.to_owned()),
+        ..crate::failure(ErrorCode::Cancelled, message)
     }
+}
+
+/// The codes of errors by their names in JSON.
+const CODES: [(ErrorCode, &str); 13] = [
+    (ErrorCode::NotFound, "notFound"),
+    (ErrorCode::AlreadyExists, "alreadyExists"),
+    (ErrorCode::NotADirectory, "notADirectory"),
+    (ErrorCode::PermissionDenied, "permissionDenied"),
+    (ErrorCode::InvalidInput, "invalidInput"),
+    (ErrorCode::Unsupported, "unsupported"),
+    (ErrorCode::Cancelled, "cancelled"),
+    (ErrorCode::Timeout, "timeout"),
+    (ErrorCode::IoError, "ioError"),
+    (ErrorCode::NoSpace, "noSpace"),
+    (ErrorCode::Busy, "busy"),
+    (ErrorCode::Changed, "changed"),
+    (ErrorCode::PluginError, "pluginError"),
+];
+
+pub(crate) fn name_of(code: ErrorCode) -> &'static str {
+    let named = CODES.iter().find(|(known, _)| *known == code);
+    named.map_or("pluginError", |(_, name)| name)
+}
+
+/// `PluginError` of the contracts, as fdash tells it in a message.
+pub(crate) fn told(problem: &Value) -> PluginError {
+    let text = |name: &str| problem.get(name).and_then(Value::as_str);
+    let code = CODES.iter().find(|(_, name)| Some(*name) == text("code"));
+    let code = code.map_or(ErrorCode::IoError, |(code, _)| *code);
+    crate::failure(code, text("message").unwrap_or_default())
 }

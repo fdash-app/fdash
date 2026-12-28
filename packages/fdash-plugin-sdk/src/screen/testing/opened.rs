@@ -6,6 +6,7 @@ use super::in_table::InTable;
 use super::options::Options;
 use super::session::TestSession;
 use super::shown::{Shown, list};
+use super::viewer_list::ViewerList;
 use crate::screen::definition::Screen;
 use crate::screen::drawing::text;
 use crate::screen::error::{Error, Result};
@@ -22,6 +23,7 @@ pub struct Opened<S: Screen> {
     known: usize,
     settings_heard: u64,
     tasks: usize,
+    list: Option<ViewerList>,
 }
 
 /// Opens a screen without fdash. A test in which it cannot be opened, or whose first view fails, ends with the reason.
@@ -48,6 +50,13 @@ pub fn open_screen<S: Screen>(options: Options) -> Opened<S> {
     if !options.remembered.is_empty() {
         opening.insert("remembered".to_owned(), options.remembered.clone().into());
     }
+    let list = options.file.as_ref();
+    let mut list = list.map(|file| ViewerList::new(file, options.list.clone()));
+    if let Some(list) = &mut list {
+        for (name, told) in list.opening(&host.0.borrow().files) {
+            opening.insert(name.to_owned(), told);
+        }
+    }
     let mut shown = Shown::default();
     shown.room = options.room;
     let mut screen = Opened {
@@ -58,6 +67,7 @@ pub fn open_screen<S: Screen>(options: Options) -> Opened<S> {
         known: 0,
         settings_heard: 0,
         tasks: 0,
+        list,
     };
     screen.pass(30);
     screen
@@ -84,7 +94,13 @@ impl<S: Screen> Opened<S> {
                 self.shown.take(update);
             }
             let calls = updates.iter().flat_map(|update| list(update, "calls"));
-            let mut next: Vec<_> = calls.map(|call| self.answer(call)).collect();
+            let mut next = vec![];
+            for call in calls {
+                next.push(self.answer(call));
+                let files = &self.session.host.0.borrow().files;
+                let told = self.list.as_mut().and_then(|list| list.after(call, files));
+                next.extend(told);
+            }
             let settings = self.session.host.0.borrow().settings_version;
             if std::mem::replace(&mut self.settings_heard, settings) != settings {
                 next.push(json!({ "type": "settings" }));
@@ -170,6 +186,11 @@ impl<S: Screen> Opened<S> {
     }
 
     #[cfg(test)]
+    pub(crate) fn host(&self) -> &TestHost {
+        &self.session.host
+    }
+
+    #[cfg(test)]
     pub(crate) fn updates(&self) -> Vec<Value> {
         self.session.host.0.borrow().updates.clone()
     }
@@ -213,6 +234,17 @@ impl<S: Screen> Opened<S> {
     #[track_caller]
     pub fn shortcut(&mut self, name: &str) {
         self.say(self.shown.shortcut(name));
+    }
+
+    /// The user keeps the keys of a shortcut down, and the keyboard says them so many times more, which counts only with `.repeats()`.
+    #[track_caller]
+    pub fn hold_shortcut(&mut self, name: &str, more: usize) {
+        self.shortcut(name);
+        for _ in 0..more {
+            if let Some(again) = self.shown.held_shortcut(name) {
+                self.say(again);
+            }
+        }
     }
 
     /// Chooses a card by its key.
@@ -282,6 +314,19 @@ impl<S: Screen> Opened<S> {
     #[track_caller]
     pub fn remove_file(&mut self, path: &FilePath) {
         self.write(path, None);
+    }
+
+    /// The user sees other files in the list, or in another order: the screen of a viewer that asked for them hears of it.
+    #[track_caller]
+    pub fn change_list(&mut self, files: impl IntoIterator<Item = FilePath>) {
+        let Some(list) = &mut self.list else {
+            panic!("Only a screen that was opened with a file has a list");
+        };
+        let files = files.into_iter().collect();
+        let told = list.change(files, &self.session.host.0.borrow().files);
+        if let Some(told) = told {
+            self.say(told);
+        }
     }
 
     #[track_caller]

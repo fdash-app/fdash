@@ -65,7 +65,15 @@ impl<S: Screen> TestSession<S> {
             self.messages += 1;
             let is_of_user = !matches!(
                 text(&message, "type"),
-                "rows" | "answer" | "job" | "files" | "plan" | "settings" | "locale" | "repeat"
+                "rows"
+                    | "answer"
+                    | "job"
+                    | "files"
+                    | "plan"
+                    | "settings"
+                    | "locale"
+                    | "around"
+                    | "repeat"
             );
             if let Some(says) = message.as_object_mut() {
                 says.insert("n".to_owned(), self.messages.into());

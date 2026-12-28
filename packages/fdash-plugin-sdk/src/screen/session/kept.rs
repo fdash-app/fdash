@@ -24,6 +24,19 @@ pub(crate) struct Kept {
     unfit: Option<String>,
     /// Why fdash did not take it. It stands until fdash took it, or it would blink with each change.
     refusal: Option<String>,
+    /// What the author got, and how it begins.
+    given: Option<(Beginnings, Begins)>,
+    /// It begins just now.
+    pub is_new: bool,
+}
+
+/// The states of a beginning and what fdash would have of it.
+type Begins = fn() -> Result<(Beginnings, Value)>;
+
+fn beginning<T: Default + Serialize>() -> Result<(Beginnings, Value)> {
+    let value = T::default();
+    let states = Beginnings::new(|| serde_json::to_value(&value))?;
+    Ok((states, serde_json::to_value(&value)?))
 }
 
 #[derive(Clone, Copy)]
@@ -50,6 +63,8 @@ impl Kept {
             work: None,
             unfit: None,
             refusal: None,
+            given: None,
+            is_new: false,
         }
     }
 
@@ -94,6 +109,44 @@ impl Kept {
         }
         self.told = all;
         Ok(value)
+    }
+
+    /// The author got this, whose states begin anew with [`begin_anew`](Self::begin_anew).
+    pub fn gives<T: Default + Serialize>(&mut self, value: &T) -> Result {
+        let states = Beginnings::new(|| serde_json::to_value(value))?;
+        self.given = Some((states, beginning::<T>));
+        Ok(())
+    }
+
+    /// The first place in what the author got that does not begin anew, as it holds something else than a state.
+    pub fn plain(&self) -> Option<String> {
+        self.given.as_ref().and_then(|(states, _)| states.plain())
+    }
+
+    /// What was kept belonged to something else: the states that the author got are as in the beginning again.
+    pub fn begin_anew(&mut self) -> Result {
+        let Some((states, begins)) = &self.given else {
+            return Ok(());
+        };
+        let (beginning, told) = begins()?;
+        states.begin_as(&beginning);
+        self.told = in_script(told);
+        self.before = Value::Null;
+        self.refused = None;
+        self.unfit = None;
+        self.refusal = None;
+        self.is_new = true;
+        Ok(())
+    }
+
+    /// `now`: what the screen would save right after it began anew. Whether that is the beginning; otherwise it is about something else and
+    /// not told.
+    pub fn is_beginning(&mut self, now: Value) -> bool {
+        self.is_new = false;
+        let now = in_script(now);
+        let is_beginning = now == self.told;
+        self.told = now;
+        is_beginning
     }
 
     /// What to tell fdash now; nothing when it has all, or does not take it (`problem`).

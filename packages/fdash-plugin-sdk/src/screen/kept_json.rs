@@ -12,7 +12,13 @@ use super::wire::object;
 /// Where a state stood in the beginning. No field and no variant of an author has such a name.
 const MARK: &str = "\0state";
 
-type States = Vec<Rc<dyn Any>>;
+/// A state whatever its type.
+pub(crate) trait AnyState: Any {
+    /// Takes the value of a state of the same type, and nothing kept is behind it any more.
+    fn begin_as(&self, beginning: &dyn AnyState);
+}
+
+type States = Vec<Rc<dyn AnyState>>;
 
 /// What the states write and read now. Only the author knows their type and where they are, so the way there is through serde.
 enum Now {
@@ -39,19 +45,19 @@ pub(crate) enum Written {
     Mark(Map<String, Value>),
 }
 
-pub(crate) fn written_as<T: 'static>(state: &Rc<T>) -> Written {
+pub(crate) fn written_as<T: AnyState>(state: &Rc<T>) -> Written {
     NOW.with_borrow_mut(|now| match now {
         Now::Usual | Now::Reading { .. } => Written::Value,
         Now::Keeping => Written::Kept,
         Now::Marking(states) => {
-            states.push(Rc::clone(state) as Rc<dyn Any>);
+            states.push(Rc::clone(state) as Rc<dyn AnyState>);
             Written::Mark(object(vec![(MARK, (states.len() - 1).into())]))
         }
     })
 }
 
 /// The state that stood in the beginning where one is read now.
-pub(crate) fn beginning_here() -> Option<Rc<dyn Any>> {
+pub(crate) fn beginning_here() -> Option<Rc<dyn AnyState>> {
     NOW.with_borrow_mut(|now| match now {
         Now::Reading { states, here } => states.get(here.take()?).cloned(),
         _ => None,
@@ -83,6 +89,29 @@ pub(crate) fn keeping<T>(write: impl FnOnce() -> T) -> T {
     written
 }
 
+/// Which state stands in a place with these marks.
+fn place_of(marks: &Value) -> Option<usize> {
+    let fields = marks.as_object().filter(|fields| fields.len() == 1)?;
+    usize::try_from(fields.get(MARK)?.as_u64()?).ok()
+}
+
+/// `states`: how many there are.
+fn plain(marks: &Value, states: usize) -> Option<String> {
+    if place_of(marks).is_some_and(|place| place < states) {
+        return None;
+    }
+    let Some(fields) = marks.as_object().filter(|fields| !fields.is_empty()) else {
+        return Some(String::new());
+    };
+    fields.iter().find_map(|(name, marks)| {
+        let inside = plain(marks, states)?;
+        Some(match inside.as_str() {
+            "" => name.clone(),
+            inside => format!("{name}.{inside}"),
+        })
+    })
+}
+
 /// The states of a beginning, and where they are.
 pub(crate) struct Beginnings {
     states: States,
@@ -101,6 +130,29 @@ impl Beginnings {
         };
         let marks = marks?;
         Ok(Self { states, marks })
+    }
+
+    /// The place of the first thing in it that is no state, such as `look.size`.
+    pub fn plain(&self) -> Option<String> {
+        plain(&self.marks, self.states.len())
+    }
+
+    /// Each state takes the value of the one that stands in the same place in `other`.
+    pub fn begin_as(&self, other: &Self) {
+        self.pair(&self.marks, other, &other.marks);
+    }
+
+    fn pair(&self, marks: &Value, other: &Self, others: &Value) {
+        let state = |of: &Self, marks: &Value| of.states.get(place_of(marks)?).cloned();
+        if let (Some(state), Some(beginning)) = (state(self, marks), state(other, others)) {
+            state.begin_as(&*beginning);
+            return;
+        }
+        for (name, marks) in marks.as_object().into_iter().flatten() {
+            if let Some(others) = others.get(name) {
+                self.pair(marks, other, others);
+            }
+        }
     }
 
     /// Reads `value`; the states in it know their beginnings then. `kept`: the fields that fdash has, or nothing when all of it is what

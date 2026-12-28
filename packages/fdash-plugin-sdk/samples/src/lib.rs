@@ -1,6 +1,7 @@
-//! The samples as a plugin: one component with all their screens.
+//! The samples as a plugin: one component with all their screens, which any plugin id can have.
 mod contacts;
 mod duplicates;
+mod facts;
 mod file_end;
 mod greeting;
 mod hard_cases;
@@ -23,20 +24,22 @@ impl Plugin for Samples {
 
 impl Screens for Samples {
     async fn run(call: CallInfo, request: ScreenRequest) -> Result<(), PluginError> {
-        match request.screen_id.as_str() {
-            "sample-screens.contacts" => run::<contacts::Contacts>(call, request).await,
-            "sample-screens.duplicates" => run::<duplicates::Duplicates>(call, request).await,
-            "sample-screens.file-end" => run::<file_end::FileEnd>(call, request).await,
-            "sample-screens.greeting" => run::<greeting::Greeting>(call, request).await,
-            "sample-screens.hard-cases" => run::<hard_cases::HardCases>(call, request).await,
-            "sample-screens.importer" => run::<importer::Importer>(call, request).await,
-            "sample-screens.rename" => run::<rename::Rename>(call, request).await,
-            "sample-screens.shelf" => run::<shelf::Shelf>(call, request).await,
-            "sample-screens.shortcuts" => run::<shortcuts::Pages>(call, request).await,
-            "sample-screens.tags" => run::<tags::Tags>(call, request).await,
-            other => Err(failure(
+        let name = request.screen_id.split_once('.').map(|(_, name)| name);
+        match name.unwrap_or_default() {
+            "contacts" => run::<contacts::Contacts>(call, request).await,
+            "duplicates" => run::<duplicates::Duplicates>(call, request).await,
+            "facts" => run::<facts::Facts>(call, request).await,
+            "file-end" => run::<file_end::FileEnd>(call, request).await,
+            "greeting" => run::<greeting::Greeting>(call, request).await,
+            "hard-cases" => run::<hard_cases::HardCases>(call, request).await,
+            "importer" => run::<importer::Importer>(call, request).await,
+            "rename" => run::<rename::Rename>(call, request).await,
+            "shelf" => run::<shelf::Shelf>(call, request).await,
+            "shortcuts" => run::<shortcuts::Pages>(call, request).await,
+            "tags" => run::<tags::Tags>(call, request).await,
+            _ => Err(failure(
                 ErrorCode::Unsupported,
-                format!("Unknown screen '{other}'"),
+                format!("Unknown screen '{}'", request.screen_id),
             )),
         }
     }

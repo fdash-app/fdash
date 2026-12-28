@@ -1,5 +1,6 @@
 //! One opened screen: runs the author's code, draws its view after everything that happened and tells what changed.
 mod ages;
+mod around;
 mod calls;
 mod jobs;
 mod kept;
@@ -15,6 +16,7 @@ mod shared;
 mod size;
 mod timers;
 mod told;
+mod viewed;
 mod watch;
 
 use std::rc::Rc;
@@ -35,6 +37,7 @@ pub(crate) use remembered::{REMEMBERED, SAVED, remember, save};
 pub(crate) use runs::{Place, Runs};
 pub(crate) use shared::{Aside, Shared, SharedCell, call, drawn_after};
 pub(crate) use timers::Due;
+pub(crate) use viewed::{ViewedCell, around, show, viewer_of};
 
 use self::ages::Ages;
 use self::session_work::AtWork;
@@ -182,6 +185,14 @@ impl Session {
                 (Aside::Focus, Err(error)) => {
                     self.log(LogLevel::Warn, "No focus at the beginning", &error);
                 }
+                (Aside::Told(what), Err(error)) => {
+                    self.log(
+                        LogLevel::Warn,
+                        &format!("fdash did not take '{what}'"),
+                        &error,
+                    );
+                }
+                (Aside::Told(_), Ok(_)) => {}
                 (Aside::Follow(id), answer) => {
                     let is_known = self.cx.shared.borrow().jobs.is_known(&id);
                     match answer.ok().as_ref().and_then(Job::told) {
@@ -199,6 +210,11 @@ impl Session {
     }
 
     fn opened(&mut self, opened: Result<Box<dyn AnyScreen>>) {
+        let opened = opened.and_then(|state| {
+            let shared = self.cx.shared.borrow();
+            shared.viewer.check(&shared.saved)?;
+            Ok(state)
+        });
         match opened {
             Ok(state) => {
                 self.cx.begin(state);

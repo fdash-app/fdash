@@ -162,6 +162,41 @@ describe("the sample screens in Rust", { timeout: 60_000 }, () => {
     await screen.ended;
   });
 
+  it("shows the file of a viewer without a question, and steps to the next one", async () => {
+    const files = fakeHost({ "a.txt": Buffer.from("one"), "b.txt": Buffer.from("second") });
+    const looked: string[] = [];
+    const { stat } = files.host.files;
+    Object.assign(files.host.files, {
+      stat: (call: number, of: pluginRuntime.VfsPath) => {
+        looked.push(of.segments.at(-1)?.val ?? "");
+        return stat(call, of);
+      },
+      changes: () => new Promise(() => undefined),
+    });
+    const neighbour = (name: string) => ({
+      path: { rootId: "media", segments: [name] },
+      displayName: name,
+    });
+    const around = { before: [], after: [neighbour("b.txt")], index: 0, count: 2 };
+    const file = { path: neighbour("a.txt").path, size: 3, modifiedAt: 0 };
+    const screen = open("facts", { opening: { locale: "en", file, around } }, files);
+    const shown = (text: string) =>
+      screen.until(() =>
+        [...screen.elements.values()].find((one) => one.type === "text" && one.text === text),
+      );
+    await shown("It begins with: one");
+    await shown("File 1 of 2");
+    expect(looked).toEqual([]);
+    screen.say({ type: "press", id: screen.find("Next").id } as never);
+    await shown("It begins with: second");
+    await shown("File 2 of 2");
+    await shown("b.txt, 6 bytes");
+    expect(looked).toEqual(["b.txt"]);
+    expect(screen.find("Next")).toMatchObject({ disabled: true, repeats: true });
+    screen.close();
+    await screen.ended;
+  });
+
   it("refuses a screen it does not have", async () => {
     await expect(open("other", { opening: { locale: "en" } }).ended).rejects.toMatchObject({
       message: "Unknown screen 'sample-screens.other'",

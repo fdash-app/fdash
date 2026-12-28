@@ -1,4 +1,6 @@
 //! The files a screen is opened with, and their paths as JSON.
+use base64::Engine as _;
+use base64::engine::general_purpose::STANDARD as BASE64;
 use serde::de::Error as _;
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use serde_json::{Value, json};
@@ -61,6 +63,17 @@ impl File {
 }
 
 impl FilePath {
+    /// As the core writes it.
+    pub(crate) fn told(path: &Value) -> Option<Self> {
+        from_core(path).map(Self)
+    }
+
+    /// Of a root its id.
+    pub(crate) fn name(&self) -> PathSegment {
+        let name = self.0.segments.last().cloned();
+        name.unwrap_or_else(|| PathSegment::Text(self.0.root_id.clone()))
+    }
+
     /// Says which file it means, as [`File::key`] does.
     pub fn key(&self) -> String {
         let VfsPath {
@@ -96,6 +109,22 @@ impl FilePath {
         }
         core_path(root_id, mount, segments)
     }
+}
+
+/// A name for display: Unicode as it is, bytes that are not valid UTF-8 as `\xNN`. Never parse it back.
+pub(crate) fn display(name: &PathSegment) -> String {
+    let bytes = match name {
+        PathSegment::Text(name) => return name.clone(),
+        PathSegment::Bytes(bytes) => BASE64.decode(bytes).unwrap_or_default(),
+    };
+    let mut text = String::new();
+    for chunk in bytes.utf8_chunks() {
+        text.push_str(chunk.valid());
+        for byte in chunk.invalid() {
+            text.push_str(&format!("\\x{byte:02X}"));
+        }
+    }
+    text
 }
 
 fn core_path(root: &str, mount: Value, segments: &[PathSegment]) -> Value {

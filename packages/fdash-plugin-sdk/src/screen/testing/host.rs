@@ -27,6 +27,10 @@ pub(crate) struct Memory {
     pub files: TestFiles,
     /// Not 0: how long an answer takes varies, the same way in every run.
     pub random: u32,
+    /// Nobody hears how a file is until this is over.
+    pub is_slow: bool,
+    /// How often somebody asked how a file is.
+    pub looks: u32,
 }
 
 impl Memory {
@@ -122,9 +126,19 @@ impl TestHost {
         })
     }
 
-    pub fn stat(&self, path: VfsPath) -> LocalFuture<Result<Entry>> {
-        let answer = self.later(move |memory| memory.files.stat(&path));
-        Box::pin(async { Ok(answer.await??) })
+    pub fn stat(&self, path: VfsPath) -> LocalFuture<Result<Entry, PluginError>> {
+        let host = self.clone();
+        self.0.borrow_mut().looks += 1;
+        Box::pin(async move {
+            host.turns().await;
+            let is_slow = || host.0.borrow().is_slow;
+            poll_fn(|_| match is_slow() {
+                true => Poll::Pending,
+                false => Poll::Ready(()),
+            })
+            .await;
+            host.0.borrow().files.stat(&path)
+        })
     }
 
     pub fn read_file(
@@ -272,7 +286,7 @@ impl Host {
         }
     }
 
-    pub fn stat(&self, path: VfsPath) -> LocalFuture<Result<Entry>> {
+    pub fn stat(&self, path: VfsPath) -> LocalFuture<Result<Entry, PluginError>> {
         match self {
             Self::Fdash(host) => host.stat(path),
             Self::Tried(host) => host.stat(path),

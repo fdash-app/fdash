@@ -28,6 +28,8 @@ A plugin that is built already works as before. The breaking changes are for tho
 - `fn saved_state` answers what the tab keeps for the next time the screen opens, `None` for nothing; `cx.saved_state()` reads it. If a screen reads it but has no `fn saved_state`, the log says so when the screen opens for the first time, and what was saved stays.
 - Shortcuts of screens, viewers and pages, named in the manifest: `.shortcut(name)` at a button or a checkbox, and `fn shortcuts` for keys that belong to no element. The user can change the keys in the settings. Two shortcuts of one screen, viewer or page with the same first key are refused.
 - `cx.open_file(&path)` in a screen opens a file to read, and `on_change` of it hears that the file grew, was replaced, vanished or came back.
+- `cx.viewer()` in a screen that the manifest names for a viewer (`contributes.viewers[].screen`): its file, the files around it in the list of the user, and `show`, which goes to another one. The States of `cx.saved_state()` begin anew with each file, so such a screen may save nothing else than States; otherwise it does not open and the error names the field.
+- `.repeats()` at a button or a shortcut lets a held key press it again and again. Such a button has no `confirm` and no `danger`.
 - `cx.save_settings(...)` in a screen saves settings of its plugin, for the device it is open on. Secrets stay the user's.
 - `open_text(&file)` gives the text of an opened file, whatever its encoding is: `text.lines()`, `lines.next().await?`. fdash decodes it, as the text viewer does.
 - The feature `testing`: `open_screen` opens a screen in a test, without fdash.

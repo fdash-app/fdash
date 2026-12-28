@@ -21,6 +21,8 @@ pub(crate) struct Open {
     pub name: PathSegment,
     pub now: RefCell<FileState>,
     pub is_closed: Cell<bool>,
+    /// A viewer went on to another file, so nobody has to hear why its reads ended.
+    pub is_overtaken: Cell<bool>,
     listeners: RefCell<Vec<OnChange>>,
 }
 
@@ -53,22 +55,33 @@ impl FileState {
 }
 
 impl Open {
-    pub fn new(shared: &SharedCell, path: &FilePath, entry: &Entry) -> Rc<Self> {
+    pub fn new(files: &mut OpenFiles, path: &FilePath, entry: &Entry) -> Rc<Self> {
+        let state = FileState {
+            size: entry.size,
+            modified_at: entry.mtime_ms,
+            problem: None,
+        };
+        Self::known(files, path, entry.name.clone(), state)
+    }
+
+    /// Of which fdash told already how it is.
+    pub fn known(
+        files: &mut OpenFiles,
+        path: &FilePath,
+        name: PathSegment,
+        state: FileState,
+    ) -> Rc<Self> {
         let open = Rc::new(Self {
             path: path.clone(),
             key: path.key(),
-            name: entry.name.clone(),
-            now: RefCell::new(FileState {
-                size: entry.size,
-                modified_at: entry.mtime_ms,
-                problem: None,
-            }),
+            name,
+            now: RefCell::new(state),
             is_closed: Cell::new(false),
+            is_overtaken: Cell::new(false),
             listeners: RefCell::default(),
         });
-        let all = &mut shared.borrow_mut().open_files.all;
-        all.retain(|one| one.strong_count() > 0);
-        all.push(Rc::downgrade(&open));
+        files.all.retain(|one| one.strong_count() > 0);
+        files.all.push(Rc::downgrade(&open));
         open
     }
 }
@@ -205,12 +218,21 @@ pub(super) fn end_files(shared: &SharedCell) {
         let mut shared = shared.borrow_mut();
         let begun = std::mem::take(&mut shared.begun);
         let files = std::mem::take(&mut shared.open_files);
+        shared.viewer.end();
         (files, begun, std::mem::take(&mut shared.news))
     };
     for open in files.open {
         open.is_closed.set(true);
         drop(open.listeners.take());
     }
+}
+
+/// Closes a file, as the viewer went on to another.
+pub(super) fn overtake(shared: &SharedCell, open: &Rc<Open>) {
+    // One that the author closed says so.
+    open.is_overtaken.set(!open.is_closed.get());
+    open.is_closed.set(true);
+    stop_listening(shared, open);
 }
 
 /// Asks anew once everything of this moment is opened and closed.

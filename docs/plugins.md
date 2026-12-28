@@ -1611,7 +1611,8 @@ expect(test.kv.get("name")).toBe("Grace");
 ### In Rust
 
 The crate `packages/fdash-plugin-sdk` has the same elements, calls and limits, and a test harness of its own. Its README has an example and a table of what is
-written differently, and `samples/` beside it has the samples of the TypeScript SDK.
+written differently, and `samples/` beside it has the samples of the TypeScript SDK. The [screen of a viewer](#the-screen-of-a-viewer) takes its file from
+`cx.viewer()?`, which has `file()`, `around()` and `show(&to).await`; [`repeats`](#held-keys) is `.repeats()` at a button and at a shortcut.
 
 ### Looking at a screen
 

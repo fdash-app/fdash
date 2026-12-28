@@ -37,6 +37,13 @@ impl<S: 'static> Button<S> {
         self.0.set(name, value);
     }
 
+    /// While its shortcut is held it is pressed again and again, each time once the time before is done. Not for a button that asks
+    /// or whose work cannot be taken back.
+    pub fn repeats(self) -> HeldButton<S> {
+        self.0.set("repeats", true);
+        HeldButton(self)
+    }
+
     pub fn in_bar(self, place: InBar) -> Self {
         self.0.set("inBar", place);
         self
@@ -47,6 +54,34 @@ impl<S: 'static> Button<S> {
     pub fn shortcut(self, name: &str) -> Self {
         self.0.set("shortcut", name);
         self
+    }
+}
+
+/// A [`Button`] that a held key presses again and again. It has no `confirm` and no `danger`.
+pub struct HeldButton<S>(Button<S>);
+
+impl<S: 'static> HeldButton<S> {
+    /// As [`Button::shortcut`].
+    pub fn shortcut(self, name: &str) -> Self {
+        Self(self.0.shortcut(name))
+    }
+
+    pub fn in_bar(self, place: InBar) -> Self {
+        Self(self.0.in_bar(place))
+    }
+
+    /// As [`Button::primary`].
+    pub fn primary(self) -> Self {
+        Self(self.0.primary())
+    }
+
+    pub fn disabled(self, is_disabled: bool) -> Self {
+        Self(self.0.disabled(is_disabled))
+    }
+
+    /// As [`Button::name`].
+    pub fn name(self, name: impl Into<String>) -> Self {
+        Self(self.0.name(name))
     }
 }
 

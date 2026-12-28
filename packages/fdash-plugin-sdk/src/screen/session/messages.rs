@@ -4,7 +4,7 @@ use std::rc::Rc;
 
 use serde_json::Value;
 
-use super::{Due, Job, PlanState, Session};
+use super::{Due, Job, PlanState, Session, viewed};
 use crate::screen::drawing::{Drawing, is_input, place_of, text, typed_in};
 use crate::screen::file::File;
 use crate::screen::work::AnyWork;
@@ -14,7 +14,11 @@ impl Session {
         let shared = Rc::clone(&self.cx.shared);
         let listeners = Rc::clone(&self.cx.listeners);
         match text(message, "type") {
-            "repeat" => self.is_asked = true,
+            "repeat" => {
+                self.is_asked = true;
+                viewed::ask_again(&mut shared.borrow_mut());
+            }
+            "around" => shared.borrow().viewer.heard(message),
             "answer" => {
                 let mut shared = shared.borrow_mut();
                 shared.calls.answered(message);
@@ -87,9 +91,14 @@ impl Session {
             return;
         };
         let told = self.told.drawing.clone();
+        // The keyboard says a held key again. It counts only for what is there and does nothing else yet, and nobody has to hear of it.
+        let is_held = message.get("held").is_some();
+        if is_held && self.is_at_work(message) {
+            return;
+        }
         let is_repeated = self.ages.is_repeated(message);
         if self.ages.is_another(message, told.as_deref(), &drawing) {
-            if !is_input(kind) || is_repeated {
+            if !is_input(kind) || is_repeated || is_held {
                 return;
             }
             let place = place_of(message, &drawing);
@@ -123,7 +132,7 @@ impl Session {
         let Some(listener) = drawing.listener_of(message) else {
             // The user interface sends nothing for what it shows as disabled, so the user saw it otherwise.
             let was_there = told.is_some_and(|told| told.listener_of(message).is_some());
-            if is_input(kind) && was_there && !is_repeated {
+            if is_input(kind) && was_there && !is_repeated && !is_held {
                 let mut known = self.known.borrow_mut();
                 known.runs.refuse(place, typed_in(message));
             }

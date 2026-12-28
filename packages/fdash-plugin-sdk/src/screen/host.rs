@@ -66,9 +66,9 @@ impl Fdash {
         })
     }
 
-    pub fn stat(&self, path: VfsPath) -> LocalFuture<Result<Entry>> {
+    pub fn stat(&self, path: VfsPath) -> LocalFuture<Result<Entry, PluginError>> {
         let call = self.0;
-        Box::pin(async move { Ok(files::stat(call, path).await?) })
+        Box::pin(async move { files::stat(call, path).await })
     }
 
     pub fn read_file(

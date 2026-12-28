@@ -19,6 +19,7 @@ mod options;
 mod session;
 mod shown;
 mod texts;
+mod viewer_list;
 
 pub use in_table::InTable;
 pub use opened::{Opened, open_screen};

@@ -138,10 +138,7 @@ impl Shown {
     /// What the keys of a shortcut do now: what an element with its name does, else what the screen does itself.
     #[track_caller]
     pub fn shortcut(&self, name: &str) -> Value {
-        let all = self.all();
-        let dialog = all.iter().rfind(|one| text(one, "type") == "dialog");
-        let in_front = dialog.map(|dialog| self.below(text(dialog, "id")));
-        let in_front = in_front.unwrap_or_else(|| all.clone());
+        let (has_dialog, in_front) = self.for_keys();
         let own = in_front.iter().find(|one| text(one, "shortcut") == name);
         if let Some(element) = own {
             let is_off = is_on(element, "disabled") || is_on(element, "busy");
@@ -154,13 +151,37 @@ impl Shown {
                 _ => json!({ "type": "press", "id": id }),
             };
         }
-        let own: Vec<_> = self.own_shortcuts().filter(|_| dialog.is_none()).collect();
+        let own: Vec<_> = self.own_shortcuts().filter(|_| !has_dialog).collect();
         if own.contains(&name) {
             return json!({ "type": "shortcut", "id": ROOT, "name": name });
         }
         let there = in_front.iter().map(|one| text(one, "shortcut"));
         let there = listed(there.filter(|name| !name.is_empty()).chain(own));
         panic!("The screen has no shortcut '{name}', but {there}")
+    }
+
+    /// What the same keys do when they are held and said again; mostly nothing.
+    pub fn held_shortcut(&self, name: &str) -> Option<Value> {
+        let (has_dialog, in_front) = self.for_keys();
+        let own = in_front.iter().find(|one| text(one, "shortcut") == name);
+        if let Some(element) = own {
+            let is_off = is_on(element, "disabled") || is_on(element, "busy");
+            let press = json!({ "type": "press", "id": element.get("id"), "held": true });
+            return (is_on(element, "repeats") && !is_off).then_some(press);
+        }
+        let mut repeats = list(self.elements.get(ROOT)?, "repeats");
+        let is_own = !has_dialog && repeats.any(|one| one == name);
+        is_own.then(|| json!({ "type": "shortcut", "id": ROOT, "name": name, "held": true }))
+    }
+
+    /// Whether a dialog is open, and what is not covered by it.
+    fn for_keys(&self) -> (bool, Vec<&Value>) {
+        let all = self.all();
+        let dialog = all.iter().rfind(|one| text(one, "type") == "dialog");
+        match dialog.map(|dialog| self.below(text(dialog, "id"))) {
+            Some(below) => (true, below),
+            None => (false, all),
+        }
     }
 
     fn own_shortcuts(&self) -> impl Iterator<Item = &str> {

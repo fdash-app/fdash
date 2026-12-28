@@ -3,14 +3,14 @@ use std::collections::BTreeMap;
 use std::task::Waker;
 
 use crate::bindings::host::fdash::plugin::files::FileChange;
-use crate::screen::file::FilePath;
+use crate::screen::file::{FilePath, display};
 use crate::types::{Entry, EntryKind, ErrorCode, PathSegment, PluginError, VfsPath};
 use crate::{TextEncoding, failure};
 
-#[derive(Default)]
 struct Written {
     /// Nothing while the file is not there.
     bytes: Option<Vec<u8>>,
+    path: FilePath,
     /// Each write is a millisecond later.
     at: i64,
 }
@@ -30,7 +30,12 @@ impl TestFiles {
     pub fn write(&mut self, path: &FilePath, bytes: Option<Vec<u8>>) {
         let known = self.files.get(&path.key());
         let at = known.map_or(0, |known| known.at + i64::from(bytes.is_some()));
-        self.files.insert(path.key(), Written { bytes, at });
+        let written = Written {
+            bytes,
+            path: path.clone(),
+            at,
+        };
+        self.files.insert(path.key(), written);
         self.wake();
     }
 
@@ -40,9 +45,26 @@ impl TestFiles {
         Some((bytes.len() as u64, written.at))
     }
 
+    /// All files of its folder by their names.
+    pub fn beside(&self, path: &FilePath) -> Vec<FilePath> {
+        let folder = |path: &FilePath| {
+            let mut folder = path.clone();
+            folder.0.segments.pop();
+            folder.key()
+        };
+        let there = self
+            .files
+            .values()
+            .filter(|written| written.bytes.is_some());
+        let own = folder(path);
+        let mut beside: Vec<_> = there.map(|written| written.path.clone()).collect();
+        beside.retain(|other| folder(other) == own);
+        beside.sort_by_key(|path| display(&path.name()));
+        beside
+    }
+
     pub fn stat(&self, path: &VfsPath) -> Result<Entry, PluginError> {
-        let name = path.segments.last().cloned();
-        let name = name.unwrap_or_else(|| PathSegment::Text(path.root_id.clone()));
+        let name = FilePath(path.clone()).name();
         let Some((size, at)) = self.seen(&FilePath(path.clone()).key()) else {
             let (PathSegment::Text(name) | PathSegment::Bytes(name)) = name;
             let message = format!("'{name}' does not exist");

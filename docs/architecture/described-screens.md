@@ -245,11 +245,15 @@ for each shared id the one that always belongs to it.
 - `drawing/` holds one description and compares two; `ui/` is what an author writes with, `table/` the rows in windows, their order and their messages.
 - An element's id is the line and column that wrote it with eight digits for the file, and a count for each time the same line wrote one into the same container
   (`l12c9f3a07b1c2#2`), or its key.
-- What waits for steps 7 and 8 of the [plan](../progress/viewers-as-plugins-plan.md): texts, and a screen as a viewer.
+- What waits for step 7 of the [plan](../progress/viewers-as-plugins-plan.md): texts.
 - `saved_state` and `remember` answer a value of the author, whose fields are what is kept (`session/kept.rs`), compared as JSON with numbers as JavaScript writes them. A `State` that was read from what was kept
   knows its beginning (`kept_json.rs` marks each place in the beginning where one stands, `placed.rs` says while serde reads which place it is in) and is written as the kept value while an element cannot show that one, by the same rule as in TypeScript.
 - `session/open_files.rs` hears of changed files as `open-files.ts` does. Its questions to the host go on beside the handlers (`Shared::begun`, polled in the order in which they
   began), and only `on_change` and `close` bring them into a plugin. The files of a test are in `testing/files.rs`.
+- The screen of a viewer: `session/viewed.rs` opens the files and steps, `session/around.rs` counts from the asked one, as `viewed-file.ts` does. The opening is
+  read only when the plugin asks for `cx.viewer()` (`OfViewer`), so other screens hold nothing of it. `cx.saved_state()` keeps hold of
+  the States it gave (`Kept::gives`), and a step puts them back to their beginnings by their places in the JSON (`Beginnings::begin_as`). What is no State is out of reach, so such a screen fails as it opens
+  (`Beginnings::plain`). Right after a step `AnyCx::after_step` looks whether the screen saves the beginning, before the plugin changes anything. The list of a test is in `testing/viewer_list.rs`.
 - Only thin shells know the type of a screen or a row (`erased.rs`, `work.rs`, `SpotOf`, `PartsOf`): what is behind them works with `dyn Any` and is in a plugin once, whatever
   its number of screens. What is added to `ui/` or `table/` keeps to that. Lists by name are `ByName`, one map for all of them; objects are made with `wire::object`; text of a value with
   `wire::json_text`, as `to_string` brings the writer of indented JSON along.
@@ -261,6 +265,8 @@ for each shared id the one that always belongs to it.
 | `opt-level = 3` before that              | 82,512    | 560,578    | 812,147              | 915,638 |
 | `opt-level = 3`                          | 82,512    | 403,194    | 571,503              | 585,609 |
 | `opt-level = "s"` for all but the plugin | 79,341    | 302,526    | 430,936              | 443,166 |
+
+A screen that listens to a file adds about 55 KB to "Greeting" (365,984), one that is a viewer about 105 KB (415,936).
 
 In Node on Windows, medians, before that at `opt-level = 3` and after it with `"s"`: the first compile of "Greeting" 187 and 81 ms, from the start of its process to its first
 content 12 ms both times. A table with 100,000 sorted rows: the first sort 87 and 64 ms, a move of the cursor 36 and 28 ms, an edited cell 35 and 27 ms, heap 40.5 and 23.6 MB, of which 18.9 MB

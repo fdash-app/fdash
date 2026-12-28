@@ -1,11 +1,12 @@
 //! A value that the user changes in an element, which the element is bound to.
+use std::any::Any;
 use std::cell::{Ref, RefCell};
 use std::fmt;
 use std::rc::Rc;
 
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
-use super::kept_json::{Written, beginning_here, written_as};
+use super::kept_json::{AnyState, Written, beginning_here, written_as};
 
 /// A value that an element changes by itself once it is bound to it: `ui.checkbox("Wrap").bind(&self.wrap)`.
 ///
@@ -26,6 +27,15 @@ struct Restored<T> {
     /// The one of the two that the state does not have now.
     other: Rc<Held<T>>,
     is_hidden: bool,
+}
+
+impl<T: 'static> AnyState for Held<T> {
+    fn begin_as(&self, beginning: &dyn AnyState) {
+        if let Some(beginning) = (beginning as &dyn Any).downcast_ref::<Self>() {
+            self.value.swap(&beginning.value);
+            self.kept.replace(None);
+        }
+    }
 }
 
 impl<T> State<T> {
@@ -99,7 +109,9 @@ impl<'de, T: Deserialize<'de> + 'static> Deserialize<'de> for State<T> {
         // First, before another state is read inside this one.
         let beginning = beginning_here();
         let state = Self::new(T::deserialize(from)?);
-        if let Some(other) = beginning.and_then(|beginning| beginning.downcast().ok()) {
+        if let Some(other) =
+            beginning.and_then(|beginning| (beginning as Rc<dyn Any>).downcast().ok())
+        {
             state.0.kept.replace(Some(Restored {
                 other,
                 is_hidden: false,

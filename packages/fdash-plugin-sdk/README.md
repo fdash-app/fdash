@@ -300,6 +300,51 @@ fdash_plugin_sdk::export!(Hello: screens);
 - In a plugin of screens add `[profile.release.package."*"]` with `opt-level = "s"` to its `Cargo.toml`: the SDK and all else beside your own code is made for
   size then. The file is about a quarter smaller, fdash compiles it faster the first time, and a table with 100,000 rows answers as fast.
 
+### The screen of a viewer
+
+A screen that the manifest names at a viewer gets its file from `cx.viewer()`. [The guide](../../docs/plugins.md#the-screen-of-a-viewer) says what fdash does
+for it, and `samples/src/facts.rs` is a whole one:
+
+```rust
+async fn open(cx: Cx<Self>) -> Result<Self> {
+    let viewer = cx.viewer()?;
+    let text = beginning(&viewer).await?;
+    Ok(Self { viewer, text, saved: cx.saved_state() })
+}
+
+fn view(&self, ui: &mut Area<Self>) {
+    let next = self.viewer.around().next;
+    let is_last = next.is_none();
+    ui.button("Next")
+        .on_press(move |this| this.go(next.clone()))
+        .repeats()
+        .shortcut("next")
+        .disabled(is_last);
+    ui.text(self.viewer.file().display_name());
+    ui.text(&self.text);
+}
+
+fn go(&mut self, to: Option<Neighbour>) -> Work<Self> {
+    let Some(to) = to else { return Self::nothing() };
+    let viewer = self.viewer.clone();
+    Self::work(async move |cx| {
+        viewer.show(&to).await?;
+        let text = beginning(&viewer).await?;
+        cx.update(|this| this.text = text);
+        Ok(())
+    })
+}
+```
+
+- **`viewer.file()` is always the file shown now.** One that is gone, also when the screen opens, has the reason as its `problem()`. A listener is of
+  one file, so call `on_change` again for what `show` answers.
+- **`viewer.show(&to)` comes first in the work,** before anything else that waits: then no press is lost while a file opens.
+- **What is saved belongs to one file.** So when `show` goes to another one, the States that `cx.saved_state()` gave in `open` are as in the
+  beginning again, without a line of yours. That works for States only: the first opening fails with the name of any other field, such as an `opened: u32`.
+  What `cx.remembered()` gave stays, as the look belongs to all files.
+- **`.repeats()`** lets a held key press the button again, and leaves out what comes while the last press is at work. At a shortcut without a button it is
+  `keys.on("next", ...).repeats()`. A button that asks with `confirm` or is a `danger` cannot have it: a held key would answer and delete.
+
 ### Which part is which
 
 A part is known by the file and the line that writes it, so a label may change and parts may come and go around it. Where the same line writes several into one
@@ -346,9 +391,13 @@ border to a `State` to keep it.
 | `remembered({ ... })` is one call, and so is `savedState`                     | `cx.remembered()` in `open` and `fn remember`                | The compiler needs the type for reading, and fdash the values after each change     |
 | A `Set` or a `NaN` in what is kept is an error                                | What serde writes is kept: a `NaN` as `null`                 | serde has one way of writing each type                                              |
 | `null` is kept for an emptied value                                           | `None` of an `Option`                                        | The type says what may be empty                                                     |
+| `viewerScreen(({ file, viewer }) => ...)`                                     | `cx.viewer()?` in `open` of any screen                       | One trait for all screens; without a file it is an error                            |
+| `file`, then what `viewer.show(to)` answered                                  | `viewer.file()` is the shown one, after a step too           | The view asks for it instead of keeping it                                          |
+| `repeats: true` at a button, `{ run, repeats: true }` at a shortcut           | `.repeats()` at both                                         | As with other options                                                               |
 | Timers and "this view is slow" by the clock                                   | Timers may be late while messages come; no such warning      | A component has no clock                                                            |
 | `openScreen` runs tasks with a harness                                        | A task gets a number and waits for `.job(...)`               | The harness for tasks is one for plugins in JavaScript                              |
 | `test.type(...)`, manifest of the harness                                     | `.enter(...)`, `Options::shortcuts`                          | `type` is a word of the language                                                    |
+| `test.shortcut(name, { held: 5 })`                                            | `.hold_shortcut(name, 5)`                                    | No optional arguments                                                               |
 
 The codes of errors are the same in both: `error.code()` answers `Some("notFound")` where `error.code` is `"notFound"`, and a `PluginError` has them as
 `ErrorCode::NotFound`. Only what the user interface refuses, such as `cancel_task`, has the codes of the core in both, such as `NOT_FOUND`.
@@ -375,6 +424,9 @@ The files that `cx.open_file` opens are invented: `Options::default().content(&p
 `.remove_file(&path)`, which a listener hears of. A file nobody gave does not exist. What the manifest lets the plugin read is not checked. It is simpler than
 fdash in other ways too: a change is told at once and not after about a second, also while nobody would see the screen; any number of files is read at
 once, where fdash lets eight and the others wait; there are no folders; and a file is of the time 0, then 1, 2 and so on after each change.
+
+The screen of a viewer is opened with `.file(&path)`, one of them. The list around it has all files of its folder by their names, or those of `.list([...])`;
+`.change_list([...])` is the user who sorts or filters it. `.hold_shortcut("next", 5)` keeps a key down, and the keyboard says it five times more.
 
 ## Building
 

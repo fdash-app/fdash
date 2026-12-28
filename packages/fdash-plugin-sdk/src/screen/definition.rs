@@ -61,9 +61,16 @@ pub trait Screen: Sized + 'static {
 
 pub(crate) type Run = Rc<dyn Fn(&mut dyn Any) -> AnyWork>;
 
+/// What the keys of a shortcut do.
+pub(crate) struct Keys {
+    pub name: String,
+    pub run: Run,
+    pub repeats: bool,
+}
+
 /// What keys do that belong to no element.
 pub struct Shortcuts<S> {
-    pub(crate) all: Vec<(String, Run)>,
+    pub(crate) all: Vec<Keys>,
     of: Of<S>,
 }
 
@@ -77,8 +84,27 @@ impl<S: 'static> Shortcuts<S> {
 
     /// `name` is that of the shortcut in the manifest. An element with the same one goes before it, and while a dialog is open only its
     /// elements have keys.
-    pub fn on<R: Handled<S>>(&mut self, name: &str, handler: impl Fn(&mut S) -> R + 'static) {
+    pub fn on<R: Handled<S>>(
+        &mut self,
+        name: &str,
+        handler: impl Fn(&mut S) -> R + 'static,
+    ) -> Shortcut<'_> {
         let run = move |state: &mut dyn Any| typed(state, |state| handler(state).into_work().0);
-        self.all.push((name.to_owned(), Rc::new(run)));
+        let keys = Keys {
+            name: name.to_owned(),
+            run: Rc::new(run),
+            repeats: false,
+        };
+        Shortcut(self.all.push_mut(keys))
+    }
+}
+
+/// A shortcut that belongs to no element.
+pub struct Shortcut<'a>(&'a mut Keys);
+
+impl Shortcut<'_> {
+    /// While the key is held it does this again and again, each time once the time before is done.
+    pub fn repeats(self) {
+        self.0.repeats = true;
     }
 }

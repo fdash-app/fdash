@@ -9,13 +9,14 @@ use serde_json::{Map, Value, json};
 
 use super::definition::Screen;
 use super::erased::{AnyCx, Of, typed};
-use super::error::Result;
+use super::error::{Error, Result};
 use super::file::{File, FilePath};
 use super::open_file::OpenScreenFile;
 use super::session::{
     Aside, Due, Job, Kept, PlanState, REMEMBERED, SAVED, Shared, SharedCell, Task, Work, call,
     cancel, drawn_after,
 };
+use super::viewer::Viewer;
 use super::wire::object;
 use super::work::Handled;
 use crate::log::LogLevel;
@@ -70,9 +71,16 @@ impl<S: Screen> Cx<S> {
     }
 
     /// What [`Screen::saved_state`] answered in this tab before the screen was opened again, each field that still fits, and the others
-    /// as they begin.
+    /// as they begin. It is read in `open`. In a viewer it may hold only [`State`](super::State)s, which begin anew with each file.
     pub fn saved_state<T: Default + Serialize + DeserializeOwned>(&self) -> T {
-        self.read(|shared| &mut shared.saved, SAVED)
+        let value = self.read(|shared| &mut shared.saved, SAVED);
+        if let Err(error) = self.0.shared.borrow_mut().saved.gives(&value) {
+            self.log(
+                LogLevel::Error,
+                &format!("The state cannot be saved: {error}"),
+            );
+        }
+        value
     }
 
     /// What [`Screen::remember`] answered whenever the user had this screen open, each field that still fits, and the others as they
@@ -180,6 +188,12 @@ impl<S: Screen> Cx<S> {
     /// Opens a file for reading, as it is now. It needs the capability `files.read` and `permissions.fs` in the manifest.
     pub async fn open_file(&self, path: &FilePath) -> Result<OpenScreenFile> {
         OpenScreenFile::at(&self.0.shared, path).await
+    }
+
+    /// The file of the screen of a viewer, and its way to others. It fails for a screen that is no viewer's.
+    pub fn viewer(&self) -> Result<Viewer> {
+        let why = "The screen of a viewer was opened without a file";
+        Viewer::of(&self.0.shared).ok_or_else(|| Error::new(why))
     }
 
     /// Opens a file in its viewer.

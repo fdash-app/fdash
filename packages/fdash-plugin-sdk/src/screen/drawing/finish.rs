@@ -5,13 +5,13 @@ use std::rc::Rc;
 use serde_json::Value;
 
 use super::{Drawing, ROOT, text};
-use crate::screen::definition::Run;
+use crate::screen::definition::Keys;
 use crate::screen::wire::object;
 use crate::screen::work::AnyWork;
 
 impl Drawing {
     /// The element that holds the screen, which ends a drawing. `shortcuts`: what keys do that belong to no element.
-    pub fn finish(&mut self, children: Vec<String>, shortcuts: Vec<(String, Run)>) {
+    pub fn finish(&mut self, children: Vec<String>, shortcuts: Vec<Keys>) {
         for (id, element) in std::mem::take(&mut self.again) {
             if self.element(&id) != Some(&element) {
                 self.fail(not_alike(&element));
@@ -19,21 +19,39 @@ impl Drawing {
         }
         let mut all = self.top();
         all.extend(children.into_iter().map(Value::from));
-        let names: Vec<Value> = shortcuts
-            .iter()
-            .map(|(name, _)| name.as_str().into())
-            .collect();
+        if let Some(label) = self.repeats_what_asks() {
+            self.fail(format!(
+                "The button '{label}' asks first or is dangerous, so a held key must not repeat it"
+            ));
+        }
+        let named = |keys: &Keys| Value::from(keys.name.as_str());
+        let names: Vec<Value> = shortcuts.iter().map(named).collect();
+        let repeats = shortcuts.iter().filter(|keys| keys.repeats).map(named);
+        let repeats: Vec<Value> = repeats.collect();
         let mut says = vec![("type", "screen".into()), ("children", all.into())];
         if !names.is_empty() {
             says.push(("shortcuts", names.into()));
         }
+        if !repeats.is_empty() {
+            says.push(("repeats", repeats.into()));
+        }
         self.add(ROOT, false, object(says));
         let shortcut = move |state: &mut dyn Any, message: &Value| {
             let name = text(message, "name");
-            let own = shortcuts.iter().find(|(known, _)| known == name);
-            own.map_or(AnyWork::Nothing, |(_, run)| run(state))
+            let own = shortcuts.iter().find(|keys| keys.name == name);
+            own.map_or(AnyWork::Nothing, |keys| (keys.run)(state))
         };
         self.listen(ROOT, "shortcut", Rc::new(shortcut));
+    }
+
+    /// The label of a button that must not be pressed by a held key.
+    fn repeats_what_asks(&self) -> Option<String> {
+        let mut all = self.elements().map(|(_, element)| element);
+        let button = all.find(|element| {
+            let asks = element.get("confirm").is_some() || text(element, "style") == "danger";
+            asks && element.get("repeats").is_some()
+        });
+        button.map(|button| text(button, "label").to_owned())
     }
 
     /// The same drawing with something above it, for when a newer one could not be made.

@@ -12,7 +12,8 @@ use super::jobs::Jobs;
 use super::kept::{Changed, Kept};
 use super::open_files::OpenFiles;
 use super::timers::{Due, Timers};
-use crate::screen::error::{Error, Result};
+use super::viewed::OfViewer;
+use crate::screen::error::Result;
 use crate::screen::file::File;
 use crate::screen::host::Host;
 use crate::screen::work::{LocalFuture, Once};
@@ -25,6 +26,8 @@ pub(crate) enum Aside {
     Focus,
     /// A task of an earlier opening, by its job.
     Follow(String),
+    /// What fdash has to know, by the name of the call.
+    Told(&'static str),
 }
 
 pub(crate) struct Shared {
@@ -37,6 +40,9 @@ pub(crate) struct Shared {
     pub timers: Timers,
     pub files: Option<Vec<File>>,
     pub open_files: OpenFiles,
+    pub viewer: OfViewer,
+    /// The work that is polled takes a step to another file: its button takes the next one too, before the first is done.
+    pub is_step: bool,
     /// What the session goes on with beside the handlers, in this order.
     pub begun: Vec<LocalFuture<()>>,
     /// What listeners have to hear of it.
@@ -66,6 +72,8 @@ impl Shared {
             timers: Timers::default(),
             files: files.map(|files| files.iter().filter_map(File::told).collect()),
             open_files: OpenFiles::default(),
+            viewer: OfViewer::of(opening),
+            is_step: false,
             begun: vec![],
             news: vec![],
             locale: of("locale").as_str().unwrap_or("en").to_owned(),
@@ -140,10 +148,10 @@ pub(crate) async fn call(
 }
 
 /// Waits for the host; the view is drawn after it.
-pub(crate) async fn drawn_after<T>(
+pub(crate) async fn drawn_after<T, E>(
     shared: &SharedCell,
-    answer: LocalFuture<Result<T, Error>>,
-) -> Result<T> {
+    answer: LocalFuture<Result<T, E>>,
+) -> Result<T, E> {
     shared.borrow_mut().host_calls += 1;
     let out = Out(Rc::clone(shared));
     let answer = answer.await;

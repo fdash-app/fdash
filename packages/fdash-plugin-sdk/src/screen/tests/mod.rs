@@ -5,6 +5,7 @@ mod edits;
 mod events;
 mod files;
 mod harness;
+mod held_keys;
 mod limits;
 mod lines;
 mod notes;
@@ -15,6 +16,7 @@ mod remembered;
 mod rows;
 mod same_ids;
 mod sessions;
+mod viewer;
 mod views;
 mod who;
 
@@ -22,6 +24,7 @@ mod who;
 mod samples {
     pub mod contacts;
     pub mod duplicates;
+    pub mod facts;
     pub mod file_end;
     pub mod greeting;
     pub mod hard_cases;

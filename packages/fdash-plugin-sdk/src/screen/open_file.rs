@@ -3,8 +3,8 @@ use std::any::Any;
 use std::rc::Rc;
 
 use super::context::Cx;
-use super::error::Result;
-use super::file::FilePath;
+use super::error::{Result, overtaken};
+use super::file::{FilePath, display};
 use super::host::Bytes;
 use super::session::{Open, SharedCell, drawn_after, stop_listening};
 use super::work::Handled;
@@ -28,10 +28,24 @@ impl OpenScreenFile {
     pub(crate) async fn at(shared: &SharedCell, path: &FilePath) -> Result<Self> {
         let answer = shared.borrow().host.stat(path.clone().into());
         let entry = drawn_after(shared, answer).await?;
-        Ok(Self {
-            open: Open::new(shared, path, &entry),
+        let open = Open::new(&mut shared.borrow_mut().open_files, path, &entry);
+        Ok(Self::of(shared, open))
+    }
+
+    pub(crate) fn of(shared: &SharedCell, open: Rc<Open>) -> Self {
+        Self {
+            open,
             shared: Rc::clone(shared),
-        })
+        }
+    }
+
+    pub fn path(&self) -> &FilePath {
+        &self.open.path
+    }
+
+    /// The name as text, which a name that is no valid UTF-8 has too.
+    pub fn display_name(&self) -> String {
+        display(&self.open.name)
     }
 
     pub fn name(&self) -> &PathSegment {
@@ -99,8 +113,15 @@ impl OpenScreenFile {
         stop_listening(&self.shared, &self.open);
     }
 
+    /// Whether reading it fails by now.
+    #[cfg(test)]
+    pub(crate) fn read_is_over(&self) -> bool {
+        self.open.is_closed.get()
+    }
+
     fn check(&self) -> Result<(), PluginError> {
         match self.open.is_closed.get() {
+            true if self.open.is_overtaken.get() => Err(overtaken("The file is closed")),
             true => Err(failure(ErrorCode::Cancelled, "The file is closed")),
             false => Ok(()),
         }

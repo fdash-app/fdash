@@ -82,7 +82,7 @@ fn tell_remembered(shared: &mut Shared, now: Result<Value>) {
 
 impl Shared {
     /// Says once what the author has to put right.
-    fn mistake(&mut self, mistake: &'static str) {
+    pub fn mistake(&mut self, mistake: &'static str) {
         if !self.mistakes.contains(&mistake) {
             self.mistakes.push(mistake);
             self.host.log(LogLevel::Warn, mistake);
