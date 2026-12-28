@@ -4,6 +4,17 @@ import { DEFAULT_DESKTOP_KEYMAP, type KeymapBindings } from "./keymap.ts";
 import { pluginShortcuts, shortcutKeymap } from "./plugin-shortcuts.ts";
 import { isReservedChord } from "./reserved-chords.ts";
 
+/** The keys that the commands of the plugins that are on ask for, given or not; plugins in the order of their ids. */
+export function recommendedKeys(plugins: readonly PluginDto[]): KeymapBindings {
+  return Object.fromEntries(
+    plugins
+      .filter(({ status }) => status === "enabled")
+      .toSorted((a, b) => (a.id < b.id ? -1 : 1))
+      .flatMap((plugin) => plugin.commands)
+      .map(({ id, keys }) => [pluginCommandId(id), keys]),
+  );
+}
+
 /**
  * The keys that what the plugins bring begins with, beside those of fdash (`DEFAULT_DESKTOP_KEYMAP`): their commands and the shortcuts
  * of their screens. A command holds everywhere, so it gets a key only when no command of fdash and none of a plugin before it (by id)
@@ -11,14 +22,10 @@ import { isReservedChord } from "./reserved-chords.ts";
  */
 export function pluginKeymap(plugins: readonly PluginDto[]): KeymapBindings {
   const taken = new Set([...KEPT_CHORDS, ...Object.values(DEFAULT_DESKTOP_KEYMAP).flat()]);
-  const commands = plugins
-    .filter(({ status }) => status === "enabled")
-    .toSorted((a, b) => (a.id < b.id ? -1 : 1))
-    .flatMap((plugin) => plugin.commands)
-    .map(({ id, keys }) => {
-      const free = keys.filter((chord) => !taken.has(chord) && !isReservedChord(chord));
-      for (const chord of free) taken.add(chord);
-      return [pluginCommandId(id), free] as const;
-    });
+  const commands = Object.entries(recommendedKeys(plugins)).map(([id, keys]) => {
+    const free = keys.filter((chord) => !taken.has(chord) && !isReservedChord(chord));
+    for (const chord of free) taken.add(chord);
+    return [id, free] as const;
+  });
   return { ...Object.fromEntries(commands), ...shortcutKeymap(pluginShortcuts(plugins)) };
 }

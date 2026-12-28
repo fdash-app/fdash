@@ -7,6 +7,7 @@ import {
   keymapIn,
   pluginKeymap,
   pluginShortcuts,
+  recommendedKeys,
   restartAttention,
   SETTINGS_CATEGORIES,
   type SettingsCategoryId,
@@ -95,16 +96,20 @@ export function SettingsWindow(props: SettingsWindowProps) {
   const settings = useAppSettings(stored, scope, saver, notify, examples);
   const plugins = usePluginsPage(props.pickFiles, notify);
   const ofPlugins = useMemo(() => pluginShortcuts(plugins.plugins), [plugins.plugins]);
+  const asked = useMemo(() => recommendedKeys(plugins.plugins), [plugins.plugins]);
   const commands = useMemo(
     (): readonly ShortcutCommand[] => [
-      ...props.commands,
+      ...props.commands.map((command) => {
+        const { [command.id]: recommended } = asked;
+        return recommended === undefined ? command : { ...command, recommended };
+      }),
       ...ofPlugins.map(({ id, title, screenId, screenTitle }) => ({
         id,
         title,
         screen: { id: screenId, title: screenTitle },
       })),
     ],
-    [props.commands, ofPlugins],
+    [props.commands, ofPlugins, asked],
   );
   const sources = useMemo(
     () => ({ commands, chordsOf: keymap.chordsOf, plugins: plugins.plugins, examples }),

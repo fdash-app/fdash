@@ -2,8 +2,10 @@ import type { PluginDto } from "@fdash-app/contracts";
 import { describe, expect, it } from "vitest";
 import { pluginCommandId } from "../commands/plugin-command-id.ts";
 import { buildKeymap, DEFAULT_DESKTOP_KEYMAP } from "./keymap.ts";
-import { pluginKeymap } from "./plugin-keymap.ts";
+import { pluginKeymap, recommendedKeys } from "./plugin-keymap.ts";
 import { shortcutId } from "./plugin-shortcuts.ts";
+import { startShortcutEditor } from "./shortcut-editor.ts";
+import { shortcutSections } from "./shortcut-sections.ts";
 
 const plugin = (id: string, commands: Record<string, string[]>, more: Partial<PluginDto> = {}) =>
   ({
@@ -39,6 +41,37 @@ describe("the keys of plugin commands", () => {
         [PACK]: [],
         [pluginCommandId("zip.unpack")]: ["Alt+F9"],
       });
+  });
+
+  it("that were not given say who has them, until the user sets others", () => {
+    const greedy = plugin("greedy", { all: ["F5", "Ctrl+W", "Alt+F5", "Alt+Shift+F2"] });
+    const [ALL, CHECKED] = ["greedy.all", "zip.pack"].map(pluginCommandId) as [string, string];
+    const asked = recommendedKeys([greedy, zip]);
+    const commands = [ALL, CHECKED, "entry.copy"].map((id) => ({
+      ...{ id, title: id },
+      ...(asked[id] === undefined ? {} : { recommended: asked[id] }),
+    }));
+    const missed = (overrides: Record<string, string[]>) => {
+      const editor = startShortcutEditor(
+        { ...DEFAULT_DESKTOP_KEYMAP, ...pluginKeymap([greedy, zip]) },
+        overrides,
+      );
+      const rows = shortcutSections(editor, commands, "", (a, b) => a.localeCompare(b)).flatMap(
+        (section) => section.rows,
+      );
+      return Object.fromEntries(rows.map(({ commandId, notGiven }) => [commandId, notGiven]));
+    };
+    expect(missed({})).toEqual({
+      [ALL]: [
+        { chord: "F5", why: { usedBy: "entry.copy" } },
+        { chord: "Ctrl+W", why: "reserved" },
+      ],
+      [CHECKED]: [{ chord: "Alt+F5", why: { usedBy: ALL } }],
+      "entry.copy": [],
+    });
+    expect(missed({ [CHECKED]: ["Ctrl+Alt+P"] })[CHECKED]).toEqual([]);
+    // The user freed it, so nothing has it now.
+    expect(missed({ [ALL]: [] })[CHECKED]).toEqual([]);
   });
 
   it("give way to what the user set, which the settings show", () => {

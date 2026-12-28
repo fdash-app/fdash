@@ -48,6 +48,13 @@ export function ShortcutRow({ t, row, found, notice, titleOf, editor, difference
               {t("shortcuts.covers", { chord, commands: names(others) })}
             </p>
           ))}
+          {row.notGiven.map(({ chord, why }) => (
+            <p key={chord} className="m-0 pb-1 text-sm text-muted-fg">
+              {typeof why === "string"
+                ? t(`shortcuts.${why}`, { chord })
+                : t("shortcuts.notGiven", { chord, commands: titleOf(why.usedBy) })}
+            </p>
+          ))}
           {notice === null ? null : <Notice t={t} notice={notice} names={names} editor={editor} />}
         </>
       }

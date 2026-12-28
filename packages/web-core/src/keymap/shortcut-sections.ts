@@ -5,6 +5,7 @@
  */
 import { canonicalChord } from "./chord.ts";
 import { buildKeymap } from "./keymap.ts";
+import { isReservedChord } from "./reserved-chords.ts";
 import { editedChords, isChanged, type ShortcutEditor } from "./shortcut-editor.ts";
 import { SHORTCUT_GROUPS, type ShortcutGroup, shortcutGroup } from "./shortcut-groups.ts";
 
@@ -13,6 +14,8 @@ export interface ShortcutCommand {
   readonly id: string;
   readonly title: string;
   readonly group?: ShortcutGroup;
+  /** The keys that a plugin asks for its command. */
+  readonly recommended?: readonly string[];
   /** A plugin's shortcut: the screen it holds in, which has a section of its own. */
   readonly screen?: { readonly id: string; readonly title: string };
 }
@@ -29,6 +32,14 @@ export interface ShortcutRow {
   readonly conflicts: readonly SharedChord[];
   /** Chords of a plugin's shortcut that commands of fdash have, which do not hear them in its screen. */
   readonly covers: readonly SharedChord[];
+  /** The keys that its plugin asks for and it did not get, as long as the user gave it none of their own. */
+  readonly notGiven: readonly NotGivenChord[];
+}
+
+export interface NotGivenChord {
+  readonly chord: string;
+  /** The command that has it, or that the browser keeps it. */
+  readonly why: { readonly usedBy: string } | "reserved";
 }
 
 export interface SharedChord {
@@ -63,6 +74,7 @@ export function shortcutSections(
   const rows = commands
     .map((command): ShortcutRow => {
       const chords = editedChords(editor, command.id);
+      const { recommended = [] } = command;
       return {
         commandId: command.id,
         title: command.title,
@@ -79,6 +91,11 @@ export function shortcutSections(
                 const covered = bound.get(chord);
                 return covered === undefined ? [] : [{ chord, others: [covered] }];
               }),
+        notGiven: chords.every((chord) => recommended.includes(chord))
+          ? recommended
+              .filter((chord) => !chords.includes(chord))
+              .flatMap((chord) => notGiven(chord, bound.get(chord)) ?? [])
+          : [],
       };
     })
     .filter(matches)
@@ -98,6 +115,12 @@ export function shortcutSections(
       rows: rows.filter((row) => of(row)?.screen?.id === id),
     })),
   ].filter((section) => section.rows.length > 0);
+}
+
+/** Why a command has not got a key; `undefined` when the key is free, so the user took it away or can give it. */
+function notGiven(chord: string, usedBy: string | undefined): NotGivenChord | undefined {
+  if (usedBy !== undefined) return { chord, why: { usedBy } };
+  return isReservedChord(chord) ? { chord, why: "reserved" } : undefined;
 }
 
 function matcher(query: string): (row: ShortcutRow) => boolean {

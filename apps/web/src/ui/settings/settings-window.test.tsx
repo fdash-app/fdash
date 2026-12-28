@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import type { PluginDto, UserSettingsSetDto } from "@fdash-app/contracts";
-import { type CoreClient, type StoredUserSettings, withPatch } from "@fdash-app/web-core";
+import { type CoreClient, pluginCommandId, type StoredUserSettings, withPatch } from "@fdash-app/web-core";
 import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { DEFAULT_SETTINGS } from "../../features/settings/use-settings.ts";
@@ -289,8 +289,9 @@ describe("the values for the phone", () => {
       { id: "next", title: "Next book", keys: [] },
     ];
     const shelf = {
-      ...{ id: "shelf", name: "Shelf", version: "1.0.0", status: "enabled", commands: [], uses: [] },
+      ...{ id: "shelf", name: "Shelf", version: "1.0.0", status: "enabled", uses: [] },
       ...{ permissions: { fs: "none", network: [] }, builtIn: false },
+      commands: [{ id: "shelf.sort", title: "Sort", placements: [], keys: ["F5"] }],
       screens: [{ id: "shelf.books", title: "Books", shortcuts }],
     } as unknown as PluginDto;
     const { go, search } = showSettings(
@@ -298,10 +299,16 @@ describe("the values for the phone", () => {
         ...client,
         listPlugins: async () => ({ ok: true, value: { plugins: [shelf], restartRequired: false } }),
       },
-      { commands: [{ id: "entry.copy", title: "Copy" }] },
+      {
+        commands: [
+          { id: "entry.copy", title: "Copy" },
+          { id: pluginCommandId("shelf.sort"), title: "Sort" },
+        ],
+      },
     );
     go("Keyboard shortcuts");
     expect(await screen.findByRole("region", { name: "Shelf › Books" })).toBeTruthy();
+    expect(screen.getByRole("group", { name: "Sort" }).textContent).toContain("F5 is used by Copy.");
     expect(screen.getByRole("group", { name: "Find a book" }).textContent).toContain(
       "In this screen F5 does not run Copy.",
     );

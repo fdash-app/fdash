@@ -911,6 +911,8 @@ export const EN = {
     kept: "fdash keeps {{chord}} for moving around in every screen; choose another.",
     dismiss: "OK",
     alsoUsed: "{{chord}} is also used by {{commands}}.",
+    /** At a command of a plugin that asks for keys which something else has. */
+    notGiven: "{{chord}} is used by {{commands}}.",
     /** At a shortcut of a plugin's screen. */
     covers: "In this screen {{chord}} does not run {{commands}}.",
     groups: {
