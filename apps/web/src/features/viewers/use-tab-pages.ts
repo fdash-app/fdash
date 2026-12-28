@@ -1,7 +1,10 @@
 import type { ErrorBody, FrameJob, JobDto, VfsPathDto } from "@fdash-app/contracts";
 import {
   allTabs,
+  type FrameCalls,
   frameJobs,
+  heldCalls,
+  isSureTab,
   type Keymap,
   NOT_IN_PAGE,
   PANEL_FULL,
@@ -9,6 +12,7 @@ import {
   pageSettings,
   pageShortcuts,
   type Row,
+  rightViewer,
   type TabState,
   type WorkspaceState,
 } from "@fdash-app/web-core";
@@ -23,7 +27,7 @@ import type { StartPageTask } from "../plugins/use-page-tasks.ts";
 import { useDeviceKind } from "../settings/device-kind-context.tsx";
 import type { PostMessage } from "../shell/use-status-messages.ts";
 import type { WorkspaceStore } from "../workspace/workspace-store.ts";
-import { type FrameShellCalls, frameCalls } from "./frame-calls.ts";
+import { type FrameCallDeps, type FrameShellCalls, frameCalls } from "./frame-calls.ts";
 import { tabPage } from "./tab-page.ts";
 import { type ListLooks, useNeighbours } from "./use-neighbours.ts";
 import type { ViewersView } from "./viewers-context.ts";
@@ -34,7 +38,7 @@ export interface TabPagesDeps {
   /** The tabs on screen (web-core `tabsOnScreen`). */
   readonly shown: readonly TabState[];
   readonly keymap: Keymap;
-  readonly viewers: Pick<ViewersView, "viewerOf" | "pageOf" | "isSure">;
+  readonly viewers: Pick<ViewersView, "viewerOf" | "pageOf">;
   readonly commandOn: ViewersView["commandOn"];
   readonly runOnTab: ViewersView["run"];
   /** The folders, dialogs and jobs around the pages. */
@@ -57,6 +61,12 @@ export interface TabPagesDeps {
     readonly jobs: readonly JobDto[];
   };
   readonly onNotice: PostMessage;
+}
+
+/** What a page's calls do; for one that may be the wrong one, once it is known to be right. */
+function callsOf(isRight: Promise<boolean> | undefined, deps: FrameCallDeps): FrameCalls {
+  const calls = frameCalls(deps);
+  return isRight === undefined ? calls : heldCalls(calls, isRight);
 }
 
 /**
@@ -83,6 +93,9 @@ export function useTabPages(deps: TabPagesDeps): readonly FramePage[] {
       return known;
     };
   }, [jobs]);
+
+  /** Whether the pages turn out to be right that are loaded before that is known. */
+  const right = useRef(new Map<string, Promise<boolean>>());
 
   const open = allTabs(workspace).flatMap((tab) => {
     const page = tabPage(tab, {
@@ -112,12 +125,17 @@ export function useTabPages(deps: TabPagesDeps): readonly FramePage[] {
     const tabId = tab.id;
     const keys = pageKeys(tab, keymap, (id) => deps.commandOn(tab.id, id) !== undefined);
     const settings = settingsOf(page.pluginId);
-    const shown = deps.shown.includes(tab);
+    const isSure = isSureTab(tab);
+    const shown = isSure && deps.shown.includes(tab);
+    const pageKey = `${tabId} ${page.id}`;
+    if (isSure) right.current.delete(pageKey);
+    else if (!right.current.has(pageKey)) right.current.set(pageKey, rightViewer(store, tab));
+    const isRight = right.current.get(pageKey);
     const neighbours = around.madeOf(tabId);
     return {
       key: { tabId, page: `${page.id}@${page.pluginVersion}` },
-      shown,
-      isSure: viewers.isSure(tabId),
+      shown: deps.shown.includes(tab),
+      isSure,
       url: client.pluginAssetUrl(page.pluginId, page.pluginVersion, page.page),
       label: name,
       onFocus: () => store.dispatch({ type: "activateTab", tabId }),
@@ -141,7 +159,7 @@ export function useTabPages(deps: TabPagesDeps): readonly FramePage[] {
         settings: page.settings,
         ...(page.tasks ? { jobs: jobsOf(page.pluginId) } : {}),
         ...(neighbours === undefined ? {} : { neighbours }),
-        calls: frameCalls({
+        calls: callsOf(isRight, {
           ...calls,
           client,
           pluginId: page.pluginId,
@@ -167,11 +185,7 @@ export function useTabPages(deps: TabPagesDeps): readonly FramePage[] {
             },
             startTask: (task) => shell.startTask(tabId, page.pluginId, task),
           },
-          showMessage: (level, text) => {
-            // A page that was the wrong one for its file has nothing to say.
-            const { viewers, onNotice } = latest.current;
-            if (viewers.isSure(tabId)) onNotice(text, level === "error" ? "error" : "info");
-          },
+          showMessage: (level, text) => latest.current.onNotice(text, level === "error" ? "error" : "info"),
         }),
         onKey: (chord) => {
           const commandId = keys.get(chord);

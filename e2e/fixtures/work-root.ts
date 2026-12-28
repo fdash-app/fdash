@@ -173,7 +173,7 @@ export const HUGE_LINE_BYTES = 27;
 export const hugeLine = (line: number) => `Line ${String(line).padStart(6, "0")} of a huge file`;
 
 /** Writes a file of `work/texts` anew, or adds to its end as a program does that writes a log. */
-export function writeText(name: string, content: string, how: "anew" | "append" = "anew"): void {
+export function writeText(name: string, content: string | Uint8Array, how: "anew" | "append" = "anew"): void {
   writeFileSync(join(WORK_ROOT, "texts", name), content, { flag: how === "append" ? "a" : "w" });
 }
 

@@ -14,7 +14,7 @@ const NONE: readonly PluginDto[] = [];
 /**
  * Loads what viewers need besides the file while the app has nothing else to do, so that the first file waits for
  * nothing but itself: the settings of their plugins, which stay current from then on, and the code that draws texts.
- * Not on a device that is to save data: there all of it comes with the first file.
+ * Not on a device that is to save data, or on a slow line: there all of it comes with the first file.
  */
 export function useViewersAhead(platform: AheadProps["platform"]): void {
   const client = useCoreClient();
@@ -25,12 +25,12 @@ export function useViewersAhead(platform: AheadProps["platform"]): void {
   useEffect(() => {
     if (!isKnown || isIdle || platform.savesData()) return undefined;
     let stop: () => void = () => undefined;
+    const isBusy = () => queryClient.isFetching() > 0;
     const wait = () => {
-      stop = platform.onIdle(() => {
-        // A folder that is on its way comes first.
-        if (queryClient.isFetching() > 0) wait();
-        else setIdle(true);
-      });
+      stop();
+      // A folder that is on its way comes first: the cache says when it is there.
+      if (isBusy()) stop = queryClient.getQueryCache().subscribe(() => !isBusy() && wait());
+      else stop = platform.onIdle(() => (isBusy() ? wait() : setIdle(true)));
     };
     wait();
     return () => stop();

@@ -404,6 +404,11 @@ export class Viewers {
     await this.switchButton(fileName).click();
   }
 
+  /** The button of the open viewer that moves it to a window of its own. */
+  windowButton(fileName: string): Locator {
+    return this.viewer(fileName).getByRole("button", { name: "Move to a new window", exact: true });
+  }
+
   openWith(fileName: string): Locator {
     return this.#page.getByRole("dialog", { name: `Open ${fileName} with`, exact: true });
   }

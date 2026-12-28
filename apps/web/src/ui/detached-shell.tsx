@@ -103,7 +103,6 @@ export function DetachedShell(props: DetachedShellProps) {
     // Only a window for a mouse gets here; a page that needs one stays when the pointer changes.
     viewerOf: useCallback((id: string) => viewerById(plugins ?? [], id, DEFAULT_INPUT), [plugins]),
     pageOf: useCallback((id: string) => pageById(plugins ?? [], id, DEFAULT_INPUT), [plugins]),
-    isSure: () => true,
     run: (_tabId, id) => run(id),
     commandOn: (_tabId, id) => registry.get(id),
     formats,

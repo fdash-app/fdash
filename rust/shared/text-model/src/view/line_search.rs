@@ -1,6 +1,6 @@
 //! Finding a line by its number: the core tells where it begins, which counts the lines before it.
 
-use crate::reader::{FoundLine, ScanProgress, ScanQuestion, Scans, TextEncoding};
+use crate::reader::{FoundLine, ScanProgress, ScanQuestion, Scans};
 
 /// How the way to a line goes.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
@@ -36,9 +36,9 @@ impl LineSearch {
     }
 
     /// Looks for a line; the first is 1.
-    pub(crate) fn find(&mut self, line: u64, encoding: TextEncoding, scans: &mut Scans) {
+    pub(crate) fn find(&mut self, line: u64, scans: &mut Scans) {
         self.end(scans);
-        self.asked = Some((scans.ask(ScanQuestion::StartOfLine(line), encoding), line));
+        self.asked = Some((scans.ask(ScanQuestion::StartOfLine(line)), line));
         self.progressed(ScanProgress::Waiting);
     }
 

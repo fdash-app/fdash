@@ -50,7 +50,7 @@ The logic (`rust/shared/text-model/src/`) has three layers. A layer uses only th
   one that is missing is asked for ten times.
 - **Line numbers** (`view/numbers.rs`): counted on from a block whose first line is known, else the core is asked ([text-scans.md](text-scans.md)) when the reader stays at a place for 150 ms.
 - **Go to line** (`view/line_search.rs`, `viewer/line_bar.rs`, Ctrl+G) and **Find** (`view/search/`, `view/marks.rs`, `viewer/find_bar.rs`, Ctrl+F): the core searches, for small files too. A small file is searched 200 ms after the last letter, a large one on Enter. Matches are
-  asked for a few views around what is seen.
+  asked for a few views around what is seen. A search waits for the rest of a small file whose first part is shown already, as that may tell another encoding.
 - **Selection** (`view/selection.rs`): a range of bytes, so "Select all" is the whole file, whatever is loaded. Up to 2 MiB can be copied at once; for more a note says so.
 - **The match with a number** (`view/search/counts.rs`): the core counts the matches of each part of the file, so only those of one part are asked for. No row of the viewer offers it yet.
 
@@ -60,9 +60,9 @@ The web app:
   `*-open-by-name.spec.ts` those of the app; a change that adds one fails there.
   - The tab opens by the name of the file, and the text is read, while the core is asked what the content is ([plugin-pages.md](plugin-pages.md), `OpenedByName`).
   - The settings are asked for beside it when they are not known yet, and the text is shown as they say.
-  - The code and the settings are loaded ahead once the app has nothing to do (`use-viewers-ahead.ts`), not on a device that asks to save data.
+  - The code and the settings are loaded ahead once the app has nothing to do (`use-viewers-ahead.ts`), not on a device that asks to save data nor on a slow connection.
   - A viewer that is a plugin has to hold this too: fdash opens the file and reads its beginning by itself, and what the plugin sends for the screen comes beside that, never before it.
-- **Opening** (`tab-kinds/viewer/text-view.tsx`): the tab has its header at once, which holds the focus; the code that draws a text comes with the first one (`text-part.ts`).
+- **Opening** (`tab-kinds/viewer/text-view.tsx`): the tab has its header and the place of the text at once (`text-place.tsx`), which has the focus and says after 400 ms that the text is loading; the code that draws a text comes with the first one (`text-part.ts`).
   When it cannot be loaded, the view says so with Retry.
 - **Painting** (`text-session.ts`): each piece of work is painted before the next one is loaded (`after-paint.ts`).
 - **Rows** (`text-lines.ts`): one element for each line; blocks out of view are not laid out (`content-visibility`). Line numbers are CSS counters, so they are in no selection and no copy, and a screen

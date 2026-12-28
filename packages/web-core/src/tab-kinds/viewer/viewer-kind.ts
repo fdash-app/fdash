@@ -24,16 +24,22 @@ export interface ViewerData {
    * this viewer and this file, so a change of either drops it (`viewer-tabs.ts`).
    */
   readonly state: ViewState;
+  /**
+   * The viewer goes by the name of the file alone so far, as its content is still asked for (`OpenedByName`): nothing of
+   * the file is shown. Stored too, so that a tab from before a reload is asked for again.
+   */
+  readonly byName?: true;
 }
 
 const VIEWER_CODEC: TabDataCodec<ViewerData> = {
   version: 2,
   // Ids are new after a reload, so the opener is stored by its place.
-  encode: ({ viewerId, path, opener, state }, placeOf) => ({
+  encode: ({ viewerId, path, opener, state, byName }, placeOf) => ({
     viewerId,
     path,
     opener: opener === null ? null : placeOf(opener),
     state,
+    ...(byName === undefined ? {} : { byName }),
   }),
   decode: (version, raw, { tabAt }) => {
     if (version !== VIEWER_CODEC.version || !isRecord(raw)) return undefined;
@@ -47,6 +53,7 @@ const VIEWER_CODEC: TabDataCodec<ViewerData> = {
       path: path.data,
       opener: place === undefined ? null : (tabAt(place) ?? null),
       state: state.ok ? state.state : null,
+      ...(raw.byName === true ? { byName: true as const } : {}),
     };
   },
 };
@@ -66,7 +73,8 @@ export const VIEWER_KIND: TabKind<ViewerData> = {
   openedFromTab: true,
   opener: ({ opener }) => opener,
   leaveCommand: "viewer.close",
-  detached: { merge: ({ opener }, reported) => ({ ...reported, opener }) },
+  // Its window could not ask again, nor put another viewer in place of a wrong one.
+  detached: { isFree: isSure, merge: ({ opener }, reported) => ({ ...reported, opener }) },
   // Escape closes, and the key that opened the viewer goes back and leaves it open (plan 3.3). Tab switches panels as in a
   // list (owner decision 2026-12-25), where the user's keys for that have it; other keys for it a page hands back anyway.
   keys: (chordsOf) =>
@@ -87,6 +95,17 @@ export function withViewer(data: ViewerData): KindTab {
 /** What a viewer's tab knows; `undefined` for a tab of another kind. */
 export function viewerData(tab: KindTab): ViewerData | undefined {
   return tab.kindId === VIEWER_KIND.id ? (tab.kindData as ViewerData) : undefined;
+}
+
+/** Whether a viewer is known to be right for its file; until then nothing of the file is shown. */
+function isSure({ byName }: Pick<ViewerData, "byName">): boolean {
+  return byName === undefined;
+}
+
+/** The same of any tab: one of another kind is what it is. */
+export function isSureTab(tab: KindTab): boolean {
+  const data = viewerData(tab);
+  return data === undefined || isSure(data);
 }
 
 /** The name of the file a viewer shows. */

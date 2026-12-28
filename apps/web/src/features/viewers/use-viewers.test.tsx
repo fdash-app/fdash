@@ -1,6 +1,13 @@
 // @vitest-environment happy-dom
 import type { PluginDto } from "@fdash-app/contracts";
-import { activeTab, type CoreClient, type InputMode, viewerData } from "@fdash-app/web-core";
+import {
+  activeTab,
+  type CoreClient,
+  type InputMode,
+  isSureTab,
+  openViewer,
+  viewerData,
+} from "@fdash-app/web-core";
 import { act, cleanup, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { renderHookWithApp } from "../../test-support/render.tsx";
@@ -216,7 +223,7 @@ describe("useViewers", () => {
     const it = setup({}, [typesPlugin, imageViewer, ...PLUGINS], fileHints);
     await waitFor(() => expect(it.hook.queryClient.isFetching()).toBe(0));
     const tab = () => activeTab(it.store.getState());
-    const isSure = () => it.hook.result.current.isSure(tab().id);
+    const isSure = () => isSureTab(tab());
     const tell = (contentType: string | undefined) => act(async () => answers.shift()?.(contentType));
     const view = () => act(async () => it.hook.result.current.controls.view(PHOTO));
     return { ...it, answers, tab, isSure, tell, view };
@@ -240,6 +247,18 @@ describe("useViewers", () => {
     act(() => it.store.dispatch({ type: "closeTab", tabId: id }));
     act(() => it.hook.result.current.controls.view(PHOTO));
     expect([it.shown()?.viewerId, it.isSure(), it.answers]).toEqual(["images.view", true, []]);
+  });
+
+  it("asks for a tab that was stored before its content was known, once the plugins are there", async () => {
+    const it = await withHeldProbe();
+    const { getState, dispatch, newTabId } = it.store;
+    const context = { workspace: getState(), dispatch, newTabId, noteTabMove: () => undefined };
+    const file = { viewerId: "logs.text", path: PHOTO.path, opener: null, byName: true } as const;
+    act(() => void openViewer({ ...context, layout: "dual" }, file));
+    await waitFor(() => expect(it.answers).toHaveLength(1));
+    expect(it.isSure()).toBe(false);
+    await it.tell("image");
+    expect([it.shown()?.viewerId, it.isSure()]).toEqual(["images.view", true]);
   });
 
   it("goes by the name when the file went away, so that its viewer says what is wrong", async () => {

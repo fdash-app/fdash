@@ -45,7 +45,7 @@ export interface Platform {
    * a mouse docked); returns a function that stops it.
    */
   onCoarsePointerChange(listener: (coarse: boolean) => void): () => void;
-  /** The user asked the device to save data: nothing is loaded that may not be needed. */
+  /** The user asked the device to save data, or its line is slow: nothing is loaded that may not be needed. */
   savesData(): boolean;
   /** Runs `act` once the app has nothing to do for a moment; returns a function that prevents it. */
   onIdle(act: () => void): () => void;

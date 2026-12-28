@@ -126,9 +126,12 @@ export class CoreTraffic {
     return this.#hold((url) => url.pathname === `/api/v1${path}`);
   }
 
-  /** Holds the reads of file content in the same way, those of a viewer's page and those of the app itself. */
-  holdContentReads(): Promise<HeldRequests> {
-    return this.#hold(readsContent);
+  /**
+   * Holds the reads of file content in the same way, those of a viewer's page and those of the app itself; with
+   * `fromByte` only those of what lies behind.
+   */
+  holdContentReads(fromByte = 0): Promise<HeldRequests> {
+    return this.#hold(readsContent, (range) => Number(/^bytes=(\d+)-/.exec(range)?.[1] ?? 0) >= fromByte);
   }
 
   /**
@@ -146,10 +149,15 @@ export class CoreTraffic {
     return this.#hold((url) => /^\/assets\/text-part-[^/]+\.js$/.test(url.pathname));
   }
 
-  async #hold(matches: (url: URL) => boolean): Promise<HeldRequests> {
+  async #hold(
+    matches: (url: URL) => boolean,
+    isMeant: (range: string) => boolean = () => true,
+  ): Promise<HeldRequests> {
     const held: Route[] = [];
     const hold = (route: Route) => {
+      if (!isMeant(route.request().headers().range ?? "")) return route.fallback();
       held.push(route);
+      return undefined;
     };
     await this.#page.route(matches, hold);
     return {

@@ -11,6 +11,13 @@ import { onWindowSignal } from "./window-signals.ts";
 const COARSE_POINTER = "(pointer: coarse)";
 const IDLE_AFTER_MS = 500;
 
+/** Of the Network Information API, which not every browser has. */
+interface BrowserConnection {
+  readonly saveData?: boolean;
+  readonly effectiveType?: string;
+}
+const SLOW_LINES: ReadonlySet<string> = new Set(["slow-2g", "2g", "3g"]);
+
 /** `Platform` in a browser tab. */
 /** The page's own title, kept by `showFolderInTitle`. */
 let appTitle: string | undefined;
@@ -92,8 +99,8 @@ export const browserPlatform: Platform = {
 
   savesData() {
     // Not in every browser; one that does not know says nothing.
-    const { connection } = navigator as { readonly connection?: { readonly saveData?: boolean } };
-    return connection?.saveData === true;
+    const { connection } = navigator as { readonly connection?: BrowserConnection };
+    return connection?.saveData === true || SLOW_LINES.has(connection?.effectiveType ?? "");
   },
 
   onIdle(act) {

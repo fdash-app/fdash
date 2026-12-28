@@ -13,6 +13,8 @@ import {
   type WorkspaceAction,
   type WorkspaceState,
 } from "../../workspace/workspace-state.ts";
+import type { KindTab } from "../tab-kind.ts";
+import { isDetachable } from "../tab-questions.ts";
 import { viewerData, withViewer } from "./viewer-kind.ts";
 
 const defaults = DEFAULT_TAB_DEFAULTS;
@@ -48,6 +50,15 @@ const restored = (state: WorkspaceState) => {
 };
 
 describe("tabs in windows of their own", () => {
+  it("cannot leave while their viewer goes by the name of the file, which is stored", () => {
+    const guess = withViewer({ viewerId: "text.text", path, opener: "l1", state: null, byName: true });
+    expect([viewer, guess].map(isDetachable)).toEqual([true, false]);
+    const state = apply(start, { type: "setTabKind", tabId: "v", kind: guess });
+    const again = restored(state)?.workspace;
+    const isGuess = (tab: KindTab) => viewerData(tab)?.byName === true;
+    expect(again === undefined ? [] : allTabs(again).filter(isGuess)).toHaveLength(1);
+  });
+
   it("leave their panel for the tab they were opened from, and are kept", () => {
     expect(ids(detached)).toEqual([["l1", "l2"], ["r1"]]);
     expect(detached.panels[0].activeTabId).toBe("l1");

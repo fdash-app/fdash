@@ -1,5 +1,5 @@
 import { focusFrameHeader, focusIsFree, ViewerFrame } from "@fdash-app/ui-kit";
-import { VIEWER_HEADER_COMMANDS, type ViewerData, viewedName } from "@fdash-app/web-core";
+import { isSureTab, VIEWER_HEADER_COMMANDS, type ViewerData, viewedName } from "@fdash-app/web-core";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useOpenText } from "../../features/text-viewer/use-open-text.ts";
@@ -7,6 +7,7 @@ import { useViewersView } from "../../features/viewers/viewers-context.ts";
 import { HeaderTools } from "../header-tools.tsx";
 import type { PageViewPlace } from "../page-view.tsx";
 import { loadPart } from "./load-text-part.ts";
+import { TextPlace } from "./text-place.tsx";
 
 export interface TextViewProps extends PageViewPlace {
   readonly data: ViewerData;
@@ -15,16 +16,17 @@ export interface TextViewProps extends PageViewPlace {
 const NOT_SEEN = { opened: undefined, failure: undefined };
 
 /**
- * A tab with a text that fdash draws itself, as WebAssembly says it (ADR-0058). Its header is there at once and holds the
- * focus: a dialog that closes meanwhile would give it back to the list the text was opened from.
+ * A tab with a text that fdash draws itself, as WebAssembly says it (ADR-0058). Its header and the place of the text are there at
+ * once, and the place holds the focus until the text comes: a dialog that closes meanwhile would give it back to the list the text
+ * was opened from, and on a button of the header the next key would press it.
  */
 export function TextView(props: TextViewProps) {
   const { tab, form, active, focusToken, onFocus, data } = props;
   const { t } = useTranslation();
-  const { commandOn, formats, isSure } = useViewersView();
+  const { commandOn, formats } = useViewersView();
   const text = useOpenText(loadPart, tab.id, data);
   // It is read at once, and seen when it is known to be a text.
-  const { opened, failure } = isSure(tab.id) ? text : NOT_SEEN;
+  const { opened, failure } = isSureTab(tab) ? text : NOT_SEEN;
   const TextBody = opened?.code.TextBody;
   // Without another panel Tab goes back to the header, as from the page of a viewer.
   const hasOther = commandOn(tab.id, "panel.focusOther") !== undefined;
@@ -33,6 +35,7 @@ export function TextView(props: TextViewProps) {
   const header = useRef<HTMLElement>(null);
   const [scroller, setScroller] = useState<HTMLElement | null>(null);
   const place = useCallback((element: HTMLElement | null) => setScroller(element), []);
+  const waiting = useRef<HTMLDivElement>(null);
 
   const lastToken = useRef<number | null>(null);
   const isWanted = useRef(false);
@@ -48,8 +51,10 @@ export function TextView(props: TextViewProps) {
     else if (focusToken !== 0 && (isAsked || focusIsFree(top))) isWanted.current = true;
     if (!isWanted.current) return;
     // Until the text is there keys are not for the list that was left.
-    if (scroller === null) focusFrameHeader(top);
-    else {
+    if (scroller === null) {
+      if (waiting.current === null) focusFrameHeader(top);
+      else waiting.current.focus({ preventScroll: true });
+    } else {
       isWanted.current = false;
       scroller.focus({ preventScroll: true });
     }
@@ -73,7 +78,9 @@ export function TextView(props: TextViewProps) {
           })}
       tools={<HeaderTools tabId={tab.id} commandIds={VIEWER_HEADER_COMMANDS} />}
     >
-      {opened === undefined || TextBody === undefined ? null : (
+      {failure !== undefined ? null : opened === undefined || TextBody === undefined ? (
+        <TextPlace name={name} ref={waiting} />
+      ) : (
         <TextBody
           key={opened.text.key}
           name={name}

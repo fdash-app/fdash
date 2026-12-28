@@ -89,7 +89,10 @@ impl TextReader {
     /// What was wished since the last call.
     pub fn asks(&mut self, now: u64) -> Vec<ReaderAsk> {
         let ranges = self.file.bytes.asks().into_iter().map(ReaderAsk::Range);
-        ranges.chain(self.scans.asks(now)).collect()
+        let (encoding, is_known) = (self.file.encoding, !self.file.is_begun());
+        ranges
+            .chain(self.scans.asks(now, encoding, is_known))
+            .collect()
     }
 
     /// Takes bytes, or why they did not come. What that tells of the file has to be told to every view of it.

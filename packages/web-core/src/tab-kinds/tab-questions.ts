@@ -64,9 +64,10 @@ export function copiedKind(tab: KindTab): KindTab {
   return { kindId: tab.kindId, kindData: kindOf(tab).copy(tab.kindData) };
 }
 
-/** Whether the tab may have a window of its own. */
+/** Whether the tab may have a window of its own now. */
 export function isDetachable(tab: KindTab): boolean {
-  return kindOf(tab).detached !== null;
+  const { detached } = kindOf(tab);
+  return detached !== null && (detached.isFree?.(tab.kindData) ?? true);
 }
 
 /** The tab after its own window reported what it shows; `null` when the report does not fit the tab. */

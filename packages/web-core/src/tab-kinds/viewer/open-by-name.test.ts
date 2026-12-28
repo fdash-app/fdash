@@ -8,7 +8,7 @@ import {
   type WorkspaceAction,
   type WorkspaceState,
 } from "../../workspace/workspace-state.ts";
-import { OpenedByName, openViewer, switchViewer, viewerData } from "./index.ts";
+import { isSureTab, OpenedByName, openViewer, rightViewer, switchViewer, viewerData } from "./index.ts";
 
 const PATH: VfsPathDto = { rootId: "media", segments: ["photo.log"] };
 const FILE = { viewerId: "text", path: PATH, opener: "a" };
@@ -17,8 +17,10 @@ const FILE = { viewerId: "text", path: PATH, opener: "a" };
 function app(before: (context: Parameters<typeof openViewer>[0]) => void = () => undefined) {
   let state: WorkspaceState = createWorkspace({ panels: ["l", "r"], tabs: ["a", "b"] });
   let next = 0;
+  const listeners = new Set<() => void>();
   const dispatch = (action: WorkspaceAction) => {
     state = workspaceReducer(state, action);
+    for (const listener of listeners) listener();
   };
   const context = () => ({
     workspace: state,
@@ -43,7 +45,24 @@ function app(before: (context: Parameters<typeof openViewer>[0]) => void = () =>
     views,
     active: () => activeTab(state).id,
     asked: () => asked,
-    unsure: () => [...byName.unsure()],
+    unsure: () => allTabs(state).flatMap((tab) => (isSureTab(tab) ? [] : [tab.id])),
+    left: () => byName.left(state),
+    isRight: (tabId: string) => {
+      const tab = allTabs(state).find(({ id }) => id === tabId);
+      if (tab === undefined) throw new Error("No such tab");
+      const subscribe = (listener: () => void) => {
+        listeners.add(listener);
+        return () => listeners.delete(listener);
+      };
+      return rightViewer({ getState: () => state, subscribe }, tab);
+    },
+    resume: () =>
+      byName.resume(() => ({
+        told: promise,
+        ask: () => {
+          asked += 1;
+        },
+      })),
     open: () =>
       byName.open({
         file: FILE,
@@ -69,16 +88,46 @@ describe("opening a file by its name", () => {
     expect([it.views(), it.unsure(), it.asked()]).toEqual([["v1 text"], [], 0]);
   });
 
-  it("is unsure before the tab is there, and says each change", async () => {
-    const it = app();
-    const seen: unknown[] = [];
-    it.byName.subscribe(() => seen.push([it.views(), it.unsure()]));
-    it.open();
-    await it.tell("images");
-    expect(seen).toEqual([
-      [[], ["v1"]],
-      [["v1 images"], []],
+  it("tells whoever waits for it whether the viewer was the right one", async () => {
+    const outcomes = await Promise.all(
+      ["text", "images", undefined].map(async (told) => {
+        const it = app();
+        it.open();
+        const right = it.isRight("v1");
+        await it.tell(told);
+        return [await right, await it.isRight(it.active())];
+      }),
+    );
+    expect(outcomes).toEqual([
+      [true, true],
+      [false, true],
+      [false, true],
     ]);
+  });
+
+  it("asks again for tabs from before a reload, once", async () => {
+    const it = app((context) => void openViewer(context, { ...FILE, byName: true }));
+    expect([it.unsure(), it.left()]).toEqual([["v1"], ["v1"]]);
+    it.resume();
+    expect([it.unsure(), it.left()]).toEqual([["v1"], []]);
+    await it.tell("images");
+    expect([it.views(), it.unsure()]).toEqual([["v1 images"], []]);
+  });
+
+  it("leaves a user who went on where they are, when another tab has the file", async () => {
+    const it = app((context) => void openViewer(context, { ...FILE, viewerId: "images" }));
+    it.open();
+    it.dispatch({ type: "activateTab", tabId: "a" });
+    await it.tell("images");
+    expect([it.views(), it.active()]).toEqual([["v1 images"], "a"]);
+  });
+
+  it("does not leave a locked tab waiting", async () => {
+    const it = app();
+    it.open();
+    it.dispatch({ type: "setLocked", tabId: "v1", locked: true });
+    await it.tell(undefined);
+    expect([it.views(), it.unsure(), it.asked()]).toEqual([["v1 text"], [], 1]);
   });
 
   it("asks when no viewer opens what the content is, back where the file was opened", async () => {
@@ -116,5 +165,13 @@ describe("opening a file by its name", () => {
     switchViewer(changed.context(), "v1", "log");
     await changed.tell("images");
     expect([changed.views(), changed.unsure()]).toEqual([["v1 log"], []]);
+
+    // Also the one that was there: it is the user's choice then.
+    const kept = app();
+    kept.open();
+    switchViewer(kept.context(), "v1", "text");
+    expect(kept.unsure()).toEqual([]);
+    await kept.tell("images");
+    expect(kept.views()).toEqual(["v1 text"]);
   });
 });

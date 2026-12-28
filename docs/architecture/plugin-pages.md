@@ -47,10 +47,16 @@ Web side:
   the key of View; a locked viewer is only left), `switchViewer` and `followShownFile`. Which tabs are on screen
   says `tabsOnScreen` (web-core `layout/`).
 - A file opens by its name at once, before the content probe answered (`OpenedByName`, `open-by-name.ts`; the rule for every viewer, whoever
-  draws it). Until then the tab is unsure (`ViewersView.isSure`): its viewer loads and reads, but nothing of it is seen, its page has no
-  focus and its messages are dropped. Content that tells another viewer puts that into the same tab, or shows the tab that has the file in it
-  already; content that no viewer opens closes the tab and asks "Open with". A probe that fails, as for a file that went away, leaves the name
-  to decide, and the viewer says what is wrong. An answer that is known already, or a name that no viewer opens, needs none of this.
+  draws it). Until then the tab is a guess (`ViewerData.byName`, asked by `isSureTab`): its viewer loads and reads, but nothing of it is seen.
+  - The guess is stored with the tab, so a tab that is still one after a reload is asked about again (`OpenedByName.left`, `resume`). It cannot
+    leave for a window of its own (`isDetachable`), where nobody waits for the answer.
+  - Content that tells another viewer puts that into the same tab, or shows the tab that has the file in it already, unless the user went on
+    to another tab meanwhile; content that no viewer opens closes the tab and asks "Open with". A probe that fails, as for a file that went
+    away, leaves the name to decide, and the viewer says what is wrong. Choosing a viewer ends the guess. An answer that is known already, or
+    a name that no viewer opens, needs none of this.
+  - A page in such a tab hears `shown: false` and has no focus. It may read; what changes something or is told to the user waits, and is done
+    once the viewer is known to be right, or never (`heldCalls`, `held-calls.ts`: a new call does not compile until it is put into one of
+    the two groups).
 - The header of a viewer has the buttons of `VIEWER_HEADER_COMMANDS` that can run (`ViewersView.commandOn`): another viewer,
   a window of its own, back from it. No X: its tab has one (owner decision 2026-12-25). The header of a plugin's own tab
   has the last two (`PAGE_HEADER_COMMANDS`).

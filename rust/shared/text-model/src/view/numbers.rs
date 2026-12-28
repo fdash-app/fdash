@@ -112,7 +112,7 @@ impl LineNumbers {
         match self.waiting.filter(|(byte, _)| *byte == first) {
             Some((_, due)) if now >= due => {
                 self.stop(scans);
-                let scan = scans.ask(ScanQuestion::LineAt(first), loaded.encoding());
+                let scan = scans.ask(ScanQuestion::LineAt(first));
                 self.asked = Some((first, scan));
                 self.progressed(ScanProgress::Waiting);
             }

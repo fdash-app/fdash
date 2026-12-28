@@ -6,8 +6,8 @@ mod counts;
 use counts::{Counting, Nth};
 
 use crate::reader::{
-    Counts, MatchesQuestion, Query, ScanAnswer, ScanProgress, ScanQuestion, Scans, TextEncoding,
-    TextMatch, TextReader,
+    Counts, MatchesQuestion, Query, ScanAnswer, ScanProgress, ScanQuestion, Scans, TextMatch,
+    TextReader,
 };
 
 /// How a search goes.
@@ -70,7 +70,6 @@ pub(crate) struct Search {
 #[derive(Debug)]
 pub(crate) struct Searched<'a> {
     pub scans: &'a mut Scans,
-    pub encoding: TextEncoding,
     /// The size of the file as far as it is known.
     pub end: u64,
 }
@@ -78,7 +77,6 @@ pub(crate) struct Searched<'a> {
 impl<'a> Searched<'a> {
     pub(crate) fn of(reader: &'a mut TextReader) -> Self {
         Self {
-            encoding: reader.encoding(),
             end: reader.end(),
             scans: &mut reader.scans,
         }
@@ -186,9 +184,7 @@ impl Search {
             back,
             limit: 1,
         };
-        let scan = searched
-            .scans
-            .ask(ScanQuestion::Matches(question), searched.encoding);
+        let scan = searched.scans.ask(ScanQuestion::Matches(question));
         self.finding = Some(Finding {
             scan,
             back,

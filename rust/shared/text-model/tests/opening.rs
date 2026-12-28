@@ -129,6 +129,27 @@ fn the_first_part_of_a_small_file_reads_the_same_whatever_the_rest_tells() {
     }
 }
 
+/// What is found of a text is asked for when it is known how all of it is decoded.
+#[test]
+fn a_search_waits_for_the_rest_of_a_small_file() {
+    let mut opening = Opening::shown(ascii_and(b"caf\xe9"), 0);
+    let rest = std::mem::take(&mut opening.asks);
+    assert!(rest.iter().all(|ask| matches!(ask, TextAsk::Range(_))));
+    opening.text.key("Ctrl+F", false);
+    opening.text.edited("caf\u{e9}".to_owned());
+    opening.text.key("Enter", true);
+    assert_eq!(opening.text.settle(300), [TextAsk::Token]);
+    opening.text.token(Ok(("token".to_owned(), 3600)));
+    // A line begins at the same place in each encoding that is possible.
+    assert_eq!(opening.text.settle(300), []);
+    opening.asks = rest;
+    opening.answer();
+    let [TextAsk::Scan(_, ask)] = &opening.asks[..] else {
+        panic!("{:?}", opening.asks);
+    };
+    assert_eq!(ask.encoding, TextEncoding::Windows1252);
+}
+
 #[test]
 fn a_small_file_may_turn_out_to_have_too_many_lines() {
     let text = [lines(15_000), "\n".repeat(100_000)].concat();

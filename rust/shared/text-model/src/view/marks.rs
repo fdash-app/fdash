@@ -88,7 +88,7 @@ impl FoundMarks {
             back: false,
             limit: TEXT_MATCHES_MAX,
         });
-        let scan = scans.ask(question, loaded.encoding());
+        let scan = scans.ask(question);
         self.asked = Some(Asked {
             scan,
             from,

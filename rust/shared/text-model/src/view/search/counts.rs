@@ -116,7 +116,7 @@ impl Search {
             back: false,
             limit: left.min(TEXT_MATCHES_MAX),
         });
-        let scan = searched.scans.ask(question, searched.encoding);
+        let scan = searched.scans.ask(question);
         self.nth = Some(Nth {
             number,
             asked: Some(NthAsked { scan, to, left }),
@@ -190,7 +190,7 @@ impl Search {
         numbered: Option<(TextMatch, u64)>,
         searched: &mut Searched<'_>,
     ) {
-        let scan = searched.scans.ask(question, searched.encoding);
+        let scan = searched.scans.ask(question);
         self.counting = Some(Counting { scan, numbered });
     }
 

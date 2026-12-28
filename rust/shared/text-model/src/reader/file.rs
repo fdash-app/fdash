@@ -96,6 +96,11 @@ impl TextFile {
         self.is_small && self.end() <= SMALL_BYTES
     }
 
+    /// Whether the rest of a small file may still tell another encoding than its first part.
+    pub(crate) fn is_begun(&self) -> bool {
+        self.decoding == Decoding::Begun
+    }
+
     /// Takes the answer to a question.
     pub fn take(&mut self, id: u64, answer: RangeAnswer) -> News {
         let news = self.bytes.take(id, answer);

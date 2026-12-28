@@ -24,7 +24,6 @@ describe("a page that takes files", () => {
       loaded: true,
       viewerOf: () => undefined,
       pageOf: () => undefined,
-      isSure: () => true,
       run: () => undefined,
       commandOn: () => undefined,
       formats: { size: String, count: String },

@@ -1,7 +1,14 @@
 // @vitest-environment happy-dom
 
 import type { PluginSettingsResponseDto, TextSpanDto, ViewState } from "@fdash-app/contracts";
-import { activeTab, type CoreClient, openViewer, type ViewerData, viewerData } from "@fdash-app/web-core";
+import {
+  activeTab,
+  type CoreClient,
+  openViewer,
+  switchViewer,
+  type ViewerData,
+  viewerData,
+} from "@fdash-app/web-core";
 import { cleanup, fireEvent, screen } from "@testing-library/react";
 import { act } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -39,13 +46,19 @@ async function show(
   options: Partial<ViewersView> = {},
   state: ViewState = null,
   client?: Partial<CoreClient>,
+  isGuess = false,
 ) {
   const logics = FakeTextLogic.install();
   const store = new WorkspaceStore();
   const { getState: workspace, dispatch, newTabId } = store;
   openViewer(
     { workspace: workspace(), dispatch, newTabId, noteTabMove: () => undefined, layout: "dual" },
-    { viewerId: TEXT, path: { rootId: "media", segments: ["notes.txt"] }, opener: null },
+    {
+      viewerId: TEXT,
+      path: { rootId: "media", segments: ["notes.txt"] },
+      opener: null,
+      ...(isGuess ? { byName: true as const } : {}),
+    },
   );
   const tab = activeTab(workspace());
   let tabs = new Set([tab.id]);
@@ -54,7 +67,6 @@ async function show(
     loaded: true,
     viewerOf: () => undefined,
     pageOf: () => undefined,
-    isSure: () => true,
     run: () => undefined,
     commandOn: () => undefined,
     formats: { size: (bytes) => `${String(bytes)} B`, count: String },
@@ -66,10 +78,10 @@ async function show(
     keepPlace: () => undefined,
     ...options,
   };
-  const ui = (changed: Partial<ViewersView> = {}) => (
-    <ViewersProvider value={{ ...view, ...changed }}>
+  const ui = () => (
+    <ViewersProvider value={view}>
       <TextView
-        tab={tab}
+        tab={activeTab(workspace())}
         form="panel"
         active
         focusToken={1}
@@ -81,13 +93,17 @@ async function show(
     ui(),
     client ?? { getPluginSettings: async () => ({ ok: false, error: { kind: "network", message: "none" } }) },
   );
-  if (view.isSure(tab.id) && client === undefined) await screen.findByRole("document", { name: "notes.txt" });
+  if (!isGuess && client === undefined) await screen.findByRole("document", { name: "notes.txt" });
   const newest = () => logics.at(-1) ?? new FakeTextLogic();
   closeTab = () => {
     tabs = new Set();
     for (const listener of listeners) listener();
   };
-  return { logics, newest, change: (changed: Partial<ViewersView>) => rerender(ui(changed)) };
+  const agree = () => {
+    switchViewer({ workspace: workspace(), dispatch }, tab.id, TEXT);
+    rerender(ui());
+  };
+  return { logics, newest, agree };
 }
 
 const text = (): HTMLElement => screen.getByRole("document", { name: "notes.txt" });
@@ -100,13 +116,16 @@ describe("TextView", () => {
   });
 
   it("reads the text while its type is asked for, and shows it once it is known", async () => {
-    const { logics, change } = await show({ isSure: () => false });
+    const { logics, agree } = await show({}, null, undefined, true);
     await vi.waitFor(() => expect(logics).toHaveLength(1));
     expect(logics[0]?.told[0]).toMatchObject({ tell: "open", path: "/media/notes.txt" });
     expect(screen.queryByRole("document")).toBeNull();
-    const heading = screen.getByRole("heading", { name: "notes.txt" });
-    expect(heading.ownerDocument.activeElement).toBe(heading);
-    change({ isSure: () => true });
+    // The place of the text has the focus, not a button that the next key would press.
+    const place = screen.getByRole("group", { name: "notes.txt" });
+    expect(place.ownerDocument.activeElement).toBe(place);
+    expect(screen.getByRole("status").textContent).toBe("");
+    await vi.waitFor(() => expect(screen.getByRole("status").textContent).toBe("Loading…"));
+    agree();
     expect(text().textContent).toBe("one\ntwo");
     expect(text().ownerDocument.activeElement).toBe(text());
     expect(logics).toHaveLength(1);

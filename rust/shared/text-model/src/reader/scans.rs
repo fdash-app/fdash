@@ -109,6 +109,14 @@ impl ScanProgress {
     }
 }
 
+impl ScanQuestion {
+    /// Whether the answer depends on how all of the file is decoded; lines end the same in every encoding that is still
+    /// possible once a text is shown.
+    fn is_about_letters(&self) -> bool {
+        matches!(self, Self::Matches(_) | Self::Counts(_))
+    }
+}
+
 /// A question as it goes out.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ScanAsk {
@@ -119,7 +127,6 @@ pub struct ScanAsk {
 
 #[derive(Debug, Clone)]
 struct Running {
-    encoding: TextEncoding,
     question: ScanQuestion,
     is_sent: bool,
     is_second: bool,
@@ -136,10 +143,9 @@ pub(crate) struct Scans {
 }
 
 impl Scans {
-    pub(crate) fn ask(&mut self, question: ScanQuestion, encoding: TextEncoding) -> u64 {
+    pub(crate) fn ask(&mut self, question: ScanQuestion) -> u64 {
         self.last_id += 1;
         let running = Running {
-            encoding,
             question,
             is_sent: false,
             is_second: false,
@@ -155,8 +161,14 @@ impl Scans {
         }
     }
 
-    /// What was wished since the last call.
-    pub(crate) fn asks(&mut self, now: u64) -> Vec<ReaderAsk> {
+    /// What was wished since the last call. With an `encoding` that may be another one for text that is not read yet
+    /// (`!is_known`), questions about letters wait, or one that is there would not be found.
+    pub(crate) fn asks(
+        &mut self,
+        now: u64,
+        encoding: TextEncoding,
+        is_known: bool,
+    ) -> Vec<ReaderAsk> {
         let cancelled = std::mem::take(&mut self.cancelled).into_iter();
         let mut asks: Vec<_> = cancelled.map(ReaderAsk::CancelScan).collect();
         let mut unsent = self
@@ -173,11 +185,13 @@ impl Scans {
             }
             return asks;
         };
-        for (id, asked) in unsent {
+        for (id, asked) in
+            unsent.filter(|(_, asked)| is_known || !asked.question.is_about_letters())
+        {
             asked.is_sent = true;
             let ask = ScanAsk {
                 token: token.clone(),
-                encoding: asked.encoding,
+                encoding,
                 question: asked.question.clone(),
             };
             asks.push(ReaderAsk::Scan(*id, ask));

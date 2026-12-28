@@ -91,7 +91,10 @@ export function followShownFile(
   if (row !== undefined) dispatch({ type: "setCursor", name: row.name, tabId: opener });
 }
 
-/** Shows the tab's file in another viewer, in the same tab (plan 3.5). */
+/**
+ * Shows the tab's file in another viewer, in the same tab (plan 3.5). Chosen by the user or by the content of the file, it
+ * is the right one from then on, also when it is the one that was there.
+ */
 export function switchViewer(
   { workspace, dispatch }: ViewerTabContext,
   tabId: string,
@@ -99,8 +102,12 @@ export function switchViewer(
 ): void {
   const tab = findTab(workspace, tabId);
   const data = tab === undefined ? undefined : viewerData(tab);
-  if (data === undefined || data.viewerId === viewerId) return;
-  dispatch({ type: "setTabKind", tabId, kind: withViewer({ ...data, viewerId, state: null }) });
+  if (data === undefined) return;
+  const { byName, ...sure } = data;
+  const isSame = data.viewerId === viewerId;
+  if (isSame && byName === undefined) return;
+  const state = isSame ? data.state : null;
+  dispatch({ type: "setTabKind", tabId, kind: withViewer({ ...sure, viewerId, state }) });
 }
 
 /**

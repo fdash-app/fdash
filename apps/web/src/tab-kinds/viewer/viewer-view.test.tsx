@@ -43,7 +43,6 @@ function show(options: Partial<ViewersView> = {}, outside = false, viewerId = TE
     loaded: true,
     viewerOf: () => TEXT,
     pageOf: () => undefined,
-    isSure: () => true,
     run,
     commandOn: (_tabId: string, id: string) => COMMANDS[id],
     formats: { size: String, count: String },

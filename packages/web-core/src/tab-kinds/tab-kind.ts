@@ -91,6 +91,8 @@ export interface TabKind<Data> {
    */
   readonly detached: {
     merge(kept: Data, reported: Data): Data;
+    /** Whether this tab can go now; without it every one can. */
+    isFree?(data: Data): boolean;
     /** What the other window needs and the stored tab leaves out: added to what the codec encodes, and read back from it. */
     readonly extra?: { encode(data: Data): object; decode(data: Data, value: Record<string, unknown>): Data };
   } | null;

@@ -114,8 +114,7 @@ impl TextView {
 
     /// Goes to a line by its number; the first is 1. The core has to find it.
     pub fn go_to_line(&mut self, line: u64, reader: &mut TextReader) {
-        let encoding = reader.encoding();
-        self.line_search.find(line, encoding, &mut reader.scans);
+        self.line_search.find(line, &mut reader.scans);
     }
 
     pub fn line_state(&self) -> &LineState {

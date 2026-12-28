@@ -68,9 +68,11 @@ describe("useViewersAhead", () => {
     const folder = Promise.withResolvers<number>();
     const listing = queryClient.fetchQuery({ queryKey: ["listing"], queryFn: () => folder.promise });
     act(() => idle.shift()?.());
-    expect([idle.length, settingsOf]).toEqual([1, []]);
+    // Nothing is asked of the browser until it is there.
+    expect([idle.length, settingsOf]).toEqual([0, []]);
     folder.resolve(1);
     await listing;
+    await vi.waitFor(() => expect(idle).toHaveLength(1));
     act(() => idle.shift()?.());
     await vi.waitFor(() => expect(prepare).toHaveBeenCalled());
     expect(settingsOf.sort()).toEqual(["images", "text-viewer"]);
