@@ -2,7 +2,7 @@ import type { CarriedScreen, ErrorBody, FrameJob, WsServerMessage } from "@fdash
 import type { CoreSignal } from "../ports/core-client.ts";
 import { Attempts } from "./attempts.ts";
 import { type Ended, isTypedAhead, type Left, leftOf } from "./carried.ts";
-import { errorBody, LastWords, typedOf } from "./last-words.ts";
+import { errorBody, LastWords, pluginError, typedOf } from "./last-words.ts";
 import { type Cut, type HandedOver, type HandOver, Leaving } from "./leaving.ts";
 import { isOpeningSettled, newOpening, type Opening, stopOpening, takeCalls, takeUpdate } from "./opening.ts";
 import type { Unnumbered } from "./outbox.ts";
@@ -116,6 +116,7 @@ export class ScreenClient {
    */
   handOver(how: HandOver): Promise<HandedOver | undefined> {
     const left = this.#leaving.wait(how, () => this.#goOnIfSettled());
+    this.session?.bordersStand();
     void this.#remembered.flush();
     this.#goOnIfSettled();
     return left;
@@ -150,6 +151,7 @@ export class ScreenClient {
     this.#lastWords.closing(isGone, this.session?.view);
     if (this.session === undefined) this.#finish();
     else {
+      this.session.bordersStand();
       this.#cancelTimer();
       this.#cancelTimer = this.#deps.schedule(CLOSING_MS, () => this.#finish());
       void this.#remembered.end();
@@ -185,7 +187,7 @@ export class ScreenClient {
 
   /** The user interface broke while it drew the screen. */
   notDrawn(problem: string): void {
-    this.#ended({ code: "PLUGIN_ERROR", message: `fdash could not draw this screen: ${problem}` });
+    this.#ended(pluginError(`fdash could not draw this screen: ${problem}`));
     this.#snapshots.tell({ view: undefined });
   }
 
@@ -329,8 +331,7 @@ export class ScreenClient {
     if (update !== undefined) {
       const taken = takeUpdate(opening, update, this.#left);
       if (!taken.ok) {
-        const message = `The plugin describes its screen wrongly: ${taken.problem}`;
-        this.#ended({ code: "PLUGIN_ERROR", message });
+        this.#ended(pluginError(`The plugin describes its screen wrongly: ${taken.problem}`));
         return;
       }
       // Something from before a hand-over is no drawing yet.
@@ -389,8 +390,7 @@ export class ScreenClient {
       return;
     }
     this.#leave();
-    const hasState = this.#deps.host.opening().state !== undefined;
-    this.#snapshots.end(error, hasState, this.#remembered.isAny());
+    this.#snapshots.end(error, this.#deps.host.opening().state !== undefined, this.#remembered.isAny());
     this.#goOnIfSettled();
   }
 }

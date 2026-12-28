@@ -6,11 +6,12 @@ import {
   type MovableBorder,
   type MovedBorders,
   movedWith,
+  type ScreenSession,
   type ScreenView,
   type Sizes,
   splitLabel,
 } from "@fdash-app/web-core";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useScreenBorders } from "../../features/screens/screens-context.ts";
 
@@ -22,13 +23,8 @@ const hundredths = (ratio: number) => Math.min(99, Math.max(1, Math.round(100 * 
 
 /** One press of an arrow moves a border by this many percent. */
 const KEY_STEP = 5;
-/** After the last press of a key so long, the border has its place: a plugin hears of it once, as when it is dragged. */
+/** So long after the last press of a key a plugin hears where the border is, once, as when it is dragged; sooner when it is told anything else. */
 const KEYS_END_MS = 400;
-
-interface Placed {
-  readonly sizes: Sizes;
-  readonly border: MovableBorder;
-}
 
 /**
  * The borders in rows and columns that the user may move. Each has one owner: fdash keeps its place as long as the tab is open, or
@@ -37,8 +33,8 @@ interface Placed {
 export function useSplitters(
   { screen, places }: ScreenView,
   tabId: string,
-  /** Tells the plugin the place of a border that it keeps itself. */
-  tell: (id: string, value: number) => void,
+  /** Where the places go that the plugin keeps, also while it is away. */
+  typing: () => ScreenSession | undefined,
 ): { readonly moved: MovedBorders; readonly splitterOf: SplitterOf } {
   const { t } = useTranslation();
   const { borders: put, move } = useScreenBorders(tabId);
@@ -51,7 +47,7 @@ export function useSplitters(
   });
   const ratiosOf = (borders: readonly MovableBorder[]) =>
     Object.fromEntries(borders.map(({ id, ratio }) => [id, ratio]));
-  const settle = ({ sizes, border }: Placed) => {
+  const settle = (sizes: Sizes, border: MovableBorder, tell: (id: string, place: number) => void) => {
     const all = movedWith(sizes, border);
     const [own, theirs] = [
       all.filter(({ value }) => value === undefined),
@@ -61,7 +57,7 @@ export function useSplitters(
     if (own.length > 0) move(Object.fromEntries(own.map(({ id, ratio }) => [nameOf(id), ratio])));
     for (const one of theirs) tell(one.id, hundredths(one.ratio));
   };
-  const keys = useKeysEnd(settle);
+  const keysEnd = useRef<ReturnType<typeof setTimeout>>(undefined);
   /** Shows the sizes, which count once the user lets go. */
   const show = (sizes: Sizes, border: MovableBorder) =>
     setDragged((before) => ({ ...before, ...ratiosOf(movedWith(sizes, border)) }));
@@ -87,60 +83,25 @@ export function useSplitters(
         valueText: splitLabel(ratio),
         onDrag: (offset, total) => {
           if (total <= 0) return;
-          keys.endOther(id);
-          keys.forget();
           show(afterMove(sizes, border, Math.round((1000 * offset) / total) / 10), border);
         },
         onDragEnd: () => {
-          if (dragged[id] !== undefined) settle({ sizes, border });
+          if (dragged[id] === undefined) return;
+          settle(sizes, border, (theirs, value) => typing()?.act({ type: "change", id: theirs, value }));
         },
         onKey: (key) => {
           if (key === "reset") {
             reset();
             return;
           }
-          keys.endOther(id);
-          const next = afterMove(sizes, border, byKey[key]);
-          if (movedWith(next, border).every((one) => one.value === undefined))
-            settle({ sizes: next, border });
-          else {
-            show(next, border);
-            keys.pressed({ sizes: next, border });
-          }
+          settle(afterMove(sizes, border, byKey[key]), border, (theirs, place) =>
+            typing()?.moveBorder(theirs, place),
+          );
+          clearTimeout(keysEnd.current);
+          keysEnd.current = setTimeout(() => typing()?.bordersStand(), KEYS_END_MS);
         },
         onReset: reset,
       };
-    },
-  };
-}
-
-/** Settles where a key put a border once no other press follows, or as the screen goes. */
-function useKeysEnd(settle: (placed: Placed) => void) {
-  const waiting = useRef<{ readonly placed: Placed; readonly timer: ReturnType<typeof setTimeout> }>(null);
-  const latest = useRef(settle);
-  useEffect(() => {
-    latest.current = settle;
-  });
-  const forget = () => {
-    clearTimeout(waiting.current?.timer);
-    waiting.current = null;
-  };
-  const end = () => {
-    const placed = waiting.current?.placed;
-    forget();
-    if (placed !== undefined) latest.current(placed);
-  };
-  const last = useRef(end);
-  useEffect(() => () => last.current(), []);
-  return {
-    forget,
-    /** Another border has its place now. */
-    endOther: (id: string) => {
-      if (waiting.current !== null && waiting.current.placed.border.id !== id) end();
-    },
-    pressed: (placed: Placed) => {
-      forget();
-      waiting.current = { placed, timer: setTimeout(end, KEYS_END_MS) };
     },
   };
 }

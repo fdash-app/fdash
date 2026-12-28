@@ -10,6 +10,8 @@ interface Told {
   readonly place: number;
   /** Of the message, once it was said. */
   n: number;
+  /** The user may move it on, so nothing is said yet: the drawing it was moved in. */
+  held?: number | undefined;
 }
 
 /** What the user did that stays as it is until the plugin has answered it: pasted cells, and borders whose place the plugin keeps. */
@@ -41,6 +43,26 @@ export class UntilAnswered {
     const told = { id: action.id, place: action.value, n: Number.POSITIVE_INFINITY };
     this.#keep([...this.#told.filter(({ id }) => id !== told.id), told]);
     return numbering(told);
+  }
+
+  /** A border was moved by a key, and more presses may follow: it stands there, and the plugin hears of it with `sayHeld`. */
+  hold(id: string, place: number, seen: number): void {
+    this.#returned.delete(id);
+    const held = { id, place, n: Number.POSITIVE_INFINITY, held: seen };
+    this.#keep([...this.#told.filter((one) => one.id !== id), held]);
+  }
+
+  get isHolding(): boolean {
+    return this.#told.some(({ held }) => held !== undefined);
+  }
+
+  sayHeld(say: (message: Unnumbered) => number): void {
+    for (const one of this.#told) {
+      const seen = one.held;
+      if (seen === undefined) continue;
+      one.held = undefined;
+      one.n = say({ type: "change", id: one.id, seen, value: one.place });
+    }
   }
 
   answered(answers: number, { elements }: ScreenDescription): void {

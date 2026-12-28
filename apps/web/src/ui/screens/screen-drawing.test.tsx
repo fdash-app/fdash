@@ -628,6 +628,23 @@ describe("a described screen", () => {
     expect(border().getAttribute("aria-valuenow")).toBe("33");
   });
 
+  it("tells where keys put a border before what is done next, which may take the border away", () => {
+    const go: ScreenElement = { type: "button", id: "go", label: "Other look" };
+    const { said, update } = show(...two("row", 50), go, root("area", "go"));
+    vi.useFakeTimers();
+    fireEvent.keyDown(border(), { key: "ArrowRight" });
+    fireEvent.keyDown(border(), { key: "ArrowRight" });
+    fireEvent.click(screen.getByRole("button", { name: "Other look" }));
+    expect(said).toMatchObject([
+      { type: "change", id: "border", value: 60, seen: 1 },
+      { type: "press", id: "go" },
+    ]);
+    update([{ type: "row", id: "area", children: ["a", "b"], shares: 1 }]);
+    act(() => void vi.runAllTimers());
+    vi.useRealTimers();
+    expect(said).toHaveLength(2);
+  });
+
   it("shows the keys of a shortcut in a bar and in its menu", () => {
     show(
       { type: "bar", id: "bar", children: ["wrap", "next"] },

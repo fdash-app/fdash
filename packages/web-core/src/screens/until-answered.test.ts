@@ -42,4 +42,30 @@ describe("a border whose place the plugin keeps", () => {
     expect(place()).toBeUndefined();
     expect(session.view.notices).toEqual([]);
   });
+
+  it("moved by keys, is told once with whatever is said next, and stands there meanwhile", () => {
+    const { session, said, update, place } = opened();
+    session.moveBorder("border", 55);
+    session.moveBorder("border", 60);
+    // A job goes on, and the plugin draws.
+    update(2, 0, 50);
+    expect([said, place(), session.isSettled]).toEqual([[], 60, false]);
+    session.act({ type: "press", id: "go" });
+    expect(said).toMatchObject([
+      { type: "change", id: "border", value: 60, seen: 1 },
+      { type: "press", id: "go" },
+    ]);
+    session.bordersStand();
+    expect(said).toHaveLength(2);
+    update(3, 1, 60);
+    expect(place()).toBeUndefined();
+  });
+
+  it("moved by keys and then dragged, is told where it was dragged only", () => {
+    const { session, said } = opened();
+    session.moveBorder("border", 55);
+    session.act({ type: "change", id: "border", value: 70 });
+    session.bordersStand();
+    expect(said).toMatchObject([{ type: "change", id: "border", value: 70 }]);
+  });
 });

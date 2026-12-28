@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { OpenDialogs } from "../plugins/open-dialogs.ts";
 import { Bench, crash, OK, started } from "../testing/screen-bench.ts";
 
 /** Requests that are answered when the test says so, by their order. */
@@ -36,6 +37,27 @@ describe("ScreenClient", () => {
     await bench.pass(10_000);
     expect(bench.closed).toEqual(["s1"]);
     expect(bench.told).toMatchObject([{ kind: "notStored", label: "Name", text: "Ada" }]);
+  });
+
+  it.each([
+    ["is closed", (bench: Bench) => bench.client.close()],
+    [
+      "goes to another window",
+      (bench: Bench) => {
+        const dialogs = new OpenDialogs(() => () => undefined);
+        void bench.client.handOver({ leaveFields: () => undefined, dialogs });
+      },
+    ],
+    ["goes away with the page", (bench: Bench) => bench.client.sendLast()],
+  ])("tells where keys put a border when its tab %s right after them", async (_, leave) => {
+    const bench = await started();
+    const splitter = { type: "splitter", id: "border", value: 50 } as const;
+    bench.tell("s1", { update: { version: 2, answers: 0, elements: [splitter] } });
+    bench.client.session?.moveBorder("border", 60);
+    leave(bench);
+    await bench.settle();
+    expect(bench.said).toMatchObject([{ type: "change", id: "border", value: 60 }]);
+    expect(bench.closed).toEqual([]);
   });
 
   it("says at once whether the user sees the screen, and with everything after that", async () => {

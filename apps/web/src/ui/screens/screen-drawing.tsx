@@ -69,10 +69,7 @@ export function ScreenDrawing(props: {
   const session = useCallback(() => client.session, [client]);
   const focusOfUser = useFocusOfUser(session, props.view);
   const described = props.view.screen;
-  const { moved, splitterOf } = useSplitters(props.view, tabId, (id, value) =>
-    // Kept as what is typed: the plugin hears of it when it is back.
-    client.typing?.act({ type: "change", id, value }),
-  );
+  const { moved, splitterOf } = useSplitters(props.view, tabId, () => client.typing);
   const ofSplit = useScreenSplits().shares[screenKey];
   // By what they say, as they are made anew each time.
   const borders = JSON.stringify(moved);
