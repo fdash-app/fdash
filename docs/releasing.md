@@ -51,7 +51,8 @@ Owner decision of 2026-12-25, for both lines from their first release on:
 `HIGHEST_MAJOR_VERSION` in `tooling/release/src/release-tag.ts` is raised on purpose, with a line in
 `docs/decisions-log.md` that names the owner's decision. From 1.0 on stored data is migrated (AGENTS.md).
 
-The versions of the plugin API and of the HTTP API are separate from these and follow their own rules (ADR-0048).
+The versions of the plugin API and of the HTTP API are separate from these and follow their own rules (ADR-0048), and so are
+those of the [SDKs](#sdks).
 
 ## Changelog
 
@@ -65,10 +66,40 @@ users of its own. They are written by hand for the people who run and use fdash,
 - The groups are "Breaking changes", "Added", "Changed", "Fixed" and "Removed", in this order. A breaking change says
   what the user has to do. A group without lines is left out.
 - Links are full addresses, since the text also stands on the release page.
+- What only plugin authors notice goes to the changelog of the SDK it concerns, or to both ([SDKs](#sdks)). What a user
+  notices too has a line in each.
 - A released section never changes.
 - When a desktop release only brings a newer core, its section says so and links to the server's changelog.
 
 `tooling/release/src/changelog.test.ts` checks the form of both files, and that the version of each line has a section.
+
+## SDKs
+
+| SDK                     | Version in                                                        | Changelog                                |
+| ----------------------- | ----------------------------------------------------------------- | ---------------------------------------- |
+| `@fdash-app/plugin-sdk` | `packages/plugin-sdk/package.json`, the same in `contracts` there | `packages/plugin-sdk/CHANGELOG.md`       |
+| `fdash-plugin-sdk`      | `packages/fdash-plugin-sdk/Cargo.toml`                            | `packages/fdash-plugin-sdk/CHANGELOG.md` |
+
+Owner decision of 2026-12-28: each SDK has a changelog of its own, for plugin authors, in the form above.
+
+- **The version of an SDK is its own**, apart from that of the plugin API, of fdash and of the other SDK (ADR-0020). It changes only
+  when a version of the SDK is prepared.
+- **Each section begins with "Made for plugin API x.y.z."** Under "Unreleased" it is the current one, so a change that raises
+  the version of the API changes that line too.
+- **A breaking change raises the middle number**, also one of the SDK alone; all else raises the last. "Breaking changes" and "Removed" are
+  what breaks the build of a plugin. 1.0 comes only when the owner says so, as above.
+- Changes of `@fdash-app/contracts` that a plugin author notices stand in the changelog of the TypeScript SDK, with which it is
+  published at the same version (ADR-0035).
+- What fdash does with plugins (the manifest, the host, the harness) belongs to the SDKs whose plugins it concerns; what concerns
+  pages, only to that of TypeScript.
+
+`pnpm release:prepare-sdk plugin-sdk 0.7.0` (or `fdash-plugin-sdk`) turns "Unreleased" into the section of the version and sets
+the version where it stands. It refuses what breaks these rules, which `tooling/release/src/sdk-release.test.ts` checks too. It
+makes no tag and publishes nothing, and no workflow does.
+
+Neither SDK is published yet. The npm package carries its changelog through `files`; cargo packs every file of the crate's
+folder. Before the crate can be published, `src/bindings.rs` has to find the interface inside the package: it reads
+`../contracts/wit` now.
 
 ## Images
 

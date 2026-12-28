@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { CHANGELOG_FILES, releaseChangelog, releaseSectionProblem, versionSection } from "./changelog.ts";
 import { changedComponentProblems, lastReleases, lostFingerprintProblems } from "./lost-fingerprints.ts";
+import { prepareSdk } from "./prepare-sdk.ts";
 import { renderReleaseNotes } from "./release-notes.ts";
 import {
   parseReleaseTag,
@@ -24,6 +25,7 @@ import {
   writePackageVersion,
   writeRepositoryFile,
 } from "./repository.ts";
+import { isSdkName, SDKS } from "./sdk-release.ts";
 import { entryProblems, executableProblems, megabytes, shapeProblems, stagedShape } from "./staged-shape.ts";
 import { stagedTreeProblems } from "./staged-tree.ts";
 
@@ -70,12 +72,26 @@ async function prepare({ tag, line, version }: ReleaseTag): Promise<void> {
   console.log(`${VERSION_FILES[line]} and ${file} say ${version.text} of ${today}`);
 }
 
+/** The same for an SDK, which has no tag. */
+async function prepareSdkVersion(name: string, version: string | undefined): Promise<void> {
+  if (!isSdkName(name) || version === undefined)
+    fail(`Usage: cli.ts prepare-sdk ${Object.keys(SDKS).join("|")} <version>`);
+  const today = new Date().toISOString().slice(0, 10);
+  try {
+    const files = await prepareSdk(name, version, today);
+    console.log(`${files.join(", ")} say ${version}; nothing is published`);
+  } catch (error) {
+    fail(error instanceof Error ? error.message : String(error));
+  }
+}
+
 /**
  * Release tooling for `.github/workflows/release.yml` (docs/releasing.md). Plain Node with no
  * dependencies, so the workflow runs it without installing the workspace:
  *
  * - `prepare <tag>`: turns the section "Unreleased" of the line's changelog into that of the version, dated today, and
  *   sets the version of the line (`changelog.ts`);
+ * - `prepare-sdk <name> <version>`: does the same for an SDK of plugin authors (`sdk-release.ts`);
  * - `check-tag <tag>`: fails unless `<tag>` is `v<version>` of the root `package.json` or
  *   `desktop-v<version>` of `apps/desktop/package.json` and the changelog has its section, the versions of both APIs are marked as released, and the
  *   fingerprints that the last releases marked and the components they kept are still there and the same (as far as the clone has their tags);
@@ -92,13 +108,13 @@ const { positionals, values } = parseArgs({
     "core-version": { type: "string" },
   },
 });
-const [command, tag] = positionals;
+const [command, tag, sdkVersion] = positionals;
 
-const COMMANDS = ["prepare", "check-tag", "notes", "check-stage"];
+const COMMANDS = ["prepare", "prepare-sdk", "check-tag", "notes", "check-stage"];
 
 if (tag === undefined || command === undefined || !COMMANDS.includes(command)) {
   console.error(
-    "Usage: cli.ts prepare <tag> | check-tag <tag> | notes <tag> [--image <name>]... | check-stage <folder> --core-version <version>",
+    "Usage: cli.ts prepare <tag> | prepare-sdk <name> <version> | check-tag <tag> | notes <tag> [--image <name>]... | check-stage <folder> --core-version <version>",
   );
   process.exit(2);
 }
@@ -126,6 +142,8 @@ if (command === "check-stage") {
   );
 } else if (command === "prepare") {
   await prepare(parsedTag(tag));
+} else if (command === "prepare-sdk") {
+  await prepareSdkVersion(tag, sdkVersion);
 } else if (command === "check-tag") {
   const { line, version } = parsedTag(tag);
   const changelog = CHANGELOG_FILES[line];

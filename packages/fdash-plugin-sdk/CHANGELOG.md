@@ -1,0 +1,40 @@
+# Changelog of fdash-plugin-sdk
+
+What changes for people who write plugins of fdash in Rust: the crate, and what fdash does with a WebAssembly plugin. The SDK in
+TypeScript, with which the pages of a plugin are written too, has
+[its own changelog](https://github.com/fdash-app/fdash/blob/main/packages/plugin-sdk/CHANGELOG.md), and what users notice is in
+[the changelog of fdash](https://github.com/fdash-app/fdash/blob/main/CHANGELOG.md), also what came for plugin authors up to
+fdash 0.13.0. The style is that of [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
+
+The version of the crate counts its own changes. Each section names the version of the plugin API it is made for, where the
+`api` range of your manifest starts. Until 1.0 a breaking change raises the middle number (0.7.0) and all else the last (0.6.4).
+
+## Unreleased
+
+Made for plugin API 0.6.3.
+
+A plugin that is built already works as before. The breaking changes are for those who build with this crate.
+
+### Breaking changes
+
+- `OpenFile` is the one way to read a file: `OpenFile::at` in a task or an operation, `of_mount` for an archive and `of_rendition` for a rendition. The module `source`, `edits::HostFile` and `files::read` are gone.
+- `size` of a `FileReader` answers an `Option`, as an archive does not always tell it, and `read` answers fewer bytes at the end of the file, where it failed before.
+
+### Added
+
+- Screens that fdash draws: the module `screen` with the same elements, tables, tasks, files and dialogs as the SDK in TypeScript, and the interface `screens`. What is written differently is in the README.
+- `State` holds a value that an element changes by itself with `.bind(&self.name)`.
+- `fn remember` answers what fdash keeps for the user on the server, for computers and phones apart, until the user takes "Reset the view"; `cx.remembered()` reads it.
+- Shortcuts of screens, viewers and pages, named in the manifest: `.shortcut(name)` at a button or a checkbox, and `fn shortcuts` for keys that belong to no element. The user can change the keys in the settings. Two shortcuts of one screen, viewer or page with the same first key are refused.
+- `cx.open_file(&path)` in a screen opens a file to read, and `on_change` of it hears that the file grew, was replaced, vanished or came back.
+- `cx.save_settings(...)` in a screen saves settings of its plugin, for the device it is open on. Secrets stay the user's.
+- `open_text(&file)` gives the text of an opened file, whatever its encoding is: `text.lines()`, `lines.next().await?`. fdash decodes it, as the text viewer does.
+- The feature `testing`: `open_screen` opens a screen in a test, without fdash.
+
+### Changed
+
+- `settings::get` answers the defaults of the manifest for settings that nobody changed, where the field was missing before. A stored value that the manifest does not allow any more is left out.
+
+### Fixed
+
+- A plugin that stops waiting for a file before fdash has opened it no longer uses up one of the files it may read at once.

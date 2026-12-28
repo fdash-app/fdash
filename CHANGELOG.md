@@ -1,38 +1,25 @@
 # Changelog of fdash
 
 What changes for people who run and use fdash: the server with its web app, released as a Docker image. The desktop
-app has [its own changelog](https://github.com/fdash-app/fdash/blob/main/apps/desktop/CHANGELOG.md). The style is that of
+app has [its own changelog](https://github.com/fdash-app/fdash/blob/main/apps/desktop/CHANGELOG.md). What only plugin
+authors notice has stood in the changelogs of the SDKs since 0.13.0, for
+[TypeScript](https://github.com/fdash-app/fdash/blob/main/packages/plugin-sdk/CHANGELOG.md) and
+[Rust](https://github.com/fdash-app/fdash/blob/main/packages/fdash-plugin-sdk/CHANGELOG.md). The style is that of
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Until 1.0, a new minor version (0.10.0) has new features and may
 break things, which "Breaking changes" then names first; a new patch version (0.9.1) only fixes.
 
 ## Unreleased
-
-### Breaking changes
-
-- For plugin authors who build with the new SDK (a plugin that is built already works as before): elements with a value are written as `ui.checkbox("Wrap").bind(state)` or `.value(x).onChange(handler)`. `ui.checkbox("Wrap", x, handler)` is gone, and so for `textField`, `numberField`, `select` and `filter`.
-- For plugin authors who build with the new SDK: `savedState` takes states, `savedState({ step: state("source") })`, and `autoFocus` is gone: call `focus(key)`.
 
 ### Added
 
 - Plugins can name keyboard shortcuts for the screens that fdash draws. They are in the settings under "Keyboard shortcuts" beside those of fdash, where you can change them, also for the phone alone, and give keys to those that begin without any. A button shows its keys in its tooltip.
 - The keys of the PDF viewer and the image viewer are in the settings, too, where you can change them. Space, and the arrows in a picture, stay as they are.
 - The keys that plugins recommend for their commands work: Alt+F5 packs into a zip, Alt+F9 unpacks here and Alt+Shift+F9 unpacks to a folder. They did nothing before. Menus show them, and the settings change them. A key that is taken is not given, and the settings say at the command why.
-- For plugin authors (plugin API 0.6.3): `contributes.screens[].shortcuts` in the manifest, `shortcut` at a button or a check box, `shortcuts` beside the view of a screen, and `focus(key)`, which puts the focus into a field, unless the user is typing in another one.
-- For plugin authors (plugin API 0.6.3): viewers and pages name shortcuts in the manifest, too. The page says what they do with `page.onShortcut(name, handler)`, and `showShortcut` shows their keys at a button. Two shortcuts of one viewer, page or screen with the same first key are refused.
-- For plugin authors: a described screen can be arranged now (plugin API 0.6.3): `ui.row`, `ui.column`, `ui.bar`, `ui.line`, `ui.panel`, `ui.details` and `ui.spacer`, with sizes in units. A bar puts what does not fit into a menu, an item's `inBar` says that it stays in sight (`"always"`) or stands in the menu (`"never"`, before `rare: true`), `ui.byRoom` gives another arrangement for little room, and `ui.splitter` lets the user move a border.
-- For plugin authors (plugin API 0.6.3): the code of a described screen reads files with `openFile(path)`: `size`, `modifiedAt`, `read` and `stream` as in a task, and `onChange(listener)`, which hears that the file grew, was replaced, vanished or came back. fdash looks at the file only while the user sees the screen. In tests `changeFile` of `openScreen` changes it.
-- For plugin authors: screens in Rust. The crate `fdash-plugin-sdk` has the same elements, tables, tasks, files and dialogs as the SDK in TypeScript, values that a field changes by itself (`State` and `bind`), and a test harness. What is written differently is in its README.
 - The screens that plugins draw with fdash can remember how you like them, such as the width of a part or a switch: for you, on the server, for computers and phones apart. "Reset the view" in the menu of the tab takes one back, "Reset" on the page of the plugin in the settings all of them.
-- For plugin authors (plugin API 0.6.3): `state(...)`, to which an element is bound with `.bind(state)`, and `remembered({ ... })` for the states that fdash keeps for the user. In Rust `fn remember` answers them and `cx.remembered()` reads them.
 
 ### Changed
 
-- For plugin authors (plugin API 0.6.3): `ctx.settings()`, `s.settings()` in a screen and `settings::get` in Rust answer the defaults of the manifest for settings that nobody changed, where the field was missing before. A stored value that the manifest does not allow any more is left out. The server code of a described screen saves settings of its plugin with `s.saveSettings({ ... })`, for the device it is open on; secrets stay the user's. The test harness does the same with your manifest and refuses settings it does not declare.
-- For plugin authors (plugin API 0.6.3): one way to read files. Tasks and operations open a file with `t.files.open(path, entry)`, and what a provider or a rendition gets as `source` is the same: `name`, `size`, `read(offset, length)` for a part, `stream(range)` for all of it. In Rust it is `OpenFile`, in place of the module `source`, `HostFile` and `files::read`. The `size` is absent when an archive does not tell it. `fileReader` is gone (an opened file does its work), and so are the types `VfsSource` and `RenditionSource` (`GivenFile` replaces them). `FileReader.read` answers fewer bytes at the end of the file, where it failed before; `t.files.read` works until plugin API 0.7. Built plugins run as before.
-- For plugin authors (plugin API 0.6.3): `openText(file)` gives the text of an opened file, whatever its encoding is: `for await (const { number, text } of openText(file).lines())`, and `encoding`. fdash decodes it, as the text viewer does. In Rust it is `open_text(&file)`.
 - The bars and lines around the files have even heights now. With a mouse the path, the column titles, the status line and the function keys are a little lower, the tabs and the tools of a viewer a little higher; about half a file more fits on the screen. On a phone the path row is lower, and the line with the count and Jobs is higher and easier to tap.
-- For plugin authors: the `header` of a page with `fdash-page.css` is 1 px higher than before: as high as fdash's own bars, except in the comfortable density, where those are higher.
-- For plugin authors: in a described screen Ctrl+Shift+Enter no longer means `done`, and Ctrl+Z on a disabled button with `undo` does nothing, where it took back the last job of fdash.
 - Files open faster, texts on a phone and over a slow network most of all: the tab is there as soon as you tap, the file is read while fdash still finds out what it is, and a long text shows its first lines before the rest is laid out. A file whose content is not what its name says still opens in the right viewer, and you never see it in the wrong one.
 
 ### Fixed
@@ -54,7 +41,6 @@ break things, which "Breaking changes" then names first; a new patch version (0.
 - The text viewer no longer keeps the browser busy when you come back to a place whose line numbers could not be counted.
 - The text viewer no longer keeps the browser busy when a large log that you follow with line numbers is emptied.
 - In the screen of a plugin, when all text of a field in the details is selected and the details change to another row at that moment, the text stays selected, so what you type replaces it.
-- For plugin authors: a WebAssembly plugin that stops waiting for a file before fdash has opened it no longer uses up one of the files it may read at once.
 - Deployment example: viewers and pages of plugins can show pictures made by fdash, search a text and number its lines behind Authelia, too. If you use the example, add the two new lines under `policy: bypass` in `deploy/authelia/configuration.yml` to your own configuration. Each such request needs a token that fdash signed; everything else still needs the login.
 
 ## 0.13.0 - 2026-12-27

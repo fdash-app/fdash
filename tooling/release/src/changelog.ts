@@ -10,10 +10,13 @@ export const CHANGELOG_FILES: Readonly<Record<ReleaseLine, string>> = {
   desktop: "apps/desktop/CHANGELOG.md",
 };
 
-const UNRELEASED = "Unreleased";
+export const UNRELEASED = "Unreleased";
 
 /** The groups of a section in their order. */
 const GROUPS = ["Breaking changes", "Added", "Changed", "Fixed", "Removed"];
+
+/** The groups that need more than a new patch version of fdash and the desktop app, which is for fixes alone. */
+const MORE_THAN_FIXES = GROUPS.filter((group) => group !== "Fixed");
 
 interface Section {
   /** "Unreleased", or "<version> - <date>". */
@@ -50,7 +53,10 @@ function parseChangelog(text: string): Changelog {
   return { intro: intro.trim(), sections };
 }
 
-const hasEntries = (section: Section): boolean => /^- \S/m.test(section.body);
+/** The sections of a changelog, "Unreleased" among them. */
+export const changelogSections = (text: string): readonly Section[] => parseChangelog(text).sections;
+
+export const hasEntries = (section: Section): boolean => /^- \S/m.test(section.body);
 
 const groupsOf = (section: Section): readonly string[] =>
   [...section.body.matchAll(/^### (.*)$/gm)].map(([, group = ""]) => group);
@@ -92,8 +98,13 @@ export function versionSection(text: string, version: Version): string | undefin
   return sectionOf(parseChangelog(text), version)?.body;
 }
 
-/** Why a version may not be released with this changelog; undefined when it may. */
-export function releaseSectionProblem(file: string, text: string, version: Version): string | undefined {
+/** Why a version may not be released with this changelog; undefined when it may. `needMinor`: groups no patch may have. */
+export function releaseSectionProblem(
+  file: string,
+  text: string,
+  version: Version,
+  needMinor: readonly string[] = MORE_THAN_FIXES,
+): string | undefined {
   const [problem] = changelogProblems(text);
   if (problem !== undefined) return `${file}: ${problem}`;
   const changelog = parseChangelog(text);
@@ -103,9 +114,9 @@ export function releaseSectionProblem(file: string, text: string, version: Versi
   if (!hasEntries(section)) return `${file} says nothing about ${version.text}`;
   if (changelog.sections.some((other) => other.heading === UNRELEASED && hasEntries(other)))
     return `${file} still has changes under "${UNRELEASED}": they ship with ${version.text}, so they belong into its section`;
-  const more = groupsOf(section).filter((group) => group !== "Fixed");
+  const more = groupsOf(section).filter((group) => needMinor.includes(group));
   if (version.core[2] > 0 && more.length > 0)
-    return `${version.text} raises only the patch, which is for fixes, but ${file} has "${more.join('", "')}" for it: raise the minor`;
+    return `${version.text} raises only the patch, but ${file} has "${more.join('", "')}" for it: raise the minor`;
   return undefined;
 }
 
@@ -113,7 +124,13 @@ export function releaseSectionProblem(file: string, text: string, version: Versi
  * The changelog with the section "Unreleased" turned into that of `version`. A version that has a section already
  * (prepared earlier and not released) only gets the new date.
  */
-export function releaseChangelog(file: string, text: string, version: Version, date: string): string {
+export function releaseChangelog(
+  file: string,
+  text: string,
+  version: Version,
+  date: string,
+  needMinor: readonly string[] = MORE_THAN_FIXES,
+): string {
   const { intro, sections } = parseChangelog(text);
   const heading = `${version.text} - ${date}`;
   const empty: Section = { heading: UNRELEASED, version: undefined, body: "" };
@@ -123,7 +140,7 @@ export function releaseChangelog(file: string, text: string, version: Version, d
     : [empty, { heading, version, body: unreleased.body }, ...released];
   const parts = next.map((section) => [`## ${section.heading}`, section.body].filter((part) => part !== ""));
   const changed = `${[intro, ...parts.flat()].join("\n\n")}\n`;
-  const problem = releaseSectionProblem(file, changed, version);
+  const problem = releaseSectionProblem(file, changed, version, needMinor);
   if (problem !== undefined) throw new Error(problem);
   return changed;
 }

@@ -1,0 +1,46 @@
+# Changelog of @fdash-app/plugin-sdk
+
+What changes for people who write plugins of fdash in TypeScript: the SDK, and what fdash does with a plugin. The changes of
+`@fdash-app/contracts`, which is published with the SDK at the same version, stand here too. The SDK in Rust has
+[its own changelog](https://github.com/fdash-app/fdash/blob/main/packages/fdash-plugin-sdk/CHANGELOG.md), and what users
+notice is in [the changelog of fdash](https://github.com/fdash-app/fdash/blob/main/CHANGELOG.md), also what came for plugin
+authors up to fdash 0.13.0. The style is that of [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
+
+The version of the SDK counts its own changes. Each section names the version of the plugin API it is made for, where the
+`api` range of your manifest starts. Until 1.0 a breaking change raises the middle number (0.7.0) and all else the last (0.6.4).
+
+## Unreleased
+
+Made for plugin API 0.6.3.
+
+A plugin that is built already works as before. The breaking changes are for those who build with this SDK.
+
+### Breaking changes
+
+- An element with a value gets it after its options: `ui.checkbox("Wrap").bind(state)` or `ui.checkbox("Wrap").value(x).onChange(handler)`. `ui.checkbox("Wrap", x, handler)` is gone, and so for `textField`, `numberField`, `select` and `filter`.
+- `savedState` takes states: `savedState({ step: state("source") })`.
+- `autoFocus` of a text field is gone. Give the field a `key` and call `focus(key)`.
+- `rare: true` at a button is `inBar: "never"` now.
+- `fileReader` is gone, as an opened file does its work: `t.files.open(path, entry)`. `GivenFile` replaces the types `VfsSource` and `RenditionSource`.
+- `read` of a `FileReader` answers fewer bytes at the end of the file, where it failed before, and its `size` may be absent, as an archive does not always tell it.
+- In a described screen Ctrl+Shift+Enter no longer means `done`, and Ctrl+Z on a disabled button with `undo` does nothing, where it took back the last job of fdash.
+
+### Added
+
+- States: `state(...)` holds a value that an element changes by itself with `.bind(state)`; `get()` reads it and `set(value)` changes it.
+- `remembered({ ... })` names the states that fdash keeps for the user on the server, for computers and phones apart, until the user takes "Reset the view".
+- Shortcuts of screens: `contributes.screens[].shortcuts` in the manifest, `shortcut` at a button or a check box, and `shortcuts` beside the view for keys that belong to no element. The user can change the keys in the settings. Two shortcuts of one screen, viewer or page with the same first key are refused.
+- Shortcuts of viewers and pages, named in the manifest too: `page.onShortcut(name, handler)` says what they do, and `showShortcut` shows their keys at a button.
+- `focus(key)` puts the focus into a field of a screen, unless the user is typing in another one.
+- A described screen can be arranged: `ui.row`, `ui.column`, `ui.bar`, `ui.line`, `ui.panel`, `ui.details` and `ui.spacer`, with sizes in units. A bar puts what does not fit into a menu; `inBar` of an item says that it stays in sight (`"always"`) or stands in the menu (`"never"`). `ui.byRoom` gives another arrangement for little room, and `ui.splitter` lets the user move a border.
+- One way to read files: `t.files.open(path, entry)` in tasks and operations, and the `source` of a provider or a rendition, have `name`, `size`, `read(offset, length)` for a part and `stream(range)` for all of it.
+- `openFile(path)` in a described screen, with `size`, `modifiedAt`, `read`, `stream` and `onChange(listener)`, which hears that the file grew, was replaced, vanished or came back. fdash looks at the file only while the user sees the screen.
+- `openText(file)` gives the text of an opened file, whatever its encoding is: `for await (const { number, text } of openText(file).lines())`, and `encoding`. fdash decodes it, as the text viewer does.
+- `s.saveSettings({ ... })` in a described screen saves settings of its plugin, for the device it is open on. Secrets stay the user's.
+- The test harness: `openScreen` has `shortcut`, `moveSplitter`, `changeFile`, `remembered` and `settings`, and its option `room` chooses the arrangement of `ui.byRoom`. With your manifest the harness gives the settings their defaults and refuses those it does not declare.
+
+### Changed
+
+- `ctx.settings()`, and `s.settings()` in a screen, answer the defaults of the manifest for settings that nobody changed, where the field was missing before. A stored value that the manifest does not allow any more is left out.
+- `t.files.read` still works, until plugin API 0.7: use `t.files.open(path, entry).stream(range)`.
+- The `header` of a page with `fdash-page.css` is 1 px higher: as high as fdash's own bars, except in the comfortable density, where those are higher.
