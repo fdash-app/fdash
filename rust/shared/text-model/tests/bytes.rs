@@ -4,7 +4,7 @@
 
 mod support;
 
-use fdash_text_model::{FileBytes, Missing, News, RangeAnswer};
+use fdash_text_model::{FileBytes, Missing, News, RangeAnswer, RangeAsk};
 use support::{Content, TestFile};
 
 const PART: u64 = 256 * 1024;
@@ -294,4 +294,160 @@ fn answers_of_a_growing_file_come_in_any_order() {
             (&all[..2 * PART as usize], 0)
         );
     }
+}
+
+/// Numbers that look random and are the same in each run.
+struct Dice(u64);
+
+impl Dice {
+    fn below(&mut self, most: u64) -> u64 {
+        self.0 ^= self.0 << 13;
+        self.0 ^= self.0 >> 7;
+        self.0 ^= self.0 << 17;
+        (self.0 >> 8) % most
+    }
+
+    fn one_in(&mut self, times: u64) -> bool {
+        self.below(times) == 0
+    }
+
+    fn take<T>(&mut self, from: &mut Vec<T>) -> Option<T> {
+        let most = from.len() as u64;
+        (most > 0).then(|| from.remove(self.below(most) as usize))
+    }
+}
+
+/// The bytes from `from` of one of many files, no two of which have the same byte anywhere: each part of a file is one
+/// byte again and again.
+fn content_of(file: u64, from: u64, to: u64) -> Vec<u8> {
+    let mut bytes = Vec::new();
+    for part in from / PART..to.div_ceil(PART) {
+        let end = to.min((part + 1) * PART).max(from);
+        bytes.resize((end - from) as usize, (part + file * 17) as u8);
+    }
+    bytes
+}
+
+/// Reads, looks for changes, and answers that come late and in any order, or not at all, while the file grows and gets
+/// another time, and is replaced where `is_replaced`. How often it was taken for another one.
+fn read_while_it_changes(seed: u64, is_replaced: bool) -> usize {
+    let mut dice = Dice(seed.wrapping_mul(0x9E37_79B9_7F4A_7C15) | 1);
+    let (mut now, mut length) = (0, dice.below(10 * PART));
+    let mut file = TestFile::of(content_of(now, 0, length));
+    let mut bytes = FileBytes::default();
+    let mut wanted: Vec<(u64, u64)> = Vec::new();
+    let mut asks: Vec<RangeAsk> = Vec::new();
+    let mut answers: Vec<(u64, RangeAnswer)> = Vec::new();
+    let mut replaced = 0;
+    for _ in 0..100 {
+        if dice.one_in(3) {
+            let from = dice.below(length + PART);
+            wanted.push((from, from + dice.below(4 * PART)));
+        }
+        if dice.one_in(12) {
+            length += dice.below(2 * PART);
+            file.write(Content::Bytes(content_of(now, 0, length)));
+        }
+        if is_replaced && dice.one_in(30) {
+            now += 1;
+            // Often as large as before.
+            if dice.one_in(2) {
+                length = dice.below(10 * PART);
+            }
+            file.write(Content::Bytes(content_of(now, 0, length)));
+        }
+        file.version += u32::from(dice.one_in(40));
+        if dice.one_in(10) {
+            bytes.refresh();
+        }
+        wanted.retain(|(from, to)| {
+            let Ok(found) = bytes.read(*from, *to) else {
+                return true;
+            };
+            let end = from + found.len() as u64;
+            let is_of_one = (0..=now).any(|file| found == content_of(file, *from, end));
+            assert!(is_of_one, "seed {seed}: bytes of two files");
+            false
+        });
+        asks.extend(bytes.asks());
+        for _ in 0..dice.below(4) {
+            if let Some(ask) = dice.take(&mut asks) {
+                if dice.one_in(12) {
+                    bytes.failed(ask.id);
+                } else {
+                    answers.push((ask.id, file.read(ask.from, ask.to)));
+                }
+            }
+        }
+        for _ in 0..dice.below(4) {
+            if let Some((id, answer)) = dice.take(&mut answers) {
+                replaced += usize::from(bytes.take(id, answer) == News::Replaced);
+            }
+        }
+    }
+    // The rest comes in. One more look, and all is as it is in the file.
+    for (id, answer) in answers {
+        replaced += usize::from(bytes.take(id, answer) == News::Replaced);
+    }
+    for ask in asks {
+        bytes.failed(ask.id);
+    }
+    let news = refresh(&mut bytes, &mut file);
+    replaced += news.iter().filter(|news| **news == News::Replaced).count();
+    let (found, _) = read(&mut bytes, &mut file, 0, length + 1);
+    assert!(found == file.part(0, length), "seed {seed}: old bytes");
+    replaced
+}
+
+#[test]
+fn a_file_that_only_grows_is_never_taken_for_another_one() {
+    for seed in 1..=25 {
+        assert_eq!(read_while_it_changes(seed, false), 0, "seed {seed}");
+    }
+}
+
+#[test]
+fn bytes_of_two_files_are_never_mixed() {
+    let replaced: usize = (1..=25).map(|seed| read_while_it_changes(seed, true)).sum();
+    assert!(replaced > 25, "{replaced}");
+}
+
+#[test]
+fn a_part_behind_the_end_tells_nothing_of_a_file_that_grew() {
+    let all = content(PART);
+    let mut file = TestFile::of(&all[..100]);
+    let mut bytes = FileBytes::default();
+    // The size is not known yet, and the part behind the end comes last.
+    assert_eq!(bytes.read(0, 4 * PART), Err(Missing));
+    answer(&mut bytes, &mut file);
+    file.write(Content::Bytes(all[..5000].to_vec()));
+    assert_eq!(refresh(&mut bytes, &mut file), [News::Refreshed]);
+    assert_eq!(read(&mut bytes, &mut file, 0, PART).0, all[..5000]);
+}
+
+#[test]
+fn what_is_known_stands_still_while_a_look_is_on_its_way() {
+    let all = content(4 * PART);
+    let mut file = TestFile::of(&all[..(2 * PART + 10) as usize]);
+    let mut bytes = FileBytes::default();
+    read(&mut bytes, &mut file, 2 * PART, 2 * PART + 10);
+    file.version += 1;
+    assert_eq!(bytes.read(0, 10), Err(Missing));
+    let part = bytes.asks()[0];
+    let answer = file.read(part.from, part.to);
+    assert_eq!(bytes.take(part.id, answer), News::Nothing);
+    bytes.refresh();
+    let asks = bytes.asks();
+    let mut answers = Vec::new();
+    // The look is answered before the file grows, the refresh after it, and that one comes first.
+    for ask in asks {
+        answers.push((ask.id, file.read(ask.from, ask.to)));
+        file.write(Content::Bytes(all[..(2 * PART + 5000) as usize].to_vec()));
+    }
+    for (id, answer) in answers.into_iter().rev() {
+        assert_ne!(bytes.take(id, answer), News::Replaced);
+    }
+    let news = self::answer(&mut bytes, &mut file);
+    assert!(!news.contains(&News::Replaced), "{news:?}");
+    assert_eq!(bytes.size(), 2 * PART + 5000);
 }

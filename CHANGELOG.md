@@ -33,6 +33,8 @@ break things, which "Breaking changes" then names first; a new patch version (0.
 - On keyboards whose digit keys type signs without Shift, such as Czech and French ones, a shortcut with such a sign goes before the one with the digit: + on a Czech keyboard zooms a picture in, where it showed the actual size. In the settings such a key is recorded as its sign; press it with Shift to record the digit.
 - The keypad without Num Lock is Home, End, Page Up, Page Down, the arrows, Insert and Delete for shortcuts, too, in lists and everywhere else. A shortcut that you set with such a key has to be set again.
 - Menus and the function key bar show no key that runs something else, because you gave it to another command.
+- The text viewer no longer asks the server for ever when a search has very many matches in view.
+- The text viewer no longer shows parts of two files together when a file is replaced while it is read, and no longer takes a file that only grew, such as a log, for another one ("The file has changed.").
 
 ## 0.13.0 - 2026-12-27
 

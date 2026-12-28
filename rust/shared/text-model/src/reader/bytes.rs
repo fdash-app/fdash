@@ -1,15 +1,20 @@
 //! The bytes of a file, read in parts as they are needed and kept within a budget, so that a file of any size takes
-//! little memory. It sees by the answers that the file changed. Nothing here waits: what is missing is asked for with
-//! [`FileBytes::asks`], and who needed it tries again.
+//! little memory. Nothing here waits: what is missing is asked for with [`FileBytes::asks`], and who needed it tries
+//! again.
+//!
+//! Which file an answer belongs to: one that tells the size and the time that are known is of the file that is known. Any
+//! other one waits for a look at bytes that are kept, asked for after it came. When they are still the same, the file was
+//! the same one all the time in between, and so is the answer; else the file is another one. A question asked before
+//! those bytes were there is outside that time: its answer is dropped and asked for again.
 
-use std::collections::{BTreeMap, HashMap, VecDeque};
+use std::collections::{BTreeMap, HashMap};
 
 use super::parts::Parts;
 
 /// How much is asked for at a time.
 pub(crate) const PART_BYTES: u64 = 256 * 1024;
-/// How much of what is known is compared to tell a file that grew from another one.
-const PROBE_BYTES: u64 = 1024;
+/// How much of what is kept is compared to tell a file that grew from another one.
+const LOOK_BYTES: u64 = 1024;
 
 /// A part of a file as the core answers it.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
@@ -49,21 +54,31 @@ pub enum News {
 enum Purpose {
     Part(u64),
     Refresh,
-    /// Reads what is known again, to judge an answer that is held back.
-    Probe,
+    /// Reads some of what is kept again, for the answers that wait.
+    Look,
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Copy)]
 struct Asked {
     purpose: Purpose,
     from: u64,
     to: u64,
-    /// What was known of the file when it was asked.
-    size: Option<u64>,
-    version: Option<String>,
 }
 
-type Answered = (Asked, RangeAnswer);
+#[derive(Debug)]
+struct Answered {
+    id: u64,
+    asked: Asked,
+    answer: RangeAnswer,
+}
+
+/// Bytes that are kept and read again.
+#[derive(Debug)]
+struct Look {
+    bytes: Vec<u8>,
+    /// How many of the answers that wait came before it was asked.
+    covers: usize,
+}
 
 #[derive(Debug, Default)]
 pub struct FileBytes {
@@ -73,10 +88,12 @@ pub struct FileBytes {
     /// How much of which part.
     wanted: BTreeMap<u64, u64>,
     asked: HashMap<u64, Asked>,
-    /// An answer that is only right when the file is the same one, and those that came after it.
-    doubted: Option<Answered>,
-    held_back: VecDeque<Answered>,
-    /// Questions that no part needs: a refresh, a probe.
+    /// The last question asked before the file was known by bytes that are still kept.
+    known_after: u64,
+    look: Option<Look>,
+    /// Answers that wait for a look.
+    waiting: Vec<Answered>,
+    /// Questions that no part needs: a refresh, a look.
     extra: Vec<Asked>,
     last_id: u64,
 }
@@ -134,7 +151,12 @@ impl FileBytes {
             .into_iter()
             .filter(|(number, _)| !is_asked(number))
             .map(|(number, length)| {
-                self.asked_now(Purpose::Part(number), number * PART_BYTES, length)
+                let from = number * PART_BYTES;
+                Asked {
+                    purpose: Purpose::Part(number),
+                    from,
+                    to: from + length,
+                }
             })
             .collect();
         let mut asks = Vec::new();
@@ -152,29 +174,19 @@ impl FileBytes {
 
     /// The questions that wait for an answer, or whose answer waits for another one.
     fn unsettled(&self) -> impl Iterator<Item = &Asked> {
-        let held = self.doubted.iter().chain(&self.held_back);
-        let asked = self.asked.values().chain(&self.extra);
-        asked.chain(held.map(|(asked, _)| asked))
-    }
-
-    fn asked_now(&self, purpose: Purpose, from: u64, length: u64) -> Asked {
-        Asked {
-            purpose,
-            from,
-            to: from + length,
-            size: self.size,
-            version: self.version.clone(),
-        }
+        let waiting = self.waiting.iter().map(|answered| &answered.asked);
+        self.asked.values().chain(&self.extra).chain(waiting)
     }
 
     /// Asks what was added at the end of the file and how large it is now.
     pub fn refresh(&mut self) {
         let is_refresh = |asked: &Asked| asked.purpose == Purpose::Refresh;
-        let from = self.size().saturating_sub(PROBE_BYTES);
         if !self.unsettled().any(is_refresh) {
-            let length = self.size() - from + PART_BYTES;
-            let asked = self.asked_now(Purpose::Refresh, from, length);
-            self.extra.push(asked);
+            self.extra.push(Asked {
+                purpose: Purpose::Refresh,
+                from: self.size().saturating_sub(LOOK_BYTES),
+                to: self.size() + PART_BYTES,
+            });
         }
     }
 
@@ -183,110 +195,128 @@ impl FileBytes {
         let Some(asked) = self.asked.remove(&id) else {
             return News::Nothing;
         };
-        let mut news = if asked.purpose == Purpose::Probe {
-            self.settle_doubt(&asked, &answer)
-        } else if self.doubted.is_some() {
-            self.held_back.push_back((asked, answer));
-            News::Nothing
+        if asked.purpose == Purpose::Look {
+            self.settle(&answer)
         } else {
-            self.judge(asked, answer)
-        };
-        while self.doubted.is_none()
-            && news != News::Replaced
-            && let Some((asked, answer)) = self.held_back.pop_front()
-        {
-            let next = self.judge(asked, answer);
-            if next != News::Nothing {
-                news = next;
-            }
+            self.judge(Answered { id, asked, answer })
         }
-        news
     }
 
-    /// A question failed. Answers held back for it are dropped, so that they are asked for again.
+    /// A question failed. Answers that wait for it are dropped, so that they are asked for again.
     /// `false` for one about a file that was forgotten meanwhile.
     pub fn failed(&mut self, id: u64) -> bool {
         let asked = self.asked.remove(&id);
         if asked
             .as_ref()
-            .is_some_and(|asked| asked.purpose == Purpose::Probe)
+            .is_some_and(|asked| asked.purpose == Purpose::Look)
         {
-            self.doubted = None;
-            self.held_back.clear();
+            self.look = None;
+            self.waiting.clear();
         }
         asked.is_some()
     }
 
-    /// Looks whether the file is still the one it was.
-    fn judge(&mut self, asked: Asked, answer: RangeAnswer) -> News {
-        let size = answer.size;
+    /// Whether an answer tells the size and the time that are known. One without bytes tells no time.
+    fn is_as_known(&self, answer: &RangeAnswer) -> bool {
         let is_same_time = match (&answer.version, &self.version) {
             (Some(version), Some(known)) => version == known,
             _ => true,
         };
-        let known = match self.size {
-            Some(known) if size != known || !is_same_time => known,
-            _ => {
-                self.size = Some(size);
-                self.version = answer.version.clone().or_else(|| self.version.take());
-                return self.accept(&asked, answer);
-            }
-        };
-        // Overtaken by an answer that told of a larger file.
-        let is_as_asked = Some(size) == asked.size && answer.version == asked.version;
-        let is_between = Some(known) != asked.size
-            && size < known
-            && size >= asked.size.unwrap_or_default()
-            && self.parts.fits(asked.from, &answer.bytes);
-        if is_as_asked || is_between {
-            return self.accept(&asked, answer);
+        self.size == Some(answer.size) && is_same_time
+    }
+
+    fn learn(&mut self, answer: &RangeAnswer) {
+        self.size = Some(answer.size);
+        self.version = answer.version.clone().or_else(|| self.version.take());
+    }
+
+    /// Looks whether an answer is of the file that is known.
+    fn judge(&mut self, answered: Answered) -> News {
+        let Answered { id, asked, answer } = &answered;
+        let is_first = !self.is_known();
+        let fits = self.parts.fits(asked.from, &answer.bytes);
+        if self.is_as_known(answer) && fits {
+            return self.accept(answered);
         }
-        if size < known || !self.parts.fits(asked.from, &answer.bytes) {
+        if !is_first && *id <= self.known_after {
+            return self.ask_again(answered.asked);
+        }
+        let Some((from, bytes)) = self.parts.end_of_last(LOOK_BYTES) else {
+            // Nothing is kept that it could be mixed with, and it is newer than what is known.
+            if answer.size < self.size() {
+                return self.replaced();
+            }
+            self.known_after = self.last_id;
+            self.learn(answer);
+            return self.accept(answered);
+        };
+        if !fits {
             return self.replaced();
         }
-        let probe = self.probe(asked.from);
-        match probe {
-            None => self.conclude(&asked, answer),
-            Some(probe) => {
-                self.extra.push(probe);
-                self.doubted = Some((asked, answer));
-                News::Nothing
+        let to = from + bytes.len() as u64;
+        let has_looked = asked.from <= from && to <= asked.from + answer.bytes.len() as u64;
+        // What is known stands still while a look is on its way.
+        if has_looked && answer.size > self.size() && self.look.is_none() {
+            self.learn(answer);
+            return self.accept(answered);
+        }
+        self.waiting.push(answered);
+        if self.look.is_none() {
+            self.extra.push(Asked {
+                purpose: Purpose::Look,
+                from,
+                to,
+            });
+            let covers = self.waiting.len();
+            self.look = Some(Look { bytes, covers });
+        }
+        News::Nothing
+    }
+
+    /// Bytes that are kept were read again: judges the answers that waited for it.
+    fn settle(&mut self, again: &RangeAnswer) -> News {
+        let Some(look) = self.look.take() else {
+            return News::Nothing;
+        };
+        if again.bytes != look.bytes || again.size < self.size() {
+            return self.replaced();
+        }
+        if again.size == self.size() && !self.is_as_known(again) {
+            // Only its time changed: what was not compared may be old.
+            self.parts.clear();
+            self.known_after = self.last_id;
+        }
+        self.learn(again);
+        let mut news = News::Nothing;
+        let waiting = std::mem::take(&mut self.waiting);
+        for (at, answered) in waiting.into_iter().enumerate() {
+            let is_covered = at < look.covers && answered.id > self.known_after;
+            let next = if !is_covered || self.is_as_known(&answered.answer) {
+                self.judge(answered)
+            } else if answered.answer.size < self.size() {
+                self.accept(answered)
+            } else {
+                self.ask_again(answered.asked)
+            };
+            match next {
+                News::Nothing => {}
+                News::Replaced => return next,
+                _ => news = next,
             }
         }
+        news
     }
 
-    /// A little of the part used last, unless it is where `from` is, which was compared already.
-    fn probe(&self, from: u64) -> Option<Asked> {
-        let (number, end) = self.parts.last()?;
-        if number == from / PART_BYTES {
-            return None;
+    /// Who waits for a part wants it again anyway.
+    fn ask_again(&mut self, asked: Asked) -> News {
+        if asked.purpose == Purpose::Refresh {
+            self.refresh();
         }
-        let start = end.saturating_sub(PROBE_BYTES);
-        Some(self.asked_now(Purpose::Probe, start, end - start))
+        News::Nothing
     }
 
-    fn settle_doubt(&mut self, probe: &Asked, again: &RangeAnswer) -> News {
-        let is_unchanged = again.bytes.len() as u64 == probe.to - probe.from
-            && self.parts.fits(probe.from, &again.bytes);
-        match self.doubted.take() {
-            Some((asked, answer)) if is_unchanged => self.conclude(&asked, answer),
-            Some(_) => self.replaced(),
-            None => News::Nothing,
-        }
-    }
-
-    /// The file is the same one: it grew, or only its time changed.
-    fn conclude(&mut self, asked: &Asked, answer: RangeAnswer) -> News {
-        if answer.size == self.size() {
-            // Nothing that was compared changed: what else is kept may be old.
-            self.parts.clear();
-        }
-        self.size = Some(answer.size.max(self.size()));
-        self.version.clone_from(&answer.version);
-        self.accept(asked, answer)
-    }
-
-    fn accept(&mut self, asked: &Asked, answer: RangeAnswer) -> News {
+    fn accept(&mut self, answered: Answered) -> News {
+        let Answered { asked, answer, .. } = answered;
         match asked.purpose {
             Purpose::Part(number) => {
                 self.parts.keep(number, answer.bytes);
@@ -294,12 +324,10 @@ impl FileBytes {
             }
             Purpose::Refresh => {
                 // So that the part that ended the file need not be read again.
-                let end = asked.size.unwrap_or_default();
-                let added = answer.bytes.get(index(end - asked.from)..);
-                self.parts.extend(end, added.unwrap_or_default());
+                self.parts.extend(asked.from, &answer.bytes);
                 News::Refreshed
             }
-            Purpose::Probe => News::Nothing,
+            Purpose::Look => News::Nothing,
         }
     }
 

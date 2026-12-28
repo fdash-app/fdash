@@ -57,7 +57,12 @@ impl Parts {
         self.waited = std::mem::take(&mut self.waiting);
     }
 
+    /// Keeps a part, unless as much of it is here. Of one behind the end of the file there is nothing to keep.
     pub(super) fn keep(&mut self, number: u64, bytes: Vec<u8>) {
+        let held = self.position(number).and_then(|at| self.held.get(at));
+        if bytes.len() <= held.map_or(0, |(_, held)| held.len()) {
+            return;
+        }
         self.held.retain(|(held, _)| *held != number);
         self.held.push((number, bytes));
         let mut size: usize = self.held.iter().map(|(_, bytes)| bytes.len()).sum();
@@ -71,14 +76,14 @@ impl Parts {
         }
     }
 
-    /// Adds bytes to the part that ended the file at `end`, as far as they belong to it.
-    pub(super) fn extend(&mut self, end: u64, added: &[u8]) {
-        let part = self.held.iter_mut().find(|(number, part)| {
-            number * PART_BYTES + part.len() as u64 == end && (part.len() as u64) < PART_BYTES
-        });
-        if let Some((_, part)) = part {
+    /// Adds what these bytes, which are the ones from `from`, have after the end of a part that is not whole.
+    pub(super) fn extend(&mut self, from: u64, bytes: &[u8]) {
+        for (number, part) in &mut self.held {
+            let end = *number * PART_BYTES + part.len() as u64;
             let room = index(PART_BYTES).saturating_sub(part.len());
-            part.extend_from_slice(added.get(..room).unwrap_or(added));
+            if let Some(added) = end.checked_sub(from).and_then(|at| bytes.get(index(at)..)) {
+                part.extend_from_slice(added.get(..room).unwrap_or(added));
+            }
         }
     }
 
@@ -94,10 +99,12 @@ impl Parts {
         })
     }
 
-    /// The part used last, and where it ends in the file.
-    pub(super) fn last(&self) -> Option<(u64, u64)> {
-        let (number, bytes) = self.held.last()?;
-        Some((*number, number * PART_BYTES + bytes.len() as u64))
+    /// The last bytes of the part used last, at most so many, and where they are.
+    pub(super) fn end_of_last(&self, most: u64) -> Option<(u64, Vec<u8>)> {
+        let (number, part) = self.held.last()?;
+        let start = part.len().saturating_sub(index(most));
+        let bytes = part.get(start..).unwrap_or_default().to_vec();
+        Some((*number * PART_BYTES + start as u64, bytes))
     }
 
     pub(super) fn clear(&mut self) {

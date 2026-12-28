@@ -32,11 +32,14 @@ The logic (`rust/shared/text-model/src/`) has three layers. A layer uses only th
   takes only its own. A view that nobody needs any more is given to `close`, which cancels what it asked.
 - **Two ways, one code.** A file of at most 2 MiB and 20,000 lines is loaded whole and the browser scrolls it with its own bar. Of a larger one only the text around what is
   seen is loaded (`view/loader.rs`).
-- **Reading** (`reader/bytes.rs`, `parts.rs`): parts of 256 KiB, at most 4 MiB kept, and those beyond it that a view still waits for. Each answer has the size and the time of the file: it grew, or it is another one.
+- **Reading** (`reader/bytes.rs`, `parts.rs`): parts of 256 KiB, at most 4 MiB kept, and those beyond it that a view still waits for. Each answer has the size and the time of the file (`Content-Range`, `Last-Modified`).
 - **Encoding** (`reader/encoding.rs`): a mark (UTF-8, UTF-16), else all of a small file decides, else the first part of a large one with bytes over 127. Of a file opened deep only the first 8 KiB
   are read for it. A file is binary by the core's text test; a test compares both. The reader finds it out once: a view that opens later takes what is known, until it is another file.
 - **Blocks** (`reader/file.rs`, `lines.rs`): at most 64 KiB and 1,000 lines, cut from any byte on, forwards or backwards. A line over 2 KiB is shown in pieces, a break that is not in the file.
-- **A file that changes.** One that grew goes on. An answer that does not fit what is known drops everything: "The file has changed." with Retry, which reads the same place.
+- **Which file an answer belongs to** (`reader/bytes.rs`). One with the size and the time that are known is of the file that is known. Any other waits for a look: the last KiB of the part used last is read again, asked for
+  after the answer came. When it is the same, the file was the same one all the time in between: the answers that waited are taken, or asked for again when only the time changed. Else it is another file. A question asked
+  before the bytes that are kept were there is outside that time, so its answer is asked for again. An answer that has these bytes itself and is of a larger file, as those of Follow, needs no look.
+- **A file that changes.** One that grew goes on. Of another one all that is known is dropped: "The file has changed." with Retry, which reads the same place.
 - **Follow** (`viewer/follow.rs`, Alt+O): while the end is in view it asks once a second for more and stays at the end. Scrolled up, or in a window nobody sees, it asks nothing. A new file under the old name is shown from its end;
   one that is missing is asked for ten times.
 - **Line numbers** (`view/numbers.rs`): counted on from a block whose first line is known, else the core is asked ([text-scans.md](text-scans.md)) when the reader stays at a place for 150 ms.

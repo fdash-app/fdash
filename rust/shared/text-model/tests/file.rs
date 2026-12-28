@@ -221,9 +221,13 @@ fn what_is_known_of_a_file_holds_until_it_is_another_one() {
 
     text.file.write(Content::Bytes("\u{feff}čeština".into()));
     text.text.bytes.refresh();
-    let ask = text.text.bytes.asks()[0];
-    let answer = text.file.read(ask.from, ask.to);
-    assert_eq!(text.text.take(ask.id, answer), News::Replaced);
+    // The answer, and the look whether it is about another file.
+    let news = [(); 2].map(|()| {
+        let ask = text.text.bytes.asks()[0];
+        let answer = text.file.read(ask.from, ask.to);
+        text.text.take(ask.id, answer)
+    });
+    assert_eq!(news, [News::Nothing, News::Replaced]);
     text.read(|text| text.open(0));
     assert_eq!(
         (text.text.encoding, text.text.start),
