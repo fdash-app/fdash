@@ -1,5 +1,8 @@
 //! What stands where when a handler or the view fails.
+use serde_json::json;
+
 use super::page::{hear, heard, press, refused, shown};
+use crate::screen::testing::Opened;
 use crate::screen::{Area, Error, Screen};
 
 use super::page::Page;
@@ -31,6 +34,33 @@ fn a_failure_without_a_place_stays_until_the_user_puts_it_away() {
     assert_eq!(screen.element("banner", "")["text"], FAILURE);
     screen.send([press("failure.close")], 30);
     assert!(!screen.texts().contains(&FAILURE.to_owned()));
+}
+
+#[test]
+fn a_refusal_above_the_screen_stays_until_the_user_does_something_that_had_seen_it() {
+    let mut screen = shown(|page, ui| {
+        ui.button("Hide").on_press(|page| page.is_on = true);
+        ui.button("Other").on_press(|_| ());
+        if !page.is_on {
+            ui.button("Save").on_press(|_| ());
+        }
+    });
+    let id = |screen: &Opened<Page>, label| {
+        let id = &screen.element("button", label)["id"];
+        id.as_str().unwrap().to_owned()
+    };
+    let is_told = |screen: &Opened<Page>| {
+        let mut texts = screen.texts().into_iter();
+        texts.any(|text| text.contains("did not count"))
+    };
+    let other = id(&screen, "Other");
+    let all = ["Hide", "Save", "Other"].map(|label| press(&id(&screen, label)));
+    screen.send(all, 30);
+    assert!(is_told(&screen));
+    screen.say(json!({ "type": "press", "id": other, "seen": 1 }));
+    assert!(is_told(&screen));
+    screen.press("Other");
+    assert!(!is_told(&screen));
 }
 
 #[test]

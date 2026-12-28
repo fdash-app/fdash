@@ -20,7 +20,7 @@ export function cameTooLate(
 ): boolean {
   if (ages.isForFileBefore(message, drawing)) {
     // The place is about the next file by now.
-    if (ages.isNews(message)) runs.refuse(undefined, typedIn(message, drawing));
+    if (ages.isNews(message)) runs.refuse(undefined, message.seen, typedIn(message, drawing));
     return true;
   }
   if (!ages.isAnother(message, told, drawing)) return false;
@@ -29,7 +29,7 @@ export function cameTooLate(
   if (place !== undefined && runs.isBusy(place)) return true;
   // What was typed for another field must not stand in this one.
   const isSame = message.type !== "change" && drawing.isRelabelled(message.id, told);
-  runs.refuse(isSame ? place : undefined, typedIn(message, told));
+  runs.refuse(isSame ? place : undefined, message.seen, typedIn(message, told));
   advice.relabelled(message.id, told, drawing);
   return true;
 }

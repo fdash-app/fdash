@@ -57,6 +57,8 @@ export class HandlerRuns {
   readonly #onEnd: () => void;
   readonly #onError: (error: unknown) => void;
   #failure: string | undefined;
+  /** The version of the update that told it, once one has. */
+  #toldIn: number | undefined;
   #lost: readonly string[] = [];
 
   constructor(onEnd: () => void, onError: (error: unknown) => void) {
@@ -83,16 +85,31 @@ export class HandlerRuns {
   }
 
   /**
-   * Of a handler without a place, or whose place is gone: until the user does something else or puts it away. That a text was
-   * lost stays until it is put away: the next step of the user came perhaps before they could see it.
+   * Of a handler without a place, or whose place is gone: until the user, who has seen it, does something else or puts it away. That
+   * a text was lost stays until it is put away: the next step of the user came perhaps before they could see it.
    */
   get failure(): string | undefined {
     const all = this.#failure === undefined ? this.#lost : [...this.#lost, this.#failure];
     return all.length === 0 ? undefined : all.join("\n");
   }
 
+  /** The user interface has the drawing with this version. */
+  told(version: number): void {
+    if (this.#failure !== undefined) this.#toldIn ??= version;
+  }
+
+  /** The user did something in the drawing `seen`: a failure that did not stand there yet has still to be read. */
+  #goOn(seen: number): void {
+    if (this.#toldIn !== undefined && this.#toldIn <= seen) this.#fail(undefined);
+  }
+
+  #fail(reason: string | undefined): void {
+    this.#failure = reason;
+    this.#toldIn = undefined;
+  }
+
   forgetFailure(): void {
-    this.#failure = undefined;
+    this.#fail(undefined);
     this.#lost = [];
   }
 
@@ -114,7 +131,7 @@ export class HandlerRuns {
     this.#file += 1;
     for (const [key, { place, state, identity }] of this.#runs) {
       if (place.isButton) continue;
-      if (state.error !== undefined && identity === undefined) this.#failure = state.error;
+      if (state.error !== undefined && identity === undefined) this.#fail(state.error);
       this.#runs.delete(key);
     }
   }
@@ -128,9 +145,12 @@ export class HandlerRuns {
     if (this.#now !== undefined) this.#now.mayRepeat = true;
   }
 
-  /** Says at a place that what the user did there did not count; above everything when there is no such place. */
-  refuse(place: Place | undefined, typed?: string): void {
-    this.#failure = undefined;
+  /**
+   * Says at a place that what the user did there did not count; above everything when there is no such place. `seen`: the drawing in
+   * which they did it.
+   */
+  refuse(place: Place | undefined, seen: number, typed?: string): void {
+    this.#goOn(seen);
     const error = new ScreenChangedError(typed);
     if (place === undefined) this.#changed(error);
     else
@@ -140,7 +160,7 @@ export class HandlerRuns {
   #changed(error: ScreenChangedError): void {
     const reason = reasonOf(error);
     if (error.isLoss) this.#lost = [...this.#lost, reason].slice(-MOST_LOST);
-    else this.#failure = reason;
+    else this.#fail(reason);
   }
 
   /**
@@ -151,7 +171,7 @@ export class HandlerRuns {
     if (place !== undefined && this.isBusy(place)) return;
     const what = message === undefined ? "" : whatOf(message);
     if (message !== undefined && isHeld(message) && this.#working.has(what)) return;
-    this.#failure = undefined;
+    this.#goOn(message?.seen ?? Number.POSITIVE_INFINITY);
     this.runAside(() => {
       const handled = handler();
       if (!isPromise(handled)) return handled;
@@ -185,8 +205,8 @@ export class HandlerRuns {
       } else if (file !== this.#file) {
         // What the user did there since then was for this file.
         ended();
-        this.#failure = reason;
-      } else if (run === undefined || !this.#runs.has(key)) this.#failure = reason;
+        this.#fail(reason);
+      } else if (run === undefined || !this.#runs.has(key)) this.#fail(reason);
       else if (isThere()) run.state = { error: reason };
       // Else the user has done the same again, and only that counts.
     };

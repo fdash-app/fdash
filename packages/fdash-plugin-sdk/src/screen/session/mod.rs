@@ -348,6 +348,7 @@ impl Session {
             Ok(None) => return,
             Ok(Some(drawing)) => self.drawn = Some(drawing),
         }
+        self.known.borrow_mut().runs.told(self.told.version);
         self.is_asked = false;
         self.advise(told.advice);
         self.forget_gone();

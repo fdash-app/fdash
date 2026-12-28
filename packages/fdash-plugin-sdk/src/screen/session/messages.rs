@@ -40,7 +40,7 @@ impl Session {
                 let all = listeners.borrow().files.clone();
                 for listener in all {
                     let files = files.clone();
-                    self.known.borrow_mut().runs.go_on();
+                    self.known.borrow_mut().runs.go_on(u64::MAX);
                     self.tell(Box::new(move |state| listener(state, files)));
                 }
             }
@@ -86,6 +86,8 @@ impl Session {
     /// place.
     fn by_user(&mut self, message: &Value) {
         let (kind, id) = (text(message, "type"), text(message, "id"));
+        let seen = message.get("seen").and_then(Value::as_u64);
+        let seen = seen.unwrap_or_default();
         self.advice.done(message);
         let Some(mut drawing) = self.newest() else {
             return;
@@ -95,7 +97,9 @@ impl Session {
             // The place is about the next file by now.
             if self.ages.is_news(message) {
                 let mut known = self.known.borrow_mut();
-                known.runs.refuse(None, typed_in(message, Some(&drawing)));
+                known
+                    .runs
+                    .refuse(None, seen, typed_in(message, Some(&drawing)));
             }
             return;
         }
@@ -120,7 +124,7 @@ impl Session {
             self.known
                 .borrow_mut()
                 .runs
-                .refuse(place, typed_in(message, told.as_deref()));
+                .refuse(place, seen, typed_in(message, told.as_deref()));
             let advice = self.advice.relabelled(id, told.as_deref(), &drawing);
             self.advise(advice);
             return;
@@ -144,14 +148,16 @@ impl Session {
                 .is_some_and(|told| told.listener_of(message).is_some());
             if is_input(kind) && was_there && !is_repeated && !is_held {
                 let mut known = self.known.borrow_mut();
-                known.runs.refuse(place, typed_in(message, told.as_deref()));
+                known
+                    .runs
+                    .refuse(place, seen, typed_in(message, told.as_deref()));
             }
             return;
         };
         if is_repeated && kind != "press" {
             return;
         }
-        self.run(place, |state| listener(state, message));
+        self.run(place, seen, |state| listener(state, message));
         self.follow_last(message);
         if matches!(kind, "press" | "open") {
             self.ages.pressed(message, self.told.version);
@@ -159,7 +165,12 @@ impl Session {
     }
 
     /// What the user did. While the handler of a button works a second press of it does nothing.
-    fn run(&mut self, place: Option<super::Place>, handler: impl FnOnce(&mut dyn Any) -> AnyWork) {
+    fn run(
+        &mut self,
+        place: Option<super::Place>,
+        seen: u64,
+        handler: impl FnOnce(&mut dyn Any) -> AnyWork,
+    ) {
         {
             let mut known = self.known.borrow_mut();
             if place
@@ -168,7 +179,7 @@ impl Session {
             {
                 return;
             }
-            known.runs.go_on();
+            known.runs.go_on(seen);
         }
         self.run_aside(place, handler);
     }

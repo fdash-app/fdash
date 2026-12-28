@@ -495,15 +495,6 @@
               "id": "3",
               "label": "Search",
               "value": "abc"
-            },
-            {
-              "type": "banner",
-              "id": "failure",
-              "tone": "error",
-              "text": "The screen changed meanwhile, so this was not stored: about a\nThe screen changed meanwhile, so this was not stored: of a",
-              "children": [
-                "failure.close"
-              ]
             }
           ],
           "calls": [
@@ -525,6 +516,11 @@
       "what": "Enter alone is told, as nothing else was said of it",
       "messages": [
         {
+          "type": "change",
+          "id": "3",
+          "value": "abcde"
+        },
+        {
           "type": "submit",
           "id": "4.0.0",
           "seen": 1
@@ -533,16 +529,25 @@
       "updates": [
         {
           "version": 10,
-          "answers": 9,
+          "answers": 10,
           "elements": [
             {
-              "type": "banner",
-              "id": "failure",
-              "tone": "error",
-              "text": "The screen changed meanwhile, so this was not stored: about a\nThe screen changed meanwhile, so this was not stored: of a\nThe screen changed meanwhile, so this did not count",
-              "children": [
-                "failure.close"
-              ]
+              "type": "textField",
+              "id": "3",
+              "label": "Search",
+              "value": "abcde"
+            }
+          ],
+          "calls": [
+            {
+              "name": "remember",
+              "values": {
+                "search": "abcde"
+              },
+              "names": [
+                "search"
+              ],
+              "id": 4
             }
           ]
         }
@@ -554,8 +559,7 @@
         {
           "type": "change",
           "id": "3",
-          "value": "abcd",
-          "seen": 1
+          "value": "abcd"
         },
         {
           "type": "change",
@@ -567,7 +571,7 @@
       "updates": [
         {
           "version": 11,
-          "answers": 11,
+          "answers": 12,
           "elements": [
             {
               "type": "textField",
@@ -585,7 +589,7 @@
               "names": [
                 "search"
               ],
-              "id": 4
+              "id": 5
             }
           ]
         }
@@ -597,8 +601,7 @@
         {
           "type": "change",
           "id": "3",
-          "value": "abc",
-          "seen": 1
+          "value": "abc"
         },
         {
           "type": "select",
@@ -611,7 +614,7 @@
       "updates": [
         {
           "version": 12,
-          "answers": 13,
+          "answers": 14,
           "elements": [
             {
               "type": "textField",
@@ -629,7 +632,7 @@
               "names": [
                 "search"
               ],
-              "id": 5
+              "id": 6
             }
           ]
         }
@@ -641,8 +644,7 @@
         {
           "type": "change",
           "id": "3",
-          "value": "abcd",
-          "seen": 1
+          "value": "abcd"
         },
         {
           "type": "paste",
@@ -662,7 +664,7 @@
       "updates": [
         {
           "version": 13,
-          "answers": 15,
+          "answers": 16,
           "elements": [
             {
               "type": "textField",
@@ -680,7 +682,7 @@
               "names": [
                 "search"
               ],
-              "id": 6
+              "id": 7
             }
           ]
         }
@@ -692,8 +694,7 @@
         {
           "type": "change",
           "id": "3",
-          "value": "abc",
-          "seen": 1
+          "value": "abc"
         },
         {
           "type": "press",
@@ -704,7 +705,7 @@
       "updates": [
         {
           "version": 14,
-          "answers": 17,
+          "answers": 18,
           "elements": [
             {
               "type": "textField",
@@ -722,7 +723,7 @@
               "names": [
                 "search"
               ],
-              "id": 7
+              "id": 8
             }
           ]
         }
@@ -734,8 +735,7 @@
         {
           "type": "change",
           "id": "3",
-          "value": "abcd",
-          "seen": 1
+          "value": "abcd"
         },
         {
           "type": "press",
@@ -748,7 +748,7 @@
       "updates": [
         {
           "version": 15,
-          "answers": 19,
+          "answers": 20,
           "elements": [
             {
               "type": "textField",
@@ -766,7 +766,7 @@
               "names": [
                 "search"
               ],
-              "id": 8
+              "id": 9
             }
           ]
         }
@@ -778,8 +778,7 @@
         {
           "type": "change",
           "id": "3",
-          "value": "abc",
-          "seen": 1
+          "value": "abc"
         },
         {
           "type": "press",
@@ -790,7 +789,7 @@
       "updates": [
         {
           "version": 16,
-          "answers": 21,
+          "answers": 22,
           "elements": [
             {
               "type": "textField",
@@ -808,7 +807,7 @@
               "names": [
                 "search"
               ],
-              "id": 9
+              "id": 10
             }
           ]
         }
@@ -820,8 +819,7 @@
         {
           "type": "change",
           "id": "3",
-          "value": "abcd",
-          "seen": 1
+          "value": "abcd"
         },
         {
           "type": "open",
@@ -833,7 +831,7 @@
       "updates": [
         {
           "version": 17,
-          "answers": 23,
+          "answers": 24,
           "elements": [
             {
               "type": "textField",
@@ -851,7 +849,7 @@
               "names": [
                 "search"
               ],
-              "id": 10
+              "id": 11
             }
           ]
         }
@@ -869,22 +867,11 @@
       "updates": [
         {
           "version": 18,
-          "answers": 24,
-          "elements": [
-            {
-              "type": "banner",
-              "id": "failure",
-              "tone": "error",
-              "text": "The screen changed meanwhile, so this was not stored: about a\nThe screen changed meanwhile, so this was not stored: of a",
-              "children": [
-                "failure.close"
-              ]
-            }
-          ]
+          "answers": 25
         },
         {
           "version": 19,
-          "answers": 24,
+          "answers": 25,
           "elements": [
             {
               "type": "text",
@@ -901,7 +888,7 @@
                   "c.txt"
                 ]
               },
-              "id": 11
+              "id": 12
             }
           ]
         }
@@ -946,7 +933,7 @@
       "updates": [
         {
           "version": 20,
-          "answers": 30,
+          "answers": 31,
           "elements": [
             {
               "type": "text",
@@ -987,6 +974,15 @@
               "id": "6",
               "label": "Reset",
               "confirm": "Forget the remark?"
+            },
+            {
+              "type": "banner",
+              "id": "failure",
+              "tone": "error",
+              "text": "The screen changed meanwhile, so this was not stored: about a\nThe screen changed meanwhile, so this was not stored: of a",
+              "children": [
+                "failure.close"
+              ]
             }
           ],
           "rows": [
@@ -1027,7 +1023,7 @@
       "updates": [
         {
           "version": 21,
-          "answers": 31,
+          "answers": 32,
           "elements": [
             {
               "type": "text",
@@ -1049,7 +1045,7 @@
       "updates": [
         {
           "version": 22,
-          "answers": 32,
+          "answers": 33,
           "elements": [
             {
               "type": "text",
@@ -1072,7 +1068,7 @@
         },
         {
           "version": 23,
-          "answers": 32,
+          "answers": 33,
           "calls": [
             {
               "name": "saveState",
@@ -1081,7 +1077,7 @@
                 "share": 30,
                 "colour": "blue"
               },
-              "id": 12
+              "id": 13
             }
           ]
         }
@@ -1103,7 +1099,7 @@
       "updates": [
         {
           "version": 24,
-          "answers": 34,
+          "answers": 35,
           "elements": [
             {
               "type": "button",
@@ -1128,7 +1124,7 @@
         },
         {
           "version": 25,
-          "answers": 34,
+          "answers": 35,
           "elements": [
             {
               "type": "text",
@@ -1201,7 +1197,7 @@
                   "d.txt"
                 ]
               },
-              "id": 13
+              "id": 14
             }
           ]
         }
@@ -1223,7 +1219,7 @@
       "updates": [
         {
           "version": 26,
-          "answers": 36,
+          "answers": 37,
           "elements": [
             {
               "type": "text",

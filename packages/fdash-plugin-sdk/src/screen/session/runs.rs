@@ -28,6 +28,21 @@ struct Run {
 /// So many lost texts are told at once; older ones than that nobody puts right any more.
 const MOST_LOST: usize = 10;
 
+struct Failure {
+    reason: String,
+    /// The version of the update that told it, once one has.
+    told_in: Option<u64>,
+}
+
+impl Failure {
+    fn new(reason: String) -> Self {
+        Self {
+            reason,
+            told_in: None,
+        }
+    }
+}
+
 #[derive(Default)]
 pub(crate) struct Runs {
     /// Few at a time, so a list is enough.
@@ -35,7 +50,7 @@ pub(crate) struct Runs {
     last: u64,
     /// The last one that began for the file before: it has no place in the one that a viewer shows now.
     last_before: u64,
-    failure: Option<String>,
+    failure: Option<Failure>,
     lost: Vec<String>,
 }
 
@@ -95,10 +110,11 @@ impl Runs {
         None
     }
 
-    /// Of a handler without a place, or whose place is gone: until the user does something else or puts it away. That a text was
+    /// Of a handler without a place, or whose place is gone: until the user, who has seen it, does something else or puts it away. That a text was
     /// lost stays until it is put away: the next step of the user came perhaps before they could see it.
     pub fn failure(&self) -> Option<String> {
-        let all: Vec<_> = self.lost.iter().chain(&self.failure).cloned().collect();
+        let failure = self.failure.iter().map(|failure| &failure.reason);
+        let all: Vec<_> = self.lost.iter().chain(failure).cloned().collect();
         (!all.is_empty()).then(|| all.join("\n"))
     }
 
@@ -107,9 +123,17 @@ impl Runs {
         self.lost.clear();
     }
 
-    /// The user did something else.
-    pub fn go_on(&mut self) {
-        self.failure = None;
+    /// The user interface has the drawing with this version.
+    pub fn told(&mut self, version: u64) {
+        if let Some(failure) = &mut self.failure {
+            failure.told_in.get_or_insert(version);
+        }
+    }
+
+    /// The user did something else in the drawing `seen`: a failure that did not stand there yet has still to be read.
+    pub fn go_on(&mut self, seen: u64) {
+        let is_read = |failure: &mut Failure| failure.told_in.is_some_and(|told| told <= seen);
+        self.failure.take_if(is_read);
     }
 
     /// Forgets what belongs to elements that are gone, or others by now.
@@ -132,8 +156,11 @@ impl Runs {
         self.last_before = self.last;
         let failure = &mut self.failure;
         self.runs.retain(|(place, run)| {
-            if !place.is_button && run.identity.is_none() && run.error.is_some() {
-                failure.clone_from(&run.error);
+            if !place.is_button
+                && run.identity.is_none()
+                && let Some(error) = &run.error
+            {
+                *failure = Some(Failure::new(error.clone()));
             }
             place.is_button
         });
@@ -148,8 +175,9 @@ impl Runs {
     }
 
     /// Says at a place that what the user did there did not count; above everything when there is no such place.
-    pub fn refuse(&mut self, place: Option<Place>, typed: &str) {
-        self.failure = None;
+    /// `seen`: the drawing in which they did it.
+    pub fn refuse(&mut self, place: Option<Place>, seen: u64, typed: &str) {
+        self.go_on(seen);
         let error = Error::screen_changed(typed);
         match place {
             None => self.changed(&error),
@@ -170,7 +198,7 @@ impl Runs {
 
     fn changed(&mut self, error: &Error) {
         if !error.is_loss {
-            self.failure = Some(error.reason());
+            self.failure = Some(Failure::new(error.reason()));
             return;
         }
         self.lost.push(error.reason());
@@ -225,7 +253,7 @@ impl Runs {
                     run.is_busy = false;
                     run.error = Some(error.reason());
                 }
-                None if !is_known => self.failure = Some(error.reason()),
+                None if !is_known => self.failure = Some(Failure::new(error.reason())),
                 // The user has done the same again, and only that counts.
                 None => {}
             },

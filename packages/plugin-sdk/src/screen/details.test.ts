@@ -191,3 +191,31 @@ it("a dialog is on its way out while its `onClose` works", async () => {
   await test.pass(30);
   expect(test.updates.at(-1)?.removed).toEqual(["0"]);
 });
+
+it("keeps a refusal above the screen until the user does something that had seen it", async () => {
+  let isOff = false;
+  const view = screen(() => () => [
+    ui.button("Hide", () => {
+      isOff = true;
+    }),
+    ui.button("Other", () => undefined),
+    ...(isOff ? [] : [ui.button("Save", () => undefined)]),
+  ]);
+  const test = new TestSession(view, {}, {});
+  await test.pass(30);
+  const press = (id: string, seen?: number) =>
+    ({ type: "press", id, ...(seen === undefined ? {} : { seen }) }) as const;
+  const isTold = () => {
+    const root = test.updates
+      .flatMap(({ elements = [] }) => elements)
+      .findLast(({ type }) => type === "screen");
+    return root?.type === "screen" && root.children.includes("failure");
+  };
+  const seen = test.updates.at(-1)?.version ?? 0;
+  await test.say([press("0"), press("2"), press("1")]);
+  expect(isTold()).toBe(true);
+  await test.say([press("1", seen)]);
+  expect(isTold()).toBe(true);
+  await test.say([press("1")]);
+  expect(isTold()).toBe(false);
+});

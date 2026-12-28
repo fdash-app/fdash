@@ -222,7 +222,7 @@ export class ScreenSession {
       // The user interface sends nothing for what it shows as disabled, so the user saw it otherwise.
       const wasThere = !isHeld(message) && told?.listenerOf(message) !== undefined;
       if (IS_INPUT.has(message.type) && wasThere && !this.#ages.isRepeated(message))
-        this.#runs.refuse(placeOf(message, drawing), typedIn(message, told));
+        this.#runs.refuse(placeOf(message, drawing), message.seen, typedIn(message, told));
       return;
     }
     if (this.#ages.isRepeated(message) && message.type !== "press") return;
@@ -291,6 +291,7 @@ export class ScreenSession {
       this.#fail(drawing);
       return;
     }
+    this.#runs.told(this.#told.version);
     if (drawing !== newest) this.#drawn = drawing;
     this.#isAsked = false;
     this.#forgetGone(drawing);
