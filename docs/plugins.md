@@ -1484,8 +1484,8 @@ export const notes = viewerScreen(async ({ file, viewer, savedState }) => {
 }
 ```
 
-- `file` is an [opened file](#files-in-a-screen) already, with `size`, `read` and `onChange`. When the file cannot be read, your code does not run: fdash
-  says why and offers to try again.
+- `file` is an [opened file](#files-in-a-screen) already, with `size`, `read` and `onChange`. A file that is gone when the
+  screen opens, as after a reload, has the reason as its `problem`, and the steps work. When it may not be read, your code does not run: fdash says why and offers to try again.
 - `viewer.around()` tells the files around the shown one in the list the user came from, as it is now: its order, its filter, and only files that this viewer
   opens. The view runs again when that changes. The first drawing knows them already when the user came from the list; after a reload of the page they are told a
   moment later. When the shown file is deleted, `previous` and `next` still lead to its old neighbours.
@@ -1493,7 +1493,8 @@ export const notes = viewerScreen(async ({ file, viewer, savedState }) => {
   is gone or may not be read is shown as well, with the reason as its `problem`: draw that instead of the content, and the user goes on from there. Only files of
   the folder the viewer was opened in can be shown; any other is refused at once with `permissionDenied`. What `savedState` held was about the file before, so its states are as in the beginning again.
 - **Call `viewer.show` first of all in the handler,** as above. Then a user who presses "Next" three times gets three files further: a button is not busy during
-  such a step, and the last press wins. Up to 50 files further are known without asking, more than anybody presses while one file opens. The steps before it end with the error `cancelled`, which the user does not see.
+  such a step, and the last press wins. Up to 50 files further are known without asking, more than anybody presses while one file opens. After a jump
+  further than that, such as to the last file, `previous` and `next` are `undefined` until fdash has answered. The steps before it end with the error `cancelled`, which the user does not see.
 - **Give the steps `repeats: true`,** beside their shortcut: then the user leafs on while they hold the key ([below](#held-keys)).
 - **Tab leads to the other panel,** as in every viewer. In a dialog, and in a row that has a field, it goes to the next control. So give every
   button of a viewer a shortcut, as you would in a page: without one the keyboard reaches it only through the controls before it. Leave the way back to fdash.
@@ -1510,7 +1511,7 @@ export const notes = viewerScreen(async ({ file, viewer, savedState }) => {
 ### Held keys
 
 A held key counts once in every described screen, however often the keyboard says it. With `repeats` it counts again and again (plugin API 0.6.3), each time once the
-handler is done, so nothing goes on after the key was let go:
+handler is done, so nothing goes on after the key was let go. The key has to be pressed in the screen first: one held since before it opened does nothing.
 
 ```ts
 ui.button("Next", () => go(next), { shortcut: "next", repeats: true });

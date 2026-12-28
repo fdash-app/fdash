@@ -8,6 +8,7 @@ import {
   type ScreenNeighbour,
   type ScreenOpening,
 } from "@fdash-app/contracts";
+import { errorCodeOf } from "../plugin-error.ts";
 import { fileKey, taskPath } from "../task-path.ts";
 import type { FakeFiles } from "./fake-files.ts";
 import type { Said } from "./test-session.ts";
@@ -45,9 +46,17 @@ export class ViewerList {
   }
 
   #file(): NonNullable<ScreenOpening["file"]> {
-    const { size, mtimeMs } = this.#files.stat(this.#shown);
+    const path = fromRuntimePath(this.#shown);
+    let entry: pluginRuntime.Entry;
+    try {
+      entry = this.#files.stat(this.#shown);
+    } catch (error) {
+      const code = errorCodeOf(error) ?? "ioError";
+      return { path, problem: { code, message: error instanceof Error ? error.message : String(error) } };
+    }
+    const { size, mtimeMs } = entry;
     return {
-      path: fromRuntimePath(this.#shown),
+      path,
       ...(size === undefined ? {} : { size }),
       ...(mtimeMs === undefined ? {} : { modifiedAt: mtimeMs }),
     };

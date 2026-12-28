@@ -451,18 +451,29 @@ fn a_viewer_opens_with_its_file_as_it_is() {
     let PluginGuestCall::RunScreen(screen) = call else {
         panic!("no screen was run");
     };
-    let file = screen.file.unwrap();
+    let file = screen.file.unwrap().unwrap();
     assert_eq!((file.path, file.size), (test_path("/media/a.txt"), Some(5)));
 }
 
 #[test]
-fn a_viewer_starts_no_plugin_for_a_file_that_cannot_be_shown() {
+fn a_viewer_opens_with_a_file_that_is_gone_and_hears_so() {
+    let test = setup_viewer(TestCore::new(FixedAccessPolicy::allow()));
+    assert_eq!(test.view("/media/gone.txt"), Ok(()));
+    let (_, call) = test.calls.all().pop().unwrap();
+    let PluginGuestCall::RunScreen(screen) = call else {
+        panic!("no screen was run");
+    };
+    let problem = screen.file.unwrap().unwrap_err();
+    assert_eq!(problem.code, DomainErrorCode::NotFound);
+}
+
+#[test]
+fn a_viewer_starts_no_plugin_for_a_file_that_may_not_be_shown() {
     let secret = FixedAccessPolicy::allow_but(AccessAction::Read, test_path("/media/a.txt"));
     let test = setup_viewer(TestCore::new(secret));
     test.core.media.seed_file("/a.txt", "hello");
     let refused = [
         ("/media/a.txt", DomainErrorCode::PermissionDenied),
-        ("/media/gone.txt", DomainErrorCode::NotFound),
         ("/media", DomainErrorCode::ValidationError),
     ];
     for (file, code) in refused {

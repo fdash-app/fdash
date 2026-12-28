@@ -103,13 +103,14 @@ impl PluginScreens {
     }
 
     /// Starts the call of the screen; it goes on after this returned. `ALREADY_EXISTS` for a session in use. The settings
-    /// it reads are those for the kind of device it was opened on, as long as it is open. `file`: how the one it shows is.
+    /// it reads are those for the kind of device it was opened on, as long as it is open. `file`: how the one it shows is, or why
+    /// it cannot be read.
     pub fn open(
         &self,
         caller: &PluginCaller,
         new: NewScreen,
         files: Arc<dyn ScreenFiles>,
-        file: Option<Entry>,
+        file: Option<Result<Entry, DomainError>>,
     ) -> Result<(), DomainError> {
         let NewScreen {
             session,

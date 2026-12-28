@@ -12,6 +12,7 @@ import {
   steppedList,
   type TabDefaults,
   type TabState,
+  viewedName,
   viewerData,
 } from "@fdash-app/web-core";
 import { useQueries, useQueryClient } from "@tanstack/react-query";
@@ -38,6 +39,12 @@ const GONE: FrameCallResult = {
   error: { code: "NOT_FOUND", message: "The folder does not have this file any more" },
 };
 
+/** What is known of a file that no listing had. */
+const goneFile = (path: VfsPathDto, name: PathSegmentDto): Row => ({
+  ...{ path, name, displayName: viewedName({ path }), kind: "file" },
+  ...{ mtimeMs: 0, isHidden: false, readOnly: false },
+});
+
 /**
  * The files around the one a viewer shows (frame call `viewer.neighbours`), in the list it was opened from (web-core
  * `steppedList`, `fileNeighbours`). The folders of the viewers in `shown` stay loaded, so the pages hear of changes.
@@ -56,8 +63,11 @@ export function useNeighbours(store: WorkspaceStore, shown: readonly TabState[],
       return opens;
     };
   }, [plugins, fileTypes]);
-  /** The newest listing with the file a viewer asked about, for when that file is gone. */
-  const seen = useRef(new Map<string, readonly Row[]>());
+  /**
+   * The newest two listings with a file a viewer asked about, for when that file is gone. Two: a file may vanish while a screen is on
+   * its way to it, and the newest listing was seen for the one it still shows.
+   */
+  const seen = useRef(new Map<string, readonly (readonly Row[])[]>());
   useEffect(() => {
     for (const tabId of seen.current.keys()) {
       if (findTab(store.getState(), tabId) === undefined) seen.current.delete(tabId);
@@ -83,7 +93,7 @@ export function useNeighbours(store: WorkspaceStore, shown: readonly TabState[],
     };
   };
 
-  /** What stands around a file; when it is gone, in the last listing that had it. */
+  /** What stands around a file; when it is gone, in a listing that had it. */
   const read = <Found>(
     of: (list: FileList, name: PathSegmentDto, before?: readonly Row[]) => Found | undefined,
     tabId: string,
@@ -91,8 +101,16 @@ export function useNeighbours(store: WorkspaceStore, shown: readonly TabState[],
     name: PathSegmentDto,
   ): Found | undefined => {
     const found = of(list, name);
-    if (found !== undefined) seen.current.set(tabId, list.rows);
-    return found ?? of(list, name, seen.current.get(tabId));
+    const known = seen.current.get(tabId) ?? [];
+    if (found !== undefined) {
+      if (known[0] !== list.rows) seen.current.set(tabId, [list.rows, ...known.slice(0, 1)]);
+      return found;
+    }
+    for (const before of known) {
+      const last = of(list, name, before);
+      if (last !== undefined) return last;
+    }
+    return undefined;
   };
 
   const folders = new Map(
@@ -122,7 +140,8 @@ export function useNeighbours(store: WorkspaceStore, shown: readonly TabState[],
     },
     /**
      * The files around one for a viewer's screen, in the list as it is loaded now, also of a tab that is not in `shown` yet;
-     * `undefined` when that never had the file or is not loaded.
+     * `undefined` when it is not loaded. A file that it never had, as it was gone before the page was loaded, counts where its name
+     * would stand.
      */
     around: (tabId: string, path: VfsPathDto): FilesAround | undefined => {
       const list = listOf(tabId);
@@ -132,7 +151,8 @@ export function useNeighbours(store: WorkspaceStore, shown: readonly TabState[],
       const rows =
         rowsOf.get(folder) ?? queryClient.getQueryData<FolderListing>(listingQueryKey(folder))?.rows;
       if (rows === undefined) return undefined;
-      return read(filesAround, tabId, fileList(tabId, list, rows), name);
+      const files = fileList(tabId, list, rows);
+      return read(filesAround, tabId, files, name) ?? filesAround(files, name, [goneFile(path, name)]);
     },
     neighbours: async (tabId: string, path: VfsPathDto): Promise<FrameCallResult> => {
       const asked = listOf(tabId);

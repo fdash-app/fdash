@@ -160,6 +160,17 @@ describe("the screen of a viewer", () => {
     expect(view.texts[0]).toBe("4 bytes");
   });
 
+  it("opens with a file that is gone, and goes on from there", async () => {
+    const list = ["n/a.txt", "n/gone.txt", "n/c.txt"];
+    const view = await opened({ file: "n/gone.txt", list });
+    expect(view.texts.slice(0, 2)).toEqual([
+      "gone.txt: notFound, undefined bytes",
+      "2 of 3, line 0, 0 marks",
+    ]);
+    await view.press("Next");
+    expect(view.texts[0]).toContain("c.txt: three");
+  });
+
   it("refuses a file of another folder at once, and stays", async () => {
     const files = { ...FILES, "o/a.txt": "elsewhere" };
     const lost = viewerScreen(({ file, viewer }) => {
@@ -340,6 +351,14 @@ describe("steps of a viewer that are faster than the disk", () => {
     await key("next");
     await answer();
     expect(text()).toBe("08, 9");
+  });
+
+  it("know the files around still when the shown one is asked for again", async () => {
+    const { key, answer, text } = await slow();
+    await key("back");
+    await key("next");
+    await answer();
+    expect(text()).toBe("06, 7");
   });
 
   it("ask for the files around the shown one after a jump that was taken back", async () => {

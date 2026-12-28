@@ -4835,6 +4835,36 @@
           },
           "modifiedAt": {
             "type": "number"
+          },
+          "problem": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string",
+                "enum": [
+                  "notFound",
+                  "alreadyExists",
+                  "notADirectory",
+                  "permissionDenied",
+                  "invalidInput",
+                  "unsupported",
+                  "cancelled",
+                  "timeout",
+                  "ioError",
+                  "noSpace",
+                  "busy",
+                  "changed",
+                  "pluginError"
+                ]
+              },
+              "message": {
+                "type": "string"
+              },
+              "details": {
+                "$ref": "#/types/__schema0"
+              }
+            },
+            "required": ["code", "message"]
           }
         },
         "required": ["path"]

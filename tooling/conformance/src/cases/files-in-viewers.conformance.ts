@@ -65,12 +65,24 @@ describe.each(VIEWERS)("a viewer with a screen in %s", { timeout: 60_000 }, (_la
     events.close();
   });
 
-  it("refuses a file that is not there, a folder and a place outside the roots", async () => {
+  it("opens with a file that is not there and says so, whatever the user interface says of it", async () => {
+    const events = await EventClient.welcomed(core());
+    for (const path of [inMedia("gone.txt"), { rootId: "elsewhere", segments: ["a.txt"] }]) {
+      const session = randomUUID();
+      expect((await open("shown", { file: { path, size: 5 } }, session)).status).toBe(204);
+      const { payload } = await events.next("screen.changed", (event) => event.payload.session === session);
+      const [element] = ScreenUpdateSchema.parse(payload.update).elements ?? [];
+      const { opening } = JSON.parse(element?.type === "text" ? element.text : "") as { opening: unknown };
+      const problem = { code: "notFound", message: expect.any(String) as string };
+      expect(opening).toEqual({ locale: "en", file: { path, problem } });
+    }
+    events.close();
+  });
+
+  it("refuses a folder", async () => {
     const refused = async (path: object, status: number, code: string) =>
       refusal(await open("shown", { file: { path } }), status, code);
-    await refused(inMedia("gone.txt"), 404, "NOT_FOUND");
     await refused(inMedia("folder"), 400, "VALIDATION_ERROR");
-    await refused({ rootId: "elsewhere", segments: ["a.txt"] }, 404, "NOT_FOUND");
   });
 
   it("needs a file, and no other screen takes one", async () => {

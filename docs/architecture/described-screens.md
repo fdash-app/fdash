@@ -85,7 +85,8 @@ exception until step 10 of the plan: `isTextViewer`, for the text viewer that fd
 - **One place says which screen a tab has:** web-core `tab-kinds/tab-screen.ts` (`tabScreen`, `screenOpening`), for viewers and for pages in tabs. `OpenScreens`,
   windows, luggage and the drawing (`apps/web/src/tab-kinds/screen-view.tsx`) ask only it.
 - **The opening names the file by its path alone.** The core asks `AccessPolicy`, looks at the file and gives the plugin its size and time, so the first drawing needs
-  no question of the plugin. A refusal ends the screen with the reason and "Retry". A command that opens a viewer's screen is refused in the manifest.
+  no question of the plugin. A file that is missing or cannot be reached opens the screen too, with its
+  `problem`; what may not be read, or is a folder, is refused, which ends the screen with the reason and "Retry". A command that opens a viewer's screen is refused in the manifest.
 - **Files around it.** The opening has them when the list is loaded, so that the first drawing knows whether there is a next file. The screen asks once with the call
   `around`; from then on each change of the list is told by the message `around`: 50 files on both sides, the first, the last, the place and the number of all (web-core `filesAround`, `apps/web` `use-files-around.ts`). It is the list that pages ask for with `viewer.neighbours`,
   and only the screens in sight are told.
@@ -97,7 +98,8 @@ exception until step 10 of the plan: `isTextViewer`, for the text viewer that fd
   would block the way. A file of another folder is refused by the SDK before anything is shown, and by the app again.
 - **A held key** counts once unless `repeats` stands at the button or at the shortcut of the screen. Then the app sends the message with `held`, once the plugin has answered
   everything, and the SDK leaves it out while the handler still works: a held PageDown goes from file to file as each one opens, and never on after the key is up. The drawing passes over
-  `repeats` at a button with `confirm` or `danger`, whoever sent it; the core does not look at it. One place decides: `press` in `ui/screens/screen-drawing.tsx`, by web-core `repeatsHeld`.
+  `repeats` at a button with `confirm` or `danger`, whoever sent it; the core does not look at it. One place decides: `press` in `ui/screens/screen-drawing.tsx`, by web-core `repeatsHeld`. The key must have been pressed
+  first for the same thing in this screen (`use-held-key.ts`): the Enter that opened a viewer from the list repeats nothing in it.
 - **`reads`** says what the plugin will want of the file. Nothing depends on it, so a wrong one costs nothing; it is there for a page that reads ahead.
 - **Tab** leaves the screen of a viewer for the other panel, as in every viewer, but not a dialog or a row with a field.
 - **Opened by the name of the file alone** ([Plugin pages](plugin-pages.md)) the session starts at once, but nothing of it is drawn until the content is known. Calls that

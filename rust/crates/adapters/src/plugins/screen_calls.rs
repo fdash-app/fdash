@@ -5,13 +5,14 @@ use std::time::Duration;
 use fdash_application::plugins::PluginCaller;
 use fdash_application::ports::RunScreen;
 use fdash_application::screens::ScreenLink;
-use fdash_contracts::WireText;
 use fdash_contracts::plugin_runtime::{ErrorCode, ScreenRequest, ScreensRunParams};
+use fdash_contracts::{Wire as _, WireText};
 use fdash_domain::{DomainError, Entry};
 use fdash_json::{Json, from_integer};
 use tokio::time::timeout;
 
 use super::PluginProcess;
+use super::mapping::to_runtime_error;
 use super::runtime_peer::runtime_error;
 
 /// A plugin that leaves a message for so long hangs, and its host is ended as for any other call.
@@ -55,21 +56,24 @@ impl PluginProcess {
     }
 }
 
-/// What the user interface opened the screen with, and how the file it named is.
-fn opening_of(opening: Json, file: Option<&Entry>) -> Json {
+/// What the user interface opened the screen with, and how the file it named is or why it cannot be read.
+fn opening_of(opening: Json, file: Option<&Result<Entry, DomainError>>) -> Json {
     let named = opening.as_object().and_then(|fields| fields.get("file"));
     let named = named.and_then(|named| named.as_object()?.get("path"));
-    let (Some(fields), Some(path), Some(entry)) = (opening.as_object(), named, file) else {
+    let (Some(fields), Some(path), Some(file)) = (opening.as_object(), named, file) else {
         return opening;
     };
-    let size = entry.size.and_then(|size| i64::try_from(size).ok());
+    let entry = file.as_ref().ok();
+    let size = entry.and_then(|entry| i64::try_from(entry.size?).ok());
+    let problem = file.as_ref().err().map(to_runtime_error);
     let file = [
         ("path", Some(path.clone())),
         ("size", size.map(|size| Json::Number(from_integer(size)))),
         (
             "modifiedAt",
-            Some(Json::Number(from_integer(entry.mtime_ms))),
+            entry.map(|entry| Json::Number(from_integer(entry.mtime_ms))),
         ),
+        ("problem", problem.map(|problem| problem.to_json())),
     ];
     let file = file
         .into_iter()

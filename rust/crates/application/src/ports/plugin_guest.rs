@@ -159,8 +159,8 @@ pub struct Render {
 pub struct RunScreen {
     pub screen_id: String,
     pub opening: Json,
-    /// The file that a viewer's screen shows, as it is now.
-    pub file: Option<Entry>,
+    /// The file that a viewer's screen shows, as it is now, or why it cannot be read.
+    pub file: Option<Result<Entry, DomainError>>,
     pub link: Arc<ScreenLink>,
 }
 

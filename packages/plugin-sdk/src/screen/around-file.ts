@@ -58,6 +58,7 @@ export class AroundFile implements Around {
 
   /** The screen shows this one now. */
   step(to: Neighbour): void {
+    if (isFile(to)(this.#shown)) return;
     const [before, after, at] = [this.#before, this.#after, this.#index ?? 0];
     const back = before.findIndex(isFile(to));
     const on = after.findIndex(isFile(to));

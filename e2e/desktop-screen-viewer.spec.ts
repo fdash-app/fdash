@@ -5,6 +5,7 @@ import { AccessibilityScan } from "./pages/accessibility-scan.ts";
 import { DescribedScreen } from "./pages/described-screen.ts";
 import { DetachedWindow } from "./pages/detached-window.ts";
 import { FdashApp } from "./pages/fdash-app.ts";
+import { waitFrames } from "./pages/frames.ts";
 import { WindowFocus } from "./pages/window-focus.ts";
 
 /**
@@ -73,6 +74,18 @@ test("a held key goes on through the files and ends at the last", async ({ page 
   await facts.holdKey("PageDown", async () => {
     await new DescribedScreen(page, C).expectText("File 3 of 3");
   });
+});
+
+test("the Enter that opened it from the list repeats nothing in it", async ({ page }) => {
+  const app = await openList(page);
+  await app.left.expectFocused();
+  await app.left.cursorTo(B);
+  const facts = new DescribedScreen(page, B);
+  await facts.holdKey("Enter", async () => {
+    await expect(facts.button("Previous")).toBeFocused();
+    await waitFrames(page, 20);
+  });
+  await facts.expectText("File 2 of 3");
 });
 
 test("Tab goes to the other panel and back, but goes on from a field", async ({ page }) => {
@@ -163,18 +176,30 @@ test("a file that is gone does not block the way to those after it", async ({ pa
   await new DescribedScreen(page, C).expectText("It begins with: 3rd");
 });
 
-test("a file that is gone when it is opened again says so, and Retry shows it once it is back", async ({
-  page,
-}) => {
+test("a file that is gone when it is opened again says so, and shows once it is back", async ({ page }) => {
   const app = await openList(page);
   const facts = await view(app, page, A);
   await facts.expectText("File 1 of 3");
   deleteFacts(A);
   await app.history.reload();
-  await facts.expectText("This screen cannot go on.");
+  await facts.expectText("Problem: notFound");
   writeFacts(A, "Again");
-  await facts.button("Retry").click();
   await facts.expectText("It begins with: Again");
+});
+
+test("a file that is gone when it is opened again leads to those around it", async ({ page }) => {
+  const app = await openList(page);
+  const facts = await view(app, page, B);
+  await facts.expectText("File 2 of 3");
+  deleteFacts(B);
+  await app.history.reload();
+  await facts.expectText("Problem: notFound");
+  await facts.expectText("File 2 of 3");
+  await facts.button("Next").click();
+  const next = new DescribedScreen(page, C);
+  await next.expectText("It begins with: 3rd");
+  // The one that is gone is in the list no more.
+  await next.expectText("File 2 of 2");
 });
 
 test("it says that it opens only when that takes long", async ({ page }) => {

@@ -27,7 +27,7 @@ export function ScreenButton({
   readonly size?: "md" | "line";
 }) {
   const { t } = useTranslation();
-  const { primary, press, keysOf, isAway } = useDrawing();
+  const { primary, press, keysOf, isAway, heldKey } = useDrawing();
   const { id, label, name, style, busy, disabled, error } = element;
   const keys = keysOf(element.shortcut);
   const isLine = size === "line";
@@ -48,10 +48,15 @@ export function ScreenButton({
           if (busy !== true) press({ id, button: element });
         }}
         onKeyDown={(event) => {
-          if (event.key !== "Enter" || !event.repeat) return;
+          if (event.key !== "Enter" || event.ctrlKey || event.altKey || event.metaKey) return;
+          const what = `Enter on ${id}`;
+          if (!event.repeat) {
+            heldKey.begin(what);
+            return;
+          }
           // The browser would press it again itself.
           event.preventDefault();
-          if (busy !== true) press({ id, button: element, held: true });
+          if (busy !== true && heldKey.isFor(what)) press({ id, button: element, held: true });
         }}
         className="max-w-full justify-self-start"
       >

@@ -329,26 +329,54 @@ describe("a described screen", () => {
       button("danger", { repeats: true, style: "danger" }),
       { ...root("step", "once", "danger"), shortcuts: ["find"], repeats: ["find"] } as ScreenElement,
     );
-    const press = (name: string, key: object) =>
-      fireEvent.keyDown(screen.getByRole("button", { name }), { repeat: true, ...key });
+    /** Answers whether the browser may go on with it. */
+    const press = (name: string, key: object, repeat = true) =>
+      fireEvent.keyDown(screen.getByRole("button", { name }), { repeat, ...key });
     const enter = { code: "Enter", key: "Enter" };
     const n = { code: "KeyN", key: "n" };
+    // Held since before the focus came here.
     press("step", n);
-    expect(said).toMatchObject([{ type: "press", id: "step", held: true }]);
+    expect(press("step", enter)).toBe(false);
+    expect(said).toEqual([]);
+    press("step", n, false);
+    update([]);
+    press("step", n);
+    expect(said).toMatchObject([
+      { type: "press", id: "step" },
+      { type: "press", id: "step", held: true },
+    ]);
     // Not answered yet.
     press("step", n);
-    press("step", enter);
-    expect(said).toHaveLength(1);
-    update([]);
-    press("step", enter);
-    expect(said).toMatchObject([{ held: true }, { type: "press", id: "step", held: true }]);
-    update([]);
-    // The browser itself would press these again.
-    expect(press("once", enter)).toBe(false);
-    expect(press("danger", enter)).toBe(false);
     expect(said).toHaveLength(2);
-    press("once", { code: "KeyF", key: "f", ctrlKey: true });
+    update([]);
+    // Enter was not pressed on this one; then it is.
+    press("step", enter);
+    expect(said).toHaveLength(2);
+    expect(press("step", enter, false)).toBe(true);
+    press("step", enter);
+    expect(said).toHaveLength(3);
+    update([]);
+    press("step", { ...enter, ctrlKey: true }, false);
+    press("step", { ...enter, ctrlKey: true });
+    // The browser itself would press these again.
+    for (const name of ["once", "danger"]) {
+      press(name, enter, false);
+      expect(press(name, enter)).toBe(false);
+    }
+    expect(said).toHaveLength(3);
+    const f = { code: "KeyF", key: "f", ctrlKey: true };
+    press("once", f, false);
+    update([]);
+    press("once", f);
     expect(said.at(-1)).toMatchObject({ type: "shortcut", name: "find", held: true });
+    update([]);
+    // A press elsewhere ends it.
+    fireEvent.keyDown(screen.getByRole("button", { name: "once" }).ownerDocument.body, {
+      code: "KeyG",
+      key: "g",
+    });
+    press("once", f);
+    expect(said).toHaveLength(5);
   });
 
   it("leaves a letter to the field it is typed into, and gives the focus to the field that is asked for once", () => {

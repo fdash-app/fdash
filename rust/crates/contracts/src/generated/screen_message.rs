@@ -3,7 +3,7 @@
 
 use crate::schema::{Bound, Field, LengthCheck, Literal, NumberCheck, OtherFields, Pattern, Schema, TaggedOption, TextCheck};
 use fdash_json::{Json, Record, WireText};
-use super::{common, frame_protocol, screen_element_id};
+use super::{common, frame_protocol, plugin_runtime_schemas, screen_element_id};
 
 /// `ScreenAroundSchema`.
 #[derive(Debug, Clone, PartialEq)]
@@ -682,18 +682,21 @@ pub struct ScreenViewedFile {
     pub path: common::VfsPathDto,
     pub size: Option<u64>,
     pub modified_at: Option<f64>,
+    pub problem: Option<plugin_runtime_schemas::PluginError>,
 }
 
 wire_object!(ScreenViewedFile = SCREEN_VIEWED_FILE_SCHEMA, [], {
     required path "path",
     optional size "size",
     optional modified_at "modifiedAt",
+    optional problem "problem",
 });
 
 pub static SCREEN_VIEWED_FILE_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
     Field { name: "path", required: true, schema: &common::VFS_PATH_SCHEMA },
     Field { name: "size", required: false, schema: &Schema::Number { whole: true, checks: &[NumberCheck { bound: Bound::Min, limit: 0.0, inclusive: true }] } },
     Field { name: "modifiedAt", required: false, schema: &Schema::Number { whole: false, checks: &[] } },
+    Field { name: "problem", required: false, schema: &plugin_runtime_schemas::PLUGIN_ERROR_SCHEMA },
 ] };
 
 static PATTERN_1: Pattern = Pattern::new("^[A-Za-z][A-Za-z0-9]{0,63}$");

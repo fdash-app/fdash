@@ -53,11 +53,14 @@ export class ViewedFile implements FileSteps {
     return viewed;
   }
 
-  private constructor({ path, size, modifiedAt }: NonNullable<ScreenOpening["file"]>, session: Around) {
+  private constructor(
+    { path, size, modifiedAt, problem }: NonNullable<ScreenOpening["file"]>,
+    session: Around,
+  ) {
     const own = taskPath(path);
     const name = own.segments.at(-1) ?? { tag: "text", val: own.rootId };
     this.#session = session;
-    this.#shown = session.files.known(own, { name, kind: "file", size, mtimeMs: modifiedAt });
+    this.#shown = session.files.known(own, { name, kind: "file", size, mtimeMs: modifiedAt }, problem);
     this.#around = new AroundFile({
       path: own,
       displayName: formatSegmentDisplay(fromRuntimeSegment(name)),

@@ -33,6 +33,7 @@ import { ScreenDetails } from "./screen-row.tsx";
 import { shownValue } from "./shown-value.ts";
 import { SnippetFields } from "./snippet-fields.ts";
 import { useFocusOfUser } from "./use-asked-focus.ts";
+import { useHeldKey } from "./use-held-key.ts";
 import { useSplitters } from "./use-splitters.ts";
 
 const isTyping = (target: EventTarget) =>
@@ -60,6 +61,7 @@ export function ScreenDrawing(props: {
   const screenKey = `${screen.pluginId}/${screen.id}`;
   const probe = useRef<HTMLDivElement>(null);
   const unit = useUnitInRem(probe);
+  const heldKey = useHeldKey(probe);
   const session = useCallback(() => client.session, [client]);
   const focusOfUser = useFocusOfUser(session, props.view);
   const described = props.view.screen;
@@ -98,6 +100,7 @@ export function ScreenDrawing(props: {
     splitterOf,
     unit,
     session,
+    heldKey,
     typing: () => client.typing,
     primary,
     numbered,
@@ -133,7 +136,9 @@ export function ScreenDrawing(props: {
     if (act !== undefined) {
       event.preventDefault();
       event.stopPropagation();
-      does(act, event.repeat);
+      // Held since before the focus came here, it is the screen's too, but does nothing.
+      if (!event.repeat) heldKey.begin(`shortcut ${shortcut}`);
+      if (heldKey.isFor(`shortcut ${shortcut}`)) does(act, event.repeat);
       return;
     }
     // A button of a row: a held Enter counts once, as every key.

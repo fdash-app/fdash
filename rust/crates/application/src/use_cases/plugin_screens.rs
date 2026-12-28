@@ -54,7 +54,11 @@ impl OpenPluginScreen {
             identity: identity.clone(),
         };
         let file = match &screen.file {
-            Some(path) => Some(files.stat(path, 0).await?),
+            Some(path) => Some(match files.stat(path, 0).await {
+                // The screen opens all the same: from a file that vanished the user steps to the next one.
+                Err(error) if is_gone(&error) => Err(error),
+                told => Ok(told?),
+            }),
             None => None,
         };
         deps.screens.open(caller, screen, Arc::new(files), file)
@@ -86,6 +90,14 @@ impl UseCaseDeps {
         let message = format!("Plugin '{plugin_id}' has no screen '{screen_id}'");
         Err(DomainError::new(DomainErrorCode::NotFound, message))
     }
+}
+
+/// Whether the file itself is missing or cannot be reached. What may not be read, or is no file, opens no screen.
+const fn is_gone(error: &DomainError) -> bool {
+    matches!(
+        error.code,
+        DomainErrorCode::NotFound | DomainErrorCode::IoError
+    )
 }
 
 use_case! {

@@ -175,6 +175,35 @@ describe("useNeighbours", () => {
     });
   });
 
+  it("still knows a file that vanished while a screen was on its way to it", async () => {
+    const it = await viewing();
+    expect(it.result.current.around(it.viewer, pathOf("a.png"))?.after).toHaveLength(2);
+    it.disk.entries = [entry("a.png", 3), entry("c.png", 1)];
+    await act(() => it.queryClient.invalidateQueries({ queryKey: listingsQueryKey }));
+    await waitFor(() => expect(it.result.current.madeOf(it.viewer)?.[0]).toHaveLength(2));
+    // The change is told for the file that the screen still shows.
+    expect(it.result.current.around(it.viewer, pathOf("a.png"))?.after).toHaveLength(1);
+    act(() => {
+      it.store.dispatch({ type: "activateTab", tabId: it.list });
+      it.store.dispatch({ type: "setSort", sort: { key: "size", dir: "asc" } });
+    });
+    // By its size it is the last one, which only a listing that had it can tell.
+    expect(it.result.current.around(it.viewer, pathOf("b.png"))).toMatchObject({
+      before: [{ displayName: "a.png" }, { displayName: "c.png" }],
+      after: [],
+      index: 2,
+    });
+  });
+
+  it("counts a file that no listing had where its name stands", async () => {
+    const it = await viewing();
+    expect(it.result.current.around(it.viewer, pathOf("bb.png"))).toMatchObject({
+      before: [{ displayName: "b.png" }, { displayName: "a.png" }],
+      after: [{ displayName: "c.png" }],
+      index: 2,
+    });
+  });
+
   it("goes by the settings of new tabs without that list", async () => {
     const it = await viewing({ opener: false });
     expect(await it.sequence()).toEqual(["c.png", "a.png", "b.png"]);

@@ -3,6 +3,7 @@ import type { PictureSource } from "@fdash-app/ui-kit";
 import type { MovedBorders, ScreenSession, ScreenView, Sizes } from "@fdash-app/web-core";
 import { createContext, useContext } from "react";
 import type { SnippetFields } from "./snippet-fields.ts";
+import type { HeldKey } from "./use-held-key.ts";
 import type { SplitterOf } from "./use-splitters.ts";
 
 /** A button that was pressed, before the user confirmed it. */
@@ -53,6 +54,7 @@ export interface Drawing {
   readonly width: number;
   /** Asks first where the button wants it. */
   readonly press: (press: Press) => void;
+  readonly heldKey: HeldKey;
   /** The keys of a shortcut by its name, to show at its element. */
   readonly keysOf: (shortcut: string | undefined) => readonly string[];
   readonly picture: (picture: ScreenPicture) => PictureSource;

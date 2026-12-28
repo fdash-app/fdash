@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { ErrorBodySchema, IdSchema, VfsPathSchema } from "../common.ts";
 import { EntrySchema } from "../entries.ts";
+import { PluginErrorSchema } from "../generated/plugin-runtime-schemas.ts";
 import { FrameJobSchema } from "../plugins/frame-protocol.ts";
 import { SHORTCUT_NAME_PATTERN } from "../plugins/shortcuts.ts";
 import { ScreenElementIdSchema } from "./screen-elements.ts";
@@ -31,6 +32,8 @@ export const ScreenViewedFileSchema = z.object({
   size: z.int().nonnegative().optional(),
   /** Milliseconds since 1970. */
   modifiedAt: z.number().optional(),
+  /** Why it cannot be read, such as `notFound`, as the core says; the screen is there all the same, so that the user can go on. */
+  problem: PluginErrorSchema.optional(),
 });
 
 /** A file that a viewer's screen can show instead of the one it shows. */
@@ -39,8 +42,8 @@ export const ScreenNeighbourSchema = z.object({ path: VfsPathSchema, displayName
 const NeighboursSchema = z.array(ScreenNeighbourSchema).max(SCREEN_LIMITS.neighbours);
 
 /**
- * The files around the one that a viewer's screen shows, in the list the user sees: the nearest first. Without `index` the list
- * does not have that file, and never had.
+ * The files around the one that a viewer's screen shows, in the list the user sees: the nearest first. Without `index` fdash
+ * does not know the list.
  */
 export const ScreenAroundSchema = z.object({
   before: NeighboursSchema,
