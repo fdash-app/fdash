@@ -446,6 +446,39 @@ async fn ends(call: &CallInfo, path: &VfsPath) -> Result<TaskResult, PluginError
     Ok(answers(rows))
 }
 
+/// The encoding of each file and its text, of a long one its length and its end.
+async fn texts(call: &CallInfo, selection: &[VfsPath]) -> Result<TaskResult, PluginError> {
+    let mut rows = vec![];
+    for path in selection {
+        let read = files::read_text(call.id, FileRef::Path(path.clone())).await?;
+        let mut text = vec![];
+        loop {
+            let chunk = bytes::read(read.utf8, 65_536).await?;
+            if chunk.is_empty() {
+                break;
+            }
+            text.extend(chunk);
+        }
+        let text = String::from_utf8(text).map_err(|e| error(ErrorCode::IoError, e.to_string()))?;
+        let characters: Vec<char> = text.chars().collect();
+        let told = match characters.len() {
+            101.. => format!("{} {}", characters.len(), characters[characters.len() - 3..].iter().collect::<String>()),
+            _ => text,
+        };
+        rows.push(format!("{}: {told}", encoding_name(read.encoding)));
+    }
+    Ok(answers(rows))
+}
+
+fn encoding_name(encoding: files::TextEncoding) -> &'static str {
+    match encoding {
+        files::TextEncoding::Utf8 => "utf8",
+        files::TextEncoding::Windows1252 => "windows1252",
+        files::TextEncoding::Utf16le => "utf16le",
+        files::TextEncoding::Utf16be => "utf16be",
+    }
+}
+
 async fn ask(call: &CallInfo) -> Result<TaskResult, PluginError> {
     let question = Question {
         title: "Pick".into(),
@@ -553,6 +586,11 @@ async fn functions(call: &CallInfo, selection: &[VfsPath], url: &str) -> Result<
         bytes::cancel(stream);
         "a stream".into()
     }));
+    let read_text = files::read_text(call.id, FileRef::Path(file.clone())).await;
+    tell("files.readText", told(read_text, |text| {
+        bytes::cancel(text.utf8);
+        encoding_name(text.encoding).into()
+    }));
     tell("bytes.cancel", "told".into());
 
     let body = bytes::open(call.id).await?;
@@ -629,6 +667,7 @@ impl tasks::Guest for Plugin {
                 let path = selection.first().ok_or_else(|| error(ErrorCode::InvalidInput, "nothing selected"))?;
                 reread(&call, path).await
             }
+            "texts" => texts(&call, &selection).await,
             "ask" => ask(&call).await,
             "clean-up" => {
                 let answered = ask(&call).await;

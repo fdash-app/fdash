@@ -1,6 +1,6 @@
 import type { PluginModule, pluginRuntime } from "@fdash-app/contracts";
 import type { CallContext } from "./call-context.ts";
-import { bytesOf, type GivenFile, openFile } from "./open-file.ts";
+import { type GivenFile, openFile, readsOf } from "./open-file.ts";
 import { pluginError } from "./plugin-error.ts";
 import { pumpOut } from "./streams.ts";
 
@@ -51,7 +51,7 @@ export function vfsExport(
         : undefined;
       if (provider === undefined)
         throw pluginError("unsupported", `Unknown provider '${request.providerId}'`);
-      const source = openFile(bytesOf(host, call.id, { tag: "given", val: request.mount }), {
+      const source = openFile(readsOf(host, call.id, { tag: "given", val: request.mount }), {
         name: request.sourceName,
         size: request.sourceSize,
       });

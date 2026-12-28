@@ -157,6 +157,18 @@ export interface FileChange {
   problem?: PluginError | undefined;
 }
 
+export type TextEncoding = "utf8" | "windows1252" | "utf16le" | "utf16be";
+
+export interface TextBytes {
+  /**
+   * That of the file. A file over 2 MiB that has only ASCII up to there is `utf8`; when letters of `windows1252`
+   * come later, they are decoded right.
+   */
+  encoding: TextEncoding;
+  /** The text as UTF-8, whole characters or not in each piece. */
+  utf8: StreamId;
+}
+
 /**
  * - `write`: Write the bytes into `stream`; the core renames the file into place when the stream ends.
  * - `skip`: The plan's conflict policy skips this item: abort the stream and go on.

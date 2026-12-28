@@ -133,6 +133,15 @@ export const FileChangeSchema = z.object({
   problem: PluginErrorSchema.optional(),
 });
 
+/** JSON form of {@link TextEncoding}. */
+export const TextEncodingSchema = z.enum(["utf8", "windows1252", "utf16le", "utf16be"]);
+
+/** JSON form of {@link TextBytes}. */
+export const TextBytesSchema = z.object({
+  encoding: TextEncodingSchema,
+  utf8: StreamIdSchema,
+});
+
 /** JSON form of {@link OutputDecision}. */
 export const OutputDecisionSchema = z.enum(["write", "skip"]);
 

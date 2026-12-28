@@ -1,6 +1,7 @@
 //! Bytes of a text file as UTF-8, with the places they come from.
 
 use fdash_contracts::TextEncodingDto;
+use fdash_domain::windows_1252;
 
 /// Where a place in the decoded text lies in the file.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -121,19 +122,4 @@ fn push_char(utf8: &mut Vec<u8>, char: char) {
     } else {
         utf8.extend_from_slice(char.encode_utf8(&mut [0; 4]).as_bytes());
     }
-}
-
-/// As browsers decode it: the five bytes without a letter are control characters.
-fn windows_1252(byte: u8) -> char {
-    const HIGH: [char; 32] = [
-        '\u{20ac}', '\u{81}', '\u{201a}', '\u{192}', '\u{201e}', '\u{2026}', '\u{2020}',
-        '\u{2021}', '\u{2c6}', '\u{2030}', '\u{160}', '\u{2039}', '\u{152}', '\u{8d}', '\u{17d}',
-        '\u{8f}', '\u{90}', '\u{2018}', '\u{2019}', '\u{201c}', '\u{201d}', '\u{2022}', '\u{2013}',
-        '\u{2014}', '\u{2dc}', '\u{2122}', '\u{161}', '\u{203a}', '\u{153}', '\u{9d}', '\u{17e}',
-        '\u{178}',
-    ];
-    let high = byte
-        .checked_sub(0x80)
-        .and_then(|at| HIGH.get(usize::from(at)));
-    high.copied().unwrap_or(char::from(byte))
 }

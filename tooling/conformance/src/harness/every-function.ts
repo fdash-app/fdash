@@ -51,6 +51,7 @@ export const EVERY_FUNCTION: Readonly<Record<string, string>> = {
   "files.stat": "Some(5)",
   "files.listDir": "1",
   "files.readFile": "a stream",
+  "files.readText": "utf8",
   // How components built before API 0.6.3 read, as `source.read`.
   "files.read": "a stream",
   "bytes.read": "el",

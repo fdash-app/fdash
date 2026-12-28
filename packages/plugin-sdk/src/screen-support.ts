@@ -1,6 +1,6 @@
 import type { PluginModule, pluginRuntime, ScreenMessage, ScreenOpening } from "@fdash-app/contracts";
 import type { CallContext } from "./call-context.ts";
-import { bytesOf, openFile } from "./open-file.ts";
+import { openFile, readsOf } from "./open-file.ts";
 import { errorCodeOf, pluginError } from "./plugin-error.ts";
 import type { ScreenDefinition } from "./screen/screen.ts";
 import { ScreenSession } from "./screen/screen-session.ts";
@@ -31,7 +31,7 @@ export function screensExport(
           list: (prefix) => kv.list("user", prefix),
         },
         files: {
-          open: (path, told) => openFile(bytesOf(host, call.id, { tag: "path", val: path }), told),
+          open: (path, told) => openFile(readsOf(host, call.id, { tag: "path", val: path }), told),
           stat: (path) => host.files.stat(call.id, path),
           changes: (paths) => host.files.changes(call.id, paths),
         },

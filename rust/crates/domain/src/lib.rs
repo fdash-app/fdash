@@ -40,6 +40,7 @@ mod rendition_size_policy;
 mod root;
 mod semver;
 mod step_intent;
+mod text_decoder;
 mod upload_job;
 mod vfs_path;
 
@@ -110,6 +111,7 @@ pub use step_intent::{
     EditMarks, FolderAtSource, IntendedStep, ItemMark, Proof, RecordedOutcome, RecordedStep,
     StepIntent, ended_outcome, is_same_item, looks_copied,
 };
+pub use text_decoder::{TextDecoder, TextEncoding, windows_1252};
 pub use upload_job::{
     MAX_UPLOAD_ITEMS, UploadConflictPolicy, UploadFileSpec, UploadInterruption, UploadRun,
     create_upload_job, upload_folders, upload_interrupted, upload_label,

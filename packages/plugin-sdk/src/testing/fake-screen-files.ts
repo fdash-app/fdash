@@ -21,7 +21,13 @@ export class FakeScreenFiles implements ScreenFilesHost {
   }
 
   readonly open: ScreenFilesHost["open"] = (path, told) =>
-    openFile(async (offset, length) => this.#read(path, offset, length), told);
+    openFile(
+      {
+        bytes: async (offset, length) => this.#read(path, offset, length),
+        text: async () => ({ encoding: "utf8", utf8: this.#read(path) }),
+      },
+      told,
+    );
 
   async stat(path: VfsPath): Promise<pluginRuntime.Entry> {
     this.#check();

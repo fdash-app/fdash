@@ -575,6 +575,28 @@ stream, and for the source of a mount or a rendition, does a file that got short
 A stream that you began holds a thread of fdash and up to 2 MiB until it is read or left. Leave the loop (`break`) when you have
 enough; do not keep an iterator that you do not read.
 
+### Text
+
+`openText(file)` takes any opened file and gives its text (plugin API 0.6.3). fdash finds out the encoding and decodes it, as the text
+viewer does, so your code never does:
+
+```ts
+const log = openText(t.files.open(path, entry));
+for await (const { number, text } of log.lines()) {
+  if (text.includes("ERROR")) rows.push({ line: number, text });
+}
+```
+
+- `lines()` gives one line after another, for a file however large; one line has to fit into memory. `number` is the line's in the text
+  viewer, the first is 1, and `text` has no line break (`\n` or `\r\n`). A line break at the end of the file begins no
+  further line. Each call reads the file anew.
+- `encoding` is `utf-8`, `windows-1252`, `utf-16le` or `utf-16be`, known from the first line on. A byte order mark decides and is
+  left out. Bytes that are no text are `\ufffd`.
+- `size` is that of the file in bytes.
+
+In Rust: `open_text(&file)`, `text.lines()` and `while let Some(line) = lines.next().await?`. The test harness reads every text as
+UTF-8.
+
 `t.files.read(path, range)` is the older way to `open(path, entry).stream(range)` and goes in plugin API 0.7.
 
 ## Plans and plan operations

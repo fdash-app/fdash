@@ -1010,6 +1010,17 @@ pub static TEMPLATE_OPERATION_SCHEMA: Schema = Schema::Object { others: OtherFie
     Field { name: "declaredOutputs", required: true, schema: &Schema::List { item: &TARGET_PATH_SCHEMA, checks: &[] } },
 ] };
 
+wire_values!(
+/// `TextEncodingSchema`.
+TextEncoding = TEXT_ENCODING_SCHEMA {
+    Utf8 = "utf8",
+    Windows1252 = "windows1252",
+    Utf16le = "utf16le",
+    Utf16be = "utf16be",
+});
+
+pub static TEXT_ENCODING_SCHEMA: Schema = Schema::Values(&[Literal::Text("utf8"), Literal::Text("windows1252"), Literal::Text("utf16le"), Literal::Text("utf16be")]);
+
 /// `HttpResponseSchema`.
 pub type HttpResponse = plugin_runtime_host_methods::HttpFetchResult;
 
@@ -1024,3 +1035,8 @@ pub static LISTING_SCHEMA: &Schema = &plugin_runtime_host_methods::FILES_LIST_DI
 pub type StreamId = plugin_runtime_host_methods::FilesReadFileResult;
 
 pub static STREAM_ID_SCHEMA: &Schema = &plugin_runtime_host_methods::FILES_READ_FILE_RESULT_SCHEMA;
+
+/// `TextBytesSchema`.
+pub type TextBytes = plugin_runtime_host_methods::FilesReadTextResult;
+
+pub static TEXT_BYTES_SCHEMA: &Schema = &plugin_runtime_host_methods::FILES_READ_TEXT_RESULT_SCHEMA;

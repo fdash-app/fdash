@@ -188,6 +188,10 @@ export function fakeHost(setup: FakeHostSetup, record: FakeHostRecord): Host {
         log("files.readFile", [file, offset, length]);
         return read(file, offset, length);
       },
+      readText: async (_call, file) => {
+        log("files.readText", [file]);
+        return { encoding: "utf8", utf8: await read(file) };
+      },
     },
     outputs: {
       mkdir: async (_call, path) => {

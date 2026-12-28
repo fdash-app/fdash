@@ -1,6 +1,6 @@
 //! An opened file: the one way to read bytes, in tasks, operations, archives and renditions.
 
-use crate::bindings::host::fdash::plugin::files::{FileRef, read_file};
+use crate::bindings::host::fdash::plugin::files::{FileRef, TextEncoding, read_file, read_text};
 use crate::edits::FileReader;
 use crate::renditions::RenditionRequest;
 use crate::types::{Entry, EntryKind, ErrorCode, PathSegment, PluginError, VfsPath};
@@ -79,6 +79,12 @@ impl OpenFile {
     pub async fn stream(&self, offset: u64, length: Option<u64>) -> Result<Incoming, PluginError> {
         let stream = read_file(self.call, self.file.clone(), Some(offset), length).await?;
         Ok(Incoming::new(stream))
+    }
+
+    /// The bytes of its text as UTF-8, for [`open_text`](crate::open_text).
+    pub(crate) async fn text(&self) -> Result<(TextEncoding, Incoming), PluginError> {
+        let text = read_text(self.call, self.file.clone()).await?;
+        Ok((text.encoding, Incoming::new(text.utf8)))
     }
 
     /// Up to `length` bytes from `offset`; fewer only at the end of the file. For parts that fit into memory.

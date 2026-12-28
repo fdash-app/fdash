@@ -1,4 +1,5 @@
 import type { PluginModule, pluginRuntime } from "@fdash-app/contracts";
+import { pluginError } from "./plugin-error.ts";
 import { readIn } from "./streams.ts";
 
 type Host = Parameters<PluginModule["create"]>[0];
@@ -26,30 +27,53 @@ export interface GivenFile extends OpenFile {
   readonly size: number;
 }
 
-type ReadBytes = (offset?: number, length?: number) => Promise<AsyncIterable<Uint8Array>>;
+export interface ReadText {
+  readonly encoding: pluginRuntime.TextEncoding;
+  readonly utf8: AsyncIterable<Uint8Array>;
+}
+
+/** The ways to read a file. */
+export interface FileReads {
+  readonly bytes: (offset?: number, length?: number) => Promise<AsyncIterable<Uint8Array>>;
+  /** For `openText`. */
+  readonly text: () => Promise<ReadText>;
+}
+
+const TEXTS = new WeakMap<OpenFile, FileReads["text"]>();
+
+export async function textBytesOf(file: OpenFile): Promise<ReadText> {
+  const text = TEXTS.get(file);
+  if (text === undefined) throw pluginError("invalidInput", "openText takes a file that fdash opened");
+  return text();
+}
 
 /** How the call `call` reads the file `file`. */
-export const bytesOf =
-  (host: Host, call: number, file: pluginRuntime.FileRef): ReadBytes =>
-  async (offset, length) =>
-    readIn(host, await host.files.readFile(call, file, offset, length));
+export const readsOf = (host: Host, call: number, file: pluginRuntime.FileRef): FileReads => ({
+  bytes: async (offset, length) => readIn(host, await host.files.readFile(call, file, offset, length)),
+  async text() {
+    const { encoding, utf8 } = await host.files.readText(call, file);
+    return { encoding, utf8: readIn(host, utf8) };
+  },
+});
 
-/** The file whose bytes `bytes` reads. Opening asks fdash nothing. */
+/** The file that `reads` reads. Opening asks fdash nothing. */
 export function openFile<Told extends Pick<OpenFile, "name" | "size">>(
-  bytes: ReadBytes,
+  reads: FileReads,
   told: Told,
 ): OpenFile & Told {
-  return {
+  const opened: OpenFile & Told = {
     ...told,
     async read(offset, length) {
       const chunks: Uint8Array[] = [];
-      for await (const chunk of await bytes(offset, length)) chunks.push(chunk);
+      for await (const chunk of await reads.bytes(offset, length)) chunks.push(chunk);
       return joined(chunks);
     },
     async *stream({ offset, length } = {}) {
-      yield* await bytes(offset, length);
+      yield* await reads.bytes(offset, length);
     },
   };
+  TEXTS.set(opened, reads.text);
+  return opened;
 }
 
 /** One buffer; a single chunk is handed on as it is. */

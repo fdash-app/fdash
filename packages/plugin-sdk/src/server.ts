@@ -35,5 +35,7 @@ export type { OperationContext, OperationHandler, OperationOutputs } from "./ope
 export { errorCodeOf, pluginError } from "./plugin-error.ts";
 export type { RenditionAsk, RenditionHandler, RenditionImage } from "./rendition-support.ts";
 export type { TaskHttp, TaskHttpRequest, TaskHttpResponse } from "./task-http.ts";
+export { type NumberedLine, openText, type Text } from "./text.ts";
+export type { TextEncoding } from "./text-scans.ts";
 export { PLUGIN_API_STABILITY, PLUGIN_API_VERSION } from "./version.ts";
 export type { MountedFolder, VfsProviderDefinition } from "./vfs-support.ts";

@@ -18,6 +18,7 @@ pub static HOST_METHODS: &[RuntimeMethod] = &[
     RuntimeMethod { name: "files.stat", params: &FILES_STAT_PARAMS_SCHEMA, result: Some(&plugin_runtime_schemas::ENTRY_SCHEMA) },
     RuntimeMethod { name: "files.listDir", params: &FILES_LIST_DIR_PARAMS_SCHEMA, result: Some(&FILES_LIST_DIR_RESULT_SCHEMA) },
     RuntimeMethod { name: "files.readFile", params: &FILES_READ_FILE_PARAMS_SCHEMA, result: Some(&FILES_READ_FILE_RESULT_SCHEMA) },
+    RuntimeMethod { name: "files.readText", params: &FILES_READ_TEXT_PARAMS_SCHEMA, result: Some(&FILES_READ_TEXT_RESULT_SCHEMA) },
     RuntimeMethod { name: "files.changes", params: &FILES_CHANGES_PARAMS_SCHEMA, result: Some(&FILES_CHANGES_RESULT_SCHEMA) },
     RuntimeMethod { name: "files.read", params: &FILES_READ_PARAMS_SCHEMA, result: Some(&FILES_READ_FILE_RESULT_SCHEMA) },
     RuntimeMethod { name: "outputs.mkdir", params: &OUTPUTS_MKDIR_PARAMS_SCHEMA, result: Some(&OUTPUTS_MKDIR_RESULT_SCHEMA) },
@@ -137,6 +138,40 @@ pub static FILES_READ_PARAMS_SCHEMA: Schema = Schema::Object { others: OtherFiel
     Field { name: "path", required: true, schema: &plugin_runtime_plan_schemas::VFS_PATH_SCHEMA },
     Field { name: "offset", required: false, schema: &Schema::Number { whole: true, checks: &[NumberCheck { bound: Bound::Min, limit: 0.0, inclusive: true }] } },
     Field { name: "length", required: false, schema: &Schema::Number { whole: true, checks: &[NumberCheck { bound: Bound::Min, limit: 0.0, inclusive: true }] } },
+] };
+
+/// `FilesReadTextParamsSchema`.
+#[derive(Debug, Clone, PartialEq)]
+pub struct FilesReadTextParams {
+    pub call: plugin_runtime_schemas::CallId,
+    pub file: plugin_runtime_schemas::FileRef,
+}
+
+wire_object!(FilesReadTextParams = FILES_READ_TEXT_PARAMS_SCHEMA, [], {
+    required call "call",
+    required file "file",
+});
+
+pub static FILES_READ_TEXT_PARAMS_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
+    Field { name: "call", required: true, schema: &plugin_runtime_schemas::CALL_ID_SCHEMA },
+    Field { name: "file", required: true, schema: &plugin_runtime_schemas::FILE_REF_SCHEMA },
+] };
+
+/// `FilesReadTextResultSchema`.
+#[derive(Debug, Clone, PartialEq)]
+pub struct FilesReadTextResult {
+    pub encoding: plugin_runtime_schemas::TextEncoding,
+    pub utf8: FilesReadFileResult,
+}
+
+wire_object!(FilesReadTextResult = FILES_READ_TEXT_RESULT_SCHEMA, [], {
+    required encoding "encoding",
+    required utf8 "utf8",
+});
+
+pub static FILES_READ_TEXT_RESULT_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
+    Field { name: "encoding", required: true, schema: &plugin_runtime_schemas::TEXT_ENCODING_SCHEMA },
+    Field { name: "utf8", required: true, schema: &FILES_READ_FILE_RESULT_SCHEMA },
 ] };
 
 /// `FilesStatParamsSchema`.

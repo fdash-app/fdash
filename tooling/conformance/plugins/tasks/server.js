@@ -121,6 +121,18 @@ export default {
         }
         return { report: { columns: [{ id: "answer", title: "Answer", kind: "text" }], rows } };
       },
+      /** The encoding of each file and its text, of a long one its length and its end. */
+      async texts(call, { selection }) {
+        const rows = [];
+        for (const path of selection) {
+          const { encoding, utf8 } = await host.files.readText(call.id, at(path));
+          const told = (await readAll(utf8)).toString();
+          rows.push({
+            answer: `${encoding}: ${told.length > 100 ? `${told.length} ${told.slice(-3)}` : told}`,
+          });
+        }
+        return { report: { columns: [{ id: "answer", title: "Answer", kind: "text" }], rows } };
+      },
       plan(_call, { selection }) {
         const path = { ...selection[0], segments: [text("from-task")] };
         const operations = [{ tag: "mkdir", val: { path } }];

@@ -6,13 +6,16 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::thread;
 
 use fdash_adapters::plugins::mapping::{from_runtime_path, to_runtime_entry, to_runtime_error};
-use fdash_adapters::plugins::{HostCall, PluginProcess, runtime_error, send_bytes};
+use fdash_adapters::plugins::{
+    DecodedReader, HostCall, PluginProcess, runtime_error, send_bytes, to_runtime_encoding,
+};
 use fdash_application::list_all_entries_blocking;
 use fdash_application::ports::{
-    BlockingRoots, BlockingVfs, ByteRange, CancelSignal, ListOptions, ReadOptions,
+    BlockingRoots, BlockingVfs, ByteRange, ByteReader, CancelSignal, ListOptions, OutgoingStream,
+    ReadOptions,
 };
 use fdash_contracts::plugin_runtime::{
-    self as runtime, ErrorCode, FileRef, FilesReadFileParams, Listing, PluginError,
+    self as runtime, ErrorCode, FileRef, FilesReadFileParams, Listing, PluginError, TextBytes,
 };
 use fdash_contracts::{Json, Wire as _};
 use fdash_domain::{DomainError, DomainErrorCode, Entry, EntryKind, VfsPath};
@@ -104,6 +107,10 @@ impl<'a> TaskFiles<'a> {
                 FileRef::Path(path) => self.read(plugin, &path.val, read),
                 FileRef::Given(_) => return None,
             },
+            HostCall::FilesReadText(read) => match &read.file {
+                FileRef::Path(path) => self.read_text(plugin, &path.val),
+                FileRef::Given(_) => return None,
+            },
             _ => return None,
         })
     }
@@ -165,27 +172,70 @@ impl<'a> TaskFiles<'a> {
         path: &runtime::VfsPath,
         read: &FilesReadFileParams,
     ) -> Result<Json, PluginError> {
-        let (vfs, at) = self.resolve(path.clone())?;
         let start = read.offset.unwrap_or(0);
         let end = read.length.map(|length| start.saturating_add(length));
+        let mut data = self.opened(path, ByteRange { start, end })?;
+        let counted = Arc::clone(&self.counted);
+        let id = self.send(plugin, move |stream, signal| {
+            // The plugin hears of a failure from the stream, which is aborted.
+            let _sent = send_bytes(&mut *data, stream, signal, |bytes| counted(bytes));
+        })?;
+        Ok(id.into())
+    }
+
+    /// The text of a file, decoded on its way.
+    fn read_text(
+        &self,
+        plugin: &PluginProcess,
+        path: &runtime::VfsPath,
+    ) -> Result<Json, PluginError> {
+        let whole = ByteRange {
+            start: 0,
+            end: None,
+        };
+        let data = CountedReader {
+            data: self.opened(path, whole)?,
+            counted: Arc::clone(&self.counted),
+        };
+        let decoded = DecodedReader::open(data);
+        let (encoding, mut text) = decoded.map_err(|error| to_runtime_error(&error))?;
+        let utf8 = self.send(plugin, move |stream, signal| {
+            let _sent = send_bytes(&mut text, stream, signal, |_| ());
+        })?;
+        let encoding = to_runtime_encoding(encoding);
+        let utf8 = utf8.into();
+        Ok(TextBytes { encoding, utf8 }.to_json())
+    }
+
+    fn opened(
+        &self,
+        path: &runtime::VfsPath,
+        range: ByteRange,
+    ) -> Result<Box<dyn ByteReader>, PluginError> {
+        let (vfs, at) = self.resolve(path.clone())?;
         let options = ReadOptions {
-            range: Some(ByteRange { start, end }),
+            range: Some(range),
             at_most: true,
             now: false,
         };
         let content = vfs.read(&at, options);
-        let mut data = content.map_err(|error| to_runtime_error(&error))?.data;
+        Ok(content.map_err(|error| to_runtime_error(&error))?.data)
+    }
+
+    /// Lets a thread fill a new stream to the plugin, and answers its number.
+    fn send(
+        &self,
+        plugin: &PluginProcess,
+        fill: impl FnOnce(Box<dyn OutgoingStream>, &CancelSignal) + Send + 'static,
+    ) -> Result<u32, PluginError> {
         let stream = plugin.open_stream();
         let id = stream.id();
-        let (signal, counted) = (self.signal.clone(), Arc::clone(&self.counted));
+        let signal = self.signal.clone();
         // Not waited for: a plugin may leave the rest of a file unread.
         let pump = thread::Builder::new().name("plugin file".to_owned());
-        let started = pump.spawn(move || {
-            // The plugin hears of a failure from the stream, which is aborted.
-            let _sent = send_bytes(&mut *data, stream, &signal, |bytes| counted(bytes));
-        });
+        let started = pump.spawn(move || fill(stream, &signal));
         started.map_err(|error| runtime_error(ErrorCode::IoError, error.to_string()))?;
-        Ok(id.into())
+        Ok(id)
     }
 
     fn resolve(
@@ -205,6 +255,28 @@ impl<'a> TaskFiles<'a> {
 
     fn listings(&self) -> MutexGuard<'_, Vec<(VfsPath, Arc<[Entry]>)>> {
         self.listings.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+}
+
+/// Tells how many bytes of a file were read.
+struct CountedReader {
+    data: Box<dyn ByteReader>,
+    counted: Arc<dyn Fn(u64) + Send + Sync>,
+}
+
+impl fmt::Debug for CountedReader {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter
+            .debug_struct("CountedReader")
+            .finish_non_exhaustive()
+    }
+}
+
+impl ByteReader for CountedReader {
+    fn read(&mut self, buffer: &mut [u8]) -> Result<usize, DomainError> {
+        let length = self.data.read(buffer)?;
+        (self.counted)(length as u64);
+        Ok(length)
     }
 }
 

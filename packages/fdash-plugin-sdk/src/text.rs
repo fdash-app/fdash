@@ -1,0 +1,167 @@
+//! The text of a file: fdash finds out its encoding and decodes it, as the text viewer does.
+
+use std::cell::Cell;
+use std::rc::Rc;
+
+use crate::bindings::host::fdash::plugin::files::TextEncoding;
+use crate::types::PluginError;
+use crate::{Incoming, OpenFile};
+
+/// A line of a text, without its line break (`\n` or `\r\n`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct NumberedLine {
+    /// The first line is 1, as in the text viewer.
+    pub number: u64,
+    pub text: String,
+}
+
+/// The text of a file that fdash opened, in a task, an operation, an archive or a rendition. Asks fdash nothing yet.
+pub fn open_text(file: &OpenFile) -> Text {
+    Text {
+        file: file.clone(),
+        encoding: Rc::default(),
+    }
+}
+
+/// The text of a file.
+#[derive(Debug, Clone)]
+pub struct Text {
+    file: OpenFile,
+    encoding: Rc<Cell<Option<TextEncoding>>>,
+}
+
+impl Text {
+    /// How the bytes of the file are read; `None` until the first line was asked for. A file over 2 MiB that has only ASCII
+    /// up to there is UTF-8, also when letters of Windows-1252 come later. They are read right.
+    pub fn encoding(&self) -> Option<TextEncoding> {
+        self.encoding.get()
+    }
+
+    /// The size of the file in bytes, when it is known.
+    pub fn size(&self) -> Option<u64> {
+        self.file.size()
+    }
+
+    /// The lines one after another, for a file however large; one line has to fit into memory. Bytes that are no text are
+    /// U+FFFD. A line break at the end of the file begins no further line. Each call reads the file anew.
+    pub fn lines(&self) -> Lines {
+        Lines {
+            text: self.clone(),
+            read: None,
+            cut: LineCutter::default(),
+        }
+    }
+}
+
+/// The lines of a [`Text`]. Dropped before the end, it reads no more.
+#[derive(Debug)]
+pub struct Lines {
+    text: Text,
+    /// `None` until the first line is asked for.
+    read: Option<Incoming>,
+    cut: LineCutter,
+}
+
+impl Lines {
+    pub async fn next(&mut self) -> Result<Option<NumberedLine>, PluginError> {
+        loop {
+            if let Some(line) = self.cut.next() {
+                return Ok(Some(line));
+            }
+            let read = match &mut self.read {
+                Some(read) => read,
+                none => {
+                    let (encoding, read) = self.text.file.text().await?;
+                    self.text.encoding.set(Some(encoding));
+                    none.insert(read)
+                }
+            };
+            match read.next().await? {
+                Some(piece) => self.cut.push(&piece),
+                None => return Ok(self.cut.last()),
+            }
+        }
+    }
+}
+
+/// Cuts UTF-8 that comes in pieces into lines.
+#[derive(Debug, Default)]
+struct LineCutter {
+    held: Vec<u8>,
+    /// Where the next line begins in `held`.
+    start: usize,
+    /// How far it was looked through.
+    seen: usize,
+    number: u64,
+}
+
+impl LineCutter {
+    fn push(&mut self, piece: &[u8]) {
+        self.held.drain(..self.start);
+        self.seen -= self.start;
+        self.start = 0;
+        self.held.extend_from_slice(piece);
+    }
+
+    fn next(&mut self) -> Option<NumberedLine> {
+        let mut rest = self.held.iter().skip(self.seen);
+        let Some(found) = rest.position(|byte| *byte == b'\n') else {
+            self.seen = self.held.len();
+            return None;
+        };
+        let end = self.seen + found;
+        let line = self.held.get(self.start..end).unwrap_or_default();
+        let line = numbered(&mut self.number, line.strip_suffix(b"\r").unwrap_or(line));
+        self.start = end + 1;
+        self.seen = self.start;
+        Some(line)
+    }
+
+    /// What no line break follows, once.
+    fn last(&mut self) -> Option<NumberedLine> {
+        let rest = std::mem::take(&mut self.held);
+        let rest = rest.get(std::mem::take(&mut self.start)..);
+        let rest = rest.unwrap_or_default();
+        self.seen = 0;
+        (!rest.is_empty()).then(|| numbered(&mut self.number, rest))
+    }
+}
+
+fn numbered(number: &mut u64, line: &[u8]) -> NumberedLine {
+    *number += 1;
+    NumberedLine {
+        number: *number,
+        text: String::from_utf8_lossy(line).into_owned(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn lines_of(text: &str, piece: usize) -> Vec<(u64, String)> {
+        let mut cut = LineCutter::default();
+        let mut lines = Vec::new();
+        for piece in text.as_bytes().chunks(piece) {
+            cut.push(piece);
+            lines.extend(std::iter::from_fn(|| cut.next()));
+        }
+        lines.extend(cut.last());
+        assert_eq!(cut.last(), None);
+        let lines = lines.into_iter();
+        lines.map(|line| (line.number, line.text)).collect()
+    }
+
+    #[test]
+    fn lines_are_cut_wherever_the_pieces_end() {
+        let line = |number: u64, text: &str| (number, text.to_owned());
+        for piece in 1..12 {
+            assert_eq!(
+                lines_of("á\r\n\nb\rc\n", piece),
+                [line(1, "á"), line(2, ""), line(3, "b\rc")]
+            );
+            assert_eq!(lines_of("a\n€\r", piece), [line(1, "a"), line(2, "€\r")]);
+            assert_eq!(lines_of("", piece), []);
+        }
+    }
+}

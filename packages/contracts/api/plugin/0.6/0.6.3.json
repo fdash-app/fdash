@@ -19,6 +19,7 @@
       "wit files.stat": "async func(call, path)",
       "wit files.list-dir": "async func(call, path, cursor)",
       "wit files.read-file": "async func(call, file, offset, length)",
+      "wit files.read-text": "async func(call, file)",
       "wit files.changes": "async func(call, paths)",
       "wit files.read": "async func(call, path, offset, length)",
       "wit outputs": "a plugin's import",
@@ -354,6 +355,19 @@
           },
           "length": {
             "type": "u64"
+          }
+        },
+        "required": ["call", "file"]
+      },
+      "wit files.read-text, parameters": {
+        "type": "object",
+        "properties": {
+          "call": {
+            "type": "u32",
+            "alias": "call-id"
+          },
+          "file": {
+            "$ref": "#/types/wit file-ref"
           }
         },
         "required": ["call", "file"]
@@ -782,6 +796,9 @@
       "wit files.read-file, answer": {
         "type": "u32",
         "alias": "stream-id"
+      },
+      "wit files.read-text, answer": {
+        "$ref": "#/types/wit text-bytes"
       },
       "wit files.changes, answer": {
         "type": "array",
@@ -2070,6 +2087,23 @@
           }
         },
         "required": ["path"]
+      },
+      "wit text-encoding": {
+        "type": "string",
+        "enum": ["utf8", "windows1252", "utf16le", "utf16be"]
+      },
+      "wit text-bytes": {
+        "type": "object",
+        "properties": {
+          "encoding": {
+            "$ref": "#/types/wit text-encoding"
+          },
+          "utf8": {
+            "type": "u32",
+            "alias": "stream-id"
+          }
+        },
+        "required": ["encoding", "utf8"]
       },
       "wit output-decision": {
         "type": "string",

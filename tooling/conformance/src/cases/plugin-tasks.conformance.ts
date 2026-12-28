@@ -16,7 +16,9 @@ describe.each(PLUGIN_RUNTIMES)("a plugin's task in %s", { timeout: 60_000 }, (ru
     prepare: ({ plugins }) =>
       addPlugin(plugins, "twin", runtime, {
         commands: [
-          ...["sizes", "plan", "ask", "ends", "reread", "crash", "hang"].map((task) => `start-${task}`),
+          ...["sizes", "plan", "ask", "ends", "reread", "texts", "crash", "hang"].map(
+            (task) => `start-${task}`,
+          ),
           "make",
         ],
         uses: ["frame.tasks"],
@@ -85,6 +87,40 @@ describe.each(PLUGIN_RUNTIMES)("a plugin's task in %s", { timeout: 60_000 }, (ru
     await jobIn(core(), id, "succeeded", "failed");
     const answers = ["5", "2", "0", "0"].map((answer) => ({ answer }));
     expect((await reportOf(core(), id)).rows).toEqual(answers);
+  });
+
+  it("reads files as text, whatever their encoding is", async () => {
+    // Over 2 MiB of ASCII, then a letter that only Windows-1252 has so.
+    const late = Buffer.concat([
+      Buffer.from("plain text\n".repeat(200_000)),
+      Buffer.from([0x61, 0xe9, 0x2e]),
+    ]);
+    const files = {
+      "utf-8": Buffer.from("\ufeffá€😀\r\n"),
+      broken: Buffer.from([0xc3, 0xa1, 0xc3, 0xa9, 0x20, 0xff, 0x20, 0xe2, 0x82, ...Buffer.from("ú")]),
+      marked: Buffer.from([0xef, 0xbb, 0xbf, 0x61, 0xff, 0xe2, 0x82, 0x62]),
+      "windows-1252": Buffer.from([0x80, 0x20, 0xe9, 0x81]),
+      "utf-16le": Buffer.concat([Buffer.from("\ufeffá😀", "utf16le"), Buffer.from([0x3d, 0xd8, 0x61])]),
+      "utf-16be": Buffer.from("\ufeffá😀", "utf16le").swap16(),
+      empty: Buffer.alloc(0),
+      late,
+    };
+    for (const [name, bytes] of Object.entries(files)) await writeFile(join(core().media, name), bytes);
+    const { id } = await startByCommand("texts", ...Object.keys(files));
+    await jobIn(core(), id, "succeeded", "failed");
+    expect((await reportOf(core(), id)).rows).toEqual(
+      [
+        "utf8: á€😀\r\n",
+        // Without a mark a small file is UTF-8 only when all of it is.
+        "windows1252: Ã¡Ã© ÿ â‚Ãº",
+        "utf8: a\ufffd\ufffdb",
+        "windows1252: € é\u0081",
+        "utf16le: á😀\ufffd\ufffd",
+        "utf16be: á😀",
+        "utf8: ",
+        "utf8: 2200003 aé.",
+      ].map((answer) => ({ answer })),
+    );
   });
 
   it("hears that a file is no longer what it began to read", async () => {

@@ -20,6 +20,7 @@ import {
   ProgressUpdateSchema,
   QuestionSchema,
   StreamIdSchema,
+  TextBytesSchema,
   TimeMsSchema,
   VfsPathSchema,
 } from "./plugin-runtime-schemas.ts";
@@ -119,6 +120,14 @@ export const FilesReadFileParamsSchema = z.object({
 });
 /** Result of `files.read-file` when it succeeds. */
 export const FilesReadFileResultSchema = StreamIdSchema;
+
+/** Named parameters of `files.read-text`. */
+export const FilesReadTextParamsSchema = z.object({
+  call: CallIdSchema,
+  file: FileRefSchema,
+});
+/** Result of `files.read-text` when it succeeds. */
+export const FilesReadTextResultSchema = TextBytesSchema;
 
 /** Named parameters of `files.changes`. */
 export const FilesChangesParamsSchema = z.object({
@@ -286,6 +295,17 @@ export const HOST_METHODS = {
     params: ["call", "file", "offset", "length"],
     paramsSchema: FilesReadFileParamsSchema,
     resultSchema: FilesReadFileResultSchema,
+  },
+  /**
+   * The text of a file, whatever its encoding is, as the text viewer finds it out: a byte order mark decides and is
+   * left out, bytes that are no text are U+FFFD (API 0.6.3).
+   */
+  "files.readText": {
+    interface: "files",
+    func: "readText",
+    params: ["call", "file"],
+    paramsSchema: FilesReadTextParamsSchema,
+    resultSchema: FilesReadTextResultSchema,
   },
   /**
    * Waits until one of these files is another than it was told last, and answers those; one that was not in the call

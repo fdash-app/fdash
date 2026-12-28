@@ -26,6 +26,7 @@ pub mod sandbox;
 mod screen_calls;
 mod stream_bytes;
 mod svg_icon;
+mod text_bytes;
 mod url_signer;
 mod vfs_calls;
 mod wasm_program;
@@ -42,5 +43,6 @@ pub use plugin_process::{
 };
 pub use runtime_peer::runtime_error;
 pub use stream_bytes::{StreamReader, send_bytes};
+pub use text_bytes::{DecodedReader, to_runtime_encoding};
 pub use url_signer::{RotatingUrlSigner, URL_KEY_ROTATION_MS};
 pub use wasm_program::{WasmPluginArgs, WasmProgram};

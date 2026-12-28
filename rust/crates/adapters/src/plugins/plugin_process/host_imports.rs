@@ -7,8 +7,10 @@ use std::time::Duration;
 use fdash_application::plugins::{
     PluginStoreAccess, PluginStoreCaller, PluginStoreRequest, StoreScope,
 };
+use fdash_application::ports::ByteSource;
+use fdash_contracts::Wire as _;
 use fdash_contracts::plugin_runtime::{
-    ErrorCode, FileRef, FilesReadFileParams, KvScope, PluginError, ScreenNextParams,
+    ErrorCode, FileRef, FilesReadFileParams, KvScope, PluginError, ScreenNextParams, TextBytes,
 };
 use fdash_domain::PluginId;
 use fdash_json::Json;
@@ -20,6 +22,7 @@ use crate::plugins::host_calls::HostCall;
 use crate::plugins::mapping::to_runtime_error;
 use crate::plugins::runtime_peer::runtime_error;
 use crate::plugins::stream_bytes::pump;
+use crate::plugins::text_bytes::{decoded, to_runtime_encoding};
 
 /// The host imports a job serves to the plugin code in its sandbox. The job worker blocks, so each
 /// request is served on a thread of its own.
@@ -41,6 +44,11 @@ pub(super) async fn serve(shared: Arc<Shared>, call: HostCall) -> Result<Json, P
         && let FileRef::Given(mount) = &read.file
     {
         return read_given(&shared, mount.val, read).await;
+    }
+    if let HostCall::FilesReadText(read) = &call
+        && let FileRef::Given(mount) = &read.file
+    {
+        return read_given_text(&shared, mount.val).await;
     }
     if let HostCall::ScreenNext(next) = &call {
         return next_messages(&shared, next).await;
@@ -150,16 +158,42 @@ async fn read_given(
     mount: u64,
     read: &FilesReadFileParams,
 ) -> Result<Json, PluginError> {
+    let (offset, length) = (read.offset.unwrap_or(0), read.length.unwrap_or(u64::MAX));
+    let bytes = given_bytes(shared, mount, offset, length).await?;
+    Ok(sent(shared, bytes).into())
+}
+
+/// The text of such a file.
+async fn read_given_text(shared: &Shared, mount: u64) -> Result<Json, PluginError> {
+    let bytes = given_bytes(shared, mount, 0, u64::MAX).await?;
+    let decoded = decoded(bytes).await;
+    let (encoding, text) = decoded.map_err(|error| to_runtime_error(&error))?;
+    let answer = TextBytes {
+        encoding: to_runtime_encoding(encoding),
+        utf8: sent(shared, text).into(),
+    };
+    Ok(answer.to_json())
+}
+
+async fn given_bytes(
+    shared: &Shared,
+    mount: u64,
+    offset: u64,
+    length: u64,
+) -> Result<ByteSource, PluginError> {
     let source = shared.state().mounts.get(&mount).cloned();
     let source = source.ok_or_else(|| {
         let message = "This mount is not open in this process";
         runtime_error(ErrorCode::NotFound, message)
     })?;
-    let (offset, length) = (read.offset.unwrap_or(0), read.length.unwrap_or(u64::MAX));
     let bytes = source.read(offset, length).await;
-    let bytes = bytes.map_err(|error| to_runtime_error(&error))?;
+    bytes.map_err(|error| to_runtime_error(&error))
+}
+
+/// Sends bytes to the plugin while it goes on, and answers the number of their stream.
+fn sent(shared: &Shared, bytes: ByteSource) -> u32 {
     let stream = shared.process.open_stream();
     let id = stream.id();
     tokio::spawn(pump(bytes, stream));
-    Ok(id.into())
+    id
 }
