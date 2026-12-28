@@ -29,7 +29,7 @@ describe("a page that takes files", () => {
       formats: { size: String, count: String },
       hasTab: () => true,
       onTabs: () => () => undefined,
-      keepPlace: () => undefined,
+      fileByte: () => 0,
       textPlace: () => ({ path: null, byte: 0, keep: () => undefined }),
     };
     renderWithApp(

@@ -2,7 +2,7 @@
 
 mod support;
 
-use fdash_text_model::{TextAct, TextTool};
+use fdash_text_model::TextAct;
 use support::{Content, LINE_BYTES, Reader, TestFile, lines, numbered};
 
 fn line(number: u64) -> String {
@@ -114,11 +114,9 @@ fn a_finger_and_a_held_bar_are_forgotten_out_of_sight() {
 fn the_last_place_wanted_is_gone_to() {
     let mut reader = Reader::of(TestFile::numbered(1_000_000));
     let shows = reader.shows;
-    reader.key("Ctrl+G");
     reader.holds_scans = true;
-    for wanted in ["500000", "700000"] {
-        reader.text.edited(wanted.to_owned());
-        reader.press(TextTool::Go);
+    for wanted in [500_000, 700_000] {
+        reader.go_to_line(wanted);
     }
     reader.release();
     assert_eq!(
@@ -145,7 +143,7 @@ fn selected_text_stays_loaded_until_there_is_too_much() {
 #[test]
 fn a_last_line_that_went_on_is_shown() {
     let mut reader = Reader::of(TestFile::of("one\ntw"));
-    reader.press(TextTool::Follow);
+    reader.follow(true);
     let whole = b"one\ntwo\nthree".to_vec();
     reader.file.write(Content::Bytes(whole));
     reader.wait(1000);
@@ -156,7 +154,7 @@ fn a_last_line_that_went_on_is_shown() {
 fn a_followed_file_is_shown_to_its_end_whether_it_grows_by_little_or_much() {
     let mut count = 100_000;
     let mut reader = Reader::of(TestFile::numbered(count));
-    reader.press(TextTool::Follow);
+    reader.follow(true);
     let shown = reader.text.blocks().next().unwrap().id;
     for (added, is_new) in [(1, false), (2500, false), (50_000, true)] {
         count += added;
@@ -173,7 +171,7 @@ fn a_followed_file_is_shown_to_its_end_whether_it_grows_by_little_or_much() {
 fn many_short_lines_that_were_added_are_shown() {
     let mut text = lines(30_000);
     let mut reader = Reader::of(TestFile::of(text.clone()));
-    reader.press(TextTool::Follow);
+    reader.follow(true);
     text.push_str(&"a\n".repeat(20_000));
     reader.file.write(Content::Bytes(text.clone().into()));
     reader.wait(1000);
@@ -209,7 +207,7 @@ fn nothing_is_read_after_a_failure_until_it_is_tried_again() {
     let asked = reader.file.asked.len();
     reader.wait(5000);
     assert_eq!(reader.file.asked.len(), asked);
-    reader.press(TextTool::Retry);
+    reader.retry();
     assert_eq!(
         (reader.seen()[0].clone(), reader.is_failed()),
         (line(600_001), false)

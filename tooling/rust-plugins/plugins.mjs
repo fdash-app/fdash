@@ -9,11 +9,12 @@ export const cache = join(repo, "node_modules/.cache/fdash-plugins");
 /** The same as in plugins/.cargo/config.toml. */
 export const target = join(cache, "target");
 
-/** `features`: of the crate; `c`: has C in it, so it needs clang. */
+/** `features`: of the crate; `c`: has C in it, so it needs clang; `tests`: has tests that need no fdash. */
 export const PLUGINS = {
   checksum: { folder: "checksum", crate: "fdash-checksum" },
   renditions: { folder: "renditions", crate: "fdash-renditions", c: true },
   "archive-zip": { folder: "archive-zip/plugin", crate: "fdash-archive-zip" },
+  "text-viewer": { folder: "text-viewer", crate: "fdash-text-viewer", tests: true },
 };
 /** Not plugins but the parts of one, plain modules that only its tests call (tests/parts-module.ts). */
 export const PARTS = {

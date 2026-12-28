@@ -1,23 +1,33 @@
+import type { OpenText } from "../../features/text-viewer/open-texts.ts";
 import type { TextSession } from "../../features/text-viewer/text-session.ts";
 
 /** The texts that a screen draws, by the numbers of their views, for the parts that say something of one. */
 export class ShownTexts {
-  readonly #sessions = new Map<number, TextSession>();
+  readonly #texts = new Map<number, OpenText>();
+  readonly #filling = new Set<OpenText>();
   readonly #listeners = new Set<() => void>();
 
-  /** The text is drawn from now on, until what this answers is called. */
-  show(view: number, session: TextSession): () => void {
-    this.#sessions.set(view, session);
+  /** The text is drawn from now on, until what this answers is called. `fills`: it takes the height that is left. */
+  show(view: number, text: OpenText, fills = false): () => void {
+    this.#texts.set(view, text);
+    if (fills) this.#filling.add(text);
     this.#tell();
     return () => {
-      if (this.#sessions.get(view) !== session) return;
-      this.#sessions.delete(view);
+      this.#filling.delete(text);
+      if (this.#texts.get(view) !== text) return;
+      this.#texts.delete(view);
       this.#tell();
     };
   }
 
   of(view: number): TextSession | undefined {
-    return this.#sessions.get(view);
+    return this.#texts.get(view)?.session;
+  }
+
+  /** The one text that the screen is about, if there is one: it takes the keys that a button leaves over. */
+  get filling(): OpenText | undefined {
+    const [first, second] = this.#filling;
+    return second === undefined ? first : undefined;
   }
 
   readonly subscribe = (listener: () => void): (() => void) => {

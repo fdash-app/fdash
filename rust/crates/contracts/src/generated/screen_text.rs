@@ -289,12 +289,14 @@ pub struct ScreenTextSearchFound {
     pub number: Option<u64>,
     pub count: Option<u64>,
     pub percent: Option<u64>,
+    pub is_uncounted: bool,
 }
 
 wire_object!(ScreenTextSearchFound = SCREEN_TEXT_SEARCH_FOUND_SCHEMA, ["state" = Literal::Text("found")], {
     optional number "number",
     optional count "count",
     optional percent "percent",
+    flag is_uncounted "isUncounted" (Literal::Bool(true)),
 });
 
 pub static SCREEN_TEXT_SEARCH_FOUND_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
@@ -302,6 +304,7 @@ pub static SCREEN_TEXT_SEARCH_FOUND_SCHEMA: Schema = Schema::Object { others: Ot
     Field { name: "number", required: false, schema: &Schema::Number { whole: true, checks: &[NumberCheck { bound: Bound::Min, limit: 0.0, inclusive: false }] } },
     Field { name: "count", required: false, schema: &Schema::Number { whole: true, checks: &[NumberCheck { bound: Bound::Min, limit: 0.0, inclusive: true }] } },
     Field { name: "percent", required: false, schema: &Schema::Number { whole: true, checks: &[NumberCheck { bound: Bound::Min, limit: 0.0, inclusive: true }, NumberCheck { bound: Bound::Max, limit: 100.0, inclusive: true }] } },
+    Field { name: "isUncounted", required: false, schema: &Schema::Values(&[Literal::Bool(true)]) },
 ] };
 
 #[derive(Debug, Clone, PartialEq)]

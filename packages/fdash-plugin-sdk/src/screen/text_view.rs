@@ -126,11 +126,12 @@ pub enum TextSearch {
         percent: Option<u8>,
     },
     /// One was gone to. `count`: how many there are, `number`: which of them it is, both once they are known; until then `percent` of the
-    /// counting.
+    /// counting. `is_uncounted`: the counting was stopped, so there will be no `count`.
     Found {
         number: Option<u64>,
         count: Option<u64>,
         percent: Option<u8>,
+        is_uncounted: bool,
     },
     NotFound,
     /// It was stopped before a match was found.
@@ -151,6 +152,7 @@ impl TextSearch {
                 number: number("number"),
                 count: number("count"),
                 percent,
+                is_uncounted: search.get("isUncounted") == Some(&Value::Bool(true)),
             },
             "notFound" => Self::NotFound,
             "stopped" => Self::Stopped,

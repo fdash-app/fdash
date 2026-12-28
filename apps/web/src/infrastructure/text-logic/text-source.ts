@@ -32,6 +32,8 @@ export interface TextReads {
   read(ask: Read): Promise<void>;
   /** Takes another text, when it is one from memory. */
   set?(text: string): void;
+  /** Reads nothing more for this reason, or reads again. */
+  refuse?(why: string | undefined): void;
 }
 
 type Asked = Pick<Read, "path" | "query">;
@@ -40,22 +42,11 @@ type Asked = Pick<Read, "path" | "query">;
 export interface TextRights {
   /** The token for the scans with its life in seconds, or why there is none. */
   token(): Promise<{ readonly token: string; readonly seconds: number } | { readonly message: string }>;
-  /** The address that is asked; throws why nothing is read any more. */
+  /** The address that is asked. */
   asked(ask: Asked): Asked;
 }
 
 const messageOf = (error: unknown) => (error instanceof Error ? error.message : String(error));
-
-/** Reads as the viewer of a plugin does: ranges as the user, scans with a token for the file. */
-export const viewerRights = (client: CoreClient, pluginId: string, path: VfsPathDto): TextRights => ({
-  async token() {
-    const granted = await client.pluginTextUrl(pluginId, formatPathText(path));
-    if (!granted.ok) return { message: granted.error.message };
-    const { url, expiresInSeconds: seconds } = granted.value;
-    return { token: new URLSearchParams(url.slice(url.indexOf("?"))).get("token") ?? "", seconds };
-  },
-  asked: (ask) => ask,
-});
 
 /** The scans of a file ask for a token, those for a plugin do not. */
 const WITHOUT_TOKEN: Readonly<Record<string, string>> = {
@@ -64,16 +55,9 @@ const WITHOUT_TOKEN: Readonly<Record<string, string>> = {
 };
 
 /** Reads what fdash draws for a screen of a plugin, which needs the right to read at each request, and no token. */
-export const screenRights = (
-  pluginId: string,
-  path: VfsPathDto,
-  /** Why the text is not read any more. */
-  refusal: () => string | undefined,
-): TextRights => ({
+export const screenRights = (pluginId: string, path: VfsPathDto): TextRights => ({
   token: async () => ({ token: "screen", seconds: 3600 }),
   asked: ({ path: address, query: { token: _, ...query } }) => {
-    const why = refusal();
-    if (why !== undefined) throw new Error(why);
     const file = { ...query, path: formatPathText(path), plugin: pluginId };
     return { path: WITHOUT_TOKEN[address] ?? address, query: file };
   },
@@ -88,6 +72,7 @@ export class TextSource implements TextReads {
   readonly #options: TextSourceOptions;
   readonly #running = new Map<number, AbortController>();
   #isEnded = false;
+  #refusal: string | undefined;
 
   constructor(options: TextSourceOptions) {
     this.#options = options;
@@ -96,6 +81,10 @@ export class TextSource implements TextReads {
   end(): void {
     this.#isEnded = true;
     for (const id of this.#running.keys()) this.cancel(id);
+  }
+
+  refuse(why: string | undefined): void {
+    this.#refusal = why;
   }
 
   cancel(id: number): void {
@@ -120,6 +109,7 @@ export class TextSource implements TextReads {
     try {
       // As every answer it comes after the question was asked, also when nothing is asked of the core.
       await Promise.resolve();
+      if (this.#refusal !== undefined) throw new Error(this.#refusal);
       const asked = rights.asked({ path, query });
       const response = await fetch(client.streamUrl(asked.path, asked.query), {
         ...(range === null ? {} : { headers: { Range: range } }),

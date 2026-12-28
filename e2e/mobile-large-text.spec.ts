@@ -1,3 +1,4 @@
+import { rememberedOn } from "./fixtures/remembered-screens.ts";
 import { expect, test } from "./fixtures/test.ts";
 import { HUGE_LINES, hugeLine, writeHugeText } from "./fixtures/work-root.ts";
 import { FdashApp } from "./pages/fdash-app.ts";
@@ -20,9 +21,9 @@ test("a large text file on a phone: the bar, a line and the options by finger", 
   await text.expectPosition(40, 60);
   await text.expectFirstLineIn(0.4 * HUGE_LINES, 0.6 * HUGE_LINES);
 
-  await text.button("Line numbers").tap();
+  await text.tapTool("Numbers");
   await text.expectNumbered();
-  await text.button("Go to line").tap();
+  await text.tapTool("Go to line");
   const panel = text.panel("Go to line");
   await text.expectNotZoomedInto(panel.field);
   await panel.field.fill(String(HUGE_LINES));
@@ -30,7 +31,7 @@ test("a large text file on a phone: the bar, a line and the options by finger", 
   await expect(panel.row).toBeHidden();
   await text.expectLastRow(hugeLine(HUGE_LINES));
 
-  await text.button("Find").tap();
+  await text.tapTool("Find");
   const find = text.panel("Find");
   await expect(panel.row).toBeHidden();
   await text.expectNotZoomedInto(find.field);
@@ -40,6 +41,24 @@ test("a large text file on a phone: the bar, a line and the options by finger", 
   await text.expectLineSeen(100_000);
   await find.button("Close").tap();
   await expect(find.row).toBeHidden();
+});
+
+test("keys scroll the text after a tap in its bar, and never go to another tab", async ({ page }) => {
+  writeHugeText();
+  const app = new FdashApp(page);
+  await app.open();
+  await app.single.goTo("/work/texts");
+  await app.single.tapRow(HUGE);
+  const text = new LargeText(page, HUGE);
+  await text.expectFirstLine(1);
+  for (const place of [text.button("Find"), text.text]) {
+    await place.press("ArrowRight");
+    await place.press("Home");
+    await text.expectFirstLine(1);
+    await place.press("PageDown");
+    await text.expectFirstLineIn(5, 100);
+    await expect(text.text).toBeInViewport({ ratio: 0.9 });
+  }
 });
 
 test("what came of Find and Go to line can be read on a narrow phone and on a tablet", async ({ page }) => {
@@ -53,7 +72,7 @@ test("what came of Find and Go to line can be read on a narrow phone and on a ta
   const [find, line] = [text.panel("Find"), text.panel("Go to line")];
   for (const width of [320, 375, 412, 1024, 1400]) {
     await app.resizeTo(width);
-    await text.button("Go to line").tap();
+    await text.tapTool("Go to line");
     await line.field.fill("999999");
     await line.field.press("Enter");
     await expect(line.outcome).toHaveText(/lines\.$/);
@@ -62,7 +81,7 @@ test("what came of Find and Go to line can be read on a narrow phone and on a ta
     await line.button("Go").tap();
     await expect(line.row).toBeHidden();
     await text.expectFirstLine(100);
-    await text.button("Find").tap();
+    await text.tapTool("Find");
     for (const [typed, outcome] of [
       ["no such text", "Not found"],
       ["line", "100 of 150,000"],
@@ -78,4 +97,20 @@ test("what came of Find and Go to line can be read on a narrow phone and on a ta
     await find.button("Close").tap();
     await app.expectNoPageOverflow();
   }
+});
+
+test("how the user likes texts on a phone is remembered for phones only", async ({ page, request }) => {
+  writeHugeText();
+  const app = new FdashApp(page);
+  await app.open();
+  await app.single.goTo("/work/texts");
+  await app.single.tapRow(HUGE);
+  const text = new LargeText(page, HUGE);
+  await text.expectFirstLine(1);
+  await text.tapTool("Wrap");
+  await text.expectPressed("Wrap", false);
+  await expect.poll(() => rememberedOn(request, "text-viewer")).toEqual(["phone"]);
+  await page.reload();
+  await text.expectFirstLine(1);
+  await text.expectPressed("Wrap", false);
 });

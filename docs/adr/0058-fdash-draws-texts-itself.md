@@ -27,6 +27,8 @@ the limits: nothing may be wrapped once by the browser and once by Rust, and a f
 6. **The plugin `text-viewer` stays** as the declaration: which files it opens, its settings, the switch that turns it off. The manifest of API 0.6 asks for a
    page, so it has one of a few lines, which only the app of an older version, still open after an update, loads. No API changes. How a plugin of others could name such
    a view is open; `page.text` and `text.url` stay for them.
+   (Replaced by [ADR-0060](0060-viewers-are-plugins-composed-of-elements.md): the plugin is written in Rust and composes the viewer from elements, any plugin can do the same, and the page
+   and the settings are gone.)
 7. PDF, images and the pages of other plugins stay in their frames.
 8. Described screens (ADR-0050) in the web app move to the shared logic later, after the text viewer has shipped and proved itself (owner, 2026-12-27).
 

@@ -1,11 +1,9 @@
-//! What is typed to be found, when it is searched, and what is said meanwhile.
+//! What is looked for, and when it is searched.
 
 use super::long::Long;
-use super::said::{Said, SaidKey, count, failed, said, said_with, scanning};
 use crate::reader::Query;
-use crate::view::{MatchCount, SearchState};
 
-/// How long after the last letter a small file is searched; a large one waits for Enter.
+/// How long after the last letter a small file is searched; a large one waits until a match is asked for.
 const TYPED_MS: u64 = 200;
 
 #[derive(Debug, Default)]
@@ -14,8 +12,6 @@ pub(crate) struct FindBar {
     pub match_case: bool,
     typed: Option<u64>,
     long: Long,
-    /// Something is typed that a large file is not searched for by itself.
-    waits_for_enter: bool,
 }
 
 impl FindBar {
@@ -23,16 +19,14 @@ impl FindBar {
         self.text = Query::cut(text);
     }
 
-    /// What was just typed is searched a little later, or with Enter in a large file.
+    /// What was just typed is searched a little later in a small file.
     pub(crate) fn wait(&mut self, is_small: bool, now: u64) {
         self.typed = is_small.then_some(now + TYPED_MS);
-        self.waits_for_enter = !is_small && !self.text.is_empty();
     }
 
     /// What is looked for now: nothing is waited for any more.
     pub(crate) fn take_query(&mut self) -> Query {
-        self.end();
-        self.waits_for_enter = false;
+        self.typed = None;
         Query {
             text: self.text.clone(),
             match_case: self.match_case,
@@ -49,10 +43,6 @@ impl FindBar {
         self.typed.is_some()
     }
 
-    pub(crate) fn end(&mut self) {
-        self.typed = None;
-    }
-
     /// To be called after everything that may start or end a search.
     pub(crate) fn look(&mut self, is_searching: bool, now: u64) {
         self.long.look(is_searching, now);
@@ -62,46 +52,8 @@ impl FindBar {
         self.typed.into_iter().chain(self.long.due()).min()
     }
 
-    /// Whether a search takes long enough for a way to stop it.
+    /// Whether a search takes long enough to be told.
     pub(crate) fn is_long(&self) -> bool {
         self.long.is_long()
-    }
-
-    pub(crate) fn outcome(&self, state: &SearchState) -> Option<Said> {
-        if self.waits_for_enter {
-            return Some(said(SaidKey::PressEnter));
-        }
-        match state {
-            SearchState::Unknown => self.is_long().then(|| said(SaidKey::Searching)),
-            SearchState::Searching(progress) => Some(scanning(
-                *progress,
-                SaidKey::Searching,
-                SaidKey::SearchingAt,
-            )),
-            SearchState::NotFound => Some(said(SaidKey::NotFound)),
-            SearchState::Found(matches) => Some(counted(*matches)),
-            SearchState::Stopped => Some(said(SaidKey::Stopped)),
-            SearchState::Failed(why) => Some(failed(SaidKey::SearchFailed, why)),
-        }
-    }
-}
-
-fn counted(matches: MatchCount) -> Said {
-    match matches {
-        MatchCount::Unknown => said(SaidKey::Found),
-        MatchCount::Counting(progress) => {
-            scanning(progress, SaidKey::Counting, SaidKey::CountingAt)
-        }
-        MatchCount::NotCounted => said(SaidKey::FoundNotCounted),
-        MatchCount::Known { all, number: None } => {
-            said_with(SaidKey::FoundOf, [("all", count(all))])
-        }
-        MatchCount::Known {
-            all,
-            number: Some(number),
-        } => said_with(
-            SaidKey::NumberOf,
-            [("number", count(number)), ("all", count(all))],
-        ),
     }
 }

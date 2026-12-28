@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { Modal } from "@fdash-app/ui-kit";
+import { ClosablePanel, Modal } from "@fdash-app/ui-kit";
 import { act, cleanup, screen, waitFor } from "@testing-library/react";
 import { type ReactNode, useRef } from "react";
 import { afterEach, expect, it } from "vitest";
@@ -41,6 +41,19 @@ it("keeps the focus when what has it is disabled or goes away", () => {
   act(() => button("Next").focus());
   draw(null);
   expect(focused()).toBe(place());
+});
+
+it("stays in the panel whose button goes away, which Escape closes from there", () => {
+  const panel = (isBusy: boolean) => (
+    <ClosablePanel label="Find" closeLabel="Close" onClose={() => undefined} takesFocusFrom={() => false}>
+      <input aria-label="Text" />
+      {isBusy ? <input type="submit" value="Stop" /> : null}
+    </ClosablePanel>
+  );
+  const draw = show(panel(true));
+  act(() => button("Stop").focus());
+  draw(panel(false));
+  expect(focused()).toBe(screen.getByRole("region", { name: "Find" }));
 });
 
 it("leaves who went elsewhere where they are", () => {

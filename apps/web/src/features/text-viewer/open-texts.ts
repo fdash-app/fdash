@@ -43,6 +43,15 @@ function watch({ hasTab, onTabs }: Pick<ViewersView, "hasTab" | "onTabs">): void
   });
 }
 
+/** The text of a slot when it is this one, which is now the one used last. */
+function takeUp(slot: string, key: string): OpenText | undefined {
+  const kept = texts.get(slot);
+  if (kept?.key !== key || kept.session.isEnded) return undefined;
+  texts.delete(slot);
+  texts.set(slot, kept);
+  return kept;
+}
+
 /**
  * Opens a text of a tab, or takes it up again, to be drawn in the document. Nothing comes of it when nobody waits for it
  * any more: the tab was closed meanwhile, or shows another file.
@@ -55,14 +64,13 @@ export async function openText(
   isAwaited: () => boolean,
 ): Promise<OpenText | undefined> {
   const slot = JSON.stringify([tabId, view]);
-  const kept = texts.get(slot);
-  if (kept?.key === key && !kept.session.isEnded) {
-    texts.delete(slot);
-    texts.set(slot, kept);
-    return kept;
-  }
+  const kept = takeUp(slot, key);
+  if (kept !== undefined) return kept;
   const logic = await TextLogic.start();
   if (!isAwaited()) return undefined;
+  // Somebody else asked for the same one meanwhile.
+  const meanwhile = takeUp(slot, key);
+  if (meanwhile !== undefined) return meanwhile;
   const session = new TextSession(logic, options);
   const text = { key, tabId, session, drawing: new TextDrawing(session) };
   close(slot);

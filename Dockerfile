@@ -80,10 +80,11 @@ COPY --from=text-logic-build /app/node_modules/.cache/fdash-text-logic/text-logi
 RUN pnpm exec tsc -b apps/plugin-host \
  && FDASH_BUILT=1 pnpm exec turbo run build --filter=@fdash-app/web --filter='./plugins/*' \
       --filter='!@fdash-app/plugin-archive-zip' --filter='!@fdash-app/plugin-checksum' \
-      --filter='!@fdash-app/plugin-renditions'
+      --filter='!@fdash-app/plugin-renditions' --filter='!@fdash-app/plugin-text-viewer'
 COPY --from=plugins-build /app/plugins/archive-zip/dist ./plugins/archive-zip/dist
 COPY --from=plugins-build /app/plugins/checksum/dist ./plugins/checksum/dist
 COPY --from=plugins-build /app/plugins/renditions/dist ./plugins/renditions/dist
+COPY --from=plugins-build /app/plugins/text-viewer/dist ./plugins/text-viewer/dist
 # The core, the bundled plugin host, the web bundle, the plugins and the licence texts; no node_modules.
 COPY --from=rust-build /rust-core /rust-core
 RUN node tooling/docker/stage-runtime.mjs /runtime --rust-core /rust-core --core-version "$FDASH_VERSION" \

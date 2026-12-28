@@ -4,6 +4,8 @@ interface Focused {
   readonly element: Element;
   /** The dialog or menu it is in, which is drawn outside of the screen. */
   readonly overlay: HTMLElement | null;
+  /** The panel it is in, which Escape closes. */
+  readonly panel: HTMLElement | null;
 }
 
 const isUsable = (element: Element) => element.isConnected && !element.matches(":disabled");
@@ -16,7 +18,7 @@ function isLost(element: Element): boolean {
 
 /**
  * Keeps the focus in a screen when a drawing disables or removes what has it: the browser would give it to the page, where the keys
- * are fdash's. It goes to the dialog it was in, else to the place around the screen. Who went elsewhere stays there.
+ * are fdash's. It goes to the panel or the dialog it was in, else to the place around the screen. Who went elsewhere stays there.
  */
 export function useKeptFocus(place: RefObject<HTMLElement | null>) {
   const last = useRef<Focused | null>(null);
@@ -26,7 +28,8 @@ export function useKeptFocus(place: RefObject<HTMLElement | null>) {
     if (had === null || !isLost(had.element)) return undefined;
     const keep = () => {
       if (last.current !== had || !isLost(had.element)) return;
-      (had.overlay?.isConnected === true ? had.overlay : place.current)?.focus({ preventScroll: true });
+      const around = [had.panel, had.overlay].find((one) => one?.isConnected === true) ?? place.current;
+      around?.focus({ preventScroll: true });
     };
     if (had.overlay === null || had.overlay.isConnected) {
       keep();
@@ -39,7 +42,7 @@ export function useKeptFocus(place: RefObject<HTMLElement | null>) {
   return {
     onFocus: ({ target }: FocusEvent) => {
       const overlay = target.closest<HTMLElement>("[role=dialog], [role=alertdialog], [role=menu]");
-      last.current = { element: target, overlay };
+      last.current = { element: target, overlay, panel: target.closest<HTMLElement>("[data-closable]") };
     },
     onBlur: ({ target }: FocusEvent) => {
       if (isUsable(target)) last.current = null;

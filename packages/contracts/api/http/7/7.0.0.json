@@ -5707,6 +5707,10 @@
                 "type": "integer",
                 "minimum": 0,
                 "maximum": 100
+              },
+              "isUncounted": {
+                "type": "boolean",
+                "const": true
               }
             },
             "required": ["state"]

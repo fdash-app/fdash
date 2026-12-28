@@ -30,7 +30,9 @@ async function check() {
   const maker = ["--manifest-path", join(here, "component/Cargo.toml")];
   for (const which of [[], maker]) run("cargo", ["fmt", ...which, "--all", "--check"], workspace);
   run("cargo", ["clippy", ...maker, "--locked", "--quiet", ...warnings], workspace);
-  run("cargo", ["test", "--locked", "--quiet", "--package", SDK], workspace);
+  const tested = ids.filter((id) => ALL[id].tests === true).map((id) => ALL[id].crate);
+  const packages = [SDK, ...tested].flatMap((crate) => ["--package", crate]);
+  run("cargo", ["test", "--locked", "--quiet", ...packages], workspace);
   run(
     "cargo",
     [

@@ -2,12 +2,9 @@
   "name": "@fdash-app/plugin-text-viewer",
   "license": "AGPL-3.0-or-later",
   "private": true,
-  "description": "Built-in plugin: the text viewer, which fdash draws itself (ADR-0058): its file types and settings.",
+  "description": "Built-in plugin: the viewer of text files of any size.",
   "type": "module",
   "scripts": {
-    "build": "vite build"
-  },
-  "dependencies": {
-    "@fdash-app/plugin-sdk": "workspace:*"
+    "build": "node ../../tooling/rust-plugins/build-plugins.mjs text-viewer"
   }
 }

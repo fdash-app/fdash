@@ -220,7 +220,7 @@ Web side:
   deleted, by the newest listing that had it (`useNeighbours` keeps that one for each viewer).
 - apps/web `useNeighbours` keeps the folders of the viewers in sight loaded. When what the answer is made of changes (order,
   hidden files, narrowing, the files), `FrameHost` tells a page that has asked before `neighbours.changed`, and it asks again.
-- `plugins/text-viewer` only declares its viewer: fdash draws texts itself (ADR-0058, [text-viewer.md](text-viewer.md)), and `tabPage` gives its tabs no page.
+- `plugins/text-viewer` has no page but a screen that fdash draws ([text-viewer.md](text-viewer.md)).
 - `plugins/image-viewer` is a page too: each image is a `Picture` (`src/picture.ts`) drawn in one
   layout box: the ThumbHash placeholder (`src/placeholder.ts`), a rendition sized to the stage,
   the original from a capability URL when zoom needs it or at once when it is not larger

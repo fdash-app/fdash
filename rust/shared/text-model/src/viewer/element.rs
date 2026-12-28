@@ -1,5 +1,5 @@
 //! The text as an element of a described screen: a plugin says what is looked for, whether the end stays in view and where to go,
-//! and is told how the view is. No panel is open there.
+//! and is told how the view is.
 
 use fdash_contracts::{
     ScreenTextAct, ScreenTextCounting, ScreenTextLine, ScreenTextNews, ScreenTextRange,
@@ -14,8 +14,6 @@ use crate::view::{LineState, MatchCount, SearchState, TopLine, ViewFailure};
 
 #[derive(Debug, Default)]
 pub(crate) struct Element {
-    /// The plugin wants the end in view, whether or not that goes on just now.
-    is_following: bool,
     /// The number of the line at the place.
     line: Option<u64>,
     /// How the search goes. In the first moments of one it is what it was.
@@ -49,6 +47,7 @@ fn found(matches: MatchCount) -> ScreenTextSearchFound {
         number,
         count,
         percent,
+        is_uncounted: matches == MatchCount::NotCounted,
     }
 }
 
@@ -62,41 +61,59 @@ impl TextViewer {
             self.look_for();
             return;
         };
-        let was = (self.find_bar.text.clone(), self.find_bar.match_case);
+        let (was, was_case) = (self.find_bar.text.clone(), self.find_bar.match_case);
         self.find_bar.edited(text);
         self.find_bar.match_case = match_case;
-        if was != (self.find_bar.text.clone(), match_case) {
-            self.look_for();
-            let goes = self.view().is_shown() && self.text.is_small();
-            self.find_bar.wait(goes, self.now);
+        let is_same = was == self.find_bar.text;
+        if is_same && was_case == match_case {
+            return;
         }
+        let is_shown = self.view().is_shown();
+        // What was asked for in a large text is asked for again; what was only typed there still waits.
+        if is_same && is_shown && !self.text.is_small() && self.was_asked_for() {
+            self.find(false);
+            return;
+        }
+        self.look_for();
+        self.find_bar
+            .wait(is_shown && self.text.is_small(), self.now);
+    }
+
+    /// Whether a search for what is typed has begun, and was not stopped.
+    fn was_asked_for(&self) -> bool {
+        !matches!(
+            self.search_news(),
+            None | Some(ScreenTextSearch::Waiting | ScreenTextSearch::Stopped)
+        )
+    }
+
+    /// Forgets what was found of another text.
+    fn look_for(&mut self) {
+        let query = self.find_bar.take_query();
+        self.at().look_for(query);
+    }
+
+    pub(super) fn find(&mut self, back: bool) {
+        self.look_for();
+        self.at().find(back);
     }
 
     /// The end stays in view while the text grows.
     pub fn set_follow(&mut self, is_on: bool) {
-        if is_on == self.element.is_following {
+        if is_on == self.follow.is_on() {
             return;
         }
-        self.element.is_following = is_on;
         if is_on {
             self.at().leave_line();
-            self.follow_again();
+            self.follow.start(self.now);
+            if self.view().is_shown() {
+                self.at().show_end();
+            } else {
+                self.at().reopen_at_end();
+            }
         } else {
             self.follow.stop();
             self.at().pause(false);
-        }
-    }
-
-    /// Follows a file again that was away for too long.
-    pub(super) fn follow_again(&mut self) {
-        if !self.element.is_following || self.follow.is_on() {
-            return;
-        }
-        self.follow.start(self.now);
-        if self.view().is_shown() {
-            self.at().show_end();
-        } else {
-            self.at().reopen_at_end();
         }
     }
 
@@ -166,19 +183,18 @@ impl TextViewer {
     /// Whether the plugin's search shows what it found, or that there is nothing. Who went on from the match is not taken back to one.
     pub(super) fn is_searched(&self) -> bool {
         let (top, bottom) = self.seen();
-        self.panel.is_none()
-            && match self.element.search {
-                Some(ScreenTextSearch::Found(_)) => {
-                    let found = self.view().found();
-                    found.is_some_and(|found| (top..bottom).contains(&found.byte))
-                }
-                Some(
-                    ScreenTextSearch::NotFound
-                    | ScreenTextSearch::Searching(_)
-                    | ScreenTextSearch::Failed(_),
-                ) => true,
-                Some(ScreenTextSearch::Waiting | ScreenTextSearch::Stopped) | None => false,
+        match self.element.search {
+            Some(ScreenTextSearch::Found(_)) => {
+                let found = self.view().found();
+                found.is_some_and(|found| (top..bottom).contains(&found.byte))
             }
+            Some(
+                ScreenTextSearch::NotFound
+                | ScreenTextSearch::Searching(_)
+                | ScreenTextSearch::Failed(_),
+            ) => true,
+            Some(ScreenTextSearch::Waiting | ScreenTextSearch::Stopped) | None => false,
+        }
     }
 
     /// Searches a small text as it is now.

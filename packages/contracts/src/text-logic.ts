@@ -6,25 +6,6 @@
 import { z } from "zod";
 import { ScreenTextActSchema, ScreenTextLineSchema, ScreenTextNewsSchema } from "./screens/screen-text.ts";
 
-export const TextToolSchema = z.enum([
-  "find",
-  "line",
-  "numbers",
-  "wrap",
-  "follow",
-  "retry",
-  "previous",
-  "next",
-  "matchCase",
-  "stop",
-  "go",
-  "close",
-]);
-export type TextToolDto = z.infer<typeof TextToolSchema>;
-
-export const TextOptionSchema = z.enum(["wordWrap", "lineNumbers"]);
-export type TextOptionDto = z.infer<typeof TextOptionSchema>;
-
 export const TextOptionsSchema = z.object({
   wordWrap: z.boolean(),
   lineNumbers: z.boolean(),
@@ -43,23 +24,19 @@ export type TextSpanDto = z.infer<typeof TextSpanSchema>;
 
 /** What the page did or got. */
 export const TextToldSchema = z.discriminatedUnion("tell", [
-  /**
-   * The first one: the file, or `null` for a text in memory, and the byte where it was left. `hasPanels`: keys open the panels and
-   * switch the options of the text viewer; without them keys only scroll and select.
-   */
+  /** The first one: the file, or `null` for a text in memory, and the byte where it was left. */
   z.object({
     tell: z.literal("open"),
     path: z.string().nullable(),
     byte: count,
-    hasPanels: z.boolean(),
     options: TextOptionsSchema,
   }),
   /** The text in memory is another one now: all of it is read again. */
   z.object({ tell: z.literal("replaced") }),
   z.object({ tell: z.literal("options"), options: TextOptionsSchema }),
-  /** What is looked for in a text of a described screen; `null`: the search is over. */
+  /** What is looked for; `null`: the search is over. */
   z.object({ tell: z.literal("search"), text: z.string().nullable(), matchCase: z.boolean() }),
-  /** Whether the end stays in view while the text of a described screen grows. */
+  /** Whether the end stays in view while the text grows. */
   z.object({ tell: z.literal("follow"), isOn: z.boolean() }),
   /** What a plugin does with its text. */
   z.object({ tell: z.literal("act"), act: ScreenTextActSchema }),
@@ -70,14 +47,12 @@ export const TextToldSchema = z.discriminatedUnion("tell", [
   z.object({ tell: z.literal("touched"), isTouched: z.boolean() }),
   /** The thumb of the bar is held at this part of its way, or let go. */
   z.object({ tell: z.literal("bar"), position: z.number().nullable() }),
-  z.object({ tell: z.literal("tool"), tool: TextToolSchema }),
-  z.object({ tell: z.literal("edited"), text: z.string() }),
-  /** A key, and whether what is typed goes to the field of the panel; answered with `TextKeyDoneSchema`. */
-  z.object({ tell: z.literal("key"), chord: z.string(), inField: z.boolean() }),
+  /** Reads again what could not be read. */
+  z.object({ tell: z.literal("retry") }),
+  /** A key that may scroll or select; answered with `TextKeyDoneSchema`. */
+  z.object({ tell: z.literal("key"), chord: z.string() }),
   /** The text goes out of sight. */
   z.object({ tell: z.literal("left") }),
-  /** The option of the last `toggle` was not saved. */
-  z.object({ tell: z.literal("notSaved") }),
   z.object({ tell: z.literal("token"), token: z.string(), seconds: count }),
   z.object({ tell: z.literal("noToken"), message: z.string() }),
   /** The head of the answer to a question; its bytes follow. */
@@ -93,11 +68,8 @@ export const TextToldSchema = z.discriminatedUnion("tell", [
 ]);
 export type TextToldDto = z.infer<typeof TextToldSchema>;
 
-/**
- * What became of a key: it is not for the text, it is done, the browser scrolls, or the field of the panel is to take the
- * focus.
- */
-export const TextKeyDoneSchema = z.enum(["notMine", "done", "scroll", "field"]);
+/** What became of a key: it is not for the text, it is done, or the browser scrolls. */
+export const TextKeyDoneSchema = z.enum(["notMine", "done", "scroll"]);
 export type TextKeyDoneDto = z.infer<typeof TextKeyDoneSchema>;
 
 /** What the page has to do. */
@@ -113,7 +85,6 @@ export const TextAskSchema = z.discriminatedUnion("ask", [
   z.object({ ask: z.literal("cancel"), id: count }),
   /** The token for the scans of the file. */
   z.object({ ask: z.literal("token") }),
-  z.object({ ask: z.literal("toggle"), option: TextOptionSchema }),
 ]);
 export type TextAskDto = z.infer<typeof TextAskSchema>;
 
@@ -122,9 +93,6 @@ export type TextAskDto = z.infer<typeof TextAskSchema>;
  * sizes are written as the app writes them everywhere.
  */
 export const TextSaidKeySchema = z.enum([
-  "status",
-  "reading",
-  "notRead",
   "position",
   "line",
   "changed",
@@ -138,25 +106,9 @@ export const TextSaidKeySchema = z.enum([
   "cannotRead",
   "tooMuchToCopy",
   "copyAgain",
-  "optionNotSaved",
   "countingLines",
   "countingLinesAt",
   "linesNotCounted",
-  "typeNumber",
-  "lines",
-  "countFailed",
-  "stopped",
-  "pressEnter",
-  "searching",
-  "searchingAt",
-  "counting",
-  "countingAt",
-  "found",
-  "foundNotCounted",
-  "foundOf",
-  "numberOf",
-  "notFound",
-  "searchFailed",
 ]);
 export type TextSaidKeyDto = z.infer<typeof TextSaidKeySchema>;
 
@@ -164,7 +116,7 @@ export type TextSaidKeyDto = z.infer<typeof TextSaidKeySchema>;
 export const TextValueSchema = z.discriminatedUnion("is", [
   z.object({ is: z.literal("count"), count }),
   z.object({ is: z.literal("size"), bytes: count }),
-  /** Written as it is: the name of an encoding, or why something failed. */
+  /** Written as it is: why something failed. */
   z.object({ is: z.literal("text"), text: z.string() }),
 ]);
 export type TextValueDto = z.infer<typeof TextValueSchema>;
@@ -174,28 +126,6 @@ export const TextSaidSchema = z.object({
   values: z.record(z.string(), TextValueSchema),
 });
 export type TextSaidDto = z.infer<typeof TextSaidSchema>;
-
-/** A button; its words are in the dictionary under `textViewer.tools`. */
-export const TextToolViewSchema = z.object({
-  tool: TextToolSchema,
-  key: z.string().nullable(),
-  /** Switched on, or its panel is open. */
-  isOn: z.boolean(),
-});
-export type TextToolViewDto = z.infer<typeof TextToolViewSchema>;
-
-/** Named in the dictionary under `textViewer.panels`. */
-export const TextPanelSchema = z.enum(["find", "line"]);
-export type TextPanelDto = z.infer<typeof TextPanelSchema>;
-
-export const TextPanelViewSchema = z.object({
-  panel: TextPanelSchema,
-  /** What its field holds. */
-  text: z.string(),
-  tools: z.array(TextToolViewSchema),
-  outcome: TextSaidSchema.nullable(),
-});
-export type TextPanelViewDto = z.infer<typeof TextPanelViewSchema>;
 
 export const TextBarViewSchema = z.object({
   /** From 0 to 1. */
@@ -214,12 +144,9 @@ export type TextNoteViewDto = z.infer<typeof TextNoteViewSchema>;
 
 /** All that is around the lines. */
 export const TextFrameSchema = z.object({
-  status: TextSaidSchema,
   /** Where the reader is, in up to two parts. */
   place: z.array(TextSaidSchema),
   note: TextNoteViewSchema.nullable(),
-  tools: z.array(TextToolViewSchema),
-  panel: TextPanelViewSchema.nullable(),
   /** The columns of the numbers; 0 without them. */
   numberColumns: count,
   /** The bar of a file that is not loaded whole; the drawing knows itself where it is in any other. */

@@ -1,8 +1,8 @@
 //! What a page has to do for a text and draw of it, as the messages of the contract.
 
 use fdash_contracts::{
-    TextAskCancel, TextAskDto, TextAskRead, TextAskToggle, TextBlockDto, TextShowDto, TextSpanDto,
-    TextSpotDto, TextViewDto,
+    TextAskCancel, TextAskDto, TextAskRead, TextBlockDto, TextShowDto, TextSpanDto, TextSpotDto,
+    TextViewDto,
 };
 use fdash_text_model::{Show, Spot, TextAsk, TextMatch, TextViewer};
 
@@ -51,7 +51,6 @@ impl Page {
                 let id = self.cancel(scan)?;
                 return Some(TextAskDto::Cancel(TextAskCancel { id }));
             }
-            TextAsk::Toggle(option) => return Some(TextAskDto::Toggle(TextAskToggle { option })),
             // The browser copies.
             TextAsk::Copy(_) => return None,
         };

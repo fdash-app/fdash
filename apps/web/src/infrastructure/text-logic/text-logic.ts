@@ -70,8 +70,8 @@ export class TextLogic {
     this.#told(told);
   }
 
-  key(chord: string, inField: boolean): TextKeyDoneDto {
-    return this.#told({ tell: "key", chord, inField });
+  key(chord: string): TextKeyDoneDto {
+    return this.#told({ tell: "key", chord });
   }
 
   #told(told: TextToldDto): TextKeyDoneDto {

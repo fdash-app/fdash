@@ -1,12 +1,12 @@
-import type { VfsPathDto, ViewState } from "@fdash-app/contracts";
+import type { VfsPathDto } from "@fdash-app/contracts";
 import {
   type BrowseContext,
   type Command,
   type CommandRegistry,
+  fileByteIn,
   findTab,
   keepTextPlace,
   type PageOption,
-  saveViewState,
   textFileIn,
   textPlaceIn,
   type ViewerOption,
@@ -35,8 +35,6 @@ export interface ViewersView {
   /** Whether a tab is still open; `onTabs` tells of every change. */
   readonly hasTab: (tabId: string) => boolean;
   readonly onTabs: (listener: () => void) => () => void;
-  /** Keeps where the user is in a file that fdash shows itself. */
-  readonly keepPlace: (tabId: string, viewerId: string, path: VfsPathDto, state: ViewState) => void;
   /**
    * Where the text of an element in a described screen was left, and keeping it. `path`: `null` for one of the plugin's own, which
    * belongs to the file that a viewer shows; the answer has that one.
@@ -46,6 +44,8 @@ export interface ViewersView {
     element: string,
     path: VfsPathDto | null,
   ) => { readonly path: VfsPathDto | null; readonly byte: number; readonly keep: (byte: number) => void };
+  /** Where the text of this file was left last, before it is known which element shows it. */
+  readonly fileByte: (tabId: string, path: VfsPathDto) => number;
 }
 
 const ViewersContext = createContext<ViewersView | null>(null);
@@ -74,7 +74,7 @@ export function viewersViewOf(
 /** What a tab keeps and whether it is there. */
 export function tabsOf(
   store: WorkspaceStore,
-): Pick<ViewersView, "keepPlace" | "textPlace" | "hasTab" | "onTabs"> {
+): Pick<ViewersView, "textPlace" | "fileByte" | "hasTab" | "onTabs"> {
   return {
     hasTab: (tabId) => findTab(store.getState(), tabId) !== undefined,
     onTabs: store.subscribe,
@@ -88,12 +88,7 @@ export function tabsOf(
           keepTextPlace({ workspace: store.getState(), dispatch: store.dispatch }, tabId, { ...of, byte }),
       };
     },
-    keepPlace: (tabId, viewerId, path, state) =>
-      saveViewState({ workspace: store.getState(), dispatch: store.dispatch }, tabId, {
-        viewerId,
-        path,
-        state,
-      }),
+    fileByte: (tabId, path) => fileByteIn(findTab(store.getState(), tabId), path),
   };
 }
 

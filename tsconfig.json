@@ -8,7 +8,6 @@
     { "path": "apps/plugin-host" },
     { "path": "apps/web" },
     { "path": "apps/desktop" },
-    { "path": "plugins/text-viewer" },
     { "path": "plugins/image-viewer" },
     { "path": "plugins/pdf-viewer" },
     { "path": "e2e" },

@@ -84,6 +84,10 @@ function drawnIn(element: ScreenElement, room: FrontRoom): Ids {
   return showsMain ? element.main : childrenOf(element);
 }
 
+/** The panel that Escape closes when nothing else takes it: the last one in front, as the others stand before it. */
+export const panelInFront = (screen: ScreenDescription, { ids }: ScreenFront): string | undefined =>
+  [...ids].findLast((id) => elementOf(screen, id, "panel") !== undefined);
+
 /** Whether only the title of a section is drawn, with the buttons at it. */
 export const isFolded = (
   { id, collapsed }: Pick<ScreenElementOf<"section">, "id" | "collapsed">,

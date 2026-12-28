@@ -4,8 +4,9 @@ use fdash_contracts::REST_MS;
 
 use super::said::SaidKey;
 
-/// A log that is rotated is missing for a moment.
-const MOST_FAILURES: u32 = 10;
+/// A log that is rotated is missing for a moment. One that is away for longer is asked for less often.
+const OFTEN: u32 = 10;
+const SELDOM_MS: u64 = 10_000;
 
 #[derive(Debug, Default)]
 pub(crate) struct Follow {
@@ -97,16 +98,14 @@ impl Follow {
         self.is_asking = false;
     }
 
-    /// The file could not be read. `true` when that was too often: it is not followed any more.
-    pub(crate) fn missed(&mut self) -> bool {
+    /// The file could not be read. It is still followed, as it may come back.
+    pub(crate) fn missed(&mut self, now: u64) {
         self.is_asking = false;
-        self.failures += 1;
+        self.failures = self.failures.saturating_add(1);
         self.news = Some(SaidKey::CannotRead);
-        let is_over = self.failures >= MOST_FAILURES;
-        if is_over {
-            self.stop();
+        if self.failures >= OFTEN {
+            self.due = Some(now + SELDOM_MS);
         }
-        is_over
     }
 
     /// The file is another one, which is read from the beginning of its life; its end has to be shown.

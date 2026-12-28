@@ -1,5 +1,7 @@
 import { type ReactNode, useEffect, useLayoutEffect, useRef } from "react";
+import { cn } from "./cn.ts";
 import { focusIsFree } from "./focus-return.ts";
+import { FOCUS_RING_INSET } from "./focus-ring.ts";
 import { IconButton } from "./icon-button.tsx";
 import { Icon } from "./icons.tsx";
 
@@ -37,13 +39,17 @@ export function ClosablePanel({ label, closeLabel, onClose, takesFocusFrom, chil
     <section
       ref={panel}
       aria-label={label}
+      // A small line in it has no surface of its own.
+      data-closable=""
+      // It takes the focus when a control in it that had it is gone.
+      tabIndex={-1}
       onKeyDown={(event) => {
         if (event.key !== "Escape" || event.defaultPrevented) return;
         event.preventDefault();
         event.stopPropagation();
         onClose();
       }}
-      className="flex min-w-0 items-start bg-surface"
+      className={cn(FOCUS_RING_INSET, "flex min-w-0 items-start bg-surface")}
     >
       <div className="min-w-0 flex-1">{children}</div>
       <div className="flex min-h-bar shrink-0 items-center overflow-clip pr-2">

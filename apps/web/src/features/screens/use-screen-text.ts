@@ -1,20 +1,20 @@
 import type { ScreenElementOf, TextToldDto } from "@fdash-app/contracts";
 import type { ScreenSession, TextAnswer, TextNews } from "@fdash-app/web-core";
-import { useEffect, useMemo, useRef, useState } from "react";
-import type { TextAnswers } from "../../infrastructure/text-logic/text-source.ts";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { loadPart } from "../../ui/text-viewer/load-text-part.ts";
 import type { Say } from "../../ui/text-viewer/said.ts";
 import { useCoreClient } from "../core-client-context.tsx";
 import type { OpenText } from "../text-viewer/open-texts.ts";
 import type { TextSession, TextSessionOwner } from "../text-viewer/text-session.ts";
 import { useViewersView, type ViewersView } from "../viewers/viewers-context.ts";
+import { fileOf, openScreenText, screenTextKey, type TextPart } from "./open-screen-text.ts";
 import { shownViewsOf } from "./shown-views.ts";
 
 type Element = ScreenElementOf<"textView">;
 
 interface Opened {
   readonly text: OpenText;
-  readonly code: Awaited<ReturnType<typeof loadPart>>;
+  readonly code: TextPart;
   /** Of this text alone: as it goes out of sight it says where it was left, and the element shows the next one by then. */
   readonly owner: TextSessionOwner;
   /** Where its place is kept. */
@@ -41,10 +41,14 @@ const toldOf = ({ search, follow }: Element): readonly TextToldDto[] => [
 ];
 
 const ownOf = ({ source }: Element) => (source.from === "own" ? source.text : undefined);
-const saidOf = (element: Element) => JSON.stringify([optionsOf(element), toldOf(element)]);
+const isClosed = ({ source }: Element) => source.from === "file" && source.closed === true;
+const saidOf = (element: Element) => JSON.stringify([optionsOf(element), toldOf(element), isClosed(element)]);
 
 /** Tells a text everything the plugin says of the view, when that is another thing than before. */
-function tellerOf(session: TextSession): (element: Element) => void {
+function tellerOf(
+  session: TextSession,
+  refusalOf: (element: Element) => string | undefined,
+): (element: Element) => void {
   let last: string | undefined;
   return (element) => {
     const own = ownOf(element);
@@ -52,6 +56,7 @@ function tellerOf(session: TextSession): (element: Element) => void {
     const said = saidOf(element);
     if (said === last) return;
     last = said;
+    session.refuse(refusalOf(element));
     session.tell({ tell: "options", options: optionsOf(element) });
     for (const told of toldOf(element)) session.tell(told);
   };
@@ -91,12 +96,11 @@ export function useScreenText(options: {
   const tabs = useViewersView();
   const [known, setKnown] = useState<Known>();
   const [round, setRound] = useState(0);
-  const path = source.from === "file" ? source.path : null;
   const lastDrawn = useRef<object>({});
   if (options.drawn !== undefined) lastDrawn.current = options.drawn;
   const views = shownViewsOf(lastDrawn.current);
   // The number of a view says nothing of a text without a file once the screen was opened again.
-  const key = JSON.stringify([pluginId, path ?? views.number, round]);
+  const key = screenTextKey(pluginId, fileOf(source) ?? views.number, round);
   const latest = useRef({ ...options, tabs, views });
   latest.current = { ...options, tabs, views };
   // The text of another view, or of the file before, is out of the screen at once, before the next one is there.
@@ -108,42 +112,29 @@ export function useScreenText(options: {
     views.show(element.id, view, latest.current.tabs.textPlace(tabId, element.id, null).path);
   }, [views, element.id, view, tabId]);
 
+  const refusalOf = useCallback(
+    (element: Element) => (isClosed(element) ? latest.current.strings.closed : undefined),
+    [],
+  );
+
   useEffect(() => {
-    const { element, tabs, views } = latest.current;
+    const { element, tabs, views, pluginId } = latest.current;
     const { source } = element;
     let isGone = false;
-    const path = source.from === "file" ? source.path : null;
+    const path = fileOf(source);
     const isFirst = views.show(element.id, view, tabs.textPlace(tabId, element.id, null).path);
     const open = async () => {
       const code = await load();
       if (isGone) return;
-      const refusal = () => {
-        const { element, strings } = latest.current;
-        return element.source.from === "file" && element.source.closed === true ? strings.closed : undefined;
-      };
-      const reads = (answers: TextAnswers) =>
-        source.from === "own"
-          ? new code.OwnTextSource({ text: source.text, ...answers })
-          : new code.TextSource({
-              client,
-              rights: code.screenRights(pluginId, source.path, refusal),
-              ...answers,
-            });
       const kept = { place: tabs.textPlace(tabId, element.id, path) };
-      const file = {
-        path,
-        source: reads,
-        byte: path !== null || isFirst ? kept.place.byte : 0,
-        hasPanels: false,
-        options: optionsOf(element),
-        first: toldOf(element),
-      };
-      const text = await code.openText({ tabId, view }, key, file, tabs, () => !isGone);
+      const byte = path !== null || isFirst ? kept.place.byte : 0;
+      const how = { options: optionsOf(element), first: toldOf(element), refusal: refusalOf(element) };
+      const opening = { client, tabs, pluginId, slot: { tabId, view }, source, key, byte, ...how };
+      const text = await openScreenText(code, opening, () => !isGone);
       if (text === undefined || isGone) return;
       views.kept(element.id);
       keepNow(kept.place, text.session);
       const owner: TextSessionOwner = {
-        onToggle: () => undefined,
         onPlace: (byte) => kept.place.keep(byte),
         onBroken: (error) => {
           reportError(error);
@@ -158,10 +149,10 @@ export function useScreenText(options: {
       isGone = true;
       setKnown(undefined);
     };
-  }, [load, client, tabId, pluginId, view, key]);
+  }, [load, client, tabId, view, key, refusalOf]);
 
   const session = opened?.text.session;
-  const tellAll = useMemo(() => session && tellerOf(session), [session]);
+  const tellAll = useMemo(() => session && tellerOf(session, refusalOf), [session, refusalOf]);
   const [said, own] = [saidOf(element), ownOf(element)];
   // biome-ignore lint/correctness/useExhaustiveDependencies: `said` and `own` stand for what is read of the element.
   useEffect(() => {

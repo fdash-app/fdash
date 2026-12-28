@@ -114,6 +114,7 @@ fn it_tells_what_fdash_finds_out() {
         number: Some(1),
         count: Some(2),
         percent: None,
+        is_uncounted: false,
     };
     says(&screen, &format!("{:?} Some(4..7)", Some(found)));
     screen.see_text("Log", json!({ "place": 4, "problem": "Gone" }));

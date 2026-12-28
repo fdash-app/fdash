@@ -9,11 +9,10 @@ import type { TextAnswers } from "../../infrastructure/text-logic/text-source.ts
 import { FakeTextLogic } from "../../test-support/fake-text-logic.ts";
 import { type OpenText, openText } from "./open-texts.ts";
 
-const OWNER = { onToggle: () => undefined, onPlace: () => undefined, onBroken: () => undefined };
+const OWNER = { onPlace: () => undefined, onBroken: () => undefined };
 const FILE = {
   path: { rootId: "work", segments: ["a.txt"] },
   source: (answers: TextAnswers) => new OwnTextSource({ text: "", ...answers }),
-  hasPanels: true,
   byte: 0,
   options: { wordWrap: true, lineNumbers: false },
 };
@@ -70,12 +69,18 @@ it("keeps the last four texts of other tabs", async () => {
   expect(await open("b")).toBe(b);
 });
 
+it("is one text for two that ask for it at the same time", async () => {
+  const [first, second] = await Promise.all([open("a"), open("a")]);
+  expect(second).toBe(first);
+  expect(first.session.isEnded).toBe(false);
+});
+
 it("never ends a text that is shown, however many others are opened", async () => {
   const left = await open("left");
   show(left);
   for (const tab of ["a", "b", "c", "d", "e"]) show(await open(tab))();
   expect(left.session.isEnded).toBe(false);
-  expect(left.session.key("Ctrl+F", false)).not.toBe("notMine");
+  expect(left.session.key("End")).not.toBe("notMine");
 });
 
 /** Holds the start of the next logic until it is called. */

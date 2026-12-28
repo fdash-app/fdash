@@ -1,29 +1,8 @@
 import { expect, type FrameLocator, type Locator, type Page } from "@playwright/test";
 import { attributesOf } from "./attributes.ts";
+import { rootTokenOf, tokenOf } from "./theme-token.ts";
 
-/** An element whose computed custom properties are read (the e2e code has no DOM types). */
-interface ThemedElement {
-  readonly ownerDocument: {
-    readonly documentElement: unknown;
-    readonly defaultView: {
-      getComputedStyle(element: unknown): { getPropertyValue(name: string): string };
-    } | null;
-  };
-}
-
-function tokenOf(element: ThemedElement, name: string): string {
-  const view = element.ownerDocument.defaultView;
-  return view === null ? "" : view.getComputedStyle(element).getPropertyValue(name).trim();
-}
-
-/** The token on the root element of the element's document (where the plugin SDK sets it). */
-function rootTokenOf(element: ThemedElement, name: string): string {
-  const view = element.ownerDocument.defaultView;
-  const root = element.ownerDocument.documentElement;
-  return view === null ? "" : view.getComputedStyle(root).getPropertyValue(name).trim();
-}
-
-/** Whether fdash draws this viewer itself, without a frame (ADR-0058). */
+/** Whether this viewer is a described screen, which fdash draws without a frame (ADR-0060). */
 const isDrawn = (viewerTitle: string) => viewerTitle === "Text viewer";
 
 /** Tells whether the focus is in it. */
@@ -115,8 +94,13 @@ export class Viewers {
   /** The page inside the viewer's frame. */
   page(fileName: string, viewerTitle: string): FrameLocator {
     // A region has the same ways to find something in it as a frame.
-    if (isDrawn(viewerTitle)) return this.viewer(fileName).getByRole("group") as unknown as FrameLocator;
+    if (isDrawn(viewerTitle)) return this.#placeOf(fileName) as unknown as FrameLocator;
     return this.frameElement(fileName, viewerTitle).contentFrame();
+  }
+
+  /** Where the page or the text of a viewer is, below its header. */
+  #placeOf(fileName: string): Locator {
+    return this.viewer(fileName).getByRole("group", { name: fileName, exact: true });
   }
 
   async expectOpen(fileName: string, viewerTitle: string): Promise<void> {
@@ -247,13 +231,17 @@ export class Viewers {
     return this.#framedMain.evaluate((element: MarkedElement) => element.ownerDocument.fdashMarked === true);
   }
 
-  /** The text viewer's status line (size, encoding) and its note (an encoding fallback). */
-  statusOf(fileName: string): Locator {
-    return this.page(fileName, "Text viewer").getByRole("status", { name: "File", exact: true });
+  /** The text viewer says this beside the text: what the file is, or what is odd about it. */
+  async expectSaid(
+    fileName: string,
+    said: string | RegExp,
+    options: { readonly timeout?: number } = {},
+  ): Promise<void> {
+    await expect(this.#placeOf(fileName)).toContainText(said, options);
   }
 
-  noteOf(fileName: string): Locator {
-    return this.page(fileName, "Text viewer").getByRole("note");
+  async expectNotSaid(fileName: string, said: string): Promise<void> {
+    await expect(this.#placeOf(fileName)).not.toContainText(said);
   }
 
   /** The text viewer's Retry, offered after a read failed (m6-plan item 16). */
@@ -287,12 +275,7 @@ export class Viewers {
     const page = this.frameElement(fileName, viewerTitle);
     if (!isDrawn(viewerTitle)) return expect(page).toBeFocused();
     // A button of the text's own has it too, as in a frame.
-    const group = this.viewer(fileName).getByRole("group");
-    await expect
-      .poll(() =>
-        group.evaluate((element: Focusable) => element.contains(element.ownerDocument.activeElement)),
-      )
-      .toBe(true);
+    await this.#expectFocusIn(this.#placeOf(fileName));
   }
 
   /** The focus is in the viewer, on its place while there is no page or text yet, where Enter presses nothing. */
@@ -305,6 +288,11 @@ export class Viewers {
         }),
       )
       .toBe(true);
+  }
+
+  async #expectFocusIn(part: Locator): Promise<void> {
+    const hasFocus = (element: Focusable) => element.contains(element.ownerDocument.activeElement);
+    await expect.poll(() => part.evaluate(hasFocus)).toBe(true);
   }
 
   /** The viewer's page was loaded from `origin` (the desktop app serves pages through `fdash:`). */
@@ -349,7 +337,7 @@ export class Viewers {
   /** Those of a text itself, which are in the region too, come after them. */
   async #headerButtons(fileName: string): Promise<Locator[]> {
     const buttons = await this.viewer(fileName).getByRole("button").all();
-    const own = await this.viewer(fileName).getByRole("group").getByRole("button").count();
+    const own = await this.#placeOf(fileName).getByRole("button").count();
     return buttons.slice(0, buttons.length - own);
   }
 

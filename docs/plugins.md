@@ -1544,7 +1544,7 @@ button with `confirm` or the style `danger` cannot have it: the types and `ui.bu
 
 ### Texts in a screen
 
-`ui.textView` shows a text of any size (plugin API 0.6.3): a file that the screen opened, or a text of your own. The user scrolls it, selects and copies.
+`ui.textView` shows a text of any size (plugin API 0.6.3): a file that the screen opened, or a text of your own. The user scrolls it, selects and copies. While the focus is on a button of the screen, End, Page Down and the arrows still move the one text that fills it.
 fdash reads, decodes, searches and follows it by itself, and holds only what is around the place in view.
 
 ```ts
@@ -1582,12 +1582,13 @@ return () => [
 - **How the text is**: `text.size`, `text.encoding`, `text.isBinary`, `text.hasBroken` (bytes that are no text) and `text.isSmall`, once a view shows it.
 - Places are bytes of the file, not letters. A selection goes from its first byte up to but not including `to`.
 - **A search** of a small text (`isSmall`) goes to the next match while the user types. A large one says `waiting` until `findNext` or another act asks for a match, so give the field
-  `onSubmit`. `view.search.state` is `waiting`, `searching` (`percent`), `found` (`number` of `count`, once they are known), `notFound`, `stopped` or `failed` (`reason`). A search that
+  `onSubmit`. `view.search.state` is `waiting`, `searching` (`percent`), `found` (`number` of `count`, once they are known; `isUncounted` when the counting was stopped), `notFound`, `stopped` or `failed` (`reason`). A search that
   takes less than 0.3 s is never told as `searching`. When a small text is replaced while its match is in view, or when nothing was found, it is searched again by itself. Leave `search` out when your row for it is closed: the match stays selected.
-- **`follow`** begins at the end and stays there while the file grows, unless the user scrolls up; back at the end it goes on. fdash looks once a second while the text is seen. You need no
-  `onChange` for it.
+- **`follow`** begins at the end and stays there while the file grows, unless the user scrolls up; back at the end it goes on. fdash looks once a second while the text is seen, and
+  every ten seconds when the file has been missing for longer than that. You need no `onChange` for it.
 - A text of your own is changed with `text.set("...")` and has at most 256 KiB; the place stays as far as the new text goes. A longer one is refused with an error, and the text stays as it was.
 - After `file.close()` what is loaded stays, and what is not says that the plugin closed the file.
+- fdash says "Loading…" in the place of a text that takes longer than 0.4 s to come.
 - Scrolling, selecting, copying and following need nothing of your plugin, so they go on while it is busy or gone. `focus(key)` takes the `key` of a text, too.
 - In Rust it is the same with `text_view(&text)` and `ui.text_view(label, &view)`; a handler answers what it does with the view.
 - fdash keeps the place in each text with the tab: it is there again after the page was loaded again. Save what your screen opened: `savedState`.

@@ -1,4 +1,4 @@
-import { ERROR_CODES, TextPanelSchema, TextSaidKeySchema, TextToolSchema } from "@fdash-app/contracts";
+import { ERROR_CODES, TextSaidKeySchema } from "@fdash-app/contracts";
 import type { ErrorReason } from "@fdash-app/web-core";
 import { describe, expect, it } from "vitest";
 import { EN } from "./en.ts";
@@ -24,9 +24,6 @@ describe("English strings", () => {
   });
 
   it("have words for all that the text logic says, and only for that", () => {
-    const { said, tools, panels } = EN.textViewer;
-    expect(Object.keys(said).sort()).toEqual([...TextSaidKeySchema.options].sort());
-    expect(Object.keys(tools).sort()).toEqual([...TextToolSchema.options].sort());
-    expect(Object.keys(panels).sort()).toEqual([...TextPanelSchema.options].sort());
+    expect(Object.keys(EN.textViewer.said).sort()).toEqual([...TextSaidKeySchema.options].sort());
   });
 });

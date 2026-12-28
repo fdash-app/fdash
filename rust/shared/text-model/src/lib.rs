@@ -1,6 +1,6 @@
 //! The text of a file of any size, in layers that a client of the core shares (ADR-0058). `reader` reads,
 //! decodes and asks the core; `view` is one look at a text: what is loaded and seen, its place, search and selection; `text` is one text with all its views;
-//! `viewer` is today's viewer with its panels, keys, following and words. A layer knows only those before it. Who draws
+//! `viewer` is a text as it is drawn, with its keys, following and what is said of it. A layer knows only those before it. Who draws
 //! wraps and scrolls. Nothing here waits: `settle` says what to ask, and the answers come back.
 
 mod reader;
@@ -20,6 +20,5 @@ pub use view::{
     TextView, TopLine, ViewFailure, lines_of,
 };
 pub use viewer::{
-    KeyDone, Panel, Said, SaidKey, SaidValue, Scroll, TextAct, TextAsk, TextOption, TextOptions,
-    TextTool, TextViewer, typed_line,
+    KeyDone, Said, SaidKey, SaidValue, Scroll, TextAct, TextAsk, TextOptions, TextViewer,
 };

@@ -1,21 +1,20 @@
-import type { TextOptionDto } from "@fdash-app/contracts";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { OwnTextSource } from "../../infrastructure/text-logic/own-text-source.ts";
 import { TextLogic } from "../../infrastructure/text-logic/text-logic.ts";
 import { EMPTY_VIEW, FakeTextLogic } from "../../test-support/fake-text-logic.ts";
 import { TextSession } from "./text-session.ts";
 
+const READ = { ask: "read", id: 1, path: "/fs/content", query: {}, range: "bytes=0-9" } as const;
+
 async function started() {
   const logics = FakeTextLogic.install();
   const session = new TextSession(await TextLogic.start(), {
     path: { rootId: "work", segments: ["a.txt"] },
     source: (answers) => new OwnTextSource({ text: "", ...answers }),
-    hasPanels: true,
     byte: 7,
     options: { wordWrap: true, lineNumbers: false },
   });
   const owner = {
-    onToggle: vi.fn<(option: TextOptionDto) => void>(),
     onPlace: vi.fn<(byte: number) => void>(),
     onBroken: vi.fn<(error: unknown) => void>(),
   };
@@ -31,24 +30,24 @@ describe("TextSession", () => {
   it("draws and does what follows of everything it tells", async () => {
     const { session, owner, logic } = await started();
     const drawn = vi.fn();
+    const read = vi.spyOn(OwnTextSource.prototype, "read").mockResolvedValue(undefined);
     session.subscribe(drawn);
     session.resume(owner);
     drawn.mockClear();
-    logic.view = { ...EMPTY_VIEW, byte: 9, asks: [{ ask: "toggle", option: "wordWrap" }] };
-    session.tell({ tell: "tool", tool: "wrap" });
+    logic.view = { ...EMPTY_VIEW, byte: 9, asks: [READ] };
+    session.tell({ tell: "retry" });
     expect(drawn).toHaveBeenCalledTimes(1);
     expect(session.view().byte).toBe(9);
     expect(owner.onPlace).toHaveBeenCalledWith(9);
-    expect(owner.onToggle).toHaveBeenCalledWith("wordWrap");
+    expect(read).toHaveBeenCalledWith(READ);
   });
 
   it("ends when the logic asks for something it does not know", async () => {
     const { session, owner, logic } = await started();
     session.resume(owner);
     logic.view = { ...EMPTY_VIEW, asks: [{ ask: "print" } as never] };
-    session.tell({ tell: "tool", tool: "wrap" });
+    session.tell({ tell: "retry" });
     expect(String(owner.onBroken.mock.calls[0]?.[0])).toContain(`{"ask":"print"}`);
-    expect(owner.onToggle).not.toHaveBeenCalled();
     expect(session.isEnded).toBe(true);
   });
 
@@ -105,11 +104,11 @@ describe("TextSession", () => {
     const { session, owner, logic, told } = await started();
     session.resume(owner);
     logic.isBroken = true;
-    session.tell({ tell: "tool", tool: "find" });
+    session.tell({ tell: "retry" });
     expect(owner.onBroken).toHaveBeenCalledTimes(1);
     expect(owner.onBroken).toHaveBeenCalledWith(expect.any(WebAssembly.RuntimeError));
     logic.isBroken = false;
-    expect(session.key("Ctrl+F", false)).toBe("notMine");
+    expect(session.key("End")).toBe("notMine");
     expect(session.copied()).toBe("");
     session.rest();
     expect(told()).toEqual(["open"]);

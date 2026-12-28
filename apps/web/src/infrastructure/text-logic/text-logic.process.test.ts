@@ -4,6 +4,7 @@ import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import {
+  type TextArrivalDto,
   TextKeyDoneSchema,
   type TextSaidDto,
   type TextSpanDto,
@@ -34,15 +35,14 @@ beforeAll(async () => {
 }, 300_000);
 
 const saidIn = ({ frame }: TextViewDto): TextSaidDto[] =>
-  [frame.status, ...frame.place, frame.note?.said, frame.panel?.outcome, frame.bar?.label].filter(
-    (said) => said !== undefined && said !== null,
-  );
+  [...frame.place, frame.note?.said, frame.bar?.label].filter((said) => said !== undefined && said !== null);
 
 /** A text of the app: its questions are answered from bytes in memory, except the scans. */
 class Opened {
   readonly logic = start();
   readonly said: string[] = [];
   readonly asked: string[] = [];
+  readonly arrivals: TextArrivalDto[] = [];
   readonly #content: Uint8Array;
   view: TextViewDto;
   /** Where it scrolled last. */
@@ -51,7 +51,7 @@ class Opened {
   constructor(content: string, byte = 0) {
     this.#content = new TextEncoder().encode(content);
     const options = { wordWrap: true, lineNumbers: true };
-    this.logic.tell({ tell: "open", path: "~work/a b.txt", byte, hasPanels: true, options });
+    this.logic.tell({ tell: "open", path: "~work/a b.txt", byte, options });
     this.view = this.settle();
   }
 
@@ -62,6 +62,7 @@ class Opened {
       expect(TextViewSchema.parse(view)).toEqual(view);
       for (const said of saidIn(view)) this.#hear(said);
       this.view = view;
+      if (view.arrival !== null) this.arrivals.push(view.arrival);
       this.wentTo = view.show ?? this.wentTo;
       for (const ask of view.asks) this.#answer(ask);
       if (view.asks.length === 0 && (view.wake === null || view.wake > now)) return view;
@@ -99,8 +100,8 @@ class Opened {
     return this.settle();
   }
 
-  key(chord: string, inField = false) {
-    const done = TextKeyDoneSchema.parse(this.logic.key(chord, inField));
+  key(chord: string) {
+    const done = TextKeyDoneSchema.parse(this.logic.key(chord));
     this.settle();
     return done;
   }
@@ -147,11 +148,7 @@ describe("the text logic as the web app calls it", () => {
     expect(text.key("PageDown")).toBe("scroll");
     expect(text.key("Home")).toBe("done");
     expect(text.key("F5")).toBe("notMine");
-    expect(text.key("Ctrl+F")).toBe("field");
-    expect(text.view.frame.panel?.panel).toBe("find");
-    expect(text.key("x", true)).toBe("notMine");
-    expect(text.key("Escape", true)).toBe("done");
-    expect(text.view.frame.panel).toBeNull();
+    expect(text.key("Ctrl+F")).toBe("notMine");
   });
 
   it("brings places of a large file into view and keeps the place", () => {
@@ -180,36 +177,29 @@ describe("the text logic as the web app calls it", () => {
     expect(await openedOwn("one\ntwo", 5000).shown()).toContain("two");
   });
 
-  it("switches options, follows, and says what failed", () => {
+  it("takes options, follows, and says what is odd and what failed", () => {
     const text = new Opened("one\n\u0001\u0002two");
-    text.key("Alt+Z");
-    expect(text.asked).toContain("toggle");
-    text.tell({ tell: "notSaved" });
     text.tell({ tell: "options", options: { wordWrap: false, lineNumbers: false } });
     expect(text.view).toMatchObject({ wordWrap: false, frame: { numberColumns: 0 } });
-    text.tell({ tell: "tool", tool: "follow" });
+    text.tell({ tell: "follow", isOn: true });
     expect(text.view.wake).toEqual(expect.any(Number));
-    text.tell({ tell: "tool", tool: "line" });
-    text.tell({ tell: "edited", text: "no number" });
-    text.key("Enter", true);
-    text.tell({ tell: "edited", text: "2" });
-    text.key("Enter", true);
-    expect(text.said).toEqual(
-      expect.arrayContaining(["status", "binary", "optionNotSaved", "typeNumber", "countFailed"]),
-    );
+    text.tell({ tell: "follow", isOn: false });
+    text.tell({ tell: "act", act: { do: "goToLine", line: 2 } });
+    expect(text.arrivals).toEqual([{ came: "nowhere", reason: "No scans here" }]);
+    expect(text.said).toContain("binary");
+    expect(text.tell({ tell: "retry" }).frame.note?.isFailure).not.toBe(true);
   });
 
   it("searches 200 ms after the last letter, also when no key was told before it, as from a paste or a phone", () => {
     const clock = vi.spyOn(performance, "now").mockReturnValue(1000);
     try {
       const text = new Opened("one two");
-      text.key("Ctrl+F");
       for (const [at, typed] of [
         [5000, "t"],
         [5150, "tw"],
       ] as const) {
         clock.mockReturnValue(at);
-        expect(text.tell({ tell: "edited", text: typed }).wake).toBe(at + 200);
+        expect(text.tell({ tell: "search", text: typed, matchCase: false }).wake).toBe(at + 200);
         expect(text.asked).not.toContain("token");
       }
       clock.mockReturnValue(5350);
@@ -225,7 +215,7 @@ describe("the text logic as the web app calls it", () => {
   function openedOwn(text: string, byte = 0) {
     const logic = start();
     const options = { wordWrap: true, lineNumbers: true };
-    logic.tell({ tell: "open", path: null, byte, hasPanels: true, options });
+    logic.tell({ tell: "open", path: null, byte, options });
     const source = new OwnTextSource({
       text,
       tell: (told) => logic.tell(told),
@@ -256,13 +246,11 @@ describe("the text logic as the web app calls it", () => {
     });
     // All of it is in view.
     logic.tell({ tell: "seen", span: { from: span(0).from, to: span(1).to } });
-    logic.key("Ctrl+F", false);
-    logic.tell({ tell: "edited", text: "straße" });
-    logic.key("Enter", true);
-    logic.key("Enter", true);
-    const { current, found, frame } = await settle();
+    logic.tell({ tell: "search", text: "straße", matchCase: false });
+    logic.tell({ tell: "act", act: { do: "findNext" } });
+    const { current, found, news } = await settle();
     expect([current, found]).toEqual([span(0), [span(1)]]);
-    expect(frame.panel?.outcome?.key).toBe("numberOf");
+    expect(news?.search).toMatchObject({ state: "found", number: 1, count: 2 });
   });
 
   it.each([2_200, 220_000])(

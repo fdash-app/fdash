@@ -2,6 +2,5 @@
 export { openText } from "../../features/text-viewer/open-texts.ts";
 export { OwnTextSource } from "../../infrastructure/text-logic/own-text-source.ts";
 export { TextLogic } from "../../infrastructure/text-logic/text-logic.ts";
-export { screenRights, TextSource, viewerRights } from "../../infrastructure/text-logic/text-source.ts";
-export { TextBody } from "./text-body.tsx";
+export { screenRights, TextSource } from "../../infrastructure/text-logic/text-source.ts";
 export { TextScroller } from "./text-scroller.tsx";

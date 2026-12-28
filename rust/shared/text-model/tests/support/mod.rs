@@ -14,10 +14,11 @@
 
 pub(crate) mod desk;
 
+use fdash_contracts::{ScreenTextAct, ScreenTextActGoToLine, ScreenTextSearch};
 use fdash_text_model::{
     CoreFailure, Counts, CountsPart, FoundLine, KeyDone, MatchesQuestion, Query, RangeAnswer, Said,
     SaidValue, ScanAnswer, ScanAsk, ScanQuestion, TextAct, TextAsk, TextMatch, TextOptions,
-    TextTool, TextViewer,
+    TextViewer,
 };
 
 pub(crate) const LINE_BYTES: u64 = 20;
@@ -321,7 +322,7 @@ impl Reader {
                 }
             }
             TextAsk::CancelScan(id) => self.cancelled.push(id),
-            TextAsk::Copy(_) | TextAsk::Toggle(_) => {}
+            TextAsk::Copy(_) => {}
         }
     }
 
@@ -435,21 +436,30 @@ impl Reader {
         to - from
     }
 
-    pub(crate) fn press(&mut self, tool: TextTool) {
-        self.text.act(TextAct::Tool(tool));
+    pub(crate) fn retry(&mut self) {
+        self.text.retry();
+        self.settle();
+    }
+
+    pub(crate) fn follow(&mut self, is_on: bool) {
+        self.text.set_follow(is_on);
         self.settle();
     }
 
     pub(crate) fn key(&mut self, chord: &str) -> KeyDone {
-        let done = self.text.key(chord, self.text.field().is_some());
+        let done = self.text.key(chord);
         self.settle();
         done
     }
 
+    /// Does what a plugin asks for.
+    pub(crate) fn act(&mut self, act: &ScreenTextAct) {
+        self.text.do_act(act);
+        self.settle();
+    }
+
     pub(crate) fn go_to_line(&mut self, line: u64) {
-        self.key("Ctrl+G");
-        self.text.edited(line.to_string());
-        self.key("Enter");
+        self.act(&ScreenTextAct::GoToLine(ScreenTextActGoToLine { line }));
     }
 
     pub(crate) fn note(&self) -> String {
@@ -461,10 +471,27 @@ impl Reader {
         self.text.frame().note.is_some_and(|note| note.is_failure)
     }
 
-    /// What the open panel says.
+    /// What is told of the search.
     pub(crate) fn outcome(&self) -> String {
-        let outcome = self.text.frame().panel.unwrap().outcome;
-        outcome.as_ref().map_or_else(String::new, written)
+        match self.text.news().unwrap().search {
+            None => String::new(),
+            Some(ScreenTextSearch::Waiting) => "waiting".to_owned(),
+            Some(ScreenTextSearch::Searching(_)) => "searching".to_owned(),
+            Some(ScreenTextSearch::Stopped) => "stopped".to_owned(),
+            Some(ScreenTextSearch::NotFound) => "not found".to_owned(),
+            Some(ScreenTextSearch::Failed(failed)) => {
+                format!("failed: {}", failed.reason.to_string_lossy())
+            }
+            Some(ScreenTextSearch::Found(found)) => {
+                match (found.number, found.count, found.percent) {
+                    (Some(number), Some(count), _) => format!("{number} of {count}"),
+                    (_, Some(count), _) => format!("one of {count}"),
+                    (.., Some(percent)) => format!("found, counting {percent} %"),
+                    _ if found.is_uncounted => "found, not counted".to_owned(),
+                    _ => "found".to_owned(),
+                }
+            }
+        }
     }
 
     /// The number of the line with a byte, as the drawing works it out.

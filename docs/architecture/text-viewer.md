@@ -3,18 +3,21 @@
 fdash draws texts itself, without a frame ([ADR-0058](../adr/0058-fdash-draws-texts-itself.md)). It shows a text file of any size with little memory. The first
 design and what was measured for it: [plan](../progress/large-text-viewer-plan.md).
 
-| Part                                                | What it does                                                                                         |
-| --------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| `plugins/text-viewer`                               | The declaration: file types, settings, on or off. Its page is for the app of an older version only   |
-| `rust/shared/text-model`                            | The logic. No I/O, no drawing: it says what to ask, and the answers come back to it                  |
-| `rust/shared/text-web`                              | The logic as a WebAssembly module, one instance for each open text                                   |
-| `packages/contracts/src/text-logic.ts`              | The messages between the module and the web app                                                      |
-| `apps/web/src/infrastructure/text-logic/`           | The module (`text-logic.ts`), what it asks of the core (`text-source.ts`), the lines in the document |
-| `apps/web/src/features/text-viewer/`                | An open text (`text-session.ts`, `open-texts.ts`), its drawing (`text-drawing.ts`), its settings     |
-| `apps/web/src/ui/text-viewer/`, `tab-kinds/viewer/` | Header, bars and body as components, loaded with the first text, and the tab                         |
+| Part                                      | What it does                                                                                           |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `plugins/text-viewer`                     | The viewer: a described screen in Rust around one text element. It has the bar, the rows and the words |
+| `rust/shared/text-model`                  | The logic. No I/O, no drawing: it says what to ask, and the answers come back to it                    |
+| `rust/shared/text-web`                    | The logic as a WebAssembly module, one instance for each open text                                     |
+| `packages/contracts/src/text-logic.ts`    | The messages between the module and the web app                                                        |
+| `apps/web/src/infrastructure/text-logic/` | The module (`text-logic.ts`), what it asks of the core (`text-source.ts`), the lines in the document   |
+| `apps/web/src/features/text-viewer/`      | An open text (`text-session.ts`, `open-texts.ts`), its drawing (`text-drawing.ts`)                     |
+| `apps/web/src/features/screens/`          | The text element: opening it (`open-screen-text.ts`), ahead of the plugin too (`use-text-ahead.ts`)    |
+| `apps/web/src/ui/text-viewer/`            | The scrolled text and its bars, loaded with the first text                                             |
 
-**The boundary.** The logic says which blocks are loaded, what to bring into view, what is marked and selected, what the toolbar says and what to ask of the core. The web app
-says which bytes are seen, what was selected, and which key or button was pressed. Everything is counted in bytes of the file. So a wrong text, count, match or something not
+**The viewer is a plugin as any other** ([how it was moved](../progress/text-viewer-plugin.md)): fdash has only the text element, and no source of it names the viewer.
+
+**The boundary.** The logic says which blocks are loaded, what to bring into view, what is marked and selected, what is said of it and what to ask of the core. The web app
+says which bytes are seen, what was selected, which key was pressed and what the plugin wants. Everything is counted in bytes of the file. So a wrong text, count, match or something not
 loaded is a fault of `text-model`, testable without a page; a wrong row, a jump or a mark beside its word is one of `text-lines.ts` or `text-drawing.ts`.
 
 **The content is only characters.** `text-lines.ts` puts the lines into the document as text nodes, the one place that does. Never give the content of a file to anything that
@@ -22,12 +25,12 @@ reads markup, an attribute, an address or a title: it is in the app's own docume
 
 The logic (`rust/shared/text-model/src/`) has four layers. A layer uses only those before it, and says what is so; words come from the last one alone:
 
-| Folder    | What it holds                                                                                                                           |
-| --------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| `reader/` | `TextReader`: the bytes, the encoding, blocks and lines, and the questions to the core. It does not know who looks at the text          |
-| `view/`   | `TextView`: one look at a text. What is loaded and seen, places, line numbers, search, matches and selection                            |
-| `text.rs` | `Text`: one text, its reader and all its views. The one way from outside to a reader or a view                                          |
-| `viewer/` | `TextViewer`: today's viewer, a `Text` with one view. The rows "Find" and "Go to line", keys, buttons, following a file and all it says |
+| Folder    | What it holds                                                                                                                  |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `reader/` | `TextReader`: the bytes, the encoding, blocks and lines, and the questions to the core. It does not know who looks at the text |
+| `view/`   | `TextView`: one look at a text. What is loaded and seen, places, line numbers, search, matches and selection                   |
+| `text.rs` | `Text`: one text, its reader and all its views. The one way from outside to a reader or a view                                 |
+| `viewer/` | `TextViewer`: a `Text` with one view, as the element draws it. What a plugin asks and is told, keys, following a file, notes   |
 
 - **Several views of one text** (`text.rs`): `Text::open` answers the key of a new view; `view` reads it and `at` acts on it. `Text` hands each answer of the core to every view itself.
   `close` takes the key and cancels what that view asked. `end` takes the text and says which scans the core has to end: the model does no I/O, so whoever carries its questions ends them. The rule for every holder: the source of a text
@@ -51,10 +54,10 @@ The logic (`rust/shared/text-model/src/`) has four layers. A layer uses only tho
   before the bytes that are kept were there is outside that time, so its answer is asked for again. An answer that has these bytes itself and is of a larger file, as those of Follow, needs no look. How large the file is goes by the
   answers that are taken, not by the look, which may see more already: else a file that is written all the time would be asked for without a pause.
 - **A file that changes.** One that grew goes on. Of another one all that is known is dropped: "The file has changed." with Retry, which reads the same place.
-- **Follow** (`viewer/follow.rs`, Alt+O): while the end is in view it asks for more a second after each answer (`REST_MS`; how long the answer took says nothing of the disk, as it came over a line), and stays at the end. Scrolled up, or in a window nobody sees, it asks nothing; seen again, at once. A new file under the old name is shown from its end;
-  one that is missing is asked for ten times.
+- **Follow** (`viewer/follow.rs`): while the end is in view it asks for more a second after each answer (`REST_MS`; how long the answer took says nothing of the disk, as it came over a line), and stays at the end. Scrolled up, or in a window nobody sees, it asks nothing; seen again, at once. A new file under the old name is shown from its end;
+  one that is missing is asked for ten times a second apart and then every ten seconds, for as long as it is followed.
 - **Line numbers** (`view/numbers.rs`): counted on from a block whose first line is known, else the core is asked ([text-scans.md](text-scans.md)) when the reader stays at a place for 150 ms.
-- **Go to line** (`view/line_search.rs`, `viewer/line_bar.rs`, Ctrl+G) and **Find** (`view/search/`, `view/marks.rs`, `viewer/find_bar.rs`, Ctrl+F): the core searches, for small files too. A small file is searched 200 ms after the last letter, a large one on Enter. Matches are
+- **Go to line** (`view/line_search.rs`) and **Find** (`view/search/`, `view/marks.rs`, `viewer/find_bar.rs`): the core searches, for small files too. A small file is searched 200 ms after the last letter, a large one when a match is asked for. Matches are
   asked for a few views around what is seen. A search waits for the rest of a small file whose first part is shown already, as that may tell another encoding.
 - **Selection** (`view/selection.rs`): a range of bytes, so "Select all" is the whole file, whatever is loaded. Up to 2 MiB can be copied at once; for more a note says so.
 - **The match with a number** (`view/search/counts.rs`): the core counts the matches of each part of the file, so only those of one part are asked for. No row of the viewer offers it yet.
@@ -64,18 +67,18 @@ The web app:
 - **What a text waits for** is one answer of the core, however it is opened: its first bytes. All else runs beside that or was loaded before. `tests/opening.rs` counts the round trips of the logic,
   `*-open-by-name.spec.ts` those of the app; a change that adds one fails there.
   - The tab opens by the name of the file, and the text is read, while the core is asked what the content is ([plugin-pages.md](plugin-pages.md), `OpenedByName`).
-  - The settings are asked for beside it when they are not known yet, and the text is shown as they say.
-  - The code and the settings are loaded ahead once the app has nothing to do (`use-viewers-ahead.ts`), not on a device that asks to save data nor on a slow connection.
-  - A viewer that is a plugin has to hold this too: fdash opens the file and reads its beginning by itself, and what the plugin sends for the screen comes beside that, never before it.
-- **Opening** (`tab-kinds/viewer/text-view.tsx`): the tab has its header and the place of the text at once (`text-place.tsx`), which has the focus and says after 400 ms that the text is loading; the code that draws a text comes with the first one (`ui/text-viewer/text-part.ts`).
-  When it cannot be loaded, the view says so with Retry.
+  - The code is loaded ahead once the app has nothing to do (`use-viewers-ahead.ts`), not on a device that asks to save data nor on a slow connection.
+  - A viewer of a plugin holds this too when its manifest says `"reads": "text"`: fdash opens the file at the tap (`use-text-ahead.ts`), and the first text element of the screen for that file takes the open text up.
+    What the plugin sends comes beside that, never before it.
+- **Opening** (`ui/screens/screen-text-view.tsx`): the element is there at once and can have the focus; the code that draws a text comes with the first one (`ui/text-viewer/text-part.ts`).
+  When it cannot be loaded, the element says so with Retry.
 - **Painting** (`text-session.ts`): each piece of work is painted before the next one is loaded (`after-paint.ts`).
 - **Rows** (`text-lines.ts`): one element for each line; blocks out of view are not laid out (`content-visibility`). Line numbers are CSS counters, so they are in no selection and no copy, and a screen
   reader does not read them; the header says the number of the line at the top.
-- **The place** (`text-anchor.ts`): when blocks come or go above, or the width changes, the row at the top stays. It is saved as a byte with the tab (`keepPlace`), and the first paint after a reload is there.
+- **The place** (`text-anchor.ts`): when blocks come or go above, or the width changes, the row at the top stays. It is saved as a byte with the tab (`text-places.ts` of web-core), and the first paint after a reload is there.
 - **Matches** (`text-marks.ts`) are CSS custom highlights, so the text itself is not touched.
 - **The bar** (`text-bar.tsx`) of a large file is a `role="scrollbar"` for all of it; without word wrap a second one stands for the width of what is loaded.
-- **Options** (`use-text-options.ts`): "Word wrap" and "Line numbers" are settings of the plugin that buttons in the viewer switch at once, back with a note when that cannot be saved.
+- **Options**: word wrap and line numbers are what the plugin says of its text; the plugin keeps them for the user.
 - **Other tabs** (`open-texts.ts`): four texts at most keep their place, search and selection; for one more the oldest that no panel shows ends. A closed tab ends its text, also one
   that is still on its way.
 - **Keys**: the text takes its own keys before the app does. They are matched as every shortcut (`chordCode`), with Cmd of a Mac as Ctrl (`text-chord.ts`).

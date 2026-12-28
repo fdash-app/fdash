@@ -425,11 +425,7 @@ importers:
 
   plugins/renditions: {}
 
-  plugins/text-viewer:
-    dependencies:
-      '@fdash-app/plugin-sdk':
-        specifier: workspace:*
-        version: link:../../packages/plugin-sdk
+  plugins/text-viewer: {}
 
   templates/plugin:
     devDependencies:

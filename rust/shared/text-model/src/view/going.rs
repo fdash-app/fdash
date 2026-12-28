@@ -181,13 +181,4 @@ impl OpenView<'_> {
         let scans = &mut self.reader.scans;
         self.view.line_search.find(line, stands, scans);
     }
-
-    /// The way to a line ends; what was said of it stays.
-    pub fn stop_line(&mut self) {
-        self.view.line_search.stop(&mut self.reader.scans);
-    }
-
-    pub fn forget_line(&mut self) {
-        self.view.line_search.end(&mut self.reader.scans);
-    }
 }

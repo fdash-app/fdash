@@ -8,11 +8,12 @@ import { useViewersView } from "../../features/viewers/viewers-context.ts";
 import { loadPart } from "../text-viewer/load-text-part.ts";
 import { type Say, sayWith } from "../text-viewer/said.ts";
 import { textChord } from "../text-viewer/text-chord.ts";
+import { TextWaiting } from "../text-viewer/text-waiting.tsx";
 import { type Drawn, useDrawing } from "./drawing.ts";
 import type { PartPlace } from "./screen-blocks.tsx";
+import { handToText } from "./text-keys.ts";
 import { useAskedFocus } from "./use-asked-focus.ts";
 
-const COPIES: ReadonlySet<string> = new Set(["Ctrl+C", "Ctrl+Insert"]);
 /** Pressed before the text is there they are done once it is. */
 const KEPT: ReadonlySet<string> = new Set(["Home", "End", "Ctrl+Home", "Ctrl+End"]);
 /** What the plugin is told of the text, and says itself where it wants to. */
@@ -46,8 +47,10 @@ export function ScreenTextView({
   useAskedFocus(element.id, shown);
 
   const { view } = element;
-  const drawn = text?.session;
-  useEffect(() => (drawn === undefined ? undefined : texts.show(view, drawn)), [texts, view, drawn]);
+  useEffect(
+    () => (text === undefined ? undefined : texts.show(view, text, fills)),
+    [texts, view, text, fills],
+  );
 
   // What stands for the text had the focus until it came.
   const place = useCallback((next: HTMLDivElement | null) => {
@@ -60,7 +63,7 @@ export function ScreenTextView({
   }, []);
   useEffect(() => {
     if (early.current === undefined || text === undefined) return;
-    text.session.key(early.current, false);
+    text.session.key(early.current);
     early.current = undefined;
   }, [text]);
 
@@ -71,20 +74,14 @@ export function ScreenTextView({
       if (KEPT.has(chord)) early.current = chord;
       return;
     }
-    // The browser copies the text; the app would copy the files that are marked in a list.
-    if (COPIES.has(chord)) event.stopPropagation();
-    const done = text.session.key(chord, false);
-    if (done === "notMine") return;
-    event.stopPropagation();
-    // The browser scrolls.
-    if (done !== "scroll") event.preventDefault();
+    handToText(text, event);
   };
 
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: it only hears the keys of the text in it.
     <div
       className={cn(
-        "flex min-w-0 flex-col border-border",
+        "relative flex min-w-0 flex-col border-border",
         fills ? "min-h-0 flex-1" : "h-(--fd-fill-min-height) rounded-sm border",
         fills && !isBelowBar && "border-t",
       )}
@@ -115,6 +112,7 @@ export function ScreenTextView({
           />
         </>
       )}
+      {failure === undefined ? <TextWaiting session={text?.session} /> : null}
     </div>
   );
 }
@@ -133,7 +131,7 @@ function NoteOf(props: {
   if (note === null) return null;
   const retry = () => {
     props.onRetried();
-    session.tell({ tell: "tool", tool: "retry" });
+    session.tell({ tell: "retry" });
   };
   return <Note text={props.say(note.said)} onRetry={note.isFailure ? retry : undefined} />;
 }
@@ -145,7 +143,7 @@ function Note({ text, onRetry }: { readonly text: string; readonly onRetry: (() 
       <p role="status" className="m-0 min-w-0">
         {text}
       </p>
-      {onRetry === undefined ? null : <Button onClick={onRetry}>{t("textViewer.tools.retry.label")}</Button>}
+      {onRetry === undefined ? null : <Button onClick={onRetry}>{t("textViewer.retry")}</Button>}
     </div>
   );
 }

@@ -1,9 +1,7 @@
 //! What comes back to a text from the core: bytes, the token of the scans, what they found.
 
 use super::TextViewer;
-use super::acts::Panel;
 use crate::reader::{CoreFailure, News, RangeAnswer, ScanAnswer, ScanProgress};
-use crate::view::LineState;
 
 impl TextViewer {
     pub fn ranged(&mut self, id: u64, answer: Result<RangeAnswer, String>) {
@@ -12,13 +10,9 @@ impl TextViewer {
         match news {
             News::Refreshed => self.refreshed(),
             News::Replaced => self.replaced(is_searched),
-            News::NotRead(why) if self.follow.is_asking() => {
-                let is_over = self.follow.missed();
-                self.at().pause(!is_over);
-                if is_over {
-                    // While it was paused this was no failure of the view.
-                    self.at().not_read(&why);
-                }
+            News::NotRead(_) if self.follow.is_asking() => {
+                self.follow.missed(self.now);
+                self.at().pause(true);
             }
             News::Nothing | News::NotRead(_) => {}
         }
@@ -44,7 +38,6 @@ impl TextViewer {
 
     /// The file is another one. Who follows it sees its end. `is_searched`: something was looked for in the one before.
     fn replaced(&mut self, is_searched: bool) {
-        self.line_bar.end();
         self.element.searches_again |= is_searched && !self.follow.is_on();
         if self.follow.is_on() {
             self.follow.anew();
@@ -62,20 +55,6 @@ impl TextViewer {
     }
 
     pub fn scanned(&mut self, scan: u64, answer: Result<ScanAnswer, CoreFailure>) {
-        let was_counting = matches!(self.view().line_state(), LineState::Counting(_));
-        if !self.text.scanned(scan, answer) {
-            return;
-        }
-        let is_there = matches!(
-            self.view().line_state(),
-            LineState::Found {
-                is_wanted: true,
-                ..
-            }
-        );
-        // Another answer may come while the line of an earlier question is still known.
-        if was_counting && is_there && self.panel == Some(Panel::Line) {
-            self.close_panel();
-        }
+        self.text.scanned(scan, answer);
     }
 }

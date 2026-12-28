@@ -4,6 +4,7 @@
 
 mod support;
 
+use fdash_contracts::ScreenTextAct;
 use fdash_text_model::{TextAsk, TextEncoding, TextOptions, TextViewer};
 use support::{LINE_BYTES, Reader, TestFile, lines, numbered};
 
@@ -135,9 +136,8 @@ fn a_search_waits_for_the_rest_of_a_small_file() {
     let mut opening = Opening::shown(ascii_and(b"caf\xe9"), 0);
     let rest = std::mem::take(&mut opening.asks);
     assert!(rest.iter().all(|ask| matches!(ask, TextAsk::Range(_))));
-    opening.text.key("Ctrl+F", false);
-    opening.text.edited("caf\u{e9}".to_owned());
-    opening.text.key("Enter", true);
+    opening.text.search_for(Some("caf\u{e9}"), false);
+    opening.text.do_act(&ScreenTextAct::FindNext);
     assert_eq!(opening.text.settle(300), [TextAsk::Token]);
     opening.text.token(Ok(("token".to_owned(), 3600)));
     // A line begins at the same place in each encoding that is possible.

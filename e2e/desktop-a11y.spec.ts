@@ -166,7 +166,7 @@ for (const scheme of ["light", "dark"] as const) {
       await app.left.list.press("F3");
       await app.viewers.expectOpen("huge.txt", "Text viewer");
       const text = new LargeText(page, "huge.txt");
-      await text.button("Line numbers").click();
+      await text.button("Numbers").click();
       await text.expectNumbered();
       await text.button("Find").click();
       const find = text.panel("Find");
@@ -176,7 +176,7 @@ for (const scheme of ["light", "dark"] as const) {
       await scan.expectNoViolations("large text with a search and line numbers");
       await text.button("Go to line").click();
       await scan.expectNoViolations("large text with the row Go to line");
-      await text.button("Line numbers").click();
+      await text.button("Numbers").click();
     });
   });
 }

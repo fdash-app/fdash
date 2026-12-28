@@ -28,12 +28,7 @@ describe("plugin pages share the SDK's page shell (m6 item 18, A1)", () => {
   it("finds the base selectors and the pages", () => {
     expect(BASE).toEqual(expect.arrayContaining([":root", "header", "button:focus-visible", "main:focus"]));
     expect(PAGES.map((page) => page.dir)).toEqual(
-      expect.arrayContaining([
-        "plugins/text-viewer",
-        "plugins/pdf-viewer",
-        "plugins/image-viewer",
-        "templates/plugin",
-      ]),
+      expect.arrayContaining(["plugins/pdf-viewer", "plugins/image-viewer", "templates/plugin"]),
     );
   });
 

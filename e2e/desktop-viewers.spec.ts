@@ -40,7 +40,7 @@ test("F3 shows a text file in the text viewer; Escape in the page closes it", as
   await app.left.list.press("F3");
   await app.viewers.expectOpen("hello.txt", "Text viewer");
   await expect(app.viewers.textOf("hello.txt")).toHaveText("Hello from fdash\nčeština, 日本語\n");
-  await expect(app.viewers.statusOf("hello.txt")).toHaveText(/UTF-8$/);
+  await app.viewers.expectSaid("hello.txt", "B · UTF-8");
   await app.viewers.pressInPage("hello.txt", "Text viewer", "Escape");
   await app.viewers.expectClosed("hello.txt");
   await app.left.expectCursor("hello.txt");
@@ -146,13 +146,12 @@ test("a failed read offers Retry, which reads the file once the server answers a
   const offline = await app.traffic.dropContentReads();
   await app.left.cursorTo("hello.txt");
   await app.left.list.press("F3");
-  await expect(app.viewers.noteOf("hello.txt")).toHaveText(/^The file could not be read/);
-  await expect(app.viewers.statusOf("hello.txt")).toHaveText("Not read");
+  await app.viewers.expectSaid("hello.txt", "The file could not be read");
   await offline.restore();
   await app.viewers.retryOf("hello.txt").click();
   await expect(app.viewers.textOf("hello.txt")).toHaveText("Hello from fdash\nčeština, 日本語\n");
   await expect(app.viewers.retryOf("hello.txt")).toBeHidden();
-  await expect(app.viewers.noteOf("hello.txt")).toBeHidden();
+  await app.viewers.expectNotSaid("hello.txt", "could not be read");
 });
 
 test("shows all of a file of half a megabyte at once", async ({ page }) => {
@@ -162,7 +161,7 @@ test("shows all of a file of half a megabyte at once", async ({ page }) => {
   await app.left.list.press("F3");
   await expect(app.viewers.textOf("large.txt")).toContainText("Line 00001 of the large file");
   await expect(app.viewers.textOf("large.txt")).toContainText("Line 20000 of the large file");
-  await expect(app.viewers.statusOf("large.txt")).toHaveText("566 KiB · UTF-8");
+  await app.viewers.expectSaid("large.txt", "566 KiB · UTF-8");
   await app.viewers.close("large.txt");
 });
 
@@ -172,14 +171,12 @@ test("shows text that is not UTF-8 as Windows-1252 and a binary file as text", a
   await app.left.cursorTo("latin1.txt");
   await app.left.list.press("F3");
   await expect(app.viewers.textOf("latin1.txt")).toHaveText("café €\n");
-  await expect(app.viewers.noteOf("latin1.txt")).toHaveText(
-    "This file is not valid UTF-8: shown as Windows-1252.",
-  );
+  await app.viewers.expectSaid("latin1.txt", "This file is not valid UTF-8: shown as Windows-1252.");
   await app.viewers.close("latin1.txt");
   await app.left.cursorTo("binary.txt");
   await app.left.list.press("F3");
   await expect(app.viewers.textOf("binary.txt")).toHaveText("␡ELF␀␁␂ÿ");
-  await expect(app.viewers.noteOf("binary.txt")).toHaveText(/binary file/);
+  await app.viewers.expectSaid("binary.txt", /binary file/);
 });
 
 test("Open with lists every viewer of a file; Always use makes the choice the default", async ({ page }) => {

@@ -4,23 +4,16 @@
 
 mod support;
 
-use fdash_text_model::{TextAct, TextOptions, TextTool};
+use fdash_text_model::{TextAct, TextOptions};
 use support::{Content, Reader, TestFile, numbered};
 
 const SECOND: u64 = 1000;
 
 fn followed(lines: u64) -> Reader {
     let mut reader = Reader::of(TestFile::numbered(lines));
-    reader.press(TextTool::Follow);
+    reader.follow(true);
     reader.wait(10);
     reader
-}
-
-fn is_followed(reader: &Reader) -> bool {
-    let tools = reader.text.frame().tools.into_iter();
-    tools
-        .filter(|view| view.tool == TextTool::Follow)
-        .all(|view| view.is_on)
 }
 
 fn grow(reader: &mut Reader, lines: u64) {
@@ -48,7 +41,7 @@ fn it_asks_once_a_second_and_stays_at_the_end() {
     assert_eq!(last(&reader), numbered(1010));
     reader.wait(4 * SECOND);
     assert_eq!(reader.file.asked.len(), asked + 5);
-    reader.press(TextTool::Follow);
+    reader.follow(false);
     reader.wait(4 * SECOND);
     assert_eq!(reader.file.asked.len(), asked + 5);
 }
@@ -80,7 +73,7 @@ fn it_follows_a_file_that_is_written_all_the_time() {
         let shown = reader.seen().pop().unwrap();
         assert!(shown > before, "{shown}");
         before = shown;
-        assert_eq!((is_followed(&reader), reader.note().as_str()), (true, ""));
+        assert_eq!(reader.note(), "");
     }
 }
 
@@ -92,7 +85,6 @@ fn it_pauses_while_the_reader_is_elsewhere() {
     grow(&mut reader, 1500);
     reader.wait(5 * SECOND);
     assert_eq!((reader.file.asked.len(), reader.seen()), (asked, seen));
-    assert!(is_followed(&reader));
     reader.scroll(100);
     reader.wait(2 * SECOND);
     assert_eq!(last(&reader), numbered(1500));
@@ -170,14 +162,13 @@ fn it_rests_after_a_file_was_emptied_whose_lines_were_still_to_be_counted() {
     reader.wait(3 * SECOND);
     assert_eq!(reader.file.asked.len(), asked + 3);
     assert!(reader.text.next_wake().is_some_and(|at| at > reader.now));
-    assert!(is_followed(&reader));
     grow(&mut reader, 10);
     reader.wait(SECOND);
     assert_eq!(last(&reader), numbered(10));
 }
 
 #[test]
-fn it_bears_a_file_that_is_missing_for_a_moment_and_gives_up_after_ten_seconds() {
+fn it_goes_on_with_a_file_that_is_missing_and_asks_less_often_after_ten_seconds() {
     let mut reader = followed(1000);
     reader.broken = Some("not found".to_owned());
     reader.wait(5 * SECOND);
@@ -187,13 +178,23 @@ fn it_bears_a_file_that_is_missing_for_a_moment_and_gives_up_after_ten_seconds()
     );
     reader.broken = None;
     reader.wait(SECOND);
-    assert_eq!((is_followed(&reader), reader.note().as_str()), (true, ""));
+    assert_eq!(reader.note(), "");
     reader.broken = Some("not found".to_owned());
     reader.wait(10 * SECOND);
-    assert!(!is_followed(&reader));
     assert_eq!(
         (reader.note().as_str(), reader.is_failed()),
-        ("readFailed not found", true)
+        ("cannotRead", false)
+    );
+    let next = reader.text.next_wake().unwrap() - reader.now;
+    assert!((9 * SECOND..=10 * SECOND).contains(&next), "{next}");
+    reader.wait(60 * SECOND);
+    // The switch still says that it follows, and so it does.
+    reader.broken = None;
+    grow(&mut reader, 1010);
+    reader.wait(10 * SECOND);
+    assert_eq!(
+        (last(&reader), reader.note().as_str()),
+        (numbered(1010), "")
     );
 }
 
@@ -228,7 +229,7 @@ fn who_goes_elsewhere_while_the_file_is_away_gets_there_when_it_is_back() {
         reader.wait(SECOND / 2);
         reader.broken = None;
         if reader.is_failed() {
-            reader.press(TextTool::Retry);
+            reader.retry();
         }
         reader.wait(5 * SECOND);
         assert_eq!(reader.seen() == seen, is_end, "{way}");

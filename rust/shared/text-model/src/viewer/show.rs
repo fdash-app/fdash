@@ -1,14 +1,11 @@
-//! What is drawn around the lines of a text: its header, the open panel and the bar of a large file.
+//! What is drawn around the lines of a text: what is said of it, and the bar of a large file.
 
-use fdash_contracts::{
-    TextBarViewDto, TextFrameDto, TextNoteViewDto, TextPanelViewDto, TextToolViewDto,
-};
+use fdash_contracts::{TextBarViewDto, TextFrameDto, TextNoteViewDto};
 
 use super::TextViewer;
-use super::acts::{Panel, TextTool};
-use super::said::{Said, SaidKey, count, failed, said, said_with, scanning, size, text};
+use super::said::{Said, SaidKey, count, failed, said, said_with, scanning, size};
 use crate::reader::{TextEncoding, WhyNotRead};
-use crate::view::{LineState, MOST_COPIED, TopLine, ViewFailure, target_of};
+use crate::view::{MOST_COPIED, TopLine, ViewFailure, target_of};
 
 fn remarked(key: SaidKey) -> Said {
     match key {
@@ -27,36 +24,13 @@ fn numbered(line: TopLine) -> Said {
     }
 }
 
-fn tool(tool: TextTool, key: Option<&str>, is_on: bool) -> TextToolViewDto {
-    let key = key.map(Into::into);
-    TextToolViewDto { tool, key, is_on }
-}
-
 impl TextViewer {
     pub fn frame(&self) -> TextFrameDto {
         TextFrameDto {
-            status: self.status(),
             place: self.place_said(),
             note: self.note(),
-            tools: self.tools(),
-            panel: self.panel_view(),
             number_columns: self.number_columns() as u64,
             bar: self.bar(),
-        }
-    }
-
-    fn status(&self) -> Said {
-        if self.view().is_shown() {
-            let encoding = text(self.text.encoding().name());
-            let values = [
-                ("size", size(self.text.end_of_file())),
-                ("encoding", encoding),
-            ];
-            said_with(SaidKey::Status, values)
-        } else if self.view().failure().is_some() {
-            said(SaidKey::NotRead)
-        } else {
-            said(SaidKey::Reading)
         }
     }
 
@@ -107,47 +81,6 @@ impl TextViewer {
         } else {
             self.view().has_broken().then_some(SaidKey::Broken)
         }
-    }
-
-    fn tools(&self) -> Vec<TextToolViewDto> {
-        let is_open = |panel| self.panel == Some(panel);
-        vec![
-            tool(TextTool::Find, Some("Ctrl+F"), is_open(Panel::Find)),
-            tool(TextTool::Line, Some("Ctrl+G"), is_open(Panel::Line)),
-            tool(TextTool::Numbers, Some("Alt+N"), self.options.line_numbers),
-            tool(TextTool::Wrap, Some("Alt+Z"), self.options.word_wrap),
-            tool(TextTool::Follow, Some("Alt+O"), self.follow.is_on()),
-        ]
-    }
-
-    fn panel_view(&self) -> Option<TextPanelViewDto> {
-        let (panel, text) = self.field()?;
-        let (mut tools, outcome, can_stop) = match panel {
-            Panel::Find => {
-                let match_case = self.find_bar.match_case;
-                let tools = vec![
-                    tool(TextTool::Previous, Some("Shift+Enter"), false),
-                    tool(TextTool::Next, Some("Enter"), false),
-                    tool(TextTool::MatchCase, Some("Alt+C"), match_case),
-                ];
-                let outcome = self.find_bar.outcome(self.view().search_state());
-                (tools, outcome, self.find_bar.is_long())
-            }
-            Panel::Line => {
-                let tools = vec![tool(TextTool::Go, Some("Enter"), false)];
-                let state = self.view().line_state();
-                let is_busy = matches!(state, LineState::Counting(_));
-                (tools, self.line_bar.outcome(state), is_busy)
-            }
-        };
-        tools.extend(can_stop.then(|| tool(TextTool::Stop, None, false)));
-        tools.push(tool(TextTool::Close, Some("Escape"), false));
-        Some(TextPanelViewDto {
-            panel,
-            text: text.into(),
-            tools,
-            outcome,
-        })
     }
 
     fn bar(&self) -> Option<TextBarViewDto> {

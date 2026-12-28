@@ -53,16 +53,14 @@ pub enum TextAskDto {
     Read(TextAskRead),
     Cancel(TextAskCancel),
     Token,
-    Toggle(TextAskToggle),
 }
 
-wire_tagged!(TextAskDto = TEXT_ASK_SCHEMA, "ask", [Token: TextAskToken, [Literal::Text("token")]], [Read: [Literal::Text("read")], Cancel: [Literal::Text("cancel")], Toggle: [Literal::Text("toggle")]]);
+wire_tagged!(TextAskDto = TEXT_ASK_SCHEMA, "ask", [Token: TextAskToken, [Literal::Text("token")]], [Read: [Literal::Text("read")], Cancel: [Literal::Text("cancel")]]);
 
 pub static TEXT_ASK_SCHEMA: Schema = Schema::Tagged { tag: "ask", options: &[
     TaggedOption { values: &[Literal::Text("read")], schema: &TEXT_ASK_READ_SCHEMA },
     TaggedOption { values: &[Literal::Text("cancel")], schema: &TEXT_ASK_CANCEL_SCHEMA },
     TaggedOption { values: &[Literal::Text("token")], schema: &TEXT_ASK_TOKEN_SCHEMA },
-    TaggedOption { values: &[Literal::Text("toggle")], schema: &TEXT_ASK_TOGGLE_SCHEMA },
 ] };
 
 #[derive(Debug, Clone, PartialEq)]
@@ -111,20 +109,6 @@ pub static TEXT_ASK_TOKEN_SCHEMA: Schema = Schema::Object { others: OtherFields:
     Field { name: "ask", required: true, schema: &Schema::Values(&[Literal::Text("token")]) },
 ] };
 
-#[derive(Debug, Clone, PartialEq)]
-pub struct TextAskToggle {
-    pub option: TextOptionDto,
-}
-
-wire_object!(TextAskToggle = TEXT_ASK_TOGGLE_SCHEMA, ["ask" = Literal::Text("toggle")], {
-    required option "option",
-});
-
-pub static TEXT_ASK_TOGGLE_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
-    Field { name: "ask", required: true, schema: &Schema::Values(&[Literal::Text("toggle")]) },
-    Field { name: "option", required: true, schema: &TEXT_OPTION_SCHEMA },
-] };
-
 /// `TextBarViewSchema`.
 #[derive(Debug, Clone, PartialEq)]
 pub struct TextBarViewDto {
@@ -162,31 +146,22 @@ pub static TEXT_BLOCK_SCHEMA: Schema = Schema::Object { others: OtherFields::Dro
 /// `TextFrameSchema`.
 #[derive(Debug, Clone, PartialEq)]
 pub struct TextFrameDto {
-    pub status: TextSaidDto,
     pub place: Vec<TextSaidDto>,
     pub note: Option<TextNoteViewDto>,
-    pub tools: Vec<TextToolViewDto>,
-    pub panel: Option<TextPanelViewDto>,
     pub number_columns: u64,
     pub bar: Option<TextBarViewDto>,
 }
 
 wire_object!(TextFrameDto = TEXT_FRAME_SCHEMA, [], {
-    required status "status",
     required place "place",
     required note "note",
-    required tools "tools",
-    required panel "panel",
     required number_columns "numberColumns",
     required bar "bar",
 });
 
 pub static TEXT_FRAME_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
-    Field { name: "status", required: true, schema: &TEXT_SAID_SCHEMA },
     Field { name: "place", required: true, schema: &Schema::List { item: &TEXT_SAID_SCHEMA, checks: &[] } },
     Field { name: "note", required: true, schema: &Schema::Nullable(&TEXT_NOTE_VIEW_SCHEMA) },
-    Field { name: "tools", required: true, schema: &Schema::List { item: &TEXT_TOOL_VIEW_SCHEMA, checks: &[] } },
-    Field { name: "panel", required: true, schema: &Schema::Nullable(&TEXT_PANEL_VIEW_SCHEMA) },
     Field { name: "numberColumns", required: true, schema: &Schema::Number { whole: true, checks: &[NumberCheck { bound: Bound::Min, limit: 0.0, inclusive: true }] } },
     Field { name: "bar", required: true, schema: &Schema::Nullable(&TEXT_BAR_VIEW_SCHEMA) },
 ] };
@@ -197,10 +172,9 @@ TextKeyDoneDto = TEXT_KEY_DONE_SCHEMA {
     NotMine = "notMine",
     Done = "done",
     Scroll = "scroll",
-    Field = "field",
 });
 
-pub static TEXT_KEY_DONE_SCHEMA: Schema = Schema::Values(&[Literal::Text("notMine"), Literal::Text("done"), Literal::Text("scroll"), Literal::Text("field")]);
+pub static TEXT_KEY_DONE_SCHEMA: Schema = Schema::Values(&[Literal::Text("notMine"), Literal::Text("done"), Literal::Text("scroll")]);
 
 /// `TextNoteViewSchema`.
 #[derive(Debug, Clone, PartialEq)]
@@ -218,15 +192,6 @@ pub static TEXT_NOTE_VIEW_SCHEMA: Schema = Schema::Object { others: OtherFields:
     Field { name: "said", required: true, schema: &TEXT_SAID_SCHEMA },
     Field { name: "isFailure", required: true, schema: &Schema::Bool },
 ] };
-
-wire_values!(
-/// `TextOptionSchema`.
-TextOptionDto = TEXT_OPTION_SCHEMA {
-    WordWrap = "wordWrap",
-    LineNumbers = "lineNumbers",
-});
-
-pub static TEXT_OPTION_SCHEMA: Schema = Schema::Values(&[Literal::Text("wordWrap"), Literal::Text("lineNumbers")]);
 
 /// `TextOptionsSchema`.
 #[derive(Debug, Clone, PartialEq)]
@@ -246,43 +211,8 @@ pub static TEXT_OPTIONS_SCHEMA: Schema = Schema::Object { others: OtherFields::D
 ] };
 
 wire_values!(
-/// `TextPanelSchema`.
-TextPanelDto = TEXT_PANEL_SCHEMA {
-    Find = "find",
-    Line = "line",
-});
-
-pub static TEXT_PANEL_SCHEMA: Schema = Schema::Values(&[Literal::Text("find"), Literal::Text("line")]);
-
-/// `TextPanelViewSchema`.
-#[derive(Debug, Clone, PartialEq)]
-pub struct TextPanelViewDto {
-    pub panel: TextPanelDto,
-    pub text: WireText,
-    pub tools: Vec<TextToolViewDto>,
-    pub outcome: Option<TextSaidDto>,
-}
-
-wire_object!(TextPanelViewDto = TEXT_PANEL_VIEW_SCHEMA, [], {
-    required panel "panel",
-    required text "text",
-    required tools "tools",
-    required outcome "outcome",
-});
-
-pub static TEXT_PANEL_VIEW_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
-    Field { name: "panel", required: true, schema: &TEXT_PANEL_SCHEMA },
-    Field { name: "text", required: true, schema: &Schema::Text { format: None, checks: &[] } },
-    Field { name: "tools", required: true, schema: &Schema::List { item: &TEXT_TOOL_VIEW_SCHEMA, checks: &[] } },
-    Field { name: "outcome", required: true, schema: &Schema::Nullable(&TEXT_SAID_SCHEMA) },
-] };
-
-wire_values!(
 /// `TextSaidKeySchema`.
 TextSaidKeyDto = TEXT_SAID_KEY_SCHEMA {
-    Status = "status",
-    Reading = "reading",
-    NotRead = "notRead",
     Position = "position",
     Line = "line",
     Changed = "changed",
@@ -296,28 +226,12 @@ TextSaidKeyDto = TEXT_SAID_KEY_SCHEMA {
     CannotRead = "cannotRead",
     TooMuchToCopy = "tooMuchToCopy",
     CopyAgain = "copyAgain",
-    OptionNotSaved = "optionNotSaved",
     CountingLines = "countingLines",
     CountingLinesAt = "countingLinesAt",
     LinesNotCounted = "linesNotCounted",
-    TypeNumber = "typeNumber",
-    Lines = "lines",
-    CountFailed = "countFailed",
-    Stopped = "stopped",
-    PressEnter = "pressEnter",
-    Searching = "searching",
-    SearchingAt = "searchingAt",
-    Counting = "counting",
-    CountingAt = "countingAt",
-    Found = "found",
-    FoundNotCounted = "foundNotCounted",
-    FoundOf = "foundOf",
-    NumberOf = "numberOf",
-    NotFound = "notFound",
-    SearchFailed = "searchFailed",
 });
 
-pub static TEXT_SAID_KEY_SCHEMA: Schema = Schema::Values(&[Literal::Text("status"), Literal::Text("reading"), Literal::Text("notRead"), Literal::Text("position"), Literal::Text("line"), Literal::Text("changed"), Literal::Text("readFailed"), Literal::Text("readTooShort"), Literal::Text("changesTooFast"), Literal::Text("binary"), Literal::Text("windows1252"), Literal::Text("broken"), Literal::Text("startedAnew"), Literal::Text("cannotRead"), Literal::Text("tooMuchToCopy"), Literal::Text("copyAgain"), Literal::Text("optionNotSaved"), Literal::Text("countingLines"), Literal::Text("countingLinesAt"), Literal::Text("linesNotCounted"), Literal::Text("typeNumber"), Literal::Text("lines"), Literal::Text("countFailed"), Literal::Text("stopped"), Literal::Text("pressEnter"), Literal::Text("searching"), Literal::Text("searchingAt"), Literal::Text("counting"), Literal::Text("countingAt"), Literal::Text("found"), Literal::Text("foundNotCounted"), Literal::Text("foundOf"), Literal::Text("numberOf"), Literal::Text("notFound"), Literal::Text("searchFailed")]);
+pub static TEXT_SAID_KEY_SCHEMA: Schema = Schema::Values(&[Literal::Text("position"), Literal::Text("line"), Literal::Text("changed"), Literal::Text("readFailed"), Literal::Text("readTooShort"), Literal::Text("changesTooFast"), Literal::Text("binary"), Literal::Text("windows1252"), Literal::Text("broken"), Literal::Text("startedAnew"), Literal::Text("cannotRead"), Literal::Text("tooMuchToCopy"), Literal::Text("copyAgain"), Literal::Text("countingLines"), Literal::Text("countingLinesAt"), Literal::Text("linesNotCounted")]);
 
 /// `TextSaidSchema`.
 #[derive(Debug, Clone, PartialEq)]
@@ -409,11 +323,9 @@ pub enum TextToldDto {
     Selected(TextToldSelected),
     Touched(TextToldTouched),
     Bar(TextToldBar),
-    Tool(TextToldTool),
-    Edited(TextToldEdited),
+    Retry,
     Key(TextToldKey),
     Left,
-    NotSaved,
     Token(TextToldToken),
     NoToken(TextToldNoToken),
     Answer(TextToldAnswer),
@@ -421,7 +333,7 @@ pub enum TextToldDto {
     NotAnswered(TextToldNotAnswered),
 }
 
-wire_tagged!(TextToldDto = TEXT_TOLD_SCHEMA, "tell", [Replaced: TextToldReplaced, [Literal::Text("replaced")]; Left: TextToldLeft, [Literal::Text("left")]; NotSaved: TextToldNotSaved, [Literal::Text("notSaved")]], [Open: [Literal::Text("open")], Options: [Literal::Text("options")], Search: [Literal::Text("search")], Follow: [Literal::Text("follow")], Act: [Literal::Text("act")], Seen: [Literal::Text("seen")], Selected: [Literal::Text("selected")], Touched: [Literal::Text("touched")], Bar: [Literal::Text("bar")], Tool: [Literal::Text("tool")], Edited: [Literal::Text("edited")], Key: [Literal::Text("key")], Token: [Literal::Text("token")], NoToken: [Literal::Text("noToken")], Answer: [Literal::Text("answer")], Answered: [Literal::Text("answered")], NotAnswered: [Literal::Text("notAnswered")]]);
+wire_tagged!(TextToldDto = TEXT_TOLD_SCHEMA, "tell", [Replaced: TextToldReplaced, [Literal::Text("replaced")]; Retry: TextToldRetry, [Literal::Text("retry")]; Left: TextToldLeft, [Literal::Text("left")]], [Open: [Literal::Text("open")], Options: [Literal::Text("options")], Search: [Literal::Text("search")], Follow: [Literal::Text("follow")], Act: [Literal::Text("act")], Seen: [Literal::Text("seen")], Selected: [Literal::Text("selected")], Touched: [Literal::Text("touched")], Bar: [Literal::Text("bar")], Key: [Literal::Text("key")], Token: [Literal::Text("token")], NoToken: [Literal::Text("noToken")], Answer: [Literal::Text("answer")], Answered: [Literal::Text("answered")], NotAnswered: [Literal::Text("notAnswered")]]);
 
 pub static TEXT_TOLD_SCHEMA: Schema = Schema::Tagged { tag: "tell", options: &[
     TaggedOption { values: &[Literal::Text("open")], schema: &TEXT_TOLD_OPEN_SCHEMA },
@@ -434,11 +346,9 @@ pub static TEXT_TOLD_SCHEMA: Schema = Schema::Tagged { tag: "tell", options: &[
     TaggedOption { values: &[Literal::Text("selected")], schema: &TEXT_TOLD_SELECTED_SCHEMA },
     TaggedOption { values: &[Literal::Text("touched")], schema: &TEXT_TOLD_TOUCHED_SCHEMA },
     TaggedOption { values: &[Literal::Text("bar")], schema: &TEXT_TOLD_BAR_SCHEMA },
-    TaggedOption { values: &[Literal::Text("tool")], schema: &TEXT_TOLD_TOOL_SCHEMA },
-    TaggedOption { values: &[Literal::Text("edited")], schema: &TEXT_TOLD_EDITED_SCHEMA },
+    TaggedOption { values: &[Literal::Text("retry")], schema: &TEXT_TOLD_RETRY_SCHEMA },
     TaggedOption { values: &[Literal::Text("key")], schema: &TEXT_TOLD_KEY_SCHEMA },
     TaggedOption { values: &[Literal::Text("left")], schema: &TEXT_TOLD_LEFT_SCHEMA },
-    TaggedOption { values: &[Literal::Text("notSaved")], schema: &TEXT_TOLD_NOT_SAVED_SCHEMA },
     TaggedOption { values: &[Literal::Text("token")], schema: &TEXT_TOLD_TOKEN_SCHEMA },
     TaggedOption { values: &[Literal::Text("noToken")], schema: &TEXT_TOLD_NO_TOKEN_SCHEMA },
     TaggedOption { values: &[Literal::Text("answer")], schema: &TEXT_TOLD_ANSWER_SCHEMA },
@@ -450,14 +360,12 @@ pub static TEXT_TOLD_SCHEMA: Schema = Schema::Tagged { tag: "tell", options: &[
 pub struct TextToldOpen {
     pub path: Option<WireText>,
     pub byte: u64,
-    pub has_panels: bool,
     pub options: TextOptionsDto,
 }
 
 wire_object!(TextToldOpen = TEXT_TOLD_OPEN_SCHEMA, ["tell" = Literal::Text("open")], {
     required path "path",
     required byte "byte",
-    required has_panels "hasPanels",
     required options "options",
 });
 
@@ -465,7 +373,6 @@ pub static TEXT_TOLD_OPEN_SCHEMA: Schema = Schema::Object { others: OtherFields:
     Field { name: "tell", required: true, schema: &Schema::Values(&[Literal::Text("open")]) },
     Field { name: "path", required: true, schema: &Schema::Nullable(&Schema::Text { format: None, checks: &[] }) },
     Field { name: "byte", required: true, schema: &Schema::Number { whole: true, checks: &[NumberCheck { bound: Bound::Min, limit: 0.0, inclusive: true }] } },
-    Field { name: "hasPanels", required: true, schema: &Schema::Bool },
     Field { name: "options", required: true, schema: &TEXT_OPTIONS_SCHEMA },
 ] };
 
@@ -594,48 +501,26 @@ pub static TEXT_TOLD_BAR_SCHEMA: Schema = Schema::Object { others: OtherFields::
 ] };
 
 #[derive(Debug, Clone, PartialEq)]
-pub struct TextToldTool {
-    pub tool: TextToolDto,
-}
+pub struct TextToldRetry {}
 
-wire_object!(TextToldTool = TEXT_TOLD_TOOL_SCHEMA, ["tell" = Literal::Text("tool")], {
-    required tool "tool",
-});
+wire_empty!(TextToldRetry = TEXT_TOLD_RETRY_SCHEMA, ["tell" = Literal::Text("retry")]);
 
-pub static TEXT_TOLD_TOOL_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
-    Field { name: "tell", required: true, schema: &Schema::Values(&[Literal::Text("tool")]) },
-    Field { name: "tool", required: true, schema: &TEXT_TOOL_SCHEMA },
-] };
-
-#[derive(Debug, Clone, PartialEq)]
-pub struct TextToldEdited {
-    pub text: WireText,
-}
-
-wire_object!(TextToldEdited = TEXT_TOLD_EDITED_SCHEMA, ["tell" = Literal::Text("edited")], {
-    required text "text",
-});
-
-pub static TEXT_TOLD_EDITED_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
-    Field { name: "tell", required: true, schema: &Schema::Values(&[Literal::Text("edited")]) },
-    Field { name: "text", required: true, schema: &Schema::Text { format: None, checks: &[] } },
+pub static TEXT_TOLD_RETRY_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
+    Field { name: "tell", required: true, schema: &Schema::Values(&[Literal::Text("retry")]) },
 ] };
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct TextToldKey {
     pub chord: WireText,
-    pub in_field: bool,
 }
 
 wire_object!(TextToldKey = TEXT_TOLD_KEY_SCHEMA, ["tell" = Literal::Text("key")], {
     required chord "chord",
-    required in_field "inField",
 });
 
 pub static TEXT_TOLD_KEY_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
     Field { name: "tell", required: true, schema: &Schema::Values(&[Literal::Text("key")]) },
     Field { name: "chord", required: true, schema: &Schema::Text { format: None, checks: &[] } },
-    Field { name: "inField", required: true, schema: &Schema::Bool },
 ] };
 
 #[derive(Debug, Clone, PartialEq)]
@@ -645,15 +530,6 @@ wire_empty!(TextToldLeft = TEXT_TOLD_LEFT_SCHEMA, ["tell" = Literal::Text("left"
 
 pub static TEXT_TOLD_LEFT_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
     Field { name: "tell", required: true, schema: &Schema::Values(&[Literal::Text("left")]) },
-] };
-
-#[derive(Debug, Clone, PartialEq)]
-pub struct TextToldNotSaved {}
-
-wire_empty!(TextToldNotSaved = TEXT_TOLD_NOT_SAVED_SCHEMA, ["tell" = Literal::Text("notSaved")]);
-
-pub static TEXT_TOLD_NOT_SAVED_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
-    Field { name: "tell", required: true, schema: &Schema::Values(&[Literal::Text("notSaved")]) },
 ] };
 
 #[derive(Debug, Clone, PartialEq)]
@@ -739,45 +615,6 @@ pub static TEXT_TOLD_NOT_ANSWERED_SCHEMA: Schema = Schema::Object { others: Othe
     Field { name: "tell", required: true, schema: &Schema::Values(&[Literal::Text("notAnswered")]) },
     Field { name: "id", required: true, schema: &Schema::Number { whole: true, checks: &[NumberCheck { bound: Bound::Min, limit: 0.0, inclusive: true }] } },
     Field { name: "message", required: true, schema: &Schema::Text { format: None, checks: &[] } },
-] };
-
-wire_values!(
-/// `TextToolSchema`.
-TextToolDto = TEXT_TOOL_SCHEMA {
-    Find = "find",
-    Line = "line",
-    Numbers = "numbers",
-    Wrap = "wrap",
-    Follow = "follow",
-    Retry = "retry",
-    Previous = "previous",
-    Next = "next",
-    MatchCase = "matchCase",
-    Stop = "stop",
-    Go = "go",
-    Close = "close",
-});
-
-pub static TEXT_TOOL_SCHEMA: Schema = Schema::Values(&[Literal::Text("find"), Literal::Text("line"), Literal::Text("numbers"), Literal::Text("wrap"), Literal::Text("follow"), Literal::Text("retry"), Literal::Text("previous"), Literal::Text("next"), Literal::Text("matchCase"), Literal::Text("stop"), Literal::Text("go"), Literal::Text("close")]);
-
-/// `TextToolViewSchema`.
-#[derive(Debug, Clone, PartialEq)]
-pub struct TextToolViewDto {
-    pub tool: TextToolDto,
-    pub key: Option<WireText>,
-    pub is_on: bool,
-}
-
-wire_object!(TextToolViewDto = TEXT_TOOL_VIEW_SCHEMA, [], {
-    required tool "tool",
-    required key "key",
-    required is_on "isOn",
-});
-
-pub static TEXT_TOOL_VIEW_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
-    Field { name: "tool", required: true, schema: &TEXT_TOOL_SCHEMA },
-    Field { name: "key", required: true, schema: &Schema::Nullable(&Schema::Text { format: None, checks: &[] }) },
-    Field { name: "isOn", required: true, schema: &Schema::Bool },
 ] };
 
 /// `TextValueSchema`.

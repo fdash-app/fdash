@@ -78,7 +78,7 @@ test("a file that went away says so in the viewer of its name", async ({ page })
   await app.left.cursorTo("hello.txt");
   removeText("hello.txt");
   await app.left.list.press("F3");
-  await expect(app.viewers.noteOf("hello.txt")).toContainText("could not be read");
+  await app.viewers.expectSaid("hello.txt", "could not be read");
   await expect(app.viewers.retryOf("hello.txt")).toBeVisible();
 });
 
@@ -94,7 +94,7 @@ test("a viewer that goes by the name stays in its panel, and the next key opens 
   await app.left.cursorTo("hello.txt");
   await app.left.list.press("F3");
   await probe.expectHeld();
-  await app.viewers.expectPageFocused("hello.txt", "Text viewer");
+  await app.viewers.expectFocusInside("hello.txt");
   await page.keyboard.press("Enter");
   await expect(app.viewers.windowButton("hello.txt")).toBeHidden();
   await app.right.openTabMenu("hello.txt");
@@ -103,6 +103,7 @@ test("a viewer that goes by the name stays in its panel, and the next key opens 
   await probe.release();
   await expect(app.viewers.textOf("hello.txt")).toHaveText(HELLO);
   await expect(app.viewers.windowButton("hello.txt")).toBeVisible();
+  await app.viewers.expectPageFocused("hello.txt", "Text viewer");
   expect(page.context().pages()).toHaveLength(1);
 });
 

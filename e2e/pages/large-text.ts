@@ -1,4 +1,5 @@
 import { expect, type FrameLocator, type Locator, type Page } from "@playwright/test";
+import { CommandMenus } from "./menus.ts";
 import { Touch } from "./touch.ts";
 import { type Marks, type PanelRow, panelRow, seenMarks } from "./viewer-find.ts";
 import { Viewers } from "./viewers.ts";
@@ -60,9 +61,26 @@ export class LargeText {
     return this.#frame.getByRole("scrollbar", { name: "Place in the lines", exact: true });
   }
 
+  /** What stands in the place of a text that takes long to come, while no row is open. */
+  get loading(): Locator {
+    return this.#frame.getByRole("status");
+  }
+
   /** A button of the viewer's header. */
   button(name: string): Locator {
     return this.#frame.getByRole("button", { name, exact: true });
+  }
+
+  /** Taps a button of the header, in the menu "More" where the phone has no room for it. */
+  async tapTool(name: string): Promise<void> {
+    const more = this.button("More");
+    const isThere = async () => (await this.button(name).isVisible()) || (await more.isVisible());
+    await expect.poll(isThere).toBe(true);
+    if (await this.button(name).isVisible()) return this.button(name).tap();
+    await more.tap();
+    const menu = new CommandMenus(this.#page).named("More");
+    const item = menu.getByRole("menuitem", { name, exact: true });
+    await item.or(menu.getByRole("menuitemcheckbox", { name, exact: true })).tap();
   }
 
   async expectPressed(name: string, isPressed: boolean): Promise<void> {
@@ -78,9 +96,43 @@ export class LargeText {
     }).toPass({ timeout: 10_000 });
   }
 
+  /**
+   * The numbers beside the lines, which stand nowhere but in the picture: they are the same as when the browser lays out all the blocks
+   * together, where nothing keeps them from counting on.
+   */
+  async expectNumbersDrawn(): Promise<void> {
+    const drawn = await this.text.screenshot();
+    const layOut = (how: string) =>
+      this.text.evaluate(
+        (
+          element: { querySelectorAll(of: string): Iterable<{ style: { contentVisibility: string } }> },
+          visibility,
+        ) => {
+          for (const block of element.querySelectorAll("pre > div"))
+            block.style.contentVisibility = visibility;
+        },
+        how,
+      );
+    await layOut("visible");
+    const together = await this.text.screenshot();
+    await layOut("");
+    expect(drawn.equals(together), "the numbers are drawn as they are counted").toBe(true);
+  }
+
   /** The row under the header with this name ("Go to line"), its field and what came of it. */
   panel(name: string): PanelRow {
-    return panelRow(this.#frame, name);
+    const { row, field, outcome, button } = panelRow(this.#frame, name);
+    return {
+      row,
+      field: field.or(row.getByRole("searchbox")),
+      outcome,
+      button: (label) => button(label === "Close" ? `Close “${name}”` : label),
+    };
+  }
+
+  /** What is wrong with the field of a row under the header, which is said at once. */
+  problemIn(name: string): Locator {
+    return this.panel(name).row.getByRole("alert");
   }
 
   /** What is typed into the field is large enough that a phone does not zoom the page into it. */
@@ -123,12 +175,12 @@ export class LargeText {
 
   /** Lets fdash's searches of the text wait until they are released. */
   holdSearches(): Promise<{ readonly release: () => Promise<void> }> {
-    return this.#hold(/\/public\/files\/text\/matches\?/);
+    return this.#hold(/\/fs\/matches\?/);
   }
 
   /** The same for the counting of lines. */
   holdLines(): Promise<{ readonly release: () => Promise<void> }> {
-    return this.#hold(/\/public\/files\/text\/lines\?/);
+    return this.#hold(/\/fs\/lines\?/);
   }
 
   async #hold(url: RegExp): Promise<{ readonly release: () => Promise<void> }> {

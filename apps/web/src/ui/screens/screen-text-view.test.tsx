@@ -1,5 +1,11 @@
 // @vitest-environment happy-dom
-import type { ScreenElement, ScreenElementOf, ScreenMessage, ScreenTextNews } from "@fdash-app/contracts";
+import type {
+  ScreenElement,
+  ScreenElementOf,
+  ScreenMessage,
+  ScreenTextNews,
+  TextSpanDto,
+} from "@fdash-app/contracts";
 import {
   buildKeymap,
   OpenScreens,
@@ -12,9 +18,11 @@ import { act, cleanup, fireEvent, screen, waitFor } from "@testing-library/react
 import { useSyncExternalStore } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ScreensProvider } from "../../features/screens/screens-context.ts";
+import { useTextAhead } from "../../features/screens/use-text-ahead.ts";
 import { ViewersProvider, type ViewersView } from "../../features/viewers/viewers-context.ts";
 import { EMPTY_VIEW, FakeTextLogic } from "../../test-support/fake-text-logic.ts";
 import { renderWithApp } from "../../test-support/render.tsx";
+import { loadPart } from "../text-viewer/load-text-part.ts";
 import { ScreenDrawing } from "./screen-drawing.tsx";
 
 /** Closes the tab, whose texts would be kept for the next test. */
@@ -61,7 +69,14 @@ function Drawn(props: {
   );
 }
 
-function show(first: ScreenElementOf<"textView"> = LOG) {
+/** The app opens the file by itself, as for a viewer that `reads: "text"`; its path is another object than that of the plugin. */
+function Ahead() {
+  const path = { segments: ["a.log"], rootId: "media" };
+  useTextAhead({ load: loadPart, tabId: "1", pluginId: "logs", path });
+  return null;
+}
+
+function show(first: ScreenElementOf<"textView"> = LOG, isAhead = false) {
   const logics = FakeTextLogic.install();
   const said: ScreenMessage[] = [];
   const drawn = new Set<() => void>();
@@ -130,7 +145,7 @@ function show(first: ScreenElementOf<"textView"> = LOG) {
       gone.add(listener);
       return () => gone.delete(listener);
     },
-    keepPlace: () => undefined,
+    fileByte: () => 7,
     textPlace: (_, element, path) => {
       const at = JSON.stringify([element, path]);
       return {
@@ -161,6 +176,7 @@ function show(first: ScreenElementOf<"textView"> = LOG) {
   renderWithApp(
     <ViewersProvider value={viewers}>
       <ScreensProvider value={context}>
+        {isAhead ? <Ahead /> : null}
         <Drawn client={client} subscribe={subscribe} view={() => session.view} />
       </ScreensProvider>
     </ViewersProvider>,
@@ -208,12 +224,22 @@ describe("the text of a described screen", () => {
         tell: "open",
         path: "/media/a.log",
         byte: 7,
-        hasPanels: false,
         options: { wordWrap: true, lineNumbers: false },
       },
       { tell: "search", text: "two", matchCase: false },
       { tell: "follow", isOn: true },
     ]);
+  });
+
+  it("takes up the text that the app opened ahead of the plugin, and has it as the plugin wants", async () => {
+    const { logic, logics } = show({ ...LOG, lineNumbers: true }, true);
+    await logic();
+    // Both asked before a logic was there; only one of them opened the file.
+    const [told = [], ...others] = logics.map((each) => each.told).filter((told) => told.length > 0);
+    expect(others).toEqual([]);
+    expect(told.map((one) => one.tell).slice(0, 2)).toEqual(["open", "options"]);
+    expect(told[0]).toMatchObject({ byte: 7 });
+    expect(told).toContainEqual({ tell: "options", options: { wordWrap: false, lineNumbers: true } });
   });
 
   it("tells the text what changed before it does what the plugin wants", async () => {
@@ -262,6 +288,29 @@ describe("the text of a described screen", () => {
     expect(acts()).toHaveLength(4);
   });
 
+  it("scrolls and goes to an end by the keys that a button leaves over", async () => {
+    const { logic } = show();
+    const shown = await logic();
+    const keys = vi.spyOn(shown, "key");
+    const next = screen.getByRole("button", { name: "Next" });
+    for (const key of ["End", "Enter", " ", "PageDown"])
+      fireEvent.keyDown(next, { key, code: key === " " ? "Space" : key });
+    fireEvent.keyDown(screen.getByRole("textbox", { name: "Find" }), { key: "End", code: "End" });
+    expect(keys.mock.calls.map(([chord]) => chord)).toEqual(["End", "PageDown"]);
+  });
+
+  it("scrolls by itself for a button, and sideways, where the browser would scroll what is around the text", async () => {
+    const { logic } = show();
+    const shown = await logic();
+    vi.spyOn(shown, "key").mockReturnValue("scroll");
+    const scrolled = vi.spyOn(text(), "scrollBy");
+    const isLeftToBrowser = (on: HTMLElement, key: string) => fireEvent.keyDown(on, { key, code: key });
+    const next = screen.getByRole("button", { name: "Next" });
+    expect(["ArrowDown", "ArrowRight"].map((key) => isLeftToBrowser(next, key))).toEqual([false, false]);
+    expect(["ArrowDown", "ArrowRight"].map((key) => isLeftToBrowser(text(), key))).toEqual([true, false]);
+    expect(scrolled).toHaveBeenCalledTimes(3);
+  });
+
   it("does what the plugin wanted before the text was there, and tells it how the view is", async () => {
     const { logic, session, said } = show();
     const answer = session.texts.act(1, { do: "goTo", byte: 4 });
@@ -298,8 +347,21 @@ describe("the text of a described screen", () => {
     expect(problem).toBeTruthy();
     expect(said).toContainEqual({ type: "textView", n: 1, view: 1, problem });
     fireEvent.click(screen.getByRole("button", { name: "Retry" }));
-    expect(shown.told).toContainEqual({ tell: "tool", tool: "retry" });
+    expect(shown.told).toContainEqual({ tell: "retry" });
     expect(text().ownerDocument.activeElement).toBe(text());
+  });
+
+  it("says after a moment that a text is still loading, until something of it is there", async () => {
+    const { logic, session } = show();
+    const shown = await logic();
+    expect(text().getAttribute("aria-busy")).toBe("true");
+    const said = () => screen.queryAllByRole("status").map((status) => status.textContent);
+    expect(said()).toEqual([""]);
+    await waitFor(() => expect(said()).toEqual(["Loading…"]));
+    shown.view = { ...EMPTY_VIEW, news: NEWS };
+    await act(() => session.texts.act(1, { do: "goToEnd" }));
+    expect(said()).toEqual([]);
+    expect(text().getAttribute("aria-busy")).toBe("false");
   });
 
   it("says and does nothing of the file before for the next one", async () => {
@@ -424,5 +486,44 @@ describe("the text of a described screen", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Retry" }));
     await logic();
     expect(logics).toHaveLength(2);
+  });
+
+  it("rests in a window that nobody sees, and goes on when it is seen again", async () => {
+    const { logic } = show();
+    const shown = await logic();
+    const { ownerDocument } = text();
+    const visibility = vi.spyOn(ownerDocument, "visibilityState", "get").mockReturnValue("hidden");
+    act(() => void ownerDocument.dispatchEvent(new Event("visibilitychange")));
+    expect(shown.told.at(-1)).toEqual({ tell: "left" });
+    visibility.mockReturnValue("visible");
+    shown.view = { ...shown.view, blocks: [] };
+    act(() => void ownerDocument.dispatchEvent(new Event("visibilitychange")));
+    expect(text().textContent).toBe("");
+  });
+
+  it("tells the logic what the user selects in the document, and nothing twice", async () => {
+    const { logic } = show();
+    const shown = await logic();
+    const { ownerDocument } = text();
+    const line = ownerDocument.createTreeWalker(text(), NodeFilter.SHOW_TEXT).nextNode();
+    if (!line) throw new Error("There is no line");
+    ownerDocument.getSelection()?.setBaseAndExtent(line, 1, line, 3);
+    ownerDocument.dispatchEvent(new Event("selectionchange"));
+    ownerDocument.dispatchEvent(new Event("selectionchange"));
+    const span: TextSpanDto = {
+      from: { block: 1, line: 0, unit: 1 },
+      to: { block: 1, line: 0, unit: 3 },
+    };
+    const selected = shown.told.filter(({ tell }) => tell === "selected");
+    expect(selected).toEqual([{ tell: "selected", span }]);
+  });
+
+  it("ends the logic with its tab", async () => {
+    const { logic } = show();
+    const shown = await logic();
+    closeTab();
+    const count = shown.told.length;
+    fireEvent.keyDown(text(), { key: "End", code: "End" });
+    expect(shown.told).toHaveLength(count);
   });
 });

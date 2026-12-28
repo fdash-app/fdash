@@ -3,7 +3,7 @@ import { expect, it } from "vitest";
 import { screenRights } from "./text-source.ts";
 
 it("asks for a screen at the addresses that take a plugin instead of a token", () => {
-  const rights = screenRights("notes", { rootId: "media", segments: ["a.log"] }, () => undefined);
+  const rights = screenRights("notes", { rootId: "media", segments: ["a.log"] });
   const query = { token: "screen", encoding: "utf-8" };
   const asked = { encoding: "utf-8", path: "/media/a.log", plugin: "notes" };
   for (const [scan, file] of [

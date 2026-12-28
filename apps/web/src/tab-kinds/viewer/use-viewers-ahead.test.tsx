@@ -28,7 +28,15 @@ const plugin = (id: string, status: PluginDto["status"], viewer: string, capabil
     ],
   }) as PluginDto;
 
-const TEXTS = plugin("text-viewer", "enabled", "text-viewer.text", []);
+/** Its screen has a text of any size. */
+const [DECLARED] = plugin("logs", "enabled", "logs.text", []).viewers ?? [];
+if (DECLARED === undefined) throw new Error("No viewer");
+const { page: _, ...VIEWER } = DECLARED;
+const TEXTS: PluginDto = {
+  ...plugin("logs", "enabled", "logs.text", []),
+  screens: [{ id: "logs.view", title: "Logs" }],
+  viewers: [{ ...VIEWER, screen: "logs.view", reads: "text" }],
+};
 
 async function start(plugins: readonly PluginDto[], savesData = false) {
   const prepare = vi.spyOn(TextLogic, "prepare").mockReturnValue(undefined);
@@ -75,7 +83,8 @@ describe("useViewersAhead", () => {
     await vi.waitFor(() => expect(idle).toHaveLength(1));
     act(() => idle.shift()?.());
     await vi.waitFor(() => expect(prepare).toHaveBeenCalled());
-    expect(settingsOf.sort()).toEqual(["images", "text-viewer"]);
+    // A screen reads its settings itself.
+    expect(settingsOf).toEqual(["images"]);
   });
 
   it("loads nothing on a device that saves data", async () => {

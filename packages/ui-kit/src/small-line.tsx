@@ -21,7 +21,7 @@ export function SmallLine({ items }: { readonly items: readonly SmallLineItem[] 
       className={cn(
         LINE,
         "[--fd-line-reach:var(--fd-stacked-line-reach)]",
-        "flex min-w-0 items-stretch gap-2 overflow-x-clip bg-statusbar-bg px-2 text-muted-fg coarse:text-meta",
+        "flex min-w-0 items-stretch gap-2 overflow-x-clip bg-statusbar-bg px-2 text-muted-fg in-data-closable:bg-transparent coarse:text-meta",
       )}
     >
       {items.map(({ id, content, takes }) => (

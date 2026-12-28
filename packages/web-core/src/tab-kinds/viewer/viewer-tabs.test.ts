@@ -19,7 +19,7 @@ import {
   type WorkspaceAction,
   type WorkspaceState,
 } from "../../workspace/workspace-state.ts";
-import { keepTextPlace, textFileIn, textPlaceIn } from "../text-places.ts";
+import { fileByteIn, keepTextPlace, textFileIn, textPlaceIn } from "../text-places.ts";
 import { VIEWER_TAB_COMMANDS } from "./commands.ts";
 import {
   followShownFile,
@@ -440,6 +440,7 @@ describe("where the user is in the texts of its screen", () => {
     const tab = restored?.workspace.panels[1].tabs.at(-1);
     const bytes = ["a.txt", "b.txt"].map((name) => textPlaceIn(tab, { element: "text", path: file(name) }));
     expect(bytes).toEqual([5, 9]);
+    expect(["a.txt", "b.txt"].map((name) => fileByteIn(tab, file(name)))).toEqual(bytes);
     expect(byteOf(it, "b.txt", "another")).toBe(0);
   });
 

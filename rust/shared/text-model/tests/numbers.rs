@@ -2,7 +2,7 @@
 
 mod support;
 
-use fdash_text_model::{CoreFailure, ScanProgress, ScanQuestion, TextAct, TextOptions, TextTool};
+use fdash_text_model::{CoreFailure, ScanProgress, ScanQuestion, TextAct, TextOptions};
 use support::{LINE_BYTES, Reader, TestFile, written};
 
 const SETTLED: u64 = 150;
@@ -121,22 +121,6 @@ fn nothing_is_asked_while_they_are_off_nor_again_where_it_failed() {
     assert_eq!(detail(&reader), "linesNotCounted");
     reader.wait(5000);
     assert_eq!(reader.scans.len(), 1);
-}
-
-#[test]
-fn the_panel_is_closed_by_its_own_line_and_by_no_other_answer() {
-    let mut reader = with_numbers(TestFile::numbered(1_000_000));
-    reader.go_to_line(5000);
-    assert!(reader.text.field().is_none());
-    // "Go" without the panel goes there as well.
-    reader.press(TextTool::Go);
-    reader.key("Ctrl+G");
-    drag(&mut reader, 500_000);
-    reader.wait(SETTLED);
-    assert_eq!(reader.scans.len(), 3);
-    assert!(reader.text.field().is_some());
-    reader.key("Enter");
-    assert!(reader.text.field().is_none());
 }
 
 #[test]

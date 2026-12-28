@@ -25,12 +25,12 @@ const COMMANDS: Readonly<Record<string, ButtonCommand>> = {
 };
 
 /** A viewer's tab on notes.txt with its header; `desk` holds its page as if it were loaded. */
-function show(options: Partial<ViewersView> = {}, outside = false, viewerId = TEXT.id) {
+function show(options: Partial<ViewersView> = {}, outside = false) {
   const store = new WorkspaceStore();
   const { getState: workspace, dispatch, newTabId } = store;
   openViewer(
     { workspace: workspace(), dispatch, newTabId, noteTabMove: () => undefined, layout: "dual" },
-    { viewerId, path: { rootId: "media", segments: ["notes.txt"] }, opener: null },
+    { viewerId: TEXT.id, path: { rootId: "media", segments: ["notes.txt"] }, opener: null },
   );
   const tab = activeTab(workspace());
   const desk = new FrameDesk();
@@ -48,7 +48,7 @@ function show(options: Partial<ViewersView> = {}, outside = false, viewerId = TE
     formats: { size: String, count: String },
     hasTab: () => true,
     onTabs: () => () => undefined,
-    keepPlace: () => undefined,
+    fileByte: () => 0,
     textPlace: () => ({ path: null, byte: 0, keep: () => undefined }),
     ...options,
   };
@@ -128,11 +128,6 @@ describe("ViewerView", () => {
     show({ viewerOf: () => undefined });
     expect(screen.getByRole("region", { name: "notes.txt" }).textContent).toContain("is not there");
     expect(focusOf()).toBe(screen.getByRole("heading", { name: "notes.txt" }));
-  });
-
-  it("says so of a text too, which fdash draws itself", () => {
-    show({ viewerOf: () => undefined }, false, "text-viewer.text");
-    expect(screen.getByRole("region", { name: "notes.txt" }).textContent).toContain("is not there");
   });
 
   it("does not call a plugin gone while the plugins are not known", () => {

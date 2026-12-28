@@ -157,11 +157,11 @@ function InSight({ ids, className }: { readonly ids: readonly string[]; readonly
   ));
 }
 
-/** Parts below each other among others, as high as what is in them. */
-function Flow({ ids }: { readonly ids: readonly string[] }) {
+/** Parts below each other among others, as high as what is in them. `isTight`: they are bars and lines, which belong together. */
+function Flow({ ids, isTight = false }: { readonly ids: readonly string[]; readonly isTight?: boolean }) {
   const { screen } = useDrawing().view;
   return (
-    <div className="flex min-w-0 flex-col gap-3">
+    <div className={cn("flex min-w-0 flex-col", !isTight && "gap-3")}>
       <Blocks blocks={blocksOf(screen, ids, "flow")} />
     </div>
   );
@@ -181,7 +181,7 @@ function ScreenPanel({ element: { id, label, children } }: Drawn<ScreenElementOf
       takesFocusFrom={(opener) => isActive && opener.closest(`[${PART}]`) !== null}
     >
       <div className={cn("min-w-0 bg-surface", !isFlush && "px-3 py-2")}>
-        <Flow ids={children} />
+        <Flow ids={children} isTight={isFlush} />
       </div>
     </ClosablePanel>
   );

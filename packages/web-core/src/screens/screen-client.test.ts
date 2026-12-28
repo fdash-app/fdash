@@ -482,6 +482,19 @@ describe("ScreenClient", () => {
     }
   });
 
+  it("puts the focus into a text by its key, too", async () => {
+    const bench = await started({ isAttended: () => true });
+    const text = { type: "textView", id: "t", label: "Log", key: "text", view: 1 } as const;
+    const elements = [
+      { ...text, source: { from: "own" as const, text: "a" } },
+      { type: "screen" as const, id: "root", children: ["t"] },
+    ];
+    const calls = [{ name: "focus" as const, id: 0, field: "text" }];
+    bench.tell("s1", { update: { version: 2, answers: 0, elements, calls } });
+    await bench.settle();
+    expect(bench.client.session?.askedFocus.take("t")).toBe(true);
+  });
+
   it("goes on without a message the core does not take, and tells what was typed", async () => {
     const bench = await started();
     const refused = {

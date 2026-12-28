@@ -250,7 +250,7 @@ test("a key pressed in the text before it is where it was keeps the reader where
   await reads.expectHeld();
   await app.viewers.pressInPage("large.txt", TEXT_VIEWER, "Home");
   await reads.release();
-  await expect(app.viewers.statusOf("large.txt")).toHaveText("566 KiB · UTF-8");
+  await app.viewers.expectSaid("large.txt", "566 KiB · UTF-8");
   await place.expectAt(0);
 });
 

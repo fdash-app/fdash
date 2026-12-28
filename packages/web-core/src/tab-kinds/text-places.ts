@@ -3,7 +3,7 @@ import type { VfsPathDto } from "@fdash-app/contracts";
 import type { TabPlaceContext } from "../commands/tab-place.ts";
 import { findTab } from "../workspace/workspace-state.ts";
 import { pageData, withPage } from "./page/page-kind.ts";
-import { byteIn, type TextPlace, withTextPlace } from "./stored-text-places.ts";
+import { byteIn, lastByteIn, type TextPlace, withTextPlace } from "./stored-text-places.ts";
 import type { KindTab } from "./tab-kind.ts";
 import { viewerData, withViewer } from "./viewer/viewer-kind.ts";
 
@@ -12,10 +12,17 @@ export function textFileIn(tab: KindTab | undefined, path: VfsPathDto | null): V
   return path ?? (tab === undefined ? undefined : viewerData(tab)?.path) ?? null;
 }
 
+const placesIn = (tab: KindTab | undefined): readonly TextPlace[] =>
+  (tab === undefined ? undefined : (pageData(tab) ?? viewerData(tab)))?.texts ?? [];
+
 /** The byte where the text of an element was left in this tab; 0 for one that was not there. `path`: of {@link textFileIn}. */
 export function textPlaceIn(tab: KindTab | undefined, of: Pick<TextPlace, "element" | "path">): number {
-  const data = tab === undefined ? undefined : (pageData(tab) ?? viewerData(tab));
-  return byteIn(data?.texts ?? [], of);
+  return byteIn(placesIn(tab), of);
+}
+
+/** The byte where a file was left last in this tab, whichever element showed it. */
+export function fileByteIn(tab: KindTab | undefined, path: VfsPathDto): number {
+  return lastByteIn(placesIn(tab), path);
 }
 
 export function keepTextPlace(

@@ -13,6 +13,7 @@ import {
   elementOf,
   frontOf,
   isCovered,
+  panelInFront,
   repeatsHeld,
   type ShortcutAct,
   shortcutAct,
@@ -43,6 +44,7 @@ import { ScreenDetails } from "./screen-row.tsx";
 import { ShownTexts } from "./shown-texts.ts";
 import { shownValue } from "./shown-value.ts";
 import { SnippetFields } from "./snippet-fields.ts";
+import { handFromButton } from "./text-keys.ts";
 import { useFocusOfUser } from "./use-asked-focus.ts";
 import { useHeldKey } from "./use-held-key.ts";
 import { useQuestion } from "./use-question.ts";
@@ -210,6 +212,17 @@ export function ScreenDrawing(props: {
     if (event.repeat && heldKey.isForShortcut()) {
       event.preventDefault();
       event.stopPropagation();
+      return;
+    }
+    const text = dialog === undefined && covering.length === 0 ? texts.filling : undefined;
+    if (text !== undefined && isOnButton(target)) handFromButton(text, event);
+    if (event.isPropagationStopped()) return;
+    // Before it closes the viewer, wherever the focus is.
+    const panel = event.key === "Escape" && !event.repeat ? panelInFront(view.screen, front) : undefined;
+    if (panel !== undefined) {
+      event.preventDefault();
+      event.stopPropagation();
+      drawing.dismiss(panel);
       return;
     }
     // A button of a row: a held Enter counts once, as every key.

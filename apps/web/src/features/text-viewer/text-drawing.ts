@@ -11,6 +11,9 @@ import { TextSelected } from "../../infrastructure/text-logic/text-selected.ts";
 import { onWindowSignal } from "../../infrastructure/window-signals.ts";
 import type { TextSession, TextSessionOwner } from "./text-session.ts";
 
+/** About as far as browsers go. */
+const ROWS_OF_ARROW = 2;
+
 export class TextDrawing {
   readonly #session: TextSession;
   readonly #lines = new TextLines();
@@ -92,6 +95,16 @@ export class TextDrawing {
     const way = isForward ? 1 : -1;
     if (isAcross) scroller.scrollLeft += way * scroller.clientWidth;
     else scroller.scrollTop += way * Math.max(this.#lines.row, scroller.clientHeight - this.#lines.row);
+  }
+
+  /** Scrolls for a key as the browser does when the text has the focus. */
+  scrollBy(chord: string): void {
+    const step = ROWS_OF_ARROW * this.#lines.row;
+    if (chord === "ArrowUp") this.#scroller?.scrollBy({ top: -step });
+    else if (chord === "ArrowDown") this.#scroller?.scrollBy({ top: step });
+    else if (chord === "ArrowLeft") this.#scroller?.scrollBy({ left: -step });
+    else if (chord === "ArrowRight") this.#scroller?.scrollBy({ left: step });
+    else this.page(false, chord === "PageDown" || chord === "Space");
   }
 
   /** The browser scrolled. */

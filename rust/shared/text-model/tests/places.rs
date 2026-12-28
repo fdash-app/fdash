@@ -8,8 +8,7 @@
 )]
 
 use fdash_text_model::{
-    KeyDone, RangeAnswer, Scroll, Spot, TextAct, TextAsk, TextOptions, TextTool, TextViewer,
-    lines_of,
+    KeyDone, RangeAnswer, Scroll, Spot, TextAct, TextAsk, TextOptions, TextViewer, lines_of,
 };
 
 const WRAPPED: TextOptions = TextOptions {
@@ -131,12 +130,9 @@ fn selected_text_stays_loaded() {
 #[test]
 fn the_drawing_scrolls_by_keys() {
     let mut text = opened("one\ntwo\n");
-    assert_eq!(
-        text.key("PageDown", false),
-        KeyDone::Scroll(Scroll::Pages(1))
-    );
-    assert_eq!(text.key("Home", false), KeyDone::Done);
-    assert_eq!(text.key("F5", false), KeyDone::NotMine);
+    assert_eq!(text.key("PageDown"), KeyDone::Scroll(Scroll::Pages(1)));
+    assert_eq!(text.key("Home"), KeyDone::Done);
+    assert_eq!(text.key("F5"), KeyDone::NotMine);
 }
 
 #[test]
@@ -167,7 +163,7 @@ fn the_lines_of_a_block_are_marked() {
 fn all_that_a_followed_file_grew_by_is_shown() {
     let mut file = long(60_000);
     let mut text = opened(&file);
-    text.act(TextAct::Tool(TextTool::Follow));
+    text.set_follow(true);
     settle(&mut text, &file);
     let end = file.len() as u64;
     text.act(TextAct::Seen(end - 4000, end));

@@ -206,9 +206,9 @@ it("reads the form of the plugins a core will run from their manifests", async (
   const repo = fileURLToPath(new URL("../../../", import.meta.url));
   const start = { kind: "start" as const, command: [], cwd: repo, port: 1, extraEnv: {} };
   const forms = await pluginForms(start);
-  expect(forms).toMatchObject({ checksum: "wasm" });
+  expect(forms).toMatchObject({ checksum: "wasm", "text-viewer": "wasm" });
   // A plugin of pages alone runs no code in the core.
-  expect(forms).not.toHaveProperty("text-viewer");
+  expect(forms).not.toHaveProperty("image-viewer");
   const folder = join(repo, "tooling/conformance/plugins");
   const chosen = await pluginForms({ ...start, extraEnv: { FDASH_BUILTIN_PLUGINS_DIR: folder } });
   expect(chosen).toMatchObject({ tasks: "javascript" });

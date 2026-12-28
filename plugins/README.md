@@ -9,14 +9,14 @@ external plugins (brief section 8.3). They may import `@fdash-app/plugin-sdk` on
 | `checksum`     | SHA-256 checksums of the selected files as a report (a command and a task)                   |
 | `renditions`   | Thumbnails and previews of JPEG, PNG and WebP images                                         |
 | `file-types`   | The default file types and their icons (declarative only, no code)                           |
-| `text-viewer`  | The text viewer: its file types and settings; fdash draws it itself (ADR-0058)               |
+| `text-viewer`  | The viewer of text files of any size, a described screen (ADR-0060)                          |
 | `image-viewer` | The image viewer (a page)                                                                    |
 | `pdf-viewer`   | The PDF viewer with pdf.js (a page)                                                          |
 
 The others are built with Vite like every plugin (ADR-0035, `docs/plugins.md`): pages from `ui/` into `dist/ui/`; the
 image ships the folders, not packages.
 
-`archive-zip`, `checksum` and `renditions` are written in Rust (ADR-0042) with `packages/fdash-plugin-sdk` and built into the WebAssembly components
+`archive-zip`, `checksum`, `renditions` and `text-viewer` are written in Rust (ADR-0042) with `packages/fdash-plugin-sdk` and built into the WebAssembly components
 `dist/server.wasm` by `tooling/rust-plugins/build-plugins.mjs`, which `pnpm build` calls. That needs Rust with the target
 `wasm32-unknown-unknown`, and clang 16 or newer for `renditions` (docs/testing.md "Plugins in Rust"). `Cargo.toml` here is the workspace of these plugins, with the versions of their crates;
 `pnpm test:rust-plugins` checks and tests them.

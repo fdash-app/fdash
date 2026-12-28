@@ -3,7 +3,6 @@ import {
   type TextArrivalDto,
   type TextAskDto,
   type TextKeyDoneDto,
-  type TextOptionDto,
   type TextOptionsDto,
   type TextToldDto,
   type TextViewDto,
@@ -20,7 +19,6 @@ export interface TextSessionOptions {
   readonly source: (answers: TextAnswers) => TextReads;
   /** Where it was left. */
   readonly byte: number;
-  readonly hasPanels: boolean;
   readonly options: TextOptionsDto;
   /** What else is known before anything is read. */
   readonly first?: readonly TextToldDto[];
@@ -28,7 +26,6 @@ export interface TextSessionOptions {
 
 /** Who shows the text now. */
 export interface TextSessionOwner {
-  readonly onToggle: (option: TextOptionDto) => void;
   /** The text stands still at another place than before. */
   readonly onPlace: (byte: number) => void;
   /** The logic failed: the text has to be opened anew. */
@@ -84,8 +81,8 @@ export class TextSession {
     this.#run(undefined, () => this.#logic.tell(told));
   }
 
-  key(chord: string, inField: boolean): TextKeyDoneDto {
-    return this.#run("notMine", () => this.#logic.key(chord, inField));
+  key(chord: string): TextKeyDoneDto {
+    return this.#run("notMine", () => this.#logic.key(chord));
   }
 
   copied(): string {
@@ -105,6 +102,11 @@ export class TextSession {
   /** Another text, when it is one in memory. */
   setText(text: string): void {
     this.#source.set?.(text);
+  }
+
+  /** Why nothing of the file is read any more; `undefined`: it is. */
+  refuse(why: string | undefined): void {
+    this.#source.refuse?.(why);
   }
 
   /** The lines of a block, for a drawing that has them not yet. */
@@ -191,9 +193,6 @@ export class TextSession {
         return;
       case "token":
         void this.#source.token();
-        return;
-      case "toggle":
-        this.#owner?.onToggle(ask.option);
         return;
       default:
         throw new Error(`The text logic asks for something unknown: ${JSON.stringify(ask satisfies never)}`);

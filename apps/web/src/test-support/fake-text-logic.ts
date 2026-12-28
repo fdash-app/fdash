@@ -1,4 +1,4 @@
-import type { TextToldDto, TextViewDto } from "@fdash-app/contracts";
+import type { TextKeyDoneDto, TextToldDto, TextViewDto } from "@fdash-app/contracts";
 import { vi } from "vitest";
 import { TextLogic } from "../infrastructure/text-logic/text-logic.ts";
 
@@ -11,11 +11,8 @@ export const EMPTY_VIEW: TextViewDto = {
   show: null,
   wordWrap: true,
   frame: {
-    status: { key: "reading", values: {} },
     place: [],
     note: null,
-    tools: [],
-    panel: null,
     numberColumns: 0,
     bar: null,
   },
@@ -55,9 +52,9 @@ export class FakeTextLogic {
     if (told.tell === "open") this.view = { ...this.view, byte: told.byte };
   }
 
-  key(chord: string, inField: boolean) {
-    this.tell({ tell: "key", chord, inField });
-    return "done" as const;
+  key(chord: string): TextKeyDoneDto {
+    this.tell({ tell: "key", chord });
+    return "done";
   }
 
   take(): void {

@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import { rememberedOn } from "./fixtures/remembered-screens.ts";
 import { expect, test } from "./fixtures/test.ts";
 import {
   HUGE_LINE_BYTES,
@@ -32,7 +33,7 @@ test("End, Home and the bar go anywhere in a large file with little of it loaded
   const text = await view(app, page);
   await text.expectFirstLine(1);
   await text.expectPosition(0);
-  await expect(app.viewers.statusOf(HUGE)).toHaveText("3.9 MiB · UTF-8");
+  await app.viewers.expectSaid(HUGE, "3.9 MiB · UTF-8");
 
   await app.viewers.pressInPage(HUGE, "Text viewer", "End");
   await text.expectLastRow(hugeLine(HUGE_LINES));
@@ -94,9 +95,10 @@ test("a reload shows the place in a large file without reading what lies before 
 
 const WIDE = "wide.txt";
 
-test("word wrap is switched in the viewer, keeps the place and holds in every viewer", async ({
+test("word wrap is switched in the viewer, keeps the place and holds in every viewer opened later", async ({
   page,
   context,
+  request,
 }) => {
   writeWideText();
   const app = new FdashApp(page);
@@ -108,14 +110,14 @@ test("word wrap is switched in the viewer, keeps the place and holds in every vi
   await text.expectPosition(45, 55);
   const line = await text.firstLine();
 
-  const other = await context.newPage();
-  const second = await view(new FdashApp(other), other, WIDE);
-  await second.expectPressed("Wrap", true);
-
   await app.viewers.pressInPage(WIDE, "Text viewer", "Alt+z");
   await text.expectPressed("Wrap", false);
   await expect(text.lowerBar).toBeVisible();
   await text.expectFirstLine(line);
+
+  await expect.poll(() => rememberedOn(request, "text-viewer")).toEqual(["computer"]);
+  const other = await context.newPage();
+  const second = await view(new FdashApp(other), other, WIDE);
   await second.expectPressed("Wrap", false);
   await expect(second.lowerBar).toBeVisible();
 
@@ -123,7 +125,7 @@ test("word wrap is switched in the viewer, keeps the place and holds in every vi
   await text.pressLowerBarEnd();
   await expect(text.lowerBar).not.toHaveAttribute("aria-valuenow", "0");
 
-  await second.button("Wrap").click();
+  await text.button("Wrap").click();
   await text.expectPressed("Wrap", true);
   await text.expectFirstLine(line);
   await expect(text.lowerBar).toBeHidden();
@@ -176,11 +178,11 @@ test("Follow keeps the end of a growing file in view, pauses for the reader and 
   writeText(HUGE, `${hugeLine(1)}\n${hugeLine(2)}\n`);
   await expect(async () => {
     await app.passTime(1000);
-    await expect(app.viewers.noteOf(HUGE)).toHaveText("The file was started anew.", { timeout: 100 });
+    await app.viewers.expectSaid(HUGE, "The file was started anew.", { timeout: 100 });
   }).toPass();
   await expect(app.viewers.textOf(HUGE)).toHaveText(`${hugeLine(1)}\n${hugeLine(2)}\n`);
   await text.button("Follow").click();
-  await expect(app.viewers.noteOf(HUGE)).toBeHidden();
+  await app.viewers.expectNotSaid(HUGE, "started anew");
 });
 
 test("a large file that was changed says so, and Retry shows it at the same place", async ({ page }) => {
@@ -189,11 +191,11 @@ test("a large file that was changed says so, and Retry shows it at the same plac
   await text.expectFirstLine(1);
   writeText(HUGE, `${"another text\n".repeat(300_000)}`);
   await app.viewers.pressInPage(HUGE, "Text viewer", "End");
-  await expect(app.viewers.noteOf(HUGE)).toHaveText("The file has changed.");
+  await app.viewers.expectSaid(HUGE, "The file has changed.");
   await expect(app.viewers.textOf(HUGE)).toContainText(hugeLine(1));
   await app.viewers.retryOf(HUGE).click();
   await expect(app.viewers.textOf(HUGE)).toContainText("another text");
-  await expect(app.viewers.noteOf(HUGE)).toBeHidden();
+  await app.viewers.expectNotSaid(HUGE, "has changed");
   // The button went away with the note; the keys are the text's again.
   await expect(text.text).toBeFocused();
   await page.keyboard.press("Control+f");
@@ -205,7 +207,7 @@ test("line numbers are right after a jump, for wrapped lines too", async ({ page
   const app = new FdashApp(page);
   const text = await view(app, page, WIDE);
   await app.viewers.pressInPage(WIDE, "Text viewer", "Alt+n");
-  await text.expectPressed("Line numbers", true);
+  await text.expectPressed("Numbers", true);
   await text.expectNumbered();
   await text.dragBar(0.6);
   await text.drop();
@@ -213,11 +215,13 @@ test("line numbers are right after a jump, for wrapped lines too", async ({ page
   await text.expectNumbered();
   for (let step = 0; step < 5; step += 1) await app.mouse.wheelOver(text.text, -2500);
   await text.expectNumbered();
+  await text.expectNumbersDrawn();
   await text.button("Wrap").click();
   await text.expectNumbered();
   await app.viewers.pressInPage(WIDE, "Text viewer", "End");
   await text.expectPosition(100);
   await text.expectNumbered();
+  await text.expectNumbersDrawn();
 });
 
 test("Go to line goes there, says how many lines there are, and Escape closes only it", async ({ page }) => {
@@ -240,7 +244,7 @@ test("Go to line goes there, says how many lines there are, and Escape closes on
   await text.expectPosition(100);
   await panel.field.fill("two");
   await panel.field.press("Enter");
-  await expect(panel.outcome).toHaveText("Type the number of a line.");
+  await expect(text.problemIn("Go to line")).toHaveText(/Type the number of a line\.$/);
   await panel.field.press("Escape");
   await expect(panel.row).toBeHidden();
   await expect(text.text).toBeFocused();
@@ -415,7 +419,7 @@ test("select all of a large file is all of it, without its line numbers", async 
   writeText("log.txt", lines);
   const text = await view(app, page, "log.txt");
   await app.viewers.pressInPage("log.txt", "Text viewer", "Alt+n");
-  await text.expectPressed("Line numbers", true);
+  await text.expectPressed("Numbers", true);
   await app.viewers.pressInPage("log.txt", "Text viewer", "Control+a");
   await expect.poll(() => text.copied()).toBe(lines);
   expect(await text.loadedCharacters()).toBeLessThan(lines.length / 2);
@@ -427,7 +431,5 @@ test("more than can be copied at once is not copied, and that is said", async ({
   await text.expectFirstLine(1);
   await app.viewers.pressInPage(HUGE, "Text viewer", "Control+a");
   expect(await text.copied()).toBe("");
-  await expect(app.viewers.noteOf(HUGE)).toHaveText(
-    "This is too much to copy at once: up to 2 MiB can be copied.",
-  );
+  await app.viewers.expectSaid(HUGE, "This is too much to copy at once: up to 2 MiB can be copied.");
 });

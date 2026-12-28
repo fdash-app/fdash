@@ -23,6 +23,8 @@ export interface ViewerOption {
   readonly pluginId: string;
   readonly page?: PageOption;
   readonly screen?: ScreenOption;
+  /** What of the file is read at once, for a screen that shows it. */
+  readonly reads?: "text";
 }
 
 /** A page of a viewer, or of a plugin's own (`pageById`), as the frame layer needs it. */
@@ -83,11 +85,12 @@ export interface ViewerQuery {
 
 /** `undefined` for one that names a screen its plugin does not have. */
 function viewerOption(plugin: PluginDto, viewer: PluginViewerDto): ViewerOption | undefined {
-  const { id, title, page } = viewer;
+  const { id, title, page, reads } = viewer;
   const known = { id, title, pluginId: plugin.id };
   if (page !== undefined) return { ...known, page: pageOption(plugin, { ...viewer, page }) };
   const screen = plugin.screens?.find((each) => each.id === viewer.screen);
-  return screen === undefined ? undefined : { ...known, screen: screenOption(plugin, screen) };
+  if (screen === undefined) return undefined;
+  return { ...known, screen: screenOption(plugin, screen), ...(reads === undefined ? {} : { reads }) };
 }
 
 function pageOption(plugin: PluginDto, viewer: PluginPageDto): PageOption {

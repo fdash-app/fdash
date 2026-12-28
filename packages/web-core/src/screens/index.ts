@@ -32,6 +32,7 @@ export {
   frontOf,
   isFolded,
   isPressable,
+  panelInFront,
   type ScreenFront,
 } from "./front.ts";
 export type { HandedOver, HandOver } from "./leaving.ts";

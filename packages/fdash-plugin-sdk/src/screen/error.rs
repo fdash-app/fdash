@@ -51,6 +51,14 @@ impl Error {
         }
     }
 
+    /// With a code, as fdash answers it: a test says so what `Options::on_call` refuses.
+    pub fn with_code(self, code: &str) -> Self {
+        Self {
+            code: Some(code.to_owned()),
+            ..self
+        }
+    }
+
     pub fn message(&self) -> &str {
         &self.message
     }

@@ -1,0 +1,143 @@
+import type { Page } from "@playwright/test";
+import { rememberedOn } from "./fixtures/remembered-screens.ts";
+import { expect, test } from "./fixtures/test.ts";
+import { HUGE_LINES, hugeLine, writeHugeText } from "./fixtures/work-root.ts";
+import { FdashApp } from "./pages/fdash-app.ts";
+import { holdKey } from "./pages/held-key.ts";
+import { LargeText } from "./pages/large-text.ts";
+import { ViewerPlace } from "./pages/viewer-place.ts";
+
+/** The text viewer is a screen of a plugin: what follows of that beside what `desktop-large-text.spec.ts` asks of any viewer of texts. */
+const HUGE = "huge.txt";
+const MESSAGES = "/plugins/text-viewer/screens/text-viewer.view/messages";
+
+test.beforeEach(() => writeHugeText());
+
+async function view(app: FdashApp, page: Page): Promise<LargeText> {
+  await app.open();
+  await app.left.goTo("/work/texts");
+  await app.left.expectFolder("texts");
+  await app.left.cursorTo(HUGE);
+  await app.left.list.press("F3");
+  const text = new LargeText(page, HUGE);
+  await text.expectFirstLine(1);
+  return text;
+}
+
+test("while the plugin answers nothing the text scrolls and the next match is found", async ({ page }) => {
+  const app = new FdashApp(page);
+  const text = await view(app, page);
+  await text.button("Find").click();
+  const find = text.panel("Find");
+  await find.field.fill("4999");
+  await find.field.press("Enter");
+  await expect(find.outcome).toHaveText("1 of 35");
+  const held = await app.traffic.holdRequests(MESSAGES);
+  await find.button("Next").click();
+  await held.expectHeld();
+  await text.expectLineSeen(14_999);
+  await find.field.press("Shift+Enter");
+  await text.expectLineSeen(4999);
+  // A key that a button leaves over is the text's.
+  await find.button("Next").press("End");
+  await text.expectLastRow(hugeLine(HUGE_LINES));
+  await text.expectPosition(100);
+  await held.release();
+  await expect(find.outcome).toHaveText(/ of 35$/);
+});
+
+test("after a press in the bar the arrows and Page Down scroll the text", async ({ page }) => {
+  const app = new FdashApp(page);
+  const text = await view(app, page);
+  const numbers = text.button("Numbers");
+  await numbers.click();
+  await numbers.press("ArrowDown");
+  await text.expectFirstLineIn(2, 5);
+  await numbers.press("PageDown");
+  await text.expectFirstLineIn(15, 100);
+  await numbers.press("Home");
+  await text.expectFirstLine(1);
+});
+
+test("a text that is there after a reload asks for no settings, which its viewer has none of", async ({
+  page,
+}) => {
+  const app = new FdashApp(page);
+  const text = await view(app, page);
+  const settings: string[] = [];
+  page.on(
+    "request",
+    (request) => /text-viewer\/settings$/.test(request.url()) && settings.push(request.url()),
+  );
+  await new ViewerPlace(page).whenKept(/huge/);
+  await app.history.reload();
+  await text.expectFirstLine(1);
+  expect(settings).toEqual([]);
+});
+
+test("Escape closes the open row first and then the viewer, wherever the focus is", async ({ page }) => {
+  const app = new FdashApp(page);
+  const text = await view(app, page);
+  const find = text.panel("Find");
+  await text.button("Find").click();
+  await expect(find.field).toBeFocused();
+  await text.text.focus();
+  await app.press("Escape");
+  await expect(find.row).toBeHidden();
+  await text.button("Go to line").click();
+  const line = text.panel("Go to line");
+  await expect(line.field).toBeFocused();
+  await text.button("Numbers").focus();
+  await app.press("Escape");
+  await expect(line.row).toBeHidden();
+  await expect(text.text).toBeVisible();
+  await text.text.focus();
+  await app.press("Escape");
+  await expect(text.text).toBeHidden();
+});
+
+test("a text that takes long says that it is loading", async ({ page }) => {
+  const app = new FdashApp(page);
+  await app.open();
+  await app.left.goTo("/work/texts");
+  await app.left.cursorTo(HUGE);
+  const reads = await app.traffic.holdContentReads();
+  await app.left.list.press("F3");
+  const text = new LargeText(page, HUGE);
+  await expect(text.loading).toHaveText("Loading…");
+  await expect(text.text).toHaveAttribute("aria-busy", "true");
+  await reads.release();
+  await text.expectFirstLine(1);
+  await expect(text.loading).toBeHidden();
+  await expect(text.text).toHaveAttribute("aria-busy", "false");
+});
+
+test("a held Enter goes from match to match", async ({ page }) => {
+  const app = new FdashApp(page);
+  const text = await view(app, page);
+  await text.button("Find").click();
+  const find = text.panel("Find");
+  await find.field.fill("4999");
+  await find.field.press("Enter");
+  await expect(find.outcome).toHaveText("1 of 35");
+  await holdKey(page, "Enter", () => expect(find.outcome).toHaveText(/^([4-9]|\d\d) of 35$/));
+});
+
+test("the open row and its text are there after a reload, and the look for the next file too", async ({
+  page,
+  request,
+}) => {
+  const app = new FdashApp(page);
+  const text = await view(app, page);
+  await text.button("Numbers").click();
+  await expect.poll(() => rememberedOn(request, "text-viewer")).toEqual(["computer"]);
+  await text.button("Find").click();
+  const find = text.panel("Find");
+  await find.field.fill("needle");
+  await expect(find.outcome).toHaveText("Press Enter to search");
+  await new ViewerPlace(page).whenKept(/needle/);
+  await app.history.reload();
+  await expect(find.field).toHaveValue("needle");
+  await expect(find.outcome).toHaveText("Press Enter to search");
+  await text.expectPressed("Numbers", true);
+});

@@ -107,7 +107,7 @@ function show({ byName, focusToken = 0 }: { readonly byName?: true; readonly foc
     formats: { size: String, count: String },
     hasTab: () => true,
     onTabs: () => () => undefined,
-    keepPlace: () => undefined,
+    fileByte: () => 0,
     textPlace: () => ({ path: null, byte: 0, keep: () => undefined }),
   };
   const onKeyDown = vi.fn();

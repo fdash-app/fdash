@@ -77,9 +77,4 @@ impl OpenView<'_> {
     pub fn stop_search(&mut self) {
         self.view.search.stop(&mut self.reader.scans);
     }
-
-    /// Nothing is looked for any more.
-    pub fn end_search(&mut self) {
-        self.view.search.clear(&mut self.reader.scans);
-    }
 }

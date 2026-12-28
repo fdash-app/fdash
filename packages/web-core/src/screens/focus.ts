@@ -86,7 +86,7 @@ export class AskedFocus {
 const opened = (folded: ScreenView["folded"], sections: readonly string[]): ScreenView["folded"] =>
   new Map([...folded, ...sections.map((id) => [id, false] as const)]);
 
-const keyOf = (element: ScreenElement) => ("keyed" in element ? element.key : undefined);
+const keyOf = (element: ScreenElement) => ("key" in element ? element.key : undefined);
 
 /** The first field that can be used and is the one. */
 function fieldIn(screen: ScreenDescription, ids: readonly string[], key: string): string | undefined {

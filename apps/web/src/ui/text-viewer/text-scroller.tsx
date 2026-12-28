@@ -5,6 +5,7 @@ import type { OpenText } from "../../features/text-viewer/open-texts.ts";
 import type { TextSessionOwner } from "../../features/text-viewer/text-session.ts";
 import type { Say } from "./said.ts";
 import { TextBar } from "./text-bar.tsx";
+import { isAwaited } from "./text-waiting.tsx";
 import { useTextEvents } from "./use-text-events.ts";
 
 export interface TextScrollerProps {
@@ -19,10 +20,11 @@ export interface TextScrollerProps {
 /** The lines of an open text, which scroll, with the bars of one that is not loaded whole. */
 export function TextScroller({ name, text, owner, say, ref }: TextScrollerProps) {
   const { session, drawing } = text;
+  const view = useSyncExternalStore(session.subscribe, session.view);
   const {
     frame: { bar },
     wordWrap,
-  } = useSyncExternalStore(session.subscribe, session.view);
+  } = view;
   const across = useSyncExternalStore(drawing.subscribe, drawing.across);
   const [scroller, setScroller] = useState<HTMLDivElement | null>(null);
   const id = useId();
@@ -42,6 +44,7 @@ export function TextScroller({ name, text, owner, say, ref }: TextScrollerProps)
         id={id}
         role="document"
         aria-label={name}
+        aria-busy={isAwaited(view)}
         // biome-ignore lint/a11y/noNoninteractiveTabindex: a scrolling region takes the focus so the keyboard scrolls it.
         tabIndex={0}
         className={cn(

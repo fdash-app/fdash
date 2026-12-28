@@ -1,20 +1,18 @@
-//! Today's viewer of a text: the panels "Find" and "Go to line", keys and buttons, following a file, and all that is
-//! said. It holds a text with one view. The other layers need nothing of it.
+//! A text as a drawing shows it: one view of it, with its keys, following a file, what a plugin asks of it, and what is said
+//! beside it. The other layers need nothing of it.
 
 mod acts;
 mod answers;
 mod element;
 mod find_bar;
 mod follow;
-mod line_bar;
 mod long;
 mod options;
 mod said;
 mod show;
 
-pub use acts::{KeyDone, Panel, Scroll, TextAct, TextTool};
-pub use line_bar::typed_line;
-pub use options::{TextOption, TextOptions};
+pub use acts::{KeyDone, Scroll, TextAct};
+pub use options::TextOptions;
 pub use said::{Said, SaidKey, SaidValue};
 
 use crate::reader::{RangeAsk, ReaderAsk, ScanAsk, TextEncoding, TextMatch};
@@ -23,7 +21,6 @@ use crate::view::{Copied, LoadedBlock, OpenView, Show, Spot, TextView};
 use element::Element;
 use find_bar::FindBar;
 use follow::Follow;
-use line_bar::LineBar;
 
 /// What the app shall do for a text.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -34,7 +31,6 @@ pub enum TextAsk {
     Scan(u64, ScanAsk),
     CancelScan(u64),
     Copy(String),
-    Toggle(TextOption),
 }
 
 impl From<ReaderAsk> for TextAsk {
@@ -54,14 +50,11 @@ pub struct TextViewer {
     key: ViewKey,
     follow: Follow,
     find_bar: FindBar,
-    line_bar: LineBar,
-    panel: Option<Panel>,
     options: TextOptions,
     /// Something is said until something else is.
     news: Option<SaidKey>,
-    /// What a plugin asked for and is told of the text, when it is one of a described screen.
+    /// What a plugin asked for and is told of the text, as an element of a described screen.
     element: Element,
-    asks: Vec<TextAsk>,
     now: u64,
 }
 
@@ -84,12 +77,9 @@ impl TextViewer {
             key,
             follow: Follow::default(),
             find_bar: FindBar::default(),
-            line_bar: LineBar::default(),
-            panel: None,
             options,
             news: None,
             element: Element::default(),
-            asks: Vec::new(),
             now,
         }
     }
@@ -137,8 +127,8 @@ impl TextViewer {
         self.go_on_following();
         self.find_bar.look(self.view().is_searching(), now);
         self.look_for_news();
-        let mut asks = std::mem::take(&mut self.asks);
-        asks.extend(self.at().take_copied().map(TextAsk::Copy));
+        let copied = self.at().take_copied().map(TextAsk::Copy);
+        let mut asks: Vec<_> = copied.into_iter().collect();
         asks.extend(self.text.asks(now).into_iter().map(TextAsk::from));
         asks
     }
@@ -235,7 +225,7 @@ impl TextViewer {
         self.view().marked()
     }
 
-    /// The selected text for a drawing that copies at once; a failure is said beside the status.
+    /// The selected text for a drawing that copies at once; a failure is said.
     pub fn copied(&mut self) -> Option<String> {
         match self.at().copied() {
             Copied::Nothing => {}
@@ -254,7 +244,7 @@ impl TextViewer {
         }
     }
 
-    /// Something is said beside the status until something is selected.
+    /// Something is said until something is selected.
     fn tell(&mut self, news: SaidKey) {
         self.news = Some(news);
     }

@@ -13,7 +13,6 @@ import {
   viewerData,
 } from "@fdash-app/web-core";
 import type { FrameHostOptions } from "../frames/use-frame-host.ts";
-import { isTextViewer } from "../text-viewer/is-text-viewer.ts";
 import type { WorkspaceStore } from "../workspace/workspace-store.ts";
 import type { FrameCallDeps } from "./frame-calls.ts";
 import type { ViewersView } from "./viewers-context.ts";
@@ -49,8 +48,7 @@ function viewerPage(
 ): TabPage | undefined {
   const data = viewerData(tab);
   const page = data === undefined ? undefined : viewerOf(data.viewerId)?.page;
-  // fdash draws it itself: no page is loaded for it.
-  if (data === undefined || page === undefined || isTextViewer(page.id)) return undefined;
+  if (data === undefined || page === undefined) return undefined;
   const { viewerId } = data;
   const context = () => ({ workspace: store.getState(), dispatch: store.dispatch });
   return {

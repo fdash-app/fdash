@@ -14,7 +14,6 @@ pub enum LineState {
         line: u64,
         /// How many lines the text has, once all of them were counted.
         lines: Option<u64>,
-        is_wanted: bool,
     },
     Stopped,
     Failed(String),
@@ -23,8 +22,8 @@ pub enum LineState {
 #[derive(Debug, Default)]
 pub(crate) struct LineSearch {
     state: LineState,
-    /// The question and the line that was wanted.
-    asked: Option<(u64, u64)>,
+    /// The question.
+    asked: Option<u64>,
     /// The byte that was at the top while the lines are counted; nothing until the drawing said it.
     stands: Option<u64>,
 }
@@ -35,19 +34,19 @@ impl LineSearch {
     }
 
     pub(crate) fn owns(&self, scan: u64) -> bool {
-        self.asked.is_some_and(|(asked, _)| asked == scan)
+        self.asked == Some(scan)
     }
 
     /// Looks for a line; the first is 1. `stands`: the byte that is at the top, when the text stands there.
     pub(crate) fn find(&mut self, line: u64, stands: Option<u64>, scans: &mut Scans) {
         self.end(scans);
-        self.asked = Some((scans.ask(ScanQuestion::StartOfLine(line)), line));
+        self.asked = Some(scans.ask(ScanQuestion::StartOfLine(line)));
         self.stands = stands;
         self.progressed(ScanProgress::Waiting);
     }
 
     pub(crate) fn end(&mut self, scans: &mut Scans) {
-        if let Some((scan, _)) = self.asked.take() {
+        if let Some(scan) = self.asked.take() {
             scans.cancel(scan);
         }
         self.state = LineState::Unknown;
@@ -87,11 +86,10 @@ impl LineSearch {
     }
 
     pub(crate) fn answered(&mut self, found: FoundLine) {
-        let wanted = self.asked.take().map(|(_, line)| line);
+        self.asked = None;
         self.state = LineState::Found {
             line: found.line,
             lines: found.lines,
-            is_wanted: wanted == Some(found.line),
         };
     }
 

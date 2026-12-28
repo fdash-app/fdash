@@ -1,5 +1,14 @@
 import type { ScreenFile } from "@fdash-app/contracts";
-import { cn, focusFirst, focusIsFree, type IconName, useWidthInRem, ViewerFrame } from "@fdash-app/ui-kit";
+import {
+  cn,
+  focusFirst,
+  focusFrameHeader,
+  focusIsFree,
+  type IconName,
+  isLastControl,
+  useWidthInRem,
+  ViewerFrame,
+} from "@fdash-app/ui-kit";
 import {
   isSureTab,
   type ScreenClient,
@@ -18,6 +27,7 @@ import {
 import { useTranslation } from "react-i18next";
 import { useDropState } from "../features/drag/drop-zones.ts";
 import { useScreenClient, useScreenKeymap } from "../features/screens/screens-context.ts";
+import { useViewersView } from "../features/viewers/viewers-context.ts";
 import { awayWords, EndedScreen, useAway } from "../ui/screens/screen-away.tsx";
 import { ROW_OF_CONTROLS } from "../ui/screens/screen-blocks.tsx";
 import { ScreenBoundary } from "../ui/screens/screen-boundary.tsx";
@@ -60,6 +70,7 @@ export function ScreenTab(props: ScreenTabProps) {
   const { phase, view } = isSure ? snapshot : NOT_STARTED;
   const away = useAway(phase, isReached);
   const { chordsOf } = useScreenKeymap();
+  const hasOther = useViewersView().commandOn(tab.id, "panel.focusOther") !== undefined;
   usePlaceOfUser(tab.id, place);
   const keptFocus = useKeptFocus(place);
   const isDropTarget = useDroppedFiles({
@@ -93,7 +104,14 @@ export function ScreenTab(props: ScreenTabProps) {
         onKeyDown={(event) => {
           if (event.target === event.currentTarget) keys.current?.(event);
           if (event.key !== "Tab") return;
-          if (!tabKeys(tab, chordsOf).has("Tab") || isAmongFields(event.target)) event.stopPropagation();
+          const isInViewer = tabKeys(tab, chordsOf).has("Tab");
+          if (!isInViewer || isAmongFields(event.target)) event.stopPropagation();
+          if (!isInViewer || event.shiftKey || hasOther || !(event.target instanceof Element)) return;
+          // Without another panel Tab goes from the end of a viewer back to its header, as from a page.
+          if (header.current === null || !isLastControl(event.currentTarget, event.target)) return;
+          event.preventDefault();
+          event.stopPropagation();
+          focusFrameHeader(header.current);
         }}
       >
         {phase.kind === "ended" && view === undefined ? (

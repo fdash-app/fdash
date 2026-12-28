@@ -79,9 +79,8 @@ The code of a screen reads files with `files.stat`, `files.readFile` and `files.
 
 ### The screen of a viewer
 
-A viewer of the manifest names a `page` or a `screen` (plugin API 0.6.3, HTTP API 7.0). A tab of the kind `viewer` shows either, and nothing asks which viewer it is, with one
-exception until step 10 of the plan: `isTextViewer`, for the text viewer that fdash draws itself (`tab-kinds/viewer/viewer-view.tsx`, `features/viewers/tab-page.ts`,
-`tab-kinds/viewer/use-viewers-ahead.ts` in `apps/web`).
+A viewer of the manifest names a `page` or a `screen` (plugin API 0.6.3, HTTP API 7.0). A tab of the kind `viewer` shows either, and nothing asks which viewer it is
+(`tooling/architecture/src/builtin-names.test.ts` finds the id of a built-in plugin in a source of the apps, the packages or the core).
 
 - **One place says which screen a tab has:** web-core `tab-kinds/tab-screen.ts` (`tabScreen`, `screenOpening`), for viewers and for pages in tabs. `OpenScreens`,
   windows, luggage and the drawing (`apps/web/src/tab-kinds/screen-view.tsx`) ask only it.

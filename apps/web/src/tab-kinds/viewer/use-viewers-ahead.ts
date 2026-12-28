@@ -5,7 +5,6 @@ import { useEffect, useState } from "react";
 import { useCoreClient } from "../../features/core-client-context.tsx";
 import { pluginSettingsQuery } from "../../features/plugins/plugin-settings-query.ts";
 import { usePluginList } from "../../features/plugins/use-plugin-list.ts";
-import { isTextViewer } from "../../features/text-viewer/is-text-viewer.ts";
 import { loadPart } from "../../ui/text-viewer/load-text-part.ts";
 import type { AheadProps } from "../tab-content.ts";
 
@@ -39,11 +38,11 @@ export function useViewersAhead(platform: AheadProps["platform"]): void {
   const viewers = plugins.flatMap((plugin) =>
     (plugin.viewers ?? []).flatMap(({ id }) => viewerById([plugin], id, DEFAULT_INPUT) ?? []),
   );
-  const withSettings = viewers.filter(({ id, page }) => page?.settings === true || isTextViewer(id));
+  const withSettings = viewers.filter(({ page }) => page?.settings === true);
   const pluginIds = isIdle ? [...new Set(withSettings.map(({ pluginId }) => pluginId))] : [];
   useQueries({ queries: pluginIds.map((id) => pluginSettingsQuery(client, id)) });
 
-  const hasTexts = isIdle && viewers.some(({ id }) => isTextViewer(id));
+  const hasTexts = isIdle && viewers.some(({ reads }) => reads === "text");
   useEffect(() => {
     // What fails here fails again when a text is opened, where it is said.
     if (hasTexts)

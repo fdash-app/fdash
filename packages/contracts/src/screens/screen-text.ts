@@ -103,6 +103,8 @@ export const ScreenTextSearchSchema = z.discriminatedUnion("state", [
     number: z.int().positive().optional(),
     count: z.int().nonnegative().optional(),
     percent: Percent,
+    /** The counting was stopped, so there will be no `count`. */
+    isUncounted: z.literal(true).optional(),
   }),
   z.object({ state: z.literal("notFound") }),
   /** It was stopped before a match was found. */

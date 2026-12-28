@@ -21,6 +21,12 @@ const isOf = (one: Pick<TextPlace, "element" | "path">) => {
 export const byteIn = (places: readonly TextPlace[], of: Pick<TextPlace, "element" | "path">): number =>
   places.find(isOf(of))?.byte ?? 0;
 
+/** The same for a file, whichever element showed it last. */
+export function lastByteIn(places: readonly TextPlace[], path: VfsPathDto): number {
+  const file = JSON.stringify(path);
+  return places.findLast((place) => JSON.stringify(place.path) === file)?.byte ?? 0;
+}
+
 /** Those left longest ago are forgotten. */
 export function withTextPlace(places: readonly TextPlace[], place: TextPlace): readonly TextPlace[] {
   const isSame = isOf(place);

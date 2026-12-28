@@ -21,7 +21,6 @@ pub(crate) enum Question {
 #[derive(Debug)]
 pub(crate) struct Page {
     pub text: TextViewer,
-    has_panels: bool,
     path: String,
     /// With the answer while it comes.
     asked: HashMap<u64, (Question, Option<Reading>)>,
@@ -46,7 +45,6 @@ impl Page {
                 Some(_) => TextViewer::new(open.byte, options_of(&open.options), now),
                 None => TextViewer::own(open.byte, options_of(&open.options), now),
             },
-            has_panels: open.has_panels,
             path: open.path.as_ref().map_or_else(String::new, text_of),
             asked: HashMap::new(),
             last_id: 0,
@@ -78,24 +76,15 @@ impl Page {
             }
             TextToldDto::Touched(told) => self.text.act(TextAct::Touched(told.is_touched)),
             TextToldDto::Bar(told) => self.text.act(TextAct::BarHeld(told.position)),
-            TextToldDto::Tool(told) => self.text.act(TextAct::Tool(told.tool)),
-            TextToldDto::Edited(told) => self.text.edited(text_of(&told.text)),
+            TextToldDto::Retry => self.text.retry(),
             TextToldDto::Key(told) => {
-                let chord = text_of(&told.chord);
-                let done = if self.has_panels {
-                    self.text.key(&chord, told.in_field)
-                } else {
-                    self.text.move_key(&chord)
-                };
-                return match done {
+                return match self.text.key(&text_of(&told.chord)) {
                     KeyDone::NotMine => TextKeyDoneDto::NotMine,
                     KeyDone::Done => TextKeyDoneDto::Done,
                     KeyDone::Scroll(_) => TextKeyDoneDto::Scroll,
-                    KeyDone::Field => TextKeyDoneDto::Field,
                 };
             }
             TextToldDto::Left => self.text.rest(),
-            TextToldDto::NotSaved => self.text.option_not_saved(),
             TextToldDto::Token(told) => {
                 self.text.token(Ok((text_of(&told.token), told.seconds)));
             }
