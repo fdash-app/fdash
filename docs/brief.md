@@ -52,6 +52,7 @@ Each change is also marked in place with its source in parentheses: an ADR, a `d
 42. 2026-12-28: a plugin names shortcuts for its screens in the manifest, and the user can change their keys (decisions-log 2026-12-27): 11.4.
 43. 2026-12-28: plugin code reads every file with one host function, `files.readFile` (decisions-log 2026-12-27): 8.5, 8.8.
 44. 2026-12-28: pages of plugins name shortcuts, too, and a shortcut with a digit is on the key that types it (decisions-log 2026-12-28): 11.4.
+45. 2026-12-28: described screens read files and hear of their changes (ADR-0060, plan step 5): 8.7.
 
 Still pending: any row added to STATUS "To confirm afterwards" after C-118. See `docs/progress/STATUS.md` and `docs/progress/open-questions.md`.
 
@@ -654,7 +655,7 @@ export default definePlugin({
 
 ### 8.7 Custom plugin UI
 
-**Described screens** (ADR-0050). A plugin can describe a screen as data (tables, fields, buttons, details beside a list, steps), and fdash draws it as its own part, on a computer and on a phone. Its server code answers what the user does; the plugin ships no HTML or JavaScript for it. This is the first choice for lists, forms and guides. A web page, below, is for what the elements cannot say.
+**Described screens** (ADR-0050). A plugin can describe a screen as data (tables, fields, buttons, details beside a list, steps), and fdash draws it as its own part, on a computer and on a phone. Its server code answers what the user does; the plugin ships no HTML or JavaScript for it. It may read files within its `fs` permission, asked at each use, and hears when one changes; fdash looks only while the user sees the screen. This is the first choice for lists, forms and guides. A web page, below, is for what the elements cannot say.
 
 **Web pages in sandboxed iframes.** A plugin that needs its own UI in a slot (`viewer` for F3, matched by MIME type or extension; `tab`, a page of its own in a tab, opened by a command with the marked files) ships a plain HTML page with its JavaScript in `ui/`. fdash shows it in an `<iframe sandbox="allow-scripts">` loaded from the same origin through the URL from `CoreClient.pluginAssetUrl` (14.1); the sandbox gives it an opaque origin, so it cannot read cookies, call the API or touch the app's DOM.
 

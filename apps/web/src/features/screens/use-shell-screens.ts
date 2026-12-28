@@ -16,7 +16,7 @@ export interface ShellScreensDeps {
   readonly shown: readonly TabState[];
   /** Whether the user is in the page of a tab. */
   readonly isAttended: (tabId: string) => boolean;
-  readonly platform: Pick<Platform, "newId" | "onLeaving">;
+  readonly platform: Pick<Platform, "newId" | "onLeaving" | "onWindowSignal">;
   readonly desk: Pick<FrameDesk, "leaveField">;
 }
 

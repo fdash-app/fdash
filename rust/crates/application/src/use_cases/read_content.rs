@@ -8,6 +8,7 @@ use fdash_domain::{
 };
 
 use super::UseCaseDeps;
+use crate::file_looks::FileLooks;
 use crate::ports::{AccessAction, ByteSource, ReadOptions, VfsProvider};
 
 /// Inclusive start, exclusive end; both inside the file.
@@ -110,8 +111,25 @@ impl UseCaseDeps {
         identity: &UserIdentity,
         path: &VfsPath,
     ) -> Result<ReadableFile, DomainError> {
+        let (provider, entry) = self.followed_file(identity, path, None).await?;
+        let size = entry.size.ok_or_else(|| not_a_file(path))?;
+        Ok(ReadableFile {
+            provider,
+            entry,
+            size,
+        })
+    }
+
+    /// As [`Self::readable_file`], also one of which the size is not known. `looks`: an answer to `stat` of at most that
+    /// age will do.
+    pub(super) async fn followed_file(
+        &self,
+        identity: &UserIdentity,
+        path: &VfsPath,
+        looks: Option<(&FileLooks, i64)>,
+    ) -> Result<(Arc<dyn VfsProvider>, Entry), DomainError> {
         let provider = self.readable_provider(identity, path).await?;
-        let mut entry = provider.stat(path).await?;
+        let mut entry = stat(&*provider, path, looks).await?;
         if entry.kind == EntryKind::Symlink {
             let target = entry.symlink.and_then(|link| link.target).ok_or_else(|| {
                 let message = "The link points outside its root";
@@ -120,16 +138,23 @@ impl UseCaseDeps {
             // The target is read too, so the user must be allowed to read it (M1-11).
             self.check_path(identity, AccessAction::Read, &target)
                 .await?;
-            entry = provider.stat(&target).await?;
+            entry = stat(&*provider, &target, looks).await?;
         }
-        match (entry.kind, entry.size) {
-            (EntryKind::File, Some(size)) => Ok(ReadableFile {
-                provider,
-                entry,
-                size,
-            }),
+        match entry.kind {
+            EntryKind::File => Ok((provider, entry)),
             _ => Err(not_a_file(path)),
         }
+    }
+}
+
+async fn stat(
+    provider: &dyn VfsProvider,
+    path: &VfsPath,
+    looks: Option<(&FileLooks, i64)>,
+) -> Result<Entry, DomainError> {
+    match looks {
+        Some((looks, max_age_ms)) => looks.stat(provider, path, max_age_ms).await,
+        None => provider.stat(path).await,
     }
 }
 

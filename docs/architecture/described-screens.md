@@ -51,6 +51,28 @@ session. A change, in whatever window, reaches the screen as the message `settin
 `saveSettings` in its code saves for the same kind of device (host function `settings.set`); the screen hears of its own change by the same way.
 `openSettings` shows the plugin's own page of the settings.
 
+### Files of a screen
+
+The code of a screen reads files with `files.stat` and `files.readFile` and hears of changes with `files.changes`, all in the running call of `screens.run`
+(plugin API 0.6.3). There are no handles in the core: "opened" is an object of the SDK (`screen/open-files.ts`), and what the core keeps ends with the session.
+
+- **Asked at each use.** `FilesForScreen` (`use_cases/plugin_screen_files.rs`) asks the capability, the permission and `AccessPolicy` for the plugin and for the user who opened
+  the screen, at each read and each look. A list of a folder is refused: a screen may read files, tasks go through folders.
+- **`files.changes` is one question for all files of a screen.** It waits until a file is another than what it told last, and answers those. A new question ends the
+  one before. Size, time, identity (another file may have the size and time of the old one) and the reason why a file cannot be read are compared, so nothing is told twice and a file that came back is news.
+- **How often** (`adapters/src/plugins/plugin_process/screen_files.rs`): `rest_after_look` in `fdash-contracts` is the one rule, for the
+  [text viewer](text-viewer.md) that follows a file as well: a second, and as long as the look took when that was longer, at most 10 seconds.
+  Screens with the same file share a look younger than a second (`FileLooks`); access is still asked for each.
+- **Only while it is seen.** The page says with `seen` in its messages whether the user sees the screen: its tab is in front and its window is visible. Unseen, or while the
+  page goes away, nothing is looked at; back in sight, at once. A page that never says it (one loaded before an update of fdash) might be looked at or not, so its files
+  are looked at every 30 seconds: news come late, and a forgotten tab costs little.
+- **A disk that sleeps.** fdash cannot ask a disk whether it sleeps, and there is no way to look at a file that surely leaves it asleep. The system often answers
+  from its memory, but nothing promises it. So a listener on a file of such a disk may wake it once or keep it from sleeping, as long as the user sees the
+  screen, and no longer. A look that has to wake the disk holds only its own screen and those that wait for the same file; other
+  screens and the plugin go on. The tests have a slow file in the adapter for it, not a real disk.
+- **Limits.** 32 watched files (`SCREEN_LIMITS.watchedFiles`), 8 reads at once for a screen; a further one waits 10 seconds and then fails.
+- **Elements need nothing of their own.** One that shows a file names its path with size and time, and the page reads it at the signed addresses it has already.
+
 ## Elements and updates
 
 A screen is a **flat list of elements**. One that holds others names them by id, and `root` holds all. An update carries the elements

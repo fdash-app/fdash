@@ -1,6 +1,6 @@
 import type { PluginModule, pluginRuntime } from "@fdash-app/contracts";
 import type { CallContext, TaskFiles } from "./call-context.ts";
-import { openFile } from "./open-file.ts";
+import { bytesOf, openFile } from "./open-file.ts";
 import { pluginError } from "./plugin-error.ts";
 import { pumpOut, readIn } from "./streams.ts";
 
@@ -97,12 +97,10 @@ export function filesOf(host: Host, call: number): TaskFiles {
     },
     open(path, { name, kind, size }) {
       if (kind === "directory") throw pluginError("invalidInput", "Only a file can be opened");
-      return openFile(
-        host,
-        call,
-        { tag: "path", val: path },
-        { name, ...(size === undefined ? {} : { size }) },
-      );
+      return openFile(bytesOf(host, call, { tag: "path", val: path }), {
+        name,
+        ...(size === undefined ? {} : { size }),
+      });
     },
     async *read(path, range = {}) {
       const file = { tag: "path", val: path } as const;

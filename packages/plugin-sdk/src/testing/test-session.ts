@@ -1,6 +1,9 @@
 import type { JsonValue, ScreenMessage, ScreenOpening, ScreenUpdate } from "@fdash-app/contracts";
+import type { ScreenFilesHost } from "../screen/open-files.ts";
 import type { ScreenDefinition } from "../screen/screen.ts";
 import { ScreenSession } from "../screen/screen-session.ts";
+import { FakeFiles } from "./fake-files.ts";
+import { FakeScreenFiles } from "./fake-screen-files.ts";
 import { TestSettings } from "./test-settings.ts";
 
 /** A message as a test writes it; the numbers come by themselves, `seen` only where the user saw an older update. */
@@ -26,11 +29,13 @@ export class TestSession {
     opening: Partial<ScreenOpening>,
     around: {
       readonly settings?: TestSettings;
+      readonly files?: ScreenFilesHost;
       /** The data of a harness, whose tasks have it as `user/owner/<key>`. */
       readonly stored?: ReadonlyMap<string, JsonValue>;
     } = {},
   ) {
     const { settings = new TestSettings(false, undefined) } = around;
+    const { files = new FakeScreenFiles(new FakeFiles("test", {}, 0, true), true) } = around;
     // A harness lets authors only read its data.
     const { stored: shared } = around;
     this.kv =
@@ -49,6 +54,7 @@ export class TestSession {
           list: async (prefix = "") =>
             [...this.kv].flatMap(([key]) => (key.startsWith(prefix) ? [key] : [])).sort(),
         },
+        files,
         settings: async () => settings.get(),
         saveSettings: async (values) => settings.save(values),
         log: { write: (level, message) => void this.log.push(`${level} ${message}`) },

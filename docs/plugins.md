@@ -326,39 +326,39 @@ for a version of the plugin API that fdash does not have (see [Versioning](#vers
 same for the plugin host, a task and an operation. New features arrive as new names; names are
 never reused.
 
-| Capability                | Needed for                                             |
-| ------------------------- | ------------------------------------------------------ |
-| `commands`                | command handlers                                       |
-| `tasks`                   | tasks                                                  |
-| `files.read`              | `t.files` in tasks and operations                      |
-| `job.progress`            | `t.progress`                                           |
-| `job.ask`                 | `t.ask`                                                |
-| `settings.read`           | `ctx.settings()`                                       |
-| `kv.global`, `kv.user`    | `ctx.kv` with the `global` or `user` scope             |
-| `log`                     | `ctx.log`                                              |
-| `http.fetch`              | `t.http` in tasks                                      |
-| `vfs.provider`            | VFS providers                                          |
-| `operation.streams`       | plugin operations                                      |
-| `operation.download`      | the download role of an operation                      |
-| `jobs.drafts`             | `actions.createDraft`                                  |
-| `frame.v2`                | pages, frame protocol 2                                |
-| `frame.v1`                | withdrawn: frame protocol 1, use `frame.v2`            |
-| `frame.viewer.showing`    | `page.showing(path)` in a viewer                       |
-| `frame.viewer.neighbours` | `page.neighbours(path)` in a viewer (plugin API 0.6.2) |
-| `frame.renditions`        | `page.rendition(path, edge)` in a viewer               |
-| `forms`                   | `actions.openForm` (plugin API 0.5)                    |
-| `columns`                 | column values (plugin API 0.5)                         |
-| `renditions`              | rendition handlers (thumbnails, previews)              |
-| `frame.settings`          | `page.settings()` in a page                            |
-| `frame.settings.set`      | `page.saveSettings(values)` in a page                  |
-| `frame.text`              | `page.text(path)` in a viewer                          |
-| `frame.state`             | `page.saveState(state)` in a page                      |
-| `frame.tab`               | `contributes.pages`: pages in tabs                     |
-| `screens`                 | `contributes.screens`: described screens               |
-| `frame.drop`              | `page.onFilesDropped` in a page in a tab               |
-| `frame.tasks`             | `page.startTask()`, `page.onJob()`                     |
-| `frame.kv`                | `page.kv` in a page                                    |
-| `plan.edit`               | the operation `editFile` (plugin API 0.6.1)            |
+| Capability                | Needed for                                               |
+| ------------------------- | -------------------------------------------------------- |
+| `commands`                | command handlers                                         |
+| `tasks`                   | tasks                                                    |
+| `files.read`              | `t.files` in tasks and operations, `openFile` in screens |
+| `job.progress`            | `t.progress`                                             |
+| `job.ask`                 | `t.ask`                                                  |
+| `settings.read`           | `ctx.settings()`                                         |
+| `kv.global`, `kv.user`    | `ctx.kv` with the `global` or `user` scope               |
+| `log`                     | `ctx.log`                                                |
+| `http.fetch`              | `t.http` in tasks                                        |
+| `vfs.provider`            | VFS providers                                            |
+| `operation.streams`       | plugin operations                                        |
+| `operation.download`      | the download role of an operation                        |
+| `jobs.drafts`             | `actions.createDraft`                                    |
+| `frame.v2`                | pages, frame protocol 2                                  |
+| `frame.v1`                | withdrawn: frame protocol 1, use `frame.v2`              |
+| `frame.viewer.showing`    | `page.showing(path)` in a viewer                         |
+| `frame.viewer.neighbours` | `page.neighbours(path)` in a viewer (plugin API 0.6.2)   |
+| `frame.renditions`        | `page.rendition(path, edge)` in a viewer                 |
+| `forms`                   | `actions.openForm` (plugin API 0.5)                      |
+| `columns`                 | column values (plugin API 0.5)                           |
+| `renditions`              | rendition handlers (thumbnails, previews)                |
+| `frame.settings`          | `page.settings()` in a page                              |
+| `frame.settings.set`      | `page.saveSettings(values)` in a page                    |
+| `frame.text`              | `page.text(path)` in a viewer                            |
+| `frame.state`             | `page.saveState(state)` in a page                        |
+| `frame.tab`               | `contributes.pages`: pages in tabs                       |
+| `screens`                 | `contributes.screens`: described screens                 |
+| `frame.drop`              | `page.onFilesDropped` in a page in a tab                 |
+| `frame.tasks`             | `page.startTask()`, `page.onJob()`                       |
+| `frame.kv`                | `page.kv` in a page                                      |
+| `plan.edit`               | the operation `editFile` (plugin API 0.6.1)              |
 
 ### Renditions
 
@@ -555,6 +555,7 @@ gets a path of the operating system.
 | a task, an operation     | `t.files.open(path, entry)`, `op.files.open(path, entry)` | `OpenFile::at(call, path, &entry)` |
 | an archive of a provider | `source` of `open`, until the mount closes                | `OpenFile::of_mount`               |
 | a rendition              | `source`, while the handler runs                          | `OpenFile::of_rendition`           |
+| a described screen       | `await openFile(path)`, until you or the screen close it  | later, with screens in Rust        |
 
 It has `name`, `size` and two ways to its bytes:
 
@@ -1340,11 +1341,44 @@ A screen changes no files. It starts a [task](#tasks), which may propose a plan,
   that after it.
 - `cancelTask(jobId)` cancels a task of your plugin. The job of a plan belongs to the user and is refused with `NOT_FOUND`.
 - `onPlan((planId, state) => ...)` says what became of the preview: `shown`, `waiting`, `closed` or `started`. `onJob` hears of all jobs of the plugin.
-- `files` are the marked ones, as for a page. `chooseFiles()` lets the user choose a folder, `showFile(path)` puts the cursor on a file in the other panel, and
+- `files` are the marked ones, as for a page; `openFile` [reads one](#files-in-a-screen). `chooseFiles()` lets the user choose a folder, `showFile(path)` puts the cursor on a file in the other panel, and
   `onFilesDropped` hears of files dragged onto the screen. `chooseFiles`, `showFile` and `openSettings` take the user elsewhere, so they are refused with an
   error while the user is not in the screen.
 - The user may move the screen to a window of its own and back. You need not do anything: the screen goes on where it was, and previews, questions and
   progress show in that window. `showFile` and `openSettings` need the main window, so there they are refused with an error, which fdash shows at the button.
+
+### Files in a screen
+
+`openFile(path)` of the screen (plugin API 0.6.3) opens a file for reading, with the capability `files.read` and `permissions.fs: "read"`. It is the
+[opened file](#reading-files) of tasks with what a screen needs besides:
+
+```ts
+const log = screen(async ({ files, openFile }) => {
+  const [item] = files;
+  if (item === undefined) return () => [ui.text("Choose a file first.")];
+  const file = await openFile(item.path);
+  const lastBytes = async () => {
+    const from = Math.max(0, (file.size ?? 0) - 2000);
+    return new TextDecoder().decode(await file.read(from, 2000));
+  };
+  let end = await lastBytes();
+  file.onChange(async () => {
+    if (file.problem === undefined) end = await lastBytes();
+  });
+  return () => [ui.text(file.problem?.message ?? end)];
+});
+```
+
+- `size` and `modifiedAt` are how the file was when it was opened. With a listener they are how it is now: it stays the same opened file.
+- `onChange(listener)` hears that the file grew, that another took its place, that it vanished or came back. While it cannot be read, `problem` says why, such
+  as the code `notFound`, and `size` and `modifiedAt` stay as they were last; `problem` ends by itself when the file is back.
+- fdash looks at the file about once a second, less often when the disk is slow to answer, and only while the user sees the screen. What changed meanwhile is
+  told once, as soon as they see it again. A change within the file that leaves both its size and its time as they were is not noticed.
+- Without a listener fdash looks at nothing. A listener on a file of a disk that would go to sleep may keep it awake while the screen is seen, so listen only
+  where the user expects news.
+- `close()` ends the listeners and the reads of this file; closing the screen does it for all. Reading a closed file fails with `cancelled`.
+- fdash asks at every read and every look whether the plugin and the user may read the file, so one that opened may be refused later.
+- A screen opens files by their path and does not list folders: use a task for that.
 
 ### Limits
 
@@ -1358,6 +1392,7 @@ A screen changes no files. It starts a [task](#tasks), which may propose a plan,
 | Rows of one paste                                                                  | 2,000                      |
 | Letters of a label, a title or a cell; of a field or a long text; of a key         | 1,000; 20,000; 8,000       |
 | `savedState`                                                                       | 16 KiB                     |
+| Files with a listener; reads at once (a further one waits, and fails after 10 s)   | 32; 8                      |
 
 Only the rows in view are sent, so a long table is no matter; a long list of texts is, and so is a task that gets thousands of paths. Let the task find them itself, or
 put them into `kv` and give it the key. When a step shows too much, the screen stays as it was with the reason above it, a button whose task got too much says so,
@@ -1401,6 +1436,8 @@ expect(test.kv.get("name")).toBe("Grace");
 - `shortcut(name)` does what the keys of a shortcut do. Give `openScreen` the `shortcuts` of the manifest, and a name that is missing there is an error.
 - `openScreen(shelf, { room: "narrow" })` shows the arrangement for little room of each `byRoom`; without it the test sees `wide`. `moveSplitter(40)` moves a border with `onChange`.
 - With `harness: createPluginHarness(plugin, ...)` the tasks the screen starts really run in it, and both have the same `kv`.
+- `changeFile("logs/today.txt", text)` writes a file as another program would, or removes it with `undefined`, and the listeners of the screen hear of it. The
+  files are those of the `harness`.
 - `onCall` answers what the screen asks of fdash, such as `chooseFiles`; what it throws the screen gets as an error.
 - `openScreen(greeting, { state: test.state })` is the screen after a restart. No test waits for a clock: `pass(ms)`.
 

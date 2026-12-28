@@ -25,6 +25,9 @@ export class FakeFiles {
   readonly #nodes = new Map<string, Uint8Array | "dir">([["", "dir"]]);
   readonly #mtimeMs: number;
   readonly #writable: boolean;
+  /** Of the files written since: each write is a little later. */
+  readonly #times = new Map<string, number>();
+  readonly #listeners = new Set<() => void>();
 
   constructor(rootId: string, tree: FakeFileTree, mtimeMs: number, writable: boolean) {
     this.rootId = rootId;
@@ -52,6 +55,32 @@ export class FakeFiles {
         .filter((part) => part !== "")
         .map((val) => ({ tag: "text", val })),
     };
+  }
+
+  /** Writes a file, a new one too: `write("log.txt", "one more line")`. */
+  write(text: string, content: string | Uint8Array): void {
+    const parts = text.split("/").filter((part) => part !== "");
+    for (let depth = 1; depth < parts.length; depth += 1)
+      this.#nodes.set(parts.slice(0, depth).join("/"), "dir");
+    const key = parts.join("/");
+    this.#nodes.set(key, typeof content === "string" ? utf8Bytes(content) : content);
+    this.#times.set(key, (this.#times.get(key) ?? this.#mtimeMs) + 1);
+    this.#tell();
+  }
+
+  remove(text: string): void {
+    this.#nodes.delete(text);
+    this.#tell();
+  }
+
+  /** `listener` hears of each change until the returned function is called. */
+  listen(listener: () => void): () => void {
+    this.#listeners.add(listener);
+    return () => void this.#listeners.delete(listener);
+  }
+
+  #tell(): void {
+    for (const listener of [...this.#listeners]) listener();
   }
 
   stat(path: VfsPath): Entry {
@@ -101,6 +130,6 @@ export class FakeFiles {
     };
     return node === "dir"
       ? { name, kind: "directory", mtimeMs: this.#mtimeMs }
-      : { name, kind: "file", size: node.length, mtimeMs: this.#mtimeMs };
+      : { name, kind: "file", size: node.length, mtimeMs: this.#times.get(key) ?? this.#mtimeMs };
   }
 }

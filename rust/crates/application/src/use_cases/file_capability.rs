@@ -60,11 +60,7 @@ impl FileCapability {
     ) -> Result<FileUrlGrant, DomainError> {
         deps.check_plugin(identity, AccessAction::Read, plugin_id)
             .await?;
-        if !deps.plugins.pages(plugin_id).await?.reads_files {
-            let message = format!("Plugin '{plugin_id}' may not read files");
-            return Err(DomainError::new(DomainErrorCode::PermissionDenied, message)
-                .with_details([("pluginId", plugin_id.into())]));
-        }
+        deps.check_reads_files(plugin_id).await?;
         let provider = deps.readable_provider(identity, path).await?;
         let found = provider.stat(path).await?.kind;
         if !matches!(found, EntryKind::File | EntryKind::Symlink) {
@@ -132,6 +128,18 @@ impl FileCapability {
             plugin_id: text("g")?.to_owned(),
             expires_at: to_integer(payload.get("e")?.as_number()?)?,
         })
+    }
+}
+
+impl UseCaseDeps {
+    /// Whether the plugin is enabled and its manifest lets it read files.
+    pub(super) async fn check_reads_files(&self, plugin_id: &str) -> Result<(), DomainError> {
+        if self.plugins.pages(plugin_id).await?.reads_files {
+            return Ok(());
+        }
+        let message = format!("Plugin '{plugin_id}' may not read files");
+        let error = DomainError::new(DomainErrorCode::PermissionDenied, message);
+        Err(error.with_details([("pluginId", plugin_id.into())]))
     }
 }
 

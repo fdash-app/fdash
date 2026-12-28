@@ -1,10 +1,12 @@
 //! What a running screen of a plugin and its user interface tell each other.
 
 use std::fmt;
-use std::sync::{Mutex, MutexGuard, PoisonError};
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use fdash_json::Json;
 use tokio::sync::watch;
+
+use super::ScreenFiles;
 
 /// Most messages that wait for a plugin; one that takes none for so long is of no use to anybody.
 const MOST_WAITING: usize = 10_000;
@@ -19,6 +21,17 @@ pub struct ScreenLink {
     waiting: Mutex<Waiting>,
     state: watch::Sender<LinkState>,
     on_update: OnUpdate,
+    files: Option<Arc<dyn ScreenFiles>>,
+}
+
+/// Whether the user sees the screen, as its page says.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum Sight {
+    /// The page never said it: one made before it could.
+    #[default]
+    Unsaid,
+    Seen,
+    Hidden,
 }
 
 #[derive(Default)]
@@ -33,6 +46,7 @@ struct LinkState {
     is_closed: bool,
     /// The number of the first message that waits, when one does.
     first: Option<u64>,
+    sight: Sight,
 }
 
 impl fmt::Debug for ScreenLink {
@@ -47,7 +61,40 @@ impl ScreenLink {
             waiting: Mutex::default(),
             state: watch::Sender::default(),
             on_update: Box::new(on_update),
+            files: None,
         }
+    }
+
+    /// The files the screen may read; without them it reads none.
+    #[must_use]
+    pub fn with_files(self, files: Arc<dyn ScreenFiles>) -> Self {
+        let files = Some(files);
+        Self { files, ..self }
+    }
+
+    pub fn files(&self) -> Option<&Arc<dyn ScreenFiles>> {
+        self.files.as_ref()
+    }
+
+    /// The page says whether the user sees the screen.
+    pub fn say_sight(&self, sight: Sight) {
+        self.state.send_if_modified(|state| {
+            let is_new = state.sight != sight;
+            state.sight = sight;
+            is_new
+        });
+    }
+
+    /// Waits until somebody may see the screen.
+    pub async fn in_sight(&self) -> Sight {
+        self.sight_other_than(Sight::Hidden).await
+    }
+
+    /// Waits until it is another one.
+    pub async fn sight_other_than(&self, sight: Sight) -> Sight {
+        let mut state = self.state.subscribe();
+        let state = state.wait_for(|state| state.sight != sight).await;
+        state.map_or(Sight::Hidden, |state| state.sight)
     }
 
     /// Adds messages with their numbers; those the link had already are left out. `false` when too many wait.

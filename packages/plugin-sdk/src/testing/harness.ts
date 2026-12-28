@@ -119,6 +119,8 @@ export interface PluginHarness {
   readonly kv: ReadonlyMap<string, JsonValue>;
   /** The settings: `get()` as the plugin reads them, `choose(values)` as the user sets them. */
   readonly settings: TestSettings;
+  /** The files below the fake root; `openScreen` has them too, and its `changeFile` tells the screen of a change. */
+  readonly files: FakeFiles;
   /** Output files written by operations, by path below the root. */
   readonly written: ReadonlyMap<string, Uint8Array>;
   /** {@link written} as text (UTF-8). */
@@ -205,6 +207,7 @@ export function createPluginHarness(plugin: PluginModule, options: PluginHarness
     pluginId,
     manifest,
     path: (text) => files.path(text),
+    files,
     async hello(context = "host") {
       const offered = [...(options.capabilities ?? PLUGIN_CAPABILITIES)];
       const reply = await invoke("lifecycle.hello", [context], () =>

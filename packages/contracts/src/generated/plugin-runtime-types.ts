@@ -148,6 +148,15 @@ export type FileRef =
    */
   | { tag: "given"; val: MountId };
 
+/** How a file that an open screen watches is now. */
+export interface FileChange {
+  path: VfsPath;
+  /** Absent while the file cannot be read. */
+  entry?: Entry | undefined;
+  /** Why it cannot be read now, such as `not-found`; it may come back. */
+  problem?: PluginError | undefined;
+}
+
 /**
  * - `write`: Write the bytes into `stream`; the core renames the file into place when the stream ends.
  * - `skip`: The plan's conflict policy skips this item: abort the stream and go on.

@@ -6,7 +6,7 @@ type Host = Parameters<PluginModule["create"]>[0];
 /** What a parser of a file format needs: the size, and any bytes. */
 export interface FileReader {
   /** Absent when it is not known, which is not the same as an empty file. */
-  readonly size?: number;
+  readonly size?: number | undefined;
   /** Up to `length` bytes from `offset`; fewer only at the end of the file. For parts that fit into memory. */
   read(offset: number, length: number): Promise<Uint8Array>;
 }
@@ -26,15 +26,19 @@ export interface GivenFile extends OpenFile {
   readonly size: number;
 }
 
-/** The file `file` as the call `call` reads it. Opening asks fdash nothing. */
+type ReadBytes = (offset?: number, length?: number) => Promise<AsyncIterable<Uint8Array>>;
+
+/** How the call `call` reads the file `file`. */
+export const bytesOf =
+  (host: Host, call: number, file: pluginRuntime.FileRef): ReadBytes =>
+  async (offset, length) =>
+    readIn(host, await host.files.readFile(call, file, offset, length));
+
+/** The file whose bytes `bytes` reads. Opening asks fdash nothing. */
 export function openFile<Told extends Pick<OpenFile, "name" | "size">>(
-  host: Host,
-  call: number,
-  file: pluginRuntime.FileRef,
+  bytes: ReadBytes,
   told: Told,
 ): OpenFile & Told {
-  const bytes = async (offset?: number, length?: number) =>
-    readIn(host, await host.files.readFile(call, file, offset, length));
   return {
     ...told,
     async read(offset, length) {

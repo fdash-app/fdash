@@ -43,6 +43,7 @@ mod plugin_data;
 mod plugin_forms;
 mod plugin_packages;
 mod plugin_pages;
+mod plugin_screen_files;
 mod plugin_screens;
 mod plugin_settings;
 mod plugin_tasks;

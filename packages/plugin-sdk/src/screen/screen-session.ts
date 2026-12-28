@@ -5,10 +5,12 @@ import { Description, type Known, type TopBanner } from "./description.ts";
 import { ElementAges } from "./element-ages.ts";
 import { HandlerRuns, messageOf } from "./handler-runs.ts";
 import { KeyNames } from "./key-names.ts";
+import { Listeners } from "./listeners.ts";
 import { IS_INPUT, notDrawn, placeOf, typedIn } from "./message-places.ts";
-import type { AtCell, Handled } from "./part.ts";
+import { OpenFiles } from "./open-files.ts";
+import type { AtCell } from "./part.ts";
 import { SavedState } from "./saved-state.ts";
-import type { PlanState, ScreenDefinition, ScreenItem, View, ViewWithShortcuts } from "./screen.ts";
+import type { ScreenDefinition, View, ViewWithShortcuts } from "./screen.ts";
 import { itemOf, type ScreenHost, screenContext } from "./screen-context.ts";
 import { ScreenTasks } from "./screen-tasks.ts";
 import { TableStates } from "./table-states.ts";
@@ -31,11 +33,9 @@ export class ScreenSession {
   readonly #tasks = new ScreenTasks(this.#calls);
   readonly #runs: HandlerRuns;
   readonly #saved: SavedState;
+  readonly #files: OpenFiles;
   readonly #tables = new TableStates();
-  readonly #closers: (() => void)[] = [];
-  readonly #dropListeners: ((files: readonly ScreenItem[]) => Handled)[] = [];
-  readonly #planListeners: ((planId: string, state: PlanState) => Handled)[] = [];
-  readonly #settingsListeners: (() => Handled)[] = [];
+  readonly #listeners = new Listeners();
   readonly #ages = new ElementAges();
   readonly #names = new KeyNames();
   /** Dialogs whose `onClose` is at work. */
@@ -67,6 +67,14 @@ export class ScreenSession {
       () => this.redrawSoon(),
       (error) => this.#log("warn", "A handler of the screen failed", error),
     );
+    this.#files = new OpenFiles(
+      host.files,
+      (listener) => {
+        this.#runs.runAside(listener);
+        this.redrawSoon();
+      },
+      (error) => this.#log("error", "The open files are not watched any more", error),
+    );
     this.#told = new ToldScreen({
       update: (update) => host.update(update),
       calls: this.#calls,
@@ -90,6 +98,7 @@ export class ScreenSession {
       saved: this.#saved,
       tasks: this.#tasks,
       calls: this.#calls,
+      opened: this.#files,
       locale: () => this.#locale,
       redraw: () => this.redrawSoon(),
       after: (ms, run) =>
@@ -97,10 +106,10 @@ export class ScreenSession {
           this.#runs.runAside(run);
           this.#draw();
         }),
-      onClose: (listener) => this.#closers.push(listener),
-      onFilesDropped: (listener) => this.#dropListeners.push(listener),
-      onPlan: (listener) => this.#planListeners.push(listener),
-      onSettingsChanged: (listener) => this.#settingsListeners.push(listener),
+      onClose: (listener) => this.#listeners.close.push(listener),
+      onFilesDropped: (listener) => this.#listeners.dropped.push(listener),
+      onPlan: (listener) => this.#listeners.plan.push(listener),
+      onSettingsChanged: (listener) => this.#listeners.settings.push(listener),
     });
     try {
       const answer = await definition.open(context);
@@ -136,7 +145,8 @@ export class ScreenSession {
     if (this.#isClosed) return;
     this.#isClosed = true;
     this.#timers.close();
-    for (const closer of this.#closers) closer();
+    this.#files.close();
+    for (const closer of this.#listeners.close) closer();
   }
 
   #handle(message: ScreenMessage): void {
@@ -155,14 +165,9 @@ export class ScreenSession {
         this.#runs.runAside(() => this.#tasks.heard(message.job));
         return;
       case "files":
-        for (const listener of this.#dropListeners) this.#runs.run(() => listener(message.files.map(itemOf)));
-        return;
       case "plan":
-        for (const listener of this.#planListeners)
-          this.#runs.runAside(() => listener(message.planId, message.state));
-        return;
       case "settings":
-        for (const listener of this.#settingsListeners) this.#runs.runAside(listener);
+        this.#listeners.heard(message, this.#runs);
         return;
       case "locale":
         this.#locale = message.locale;

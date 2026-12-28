@@ -5,6 +5,7 @@ mod host_imports;
 mod job_calls;
 mod link;
 mod running_call;
+mod screen_files;
 mod served_mounts;
 
 use std::collections::HashMap;
@@ -18,7 +19,6 @@ use fdash_application::ports::{
     IncomingStream, KillSignal, LogLevel, ManagedProcess, PluginHelloAnswer, PluginHostExitReason,
     StartedProcess,
 };
-use fdash_application::screens::ScreenLink;
 use fdash_contracts::plugin_runtime::{
     CallInfo, ErrorCode, HostHello, LifecycleHelloParams, PluginError, RunContext,
 };
@@ -26,6 +26,8 @@ use fdash_domain::{DomainError, DomainErrorCode};
 use fdash_json::{JsonObject, WireText};
 use tokio::sync::watch;
 use tokio::time::timeout;
+
+use screen_files::RunningScreen;
 
 pub use host_imports::HostImports;
 
@@ -88,8 +90,8 @@ struct State {
     mounts: HashMap<u64, Arc<dyn MountSource>>,
     /// Callers of the guest calls still running, by call id; host imports act for them.
     callers: HashMap<u64, PluginCaller>,
-    /// The screens that run, by the id of their call: `screen.next` and `screen.update` name it.
-    screens: HashMap<u64, Arc<ScreenLink>>,
+    /// The screens that run, by the id of their call: `screen.next`, `screen.update` and what they read name it.
+    screens: HashMap<u64, Arc<RunningScreen>>,
     /// How the process broke the protocol; it is ended for that.
     broken: Option<String>,
     stop_requested: bool,

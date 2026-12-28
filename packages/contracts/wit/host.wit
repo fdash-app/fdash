@@ -56,8 +56,9 @@ interface source {
   read: async func(call: call-id, mount: mount-id, offset: u64, length: u64) -> result<stream-id, plugin-error>;
 }
 
-/// Read-only files: anything the plugin's `fs` permission allows in a task, only the inputs (and
-/// items below them) in an operation, and what the host gave to a call. The plugin never gets an OS path.
+/// Read-only files: anything the plugin's `fs` permission allows in a task and in an open screen (there `stat`,
+/// `read-file` and `changes`, of files), only the inputs (and items below them) in an operation, and what the host
+/// gave to a call. The plugin never gets an OS path.
 interface files {
   use types.{call-id, entry, listing, mount-id, plugin-error, stream-id, vfs-path};
 
@@ -70,11 +71,25 @@ interface files {
     given(mount-id),
   }
 
+  /// How a file that an open screen watches is now.
+  record file-change {
+    path: vfs-path,
+    /// Absent while the file cannot be read.
+    entry: option<entry>,
+    /// Why it cannot be read now, such as `not-found`; it may come back.
+    problem: option<plugin-error>,
+  }
+
   stat: async func(call: call-id, path: vfs-path) -> result<entry, plugin-error>;
   list-dir: async func(call: call-id, path: vfs-path, cursor: option<string>) -> result<listing, plugin-error>;
   /// The file's bytes from `offset` (default 0), at most `length` (default: to the end) on a new stream; fewer only at
   /// the end of the file (API 0.6.3).
   read-file: async func(call: call-id, file: file-ref, offset: option<u64>, length: option<u64>) -> result<stream-id, plugin-error>;
+  /// Waits until one of these files is another than it was told last, and answers those; one that was not in the call
+  /// before is told at once (API 0.6.3, only for the running call of a screen). One at a time for each call: a new one
+  /// ends the one before, which answers none, and with no paths nothing is watched any more. fdash looks only while
+  /// the user sees the screen. Fails with `cancelled` once the screen is closed.
+  changes: async func(call: call-id, paths: list<vfs-path>) -> result<list<file-change>, plugin-error>;
   /// Only for components built before API 0.6.3: `read-file` of a path.
   read: async func(call: call-id, path: vfs-path, offset: option<u64>, length: option<u64>) -> result<stream-id, plugin-error>;
 }

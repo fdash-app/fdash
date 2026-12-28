@@ -24,7 +24,11 @@ export type Unnumbered = ScreenMessage extends infer M
  * so a request that failed on the way is sent again.
  */
 export class Outbox {
-  readonly #send: (messages: readonly ScreenMessage[], isLast?: boolean) => Promise<ClientResult<unknown>>;
+  readonly #send: (
+    messages: readonly ScreenMessage[],
+    isLast?: boolean,
+    isSeen?: boolean,
+  ) => Promise<ClientResult<unknown>>;
   readonly #schedule: Schedule;
   readonly #onLost: () => void;
   readonly #onRefused: (message: ScreenMessage) => void;
@@ -42,13 +46,19 @@ export class Outbox {
   #isLeaving = false;
   /** Requests of {@link sendLast} on their way; what is said meanwhile may arrive before them. */
   #leavings = 0;
+  /** Whether the user sees the screen; `undefined` until somebody says it. */
+  #isSeen: boolean | undefined;
   /** The core has to hear once more that somebody looks. */
   #isWordDue = false;
   #cancelTimer: () => void = () => undefined;
 
   /** `onLost`: the core does not know the session any more. `onRefused`: it does not take this message, whenever it is sent. `onSent`: it has taken some. `said`: the last number of the window that had the session before. */
   constructor(
-    send: (messages: readonly ScreenMessage[], isLast?: boolean) => Promise<ClientResult<unknown>>,
+    send: (
+      messages: readonly ScreenMessage[],
+      isLast?: boolean,
+      isSeen?: boolean,
+    ) => Promise<ClientResult<unknown>>,
     schedule: Schedule,
     onLost: () => void,
     onRefused: (message: ScreenMessage) => void,
@@ -107,6 +117,13 @@ export class Outbox {
     this.#sayWord();
   }
 
+  /** Every request says it, and one goes at once when it changed. */
+  seen(isSeen: boolean): void {
+    if (this.#isSeen === isSeen) return;
+    this.#isSeen = isSeen;
+    this.#sayWord();
+  }
+
   #sayWord(): void {
     this.#isWordDue = true;
     void this.#go();
@@ -136,7 +153,7 @@ export class Outbox {
     this.#isSending = true;
     this.#isWordDue = false;
     const messages = this.#waiting.slice(0, this.#atOnce);
-    const sent = await this.#send(messages);
+    const sent = await this.#send(messages, false, this.#isSeen);
     this.#isSending = false;
     this.#hasFailed = !sent.ok;
     if (this.#isClosed) return;

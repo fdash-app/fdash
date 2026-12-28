@@ -1,6 +1,6 @@
 import type { PluginModule, pluginRuntime } from "@fdash-app/contracts";
 import type { CallContext } from "./call-context.ts";
-import { type GivenFile, openFile } from "./open-file.ts";
+import { bytesOf, type GivenFile, openFile } from "./open-file.ts";
 import { pluginError } from "./plugin-error.ts";
 import { pumpOut } from "./streams.ts";
 
@@ -54,12 +54,10 @@ export function renditionsExport(
         : undefined;
       if (handler === undefined)
         throw pluginError("unsupported", `Unknown rendition '${request.renditionId}'`);
-      const source = openFile(
-        host,
-        call.id,
-        { tag: "given", val: request.source },
-        { name: request.sourceName, size: request.sourceSize },
-      );
+      const source = openFile(bytesOf(host, call.id, { tag: "given", val: request.source }), {
+        name: request.sourceName,
+        size: request.sourceSize,
+      });
       const ask = { renditionId: request.renditionId, maxEdge: request.maxEdge, formats: request.formats };
       const image = await handler(source, ask, context(call));
       const stream = await host.bytes.open(call.id);

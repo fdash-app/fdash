@@ -7,6 +7,7 @@ import {
   AnswerSchema,
   CallIdSchema,
   EntrySchema,
+  FileChangeSchema,
   FileRefSchema,
   HttpRequestSchema,
   HttpResponseSchema,
@@ -118,6 +119,14 @@ export const FilesReadFileParamsSchema = z.object({
 });
 /** Result of `files.read-file` when it succeeds. */
 export const FilesReadFileResultSchema = StreamIdSchema;
+
+/** Named parameters of `files.changes`. */
+export const FilesChangesParamsSchema = z.object({
+  call: CallIdSchema,
+  paths: z.array(VfsPathSchema),
+});
+/** Result of `files.changes` when it succeeds. */
+export const FilesChangesResultSchema = z.array(FileChangeSchema);
 
 /** Named parameters of `files.read`. */
 export const FilesReadParamsSchema = z.object({
@@ -277,6 +286,19 @@ export const HOST_METHODS = {
     params: ["call", "file", "offset", "length"],
     paramsSchema: FilesReadFileParamsSchema,
     resultSchema: FilesReadFileResultSchema,
+  },
+  /**
+   * Waits until one of these files is another than it was told last, and answers those; one that was not in the call
+   * before is told at once (API 0.6.3, only for the running call of a screen). One at a time for each call: a new one
+   * ends the one before, which answers none, and with no paths nothing is watched any more. fdash looks only while
+   * the user sees the screen. Fails with `cancelled` once the screen is closed.
+   */
+  "files.changes": {
+    interface: "files",
+    func: "changes",
+    params: ["call", "paths"],
+    paramsSchema: FilesChangesParamsSchema,
+    resultSchema: FilesChangesResultSchema,
   },
   /** Only for components built before API 0.6.3: `read-file` of a path. */
   "files.read": {

@@ -29,7 +29,7 @@ use exports::fdash::plugin::{
     screens::{self, ScreenRequest},
     tasks::{self, TaskRequest, TaskResult},
 };
-use fdash::plugin::files::FileRef;
+use fdash::plugin::files::{FileChange, FileRef};
 use fdash::plugin::job::{self, Choice, ProgressUpdate, Question};
 use fdash::plugin::kv::{self, KvScope};
 use fdash::plugin::types::{
@@ -593,6 +593,7 @@ async fn functions(call: &CallInfo, selection: &[VfsPath], url: &str) -> Result<
     bytes::abort(output);
     tell("outputs.begin", told(begun, |_| "done".into()));
     // Only for an opened screen, which this task is not.
+    tell("files.changes", told(files::changes(call.id, vec![]).await, |changes| changes.len().to_string()));
     tell("screen.next", told(screen::next(call.id, Some(1)).await, |said| said.len().to_string()));
     screen::update(call.id, "{}");
     tell("screen.update", "told".into());
@@ -664,6 +665,37 @@ impl operations::Guest for Plugin {
     }
 }
 
+fn in_media(name: &str) -> VfsPath {
+    VfsPath { root_id: "media".into(), mounts: vec![], segments: vec![PathSegment::Text(name.into())] }
+}
+
+/// The size that `stat` tells and the second and third byte.
+async fn read_part(call: &CallInfo, path: &VfsPath) -> Result<Value, PluginError> {
+    let size = files::stat(call.id, path.clone()).await?.size;
+    let stream = files::read_file(call.id, FileRef::Path(path.clone()), Some(1), Some(2)).await?;
+    let mut text = Vec::new();
+    loop {
+        let piece = bytes::read(stream, 65_536).await?;
+        if piece.is_empty() {
+            return Ok(json!({ "size": size, "text": String::from_utf8_lossy(&text) }));
+        }
+        text.extend(piece);
+    }
+}
+
+/// The name of a watched file with its size, or why it cannot be read.
+fn state_of(change: &FileChange) -> (String, Value) {
+    let name = match change.path.segments.first() {
+        Some(PathSegment::Text(name) | PathSegment::Bytes(name)) => name.clone(),
+        None => String::new(),
+    };
+    let state = match &change.problem {
+        Some(problem) => code_name(problem.code).into(),
+        None => json!(change.entry.as_ref().and_then(|entry| entry.size)),
+    };
+    (name, state)
+}
+
 /// Shows what it was opened with and every message it got, as the JavaScript plugin `screens` of the conformance suite does.
 impl screens::Guest for Plugin {
     async fn run(call: CallInfo, request: ScreenRequest) -> Result<(), PluginError> {
@@ -690,7 +722,19 @@ impl screens::Guest for Plugin {
                     };
                     show("settings", now, &message["n"]);
                 }
+                let value = message["value"].as_str().unwrap_or_default();
                 match (message["type"].as_str(), message["id"].as_str()) {
+                    (Some("change"), Some("read")) => {
+                        let read = read_part(&call, &in_media(value)).await;
+                        let refused = |refused: PluginError| json!({ "refused": code_name(refused.code) });
+                        show("read", read.unwrap_or_else(refused), &message["n"]);
+                    }
+                    (Some("change"), Some("watch")) => {
+                        let names: Vec<String> = serde_json::from_str(value).unwrap_or_default();
+                        let paths = names.iter().map(|name| in_media(name)).collect::<Vec<_>>();
+                        let changes = files::changes(call.id, paths).await?;
+                        show("changes", changes.iter().map(state_of).collect(), &message["n"]);
+                    }
                     (Some("press"), Some("crash")) => panic!("crash requested"),
                     (Some("press"), Some("fail")) => return Err(error(ErrorCode::NotFound, "No more")),
                     (Some("press"), Some("hang")) => std::future::pending::<()>().await,

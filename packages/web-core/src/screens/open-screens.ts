@@ -38,6 +38,9 @@ export class OpenScreens {
   readonly #borders = new Map<string, MovedBorders>();
   #jobs: readonly JobDto[] = [];
   #preview: ScreenPreview | null = null;
+  #isWindowSeen = true;
+  /** The tabs on screen. */
+  #shown: ReadonlySet<string> = new Set();
 
   constructor(open: (tab: ScreenTab) => ScreenClient) {
     this.#open = open;
@@ -83,12 +86,25 @@ export class OpenScreens {
       client.start(received?.screen, left.get(tab.tabId) ?? typed);
       this.#received.delete(tab.tabId);
     }
+    this.#shown = new Set(tabs.filter(({ isShown }) => isShown).map(({ tabId }) => tabId));
+    this.#tellSeen(kept);
     const isSame =
       kept.size === this.#clients.size &&
       [...kept].every(([tabId, { client }]) => this.clientOf(tabId) === client);
     if (isSame) return;
     this.#clients = kept;
     for (const listener of this.#listeners) listener();
+  }
+
+  /** The window is minimised, or its page is behind another one, or it is seen again. */
+  windowSeen(isSeen: boolean): void {
+    this.#isWindowSeen = isSeen;
+    this.#tellSeen(this.#clients);
+  }
+
+  #tellSeen(clients: ReadonlyMap<string, { readonly client: ScreenClient }>): void {
+    for (const [tabId, { client }] of clients)
+      client.seenChanged(this.#isWindowSeen && this.#shown.has(tabId));
   }
 
   /** Stops the screen of a tab for another window ({@link ScreenClient.handOver}). */

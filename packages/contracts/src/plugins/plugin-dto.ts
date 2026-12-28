@@ -343,6 +343,11 @@ export const SendScreenMessagesRequestSchema = z.object({
   messages: z.array(ScreenMessageSchema).max(500),
   /** The page goes away now: the core closes the session after about 10 seconds, unless it hears of it again. */
   leaving: z.boolean().optional(),
+  /**
+   * Whether the user sees the screen now, until the next request says otherwise: the files that the plugin watches are
+   * looked at only then. A page that never says it has them looked at seldom.
+   */
+  seen: z.boolean().optional(),
 });
 
 export const ClosePluginScreenQuery = z.object({ session: IdSchema });

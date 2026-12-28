@@ -23,6 +23,7 @@ export type Entry = pluginRuntime.Entry;
 export type EntryKind = pluginRuntime.EntryKind;
 export type ErrorCode = pluginRuntime.ErrorCode;
 export type ExpectedFile = pluginRuntime.ExpectedFile;
+export type FileChange = pluginRuntime.FileChange;
 export type FileContent = pluginRuntime.FileContent;
 export type FilePart = pluginRuntime.FilePart;
 export type FileRef = pluginRuntime.FileRef;

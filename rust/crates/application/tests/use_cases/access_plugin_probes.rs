@@ -72,6 +72,7 @@ probe!(SendScreenMessages, |it, owner| {
     let said = SaidOnScreen {
         messages: vec![(1, Json::Null)],
         is_leaving: false,
+        is_seen: None,
     };
     let sent = it.execute(owner, screen, OPEN_SCREEN, said);
     Seen::of(sent.await)

@@ -23,7 +23,7 @@ export function editedFile(
   old: FileReader,
   pieces: readonly EditPiece[],
   others: readonly FileReader[] = [],
-): Required<FileReader> {
+): FileReader & { readonly size: number } {
   let size = 0;
   let nextOther = 0;
   const places = pieces.map((piece) => {

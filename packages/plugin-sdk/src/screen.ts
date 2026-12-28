@@ -15,6 +15,7 @@ export type {
 export type { ButtonOptions, ButtonPart } from "./screen/button.ts";
 export type { ChoiceOptions, FieldOptions, TextFieldOptions } from "./screen/fields.ts";
 export type { FilterChoice } from "./screen/filter.ts";
+export type { OpenScreenFile } from "./screen/open-files.ts";
 export type { Part, Parts, ShortcutOptions } from "./screen/part.ts";
 export {
   type PlanState,

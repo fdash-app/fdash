@@ -50,6 +50,7 @@ describe("generated plugin runtime types", () => {
     expectTypeOf<z.infer<typeof schemas.LogLevelSchema>>().toEqualTypeOf<types.LogLevel>();
     expectTypeOf<z.infer<typeof schemas.KvScopeSchema>>().toEqualTypeOf<types.KvScope>();
     expectTypeOf<z.infer<typeof schemas.FileRefSchema>>().toEqualTypeOf<types.FileRef>();
+    expectTypeOf<z.infer<typeof schemas.FileChangeSchema>>().toEqualTypeOf<types.FileChange>();
     expectTypeOf<z.infer<typeof schemas.OutputDecisionSchema>>().toEqualTypeOf<types.OutputDecision>();
     expectTypeOf<z.infer<typeof schemas.ProgressPhaseSchema>>().toEqualTypeOf<types.ProgressPhase>();
     expectTypeOf<z.infer<typeof schemas.ProgressUpdateSchema>>().toEqualTypeOf<types.ProgressUpdate>();

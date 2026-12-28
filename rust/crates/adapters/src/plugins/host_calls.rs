@@ -1,11 +1,11 @@
 //! The methods of the plugin runtime interface (ADR-0023) as types, checked with the generated schemas.
 
 use fdash_contracts::plugin_runtime::{
-    self as runtime, FileRef, FileRefGiven, FileRefPath, FilesListDirParams, FilesReadFileParams,
-    FilesReadParams, FilesStatParams, GUEST_METHODS, HOST_METHODS, HttpFetchParams, JobAskParams,
-    JobProgressParams, KvDeleteParams, KvGetParams, KvListParams, KvSetParams, LogWriteParams,
-    OutputsBeginParams, OutputsMkdirParams, ScreenNextParams, ScreenUpdateParams,
-    SettingsGetParams, SettingsSetParams, SourceReadParams,
+    self as runtime, FileRef, FileRefGiven, FileRefPath, FilesChangesParams, FilesListDirParams,
+    FilesReadFileParams, FilesReadParams, FilesStatParams, GUEST_METHODS, HOST_METHODS,
+    HttpFetchParams, JobAskParams, JobProgressParams, KvDeleteParams, KvGetParams, KvListParams,
+    KvSetParams, LogWriteParams, OutputsBeginParams, OutputsMkdirParams, ScreenNextParams,
+    ScreenUpdateParams, SettingsGetParams, SettingsSetParams, SourceReadParams,
 };
 use fdash_contracts::{Contract as _, RuntimeMethod, Wire};
 use fdash_json::Json;
@@ -58,6 +58,7 @@ host_calls! {
     "files.stat" => FilesStat(FilesStatParams),
     "files.listDir" => FilesListDir(FilesListDirParams),
     "files.readFile" => FilesReadFile(FilesReadFileParams),
+    "files.changes" => FilesChanges(FilesChangesParams),
     "files.read" => FilesRead(FilesReadParams),
     "outputs.mkdir" => OutputsMkdir(OutputsMkdirParams),
     "outputs.begin" => OutputsBegin(OutputsBeginParams),
@@ -111,6 +112,7 @@ impl HostCall {
             Self::FilesStat(params) => params.call,
             Self::FilesListDir(params) => params.call,
             Self::FilesReadFile(params) => params.call,
+            Self::FilesChanges(params) => params.call,
             Self::FilesRead(params) => params.call,
             Self::OutputsMkdir(params) => params.call,
             Self::OutputsBegin(params) => params.call,

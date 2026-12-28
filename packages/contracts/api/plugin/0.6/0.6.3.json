@@ -19,6 +19,7 @@
       "wit files.stat": "async func(call, path)",
       "wit files.list-dir": "async func(call, path, cursor)",
       "wit files.read-file": "async func(call, file, offset, length)",
+      "wit files.changes": "async func(call, paths)",
       "wit files.read": "async func(call, path, offset, length)",
       "wit outputs": "a plugin's import",
       "wit outputs.mkdir": "async func(call, path)",
@@ -356,6 +357,22 @@
           }
         },
         "required": ["call", "file"]
+      },
+      "wit files.changes, parameters": {
+        "type": "object",
+        "properties": {
+          "call": {
+            "type": "u32",
+            "alias": "call-id"
+          },
+          "paths": {
+            "type": "array",
+            "items": {
+              "$ref": "#/types/wit vfs-path"
+            }
+          }
+        },
+        "required": ["call", "paths"]
       },
       "wit files.read, parameters": {
         "type": "object",
@@ -765,6 +782,12 @@
       "wit files.read-file, answer": {
         "type": "u32",
         "alias": "stream-id"
+      },
+      "wit files.changes, answer": {
+        "type": "array",
+        "items": {
+          "$ref": "#/types/wit file-change"
+        }
       },
       "wit files.read, answer": {
         "type": "u32",
@@ -1350,6 +1373,39 @@
     },
     "events": {},
     "types": {
+      "wit error-code": {
+        "type": "string",
+        "enum": [
+          "not-found",
+          "already-exists",
+          "not-a-directory",
+          "permission-denied",
+          "invalid-input",
+          "unsupported",
+          "cancelled",
+          "timeout",
+          "io-error",
+          "no-space",
+          "busy",
+          "changed",
+          "plugin-error"
+        ]
+      },
+      "wit plugin-error": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "$ref": "#/types/wit error-code"
+          },
+          "message": {
+            "type": "string"
+          },
+          "details": {
+            "type": "json"
+          }
+        },
+        "required": ["code", "message"]
+      },
       "wit caller": {
         "type": "object",
         "properties": {
@@ -1999,6 +2055,21 @@
             "required": ["tag", "val"]
           }
         ]
+      },
+      "wit file-change": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "$ref": "#/types/wit vfs-path"
+          },
+          "entry": {
+            "$ref": "#/types/wit entry"
+          },
+          "problem": {
+            "$ref": "#/types/wit plugin-error"
+          }
+        },
+        "required": ["path"]
       },
       "wit output-decision": {
         "type": "string",

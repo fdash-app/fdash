@@ -39,6 +39,7 @@ export class ScreenClient {
   #snapshot: ScreenSnapshot = { phase: { kind: "opening" }, view: undefined };
   #now: Opening | undefined;
   #jobs: readonly FrameJob[] = [];
+  #isSeen: boolean | undefined;
   readonly #attempts = new Attempts();
   /** The session before this one, as long as what was typed in it has no other. */
   #left: Left | undefined;
@@ -95,6 +96,12 @@ export class ScreenClient {
   sendLast(): void {
     this.session?.flush();
     this.#now?.outbox.sendLast();
+  }
+
+  /** Whether the user sees the screen now: only then the files that the plugin watches are looked at. */
+  seenChanged(isSeen: boolean): void {
+    this.#isSeen = isSeen;
+    this.#now?.outbox.seen(isSeen);
   }
 
   /** The page went away and is shown again as it was. */
@@ -255,9 +262,8 @@ export class ScreenClient {
     const opening = this.#opening({ session: newId() });
     this.#now = opening;
     this.#tell({ ...this.#snapshot, phase: { kind: "opening" } });
-    const params = { id: pluginId, screenId };
     const opened = await client.openPluginScreen({
-      params,
+      params: { id: pluginId, screenId },
       body: { session: opening.id, opening: host.opening() },
     });
     if (this.#now !== opening) return;
@@ -273,6 +279,7 @@ export class ScreenClient {
       ...this.#deps,
       from,
       knownJobs: this.#jobs,
+      isSeen: this.#isSeen,
       onLost: () => this.#again(undefined),
       onSent: () => this.#goOnIfSettled(),
       onChange: (session) => this.#drawn(session),
@@ -303,9 +310,8 @@ export class ScreenClient {
     const { message } = signal;
     if (message.type === "plugin.settings.changed" && message.payload.pluginId === this.#deps.pluginId)
       this.#now?.outbox.add({ type: "settings" });
-    if (message.type !== "screen.changed") return;
-    const { payload } = message;
-    if (payload.session === this.#now?.id) this.#changed(payload, this.#now);
+    if (message.type === "screen.changed" && message.payload.session === this.#now?.id)
+      this.#changed(message.payload, this.#now);
   }
 
   #changed({ update, ended }: Screened, opening: Opening): void {
@@ -343,8 +349,7 @@ export class ScreenClient {
 
   #failed(error: ErrorBody): void {
     const retryAfter = error.details?.retryAfterMs;
-    const { kind } = this.#snapshot.phase;
-    const isDrawn = kind === "open" || kind === "moving";
+    const isDrawn = ["open", "moving"].includes(this.#snapshot.phase.kind);
     // What the plugin did wrong may come again with the same press, so the user has to know of it.
     if (isDrawn && error.details?.tooMany !== undefined)
       this.#now?.session.tell({ kind: "openedAgain", reason: error.message });

@@ -7,6 +7,8 @@ import type {
   ScreenRow,
 } from "@fdash-app/contracts";
 import type { PlanState, ScreenDefinition, ScreenItem } from "../screen/screen.ts";
+import { FakeFiles } from "./fake-files.ts";
+import { FakeScreenFiles } from "./fake-screen-files.ts";
 import type { PluginHarness } from "./harness.ts";
 import { screenFile } from "./screen-file.ts";
 import { ShownScreen, type TestRoom } from "./shown-screen.ts";
@@ -87,6 +89,11 @@ export interface OpenedScreen {
   job(job: FrameJob): Promise<void>;
   /** The user changed the settings: all they chose. */
   changeSettings(settings: JsonValue): Promise<void>;
+  /**
+   * Another program writes a file below the root of the harness (`"logs/today.txt"`), or removes it with `undefined`, and a
+   * screen that listens hears of it.
+   */
+  changeFile(path: string, content: string | Uint8Array | undefined): Promise<void>;
   /** Lets the time pass; nothing in a test waits for a real clock. */
   pass(ms: number): Promise<void>;
   close(): void;
@@ -111,6 +118,7 @@ export async function openScreen(
   if (options.settings !== undefined) settings.choose(options.settings);
   // fdash tells every open screen of the plugin of a change, the one that saved it too.
   let heardSettings = settings.version;
+  const root = harness?.files ?? new FakeFiles("test", {}, 0, true);
   const session = new TestSession(
     definition,
     options.kv ?? {},
@@ -119,7 +127,11 @@ export async function openScreen(
       ...(options.state === undefined ? {} : { state: options.state }),
       locale: options.locale ?? "en",
     },
-    { settings, ...(harness === undefined ? {} : { stored: harness.kv }) },
+    {
+      settings,
+      files: new FakeScreenFiles(root, harness?.manifest?.permissions.fs !== "none"),
+      ...(harness === undefined ? {} : { stored: harness.kv }),
+    },
   );
   const jobs = new TaskJobs(harness);
   const shown = () => new ShownScreen(session.updates, options.room);
@@ -201,6 +213,12 @@ export async function openScreen(
     changeSettings: (changed) => {
       settings.choose(changed);
       return rest();
+    },
+    changeFile: async (path, content) => {
+      if (content === undefined) root.remove(path);
+      else root.write(path, content);
+      await session.pass(30);
+      await rest();
     },
     pass: async (ms) => {
       await session.pass(ms);

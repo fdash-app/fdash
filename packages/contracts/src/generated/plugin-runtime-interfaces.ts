@@ -10,6 +10,7 @@ import type {
   ColumnEntry,
   CommandRequest,
   Entry,
+  FileChange,
   FileRef,
   HelloReply,
   HostHello,
@@ -94,8 +95,9 @@ export interface HostSource {
 }
 
 /**
- * Read-only files: anything the plugin's `fs` permission allows in a task, only the inputs (and
- * items below them) in an operation, and what the host gave to a call. The plugin never gets an OS path.
+ * Read-only files: anything the plugin's `fs` permission allows in a task and in an open screen (there `stat`,
+ * `read-file` and `changes`, of files), only the inputs (and items below them) in an operation, and what the host
+ * gave to a call. The plugin never gets an OS path.
  *
  * Host interface `files` (a plugin import).
  * Requests fail with a `PluginError` (a rejected promise, or an error thrown by a plugin).
@@ -108,6 +110,13 @@ export interface HostFiles {
    * the end of the file (API 0.6.3).
    */
   readFile(call: CallId, file: FileRef, offset?: number, length?: number): Promise<StreamId>;
+  /**
+   * Waits until one of these files is another than it was told last, and answers those; one that was not in the call
+   * before is told at once (API 0.6.3, only for the running call of a screen). One at a time for each call: a new one
+   * ends the one before, which answers none, and with no paths nothing is watched any more. fdash looks only while
+   * the user sees the screen. Fails with `cancelled` once the screen is closed.
+   */
+  changes(call: CallId, paths: VfsPath[]): Promise<FileChange[]>;
   /** Only for components built before API 0.6.3: `read-file` of a path. */
   read(call: CallId, path: VfsPath, offset?: number, length?: number): Promise<StreamId>;
 }

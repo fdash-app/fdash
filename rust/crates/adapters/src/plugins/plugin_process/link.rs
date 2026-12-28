@@ -115,9 +115,9 @@ fn hear(shared: &Shared, call: HostCall) {
     match (call, &shared.imports) {
         (HostCall::LogWrite(line), _) => (shared.listener)(log_event(line)),
         (HostCall::ScreenUpdate(told), _) => {
-            let link = shared.state().screens.get(&told.call).cloned();
-            if let Some(link) = link {
-                link.update(told.update);
+            let screen = shared.state().screens.get(&told.call).cloned();
+            if let Some(screen) = screen {
+                screen.link.update(told.update);
             }
         }
         (call, Imports::Job(imports)) => imports.hear(call),

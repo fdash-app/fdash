@@ -5,6 +5,7 @@
 //! become runtime error codes.
 
 mod actions;
+mod entries;
 mod errors;
 mod forms;
 mod paths;
@@ -13,6 +14,7 @@ mod reports;
 mod requests;
 
 pub use actions::from_runtime_action;
+pub use entries::to_runtime_entry;
 pub use errors::{from_runtime_error, invalid_answer, plugin_error, to_runtime_error};
 pub use forms::from_form_schema;
 pub use paths::{from_runtime_path, from_runtime_segment, to_runtime_path, to_runtime_segment};

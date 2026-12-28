@@ -53,7 +53,7 @@ Settled by the owner on 2026-12-27: one way for all plugin code on the server, a
 | Archive         | `source.read(mount, offset, length)`, name and size in the request | an opened file comes with each call                       |
 | Rendition       | the same call; in TypeScript already an object with `read`         | an opened file comes in the request                       |
 | Edit of a file  | `HostFile` in Rust, `fileReader` in TypeScript                     | an opened file; bytes in memory can still stand for it    |
-| Screen          | nothing                                                            | `open` of its item, a listener as well                    |
+| Screen          | nothing                                                            | `openFile(path)`, with a listener for changes             |
 | Page in a frame | `file.url`, `text.url`, `rendition.url`                            | no change                                                 |
 
 - **Only renamed:** `source-name` and `source-size` become the opened file; `fileReader` and `HostFile` become `OpenFile`; `files::read` for a whole file becomes `stream`.

@@ -259,3 +259,101 @@ describe("the settings of a screen", () => {
       expect(() => harness.settings.choose({ mark })).toThrow(why);
   });
 });
+
+describe("the files of a screen", () => {
+  const log = (listen: boolean) =>
+    screen(async ({ openFile, savedState }) => {
+      const file = await openFile(place("log.txt"));
+      const state = savedState({ heard: 0 });
+      let text = "";
+      const read = async () => {
+        text = new TextDecoder().decode(await file.read(0, 100));
+      };
+      if (listen)
+        file.onChange(async () => {
+          state.heard += 1;
+          if (file.problem === undefined) await read();
+        });
+      return () => [
+        ui.button("Read", read),
+        ui.button("Close", () => file.close()),
+        ui.text(
+          `${file.size} bytes at ${file.modifiedAt}, heard ${state.heard}: ${file.problem?.code ?? text}`,
+        ),
+      ];
+    });
+  const plugin = (listen: boolean) => definePlugin({ screens: { "demo.log": log(listen) } });
+  const opened = (listen: boolean) => {
+    const harness = createPluginHarness(plugin(listen), { files: { "log.txt": "one" } });
+    return openScreen(log(listen), { harness });
+  };
+  const said = (shown: { readonly texts: readonly string[] }) => shown.texts.at(-1);
+
+  it("are read, and a listener hears each change", async () => {
+    const shown = await opened(true);
+    // What `openFile` has told is no change.
+    expect(said(shown)).toBe("3 bytes at 0, heard 0: ");
+    await shown.press("Read");
+    expect(said(shown)).toBe("3 bytes at 0, heard 0: one");
+    await shown.changeFile("log.txt", "one two");
+    expect(said(shown)).toBe("7 bytes at 1, heard 1: one two");
+    await shown.changeFile("other.txt", "x");
+    expect(said(shown)).toBe("7 bytes at 1, heard 1: one two");
+    await shown.changeFile("log.txt", undefined);
+    expect(said(shown)).toBe("7 bytes at 1, heard 2: notFound");
+    await shown.changeFile("log.txt", "back");
+    expect(said(shown)).toBe("4 bytes at 2, heard 3: back");
+    expect(shown.log).toEqual([]);
+  });
+
+  it("are read as they are, also when nobody listens", async () => {
+    const shown = await opened(false);
+    await shown.changeFile("log.txt", "one two");
+    expect(said(shown)).toBe("3 bytes at 0, heard 0: ");
+    await shown.press("Read");
+    expect(said(shown)).toBe("3 bytes at 0, heard 0: one two");
+  });
+
+  it("say nothing and read nothing once they are closed", async () => {
+    const shown = await opened(true);
+    await shown.press("Close");
+    await shown.changeFile("log.txt", "one two");
+    expect(said(shown)).toBe("3 bytes at 0, heard 0: ");
+    await shown.press("Read");
+    expect(shown.texts.join("\n")).toContain("The file is closed");
+  });
+
+  it("do not open when they are not there, or the manifest does not allow it", async () => {
+    const missing = createPluginHarness(plugin(true), { files: {} });
+    await expect(openScreen(log(true), { harness: missing })).rejects.toMatchObject({ code: "notFound" });
+  });
+
+  it("are watched up to a limit", async () => {
+    const files = Object.fromEntries(Array.from({ length: 33 }, (_, index) => [`${index}`, "x"]));
+    const many = screen(async ({ openFile }) => {
+      const all = await Promise.all(Object.keys(files).map((name) => openFile(place(name))));
+      let heard = 0;
+      const watch = (from: number, to: number) => {
+        for (const file of all.slice(from, to))
+          file.onChange(() => {
+            heard += 1;
+          });
+      };
+      watch(0, 32);
+      return () => [
+        ui.button("One more", () => watch(32, 33)),
+        ui.button("One less", () => all[0]?.close()),
+        ui.text(`heard ${heard}`),
+      ];
+    });
+    const harness = createPluginHarness(definePlugin({ screens: { "demo.many": many } }), { files });
+    const shown = await openScreen(many, { harness });
+    await shown.press("One more");
+    expect(shown.texts.join("\n")).toContain("at most 32 files");
+    await shown.press("One less");
+    await shown.press("One more");
+    await shown.changeFile("32", "xx");
+    await shown.changeFile("0", "xx");
+    expect(said(shown)).toBe("heard 1");
+  });
+});

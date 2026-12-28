@@ -18,6 +18,7 @@ mod codec;
 mod generated;
 mod http;
 mod ipc;
+mod looks;
 mod plugins;
 mod schema;
 mod user_data;
@@ -37,6 +38,7 @@ pub use ipc::{
     LinkFrameDecoder, LinkFrameEncoder, LinkFrameEvent, LinkFrameKind,
     announced_worker_protocol_version, incompatible_worker_protocol_details, next_stream_id,
 };
+pub use looks::{REST_MS, rest_after_look};
 pub use plugins::{
     CategorySource, CategoryWarning, PluginHostArgs, RefusedUrl, RuntimeMethod, allowed_url,
     command_category_warnings, network_allows, newer_manifest_version, parse_plugin_host_args,

@@ -5,14 +5,14 @@ use std::fmt;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::thread;
 
-use fdash_adapters::plugins::mapping::{from_runtime_path, to_runtime_error, to_runtime_segment};
+use fdash_adapters::plugins::mapping::{from_runtime_path, to_runtime_entry, to_runtime_error};
 use fdash_adapters::plugins::{HostCall, PluginProcess, runtime_error, send_bytes};
 use fdash_application::list_all_entries_blocking;
 use fdash_application::ports::{
     BlockingRoots, BlockingVfs, ByteRange, CancelSignal, ListOptions, ReadOptions,
 };
 use fdash_contracts::plugin_runtime::{
-    self as runtime, ErrorCode, FileRef, FilesReadFileParams, Listing, PathSegmentText, PluginError,
+    self as runtime, ErrorCode, FileRef, FilesReadFileParams, Listing, PluginError,
 };
 use fdash_contracts::{Json, Wire as _};
 use fdash_domain::{DomainError, DomainErrorCode, Entry, EntryKind, VfsPath};
@@ -206,34 +206,6 @@ impl<'a> TaskFiles<'a> {
     fn listings(&self) -> MutexGuard<'_, Vec<(VfsPath, Arc<[Entry]>)>> {
         self.listings.lock().unwrap_or_else(PoisonError::into_inner)
     }
-}
-
-fn to_runtime_entry(entry: &Entry) -> runtime::Entry {
-    let kind = match entry.kind {
-        EntryKind::File => runtime::EntryKind::File,
-        EntryKind::Directory => runtime::EntryKind::Directory,
-        EntryKind::Symlink => runtime::EntryKind::Symlink,
-        EntryKind::Other => runtime::EntryKind::Other,
-    };
-    runtime::Entry {
-        name: name_of(&entry.path),
-        kind,
-        size: entry.size,
-        mtime_ms: Some(entry.mtime_ms),
-        child_count: entry.child_count,
-        writable: None,
-    }
-}
-
-/// The top of a root goes by the id of its root, that of a mount by the name of its file.
-fn name_of(path: &VfsPath) -> runtime::PathSegment {
-    let file = || path.mount().and_then(|mount| mount.source.name());
-    let root = || {
-        let val = path.root_id().as_str().into();
-        runtime::PathSegment::Text(PathSegmentText { val })
-    };
-    let name = path.name().or_else(file);
-    name.map_or_else(root, to_runtime_segment)
 }
 
 #[cfg(test)]

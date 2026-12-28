@@ -7,7 +7,8 @@ use fdash_domain::{DomainError, DomainErrorCode, UserId, UserIdentity};
 use fdash_json::Json;
 use futures_util::FutureExt as _;
 
-use super::ScreenLink;
+use super::{ScreenFiles, ScreenLink, Sight};
+use crate::file_looks::FileLooks;
 use crate::plugins::{PluginCaller, PluginHosts};
 use crate::ports::{Clock, EventPublisher, Logger, RunScreen, TaskSpawner};
 use crate::{CoreEvent, ScreenChange};
@@ -51,6 +52,8 @@ pub struct SaidOnScreen {
     pub messages: Vec<(u64, Json)>,
     /// The page goes away now.
     pub is_leaving: bool,
+    /// Whether the user sees the screen; `None` when the page does not say it, and what it said before holds.
+    pub is_seen: Option<bool>,
 }
 
 /// The opened screens (ADR-0050). Each one is a call into its plugin that runs as long as the screen is open; what the
@@ -62,6 +65,7 @@ pub struct PluginScreens(Arc<Shared>);
 struct Shared {
     deps: PluginScreensDeps,
     sessions: Mutex<HashMap<String, Session>>,
+    looks: FileLooks,
 }
 
 #[derive(Debug)]
@@ -83,19 +87,35 @@ struct Rate {
 impl PluginScreens {
     pub fn new(deps: PluginScreensDeps) -> Self {
         let sessions = Mutex::default();
-        Self(Arc::new(Shared { deps, sessions }))
+        let looks = FileLooks::new(Arc::clone(&deps.clock));
+        Self(Arc::new(Shared {
+            deps,
+            sessions,
+            looks,
+        }))
+    }
+
+    /// Shared by all screens.
+    pub(crate) fn looks(&self) -> &FileLooks {
+        &self.0.looks
     }
 
     /// Starts the call of the screen; it goes on after this returned. `ALREADY_EXISTS` for a session in use. The settings
     /// it reads are those for the kind of device it was opened on, as long as it is open.
-    pub fn open(&self, caller: &PluginCaller, new: NewScreen) -> Result<(), DomainError> {
+    pub fn open(
+        &self,
+        caller: &PluginCaller,
+        new: NewScreen,
+        files: Arc<dyn ScreenFiles>,
+    ) -> Result<(), DomainError> {
         let NewScreen {
             session,
             plugin_id,
             screen_id,
             opening,
         } = new;
-        let link = Arc::new(self.link(&caller.identity, &session, (&plugin_id, &screen_id)));
+        let link = self.link(&caller.identity, &session, (&plugin_id, &screen_id));
+        let link = Arc::new(link.with_files(files));
         {
             let mut sessions = self.0.sessions();
             if sessions.contains_key(&session) {
@@ -156,6 +176,13 @@ impl PluginScreens {
             SILENT_MS
         };
         open.kept_until = self.0.deps.clock.elapsed() + more;
+        let is_seen = said.is_seen.filter(|_| !said.is_leaving);
+        match is_seen {
+            Some(true) => open.link.say_sight(Sight::Seen),
+            Some(false) => open.link.say_sight(Sight::Hidden),
+            None if said.is_leaving => open.link.say_sight(Sight::Hidden),
+            None => {}
+        }
         if !open.link.send(said.messages) {
             open.link.close();
         }

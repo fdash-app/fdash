@@ -335,6 +335,26 @@ ErrorCode = ERROR_CODE_SCHEMA {
 
 pub static ERROR_CODE_SCHEMA: Schema = Schema::Values(&[Literal::Text("notFound"), Literal::Text("alreadyExists"), Literal::Text("notADirectory"), Literal::Text("permissionDenied"), Literal::Text("invalidInput"), Literal::Text("unsupported"), Literal::Text("cancelled"), Literal::Text("timeout"), Literal::Text("ioError"), Literal::Text("noSpace"), Literal::Text("busy"), Literal::Text("changed"), Literal::Text("pluginError")]);
 
+/// `FileChangeSchema`.
+#[derive(Debug, Clone, PartialEq)]
+pub struct FileChange {
+    pub path: plugin_runtime_plan_schemas::VfsPath,
+    pub entry: Option<Entry>,
+    pub problem: Option<PluginError>,
+}
+
+wire_object!(FileChange = FILE_CHANGE_SCHEMA, [], {
+    required path "path",
+    optional entry "entry",
+    optional problem "problem",
+});
+
+pub static FILE_CHANGE_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
+    Field { name: "path", required: true, schema: &plugin_runtime_plan_schemas::VFS_PATH_SCHEMA },
+    Field { name: "entry", required: false, schema: &ENTRY_SCHEMA },
+    Field { name: "problem", required: false, schema: &PLUGIN_ERROR_SCHEMA },
+] };
+
 /// `FileRefSchema`.
 #[derive(Debug, Clone, PartialEq)]
 pub enum FileRef {

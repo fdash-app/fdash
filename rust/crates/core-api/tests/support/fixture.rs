@@ -13,8 +13,8 @@ use fdash_application::ports::{
 };
 use fdash_application::screens::NewScreen;
 use fdash_application::testing::{
-    FakeIdentityProvider, FixedAccessPolicy, InMemoryPluginPackageManager, TestCore, test_manifest,
-    test_path, test_plugin,
+    FakeIdentityProvider, FakeScreenFiles, FixedAccessPolicy, InMemoryPluginPackageManager,
+    TestCore, test_manifest, test_path, test_plugin,
 };
 use fdash_application::use_cases::UseCases;
 use fdash_contracts::{
@@ -177,8 +177,9 @@ async fn seed(core: &TestCore) {
         screen_id: SCREEN.into(),
         opening: Json::Null,
     };
+    let files = Arc::new(FakeScreenFiles::default());
     core.screens
-        .open(&(&UserIdentity::owner()).into(), screen)
+        .open(&(&UserIdentity::owner()).into(), screen, files)
         .unwrap();
 }
 

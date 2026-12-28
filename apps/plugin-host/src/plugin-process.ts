@@ -120,6 +120,7 @@ export class PluginProcess {
         stat: request("files.stat"),
         listDir: request("files.listDir"),
         readFile: request("files.readFile"),
+        changes: request("files.changes"),
         read: request("files.read"),
       },
       outputs: { mkdir: request("outputs.mkdir"), begin: request("outputs.begin") },

@@ -18,6 +18,7 @@ pub static HOST_METHODS: &[RuntimeMethod] = &[
     RuntimeMethod { name: "files.stat", params: &FILES_STAT_PARAMS_SCHEMA, result: Some(&plugin_runtime_schemas::ENTRY_SCHEMA) },
     RuntimeMethod { name: "files.listDir", params: &FILES_LIST_DIR_PARAMS_SCHEMA, result: Some(&FILES_LIST_DIR_RESULT_SCHEMA) },
     RuntimeMethod { name: "files.readFile", params: &FILES_READ_FILE_PARAMS_SCHEMA, result: Some(&FILES_READ_FILE_RESULT_SCHEMA) },
+    RuntimeMethod { name: "files.changes", params: &FILES_CHANGES_PARAMS_SCHEMA, result: Some(&FILES_CHANGES_RESULT_SCHEMA) },
     RuntimeMethod { name: "files.read", params: &FILES_READ_PARAMS_SCHEMA, result: Some(&FILES_READ_FILE_RESULT_SCHEMA) },
     RuntimeMethod { name: "outputs.mkdir", params: &OUTPUTS_MKDIR_PARAMS_SCHEMA, result: Some(&OUTPUTS_MKDIR_RESULT_SCHEMA) },
     RuntimeMethod { name: "outputs.begin", params: &OUTPUTS_BEGIN_PARAMS_SCHEMA, result: Some(&plugin_runtime_schemas::OUTPUT_DECISION_SCHEMA) },
@@ -27,6 +28,28 @@ pub static HOST_METHODS: &[RuntimeMethod] = &[
     RuntimeMethod { name: "screen.next", params: &SCREEN_NEXT_PARAMS_SCHEMA, result: Some(&SCREEN_NEXT_RESULT_SCHEMA) },
     RuntimeMethod { name: "screen.update", params: &SCREEN_UPDATE_PARAMS_SCHEMA, result: None },
 ];
+
+/// `FilesChangesParamsSchema`.
+#[derive(Debug, Clone, PartialEq)]
+pub struct FilesChangesParams {
+    pub call: plugin_runtime_schemas::CallId,
+    pub paths: Vec<plugin_runtime_plan_schemas::VfsPath>,
+}
+
+wire_object!(FilesChangesParams = FILES_CHANGES_PARAMS_SCHEMA, [], {
+    required call "call",
+    required paths "paths",
+});
+
+pub static FILES_CHANGES_PARAMS_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
+    Field { name: "call", required: true, schema: &plugin_runtime_schemas::CALL_ID_SCHEMA },
+    Field { name: "paths", required: true, schema: &Schema::List { item: &plugin_runtime_plan_schemas::VFS_PATH_SCHEMA, checks: &[] } },
+] };
+
+/// `FilesChangesResultSchema`.
+pub type FilesChangesResult = Vec<plugin_runtime_schemas::FileChange>;
+
+pub static FILES_CHANGES_RESULT_SCHEMA: Schema = Schema::List { item: &plugin_runtime_schemas::FILE_CHANGE_SCHEMA, checks: &[] };
 
 /// `FilesListDirParamsSchema`.
 #[derive(Debug, Clone, PartialEq)]

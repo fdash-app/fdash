@@ -15,7 +15,8 @@ use fdash_application::ports::{
 };
 use fdash_application::screens::NewScreen;
 use fdash_application::testing::{
-    FixedAccessPolicy, InMemoryPluginPackageManager, TestCore, test_manifest, test_path,
+    FakeScreenFiles, FixedAccessPolicy, InMemoryPluginPackageManager, TestCore, test_manifest,
+    test_path,
 };
 use fdash_application::use_cases::PluginCommandOutcome;
 use fdash_domain::{
@@ -216,7 +217,9 @@ async fn seed_waiting(test: &PluginCore) -> Result<(), DomainError> {
         screen_id: SCREEN.to_owned(),
         opening: Json::Null,
     };
-    test.core.screens.open(&(&test.owner).into(), screen)?;
+    let files = Arc::new(FakeScreenFiles::default());
+    let caller = (&test.owner).into();
+    test.core.screens.open(&caller, screen, files)?;
     Ok(())
 }
 

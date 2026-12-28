@@ -1,5 +1,21 @@
 // A screen that shows what it was opened with and every message it got. A press on `crash` ends the process, on `fail` the
-// screen, on `hang` it takes nothing any more, and on `end` it is over. A change of `save` saves settings, its value as JSON.
+// screen, on `hang` it takes nothing any more, and on `end` it is over. A change of `save` saves settings, its value as JSON,
+// of `read` reads the file of that name in `media`, and of `watch` waits once for a change of those in a JSON list.
+
+const at = (name) => ({ rootId: "media", mounts: [], segments: [{ tag: "text", val: name }] });
+const nameOf = (path) => path.segments[0].val;
+
+/** The size that `stat` tells and the second and third byte. */
+async function readText(host, call, path) {
+  const { size } = await host.files.stat(call, path);
+  const stream = await host.files.readFile(call, { tag: "path", val: path }, 1, 2);
+  let text = "";
+  for (;;) {
+    const piece = await host.bytes.read(stream, 65_536);
+    if (piece.length === 0) return { size, text };
+    text += new TextDecoder().decode(piece);
+  }
+}
 
 // biome-ignore lint/style/noDefaultExport: the plugin host loads the default export.
 export default {
@@ -28,6 +44,18 @@ export default {
               const saved = host.settings.set(call.id, JSON.parse(message.value));
               const refused = ({ code, message: why }) => ({ refused: code, message: why });
               show("settings", await saved.catch(refused), message.n);
+            }
+            if (message.type === "change" && message.id === "read") {
+              const read = readText(host, call.id, at(message.value));
+              show("read", await read.catch(({ code }) => ({ refused: code })), message.n);
+            }
+            if (message.type === "change" && message.id === "watch") {
+              const changes = await host.files.changes(call.id, JSON.parse(message.value).map(at));
+              const now = changes.map(({ path, entry, problem }) => [
+                nameOf(path),
+                problem?.code ?? entry.size,
+              ]);
+              show("changes", Object.fromEntries(now), message.n);
             }
             if (message.type !== "press") continue;
             if (message.id === "crash") process.exit(3);

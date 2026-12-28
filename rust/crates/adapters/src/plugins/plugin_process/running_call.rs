@@ -8,6 +8,7 @@ use fdash_contracts::plugin_runtime::CallInfo;
 use fdash_domain::DomainError;
 
 use super::super::runtime_peer::GuestCall;
+use super::screen_files::RunningScreen;
 use super::{GuestMethod, PluginProcess, Shared, to_runtime_caller};
 
 impl PluginProcess {
@@ -43,7 +44,8 @@ impl PluginProcess {
     ) -> Result<(GuestCall<'_, M>, RunningCall<'_>), DomainError> {
         self.check_running()?;
         Ok(self.begin(caller, |call| {
-            self.0.state().screens.insert(call.id, Arc::clone(link));
+            let screen = Arc::new(RunningScreen::new(Arc::clone(link)));
+            self.0.state().screens.insert(call.id, screen);
             params(call)
         }))
     }

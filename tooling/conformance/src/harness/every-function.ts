@@ -67,6 +67,8 @@ export const EVERY_FUNCTION: Readonly<Record<string, string>> = {
   // A task has no opened screen, so it is as if it were closed; a screen of the same plugin uses them with success (`plugin-screens`).
   "screen.next": "cancelled",
   "screen.update": "told",
+  // `opened-files-in-screens` uses it with success.
+  "files.changes": "unsupported",
 };
 
 /** Lets the WebAssembly test plugin call every function it knows and answers what each said. */

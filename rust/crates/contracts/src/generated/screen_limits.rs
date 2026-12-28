@@ -12,6 +12,7 @@ pub const SCREEN_LIMITS: &[(&str, i64)] = &[
     ("rowCount", 1_000_000),
     ("columns", 24),
     ("pastedRows", 2_000),
+    ("watchedFiles", 32),
     ("label", 1_000),
     ("key", 8_000),
     ("text", 20_000),

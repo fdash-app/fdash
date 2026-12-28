@@ -14,6 +14,7 @@ use fdash_domain::PluginId;
 use fdash_json::Json;
 use tokio::time::timeout;
 
+use super::screen_files::RunningScreen;
 use super::{Imports, PluginProcess, Shared};
 use crate::plugins::host_calls::HostCall;
 use crate::plugins::mapping::to_runtime_error;
@@ -43,6 +44,11 @@ pub(super) async fn serve(shared: Arc<Shared>, call: HostCall) -> Result<Json, P
     }
     if let HostCall::ScreenNext(next) = &call {
         return next_messages(&shared, next).await;
+    }
+    if call.method().starts_with("files.")
+        && let Some(screen) = call.acts_for().and_then(|id| screen_of(&shared, id))
+    {
+        return screen.serve_files(&*shared.process, call).await;
     }
     match &shared.imports {
         Imports::Store(store) => serve_store(&shared, &**store, call).await,
@@ -118,11 +124,16 @@ fn store_request(call: HostCall) -> Option<PluginStoreRequest> {
     })
 }
 
+fn screen_of(shared: &Shared, call: u64) -> Option<Arc<RunningScreen>> {
+    shared.state().screens.get(&call).cloned()
+}
+
 /// The messages of a screen, as the answer to its running call.
 async fn next_messages(shared: &Shared, next: &ScreenNextParams) -> Result<Json, PluginError> {
-    let link = shared.state().screens.get(&next.call).cloned();
+    let screen = screen_of(shared, next.call);
     let closed = || runtime_error(ErrorCode::Cancelled, "The screen is closed".to_owned());
-    let link = link.ok_or_else(closed)?;
+    let screen = screen.ok_or_else(closed)?;
+    let link = &screen.link;
     let messages = match next.wait_ms {
         Some(wait) => timeout(Duration::from_millis(wait), link.next())
             .await

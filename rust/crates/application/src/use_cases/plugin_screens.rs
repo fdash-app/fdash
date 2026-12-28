@@ -1,7 +1,10 @@
 //! Opens the described screens of plugins and hands on what happens on them (ADR-0050).
 
+use std::sync::Arc;
+
 use fdash_domain::{DomainError, DomainErrorCode, UserIdentity};
 
+use super::plugin_screen_files::FilesForScreen;
 use crate::plugins::PluginCaller;
 use crate::ports::AccessAction;
 use crate::screens::{NewScreen, SaidOnScreen};
@@ -30,7 +33,12 @@ impl OpenPluginScreen {
             let message = format!("Plugin '{plugin_id}' has no screen '{}'", screen.screen_id);
             return Err(DomainError::new(DomainErrorCode::NotFound, message));
         }
-        deps.screens.open(caller, screen)
+        let files = FilesForScreen {
+            deps: Arc::clone(deps),
+            plugin_id: plugin_id.clone(),
+            identity: identity.clone(),
+        };
+        deps.screens.open(caller, screen, Arc::new(files))
     }
 }
 

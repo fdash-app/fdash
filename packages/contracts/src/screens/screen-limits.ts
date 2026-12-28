@@ -20,6 +20,8 @@ export const SCREEN_LIMITS = {
   columns: 24,
   /** Rows that one paste writes into. */
   pastedRows: 2_000,
+  /** Files that a screen watches for changes. */
+  watchedFiles: 32,
   /** A label, a title, a cell. */
   label: 1_000,
   /** A key that the plugin gives: it may be a path. */

@@ -32,7 +32,7 @@ export interface ScreensDeps {
   readonly preview: ShownPlan | null;
   readonly openDialogs: Pick<OpenDialogs, "set">;
   readonly shell: ScreenShell;
-  readonly platform: Pick<Platform, "newId" | "onLeaving">;
+  readonly platform: Pick<Platform, "newId" | "onLeaving" | "onWindowSignal">;
   readonly input: InputMode;
   readonly splits: ScreenSplits;
   readonly keymap: Keymap;
@@ -80,7 +80,14 @@ export function useScreens(deps: ScreensDeps): ScreensView {
     );
   });
   useEffect(() => () => open.closeAll(), [open]);
-  const { onLeaving } = deps.platform;
+  const { onLeaving, onWindowSignal } = deps.platform;
+  useEffect(
+    () =>
+      onWindowSignal((signal) => {
+        if (signal === "hidden" || signal === "shown") open.windowSeen(signal === "shown");
+      }),
+    [open, onWindowSignal],
+  );
   useEffect(
     () =>
       onLeaving({

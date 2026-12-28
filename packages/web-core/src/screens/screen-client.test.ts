@@ -38,6 +38,40 @@ describe("ScreenClient", () => {
     expect(bench.told).toMatchObject([{ kind: "notStored", label: "Name", text: "Ada" }]);
   });
 
+  it("says at once whether the user sees the screen, and with everything after that", async () => {
+    const bench = await started();
+    const said = () => bench.sent.splice(0).map(({ seen, leaving }) => [seen, leaving]);
+    bench.client.seenChanged(true);
+    bench.client.seenChanged(true);
+    await bench.settle();
+    expect(said()).toEqual([[true, undefined]]);
+    bench.client.seenChanged(false);
+    await bench.settle();
+    await bench.pass(45_000);
+    expect(said()).toEqual([
+      [false, undefined],
+      [false, undefined],
+    ]);
+    // The core lets it rest with the page, and hears it again when that is back.
+    bench.client.seenChanged(true);
+    await bench.settle();
+    bench.client.sendLast();
+    await bench.settle();
+    bench.client.comeBack();
+    await bench.settle();
+    expect(said()).toEqual([
+      [true, undefined],
+      [undefined, true],
+      [true, undefined],
+    ]);
+    // So does the next session after a crash.
+    bench.tell("s1", { ended: { error: crash() } });
+    await bench.pass(500);
+    bench.draw("s2");
+    await bench.settle();
+    expect(said()).toEqual([[true, undefined]]);
+  });
+
   it("sends everything at once when the page goes away, also what is on its way", async () => {
     const bench = await started();
     bench.answers = () => new Promise(() => undefined);

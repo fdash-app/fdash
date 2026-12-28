@@ -4737,6 +4737,9 @@
           },
           "leaving": {
             "type": "boolean"
+          },
+          "seen": {
+            "type": "boolean"
           }
         },
         "required": ["session", "messages"]

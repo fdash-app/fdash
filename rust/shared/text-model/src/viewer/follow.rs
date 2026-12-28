@@ -1,9 +1,9 @@
 //! Following a file that grows: while it is on and the end is in view, the end stays in view.
 
+use fdash_contracts::rest_after_look;
+
 use super::said::SaidKey;
 
-/// How long after an answer the next question is asked.
-pub(crate) const ASK_EVERY_MS: u64 = 1000;
 /// A log that is rotated is missing for a moment.
 const MOST_FAILURES: u32 = 10;
 
@@ -15,6 +15,8 @@ pub(crate) struct Follow {
     shown: u64,
     failures: u32,
     due: Option<u64>,
+    /// When the last question was asked, until its answer was seen.
+    asked: Option<u64>,
     news: Option<SaidKey>,
 }
 
@@ -65,13 +67,21 @@ impl Follow {
         }
         if !is_at_end {
             self.due = None;
+            self.asked = None;
             return false;
         }
-        let due = *self.due.get_or_insert(now + ASK_EVERY_MS);
+        let due = *self.due.get_or_insert_with(|| {
+            let took = self
+                .asked
+                .take()
+                .map_or(0, |asked| now.saturating_sub(asked));
+            now + rest_after_look(took)
+        });
         if now < due {
             return false;
         }
         self.due = None;
+        self.asked = Some(now);
         self.is_asking = true;
         true
     }

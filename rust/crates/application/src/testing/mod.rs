@@ -19,6 +19,7 @@ mod recording;
 mod rendition_cache;
 mod restart;
 mod root_registry;
+mod screen_files;
 mod settings;
 mod tasks;
 mod text_scanner;
@@ -50,6 +51,7 @@ pub use recording::{LogRecord, Recording, RecordingEventPublisher, RecordingLogg
 pub use rendition_cache::InMemoryRenditionCache;
 pub use restart::FakeRestartControl;
 pub use root_registry::InMemoryRootRegistry;
+pub use screen_files::FakeScreenFiles;
 pub use settings::InMemoryUserSettingsRepository;
 pub use tasks::{TestTasks, run};
 pub use text_scanner::FakeTextScanner;

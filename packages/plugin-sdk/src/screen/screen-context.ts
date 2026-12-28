@@ -6,6 +6,7 @@ import {
   type ScreenUpdate,
 } from "@fdash-app/contracts";
 import { fileKey, taskPath } from "../task-path.ts";
+import type { OpenFiles, ScreenFilesHost } from "./open-files.ts";
 import type { Handled } from "./part.ts";
 import { isAlike, type SavedState } from "./saved-state.ts";
 import type { PlanState, ScreenContext, ScreenItem, ScreenKv } from "./screen.ts";
@@ -22,6 +23,7 @@ export interface ScreenHost {
     delete(key: string): Promise<void>;
     list(prefix?: string): Promise<string[]>;
   };
+  readonly files: ScreenFilesHost;
   readonly settings: ScreenContext["settings"];
   saveSettings(values: JsonValue): Promise<JsonValue>;
   readonly log: ScreenContext["log"];
@@ -36,6 +38,7 @@ interface Session {
   readonly saved: SavedState;
   readonly tasks: ScreenTasks;
   readonly calls: UiCalls;
+  readonly opened: OpenFiles;
   readonly locale: () => string;
   readonly redraw: () => void;
   readonly after: ScreenContext["after"];
@@ -62,7 +65,7 @@ function withoutUndefined(value: unknown): unknown {
 }
 
 /** What the author's code gets. */
-export function screenContext({ host, saved, tasks, calls, ...session }: Session): ScreenContext {
+export function screenContext({ host, saved, tasks, calls, opened, ...session }: Session): ScreenContext {
   /** The author's code goes on with the answer and may change something, so the view is drawn after it. */
   const drawnAfter = async <T>(answer: Promise<T>): Promise<T> => {
     try {
@@ -116,6 +119,7 @@ export function screenContext({ host, saved, tasks, calls, ...session }: Session
       const chosen = await drawnAfter(calls.call({ name: "chooseFiles", ...defined({ title }) }));
       return (chosen as { readonly files: readonly ScreenFile[] }).files.map(itemOf);
     },
+    openFile: (path) => drawnAfter(opened.open(path)),
     focus: async (field) => {
       await calls.call({ name: "focus", field });
     },

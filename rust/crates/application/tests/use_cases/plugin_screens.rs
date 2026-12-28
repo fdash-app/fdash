@@ -1,18 +1,33 @@
 //! Described screens of plugins (ADR-0050): who may open one, and what goes to and fro.
 
-use fdash_application::plugins::{ManifestScreen, PluginCaller};
-use fdash_application::ports::{PluginGuestAnswer, PluginGuestCall};
-use fdash_application::screens::{MAX_SCREEN_UPDATE_BYTES, NewScreen, SaidOnScreen};
-use fdash_application::testing::{Recording, discovered, test_manifest};
+use std::pin::pin;
+use std::sync::Arc;
+
+use fdash_application::plugins::{ManifestScreen, PluginCaller, PluginFileAccess};
+use fdash_application::ports::{AccessAction, ByteRange, PluginGuestAnswer, PluginGuestCall};
+use fdash_application::screens::{
+    MAX_SCREEN_UPDATE_BYTES, NewScreen, SaidOnScreen, ScreenLink, Sight,
+};
+use fdash_application::testing::{
+    FixedAccessPolicy, Recording, TestCore, discovered, test_manifest, test_path,
+};
 use fdash_application::{CoreEvent, ScreenChange};
 use fdash_domain::{DeviceKind, DomainError, DomainErrorCode, PluginSource, UserIdentity};
 use fdash_json::Json;
+use futures_util::future::poll_immediate;
 
-use super::plugin_core::{PluginCore, code, guest, plugin_error};
+use super::plugin_core::{PluginCore, bytes_of, code, guest, plugin_error};
 
 const SCREEN: (&str, &str) = ("shelf", "shelf.books");
 
 fn setup() -> PluginCore {
+    setup_with(
+        TestCore::new(FixedAccessPolicy::allow()),
+        PluginFileAccess::Read,
+    )
+}
+
+fn setup_with(core: TestCore, fs: PluginFileAccess) -> PluginCore {
     let mut manifest = test_manifest("shelf");
     manifest.capabilities.uses = vec!["screens".to_owned()];
     manifest.contributes.screens = vec![ManifestScreen {
@@ -20,7 +35,9 @@ fn setup() -> PluginCore {
         title: "Books".into(),
         shortcuts: Vec::new(),
     }];
-    let test = PluginCore::new([discovered(manifest, PluginSource::Installed)]);
+    manifest.permissions.fs = fs;
+    let packages = [discovered(manifest, PluginSource::Installed)];
+    let test = PluginCore::with(core, packages, |_| {});
     test.answer_with(|_, _| Ok(PluginGuestAnswer::RunScreen(())));
     test
 }
@@ -71,6 +88,7 @@ impl PluginCore {
         let said = SaidOnScreen {
             messages,
             is_leaving,
+            is_seen: None,
         };
         let answer = self.run(send.execute(user, SCREEN, "one", said));
         self.core.tasks.settle();
@@ -96,6 +114,35 @@ impl PluginCore {
             panic!("no screen was run");
         };
         self.run(screen.link.next())
+    }
+
+    /// The page says whether the user sees the screen.
+    fn see(&self, is_seen: Option<bool>, is_leaving: bool) {
+        let said = SaidOnScreen {
+            messages: Vec::new(),
+            is_leaving,
+            is_seen,
+        };
+        let send = &self.use_cases.send_screen_messages;
+        let answer = send.execute(&self.owner, SCREEN, "one", said);
+        self.run(answer).unwrap();
+    }
+
+    fn link(&self) -> Arc<ScreenLink> {
+        let (_, call) = self.calls.all().pop().unwrap();
+        let PluginGuestCall::RunScreen(screen) = call else {
+            panic!("no screen was run");
+        };
+        screen.link
+    }
+
+    /// `ScreenFiles::stat` of the open screen, as text.
+    fn stat(&self, path: &str, max_age_ms: i64) -> Result<(String, Option<u64>), DomainErrorCode> {
+        let link = self.link();
+        let found = self.run(link.files().unwrap().stat(&test_path(path), max_age_ms));
+        found
+            .map(|entry| (entry.path.to_string(), entry.size))
+            .map_err(|error| error.code)
     }
 
     /// What was told of the screens since the last question.
@@ -283,4 +330,95 @@ fn ends_a_screen_that_tells_too_much() {
     let told = test.told();
     let first = told.first().unwrap();
     assert!(ended(Some(DomainErrorCode::PluginError))(first));
+}
+
+#[test]
+fn reads_the_files_its_user_and_its_plugin_may_read() {
+    let test = setup();
+    test.core.media.seed_file("/a.txt", "hello");
+    test.open("one", SCREEN.1).unwrap();
+    let found = test.stat("/media/a.txt", 0);
+    assert_eq!(found, Ok(("/media/a.txt".to_owned(), Some(5))));
+    let range = ByteRange {
+        start: 1,
+        end: Some(3),
+    };
+    let link = test.link();
+    let read = |range| {
+        let files = link.files().unwrap();
+        bytes_of(
+            test.run(files.read(&test_path("/media/a.txt"), range))
+                .unwrap(),
+        )
+    };
+    assert_eq!(read(range), b"el");
+    // Past the end there is nothing, as the file may have been cut.
+    let past = ByteRange {
+        start: 9,
+        end: None,
+    };
+    assert_eq!(read(past), b"");
+    assert_eq!(test.stat("/media/b.txt", 0), Err(DomainErrorCode::NotFound));
+    assert_eq!(
+        test.stat("/media", 0),
+        Err(DomainErrorCode::ValidationError)
+    );
+    // It is asked at each use: the plugin was switched off while its screen still ran.
+    test.disable("shelf");
+    assert!(test.stat("/media/a.txt", 0).is_err());
+}
+
+#[test]
+fn a_screen_reads_nothing_without_the_permission_of_its_plugin_or_its_user() {
+    let refused = |policy, fs| {
+        let test = setup_with(TestCore::new(policy), fs);
+        test.core.media.seed_file("/a.txt", "hello");
+        test.open("one", SCREEN.1).unwrap();
+        // Also when another screen has just asked for it.
+        [0, 1_000].map(|age| test.stat("/media/a.txt", age))
+    };
+    let denied = [const { Err(DomainErrorCode::PermissionDenied) }; 2];
+    let allow = FixedAccessPolicy::allow();
+    assert_eq!(refused(allow, PluginFileAccess::None), denied);
+    let secret = FixedAccessPolicy::allow_but(AccessAction::Read, test_path("/media/a.txt"));
+    assert_eq!(refused(secret, PluginFileAccess::Read), denied);
+}
+
+#[test]
+fn several_screens_with_one_file_ask_its_disk_once() {
+    let test = setup();
+    test.core.media.seed_file("/a.txt", "1");
+    test.open("one", SCREEN.1).unwrap();
+    let size = |age| test.stat("/media/a.txt", age).unwrap().1;
+    assert_eq!(size(1_000), Some(1));
+    test.core.media.seed_file("/a.txt", "22");
+    test.core.clock.advance(999);
+    assert_eq!(size(1_000), Some(1));
+    // Who opens the file gets it as it is, and the others then too.
+    assert_eq!(size(0), Some(2));
+    assert_eq!(size(1_000), Some(2));
+    test.core.media.seed_file("/a.txt", "333");
+    test.core.clock.advance(1_000);
+    assert_eq!(size(1_000), Some(3));
+}
+
+#[test]
+fn a_page_says_whether_its_screen_is_seen() {
+    let test = setup();
+    test.open("one", SCREEN.1).unwrap();
+    let link = test.link();
+    let sight = || test.run(poll_immediate(pin!(link.in_sight())));
+    assert_eq!(sight(), Some(Sight::Unsaid));
+    test.see(None, false);
+    assert_eq!(sight(), Some(Sight::Unsaid));
+    test.see(Some(true), false);
+    assert_eq!(sight(), Some(Sight::Seen));
+    test.see(None, false);
+    assert_eq!(sight(), Some(Sight::Seen));
+    test.see(Some(false), false);
+    assert_eq!(sight(), None);
+    test.see(Some(true), false);
+    // The page goes away, whatever it says of the screen.
+    test.see(Some(true), true);
+    assert_eq!(sight(), None);
 }

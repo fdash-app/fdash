@@ -27,6 +27,8 @@ export interface OpeningOptions {
   /** The session that another window handed over, or a new one with this id. */
   readonly from: CarriedScreen | { readonly session: string };
   readonly knownJobs: readonly FrameJob[];
+  /** Whether the user sees the screen; `undefined` until somebody says it. */
+  readonly isSeen: boolean | undefined;
   /** The core does not know the session any more. */
   readonly onLost: () => void;
   /** The core has taken some messages. */
@@ -39,8 +41,13 @@ export function newOpening(options: OpeningOptions): Opening {
   const { session: id } = from;
   const carried = "said" in from ? from : undefined;
   const outbox = new Outbox(
-    (messages, isLast = false) => {
-      const body = { session: id, messages: [...messages], ...(isLast ? { leaving: true } : {}) };
+    (messages, isLast = false, seen = undefined) => {
+      const body = {
+        session: id,
+        messages: [...messages],
+        ...(isLast ? { leaving: true } : {}),
+        ...(seen === undefined ? {} : { seen }),
+      };
       return client.sendScreenMessages(
         { params: { id: pluginId, screenId }, body },
         { outlivesPage: isLast },
@@ -52,6 +59,7 @@ export function newOpening(options: OpeningOptions): Opening {
     options.onSent,
     carried?.said,
   );
+  if (options.isSeen !== undefined) outbox.seen(options.isSeen);
   const session: ScreenSession = new ScreenSession(
     (message) => outbox.add(message),
     () => options.onChange(session),

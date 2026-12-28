@@ -177,6 +177,9 @@ export function fakeHost(setup: FakeHostSetup, record: FakeHostRecord): Host {
         readable();
         return setup.files.list(path, cursor);
       },
+      changes: async () => {
+        throw pluginError("unsupported", "Files are watched by an open screen; test it with `openScreen`");
+      },
       read: async (_call, path, offset, length) => {
         log("files.read", [path, offset, length]);
         return read({ tag: "path", val: path }, offset, length);

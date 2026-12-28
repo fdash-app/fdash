@@ -126,6 +126,13 @@ export const FileRefSchema = z.discriminatedUnion("tag", [
   z.object({ tag: z.literal("given"), val: MountIdSchema }),
 ]);
 
+/** JSON form of {@link FileChange}. */
+export const FileChangeSchema = z.object({
+  path: VfsPathSchema,
+  entry: EntrySchema.optional(),
+  problem: PluginErrorSchema.optional(),
+});
+
 /** JSON form of {@link OutputDecision}. */
 export const OutputDecisionSchema = z.enum(["write", "skip"]);
 

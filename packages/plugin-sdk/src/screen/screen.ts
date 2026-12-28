@@ -1,4 +1,5 @@
 import type { FrameJob, JsonValue, pluginRuntime, ScreenMessage } from "@fdash-app/contracts";
+import type { OpenScreenFile } from "./open-files.ts";
 import type { Handled, Parts } from "./part.ts";
 import type { ScreenTask } from "./screen-tasks.ts";
 
@@ -80,6 +81,11 @@ export interface ScreenContext {
   showFile(path: ScreenItem["path"], options?: { readonly open?: boolean }): Promise<void>;
   /** The user chooses files and folders in fdash; an empty list when they chose none. */
   chooseFiles(title?: string): Promise<readonly ScreenItem[]>;
+  /**
+   * Opens a file to read it, and to hear when it changes: `const log = await openFile(files[0].path); log.onChange(...)`
+   * (plugin API 0.6.3). The plugin needs `"fs": "read"`, and rejects with the code `notFound` when there is no such file.
+   */
+  openFile(path: ScreenItem["path"]): Promise<OpenScreenFile>;
   /**
    * Puts the focus into a field by its label, once, and selects what is in it, so that typing replaces it: a field of the open
    * dialog, else the first one in the screen. It may appear with the same change: `isOpen = true; return focus("Find");`. It

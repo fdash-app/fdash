@@ -29,6 +29,7 @@ pub(super) async fn send(api: &Context, mut input: Input) -> Handled {
         session,
         messages,
         leaving,
+        seen,
     } = input.body()?;
     let PluginScreenParams { id, screen_id } = input.params()?;
     let messages = messages
@@ -37,6 +38,7 @@ pub(super) async fn send(api: &Context, mut input: Input) -> Handled {
     let said = SaidOnScreen {
         messages: messages.collect(),
         is_leaving: leaving.unwrap_or_default(),
+        is_seen: seen,
     };
     let screens = &api.use_cases.send_screen_messages;
     let screen_id = name(&screen_id);
