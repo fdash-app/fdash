@@ -288,6 +288,22 @@ fdash_plugin_sdk::export!(Hello: screens);
     an enum (but not directly in an untagged one) or under `#[serde(flatten)]` is kept, too, but does not know its beginning: it has the kept value though the element cannot show it.
   - Where one state is bound to two elements with different choices, each shows what it can, and the state has what the last one shows.
 - **The cursor goes to an element by its key**: `ui.key("title").text_field("Title")` and `Self::focus("title")` in a handler, `cx.focus("title")` in `open` and in work.
+- **A text of any size** is a view of it, made once in `open` and shown with `ui.text_view("Log", &self.view)`:
+
+  ```rust
+  let file = cx.open_file(&path).await?;
+  let view = text_view(&open_text(&file)); // or open_text("A text of your own"), with `text.set("Another one")`
+
+  // In `fn view`:
+  ui.text_view("Log", &self.view).follow(&self.follow).search(self.is_finding.then_some(&self.find));
+  ui.button("Next match").on_press(|this| this.view.find_next());
+  ```
+
+  - The options `wrap`, `line_numbers`, `follow`, `search` and `match_case` take a value or a `&State`, which the element only reads. With `None` the search is over.
+  - What a view does (`find_next`, `find_previous`, `stop_search`, `find_match`, `go_to`, `go_to_line`, `go_to_end`, `select`) is the answer of a handler, or work waits for it:
+    `view.go_to_line(5).await?` on a clone of the view, which is the same one. Without either nothing happens, and the compiler warns.
+  - `self.view` says the `place`, `line`, `selection`, `search` and `problem`; the text says its `encoding`, `size`, and whether it `is_binary`, `has_broken` bytes or `is_small`.
+    All else is as in ["Texts in a screen"](https://github.com/fdash-app/fdash/blob/main/docs/plugins.md#texts-in-a-screen).
 - **Bars and details:** `ui.bar(...)` is a line of controls, wherever it stands, at the top or at the end of the screen. A list with the details of what was
   chosen in it is `ui.row(...)` with a table and `row.details(...)`.
 - **A method that writes parts** takes `&mut Area<Self>`, `&mut Bar<Self>` or what else holds them. One for an area and a bar takes
@@ -392,6 +408,7 @@ border to a `State` to keep it.
 | `onCollapse` at each group and at the rows                                     | One at the table, with the key                               | Groups borrow from the state, handlers do not                                       |
 | `showFile(path, { open: true })`, `openSettings(property)`, `kv.list(prefix)`  | `open_in_viewer`, `open_setting`, `list_from`                | No optional arguments                                                               |
 | `file.onChange(listener)` of an opened file                                    | `file.on_change(&cx, listener)?`, in `open` or in work       | `cx` says whose state the listener gets                                             |
+| `view.findNext()` of a text does it at once                                    | A handler answers it, or `.await?` in work                   | One way for all that a handler does; what it only calls would be lost in silence    |
 | Sorting by `Intl.Collator`                                                     | An order of its own: letters without case, digits as numbers | A component has no tables of languages; accented letters stand at their base letter |
 | A column with numbers and texts is sorted by what is shown                     | Its numbers stand before its texts                           | An order in which both kinds have their place is the same whatever else is there    |
 | A handler or a view that throws leaves the screen as it was                    | A panic ends the plugin's process, with all its screens      | A component cannot catch a panic; answer `Self::refuse(...)` or an error            |

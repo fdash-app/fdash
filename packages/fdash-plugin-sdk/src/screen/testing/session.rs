@@ -66,6 +66,7 @@ impl<S: Screen> TestSession<S> {
             let is_of_user = !matches!(
                 text(&message, "type"),
                 "rows"
+                    | "textView"
                     | "answer"
                     | "job"
                     | "files"

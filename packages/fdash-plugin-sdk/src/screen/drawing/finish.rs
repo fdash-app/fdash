@@ -59,6 +59,7 @@ impl Drawing {
         let mut same = Self {
             parts: self.parts.clone(),
             order: self.order.clone(),
+            views: self.views.clone(),
             ..Self::new(&self.known)
         };
         for part in same.parts.values_mut().filter(|part| part.is_banner) {

@@ -16,6 +16,7 @@ use super::viewed::OfViewer;
 use crate::screen::error::Result;
 use crate::screen::file::File;
 use crate::screen::host::Host;
+use crate::screen::text_view::Arrival;
 use crate::screen::work::{LocalFuture, Once};
 
 /// Calls whose answer nobody waits for in a handler.
@@ -28,6 +29,8 @@ pub(crate) enum Aside {
     Follow(String),
     /// What fdash has to know, by the name of the call.
     Told(&'static str),
+    /// Something was done with a view of a text; who waits for it.
+    Text(Option<Rc<Arrival>>),
 }
 
 pub(crate) struct Shared {

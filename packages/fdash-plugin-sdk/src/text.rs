@@ -1,7 +1,9 @@
 //! The text of a file: fdash finds out its encoding and decodes it, as the text viewer does.
 
-use std::cell::Cell;
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
+
+use serde_json::Value;
 
 use crate::OpenFile;
 use crate::bindings::host::fdash::plugin::files::TextEncoding;
@@ -26,33 +28,162 @@ pub trait TextSource: FileReader + Clone {
     fn next(
         pieces: &mut Self::Pieces,
     ) -> impl Future<Output = Result<Option<Vec<u8>>, PluginError>>;
-}
-
-/// The text of a file that fdash opened, in a task, an operation, an archive, a rendition or an open screen. Asks fdash nothing yet.
-pub fn open_text<File: TextSource>(file: &File) -> Text<File> {
-    Text {
-        file: file.clone(),
-        encoding: Rc::default(),
+    /// `told`: the size that a view of the text told last.
+    #[doc(hidden)]
+    fn size_now(&self, told: Option<u64>) -> Option<u64> {
+        told.or_else(|| self.size())
     }
 }
 
-/// The text of a file.
+/// What has a text: a file that fdash opened, and a text of the plugin's own.
+pub trait OpensText {
+    type File: TextSource;
+    #[doc(hidden)]
+    fn file(&self) -> Self::File;
+}
+
+impl<File: TextSource> OpensText for File {
+    type File = Self;
+
+    fn file(&self) -> Self {
+        self.clone()
+    }
+}
+
+impl OpensText for str {
+    type File = OwnText;
+
+    fn file(&self) -> OwnText {
+        OwnText(Rc::new(RefCell::new(self.into())))
+    }
+}
+
+impl OpensText for String {
+    type File = OwnText;
+
+    fn file(&self) -> OwnText {
+        self.as_str().file()
+    }
+}
+
+/// The text of a file that fdash opened, in a task, an operation, an archive, a rendition or an open screen. It asks fdash nothing yet.
+/// Or a text of the plugin's own for a [view](crate::screen::text_view), at most 256 KiB: `open_text("...")`.
+pub fn open_text<From: OpensText + ?Sized>(from: &From) -> Text<From::File> {
+    Text {
+        file: from.file(),
+        found: Rc::default(),
+    }
+}
+
+/// What a [`Text`] of the plugin's own is of.
+#[derive(Debug, Clone)]
+pub struct OwnText(Rc<RefCell<Rc<str>>>);
+
+impl OwnText {
+    pub(crate) fn get(&self) -> Rc<str> {
+        Rc::clone(&self.0.borrow())
+    }
+}
+
+impl FileReader for OwnText {
+    fn size(&self) -> Option<u64> {
+        u64::try_from(self.get().len()).ok()
+    }
+
+    async fn read(&self, offset: u64, length: u64) -> Result<Vec<u8>, PluginError> {
+        let place = |byte| usize::try_from(byte).unwrap_or(usize::MAX);
+        let text = self.get();
+        let bytes = text.bytes().skip(place(offset)).take(place(length));
+        Ok(bytes.collect())
+    }
+}
+
+impl TextSource for OwnText {
+    type Pieces = Option<Vec<u8>>;
+
+    async fn text(&self) -> Result<(TextEncoding, Self::Pieces), PluginError> {
+        Ok((TextEncoding::Utf8, Some(self.get().as_bytes().to_vec())))
+    }
+
+    async fn next(pieces: &mut Self::Pieces) -> Result<Option<Vec<u8>>, PluginError> {
+        Ok(pieces.take())
+    }
+
+    fn size_now(&self, _told: Option<u64>) -> Option<u64> {
+        self.size()
+    }
+}
+
+/// What reading and the views found out about a text.
+#[derive(Debug, Clone, Copy, Default)]
+struct Found {
+    encoding: Option<TextEncoding>,
+    size: Option<u64>,
+    is_binary: bool,
+    has_broken: bool,
+    is_small: bool,
+}
+
+/// The text of a file. A clone is the same text.
 #[derive(Debug, Clone)]
 pub struct Text<File = OpenFile> {
     file: File,
-    encoding: Rc<Cell<Option<TextEncoding>>>,
+    found: Rc<Cell<Found>>,
+}
+
+impl Text<OwnText> {
+    /// Puts another text in its place, at most 256 KiB.
+    pub fn set(&self, text: impl Into<Rc<str>>) {
+        self.file.0.replace(text.into());
+        // What a view told holds no more.
+        self.found.set(Found {
+            encoding: self.found.get().encoding,
+            ..Found::default()
+        });
+    }
 }
 
 impl<File: TextSource> Text<File> {
-    /// How the bytes of the file are read; `None` until the first line was asked for. A file over 2 MiB that has only ASCII
+    /// How the bytes of the file are read; `None` until the first line was asked for, or a view shows the text. A file over 2 MiB that has only ASCII
     /// up to there is UTF-8, also when letters of Windows-1252 come later. They are read right.
     pub fn encoding(&self) -> Option<TextEncoding> {
-        self.encoding.get()
+        self.found.get().encoding
     }
 
     /// The size of the file in bytes, when it is known.
     pub fn size(&self) -> Option<u64> {
-        self.file.size()
+        self.file.size_now(self.found.get().size)
+    }
+
+    /// It looks like no text at all. Only a [view](crate::screen::text_view) finds it out, as the two below.
+    pub fn is_binary(&self) -> bool {
+        self.found.get().is_binary
+    }
+
+    /// Some of the bytes near what the view shows are no text in this encoding.
+    pub fn has_broken(&self) -> bool {
+        self.found.get().has_broken
+    }
+
+    /// The view has loaded all of it, so what is typed is searched by itself.
+    pub fn is_small(&self) -> bool {
+        self.found.get().is_small
+    }
+
+    pub(crate) fn file(&self) -> &File {
+        &self.file
+    }
+
+    /// `news`: `ScreenTextNews` of the contracts.
+    pub(crate) fn hear(&self, news: &Value) {
+        let is = |name: &str| news.get(name) == Some(&Value::Bool(true));
+        self.found.set(Found {
+            encoding: news.get("encoding").and_then(Value::as_str).and_then(named),
+            size: news.get("size").and_then(Value::as_u64),
+            is_binary: is("isBinary"),
+            has_broken: is("hasBroken"),
+            is_small: is("isSmall"),
+        });
     }
 
     /// The lines one after another, for a file however large; one line has to fit into memory. Bytes that are no text are
@@ -64,6 +195,16 @@ impl<File: TextSource> Text<File> {
             cut: LineCutter::default(),
         }
     }
+}
+
+fn named(encoding: &str) -> Option<TextEncoding> {
+    Some(match encoding {
+        "utf-8" => TextEncoding::Utf8,
+        "utf-16le" => TextEncoding::Utf16le,
+        "utf-16be" => TextEncoding::Utf16be,
+        "windows-1252" => TextEncoding::Windows1252,
+        _ => return None,
+    })
 }
 
 /// The lines of a [`Text`]. Dropped before the end, it reads no more.
@@ -84,7 +225,9 @@ impl<File: TextSource> Lines<File> {
                 Some(read) => read,
                 none => {
                     let (encoding, read) = self.text.file.text().await?;
-                    self.text.encoding.set(Some(encoding));
+                    let encoding = Some(encoding);
+                    let found = self.text.found.get();
+                    self.text.found.set(Found { encoding, ..found });
                     none.insert(read)
                 }
             };

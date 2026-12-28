@@ -274,6 +274,7 @@ for each shared id the one that always belongs to it.
   (`l12c9f3a07b1c2#2`), or its key.
 - `saved_state` and `remember` answer a value of the author, whose fields are what is kept (`session/kept.rs`), compared as JSON with numbers as JavaScript writes them. A `State` that was read from what was kept
   knows its beginning (`kept_json.rs` marks each place in the beginning where one stands, `placed.rs` says while serde reads which place it is in) and is written as the kept value while an element cannot show that one, by the same rule as in TypeScript.
+- `text_view.rs` is a view of a text; what is done with it is a value (`TextAct`, `LineAct`) that a handler answers or work waits for. It waits in the view until a drawing shows it (`Session::act_in_views`).
 - `session/open_files.rs` hears of changed files as `open-files.ts` does. Its questions to the host go on beside the handlers (`Shared::begun`, polled in the order in which they
   began), and only `on_change` and `close` bring them into a plugin. The files of a test are in `testing/files.rs`.
 - The screen of a viewer: `session/viewed.rs` opens the files and steps, `session/around.rs` counts from the asked one, as `viewed-file.ts` does. The opening is

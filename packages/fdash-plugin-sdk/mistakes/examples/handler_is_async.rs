@@ -1,5 +1,5 @@
 //! Asynchronous code goes into `Self::work`.
-//~ error: a handler answers nothing or work, not `{async closure body@handler_is_async.rs}`
+//~ error: a handler answers nothing, work or an act of a view, not `{async closure body@handler_is_async.rs}`
 //~ answers `{async closure body@handler_is_async.rs}`
 //~ end it with `;` when there is nothing to wait for
 //~ answer `Self::work(async move |cx| ...)` for what takes time, and `Self::refuse("why")` for what does not count

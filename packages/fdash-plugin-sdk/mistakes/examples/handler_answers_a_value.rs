@@ -1,5 +1,5 @@
 //! A handler answers nothing or work.
-//~ error: a handler answers nothing or work, not `usize`
+//~ error: a handler answers nothing, work or an act of a view, not `usize`
 //~ answers `usize`
 //~ end it with `;` when there is nothing to wait for
 //~ answer `Self::work(async move |cx| ...)` for what takes time, and `Self::refuse("why")` for what does not count

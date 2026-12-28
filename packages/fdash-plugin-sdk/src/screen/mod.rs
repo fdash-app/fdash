@@ -20,6 +20,7 @@ mod table;
 pub mod testing;
 #[cfg(test)]
 mod tests;
+mod text_view;
 mod ui;
 mod viewer;
 mod wire;
@@ -34,6 +35,7 @@ pub use run::run;
 pub use session::{About, Job, PlanState, Progress, Task, TaskStatus};
 pub use state::State;
 pub use table::*;
+pub use text_view::{LineAct, ShownFile, TextAct, TextLine, TextSearch, TextView, text_view};
 pub use ui::*;
 pub use viewer::{Around, Neighbour, Viewer};
 pub use work::{Handled, Work};

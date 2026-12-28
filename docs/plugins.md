@@ -1581,6 +1581,7 @@ return () => [
 - A text of your own is changed with `text.set("...")` and has at most 256 KiB; the place stays as far as the new text goes.
 - After `file.close()` what is loaded stays, and what is not says that the plugin closed the file.
 - Scrolling, selecting, copying and following need nothing of your plugin, so they go on while it is busy or gone. `focus(key)` takes the `key` of a text, too.
+- In Rust it is the same with `text_view(&text)` and `ui.text_view(label, &view)`; a handler answers what it does with the view.
 - fdash keeps the place in each text with the tab: it is there again after the page was loaded again. Save what your screen opened: `savedState`.
 
 ### Limits

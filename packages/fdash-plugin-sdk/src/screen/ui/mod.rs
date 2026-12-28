@@ -13,6 +13,7 @@ mod kinds;
 mod new_fields;
 mod numbers;
 mod parts;
+mod text_view;
 mod words;
 
 pub use arrange::{Barred, Closable, Details, NewDetails, NewPanel, Placed, Section, Split};
@@ -26,6 +27,7 @@ pub use new_fields::Splitter;
 pub use numbers::Number;
 pub(crate) use numbers::Range;
 pub(crate) use parts::{Parts, PartsOf, Spot, SpotOf, written};
+pub use text_view::{Given, ShownView};
 pub(crate) use words::number;
 pub use words::{Collapsed, FieldKind, ImageSize, InBar, Picture, PictureShape, Tone};
 

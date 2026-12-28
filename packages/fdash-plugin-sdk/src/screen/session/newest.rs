@@ -5,6 +5,7 @@ use super::Session;
 use crate::log::LogLevel;
 use crate::screen::drawing::Drawing;
 use crate::screen::error::Error;
+use crate::screen::text_view::drawing;
 use crate::screen::ui::written;
 
 /// Stands above the screen as it was before.
@@ -33,7 +34,7 @@ impl Session {
         }
         let next = self.cx.state.borrow().as_deref().map(|state| {
             let write = || {
-                let drawn = written(Drawing::new(&self.known), state);
+                let drawn = drawing(|| written(Drawing::new(&self.known), state));
                 let has_moved = std::mem::take(&mut self.known.borrow_mut().has_moved);
                 (drawn, has_moved)
             };

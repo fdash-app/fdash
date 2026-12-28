@@ -9,10 +9,12 @@ use super::field::{Chosen, NewField};
 use super::kinds::{Check, Digits, Pick, Sift, Text};
 use super::new_fields::Splitter;
 use super::numbers::Number;
+use super::text_view::ShownView;
 use super::words::Picture;
 use super::{Area, Bar, Line, Row, content, inside_of, new_fields, record_of};
 use crate::screen::session::{About, Task};
 use crate::screen::table::{Rows, Table, ToEdit, ToRead, rows_of};
+use crate::screen::text_view::TextView;
 
 /// Gives a container the parts that may stand in it. Each is known by the line that calls its method, so all are `track_caller`.
 macro_rules! holds {
@@ -157,6 +159,12 @@ macro_rules! holds {
         #[track_caller]
         pub fn cards(&mut self, label: impl Into<String>, cards: impl IntoIterator<Item = Card>) -> NewCards<S> {
             NewCards::new(self.0.spot(Location::caller()), &label.into(), cards)
+        }
+
+        /// The text of a view, of any size, to scroll, select and copy in. A screen reader calls it `label`. See [`text_view`](crate::screen::text_view).
+        #[track_caller]
+        pub fn text_view(&mut self, label: impl Into<String>, view: &TextView) -> ShownView<S> {
+            ShownView::new(self.0.spot(Location::caller()), &label.into(), view)
         }
 
         /// Names with their values, to read.

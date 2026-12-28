@@ -22,6 +22,7 @@ pub(crate) use places::{is_input, place_of, text, typed_in};
 use super::by_name::ByName;
 use super::kept_json::AnyState;
 use super::limits;
+use super::text_view::TextView;
 use super::work::AnyWork;
 
 pub(crate) const ROOT: &str = "root";
@@ -68,6 +69,8 @@ pub(crate) struct Drawing {
     pub arrangements: Option<Arrangements>,
     pub depth: usize,
     pub loops: Vec<Loop>,
+    /// The views of texts with their numbers, and the elements that show them.
+    pub views: Vec<(TextView, u64, String)>,
 }
 
 /// While it is written. The parts of a view hold it, so that nobody has to hand it on.
@@ -91,7 +94,22 @@ impl Drawing {
             arrangements: None,
             depth: 0,
             loops: vec![],
+            views: vec![],
         }
+    }
+
+    /// The element shows the view. Answers its number.
+    pub fn show_view(&mut self, view: &TextView, id: &str) -> u64 {
+        let number = self.known.borrow_mut().views.of(view);
+        let mut shown = self.views.iter();
+        match shown.find(|(_, known, _)| *known == number) {
+            None => self.views.push((view.clone(), number, id.to_owned())),
+            Some((_, _, place)) if place == id => {}
+            Some(_) => self.fail(
+                "A view of a text stands in one place; `text_view(&text)` makes another one of the same text",
+            ),
+        }
+        number
     }
 
     pub fn fail(&mut self, why: impl Into<String>) {
@@ -139,9 +157,13 @@ impl Drawing {
     /// `says`: all but its id.
     pub fn add(&mut self, id: &str, is_again: bool, mut says: Map<String, Value>) -> Written {
         let key = self.parts.get(id).and_then(|part| part.key.clone());
-        if let Some(key) = key.filter(|_| is_field(says.get("type"))) {
-            says.insert("keyed".to_owned(), true.into());
-            says.insert("key".to_owned(), key.into());
+        if let Some(key) = key {
+            if is_field(says.get("type")) {
+                says.insert("keyed".to_owned(), true.into());
+                says.insert("key".to_owned(), key.into());
+            } else if says.get("type").is_some_and(|kind| kind == "textView") {
+                says.insert("key".to_owned(), key.into());
+            }
         }
         says.insert("id".to_owned(), id.into());
         let element = Rc::new(Value::Object(says));

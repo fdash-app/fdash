@@ -48,6 +48,7 @@ use super::drawing::{Drawing, KnownCell};
 use super::erased::{self, AnyCx, AnyScreen};
 use super::error::{Error, Result};
 use super::host::Host;
+use super::text_view::Asked;
 use super::wire::object;
 use super::work::LocalFuture;
 use crate::log::LogLevel;
@@ -157,7 +158,8 @@ impl Session {
         let answered = self.cx.shared.borrow_mut().answered_aside();
         for (aside, answer) in answered {
             match (aside, answer) {
-                (Aside::Focus, Ok(_)) => {}
+                (Aside::Focus | Aside::Text(None), Ok(_)) | (Aside::Text(None), Err(_)) => {}
+                (Aside::Text(Some(arrival)), answer) => arrival.answer(answer),
                 (Aside::SaveState(_), Ok(_)) => {
                     self.cx.shared.borrow_mut().saved.accept();
                     self.accepted();
@@ -327,6 +329,9 @@ impl Session {
         if self.is_closed {
             return;
         }
+        if let Some(next) = &next {
+            self.act_in_views(next);
+        }
         let mut shared = self.cx.shared.borrow_mut();
         let told = self.told.draw(
             next,
@@ -357,6 +362,20 @@ impl Session {
         // More than one update takes: the rest goes at once.
         if shared.calls.has_open() {
             shared.timers.once(0, Due::Call);
+        }
+    }
+
+    /// What the author did with the views of texts that are told next goes out with them.
+    fn act_in_views(&self, next: &Drawing) {
+        for (view, number, _) in &next.views {
+            for Asked { act, arrival } in view.shown(&self.cx.shared) {
+                let says = object(vec![("view", (*number).into()), ("act", act)]);
+                let mut shared = self.cx.shared.borrow_mut();
+                match shared.calls.ask("textView", says) {
+                    Ok(call) => shared.asides.push((call, Aside::Text(arrival))),
+                    Err(error) => drop(arrival.map(|arrival| arrival.answer(Err(error)))),
+                }
+            }
         }
     }
 

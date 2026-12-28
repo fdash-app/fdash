@@ -218,12 +218,13 @@ impl Shown {
         })
     }
 
-    /// Whether `focus` finds a field with the key.
+    /// Whether `focus` finds a field or a text with the key.
     pub fn has_field(&self, key: &str) -> bool {
         self.all().into_iter().any(|one| {
             let kind = text(one, "type");
-            let can_have = FIELDS.contains(&kind) && kind != "filter";
-            can_have && text(one, "key") == key && is_on(one, "keyed") && !is_on(one, "disabled")
+            let can_have = FIELDS.contains(&kind) && kind != "filter" && is_on(one, "keyed");
+            let is_free = kind == "textView" || can_have && !is_on(one, "disabled");
+            is_free && text(one, "key") == key
         })
     }
 

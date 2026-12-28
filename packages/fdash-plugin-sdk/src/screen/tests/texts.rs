@@ -1,0 +1,229 @@
+//! Views of texts: what a screen says of them, hears of them and does with them.
+use serde_json::{Value, json};
+
+use crate::screen::testing::{Opened, Options, file, open_screen};
+use crate::screen::{
+    Area, Cx, OpenScreenFile, Result, Screen, State, TextSearch, TextView, Work, text_view,
+};
+use crate::{OwnText, Text, TextEncoding, open_text};
+
+struct Log {
+    file: OpenScreenFile,
+    text: Text<OpenScreenFile>,
+    view: TextView,
+    follow: State<bool>,
+    said: String,
+}
+
+impl Screen for Log {
+    async fn open(cx: Cx<Self>) -> Result<Self> {
+        let file = cx.open_file(&file("media", ["log.txt"]).path).await?;
+        let text = open_text(&file);
+        Ok(Self {
+            view: text_view(&text),
+            text,
+            file,
+            follow: State::new(true),
+            said: String::new(),
+        })
+    }
+
+    fn view(&self, ui: &mut Area<Self>) {
+        ui.key("log")
+            .text_view("Log", &self.view)
+            .follow(&self.follow);
+        let text = &self.text;
+        let flags = [text.is_binary(), text.has_broken(), text.is_small()];
+        ui.text(format!("{:?} {:?} {flags:?}", text.encoding(), text.size()));
+        let (place, problem) = (self.view.place(), self.view.problem());
+        ui.text(format!("{place:?} {problem:?}"));
+        let (search, selection) = (self.view.search(), self.view.selection());
+        ui.text(format!("{search:?} {selection:?}"));
+        ui.text(self.said.clone());
+        ui.button("Close").on_press(|this| this.file.close());
+        ui.button("Go").on_press(Self::go);
+        ui.button("Line 0").on_press(|this| this.view.go_to_line(0));
+        ui.button("Far")
+            .on_press(|this| this.view.select(0..1 << 53));
+    }
+}
+
+impl Log {
+    fn go(&mut self) -> Work<Self> {
+        let view = self.view.clone();
+        Self::work(async move |cx| {
+            cx.focus("log").await?;
+            view.go_to(3).await?;
+            let there = view.go_to_line(7).await?;
+            cx.update(|this| this.said = format!("{there:?}"));
+            Ok(())
+        })
+    }
+}
+
+fn log() -> Opened<Log> {
+    let path = file("media", ["log.txt"]).path;
+    open_screen(Options::default().content(&path, "one\ntwo\n"))
+}
+
+#[track_caller]
+fn says(screen: &Opened<impl Screen>, text: &str) {
+    let texts = screen.texts();
+    assert!(texts.iter().any(|one| one == text), "{text} in {texts:#?}");
+}
+
+#[test]
+fn it_names_the_file_until_the_plugin_closes_it() {
+    let mut screen = log();
+    let element = screen.element("textView", "Log");
+    let path = json!({ "rootId": "media", "segments": ["log.txt"] });
+    assert_eq!(element["source"], json!({ "from": "file", "path": path }));
+    assert_eq!(
+        (&element["key"], &element["follow"]),
+        (&json!("log"), &json!(true))
+    );
+    screen.press("Close");
+    let source = screen.element("textView", "Log")["source"].clone();
+    assert_eq!(
+        source,
+        json!({ "from": "file", "path": path, "closed": true })
+    );
+}
+
+#[test]
+fn it_tells_what_fdash_finds_out() {
+    let mut screen = log();
+    says(&screen, "None Some(8) [false, false, false]");
+    let found = json!({ "state": "found", "count": 2, "number": 1 });
+    screen.see_text(
+        "Log",
+        json!({ "place": 4, "size": 12, "encoding": "windows-1252", "hasBroken": true, "isSmall": true,
+            "search": found, "selection": { "from": 4, "to": 7 } }),
+    );
+    says(
+        &screen,
+        &format!(
+            "{:?} Some(12) [false, true, true]",
+            Some(TextEncoding::Windows1252)
+        ),
+    );
+    let found = TextSearch::Found {
+        number: Some(1),
+        count: Some(2),
+        percent: None,
+    };
+    says(&screen, &format!("{:?} Some(4..7)", Some(found)));
+    screen.see_text("Log", json!({ "place": 4, "problem": "Gone" }));
+    says(&screen, "Some(4) Some(\"Gone\")");
+}
+
+#[test]
+fn work_waits_until_the_view_is_at_the_line() {
+    let mut screen = log();
+    screen.press("Go");
+    let acts = screen.calls().iter().map(|call| call.get("act").cloned());
+    assert_eq!(
+        acts.collect::<Vec<_>>(),
+        [
+            None,
+            Some(json!({ "do": "goTo", "byte": 3 })),
+            Some(json!({ "do": "goToLine", "line": 7 }))
+        ]
+    );
+    says(&screen, "TextLine { line: 7, lines: 7 }");
+}
+
+#[test]
+fn numbers_that_are_none_of_a_place_never_reach_fdash() {
+    let mut screen = log();
+    let mut error = |button: &str| {
+        screen.press(button);
+        screen.element("button", button)["error"].clone()
+    };
+    assert_eq!(error("Line 0"), "A line is a whole number from 1 on, not 0");
+    let why = "A byte is a whole number from 0 on, not 9007199254740992";
+    assert_eq!(error("Far"), why);
+    assert_eq!(screen.calls(), [] as [Value; 0]);
+}
+
+/// Shows an own text in ways that are mistakes, once its button was pressed.
+struct Mistakes {
+    text: Text<OwnText>,
+    view: TextView,
+    mistake: &'static str,
+}
+
+impl Screen for Mistakes {
+    async fn open(_: Cx<Self>) -> Result<Self> {
+        let text = open_text("one\r\ntwo");
+        Ok(Self {
+            view: text_view(&text),
+            text,
+            mistake: "",
+        })
+    }
+
+    fn view(&self, ui: &mut Area<Self>) {
+        ui.text_view("Own", &self.view);
+        match self.mistake {
+            "twice" => drop(ui.text_view("Again", &self.view)),
+            "drawn" => drop(ui.text_view("New", &text_view(&self.text))),
+            _ => {}
+        }
+        for mistake in ["twice", "drawn"] {
+            ui.key(mistake)
+                .button(mistake)
+                .on_press(move |this| this.mistake = mistake);
+        }
+        ui.button("large")
+            .on_press(|this| this.text.set("é".repeat(128 * 1024 + 1)));
+        ui.button("full")
+            .on_press(|this| this.text.set("é".repeat(128 * 1024)));
+    }
+}
+
+#[test]
+fn a_mistake_leaves_the_screen_as_it_was_and_says_what_it_is() {
+    for (button, why) in [
+        ("twice", "A view of a text stands in one place"),
+        ("drawn", "Make a view of a text in `open`"),
+        ("large", "A text of the plugin's own has at most 256 KiB"),
+    ] {
+        let mut screen = open_screen::<Mistakes>(Options::default());
+        screen.press(button);
+        let texts = screen.texts();
+        assert!(texts.iter().any(|text| text.contains(why)), "{texts:#?}");
+        let source = screen.element("textView", "Own")["source"].clone();
+        assert_eq!(source, json!({ "from": "own", "text": "one\r\ntwo" }));
+    }
+    let mut screen = open_screen::<Mistakes>(Options::default());
+    screen.press("full");
+    assert_eq!(
+        screen.element("textView", "Own")["source"]["text"]
+            .as_str()
+            .unwrap()
+            .len(),
+        256 * 1024
+    );
+}
+
+#[test]
+fn an_own_text_is_read_by_lines_as_a_file_is() {
+    let text = open_text("one\r\ntwo");
+    let read = async {
+        let mut lines = text.lines();
+        let first = lines.next().await.unwrap().unwrap();
+        text.set("é");
+        (first.text, lines.next().await.unwrap().unwrap().text)
+    };
+    let mut waker = std::task::Context::from_waker(std::task::Waker::noop());
+    let read = std::pin::pin!(read).poll(&mut waker);
+    assert_eq!(
+        read,
+        std::task::Poll::Ready(("one".to_owned(), "two".to_owned()))
+    );
+    assert_eq!(
+        (text.size(), text.encoding()),
+        (Some(2), Some(TextEncoding::Utf8))
+    );
+}
