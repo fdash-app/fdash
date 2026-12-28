@@ -42,6 +42,8 @@ export interface CoreInstance {
   readonly spawnedAt: number;
   /** The end of its standard error output, for error messages. */
   log(): string;
+  /** Its exit code once it has ended, `null` when it was killed; never for a core that was not started here. */
+  readonly exited: Promise<number | null>;
   stop(): Promise<{ stopMs: number; exitCode: number | null }>;
 }
 
@@ -132,6 +134,7 @@ export async function startCore(
     pid: child.pid,
     spawnedAt,
     log: () => stderr,
+    exited,
     stop: () => stopChild(child, exited, () => stderr).finally(letGo),
   };
 }
@@ -173,6 +176,7 @@ export async function launch(
       pid: spec.pid,
       spawnedAt: performance.now(),
       log: () => "",
+      exited: new Promise(() => undefined),
       stop: async () => ({ stopMs: 0, exitCode: null }),
     };
     return { instance, build: await waitForHealth(spec.origin, timeoutMs, () => true) };

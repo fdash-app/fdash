@@ -211,6 +211,8 @@ export async function startTestedCore(setup: CoreSetup): Promise<TestedCore> {
     },
     ended: async () => {
       await gone();
+      // Node hears of the end a moment after the system knows it. A stop in between would count as what ended it.
+      await instance.exited;
       return (await instance.stop()).exitCode;
     },
     startAgain: async () => {
