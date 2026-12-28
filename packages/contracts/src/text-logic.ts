@@ -111,6 +111,8 @@ export const TextSaidKeySchema = z.enum([
   "line",
   "changed",
   "readFailed",
+  "readTooShort",
+  "changesTooFast",
   "binary",
   "windows1252",
   "broken",

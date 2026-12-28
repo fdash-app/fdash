@@ -3,7 +3,7 @@
 use super::loaded::Target;
 use super::search::Searched;
 use super::{TextView, ViewFailure};
-use crate::reader::{News, ScanAnswer, ScanProgress, Scanned, TextReader};
+use crate::reader::{News, ScanAnswer, ScanProgress, Scanned, TextReader, WhyNotRead};
 
 impl TextView {
     /// Takes what an answer told of the file. When it is another one now, nothing that was known of it holds: that is a
@@ -42,11 +42,11 @@ impl TextView {
 
     /// What waits for the bytes is given up. While it is paused that is no failure, and that the file is another one
     /// stays the failure: what is shown is of the old one.
-    fn not_read(&mut self, why: &str) {
+    fn not_read(&mut self, why: &WhyNotRead) {
         self.wanted = None;
         self.copying.end();
         if !self.is_paused && self.failure != Some(ViewFailure::Changed) {
-            self.failure = Some(ViewFailure::NotRead(why.to_owned()));
+            self.failure = Some(ViewFailure::NotRead(why.clone()));
         }
     }
 

@@ -244,6 +244,8 @@ TextSaidKeyDto = TEXT_SAID_KEY_SCHEMA {
     Line = "line",
     Changed = "changed",
     ReadFailed = "readFailed",
+    ReadTooShort = "readTooShort",
+    ChangesTooFast = "changesTooFast",
     Binary = "binary",
     Windows1252 = "windows1252",
     Broken = "broken",
@@ -272,7 +274,7 @@ TextSaidKeyDto = TEXT_SAID_KEY_SCHEMA {
     SearchFailed = "searchFailed",
 });
 
-pub static TEXT_SAID_KEY_SCHEMA: Schema = Schema::Values(&[Literal::Text("status"), Literal::Text("reading"), Literal::Text("notRead"), Literal::Text("position"), Literal::Text("line"), Literal::Text("changed"), Literal::Text("readFailed"), Literal::Text("binary"), Literal::Text("windows1252"), Literal::Text("broken"), Literal::Text("startedAnew"), Literal::Text("cannotRead"), Literal::Text("tooMuchToCopy"), Literal::Text("copyAgain"), Literal::Text("optionNotSaved"), Literal::Text("countingLines"), Literal::Text("countingLinesAt"), Literal::Text("linesNotCounted"), Literal::Text("typeNumber"), Literal::Text("lines"), Literal::Text("countFailed"), Literal::Text("stopped"), Literal::Text("pressEnter"), Literal::Text("searching"), Literal::Text("searchingAt"), Literal::Text("counting"), Literal::Text("countingAt"), Literal::Text("found"), Literal::Text("foundNotCounted"), Literal::Text("foundOf"), Literal::Text("numberOf"), Literal::Text("notFound"), Literal::Text("searchFailed")]);
+pub static TEXT_SAID_KEY_SCHEMA: Schema = Schema::Values(&[Literal::Text("status"), Literal::Text("reading"), Literal::Text("notRead"), Literal::Text("position"), Literal::Text("line"), Literal::Text("changed"), Literal::Text("readFailed"), Literal::Text("readTooShort"), Literal::Text("changesTooFast"), Literal::Text("binary"), Literal::Text("windows1252"), Literal::Text("broken"), Literal::Text("startedAnew"), Literal::Text("cannotRead"), Literal::Text("tooMuchToCopy"), Literal::Text("copyAgain"), Literal::Text("optionNotSaved"), Literal::Text("countingLines"), Literal::Text("countingLinesAt"), Literal::Text("linesNotCounted"), Literal::Text("typeNumber"), Literal::Text("lines"), Literal::Text("countFailed"), Literal::Text("stopped"), Literal::Text("pressEnter"), Literal::Text("searching"), Literal::Text("searchingAt"), Literal::Text("counting"), Literal::Text("countingAt"), Literal::Text("found"), Literal::Text("foundNotCounted"), Literal::Text("foundOf"), Literal::Text("numberOf"), Literal::Text("notFound"), Literal::Text("searchFailed")]);
 
 /// `TextSaidSchema`.
 #[derive(Debug, Clone, PartialEq)]

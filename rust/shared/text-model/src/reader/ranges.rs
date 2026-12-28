@@ -31,6 +31,17 @@ pub enum News {
     Refreshed,
     /// The file is not the one that was read before: all of it was dropped.
     Replaced,
-    /// Bytes did not come, for this reason.
-    NotRead(String),
+    /// Bytes did not come.
+    NotRead(WhyNotRead),
+}
+
+/// Why bytes of a file did not come. The app has words for it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum WhyNotRead {
+    /// The core said so, or nothing came of it.
+    Failed(String),
+    /// Again and again fewer came than the file has.
+    TooShort,
+    /// It was changed again each time before enough of it was here.
+    ChangesTooFast,
 }

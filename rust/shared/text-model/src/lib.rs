@@ -11,7 +11,8 @@ pub use reader::{
     Block, ContentAnswer, ContentHead, ContentRequest, CoreFailure, Counts, CountsPart, Edge,
     FileBytes, FoundLine, MatchesQuestion, Missing, News, Piece, Query, RangeAnswer, RangeAsk,
     ReaderAsk, Reading, ScanAnswer, ScanAsk, ScanProgress, ScanQuestion, Scanned, TextEncoding,
-    TextFile, TextMatch, TextReader, break_length, json_of, shown, steps, text_of, whole_lines,
+    TextFile, TextMatch, TextReader, WhyNotRead, break_length, json_of, shown, steps, text_of,
+    whole_lines,
 };
 pub use view::{
     Copied, LineState, LoadedBlock, MatchCount, SearchState, Show, Spot, Target, TextView, TopLine,

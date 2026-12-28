@@ -10,7 +10,7 @@
 use std::collections::{BTreeMap, HashMap};
 
 use super::parts::Parts;
-use super::ranges::{Missing, News, RangeAnswer, RangeAsk};
+use super::ranges::{Missing, News, RangeAnswer, RangeAsk, WhyNotRead};
 
 /// How much is asked for at a time.
 pub(crate) const PART_BYTES: u64 = 256 * 1024;
@@ -191,7 +191,7 @@ impl FileBytes {
             return News::Nothing;
         }
         self.in_vain = 0;
-        News::NotRead("The answer is shorter than the file.".to_owned())
+        News::NotRead(WhyNotRead::TooShort)
     }
 
     /// A question failed. Answers that wait for it are dropped, so that they are asked for again.
@@ -318,7 +318,7 @@ impl FileBytes {
         self.in_vain += u32::from(is_in_vain);
         if news == News::Nothing && self.in_vain >= MOST_IN_VAIN {
             self.in_vain = 0;
-            return News::NotRead("The file changes faster than it can be read.".to_owned());
+            return News::NotRead(WhyNotRead::ChangesTooFast);
         }
         news
     }

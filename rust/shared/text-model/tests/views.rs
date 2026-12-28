@@ -3,7 +3,7 @@
 mod support;
 
 use fdash_text_model::{
-    MatchCount, Query, ReaderAsk, SearchState, TextEncoding, TextView, ViewFailure,
+    MatchCount, Query, ReaderAsk, SearchState, TextEncoding, TextView, ViewFailure, WhyNotRead,
 };
 use support::desk::Desk;
 use support::{Content, LINE_BYTES, TestFile, lines, numbered};
@@ -146,7 +146,7 @@ fn bytes_that_do_not_come_are_a_failure_but_of_a_view_that_is_paused() {
     };
     desk.range(ask.id, Err("No such file".to_owned()));
     let failures: Vec<_> = desk.views.iter().map(TextView::failure).collect();
-    let not_read = ViewFailure::NotRead("No such file".to_owned());
+    let not_read = ViewFailure::NotRead(WhyNotRead::Failed("No such file".to_owned()));
     assert_eq!(failures, [Some(&not_read), None]);
     // What was found stays, and it goes on when it is told to.
     let found = SearchState::Found(MatchCount::Known {

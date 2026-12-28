@@ -23,7 +23,7 @@ pub(crate) use positions::target_of;
 pub use search::{MatchCount, SearchState};
 pub(crate) use selection::MOST_COPIED;
 
-use crate::reader::{TextEncoding, TextReader};
+use crate::reader::{TextEncoding, TextReader, WhyNotRead};
 use line_search::LineSearch;
 use loaded::Loaded;
 use loader::{Loader, Work};
@@ -41,7 +41,7 @@ const TRIES: u32 = 3;
 pub enum ViewFailure {
     /// The file is another one now.
     Changed,
-    NotRead(String),
+    NotRead(WhyNotRead),
 }
 
 #[derive(Debug)]

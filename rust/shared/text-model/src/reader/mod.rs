@@ -16,7 +16,7 @@ pub use content::{ContentHead, ContentRequest, CoreFailure, json_of};
 pub use encoding::{TextEncoding, steps};
 pub use file::{Block, TextFile};
 pub use lines::{Edge, Piece, break_length, shown, text_of};
-pub use ranges::{Missing, News, RangeAnswer, RangeAsk};
+pub use ranges::{Missing, News, RangeAnswer, RangeAsk, WhyNotRead};
 pub use reading::{ContentAnswer, Reading, whole_lines};
 pub use scans::{
     Counts, CountsPart, FoundLine, MatchesQuestion, Query, ScanAnswer, ScanAsk, ScanProgress,
@@ -94,7 +94,7 @@ impl TextReader {
     pub fn ranged(&mut self, id: u64, answer: Result<RangeAnswer, String>) -> News {
         match answer {
             Ok(answer) => self.file.take(id, answer),
-            Err(why) if self.file.bytes.failed(id) => News::NotRead(why),
+            Err(why) if self.file.bytes.failed(id) => News::NotRead(WhyNotRead::Failed(why)),
             Err(_) => News::Nothing,
         }
     }

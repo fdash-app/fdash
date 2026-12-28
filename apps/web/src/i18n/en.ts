@@ -364,6 +364,8 @@ export const EN = {
       line: "Line {{line}}",
       changed: "The file has changed.",
       readFailed: "The file could not be read: {{why}}",
+      readTooShort: "The file could not be read: less of it came than it has.",
+      changesTooFast: "The file changes faster than it can be read.",
       binary: "This looks like a binary file: shown as text, control characters as symbols.",
       windows1252: "This file is not valid UTF-8: shown as Windows-1252.",
       broken: "Some bytes are no valid text: shown as \u{fffd}.",

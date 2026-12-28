@@ -4,7 +4,7 @@
 
 mod support;
 
-use fdash_text_model::{FileBytes, Missing, News, RangeAnswer, RangeAsk};
+use fdash_text_model::{FileBytes, Missing, News, RangeAnswer, RangeAsk, WhyNotRead};
 use support::{Content, TestFile};
 
 const PART: u64 = 256 * 1024;
@@ -503,7 +503,7 @@ fn a_file_that_gets_another_time_all_the_time_is_not_asked_for_without_end() {
         assert_eq!(bytes.read(0, 2 * PART), Err(Missing));
         Some(answer(&mut bytes)).filter(|news| *news != News::Nothing)
     });
-    assert!(matches!(told, Some(News::NotRead(_))), "{told:?}");
+    assert_eq!(told, Some(News::NotRead(WhyNotRead::ChangesTooFast)));
 }
 
 #[test]
@@ -526,7 +526,8 @@ fn answers_that_are_too_short_are_not_asked_for_without_end() {
         }
         assert_eq!(bytes.read(0, PART), Err(Missing));
         let news = short(&mut bytes, tries == 0);
-        assert_eq!(matches!(news, News::NotRead(_)), tries == 0);
+        let too_short = News::NotRead(WhyNotRead::TooShort);
+        assert_eq!(news == too_short, tries == 0);
     }
     assert_eq!(bytes.read(0, PART).map(|read| read.len() as u64), Ok(PART));
 }

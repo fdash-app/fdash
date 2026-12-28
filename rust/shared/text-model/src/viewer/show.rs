@@ -7,7 +7,7 @@ use fdash_contracts::{
 use super::TextViewer;
 use super::acts::{Panel, TextTool};
 use super::said::{Said, SaidKey, count, failed, said, said_with, scanning, size, text};
-use crate::reader::TextEncoding;
+use crate::reader::{TextEncoding, WhyNotRead};
 use crate::view::{LineState, MOST_COPIED, TopLine, ViewFailure, target_of};
 
 fn remarked(key: SaidKey) -> Said {
@@ -82,7 +82,9 @@ impl TextViewer {
     fn note(&self) -> Option<TextNoteViewDto> {
         let failure = self.view.failure().map(|failure| match failure {
             ViewFailure::Changed => said(SaidKey::Changed),
-            ViewFailure::NotRead(why) => failed(SaidKey::ReadFailed, why),
+            ViewFailure::NotRead(WhyNotRead::Failed(why)) => failed(SaidKey::ReadFailed, why),
+            ViewFailure::NotRead(WhyNotRead::TooShort) => said(SaidKey::ReadTooShort),
+            ViewFailure::NotRead(WhyNotRead::ChangesTooFast) => said(SaidKey::ChangesTooFast),
         });
         let is_failure = failure.is_some();
         let other = || self.follow.news().or(self.news).or_else(|| self.remark());
