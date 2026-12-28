@@ -53,6 +53,14 @@ impl TextReader {
         Self::default()
     }
 
+    /// Reads a text from memory.
+    pub(crate) fn own() -> Self {
+        Self {
+            file: TextFile::own(),
+            ..Self::default()
+        }
+    }
+
     pub(crate) fn encoding(&self) -> TextEncoding {
         self.file.encoding
     }

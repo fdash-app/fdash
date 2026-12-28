@@ -30,9 +30,11 @@ The logic (`rust/shared/text-model/src/`) has four layers. A layer uses only tho
 | `viewer/` | `TextViewer`: today's viewer, a `Text` with one view. The rows "Find" and "Go to line", keys, buttons, following a file and all it says |
 
 - **Several views of one text** (`text.rs`): `Text::open` answers the key of a new view; `view` reads it and `at` acts on it. `Text` hands each answer of the core to every view itself.
-  `close` takes the key and cancels what that view asked. `end` takes the text and says which scans the core has to end: the model does no I/O, so whoever carries its questions ends them.
+  `close` takes the key and cancels what that view asked. `end` takes the text and says which scans the core has to end: the model does no I/O, so whoever carries its questions ends them. The rule for every holder: the source of a text
+  aborts all its own requests when the text ends (`end()` of the web app's `TextSource`).
 - **A text in memory** (`own-text-source.ts` of the web app): the reader asks the same questions as for a file, and the app answers them from the text, without the core. Case is ignored by the browser's regular
-  expressions (`iu`), which fold every letter as the core does; `rust/vectors/text-search.json` has the cases of both. Nothing shows one yet: it is for the text element of plugins.
+  expressions (`iu`), which fold every letter as the core does; `rust/vectors/text-search.json` has the cases of both. It has at most 256 KiB, is never taken for binary, and `set` says that it is another
+  text now (`Text::replace`), as neither size nor time would tell. Nothing shows one yet: it is for the text element of plugins.
 - **Two ways, one code.** A file of at most 2 MiB and 20,000 lines is loaded whole and the browser scrolls it with its own bar. Of a larger one only the text around what is
   seen is loaded (`view/loader.rs`).
 - **Reading** (`reader/bytes.rs`, `parts.rs`): parts of 256 KiB, at most 4 MiB kept, and those beyond it that a view still waits for. Each answer has the size and the time of the file (`Content-Range`, `Last-Modified`), those of the file that was opened for it.

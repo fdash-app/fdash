@@ -38,6 +38,22 @@ impl Text {
         Self::default()
     }
 
+    /// A text from memory instead of a file. Who holds it answers the questions, and says with [`Self::replace`] when it is
+    /// another one.
+    pub fn own() -> Self {
+        Self {
+            reader: TextReader::own(),
+            ..Self::default()
+        }
+    }
+
+    /// The text is another one now, whatever its size: every view shows it anew where it stands, and what it searched
+    /// and selected ends.
+    pub fn replace(&mut self) {
+        self.reader.file.replace();
+        self.each(|mut view| view.reopen());
+    }
+
     /// Opens a view that shows the text from the byte `place` on.
     pub fn open(&mut self, place: u64, now: u64) -> ViewKey {
         self.last_key += 1;
@@ -74,6 +90,10 @@ impl Text {
     }
 
     /// Nobody looks at the text any more: the scans that run for it, which the core has to end.
+    ///
+    /// The text does no I/O, so its end stops nothing by itself. The rule for every holder: the source that carries its
+    /// questions belongs to the text and aborts all its own requests when the text ends, as the `TextSource` of the web
+    /// app does in `end()`. A holder without such a source ends these scans.
     #[must_use = "the core goes on with them otherwise"]
     pub fn end(mut self) -> Vec<u64> {
         self.each(|mut view| view.end_scans());

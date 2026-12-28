@@ -28,4 +28,6 @@ export const SCREEN_LIMITS = {
   key: 8_000,
   /** The value of a field, a long text. */
   text: 20_000,
+  /** A text of the plugin's own that is shown as a file is, in UTF-8. */
+  ownTextBytes: 256 * 1024,
 } as const;

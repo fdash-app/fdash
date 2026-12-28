@@ -50,12 +50,28 @@ impl OpenView<'_> {
         }
     }
 
-    fn replaced(&mut self) {
+    /// Shows another text where the view stands.
+    pub(crate) fn reopen(&mut self) {
+        self.forget();
+        self.view.failure = None;
+        // One that is still opening goes on to the place it was opened at.
+        if !self.view.loader.is_opening() {
+            let top = self.view.loaded.seen.0;
+            self.view.loader.open(Target::top(top));
+        }
+    }
+
+    /// Lets go what is known of a text that is another one now.
+    fn forget(&mut self) {
         self.end_scans();
         self.view.selection.clear();
         self.view.copying.end();
         self.view.wanted = None;
         self.view.is_paused = false;
+    }
+
+    fn replaced(&mut self) {
+        self.forget();
         if self.view.loader.is_opening() && self.view.tries > 1 {
             // It changed while it was read.
             self.view.tries -= 1;

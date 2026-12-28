@@ -82,11 +82,27 @@ pub struct TextFile {
     decoding: Decoding,
     pub is_binary: bool,
     is_small: bool,
+    /// It is no file but a text from memory, which is text whatever characters it has.
+    is_own: bool,
     /// Behind the byte order mark.
     pub start: u64,
 }
 
 impl TextFile {
+    /// A text from memory.
+    pub fn own() -> Self {
+        Self {
+            is_own: true,
+            ..Self::default()
+        }
+    }
+
+    /// It is another text now, whatever its size: nothing that was read of it holds.
+    pub fn replace(&mut self) {
+        self.bytes.forget();
+        self.decoding = Decoding::Unknown;
+    }
+
     pub fn end(&self) -> u64 {
         self.bytes.size()
     }
@@ -132,8 +148,9 @@ impl TextFile {
         if !(begins && self.begin()?) {
             self.learn(mark, whole?);
         }
-        self.is_binary =
-            mark.is_none_or(|(encoding, _)| encoding == TextEncoding::Utf8) && looks_binary(&start);
+        self.is_binary = !self.is_own
+            && mark.is_none_or(|(encoding, _)| encoding == TextEncoding::Utf8)
+            && looks_binary(&start);
         self.start = mark.map_or(0, |(_, bytes)| bytes as u64);
         self.decide(&around);
         self.decide(&start);

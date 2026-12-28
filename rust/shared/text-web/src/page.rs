@@ -41,8 +41,11 @@ const fn options_of(options: &TextOptionsDto) -> TextOptions {
 impl Page {
     pub(crate) fn new(open: &TextToldOpen, now: u64) -> Self {
         Self {
-            text: TextViewer::new(open.byte, options_of(&open.options), now),
-            path: text_of(&open.path),
+            text: match open.path {
+                Some(_) => TextViewer::new(open.byte, options_of(&open.options), now),
+                None => TextViewer::own(open.byte, options_of(&open.options), now),
+            },
+            path: open.path.as_ref().map_or_else(String::new, text_of),
             asked: HashMap::new(),
             last_id: 0,
         }
@@ -54,6 +57,7 @@ impl Page {
         match told {
             // Another file is another page.
             TextToldDto::Open(_) => {}
+            TextToldDto::Replaced => self.text.replace(),
             TextToldDto::Options(told) => self.text.set_options(options_of(&told.options)),
             TextToldDto::Seen(told) => {
                 if let Some((from, to)) = self.bytes_of(&told.span) {

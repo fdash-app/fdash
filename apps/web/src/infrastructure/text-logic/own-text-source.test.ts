@@ -1,4 +1,4 @@
-import type { TextAskDto, TextToldDto } from "@fdash-app/contracts";
+import { SCREEN_LIMITS, type TextAskDto, type TextToldDto } from "@fdash-app/contracts";
 import { describe, expect, it } from "vitest";
 import SHARED from "../../../../../rust/vectors/text-search.json" with { type: "json" };
 import { OwnTextSource } from "./own-text-source.ts";
@@ -37,7 +37,7 @@ function opened(text: string) {
       .split("\n")
       .map((line) => JSON.parse(line) as unknown);
   };
-  return { source, ask, scan };
+  return { source, ask, scan, told };
 }
 
 describe("a text in memory", () => {
@@ -83,19 +83,25 @@ describe("a text in memory", () => {
     expect(await line("", { byte: "0" })).toMatchObject({ line: 1, byte: 0, lines: 1 });
   });
 
-  it("gives its bytes, and another text as another file", async () => {
-    const { source, ask } = opened("áb\ud800");
+  it("gives its bytes, and says when it is another text", async () => {
+    const { source, ask, told } = opened("áb\ud800");
     const [head, bytes] = await ask({ range: "bytes=2-99" });
     expect(head).toMatchObject({ status: 206, contentRange: "bytes 2-5/6" });
     expect(bytes).toBe("b\ufffd");
-    const lastModified = (told: TextToldDto | string | undefined) =>
-      typeof told === "object" && told.tell === "answer" ? told.lastModified : undefined;
-    const before = lastModified(head);
     source.set("other6");
-    const [next] = await ask({ range: "bytes=0-5" });
-    expect(next).toMatchObject({ contentRange: "bytes 0-5/6" });
-    expect(lastModified(next)).not.toBe(before);
+    expect(told.at(-1)).toEqual({ tell: "replaced" });
+    expect((await ask({ range: "bytes=0-5" })).slice(0, 2)).toMatchObject([
+      { contentRange: "bytes 0-5/6" },
+      "other6",
+    ]);
     expect((await ask({ range: "bytes=6-9" }))[0]).toMatchObject({ status: 416, contentRange: "bytes */6" });
+  });
+
+  it("has at most 256 KiB", () => {
+    const most = "é".repeat(SCREEN_LIMITS.ownTextBytes / 2);
+    const { source } = opened(most);
+    expect(() => source.set(`${most}a`)).toThrow("at most 262144 bytes");
+    expect(() => opened(`${most}a`)).toThrow(RangeError);
   });
 
   it("answers nothing that nobody waits for", async () => {

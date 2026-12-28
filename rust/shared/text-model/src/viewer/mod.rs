@@ -63,7 +63,15 @@ pub struct TextViewer {
 impl TextViewer {
     /// Shows the text from the byte `place` on.
     pub fn new(place: u64, options: TextOptions, now: u64) -> Self {
-        let mut text = Text::new();
+        Self::of(Text::new(), place, options, now)
+    }
+
+    /// Shows a text from memory; see [`Text::own`].
+    pub fn own(place: u64, options: TextOptions, now: u64) -> Self {
+        Self::of(Text::own(), place, options, now)
+    }
+
+    fn of(mut text: Text, place: u64, options: TextOptions, now: u64) -> Self {
         let key = text.open(place, now);
         text.at(&key).set_line_numbers(options.line_numbers);
         Self {

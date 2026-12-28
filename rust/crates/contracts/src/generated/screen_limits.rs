@@ -16,4 +16,5 @@ pub const SCREEN_LIMITS: &[(&str, i64)] = &[
     ("label", 1_000),
     ("key", 8_000),
     ("text", 20_000),
+    ("ownTextBytes", 262_144),
 ];

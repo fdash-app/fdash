@@ -23,7 +23,10 @@ pub(crate) struct Desk {
 
 impl Desk {
     pub(crate) fn of(file: TestFile, places: &[u64]) -> Self {
-        let mut text = Text::new();
+        Self::over(Text::new(), file, places)
+    }
+
+    pub(crate) fn over(mut text: Text, file: TestFile, places: &[u64]) -> Self {
         let keys = places.iter().map(|place| text.open(*place, 0)).collect();
         let mut desk = Self {
             file,

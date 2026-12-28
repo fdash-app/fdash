@@ -253,3 +253,29 @@ fn another_file_stays_one_when_a_read_fails_after_it() {
         assert!(blocks.all(|part| !part.block.bytes.contains(&b'0')));
     }
 }
+
+#[test]
+fn a_text_from_memory_that_is_another_one_is_shown_anew_in_every_view() {
+    let same_size = |first: &str| format!("{first}{}", "x\n".repeat(110_000));
+    let mut desk = Desk::over(Text::own(), TestFile::of(same_size("one\n")), &[0, 100_000]);
+    desk.look_for("one", false);
+    desk.find(false);
+    desk.file
+        .write(Content::Bytes(same_size("two\n").into_bytes()));
+    desk.text.replace();
+    desk.settle();
+    for view in desk.views() {
+        assert_eq!(view.failure(), None);
+        assert_eq!(view.found(), None);
+    }
+    assert_eq!(line_at(desk.view(0), 0), "two");
+    assert_eq!(desk.view(1).seen().0, 100_000);
+}
+
+#[test]
+fn a_text_from_memory_is_text_whatever_is_in_it() {
+    for (text, is_binary) in [(Text::own(), false), (Text::new(), true)] {
+        let desk = Desk::over(text, TestFile::of("a\0b"), &[0]);
+        assert_eq!(desk.text.is_binary(), is_binary);
+    }
+}

@@ -4,7 +4,13 @@
  * expressions, which fold letters as the core does (`rust/vectors/text-search.json` has the cases of both).
  */
 
-import type { TextAskDto, TextLinesItem, TextMatchesItem, TextToldDto } from "@fdash-app/contracts";
+import {
+  SCREEN_LIMITS,
+  type TextAskDto,
+  type TextLinesItem,
+  type TextMatchesItem,
+  type TextToldDto,
+} from "@fdash-app/contracts";
 
 type Read = Extract<TextAskDto, { ask: "read" }>;
 type Head = Omit<Extract<TextToldDto, { tell: "answer" }>, "tell" | "id">;
@@ -21,26 +27,33 @@ type Match = readonly [byte: number, bytes: number];
 
 const encoder = new TextEncoder();
 
+/** A text that may be shown, with its bytes. */
+function taken(text: string): [text: string, bytes: Uint8Array] {
+  // Half of a pair has no bytes.
+  const whole = text.toWellFormed();
+  const bytes = encoder.encode(whole);
+  const most = SCREEN_LIMITS.ownTextBytes;
+  if (bytes.length > most)
+    throw new RangeError(`A text has at most ${most} bytes in UTF-8, this one has ${bytes.length}`);
+  return [whole, bytes];
+}
+
 export class OwnTextSource {
   readonly #options: OwnTextSourceOptions;
   /** The questions whose answers somebody waits for. */
   readonly #running = new Set<number>();
-  #text = "";
-  #bytes = new Uint8Array();
-  /** Counts the texts it had, as the time of the file: another one is another file, also of the same size. */
-  #version = 0;
+  #text: string;
+  #bytes: Uint8Array;
 
   constructor(options: OwnTextSourceOptions) {
     this.#options = options;
-    this.set(options.text);
+    [this.#text, this.#bytes] = taken(options.text);
   }
 
-  /** Takes another text. The logic hears of it with the next bytes it asks for. */
+  /** Takes another text and says so: neither its size nor its bytes have to tell it. */
   set(text: string): void {
-    // Half of a pair has no bytes.
-    this.#text = text.toWellFormed();
-    this.#bytes = encoder.encode(this.#text);
-    this.#version += 1;
+    [this.#text, this.#bytes] = taken(text);
+    this.#options.tell({ tell: "replaced" });
   }
 
   /** Nobody waits for any answer any more. */
@@ -73,12 +86,11 @@ export class OwnTextSource {
   #part(range: string): readonly [Head, Uint8Array] {
     const [from = 0, last = 0] = range.replace("bytes=", "").split("-").map(Number);
     const size = this.#bytes.length;
-    const lastModified = new Date(this.#version * 1000).toUTCString();
     if (from >= size)
-      return [{ status: 416, contentRange: `bytes */${size}`, lastModified }, new Uint8Array()];
+      return [{ status: 416, contentRange: `bytes */${size}`, lastModified: null }, new Uint8Array()];
     const bytes = this.#bytes.slice(from, last + 1);
     const contentRange = `bytes ${from}-${from + bytes.length - 1}/${size}`;
-    return [{ status: 206, contentRange, lastModified }, bytes];
+    return [{ status: 206, contentRange, lastModified: null }, bytes];
   }
 
   #scan(path: string, query: Read["query"]): readonly [Head, Uint8Array] {

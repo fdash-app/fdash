@@ -357,6 +357,7 @@ pub static TEXT_SPOT_SCHEMA: Schema = Schema::Object { others: OtherFields::Drop
 #[derive(Debug, Clone, PartialEq)]
 pub enum TextToldDto {
     Open(TextToldOpen),
+    Replaced,
     Options(TextToldOptions),
     Seen(TextToldSeen),
     Selected(TextToldSelected),
@@ -374,10 +375,11 @@ pub enum TextToldDto {
     NotAnswered(TextToldNotAnswered),
 }
 
-wire_tagged!(TextToldDto = TEXT_TOLD_SCHEMA, "tell", [Left: TextToldLeft, [Literal::Text("left")]; NotSaved: TextToldNotSaved, [Literal::Text("notSaved")]], [Open: [Literal::Text("open")], Options: [Literal::Text("options")], Seen: [Literal::Text("seen")], Selected: [Literal::Text("selected")], Touched: [Literal::Text("touched")], Bar: [Literal::Text("bar")], Tool: [Literal::Text("tool")], Edited: [Literal::Text("edited")], Key: [Literal::Text("key")], Token: [Literal::Text("token")], NoToken: [Literal::Text("noToken")], Answer: [Literal::Text("answer")], Answered: [Literal::Text("answered")], NotAnswered: [Literal::Text("notAnswered")]]);
+wire_tagged!(TextToldDto = TEXT_TOLD_SCHEMA, "tell", [Replaced: TextToldReplaced, [Literal::Text("replaced")]; Left: TextToldLeft, [Literal::Text("left")]; NotSaved: TextToldNotSaved, [Literal::Text("notSaved")]], [Open: [Literal::Text("open")], Options: [Literal::Text("options")], Seen: [Literal::Text("seen")], Selected: [Literal::Text("selected")], Touched: [Literal::Text("touched")], Bar: [Literal::Text("bar")], Tool: [Literal::Text("tool")], Edited: [Literal::Text("edited")], Key: [Literal::Text("key")], Token: [Literal::Text("token")], NoToken: [Literal::Text("noToken")], Answer: [Literal::Text("answer")], Answered: [Literal::Text("answered")], NotAnswered: [Literal::Text("notAnswered")]]);
 
 pub static TEXT_TOLD_SCHEMA: Schema = Schema::Tagged { tag: "tell", options: &[
     TaggedOption { values: &[Literal::Text("open")], schema: &TEXT_TOLD_OPEN_SCHEMA },
+    TaggedOption { values: &[Literal::Text("replaced")], schema: &TEXT_TOLD_REPLACED_SCHEMA },
     TaggedOption { values: &[Literal::Text("options")], schema: &TEXT_TOLD_OPTIONS_SCHEMA },
     TaggedOption { values: &[Literal::Text("seen")], schema: &TEXT_TOLD_SEEN_SCHEMA },
     TaggedOption { values: &[Literal::Text("selected")], schema: &TEXT_TOLD_SELECTED_SCHEMA },
@@ -397,7 +399,7 @@ pub static TEXT_TOLD_SCHEMA: Schema = Schema::Tagged { tag: "tell", options: &[
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct TextToldOpen {
-    pub path: WireText,
+    pub path: Option<WireText>,
     pub byte: u64,
     pub options: TextOptionsDto,
 }
@@ -410,9 +412,18 @@ wire_object!(TextToldOpen = TEXT_TOLD_OPEN_SCHEMA, ["tell" = Literal::Text("open
 
 pub static TEXT_TOLD_OPEN_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
     Field { name: "tell", required: true, schema: &Schema::Values(&[Literal::Text("open")]) },
-    Field { name: "path", required: true, schema: &Schema::Text { format: None, checks: &[] } },
+    Field { name: "path", required: true, schema: &Schema::Nullable(&Schema::Text { format: None, checks: &[] }) },
     Field { name: "byte", required: true, schema: &Schema::Number { whole: true, checks: &[NumberCheck { bound: Bound::Min, limit: 0.0, inclusive: true }] } },
     Field { name: "options", required: true, schema: &TEXT_OPTIONS_SCHEMA },
+] };
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct TextToldReplaced {}
+
+wire_empty!(TextToldReplaced = TEXT_TOLD_REPLACED_SCHEMA, ["tell" = Literal::Text("replaced")]);
+
+pub static TEXT_TOLD_REPLACED_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
+    Field { name: "tell", required: true, schema: &Schema::Values(&[Literal::Text("replaced")]) },
 ] };
 
 #[derive(Debug, Clone, PartialEq)]

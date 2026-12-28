@@ -205,14 +205,16 @@ describe("the text logic as the web app calls it", () => {
     }
   });
 
-  it("shows and searches a text in memory", async () => {
+  /** A text in memory with its source, and how it looks once all it asks is answered. */
+  function openedOwn(text: string) {
     const logic = start();
+    const options = { wordWrap: true, lineNumbers: true };
+    logic.tell({ tell: "open", path: null, byte: 0, options });
     const source = new OwnTextSource({
-      text: "Straße\nSTRAẞE\n",
+      text,
       tell: (told) => logic.tell(told),
       take: (id, bytes) => logic.take(id, bytes),
     });
-    /** Answers all it asks, and what follows of the answers. */
     const settle = async (): Promise<TextViewDto> => {
       for (let left = 100; left > 0; left -= 1) {
         const { view } = logic.settle();
@@ -224,10 +226,14 @@ describe("the text logic as the web app calls it", () => {
       }
       throw new Error("It never settles");
     };
-    logic.tell({ tell: "open", path: "", byte: 0, options: { wordWrap: true, lineNumbers: true } });
-    const { blocks } = await settle();
-    expect(blocks.map(({ id }) => logic.block(id))).toEqual(["Straße\n\u0002STRAẞE\n\u0002"]);
-    const [block = { id: -1 }] = blocks;
+    const shown = async () => (await settle()).blocks.map(({ id }) => logic.block(id)).join("");
+    return { logic, source, settle, shown };
+  }
+
+  it("shows and searches a text in memory", async () => {
+    const { logic, settle, shown } = openedOwn("Straße\nSTRAẞE\n");
+    expect(await shown()).toBe("Straße\n\u0002STRAẞE\n\u0002");
+    const [block = { id: -1 }] = (await settle()).blocks;
     const span = (line: number) => ({
       from: { block: block.id, line, unit: 0 },
       to: { block: block.id, line, unit: 6 },
@@ -241,6 +247,28 @@ describe("the text logic as the web app calls it", () => {
     const { current, found, frame } = await settle();
     expect([current, found]).toEqual([span(0), [span(1)]]);
     expect(frame.panel?.outcome?.key).toBe("numberOf");
+  });
+
+  it.each([2_200, 220_000])(
+    "shows another text of the same size, changed only at its front: %i bytes",
+    async (size) => {
+      const { source, settle, shown } = openedOwn("a".repeat(size));
+      expect((await shown()).startsWith("aa")).toBe(true);
+      source.set(`b${"a".repeat(size - 1)}`);
+      const text = await shown();
+      expect(text.startsWith("ba")).toBe(true);
+      expect((await settle()).frame.note).toBeNull();
+      // Set again before anything was read.
+      source.set("one");
+      source.set("two");
+      expect(await shown()).toBe("two\u0002");
+    },
+  );
+
+  it("takes a text in memory for text whatever is in it", async () => {
+    const { settle, shown } = openedOwn("a\0b\u0001\u0002");
+    await shown();
+    expect((await settle()).frame.note).toBeNull();
   });
 
   it("does not let pass what is no message", () => {

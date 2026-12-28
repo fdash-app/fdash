@@ -23,6 +23,12 @@ impl TextViewer {
         }
     }
 
+    /// The text from memory is another one now.
+    pub fn replace(&mut self) {
+        self.text.replace();
+        self.replaced();
+    }
+
     fn refreshed(&mut self) {
         if self.follow.is_asking() {
             self.follow.answered();

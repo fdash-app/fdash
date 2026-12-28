@@ -42,8 +42,15 @@ export type TextSpanDto = z.infer<typeof TextSpanSchema>;
 
 /** What the page did or got. */
 export const TextToldSchema = z.discriminatedUnion("tell", [
-  /** The first one: the file, and the byte where it was left. */
-  z.object({ tell: z.literal("open"), path: z.string(), byte: count, options: TextOptionsSchema }),
+  /** The first one: the file, or `null` for a text in memory, and the byte where it was left. */
+  z.object({
+    tell: z.literal("open"),
+    path: z.string().nullable(),
+    byte: count,
+    options: TextOptionsSchema,
+  }),
+  /** The text in memory is another one now: all of it is read again. */
+  z.object({ tell: z.literal("replaced") }),
   z.object({ tell: z.literal("options"), options: TextOptionsSchema }),
   /** From the first row that is seen to the one behind the last. */
   z.object({ tell: z.literal("seen"), span: TextSpanSchema }),
