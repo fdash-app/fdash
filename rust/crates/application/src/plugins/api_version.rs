@@ -82,8 +82,9 @@ impl ComponentApi<'_> {
 }
 
 /// The first names, each shortened: whoever made the file chose them and how many there are.
-fn list(names: &[&String]) -> String {
+pub(super) fn list(names: &[impl AsRef<str>]) -> String {
     let shown = names.iter().take(MAX_NAMED).map(|name| {
+        let name = name.as_ref();
         let mut short: String = name.chars().take(MAX_NAMED_CHARS).collect();
         if short.len() < name.len() {
             short.push_str("...");

@@ -99,10 +99,11 @@ impl Coordination {
     }
 
     pub(super) async fn expire_drafts(&self, created_before: i64) -> Result<usize, DomainError> {
-        self.tell_why_jobs_wait().await?;
-        let mut drafts = self.stored(&[JobStatus::Draft]).await?;
+        let mut drafts = self.tell_why_jobs_wait().await?;
         // Nobody can start one whose plugin does not run.
-        drafts.retain(|draft| draft.created_at < created_before && draft.error.is_none());
+        drafts.retain(|draft| {
+            is_draft(draft) && draft.created_at < created_before && draft.error.is_none()
+        });
         let mut removed = 0;
         for draft in drafts {
             match self.deps.jobs.delete(&draft.id).await {

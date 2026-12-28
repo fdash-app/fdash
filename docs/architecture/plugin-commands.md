@@ -57,7 +57,8 @@ Part of the [architecture overview](../architecture.md).
   `reason: "notRunning"` and `why`. Resume, Start of a draft, a retry and a new plan are refused with it before anything
   changes. A queued job whose turn comes becomes `interrupted` with it as `error`, not `failed`. `tell_why_jobs_wait` sets it on interrupted
   jobs and drafts or takes it away: at each start, when a plugin is enabled or stops, and with the maintenance. A draft with it
-  does not expire, and its time begins again when the plugin is back. `why` is stored with the job, so for a plugin that failed
+  does not expire. When the plugin is back, the time of a template begins again; a clipboard keeps its own, as a paste takes the
+  newest one, and may expire then. `why` is stored with the job, so for a plugin that failed
   too often it leaves out the plugin's own words. An undo
   needs the core only and works.
 - **HTTP in tasks** (brief 8.8). A task's `http.fetch` is made by the worker, never by the sandbox

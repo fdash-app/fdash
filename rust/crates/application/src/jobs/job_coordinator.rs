@@ -139,7 +139,8 @@ impl JobScheduler for JobCoordinator {
     }
 
     async fn tell_why_jobs_wait(&self) {
-        let tell = |jobs: Arc<Coordination>| async move { jobs.tell_why_jobs_wait().await };
+        let tell =
+            |jobs: Arc<Coordination>| async move { jobs.tell_why_jobs_wait().await.map(drop) };
         if let Err(error) = self.0.serial(tell).await {
             let fields = [("error", error_field(&error))];
             self.0

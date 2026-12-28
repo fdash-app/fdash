@@ -382,6 +382,21 @@ fn accepts_what_was_built_for_the_same_api_line_and_refuses_another_and_a_newer_
     assert_eq!(refusal("1.0.0", "1.3.0"), None);
     let garbage = refusal("garbage", "0.1.0").unwrap();
     assert!(garbage.contains("Built for plugin API garbage"));
+    // Whatever it says, only a short name of it is told.
+    let hostile = refusal(&format!("/home/me\n{}", "x".repeat(500)), "0.1.0").unwrap();
+    assert!(hostile.starts_with("Built for plugin API ?home?me?xxx"));
+    assert!(hostile.len() < 200, "{hostile}");
+    let greedy = PluginHelloAnswer {
+        api_version: "0.1.0".to_owned(),
+        requires: vec!["a b".to_owned(); 5000],
+        uses: Vec::new(),
+    };
+    let offer = PluginHostOffer {
+        api_versions: names(&["0.1.0"]),
+        capabilities: Vec::new(),
+    };
+    let refused = incompatibility(&greedy, &offer).unwrap();
+    assert!(refused.ends_with("a?b and 4990 more"), "{refused}");
     // Neither line can be told, which is no match.
     assert!(refusal("garbage", "garbage").is_some());
 }

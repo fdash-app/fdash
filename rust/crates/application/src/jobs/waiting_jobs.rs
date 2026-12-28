@@ -1,6 +1,6 @@
 //! Jobs that wait for a plugin: an interrupted job and a draft say which plugin they need that does not run, and why.
 
-use fdash_domain::{DomainError, Job, JobKind, JobStatus};
+use fdash_domain::{DomainError, Job, JobDraft, JobKind, JobStatus};
 
 use super::coordination::Coordination;
 
@@ -12,22 +12,24 @@ impl Coordination {
         plugins.not_running(job)
     }
 
-    /// Brings the reason of every waiting job up to date.
-    pub(super) async fn tell_why_jobs_wait(&self) -> Result<(), DomainError> {
+    /// Brings the reason of every waiting job up to date and answers these jobs.
+    pub(super) async fn tell_why_jobs_wait(&self) -> Result<Vec<Job>, DomainError> {
         let waiting = [JobStatus::Interrupted, JobStatus::Draft];
-        for mut job in self.stored(&waiting).await? {
-            self.tell_why_it_waits(&mut job).await;
+        let mut jobs = self.stored(&waiting).await?;
+        for job in &mut jobs {
+            self.tell_why_it_waits(job).await;
         }
-        Ok(())
+        Ok(jobs)
     }
 
-    /// The time of a draft begins anew when its plugin is back, as nobody could start it before.
+    /// The time of a template begins anew when its plugin is back, as nobody could start it before. That of a clipboard stays:
+    /// it says which one is the newest, which a paste takes.
     pub(super) async fn tell_why_it_waits(&self, job: &mut Job) {
         let why = self.not_running(job);
         if job.error == why {
             return;
         }
-        if why.is_none() && job.status == JobStatus::Draft {
+        if why.is_none() && matches!(job.draft.as_deref(), Some(JobDraft::PlanTemplate(_))) {
             job.created_at = self.deps.clock.now();
         }
         job.error = why;

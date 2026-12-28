@@ -235,6 +235,43 @@ fn waiting_jobs_say_the_truth_when_a_plugin_is_switched_off_and_on() {
 }
 
 #[test]
+fn an_old_clipboard_does_not_become_the_newest_when_its_plugin_is_back() {
+    let test = TaskJobs::new();
+    let hold = |id: &str, source: &str| {
+        test.core.clock.advance(100);
+        let new = NewJob {
+            id: JobId::parse(id).unwrap(),
+            owner_id: UserIdentity::owner().id,
+            now: test.core.clock.now(),
+        };
+        let sources = [test_path(source)];
+        let draft = create_draft_job(new, ClipboardMode::Cut, &sources, |_| true).unwrap();
+        test.core.run(test.coordinator.create_draft(draft)).unwrap()
+    };
+    let old = hold("old", "/media/a.sums//checksum.sums:/a");
+    let newest = hold("newest", "/media/docs/a.txt");
+    let expire = || {
+        let before = newest.created_at - 50;
+        test.core
+            .run(test.coordinator.expire_drafts(before))
+            .unwrap()
+    };
+    test.core
+        .run(test.plugins.manager.disable("checksum"))
+        .unwrap();
+    assert_eq!(expire(), 0);
+    assert!(test.stored(&old.id).error.is_some());
+    test.core
+        .run(test.plugins.manager.enable("checksum"))
+        .unwrap();
+    test.core.run(test.coordinator.tell_why_jobs_wait());
+    assert_eq!(test.stored(&old.id), old);
+    // It is as old as before, so it goes now.
+    assert_eq!(expire(), 1);
+    assert_eq!(test.stored(&newest.id), newest);
+}
+
+#[test]
 fn a_template_does_not_expire_while_its_plugin_does_not_run() {
     let test = TaskJobs::new();
     let template = PlanTemplateDraft {

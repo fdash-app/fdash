@@ -21,7 +21,7 @@ pub(super) async fn plan_plugins_launch(
         return Ok(None);
     };
     let needed = operation_plugins_of(plan);
-    let providers = mount_providers_of(paths_of(plan));
+    let providers = mount_providers_of_plan(plan);
     launch_of(plugins, needed, &providers, owner_of(job)).await
 }
 
@@ -30,7 +30,7 @@ pub(super) async fn plan_plugins_launch(
 pub(super) fn plugins_of(plan: &Plan) -> Vec<String> {
     let operations = operation_plugins_of(plan).into_iter().map(str::to_owned);
     let mut needed: Vec<_> = operations.collect();
-    for provider in mount_providers_of(paths_of(plan)) {
+    for provider in mount_providers_of_plan(plan) {
         add(&mut needed, plugin_of(&provider).to_owned());
     }
     needed
@@ -38,15 +38,15 @@ pub(super) fn plugins_of(plan: &Plan) -> Vec<String> {
 
 /// Every plugin that is needed to start the draft.
 pub(super) fn plugins_of_draft(draft: &JobDraft) -> Vec<String> {
-    let (mut needed, sources): (_, Vec<_>) = match draft {
-        JobDraft::Transfer(draft) => (Vec::new(), draft.sources.iter().collect()),
+    let (mut needed, providers) = match draft {
+        JobDraft::Transfer(draft) => (Vec::new(), mount_providers_of(&draft.sources)),
         JobDraft::PlanTemplate(template) => {
             let operations = template.operations.iter();
             let inputs = operations.flat_map(|operation| &operation.inputs);
-            (vec![template.plugin_id.clone()], inputs.collect())
+            (vec![template.plugin_id.clone()], mount_providers_of(inputs))
         }
     };
-    for provider in mount_providers_of(sources.into_iter().cloned()) {
+    for provider in providers {
         add(&mut needed, plugin_of(&provider).to_owned());
     }
     needed
@@ -57,12 +57,14 @@ fn plugin_of(provider: &ProviderId) -> &str {
     id.split_once('.').map_or(id, |(plugin, _)| plugin)
 }
 
-/// What the plan reads and changes.
-fn paths_of(plan: &Plan) -> impl Iterator<Item = VfsPath> {
-    plan.operations.iter().flat_map(|operation| {
-        let sources = operation.sources().iter().cloned();
-        sources.chain(operation.targets().into_owned())
-    })
+/// The providers of what the plan reads and changes.
+fn mount_providers_of_plan(plan: &Plan) -> Vec<ProviderId> {
+    let mut providers = Vec::new();
+    for operation in &plan.operations {
+        add_mount_providers(&mut providers, operation.sources());
+        add_mount_providers(&mut providers, &*operation.targets());
+    }
+    providers
 }
 
 /// The plugins that open the archives `path` lies in, for a process that reads it; `None` for a path in no archive.
@@ -71,7 +73,7 @@ pub(crate) async fn mount_plugins_launch(
     path: &VfsPath,
     caller: &UserIdentity,
 ) -> Result<Option<PlanPluginsLaunch>, DomainError> {
-    let providers = mount_providers_of([path.clone()]);
+    let providers = mount_providers_of([path]);
     launch_of(plugins, Vec::new(), &providers, caller.clone()).await
 }
 
@@ -160,14 +162,21 @@ fn operation_plugins_of(plan: &Plan) -> Vec<&str> {
 }
 
 /// Every provider one of the paths is mounted through, each once.
-fn mount_providers_of(paths: impl IntoIterator<Item = VfsPath>) -> Vec<ProviderId> {
+fn mount_providers_of<'a>(paths: impl IntoIterator<Item = &'a VfsPath>) -> Vec<ProviderId> {
     let mut providers = Vec::new();
-    for path in paths {
-        for mount in mount_chain(&path) {
-            add(&mut providers, mount.provider_id.clone());
+    add_mount_providers(&mut providers, paths);
+    providers
+}
+
+fn add_mount_providers<'a>(
+    providers: &mut Vec<ProviderId>,
+    paths: impl IntoIterator<Item = &'a VfsPath>,
+) {
+    for mount in paths.into_iter().flat_map(mount_chain) {
+        if !providers.contains(&mount.provider_id) {
+            providers.push(mount.provider_id.clone());
         }
     }
-    providers
 }
 
 /// A plan names few plugins, so a list is searched faster than a set.

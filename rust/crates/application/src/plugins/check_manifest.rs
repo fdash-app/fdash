@@ -4,6 +4,7 @@ use std::collections::{HashMap, HashSet};
 
 use fdash_domain::{CONTENT_PROBE_BYTES, OutputKind, VersionRange, satisfies_range};
 
+use super::api_version::list;
 use super::{
     ManifestContentRule, ManifestViewer, PluginContributions, PluginFileAccess, PluginHostOffer,
     PluginManifestInfo, PluginRuntime,
@@ -56,7 +57,7 @@ pub fn missing_capability_names<'a>(
 /// The required capabilities this fdash does not offer, as a list for the owner.
 pub(super) fn missing_capabilities(requires: &[String], offer: &PluginHostOffer) -> Option<String> {
     let missing: Vec<_> = missing_capability_names(requires, offer).collect();
-    (!missing.is_empty()).then(|| missing.join(", "))
+    (!missing.is_empty()).then(|| list(&missing))
 }
 
 /// The ids of each kind of contribution.
