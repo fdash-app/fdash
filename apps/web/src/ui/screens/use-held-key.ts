@@ -5,7 +5,13 @@ export interface HeldKey {
   readonly begin: (what: string) => void;
   /** Whether it was pressed for this, and here: not in a list that was left with it. */
   readonly isFor: (what: string) => boolean;
+  /** The keys of a shortcut were pressed. */
+  readonly beginShortcut: (name: string) => void;
+  /** Whether it was pressed for this shortcut, or without a name for any. */
+  readonly isForShortcut: (name?: string) => boolean;
 }
+
+const SHORTCUT = "shortcut ";
 
 /** `within`: an element of the document whose keys count. */
 export function useHeldKey(within: RefObject<HTMLElement | null>): HeldKey {
@@ -25,6 +31,11 @@ export function useHeldKey(within: RefObject<HTMLElement | null>): HeldKey {
         begun.current = what;
       },
       isFor: (what) => begun.current === what,
+      beginShortcut: (name) => {
+        begun.current = SHORTCUT + name;
+      },
+      isForShortcut: (name) =>
+        name === undefined ? begun.current?.startsWith(SHORTCUT) === true : begun.current === SHORTCUT + name,
     }),
     [],
   );

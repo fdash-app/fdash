@@ -166,8 +166,8 @@ export function ScreenDrawing(props: {
     event.preventDefault();
     event.stopPropagation();
     // Held since before the focus came here, it is the screen's too, but does nothing.
-    if (!event.repeat) heldKey.begin(`shortcut ${shortcut}`);
-    if (heldKey.isFor(`shortcut ${shortcut}`)) does(act, event.repeat);
+    if (!event.repeat) heldKey.beginShortcut(shortcut);
+    if (heldKey.isForShortcut(shortcut)) does(act, event.repeat);
   };
   const onKeyDown = (event: KeyboardEvent) => {
     const { nativeEvent, target } = event;
@@ -177,6 +177,12 @@ export function ScreenDrawing(props: {
     const act = shortcut === undefined ? undefined : shortcutAct(place, shortcut);
     if (shortcut !== undefined && act !== undefined) {
       take(event, shortcut, act);
+      return;
+    }
+    // It led into this field and is held still: the field would type it over its text.
+    if (event.repeat && heldKey.isForShortcut()) {
+      event.preventDefault();
+      event.stopPropagation();
       return;
     }
     // A button of a row: a held Enter counts once, as every key.

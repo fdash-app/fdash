@@ -679,6 +679,26 @@ describe("a described screen", () => {
     expect(said).toEqual([]);
   });
 
+  it.each([
+    ["the field has it", "next"],
+    ["the plugin puts the focus there", undefined],
+  ])("types nothing of the held key that led into a field, when %s", (_, shortcut) => {
+    const { session } = show(
+      { ...field("Find", "old"), ...(shortcut && { shortcut }) },
+      { type: "button", id: "Go", label: "Go" },
+      { ...root("Find", "Go"), shortcuts: ["next"] } as ScreenElement,
+    );
+    const find = screen.getByRole("textbox", { name: "Find" });
+    const n = { code: "KeyN", key: "n" };
+    fireEvent.keyDown(screen.getByRole("button", { name: "Go" }), n);
+    if (shortcut === undefined) act(() => void session.focus("find"));
+    expect(find.matches(":focus")).toBe(true);
+    // The browser would type it.
+    expect(fireEvent.keyDown(find, { ...n, repeat: true })).toBe(false);
+    expect(fireEvent.keyDown(find, n)).toBe(true);
+    expect(fireEvent.keyDown(find, { ...n, repeat: true })).toBe(true);
+  });
+
   it("takes Ctrl+Enter in several lines that submit nothing for the button that is done", () => {
     const { said } = show(
       { ...field("Text"), multiline: true } as ScreenElement,

@@ -142,6 +142,8 @@ belong to. Shortcuts, Enter in a field, the main button and the digits of cards 
 whose element is covered keeps its keys (but for an Enter in a field, which is the field's then), and an Enter goes no further than a main button that is covered. What the plugin does itself goes on under
 details, not under a dialog. `user-interface/in-front.json` and `covered-shortcuts.json` have the cases.
 
+A key that led into a field and is held still types nothing there (`HeldKey.isForShortcut`).
+
 The call `focus` finds a field by the `key` of its author (`focus.ts`; an SDK that waits for `open` holds it until the first drawing), after the update it came with. Each field asks `askedFocus` after it is drawn, which says yes once;
 what the user does before that ends the wish, and so does a drawing without the field. Who went into a text field after the last step they took elsewhere, or typed in one, keeps the focus,
 unless the call comes with the first answer to what was typed.
