@@ -7,7 +7,7 @@ use fdash_application::JobView;
 use fdash_application::ports::{
     JobRepository as _, RecordedStepPageRequest, RenameOptions, VfsProvider as _,
 };
-use fdash_application::testing::{InMemoryVfs, test_path};
+use fdash_application::testing::{InMemoryVfs, test_manifest, test_path, test_plugin};
 use fdash_domain::{
     ConflictPolicy, DomainError, DomainErrorCode, FolderChange, IntendedStep, Job, JobFolder,
     JobId, JobLabel, JobStatus, JobStep, JobStepStatus, NewJob, Operation, Plan, PlanId,
@@ -382,7 +382,7 @@ fn refuses_a_job_that_did_not_fail_and_that_of_someone_else() {
 }
 
 #[test]
-fn refuses_a_plugin_plan_whose_plugin_no_longer_offers_the_operation() {
+fn refuses_a_plugin_plan_whose_plugin_does_not_run_or_no_longer_offers_the_operation() {
     let operation = Operation::Plugin(PluginOperation {
         plugin_id: "archive-zip".to_owned(),
         operation_id: "unpack".to_owned(),
@@ -391,7 +391,15 @@ fn refuses_a_plugin_plan_whose_plugin_no_longer_offers_the_operation() {
         declared_outputs: vec![test_path("/media/backup")],
     });
     let failed = failed(vec![operation], ConflictPolicy::Ask);
-    assert!(failed.retry().is_err());
+    let refused = failed.retry().unwrap_err();
+    assert_eq!(refused.code, DomainErrorCode::PluginError);
+    let expected = "Plugin 'archive-zip' does not run: it is not installed";
+    assert_eq!(refused.message, expected);
+    let plugin = test_plugin(test_manifest("archive-zip"));
+    let plugins = &failed.test.core.plugins.plugins;
+    plugins.lock().unwrap().push(plugin);
+    let refused = failed.retry().unwrap_err();
+    assert_eq!(refused.code, DomainErrorCode::ValidationError);
     assert_eq!(failed.retried_as(), None);
 }
 

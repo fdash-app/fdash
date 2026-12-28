@@ -68,6 +68,10 @@ impl JobScheduler for Interrupted {
         self.jobs.expire_drafts(created_before).await
     }
 
+    async fn tell_why_jobs_wait(&self) {
+        self.jobs.tell_why_jobs_wait().await;
+    }
+
     async fn cancel(&self, id: &JobId) -> Result<(), DomainError> {
         self.jobs.cancel(id).await
     }

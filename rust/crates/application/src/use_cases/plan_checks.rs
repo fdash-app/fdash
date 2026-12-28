@@ -12,7 +12,8 @@ use futures_util::{StreamExt as _, TryStreamExt as _, stream};
 
 use super::UseCaseDeps;
 use crate::mounts::RootResolver;
-use crate::ports::{AccessAction, AccessPolicy, AccessResource, PluginRegistry};
+use crate::plugins::{JobPluginDirectory, not_running_for};
+use crate::ports::{AccessAction, AccessPolicy, AccessResource};
 
 /// What checking a plan needs. The use cases have it in `UseCaseDeps`; the tasks of plugins are part of
 /// the job coordinator, which `UseCaseDeps` holds.
@@ -20,7 +21,7 @@ use crate::ports::{AccessAction, AccessPolicy, AccessResource, PluginRegistry};
 pub(crate) struct PlanChecks<'a> {
     pub(crate) access: &'a dyn AccessPolicy,
     pub(crate) resolver: &'a RootResolver,
-    pub(crate) plugins: &'a dyn PluginRegistry,
+    pub(crate) plugins: &'a dyn JobPluginDirectory,
     /// Largest content a `writeFile` step may carry (`jobs.maxWriteFileBytes`).
     pub(crate) max_write_file_bytes: u64,
 }
@@ -35,7 +36,7 @@ impl UseCaseDeps {
         let checks = PlanChecks {
             access: &*self.access,
             resolver: &self.resolver,
-            plugins: &*self.plugins,
+            plugins: &*self.job_plugins,
             max_write_file_bytes: self.limits.max_write_file_bytes,
         };
         check_plan(checks, identity, plan).await
@@ -58,6 +59,9 @@ pub(crate) async fn check_plan(
     plan: Plan,
 ) -> Result<Arc<Plan>, DomainError> {
     check_access(checks.access, identity, &plan).await?;
+    if let Some(error) = not_running_for(checks.plugins, &plan) {
+        return Err(error);
+    }
     validate_with_roots(checks, &plan).await?;
     // What an undo does not find any more it leaves out, by its guards.
     if plan.undo.is_none() {

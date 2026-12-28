@@ -685,6 +685,7 @@ export const EN = {
     failedWith: "Failed: {{message}}",
     retriedWith: "Failed: {{message}}; retried",
     retried: "Failed; retried",
+    waitsWith: "{{status}}: {{message}}",
     notResumable: "Interrupted; cannot be resumed",
     waitingForRestart: "Waiting for application restart",
     restartScheduled: "fdash restarts when the running jobs finish",
@@ -949,6 +950,9 @@ export const EN = {
     rootMissing: "This drive or folder is not connected. It opens again when it is back.",
     otherDisk: "Another disk is connected in its place now. Connect the disk this job is for and try again.",
     startedOtherwise: "It was started already, with other choices. Look at the jobs.",
+    pluginNotRunning: 'The plugin "{{plugin}}" does not run: {{why}}. See "Plugins" in the settings.',
+    pluginRefused:
+      'The plugin "{{plugin}}" does not run: {{why}}. Look for an update under "Plugins" in the settings.',
     restartFirst: "Its last change is not finished yet. Restart fdash first.",
     network: "fdash cannot be reached; check the connection.",
     protocol: "fdash answered something unexpected; reload the page.",

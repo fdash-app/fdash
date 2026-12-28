@@ -13,7 +13,7 @@ break things, which "Breaking changes" then names first; a new patch version (0.
 ### Breaking changes
 
 - If fdash runs behind a login, change what your proxy lets pass without one: it is the single prefix `/api/v1/public/` now. If you use the deployment example, replace the lines under `resources` of the rule with `policy: bypass` by `- "^/api/v[0-9]+/public/"`, as in `deploy/authelia/configuration.yml`. Until you do, the pages and viewers of plugins stay empty. The old addresses are gone. What is below the prefix is not public: fdash checks a signed key of its own in each request, and only the files of plugin pages, which hold no user data, need none.
-- Plugins that you installed and that are made for an older version of the plugin interface do not run after this upgrade: fdash needs plugins made for the plugin API 0.7. "Plugins" shows "requires plugin API …" at each of them. Update them there, or upload a newer package. Until then their data and settings stay, and so do their jobs that wait: start or resume those after the update. The plugins that come with fdash are updated with it.
+- Plugins that you installed and that are made for an older version of the plugin interface do not run after this upgrade: fdash needs plugins made for the plugin API 0.7. "Plugins" shows "requires plugin API …" at each of them. Update them there, or upload a newer package. Until then their data and settings stay, and so do their jobs that wait: start or resume those after the update. The list of jobs says at each which plugin it waits for and why that does not run. The plugins that come with fdash are updated with it.
 
 ### Added
 
@@ -41,6 +41,7 @@ break things, which "Breaking changes" then names first; a new patch version (0.
 
 ### Fixed
 
+- A job that waits for a plugin which is switched off, removed or refused is not lost any more. Resume and Start say which plugin does not run and why, and leave the job as it is; a job that waited for its turn no longer fails when fdash starts, and one that waits for Start does not expire meanwhile. When the plugin runs again, the job can go on. Switching a plugin off while fdash runs still cancels its jobs that run or wait for their turn.
 - The line numbers of a large text are right everywhere in it. Beyond the first 1,000 lines or so they began again at 1, while the number in the bar was right.
 - When you keep Enter pressed while you open a file in a viewer whose plugin still starts, it no longer presses a button in the header of the viewer, such as "Open with another viewer" or "Move to a new window".
 - In the screens of plugins a shortcut or an Enter in a field no longer presses a button that details lie over, or that does not show, as in a folded section. Ctrl+Enter and the digits of cards take the main button and the cards that you see.

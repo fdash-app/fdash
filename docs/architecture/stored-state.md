@@ -25,7 +25,8 @@ is read) and `/config/plugins/repositories.json` (the last index of each plugin 
 only a copy: when it cannot be read, fdash logs a warning and goes on without it.
 
 Clipboard drafts are jobs with status `draft` in SQLite (at most 50,000 sources, a cut
-only on writable roots) and expire after `jobs.draftExpiryHours`: `Maintenance` asks the
+only on writable roots) and expire after `jobs.draftExpiryHours`, but not while a plugin they need does
+not run ([Plugin commands](plugin-commands.md)): `Maintenance` asks the
 `JobCoordinator` (`expire_drafts`), which removes them on its chain and publishes `job.removed`;
 its `prune` removes finished jobs only. Interrupted jobs that cannot be decoded are
 `notResumable`. A resumed job that waits for the startup cleanup stays `running` with

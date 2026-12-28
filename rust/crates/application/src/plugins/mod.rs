@@ -13,6 +13,7 @@ mod host_coordinator;
 mod manager;
 mod manifest;
 mod memory_recycling;
+mod not_running;
 mod pending_changes;
 mod pending_forms;
 mod plan_plugins;
@@ -40,6 +41,7 @@ pub use manifest::{
     PluginCommandPlacement, PluginContributions, PluginDownloadRole, PluginEntry, PluginFileAccess,
     PluginHostOffer, PluginManifestInfo, PluginPermissions, PluginRuntime, ViewerReads,
 };
+pub(crate) use not_running::{not_running, not_running_for};
 pub use pending_forms::{NewForm, PendingForm, PendingForms};
 pub(crate) use plan_plugins::mount_plugins_launch;
 pub use plan_plugins::owner_of;

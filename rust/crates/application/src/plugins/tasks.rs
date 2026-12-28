@@ -4,11 +4,12 @@ use std::sync::Arc;
 
 use async_trait::async_trait;
 use fdash_domain::{
-    DomainError, DomainErrorCode, Job, JobKind, JobReport, JobResult, JobTask, Plan, PlanId,
+    DomainError, DomainErrorCode, Job, JobReport, JobResult, JobStatus, JobTask, Plan, PlanId,
     PlanOrigin, UserIdentity,
 };
 use fdash_json::{Json, from_integer};
 
+use super::not_running::{first_not_running, not_running_for, not_running_for_draft};
 use super::plan_plugins::{owner_of, plan_plugins_launch};
 use super::{
     JobPluginDirectory, PluginFileAccess, PluginPlanDraft, PluginTaskOutput, PluginTaskSupport,
@@ -55,14 +56,10 @@ impl PluginTasks {
     async fn launch(&self, job: &Job, task: &JobTask) -> Result<PluginTaskLaunch, DomainError> {
         let deps = &self.deps;
         let plugin_id = task.plugin_id.as_str();
-        let plugin = deps.plugins.host_spec(plugin_id).map_err(|error| {
-            if error.code != DomainErrorCode::NotFound {
-                return error;
-            }
-            let message = format!("The plugin '{plugin_id}' is not installed");
-            DomainError::new(DomainErrorCode::PluginError, message)
-                .with_details([("pluginId", plugin_id.into()), ("reason", "removed".into())])
-        })?;
+        if let Some(error) = first_not_running(&*deps.plugins, [plugin_id]) {
+            return Err(error);
+        }
+        let plugin = deps.plugins.host_spec(plugin_id)?;
         let permissions = &deps.plugins.get(plugin_id).await?.permissions;
         let caller = owner_of(job);
         let mut readable_roots = Vec::new();
@@ -128,12 +125,15 @@ impl PluginTaskSupport for PluginTasks {
         Ok(result)
     }
 
-    fn interrupted_reason(&self, job: &Job) -> Option<String> {
-        let task = job.task.as_ref();
-        let task = task.filter(|_| job.kind == JobKind::PluginTask)?;
-        let spec = self.deps.plugins.host_spec(&task.plugin_id);
-        let is_gone = spec.is_err_and(|error| error.code == DomainErrorCode::NotFound);
-        is_gone.then(|| format!("The plugin '{}' was removed", task.plugin_id))
+    fn not_running(&self, job: &Job) -> Option<DomainError> {
+        let plugins = &*self.deps.plugins;
+        if let Some(task) = &job.task {
+            return first_not_running(plugins, [task.plugin_id.as_str()]);
+        }
+        if job.status == JobStatus::Draft {
+            return not_running_for_draft(plugins, job.draft.as_deref()?);
+        }
+        not_running_for(plugins, job.plan.as_deref()?)
     }
 
     async fn prepare_plan(&self, job: &Job) -> Result<Option<PlanPluginsLaunch>, DomainError> {

@@ -35,8 +35,7 @@ impl<T: PluginRegistry + PluginDirectory> JobPluginDirectory for T {}
 /// What the `JobCoordinator` needs to run plugin tasks; implemented by `PluginTasks`.
 #[async_trait]
 pub trait PluginTaskSupport: fmt::Debug + Send + Sync {
-    /// What the worker needs to run the task's plugin, or why it cannot run now (the plugin was
-    /// removed or is not enabled): the job then fails with that error.
+    /// What the worker needs to run the task's plugin, or why it cannot run now.
     async fn prepare(&self, job: &Job) -> Result<PluginTaskLaunch, DomainError>;
 
     /// Checks and stores what a succeeded task returned: the plan as a pending plan for the preview
@@ -45,8 +44,9 @@ pub trait PluginTaskSupport: fmt::Debug + Send + Sync {
     async fn complete(&self, job: &Job, output: PluginTaskOutput)
     -> Result<JobResult, DomainError>;
 
-    /// Why an interrupted task cannot be resumed after a restart (its plugin is gone, OQ-5).
-    fn interrupted_reason(&self, job: &Job) -> Option<String>;
+    /// Why a plugin that the job needs does not run now (fdash refused it, it is switched off or removed), for a task, a
+    /// plan or a draft. Such a job waits and does not fail: with the plugin back it can go on.
+    fn not_running(&self, job: &Job) -> Option<DomainError>;
 
     /// The plugins a plan job's mounts and plugin operations need; `None` when it needs none.
     async fn prepare_plan(&self, job: &Job) -> Result<Option<PlanPluginsLaunch>, DomainError>;

@@ -2,8 +2,9 @@
 
 use std::sync::Arc;
 
+use fdash_application::plugins::PluginAdmin as _;
 use fdash_application::ports::{Clock as _, JobScheduler as _};
-use fdash_application::testing::{InMemoryVfs, TestCore, test_path};
+use fdash_application::testing::{InMemoryVfs, TestCore, test_manifest, test_path, test_plugin};
 use fdash_domain::{
     ClipboardMode, ConflictPolicy, DomainError, DomainErrorCode, Job, JobId, JobLabel, JobStatus,
     NewJob, Operation, PlanOrigin, PlanTemplateDraft, TemplateOperation, UserIdentity,
@@ -29,6 +30,8 @@ fn roots(core: &TestCore) -> Vec<Arc<InMemoryVfs>> {
 /// With the template `t1`, which unpacks an archive with the plugin's operation `unpack`.
 fn setup() -> Setup {
     let test = Setup::new(roots);
+    let plugin = test_plugin(test_manifest("archive-zip"));
+    test.core.plugins.plugins.lock().unwrap().push(plugin);
     let mut operations = test.core.plugins.operations.lock().unwrap();
     operations.push(operation("unpack", false));
     drop(operations);
@@ -136,6 +139,20 @@ fn leaves_the_template_waiting_when_start_fails_its_checks() {
     test.core.plugins.operations.lock().unwrap().clear();
     assert!(start(&test, &test.owner, &id, "/media/out", None).is_err());
     assert_eq!(test.status(&id), JobStatus::Draft);
+}
+
+#[test]
+fn says_that_the_plugin_of_a_template_does_not_run_and_leaves_it_waiting() {
+    let (test, id) = (setup(), job_id("t1"));
+    let plugins = &test.core.plugins;
+    test.run(plugins.disable("archive-zip")).unwrap();
+    let refused = start(&test, &test.owner, &id, "/media/out", None).unwrap_err();
+    assert_eq!(refused.code, DomainErrorCode::PluginError);
+    let expected = "Plugin 'archive-zip' does not run: Disabled by the owner";
+    assert_eq!(refused.message, expected);
+    assert_eq!(test.status(&id), JobStatus::Draft);
+    test.run(plugins.enable("archive-zip")).unwrap();
+    assert!(start(&test, &test.owner, &id, "/media/out", None).is_ok());
 }
 
 #[test]

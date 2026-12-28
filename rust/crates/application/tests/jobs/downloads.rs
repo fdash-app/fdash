@@ -50,7 +50,7 @@ impl PluginTaskSupport for ZipPlugin {
         Err(no_task())
     }
 
-    fn interrupted_reason(&self, _: &Job) -> Option<String> {
+    fn not_running(&self, _: &Job) -> Option<DomainError> {
         None
     }
 

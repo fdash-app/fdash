@@ -46,4 +46,13 @@ describe("statusText", () => {
     expect(endedText(t, failed("otherDisk"), [])).toContain("Another disk is connected in its place now.");
     expect(statusText(t, failed("x"))).toContain(t("errors.IO_ERROR"));
   });
+
+  it("says which plugin an interrupted job waits for, and why that does not run", () => {
+    const details = { pluginId: "keeper", reason: "notRunning", why: "Disabled by the owner" };
+    const job: JobDto = { ...queued, status: "interrupted" };
+    expect(statusText(t, job)).toBe("Interrupted");
+    const error = { code: "PLUGIN_ERROR", message: "x", details } as const;
+    const why = 'The plugin "keeper" does not run: Disabled by the owner. See "Plugins" in the settings.';
+    expect(statusText(t, { ...job, error })).toBe(`Interrupted: ${why}`);
+  });
 });

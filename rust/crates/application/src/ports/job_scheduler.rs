@@ -59,8 +59,13 @@ pub trait JobScheduler: fmt::Debug + Send + Sync {
     /// Removes every draft created before `created_before` (milliseconds since the epoch; drafts
     /// expire, `jobs.draftExpiryHours`) and announces each, like `discard`. Runs in order with the other
     /// requests, so an `update_draft` or `consume_draft` that arrives later finds the draft gone
-    /// (`NOT_FOUND`) and never saves it again. Returns how many were removed.
+    /// (`NOT_FOUND`) and never saves it again. One whose plugin does not run stays. Returns how many were
+    /// removed.
     async fn expire_drafts(&self, created_before: i64) -> Result<usize, DomainError>;
+
+    /// Brings up to date why interrupted jobs and drafts cannot go on (`Job::error`), after a plugin began or ceased to run.
+    /// A failure is logged; maintenance does it again with `expire_drafts`.
+    async fn tell_why_jobs_wait(&self);
 
     /// Requests cancellation. Returns when the request is recorded, not when the job stops.
     async fn cancel(&self, id: &JobId) -> Result<(), DomainError>;

@@ -10,6 +10,8 @@ const REASONS: readonly ErrorReason[] = [
   "otherDisk",
   "startedOtherwise",
   "restartFirst",
+  "pluginNotRunning",
+  "pluginRefused",
   "network",
   "protocol",
 ];

@@ -65,6 +65,22 @@ describe("job items", () => {
     ]);
   });
 
+  it("say at a draft, in its row and on its chip, which plugin it waits for and why that does not run", () => {
+    const details = {
+      pluginId: "zip",
+      reason: "notRunning",
+      status: "disabled",
+      why: "Disabled by the owner",
+    };
+    const draft = job("draft", { error: { code: "PLUGIN_ERROR", message: "x", details } });
+    const state =
+      'Not started: The plugin "zip" does not run: Disabled by the owner. See "Plugins" in the settings.';
+    const chip = jobsBarModel(t, [draft], new Set(), () => false)?.items[0];
+    expect(chip?.details?.label).toContain(state);
+    const [pending] = jobsSections(t, [draft], () => false, at);
+    expect(pending?.items[0]?.detail).toContain(state);
+  });
+
   it("list the drafts first as not started, with a Start icon button (disabled where it cannot go) and an X", () => {
     const source = (name: string) => ({ rootId: "work", segments: ["src", name] });
     const copy = job("draft", {

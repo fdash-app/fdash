@@ -92,11 +92,18 @@ pub(super) fn settle(
     let through_running = job.status == JobStatus::WaitingInput
         && !job.status.can_become(to)
         && JobStatus::Running.can_become(to);
-    if through_running {
+    let why = error.clone();
+    let mut settled = if through_running {
         let running = transition_job(job, JobStatus::Running, now, None)?;
-        return transition_job(&running, to, now, error);
+        transition_job(&running, to, now, error)?
+    } else {
+        transition_job(job, to, now, error)?
+    };
+    // An interrupted job says which plugin it waits for, until it goes on.
+    if matches!(to, JobStatus::Interrupted | JobStatus::Queued) {
+        settled.error = why;
     }
-    transition_job(job, to, now, error)
+    Ok(settled)
 }
 
 /// Why a stored queued job cannot run after a restart, or `None` when it can: its stored plan, draft

@@ -32,7 +32,7 @@ pub struct PluginShutdownDeps {
 
 /// Everything of a plugin that can no longer run stops (brief 8.4 "Disable"): its active jobs are
 /// cancelled (tasks, and plan and download jobs that run its operations or read its mounts), its mounts
-/// close (tabs showing them leave, `MountsClosed`) and its host stops. The one place for a disable on
+/// close (tabs showing them leave, `MountsClosed`), its host stops, and the jobs that wait say why they cannot go on. The one place for a disable on
 /// request, an auto-disable after crashes and a plugin failed at its handshake (M5-6). Fails when the
 /// jobs cannot be read; then nothing was stopped.
 pub async fn stop_plugin_work(
@@ -70,6 +70,7 @@ pub async fn stop_plugin_work(
         }
     }
     deps.plugin_hosts.stop(plugin_id).await;
+    deps.scheduler.tell_why_jobs_wait().await;
     Ok(())
 }
 

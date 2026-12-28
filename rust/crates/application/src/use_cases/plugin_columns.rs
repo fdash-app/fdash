@@ -7,7 +7,7 @@ use fdash_json::{Json, WireText};
 
 use super::UseCaseDeps;
 use crate::bounded_cache::BoundedCache;
-use crate::plugins::{ColumnType, PluginCaller};
+use crate::plugins::{ColumnType, PluginCaller, not_running};
 use crate::ports::{AccessAction, ComputeColumn, PluginColumnEntry};
 
 /// The most entries one request computes (a screen of rows and a margin).
@@ -89,8 +89,7 @@ impl ComputePluginColumn {
             refused(DomainErrorCode::NotFound, message)
         })?;
         if !plugin.plugin.is_active() {
-            let message = format!("Plugin '{plugin_id}' is not enabled");
-            return Err(refused(DomainErrorCode::PluginError, message));
+            return Err(not_running(&plugin.plugin));
         }
         let key = Arc::new(ColumnKey {
             caller: identity.id.clone(),

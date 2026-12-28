@@ -110,6 +110,8 @@ impl JobScheduler for FakeJobScheduler {
         Ok(old.len())
     }
 
+    async fn tell_why_jobs_wait(&self) {}
+
     async fn cancel(&self, id: &JobId) -> Result<(), DomainError> {
         self.cancelled.push(id.clone());
         Ok(())

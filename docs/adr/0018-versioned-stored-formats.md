@@ -25,7 +25,7 @@ older build must either resume correctly or say clearly why it cannot.
 - **Interrupted jobs that cannot be read.** A job whose stored plan or task fails to decode is not an
   error at startup: it is marked `notResumable { reason }` (domain `Job`), stays `interrupted`, and
   the state machine refuses `interrupted → queued` for it (`INVALID_TRANSITION` with the reason). The
-  user can only discard it. The same applies when a job needs a plugin version that is gone (OQ-5).
+  user can only discard it.
 - **`fdash.yaml`** has `version: 1` (`CONFIG_VERSION`, literal in the schema). A file without
   `version` is read as version 1 (same shape); a newer version stops startup with a clear message.
   Migrations of the config run in `load-config.ts` before validation.

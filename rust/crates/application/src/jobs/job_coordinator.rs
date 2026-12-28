@@ -11,13 +11,13 @@ use fdash_domain::{
 
 use super::coordination::Coordination;
 use super::job_disks::disks_of;
-use super::job_rules::{refused, refused_in_status};
+use super::job_rules::{refused, refused_in_status, settle};
 use super::one_undo::check_no_undo_runs;
 use crate::plugins::PluginTaskSupport;
 use crate::ports::{
     CancelSource, Clock, DownloadFile, DownloadScheduler, DraftChange, EventPublisher,
     JobRepository, JobScheduler, Logger, RootRegistry, TaskSpawner, UploadFileOutcome,
-    UploadFileTicket, UploadScheduler, WorkerPool,
+    UploadFileTicket, UploadScheduler, WorkerPool, error_field,
 };
 use crate::{JobAnswer, JobView, RestartJobs, RunningJobsListener};
 
@@ -115,7 +115,12 @@ impl JobScheduler for JobCoordinator {
         let id = id.clone();
         let resume = |jobs: Arc<Coordination>| async move {
             let job = jobs.latest(&id).await?;
-            let queued = jobs.transition_and_save(&job, JobStatus::Queued).await?;
+            let queued = settle(&job, JobStatus::Queued, jobs.deps.clock.now(), None)?;
+            // It stays interrupted, so it can be resumed once its plugin runs again.
+            if let Some(error) = jobs.not_running(&job) {
+                return Err(error);
+            }
+            jobs.save(&queued).await?;
             Ok(jobs.enqueue(queued).await)
         };
         self.0.serial(resume).await
@@ -131,6 +136,17 @@ impl JobScheduler for JobCoordinator {
         let id = id.clone();
         let discard = |jobs: Arc<Coordination>| async move { jobs.discard(&id).await };
         self.0.serial(discard).await
+    }
+
+    async fn tell_why_jobs_wait(&self) {
+        let tell = |jobs: Arc<Coordination>| async move { jobs.tell_why_jobs_wait().await };
+        if let Err(error) = self.0.serial(tell).await {
+            let fields = [("error", error_field(&error))];
+            self.0
+                .deps
+                .logger
+                .error("Cannot tell why jobs wait", fields);
+        }
     }
 
     async fn expire_drafts(&self, created_before: i64) -> Result<usize, DomainError> {

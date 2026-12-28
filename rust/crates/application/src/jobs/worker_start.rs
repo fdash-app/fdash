@@ -56,7 +56,8 @@ impl Coordination {
     }
 
     /// Marks a queued job running and starts its worker. False when the job could not be marked
-    /// running and must stay queued; a worker that cannot start fails the job.
+    /// running and must stay queued; a worker that cannot start fails the job, or leaves it interrupted while its plugin
+    /// does not run.
     async fn launch(self: &Arc<Self>, queued: &QueuedJob) -> bool {
         let running = JobStatus::Running;
         let Ok(mut job) = self.transition_and_save(&queued.job, running).await else {
@@ -72,8 +73,12 @@ impl Coordination {
         if let Err(error) = self.start_worker(&mut job).await {
             let id = &job.id;
             self.state().running.retain(|running| running.job.id != *id);
-            let failed = JobStatus::Failed;
-            if let Some(ended) = self.settle_and_remember(&job, failed, Some(error)).await {
+            // Without its plugin it waits for that, as nothing of it is wrong.
+            let (to, error) = match self.not_running(&job) {
+                Some(why) => (JobStatus::Interrupted, why),
+                None => (JobStatus::Failed, error),
+            };
+            if let Some(ended) = self.settle_and_remember(&job, to, Some(error)).await {
                 self.ended(&ended);
             }
         }

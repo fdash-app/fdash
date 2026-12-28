@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { errorReason } from "./error-reason.ts";
+import { errorReason, errorValues } from "./error-reason.ts";
 
 describe("errorReason", () => {
   it("takes the code of an api error", () => {
@@ -48,6 +48,19 @@ describe("errorReason", () => {
     expect(errorReason({ kind: "api", code: "CONFLICT", message: "x", details: other })).toBe(
       "startedOtherwise",
     );
+  });
+
+  it("tells a plugin that does not run from one that failed, and says which and why", () => {
+    const why = "requires plugin API ^0.6.2; this fdash implements 0.7.0";
+    const details = { pluginId: "keeper", reason: "notRunning", status: "failed", why };
+    const refused = { kind: "api", code: "PLUGIN_ERROR", message: "x", details } as const;
+    expect(errorReason(refused)).toBe("pluginRefused");
+    const disabled = { ...refused, details: { ...details, status: "disabled" } };
+    expect(errorReason(disabled)).toBe("pluginNotRunning");
+    expect(errorValues(refused)).toEqual({ plugin: "keeper", why });
+    const crashed = { kind: "api", code: "PLUGIN_ERROR", message: "x" } as const;
+    expect(errorReason(crashed)).toBe("PLUGIN_ERROR");
+    expect(errorValues(crashed)).toEqual({});
   });
 
   it("names failures without an answer", () => {

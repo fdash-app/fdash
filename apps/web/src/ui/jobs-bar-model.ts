@@ -11,11 +11,16 @@ import {
 } from "@fdash-app/web-core";
 import type { TFunction } from "i18next";
 import { jobLabelTexts } from "../features/jobs/job-label-text.ts";
-import { type JobCommandEnabled, noteText, statusText } from "./job-status.ts";
+import { type JobCommandEnabled, noteText, statusText, waitingText } from "./job-status.ts";
+
+function stateText(t: TFunction, job: JobDto | undefined): string {
+  if (job === undefined) return t("jobs.notStarted");
+  return job.status === "draft" ? waitingText(t, t("jobs.notStarted"), job) : statusText(t, job);
+}
 
 /** What a tile says after its label: the state, and how far a running job got. */
 export function tileStatus(t: TFunction, item: JobsBarItem, job: JobDto | undefined): string {
-  const status = job === undefined || job.status === "draft" ? t("jobs.notStarted") : statusText(t, job);
+  const status = stateText(t, job);
   if (item.kind !== "running" || item.fraction === undefined) return status;
   return t("jobs.statusProgress", { status, percent: Math.round(item.fraction * 100) });
 }

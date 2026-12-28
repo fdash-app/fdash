@@ -96,7 +96,8 @@ archive" is plugin logic, and a plan's declared outputs are checked against the 
 ## Owner decisions (2026-12-21)
 
 - The command is called just **"Unpack"** (in English); "Unpack here" and "Unpack to folder" stay.
-- A template draft **expires like a clipboard draft** (`jobs.draftExpiryHours`).
+- A template draft **expires like a clipboard draft** (`jobs.draftExpiryHours`). Since 2026-12-28 neither expires while a
+  plugin it needs does not run.
 - Start **does not ask** about conflicts: it uses the template's policy (`skip` for unpack).
 - Build it generically: plugins should be able to create jobs in the future, not only the zip
   plugin.

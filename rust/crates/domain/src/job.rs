@@ -130,8 +130,8 @@ pub struct JobTask {
     pub plugin_id: String,
     pub task_name: String,
     pub input: Json,
-    /// The plugin version the task was started with (OQ-5). After a restart a task of a removed
-    /// plugin cannot be resumed; one whose plugin changed version starts again from the beginning.
+    /// The plugin version the task was started with (OQ-5). A task whose plugin changed
+    /// version meanwhile starts again from the beginning.
     pub plugin_version: String,
     /// A plugin's page started it (ADR-0045).
     pub is_quiet: bool,
@@ -208,7 +208,7 @@ pub struct Job {
     /// 1 for the first run, incremented on every resume.
     pub attempt: u64,
     /// Why an interrupted job cannot be resumed, for the user: its stored plan or task could not be
-    /// migrated to this version (D1), or what it needs is gone. It can only be discarded.
+    /// migrated to this version (D1). It can only be discarded.
     pub not_resumable: Option<String>,
     /// Set on a failed job the user retried: the id of the new job that runs its plan again
     /// (`job_retry.rs`). The failed job stays in the history; the jobs bar shows only the retry.

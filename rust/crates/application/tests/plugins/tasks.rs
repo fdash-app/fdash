@@ -5,8 +5,8 @@ use std::sync::Arc;
 use async_trait::async_trait;
 use fdash_application::plugins::{
     ColumnType, MAX_REPORT_ROWS, ManifestOperation, ManifestVfsProvider, PluginAdmin as _,
-    PluginFileAccess, PluginPlanDraft, PluginTaskOutput, PluginTaskSupport as _, PluginTasks,
-    PluginTasksDeps, ReportCell, ReportColumn, ReportTable,
+    PluginDirectory as _, PluginFileAccess, PluginPlanDraft, PluginTaskOutput,
+    PluginTaskSupport as _, PluginTasks, PluginTasksDeps, ReportCell, ReportColumn, ReportTable,
 };
 use fdash_application::ports::{
     AccessAction, AccessPolicy, AccessResource, JobRepository as _, PlanStore as _, StepOutput,
@@ -160,7 +160,7 @@ fn gives_a_plugin_without_the_file_permission_no_roots() {
 fn refuses_a_task_whose_plugin_is_not_installed_or_not_enabled() {
     let Setup { plugins, tasks, .. } = setup(PluginFileAccess::Read);
     let gone = run(tasks.prepare(&task("gone")));
-    assert_eq!(reason_of(&gone).as_deref(), Some("removed"));
+    assert_eq!(reason_of(&gone).as_deref(), Some("notRunning"));
     assert_eq!(gone.unwrap_err().code, DomainErrorCode::PluginError);
     run(plugins.manager.disable("checksum")).unwrap();
     let disabled = run(tasks.prepare(&task("checksum"))).unwrap_err();
@@ -223,12 +223,32 @@ fn checks_a_plan_like_a_core_plan_and_stores_it_for_the_preview() {
 }
 
 #[test]
-fn tells_that_an_interrupted_task_of_a_removed_plugin_cannot_be_resumed() {
+fn tells_why_the_plugin_that_a_task_or_a_plan_needs_does_not_run() {
     let Setup { plugins, tasks, .. } = setup(PluginFileAccess::Read);
+    let in_archive = plan_job(copy("/media/a.sums//checksum.sums:/a"));
+    let jobs = [task("checksum"), in_archive];
+    for job in &jobs {
+        assert_eq!(tasks.not_running(job), None);
+    }
     run(plugins.manager.disable("checksum")).unwrap();
-    assert_eq!(tasks.interrupted_reason(&task("checksum")), None);
-    let reason = tasks.interrupted_reason(&task("gone"));
-    assert_eq!(reason.as_deref(), Some("The plugin 'gone' was removed"));
+    for job in &jobs {
+        let error = tasks.not_running(job).unwrap();
+        let expected = "Plugin 'checksum' does not run: Disabled by the owner";
+        assert_eq!(error.message, expected);
+    }
+    let removed = tasks.not_running(&task("gone")).unwrap();
+    let expected = "Plugin 'gone' does not run: it is not installed";
+    assert_eq!(removed.message, expected);
+    let without = plan_job(copy("/media/docs/a.txt"));
+    assert_eq!(tasks.not_running(&without), None);
+
+    // A plugin's own words may name anything, and this is stored with the job.
+    run(plugins.manager.enable("checksum")).unwrap();
+    let said = "Disabled after 3 failures (last: no /home/someone/key)";
+    run(plugins.manager.auto_disable("checksum", said, 3)).unwrap();
+    let error = tasks.not_running(&task("checksum")).unwrap();
+    let expected = "Plugin 'checksum' does not run: Disabled after repeated failures";
+    assert_eq!(error.message, expected);
 }
 
 fn plan_job(operation: Operation) -> Job {
@@ -276,6 +296,6 @@ fn launches_the_plugins_of_a_plans_mounts_and_operations() {
     run(plugins.manager.disable("checksum")).unwrap();
     for operation in [write, copy("/media/a.sums//checksum.sums:/a")] {
         let refused = run(tasks.prepare_plan(&plan_job(operation)));
-        assert_eq!(reason_of(&refused).as_deref(), Some("unavailable"));
+        assert_eq!(reason_of(&refused).as_deref(), Some("notRunning"));
     }
 }

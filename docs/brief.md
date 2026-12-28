@@ -570,7 +570,7 @@ Installing, upgrading and removing a plugin take effect only after a controlled 
 - **Upgrade (staging)**: the same steps for a new version of an installed plugin; the old version keeps running until the restart. Pending change "upgrade to <version>".
 - **Remove (staging)**: marks the plugin for removal; it keeps working until the restart. Pending change "remove". Plugin data is kept unless the user chooses to delete it.
 - **Cancel a pending change**: discards the staged package or the removal mark.
-- **Apply at startup**: before plugins are loaded, the server applies pending changes in order (remove, upgrade, install): move or delete files, update `/config/plugins/state.json`. A change that fails is reported in the plugin list with its error and does not stop the server. An interrupted plugin task whose plugin was removed by the restart fails ("plugin removed"); one whose plugin version changed stays `interrupted` but resumes only from the start (OQ-5).
+- **Apply at startup**: before plugins are loaded, the server applies pending changes in order (remove, upgrade, install): move or delete files, update `/config/plugins/state.json`. A change that fails is reported in the plugin list with its error and does not stop the server. A job that waits for a plugin that does not run (fdash refused it, it is disabled or was removed) stays `interrupted`, or `draft`, with the reason, and can go on once the plugin runs again; an interrupted plugin task whose plugin version changed stays `interrupted` but resumes only from the start (OQ-5).
 - **Activate**: lazily, on the first matching activation event. The plugin coordinator starts a host process and calls `activate`.
 - **Idle shutdown**: stop the host after 5 minutes without calls (configurable). Contributions stay registered because they come from the manifest.
 - **Disable** (no restart): cancel running tasks of the plugin, stop the host, hide its contributions in the UI.
@@ -834,7 +834,7 @@ For data that needs transactions, crash safety or volume.
 - SQLite through `rusqlite` with its bundled SQLite; hand-written SQL behind repositories in `fdash-adapters`, rows validated when read; migrations as numbered SQL applied at startup.
 - WAL mode, `busy_timeout` set, foreign keys on. Only the server process opens the database.
 - JSON columns (`plan_json`, `draft_json`, `task_json`, `progress_json`, `error_json`) are versioned formats like the JSON files (ADR-0018). An interrupted job whose stored plan or task cannot be decoded stays `interrupted` with `notResumable { reason }` instead of stopping startup.
-- Finished jobs are pruned after `jobs.retentionDays`; drafts expire after `jobs.draftExpiryHours` (both in `fdash.toml`).
+- Finished jobs are pruned after `jobs.retentionDays`; drafts expire after `jobs.draftExpiryHours` (both in `fdash.toml`), but not while a plugin they need does not run (8.4).
 - `/config` must be on a local disk; SQLite locking is unreliable on NFS or SMB.
 
 **Rendition cache** (ADR-0034): rendition bytes are stored under `/config/cache/renditions`, never in the user's folders, with a size limit (default 1 GiB, configurable) and least-recently-used eviction. The cache key holds the file's path, size and mtime, the plugin id and version, the size and the format, so a changed file or plugin gets new renditions without explicit invalidation.

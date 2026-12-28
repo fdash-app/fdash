@@ -53,6 +53,8 @@ impl Coordination {
         }
         let mut queued = consume_draft(&draft, plan, self.deps.clock.now())?;
         queued.disks = disks;
+        // Why it could not be started before.
+        queued.error = None;
         self.save(&queued).await?;
         Ok(self.enqueue(queued).await)
     }
@@ -97,8 +99,10 @@ impl Coordination {
     }
 
     pub(super) async fn expire_drafts(&self, created_before: i64) -> Result<usize, DomainError> {
+        self.tell_why_jobs_wait().await?;
         let mut drafts = self.stored(&[JobStatus::Draft]).await?;
-        drafts.retain(|draft| draft.created_at < created_before);
+        // Nobody can start one whose plugin does not run.
+        drafts.retain(|draft| draft.created_at < created_before && draft.error.is_none());
         let mut removed = 0;
         for draft in drafts {
             match self.deps.jobs.delete(&draft.id).await {

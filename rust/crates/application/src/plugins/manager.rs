@@ -9,6 +9,7 @@ use fdash_domain::{DomainError, DomainErrorCode, Plugin, PluginSource, PluginSta
 use super::applied_changes::note_applied;
 use super::catalog::{CatalogEntry, build_catalog};
 use super::contributions;
+use super::not_running::not_running;
 use super::pending_changes::with_pending_changes;
 use super::state_records::StateRecords;
 use super::{
@@ -291,16 +292,13 @@ impl PluginAdmin for PluginManager {
 
 #[async_trait]
 impl PluginDirectory for PluginManager {
-    /// `NOT_FOUND` for an unknown plugin, `PLUGIN_ERROR` (`details.status`) for one that is not enabled,
+    /// `NOT_FOUND` for an unknown plugin, `PLUGIN_ERROR` with the reason for one that does not run,
     /// `UNSUPPORTED` without server code.
     fn host_spec(&self, id: &str) -> Result<PluginHostSpec, DomainError> {
         let entry = self.entry(id)?;
         let plugin = &entry.view.plugin;
         let Some(manifest) = entry.manifest.filter(|_| plugin.is_active()) else {
-            let message = format!("Plugin '{id}' is not enabled");
-            let error = DomainError::new(DomainErrorCode::PluginError, message);
-            let status = plugin.status.as_str().into();
-            return Err(error.with_details([("pluginId", id.into()), ("status", status)]));
+            return Err(not_running(plugin));
         };
         let server_entry = manifest.entry.server.clone().ok_or_else(|| {
             let message = format!("Plugin '{id}' has no server code");

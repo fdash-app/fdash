@@ -10,6 +10,7 @@ use fdash_domain::{DomainError, DomainErrorCode, Plugin, PluginSource, PluginSta
 use super::Recording;
 use super::recording::lock;
 use super::tasks::others_first;
+use crate::plugins::not_running;
 use crate::plugins::{
     PluginAdmin, PluginCaller, PluginDirectory, PluginHosts, PluginLease, PluginManifestInfo,
     PluginOperationDeclaration, PluginPages, PluginRuntime, PluginSourceKnown, PluginView,
@@ -131,6 +132,9 @@ impl PluginAdmin for FakePluginAdmin {
 impl PluginDirectory for FakePluginAdmin {
     fn host_spec(&self, id: &str) -> Result<PluginHostSpec, DomainError> {
         let view = self.change(id, Ok)?;
+        if !view.plugin.is_active() {
+            return Err(not_running(&view.plugin));
+        }
         Ok(PluginHostSpec {
             plugin_id: id.to_owned(),
             version: view.plugin.version.clone(),

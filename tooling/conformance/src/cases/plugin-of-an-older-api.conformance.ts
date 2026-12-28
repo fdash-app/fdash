@@ -4,14 +4,18 @@ import { writeZip } from "@fdash-app/bench/zip-fixture";
 import { pluginRuntime, routes, StagedPluginSchema } from "@fdash-app/contracts";
 import { describe, expect, it } from "vitest";
 import { useTestedCore } from "../harness/core.ts";
-import { pluginOf, runCommand, sendCommand } from "../harness/plugins.ts";
+import { carryOut, pluginOf, runCommand, sendCommand } from "../harness/plugins.ts";
 import { CSRF, change, getJob, inMedia, jobIn, refusal, resume, succeeded } from "../harness/requests.ts";
+import { undo } from "../harness/undo.ts";
 
 const { PLUGIN_API_VERSION } = pluginRuntime;
 /** The range of a plugin that nobody built again for the line of this fdash. */
 const OLDER = "^0.6.2";
 
-/** It counts what it stored, asks in a task, and leaves a job that waits for Start. */
+/** `jobs.maxConcurrent` without a configuration. */
+const MAX_CONCURRENT = 4;
+
+/** It counts what it stored, asks or plans in a task, and leaves a job that waits for Start. */
 const SERVER = `export default {
   create: (host) => ({
     lifecycle: {
@@ -21,7 +25,8 @@ const SERVER = `export default {
     },
     commands: {
       async invoke(call, { commandId }) {
-        if (commandId === "keeper.ask") return { tag: "startTask", val: { taskId: "ask", input: null, label: "Ask" } };
+        const taskId = commandId.slice("keeper.".length);
+        if (taskId === "ask" || taskId === "plan") return { tag: "startTask", val: { taskId, input: null, label: "Task" } };
         if (commandId === "keeper.wait") {
           const folder = { segments: [{ tag: "text", val: "made" }] };
           const operation = { operationId: "make", input: null, inputs: [], declaredOutputs: [folder] };
@@ -33,7 +38,11 @@ const SERVER = `export default {
       },
     },
     tasks: {
-      async run(call) {
+      async run(call, { taskId }) {
+        if (taskId === "plan") {
+          const path = { rootId: "media", mounts: [], segments: [{ tag: "text", val: "planned" }] };
+          return { plan: { title: "Plan", operations: [{ tag: "mkdir", val: { path } }], conflictPolicy: "ask" } };
+        }
         const choices = [{ id: "on", label: "Go on" }];
         const { choice } = await host.job.ask(call.id, { title: "Ask", message: "Go on?", choices });
         return { report: { columns: [{ id: "choice", title: "Choice", kind: "text" }], rows: [{ choice }] } };
@@ -50,7 +59,7 @@ const manifestOf = (version: string, api: string) => {
     ...{ id: "keeper", name: "Keeper", version, api, entry: { server: "server.js" } },
     capabilities: { requires: [], uses: ["jobs.drafts", "operation.streams"] },
     contributes: {
-      commands: ["count", "ask", "wait"].map(command),
+      commands: ["count", "ask", "plan", "wait"].map(command),
       operations: [{ id: "make", title: "Make", output: "directory" }],
     },
   });
@@ -59,7 +68,8 @@ const manifestOf = (version: string, api: string) => {
 /** What becomes of an installed plugin when fdash is upgraded and does not have its version of the plugin API any more (ADR-0020). */
 describe("a plugin made for an older plugin API", { timeout: 60_000 }, () => {
   const core = useTestedCore();
-  const [current, jobs] = [`^${PLUGIN_API_VERSION}`, { asking: "", impatient: "", waiting: "" }];
+  const [current, jobs] = [`^${PLUGIN_API_VERSION}`, { asking: "", queued: "", waiting: "", done: "" }];
+  const why = `requires plugin API ${OLDER}; this fdash implements ${PLUGIN_API_VERSION}`;
 
   const upload = async (version: string, api: string) => {
     const file = join(dirname(core().media), `keeper-${version}.fdplug`);
@@ -83,19 +93,31 @@ describe("a plugin made for an older plugin API", { timeout: 60_000 }, () => {
     await core().startAgain();
   };
   const count = async () => (await runCommand(core(), "message", "keeper.count")).text;
+  const ask = async () => (await runCommand(core(), "task", "keeper.ask")).job.id;
+  /** Answers the job that waits for Start. */
+  const wait = async () => {
+    expect((await sendCommand(core(), "keeper.wait")).status).toBe(200);
+    const listed = await (await core().request("/jobs?status=draft")).json();
+    return routes.listJobs.response.parse(listed).jobs[0]?.id ?? "";
+  };
   const start = (id: string) =>
     change(core(), "POST", `/jobs/drafts/${id}/start`, { targetDir: inMedia(), conflictPolicy: "ask" });
 
   it("leaves data, questions and a job that waits for Start", async () => {
     await install("1.0.0");
     expect(await count()).toBe("1");
-    for (const name of ["asking", "impatient"] as const) {
-      jobs[name] = (await runCommand(core(), "task", "keeper.ask")).job.id;
-      await jobIn(core(), jobs[name], "waitingInput");
+    const { job } = await runCommand(core(), "task", "keeper.plan");
+    const planned = await jobIn(core(), job.id, "succeeded", "failed");
+    succeeded(planned);
+    jobs.done = (await carryOut(core(), planned.result?.planId ?? "")).id;
+    // As many as run at once, and one more.
+    for (let running = 0; running < MAX_CONCURRENT; running += 1) {
+      jobs.asking = await ask();
+      await jobIn(core(), jobs.asking, "waitingInput");
     }
-    expect((await sendCommand(core(), "keeper.wait")).status).toBe(200);
-    const listed = await (await core().request("/jobs?status=draft")).json();
-    jobs.waiting = routes.listJobs.response.parse(listed).jobs[0]?.id ?? "";
+    jobs.queued = await ask();
+    expect((await getJob(core(), jobs.queued)).status).toBe("queued");
+    jobs.waiting = await wait();
     // The upgrade of fdash: what is installed is made for a version that this core does not have.
     await end();
     const installed = join(core().config, "plugins/keeper/1.0.0/manifest.json");
@@ -104,21 +126,29 @@ describe("a plugin made for an older plugin API", { timeout: 60_000 }, () => {
   });
 
   it("is not run, and the list says why", async () => {
-    const reason = `requires plugin API ${OLDER}; this fdash implements ${PLUGIN_API_VERSION}`;
     const plugin = await pluginOf(core(), "keeper");
-    expect(plugin).toMatchObject({ name: "Keeper", version: "1.0.0", status: "failed", reason });
+    expect(plugin).toMatchObject({ name: "Keeper", version: "1.0.0", status: "failed", reason: why });
     await refusal(await sendCommand(core(), "keeper.count"), 502, "PLUGIN_ERROR");
     // Nor does fdash take another package of its kind.
-    expect((await refusal(await upload("1.0.1", OLDER), 400, "VALIDATION_ERROR")).message).toContain(reason);
+    expect((await refusal(await upload("1.0.1", OLDER), 400, "VALIDATION_ERROR")).message).toContain(why);
   });
 
   it("has its jobs still, which do not go on without it", async () => {
-    expect((await getJob(core(), jobs.asking)).status).toBe("interrupted");
-    // Who does not wait for the update has to start this one anew: a task that failed is not tried again.
-    const { status, error } = await resume(core(), jobs.impatient);
-    expect([status, error?.code]).toEqual(["failed", "PLUGIN_ERROR"]);
-    await refusal(await start(jobs.waiting), 400, "VALIDATION_ERROR");
+    const details = { pluginId: "keeper", reason: "notRunning", status: "failed", why };
+    for (const id of [jobs.asking, jobs.queued]) {
+      const waits = await jobIn(core(), id, "interrupted", "failed");
+      expect([waits.status, waits.error?.details]).toEqual(["interrupted", details]);
+      const refused = await refusal(await change(core(), "POST", `/jobs/${id}/resume`), 502, "PLUGIN_ERROR");
+      expect(refused.details).toEqual(details);
+      expect(await getJob(core(), id)).toEqual(waits);
+    }
+    expect((await refusal(await start(jobs.waiting), 502, "PLUGIN_ERROR")).details).toEqual(details);
     expect((await getJob(core(), jobs.waiting)).status).toBe("draft");
+  });
+
+  it("has what it did taken back without it", async () => {
+    expect(await readdir(core().media)).toEqual(["planned"]);
+    await undo(core(), jobs.done);
     expect(await readdir(core().media)).toEqual([]);
   });
 
@@ -126,8 +156,18 @@ describe("a plugin made for an older plugin API", { timeout: 60_000 }, () => {
     await install("1.1.0");
     expect(await pluginOf(core(), "keeper")).toMatchObject({ status: "enabled", version: "1.1.0" });
     expect(await count()).toBe("2");
-    await resume(core(), jobs.asking);
-    expect((await jobIn(core(), jobs.asking, "waitingInput", "failed")).status).toBe("waitingInput");
+    // The jobs say at once that it is switched off, and that it is not any more.
+    const switchIt = (action: string) => change(core(), "POST", `/plugins/keeper/${action}`);
+    expect((await switchIt("disable")).status).toBe(200);
+    for (const id of [jobs.asking, jobs.waiting]) {
+      expect((await getJob(core(), id)).error?.details).toMatchObject({ status: "disabled" });
+    }
+    expect((await switchIt("enable")).status).toBe(200);
+    for (const id of [jobs.asking, jobs.queued]) {
+      expect(await getJob(core(), id)).not.toHaveProperty("error");
+      await resume(core(), id);
+      expect((await jobIn(core(), id, "waitingInput", "failed")).status).toBe("waitingInput");
+    }
     expect((await start(jobs.waiting)).status).toBe(200);
     succeeded(await jobIn(core(), jobs.waiting, "succeeded", "failed"));
     expect(await readdir(core().media)).toEqual(["made"]);

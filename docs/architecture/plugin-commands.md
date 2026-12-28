@@ -49,8 +49,17 @@ Part of the [architecture overview](../architecture.md).
   throttles progress and turns `job.ask` into a `choice` question. `$/cancel` tells the plugin a
   job was cancelled; the supervisor's escalation kills worker and sandbox together. The result
   goes back to the server, which stores a plan for the preview and the report (`job_reports`,
-  `GET /jobs/:id/report`). Recovery marks tasks of removed plugins `notResumable`; disabling a
-  plugin cancels its tasks.
+  `GET /jobs/:id/report`). Disabling a
+  plugin cancels its active jobs.
+- **A plugin that does not run** (refused for its plugin API, disabled, removed) loses no job that waits for it.
+  `plugins/not_running.rs` tells which plugins a task, a draft or a plan needs (its operations, and the providers of the
+  archives its paths lie in) and why the first of them does not run: `PLUGIN_ERROR` with `details` `pluginId`, `status`,
+  `reason: "notRunning"` and `why`. Resume, Start of a draft, a retry and a new plan are refused with it before anything
+  changes. A queued job whose turn comes becomes `interrupted` with it as `error`, not `failed`. `tell_why_jobs_wait` sets it on interrupted
+  jobs and drafts or takes it away: at each start, when a plugin is enabled or stops, and with the maintenance. A draft with it
+  does not expire, and its time begins again when the plugin is back. `why` is stored with the job, so for a plugin that failed
+  too often it leaves out the plugin's own words. An undo
+  needs the core only and works.
 - **HTTP in tasks** (brief 8.8). A task's `http.fetch` is made by the worker, never by the sandbox
   (which has no network): `PluginTasks` passes the manifest's `permissions.network` in the
   `pluginTask` start (`network`, worker protocol 7 and later), `fdash-job-runtime` `task_http.rs` checks the URL

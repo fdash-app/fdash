@@ -13,6 +13,12 @@ export function noteText(t: TFunction, job: JobDto): string | undefined {
   return note === undefined ? undefined : t(note.labelKey, { count: note.count });
 }
 
+/** The state of a job that waits, with the plugin it waits for and why that does not run. */
+export function waitingText(t: TFunction, status: string, { error }: JobDto): string {
+  if (error === undefined) return status;
+  return t("jobs.waitsWith", { status, message: errorText(t, { kind: "api", ...error }) });
+}
+
 /** A job's state in words, e.g. "Running", "Done, 3 skipped" or "Failed: disk full". */
 export function statusText(t: TFunction, job: JobDto): string {
   if (job.status === "failed" && job.error !== undefined) {
@@ -23,6 +29,7 @@ export function statusText(t: TFunction, job: JobDto): string {
   if (job.status === "interrupted" && job.notResumable !== undefined) return t("jobs.notResumable");
   if (job.status === "queued" && job.holdReason === "restart") return t("jobs.waitingForRestart");
   const status = t(`jobs.status.${job.status}`);
+  if (job.status === "interrupted") return waitingText(t, status, job);
   const note = isPartlyDone(job) ? noteText(t, job) : undefined;
   return note === undefined ? status : t("jobs.statusNote", { status, note });
 }

@@ -99,6 +99,7 @@ recommendation with confidence, the default used if unanswered, and how hard it 
   the job model then).
 - **Cost of change later:** low until M5.
 - **Decided 2026-12-20 (owner delegation):** A (store `pluginVersion`; removed plugin fails the task, changed version restarts it), implemented in M5.
+- **Changed 2026-12-28:** a task whose plugin was removed stays `interrupted` with the reason, like one whose plugin is refused or disabled, and goes on once the plugin runs again (decisions log).
 
 ## OQ-6: Plugin server code as WebAssembly components next to JavaScript
 

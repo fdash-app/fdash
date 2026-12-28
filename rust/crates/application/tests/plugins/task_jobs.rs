@@ -3,25 +3,36 @@
 use std::sync::Arc;
 
 use fdash_application::jobs::{JobCoordinator, JobCoordinatorDeps, JobCoordinatorLimits};
-use fdash_application::plugins::{PluginFileAccess, PluginTaskOutput};
+use fdash_application::plugins::{PluginAdmin as _, PluginFileAccess, PluginTaskOutput};
 use fdash_application::ports::{
-    ExitStatus, JobRepository as _, JobScheduler as _, PlanStore as _, WorkerEvent,
+    Clock as _, ExitStatus, JobRepository as _, JobScheduler as _, PlanStore as _, WorkerEvent,
     WorkerExitReason, WorkerResult,
 };
-use fdash_application::testing::{InMemoryRootRegistry, TestCore};
-use fdash_domain::{DomainErrorCode, Job, JobId, JobReport, JobStatus, UserIdentity};
+use fdash_application::testing::{InMemoryRootRegistry, TestCore, test_path};
+use fdash_domain::{
+    ClipboardMode, ConflictPolicy, DomainError, DomainErrorCode, Job, JobId, JobReport, JobStatus,
+    NewJob, PlanTemplateDraft, TemplateOperation, UserIdentity, create_draft_job,
+    create_template_draft_job,
+};
+use fdash_json::Json;
 
+use super::setup::Plugins;
 use super::tasks::{Setup, mkdir, report, setup, task};
 
 /// A core whose coordinator runs the tasks of `checksum` 2.0.0.
 struct TaskJobs {
     core: TestCore,
+    plugins: Plugins,
     coordinator: JobCoordinator,
 }
 
 impl TaskJobs {
     fn new() -> Self {
-        let Setup { core, tasks, .. } = setup(PluginFileAccess::Read);
+        let Setup {
+            core,
+            plugins,
+            tasks,
+        } = setup(PluginFileAccess::Read);
         let coordinator = JobCoordinator::new(JobCoordinatorDeps {
             jobs: core.jobs.clone(),
             pool: core.workers.clone(),
@@ -37,7 +48,11 @@ impl TaskJobs {
             },
             plugin_tasks: Some(Arc::new(tasks)),
         });
-        Self { core, coordinator }
+        Self {
+            core,
+            plugins,
+            coordinator,
+        }
     }
 
     fn submit(&self, job: Job) {
@@ -83,18 +98,38 @@ fn runs_a_task_with_the_installed_version_of_its_plugin_and_records_it_on_the_jo
 }
 
 #[test]
-fn fails_a_task_whose_plugin_is_not_installed_without_a_worker() {
+fn a_task_whose_plugin_does_not_run_waits_until_it_does() {
     let test = TaskJobs::new();
-    let job = task("gone");
+    test.core
+        .run(test.plugins.manager.disable("checksum"))
+        .unwrap();
+    let job = task("checksum");
     let id = job.id.clone();
-    test.submit(job);
+    // As the start of fdash finds a job that waited for its turn.
+    test.core.run(test.core.jobs.save(&job)).unwrap();
+    test.core.run(test.coordinator.start()).unwrap();
+    test.core.tasks.settle();
     assert!(test.core.workers.workers.is_empty());
-    let failed = test.stored(&id);
-    assert_eq!(failed.status, JobStatus::Failed);
-    let error = failed.error.unwrap();
-    assert_eq!(error.code, DomainErrorCode::PluginError);
-    let details = error.details.unwrap();
-    assert_eq!(details.get("reason"), Some(&"removed".into()));
+    let waits = test.stored(&id);
+    assert_eq!(waits.status, JobStatus::Interrupted);
+    let why = waits.error.clone().unwrap();
+    assert_eq!(why.code, DomainErrorCode::PluginError);
+    let details = why.details.as_ref().unwrap();
+    assert_eq!(details.get("reason"), Some(&"notRunning".into()));
+    assert_eq!(details.get("why"), Some(&"Disabled by the owner".into()));
+
+    let refused = test.core.run(test.coordinator.resume(&id));
+    assert_eq!(refused.unwrap_err(), why);
+    assert_eq!(test.stored(&id), waits);
+
+    test.core
+        .run(test.plugins.manager.enable("checksum"))
+        .unwrap();
+    test.core.run(test.coordinator.resume(&id)).unwrap();
+    test.core.tasks.settle();
+    let runs = test.stored(&id);
+    assert_eq!(runs.status, JobStatus::Running);
+    assert_eq!(runs.error, None);
 }
 
 #[test]
@@ -131,13 +166,20 @@ fn stores_a_plan_for_the_preview_and_fails_the_job_of_one_the_owner_cannot_use()
 }
 
 #[test]
-fn an_interrupted_task_of_a_removed_plugin_is_not_resumable_after_a_restart() {
+fn an_interrupted_task_says_after_a_restart_that_its_plugin_is_gone_until_it_is_back() {
     let test = TaskJobs::new();
-    let ids = ["checksum", "gone"].map(|plugin_id| {
-        let id = JobId::parse(&format!("job-{plugin_id}")).unwrap();
+    let of_removed = DomainError::new(DomainErrorCode::PluginError, "It did not run");
+    let ids = ["checksum", "gone", "back"].map(|name| {
+        // The last one was interrupted before and its plugin runs now.
+        let (plugin_id, status, error) = match name {
+            "back" => ("checksum", JobStatus::Interrupted, Some(of_removed.clone())),
+            _ => (name, JobStatus::Running, None),
+        };
+        let id = JobId::parse(&format!("job-{name}")).unwrap();
         let running = Job {
             id: id.clone(),
-            status: JobStatus::Running,
+            status,
+            error,
             started_at: Some(1),
             ..task(plugin_id)
         };
@@ -146,9 +188,99 @@ fn an_interrupted_task_of_a_removed_plugin_is_not_resumable_after_a_restart() {
     });
     test.core.run(test.coordinator.start()).unwrap();
     test.core.tasks.settle();
-    let [kept, lost] = ids.map(|id| test.stored(&id));
-    assert_eq!(kept.status, JobStatus::Interrupted);
-    assert_eq!(kept.not_resumable, None);
-    let reason = lost.not_resumable.unwrap();
-    assert_eq!(reason, "The plugin 'gone' was removed");
+    let stored = ids.map(|id| test.stored(&id));
+    for job in &stored {
+        assert_eq!(job.status, JobStatus::Interrupted);
+        assert_eq!(job.not_resumable, None);
+    }
+    let [runs, gone, back] = stored.map(|job| job.error.map(|error| error.message));
+    assert_eq!([runs, back], [None, None]);
+    let expected = "Plugin 'gone' does not run: it is not installed";
+    assert_eq!(gone.as_deref(), Some(expected));
+}
+
+#[test]
+fn waiting_jobs_say_the_truth_when_a_plugin_is_switched_off_and_on() {
+    let test = TaskJobs::new();
+    let new = |id: &str| NewJob {
+        id: JobId::parse(id).unwrap(),
+        owner_id: UserIdentity::owner().id,
+        now: 0,
+    };
+    // The clipboard holds something of an archive that the plugin opens.
+    let inside = [test_path("/media/a.sums//checksum.sums:/a")];
+    let clipboard = create_draft_job(new("clip"), ClipboardMode::Copy, &inside, |_| true);
+    let interrupted = Job {
+        status: JobStatus::Interrupted,
+        ..task("checksum")
+    };
+    let jobs = [clipboard.unwrap(), interrupted];
+    for job in &jobs {
+        test.core.run(test.core.jobs.save(job)).unwrap();
+    }
+    let told = || {
+        test.core.run(test.coordinator.tell_why_jobs_wait());
+        jobs.each_ref()
+            .map(|job| test.stored(&job.id).error.is_some())
+    };
+    assert_eq!(told(), [false, false]);
+    test.core
+        .run(test.plugins.manager.disable("checksum"))
+        .unwrap();
+    assert_eq!(told(), [true, true]);
+    test.core
+        .run(test.plugins.manager.enable("checksum"))
+        .unwrap();
+    assert_eq!(told(), [false, false]);
+}
+
+#[test]
+fn a_template_does_not_expire_while_its_plugin_does_not_run() {
+    let test = TaskJobs::new();
+    let template = PlanTemplateDraft {
+        title: "Hash".into(),
+        plugin_id: "checksum".to_owned(),
+        plugin_version: "1.0.0".to_owned(),
+        operations: vec![TemplateOperation {
+            operation_id: "write".to_owned(),
+            input: Json::Null,
+            inputs: Vec::new(),
+            declared_outputs: Vec::new(),
+        }],
+        conflict_policy: ConflictPolicy::Skip,
+    };
+    let new = NewJob {
+        id: JobId::parse("draft").unwrap(),
+        owner_id: UserIdentity::owner().id,
+        now: test.core.clock.now(),
+    };
+    let draft = create_template_draft_job(new, template, None).unwrap();
+    let id = draft.id.clone();
+    let created_at = draft.created_at;
+    let expire = |after: i64| {
+        test.core.clock.advance(100);
+        let before = test.core.clock.now() - after;
+        test.core
+            .run(test.coordinator.expire_drafts(before))
+            .unwrap()
+    };
+    test.core.run(test.coordinator.create_draft(draft)).unwrap();
+    test.core
+        .run(test.plugins.manager.disable("checksum"))
+        .unwrap();
+    assert_eq!(expire(50), 0);
+    let waits = test.stored(&id);
+    assert_eq!(waits.created_at, created_at);
+    let details = waits.error.unwrap().details.unwrap();
+    assert_eq!(details.get("why"), Some(&"Disabled by the owner".into()));
+
+    test.core
+        .run(test.plugins.manager.enable("checksum"))
+        .unwrap();
+    assert_eq!(expire(50), 0);
+    let again = test.stored(&id);
+    assert_eq!(again.created_at, test.core.clock.now());
+    assert_eq!(again.error, None);
+    assert_eq!(expire(150), 0);
+    assert_eq!(expire(50), 1);
 }

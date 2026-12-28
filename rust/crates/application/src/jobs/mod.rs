@@ -18,6 +18,7 @@ mod recorded_steps;
 mod running_job;
 mod state;
 mod upload_jobs;
+mod waiting_jobs;
 mod worker_events;
 mod worker_start;
 

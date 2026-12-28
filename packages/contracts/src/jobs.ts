@@ -182,6 +182,10 @@ export const JobSchema = z.object({
     .optional(),
   progress: JobProgressSchema,
   result: JobResultSchema.optional(),
+  /**
+   * Why the job failed. On an `interrupted` job or a `draft`: which plugin it waits for that does not run, and why
+   * (`PLUGIN_ERROR` with `reason: "notRunning"`); it can go on once that runs, and has no error then.
+   */
   error: ErrorBodySchema.optional(),
   /** The pending question while the job is `waitingInput`. */
   question: JobQuestionSchema.optional(),

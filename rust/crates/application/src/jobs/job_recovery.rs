@@ -14,8 +14,8 @@ use super::job_rules::{cannot_run_reason, job_error};
 use crate::ports::{JobListFilter, JobOwner, JobSearch, error_field};
 
 impl Coordination {
-    /// Jobs left active by a previous run become interrupted (a plugin task whose plugin was removed
-    /// also not resumable, OQ-5), except uploads and downloads, which fail: their browser request is
+    /// Jobs left active by a previous run become interrupted, with the reason when a plugin of theirs does
+    /// not run any more, except uploads and downloads, which fail: their browser request is
     /// gone (ADR-0029, ADR-0033). Their leftover workers and partial files are cleaned up, like files
     /// that failed jobs had to leave, and the stored queued jobs that can run are queued in the order
     /// they were created; the others fail with the reason.
@@ -29,6 +29,9 @@ impl Coordination {
         // Those of an earlier stop too: the server that started after it may have ended before it had
         // removed their partial files.
         let mut interrupted = self.stored(&[JobStatus::Interrupted]).await?;
+        for job in &mut interrupted {
+            self.tell_why_it_waits(job).await;
+        }
         for job in self.stored(&active).await? {
             interrupted.extend(self.interrupt_stored(&job).await);
         }
@@ -67,16 +70,9 @@ impl Coordination {
                 .await;
             return None;
         }
-        let status = JobStatus::Interrupted;
-        let mut next = self.settle_and_remember(job, status, None).await?;
-        let plugins = self.deps.plugin_tasks.as_ref();
-        // A task whose plugin was removed cannot be resumed, only discarded (OQ-5).
-        if let Some(reason) = plugins.and_then(|plugins| plugins.interrupted_reason(&next)) {
-            next.not_resumable = Some(reason);
-            // Saving logs its failure; the job is interrupted either way.
-            drop(self.save(&next).await);
-        }
-        Some(next)
+        let why = self.not_running(job);
+        self.settle_and_remember(job, JobStatus::Interrupted, why)
+            .await
     }
 
     /// A queued job fails through `Running`, the only status it may fail from.

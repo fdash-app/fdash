@@ -5,7 +5,7 @@ use std::sync::Arc;
 use fdash_domain::{DomainError, DomainErrorCode, UserIdentity};
 
 use super::UseCaseDeps;
-use crate::plugins::{PluginShutdownDeps, PluginView, stop_plugin_work};
+use crate::plugins::{PluginShutdownDeps, PluginView, not_running, stop_plugin_work};
 use crate::ports::{AccessAction, AccessResource};
 
 #[derive(Debug, Clone, PartialEq)]
@@ -36,10 +36,7 @@ impl UseCaseDeps {
         if plugin.plugin.is_active() {
             return Ok(plugin);
         }
-        let message = format!("Plugin '{plugin_id}' is not enabled");
-        let status = plugin.plugin.status.as_str().into();
-        let details = [("pluginId", plugin_id.into()), ("status", status)];
-        Err(DomainError::new(DomainErrorCode::PluginError, message).with_details(details))
+        Err(not_running(&plugin.plugin))
     }
 
     /// The plugin whose page asks, when it may run now and declares one of the `capabilities` (ADR-0020): what a
@@ -116,7 +113,9 @@ impl EnablePlugin {
         let deps = &self.deps;
         deps.check_plugin(identity, AccessAction::Manage, plugin_id)
             .await?;
-        deps.plugins.enable(plugin_id).await
+        let enabled = deps.plugins.enable(plugin_id).await?;
+        deps.scheduler.tell_why_jobs_wait().await;
+        Ok(enabled)
     }
 }
 
