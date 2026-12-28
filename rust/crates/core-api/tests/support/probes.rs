@@ -261,7 +261,9 @@ fn plugin_probe(name: RouteName) -> Probe {
         | RouteName::DisablePlugin
         | RouteName::RemovePlugin
         | RouteName::CancelPluginChange
-        | RouteName::GetPluginSettings => probe.params(&plugin),
+        | RouteName::GetPluginSettings
+        | RouteName::ListRemembered
+        | RouteName::ForgetRemembered => probe.params(&plugin),
         RouteName::InstallPlugin => probe
             .query(&format!(r#"{{"name":"{NEW_PACKAGE}"}}"#))
             .bytes("p"),
@@ -289,7 +291,6 @@ fn plugin_probe(name: RouteName) -> Probe {
             .query(&format!(r#"{{"session":"{OPEN_SCREEN}"}}"#)),
         RouteName::RememberOnScreen => probe.params(&screen).body(r#"{"values":{"wrap":true}}"#),
         RouteName::ForgetOnScreen => probe.params(&screen),
-        RouteName::ListRemembered | RouteName::ForgetRemembered => probe.params(&plugin),
         RouteName::GetPluginData | RouteName::DeletePluginData => {
             probe.params(&plugin).query(r#"{"key":"a"}"#)
         }
