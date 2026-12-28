@@ -4884,6 +4884,11 @@
                 "type": "number",
                 "minimum": 1,
                 "maximum": 99
+              },
+              "beginning": {
+                "type": "number",
+                "minimum": 1,
+                "maximum": 99
               }
             },
             "required": ["type", "id"]
