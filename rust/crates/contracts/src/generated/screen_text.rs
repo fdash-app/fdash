@@ -191,6 +191,7 @@ pub struct ScreenTextNews {
     pub counting: Option<ScreenTextCounting>,
     pub size: u64,
     pub encoding: text_scans::TextEncodingDto,
+    pub has_chosen_encoding: bool,
     pub is_binary: bool,
     pub has_broken: bool,
     pub is_small: bool,
@@ -204,6 +205,7 @@ wire_object!(ScreenTextNews = SCREEN_TEXT_NEWS_SCHEMA, [], {
     optional counting "counting",
     required size "size",
     required encoding "encoding",
+    flag has_chosen_encoding "hasChosenEncoding" (Literal::Bool(true)),
     flag is_binary "isBinary" (Literal::Bool(true)),
     flag has_broken "hasBroken" (Literal::Bool(true)),
     flag is_small "isSmall" (Literal::Bool(true)),
@@ -217,6 +219,7 @@ pub static SCREEN_TEXT_NEWS_SCHEMA: Schema = Schema::Object { others: OtherField
     Field { name: "counting", required: false, schema: &SCREEN_TEXT_COUNTING_SCHEMA },
     Field { name: "size", required: true, schema: &Schema::Number { whole: true, checks: &[NumberCheck { bound: Bound::Min, limit: 0.0, inclusive: true }] } },
     Field { name: "encoding", required: true, schema: &text_scans::TEXT_ENCODING_SCHEMA },
+    Field { name: "hasChosenEncoding", required: false, schema: &Schema::Values(&[Literal::Bool(true)]) },
     Field { name: "isBinary", required: false, schema: &Schema::Values(&[Literal::Bool(true)]) },
     Field { name: "hasBroken", required: false, schema: &Schema::Values(&[Literal::Bool(true)]) },
     Field { name: "isSmall", required: false, schema: &Schema::Values(&[Literal::Bool(true)]) },
@@ -357,17 +360,20 @@ pub static SCREEN_TEXT_SOURCE_SCHEMA: Schema = Schema::Tagged { tag: "from", opt
 pub struct ScreenTextSourceFile {
     pub path: common::VfsPathDto,
     pub closed: bool,
+    pub encoding: Option<text_scans::TextEncodingDto>,
 }
 
 wire_object!(ScreenTextSourceFile = SCREEN_TEXT_SOURCE_FILE_SCHEMA, ["from" = Literal::Text("file")], {
     required path "path",
     flag closed "closed" (Literal::Bool(true)),
+    optional encoding "encoding",
 });
 
 pub static SCREEN_TEXT_SOURCE_FILE_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
     Field { name: "from", required: true, schema: &Schema::Values(&[Literal::Text("file")]) },
     Field { name: "path", required: true, schema: &common::VFS_PATH_SCHEMA },
     Field { name: "closed", required: false, schema: &Schema::Values(&[Literal::Bool(true)]) },
+    Field { name: "encoding", required: false, schema: &text_scans::TEXT_ENCODING_SCHEMA },
 ] };
 
 #[derive(Debug, Clone, PartialEq)]

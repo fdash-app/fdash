@@ -1,6 +1,7 @@
 import {
   formatPathText,
   type ScreenElementOf,
+  type TextEncodingDto,
   type TextOptionsDto,
   type TextToldDto,
   type VfsPathDto,
@@ -24,6 +25,8 @@ export interface ScreenTextOpening {
   readonly key: string;
   /** Where it was left. */
   readonly byte: number;
+  /** The encoding that was chosen; `null`: the one that the bytes tell. */
+  readonly encoding: TextEncodingDto | null;
   readonly options: TextOptionsDto;
   readonly first: readonly TextToldDto[];
   /** Why the file is not read; `undefined` when it is. */
@@ -43,7 +46,7 @@ export const screenTextKey = (pluginId: string, of: VfsPathDto | number, round: 
 /** Opens the text of an element in a described screen, or takes up the one that is open already. */
 export function openScreenText(
   code: TextPart,
-  { client, tabs, pluginId, slot, source, key, byte, options, first, refusal }: ScreenTextOpening,
+  { client, tabs, pluginId, slot, source, key, byte, encoding, options, first, refusal }: ScreenTextOpening,
   isAwaited: () => boolean,
 ): Promise<OpenText | undefined> {
   const path = fileOf(source);
@@ -54,6 +57,6 @@ export function openScreenText(
     file.refuse(refusal);
     return file;
   };
-  const file = { path, source: reads, byte, options, first };
+  const file = { path, source: reads, byte, encoding, options, first };
   return code.openText(slot, key, file, tabs, isAwaited);
 }

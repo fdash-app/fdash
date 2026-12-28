@@ -3,7 +3,7 @@
 
 use crate::schema::{Bound, Field, Literal, NumberCheck, OtherFields, Schema, TaggedOption};
 use fdash_json::{Record, WireText};
-use super::screen_text;
+use super::{screen_text, text_scans};
 
 /// `TextArrivalSchema`.
 #[derive(Debug, Clone, PartialEq)]
@@ -143,11 +143,49 @@ pub static TEXT_BLOCK_SCHEMA: Schema = Schema::Object { others: OtherFields::Dro
     Field { name: "before", required: true, schema: &Schema::Nullable(&Schema::Number { whole: true, checks: &[NumberCheck { bound: Bound::Min, limit: 0.0, inclusive: true }] }) },
 ] };
 
+/// `TextEncodingChoiceSchema`.
+#[derive(Debug, Clone, PartialEq)]
+pub struct TextEncodingChoiceDto {
+    pub encoding: text_scans::TextEncodingDto,
+    pub name: WireText,
+}
+
+wire_object!(TextEncodingChoiceDto = TEXT_ENCODING_CHOICE_SCHEMA, [], {
+    required encoding "encoding",
+    required name "name",
+});
+
+pub static TEXT_ENCODING_CHOICE_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
+    Field { name: "encoding", required: true, schema: &text_scans::TEXT_ENCODING_SCHEMA },
+    Field { name: "name", required: true, schema: &Schema::Text { format: None, checks: &[] } },
+] };
+
+/// `TextEncodingViewSchema`.
+#[derive(Debug, Clone, PartialEq)]
+pub struct TextEncodingViewDto {
+    pub encoding: text_scans::TextEncodingDto,
+    pub chosen: Option<text_scans::TextEncodingDto>,
+    pub choices: Vec<TextEncodingChoiceDto>,
+}
+
+wire_object!(TextEncodingViewDto = TEXT_ENCODING_VIEW_SCHEMA, [], {
+    required encoding "encoding",
+    required chosen "chosen",
+    required choices "choices",
+});
+
+pub static TEXT_ENCODING_VIEW_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
+    Field { name: "encoding", required: true, schema: &text_scans::TEXT_ENCODING_SCHEMA },
+    Field { name: "chosen", required: true, schema: &Schema::Nullable(&text_scans::TEXT_ENCODING_SCHEMA) },
+    Field { name: "choices", required: true, schema: &Schema::List { item: &TEXT_ENCODING_CHOICE_SCHEMA, checks: &[] } },
+] };
+
 /// `TextFrameSchema`.
 #[derive(Debug, Clone, PartialEq)]
 pub struct TextFrameDto {
     pub place: Vec<TextSaidDto>,
     pub note: Option<TextNoteViewDto>,
+    pub encoding: Option<TextEncodingViewDto>,
     pub number_columns: u64,
     pub bar: Option<TextBarViewDto>,
 }
@@ -155,6 +193,7 @@ pub struct TextFrameDto {
 wire_object!(TextFrameDto = TEXT_FRAME_SCHEMA, [], {
     required place "place",
     required note "note",
+    required encoding "encoding",
     required number_columns "numberColumns",
     required bar "bar",
 });
@@ -162,6 +201,7 @@ wire_object!(TextFrameDto = TEXT_FRAME_SCHEMA, [], {
 pub static TEXT_FRAME_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
     Field { name: "place", required: true, schema: &Schema::List { item: &TEXT_SAID_SCHEMA, checks: &[] } },
     Field { name: "note", required: true, schema: &Schema::Nullable(&TEXT_NOTE_VIEW_SCHEMA) },
+    Field { name: "encoding", required: true, schema: &Schema::Nullable(&TEXT_ENCODING_VIEW_SCHEMA) },
     Field { name: "numberColumns", required: true, schema: &Schema::Number { whole: true, checks: &[NumberCheck { bound: Bound::Min, limit: 0.0, inclusive: true }] } },
     Field { name: "bar", required: true, schema: &Schema::Nullable(&TEXT_BAR_VIEW_SCHEMA) },
 ] };
@@ -220,7 +260,7 @@ TextSaidKeyDto = TEXT_SAID_KEY_SCHEMA {
     ReadTooShort = "readTooShort",
     ChangesTooFast = "changesTooFast",
     Binary = "binary",
-    Windows1252 = "windows1252",
+    NotUtf8 = "notUtf8",
     Broken = "broken",
     StartedAnew = "startedAnew",
     CannotRead = "cannotRead",
@@ -231,7 +271,7 @@ TextSaidKeyDto = TEXT_SAID_KEY_SCHEMA {
     LinesNotCounted = "linesNotCounted",
 });
 
-pub static TEXT_SAID_KEY_SCHEMA: Schema = Schema::Values(&[Literal::Text("position"), Literal::Text("line"), Literal::Text("changed"), Literal::Text("readFailed"), Literal::Text("readTooShort"), Literal::Text("changesTooFast"), Literal::Text("binary"), Literal::Text("windows1252"), Literal::Text("broken"), Literal::Text("startedAnew"), Literal::Text("cannotRead"), Literal::Text("tooMuchToCopy"), Literal::Text("copyAgain"), Literal::Text("countingLines"), Literal::Text("countingLinesAt"), Literal::Text("linesNotCounted")]);
+pub static TEXT_SAID_KEY_SCHEMA: Schema = Schema::Values(&[Literal::Text("position"), Literal::Text("line"), Literal::Text("changed"), Literal::Text("readFailed"), Literal::Text("readTooShort"), Literal::Text("changesTooFast"), Literal::Text("binary"), Literal::Text("notUtf8"), Literal::Text("broken"), Literal::Text("startedAnew"), Literal::Text("cannotRead"), Literal::Text("tooMuchToCopy"), Literal::Text("copyAgain"), Literal::Text("countingLines"), Literal::Text("countingLinesAt"), Literal::Text("linesNotCounted")]);
 
 /// `TextSaidSchema`.
 #[derive(Debug, Clone, PartialEq)]
@@ -316,6 +356,7 @@ pub enum TextToldDto {
     Open(TextToldOpen),
     Replaced,
     Options(TextToldOptions),
+    Encoding(TextToldEncoding),
     Search(TextToldSearch),
     Follow(TextToldFollow),
     Act(TextToldAct),
@@ -333,12 +374,13 @@ pub enum TextToldDto {
     NotAnswered(TextToldNotAnswered),
 }
 
-wire_tagged!(TextToldDto = TEXT_TOLD_SCHEMA, "tell", [Replaced: TextToldReplaced, [Literal::Text("replaced")]; Retry: TextToldRetry, [Literal::Text("retry")]; Left: TextToldLeft, [Literal::Text("left")]], [Open: [Literal::Text("open")], Options: [Literal::Text("options")], Search: [Literal::Text("search")], Follow: [Literal::Text("follow")], Act: [Literal::Text("act")], Seen: [Literal::Text("seen")], Selected: [Literal::Text("selected")], Touched: [Literal::Text("touched")], Bar: [Literal::Text("bar")], Key: [Literal::Text("key")], Token: [Literal::Text("token")], NoToken: [Literal::Text("noToken")], Answer: [Literal::Text("answer")], Answered: [Literal::Text("answered")], NotAnswered: [Literal::Text("notAnswered")]]);
+wire_tagged!(TextToldDto = TEXT_TOLD_SCHEMA, "tell", [Replaced: TextToldReplaced, [Literal::Text("replaced")]; Retry: TextToldRetry, [Literal::Text("retry")]; Left: TextToldLeft, [Literal::Text("left")]], [Open: [Literal::Text("open")], Options: [Literal::Text("options")], Encoding: [Literal::Text("encoding")], Search: [Literal::Text("search")], Follow: [Literal::Text("follow")], Act: [Literal::Text("act")], Seen: [Literal::Text("seen")], Selected: [Literal::Text("selected")], Touched: [Literal::Text("touched")], Bar: [Literal::Text("bar")], Key: [Literal::Text("key")], Token: [Literal::Text("token")], NoToken: [Literal::Text("noToken")], Answer: [Literal::Text("answer")], Answered: [Literal::Text("answered")], NotAnswered: [Literal::Text("notAnswered")]]);
 
 pub static TEXT_TOLD_SCHEMA: Schema = Schema::Tagged { tag: "tell", options: &[
     TaggedOption { values: &[Literal::Text("open")], schema: &TEXT_TOLD_OPEN_SCHEMA },
     TaggedOption { values: &[Literal::Text("replaced")], schema: &TEXT_TOLD_REPLACED_SCHEMA },
     TaggedOption { values: &[Literal::Text("options")], schema: &TEXT_TOLD_OPTIONS_SCHEMA },
+    TaggedOption { values: &[Literal::Text("encoding")], schema: &TEXT_TOLD_ENCODING_SCHEMA },
     TaggedOption { values: &[Literal::Text("search")], schema: &TEXT_TOLD_SEARCH_SCHEMA },
     TaggedOption { values: &[Literal::Text("follow")], schema: &TEXT_TOLD_FOLLOW_SCHEMA },
     TaggedOption { values: &[Literal::Text("act")], schema: &TEXT_TOLD_ACT_SCHEMA },
@@ -361,12 +403,14 @@ pub struct TextToldOpen {
     pub path: Option<WireText>,
     pub byte: u64,
     pub options: TextOptionsDto,
+    pub encoding: Option<text_scans::TextEncodingDto>,
 }
 
 wire_object!(TextToldOpen = TEXT_TOLD_OPEN_SCHEMA, ["tell" = Literal::Text("open")], {
     required path "path",
     required byte "byte",
     required options "options",
+    required encoding "encoding",
 });
 
 pub static TEXT_TOLD_OPEN_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
@@ -374,6 +418,7 @@ pub static TEXT_TOLD_OPEN_SCHEMA: Schema = Schema::Object { others: OtherFields:
     Field { name: "path", required: true, schema: &Schema::Nullable(&Schema::Text { format: None, checks: &[] }) },
     Field { name: "byte", required: true, schema: &Schema::Number { whole: true, checks: &[NumberCheck { bound: Bound::Min, limit: 0.0, inclusive: true }] } },
     Field { name: "options", required: true, schema: &TEXT_OPTIONS_SCHEMA },
+    Field { name: "encoding", required: true, schema: &Schema::Nullable(&text_scans::TEXT_ENCODING_SCHEMA) },
 ] };
 
 #[derive(Debug, Clone, PartialEq)]
@@ -397,6 +442,20 @@ wire_object!(TextToldOptions = TEXT_TOLD_OPTIONS_SCHEMA, ["tell" = Literal::Text
 pub static TEXT_TOLD_OPTIONS_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
     Field { name: "tell", required: true, schema: &Schema::Values(&[Literal::Text("options")]) },
     Field { name: "options", required: true, schema: &TEXT_OPTIONS_SCHEMA },
+] };
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct TextToldEncoding {
+    pub encoding: Option<text_scans::TextEncodingDto>,
+}
+
+wire_object!(TextToldEncoding = TEXT_TOLD_ENCODING_SCHEMA, ["tell" = Literal::Text("encoding")], {
+    required encoding "encoding",
+});
+
+pub static TEXT_TOLD_ENCODING_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
+    Field { name: "tell", required: true, schema: &Schema::Values(&[Literal::Text("encoding")]) },
+    Field { name: "encoding", required: true, schema: &Schema::Nullable(&text_scans::TEXT_ENCODING_SCHEMA) },
 ] };
 
 #[derive(Debug, Clone, PartialEq)]

@@ -2,6 +2,7 @@
 //! result.
 
 mod core;
+mod file_encoding;
 mod files;
 mod jobs;
 mod plans;
@@ -54,6 +55,7 @@ handlers! {
     OpenMount => files::open_mount,
     ListDirectory => files::list_directory,
     Stat => files::stat,
+    FileEncoding => file_encoding::file_encoding,
     ParsePath => files::parse_path,
     FileHints => renditions::file_hints,
 

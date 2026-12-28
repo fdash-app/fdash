@@ -17,11 +17,12 @@ export interface NumberedLine {
   readonly text: string;
 }
 
-/** The text of a file. fdash finds out its encoding and decodes it, as the text viewer does (plugin API 0.6.3). */
+/** The text of a file. fdash finds out its encoding, unless one is given, and decodes it (plugin API 0.6.3). */
 export interface Text {
   /**
    * How the bytes of the file are read; absent until the first line was asked for, or a view (`textView`) shows the text. A file over
-   * 2 MiB that has only ASCII up to there is `utf-8`, also when letters of Windows-1252 come later. They are read right.
+   * 2 MiB that has only ASCII up to there is `utf-8`, also when letters of another encoding come later. They are read right.
+   * Once the user chose another one in a view, it is that one, and `lines` reads in it.
    */
   readonly encoding: TextEncoding | undefined;
   /** The size of the file in bytes, when it is known. */
@@ -63,22 +64,49 @@ export function shownText(text: Text): ShownText {
 
 const ENCODINGS: Readonly<Record<pluginRuntime.TextEncoding, TextEncoding>> = {
   utf8: "utf-8",
+  windows1250: "windows-1250",
+  iso88592: "iso-8859-2",
   windows1252: "windows-1252",
   utf16le: "utf-16le",
   utf16be: "utf-16be",
 };
+const RUNTIME_ENCODINGS = Object.fromEntries(
+  Object.entries(ENCODINGS).map(([runtime, encoding]) => [encoding, runtime]),
+) as Readonly<Record<TextEncoding, pluginRuntime.TextEncoding>>;
 const LINE_FEED = 0x0a;
 const CARRIAGE_RETURN = 0x0d;
 
 /**
  * The text of a file that fdash opened, in a task, an operation, an archive, a rendition or an open screen. It asks fdash nothing yet.
- * Or a text of the plugin's own, at most 256 KiB, for a view.
+ * Or a text of the plugin's own, at most 256 KiB, for a view. With an `encoding` the file is read in it, whatever its bytes say; in a view
+ * the user may still choose another one.
  */
-export function openText(file: OpenFile): Text;
+export function openText(file: OpenFile, options?: { readonly encoding?: TextEncoding | undefined }): Text;
 export function openText(text: string): OwnText;
-export function openText(from: OpenFile | string): Text | OwnText {
+export function openText(
+  from: OpenFile | string,
+  { encoding }: { readonly encoding?: TextEncoding | undefined } = {},
+): Text | OwnText {
   if (typeof from === "string") return ownText(from);
-  return textFrom({ size: (told) => told ?? from.size, read: () => textBytesOf(from) }, sourceOf(from)).text;
+  if (encoding !== undefined) checkEncoding(encoding);
+  const source = sourceOf(from);
+  const read = (news: ScreenTextNews | undefined) => {
+    const heard = news?.hasChosenEncoding === true ? news.encoding : undefined;
+    // A view knows what the user chose, which may be none.
+    const chosen = news === undefined ? encoding : heard;
+    return textBytesOf(from, chosen && RUNTIME_ENCODINGS[chosen]);
+  };
+  return textFrom(
+    { size: (told) => told ?? from.size, read },
+    source && (() => ({ ...source(), ...(encoding === undefined ? {} : { encoding }) })),
+  ).text;
+}
+
+/** JavaScript lets any name through. */
+function checkEncoding(encoding: string): void {
+  if (Object.hasOwn(RUNTIME_ENCODINGS, encoding)) return;
+  const known = Object.keys(RUNTIME_ENCODINGS).join(", ");
+  throw new RangeError(`openText knows no encoding "${encoding}", only ${known}`);
 }
 
 function ownText(beginning: string): OwnText {
@@ -111,7 +139,8 @@ async function* once(bytes: Uint8Array): AsyncIterable<Uint8Array> {
 interface Origin {
   /** `told`: the size that a view told last. */
   readonly size: (told: number | undefined) => number | undefined;
-  readonly read: () => Promise<ReadText>;
+  /** `news`: what a view told last. */
+  readonly read: (news: ScreenTextNews | undefined) => Promise<ReadText>;
 }
 
 function textFrom(origin: Origin, source: ShownText["source"] | undefined) {
@@ -134,7 +163,7 @@ function textFrom(origin: Origin, source: ShownText["source"] | undefined) {
       return news?.isSmall === true;
     },
     async *lines() {
-      const read = await origin.read();
+      const read = await origin.read(news);
       encoding = ENCODINGS[read.encoding];
       yield* linesOf(read.utf8);
     },

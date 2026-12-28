@@ -155,7 +155,7 @@ fn the_lines_of_a_block_are_marked() {
         is_open: true,
         bytes: b"a\nb\0cd".to_vec(),
     };
-    let drawn = lines_of(&block, fdash_text_model::TextEncoding::default());
+    let drawn = lines_of(&block, &fdash_text_model::Charset::default());
     assert_eq!(drawn, "\u{3}a\n\u{2}b\u{2400}cd\u{2}");
 }
 

@@ -487,8 +487,13 @@ async fn the_text_of_a_file_is_decoded_and_counts_with_the_reads() {
     screen.put("a", "\u{feff}á", 1);
     let file = format!(r#""file":{{"tag":"path","val":{}}}"#, runtime_path("a"));
     let read = screen.ask("files.readText", &file);
-    settle().await;
-    let answer = screen.answer(read).expect("an answer");
+    // Another thread finds out the encoding, which `settle` does not wait for.
+    let answer = loop {
+        match screen.answer(read) {
+            Some(answer) => break answer,
+            None => tokio::task::yield_now().await,
+        }
+    };
     assert!(answer.contains(r#""encoding":"utf8""#), "{answer}");
     let mut stream = screen.host.take_stream();
     let text = stream.next().await.expect("bytes").expect("no failure");

@@ -200,13 +200,13 @@ describe("a plugin's page in a tab", () => {
     const other: VfsPathDto = { rootId: "media", segments: ["b.log"] };
     const tab = () => findTab(shell.state, "p1");
     const keep = (tabId: string, element: string, byte: number) =>
-      keepTextPlace(shell.context(), tabId, { element, path: docs, byte });
+      keepTextPlace(shell.context(), tabId, { element, path: docs }, { byte });
     for (let at = 1; at <= 21; at += 1) keep("p1", `e${at}`, at * 10);
     keep("p1", "e3", 7);
     keep("a", "e3", 8);
-    const places = ["e1", "e2", "e3"].map((element) => textPlaceIn(tab(), { element, path: docs }));
+    const places = ["e1", "e2", "e3"].map((element) => textPlaceIn(tab(), { element, path: docs }).byte);
     expect(places).toEqual([0, 20, 7]);
-    const elsewhere = [other, null].map((path) => textPlaceIn(tab(), { element: "e3", path }));
+    const elsewhere = [other, null].map((path) => textPlaceIn(tab(), { element: "e3", path }).byte);
     expect(elsewhere).toEqual([0, 0]);
 
     let next = 0;
@@ -214,7 +214,9 @@ describe("a plugin's page in a tab", () => {
       JSON.stringify(encodeWorkspaceLayout(shell.state, DEFAULT_TAB_DEFAULTS)),
     );
     const restored = restoreWorkspace(stored, { panels: ["l", "r"], newTabId: () => `n${++next}` });
-    expect(textPlaceIn(restored?.workspace.panels[1].tabs[1], { element: "e3", path: docs })).toBe(7);
+    expect(textPlaceIn(restored?.workspace.panels[1].tabs[1], { element: "e3", path: docs })).toMatchObject({
+      byte: 7,
+    });
     expect(copiedKind(activeTab(shell.state)).kindData).not.toHaveProperty("texts");
   });
 

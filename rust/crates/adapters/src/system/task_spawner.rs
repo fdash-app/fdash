@@ -5,6 +5,7 @@ use std::sync::Arc;
 
 use fdash_application::ports::{Logger, TaskSpawner};
 use tokio::runtime::Handle;
+use tokio::task::JoinHandle;
 
 use super::in_process_event_bus::panic_text;
 
@@ -23,7 +24,17 @@ impl TokioTaskSpawner {
 
 impl TaskSpawner for TokioTaskSpawner {
     fn spawn(&self, task: Pin<Box<dyn Future<Output = ()> + Send>>) {
-        let running = self.runtime.spawn(task);
+        self.watch(self.runtime.spawn(task));
+    }
+
+    fn spawn_blocking(&self, work: Box<dyn FnOnce() + Send>) {
+        self.watch(self.runtime.spawn_blocking(work));
+    }
+}
+
+impl TokioTaskSpawner {
+    /// Logs a panic of the task.
+    fn watch(&self, running: JoinHandle<()>) {
         let logger = Arc::clone(&self.logger);
         self.runtime.spawn(async move {
             if let Err(error) = running.await

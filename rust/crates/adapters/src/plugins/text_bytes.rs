@@ -3,8 +3,10 @@
 use bytes::Bytes;
 use fdash_application::ports::{ByteReader, ByteSource};
 use fdash_contracts::plugin_runtime as runtime;
-use fdash_domain::{DomainError, TextDecoder, TextEncoding};
+use fdash_domain::{DomainError, DomainErrorCode};
+use fdash_encodings::{TextDecoder, TextEncoding};
 use futures_util::{StreamExt as _, stream};
+use tokio::task::spawn_blocking;
 
 /// Bytes read at a time.
 const CHUNK: usize = 64 * 1024;
@@ -12,9 +14,22 @@ const CHUNK: usize = 64 * 1024;
 pub fn to_runtime_encoding(encoding: TextEncoding) -> runtime::TextEncoding {
     match encoding {
         TextEncoding::Utf8 => runtime::TextEncoding::Utf8,
+        TextEncoding::Windows1250 => runtime::TextEncoding::Windows1250,
+        TextEncoding::Iso88592 => runtime::TextEncoding::Iso88592,
         TextEncoding::Windows1252 => runtime::TextEncoding::Windows1252,
-        TextEncoding::Utf16le => runtime::TextEncoding::Utf16le,
-        TextEncoding::Utf16be => runtime::TextEncoding::Utf16be,
+        TextEncoding::Utf16Le => runtime::TextEncoding::Utf16le,
+        TextEncoding::Utf16Be => runtime::TextEncoding::Utf16be,
+    }
+}
+
+pub const fn from_runtime_encoding(encoding: runtime::TextEncoding) -> TextEncoding {
+    match encoding {
+        runtime::TextEncoding::Utf8 => TextEncoding::Utf8,
+        runtime::TextEncoding::Windows1250 => TextEncoding::Windows1250,
+        runtime::TextEncoding::Iso88592 => TextEncoding::Iso88592,
+        runtime::TextEncoding::Windows1252 => TextEncoding::Windows1252,
+        runtime::TextEncoding::Utf16le => TextEncoding::Utf16Le,
+        runtime::TextEncoding::Utf16be => TextEncoding::Utf16Be,
     }
 }
 
@@ -29,11 +44,14 @@ pub struct DecodedReader<R> {
 }
 
 impl<R: ByteReader> DecodedReader<R> {
-    /// Reads what tells the encoding: at most a little over 2 MiB.
-    pub fn open(data: R) -> Result<(TextEncoding, Self), DomainError> {
+    /// Reads what tells the encoding: at most a little over 2 MiB. One that is `chosen` holds, whatever the file tells.
+    pub fn open(
+        data: R,
+        chosen: Option<TextEncoding>,
+    ) -> Result<(TextEncoding, Self), DomainError> {
         let mut reader = Self {
             data,
-            decoder: TextDecoder::new(),
+            decoder: TextDecoder::new(chosen),
             text: Bytes::new(),
             is_ended: false,
         };
@@ -77,16 +95,27 @@ impl<R: ByteReader> ByteReader for DecodedReader<R> {
 /// The text of a file that the server reads.
 pub(super) async fn decoded(
     mut source: ByteSource,
+    chosen: Option<TextEncoding>,
 ) -> Result<(TextEncoding, ByteSource), DomainError> {
-    let mut decoder = TextDecoder::new();
-    let mut is_ended = false;
+    let mut decoder = TextDecoder::new(chosen);
+    let mut is_ended;
     let (encoding, first) = loop {
-        let text = if let Some(bytes) = source.next().await {
-            decoder.push(&bytes?)
-        } else {
-            is_ended = true;
-            decoder.finish()
-        };
+        let bytes = source.next().await.transpose()?;
+        is_ended = bytes.is_none();
+        let text;
+        // Finding out the encoding goes through up to 2 MiB.
+        (decoder, text) = spawn_blocking(move || {
+            let text = match bytes {
+                Some(bytes) => decoder.push(&bytes),
+                None => decoder.finish(),
+            };
+            (decoder, text)
+        })
+        .await
+        .map_err(|_| {
+            let message = "The text could not be decoded";
+            DomainError::new(DomainErrorCode::IoError, message)
+        })?;
         if let Some(encoding) = decoder.encoding() {
             break (encoding, text);
         }
@@ -111,15 +140,20 @@ pub(super) async fn decoded(
 #[cfg(test)]
 mod tests {
     use fdash_application::ports::BytesReader;
-    use fdash_application::testing::run;
     use fdash_domain::DomainErrorCode;
 
     use super::*;
 
+    /// Runs it on a runtime that has threads which may block.
+    fn run<T>(work: impl Future<Output = T>) -> T {
+        let runtime = tokio::runtime::Builder::new_current_thread().build();
+        runtime.unwrap().block_on(work)
+    }
+
     /// What a thread of a job reads, and what the server does, of a file that comes in pieces.
-    fn read_both(pieces: &[&[u8]]) -> [(TextEncoding, Vec<u8>); 2] {
+    fn read_both(pieces: &[&[u8]], chosen: Option<TextEncoding>) -> [(TextEncoding, Vec<u8>); 2] {
         let whole = pieces.concat();
-        let (encoding, mut reader) = DecodedReader::open(BytesReader::new(whole)).unwrap();
+        let (encoding, mut reader) = DecodedReader::open(BytesReader::new(whole), chosen).unwrap();
         let (mut text, mut buffer) = (Vec::new(), [0; 3]);
         loop {
             match reader.read(&mut buffer).unwrap() {
@@ -132,7 +166,7 @@ mod tests {
             .map(|it| Ok(Bytes::copy_from_slice(it)))
             .collect();
         let decoded = run(async {
-            let (encoding, source) = decoded(stream::iter(pieces).boxed()).await.unwrap();
+            let (encoding, source) = decoded(stream::iter(pieces).boxed(), chosen).await.unwrap();
             let pieces: Vec<Bytes> = source.map(Result::unwrap).collect().await;
             assert!(pieces.iter().all(|piece| !piece.is_empty()));
             (encoding, pieces.concat())
@@ -148,7 +182,7 @@ mod tests {
             (&[b"caf", b"\xe9"], TextEncoding::Windows1252, "café".into()),
             (
                 &[b"\xff", b"\xfe\xe1", b"\0"],
-                TextEncoding::Utf16le,
+                TextEncoding::Utf16Le,
                 "á".into(),
             ),
             (
@@ -159,8 +193,16 @@ mod tests {
         ];
         for (pieces, encoding, text) in cases {
             let expected = (encoding, text.into_bytes());
-            assert_eq!(read_both(pieces), [expected.clone(), expected]);
+            assert_eq!(read_both(pieces, None), [expected.clone(), expected]);
         }
+    }
+
+    #[test]
+    fn a_chosen_encoding_holds() {
+        let chosen = TextEncoding::Windows1250;
+        let expected = (chosen, "šÄŤ".to_owned().into_bytes());
+        let bytes: &[&[u8]] = &[b"\x9a\xc4", b"\x8d"];
+        assert_eq!(read_both(bytes, Some(chosen)), [expected.clone(), expected]);
     }
 
     #[test]
@@ -169,11 +211,11 @@ mod tests {
         let begins = Ok(Bytes::from_static(b"\xef\xbb\xbfa"));
         run(async {
             let source = stream::iter([begins, Err(gone.clone())]).boxed();
-            let (_, text) = decoded(source).await.unwrap();
+            let (_, text) = decoded(source, None).await.unwrap();
             let pieces: Vec<_> = text.collect().await;
             assert_eq!(pieces, [Ok("a".into()), Err(gone.clone())]);
             let source = stream::iter([Err(gone.clone())]).boxed();
-            assert_eq!(decoded(source).await.err(), Some(gone));
+            assert_eq!(decoded(source, None).await.err(), Some(gone));
         });
     }
 }

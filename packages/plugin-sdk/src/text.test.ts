@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { definePlugin } from "./define-plugin.ts";
-import { type OpenFile, openText, type TaskResult, type Text } from "./server.ts";
+import { type OpenFile, openText, type TaskResult, type Text, type TextEncoding } from "./server.ts";
 import { createPluginHarness } from "./testing/harness.ts";
 
 /** What `read` answers of the text of `content`, which comes in pieces of `chunkSize` bytes. */
@@ -8,13 +8,14 @@ async function ofText(
   content: string | Uint8Array,
   chunkSize: number,
   read: (text: Text) => Promise<unknown>,
+  encoding?: TextEncoding,
 ) {
   let answer: unknown;
   const plugin = definePlugin({
     tasks: {
       async read(_input, t): Promise<TaskResult> {
         const path = harness.path("a.txt");
-        answer = await read(openText(t.files.open(path, await t.files.stat(path))));
+        answer = await read(openText(t.files.open(path, await t.files.stat(path)), { encoding }));
         return {};
       },
     },
@@ -66,6 +67,15 @@ describe("the text of a file", () => {
     ["utf-16be", [0xfe, 0xff, 0, 0xe1, 0xd8, 0x3d, 0], "á\ufffd\ufffd"],
   ])("in %s by its mark is read by the harness as by fdash", async (encoding, bytes, line) => {
     expect(await ofText(Uint8Array.from(bytes), 100, read)).toEqual([[[1, line]], encoding]);
+  });
+
+  it("is read in the encoding that is given, whatever its bytes say", async () => {
+    const bytes = Uint8Array.of(0x61, 0, 0xe1, 0);
+    expect(await ofText(bytes, 100, read, "utf-16le")).toEqual([[[1, "aá"]], "utf-16le"]);
+    await expect(ofText("a", 100, read, "windows-1250")).rejects.toMatchObject({ code: "unsupported" });
+    // From plain JavaScript.
+    const unknown = "latin2" as TextEncoding;
+    await expect(ofText("a", 100, read, unknown)).rejects.toThrow(/no encoding "latin2", only .*iso-8859-2/);
   });
 
   it("in an encoding that the harness cannot find out is refused there", async () => {

@@ -3,10 +3,26 @@ import { ErrorBodySchema } from "../common.ts";
 import { PUBLIC_PREFIX } from "./route.ts";
 
 /**
- * How the bytes of a text file are read (ADR-0051). The page that shows the text names it: the core does not guess.
+ * How the bytes of a text file are read (ADR-0051). Who asks for lines or matches names it; `fileEncoding` finds it out.
  * A line ends with a line feed in each of them.
  */
-export const TextEncodingSchema = z.enum(["utf-8", "windows-1252", "utf-16le", "utf-16be"]);
+export const TextEncodingSchema = z.enum([
+  "utf-8",
+  "windows-1250",
+  "iso-8859-2",
+  "windows-1252",
+  "utf-16le",
+  "utf-16be",
+]);
+
+/**
+ * How a file is read (ADR-0060). `upper`: the characters of the bytes from 0x80 on, 128 of them, of an encoding in which
+ * every character has one byte.
+ */
+export const FileEncodingSchema = z.object({
+  encoding: TextEncodingSchema,
+  upper: z.string().min(128).max(128).optional(),
+});
 
 /** Which matches come first: those after the beginning, or those before the end. */
 export const TextDirectionSchema = z.enum(["forward", "back"]);
@@ -78,6 +94,7 @@ export const TextMatchesItemSchema = z.discriminatedUnion("type", [
 /** What the addresses of the routes that take the token of `pluginTextUrl` begin with. */
 export const TEXT_ROUTES_PATH = `${PUBLIC_PREFIX}/files/text`;
 
+export type FileEncoding = z.infer<typeof FileEncodingSchema>;
 export type TextEncodingDto = z.infer<typeof TextEncodingSchema>;
 export type TextLinesItem = z.infer<typeof TextLinesItemSchema>;
 export type TextMatchesItem = z.infer<typeof TextMatchesItemSchema>;

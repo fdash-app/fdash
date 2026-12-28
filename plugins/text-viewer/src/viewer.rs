@@ -3,7 +3,7 @@ use fdash_plugin_sdk::screen::{
     Area, Bar, Cx, FieldKind, InBar, OpenScreenFile, Result, Screen, State, TextSearch, TextView,
     Work, text_view,
 };
-use fdash_plugin_sdk::{Text, TextEncoding, open_text};
+use fdash_plugin_sdk::{Text, open_text};
 use serde::{Deserialize, Serialize};
 
 use crate::words;
@@ -99,9 +99,6 @@ impl Screen for TextViewer {
             Some(Row::Find) => self.find_row(ui),
             Some(Row::Line) => self.line_row(ui),
             None => {}
-        }
-        if let Some(note) = self.note() {
-            ui.banner(note);
         }
         ui.key("text")
             .text_view(self.file.display_name(), &self.view)
@@ -297,27 +294,8 @@ impl TextViewer {
     /// The size and the encoding.
     fn about(&self) -> String {
         let size = self.text.size().map(words::size);
-        let encoding = self.text.encoding().map(|encoding| {
-            match encoding {
-                TextEncoding::Utf8 => "UTF-8",
-                TextEncoding::Utf16le => "UTF-16 LE",
-                TextEncoding::Utf16be => "UTF-16 BE",
-                TextEncoding::Windows1252 => "Windows-1252",
-            }
-            .to_owned()
-        });
+        let encoding = self.text.encoding().map(words::encoding).map(str::to_owned);
         let known: Vec<_> = size.into_iter().chain(encoding).collect();
         known.join(" · ")
-    }
-
-    fn note(&self) -> Option<&'static str> {
-        if self.text.is_binary() {
-            Some("This looks like a binary file: shown as text, control characters as symbols.")
-        } else if self.text.encoding() == Some(TextEncoding::Windows1252) {
-            Some("This file is not valid UTF-8: shown as Windows-1252.")
-        } else {
-            let is_broken = self.text.has_broken();
-            is_broken.then_some("Some bytes are no valid text: shown as \u{fffd}.")
-        }
     }
 }

@@ -57,11 +57,11 @@ impl Copying {
 
 /// The text of some bytes as it is in the file, without the breaks at which long lines are cut.
 pub(crate) fn copied(file: &mut TextFile, from: u64, to: u64) -> Result<String, Missing> {
-    let encoding = file.encoding;
+    let charset = file.charset.clone();
     let bytes = file.bytes.read(from, to)?;
     let mut text = String::with_capacity(index(to.saturating_sub(from)));
     let mut before = None;
-    for (_, step) in steps(&bytes, encoding) {
+    for (_, step) in steps(&bytes, &charset) {
         // A line break of two characters is one.
         if before == Some('\r') && step.character == Some('\n') {
             text.pop();

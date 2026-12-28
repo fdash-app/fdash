@@ -1,7 +1,7 @@
 //! Bytes of a text file as UTF-8, with the places they come from.
 
 use fdash_contracts::TextEncodingDto;
-use fdash_domain::windows_1252;
+use fdash_core_api::wire::text_encoding_from_dto;
 
 /// Where a place in the decoded text lies in the file.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -15,6 +15,8 @@ pub(super) struct Place {
 #[derive(Debug)]
 pub(super) struct DecodedText {
     encoding: TextEncodingDto,
+    /// The characters of the bytes from 0x80 on, when each character has one byte.
+    upper: Option<Vec<char>>,
     utf8: Vec<u8>,
     /// Where `utf8` begins in the file.
     byte: u64,
@@ -23,9 +25,10 @@ pub(super) struct DecodedText {
 }
 
 impl DecodedText {
-    pub(super) const fn new(encoding: TextEncodingDto, byte: u64) -> Self {
+    pub(super) fn new(encoding: TextEncodingDto, byte: u64) -> Self {
         Self {
             encoding,
+            upper: text_encoding_from_dto(encoding).upper(),
             utf8: Vec::new(),
             byte,
             rest: Vec::new(),
@@ -33,16 +36,18 @@ impl DecodedText {
     }
 
     pub(super) fn push(&mut self, bytes: &[u8]) {
-        match self.encoding {
-            TextEncodingDto::Utf8 => self.utf8.extend_from_slice(bytes),
-            TextEncodingDto::Windows1252 => {
+        match (self.encoding, &self.upper) {
+            (TextEncodingDto::Utf16le, _) => self.push_utf16(bytes, u16::from_le_bytes),
+            (TextEncodingDto::Utf16be, _) => self.push_utf16(bytes, u16::from_be_bytes),
+            (_, None) => self.utf8.extend_from_slice(bytes),
+            (_, Some(upper)) => {
                 self.utf8.reserve(bytes.len());
                 for byte in bytes {
-                    push_char(&mut self.utf8, windows_1252(*byte));
+                    let letter = byte.checked_sub(0x80);
+                    let letter = letter.and_then(|at| upper.get(usize::from(at)));
+                    push_char(&mut self.utf8, letter.copied().unwrap_or(char::from(*byte)));
                 }
             }
-            TextEncodingDto::Utf16le => self.push_utf16(bytes, u16::from_le_bytes),
-            TextEncodingDto::Utf16be => self.push_utf16(bytes, u16::from_be_bytes),
         }
     }
 
@@ -62,11 +67,11 @@ impl DecodedText {
         let between = self.utf8.get(from.text..text).unwrap_or_default();
         let bytes = match self.encoding {
             TextEncodingDto::Utf8 => between.len(),
-            TextEncodingDto::Windows1252 => count(between, starts_char),
             // One of four bytes is a pair.
             TextEncodingDto::Utf16le | TextEncodingDto::Utf16be => {
                 2 * (count(between, starts_char) + count(between, |byte| byte >= 0xf0))
             }
+            _ => count(between, starts_char),
         };
         Place {
             text,

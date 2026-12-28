@@ -93,6 +93,66 @@ fn it_names_the_file_until_the_plugin_closes_it() {
     );
 }
 
+/// A text that the plugin reads as UTF-16, whatever its bytes say.
+struct Chosen {
+    text: Text<OpenScreenFile>,
+    view: TextView,
+    lines: String,
+}
+
+impl Screen for Chosen {
+    async fn open(cx: Cx<Self>) -> Result<Self> {
+        let file = cx.open_file(&file("media", ["log.txt"]).path).await?;
+        let text = open_text(&file).read_as(TextEncoding::Utf16le);
+        Ok(Self {
+            view: text_view(&text),
+            text,
+            lines: String::new(),
+        })
+    }
+
+    fn view(&self, ui: &mut Area<Self>) {
+        ui.text_view("Log", &self.view);
+        ui.text(format!("{:?}", self.lines));
+        ui.button("Read").on_press(Self::read);
+    }
+}
+
+impl Chosen {
+    fn read(&mut self) -> Work<Self> {
+        let text = self.text.clone();
+        Self::work(async move |cx| {
+            let mut lines = text.lines();
+            let mut all = String::new();
+            while let Some(line) = lines.next().await? {
+                all.push_str(&line.text);
+            }
+            cx.update(|this| this.lines = all);
+            Ok(())
+        })
+    }
+}
+
+#[test]
+fn the_lines_are_read_in_the_encoding_that_the_user_chose_else_in_that_of_the_plugin() {
+    let path = file("media", ["log.txt"]).path;
+    let mut screen: Opened<Chosen> = open_screen(Options::default().content(&path, "a\0b\0"));
+    let source = &screen.element("textView", "Log")["source"];
+    assert_eq!(source["encoding"], json!("utf-16le"));
+    screen.press("Read");
+    says(&screen, "\"ab\"");
+    screen.see_text(
+        "Log",
+        json!({ "encoding": "utf-16be", "hasChosenEncoding": true }),
+    );
+    screen.press("Read");
+    says(&screen, "\"\u{6100}\u{6200}\"");
+    // The user chose that the bytes tell it.
+    screen.see_text("Log", json!({ "encoding": "utf-8" }));
+    screen.press("Read");
+    says(&screen, "\"a\\0b\\0\"");
+}
+
 #[test]
 fn it_tells_what_fdash_finds_out() {
     let mut screen = log();

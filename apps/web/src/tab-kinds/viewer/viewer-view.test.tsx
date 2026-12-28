@@ -48,7 +48,7 @@ function show(options: Partial<ViewersView> = {}, outside = false) {
     formats: { size: String, count: String },
     hasTab: () => true,
     onTabs: () => () => undefined,
-    fileByte: () => 0,
+    fileLeft: () => ({ byte: 0 }),
     textPlace: () => ({ path: null, byte: 0, keep: () => undefined }),
     ...options,
   };

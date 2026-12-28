@@ -21,6 +21,7 @@ import {
   QuestionSchema,
   StreamIdSchema,
   TextBytesSchema,
+  TextEncodingSchema,
   TimeMsSchema,
   VfsPathSchema,
 } from "./plugin-runtime-schemas.ts";
@@ -125,6 +126,7 @@ export const FilesReadFileResultSchema = StreamIdSchema;
 export const FilesReadTextParamsSchema = z.object({
   call: CallIdSchema,
   file: FileRefSchema,
+  encoding: TextEncodingSchema.optional(),
 });
 /** Result of `files.read-text` when it succeeds. */
 export const FilesReadTextResultSchema = TextBytesSchema;
@@ -298,12 +300,13 @@ export const HOST_METHODS = {
   },
   /**
    * The text of a file, whatever its encoding is, as the text viewer finds it out: a byte order mark decides and is
-   * left out, bytes that are no text are U+FFFD (API 0.6.3).
+   * left out, bytes that are no text are U+FFFD. An `encoding` that is given holds instead, whatever the file says of
+   * itself (API 0.6.3).
    */
   "files.readText": {
     interface: "files",
     func: "readText",
-    params: ["call", "file"],
+    params: ["call", "file", "encoding"],
     paramsSchema: FilesReadTextParamsSchema,
     resultSchema: FilesReadTextResultSchema,
   },

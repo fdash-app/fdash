@@ -165,7 +165,9 @@ test("shows all of a file of half a megabyte at once", async ({ page }) => {
   await app.viewers.close("large.txt");
 });
 
-test("shows text that is not UTF-8 as Windows-1252 and a binary file as text", async ({ page }) => {
+test("shows text that is not UTF-8 in the encoding it seems to have and a binary file as text", async ({
+  page,
+}) => {
   const app = new FdashApp(page);
   await openTexts(app);
   await app.left.cursorTo("latin1.txt");

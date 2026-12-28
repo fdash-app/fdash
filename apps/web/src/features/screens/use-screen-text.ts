@@ -1,4 +1,4 @@
-import type { ScreenElementOf, TextToldDto } from "@fdash-app/contracts";
+import type { ScreenElementOf, TextEncodingDto, TextToldDto } from "@fdash-app/contracts";
 import type { ScreenSession, TextAnswer, TextNews } from "@fdash-app/web-core";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { loadPart } from "../../ui/text-viewer/load-text-part.ts";
@@ -19,6 +19,8 @@ interface Opened {
   readonly owner: TextSessionOwner;
   /** Where its place is kept. */
   readonly kept: { place: ReturnType<ViewersView["textPlace"]> };
+  /** The user chose the encoding of the text; `null`: the one that its bytes tell. */
+  readonly choose: (encoding: TextEncodingDto | null) => void;
 }
 
 /** What came of opening the text of a view. */
@@ -42,6 +44,8 @@ const toldOf = ({ search, follow }: Element): readonly TextToldDto[] => [
 
 const ownOf = ({ source }: Element) => (source.from === "own" ? source.text : undefined);
 const isClosed = ({ source }: Element) => source.from === "file" && source.closed === true;
+/** The encoding that the plugin reads the file in. */
+const encodingOf = ({ source }: Element) => (source.from === "file" ? (source.encoding ?? null) : null);
 const saidOf = (element: Element) => JSON.stringify([optionsOf(element), toldOf(element), isClosed(element)]);
 
 /** Tells a text everything the plugin says of the view, when that is another thing than before. */
@@ -64,7 +68,7 @@ function tellerOf(
 
 /** The place is another text's or an older one: a reload would go there. */
 function keepNow(place: Opened["kept"]["place"], { byte }: TextSession): void {
-  if (place.byte !== byte) place.keep(byte);
+  if (place.byte !== byte) place.keep({ byte });
 }
 
 async function goToLine(session: TextSession, line: number, say: () => Say): Promise<TextAnswer> {
@@ -128,21 +132,30 @@ export function useScreenText(options: {
       if (isGone) return;
       const kept = { place: tabs.textPlace(tabId, element.id, path) };
       const byte = path !== null || isFirst ? kept.place.byte : 0;
+      // The user may have chosen that the bytes tell it. A text of the plugin's own has none, whatever was chosen for a file here.
+      const left = path === null ? null : kept.place.encoding;
+      const encoding = left === undefined ? encodingOf(element) : left;
       const how = { options: optionsOf(element), first: toldOf(element), refusal: refusalOf(element) };
-      const opening = { client, tabs, pluginId, slot: { tabId, view }, source, key, byte, ...how };
+      const opening = { client, tabs, pluginId, slot: { tabId, view }, source, key, byte, encoding, ...how };
       const text = await openScreenText(code, opening, () => !isGone);
       if (text === undefined || isGone) return;
       views.kept(element.id);
       keepNow(kept.place, text.session);
+      // The app may have opened it before the plugin said how it reads the file.
+      text.session.readAs(encoding);
       const owner: TextSessionOwner = {
-        onPlace: (byte) => kept.place.keep(byte),
+        onPlace: (byte) => kept.place.keep({ byte }),
         onBroken: (error) => {
           reportError(error);
           // Another one may be shown by now, which is well.
           if (!isGone) setKnown({ view, key, failed: String(error) });
         },
       };
-      setKnown({ view, key, opened: { text, code, owner, kept } });
+      const choose = (encoding: TextEncodingDto | null) => {
+        kept.place.keep({ encoding });
+        text.session.readAs(encoding);
+      };
+      setKnown({ view, key, opened: { text, code, owner, kept, choose } });
     };
     open().catch((reason: unknown) => isGone || setKnown({ view, key, failed: String(reason) }));
     return () => {

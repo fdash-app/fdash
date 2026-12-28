@@ -16,6 +16,7 @@ testing = []
 async-trait.workspace = true
 bytes.workspace = true
 fdash-domain.workspace = true
+fdash-encodings.workspace = true
 fdash-json.workspace = true
 futures-util.workspace = true
 tokio = { workspace = true, features = ["sync"] }

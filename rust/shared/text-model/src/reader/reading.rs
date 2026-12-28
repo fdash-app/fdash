@@ -1,7 +1,8 @@
 //! How the answers of the core are read as they come: a part of a file, and the JSON lines of a scan (ADR-0051).
 
-use fdash_contracts::{TextLinesItem, TextMatchesItem, Wire};
+use fdash_contracts::{FileEncoding, TextLinesItem, TextMatchesItem, Wire};
 
+use super::charset::Charset;
 use super::content::{ContentHead, CoreFailure, json_of};
 use super::ranges::RangeAnswer;
 use super::scans::{
@@ -13,6 +14,7 @@ use super::scans::{
 pub enum ContentAnswer {
     Range(RangeAnswer),
     Scan(ScanAnswer),
+    Encoding(Charset),
 }
 
 /// An answer while it comes.
@@ -29,6 +31,7 @@ enum Kind {
     Refused,
     /// From this byte on, at most so many.
     Range(u64, usize),
+    Encoding,
     Lines(Option<FoundLine>),
     /// With whether all of them are there.
     Matches(Vec<TextMatch>, bool),
@@ -55,6 +58,11 @@ impl Reading {
         Self::new(head, is_read, kind)
     }
 
+    pub fn encoding(head: ContentHead) -> Self {
+        let is_read = head.status == 200;
+        Self::new(head, is_read, Kind::Encoding)
+    }
+
     fn new(head: ContentHead, is_read: bool, kind: Kind) -> Self {
         Self {
             head,
@@ -66,7 +74,7 @@ impl Reading {
     /// Takes the next bytes, and says how far a scan is when they tell it.
     pub fn take(&mut self, bytes: &[u8]) -> Option<ScanProgress> {
         self.bytes.extend_from_slice(bytes);
-        if matches!(self.kind, Kind::Refused | Kind::Range(..)) {
+        if matches!(self.kind, Kind::Refused | Kind::Range(..) | Kind::Encoding) {
             return None;
         }
         let mut progress = None;
@@ -85,6 +93,7 @@ impl Reading {
             Kind::Range(from, most) => Ok(ContentAnswer::Range(range(
                 &self.head, self.bytes, from, most,
             ))),
+            Kind::Encoding => charset(&self.bytes).map(ContentAnswer::Encoding),
             Kind::Lines(Some(line)) => Ok(ContentAnswer::Scan(ScanAnswer::Line(line))),
             Kind::Matches(matches, true) => Ok(ContentAnswer::Scan(ScanAnswer::Matches(matches))),
             Kind::Counts(parts, Some(matches)) => {
@@ -134,7 +143,7 @@ impl Kind {
                 TextMatchesItem::End(end) => *all = Some(end.matches.unwrap_or_default()),
                 other => return told_of(other),
             },
-            Self::Refused | Self::Range(..) | Self::Failed(_) => {}
+            Self::Refused | Self::Range(..) | Self::Encoding | Self::Failed(_) => {}
         }
         Ok(None)
     }
@@ -161,11 +170,20 @@ pub fn whole_lines(bytes: &mut Vec<u8>) -> Vec<Vec<u8>> {
     lines.map(<[u8]>::to_vec).collect()
 }
 
-/// A line of a scan's answer.
+/// A line of a scan's answer, or a whole answer.
 fn item<T: Wire>(line: &[u8]) -> Result<T, CoreFailure> {
     json_of(line)
         .and_then(|json| T::read(json).ok())
         .ok_or_else(|| CoreFailure::protocol("The answer cannot be read."))
+}
+
+fn charset(answer: &[u8]) -> Result<Charset, CoreFailure> {
+    let answer: FileEncoding = item(answer)?;
+    let charset = match &answer.upper {
+        Some(upper) => Charset::one_byte(answer.encoding, &upper.to_string_lossy()),
+        None => Charset::of(answer.encoding),
+    };
+    charset.ok_or_else(|| CoreFailure::protocol("The answer cannot be read."))
 }
 
 const fn read_of(read: u64, of: u64) -> ScanProgress {

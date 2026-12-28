@@ -4,12 +4,11 @@
 use fdash_contracts::{
     ScreenTextAct, ScreenTextCounting, ScreenTextLine, ScreenTextNews, ScreenTextRange,
     ScreenTextSearch, ScreenTextSearchFailed, ScreenTextSearchFound, ScreenTextSearchSearching,
-    TextArrivalDto, TextArrivalNowhere, TextArrivalThere, TextEncodingDto,
+    TextArrivalDto, TextArrivalNowhere, TextArrivalThere,
 };
 
 use super::TextViewer;
 use super::long::Long;
-use crate::reader::TextEncoding;
 use crate::view::{LineState, MatchCount, SearchState, TopLine, ViewFailure};
 
 #[derive(Debug, Default)]
@@ -26,15 +25,6 @@ pub(crate) struct Element {
     pub(super) counting: Long,
     /// The text that was searched is another one now: a small one is searched again once it is shown.
     pub(super) searches_again: bool,
-}
-
-const fn encoding_of(encoding: TextEncoding) -> TextEncodingDto {
-    match encoding {
-        TextEncoding::Utf8 => TextEncodingDto::Utf8,
-        TextEncoding::Utf16Le => TextEncodingDto::Utf16le,
-        TextEncoding::Utf16Be => TextEncodingDto::Utf16be,
-        TextEncoding::Windows1252 => TextEncodingDto::Windows1252,
-    }
 }
 
 fn found(matches: MatchCount) -> ScreenTextSearchFound {
@@ -232,6 +222,7 @@ impl TextViewer {
     /// How the view is, once something of the text is there to be seen.
     pub fn news(&self) -> Option<ScreenTextNews> {
         let selection = self.selected();
+        let chosen = self.text.chosen_encoding();
         self.view().is_shown().then(|| ScreenTextNews {
             place: self.place(),
             line: self.element.line,
@@ -239,7 +230,9 @@ impl TextViewer {
             search: self.element.search.clone(),
             counting: self.counting_news(),
             size: self.element.size,
-            encoding: encoding_of(self.text.encoding()),
+            // The text may still wait for the letters of the chosen one.
+            encoding: chosen.unwrap_or_else(|| self.text.encoding()),
+            has_chosen_encoding: chosen.is_some(),
             is_binary: self.text.is_binary(),
             has_broken: self.view().has_broken(),
             is_small: self.text.is_small(),

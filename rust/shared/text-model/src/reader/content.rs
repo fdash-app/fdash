@@ -3,6 +3,7 @@
 
 use fdash_contracts::{ApiError, ErrorBody, Json, Wire as _, WireText};
 
+use super::letters::EncodingQuestion;
 use super::scans::{Query, ScanAsk, ScanQuestion};
 
 /// Why the core did not do what it was asked.
@@ -71,10 +72,22 @@ impl ContentRequest {
         }
     }
 
+    pub fn encoding(file: String, question: EncodingQuestion) -> Self {
+        let asked = match question {
+            EncodingQuestion::Found(byte) => ("byte", byte.to_string()),
+            EncodingQuestion::Letters(encoding) => ("encoding", encoding.as_str().to_owned()),
+        };
+        Self {
+            path: "/fs/encoding",
+            query: vec![("path", file), asked],
+            range: None,
+        }
+    }
+
     pub fn scan(ask: &ScanAsk) -> Self {
         let mut query = vec![
             ("token", ask.token.clone()),
-            ("encoding", ask.encoding.dto().as_str().to_owned()),
+            ("encoding", ask.encoding.as_str().to_owned()),
         ];
         let path = match &ask.question {
             ScanQuestion::LineAt(byte) => {
@@ -155,7 +168,8 @@ pub fn json_of(bytes: &[u8]) -> Option<Json> {
 mod tests {
     use fdash_contracts::RouteName;
 
-    use super::super::encoding::TextEncoding;
+    use super::super::charset::TextEncoding;
+    use super::super::letters::EncodingQuestion;
     use super::{ContentRequest, Query, ScanAsk, ScanQuestion};
 
     #[test]
@@ -183,5 +197,7 @@ mod tests {
             path(ScanQuestion::Counts(query)),
             route(RouteName::TextMatches)
         );
+        let asked = ContentRequest::encoding("f".to_owned(), EncodingQuestion::Found(0));
+        assert_eq!(Some(asked.path), route(RouteName::FileEncoding));
     }
 }

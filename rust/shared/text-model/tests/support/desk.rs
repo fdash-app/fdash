@@ -103,6 +103,10 @@ impl Desk {
                 let answer = self.file.read(ask.from, ask.to);
                 self.text.ranged(ask.id, Ok(answer));
             }
+            ReaderAsk::Encoding(ask) => {
+                let answer = self.file.told(ask);
+                self.text.told_encoding(ask.id, Ok(answer));
+            }
             ReaderAsk::Token => self.text.token(Ok(("token".to_owned(), 3600)), 0),
             ReaderAsk::Scan(id, ask) => {
                 self.asked.push(ask.question.clone());

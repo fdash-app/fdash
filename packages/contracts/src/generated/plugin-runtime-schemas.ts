@@ -134,7 +134,14 @@ export const FileChangeSchema = z.object({
 });
 
 /** JSON form of {@link TextEncoding}. */
-export const TextEncodingSchema = z.enum(["utf8", "windows1252", "utf16le", "utf16be"]);
+export const TextEncodingSchema = z.enum([
+  "utf8",
+  "windows1250",
+  "iso88592",
+  "windows1252",
+  "utf16le",
+  "utf16be",
+]);
 
 /** JSON form of {@link TextBytes}. */
 export const TextBytesSchema = z.object({

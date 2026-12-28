@@ -8,4 +8,7 @@ use futures_util::future::BoxFuture;
 /// runtime. A task that panics is logged by the adapter and ends alone.
 pub trait TaskSpawner: fmt::Debug + Send + Sync {
     fn spawn(&self, task: BoxFuture<'static, ()>);
+
+    /// Runs work that keeps its thread busy, on one that serves no requests.
+    fn spawn_blocking(&self, work: Box<dyn FnOnce() + Send>);
 }

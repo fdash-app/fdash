@@ -78,6 +78,41 @@ test("a search of a large file waits for Enter, counts, and selects the last mat
   await log.expectText("10 bytes selected");
 });
 
+test("a text that is not UTF-8 is read as what it is, or as the user chooses, also after a reload", async ({
+  page,
+}) => {
+  const app = new FdashApp(page);
+  // "Příliš žluťoučký kůň" in Windows-1250.
+  writeForScreen(FILE, Buffer.from("50f8ed6c699a209e6c759d6f75e86bfd206bf9f20a", "hex"));
+  await app.open();
+  const log = new DescribedScreen(page, "Log");
+  await log.openFromList(app, FILE);
+  const text = new LargeText(page, FILE, log.root);
+  await expect(text.text).toContainText("Příliš žluťoučký kůň");
+  await log.expectText("This file is not valid UTF-8: shown as Windows-1250.");
+  await text.expectEncoding("Automatic (Windows-1250)");
+
+  await text.encoding.selectOption("Windows-1252");
+  await expect(text.text).toContainText("Pøíliš");
+  await log.expectText("bytes in windows-1252");
+  await log.expectSaved('"encoding":"windows-1252"');
+  await page.reload();
+  await expect(text.text).toContainText("Pøíliš");
+  await expect(text.encoding).toHaveValue("windows-1252");
+
+  await text.encoding.focus();
+  await text.encoding.selectOption("Automatic");
+  await expect(text.text).toContainText("Příliš žluťoučký kůň");
+  await expect(text.encoding).toBeFocused();
+});
+
+test("a text of UTF-8 has no choice of the encoding", async ({ page }) => {
+  const app = new FdashApp(page);
+  const { text } = await openLog(app, page, 3);
+  await text.expectFirstLine(1);
+  await expect(text.encoding).toHaveCount(0);
+});
+
 test("a small text of the plugin's own is searched as it is typed, and becomes another", async ({ page }) => {
   const app = new FdashApp(page);
   writeScreensFile();

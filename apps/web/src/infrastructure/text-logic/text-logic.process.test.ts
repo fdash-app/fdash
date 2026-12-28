@@ -51,7 +51,7 @@ class Opened {
   constructor(content: string, byte = 0) {
     this.#content = new TextEncoder().encode(content);
     const options = { wordWrap: true, lineNumbers: true };
-    this.logic.tell({ tell: "open", path: "~work/a b.txt", byte, options });
+    this.logic.tell({ tell: "open", path: "~work/a b.txt", byte, options, encoding: null });
     this.view = this.settle();
   }
 
@@ -215,7 +215,7 @@ describe("the text logic as the web app calls it", () => {
   function openedOwn(text: string, byte = 0) {
     const logic = start();
     const options = { wordWrap: true, lineNumbers: true };
-    logic.tell({ tell: "open", path: null, byte, options });
+    logic.tell({ tell: "open", path: null, byte, options, encoding: null });
     const source = new OwnTextSource({
       text,
       tell: (told) => logic.tell(told),

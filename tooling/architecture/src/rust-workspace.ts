@@ -28,15 +28,16 @@ export const RUST_CRATES: readonly CrateRule[] = [
     thirdParty: ["thiserror", "unicode-normalization"],
     development: ["proptest"],
   }),
+  crate("encodings", { thirdParty: ["encoding_rs"], development: ["proptest"] }),
   crate("contracts", { workspace: ["json"], thirdParty: ["regress", "url"] }),
   crate("application", {
-    workspace: ["domain", "json"],
+    workspace: ["domain", "encodings", "json"],
     thirdParty: ["async-trait", "bytes", "futures-util", "tokio"],
     // Itself: its integration tests use the fakes of its feature `testing`.
     development: ["fdash-application", "proptest"],
   }),
   crate("core-api", {
-    workspace: ["application", "contracts", "domain", "json"],
+    workspace: ["application", "contracts", "domain", "encodings", "json"],
     thirdParty: ["base64", "bytes", "futures-util", "serde_json", "sha2", "tokio"],
   }),
   crate("os", {
@@ -44,7 +45,7 @@ export const RUST_CRATES: readonly CrateRule[] = [
     development: ["tempfile"],
   }),
   crate("adapters", {
-    workspace: ["application", "contracts", "core-api", "domain", "json", "os"],
+    workspace: ["application", "contracts", "core-api", "domain", "encodings", "json", "os"],
     thirdParty: [
       "async-trait",
       "base64",
@@ -66,7 +67,7 @@ export const RUST_CRATES: readonly CrateRule[] = [
     development: ["tempfile"],
   }),
   crate("job-runtime", {
-    workspace: ["adapters", "application", "contracts", "core-api", "domain", "json", "os"],
+    workspace: ["adapters", "application", "contracts", "core-api", "domain", "encodings", "json", "os"],
     thirdParty: ["memchr", "sha2"],
     // `proptest`: any edit of a file, cut off anywhere. `tokio`: a retry is the server's, and its roots do
     // their file calls on tokio's threads.
@@ -119,7 +120,7 @@ export const RUST_MODULES: Readonly<Record<string, readonly string[]>> = {
  */
 export const RUST_SHARED: Readonly<Record<string, Partial<Omit<CrateRule, "folder">>>> = {
   // Its tests compare what is text with the core.
-  "text-model": { workspace: ["contracts"], development: ["fdash-domain"] },
+  "text-model": { workspace: ["contracts"], development: ["fdash-domain", "fdash-encodings"] },
   "text-web": { workspace: ["contracts", "text-model"] },
 };
 

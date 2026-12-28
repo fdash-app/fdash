@@ -161,12 +161,12 @@ mod tests {
         let units = text.encode_utf16();
         match encoding {
             Encoding::Utf8 => text.as_bytes().to_vec(),
-            Encoding::Windows1252 => text
+            Encoding::Utf16le => units.flat_map(u16::to_le_bytes).collect(),
+            Encoding::Utf16be => units.flat_map(u16::to_be_bytes).collect(),
+            _ => text
                 .chars()
                 .map(|char| u8::try_from(char).unwrap())
                 .collect(),
-            Encoding::Utf16le => units.flat_map(u16::to_le_bytes).collect(),
-            Encoding::Utf16be => units.flat_map(u16::to_be_bytes).collect(),
         }
     }
 
@@ -269,11 +269,15 @@ mod tests {
     }
 
     #[test]
-    fn windows_1252_has_letters_of_its_own() {
-        assert_eq!(
-            find_in(&[b"5 \x80 \x8a"], Encoding::Windows1252, "€ š", false),
-            [(102, 3)]
-        );
+    fn encodings_of_one_byte_have_letters_of_their_own() {
+        let cases: [(&[u8], _, _); 3] = [
+            (b"5 \x80 \x8a", Encoding::Windows1252, "€ š"),
+            (b"5 \x9a\xe8\x9d", Encoding::Windows1250, "ŠČŤ"),
+            (b"5 \xb9\xe8\xbb", Encoding::Iso88592, "ŠČŤ"),
+        ];
+        for (bytes, encoding, query) in cases {
+            assert_eq!(find_in(&[bytes], encoding, query, false), [(102, 3)]);
+        }
     }
 
     #[test]

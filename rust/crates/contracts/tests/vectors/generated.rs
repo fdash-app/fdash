@@ -57,6 +57,7 @@ pub(crate) const SCHEMAS: &[(&str, &Schema, Normalize)] = &[
     ("ErrorCodeSchema", &ERROR_CODE_SCHEMA, rewrite::<ErrorCode>),
     ("FdashConfigSchema", &FDASH_CONFIG_SCHEMA, rewrite::<FdashConfig>),
     ("FileEditSummarySchema", &FILE_EDIT_SUMMARY_SCHEMA, rewrite::<FileEditSummaryDto>),
+    ("FileEncodingSchema", &FILE_ENCODING_SCHEMA, rewrite::<FileEncoding>),
     ("FileHintSchema", &FILE_HINT_SCHEMA, rewrite::<FileHintDto>),
     ("FileTimeSchema", &FILE_TIME_SCHEMA, rewrite::<FileTime>),
     ("FormSchemaSchema", &FORM_SCHEMA_SCHEMA, rewrite::<FormSchema>),
@@ -235,7 +236,9 @@ pub(crate) const SCHEMAS: &[(&str, &Schema, Normalize)] = &[
     ("TextBlockSchema", &TEXT_BLOCK_SCHEMA, rewrite::<TextBlockDto>),
     ("TextByteRangeSchema", &TEXT_BYTE_RANGE_SCHEMA, rewrite::<TextByteRange>),
     ("TextDirectionSchema", &TEXT_DIRECTION_SCHEMA, rewrite::<TextDirection>),
+    ("TextEncodingChoiceSchema", &TEXT_ENCODING_CHOICE_SCHEMA, rewrite::<TextEncodingChoiceDto>),
     ("TextEncodingSchema", &TEXT_ENCODING_SCHEMA, rewrite::<TextEncodingDto>),
+    ("TextEncodingViewSchema", &TEXT_ENCODING_VIEW_SCHEMA, rewrite::<TextEncodingViewDto>),
     ("TextFrameSchema", &TEXT_FRAME_SCHEMA, rewrite::<TextFrameDto>),
     ("TextKeyDoneSchema", &TEXT_KEY_DONE_SCHEMA, rewrite::<TextKeyDoneDto>),
     ("TextLinesItemSchema", &TEXT_LINES_ITEM_SCHEMA, rewrite::<TextLinesItem>),
@@ -451,6 +454,7 @@ pub(crate) const SCHEMAS: &[(&str, &Schema, Normalize)] = &[
     ("route.TextLinesQuery", &TEXT_LINES_QUERY, rewrite::<TextLinesQuery>),
     ("route.TextMatchesQuery", &TEXT_MATCHES_QUERY, rewrite::<TextMatchesQuery>),
     ("route.FileLinesQuery", &FILE_LINES_QUERY, rewrite::<FileLinesQuery>),
+    ("route.FileEncodingQuery", &FILE_ENCODING_QUERY, rewrite::<FileEncodingQuery>),
     ("route.FileMatchesQuery", &FILE_MATCHES_QUERY, rewrite::<FileMatchesQuery>),
 ];
 

@@ -1,4 +1,4 @@
-//! The text of a file: fdash finds out its encoding and decodes it, as the text viewer does.
+//! The text of a file: fdash finds out its encoding, unless one is chosen, and decodes it.
 
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
@@ -22,8 +22,12 @@ pub struct NumberedLine {
 pub trait TextSource: FileReader + Clone {
     /// The text as UTF-8, piece by piece.
     type Pieces;
+    /// `chosen`: the encoding it is read in; else fdash finds it out.
     #[doc(hidden)]
-    fn text(&self) -> impl Future<Output = Result<(TextEncoding, Self::Pieces), PluginError>>;
+    fn text(
+        &self,
+        chosen: Option<TextEncoding>,
+    ) -> impl Future<Output = Result<(TextEncoding, Self::Pieces), PluginError>>;
     #[doc(hidden)]
     fn next(
         pieces: &mut Self::Pieces,
@@ -71,6 +75,7 @@ impl OpensText for String {
 pub fn open_text<From: OpensText + ?Sized>(from: &From) -> Text<From::File> {
     Text {
         file: from.file(),
+        read_as: None,
         found: Rc::default(),
     }
 }
@@ -101,7 +106,10 @@ impl FileReader for OwnText {
 impl TextSource for OwnText {
     type Pieces = Option<Vec<u8>>;
 
-    async fn text(&self) -> Result<(TextEncoding, Self::Pieces), PluginError> {
+    async fn text(
+        &self,
+        _chosen: Option<TextEncoding>,
+    ) -> Result<(TextEncoding, Self::Pieces), PluginError> {
         Ok((TextEncoding::Utf8, Some(self.get().as_bytes().to_vec())))
     }
 
@@ -118,6 +126,8 @@ impl TextSource for OwnText {
 #[derive(Debug, Clone, Copy, Default)]
 struct Found {
     encoding: Option<TextEncoding>,
+    /// The encoding that is chosen, which may be none; `None` while no view told of it.
+    chosen: Option<Option<TextEncoding>>,
     size: Option<u64>,
     is_binary: bool,
     has_broken: bool,
@@ -128,6 +138,7 @@ struct Found {
 #[derive(Debug, Clone)]
 pub struct Text<File = OpenFile> {
     file: File,
+    read_as: Option<TextEncoding>,
     found: Rc<Cell<Found>>,
 }
 
@@ -143,8 +154,23 @@ impl Text<OwnText> {
 }
 
 impl<File: TextSource> Text<File> {
+    /// Reads the file in this encoding, whatever its bytes say: `open_text(&file).read_as(TextEncoding::Windows1250)`. In a view the user may still
+    /// choose another one.
+    #[must_use]
+    pub fn read_as(self, encoding: TextEncoding) -> Self {
+        Self {
+            read_as: Some(encoding),
+            ..self
+        }
+    }
+
+    pub(crate) fn chosen(&self) -> Option<TextEncoding> {
+        self.read_as
+    }
+
     /// How the bytes of the file are read; `None` until the first line was asked for, or a view shows the text. A file over 2 MiB that has only ASCII
-    /// up to there is UTF-8, also when letters of Windows-1252 come later. They are read right.
+    /// up to there is UTF-8, also when letters of another encoding come later. They are read right. Once the user chose another one in a view, it is
+    /// that one, and [`lines`](Self::lines) reads in it.
     pub fn encoding(&self) -> Option<TextEncoding> {
         self.found.get().encoding
     }
@@ -176,8 +202,10 @@ impl<File: TextSource> Text<File> {
     /// `news`: `ScreenTextNews` of the contracts.
     pub(crate) fn hear(&self, news: &Value) {
         let is = |name: &str| news.get(name) == Some(&Value::Bool(true));
+        let encoding = news.get("encoding").and_then(Value::as_str).and_then(named);
         self.found.set(Found {
-            encoding: news.get("encoding").and_then(Value::as_str).and_then(named),
+            encoding,
+            chosen: Some(encoding.filter(|_| is("hasChosenEncoding"))),
             size: news.get("size").and_then(Value::as_u64),
             is_binary: is("isBinary"),
             has_broken: is("hasBroken"),
@@ -196,14 +224,26 @@ impl<File: TextSource> Text<File> {
     }
 }
 
+/// The names of the contracts.
+const NAMES: [(TextEncoding, &str); 6] = [
+    (TextEncoding::Utf8, "utf-8"),
+    (TextEncoding::Windows1250, "windows-1250"),
+    (TextEncoding::Iso88592, "iso-8859-2"),
+    (TextEncoding::Windows1252, "windows-1252"),
+    (TextEncoding::Utf16le, "utf-16le"),
+    (TextEncoding::Utf16be, "utf-16be"),
+];
+
 fn named(encoding: &str) -> Option<TextEncoding> {
-    Some(match encoding {
-        "utf-8" => TextEncoding::Utf8,
-        "utf-16le" => TextEncoding::Utf16le,
-        "utf-16be" => TextEncoding::Utf16be,
-        "windows-1252" => TextEncoding::Windows1252,
-        _ => return None,
-    })
+    let mut names = NAMES.iter();
+    let found = names.find(|(_, name)| *name == encoding);
+    found.map(|(encoding, _)| *encoding)
+}
+
+pub(crate) fn name_of(encoding: TextEncoding) -> Option<&'static str> {
+    let mut names = NAMES.iter();
+    let found = names.find(|(known, _)| *known == encoding);
+    found.map(|(_, name)| *name)
 }
 
 /// The lines of a [`Text`]. Dropped before the end, it reads no more.
@@ -223,8 +263,10 @@ impl<File: TextSource> Lines<File> {
             let read = match &mut self.read {
                 Some(read) => read,
                 none => {
-                    let (encoding, read) = self.text.file.text().await?;
+                    let chosen = self.text.found.get().chosen.unwrap_or(self.text.read_as);
+                    let (encoding, read) = self.text.file.text(chosen).await?;
                     let encoding = Some(encoding);
+                    // A view may have told more meanwhile.
                     let found = self.text.found.get();
                     self.text.found.set(Found { encoding, ..found });
                     none.insert(read)

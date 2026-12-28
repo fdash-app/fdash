@@ -3,7 +3,7 @@
 
 use std::collections::VecDeque;
 
-use crate::reader::{Block, TextEncoding, has_broken};
+use crate::reader::{Block, Charset, TextEncoding, has_broken};
 
 #[derive(Debug, Clone)]
 pub struct LoadedBlock {
@@ -55,7 +55,7 @@ pub struct Show {
 #[derive(Debug, Default)]
 pub(crate) struct Loaded {
     pub blocks: VecDeque<LoadedBlock>,
-    encoding: TextEncoding,
+    charset: Charset,
     /// The first byte that is seen, and the one behind the last.
     pub seen: (u64, u64),
     pub show: Option<Show>,
@@ -68,14 +68,18 @@ pub(crate) struct Loaded {
 
 impl Loaded {
     pub(crate) fn encoding(&self) -> TextEncoding {
-        self.encoding
+        self.charset.encoding()
+    }
+
+    pub(crate) fn charset(&self) -> &Charset {
+        &self.charset
     }
 
     /// The blocks are drawn anew when more of the file told how it is decoded. ASCII reads as before, also with the only
     /// change there is: a mark tells UTF-16 before anything is shown.
-    pub(crate) fn take_encoding(&mut self, encoding: TextEncoding) {
-        if self.encoding != encoding {
-            self.encoding = encoding;
+    pub(crate) fn take_charset(&mut self, charset: &Charset) {
+        if self.charset != *charset {
+            self.charset = charset.clone();
             let changed = |loaded: &&mut LoadedBlock| !loaded.block.bytes.is_ascii();
             for loaded in self.blocks.iter_mut().filter(changed) {
                 self.last_id += 1;
@@ -121,7 +125,7 @@ impl Loaded {
         self.last_id += 1;
         LoadedBlock {
             id: self.last_id,
-            has_broken: has_broken(&block.bytes, self.encoding),
+            has_broken: has_broken(&block.bytes, &self.charset),
             block,
             before: None,
         }

@@ -21,6 +21,8 @@ export const ScreenTextSourceSchema = z.discriminatedUnion("from", [
     path: VfsPathSchema,
     /** The plugin closed it: what is loaded stays, and nothing more is read. */
     closed: z.literal(true).optional(),
+    /** The encoding the plugin reads it in; without it fdash finds it out. The user may choose another one. */
+    encoding: TextEncodingSchema.optional(),
   }),
   /** A text of the plugin's own, at most `SCREEN_LIMITS.ownTextBytes` in UTF-8. */
   z.object({ from: z.literal("own"), text: z.string().max(SCREEN_LIMITS.ownTextBytes) }),
@@ -127,6 +129,8 @@ export const ScreenTextNewsSchema = z.object({
   /** The size of the text in bytes; of the one that is shown when the file is another one now. */
   size: byte,
   encoding: TextEncodingSchema,
+  /** The user or the plugin chose it. */
+  hasChosenEncoding: z.literal(true).optional(),
   /** It looks like no text at all. */
   isBinary: z.literal(true).optional(),
   /** Some of the bytes near the view are no text in this encoding. */

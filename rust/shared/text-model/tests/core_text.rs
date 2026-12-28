@@ -1,20 +1,24 @@
 //! What a file says as text: this model and the core, which decodes it for plugins, agree.
 
-use fdash_domain::{TextDecoder, TextEncoding as Encoding};
-use fdash_text_model::{TextEncoding, steps};
+mod support;
+
+use fdash_encodings::{TextDecoder, TextEncoding as Encoding, encoding_of};
+use fdash_text_model::{Charset, mark_of, steps};
+use support::encodings::charset_of;
 
 /// The text as the viewer shows it.
 fn shown(bytes: &[u8]) -> String {
-    let (encoding, mark) =
-        TextEncoding::of_mark(bytes).unwrap_or_else(|| (TextEncoding::of_whole(bytes), 0));
-    let steps = steps(bytes.get(mark..).unwrap_or_default(), encoding);
+    let marked = mark_of(bytes).and_then(|(named, mark)| Some((Charset::of(named)?, mark)));
+    let (charset, mark) =
+        marked.unwrap_or_else(|| (charset_of(encoding_of(bytes, bytes.len() as u64)), 0));
+    let steps = steps(bytes.get(mark..).unwrap_or_default(), &charset);
     steps
         .map(|(_, step)| step.character.unwrap_or('\u{fffd}'))
         .collect()
 }
 
 fn decoded(bytes: &[u8], piece: usize) -> (String, Option<Encoding>) {
-    let mut decoder = TextDecoder::new();
+    let mut decoder = TextDecoder::new(None);
     let mut text = String::new();
     for piece in bytes.chunks(piece) {
         text.push_str(&decoder.push(piece));

@@ -25,9 +25,9 @@ export class FakeScreenFiles implements ScreenFilesHost {
     openFile(
       {
         bytes: async (offset, length) => this.#read(path, offset, length),
-        text: async () => {
+        text: async (chosen) => {
           this.#check();
-          const { encoding, utf8 } = decodedText(this.#files.read(path));
+          const { encoding, utf8 } = decodedText(this.#files.read(path), chosen);
           return { encoding, utf8: once(utf8) };
         },
       },

@@ -134,6 +134,10 @@ impl TaskSpawner for TokioTasks {
     fn spawn(&self, task: Pin<Box<dyn Future<Output = ()> + Send>>) {
         drop(tokio::spawn(task));
     }
+
+    fn spawn_blocking(&self, work: Box<dyn FnOnce() + Send>) {
+        drop(tokio::task::spawn_blocking(work));
+    }
 }
 
 type Listeners = Arc<Mutex<Vec<(usize, EventListener)>>>;

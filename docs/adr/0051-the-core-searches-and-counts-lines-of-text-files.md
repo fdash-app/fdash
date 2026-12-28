@@ -72,7 +72,7 @@ quiet machine (docs/benchmarks, 2026-12-24) and 11.5 ms on this one. So one proc
 
 ### What is found
 
-14. **Encodings** are named by the page, which shows the text: `utf-8`, `windows-1252`, `utf-16le`, `utf-16be`. Places are
+14. **Encodings** are named by the page, which shows the text: `utf-8`, `windows-1250`, `iso-8859-2`, `windows-1252`, `utf-16le`, `utf-16be` (since ADR-0060 it asks the core which one a file is in that is not UTF-8). Places are
     always bytes of the file. UTF-8 is searched as it is, and invalid bytes match nothing; the others are decoded part by part. A line ends with a line feed.
 15. **Case** is ignored unless `matchCase` is set, by the simple case folding of Unicode. The query is plain text. `memchr`, which
     is in the core anyway, searches the folded text in a time that grows only linearly with it. (Amended 2026-12-26: first the dependency `regex` did it, which made

@@ -158,12 +158,13 @@ impl TestHost {
     pub fn read_text(
         &self,
         path: VfsPath,
+        chosen: Option<TextEncoding>,
     ) -> LocalFuture<Result<(TextEncoding, Bytes), PluginError>> {
         let host = self.clone();
         Box::pin(async move {
             host.turns().await;
             let read = host.0.borrow().files.read(&path, 0, None)?;
-            let (encoding, text) = decoded(read)?;
+            let (encoding, text) = decoded(read, chosen)?;
             Ok((encoding, Bytes::Tried(text.into_bytes().into())))
         })
     }
@@ -311,16 +312,17 @@ impl Host {
     pub fn read_text(
         &self,
         path: VfsPath,
+        chosen: Option<TextEncoding>,
     ) -> LocalFuture<Result<(TextEncoding, Bytes), PluginError>> {
         match self {
             Self::Fdash(host) => {
-                let text = host.read_text(path);
+                let text = host.read_text(path, chosen);
                 Box::pin(async {
                     let (encoding, utf8) = text.await?;
                     Ok((encoding, Bytes::Fdash(utf8)))
                 })
             }
-            Self::Tried(host) => host.read_text(path),
+            Self::Tried(host) => host.read_text(path, chosen),
         }
     }
 

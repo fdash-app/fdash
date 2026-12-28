@@ -87,10 +87,11 @@ impl Fdash {
     pub fn read_text(
         &self,
         path: VfsPath,
+        chosen: Option<TextEncoding>,
     ) -> LocalFuture<Result<(TextEncoding, Incoming), PluginError>> {
         let call = self.0;
         Box::pin(async move {
-            let text = files::read_text(call, FileRef::Path(path)).await?;
+            let text = files::read_text(call, FileRef::Path(path), chosen).await?;
             Ok((text.encoding, Incoming::new(text.utf8)))
         })
     }

@@ -46,6 +46,7 @@ impl Page {
         let question = match ask {
             TextAsk::Range(ask) => Question::Range(ask),
             TextAsk::Scan(id, ask) => Question::Scan(id, ask),
+            TextAsk::Encoding(ask) => Question::Encoding(ask),
             TextAsk::Token => return Some(TextAskDto::Token),
             TextAsk::CancelScan(scan) => {
                 let id = self.cancel(scan)?;

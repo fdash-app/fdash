@@ -3,9 +3,7 @@
 use super::loaded::LoadedBlock;
 use super::selection::{MOST_COPIED, copied};
 use super::{OpenView, TextView};
-use crate::reader::{
-    Block, TextEncoding, TextMatch, TextReader, break_length, index, steps, text_of,
-};
+use crate::reader::{Block, Charset, TextMatch, TextReader, break_length, index, steps, text_of};
 
 /// Behind a line; its own line feed, when it has one, is before it.
 const LINE_END: char = '\u{2}';
@@ -20,15 +18,15 @@ pub struct Spot {
 }
 
 /// The lines of a block, with marks between them that no text has: controls are shown as pictures.
-pub fn lines_of(block: &Block, encoding: TextEncoding) -> String {
+pub fn lines_of(block: &Block, charset: &Charset) -> String {
     let mut text = String::with_capacity(block.bytes.len() + 2 * block.lines.len());
     for line in &block.lines {
         if !line.starts_line {
             text.push(GOES_ON);
         }
         let bytes = block.slice(line.from, line.to);
-        text.push_str(&text_of(bytes, encoding));
-        if break_length(bytes, encoding) > 0 {
+        text.push_str(&text_of(bytes, charset));
+        if break_length(bytes, charset) > 0 {
             text.push('\n');
         }
         text.push(LINE_END);
@@ -37,27 +35,27 @@ pub fn lines_of(block: &Block, encoding: TextEncoding) -> String {
 }
 
 /// Where a byte is in a block; its end for one behind it.
-fn spot_of(block: &Block, encoding: TextEncoding, byte: u64) -> Option<Spot> {
+fn spot_of(block: &Block, charset: &Charset, byte: u64) -> Option<Spot> {
     let line = block.lines.partition_point(|line| line.to <= byte);
     let line = line.min(block.lines.len().checked_sub(1)?);
     let piece = block.lines.get(line)?;
     let before = block.slice(piece.from, byte.clamp(piece.from, piece.to));
-    let units = if before.is_ascii() && !encoding.is_utf16() {
-        before.len() - break_length(before, encoding)
+    let units = if before.is_ascii() && !charset.is_utf16() {
+        before.len() - break_length(before, charset)
     } else {
-        text_of(before, encoding).encode_utf16().count()
+        text_of(before, charset).encode_utf16().count()
     };
-    let unit = units + usize::from(break_length(before, encoding) > 0);
+    let unit = units + usize::from(break_length(before, charset) > 0);
     Some(Spot { line, unit })
 }
 
 /// The byte at a place of a block.
-fn byte_of(block: &Block, encoding: TextEncoding, spot: Spot) -> Option<u64> {
+fn byte_of(block: &Block, charset: &Charset, spot: Spot) -> Option<u64> {
     let piece = block.lines.get(spot.line)?;
     let bytes = block.slice(piece.from, piece.to);
-    let content = bytes.len() - break_length(bytes, encoding);
+    let content = bytes.len() - break_length(bytes, charset);
     let mut units = 0;
-    for (at, step) in steps(bytes.get(..content)?, encoding) {
+    for (at, step) in steps(bytes.get(..content)?, charset) {
         if units >= spot.unit {
             return Some(piece.from + at as u64);
         }
@@ -102,19 +100,19 @@ impl TextView {
     /// The lines of a block, for a drawing that has another text of it.
     pub fn lines_of(&self, id: u64) -> Option<String> {
         let found = self.blocks().find(|loaded| loaded.id == id)?;
-        Some(lines_of(&found.block, self.encoding()))
+        Some(lines_of(&found.block, self.loaded.charset()))
     }
 
     /// The block with a byte and where it is there; the end of the loaded text for one behind it.
     pub fn spot_of(&self, byte: u64) -> Option<(u64, Spot)> {
         let loaded = self.loaded.block_of(byte.max(self.loaded.from()))?;
-        let spot = spot_of(&loaded.block, self.encoding(), byte)?;
+        let spot = spot_of(&loaded.block, self.loaded.charset(), byte)?;
         Some((loaded.id, spot))
     }
 
     pub fn byte_of(&self, block: u64, spot: Spot) -> Option<u64> {
         let loaded = self.blocks().find(|loaded| loaded.id == block)?;
-        byte_of(&loaded.block, self.encoding(), spot)
+        byte_of(&loaded.block, self.loaded.charset(), spot)
     }
 
     pub fn select(&mut self, range: Option<(u64, u64)>) {
@@ -163,15 +161,15 @@ impl TextView {
         if from < self.loaded.from() || to > self.loaded.to() {
             return None;
         }
-        let encoding = self.encoding();
+        let charset = self.loaded.charset();
         let mut text = String::with_capacity(index(to - from));
         for loaded in &self.loaded.blocks {
             for line in &loaded.block.lines {
                 let (low, high) = (from.max(line.from), to.min(line.to));
                 if low < high {
                     let bytes = loaded.block.slice(low, high);
-                    text.push_str(&text_of(bytes, encoding));
-                    if break_length(bytes, encoding) > 0 {
+                    text.push_str(&text_of(bytes, charset));
+                    if break_length(bytes, charset) > 0 {
                         text.push('\n');
                     }
                 }

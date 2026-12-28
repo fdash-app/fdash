@@ -6,7 +6,7 @@ use fdash_contracts::TextEncodingDto;
 /// UTF-16.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum LineBreaks {
-    /// UTF-8 and Windows-1252, where no other character has this byte.
+    /// UTF-8 and the encodings of one byte, where no other character has this byte.
     Byte,
     /// UTF-16, with these two bytes.
     Pair([u8; 2]),
@@ -15,9 +15,9 @@ pub(super) enum LineBreaks {
 impl LineBreaks {
     pub(super) const fn of(encoding: TextEncodingDto) -> Self {
         match encoding {
-            TextEncodingDto::Utf8 | TextEncodingDto::Windows1252 => Self::Byte,
             TextEncodingDto::Utf16le => Self::Pair([b'\n', 0]),
             TextEncodingDto::Utf16be => Self::Pair([0, b'\n']),
+            _ => Self::Byte,
         }
     }
 

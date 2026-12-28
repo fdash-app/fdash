@@ -1,7 +1,9 @@
 //! What comes back to a text from the core: bytes, the token of the scans, what they found.
 
 use super::TextViewer;
-use crate::reader::{CoreFailure, News, RangeAnswer, ScanAnswer, ScanProgress};
+use crate::reader::{
+    Charset, CoreFailure, News, RangeAnswer, ScanAnswer, ScanProgress, TextEncoding,
+};
 
 impl TextViewer {
     pub fn ranged(&mut self, id: u64, answer: Result<RangeAnswer, String>) {
@@ -25,6 +27,24 @@ impl TextViewer {
         self.replaced(is_searched);
     }
 
+    /// Reads the text in the encoding that was chosen before it is shown; `None`: in the one its bytes tell.
+    pub fn read_as(&mut self, encoding: Option<TextEncoding>) {
+        let is_searched = self.is_searched();
+        if self.text.read_as(encoding) {
+            self.shown_anew(is_searched);
+        }
+    }
+
+    /// The user chose the encoding.
+    pub fn choose_encoding(&mut self, encoding: Option<TextEncoding>) {
+        self.is_encoding_open = true;
+        self.read_as(encoding);
+    }
+
+    pub fn told_encoding(&mut self, id: u64, answer: Result<Charset, String>) {
+        self.text.told_encoding(id, answer);
+    }
+
     fn refreshed(&mut self) {
         if self.follow.is_asking() {
             self.follow.answered();
@@ -38,9 +58,15 @@ impl TextViewer {
 
     /// The file is another one. Who follows it sees its end. `is_searched`: something was looked for in the one before.
     fn replaced(&mut self, is_searched: bool) {
-        self.element.searches_again |= is_searched && !self.follow.is_on();
         if self.follow.is_on() {
             self.follow.anew();
+        }
+        self.shown_anew(is_searched);
+    }
+
+    fn shown_anew(&mut self, is_searched: bool) {
+        self.element.searches_again |= is_searched && !self.follow.is_on();
+        if self.follow.is_on() {
             self.at().reopen_at_end();
         }
     }

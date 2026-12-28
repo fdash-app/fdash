@@ -91,6 +91,7 @@
       "GET /public/files/text/lines": "a question, answers JSON lines, identity none",
       "GET /public/files/text/matches": "a question, answers JSON lines, identity none",
       "GET /fs/lines": "a question, answers JSON lines",
+      "GET /fs/encoding": "a question, answers JSON",
       "GET /fs/matches": "a question, answers JSON lines",
       "GET /system/restart": "a question, answers JSON",
       "POST /system/restart": "a change, answers JSON",
@@ -669,6 +670,26 @@
         },
         "required": ["path", "plugin", "encoding"]
       },
+      "GET /fs/encoding, query": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "$ref": "#/types/VfsPathText"
+          },
+          "plugin": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+          },
+          "byte": {
+            "type": "string",
+            "pattern": "^(?:0|[1-9][0-9]{0,14})$"
+          },
+          "encoding": {
+            "$ref": "#/types/TextEncoding"
+          }
+        },
+        "required": ["path", "plugin"]
+      },
       "GET /fs/matches, query": {
         "type": "object",
         "properties": {
@@ -1013,6 +1034,9 @@
       },
       "GET /fs/lines, each line of the answer": {
         "$ref": "#/types/TextLinesItem"
+      },
+      "GET /fs/encoding, answer": {
+        "$ref": "#/types/FileEncoding"
       },
       "GET /fs/matches, each line of the answer": {
         "$ref": "#/types/TextMatchesItem"
@@ -5628,6 +5652,10 @@
           "encoding": {
             "$ref": "#/types/TextEncoding"
           },
+          "hasChosenEncoding": {
+            "type": "boolean",
+            "const": true
+          },
           "isBinary": {
             "type": "boolean",
             "const": true
@@ -5762,7 +5790,7 @@
       },
       "TextEncoding": {
         "type": "string",
-        "enum": ["utf-8", "windows-1252", "utf-16le", "utf-16be"]
+        "enum": ["utf-8", "windows-1250", "iso-8859-2", "windows-1252", "utf-16le", "utf-16be"]
       },
       "FrameJob": {
         "type": "object",
@@ -6566,6 +6594,20 @@
             "required": ["type", "error"]
           }
         ]
+      },
+      "FileEncoding": {
+        "type": "object",
+        "properties": {
+          "encoding": {
+            "$ref": "#/types/TextEncoding"
+          },
+          "upper": {
+            "type": "string",
+            "minLength": 128,
+            "maxLength": 128
+          }
+        },
+        "required": ["encoding"]
       },
       "RestartState": {
         "oneOf": [

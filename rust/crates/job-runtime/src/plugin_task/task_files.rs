@@ -7,7 +7,8 @@ use std::thread;
 
 use fdash_adapters::plugins::mapping::{from_runtime_path, to_runtime_entry, to_runtime_error};
 use fdash_adapters::plugins::{
-    DecodedReader, HostCall, PluginProcess, runtime_error, send_bytes, to_runtime_encoding,
+    DecodedReader, HostCall, PluginProcess, from_runtime_encoding, runtime_error, send_bytes,
+    to_runtime_encoding,
 };
 use fdash_application::list_all_entries_blocking;
 use fdash_application::ports::{
@@ -108,7 +109,7 @@ impl<'a> TaskFiles<'a> {
                 FileRef::Given(_) => return None,
             },
             HostCall::FilesReadText(read) => match &read.file {
-                FileRef::Path(path) => self.read_text(plugin, &path.val),
+                FileRef::Path(path) => self.read_text(plugin, &path.val, read.encoding),
                 FileRef::Given(_) => return None,
             },
             _ => return None,
@@ -188,6 +189,7 @@ impl<'a> TaskFiles<'a> {
         &self,
         plugin: &PluginProcess,
         path: &runtime::VfsPath,
+        chosen: Option<runtime::TextEncoding>,
     ) -> Result<Json, PluginError> {
         let whole = ByteRange {
             start: 0,
@@ -197,7 +199,7 @@ impl<'a> TaskFiles<'a> {
             data: self.opened(path, whole)?,
             counted: Arc::clone(&self.counted),
         };
-        let decoded = DecodedReader::open(data);
+        let decoded = DecodedReader::open(data, chosen.map(from_runtime_encoding));
         let (encoding, mut text) = decoded.map_err(|error| to_runtime_error(&error))?;
         let utf8 = self.send(plugin, move |stream, signal| {
             let _sent = send_bytes(&mut text, stream, signal, |_| ());

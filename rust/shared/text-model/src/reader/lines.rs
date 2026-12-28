@@ -1,6 +1,6 @@
 //! Cuts the bytes of a file into the lines that are shown.
 
-use super::encoding::{TextEncoding, character_start, line_feed, steps};
+use super::charset::{Charset, character_start, line_feed, steps};
 
 /// The most bytes of a line shown as one; a longer one is cut into pieces.
 pub(crate) const PIECE_BYTES: usize = 2 * 1024;
@@ -22,8 +22,8 @@ pub struct Edge {
 }
 
 /// Where the first line break at or behind `start` ends.
-pub(crate) fn break_after(bytes: &[u8], start: usize, encoding: TextEncoding) -> Option<usize> {
-    let feed = line_feed(encoding);
+pub(crate) fn break_after(bytes: &[u8], start: usize, charset: &Charset) -> Option<usize> {
+    let feed = line_feed(charset);
     let rest = bytes.get(start..)?;
     if let [feed] = feed {
         return Some(start + rest.iter().position(|byte| byte == feed)? + 1);
@@ -35,8 +35,8 @@ pub(crate) fn break_after(bytes: &[u8], start: usize, encoding: TextEncoding) ->
 }
 
 /// Where the last line break that ends at or before `end` ends.
-pub(crate) fn break_before(bytes: &[u8], end: usize, encoding: TextEncoding) -> Option<usize> {
-    let feed = line_feed(encoding);
+pub(crate) fn break_before(bytes: &[u8], end: usize, charset: &Charset) -> Option<usize> {
+    let feed = line_feed(charset);
     let part = bytes.get(..end.min(bytes.len()))?;
     if let [feed] = feed {
         return Some(part.iter().rposition(|byte| byte == feed)? + 1);
@@ -50,8 +50,8 @@ pub(crate) fn break_before(bytes: &[u8], end: usize, encoding: TextEncoding) -> 
     clippy::naive_bytecount,
     reason = "at most 2 MiB, once; a crate for it would go to every browser"
 )]
-pub(crate) fn count_breaks(bytes: &[u8], encoding: TextEncoding) -> usize {
-    match line_feed(encoding) {
+pub(crate) fn count_breaks(bytes: &[u8], charset: &Charset) -> usize {
+    match line_feed(charset) {
         [feed] => bytes.iter().filter(|byte| *byte == feed).count(),
         feed => {
             let (pairs, _) = bytes.as_chunks::<2>();
@@ -66,14 +66,14 @@ pub(crate) fn lines_from(
     from: u64,
     bytes: &[u8],
     edge: Edge,
-    encoding: TextEncoding,
+    charset: &Charset,
     most: usize,
 ) -> Vec<Piece> {
     let mut lines = Vec::new();
     let mut at = usize::try_from(edge.at.saturating_sub(from)).unwrap_or(usize::MAX);
     let mut starts_line = edge.starts_line;
     while at < bytes.len() && lines.len() < most {
-        let found = break_after(bytes, at, encoding);
+        let found = break_after(bytes, at, charset);
         let line_end = found.unwrap_or(bytes.len());
         // Counted from the start of the line or of what is known of it, so a jump into it cuts it in the same places.
         let start = at;
@@ -83,7 +83,7 @@ pub(crate) fn lines_from(
             let cut = if nominal >= line_end {
                 line_end
             } else {
-                character_start(bytes, nominal, encoding)
+                character_start(bytes, nominal, charset)
             };
             let end = if cut > at { cut } else { line_end };
             lines.push(Piece {
@@ -101,13 +101,13 @@ pub(crate) fn lines_from(
 }
 
 /// How many bytes at the end of a line are its break, a carriage return included.
-pub fn break_length(line: &[u8], encoding: TextEncoding) -> usize {
-    let unit = line_feed(encoding).len();
+pub fn break_length(line: &[u8], charset: &Charset) -> usize {
+    let unit = line_feed(charset).len();
     let ends_with = |end: usize, character: u8| {
         let part = end.checked_sub(unit).and_then(|start| line.get(start..end));
-        part.is_some_and(|part| match encoding {
-            TextEncoding::Utf16Be => *part == [0, character],
-            TextEncoding::Utf16Le => *part == [character, 0],
+        part.is_some_and(|part| match charset {
+            Charset::Utf16Be => *part == [0, character],
+            Charset::Utf16Le => *part == [character, 0],
             _ => *part == [character],
         })
     };
@@ -134,10 +134,10 @@ pub fn shown(character: Option<char>) -> char {
 }
 
 /// The text of a line without its break, tabs as they are.
-pub fn text_of(line: &[u8], encoding: TextEncoding) -> String {
-    let end = line.len() - break_length(line, encoding);
+pub fn text_of(line: &[u8], charset: &Charset) -> String {
+    let end = line.len() - break_length(line, charset);
     let content = line.get(..end).unwrap_or_default();
-    steps(content, encoding)
+    steps(content, charset)
         .map(|(_, step)| shown(step.character))
         .collect()
 }

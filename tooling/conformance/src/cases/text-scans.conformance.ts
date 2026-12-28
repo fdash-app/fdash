@@ -5,11 +5,21 @@ import { describe, expect, it } from "vitest";
 import { useTestedCore } from "../harness/core.ts";
 import { processesWith } from "../harness/processes.ts";
 import { change, inMedia, refusal } from "../harness/requests.ts";
-import { askFile, askLines, askMatches, lineOf, matchesOf, textToken } from "../harness/text-scans.ts";
+import {
+  askEncoding,
+  askFile,
+  askLines,
+  askMatches,
+  lineOf,
+  matchesOf,
+  textToken,
+} from "../harness/text-scans.ts";
 
 /** Some of them, so that a file has several steps of the index (64 KiB). */
 const ROW = "a line of the log\n";
 const ROWS = 20_000;
+/** "Příliš žluťoučký kůň úpěl" and a line feed in Windows-1250. */
+const CZECH = Buffer.from("50f8ed6c699a209e6c759d6f75e86bfd206bf9f220fa70ec6c0a", "hex");
 
 /** The core finds lines for the page of a plugin that shows only a part of a file (ADR-0051). */
 describe("the lines of a large text", { timeout: 60_000 }, () => {
@@ -19,6 +29,11 @@ describe("the lines of a large text", { timeout: 60_000 }, () => {
       await writeFile(join(media, "big.log"), ROW.repeat(ROWS));
       await writeFile(join(media, "a.txt"), "one\r\ntwo\n\nfour");
       await writeFile(join(media, "wide.txt"), Buffer.from("\ufeffone\ntwo\n", "utf16le"));
+      await writeFile(join(media, "czech.txt"), CZECH);
+      await writeFile(
+        join(media, "czech.log"),
+        Buffer.concat([Buffer.from("plain text\n".repeat(300_000)), CZECH]),
+      );
       await writeFile(join(media, "a.arc"), JSON.stringify({ "in.txt": "x\ny\nz", "odd.txt": "a Č&=?% #" }));
       // The plugin of the pages once more, without the permission to read files.
       await cp(join(plugins, "pages"), join(plugins, "blind"), { recursive: true });
@@ -205,11 +220,34 @@ describe("the lines of a large text", { timeout: 60_000 }, () => {
     expect([content.status, await content.text()]).toEqual([206, "two"]);
   });
 
+  it("are read in the encoding that the core finds out, or in the one that is named", async () => {
+    const encodingOf = async (question: Record<string, string>) =>
+      routes.fileEncoding.response.parse(
+        await (await askEncoding(core(), { plugin: "pages", ...question })).json(),
+      );
+    const czech = await encodingOf({ path: "/media/czech.txt" });
+    expect(czech.encoding).toBe("windows-1250");
+    expect(Array.from(czech.upper ?? "", (letter) => letter.codePointAt(0)).slice(0x18, 0x1f)).toEqual([
+      0x98, 0x2122, 0x161, 0x203a, 0x15b, 0x165, 0x17e,
+    ]);
+    // Of a large file the part with a byte that is not ASCII tells it.
+    const path = "/media/czech.log";
+    expect((await encodingOf({ path, byte: String(300_000 * 11 + 1) })).encoding).toBe("windows-1250");
+    expect(await encodingOf({ path })).toEqual({ encoding: "utf-8" });
+    const named = await encodingOf({ path, encoding: "iso-8859-2" });
+    expect([named.encoding, named.upper?.at(0x39)]).toEqual(["iso-8859-2", "š"]);
+    const found = { path: "/media/czech.txt", plugin: "pages", encoding: "windows-1250", limit: "10" };
+    const matches = await matchesOf(await askFile(core(), "matches", { ...found, query: "ŽLUŤ" }));
+    expect(matches.matches).toEqual([[7, 4]]);
+  });
+
   it("are not found by a path for a plugin that may not read files, is disabled or is unknown", async () => {
     const ask = (plugin: string, path = "/media/a.txt") => [
       core().request(`/fs/content${encodeQuery({ path, plugin })}`),
       askFile(core(), "lines", { path, plugin, line: "1" }),
       askFile(core(), "matches", { path, plugin, query: "o", limit: "0" }),
+      askEncoding(core(), { path, plugin }),
+      askEncoding(core(), { path, plugin, encoding: "windows-1250" }),
     ];
     for (const refused of ask("blind")) await refusal(await refused, 403, "PERMISSION_DENIED");
     for (const refused of ask("pages", "/media/none.txt")) await refusal(await refused, 404, "NOT_FOUND");

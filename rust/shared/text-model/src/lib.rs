@@ -9,10 +9,11 @@ mod view;
 mod viewer;
 
 pub use reader::{
-    Block, ContentAnswer, ContentHead, ContentRequest, CoreFailure, Counts, CountsPart, Edge,
-    FileBytes, FoundLine, MatchesQuestion, Missing, News, Piece, Query, RangeAnswer, RangeAsk,
-    ReaderAsk, Reading, ScanAnswer, ScanAsk, ScanProgress, ScanQuestion, Scanned, TextEncoding,
-    TextFile, TextMatch, WhyNotRead, break_length, json_of, shown, steps, text_of, whole_lines,
+    Block, Charset, ContentAnswer, ContentHead, ContentRequest, CoreFailure, Counts, CountsPart,
+    Edge, EncodingAsk, EncodingQuestion, FileBytes, FoundLine, MatchesQuestion, Missing, News,
+    Piece, Query, RangeAnswer, RangeAsk, ReaderAsk, Reading, ScanAnswer, ScanAsk, ScanProgress,
+    ScanQuestion, Scanned, TextEncoding, TextFile, TextMatch, WhyNotRead, break_length,
+    is_part_utf8, json_of, mark_of, shown, steps, text_of, whole_lines,
 };
 pub use text::{Text, ViewKey};
 pub use view::{

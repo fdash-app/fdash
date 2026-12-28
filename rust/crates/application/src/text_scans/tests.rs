@@ -5,11 +5,12 @@ use std::sync::{Arc, Mutex};
 
 use async_trait::async_trait;
 use fdash_domain::{DomainError, DomainErrorCode};
+use fdash_encodings::TextEncoding;
 use futures_util::FutureExt as _;
 use futures_util::future::join;
 
 use super::{FoundLine, MAX_SCANS, ScanSubject, ScanWatch, TextAt, TextScans};
-use crate::ports::{SOURCE_CHANGED, ScannedFile, TextEncoding, TextScanEvent, TextScanTask};
+use crate::ports::{SOURCE_CHANGED, ScannedFile, TextScanEvent, TextScanTask};
 use crate::testing::{FakeTextScanner, run, test_path};
 
 const STEP: u64 = 4;

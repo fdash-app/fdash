@@ -8,6 +8,7 @@ import {
 } from "../plugins/plugin-dto.ts";
 import type { RouteContract } from "./route.ts";
 import {
+  FileEncodingSchema,
   TEXT_QUERY_MAX_LENGTH,
   TEXT_ROUTES_PATH,
   TextDirectionSchema,
@@ -107,6 +108,22 @@ export const textRoutes = {
     items: TextLinesItemSchema,
     mutating: false,
     streaming: "response",
+  },
+  /**
+   * The encoding of a file whose bytes are not UTF-8 and have no byte order mark, asked as `fileLines`: the likeliest one, as all of
+   * a file up to 2 MiB tells it, or the 64 KiB of a larger one with the byte `byte` (the beginning). With `encoding` nothing is found
+   * out: it answers how that one is read.
+   */
+  fileEncoding: {
+    method: "GET",
+    path: "/fs/encoding",
+    query: z.object({
+      ...FILE_FOR_PLUGIN,
+      byte: ByteTextSchema.optional(),
+      encoding: TextEncodingSchema.optional(),
+    }),
+    response: FileEncodingSchema,
+    mutating: false,
   },
   /** `textMatches`, asked as `fileLines`. */
   fileMatches: {

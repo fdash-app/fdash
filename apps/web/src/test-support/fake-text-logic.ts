@@ -13,6 +13,7 @@ export const EMPTY_VIEW: TextViewDto = {
   frame: {
     place: [],
     note: null,
+    encoding: null,
     numberColumns: 0,
     bar: null,
   },

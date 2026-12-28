@@ -11,6 +11,8 @@ const hang = () => {
 };
 const crash = () => process.exit(3);
 
+const chosenFor = (path) => (path.segments.at(-1).val === "as-1250" ? "windows1250" : undefined);
+
 // biome-ignore lint/style/noDefaultExport: the plugin host loads the default export.
 export default {
   create(host) {
@@ -121,11 +123,11 @@ export default {
         }
         return { report: { columns: [{ id: "answer", title: "Answer", kind: "text" }], rows } };
       },
-      /** The encoding of each file and its text, of a long one its length and its end. */
+      /** The encoding of each file and its text, of a long one its length and its end. One named `as-1250` is read so. */
       async texts(call, { selection }) {
         const rows = [];
         for (const path of selection) {
-          const { encoding, utf8 } = await host.files.readText(call.id, at(path));
+          const { encoding, utf8 } = await host.files.readText(call.id, at(path), chosenFor(path));
           const told = (await readAll(utf8)).toString();
           rows.push({
             answer: `${encoding}: ${told.length > 100 ? `${told.length} ${told.slice(-3)}` : told}`,

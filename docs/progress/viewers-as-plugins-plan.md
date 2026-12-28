@@ -152,7 +152,8 @@ that wrap and numbers need no round trip, only if the delay is felt (ADR-0060 "A
 - **4:** whether a range that ends after the file is an error (edits want that) or shorter (archives and renditions expect that). The plan takes shorter, and edits check it.
 - **5:** a listener asks for size and time about once a second. It must not wake a disk that sleeps, nor keep one awake.
 - **7:** one type, `Text` of `text-model`, holds the reader and its views, hands the answers on itself and says at its end which scans to end; today's viewer is on it. `TextFile` and `FileBytes` are not public for plugins.
-- **11:** an encoding chosen by hand is set in `Decoding` (`reader/file.rs`), which the views already take over; the loaded blocks have to be cut anew and `has_broken` worked out again.
+- **11, built:** how it works is in `docs/architecture/text-viewer.md` and ADR-0051, 14; fdash draws the choice over every text element where there is a doubt. Left for later, each only when somebody
+  needs it: East Asian and Cyrillic encodings; an encoding to begin with in the settings; a choice kept for a file beyond its tab; the choice over a text that is clean UTF-8.
 - **7 and 11:** the plugin, the search and the page have to read a file with the same encoding. The core says which; the page decides itself only for a mark or
   valid UTF-8, by the same rule over the same first piece of the file. When a later piece proves it wrong, the core's answer holds for all.
 - **5, 7 and 8, opening adds no round trip.** Today a text waits for one answer of the core, its first bytes: the tab opens at the tap by the name of the file, and the

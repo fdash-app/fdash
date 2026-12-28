@@ -86,6 +86,7 @@ probes! {
     create_file_url,
     read_content_by_capability,
     create_text_url,
+    find_file_encoding,
     read_text_lines,
     read_text_matches,
     list_plugin_settings,

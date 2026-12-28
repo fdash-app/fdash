@@ -104,7 +104,8 @@ export class TextSource implements TextReads {
     const running = new AbortController();
     this.#running.set(id, running);
     // A scan of a large file takes as long as it takes.
-    const signals = range === null ? [] : [AbortSignal.timeout(PART_TIMEOUT_MS)];
+    const isScan = range === null && path !== routes.fileEncoding.path;
+    const signals = isScan ? [] : [AbortSignal.timeout(PART_TIMEOUT_MS)];
     let told: TextToldDto = { tell: "answered", id };
     try {
       // As every answer it comes after the question was asked, also when nothing is asked of the core.

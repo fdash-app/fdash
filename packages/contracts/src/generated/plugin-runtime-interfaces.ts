@@ -35,6 +35,7 @@ import type {
   TaskRequest,
   TaskResult,
   TextBytes,
+  TextEncoding,
   TimeMs,
   VfsPath,
 } from "./plugin-runtime-types.ts";
@@ -113,9 +114,10 @@ export interface HostFiles {
   readFile(call: CallId, file: FileRef, offset?: number, length?: number): Promise<StreamId>;
   /**
    * The text of a file, whatever its encoding is, as the text viewer finds it out: a byte order mark decides and is
-   * left out, bytes that are no text are U+FFFD (API 0.6.3).
+   * left out, bytes that are no text are U+FFFD. An `encoding` that is given holds instead, whatever the file says of
+   * itself (API 0.6.3).
    */
-  readText(call: CallId, file: FileRef): Promise<TextBytes>;
+  readText(call: CallId, file: FileRef, encoding?: TextEncoding): Promise<TextBytes>;
   /**
    * Waits until one of these files is another than it was told last, and answers those; one that was not in the call
    * before is told at once (API 0.6.3, only for the running call of a screen). One at a time for each call: a new one

@@ -19,7 +19,7 @@ import {
   type WorkspaceAction,
   type WorkspaceState,
 } from "../../workspace/workspace-state.ts";
-import { fileByteIn, keepTextPlace, textFileIn, textPlaceIn } from "../text-places.ts";
+import { fileLeftIn, keepTextPlace, textFileIn, textPlaceIn } from "../text-places.ts";
 import { VIEWER_TAB_COMMANDS } from "./commands.ts";
 import {
   followShownFile,
@@ -424,9 +424,9 @@ describe("the view state of a page", () => {
 describe("where the user is in the texts of its screen", () => {
   const tabOf = (it: ReturnType<typeof app>) => findTab(it.state, "v1");
   const byteOf = (it: ReturnType<typeof app>, name: string, element = "text") =>
-    textPlaceIn(tabOf(it), { element, path: file(name) });
+    textPlaceIn(tabOf(it), { element, path: file(name) }).byte;
   const keep = (it: ReturnType<typeof app>, name: string, byte: number) =>
-    keepTextPlace(it.context(), "v1", { element: "text", path: file(name), byte });
+    keepTextPlace(it.context(), "v1", { element: "text", path: file(name) }, { byte });
 
   it("is kept for each file by itself, over steps and a reload", () => {
     const it = app();
@@ -438,10 +438,27 @@ describe("where the user is in the texts of its screen", () => {
     const stored: unknown = JSON.parse(JSON.stringify(encodeWorkspaceLayout(it.state, DEFAULT_TAB_DEFAULTS)));
     const restored = restoreWorkspace(stored, { panels: ["l", "r"], newTabId: () => "n" });
     const tab = restored?.workspace.panels[1].tabs.at(-1);
-    const bytes = ["a.txt", "b.txt"].map((name) => textPlaceIn(tab, { element: "text", path: file(name) }));
+    const bytes = ["a.txt", "b.txt"].map(
+      (name) => textPlaceIn(tab, { element: "text", path: file(name) }).byte,
+    );
     expect(bytes).toEqual([5, 9]);
-    expect(["a.txt", "b.txt"].map((name) => fileByteIn(tab, file(name)))).toEqual(bytes);
+    expect(["a.txt", "b.txt"].map((name) => fileLeftIn(tab, file(name)).byte)).toEqual(bytes);
     expect(byteOf(it, "b.txt", "another")).toBe(0);
+  });
+
+  it("is kept with the encoding that the user chose, each without the other", () => {
+    const it = app();
+    it.open("a.txt");
+    const of = { element: "text", path: file("a.txt") };
+    keepTextPlace(it.context(), "v1", of, { encoding: "windows-1250" });
+    keep(it, "a.txt", 5);
+    const stored: unknown = JSON.parse(JSON.stringify(encodeWorkspaceLayout(it.state, DEFAULT_TAB_DEFAULTS)));
+    const restored = restoreWorkspace(stored, { panels: ["l", "r"], newTabId: () => "n" });
+    const tab = restored?.workspace.panels[1].tabs.at(-1);
+    expect(textPlaceIn(tab, of)).toMatchObject({ byte: 5, encoding: "windows-1250" });
+    // That the bytes tell it is a choice too.
+    keepTextPlace(it.context(), "v1", of, { encoding: null });
+    expect(textPlaceIn(tabOf(it), of)).toMatchObject({ byte: 5, encoding: null });
   });
 
   it("belongs to the shown file for a text of the plugin's own", () => {

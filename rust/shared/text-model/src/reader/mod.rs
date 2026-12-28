@@ -1,10 +1,12 @@
 //! Reads a text: its bytes in parts, how they are decoded, where its lines begin, and the questions to the core about all
 //! of it. It knows nothing of who looks at the text; several views may look at one.
 
+mod block;
 mod bytes;
+mod charset;
 mod content;
-mod encoding;
 mod file;
+mod letters;
 mod lines;
 mod parts;
 mod questions;
@@ -12,10 +14,12 @@ mod ranges;
 mod reading;
 mod scans;
 
+pub use block::Block;
 pub use bytes::FileBytes;
+pub use charset::{Charset, TextEncoding, is_part_utf8, mark_of, steps};
 pub use content::{ContentHead, ContentRequest, CoreFailure, json_of};
-pub use encoding::{TextEncoding, steps};
-pub use file::{Block, TextFile};
+pub use file::TextFile;
+pub use letters::{EncodingAsk, EncodingQuestion};
 pub use lines::{Edge, Piece, break_length, shown, text_of};
 pub use ranges::{Missing, News, RangeAnswer, RangeAsk, WhyNotRead};
 pub use reading::{ContentAnswer, Reading, whole_lines};
@@ -25,7 +29,7 @@ pub use scans::{
 };
 
 pub(crate) use bytes::index;
-pub(crate) use encoding::has_broken;
+pub(crate) use charset::has_broken;
 pub(crate) use file::{BLOCK_LINES, FIRST_LINES};
 pub(crate) use scans::Scans;
 
@@ -37,6 +41,7 @@ pub enum ReaderAsk {
     Token,
     Scan(u64, ScanAsk),
     CancelScan(u64),
+    Encoding(EncodingAsk),
 }
 
 /// The answer to a scan that is still waited for.
@@ -62,7 +67,7 @@ impl TextReader {
     }
 
     pub(crate) fn encoding(&self) -> TextEncoding {
-        self.file.encoding
+        self.file.charset.encoding()
     }
 
     pub(crate) fn is_binary(&self) -> bool {
@@ -97,10 +102,24 @@ impl TextReader {
     /// What was wished since the last call.
     pub(crate) fn asks(&mut self, now: u64) -> Vec<ReaderAsk> {
         let ranges = self.file.bytes.asks().into_iter().map(ReaderAsk::Range);
-        let (encoding, is_known) = (self.file.encoding, !self.file.is_begun());
+        let encoding = self.file.asks_encoding().map(ReaderAsk::Encoding);
+        let (read_in, is_known) = (self.encoding(), self.file.is_told());
         ranges
-            .chain(self.scans.asks(now, encoding, is_known))
+            .chain(encoding)
+            .chain(self.scans.asks(now, read_in, is_known))
             .collect()
+    }
+
+    /// Takes how the file is read, or why the core did not say it.
+    #[must_use = "every view of the text has to be told"]
+    pub(crate) fn told_encoding(&mut self, id: u64, answer: Result<Charset, String>) -> News {
+        let (charset, why) = match answer {
+            Ok(charset) => (Some(charset), None),
+            Err(why) => (None, Some(why)),
+        };
+        let is_waited = self.file.told_encoding(id, charset);
+        let failed = why.filter(|_| is_waited);
+        failed.map_or(News::Nothing, |why| News::NotRead(WhyNotRead::Failed(why)))
     }
 
     /// Takes bytes, or why they did not come. What that tells of the file has to be told to every view of it.

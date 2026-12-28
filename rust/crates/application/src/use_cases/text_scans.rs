@@ -5,12 +5,13 @@ use std::sync::Arc;
 
 use async_trait::async_trait;
 use fdash_domain::{DomainError, Entry, UserIdentity, VfsPath, mount_chain};
+use fdash_encodings::TextEncoding;
 use futures_util::FutureExt as _;
 
 use super::file_capability::{CapabilityKind, FileCapability, check_reader};
 use super::{FileUrlGrant, UseCaseDeps};
 use crate::plugins::mount_plugins_launch;
-use crate::ports::{ScannedFile, TextEncoding, TextMatch, TextPart, TextSearch, WantedMatches};
+use crate::ports::{ScannedFile, TextMatch, TextPart, TextSearch, WantedMatches};
 use crate::text_scans::{
     FoundLine, FoundText, NewsSender, ScanNewsStream, ScanSubject, ScanWatch, TextAt, TextScans,
     told_in_background,

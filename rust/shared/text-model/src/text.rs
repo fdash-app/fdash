@@ -4,8 +4,8 @@
 use std::collections::BTreeMap;
 
 use crate::reader::{
-    CoreFailure, News, RangeAnswer, ReaderAsk, ScanAnswer, ScanProgress, Scanned, TextEncoding,
-    TextReader,
+    Charset, CoreFailure, News, RangeAnswer, ReaderAsk, ScanAnswer, ScanProgress, Scanned,
+    TextEncoding, TextReader,
 };
 use crate::view::{OpenView, TextView};
 
@@ -52,6 +52,26 @@ impl Text {
     pub fn replace(&mut self) {
         self.reader.file.replace();
         self.each(|mut view| view.reopen());
+    }
+
+    /// Reads the text in this encoding, or in the one its bytes tell, and shows it anew in every view as [`Self::replace`]
+    /// does. `false` when it is read so already.
+    pub fn read_as(&mut self, encoding: Option<TextEncoding>) -> bool {
+        let is_new = self.reader.file.read_as(encoding);
+        if is_new {
+            self.each(|mut view| view.reopen());
+        }
+        is_new
+    }
+
+    /// The encoding that was chosen for it.
+    pub fn chosen_encoding(&self) -> Option<TextEncoding> {
+        self.reader.file.chosen()
+    }
+
+    /// Whether its bytes are in no encoding that can be told for sure: the core said the likeliest.
+    pub fn is_guessed(&self) -> bool {
+        self.chosen_encoding().is_none() && Charset::of(self.encoding()).is_none()
     }
 
     /// Opens a view that shows the text from the byte `place` on.
@@ -134,6 +154,12 @@ impl Text {
         let news = self.reader.ranged(id, answer);
         self.each(|mut view| view.told(&news));
         news
+    }
+
+    /// Takes how the text is read, or why the core did not say it.
+    pub fn told_encoding(&mut self, id: u64, answer: Result<Charset, String>) {
+        let news = self.reader.told_encoding(id, answer);
+        self.each(|mut view| view.told(&news));
     }
 
     /// Takes the token of the scans with its life in seconds, or why there is none: then the scans that wait for it have

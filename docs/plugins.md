@@ -592,12 +592,14 @@ for await (const { number, text } of log.lines()) {
 - `lines()` gives one line after another, for a file however large; one line has to fit into memory. `number` is the line's in the text
   viewer, the first is 1, and `text` has no line break (`\n` or `\r\n`). A line break at the end of the file begins no
   further line. Each call reads the file anew.
-- `encoding` is `utf-8`, `windows-1252`, `utf-16le` or `utf-16be`, known from the first line on. A byte order mark decides and is
-  left out. Bytes that are no text are `\ufffd`.
+- `encoding` is `utf-8`, `windows-1250`, `iso-8859-2`, `windows-1252`, `utf-16le` or `utf-16be`, known from the first line on. A byte order
+  mark decides and is left out. A file that is not UTF-8 is read in the likeliest of the others; a few words may be too little to tell Windows-1250 from Windows-1252. Bytes that are no text are `\ufffd`.
+- `openText(file, { encoding: "windows-1250" })` reads it in that one, whatever its bytes say. Take it where your format names the
+  encoding. In Rust: `open_text(&file).read_as(TextEncoding::Windows1250)`.
 - `size` is that of the file in bytes.
 
 In Rust: `open_text(&file)`, `text.lines()` and `while let Some(line) = lines.next().await?`. The test harnesses read a text in
-UTF-8, or in UTF-16 with a byte order mark, and refuse any other with `unsupported`.
+UTF-8, or in UTF-16 with a byte order mark or when you name it, and refuse any other with `unsupported`.
 
 `t.files.read(path, range)` is the older way to `open(path, entry).stream(range)` and goes in plugin API 0.7.
 
@@ -891,7 +893,7 @@ const stop = new AbortController();
 const { line, byte, lines, size } = await text.lines(
   { line: 120_000 },
   {
-    encoding: "utf-8", // or "windows-1252", "utf-16le", "utf-16be": fdash does not guess
+    encoding: "utf-8", // or another one of `TextEncodingDto`: here fdash does not find it out
     signal: stop.signal, // ends the scan in fdash too
     onProgress: (progress) => show(progress), // "waiting" or { read, of } in bytes
   },
@@ -1580,6 +1582,8 @@ return () => [
 - `ui.textPlace(view)` says where the user is, as fdash's own viewer does: "40 %, 12 MB", or the line at the top with `lineNumbers`. It keeps up with the scrolling without your
   plugin, so take it for a status line instead of `view.place`, which comes later. It is empty while the view is not on the screen, and may stand in several places.
 - **How the text is**: `text.size`, `text.encoding`, `text.isBinary`, `text.hasBroken` (bytes that are no text) and `text.isSmall`, once a view shows it.
+- **The encoding** is a matter between fdash and the user: where it is in doubt (no UTF-8, bytes that are no text, or no text at all), a line above the text says so and lets the user choose another
+  one, so say nothing of it yourself. fdash keeps the choice with the tab. It goes before the `encoding` you gave to `openText`; `text.encoding` tells it, and `text.lines()` reads in it.
 - Places are bytes of the file, not letters. A selection goes from its first byte up to but not including `to`.
 - **A search** of a small text (`isSmall`) goes to the next match while the user types. A large one says `waiting` until `findNext` or another act asks for a match, so give the field
   `onSubmit`. `view.search.state` is `waiting`, `searching` (`percent`), `found` (`number` of `count`, once they are known; `isUncounted` when the counting was stopped), `notFound`, `stopped` or `failed` (`reason`). A search that

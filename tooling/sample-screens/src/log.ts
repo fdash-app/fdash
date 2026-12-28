@@ -58,7 +58,7 @@ export const log = screen(async ({ files, savedState, openFile, focus }) => {
       ui.text(said),
       ui.text(searchOf(view)),
       ui.text(selectionOf(view)),
-      ui.text(`${text.size} bytes`),
+      ui.text(`${text.size} bytes in ${text.encoding}`),
     ]),
   ];
 });

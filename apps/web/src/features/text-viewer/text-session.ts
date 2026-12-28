@@ -2,6 +2,7 @@ import {
   formatPathText,
   type TextArrivalDto,
   type TextAskDto,
+  type TextEncodingDto,
   type TextKeyDoneDto,
   type TextOptionsDto,
   type TextToldDto,
@@ -20,6 +21,8 @@ export interface TextSessionOptions {
   /** Where it was left. */
   readonly byte: number;
   readonly options: TextOptionsDto;
+  /** The one that was chosen; `null`: the one that the bytes tell. */
+  readonly encoding: TextEncodingDto | null;
   /** What else is known before anything is read. */
   readonly first?: readonly TextToldDto[];
 }
@@ -42,6 +45,7 @@ export class TextSession {
   #owner: TextSessionOwner | undefined;
   #view: TextViewDto;
   #byte: number;
+  #encoding: TextEncodingDto | null;
   /** Prevents that it goes on by itself. */
   #stop: () => void = () => undefined;
   #isDrawing = false;
@@ -53,6 +57,7 @@ export class TextSession {
   constructor(logic: TextLogic, { path, source, first = [], ...how }: TextSessionOptions) {
     this.#logic = logic;
     this.#byte = how.byte;
+    this.#encoding = how.encoding;
     this.#source = source({
       tell: (told) => this.tell(told),
       take: (id, bytes) => this.#run(undefined, () => logic.take(id, bytes)),
@@ -79,6 +84,13 @@ export class TextSession {
   /** Something happened: what follows of it is asked and drawn at once. */
   tell(told: TextToldDto): void {
     this.#run(undefined, () => this.#logic.tell(told));
+  }
+
+  /** Reads the file in this encoding; `null`: in the one that its bytes tell. */
+  readAs(encoding: TextEncodingDto | null): void {
+    if (encoding === this.#encoding) return;
+    this.#encoding = encoding;
+    this.tell({ tell: "encoding", encoding });
   }
 
   key(chord: string): TextKeyDoneDto {

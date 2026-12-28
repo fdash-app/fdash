@@ -1,14 +1,13 @@
 //! One request to each use case of plugins, for `access.rs`.
 
 use fdash_application::SettingsChange;
-use fdash_application::ports::{
-    Clock as _, PluginPackageUpload, RememberedChange, TextEncoding, UrlSigner as _,
-};
+use fdash_application::ports::{Clock as _, PluginPackageUpload, RememberedChange, UrlSigner as _};
 use fdash_application::screens::{NewScreen, SaidOnScreen};
 use fdash_application::testing::{FakeClock, FakeUrlSigner, test_path};
 use fdash_application::text_scans::TextAt;
 use fdash_application::use_cases::*;
 use fdash_domain::UserIdentity;
+use fdash_encodings::TextEncoding;
 use fdash_json::{Json, JsonObject, from_integer};
 use futures_util::FutureExt as _;
 use futures_util::future::BoxFuture;
@@ -181,6 +180,9 @@ probe!(ReadContentByCapability, |it, owner| {
 });
 probe!(CreateTextUrl, |it, owner| Seen::of(
     it.execute(owner, PLUGIN, &test_path(FILE)).await
+));
+probe!(FindFileEncoding, |it, owner| Seen::of(
+    it.execute(owner, PLUGIN, &test_path(FILE), 0, None).await
 ));
 probe!(ReadTextLines, |it, owner| {
     let token = text_token(owner);

@@ -145,16 +145,19 @@ pub static FILES_READ_PARAMS_SCHEMA: Schema = Schema::Object { others: OtherFiel
 pub struct FilesReadTextParams {
     pub call: plugin_runtime_schemas::CallId,
     pub file: plugin_runtime_schemas::FileRef,
+    pub encoding: Option<plugin_runtime_schemas::TextEncoding>,
 }
 
 wire_object!(FilesReadTextParams = FILES_READ_TEXT_PARAMS_SCHEMA, [], {
     required call "call",
     required file "file",
+    optional encoding "encoding",
 });
 
 pub static FILES_READ_TEXT_PARAMS_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
     Field { name: "call", required: true, schema: &plugin_runtime_schemas::CALL_ID_SCHEMA },
     Field { name: "file", required: true, schema: &plugin_runtime_schemas::FILE_REF_SCHEMA },
+    Field { name: "encoding", required: false, schema: &plugin_runtime_schemas::TEXT_ENCODING_SCHEMA },
 ] };
 
 /// `FilesReadTextResultSchema`.

@@ -141,11 +141,14 @@ impl FileReader for OpenScreenFile {
 impl TextSource for OpenScreenFile {
     type Pieces = FileStream;
 
-    async fn text(&self) -> Result<(TextEncoding, FileStream), PluginError> {
+    async fn text(
+        &self,
+        chosen: Option<TextEncoding>,
+    ) -> Result<(TextEncoding, FileStream), PluginError> {
         self.check()?;
         let path = self.open.path.clone().into();
         let host = self.shared.borrow().host.clone();
-        let (encoding, bytes) = host.read_text(path).await?;
+        let (encoding, bytes) = host.read_text(path, chosen).await?;
         self.check()?;
         let file = self.clone();
         Ok((encoding, FileStream { file, bytes }))

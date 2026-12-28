@@ -157,11 +157,11 @@ export interface FileChange {
   problem?: PluginError | undefined;
 }
 
-export type TextEncoding = "utf8" | "windows1252" | "utf16le" | "utf16be";
+export type TextEncoding = "utf8" | "windows1250" | "iso88592" | "windows1252" | "utf16le" | "utf16be";
 
 export interface TextBytes {
   /**
-   * That of the file. A file over 2 MiB that has only ASCII up to there is `utf8`; when letters of `windows1252`
+   * That of the file. A file over 2 MiB that has only ASCII up to there is `utf8`; when letters of another one
    * come later, they are decoded right.
    */
   encoding: TextEncoding;

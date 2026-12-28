@@ -1,3 +1,22 @@
+["FileEncodingSchema",{"encoding":"windows-1252","upper":"a\u0000\u0000 /\\\udc80\"😀\\éa中é0 0中/中\"\udc80\\é\"-é\né\"\udcff\udcffé-😀\"   /\udcff-\"﻿\n﻿\ud800a0﻿\"Z\\é\\\u0000 \udcff\ud800\\\udc80aa \udcffé中﻿\n éa/0﻿ \"\"中\u0000﻿0\"\\中\ud8000﻿/\udcfféZ中\udc80\udcffé\u0000\"/a\u0000 ﻿\udcff😀é/ \ud800Z 😀\ud800éé--﻿   \\\"é﻿\ud800"},null,[["upper","Too big: expected string to have <=128 characters"]]]
+["FileEncodingSchema",{"encoding":"windows-1250","upper":" 中aa\n﻿\udcff  ﻿é/éé\udcff中-é\udc800中\udc80\u0000  中Z-\n\ud800Zééaéé-😀é中é0\udc80中\udcff\"-Zaé\\😀\u0000/ 😀Z😀é\né  \n\\﻿0😀a中\\\udcffZ0﻿中a0 /😀éZ\n\udc80中😀 \udcff 0-\n \\0  😀\ud800﻿/\"😀𐃿0/😀😀﻿\\\udc80\n\n\\0-\"/"},null,[["upper","Too big: expected string to have <=128 characters"]]]
+["FileEncodingSchema",{"upper":"😀é0\"﻿中é\ud800 \udcff\u0000\u000000﻿\ud800\"Z\u0000中﻿\udcff\na😀\"\"0\udcff\n中é﻿﻿-Z😀éé \n\ud800中aa中Z-\"\\ \udcffé𐃿a/\\\u0000\ud800\nZ😀 𐂀\udc80\"😀😀aZ中\udcff﻿﻿中Z\u0000\udc80 中 -\ud800/\"😀\\ é a\udcff/\"Zé\ud8000\ud800中a\u0000\ud800😀/Zé\né😀 / aa😀","encoding":"windows-1250"},null,[["upper","Too big: expected string to have <=128 characters"]]]
+["FileEncodingSchema",{"encoding":"\udc80"},null,[["encoding","Invalid option: expected one of \"utf-8\"|\"windows-1250\"|\"iso-8859-2\"|\"windows-1252\"|\"utf-16le\"|\"utf-16be\""]]]
+["FileEncodingSchema",{"encoding":"utf-16be"}]
+["FileEncodingSchema",{"encoding":"utf-16be","upper":"aZa/Z0/aZ/Z / a0-a 0/ a/ a-0 - - a0/Za-a0//0Z-/- ZZ-ZaZZ/- Z0-Zaa/a/--0Z-a/aa0/- 0-/  /  a 0 aa 0//-a0 a  //aa00//0 0  ZZ aaa0Z "}]
+["FileEncodingSchema",{"encoding":"iso-8859-2"}]
+["FileEncodingSchema",{"upper":"-  a0-Z 0/00  -/a//-/-/0ZZaa0 a0/0//- 0-Z-a/-Z0ZZ/// Z- 00aa-/a//aZaZ---0-Z0ZZZ/0 -Z-Z/aZa-Z0 /Z-0aZ-ZaaZZaZZ/0/a/Za 0a Z/ZZ-///-","encoding":null},null,[["encoding","Invalid option: expected one of \"utf-8\"|\"windows-1250\"|\"iso-8859-2\"|\"windows-1252\"|\"utf-16le\"|\"utf-16be\""],["upper","Too big: expected string to have <=128 characters"]]]
+["FileEncodingSchema",{"encoding":"windows-1250"}]
+["FileEncodingSchema",{"upper":"/// aa0-ZZa000--Z 0--00/Z/0-Z/0 ZZ- /aa 0- Z/0-/- /Z-a/aa/-0a  Z /Z- 0a Za-a-Z0-/- a /Z 0  0-/Z Zaa/0-/ 0-0 0-- Z/a/aa/0 0 0-//Z"},null,[["encoding","Invalid option: expected one of \"utf-8\"|\"windows-1250\"|\"iso-8859-2\"|\"windows-1252\"|\"utf-16le\"|\"utf-16be\""]]]
+["FileEncodingSchema",{"upper":"\u0000中\"-\" \u00000/﻿\udcff﻿😀\u0000 a/éa\udcff 0\\\\\ud800é中😀\"\"é\ud800\u0000é﻿ -😀-é//\udcff\\\\a\\\n\udcffé\udc80😀\u0000\udc80 \"\udc80中\u0000a\né\"0\ud800😀\udc80   /Z\ud800\"/𐃿\ud800\ud800𐂀\udcff Z中\"/中é﻿﻿é\ud800é\ud800-éZ \u0000-a\n\"𐃿 \u0000a  \udcffé😀\udc80\\\u0000é","encoding":"utf-16be"},null,[["upper","Too big: expected string to have <=128 characters"]]]
+["FileEncodingSchema",{"encoding":"utf-8","upper":"😀\udcffZ\udcff\u0000\ud800 é\udc80a\u0000\n\u0000 \\\udc80- \\中😀\udc80\u0000\n\n-中😀 0 \ud800Z\n\u0000éa/Z\"😀😀﻿é \\ //\u0000 \udc80é﻿aé\"﻿0\udc80é \\é\udc80a\n/\udc80 a\\ 0\"\ud800中Zé é\udc80\udcff\\\ud800-\"-éé\udc80\u0000é﻿\"\n 😀\n\udc80 --\u00000\udc80Z\\\u0000\\\u0000\u00000\n00中﻿中\\"},null,[["upper","Too big: expected string to have <=128 characters"]]]
+["FileEncodingSchema",{"upper":" \u0000 😀\udc80Za\\\udcff\udc80\u0000😀\udc80 Z\udc800 中a\\é中\n\\\ud800\\\udcffé  \n\u0000 😀﻿ 𐃿\ud800\u0000\u0000\\\\\u0000-  \udcff-\u0000-😀\\/-\n-//a a-éZa😀é\"/﻿😀中\udcff😀\udcff\"00中\udcffaaééé 0﻿\udcff\"\udc80﻿- \ud800\u0000\nZ0\udcff \u0000é中Z﻿éaZ\udc80\udc80éZ\n中\udc80-\n","é\ud800":[]},null,[["encoding","Invalid option: expected one of \"utf-8\"|\"windows-1250\"|\"iso-8859-2\"|\"windows-1252\"|\"utf-16le\"|\"utf-16be\""],["upper","Too big: expected string to have <=128 characters"]]]
+["FileEncodingSchema",[null],null,[["","Invalid input: expected object, received array"]]]
+["FileEncodingSchema",{"encoding":"utf-16le","upper":" aaa/ZZaaaa// - Z/a--/0a00Z -Z- 0//0Z-aa-- a-/a-/ZZ  0a /0/0 aZ-0Z aZ00 Z00aZaa-0a00Za 0aZZa0/0/ /0a/aa//-//ZZ0--a 0 a// a-ZZa- "}]
+["FileEncodingSchema",{"upper":"a-a0ZZ- /Z/ --a  -/ a a00a-aaa aa Z0Z //0Z0Z/-Z 0/Z-00a/aZ--  0a// /0 /0Z a 0a0Z/aZ Z0/ 000/Z Z/aZ/Z00 a0Z///a00a0aZ /00-Za/0 a/","encoding":"iso-8859-2"},{"encoding":"iso-8859-2","upper":"a-a0ZZ- /Z/ --a  -/ a a00a-aaa aa Z0Z //0Z0Z/-Z 0/Z-00a/aZ--  0a// /0 /0Z a 0a0Z/aZ Z0/ 000/Z Z/aZ/Z00 a0Z///a00a0aZ /00-Za/0 a/"}]
+["FileEncodingSchema",{"encoding":"utf-8"}]
+["FileEncodingSchema",{"encoding":"iso-8859-2","upper":"-\u0000\\\udcffZZ\\﻿/\udcff0\udc80\"é\udcff \ud800\\-\udc80 -\u0000a\ud800﻿é\u0000😀 a\n é0/\né\u0000\"\u0000😀😀Z0aa\\/- 😀中 \ud800 éa\udc80\"😀\udcff aé\n-\u00000\"-\n中\\😀﻿ é\"a/Za ﻿éé﻿/Z-\udcff ﻿😀\ud800a\ud800\n中\udc80\u0000﻿😀/\"a﻿ \u0000\ud800-﻿中中\u0000中Z-\u0000\udc80"},null,[["upper","Too big: expected string to have <=128 characters"]]]
+["FileEncodingSchema",{"encoding":9007199254740992},null,[["encoding","Invalid option: expected one of \"utf-8\"|\"windows-1250\"|\"iso-8859-2\"|\"windows-1252\"|\"utf-16le\"|\"utf-16be\""]]]
 ["TextDirectionSchema","back"]
 ["TextDirectionSchema",9007199254740992,null,[["","Invalid option: expected one of \"forward\"|\"back\""]]]
 ["TextDirectionSchema","forward"]
@@ -6,6 +25,8 @@
 ["TextEncodingSchema","utf-16le"]
 ["TextEncodingSchema","utf-8"]
 ["TextEncodingSchema","windows-1252"]
+["TextEncodingSchema","iso-8859-2"]
+["TextEncodingSchema","windows-1250"]
 ["TextLinesItemSchema",{"type":"progress","read":0,"of":0}]
 ["TextLinesItemSchema",{"type":"end","size":88467}]
 ["TextLinesItemSchema",{"type":"line","line":1628873881088,"byte":0}]

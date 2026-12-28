@@ -13,6 +13,7 @@ async function started() {
     source: (answers) => new OwnTextSource({ text: "", ...answers }),
     byte: 7,
     options: { wordWrap: true, lineNumbers: false },
+    encoding: null,
   });
   const owner = {
     onPlace: vi.fn<(byte: number) => void>(),

@@ -40,7 +40,8 @@ export function useTextAhead(options: {
       const slot = { tabId, view: FIRST_VIEW };
       const source = { from: "file", path } as const;
       const how = { options: OPTIONS, first: [], refusal: undefined };
-      const place = { key: screenTextKey(pluginId, path, 0), byte: tabs.fileByte(tabId, path) };
+      const { byte, encoding = null } = tabs.fileLeft(tabId, path);
+      const place = { key: screenTextKey(pluginId, path, 0), byte, encoding };
       await openScreenText(code, { client, tabs, pluginId, slot, source, ...place, ...how }, () => !isGone);
     };
     // What fails here fails again when the screen draws the text, where it is said.

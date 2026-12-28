@@ -104,8 +104,11 @@ impl FileReader for OpenFile {
 impl TextSource for OpenFile {
     type Pieces = Incoming;
 
-    async fn text(&self) -> Result<(TextEncoding, Incoming), PluginError> {
-        let text = read_text(self.call, self.file.clone()).await?;
+    async fn text(
+        &self,
+        chosen: Option<TextEncoding>,
+    ) -> Result<(TextEncoding, Incoming), PluginError> {
+        let text = read_text(self.call, self.file.clone(), chosen).await?;
         Ok((text.encoding, Incoming::new(text.utf8)))
     }
 

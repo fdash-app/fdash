@@ -15,6 +15,7 @@ const FILE = {
   source: (answers: TextAnswers) => new OwnTextSource({ text: "", ...answers }),
   byte: 0,
   options: { wordWrap: true, lineNumbers: false },
+  encoding: null,
 };
 
 let logics: FakeTextLogic[];

@@ -637,6 +637,7 @@ dependencies = [
  "fdash-contracts",
  "fdash-core-api",
  "fdash-domain",
+ "fdash-encodings",
  "fdash-json",
  "fdash-os",
  "flate2",
@@ -663,6 +664,7 @@ dependencies = [
  "bytes",
  "fdash-application",
  "fdash-domain",
+ "fdash-encodings",
  "fdash-json",
  "futures-util",
  "proptest",
@@ -687,6 +689,7 @@ dependencies = [
  "fdash-application",
  "fdash-contracts",
  "fdash-domain",
+ "fdash-encodings",
  "fdash-json",
  "futures-util",
  "serde_json",
@@ -705,6 +708,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "fdash-encodings"
+version = "0.0.0"
+dependencies = [
+ "encoding_rs",
+ "proptest",
+]
+
+[[package]]
 name = "fdash-job-runtime"
 version = "0.0.0"
 dependencies = [
@@ -713,6 +724,7 @@ dependencies = [
  "fdash-contracts",
  "fdash-core-api",
  "fdash-domain",
+ "fdash-encodings",
  "fdash-json",
  "fdash-os",
  "memchr",
@@ -795,6 +807,7 @@ version = "0.0.0"
 dependencies = [
  "fdash-contracts",
  "fdash-domain",
+ "fdash-encodings",
 ]
 
 [[package]]

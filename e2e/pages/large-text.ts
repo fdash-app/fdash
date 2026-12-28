@@ -67,6 +67,25 @@ export class LargeText {
     return this.#frame.getByRole("status");
   }
 
+  /** The choice of the encoding, above a text whose encoding may be another one. */
+  get encoding(): Locator {
+    return (this.#screen ?? this.#frame).getByRole("combobox", { name: "Encoding", exact: true });
+  }
+
+  /** A finger hits the choice, it is all in a window of this width, and a phone does not zoom the page into it. */
+  async expectEncodingForFinger(width: number): Promise<void> {
+    const box = await this.encoding.boundingBox();
+    if (box === null) throw new Error("The choice of the encoding is not shown");
+    expect(box.height).toBeGreaterThanOrEqual(44);
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(width);
+    await this.expectNotZoomedInto(this.encoding);
+  }
+
+  async expectEncoding(name: string): Promise<void> {
+    await expect(this.encoding.getByRole("option", { name, exact: true, selected: true })).toBeAttached();
+  }
+
   /** A button of the viewer's header. */
   button(name: string): Locator {
     return this.#frame.getByRole("button", { name, exact: true });

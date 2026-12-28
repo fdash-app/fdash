@@ -7,8 +7,8 @@ use fdash_contracts::TEXT_QUERY_MAX_LENGTH;
 
 use super::ReaderAsk;
 use super::bytes::index;
+use super::charset::TextEncoding;
 use super::content::CoreFailure;
-use super::encoding::TextEncoding;
 
 /// A token is not used in the last part of its life.
 const TOKEN_MARGIN_MS: u64 = 30_000;

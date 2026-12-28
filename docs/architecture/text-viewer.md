@@ -42,8 +42,11 @@ The logic (`rust/shared/text-model/src/`) has four layers. A layer uses only tho
   seen is loaded (`view/loader.rs`).
 - **Reading** (`reader/bytes.rs`, `parts.rs`): parts of 256 KiB, at most 4 MiB kept, and those beyond it that a view still waits for. Each answer has the size and the time of the file (`Content-Range`, `Last-Modified`), those of the file that was opened for it.
   An answer that goes to the end the file had before it was opened tells that end as the size, as it may have grown since: what is told always fits the bytes.
-- **Encoding** (`reader/encoding.rs`): a mark (UTF-8, UTF-16), else all of a small file (2 MiB) decides, else the first part of a large one with bytes over 127. Of a file opened deep only the first 8 KiB
+- **Encoding** (`reader/charset.rs`, `letters.rs`): the one that was chosen, else a mark (UTF-8, UTF-16), else all of a small file (2 MiB) decides, else the first part of a large one with bytes over 127. The module knows only UTF-8 and UTF-16. For a file that is
+  neither it asks the core once (`GET /fs/encoding`, [text-scans.md](text-scans.md)), which answers the encoding and its 128 letters from 0x80 on; UTF-8 costs no question more. Of a file opened deep only the first 8 KiB
   are read for it. A file is binary by the core's text test; a test compares both. The reader finds it out once: a view that opens later takes what is known, until it is another file.
+- **The choice of the encoding** (`Text::read_as`, `TextEncodingViewDto`): the frame offers it where there is a doubt (guessed, broken bytes, binary) or a choice was made, and the text element draws it above the text, so it is the same for every
+  plugin. It is kept with the tab beside the place (`TextPlace.encoding`; `null`: the user chose that the bytes tell it). Another encoding opens every view of the text anew where it stands, as another file does.
 - **A small file is shown before all of it is here** when its first 256 KiB are ASCII only, which reads the same in every encoding without a mark (`Decoding::Begun`). Nothing behind them is
   read as text before all of it is here, so the text never changes under the reader. Whether it has too many lines to be loaded whole goes by its first part until then. A file with other
   letters in its first part waits for all of it.

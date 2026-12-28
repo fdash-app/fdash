@@ -91,6 +91,7 @@ RouteName {
     TextLines = "textLines",
     TextMatches = "textMatches",
     FileLines = "fileLines",
+    FileEncoding = "fileEncoding",
     FileMatches = "fileMatches",
     GetRestartState = "getRestartState",
     RequestRestart = "requestRestart",
@@ -1248,6 +1249,20 @@ pub static ROUTES: &[Route] = &[
         body_limit_bytes: None,
     },
     Route {
+        name: RouteName::FileEncoding,
+        method: HttpMethod::Get,
+        path: "/fs/encoding",
+        params: None,
+        query: Some(&FILE_ENCODING_QUERY),
+        body: None,
+        response: Some(&text_scans::FILE_ENCODING_SCHEMA),
+        streaming: None,
+        mutating: false,
+        needs_identity: true,
+        revision: None,
+        body_limit_bytes: None,
+    },
+    Route {
         name: RouteName::FileMatches,
         method: HttpMethod::Get,
         path: "/fs/matches",
@@ -1800,6 +1815,29 @@ pub static FILE_LINES_QUERY: Schema = Schema::Object { others: OtherFields::Drop
     Field { name: "encoding", required: true, schema: &text_scans::TEXT_ENCODING_SCHEMA },
     Field { name: "byte", required: false, schema: &Schema::Text { format: None, checks: &[TextCheck::Pattern { pattern: &PATTERN_6, message: None }] } },
     Field { name: "line", required: false, schema: &Schema::Text { format: None, checks: &[TextCheck::Pattern { pattern: &PATTERN_7, message: None }] } },
+] };
+
+/// `FileEncodingQuery`.
+#[derive(Debug, Clone, PartialEq)]
+pub struct FileEncodingQuery {
+    pub path: common::VfsPathText,
+    pub plugin: String,
+    pub byte: Option<String>,
+    pub encoding: Option<text_scans::TextEncodingDto>,
+}
+
+wire_object!(FileEncodingQuery = FILE_ENCODING_QUERY, [], {
+    required path "path",
+    required plugin "plugin",
+    optional byte "byte",
+    optional encoding "encoding",
+});
+
+pub static FILE_ENCODING_QUERY: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
+    Field { name: "path", required: true, schema: &common::VFS_PATH_TEXT_SCHEMA },
+    Field { name: "plugin", required: true, schema: &Schema::Text { format: None, checks: &[TextCheck::Pattern { pattern: &PATTERN_2, message: None }] } },
+    Field { name: "byte", required: false, schema: &Schema::Text { format: None, checks: &[TextCheck::Pattern { pattern: &PATTERN_6, message: None }] } },
+    Field { name: "encoding", required: false, schema: &text_scans::TEXT_ENCODING_SCHEMA },
 ] };
 
 /// `FileMatchesQuery`.

@@ -37,23 +37,14 @@ fn says(screen: &Opened<TextViewer>, text: &str) {
 }
 
 #[test]
-fn it_says_what_the_text_is_and_what_is_odd_about_it() {
+fn it_says_how_large_the_text_is_and_its_encoding() {
     let mut screen = opened(options());
     screen.see_text("log.txt", json!({ "size": 4_100_000 }));
     says(&screen, "3.9 MiB · UTF-8");
     screen.see_text("log.txt", json!({ "size": 8, "encoding": "windows-1252" }));
     says(&screen, "8 B · Windows-1252");
-    says(
-        &screen,
-        "This file is not valid UTF-8: shown as Windows-1252.",
-    );
-    screen.see_text("log.txt", json!({ "isBinary": true, "hasBroken": true }));
-    says(
-        &screen,
-        "This looks like a binary file: shown as text, control characters as symbols.",
-    );
-    screen.see_text("log.txt", json!({ "hasBroken": true }));
-    says(&screen, "Some bytes are no valid text: shown as \u{fffd}.");
+    screen.see_text("log.txt", json!({ "size": 8, "encoding": "iso-8859-2" }));
+    says(&screen, "8 B · ISO-8859-2");
 }
 
 #[test]

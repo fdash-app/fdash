@@ -43,6 +43,6 @@ pub use plugin_process::{
 };
 pub use runtime_peer::runtime_error;
 pub use stream_bytes::{StreamReader, send_bytes};
-pub use text_bytes::{DecodedReader, to_runtime_encoding};
+pub use text_bytes::{DecodedReader, from_runtime_encoding, to_runtime_encoding};
 pub use url_signer::{RotatingUrlSigner, URL_KEY_ROTATION_MS};
 pub use wasm_program::{WasmPluginArgs, WasmProgram};

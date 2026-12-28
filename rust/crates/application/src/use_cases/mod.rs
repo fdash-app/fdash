@@ -25,6 +25,7 @@ mod deps;
 mod download_jobs;
 mod drafts;
 mod file_capability;
+mod file_encoding;
 mod file_hint_types;
 mod file_hints;
 mod get_root;
@@ -72,6 +73,7 @@ pub use deps::{UseCaseDeps, UseCaseLimits};
 pub use download_jobs::{CreateDownloadJob, DownloadRequest, OpenDownload};
 pub use drafts::{AddToDraft, CreateDraft, PasteDraft};
 pub use file_capability::{FILE_URL_SECONDS, FileUrlGrant};
+pub use file_encoding::FindFileEncoding;
 pub use file_hint_types::{
     FileHint, FileHintError, FileHintRequest, ProbedType, RenditionFacts, RenditionHint,
     RenditionLink,

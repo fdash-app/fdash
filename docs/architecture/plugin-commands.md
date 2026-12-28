@@ -23,7 +23,7 @@ Part of the [architecture overview](../architecture.md).
   two-line rows show no plugin columns.
 - **Host imports.** The host and the sandbox serve `log`, `kv` (scopes `global` and the caller's
   `user`) and `settings` (`get`; `set` only for an open screen); `files` (read-only), `job.progress` and `job.ask` only in a task.
-  The text of a file comes from `files.readText`, decoded by `TextDecoder` of `fdash-domain` on its way (a test compares it with the text viewer's), so no SDK has a decoder.
+  The text of a file comes from `files.readText`, decoded by `TextDecoder` of `fdash-encodings` on its way (a test compares it with the text viewer's), in the encoding the plugin names or the one that is found out, so no SDK has a decoder.
   Bytes of a file come from one function, `files.readFile`: of a path there, and of a file that fdash gave by number (a mount's
   archive, a rendition's source) also in the host. `files.read` and `source.read` of components built before API 0.6.3 become
   the same call in `HostCall::parse`.

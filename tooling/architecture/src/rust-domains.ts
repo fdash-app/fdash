@@ -29,7 +29,7 @@ const PLACES: readonly (readonly [Domain, RegExp])[] = [
   ],
   [
     "text-scans",
-    /application\/src\/text_scans\/|text_scanner|use_cases\/text_scans|job-runtime\/src\/text_scan\/|streams\/text_scans|wire\/text_encoding/,
+    /application\/src\/text_scans\/|text_scanner|use_cases\/(text_scans|file_encoding)|handlers\/file_encoding|job-runtime\/src\/text_scan\/|streams\/text_scans|wire\/text_encoding/,
   ],
   // Uploads and downloads are a folder of the jobs, whose coordinator holds them.
   [

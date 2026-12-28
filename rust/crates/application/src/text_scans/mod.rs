@@ -13,6 +13,7 @@ use std::sync::Arc;
 
 use async_trait::async_trait;
 use fdash_domain::{DomainError, DomainErrorCode};
+use fdash_encodings::TextEncoding;
 use futures_util::StreamExt as _;
 use futures_util::future::{Either, select};
 use tokio::sync::{MutexGuard, Semaphore, SemaphorePermit};
@@ -24,8 +25,8 @@ pub use scan_news::{ScanNews, ScanNewsStream};
 use text_indexes::{FileLines, TextIndexes};
 
 use crate::ports::{
-    OTHER_BEGINNING, PlanPluginsLaunch, SOURCE_CHANGED, ScannedFile, TextEncoding, TextMatch,
-    TextPart, TextScanEvent, TextScanRequest, TextScanTask, TextScanner, TextSearch,
+    OTHER_BEGINNING, PlanPluginsLaunch, SOURCE_CHANGED, ScannedFile, TextMatch, TextPart,
+    TextScanEvent, TextScanRequest, TextScanTask, TextScanner, TextSearch,
 };
 
 /// How many scans run at a time in the whole core (ADR-0051, 7).

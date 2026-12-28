@@ -7,8 +7,8 @@ use fdash_contracts::{
     TextToldOpen, WireText,
 };
 use fdash_text_model::{
-    ContentAnswer, ContentHead, ContentRequest, CoreFailure, KeyDone, RangeAsk, Reading, ScanAsk,
-    Spot, TextAct, TextOptions, TextViewer,
+    ContentAnswer, ContentHead, ContentRequest, CoreFailure, EncodingAsk, KeyDone, RangeAsk,
+    Reading, ScanAsk, Spot, TextAct, TextOptions, TextViewer,
 };
 
 /// What the page reads for the text.
@@ -16,6 +16,7 @@ use fdash_text_model::{
 pub(crate) enum Question {
     Range(RangeAsk),
     Scan(u64, ScanAsk),
+    Encoding(EncodingAsk),
 }
 
 #[derive(Debug)]
@@ -40,11 +41,13 @@ const fn options_of(options: &TextOptionsDto) -> TextOptions {
 
 impl Page {
     pub(crate) fn new(open: &TextToldOpen, now: u64) -> Self {
+        let mut text = match open.path {
+            Some(_) => TextViewer::new(open.byte, options_of(&open.options), now),
+            None => TextViewer::own(open.byte, options_of(&open.options), now),
+        };
+        text.read_as(open.encoding);
         Self {
-            text: match open.path {
-                Some(_) => TextViewer::new(open.byte, options_of(&open.options), now),
-                None => TextViewer::own(open.byte, options_of(&open.options), now),
-            },
+            text,
             path: open.path.as_ref().map_or_else(String::new, text_of),
             asked: HashMap::new(),
             last_id: 0,
@@ -59,6 +62,7 @@ impl Page {
             TextToldDto::Open(_) => {}
             TextToldDto::Replaced => self.text.replace(),
             TextToldDto::Options(told) => self.text.set_options(options_of(&told.options)),
+            TextToldDto::Encoding(told) => self.text.choose_encoding(told.encoding),
             TextToldDto::Search(told) => {
                 let text = told.text.as_ref().map(text_of);
                 self.text.search_for(text.as_deref(), told.match_case);
@@ -112,6 +116,7 @@ impl Page {
         let request = match &question {
             Question::Range(ask) => ContentRequest::range(self.path.clone(), ask.from, ask.to),
             Question::Scan(_, ask) => ContentRequest::scan(ask),
+            Question::Encoding(ask) => ContentRequest::encoding(self.path.clone(), ask.question),
         };
         self.last_id += 1;
         self.asked.insert(self.last_id, (question, None));
@@ -143,6 +148,7 @@ impl Page {
             *reading = Some(match question {
                 Question::Range(ask) => Reading::range(ask.from, ask.to, head),
                 Question::Scan(_, ask) => Reading::scan(&ask.question, head),
+                Question::Encoding(_) => Reading::encoding(head),
             });
         }
     }
@@ -174,6 +180,12 @@ impl Page {
                 self.text.scanned(scan, Ok(answer));
             }
             (Question::Scan(scan, _), Err(why)) => self.text.scanned(scan, Err(why)),
+            (Question::Encoding(ask), Ok(ContentAnswer::Encoding(charset))) => {
+                self.text.told_encoding(ask.id, Ok(charset));
+            }
+            (Question::Encoding(ask), Err(why)) => {
+                self.text.told_encoding(ask.id, Err(why.message));
+            }
             // An answer of another kind than asked cannot come: `begin` made it.
             _ => {}
         }

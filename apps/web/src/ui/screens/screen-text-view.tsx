@@ -1,6 +1,13 @@
-import type { ScreenElementOf, TextFrameDto, TextSaidKeyDto } from "@fdash-app/contracts";
-import { Button, cn } from "@fdash-app/ui-kit";
-import { type KeyboardEvent, useCallback, useEffect, useRef, useSyncExternalStore } from "react";
+import type { ScreenElementOf, TextEncodingDto, TextEncodingViewDto } from "@fdash-app/contracts";
+import { Button, cn, Select } from "@fdash-app/ui-kit";
+import {
+  type KeyboardEvent,
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useRef,
+  useSyncExternalStore,
+} from "react";
 import { useTranslation } from "react-i18next";
 import { useScreenText } from "../../features/screens/use-screen-text.ts";
 import type { OpenText } from "../../features/text-viewer/open-texts.ts";
@@ -16,8 +23,6 @@ import { useAskedFocus } from "./use-asked-focus.ts";
 
 /** Pressed before the text is there they are done once it is. */
 const KEPT: ReadonlySet<string> = new Set(["Home", "End", "Ctrl+Home", "Ctrl+End"]);
-/** What the plugin is told of the text, and says itself where it wants to. */
-const FOR_PLUGIN: ReadonlySet<TextSaidKeyDto> = new Set(["binary", "windows1252", "broken"]);
 
 /** A text of any size, which fdash reads, draws, searches and follows itself; the plugin says how, and hears how it is. */
 export function ScreenTextView({
@@ -101,7 +106,12 @@ export function ScreenTextView({
         />
       ) : (
         <>
-          <NoteOf text={text} say={say} onRetried={() => shown.current?.focus({ preventScroll: true })} />
+          <NoteOf
+            text={text}
+            say={say}
+            onRetried={() => shown.current?.focus({ preventScroll: true })}
+            onEncoding={opened.choose}
+          />
           <TextScroller
             key={text.key}
             name={element.label}
@@ -117,26 +127,70 @@ export function ScreenTextView({
   );
 }
 
-const noteIn = ({ note }: TextFrameDto) => (note === null || FOR_PLUGIN.has(note.said.key) ? null : note);
-
-/** What fdash itself has to say of the text: why it is not read any more, or not copied. */
+/** What fdash itself has to say of the text: why it is not read any more, or how it is read, with the choice of another encoding. */
 function NoteOf(props: {
   readonly text: OpenText;
   readonly say: Say;
   /** The button goes with what it repeats, and the focus was on it. */
   readonly onRetried: () => void;
+  readonly onEncoding: (encoding: TextEncodingDto | null) => void;
 }) {
   const { session } = props.text;
-  const note = noteIn(useSyncExternalStore(session.subscribe, session.view).frame);
-  if (note === null) return null;
+  const { note, encoding } = useSyncExternalStore(session.subscribe, session.view).frame;
+  if (note === null && encoding === null) return null;
   const retry = () => {
     props.onRetried();
     session.tell({ tell: "retry" });
   };
-  return <Note text={props.say(note.said)} onRetry={note.isFailure ? retry : undefined} />;
+  return (
+    <Note
+      text={note === null ? "" : props.say(note.said)}
+      onRetry={note?.isFailure === true ? retry : undefined}
+    >
+      {encoding === null ? null : <EncodingChoice {...encoding} onChoose={props.onEncoding} />}
+    </Note>
+  );
 }
 
-function Note({ text, onRetry }: { readonly text: string; readonly onRetry: (() => void) | undefined }) {
+const AUTOMATIC = "";
+
+function EncodingChoice({
+  encoding,
+  chosen,
+  choices,
+  onChoose,
+}: TextEncodingViewDto & { readonly onChoose: (encoding: TextEncodingDto | null) => void }) {
+  const { t } = useTranslation();
+  const name = choices.find((choice) => choice.encoding === encoding)?.name;
+  const choose = (value: string) =>
+    onChoose(choices.find((choice) => choice.encoding === value)?.encoding ?? null);
+  return (
+    <Select
+      aria-label={t("textViewer.encoding.label")}
+      className="ml-auto w-auto"
+      value={chosen ?? AUTOMATIC}
+      onChange={(event) => choose(event.target.value)}
+    >
+      <option value={AUTOMATIC}>
+        {chosen === null
+          ? t("textViewer.encoding.automaticAs", { encoding: name })
+          : t("textViewer.encoding.automatic")}
+      </option>
+      {choices.map((choice) => (
+        <option key={choice.encoding} value={choice.encoding}>
+          {choice.name}
+        </option>
+      ))}
+    </Select>
+  );
+}
+
+function Note(props: {
+  readonly text: string;
+  readonly onRetry: (() => void) | undefined;
+  readonly children?: ReactNode;
+}) {
+  const { text, onRetry, children } = props;
   const { t } = useTranslation();
   return (
     <div className="flex min-h-bar flex-wrap items-center gap-2 border-b border-border bg-surface px-3 py-bar-pad text-meta">
@@ -144,6 +198,7 @@ function Note({ text, onRetry }: { readonly text: string; readonly onRetry: (() 
         {text}
       </p>
       {onRetry === undefined ? null : <Button onClick={onRetry}>{t("textViewer.retry")}</Button>}
+      {children}
     </div>
   );
 }

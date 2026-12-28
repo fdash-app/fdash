@@ -153,7 +153,7 @@ impl Loader {
         // What is here can be shown before all of a small file is.
         let _ = file.finish();
         // Another view may have read what told it.
-        loaded.take_encoding(file.encoding);
+        loaded.take_charset(&file.charset);
         if let Some(target) = self.going {
             // Over a place in the middle or at the end of the view all has to be there.
             let is_little = self.is_first && target.fraction <= 0.0;
@@ -163,7 +163,7 @@ impl Loader {
                 around(target, file, VIEW, BLOCK_LINES)?
             };
             self.is_first = false;
-            loaded.take_encoding(file.encoding);
+            loaded.take_charset(&file.charset);
             loaded.replace(blocks, target);
             if target.fraction >= 1.0 {
                 self.reached = Some(loaded.to());
@@ -200,7 +200,7 @@ fn around(
         let Some(block) = file.some_after(from, lines)? else {
             break;
         };
-        from = block.behind(file.encoding);
+        from = block.behind(&file.charset);
         if block.from >= target.byte {
             below.add(&block);
         } else {
@@ -236,7 +236,7 @@ fn step(file: &mut TextFile, loaded: &mut Loaded, to_end: bool) -> Result<bool, 
         // Its last line went on since.
         let edge: Edge = last.edge();
         let block = file.block_after(edge)?;
-        loaded.take_encoding(file.encoding);
+        loaded.take_charset(&file.charset);
         return Ok(block.map(|block| loaded.replace_last(block)).is_some());
     }
     let [above, below] = beside(loaded).map(|amount| amount.times(AHEAD));
@@ -245,15 +245,15 @@ fn step(file: &mut TextFile, loaded: &mut Loaded, to_end: bool) -> Result<bool, 
     let needs_above =
         is_missing(above) && first.from > file.start && !(loaded.is_touched && above > 0.0);
     if needs_below && (!needs_above || below <= above) {
-        let block = file.block_after(last.behind(file.encoding))?;
-        loaded.take_encoding(file.encoding);
+        let block = file.block_after(last.behind(&file.charset))?;
+        loaded.take_charset(&file.charset);
         return Ok(block.map(|block| loaded.append(block)).is_some());
     }
     if !needs_above {
         return Ok(false);
     }
     let block = file.block_before(first.from)?;
-    loaded.take_encoding(file.encoding);
+    loaded.take_charset(&file.charset);
     Ok(block.map(|block| loaded.prepend(block)).is_some())
 }
 

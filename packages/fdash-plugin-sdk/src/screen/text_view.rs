@@ -13,7 +13,7 @@ use super::open_file::OpenScreenFile;
 use super::session::{Due, SharedCell};
 use super::wire::object;
 use super::work::{Handled, LocalFuture, Work};
-use crate::text::{OwnText, Text, TextSource};
+use crate::text::{OwnText, Text, TextSource, name_of};
 
 /// A text that a view can show: that of an [`OpenScreenFile`], or one of the plugin's own.
 #[diagnostic::on_unimplemented(
@@ -96,7 +96,14 @@ trait AnyText {
 
 impl<File: ShownFile> AnyText for Text<File> {
     fn source(&self) -> Result<Value, String> {
-        self.file().source()
+        let mut source = self.file().source()?;
+        if let (Some(source), Some(name)) =
+            (source.as_object_mut(), self.chosen().and_then(name_of))
+            && source.get("from") == Some(&"file".into())
+        {
+            source.insert("encoding".to_owned(), name.into());
+        }
+        Ok(source)
     }
 
     fn hear(&self, news: &Value) {

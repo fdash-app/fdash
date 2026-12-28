@@ -20,7 +20,7 @@ use crate::plugins::host_calls::HostCall;
 use crate::plugins::mapping::{from_runtime_path, to_runtime_entry, to_runtime_error};
 use crate::plugins::runtime_peer::runtime_error;
 use crate::plugins::stream_bytes::pump;
-use crate::plugins::text_bytes::{decoded, to_runtime_encoding};
+use crate::plugins::text_bytes::{decoded, from_runtime_encoding, to_runtime_encoding};
 
 /// Files that one screen reads or asks about at a time; more wait for one of them.
 const READS_AT_ONCE: usize = 8;
@@ -84,7 +84,8 @@ impl RunningScreen {
                         end: None,
                     };
                     let (permit, bytes) = self.open(&**files, method, read.file, whole).await?;
-                    let (encoding, text) = decoded(bytes).await.map_err(told)?;
+                    let chosen = read.encoding.map(from_runtime_encoding);
+                    let (encoding, text) = decoded(bytes, chosen).await.map_err(told)?;
                     let answer = TextBytes {
                         encoding: to_runtime_encoding(encoding),
                         utf8: self.send(process, permit, text).into(),

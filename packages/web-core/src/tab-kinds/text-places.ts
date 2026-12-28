@@ -3,7 +3,14 @@ import type { VfsPathDto } from "@fdash-app/contracts";
 import type { TabPlaceContext } from "../commands/tab-place.ts";
 import { findTab } from "../workspace/workspace-state.ts";
 import { pageData, withPage } from "./page/page-kind.ts";
-import { byteIn, lastByteIn, type TextPlace, withTextPlace } from "./stored-text-places.ts";
+import {
+  type LeftText,
+  lastLeftIn,
+  leftIn,
+  type TextPlace,
+  type TextPlaceOf,
+  withTextPlace,
+} from "./stored-text-places.ts";
 import type { KindTab } from "./tab-kind.ts";
 import { viewerData, withViewer } from "./viewer/viewer-kind.ts";
 
@@ -15,25 +22,27 @@ export function textFileIn(tab: KindTab | undefined, path: VfsPathDto | null): V
 const placesIn = (tab: KindTab | undefined): readonly TextPlace[] =>
   (tab === undefined ? undefined : (pageData(tab) ?? viewerData(tab)))?.texts ?? [];
 
-/** The byte where the text of an element was left in this tab; 0 for one that was not there. `path`: of {@link textFileIn}. */
-export function textPlaceIn(tab: KindTab | undefined, of: Pick<TextPlace, "element" | "path">): number {
-  return byteIn(placesIn(tab), of);
+/** How the text of an element was left in this tab. `path`: of {@link textFileIn}. */
+export function textPlaceIn(tab: KindTab | undefined, of: TextPlaceOf): LeftText {
+  return leftIn(placesIn(tab), of);
 }
 
-/** The byte where a file was left last in this tab, whichever element showed it. */
-export function fileByteIn(tab: KindTab | undefined, path: VfsPathDto): number {
-  return lastByteIn(placesIn(tab), path);
+/** How the text of a file was left last in this tab, whichever element showed it. */
+export function fileLeftIn(tab: KindTab | undefined, path: VfsPathDto): LeftText {
+  return lastLeftIn(placesIn(tab), path);
 }
 
 export function keepTextPlace(
   { workspace, dispatch }: Pick<TabPlaceContext, "workspace" | "dispatch">,
   tabId: string,
-  place: TextPlace,
+  of: TextPlaceOf,
+  left: Partial<LeftText>,
 ): void {
   const tab = findTab(workspace, tabId);
   if (tab === undefined) return;
   const [page, viewer] = [pageData(tab), viewerData(tab)];
   const keep = (kind: KindTab) => dispatch({ type: "setTabKind", tabId, kind });
-  if (page !== undefined) keep(withPage({ ...page, texts: withTextPlace(page.texts ?? [], place) }));
-  if (viewer !== undefined) keep(withViewer({ ...viewer, texts: withTextPlace(viewer.texts ?? [], place) }));
+  if (page !== undefined) keep(withPage({ ...page, texts: withTextPlace(page.texts ?? [], of, left) }));
+  if (viewer !== undefined)
+    keep(withViewer({ ...viewer, texts: withTextPlace(viewer.texts ?? [], of, left) }));
 }

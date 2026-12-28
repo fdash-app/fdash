@@ -236,6 +236,9 @@ pub(crate) fn probe(name: RouteName) -> Probe {
         RouteName::FileLines => probe.query(&format!(
             r#"{{"path":"{FILE}","plugin":"{PLUGIN}","encoding":"utf-8","line":"1"}}"#
         )),
+        RouteName::FileEncoding => {
+            probe.query(&format!(r#"{{"path":"{FILE}","plugin":"{PLUGIN}"}}"#))
+        }
         RouteName::FileMatches => probe.query(&format!(
             r#"{{"path":"{FILE}","plugin":"{PLUGIN}","encoding":"utf-8","query":"a","limit":"0"}}"#
         )),

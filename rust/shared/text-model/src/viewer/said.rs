@@ -6,7 +6,7 @@ pub use fdash_contracts::{
     TextSaidDto as Said, TextSaidKeyDto as SaidKey, TextValueDto as SaidValue,
 };
 
-use crate::reader::ScanProgress;
+use crate::reader::{ScanProgress, TextEncoding};
 
 pub(crate) fn said(key: SaidKey) -> Said {
     said_with(key, [])
@@ -27,6 +27,28 @@ pub(crate) const fn size(bytes: u64) -> SaidValue {
 
 pub(crate) fn text(text: &str) -> SaidValue {
     SaidValue::Text(TextValueText { text: text.into() })
+}
+
+/// Those that a user can choose, in their order.
+pub(crate) const ENCODINGS: [TextEncoding; 6] = [
+    TextEncoding::Utf8,
+    TextEncoding::Windows1250,
+    TextEncoding::Iso88592,
+    TextEncoding::Windows1252,
+    TextEncoding::Utf16le,
+    TextEncoding::Utf16be,
+];
+
+/// What an encoding is called.
+pub(crate) const fn encoding_name(encoding: TextEncoding) -> &'static str {
+    match encoding {
+        TextEncoding::Utf8 => "UTF-8",
+        TextEncoding::Windows1250 => "Windows-1250",
+        TextEncoding::Iso88592 => "ISO-8859-2",
+        TextEncoding::Windows1252 => "Windows-1252",
+        TextEncoding::Utf16le => "UTF-16 LE",
+        TextEncoding::Utf16be => "UTF-16 BE",
+    }
 }
 
 /// Something failed for this reason.

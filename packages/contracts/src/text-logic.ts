@@ -4,6 +4,7 @@
  */
 
 import { z } from "zod";
+import { TextEncodingSchema } from "./http/text-scans.ts";
 import { ScreenTextActSchema, ScreenTextLineSchema, ScreenTextNewsSchema } from "./screens/screen-text.ts";
 
 export const TextOptionsSchema = z.object({
@@ -24,16 +25,19 @@ export type TextSpanDto = z.infer<typeof TextSpanSchema>;
 
 /** What the page did or got. */
 export const TextToldSchema = z.discriminatedUnion("tell", [
-  /** The first one: the file, or `null` for a text in memory, and the byte where it was left. */
+  /** The first one: the file, or `null` for a text in memory, the byte where it was left, and the encoding that was chosen. */
   z.object({
     tell: z.literal("open"),
     path: z.string().nullable(),
     byte: count,
     options: TextOptionsSchema,
+    encoding: TextEncodingSchema.nullable(),
   }),
   /** The text in memory is another one now: all of it is read again. */
   z.object({ tell: z.literal("replaced") }),
   z.object({ tell: z.literal("options"), options: TextOptionsSchema }),
+  /** The user chose the encoding; `null`: the one that the bytes of the file tell. */
+  z.object({ tell: z.literal("encoding"), encoding: TextEncodingSchema.nullable() }),
   /** What is looked for; `null`: the search is over. */
   z.object({ tell: z.literal("search"), text: z.string().nullable(), matchCase: z.boolean() }),
   /** Whether the end stays in view while the text grows. */
@@ -100,7 +104,7 @@ export const TextSaidKeySchema = z.enum([
   "readTooShort",
   "changesTooFast",
   "binary",
-  "windows1252",
+  "notUtf8",
   "broken",
   "startedAnew",
   "cannotRead",
@@ -142,11 +146,27 @@ export const TextNoteViewSchema = z.object({
 });
 export type TextNoteViewDto = z.infer<typeof TextNoteViewSchema>;
 
+/** An encoding with its name. */
+export const TextEncodingChoiceSchema = z.object({ encoding: TextEncodingSchema, name: z.string() });
+export type TextEncodingChoiceDto = z.infer<typeof TextEncodingChoiceSchema>;
+
+/** Shown where the user may want to read a file in another encoding. */
+export const TextEncodingViewSchema = z.object({
+  /** The one the text is read in. */
+  encoding: TextEncodingSchema,
+  /** The one that was chosen; `null` when it was found out. */
+  chosen: TextEncodingSchema.nullable(),
+  choices: z.array(TextEncodingChoiceSchema),
+});
+export type TextEncodingViewDto = z.infer<typeof TextEncodingViewSchema>;
+
 /** All that is around the lines. */
 export const TextFrameSchema = z.object({
   /** Where the reader is, in up to two parts. */
   place: z.array(TextSaidSchema),
   note: TextNoteViewSchema.nullable(),
+  /** `null` when there is no doubt about it. */
+  encoding: TextEncodingViewSchema.nullable(),
   /** The columns of the numbers; 0 without them. */
   numberColumns: count,
   /** The bar of a file that is not loaded whole; the drawing knows itself where it is in any other. */

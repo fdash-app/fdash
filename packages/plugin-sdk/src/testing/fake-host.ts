@@ -191,9 +191,9 @@ export function fakeHost(setup: FakeHostSetup, record: FakeHostRecord): Host {
         log("files.readFile", [file, offset, length]);
         return read(file, offset, length);
       },
-      readText: async (_call, file) => {
-        log("files.readText", [file]);
-        const { encoding, utf8 } = decodedText(bytesOf(file));
+      readText: async (_call, file, chosen) => {
+        log("files.readText", chosen === undefined ? [file] : [file, chosen]);
+        const { encoding, utf8 } = decodedText(bytesOf(file), chosen);
         return { encoding, utf8: setup.streams.incoming(utf8) };
       },
     },

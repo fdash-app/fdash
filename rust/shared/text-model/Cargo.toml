@@ -13,6 +13,7 @@ fdash-contracts.workspace = true
 
 [dev-dependencies]
 fdash-domain.workspace = true
+fdash-encodings.workspace = true
 
 [lints]
 workspace = true

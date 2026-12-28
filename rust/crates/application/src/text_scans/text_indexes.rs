@@ -7,7 +7,9 @@ use tokio::sync::watch;
 
 use super::TextAt;
 use super::line_index::{LineIndex, Located};
-use crate::ports::{CountedSteps, ScannedFile, TextEncoding, TextTail};
+use fdash_encodings::TextEncoding;
+
+use crate::ports::{CountedSteps, ScannedFile, TextTail};
 
 /// What an index counts as at least, with everything around it.
 const LEAST_BYTES: usize = 64 << 10;
@@ -102,9 +104,9 @@ impl TextIndexes {
 impl Units {
     const fn of(encoding: TextEncoding) -> Self {
         match encoding {
-            TextEncoding::Utf8 | TextEncoding::Windows1252 => Self::Bytes,
             TextEncoding::Utf16Le => Self::LittleEndian,
             TextEncoding::Utf16Be => Self::BigEndian,
+            _ => Self::Bytes,
         }
     }
 }
@@ -172,7 +174,9 @@ mod tests {
     use std::sync::Arc;
 
     use super::{LEAST_BYTES, TextIndexes};
-    use crate::ports::{CountedSteps, ScannedFile, TextEncoding, TextTail};
+    use fdash_encodings::TextEncoding;
+
+    use crate::ports::{CountedSteps, ScannedFile, TextTail};
     use crate::testing::test_path;
 
     fn file(name: &str, size: u64, identity: Option<&str>) -> ScannedFile {

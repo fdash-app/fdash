@@ -82,13 +82,15 @@ interface files {
 
   enum text-encoding {
     utf8,
+    windows1250,
+    iso88592,
     windows1252,
     utf16le,
     utf16be,
   }
 
   record text-bytes {
-    /// That of the file. A file over 2 MiB that has only ASCII up to there is `utf8`; when letters of `windows1252`
+    /// That of the file. A file over 2 MiB that has only ASCII up to there is `utf8`; when letters of another one
     /// come later, they are decoded right.
     encoding: text-encoding,
     /// The text as UTF-8, whole characters or not in each piece.
@@ -101,8 +103,9 @@ interface files {
   /// the end of the file (API 0.6.3).
   read-file: async func(call: call-id, file: file-ref, offset: option<u64>, length: option<u64>) -> result<stream-id, plugin-error>;
   /// The text of a file, whatever its encoding is, as the text viewer finds it out: a byte order mark decides and is
-  /// left out, bytes that are no text are U+FFFD (API 0.6.3).
-  read-text: async func(call: call-id, file: file-ref) -> result<text-bytes, plugin-error>;
+  /// left out, bytes that are no text are U+FFFD. An `encoding` that is given holds instead, whatever the file says of
+  /// itself (API 0.6.3).
+  read-text: async func(call: call-id, file: file-ref, encoding: option<text-encoding>) -> result<text-bytes, plugin-error>;
   /// Waits until one of these files is another than it was told last, and answers those; one that was not in the call
   /// before is told at once (API 0.6.3, only for the running call of a screen). One at a time for each call: a new one
   /// ends the one before, which answers none, and with no paths nothing is watched any more. fdash looks only while

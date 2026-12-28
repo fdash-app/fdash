@@ -8,7 +8,11 @@
 
 mod support;
 
-use fdash_text_model::{Block, Edge, Missing, News, TextEncoding, TextFile, lines_of};
+use fdash_encodings::TextEncoding as Encoding;
+use fdash_text_model::{
+    Block, Edge, Missing, News, TextEncoding, TextFile, is_part_utf8, lines_of,
+};
+use support::encodings::charset_of;
 use support::{Content, LINE_BYTES, TestFile, numbered};
 
 /// A file that is read as it is asked for.
@@ -38,6 +42,10 @@ impl Opened {
                 let answer = self.file.read(asked.from, asked.to);
                 assert_eq!(self.text.take(asked.id, answer), News::Nothing);
             }
+            if let Some(asked) = self.text.asks_encoding() {
+                let charset = self.file.told(asked);
+                assert!(self.text.told_encoding(asked.id, Some(charset)));
+            }
         }
     }
 
@@ -59,7 +67,7 @@ impl Opened {
         let mut before = edge.at;
         let mut blocks = Vec::new();
         while let Some(block) = self.after(edge) {
-            edge = block.behind(self.text.encoding);
+            edge = block.behind(&self.text.charset);
             blocks.push(block);
         }
         while let Some(block) = self.read(|text| text.block_before(before)) {
@@ -71,7 +79,7 @@ impl Opened {
 
     /// The text without the marks of lines.
     fn lines(&self, block: &Block) -> String {
-        lines_of(block, self.text.encoding).replace(['\u{2}', '\u{3}'], "")
+        lines_of(block, &self.text.charset).replace(['\u{2}', '\u{3}'], "")
     }
 
     fn all(&mut self, at: u64) -> String {
@@ -139,14 +147,17 @@ fn utf_16_is_read_by_its_mark_from_any_place() {
         "😀".repeat(2000)
     );
     let orders: [(BytesOf, _); 2] = [
-        (u16::to_le_bytes, TextEncoding::Utf16Le),
-        (u16::to_be_bytes, TextEncoding::Utf16Be),
+        (u16::to_le_bytes, TextEncoding::Utf16le),
+        (u16::to_be_bytes, TextEncoding::Utf16be),
     ];
     for (bytes_of, encoding) in orders {
         let bytes = utf16(&content, bytes_of);
         let size = bytes.len() as u64;
         let mut text = Opened::of(bytes);
-        assert_eq!((text.text.encoding, text.text.is_binary), (encoding, false));
+        assert_eq!(
+            (text.text.charset.encoding(), text.text.is_binary),
+            (encoding, false)
+        );
         for at in (0..60).chain((60..size).step_by(97)).chain([size]) {
             assert!(text.all(at) == content.replace("\r\n", "\n"), "from {at}");
         }
@@ -173,23 +184,27 @@ fn a_very_long_line_is_cut_between_characters() {
 
 #[test]
 fn a_part_tells_its_encoding_also_when_it_cuts_characters() {
-    let of_part = TextEncoding::of_part;
-    let utf8 = Some(TextEncoding::Utf8);
-    assert_eq!(of_part(&"日本語日本語".as_bytes()[1..17]), utf8);
+    assert_eq!(is_part_utf8(&"日本語日本語".as_bytes()[1..17]), Some(true));
     let windows = [0x63, 0x61, 0x66, 0xe9, 0x20, 0x80];
-    assert_eq!(of_part(&windows), Some(TextEncoding::Windows1252));
+    assert_eq!(is_part_utf8(&windows), Some(false));
     assert_eq!(
-        of_part(&[b"\xc4\x9b\xc5\xa1\xc4\x8d\xc5\x99", &[0xff][..]].concat()),
-        utf8
+        is_part_utf8(&[b"\xc4\x9b\xc5\xa1\xc4\x8d\xc5\x99", &[0xff][..]].concat()),
+        Some(true)
     );
-    assert_eq!(of_part(b"only ASCII"), None);
+    assert_eq!(is_part_utf8(b"only ASCII"), None);
 }
 
 #[test]
 fn a_small_file_is_decoded_by_all_of_it() {
     let broken = ["čeština".repeat(100).as_bytes(), &[0xff]].concat();
-    assert_eq!(Opened::of(broken).text.encoding, TextEncoding::Windows1252);
-    assert_eq!(Opened::of("čeština").text.encoding, TextEncoding::Utf8);
+    assert_eq!(
+        Opened::of(broken).text.charset.encoding(),
+        TextEncoding::Windows1252
+    );
+    assert_eq!(
+        Opened::of("čeština").text.charset.encoding(),
+        TextEncoding::Utf8
+    );
     let mut binary = Opened::of(*b"\x7fELF\0\x01\x02\xff");
     assert!(binary.text.is_binary);
     assert_eq!(binary.all(0), "␡ELF␀␁␂ÿ");
@@ -203,20 +218,20 @@ fn a_large_file_is_decoded_by_the_first_part_that_tells_it() {
     let mut bytes = bytes.repeat(4 * 1024 * 1024 / 50);
     bytes[late] = 0xe9;
     let mut text = Opened::of(bytes);
-    assert_eq!(text.text.encoding, TextEncoding::Utf8);
+    assert_eq!(text.text.charset.encoding(), TextEncoding::Utf8);
     let edge = text.read(|text| text.edge_at(late as u64));
     let block = text.after(edge).unwrap();
-    assert_eq!(text.text.encoding, TextEncoding::Windows1252);
+    assert_eq!(text.text.charset.encoding(), TextEncoding::Windows1252);
     assert!(text.lines(&block).contains('é'));
 }
 
 #[test]
 fn what_is_known_of_a_file_holds_until_it_is_another_one() {
     let mut text = Opened::of("one\n".repeat(600_000));
-    text.text.encoding = TextEncoding::Windows1252;
+    text.text.charset = charset_of(Encoding::Windows1252);
     let asked = text.file.asked.len();
     text.read(|text| text.open(1_000_000));
-    assert_eq!(text.text.encoding, TextEncoding::Windows1252);
+    assert_eq!(text.text.charset.encoding(), TextEncoding::Windows1252);
     assert_eq!(text.file.asked.len(), asked);
 
     text.file.write(Content::Bytes("\u{feff}čeština".into()));
@@ -230,7 +245,7 @@ fn what_is_known_of_a_file_holds_until_it_is_another_one() {
     assert_eq!(news, [News::Nothing, News::Replaced]);
     text.read(|text| text.open(0));
     assert_eq!(
-        (text.text.encoding, text.text.start),
+        (text.text.charset.encoding(), text.text.start),
         (TextEncoding::Utf8, 3)
     );
 }
@@ -262,7 +277,7 @@ fn a_binary_file_keeps_the_encoding_its_bytes_tell() {
     for lines in [10, 200_000] {
         let mut text = Opened::of(line.repeat(lines));
         assert_eq!(
-            (text.text.is_binary, text.text.encoding),
+            (text.text.is_binary, text.text.charset.encoding()),
             (true, TextEncoding::Utf8)
         );
         let first = text.first();
@@ -274,7 +289,7 @@ fn a_binary_file_keeps_the_encoding_its_bytes_tell() {
         .collect();
     let text = Opened::of(bytes).text;
     assert_eq!(
-        (text.is_binary, text.encoding),
+        (text.is_binary, text.charset.encoding()),
         (true, TextEncoding::Windows1252)
     );
 }

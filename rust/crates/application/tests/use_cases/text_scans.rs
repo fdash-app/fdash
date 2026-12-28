@@ -3,13 +3,14 @@
 use std::num::NonZeroU64;
 
 use fdash_application::plugins::PluginFileAccess;
-use fdash_application::ports::{TextEncoding, TextMatch, TextScanTask, WantedMatches};
+use fdash_application::ports::{TextMatch, TextScanTask, WantedMatches};
 use fdash_application::testing::{FixedAccessPolicy, TestCore, test_path as p};
 use fdash_application::text_scans::{FoundLine, ScanNews, TextAt};
 use fdash_application::use_cases::{
     FILE_URL_SECONDS, FileUrlGrant, ScanOf, TextFinding, TextLineFound, TextQuery,
 };
 use fdash_domain::{DomainError, DomainErrorCode};
+use fdash_encodings::TextEncoding;
 use futures_util::StreamExt as _;
 
 use super::plugin_core::{PluginCore, builtin, code};

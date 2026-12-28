@@ -30,6 +30,11 @@ export function askFile(core: TestedCore, scan: "lines" | "matches", question: L
   return core.request(`/fs/${scan}${encodeQuery({ encoding: "utf-8", ...question })}`);
 }
 
+/** Asks `GET /fs/encoding`: how a file is read for a plugin. */
+export function askEncoding(core: TestedCore, question: LineQuestion) {
+  return core.request(`/fs/encoding${encodeQuery(question)}`);
+}
+
 /** What an answer says at its end: its line and the size of the file, or its error. */
 export async function lineOf(response: Response) {
   const text = await response.text();

@@ -74,6 +74,10 @@ impl TaskSpawner for TestTasks {
     fn spawn(&self, task: BoxFuture<'static, ()>) {
         lock(&self.0).push(task);
     }
+
+    fn spawn_blocking(&self, work: Box<dyn FnOnce() + Send>) {
+        self.spawn(Box::pin(async { work() }));
+    }
 }
 
 impl fmt::Debug for TestTasks {

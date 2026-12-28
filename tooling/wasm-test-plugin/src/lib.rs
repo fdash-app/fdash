@@ -450,7 +450,7 @@ async fn ends(call: &CallInfo, path: &VfsPath) -> Result<TaskResult, PluginError
 async fn texts(call: &CallInfo, selection: &[VfsPath]) -> Result<TaskResult, PluginError> {
     let mut rows = vec![];
     for path in selection {
-        let read = files::read_text(call.id, FileRef::Path(path.clone())).await?;
+        let read = files::read_text(call.id, FileRef::Path(path.clone()), chosen_for(path)).await?;
         let mut text = vec![];
         loop {
             let chunk = bytes::read(read.utf8, 65_536).await?;
@@ -470,9 +470,17 @@ async fn texts(call: &CallInfo, selection: &[VfsPath]) -> Result<TaskResult, Plu
     Ok(answers(rows))
 }
 
+/// A file whose name begins with `as-1250` is read so, whatever its bytes say.
+fn chosen_for(path: &VfsPath) -> Option<files::TextEncoding> {
+    let is_chosen = |name: &PathSegment| matches!(name, PathSegment::Text(name) if name.starts_with("as-1250"));
+    path.segments.last().is_some_and(is_chosen).then_some(files::TextEncoding::Windows1250)
+}
+
 fn encoding_name(encoding: files::TextEncoding) -> &'static str {
     match encoding {
         files::TextEncoding::Utf8 => "utf8",
+        files::TextEncoding::Windows1250 => "windows1250",
+        files::TextEncoding::Iso88592 => "iso88592",
         files::TextEncoding::Windows1252 => "windows1252",
         files::TextEncoding::Utf16le => "utf16le",
         files::TextEncoding::Utf16be => "utf16be",
@@ -586,7 +594,7 @@ async fn functions(call: &CallInfo, selection: &[VfsPath], url: &str) -> Result<
         bytes::cancel(stream);
         "a stream".into()
     }));
-    let read_text = files::read_text(call.id, FileRef::Path(file.clone())).await;
+    let read_text = files::read_text(call.id, FileRef::Path(file.clone()), None).await;
     tell("files.readText", told(read_text, |text| {
         bytes::cancel(text.utf8);
         encoding_name(text.encoding).into()
@@ -713,7 +721,7 @@ async fn read_parts(call: &CallInfo, path: &VfsPath) -> Result<Value, PluginErro
     let size = files::stat(call.id, path.clone()).await?.size;
     let file = FileRef::Path(path.clone());
     let text = read_utf8(files::read_file(call.id, file.clone(), Some(1), Some(2)).await?).await?;
-    let read = files::read_text(call.id, file).await?;
+    let read = files::read_text(call.id, file, None).await?;
     let all = read_utf8(read.utf8).await?;
     Ok(json!({ "size": size, "text": text, "encoding": encoding_name(read.encoding), "all": all }))
 }

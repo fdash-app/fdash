@@ -145,8 +145,11 @@ impl TestFiles {
 }
 
 /// The text of a file as fdash decodes it, for what is certain: a byte order mark decides and is left out, and what is valid UTF-8 is
-/// UTF-8. Any other file is refused, so that a test never passes with a text that fdash reads otherwise.
-pub(super) fn decoded(bytes: Vec<u8>) -> Result<(TextEncoding, String), PluginError> {
+/// UTF-8, unless one of them is `chosen`. Any other file is refused, so that a test never passes with a text that fdash reads otherwise.
+pub(super) fn decoded(
+    bytes: Vec<u8>,
+    chosen: Option<TextEncoding>,
+) -> Result<(TextEncoding, String), PluginError> {
     let utf16 = |bytes: &[u8], unit: fn([u8; 2]) -> u16| {
         let (units, odd) = bytes.as_chunks::<2>();
         let units = units.iter().map(|two| unit(*two));
@@ -154,6 +157,23 @@ pub(super) fn decoded(bytes: Vec<u8>) -> Result<(TextEncoding, String), PluginEr
         let text = char::decode_utf16(units).map(|it| it.unwrap_or(char::REPLACEMENT_CHARACTER));
         text.chain(broken).collect()
     };
+    match chosen {
+        None => {}
+        Some(encoding @ TextEncoding::Utf8) => {
+            return Ok((encoding, String::from_utf8_lossy(&bytes).into_owned()));
+        }
+        Some(encoding @ TextEncoding::Utf16le) => {
+            return Ok((encoding, utf16(&bytes, u16::from_le_bytes)));
+        }
+        Some(encoding @ TextEncoding::Utf16be) => {
+            return Ok((encoding, utf16(&bytes, u16::from_be_bytes)));
+        }
+        Some(encoding) => {
+            let message =
+                format!("The test harness has no letters of {encoding:?}; fdash reads it");
+            return Err(failure(ErrorCode::Unsupported, message));
+        }
+    }
     match bytes.as_slice() {
         [0xff, 0xfe, text @ ..] => {
             return Ok((TextEncoding::Utf16le, utf16(text, u16::from_le_bytes)));

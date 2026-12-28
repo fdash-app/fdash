@@ -55,6 +55,36 @@ describe("a view of a file", () => {
     expect(test.texts).toContain("4 Gone");
   });
 
+  it("names the encoding of the plugin, and the lines are read in the one that the user chose", async () => {
+    const around = createPluginHarness(definePlugin({}), {
+      files: { "log.txt": Uint8Array.of(0x61, 0, 0x62, 0) },
+    });
+    const log = screen(async ({ openFile }) => {
+      const text = openText(await openFile(around.path("log.txt")), { encoding: "utf-16le" });
+      const view = textView(text);
+      let lines = "";
+      return () => [
+        ui.textView(view, { label: "Log" }),
+        ui.text(`Lines: ${lines}`),
+        ui.button("Read", async () => {
+          lines = "";
+          for await (const line of text.lines()) lines += line.text;
+        }),
+      ];
+    });
+    const test = await openScreen(log, { harness: around });
+    expect(elementOf(test).source).toMatchObject({ encoding: "utf-16le" });
+    await test.press("Read");
+    expect(test.texts).toContain("Lines: ab");
+    await test.seeText({ encoding: "utf-16be", hasChosenEncoding: true });
+    await test.press("Read");
+    expect(test.texts).toContain("Lines: \u6100\u6200");
+    // The user chose that the bytes tell it.
+    await test.seeText({ encoding: "utf-8" });
+    await test.press("Read");
+    expect(test.texts).toContain("Lines: a\0b\0");
+  });
+
   it("says where the user is in it at any place of the screen", async () => {
     const places = screen(() => {
       const [first, second] = [textView(openText("a")), textView(openText("b"))];

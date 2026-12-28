@@ -104,6 +104,10 @@ describe.each(PLUGIN_RUNTIMES)("a plugin's task in %s", { timeout: 60_000 }, (ru
       "utf-16be": Buffer.from("\ufeffá😀", "utf16le").swap16(),
       empty: Buffer.alloc(0),
       late,
+      // The plugin names the encoding of this one.
+      "as-1250": Buffer.from([0x9a, 0xe1, 0xf8]),
+      // "Příliš žluťoučký kůň úpěl" in Windows-1250, which fdash finds out.
+      czech: Buffer.from("50f8ed6c699a209e6c759d6f75e86bfd206bf9f220fa70ec6c", "hex"),
     };
     for (const [name, bytes] of Object.entries(files)) await writeFile(join(core().media, name), bytes);
     const { id } = await startByCommand("texts", ...Object.keys(files));
@@ -115,10 +119,13 @@ describe.each(PLUGIN_RUNTIMES)("a plugin's task in %s", { timeout: 60_000 }, (ru
         "windows1252: Ã¡Ã© ÿ â‚Ãº",
         "utf8: a\ufffd\ufffdb",
         "windows1252: € é\u0081",
-        "utf16le: á😀\ufffd\ufffd",
+        // Half of a pair that the end cuts is one broken character, as in browsers.
+        "utf16le: á😀\ufffd",
         "utf16be: á😀",
         "utf8: ",
         "utf8: 2200003 aé.",
+        "windows1250: šář",
+        "windows1250: Příliš žluťoučký kůň úpěl",
       ].map((answer) => ({ answer })),
     );
   });

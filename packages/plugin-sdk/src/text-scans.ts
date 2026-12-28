@@ -1,6 +1,6 @@
 import type { TextEncodingDto } from "@fdash-app/contracts";
 
-/** How the bytes of a file are read. The page names it: fdash does not guess. */
+/** How the bytes of a file are read. */
 export type TextEncoding = TextEncodingDto;
 
 /** How far a scan is: it waits for others to end, or has read `read` of the `of` bytes it has to. */

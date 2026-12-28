@@ -39,9 +39,16 @@ impl Opening {
     fn answer(&mut self) {
         self.round_trips += 1;
         for ask in std::mem::take(&mut self.asks) {
-            if let TextAsk::Range(ask) = ask {
-                let answer = self.file.read(ask.from, ask.to);
-                self.text.ranged(ask.id, Ok(answer));
+            match ask {
+                TextAsk::Range(ask) => {
+                    let answer = self.file.read(ask.from, ask.to);
+                    self.text.ranged(ask.id, Ok(answer));
+                }
+                TextAsk::Encoding(ask) => {
+                    let answer = self.file.told(ask);
+                    self.text.told_encoding(ask.id, Ok(answer));
+                }
+                _ => {}
             }
         }
         self.asks = self.text.settle(0);
@@ -143,11 +150,24 @@ fn a_search_waits_for_the_rest_of_a_small_file() {
     // A line begins at the same place in each encoding that is possible.
     assert_eq!(opening.text.settle(300), []);
     opening.asks = rest;
+    // The rest, and then what the core makes of it.
+    opening.answer();
     opening.answer();
     let [TextAsk::Scan(_, ask)] = &opening.asks[..] else {
         panic!("{:?}", opening.asks);
     };
     assert_eq!(ask.encoding, TextEncoding::Windows1252);
+}
+
+/// UTF-8 costs no question more, any other encoding one.
+#[test]
+fn the_core_is_asked_once_how_a_file_is_read_that_is_not_utf_8() {
+    let utf8 = Opening::shown(TestFile::of("čeština\n"), 0);
+    assert_eq!((utf8.round_trips, utf8.file.encodings.len()), (1, 0));
+    let mut other = Opening::shown(TestFile::of(*b"caf\xe9\n"), 0);
+    assert_eq!((other.round_trips, other.file.encodings.len()), (2, 1));
+    other.finish();
+    assert_eq!(other.file.encodings.len(), 1);
 }
 
 #[test]

@@ -3,20 +3,11 @@
 use std::fmt;
 use std::ops::Range;
 
-use fdash_domain::{DomainError, VfsPath, text_enum};
+use fdash_domain::{DomainError, VfsPath};
+use fdash_encodings::TextEncoding;
 use futures_util::stream::BoxStream;
 
 use super::PlanPluginsLaunch;
-
-text_enum! {
-    /// How the bytes of a text file are read. A line ends with a line feed in each of them.
-    TextEncoding {
-        Utf8 = "utf-8",
-        Windows1252 = "windows-1252",
-        Utf16Le = "utf-16le",
-        Utf16Be = "utf-16be",
-    }
-}
 
 /// A file as it was when a scan was asked for; the scan fails when it is another one by its end.
 #[derive(Debug, Clone, PartialEq, Eq)]

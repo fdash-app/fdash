@@ -1014,12 +1014,14 @@ wire_values!(
 /// `TextEncodingSchema`.
 TextEncoding = TEXT_ENCODING_SCHEMA {
     Utf8 = "utf8",
+    Windows1250 = "windows1250",
+    Iso88592 = "iso88592",
     Windows1252 = "windows1252",
     Utf16le = "utf16le",
     Utf16be = "utf16be",
 });
 
-pub static TEXT_ENCODING_SCHEMA: Schema = Schema::Values(&[Literal::Text("utf8"), Literal::Text("windows1252"), Literal::Text("utf16le"), Literal::Text("utf16be")]);
+pub static TEXT_ENCODING_SCHEMA: Schema = Schema::Values(&[Literal::Text("utf8"), Literal::Text("windows1250"), Literal::Text("iso88592"), Literal::Text("windows1252"), Literal::Text("utf16le"), Literal::Text("utf16be")]);
 
 /// `HttpResponseSchema`.
 pub type HttpResponse = plugin_runtime_host_methods::HttpFetchResult;

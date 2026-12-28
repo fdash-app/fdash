@@ -15,7 +15,7 @@ pub use acts::{KeyDone, Scroll, TextAct};
 pub use options::TextOptions;
 pub use said::{Said, SaidKey, SaidValue};
 
-use crate::reader::{RangeAsk, ReaderAsk, ScanAsk, TextEncoding, TextMatch};
+use crate::reader::{EncodingAsk, RangeAsk, ReaderAsk, ScanAsk, TextEncoding, TextMatch};
 use crate::text::{Text, ViewKey};
 use crate::view::{Copied, LoadedBlock, OpenView, Show, Spot, TextView};
 use element::Element;
@@ -30,6 +30,8 @@ pub enum TextAsk {
     Token,
     Scan(u64, ScanAsk),
     CancelScan(u64),
+    /// How the core reads the file.
+    Encoding(EncodingAsk),
     Copy(String),
 }
 
@@ -40,6 +42,7 @@ impl From<ReaderAsk> for TextAsk {
             ReaderAsk::Token => Self::Token,
             ReaderAsk::Scan(id, ask) => Self::Scan(id, ask),
             ReaderAsk::CancelScan(id) => Self::CancelScan(id),
+            ReaderAsk::Encoding(ask) => Self::Encoding(ask),
         }
     }
 }
@@ -51,6 +54,8 @@ pub struct TextViewer {
     follow: Follow,
     find_bar: FindBar,
     options: TextOptions,
+    /// The user is choosing the encoding, so the choice stays, whatever comes of it.
+    is_encoding_open: bool,
     /// Something is said until something else is.
     news: Option<SaidKey>,
     /// What a plugin asked for and is told of the text, as an element of a described screen.
@@ -79,6 +84,7 @@ impl TextViewer {
             find_bar: FindBar::default(),
             options,
             news: None,
+            is_encoding_open: false,
             element: Element::default(),
             now,
         }

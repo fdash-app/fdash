@@ -4,6 +4,8 @@ import type {
   ScreenElementOf,
   ScreenMessage,
   ScreenTextNews,
+  TextEncodingDto,
+  TextEncodingViewDto,
   TextSpanDto,
 } from "@fdash-app/contracts";
 import {
@@ -132,7 +134,7 @@ function show(first: ScreenElementOf<"textView"> = LOG, isAhead = false) {
   let isOpen = true;
   const kept: unknown[] = [];
   /** What the tab keeps by element and file, 7 where nothing was kept since the page was loaded. */
-  const places = new Map<string, number>();
+  const places = new Map<string, { byte?: number; encoding?: TextEncodingDto | null }>();
   const viewers: ViewersView = {
     loaded: true,
     viewerOf: () => undefined,
@@ -145,15 +147,16 @@ function show(first: ScreenElementOf<"textView"> = LOG, isAhead = false) {
       gone.add(listener);
       return () => gone.delete(listener);
     },
-    fileByte: () => 7,
+    fileLeft: () => ({ byte: 7 }),
     textPlace: (_, element, path) => {
       const at = JSON.stringify([element, path]);
       return {
+        byte: 7,
+        ...places.get(at),
         path,
-        byte: places.get(at) ?? 7,
-        keep: (byte) => {
-          places.set(at, byte);
-          kept.push({ element, file: path?.segments.at(-1), byte });
+        keep: (left) => {
+          places.set(at, { ...places.get(at), ...left });
+          kept.push({ element, file: path?.segments.at(-1), ...left });
         },
       };
     },
@@ -194,6 +197,7 @@ function show(first: ScreenElementOf<"textView"> = LOG, isAhead = false) {
     });
   return {
     kept,
+    places,
     said,
     session,
     logics,
@@ -225,6 +229,7 @@ describe("the text of a described screen", () => {
         path: "/media/a.log",
         byte: 7,
         options: { wordWrap: true, lineNumbers: false },
+        encoding: null,
       },
       { tell: "search", text: "two", matchCase: false },
       { tell: "follow", isOn: true },
@@ -362,6 +367,67 @@ describe("the text of a described screen", () => {
     await act(() => session.texts.act(1, { do: "goToEnd" }));
     expect(said()).toEqual([]);
     expect(text().getAttribute("aria-busy")).toBe("false");
+  });
+
+  const CHOICES: TextEncodingViewDto["choices"] = [
+    { encoding: "utf-8", name: "UTF-8" },
+    { encoding: "windows-1250", name: "Windows-1250" },
+  ];
+  const inDoubt = (chosen: TextEncodingDto | null) => ({
+    ...EMPTY_VIEW,
+    frame: {
+      ...EMPTY_VIEW.frame,
+      note: { said: { key: "binary", values: {} }, isFailure: false } as const,
+      encoding: { encoding: "windows-1250" as const, chosen, choices: CHOICES },
+    },
+  });
+
+  it("lets the user choose the encoding where there is a doubt, and keeps the choice", async () => {
+    const { logic, logics, session, kept, reopen } = show();
+    const shown = await logic();
+    expect(screen.queryByRole("combobox")).toBeNull();
+    shown.view = inDoubt(null);
+    await act(() => session.texts.act(1, { do: "goToEnd" }));
+    expect(screen.getAllByRole("status").some((note) => note.textContent.includes("binary file"))).toBe(true);
+    const choice = () => screen.getByRole<HTMLSelectElement>("combobox", { name: "Encoding" });
+    expect(choice().selectedOptions[0]?.textContent).toBe("Automatic (Windows-1250)");
+    shown.view = inDoubt("windows-1250");
+    fireEvent.change(choice(), { target: { value: "windows-1250" } });
+    expect(shown.told).toContainEqual({ tell: "encoding", encoding: "windows-1250" });
+    expect(kept.at(-1)).toEqual({ element: "log", file: "a.log", encoding: "windows-1250" });
+    expect([...choice().options].map((option) => option.textContent)).toEqual([
+      "Automatic",
+      "UTF-8",
+      "Windows-1250",
+    ]);
+    // The screen is opened again: the text begins as the user chose.
+    reopen({ ...LOG, view: 2 });
+    await waitFor(() => expect(logics).toHaveLength(2));
+    expect(logics[1]?.told[0]).toMatchObject({ tell: "open", encoding: "windows-1250" });
+  });
+
+  it("takes the encoding of the plugin until the user chooses, also that the bytes tell it", async () => {
+    const source = { from: "file", path: PATH, encoding: "iso-8859-2" } as const;
+    const { logic, logics, session, reopen } = show({ ...LOG, source });
+    const shown = await logic();
+    expect(shown.told[0]).toMatchObject({ encoding: "iso-8859-2" });
+    shown.view = inDoubt("iso-8859-2");
+    await act(() => session.texts.act(1, { do: "goToEnd" }));
+    fireEvent.change(screen.getByRole("combobox"), { target: { value: "" } });
+    expect(shown.told).toContainEqual({ tell: "encoding", encoding: null });
+    reopen({ ...LOG, view: 2, source });
+    await waitFor(() => expect(logics).toHaveLength(2));
+    expect(logics[1]?.told[0]).toMatchObject({ tell: "open", encoding: null });
+  });
+
+  it("does not read a text of the plugin's own in the encoding that was chosen for the file there", async () => {
+    const { logic, logics, places, reopen } = show();
+    await logic();
+    // A tab keeps such a text beside the file that it shows.
+    places.set(JSON.stringify(["log", null]), { encoding: "windows-1250" });
+    reopen({ ...LOG, view: 2, source: { from: "own", text: "á" } });
+    await waitFor(() => expect(logics).toHaveLength(2));
+    expect(logics[1]?.told[0]).toMatchObject({ tell: "open", path: null, encoding: null });
   });
 
   it("says and does nothing of the file before for the next one", async () => {

@@ -44,10 +44,10 @@ The notation, the layout and the handles below were tried in a spike on a local 
 4. **A text is a reader over an opened file** (encoding, lines, counting), or a text of the plugin's own. What depends on what is seen (place, search,
    next match, selection) belongs to the view of the text. The plugin holds both by handles that always say how they are now. The bytes that are
    drawn never pass through the plugin. Places stay bytes of the original file, which ADR-0049 needs for an editor.
-5. **Encodings are read by the core alone, with `encoding_rs` and `chardetng` behind one crate of ours** that finds the encoding, decodes and lists the names; the
+5. **Encodings are read by the core alone, with `encoding_rs` behind one crate of ours** that finds the encoding, decodes and lists the names; the
    search uses it too. The page knows UTF-8 and byte order marks itself, else it asks the core once and gets the name with the 128 upper characters of a
-   single-byte encoding. The user can choose another: first UTF-8, Windows-1250, ISO-8859-2, Windows-1252, UTF-16 LE and BE. The detector gets no
-   hint of a country. Converting a file is the work of a plugin: a plan and a job.
+   single-byte encoding. The user can choose another: first UTF-8, Windows-1250, ISO-8859-2, Windows-1252, UTF-16 LE and BE. It takes Windows-1250 or
+   ISO-8859-2 only when the words speak for it, else Windows-1252, and gets no hint of a country. Converting a file is the work of a plugin: a plan and a job.
 6. **Shortcuts are named in the manifest**, with a title and a default key that may be empty. The user changes them in fdash. The plugin knows only the name, also in a page in a frame.
 7. **Settings have their defaults in the manifest and nowhere else.** The core fills them in for the plugin's server code too, which today gets
    only what was saved. The code has the type; the test harness opens the screen with the manifest, so a name that does not fit fails there.

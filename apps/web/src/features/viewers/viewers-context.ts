@@ -3,9 +3,10 @@ import {
   type BrowseContext,
   type Command,
   type CommandRegistry,
-  fileByteIn,
+  fileLeftIn,
   findTab,
   keepTextPlace,
+  type LeftText,
   type PageOption,
   textFileIn,
   textPlaceIn,
@@ -36,16 +37,16 @@ export interface ViewersView {
   readonly hasTab: (tabId: string) => boolean;
   readonly onTabs: (listener: () => void) => () => void;
   /**
-   * Where the text of an element in a described screen was left, and keeping it. `path`: `null` for one of the plugin's own, which
+   * How the text of an element in a described screen was left, and keeping it. `path`: `null` for one of the plugin's own, which
    * belongs to the file that a viewer shows; the answer has that one.
    */
   readonly textPlace: (
     tabId: string,
     element: string,
     path: VfsPathDto | null,
-  ) => { readonly path: VfsPathDto | null; readonly byte: number; readonly keep: (byte: number) => void };
-  /** Where the text of this file was left last, before it is known which element shows it. */
-  readonly fileByte: (tabId: string, path: VfsPathDto) => number;
+  ) => LeftText & { readonly path: VfsPathDto | null; readonly keep: (left: Partial<LeftText>) => void };
+  /** How the text of this file was left last, before it is known which element shows it. */
+  readonly fileLeft: (tabId: string, path: VfsPathDto) => LeftText;
 }
 
 const ViewersContext = createContext<ViewersView | null>(null);
@@ -74,7 +75,7 @@ export function viewersViewOf(
 /** What a tab keeps and whether it is there. */
 export function tabsOf(
   store: WorkspaceStore,
-): Pick<ViewersView, "textPlace" | "fileByte" | "hasTab" | "onTabs"> {
+): Pick<ViewersView, "textPlace" | "fileLeft" | "hasTab" | "onTabs"> {
   return {
     hasTab: (tabId) => findTab(store.getState(), tabId) !== undefined,
     onTabs: store.subscribe,
@@ -82,13 +83,13 @@ export function tabsOf(
       const tab = findTab(store.getState(), tabId);
       const of = { element, path: textFileIn(tab, path) };
       return {
+        ...textPlaceIn(tab, of),
         path: of.path,
-        byte: textPlaceIn(tab, of),
-        keep: (byte) =>
-          keepTextPlace({ workspace: store.getState(), dispatch: store.dispatch }, tabId, { ...of, byte }),
+        keep: (left) =>
+          keepTextPlace({ workspace: store.getState(), dispatch: store.dispatch }, tabId, of, left),
       };
     },
-    fileByte: (tabId, path) => fileByteIn(findTab(store.getState(), tabId), path),
+    fileLeft: (tabId, path) => fileLeftIn(findTab(store.getState(), tabId), path),
   };
 }
 

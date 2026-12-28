@@ -13,12 +13,13 @@
 )]
 
 pub(crate) mod desk;
+pub(crate) mod encodings;
 
 use fdash_contracts::{ScreenTextAct, ScreenTextActGoToLine, ScreenTextSearch};
 use fdash_text_model::{
-    CoreFailure, Counts, CountsPart, FoundLine, KeyDone, MatchesQuestion, Query, RangeAnswer, Said,
-    SaidValue, ScanAnswer, ScanAsk, ScanQuestion, TextAct, TextAsk, TextMatch, TextOptions,
-    TextViewer,
+    CoreFailure, Counts, CountsPart, EncodingQuestion, FoundLine, KeyDone, MatchesQuestion, Query,
+    RangeAnswer, Said, SaidValue, ScanAnswer, ScanAsk, ScanQuestion, TextAct, TextAsk, TextMatch,
+    TextOptions, TextViewer,
 };
 
 pub(crate) const LINE_BYTES: u64 = 20;
@@ -38,6 +39,7 @@ pub(crate) struct TestFile {
     /// So many lines are written after each look of the core at the file, before it opens it.
     pub grows_by: u64,
     pub asked: Vec<(u64, u64)>,
+    pub encodings: Vec<EncodingQuestion>,
 }
 
 /// The text of a line of [`Content::Lines`]; the first is 1.
@@ -65,6 +67,7 @@ impl TestFile {
             part_bytes: 10,
             grows_by: 0,
             asked: Vec::new(),
+            encodings: Vec::new(),
         }
     }
 
@@ -311,6 +314,13 @@ impl Reader {
                     None => Ok(self.file.read(ask.from, ask.to)),
                 };
                 self.text.ranged(ask.id, answer);
+            }
+            TextAsk::Encoding(ask) => {
+                let answer = match &self.broken {
+                    Some(why) => Err(why.clone()),
+                    None => Ok(self.file.told(ask)),
+                };
+                self.text.told_encoding(ask.id, answer);
             }
             TextAsk::Token => self.text.token(Ok(("token".to_owned(), 3600))),
             TextAsk::Scan(id, ask) => {

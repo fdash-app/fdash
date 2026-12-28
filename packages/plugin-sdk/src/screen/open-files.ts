@@ -162,9 +162,9 @@ export class OpenFiles {
         if (open.listeners.length > 0) this.#watch();
       },
     };
-    const text = async () => {
+    const text = async (chosen?: pluginRuntime.TextEncoding) => {
       check();
-      const { encoding, utf8 } = await textBytesOf(bytes);
+      const { encoding, utf8 } = await textBytesOf(bytes, chosen);
       return { encoding, utf8: whileOpen(utf8) };
     };
     const file = withText(opened, text, () => ({

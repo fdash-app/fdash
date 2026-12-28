@@ -35,17 +35,17 @@ export interface ReadText {
 /** The ways to read a file. */
 export interface FileReads {
   readonly bytes: (offset?: number, length?: number) => Promise<AsyncIterable<Uint8Array>>;
-  /** For `openText`. */
-  readonly text: () => Promise<ReadText>;
+  /** For `openText`; without an encoding fdash finds it out. */
+  readonly text: (encoding?: pluginRuntime.TextEncoding) => Promise<ReadText>;
 }
 
 const TEXTS = new WeakMap<OpenFile, FileReads["text"]>();
 const SOURCES = new WeakMap<OpenFile, () => ScreenTextSource>();
 
-export async function textBytesOf(file: OpenFile): Promise<ReadText> {
+export async function textBytesOf(file: OpenFile, encoding?: pluginRuntime.TextEncoding): Promise<ReadText> {
   const text = TEXTS.get(file);
   if (text === undefined) throw pluginError("invalidInput", "openText takes a file that fdash opened");
-  return text();
+  return text(encoding);
 }
 
 /** How the user interface reads the file by itself; only files of screens have that. */
@@ -65,8 +65,8 @@ export function withText<File extends OpenFile>(
 /** How the call `call` reads the file `file`. */
 export const readsOf = (host: Host, call: number, file: pluginRuntime.FileRef): FileReads => ({
   bytes: async (offset, length) => readIn(host, await host.files.readFile(call, file, offset, length)),
-  async text() {
-    const { encoding, utf8 } = await host.files.readText(call, file);
+  async text(chosen) {
+    const { encoding, utf8 } = await host.files.readText(call, file, chosen);
     return { encoding, utf8: readIn(host, utf8) };
   },
 });

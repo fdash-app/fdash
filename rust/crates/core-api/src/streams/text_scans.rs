@@ -2,7 +2,7 @@
 
 use std::num::NonZeroU64;
 
-use fdash_application::ports::{ByteSource, TextEncoding, TextMatch};
+use fdash_application::ports::{ByteSource, TextMatch};
 use fdash_application::text_scans::{ScanNews, ScanNewsStream, TextAt};
 use fdash_application::use_cases::{ScanOf, TextFinding, TextLineFound, TextQuery};
 use fdash_contracts::{
@@ -12,6 +12,7 @@ use fdash_contracts::{
     TextMatchesItemPart, TextMatchesItemProgress, TextMatchesQuery, Wire,
 };
 use fdash_domain::{DomainError, DomainErrorCode};
+use fdash_encodings::TextEncoding;
 use futures_util::{StreamExt as _, stream};
 
 use super::failed;

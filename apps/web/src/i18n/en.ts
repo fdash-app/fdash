@@ -343,6 +343,11 @@ export const EN = {
     bars: { file: "Place in the file", lines: "Place in the lines" },
     broke: "The text cannot be shown: {{why}}",
     closed: "The plugin closed the file.",
+    encoding: {
+      label: "Encoding",
+      automatic: "Automatic",
+      automaticAs: "Automatic ({{encoding}})",
+    },
     said: {
       position: "{{percent}} %, {{size}}",
       line: "Line {{line}}",
@@ -351,7 +356,7 @@ export const EN = {
       readTooShort: "The file could not be read: less of it came than it has.",
       changesTooFast: "The file changes faster than it can be read.",
       binary: "This looks like a binary file: shown as text, control characters as symbols.",
-      windows1252: "This file is not valid UTF-8: shown as Windows-1252.",
+      notUtf8: "This file is not valid UTF-8: shown as {{encoding}}.",
       broken: "Some bytes are no valid text: shown as \u{fffd}.",
       startedAnew: "The file was started anew.",
       cannotRead: "The file cannot be read at the moment.",

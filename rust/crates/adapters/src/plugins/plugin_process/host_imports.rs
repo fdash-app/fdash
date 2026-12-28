@@ -11,6 +11,7 @@ use fdash_application::ports::ByteSource;
 use fdash_contracts::Wire as _;
 use fdash_contracts::plugin_runtime::{
     ErrorCode, FileRef, FilesReadFileParams, KvScope, PluginError, ScreenNextParams, TextBytes,
+    TextEncoding,
 };
 use fdash_domain::PluginId;
 use fdash_json::Json;
@@ -22,7 +23,7 @@ use crate::plugins::host_calls::HostCall;
 use crate::plugins::mapping::to_runtime_error;
 use crate::plugins::runtime_peer::runtime_error;
 use crate::plugins::stream_bytes::pump;
-use crate::plugins::text_bytes::{decoded, to_runtime_encoding};
+use crate::plugins::text_bytes::{decoded, from_runtime_encoding, to_runtime_encoding};
 
 /// The host imports a job serves to the plugin code in its sandbox. The job worker blocks, so each
 /// request is served on a thread of its own.
@@ -48,7 +49,7 @@ pub(super) async fn serve(shared: Arc<Shared>, call: HostCall) -> Result<Json, P
     if let HostCall::FilesReadText(read) = &call
         && let FileRef::Given(mount) = &read.file
     {
-        return read_given_text(&shared, mount.val).await;
+        return read_given_text(&shared, mount.val, read.encoding).await;
     }
     if let HostCall::ScreenNext(next) = &call {
         return next_messages(&shared, next).await;
@@ -164,9 +165,13 @@ async fn read_given(
 }
 
 /// The text of such a file.
-async fn read_given_text(shared: &Shared, mount: u64) -> Result<Json, PluginError> {
+async fn read_given_text(
+    shared: &Shared,
+    mount: u64,
+    chosen: Option<TextEncoding>,
+) -> Result<Json, PluginError> {
     let bytes = given_bytes(shared, mount, 0, u64::MAX).await?;
-    let decoded = decoded(bytes).await;
+    let decoded = decoded(bytes, chosen.map(from_runtime_encoding)).await;
     let (encoding, text) = decoded.map_err(|error| to_runtime_error(&error))?;
     let answer = TextBytes {
         encoding: to_runtime_encoding(encoding),

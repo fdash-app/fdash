@@ -1,52 +1,13 @@
 //! The text of a file from any place on: which bytes are read for it, how they are decoded and where its lines begin.
 
+use super::block::Block;
 use super::bytes::{FileBytes, PART_BYTES, index};
-use super::encoding::{TextEncoding, character_start};
+use super::charset::{Charset, TextEncoding, character_start, is_part_utf8, mark_of};
+use super::letters::{EncodingAsk, Letters};
 use super::lines::{
     Edge, PIECE_BYTES, Piece, break_after, break_before, count_breaks, lines_from, looks_binary,
 };
 use super::ranges::{Missing, News, RangeAnswer};
-
-/// Some lines that are shown and let go together.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Block {
-    pub from: u64,
-    pub to: u64,
-    pub lines: Vec<Piece>,
-    /// Its last line has no end yet: the file ended there when it was read.
-    pub is_open: bool,
-    /// From `from` to `to`.
-    pub bytes: Vec<u8>,
-}
-
-impl Block {
-    /// Where it begins, to read it again.
-    pub fn edge(&self) -> Edge {
-        Edge {
-            at: self.from,
-            starts_line: self.lines.first().is_none_or(|line| line.starts_line),
-        }
-    }
-
-    /// What comes behind it.
-    pub fn behind(&self, encoding: TextEncoding) -> Edge {
-        let end = self.bytes.len();
-        Edge {
-            at: self.to,
-            starts_line: break_before(&self.bytes, end, encoding) == Some(end),
-        }
-    }
-
-    /// How many lines of the file begin in it.
-    pub fn beginning(&self) -> u64 {
-        self.lines.iter().filter(|line| line.starts_line).count() as u64
-    }
-
-    pub fn slice(&self, from: u64, to: u64) -> &[u8] {
-        let within = |at: u64| index(at.saturating_sub(self.from)).min(self.bytes.len());
-        self.bytes.get(within(from)..within(to)).unwrap_or_default()
-    }
-}
 
 /// The most a block has.
 pub(crate) const BLOCK_BYTES: u64 = 64 * 1024;
@@ -78,7 +39,10 @@ enum Decoding {
 #[derive(Debug, Default)]
 pub struct TextFile {
     pub bytes: FileBytes,
-    pub encoding: TextEncoding,
+    pub charset: Charset,
+    letters: Letters,
+    /// The encoding the user or a plugin chose, whatever the bytes tell.
+    chosen: Option<TextEncoding>,
     decoding: Decoding,
     pub is_binary: bool,
     is_small: bool,
@@ -103,6 +67,32 @@ impl TextFile {
         self.decoding = Decoding::Unknown;
     }
 
+    /// Reads it in this encoding, or in the one its bytes tell. `false` when it is read so already; else it has to be
+    /// opened again. A text from memory has no encoding to choose.
+    pub fn read_as(&mut self, chosen: Option<TextEncoding>) -> bool {
+        let is_new = !self.is_own && self.chosen != chosen;
+        if is_new {
+            self.chosen = chosen;
+            self.decoding = Decoding::Unknown;
+        }
+        is_new
+    }
+
+    /// The encoding that was chosen.
+    pub fn chosen(&self) -> Option<TextEncoding> {
+        self.chosen
+    }
+
+    /// What the core has to be asked to read it.
+    pub fn asks_encoding(&mut self) -> Option<EncodingAsk> {
+        self.letters.ask()
+    }
+
+    /// Takes the answer to that, or that there is none; `false` when nobody waits for it.
+    pub fn told_encoding(&mut self, id: u64, charset: Option<Charset>) -> bool {
+        self.letters.take(id, charset)
+    }
+
     pub fn end(&self) -> u64 {
         self.bytes.size()
     }
@@ -112,15 +102,17 @@ impl TextFile {
         self.is_small && self.end() <= SMALL_BYTES
     }
 
-    /// Whether the rest of a small file may still tell another encoding than its first part.
-    pub(crate) fn is_begun(&self) -> bool {
-        self.decoding == Decoding::Begun
+    /// Whether it is known how what is not read yet is decoded; the rest of a small file may still tell another encoding
+    /// than its first part.
+    pub(crate) fn is_told(&self) -> bool {
+        !matches!(self.decoding, Decoding::Unknown | Decoding::Begun)
     }
 
     /// Takes the answer to a question.
     pub fn take(&mut self, id: u64, answer: RangeAnswer) -> News {
         let news = self.bytes.take(id, answer);
         if news == News::Replaced {
+            self.letters.forget();
             self.decoding = Decoding::Unknown;
         }
         news
@@ -142,18 +134,19 @@ impl TextFile {
         let start = self.bytes.read_start(START_BYTES);
         let around = self.bytes.read(near, near + 2 * BLOCK_BYTES);
         let (start, around) = (start?, around?);
-        let mark = TextEncoding::of_mark(&start);
+        // The mark of another encoding than the chosen one is read as text, as the core does.
+        let mark = mark_of(&start);
+        let mark = mark.filter(|(named, _)| self.chosen.is_none_or(|chosen| chosen == *named));
+        let named = self.chosen.or(mark.map(|(named, _)| named));
+        let is_utf16 = named.and_then(Charset::of).is_some_and(|it| it.is_utf16());
         let whole = self.whole();
-        let begins = whole.is_err() && mark.is_none() && near + 2 * BLOCK_BYTES <= PART_BYTES;
+        let begins =
+            whole.is_err() && mark.is_none() && !is_utf16 && near + 2 * BLOCK_BYTES <= PART_BYTES;
         if !(begins && self.begin()?) {
-            self.learn(mark, whole?);
+            self.learn(named, whole?, &[(near, &around), (0, &start)])?;
         }
-        self.is_binary = !self.is_own
-            && mark.is_none_or(|(encoding, _)| encoding == TextEncoding::Utf8)
-            && looks_binary(&start);
+        self.is_binary = !self.is_own && !is_utf16 && looks_binary(&start);
         self.start = mark.map_or(0, |(_, bytes)| bytes as u64);
-        self.decide(&around);
-        self.decide(&start);
         Ok(())
     }
 
@@ -170,31 +163,68 @@ impl TextFile {
         let first = self.bytes.read(0, PART_BYTES)?;
         let begins = first.is_ascii();
         if begins {
-            (self.encoding, self.decoding) = (TextEncoding::Utf8, Decoding::Begun);
+            (self.charset, self.decoding) = (Charset::Utf8, Decoding::Begun);
             // As if the rest had as many lines; seldom the whole file corrects it.
-            let lines = count_breaks(&first, TextEncoding::Utf8) as u64 * self.end() / PART_BYTES;
+            let lines = count_breaks(&first, &Charset::Utf8) as u64 * self.end() / PART_BYTES;
             self.is_small = lines <= SMALL_LINES as u64;
         }
         Ok(begins)
     }
 
-    /// Takes what a mark, or else all of a small file tells.
-    fn learn(&mut self, mark: Option<(TextEncoding, usize)>, whole: Option<Vec<u8>>) {
+    /// Takes the encoding that was chosen or that a mark names, else what all of a small file or `parts` of a large one
+    /// tell.
+    fn learn(
+        &mut self,
+        named: Option<TextEncoding>,
+        whole: Option<Vec<u8>>,
+        parts: &[(u64, &[u8])],
+    ) -> Result<(), Missing> {
         // Its bytes tell the encoding of a binary file too: text with many controls keeps its accents.
-        (self.encoding, self.decoding) = match (mark, &whole) {
-            (Some((encoding, _)), _) => (encoding, Decoding::Told),
-            (None, Some(whole)) => (TextEncoding::of_whole(whole), Decoding::Told),
-            (None, None) => (TextEncoding::Utf8, Decoding::Assumed),
+        let told = match (named, &whole) {
+            (Some(named), _) => Some(self.letters.of(named)?),
+            (None, Some(whole)) if std::str::from_utf8(whole).is_ok() => Some(Charset::Utf8),
+            (None, Some(_)) => Some(self.letters.found(0)?),
+            (None, None) => {
+                let mut told = None;
+                for (from, bytes) in parts {
+                    if told.is_none() {
+                        told = self.told_by(*from, bytes)?;
+                    }
+                }
+                told
+            }
         };
-        self.is_small =
-            whole.is_some_and(|whole| count_breaks(&whole, self.encoding) <= SMALL_LINES);
+        self.decoding = match told {
+            Some(_) => Decoding::Told,
+            None => Decoding::Assumed,
+        };
+        self.charset = told.unwrap_or_default();
+        let lines = whole.map(|whole| count_breaks(&whole, &self.charset));
+        self.is_small = lines.is_some_and(|lines| lines <= SMALL_LINES);
+        Ok(())
+    }
+
+    /// What a part of a large file tells of its encoding.
+    fn told_by(&mut self, from: u64, bytes: &[u8]) -> Result<Option<Charset>, Missing> {
+        Ok(match is_part_utf8(bytes) {
+            None => None,
+            Some(true) => Some(Charset::Utf8),
+            // The byte itself, so that the core looks at a part of the file that has it.
+            Some(false) => {
+                let first = bytes.iter().position(|byte| !byte.is_ascii());
+                Some(
+                    self.letters
+                        .found(from + first.unwrap_or_default() as u64)?,
+                )
+            }
+        })
     }
 
     /// Learns from the whole of a small file that was begun, once it is here.
     pub(crate) fn finish(&mut self) -> Result<(), Missing> {
         if self.decoding == Decoding::Begun {
             let whole = self.whole()?;
-            self.learn(None, whole);
+            self.learn(self.chosen, whole, &[])?;
         }
         Ok(())
     }
@@ -215,8 +245,8 @@ impl TextFile {
         // A little more on both sides, to see where characters begin.
         let from = nearest.saturating_sub(4).max(self.start);
         let bytes = self.bytes.read(from, place + 4)?;
-        let found = break_before(&bytes, index(self.aligned(place) - from), self.encoding);
-        let character = |at: usize| from + character_start(&bytes, at, self.encoding) as u64;
+        let found = break_before(&bytes, index(self.aligned(place) - from), &self.charset);
+        let character = |at: usize| from + character_start(&bytes, at, &self.charset) as u64;
         if found.is_none() && from > self.start {
             let piece = nearest.max(place - place % PIECE_BYTES as u64);
             return Ok(Edge {
@@ -249,15 +279,15 @@ impl TextFile {
         self.reach(edge.at + BLOCK_BYTES + 4)?;
         // A little more than a block, to see where its last character ends.
         let mut bytes = self.bytes.read(edge.at, edge.at + BLOCK_BYTES + 4)?;
-        self.decide(&bytes);
+        self.decide(edge.at, &bytes)?;
         if bytes.len() as u64 > BLOCK_BYTES {
-            bytes.truncate(character_start(&bytes, index(BLOCK_BYTES), self.encoding));
+            bytes.truncate(character_start(&bytes, index(BLOCK_BYTES), &self.charset));
             // A line that goes on behind the block is cut there; its pieces go on in the next one.
-            if let Some(last) = break_before(&bytes, bytes.len(), self.encoding) {
+            if let Some(last) = break_before(&bytes, bytes.len(), &self.charset) {
                 bytes.truncate(last);
             }
         }
-        let lines = lines_from(edge.at, &bytes, edge, self.encoding, most);
+        let lines = lines_from(edge.at, &bytes, edge, &self.charset, most);
         Ok(self.block(lines, &bytes, edge.at))
     }
 
@@ -276,21 +306,21 @@ impl TextFile {
         // A little more than a block, to see whether a line or a character begins there.
         let read_from = from.saturating_sub(4).max(self.start);
         let bytes = self.bytes.read(read_from, to)?;
-        self.decide(&bytes);
+        self.decide(read_from, &bytes)?;
         let before = index(from - read_from);
         let mut edge = (before, true);
-        if before > 0 && break_before(&bytes, before, self.encoding) != Some(before) {
-            let next = break_after(&bytes, before, self.encoding).filter(|at| *at < bytes.len());
+        if before > 0 && break_before(&bytes, before, &self.charset) != Some(before) {
+            let next = break_after(&bytes, before, &self.charset).filter(|at| *at < bytes.len());
             edge = match next {
                 Some(next) => (next, true),
-                None => (character_start(&bytes, before, self.encoding), false),
+                None => (character_start(&bytes, before, &self.charset), false),
             };
         }
         let edge = Edge {
             at: read_from + edge.0 as u64,
             starts_line: edge.1,
         };
-        let mut lines = lines_from(read_from, &bytes, edge, self.encoding, usize::MAX);
+        let mut lines = lines_from(read_from, &bytes, edge, &self.charset, usize::MAX);
         lines.drain(..lines.len().saturating_sub(most));
         Ok(self.block(lines, &bytes, read_from))
     }
@@ -299,7 +329,7 @@ impl TextFile {
         let (first, last) = (lines.first()?.from, lines.last()?.to);
         let bytes = bytes.get(index(first - from)..index(last - from))?;
         let is_open = last >= self.end()
-            && break_before(bytes, bytes.len(), self.encoding) != Some(bytes.len());
+            && break_before(bytes, bytes.len(), &self.charset) != Some(bytes.len());
         Some(Block {
             from: first,
             to: last,
@@ -311,7 +341,7 @@ impl TextFile {
 
     /// UTF-16 has its characters at even places.
     fn aligned(&self, at: u64) -> u64 {
-        if self.encoding.is_utf16() {
+        if self.charset.is_utf16() {
             at - at % 2
         } else {
             at
@@ -319,12 +349,13 @@ impl TextFile {
     }
 
     /// Learns the encoding from the first bytes that tell it.
-    fn decide(&mut self, bytes: &[u8]) {
+    fn decide(&mut self, from: u64, bytes: &[u8]) -> Result<(), Missing> {
         if self.decoding == Decoding::Assumed
-            && let Some(encoding) = TextEncoding::of_part(bytes)
+            && let Some(charset) = self.told_by(from, bytes)?
         {
-            self.encoding = encoding;
+            self.charset = charset;
             self.decoding = Decoding::Told;
         }
+        Ok(())
     }
 }
