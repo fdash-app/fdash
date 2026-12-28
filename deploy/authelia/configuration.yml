@@ -22,9 +22,10 @@ access_control:
     # Plugin pages run in sandboxed frames with an opaque origin, so their requests carry no
     # cookies (brief 8.7): their files (no user data) and capability URLs for file content (each
     # signed for one file, one user and an hour) must pass without a login. First match wins.
+    # Authelia compares these with the path and the query, so [^/?] keeps a query from meeting the first.
     - domain: files.example.com
       resources:
-        - "^/api/v1/plugins/[^/]+/[^/]+/assets/"
+        - "^/api/v1/plugins/[^/?]+/[^/?]+/assets/"
         - "^/api/v1/fs/cap([?].*)?$"
       policy: bypass
     # one_factor: user name and password. two_factor is stronger and recommended once you have

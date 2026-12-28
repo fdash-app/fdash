@@ -10,6 +10,7 @@ break things, which "Breaking changes" then names first; a new patch version (0.
 ### Fixed
 
 - **Security:** behind nginx with Authelia, a request with a crafted address could reach fdash without a login, because the two read the address differently. fdash now refuses every request whose address holds an unescaped `#`, which no browser sends. If nginx stands in front of your fdash, update; if you cannot yet, let nginx refuse such requests with the line under "Security model" in the README. Caddy, as in the example of the README, escapes the `#` and is not concerned, nor is the desktop app.
+- **Security:** a rule for Authelia in the example of fdash let more requests pass without a login than the files of plugin pages it was meant for. This concerns you if you use the rules of the example, with any reverse proxy. Updating fdash is enough: it now refuses these requests itself. Please correct the rule in your `authelia/configuration.yml` too: `- "^/api/v1/plugins/[^/?]+/[^/?]+/assets/"`. If you call the API with your own scripts: a `/` in the query of a plugin's route has to be written as `%2F`, as fdash does.
 
 ## 0.13.0 - 2026-12-27
 

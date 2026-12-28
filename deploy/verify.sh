@@ -121,6 +121,15 @@ if [ "$code" != 200 ]; then
 else
   fail "the API answered 200 without a session"
 fi
+# Authelia compares a rule with the path and the query, so no query may meet the one for plugin pages.
+for route in "GET settings?/x/assets/" "GET image-viewer/file-url?path=%2Fmedia&/assets/" "POST image-viewer/disable?/assets/"; do
+  code="$("${CURL[@]}" -X "${route%% *}" -H 'X-Fdash: 1' -o /dev/null -w '%{http_code}' "$FILES/api/v1/plugins/${route#* }")"
+  if [[ "$code" == 30[23] || "$code" = 401 ]]; then
+    pass "Authelia asks for a login for plugins/${route#* } ($code)"
+  else
+    fail "${route} without a session: got $code"
+  fi
+done
 
 # ---- 2. wrong password ----
 code="$("${CURL[@]}" -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json' \
@@ -145,8 +154,8 @@ if [ "$page" = 200 ]; then pass "the web app loads"; else fail "web app: got $pa
 # ---- 3b. plugin pages: sandboxed frames send no cookies, so Authelia lets two routes through ----
 # A built-in plugin's page file loads without a session (it holds no user data).
 # The version comes from the manifest, so a plugin release does not break the check.
-viewer_version="$(node -p 'require(process.argv[1]).version' "$REPO/plugins/text-viewer/manifest.json")"
-code="$("${CURL[@]}" -o /dev/null -w '%{http_code}' "$FILES/api/v1/plugins/text-viewer/$viewer_version/assets/dist/ui/index.html")"
+viewer_version="$(sed -n '/^ *"version":/{s/.*: *"\([^"]*\)".*/\1/p;q;}' "$REPO/plugins/image-viewer/manifest.json")"
+code="$("${CURL[@]}" -o /dev/null -w '%{http_code}' "$FILES/api/v1/plugins/image-viewer/$viewer_version/assets/dist/ui/index.html")"
 if [ "$code" = 200 ]; then pass "a plugin page file loads without a session"; else fail "plugin page file: got $code"; fi
 # A capability URL reaches fdash without a session, and fdash refuses a forged token itself.
 code="$("${CURL[@]}" -o /dev/null -w '%{http_code}' "$FILES/api/v1/fs/cap?token=forged")"

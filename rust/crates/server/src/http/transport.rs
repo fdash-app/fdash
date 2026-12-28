@@ -18,6 +18,7 @@ use super::connection::CutTarget;
 use super::gzip::{compressed, compressed_file};
 use super::incoming_body::IncomingBody;
 use super::json_body::{DEFAULT_BODY_LIMIT, read_json};
+use super::login_rules::check_address;
 use super::origin_guard::OriginGuard;
 use super::outgoing::to_http;
 use crate::static_files::WebApp;
@@ -111,6 +112,7 @@ impl Transport {
         if let Some(route) =
             route.map_err(|_| invalid("Malformed request: a broken escape in its path"))?
         {
+            check_address(&route, parts.uri.query().unwrap_or_default())?;
             // Strict decoding (G42): `+` stays a plus, invalid escapes and repeated keys are refused.
             let query = decode_query(parts.uri.query().unwrap_or_default());
             let query = query.ok_or_else(|| invalid("Malformed query string"))?;
