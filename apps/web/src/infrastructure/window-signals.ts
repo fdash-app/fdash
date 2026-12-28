@@ -35,3 +35,18 @@ export function onWindowSignal(
     document.removeEventListener("visibilitychange", visibility);
   };
 }
+
+/**
+ * Calls `listener` when the browser says that the network is back, and when the page is shown again
+ * (on a phone, the way back to it): what waits for a while before it tries again tries then.
+ */
+export function onWakeUp(listener: () => void, view: SignalWindow = window): () => void {
+  const stop = onWindowSignal((signal) => {
+    if (signal === "shown") listener();
+  }, view);
+  view.addEventListener("online", listener);
+  return () => {
+    stop();
+    view.removeEventListener("online", listener);
+  };
+}

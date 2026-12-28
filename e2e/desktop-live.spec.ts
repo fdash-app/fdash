@@ -82,3 +82,15 @@ test("catches up on what changed while the live connection was down", async ({ p
   live.restore();
   await expect(app.left.row(".hidden")).toBeVisible({ timeout: 20_000 });
 });
+
+test("connects at once when the browser says that the network is back", async ({ page, context }) => {
+  const app = new FdashApp(page);
+  const live = await app.traffic.interceptLiveEvents();
+  await openMedia(app);
+  await live.drop();
+  await live.waitLong();
+  live.restore();
+  await context.setOffline(true);
+  await context.setOffline(false);
+  await live.expectConnectedAgain();
+});
