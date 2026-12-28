@@ -27,6 +27,7 @@ import {
   shortcutAct,
   shortcutId,
   shortcutOf,
+  shortcutOfEnter,
   standing,
   TableHands,
   type TablePress,
@@ -247,22 +248,51 @@ describe("what keys and clicks do", () => {
   });
 
   test("shortcuts of a screen", () => {
-    type Press = { code: string; key: string; ctrl?: true; alt?: true; shift?: true; meta?: true };
-    const { keys, cases } = decisions<{
+    type Press = {
+      code: string;
+      key: string;
+      ctrl?: boolean;
+      alt?: boolean;
+      shift?: boolean;
+      meta?: boolean;
+    };
+    const { keys, cases, enter } = decisions<{
       keys: Record<string, string[]>;
+      enter: {
+        keys: Record<string, string[]>;
+        has: string[];
+        cases: { what: string; press: Press; lines?: "several"; shortcut: string | null }[];
+      };
       cases: { what: string; press: Press; typing: boolean; shortcut: string | null }[];
     }>("shortcuts.json");
-    const keymap = buildKeymap(
-      Object.fromEntries(
-        Object.entries(keys).map(([name, chords]) => [shortcutId("shelf.books", name), chords]),
-      ),
-    );
+    const keymapOf = (all: Record<string, string[]>) =>
+      buildKeymap(
+        Object.fromEntries(
+          Object.entries(all).map(([name, chords]) => [shortcutId("shelf.books", name), chords]),
+        ),
+      );
+    const keymap = keymapOf(keys);
+    const inputOf = ({ code, key, ctrl = false, alt = false, shift = false, meta = false }: Press) => ({
+      code,
+      key,
+      ctrlKey: ctrl,
+      altKey: alt,
+      shiftKey: shift,
+      metaKey: meta,
+    });
     for (const { what, press, typing, shortcut } of cases) {
-      const { code, key, ctrl = false, alt = false, shift = false, meta = false } = press;
-      const input = { code, key, ctrlKey: ctrl, altKey: alt, shiftKey: shift, metaKey: meta };
+      const input = inputOf(press);
       expect(shortcutOf(input, typing, "shelf.books", keymap) ?? null, what).toBe(shortcut);
       expect(shortcutOf(input, typing, "shelf.other", keymap), what).not.toBe("find");
     }
+    const root: ScreenElement = { type: "screen", id: "root", children: [], shortcuts: enter.has };
+    const forEnter = keymapOf(enter.keys);
+    const screen = { version: 1, elements: new Map([["root", root]]), rows: new Map() };
+    for (const { what, press, lines, shortcut } of enter.cases)
+      expect(
+        shortcutOfEnter(inputOf(press), lines === "several", screen, "shelf.books", forEnter) ?? null,
+        what,
+      ).toBe(shortcut);
   });
 });
 

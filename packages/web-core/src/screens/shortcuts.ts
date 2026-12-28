@@ -23,6 +23,32 @@ export function shortcutOf(
   });
 }
 
+/**
+ * Which shortcut an Enter in a field is for. A field leaves only one with a modifier, and only where the screen has the shortcut now;
+ * any other one is the field's. Several lines keep Shift+Enter, which begins one, and Ctrl+Enter (Cmd), which submits them.
+ */
+export function shortcutOfEnter(
+  press: KeyInput,
+  isMultiline: boolean,
+  screen: ScreenDescription,
+  screenId: string,
+  keymap: Pick<Keymap, "shortcutFor">,
+): string | undefined {
+  const { ctrlKey, altKey, shiftKey, metaKey } = press;
+  const isWithCtrl = ctrlKey || metaKey;
+  if (!isWithCtrl && !altKey && !shiftKey) return undefined;
+  if (isMultiline && !altKey && !(isWithCtrl && shiftKey)) return undefined;
+  const name = shortcutOf(press, false, screenId, keymap);
+  return name !== undefined && hasShortcut(screen, name) ? name : undefined;
+}
+
+/** Whether an element, or the plugin itself, has it where the user is: in an open dialog only what stands there. */
+function hasShortcut(screen: ScreenDescription, name: string): boolean {
+  const { dialog } = arranged(screen);
+  if (withShortcut(screen, [dialog ?? "root"], name) !== undefined) return true;
+  return dialog === undefined && elementOf(screen, "root", "screen")?.shortcuts?.includes(name) === true;
+}
+
 /** The keys of a shortcut, to show at its element; the first one is the usual one. */
 export function shortcutKeys(
   name: string | undefined,

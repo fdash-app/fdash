@@ -123,8 +123,8 @@ describe("openScreen", () => {
     expect(test.calls.at(-1)).toMatchObject({ name: "focus", field: "find" });
     await test.shortcut("next");
     await expect(async () => test.shortcut("next")).rejects.toThrow("disabled");
-    await expect(async () => test.shortcut("previous")).rejects.toThrow(
-      "The screen has no shortcut 'previous', but 'next', 'undo', 'forget', 'wrap', 'find'",
+    await expect(async () => test.shortcut("last")).rejects.toThrow(
+      "The screen has no shortcut 'last', but 'next', 'undo', 'forget', 'wrap', 'find', 'previous'",
     );
   });
 

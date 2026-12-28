@@ -80,8 +80,8 @@ export interface OpenedScreen {
    * the key down, and the keyboard says it so many times more, which counts only where the screen `repeats`.
    */
   shortcut(name: string, options?: { readonly held?: number }): Promise<void>;
-  /** Enter in a field with `onSubmit`. */
-  submit(label: string): Promise<void>;
+  /** Enter in a field with `onSubmit`. `held`: as in {@link OpenedScreen.shortcut}. */
+  submit(label: string, options?: { readonly held?: number }): Promise<void>;
   edit(row: string | number, column: string, value: string, options?: InTable): Promise<void>;
   /** Enter on a row, or choosing a card by its key. */
   open(row: string | number, options?: InTable): Promise<void>;
@@ -231,7 +231,13 @@ export async function openScreen(
         if (again !== undefined) await say(again);
       }
     },
-    submit: (label) => say({ type: "submit", id: shown().field(label).id }),
+    submit: async (label, { held = 0 } = {}) => {
+      await say({ type: "submit", id: shown().field(label).id });
+      for (let time = 0; time < held; time += 1) {
+        const again = shown().heldSubmit(label);
+        if (again !== undefined) await say(again);
+      }
+    },
     edit: (row, column, value, { table } = {}) => say(shown().edit(row, column, value, table)),
     open: (row, { table } = {}) => say(shown().open(row, table)),
     cursor: (row, { table } = {}) => say({ type: "cursor", ...shown().row(row, table) }),

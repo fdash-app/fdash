@@ -257,8 +257,8 @@ impl Session {
     }
 }
 
-/// Says which button or shortcut it is; nothing for another message.
+/// Says which button, shortcut or field with Enter it is; nothing for another message.
 fn pressed(message: &Value) -> Option<String> {
-    let is_press = matches!(text(message, "type"), "press" | "shortcut");
+    let is_press = matches!(text(message, "type"), "press" | "shortcut" | "submit");
     is_press.then(|| format!("{} {}", text(message, "id"), text(message, "name")))
 }

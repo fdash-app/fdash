@@ -41,6 +41,25 @@ test("keys do what their elements do, or what the screen does itself, and a fiel
   await screen.expectText("Page 3 of 3");
 });
 
+test("Enter in a field goes on and Shift+Enter of a shortcut back, also while they are held", async ({
+  page,
+}) => {
+  const app = new FdashApp(page);
+  const screen = new DescribedScreen(page, "Shortcuts");
+  await app.open();
+  await screen.openFromList(app);
+  await screen.expectText("Page 1 of 3");
+  await screen.pressKeys("Control+f");
+  await expect(screen.field("Find")).toBeFocused();
+  await screen.pressKeys("Enter");
+  await screen.expectText("Page 2 of 3");
+  await screen.pressKeys("Shift+Enter");
+  await screen.expectText("Page 1 of 3");
+  await screen.holdKey("Enter", () => screen.expectText("Page 3 of 3"));
+  await screen.holdKey("Shift+Enter", () => screen.expectText("Page 1 of 3"));
+  await expect(screen.field("Find")).toBeFocused();
+});
+
 test("the keys stay the screen's when what has the focus is disabled", async ({ page }) => {
   const app = new FdashApp(page);
   const screen = new DescribedScreen(page, "Shortcuts");

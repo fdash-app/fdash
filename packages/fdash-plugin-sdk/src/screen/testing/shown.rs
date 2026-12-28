@@ -174,6 +174,16 @@ impl Shown {
         is_own.then(|| json!({ "type": "shortcut", "id": ROOT, "name": name, "held": true }))
     }
 
+    /// What Enter in a field does when it is held and said again; mostly nothing.
+    pub fn held_submit(&self, label: &str) -> Option<Value> {
+        let all = self.all();
+        let field = all
+            .iter()
+            .find(|one| text(one, "type") == "textField" && text(one, "label") == label)?;
+        let is_again = is_on(field, "repeats") && !is_on(field, "disabled");
+        is_again.then(|| json!({ "type": "submit", "id": field.get("id"), "held": true }))
+    }
+
     /// Whether a dialog is open, and what is not covered by it.
     fn for_keys(&self) -> (bool, Vec<&Value>) {
         let all = self.all();

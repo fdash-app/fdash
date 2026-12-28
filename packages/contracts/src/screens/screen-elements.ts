@@ -271,6 +271,8 @@ export const ScreenElementSchema = z.discriminatedUnion("type", [
     maxLength: z.int().positive().max(SCREEN_LIMITS.text).optional(),
     /** The plugin wants to hear of Enter; otherwise Enter presses the primary button of the same part. */
     submits: z.literal(true).optional(),
+    /** With `submits`: a held Enter says it again and again. */
+    repeats: z.literal(true).optional(),
     /** It gets the focus when it appears. */
     autoFocus: z.literal(true).optional(),
     /** `snippets` write into it, each between these two texts. */

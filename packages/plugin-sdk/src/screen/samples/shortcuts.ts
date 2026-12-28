@@ -2,30 +2,24 @@ import { screen } from "../define-screen.ts";
 import { state } from "../state.ts";
 import { ui } from "../ui.ts";
 
-/** Shortcuts by name: at a button, at a check box, and one that shows a field and puts the focus into it. */
+/**
+ * Shortcuts by name: at a button, at a check box, and one that shows a field and puts the focus into it. In the field Enter goes on
+ * and Shift+Enter, which the manifest gives to `previous`, goes back, also while they are held.
+ */
 export const shortcuts = screen(({ focus }) => {
   let isFinding = false;
   const wanted = state("");
   const isWrapped = state(false);
   let place = 1;
+  const goBy = (step: number) => () => {
+    place = Math.min(Math.max(place + step, 1), 3);
+  };
   return {
     view: () => [
-      isFinding && ui.textField("Find", { key: "find" }).bind(wanted),
+      isFinding && ui.textField("Find", { key: "find", onSubmit: goBy(1), repeats: true }).bind(wanted),
       ui.toolbar([
-        ui.button(
-          "Next",
-          () => {
-            place += 1;
-          },
-          { shortcut: "next", disabled: place >= 3 },
-        ),
-        ui.button(
-          "Back",
-          () => {
-            place -= 1;
-          },
-          { shortcut: "undo", disabled: place <= 1 },
-        ),
+        ui.button("Next", goBy(1), { shortcut: "next", disabled: place >= 3 }),
+        ui.button("Back", goBy(-1), { shortcut: "undo", disabled: place <= 1 }),
         ui.button(
           "Forget",
           () => {
@@ -43,6 +37,7 @@ export const shortcuts = screen(({ focus }) => {
         isFinding = true;
         return focus("find");
       },
+      previous: { run: goBy(-1), repeats: true },
     },
   };
 });

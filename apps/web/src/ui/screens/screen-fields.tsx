@@ -37,7 +37,7 @@ const IN_BAR = "coarse:min-h-control";
 
 export function ScreenTextField({ element, isBare = false }: Drawn<ScreenElementOf<"textField">> & InBar) {
   const { id, kind, label, snippets: takesSnippets } = element;
-  const { view, act, typing, press, snippets } = useDrawing();
+  const { view, typing, press, submit, snippets, heldKey, enterOfShortcut } = useDrawing();
   const { t } = useTranslation();
   const error = useError(element);
   const control = useRef<HTMLInputElement | HTMLTextAreaElement | null>(null);
@@ -65,15 +65,19 @@ export function ScreenTextField({ element, isBare = false }: Drawn<ScreenElement
   useAskedFocus(id, control);
   const onKeyDown = (event: KeyboardEvent) => {
     if (event.key !== "Enter" || event.nativeEvent.isComposing) return;
+    const isMultiline = element.multiline === true;
+    if (enterOfShortcut(event, isMultiline)) return;
     // In a text of several lines Enter begins a new one.
-    if (element.multiline === true && !event.ctrlKey && !event.metaKey) return;
+    if (isMultiline && !event.ctrlKey && !event.metaKey) return;
     event.preventDefault();
     event.stopPropagation();
-    if (event.repeat) return;
+    const what = `Enter in ${id}`;
+    if (!event.repeat) heldKey.begin(what);
     if (element.submits === true) {
-      act({ type: "submit", id });
+      if (heldKey.isFor(what)) submit(element, event.repeat);
       return;
     }
+    if (event.repeat) return;
     const button = elementOf(view.screen, buttonOfEnter(view.screen, id) ?? "", "button");
     if (button !== undefined) press({ id: button.id, button });
   };

@@ -1,7 +1,7 @@
-import type { ScreenPicture } from "@fdash-app/contracts";
+import type { ScreenElementOf, ScreenPicture } from "@fdash-app/contracts";
 import type { PictureSource } from "@fdash-app/ui-kit";
 import type { MovedBorders, ScreenSession, ScreenView, Sizes, UserAction } from "@fdash-app/web-core";
-import { createContext, type ReactNode, useContext } from "react";
+import { createContext, type KeyboardEvent, type ReactNode, useContext } from "react";
 import type { SnippetFields } from "./snippet-fields.ts";
 import type { HeldKey } from "./use-held-key.ts";
 import type { SplitterOf } from "./use-splitters.ts";
@@ -65,7 +65,11 @@ export interface Drawing {
   readonly width: number;
   /** Asks first where the button wants it. */
   readonly press: (press: Press) => void;
+  /** Enter in a field that `submits`. `held`: the keyboard says it again. */
+  readonly submit: (field: ScreenElementOf<"textField">, held: boolean) => void;
   readonly heldKey: HeldKey;
+  /** Does what a shortcut of the screen does with this Enter in a field; `false`: it has none, so the Enter is the field's. */
+  readonly enterOfShortcut: (event: KeyboardEvent, isMultiline: boolean) => boolean;
   /** The keys of a shortcut by its name, to show at its element. */
   readonly keysOf: (shortcut: string | undefined) => readonly string[];
   readonly picture: (picture: ScreenPicture) => PictureSource;

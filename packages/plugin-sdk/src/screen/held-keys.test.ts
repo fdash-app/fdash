@@ -32,6 +32,49 @@ describe("a held key", () => {
     expect(JSON.parse(view.texts[0] ?? "")).toMatchObject({ next: 3 });
   });
 
+  it("submits a field again only where it says so, and not while the time before is at work", async () => {
+    const did = { found: 0, named: 0 };
+    const count = (what: keyof typeof did) => () => {
+      did[what] += 1;
+    };
+    const wait = () => new Promise<void>(() => undefined);
+    const view = await openScreen(
+      screen(() => () => [
+        ui.text(`${did.found} ${did.named}`),
+        ui
+          .textField("Find", { onSubmit: count("found"), repeats: true })
+          .value("")
+          .onChange(wait),
+        ui
+          .textField("Name", { onSubmit: count("named") })
+          .value("")
+          .onChange(wait),
+        ui
+          .textField("Slow", {
+            onSubmit: () => {
+              did.found += 10;
+              return wait();
+            },
+            repeats: true,
+          })
+          .value("")
+          .onChange(wait),
+      ]),
+    );
+    await view.submit("Find", { held: 2 });
+    await view.submit("Name", { held: 2 });
+    expect(view.texts[0]).toBe("3 1");
+    await view.submit("Slow", { held: 2 });
+    expect(view.texts[0]).toBe("13 1");
+  });
+
+  it("needs something to submit", async () => {
+    // @ts-expect-error: the types refuse it too.
+    const field = ui.textField("Find", { repeats: true }).value("");
+    const view = openScreen(screen(() => () => [field.onChange(() => undefined)]));
+    await expect(view).rejects.toThrow("`onSubmit`");
+  });
+
   it("must not repeat what asks first or is dangerous", async () => {
     const press = () => undefined;
     // @ts-expect-error: the types refuse it too.

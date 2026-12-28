@@ -118,6 +118,13 @@ export class ShownScreen {
       : undefined;
   }
 
+  /** What Enter in a field does when it is held and said again; `undefined`: nothing. */
+  heldSubmit(label: string): Said | undefined {
+    const field = this.#inOrder.find((one) => one.type === "textField" && one.label === label);
+    const isAgain = field?.type === "textField" && field.repeats === true && field.disabled !== true;
+    return isAgain ? { type: "submit", id: field.id, held: true } : undefined;
+  }
+
   /** The open dialog, what stands in front, and what there has the shortcut. */
   #withShortcut(name: string) {
     const dialog = this.#inOrder.findLast(({ type }) => type === "dialog");

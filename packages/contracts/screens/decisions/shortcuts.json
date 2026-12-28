@@ -527,5 +527,122 @@
       "typing": false,
       "shortcut": "in"
     }
-  ]
+  ],
+  "enter": {
+    "about": "Which shortcut an Enter in a field is for; null: it is the field's. `has`: the shortcuts that the screen has now.",
+    "keys": {
+      "previous": ["Shift+Enter"],
+      "new": ["Alt+Enter"],
+      "far": ["Ctrl+Shift+Enter"],
+      "unused": ["Alt+Shift+Enter"]
+    },
+    "has": ["previous", "new", "far", "done"],
+    "cases": [
+      {
+        "what": "Enter alone is the field's",
+        "press": {
+          "code": "Enter",
+          "key": "Enter"
+        },
+        "shortcut": null
+      },
+      {
+        "what": "Shift+Enter of a shortcut",
+        "press": {
+          "code": "Enter",
+          "key": "Enter",
+          "shift": true
+        },
+        "shortcut": "previous"
+      },
+      {
+        "what": "Ctrl+Enter where the screen names `done`",
+        "press": {
+          "code": "Enter",
+          "key": "Enter",
+          "ctrl": true
+        },
+        "shortcut": "done"
+      },
+      {
+        "what": "Alt+Enter of a shortcut",
+        "press": {
+          "code": "Enter",
+          "key": "Enter",
+          "alt": true
+        },
+        "shortcut": "new"
+      },
+      {
+        "what": "a shortcut that the screen does not have now",
+        "press": {
+          "code": "Enter",
+          "key": "Enter",
+          "alt": true,
+          "shift": true
+        },
+        "shortcut": null
+      },
+      {
+        "what": "Cmd+Enter where the screen names `done`",
+        "press": {
+          "code": "Enter",
+          "key": "Enter",
+          "meta": true
+        },
+        "shortcut": "done"
+      },
+      {
+        "what": "in several lines Shift+Enter begins one",
+        "press": {
+          "code": "Enter",
+          "key": "Enter",
+          "shift": true
+        },
+        "lines": "several",
+        "shortcut": null
+      },
+      {
+        "what": "in several lines Ctrl+Enter submits",
+        "press": {
+          "code": "Enter",
+          "key": "Enter",
+          "ctrl": true
+        },
+        "lines": "several",
+        "shortcut": null
+      },
+      {
+        "what": "in several lines Cmd+Enter submits",
+        "press": {
+          "code": "Enter",
+          "key": "Enter",
+          "meta": true
+        },
+        "lines": "several",
+        "shortcut": null
+      },
+      {
+        "what": "in several lines Alt+Enter of a shortcut",
+        "press": {
+          "code": "Enter",
+          "key": "Enter",
+          "alt": true
+        },
+        "lines": "several",
+        "shortcut": "new"
+      },
+      {
+        "what": "in several lines Ctrl+Shift+Enter of a shortcut",
+        "press": {
+          "code": "Enter",
+          "key": "Enter",
+          "ctrl": true,
+          "shift": true
+        },
+        "lines": "several",
+        "shortcut": "far"
+      }
+    ]
+  }
 }

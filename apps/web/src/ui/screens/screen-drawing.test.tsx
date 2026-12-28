@@ -37,6 +37,8 @@ const KEYMAP = buildKeymap({
   [shortcutId(SCREEN.id, "next")]: ["N"],
   [shortcutId(SCREEN.id, "wrap")]: ["Alt+Z"],
   [shortcutId(SCREEN.id, "find")]: ["Ctrl+F"],
+  [shortcutId(SCREEN.id, "previous")]: ["Shift+Enter"],
+  [shortcutId(SCREEN.id, "all")]: ["Ctrl+Enter"],
 });
 const root = (...children: string[]): ScreenElement => ({ type: "screen", id: "root", children });
 
@@ -99,15 +101,17 @@ function showOn(input: InputMode, ...elements: ScreenElement[]) {
     drawn.add(draw);
     return () => drawn.delete(draw);
   };
-  const drawing = (width: number) => (
+  const drawing = (width: number, isAway = false) => (
     <ScreensProvider value={context}>
-      <Drawn client={client} subscribe={subscribe} view={() => session.view} width={width} />
+      <Drawn client={client} subscribe={subscribe} view={() => session.view} width={width} isAway={isAway} />
     </ScreensProvider>
   );
   const { rerender } = renderWithApp(drawing(60));
   return {
     /** Gives the tab another width, in rem. */
     inWidth: (width: number) => rerender(drawing(width)),
+    /** The plugin hears nothing from now on. */
+    goAway: () => rerender(drawing(60, true)),
     said,
     moved: () => open.bordersOf("1"),
     session,
@@ -457,6 +461,76 @@ describe("a described screen", () => {
     });
     press("once", f);
     expect(said).toHaveLength(5);
+  });
+
+  it("leaves an Enter in a field to a shortcut only where the screen has it, and never from an open dialog", () => {
+    const { said, update } = show(
+      { ...field("Find"), submits: true } as ScreenElement,
+      { ...field("Text"), submits: true, multiline: true } as ScreenElement,
+      { ...root("Find", "Text"), shortcuts: ["previous", "all"] } as ScreenElement,
+    );
+    const enter = (name: string, more: object = {}) =>
+      fireEvent.keyDown(screen.getByRole("textbox", { name }), { code: "Enter", key: "Enter", ...more });
+    enter("Find");
+    enter("Find", { shiftKey: true });
+    enter("Find", { ctrlKey: true });
+    // No shortcut has it.
+    enter("Find", { altKey: true });
+    // Begins a line, so the browser gets it.
+    expect(enter("Text", { shiftKey: true })).toBe(true);
+    enter("Text", { ctrlKey: true });
+    const all = [
+      { type: "submit", id: "Find" },
+      { type: "shortcut", id: "root", name: "previous" },
+      { type: "shortcut", id: "root", name: "all" },
+      { type: "submit", id: "Find" },
+      { type: "submit", id: "Text" },
+    ];
+    expect(said).toMatchObject(all);
+    // Neither the screen's own shortcuts nor its elements are there now.
+    update([
+      { type: "dialog", id: "ask", title: "Ask", children: ["Name"] },
+      { ...field("Name"), submits: true } as ScreenElement,
+      { ...root("Find", "Text", "ask"), shortcuts: ["previous", "all"] } as ScreenElement,
+    ]);
+    enter("Name", { shiftKey: true });
+    expect(said.slice(all.length)).toMatchObject([{ type: "submit", id: "Name" }]);
+    update([root("Find", "Text")]);
+    enter("Find", { shiftKey: true });
+    expect(said.at(-1)).toMatchObject({ type: "submit", id: "Find" });
+  });
+
+  it("submits again with a held Enter only where the field says so, begun in it, and as far as the plugin follows", () => {
+    const { said, update, goAway } = show(
+      { ...field("Find"), submits: true, repeats: true } as ScreenElement,
+      { ...field("Name"), submits: true } as ScreenElement,
+      root("Find", "Name"),
+    );
+    const enter = (name: string, repeat: boolean) =>
+      fireEvent.keyDown(screen.getByRole("textbox", { name }), { code: "Enter", key: "Enter", repeat });
+    enter("Find", true);
+    expect(said).toEqual([]);
+    enter("Find", false);
+    // Not answered yet.
+    enter("Find", true);
+    expect(said).toHaveLength(1);
+    update([]);
+    enter("Find", true);
+    expect(said).toMatchObject([
+      { type: "submit", id: "Find" },
+      { type: "submit", id: "Find", held: true },
+    ]);
+    update([]);
+    enter("Name", true);
+    enter("Name", false);
+    update([]);
+    enter("Name", true);
+    expect(said).toHaveLength(3);
+    // While the plugin is away Enter rests, as everything that only the plugin can do.
+    goAway();
+    enter("Name", false);
+    enter("Find", false);
+    expect(said).toHaveLength(3);
   });
 
   it("leaves a letter to the field it is typed into, and gives the focus to the field that is asked for once", () => {

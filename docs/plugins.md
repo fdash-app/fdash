@@ -1169,7 +1169,7 @@ wrap.set(false); // in a handler, as any other change
 | --------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `text`, `banner`, `facts`, `image`, `link`                | Something to read. A banner has a tone and may have buttons; facts are names with values                                                                                                  |
 | `button`                                                  | `style: "primary"` for the main one, `"danger"`, `confirm` for a question first, `inBar` for [its place in a bar](#arranging-a-screen), `shortcut` for its keys ([Shortcuts](#shortcuts)) |
-| `textField`, `numberField`, `checkbox`, `select`          | Fields. `multiline`, `suggestions`, `mixed` for several values, `onSubmit` for Enter                                                                                                      |
+| `textField`, `numberField`, `checkbox`, `select`          | Fields. `multiline`, `suggestions`, `mixed` for several values, `onSubmit` for [Enter](#shortcuts)                                                                                        |
 | `snippets`                                                | Texts that go into a field at its cursor, such as `{artist}` of a template                                                                                                                |
 | `filter`                                                  | Up to seven choices that all show, each with a count                                                                                                                                      |
 | `table`                                                   | Rows and columns; measured with 100,000 rows, more may be slow                                                                                                                            |
@@ -1235,7 +1235,8 @@ const notes = screen(({ focus }) => {
 - Keys are written as `Ctrl+Shift+F`, `Alt+ArrowUp`, `F3` or `N`: the modifiers in the order Ctrl, Alt, Shift, Meta. A letter is the key that types it on the
   keyboard of the user, and so is a sign alone, such as `+` or `*`. A digit is the key that types it, with Shift where the keyboard needs that, or the key at its place, unless that types a sign that another shortcut has (`+` on the Czech key of 1); the one beside the letters is `0`, the other one `Numpad0`. On a Mac Cmd is `Meta`. The browser keeps some keys, such as Ctrl+W and Ctrl+T; do not begin with those.
 - **Who gets a key**: a field with the focus keeps what is typed and what edits its text (with Ctrl: A, C, V, X, Y and Z), so a shortcut without Ctrl, Alt or a
-  function key does not work there. A few keys are always fdash's and refused in the manifest: Escape, Tab, Shift+Tab, Enter, Space, the menu key, Shift+F10 and Alt+F10.
+  function key does not work there. Of the Enters a field leaves only those with a modifier that a shortcut of the screen has now, such as Shift+Enter for the match
+  before; any other one is `onSubmit` or presses the main button. A text of several lines keeps Shift+Enter, which begins a line, and Ctrl+Enter, which submits it. A few keys are always fdash's and refused in the manifest: Escape, Tab, Shift+Tab, Enter, Space, the menu key, Shift+F10 and Alt+F10.
   Then come tables and cards with the keys they walk with, then your shortcuts, then the digits 1 to 9 of cards pressed elsewhere in the screen, then the shortcuts of
   fdash.
 - Shortcuts work while the focus is in the screen, also after your view disabled or removed the element that had it. Two screens may use the same keys, but two shortcuts of one screen that begin with the same key are refused.
@@ -1527,10 +1528,11 @@ handler is done, so nothing goes on after the key was let go. The key has to be 
 ```ts
 ui.button("Next", () => go(next), { shortcut: "next", repeats: true });
 return { view, shortcuts: { down: { run: () => scroll(1), repeats: true } } };
+ui.textField("Find", { onSubmit: () => goTo(nextMatch), repeats: true }).bind(wanted); // beside onSubmit: a held Enter
 ```
 
 Say it for steps through files, records or pages, which do no harm when there are ten of them. Leave it out where each press changes something, such as "Mark and go on". A
-button with `confirm` or the style `danger` cannot have it: the types and `ui.button` refuse it. In tests `view.shortcut("next", { held: 5 })` holds a key.
+button with `confirm` or the style `danger` cannot have it: the types and `ui.button` refuse it. In tests `view.shortcut("next", { held: 5 })` and `view.submit("Find", { held: 5 })` hold a key.
 
 ### Limits
 
@@ -1618,7 +1620,7 @@ expect(test.kv.get("name")).toBe("Grace");
 
 The crate `packages/fdash-plugin-sdk` has the same elements, calls and limits, and a test harness of its own. Its README has an example and a table of what is
 written differently, and `samples/` beside it has the samples of the TypeScript SDK. The [screen of a viewer](#the-screen-of-a-viewer) takes its file from
-`cx.viewer()?`, which has `file()`, `around()` and `show(&to).await`; [`repeats`](#held-keys) is `.repeats()` at a button and at a shortcut.
+`cx.viewer()?`, which has `file()`, `around()` and `show(&to).await`; [`repeats`](#held-keys) is `.repeats()` at a button, at a shortcut and after `.on_submit(...)` of a field.
 
 ### Looking at a screen
 

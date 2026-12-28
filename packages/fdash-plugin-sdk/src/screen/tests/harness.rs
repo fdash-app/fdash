@@ -191,7 +191,7 @@ fn both_arrangements_have_the_same_field() {
 
 #[test]
 fn a_shortcut_shows_a_field_and_goes_there() {
-    let names = ["find", "wrap", "next", "forget"];
+    let names = ["find", "wrap", "next", "previous", "forget"];
     let mut screen = open_screen::<Pages>(Options::default().shortcuts(names));
     screen.shortcut("find");
     assert_eq!(screen.calls()[0]["field"], "find");

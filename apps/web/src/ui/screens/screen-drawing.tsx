@@ -10,6 +10,7 @@ import {
   shortcutAct,
   shortcutKeys,
   shortcutOf,
+  shortcutOfEnter,
   standing,
 } from "@fdash-app/web-core";
 import {
@@ -133,6 +134,17 @@ export function ScreenDrawing(props: {
       } else if (press.button.confirm === undefined) say(press);
       else if (!isAway) question.ask(press);
     },
+    submit: ({ id, repeats }, held) => {
+      if (!held) act({ type: "submit", id });
+      else if (repeatsHeld({ repeats }) && canFollow()) act({ type: "submit", id, held });
+    },
+    enterOfShortcut: (event, isMultiline) => {
+      const name = shortcutOfEnter(event.nativeEvent, isMultiline, view.screen, screen.id, keymap);
+      const act = name === undefined ? undefined : shortcutAct(view.screen, name);
+      if (name === undefined || act === undefined) return false;
+      take(event, name, act);
+      return true;
+    },
     keysOf: (shortcut) => shortcutKeys(shortcut, screen.id, keymap),
   };
   const bar = isCovered(view.screen, width) ? undefined : elementOf(view.screen, footer ?? "", "footer");
@@ -145,18 +157,22 @@ export function ScreenDrawing(props: {
     const checkbox = elementOf(view.screen, act.id, "checkbox");
     if (checkbox !== undefined && !held) client.typing?.change(act.id, !shownValue(view, checkbox));
   };
+  /** The press is the screen's, and does what its shortcut does. */
+  const take = (event: KeyboardEvent, shortcut: string, act: ShortcutAct) => {
+    event.preventDefault();
+    event.stopPropagation();
+    // Held since before the focus came here, it is the screen's too, but does nothing.
+    if (!event.repeat) heldKey.begin(`shortcut ${shortcut}`);
+    if (heldKey.isFor(`shortcut ${shortcut}`)) does(act, event.repeat);
+  };
   const onKeyDown = (event: KeyboardEvent) => {
     const { nativeEvent, target } = event;
     if (event.defaultPrevented || nativeEvent.isComposing || question.asked !== null || isInMenu(target))
       return;
     const shortcut = shortcutOf(nativeEvent, isTyping(target), screen.id, keymap);
     const act = shortcut === undefined ? undefined : shortcutAct(view.screen, shortcut);
-    if (act !== undefined) {
-      event.preventDefault();
-      event.stopPropagation();
-      // Held since before the focus came here, it is the screen's too, but does nothing.
-      if (!event.repeat) heldKey.begin(`shortcut ${shortcut}`);
-      if (heldKey.isFor(`shortcut ${shortcut}`)) does(act, event.repeat);
+    if (shortcut !== undefined && act !== undefined) {
+      take(event, shortcut, act);
       return;
     }
     // A button of a row: a held Enter counts once, as every key.

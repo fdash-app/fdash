@@ -96,10 +96,12 @@ exception until step 10 of the plan: `isTextViewer`, for the text viewer that fd
   9 KB for a step with names like `IMG_1234.jpg`, and more than anybody presses while one file opens.
 - **A file that cannot be opened is a step too.** `show` answers it with its `problem`, as the image viewer shows the error of a missing picture: else one deleted file
   would block the way. A file of another folder is refused by the SDK before anything is shown, and by the app again.
-- **A held key** counts once unless `repeats` stands at the button or at the shortcut of the screen. Then the app sends the message with `held`, once the plugin has answered
+- **A held key** counts once unless `repeats` stands at the button, at the shortcut of the screen or at the field with `submits`. Then the app sends the message with `held`, once the plugin has answered
   everything, and the SDK leaves it out while the handler still works: a held PageDown goes from file to file as each one opens, and never on after the key is up. The drawing passes over
   `repeats` at a button with `confirm` or `danger`, whoever sent it; the core does not look at it. One place decides: `press` in `ui/screens/screen-drawing.tsx`, by web-core `repeatsHeld`. The key must have been pressed
   first for the same thing in this screen (`use-held-key.ts`): the Enter that opened a viewer from the list repeats nothing in it.
+- **Enter in a field** is the field's unless it has a modifier and the screen has a shortcut with it where the user is (web-core `shortcutOfEnter`). The field asks before it does
+  anything itself and `ui/screens/screen-drawing.tsx` does what the shortcut says, so the dialogs of `ui-kit`, which have a rule of their own for Enter, never see it.
 - **`reads`** says what the plugin will want of the file. Nothing depends on it, so a wrong one costs nothing; it is there for a page that reads ahead.
 - **Tab** leaves the screen of a viewer for the other panel, as in every viewer, but not a dialog or a row with a field.
 - **Opened by the name of the file alone** ([Plugin pages](plugin-pages.md)) the session starts at once, but nothing of it is drawn until the content is known. Calls that

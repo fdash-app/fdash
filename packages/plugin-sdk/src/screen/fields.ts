@@ -23,7 +23,7 @@ export interface FieldOptions extends PartOptions {
 /** Of a field that a bar may put into its menu. */
 export type ChoiceOptions = FieldOptions & InBarOptions;
 
-export interface TextFieldOptions extends FieldOptions {
+interface EveryTextFieldOptions extends FieldOptions {
   readonly placeholder?: string | undefined;
   /** The field stands for several things with different values. Give it `value("")`; the handler runs only when something was typed. */
   readonly mixed?: boolean | undefined;
@@ -34,11 +34,29 @@ export interface TextFieldOptions extends FieldOptions {
   /** `code` for templates and patterns, `search` for a filter. */
   readonly kind?: "code" | "search" | undefined;
   readonly maxLength?: number | undefined;
-  /** Enter. Without it Enter presses the primary button of the same part. */
-  readonly onSubmit?: (() => Handled) | undefined;
   /** `ui.snippets` write into it, between these texts: `{ before: "{{ ", after: " }}" }`. */
   readonly snippets?: { readonly before: string; readonly after: string } | undefined;
 }
+
+interface SubmittedOnce {
+  /**
+   * Enter, with Ctrl where the text has several lines. Without it Enter presses the primary button of the same part. An Enter with a
+   * modifier that a shortcut of the screen has, such as Shift+Enter, is the shortcut's.
+   */
+  readonly onSubmit?: (() => Handled) | undefined;
+  readonly repeats?: false | undefined;
+}
+
+interface SubmittedAgain {
+  readonly onSubmit: () => Handled;
+  /**
+   * While the user holds Enter down `onSubmit` runs again and again (plugin API 0.6.3), each time once it is done: for steps, such as
+   * from match to match. Without it a held Enter counts once.
+   */
+  readonly repeats: boolean | undefined;
+}
+
+export type TextFieldOptions = EveryTextFieldOptions & (SubmittedOnce | SubmittedAgain);
 
 /** What a handler threw stands at its field, unless the author says there what is wrong. */
 function common(
@@ -61,7 +79,11 @@ export const textField = (
       type: "textField",
       ...keyed(options),
       [describe]: (id, to) => {
-        const { placeholder, mixed, suggestions, multiline, kind, maxLength, onSubmit, snippets } = options;
+        const { placeholder, mixed, suggestions, multiline, kind, maxLength, onSubmit, repeats, snippets } =
+          options;
+        // JavaScript has no types to refuse it.
+        if (repeats === true && onSubmit === undefined)
+          throw new Error(`The field '${label}' has \`repeats\`, but no \`onSubmit\` to run again`);
         const own = defined({
           ...common(id, to, label, value, options),
           placeholder,
@@ -71,6 +93,7 @@ export const textField = (
           kind,
           maxLength,
           submits: flag(onSubmit !== undefined),
+          repeats: flag(repeats),
           snippets,
         });
         to.add({ type: "textField", id, label, value, ...own });
