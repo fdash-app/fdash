@@ -308,6 +308,37 @@
       "shortcut": null
     },
     {
+      "what": "Option begins an accent in a field",
+      "press": {
+        "code": "KeyC",
+        "key": "Dead",
+        "alt": true
+      },
+      "typing": true,
+      "shortcut": null
+    },
+    {
+      "what": "AltGr begins an accent in a field",
+      "press": {
+        "code": "KeyQ",
+        "key": "Dead",
+        "ctrl": true,
+        "alt": true
+      },
+      "typing": true,
+      "shortcut": null
+    },
+    {
+      "what": "an accent outside of a field goes by the place of the key",
+      "press": {
+        "code": "KeyC",
+        "key": "Dead",
+        "alt": true
+      },
+      "typing": false,
+      "shortcut": "letter"
+    },
+    {
       "what": "a shortcut without keys",
       "press": {
         "code": "KeyU",

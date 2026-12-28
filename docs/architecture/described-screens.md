@@ -78,7 +78,11 @@ check box, tell the plugin (message `shortcut`, only for the names that `root` l
 nothing. `KEPT_CHORDS` are refused in the manifest and in the settings, and left out when they are stored.
 
 The call `focus` finds a field by its label (`focus.ts`), after the update it came with. Each field asks `askedFocus` after it is drawn, which says yes once;
-what the user does before that ends the wish.
+what the user does before that ends the wish, and so does a drawing without the field. Who went into a text field after the last step they took elsewhere, or typed in one, keeps the focus,
+unless the call comes with the first answer to what was typed.
+
+A drawing that disables or removes the element with the focus leaves it to nobody, and keys go to fdash then. `useKeptFocus` puts it on the dialog it was in, else on the place around the
+screen, after a closed dialog had its turn to give it back. `aria-keyshortcuts` everywhere comes from `ariaKeys` of ui-kit.
 
 ## Rules every user interface keeps
 

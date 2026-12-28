@@ -19,6 +19,7 @@ import { Blocks, ScreenDialog, ScreenFooter } from "./screen-parts.tsx";
 import { ScrolledParts } from "./scrolled-parts.tsx";
 import { shownValue } from "./shown-value.ts";
 import { SnippetFields } from "./snippet-fields.ts";
+import { useFocusOfUser } from "./use-asked-focus.ts";
 
 const isTyping = (target: EventTarget) =>
   target instanceof Element && target.closest("input:not([type=checkbox]), textarea, select") !== null;
@@ -44,6 +45,7 @@ export function ScreenDrawing(props: {
   const [snippets] = useState(() => new SnippetFields());
   const [asked, setAsked] = useState<Press | null>(null);
   const session = useCallback(() => client.session, [client]);
+  const focusOfUser = useFocusOfUser(session, view);
   const { blocks, footer, dialog, primary } = arranged(view.screen);
   const numbered = numberedCards(view.screen);
   const say = ({ id, row, action }: Press) =>
@@ -101,7 +103,7 @@ export function ScreenDrawing(props: {
   return (
     <DrawingProvider value={drawing}>
       {/* biome-ignore lint/a11y/noStaticElementInteractions: it only hears what the parts inside leave over. */}
-      <div className="contents" onKeyDown={onKeyDown}>
+      <div className="contents" onKeyDown={onKeyDown} {...focusOfUser}>
         <ScrolledParts tabId={tabId} name="/main" blocks={blocks}>
           <ScreenNotices />
           <Blocks blocks={blocks} />

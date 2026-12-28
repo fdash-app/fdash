@@ -1,5 +1,7 @@
+import { existsSync } from "node:fs";
+import { join } from "node:path";
 import { expect, test } from "./fixtures/test.ts";
-import { writeScreensFile } from "./fixtures/work-root.ts";
+import { WORK_ROOT, writeScreensFile } from "./fixtures/work-root.ts";
 import { AccessibilityScan } from "./pages/accessibility-scan.ts";
 import { DescribedScreen } from "./pages/described-screen.ts";
 import { FdashApp } from "./pages/fdash-app.ts";
@@ -35,9 +37,43 @@ test("keys do what their elements do, or what the screen does itself, and a fiel
   // A disabled button's key does nothing.
   await screen.button("Next").click();
   await expect(screen.button("Next")).toBeDisabled();
-  await screen.field("Wrap").focus();
   await screen.pressKeys("n");
   await screen.expectText("Page 3 of 3");
+});
+
+test("the keys stay the screen's when what has the focus is disabled", async ({ page }) => {
+  const app = new FdashApp(page);
+  const screen = new DescribedScreen(page, "Shortcuts");
+  await app.open();
+  // A job that Ctrl+Z of fdash would undo.
+  await app.right.goTo("/work/dst");
+  await app.right.expectFolder("dst");
+  await app.left.goTo("/work/src");
+  await app.left.expectFolder("src");
+  await app.left.click("a.txt");
+  await app.press("F6");
+  await app.fileDialog.confirm("Move");
+  await app.fileDialog.expectClosed("Move");
+  await expect.poll(() => existsSync(join(WORK_ROOT, "dst/a.txt"))).toBe(true);
+
+  await screen.openFromList(app);
+  await screen.button("Next").focus();
+  await screen.pressKeys("n");
+  await screen.expectText("Page 2 of 3");
+  await screen.pressKeys("n");
+  await screen.expectText("Page 3 of 3");
+  await expect(screen.button("Next")).toBeDisabled();
+  await screen.pressKeys("Alt+z");
+  await screen.expectText("Page 3 of 3, wrapped");
+  await screen.button("Back").focus();
+  await screen.pressKeys("Control+z");
+  await screen.expectText("Page 2 of 3");
+  await screen.pressKeys("Control+z");
+  await screen.expectText("Page 1 of 3");
+  await expect(screen.button("Back")).toBeDisabled();
+  // With a dialog of fdash in front the next key would do nothing.
+  await screen.pressKeys("Control+z", "n");
+  await screen.expectText("Page 2 of 3");
 });
 
 test("the settings have the shortcuts of a screen, and a key set there works at once", async ({

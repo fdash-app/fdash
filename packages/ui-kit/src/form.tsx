@@ -6,6 +6,7 @@ import {
   type TextareaHTMLAttributes,
   useId,
 } from "react";
+import { ariaKeys } from "./aria-keys.ts";
 import { cn } from "./cn.ts";
 import { FOCUS_RING } from "./focus-ring.ts";
 
@@ -96,7 +97,7 @@ export function Checkbox(props: CheckboxProps) {
     >
       <input
         ref={ref}
-        {...(shortcut === undefined ? {} : { "aria-keyshortcuts": keyShortcuts.join(" ") })}
+        aria-keyshortcuts={ariaKeys(keyShortcuts)}
         type="checkbox"
         checked={checked}
         disabled={disabled}

@@ -75,8 +75,7 @@ export class ScreenSession {
   /** `say` sends a message and answers its number. `carried`: the session as the window left it that had it before. */
   constructor(say: (message: Unnumbered) => number, onChange: () => void, carried?: CarriedScreen) {
     const { said = 0, pressed = 0, closed, folded = [], tables } = carried ?? {};
-    this.#said = said;
-    this.#pressed = pressed;
+    [this.#said, this.#pressed] = [said, pressed];
     this.#closed = new ClosedParts(closed);
     this.#view = { ...NOTHING_SHOWN, folded: new Map(folded.map(({ id, isFolded }) => [id, isFolded])) };
     this.#say = (message) => {
@@ -126,6 +125,7 @@ export class ScreenSession {
     }
     if (isRowGoneTo(this.#goneTo)) this.#goneTo = this.#tables.withCursorNow(this.#goneTo);
     this.#described = screen;
+    this.askedFocus.answered(this.#answers, answers);
     this.#answers = answers;
     this.#pastes.answered(answers);
     this.#closed.answered(screen, this.#pressed, answers);
@@ -201,7 +201,7 @@ export class ScreenSession {
     const element = screen.elements.get(id);
     if (element === undefined) return;
     this.#before.isOver();
-    this.askedFocus.forget();
+    this.askedFocus.changed(element, this.#said);
     const isEarly = detailsPlaces(screen).placeOf.has(id) && (this.isAhead || this.#isUnderWay);
     // On the way to another record nothing of this one is undone any more.
     const isStaying = !isEarly || this.#goneTo === "anywhere";
@@ -216,6 +216,7 @@ export class ScreenSession {
   /** The user edited a cell. */
   edit(cell: ScreenCellPlace, value: string): void {
     this.#before.isOver();
+    this.askedFocus.changed("cell", this.#said);
     this.#type(cell, value);
     this.#changed();
   }
@@ -225,7 +226,7 @@ export class ScreenSession {
     const { screen } = this.#view;
     const { type, id } = action;
     this.#before.isOver();
-    this.askedFocus.forget();
+    this.askedFocus.acted();
     const isRow = (type === "select" || type === "open") && screen.elements.get(id)?.type === "table";
     const row = !isRow ? undefined : type === "select" ? (action.to ?? action.row) : action.row;
     const place = type === "submit" ? detailsPlaces(screen).placeOf.get(id) : undefined;

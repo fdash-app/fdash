@@ -20,6 +20,7 @@ import { useDropState } from "../../features/drag/drop-zones.ts";
 import { useScreenClient } from "../../features/screens/screens-context.ts";
 import { ScreenBoundary } from "../../ui/screens/screen-boundary.tsx";
 import { ScreenDrawing } from "../../ui/screens/screen-drawing.tsx";
+import { useKeptFocus } from "../../ui/screens/use-kept-focus.ts";
 import { usePlaceOfUser } from "../../ui/screens/use-place-of-user.ts";
 import { HeaderTools } from "../header-tools.tsx";
 import type { PageViewPlace } from "../page-view.tsx";
@@ -45,6 +46,7 @@ export function ScreenPage({ tab, form, active, focusToken, onFocus, name, scree
   const width = useWidthInRem(place);
   const { phase, view } = snapshot;
   usePlaceOfUser(tab.id, place);
+  const keptFocus = useKeptFocus(place);
   const isDropTarget = useDroppedFiles(tab.id, place, client);
   useFocusToken({ place, header, focusToken, active, isDrawn: view !== undefined });
   return (
@@ -62,6 +64,7 @@ export function ScreenPage({ tab, form, active, focusToken, onFocus, name, scree
         role="group"
         aria-label={name}
         tabIndex={-1}
+        {...keptFocus}
         data-drop-over={isDropTarget ? "" : undefined}
         className="relative flex min-h-0 min-w-0 flex-1 flex-col bg-list-bg outline-none data-drop-over:outline-2 data-drop-over:-outline-offset-2 data-drop-over:outline-drop-outline data-drop-over:outline-dashed"
         // Tab goes through the controls of the screen, as in any form, and never to the other panel.

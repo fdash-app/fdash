@@ -1,5 +1,6 @@
 import * as RovingFocus from "@radix-ui/react-roving-focus";
 import type { KeyboardEvent, MouseEvent, PointerEvent, Ref } from "react";
+import { ariaKeys } from "./aria-keys.ts";
 import { AttentionDot } from "./attention-dot.tsx";
 import { cn } from "./cn.ts";
 import { FOCUS_RING } from "./focus-ring.ts";
@@ -36,7 +37,7 @@ export function MenuItemButton({
         role="menuitem"
         // Named by the label alone; the shortcut is announced as a shortcut.
         aria-label={item.label}
-        {...(item.shortcut === undefined ? {} : { "aria-keyshortcuts": item.shortcut })}
+        aria-keyshortcuts={ariaKeys(item.shortcut === undefined ? [] : [item.shortcut])}
         {...(item.attention === undefined ? {} : { "aria-description": item.attention })}
         {...(submenu === undefined
           ? {}

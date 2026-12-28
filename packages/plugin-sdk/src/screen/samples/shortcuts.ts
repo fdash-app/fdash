@@ -22,6 +22,13 @@ export const shortcuts = screen(({ focus }) => {
           { shortcut: "next", disabled: place >= 3 },
         ),
         ui.button(
+          "Back",
+          () => {
+            place -= 1;
+          },
+          { shortcut: "undo", disabled: place <= 1 },
+        ),
+        ui.button(
           "Forget",
           () => {
             place = 1;

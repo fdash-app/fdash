@@ -1,5 +1,6 @@
 import * as RadixToolbar from "@radix-ui/react-toolbar";
 import type { ReactNode, Ref } from "react";
+import { ariaKeys } from "./aria-keys.ts";
 import { type ButtonSize, type ButtonVariant, buttonVariants } from "./button.tsx";
 import { cn } from "./cn.ts";
 
@@ -43,7 +44,7 @@ export interface ToolbarButtonProps {
   /** An accessible name when the content does not give one (an icon). */
   readonly label?: string;
   readonly pressed?: boolean;
-  /** The keys that run the same command (`aria-keyshortcuts`). */
+  /** The key that runs the same command (`aria-keyshortcuts`). */
   readonly keyShortcuts?: string;
   readonly className?: string;
   readonly ref?: Ref<HTMLButtonElement>;
@@ -70,7 +71,7 @@ export function ToolbarButton({
       disabled={disabled}
       {...(label === undefined ? {} : { "aria-label": label })}
       {...(pressed === undefined ? {} : { "aria-pressed": pressed })}
-      {...(keyShortcuts === undefined || keyShortcuts === "" ? {} : { "aria-keyshortcuts": keyShortcuts })}
+      aria-keyshortcuts={ariaKeys(keyShortcuts === undefined ? [] : [keyShortcuts])}
       className={cn(buttonVariants({ variant, size }), className)}
     >
       {children}

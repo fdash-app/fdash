@@ -164,6 +164,99 @@
       "focus": null
     },
     {
+      "what": "who types keeps the focus",
+      "user": {
+        "do": "focus",
+        "label": "Find"
+      },
+      "focus": null
+    },
+    {
+      "what": "the plugin answers what was typed",
+      "update": {
+        "version": 2,
+        "answers": 2
+      }
+    },
+    {
+      "what": "then it may lead on",
+      "user": {
+        "do": "focus",
+        "label": "Find"
+      },
+      "focus": "find"
+    },
+    {
+      "what": "they go on typing",
+      "user": {
+        "do": "change",
+        "id": "find2",
+        "value": "ab"
+      },
+      "focus": null
+    },
+    {
+      "what": "which is newer than that answer",
+      "user": {
+        "do": "focus",
+        "label": "Find"
+      },
+      "focus": null
+    },
+    {
+      "what": "they press a button",
+      "user": {
+        "do": "act",
+        "action": {
+          "type": "press",
+          "id": "go"
+        }
+      },
+      "focus": null
+    },
+    {
+      "what": "which may lead to a field",
+      "user": {
+        "do": "focus",
+        "label": "Find"
+      },
+      "focus": "find"
+    },
+    {
+      "what": "another step ends that, and then they go into a text field",
+      "user": {
+        "do": "act",
+        "action": {
+          "type": "press",
+          "id": "go"
+        }
+      },
+      "focus": null
+    },
+    {
+      "what": "without typing",
+      "user": {
+        "do": "enter"
+      }
+    },
+    {
+      "what": "it stays theirs",
+      "user": {
+        "do": "focus",
+        "label": "Find"
+      },
+      "focus": null
+    },
+    {
+      "what": "until they do something else: a check box is no text",
+      "user": {
+        "do": "change",
+        "id": "wrap",
+        "value": true
+      },
+      "focus": null
+    },
+    {
       "what": "one that is disabled does not",
       "user": {
         "do": "focus",
@@ -194,7 +287,7 @@
     {
       "what": "disabled and at work: the keys do nothing",
       "update": {
-        "version": 2,
+        "version": 3,
         "answers": 2,
         "elements": [
           {
@@ -236,7 +329,7 @@
     {
       "what": "a dialog has only its own",
       "update": {
-        "version": 3,
+        "version": 4,
         "answers": 2,
         "elements": [
           {

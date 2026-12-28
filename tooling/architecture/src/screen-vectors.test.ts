@@ -49,6 +49,8 @@ interface Step {
     | { readonly do: "repeat" }
     /** The plugin asks for it (`focus`), and it is given at once with `isGiven`. */
     | { readonly do: "focus"; readonly label: string; readonly isGiven?: true }
+    /** The user goes into a text field by themselves. */
+    | { readonly do: "enter" }
     /** In the table `table`, through its `TableHands`. */
     | { readonly do: "key"; readonly table: string; readonly press: TablePress }
     | { readonly do: "typeInCell"; readonly table: string; readonly value: string }
@@ -136,7 +138,8 @@ function act(
   else if (user.do === "focus") {
     session.focus(user.label);
     if (user.isGiven === true) session.askedFocus.take(session.askedFocus.field ?? "");
-  } else if (user.do === "key") handsOn(user.table).key(user.press, 10);
+  } else if (user.do === "enter") session.askedFocus.entered();
+  else if (user.do === "key") handsOn(user.table).key(user.press, 10);
   else if (user.do === "typeInCell") handsOn(user.table).type(user.value);
   else if (user.do === "endEdit") handsOn(user.table).endEdit(user.how);
   else if (user.do === "paste") handsOn(user.table).paste(user.text);

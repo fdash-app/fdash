@@ -125,7 +125,7 @@ describe("openScreen", () => {
     await test.shortcut("next");
     await expect(async () => test.shortcut("next")).rejects.toThrow("disabled");
     await expect(async () => test.shortcut("previous")).rejects.toThrow(
-      "The screen has no shortcut 'previous', but 'next', 'forget', 'wrap', 'find'",
+      "The screen has no shortcut 'previous', but 'next', 'undo', 'forget', 'wrap', 'find'",
     );
   });
 

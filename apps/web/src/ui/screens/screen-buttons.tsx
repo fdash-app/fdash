@@ -1,5 +1,5 @@
 import type { ScreenElementOf } from "@fdash-app/contracts";
-import { Button, ExternalLink, Icon, Modal } from "@fdash-app/ui-kit";
+import { ariaKeys, Button, ExternalLink, Icon, Modal } from "@fdash-app/ui-kit";
 import { elementOf } from "@fdash-app/web-core";
 import { useTranslation } from "react-i18next";
 import { type Drawn, type Press, useDrawing } from "./drawing.ts";
@@ -26,9 +26,8 @@ export function ScreenButton({ element }: Drawn<ScreenElementOf<"button">>) {
         // One at work keeps the focus, so it is not `disabled`.
         {...(busy === true ? { "aria-disabled": true, "aria-busy": true } : {})}
         {...(name === undefined ? {} : { "aria-label": name, title: name })}
-        {...(keys[0] === undefined
-          ? {}
-          : { "aria-keyshortcuts": keys.join(" "), title: `${name ?? label} (${keys[0]})` })}
+        aria-keyshortcuts={ariaKeys(keys)}
+        {...(keys[0] === undefined ? {} : { title: `${name ?? label} (${keys[0]})` })}
         onClick={() => {
           if (busy !== true) press({ id, button: element });
         }}

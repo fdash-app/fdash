@@ -1117,10 +1117,11 @@ const notes = screen(({ focus }) => {
   keyboard of the user. The browser keeps some keys, such as Ctrl+W and Ctrl+T; do not begin with those.
 - **Who gets a key**: a field with the focus keeps what is typed and what edits its text (with Ctrl: A, C, V, X, Y and Z), so a shortcut without Ctrl, Alt or a
   function key does not work there. A few keys are always fdash's and refused in the manifest: Escape, Tab, Shift+Tab, Enter, Space, the menu key, Shift+F10 and Alt+F10.
-  Then come tables and cards with the keys they walk with, then your shortcuts, then those of fdash.
-- Shortcuts work while the focus is in the screen. Two screens may use the same keys.
+  Then come tables and cards with the keys they walk with, then your shortcuts, then the digits 1 to 9 of cards pressed elsewhere in the screen, then the shortcuts of
+  fdash.
+- Shortcuts work while the focus is in the screen, also after your view disabled or removed the element that had it. Two screens may use the same keys.
 - `await focus(label)` puts the focus into a field once and selects its text: a field that the same handler brings into the view, too. It throws when there is no
-  such field that can be used, and does nothing when the user went on to something else.
+  such field that can be used, and does nothing when the user went on to something else, or into a text field after what your code answers.
 - Pages in a frame, viewers among them, cannot name shortcuts yet; they handle their keys themselves.
 
 ### Tables

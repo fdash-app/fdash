@@ -21,8 +21,10 @@ const ON_CLIPBOARD = /^(?:Ctrl\+)?(?:Shift\+)?(?:Meta\+)?[ACVXYZ]$/;
 function isOfField(press: KeyInput, chord: string): boolean {
   if (/(?:^|\+)F\d+$/.test(chord)) return false;
   if (!press.ctrlKey && !press.altKey && !press.metaKey) return true;
-  // AltGr, and Option on a Mac, type signs and letters that no chord is written with.
-  const types = press.altKey && [...press.key].length === 1 && !/^[A-Za-z0-9 ]$/.test(press.key);
+  // AltGr, and Option on a Mac, type signs and letters that no chord is written with, and accents for the next letter ("Dead").
+  const types =
+    press.altKey &&
+    (press.key === "Dead" || ([...press.key].length === 1 && !/^[A-Za-z0-9 ]$/.test(press.key)));
   return types || EDITS.test(chord) || ON_CLIPBOARD.test(chord);
 }
 

@@ -156,7 +156,7 @@ test("moves the active tab with Alt+Shift+comma, Alt+Shift+period and Alt+Shift+
   await app.tabMoves.expectNames(app.left.tabs, ["Movies", "Documents", "Music"]);
   await app.press("Alt+Shift+Comma", "Alt+Shift+Comma");
   await app.tabMoves.expectNames(app.left.tabs, ["Documents", "Movies", "Music"]);
-  await app.press("Alt+Shift+Period");
+  await app.press("Alt+Shift+.");
   await app.tabMoves.expectNames(app.left.tabs, ["Movies", "Documents", "Music"]);
   await app.press("Alt+Shift+M");
   await app.tabMoves.expectNames(app.left.tabs, ["Movies", "Music"]);
@@ -169,7 +169,7 @@ test("the tab menu moves a tab and shows the keys", async ({ page }) => {
   const app = new FdashApp(page);
   await threeTabs(app);
   await app.left.openTabMenu("Movies");
-  await app.menus.expectShortcut("Tab Movies", "Move tab right", "Alt+Shift+Period");
+  await app.menus.expectShortcut("Tab Movies", "Move tab right", "Alt+Shift+.");
   await app.menus.choose("Tab Movies", "Move tab right");
   await app.tabMoves.expectNames(app.left.tabs, ["Music", "Movies", "Documents"]);
 });

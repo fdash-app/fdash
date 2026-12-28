@@ -1,4 +1,5 @@
 import type { Ref } from "react";
+import { ariaKeys } from "./aria-keys.ts";
 import { cn } from "./cn.ts";
 import { EMBEDDED_HOST, EmbeddedButton } from "./embedded-button.tsx";
 import { Input } from "./form.tsx";
@@ -31,7 +32,7 @@ export function SettingsSearch({ ref, autoFocus = false, ...props }: SettingsSea
         {...(ref === undefined ? {} : { ref })}
         type="search"
         aria-label={props.label}
-        aria-keyshortcuts="Control+F"
+        aria-keyshortcuts={ariaKeys([props.shortcut])}
         placeholder={props.label}
         value={props.value}
         enterKeyHint="search"

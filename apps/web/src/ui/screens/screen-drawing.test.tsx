@@ -307,6 +307,36 @@ describe("a described screen", () => {
     expect(find.ownerDocument.activeElement).toBe(other);
     act(() => void session.focus("Find"));
     expect(find.ownerDocument.activeElement).toBe(find);
+    // Now the user goes there: with the mouse, or with Tab.
+    act(() => other.focus());
+    fireEvent.click(other);
+    act(() => void session.focus("Find"));
+    expect(find.ownerDocument.activeElement).toBe(other);
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    fireEvent.keyUp(other, { key: "Tab" });
+    act(() => void session.focus("Find"));
+    expect(find.ownerDocument.activeElement).toBe(other);
+  });
+
+  it("forgets who wanted the focus when the field is not drawn", () => {
+    const table: ScreenElement = { type: "table", id: "songs", label: "Songs", columns: [], rowCount: 0 };
+    const parts = (more: { readonly open?: true }): ScreenElement[] => [
+      field("Find"),
+      table,
+      {
+        type: "split",
+        id: "split",
+        main: ["songs"],
+        details: { ...more, record: "1", title: "One", children: ["Find"] },
+      },
+      root("split"),
+    ];
+    const { session, update } = show(...parts({}));
+    expect(screen.queryByRole("textbox", { name: "Find" })).toBeNull();
+    act(() => void session.focus("Find"));
+    update(parts({ open: true }));
+    const find = screen.getByRole("textbox", { name: "Find" });
+    expect(find.ownerDocument.activeElement).not.toBe(find);
   });
 
   it("ends alone when it cannot be drawn", () => {

@@ -10,7 +10,7 @@ break things, which "Breaking changes" then names first; a new patch version (0.
 ### Added
 
 - Plugins can name keyboard shortcuts for the screens that fdash draws. They are in the settings under "Keyboard shortcuts" beside those of fdash, where you can change them, also for the phone alone, and give keys to those that begin without any. A button shows its keys in its tooltip.
-- For plugin authors (plugin API 0.6.3): `contributes.screens[].shortcuts` in the manifest, `shortcut` at a button or a check box, `shortcuts` beside the view of a screen, and `focus(label)`, which puts the focus into a field.
+- For plugin authors (plugin API 0.6.3): `contributes.screens[].shortcuts` in the manifest, `shortcut` at a button or a check box, `shortcuts` beside the view of a screen, and `focus(label)`, which puts the focus into a field, unless the user is typing in another one.
 
 ### Changed
 

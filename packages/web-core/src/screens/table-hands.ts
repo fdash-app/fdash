@@ -113,6 +113,7 @@ export class TableHands {
     const table = this.#table;
     const step = table && tableStep(press, this.#shapeAt(table, this.#at, pageRows));
     if (table === undefined || step === undefined) return undefined;
+    this.#around().session?.askedFocus.acted();
     if (step.do === "clipboard") return { is: "clipboard" };
     if (step.do === "menu") {
       this.#askForCursor();
@@ -124,6 +125,7 @@ export class TableHands {
 
   /** A click on a row, or a tap; `column`: the key of the one below it. */
   press(index: number, column: string | undefined, keys: Keys): void {
+    this.#around().session?.askedFocus.acted();
     const to = { at: index, column: this.#placeOf(column) };
     const row = this.#rows.get(index);
     const isSelected = this.#table?.selection === "rows" && row?.selected !== undefined;
@@ -180,6 +182,7 @@ export class TableHands {
   type(value: string): void {
     if (this.#edit === undefined) return;
     this.#edit = { ...this.#edit, value };
+    this.#around().session?.askedFocus.entered();
     this.#onChange();
   }
 

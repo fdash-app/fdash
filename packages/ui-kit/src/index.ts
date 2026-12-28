@@ -9,6 +9,7 @@ export {
 export { AddList } from "./add-list.tsx";
 export { AppIcon, type AppIconProps } from "./app-icon.tsx";
 export { AppMenuButton, type AppMenuButtonProps } from "./app-menu-button.tsx";
+export { ariaKeys } from "./aria-keys.ts";
 export { AttentionDot } from "./attention-dot.tsx";
 export { type AddBackEntry, BackEntry, BackEntryProvider } from "./back-entry.tsx";
 export { Banner, type BannerProps } from "./banner.tsx";
