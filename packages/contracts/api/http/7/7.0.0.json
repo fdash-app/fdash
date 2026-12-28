@@ -78,18 +78,18 @@
       "POST /plugins/:id/forms/:formId": "a change, answers JSON",
       "POST /plugins/:id/columns/:columnId": "a change, answers JSON",
       "DELETE /plugins/:id/forms/:formId": "a change, answers nothing",
-      "GET /plugins/:id/:version/assets/*": "a question, answers bytes",
+      "GET /public/plugins/:id/:version/assets/*": "a question, answers bytes",
       "GET /plugins/:id/file-url": "a question, answers JSON",
-      "GET /fs/cap": "a question, answers bytes, identity none",
+      "GET /public/files/content": "a question, answers bytes, identity none",
       "GET /plugin-repositories": "a question, answers JSON",
       "POST /plugin-repositories/:id/refresh": "a change, answers JSON",
       "POST /plugin-repositories/:id/packages": "a change, answers JSON",
       "POST /jobs/:id/undo": "a change, answers JSON",
       "POST /fs/hints": "a change, answers JSON",
-      "GET /fs/rendition": "a question, answers bytes, identity none",
+      "GET /public/files/rendition": "a question, answers bytes, identity none",
       "GET /plugins/:id/text-url": "a question, answers JSON",
-      "GET /fs/text/lines": "a question, answers JSON lines, identity none",
-      "GET /fs/text/matches": "a question, answers JSON lines, identity none",
+      "GET /public/files/text/lines": "a question, answers JSON lines, identity none",
+      "GET /public/files/text/matches": "a question, answers JSON lines, identity none",
       "GET /fs/lines": "a question, answers JSON lines",
       "GET /fs/matches": "a question, answers JSON lines",
       "GET /system/restart": "a question, answers JSON",
@@ -505,7 +505,7 @@
       "DELETE /plugins/:id/forms/:formId, params": {
         "$ref": "#/types/PluginFormParams"
       },
-      "GET /plugins/:id/:version/assets/*, params": {
+      "GET /public/plugins/:id/:version/assets/*, params": {
         "$ref": "#/types/PluginAssetParams"
       },
       "GET /plugins/:id/file-url, params": {
@@ -514,7 +514,7 @@
       "GET /plugins/:id/file-url, query": {
         "$ref": "#/types/PluginFileUrlQuery"
       },
-      "GET /fs/cap, query": {
+      "GET /public/files/content, query": {
         "$ref": "#/types/CapabilityQuery"
       },
       "POST /plugin-repositories/:id/refresh, params": {
@@ -568,7 +568,7 @@
         },
         "required": ["items", "edge"]
       },
-      "GET /fs/rendition, query": {
+      "GET /public/files/rendition, query": {
         "type": "object",
         "properties": {
           "token": {
@@ -585,7 +585,7 @@
       "GET /plugins/:id/text-url, query": {
         "$ref": "#/types/PluginFileUrlQuery"
       },
-      "GET /fs/text/lines, query": {
+      "GET /public/files/text/lines, query": {
         "type": "object",
         "properties": {
           "token": {
@@ -607,7 +607,7 @@
         },
         "required": ["token", "encoding"]
       },
-      "GET /fs/text/matches, query": {
+      "GET /public/files/text/matches, query": {
         "type": "object",
         "properties": {
           "token": {
@@ -1005,10 +1005,10 @@
       "GET /plugins/:id/text-url, answer": {
         "$ref": "#/types/PluginFileUrlResponse"
       },
-      "GET /fs/text/lines, each line of the answer": {
+      "GET /public/files/text/lines, each line of the answer": {
         "$ref": "#/types/TextLinesItem"
       },
-      "GET /fs/text/matches, each line of the answer": {
+      "GET /public/files/text/matches, each line of the answer": {
         "$ref": "#/types/TextMatchesItem"
       },
       "GET /fs/lines, each line of the answer": {

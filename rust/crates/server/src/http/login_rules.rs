@@ -86,11 +86,11 @@ mod tests {
     #[test]
     fn what_clients_send_passes() {
         for (method, target) in [
-            ("GET", "/plugins/p/1.0.0/assets/dist/ui/index.html"),
-            ("GET", "/plugins/p/1.0.0/assets/a%2Fb?/assets/"),
+            ("GET", "/public/plugins/p/1.0.0/assets/dist/ui/index.html"),
+            ("GET", "/public/plugins/p/1.0.0/assets/a%2Fb?/assets/"),
             ("GET", "/plugins/p/file-url?path=%2Fassets%2Fassets%2Fa.png"),
             ("GET", "/fs/list?path=/media/assets/icons"),
-            ("GET", "/fs/cap?token=a.b"),
+            ("GET", "/public/files/content?token=a.b"),
             ("POST", "/plugins/p/commands/p.run"),
         ] {
             assert!(passes(method, target), "{method} {target}");

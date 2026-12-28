@@ -325,3 +325,8 @@ signing key rotates daily.
   conditions.
 - Phase 2 depends on loading WebAssembly from a plugin; until then only photos with embedded EXIF
   thumbnails get list thumbnails, and viewers use the original for larger sizes.
+
+## Amendment 2026-12-28: the address of a rendition
+
+`GET /fs/rendition` is `GET /public/files/rendition` since HTTP API 7.0: what a proxy with a login lets pass is one prefix
+(`docs/architecture/plugin-pages.md`).

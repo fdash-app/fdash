@@ -27,7 +27,7 @@ export class MarkupTraces {
     this.#name = name;
     page.context().on("request", (request) => {
       // The app's own search for what a test typed into Find.
-      if (new URL(request.url()).pathname.endsWith("/fs/text/matches")) return;
+      if (new URL(request.url()).pathname.endsWith("/public/files/text/matches")) return;
       const url = decodeURIComponent(request.url());
       if (url.replaceAll(name, "").includes(word)) this.#requests.push(url);
     });

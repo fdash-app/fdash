@@ -19,19 +19,13 @@ authentication_backend:
 access_control:
   default_policy: deny
   rules:
-    # Plugin pages run in sandboxed frames with an opaque origin, so their requests carry no cookies
-    # (brief 8.7). Two kinds of them must pass without a login: the pages' own files (no user data), and
-    # the routes that answer only to a token of fdash. fdash signs each token for one file, one user
-    # and one purpose (the content, the text or a picture of it), for an hour, a picture for a day at most.
-    # Whoever has such a URL can read that much until then. First match wins.
-    # Add no other route: fdash itself asks nobody who they are.
-    # Authelia compares these with the path and the query, so [^/?] keeps a query from meeting the first.
+    # Below /public/ no login is asked for, because the pages of plugins send no cookies. What is there is not
+    # public: fdash itself checks a signed key of its own in each request, valid for one file and for an hour
+    # (a picture for a day at most). Only the files of the pages, which hold no user data, need none.
+    # Let nothing else pass: fdash asks nobody who they are. First match wins.
     - domain: files.example.com
       resources:
-        - "^/api/v1/plugins/[^/?]+/[^/?]+/assets/"
-        - "^/api/v1/fs/cap([?].*)?$"
-        - "^/api/v1/fs/text/(lines|matches)([?].*)?$"
-        - "^/api/v1/fs/rendition([?].*)?$"
+        - "^/api/v[0-9]+/public/"
       policy: bypass
     # one_factor: user name and password. two_factor is stronger and recommended once you have
     # registered a second factor (TOTP or WebAuthn) for every user.

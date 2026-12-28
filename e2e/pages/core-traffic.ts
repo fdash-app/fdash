@@ -16,8 +16,8 @@ export interface HeldRequests {
   readonly release: () => Promise<void>;
 }
 
-/** Whether file content is read there: by a viewer's page (`/fs/cap`) or by the app itself (`/fs/content`). */
-const readsContent = (url: URL) => /^\/api\/v1\/fs\/(cap|content)$/.test(url.pathname);
+/** Whether file content is read there: by a viewer's page (`/public/files/content`) or by the app itself (`/fs/content`). */
+const readsContent = (url: URL) => /^\/api\/v1\/(public\/files|fs)\/content$/.test(url.pathname);
 
 /**
  * The page's traffic with the core, routed through the test: the live event connection held or
@@ -272,14 +272,14 @@ export class CoreTraffic {
   }
 
   /**
-   * The first content read (`/fs/cap`) from now on is answered 403, as the core answers a content
+   * The first content read (`/public/files/content`) from now on is answered 403, as the core answers a content
    * URL that has expired or that a restarted server no longer knows (with CORS, so a viewer page
    * sees the status); later reads go through. `expired()` says whether it happened.
    */
   async expireContentUrlOnce(): Promise<{ readonly expired: () => boolean }> {
     let expired = false;
     await this.#page.route(
-      (url) => url.pathname === "/api/v1/fs/cap",
+      (url) => url.pathname === "/api/v1/public/files/content",
       async (route) => {
         if (expired || route.request().method() === "OPTIONS") {
           await route.continue();

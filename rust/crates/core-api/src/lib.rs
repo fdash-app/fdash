@@ -11,7 +11,8 @@ pub mod testing;
 pub mod wire;
 
 pub use dispatch::{
-    Answer, ApiRequest, BadPath, BaseRevision, CoreApi, CoreApiParts, RouteMatch, match_route,
+    Answer, ApiRequest, BadPath, BaseRevision, CoreApi, CoreApiParts, RouteMatch, has_preflight,
+    match_route,
 };
 pub use events::{EventListener, EventSession, EventSink, EventSource, EventSubscription};
 pub use handlers::is_core_route;

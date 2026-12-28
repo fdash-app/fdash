@@ -40,7 +40,7 @@ import {
   PluginSettingsResponseSchema,
 } from "../plugins/plugin-settings-dto.ts";
 import { RememberedScreensSchema, RememberOnScreenRequestSchema } from "../plugins/remembered-dto.ts";
-import { LARGE_BODY_LIMIT_BYTES, type RouteContract } from "./route.ts";
+import { LARGE_BODY_LIMIT_BYTES, PUBLIC_PREFIX, type RouteContract } from "./route.ts";
 
 /**
  * Plugin management (brief 9, part of `routes`). Enabling and disabling take effect at once (brief
@@ -203,7 +203,7 @@ export const pluginRoutes = {
     mutating: true,
   },
   /**
-   * Stores what the user changed of the values that a screen remembers (API 6.5.0, ADR-0060), for the kind of device that asks.
+   * Stores what the user changed of the values that a screen remembers (API 7.0.0, ADR-0060), for the kind of device that asks.
    * With two windows the last change of each value wins. `VALIDATION_ERROR` when all of them would be larger than
    * `REMEMBERED_MAX_BYTES`. The screen gets them with `openPluginScreen`.
    */
@@ -223,7 +223,7 @@ export const pluginRoutes = {
     response: null,
     mutating: true,
   },
-  /** What the screens of a plugin remember for the user (API 6.5.0): where there is something, not the values. */
+  /** What the screens of a plugin remember for the user (API 7.0.0): where there is something, not the values. */
   listRemembered: {
     method: "GET",
     path: "/plugins/:id/remembered",
@@ -320,14 +320,14 @@ export const pluginRoutes = {
    */
   pluginAsset: {
     method: "GET",
-    path: "/plugins/:id/:version/assets/*",
+    path: `${PUBLIC_PREFIX}/plugins/:id/:version/assets/*`,
     params: PluginAssetParams,
     response: null,
     mutating: false,
     streaming: "response",
   },
   /**
-   * A capability for reading one file through `GET /fs/cap?token=` (brief 8.7 `file.url`, C-33;
+   * A capability for reading one file through `GET /public/files/content?token=` (brief 8.7 `file.url`, C-33;
    * API 4.1.0): for an enabled plugin whose manifest grants `permissions.fs: "read"`, a file the
    * caller may read. Nothing is stored: the token is signed and expires.
    */
@@ -347,7 +347,7 @@ export const pluginRoutes = {
    */
   capabilityContent: {
     method: "GET",
-    path: "/fs/cap",
+    path: `${PUBLIC_PREFIX}/files/content`,
     query: CapabilityQuery,
     response: null,
     mutating: false,

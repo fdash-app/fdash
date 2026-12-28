@@ -65,6 +65,6 @@ describe("the example's old rules for what needs no login", () => {
     await writeFile(join(core().media, "assets", "a.txt"), "a");
     expect(await status("GET", "/plugins/pages/file-url?path=%2Fmedia%2Fassets%2Fa.txt")).toBe(200);
     expect(await status("GET", "/fs/list?path=/media/assets")).toBe(200);
-    expect(await status("GET", "/plugins/pages/1.0.0/assets/ui/index.html?/assets/")).toBe(200);
+    expect(await status("GET", "/public/plugins/pages/1.0.0/assets/ui/index.html?/assets/")).toBe(200);
   });
 });

@@ -6,8 +6,8 @@
 #      nothing without a session;
 #   2. a wrong password is refused;
 #   3. after logging in with Authelia, fdash's health and a root listing are reachable;
-#   4. without a session only the files of plugin pages and requests with a token of fdash pass Authelia, and fdash
-#      refuses a wrong token itself;
+#   4. without a session only what is below /api/v1/public/ passes Authelia, and fdash itself refuses there whatever has no
+#      right token, but for the files of plugin pages;
 #   5. fdash publishes no port on the host and sits only on the internal network.
 #
 # The copy differs from deploy/ only where a test needs it: the domain, Caddy's local certificate
@@ -195,44 +195,64 @@ passes() {
     fi
   done
 }
-passes /fs/cap "" "$content_token" "verification file"
-passes /fs/text/lines "&encoding=utf-8&line=1" "$text_token" '"type":"line"'
-passes /fs/text/matches "&encoding=utf-8&query=file&limit=5" "$text_token" '"type":"match"'
-passes /fs/rendition "" "$rendition_token" WEBP
+passes /public/files/content "" "$content_token" "verification file"
+passes /public/files/text/lines "&encoding=utf-8&line=1" "$text_token" '"type":"line"'
+passes /public/files/text/matches "&encoding=utf-8&query=file&limit=5" "$text_token" '"type":"match"'
+passes /public/files/rendition "" "$rendition_token" WEBP
 
 # A built-in plugin's page file loads without a session (it holds no user data).
 # The version comes from the manifest, so a plugin release does not break the check.
 viewer_version="$(sed -n '/^ *"version":/{s/.*: *"\([^"]*\)".*/\1/p;q;}' "$REPO/plugins/image-viewer/manifest.json")"
-assets="/plugins/image-viewer/$viewer_version/assets"
+assets="/public/plugins/image-viewer/$viewer_version/assets"
 got="$(answer "$API$assets/dist/ui/index.html")"
 if [[ "$got" == 200* ]]; then pass "a plugin page file loads without a session"; else fail "plugin page file: got $got"; fi
 
-# Nothing else gets past Authelia, also not with a token or by a path that begins like one that passes.
+# Everything else needs a session, also with a token or at an old address.
 file="path=%2Fmedia%2FDocuments%2Fverify-me.txt"
+list="fs/list?path=%2Fmedia"
 for route in \
   "/fs/content?$file" "/fs/content?$file&token=$content_token" \
   "/fs/lines?$file&plugin=image-viewer&encoding=utf-8&line=1" \
   "/fs/matches?$file&plugin=image-viewer&encoding=utf-8&query=file&limit=5" \
-  "/fs/list?path=%2Fmedia" "/fs/list?path=%2Fmedia&next=/api/v1/fs/cap?token=$content_token" \
-  "/fs/stat?$file" "/fs/hints" "/fs/text" "/fs/text/" "/fs/text/lines/" "/fs/text/lines/more?token=$text_token" \
-  "/fs/text/linesmore?token=$text_token" "/fs/capital" "/fs/cap/../list?path=%2Fmedia" "/fs/renditions" \
+  "/$list" "/$list&next=/api/v1/public/files/content" "/fs/stat?$file" "/fs/hints" "/fs/cap?token=$content_token" \
+  "/plugins/image-viewer/$viewer_version/assets/dist/ui/index.html" \
   "/plugins" "/plugins/image-viewer/file-url?$file" "/plugins/image-viewer/text-url?$file" \
-  "/roots" "/jobs" "/health" "/events"; do
+  "/roots" "/jobs" "/health" "/events" "/public" "/publicity" "/publicity/$list" "/PUBLIC/$list"; do
   got="$(answer "$API$route")"
   if [[ "$got" == 302* || "$got" == 401* ]]; then
-    pass "${route:0:50} needs a session (${got%% *})"
+    pass "${route:0:60} needs a session (${got%% *})"
   else
     fail "$route without a session: got $got"
   fi
 done
-# A path that goes up from the page files passes Authelia as one of them, so fdash must not follow it.
-for up in ".." "%2e%2e" "%2E%2E%2F.." "..%2f.."; do
-  got="$(answer "$API$assets/$up/$up/$up/$up/fs/list?path=%2Fmedia")"
-  if [[ "$got" == 200* ]] || grep -qaF "Documents" "$WORK/answer"; then
-    fail "a listing by way of the page files ($up): got $got"
+
+# However a path is written that is public to one of the two and something else to the other: Authelia asks for a session,
+# or fdash has nothing there. Authelia decodes a path and follows its ".." before it compares; fdash does neither.
+refused() {
+  local target="$1" got
+  got="$(answer --request-target "$target" "$FILES/")"
+  if [[ "$got" == 302* || "$got" == 401* || "$got" == 40[04]" application/json"* ]] \
+    && ! grep -qaE '"(entries|plugins|segments|jobs|items)"|Documents' "$WORK/answer"; then
+    pass "nothing at ${target:0:90} (${got%% *})"
   else
-    pass "no listing by way of the page files with $up (${got%% *})"
+    fail "$target without a session: got $got"
   fi
+}
+v1="/api/v1"
+for up in ".." "%2e%2e" "%2E%2E" ".%2e" "%2E%2E%2F.." "..%2f.." "..%5c" "..;" "%252e%252e" "." ""; do
+  for path in "/public/$up/$list" "/public/$up/$up/v1/$list" "$assets/$up/$up/$up/$up/$up/$list" "/public/$up/plugins"; do
+    refused "$v1$path"
+  done
+done
+for path in \
+  "$v1/public/" "$v1/public/files" "$v1/public/$list" "$v1/public/files/list?path=%2Fmedia" "$v1/public/fs%2flist?path=%2Fmedia" \
+  "$v1/public/plugins" "$v1/public/files/content/more?token=$content_token" "$v1/public/plugins/none/1.0.0/assets/a.js" \
+  "$v1/public%2ffiles/$list" "$v1/%70ublic/$list" "$v1//public/$list" "//api/v1/public/$list" "/x/../api/v1/public/$list" \
+  "/API/v1/public/$list" "/api/v/public/$list" "/api/v1x/public/$list" "/api/v2/public/$list" "/?next=/api/v1/public/" \
+  "$v1/roots/../public/a" "$v1/roots/..%2fpublic/a" "$v1/roots%2f..%2fpublic%2fa" "$v1/roots#/../public/a" "$v1/roots%23/../public/a" \
+  "$v1/roots%3f/../public/a" "$v1/jobs/..%2fpublic%2fa" "$v1/me/data/..%2f..%2fpublic%2fa" \
+  "$v1/me/data/bookmarks/..%2f..%2f..%2fpublic%2fa" "$v1/plugins/image-viewer/screens/..%2f..%2f..%2fpublic%2fa"; do
+  refused "$path"
 done
 
 # ---- 5. no published port, internal network only ----

@@ -35,7 +35,7 @@ function textOf(answers: readonly { readonly status?: number; readonly chunks: r
   } as unknown as FrameWindow;
   const call = async () => {
     urls += 1;
-    return { url: `https://fdash/api/v1/fs/text?token=t${urls}`, expiresInSeconds: 3600 };
+    return { url: `https://fdash/api/v1/public/files/text?token=t${urls}`, expiresInSeconds: 3600 };
   };
   const text = pageText(view, call as never, () => undefined, PATH);
   return { text, asked, cancelled: () => cancelled };
@@ -55,7 +55,7 @@ describe("pageText", () => {
     const line = await text.lines({ byte: 14 }, { ...UTF8, onProgress: (progress) => seen.push(progress) });
     expect(line).toEqual({ line: 3, byte: 12, lines: 9, size: 50 });
     expect(seen).toEqual(["waiting", { read: 5, of: 10 }]);
-    expect(asked).toEqual(["https://fdash/api/v1/fs/text/lines?token=t1&byte=14&encoding=utf-8"]);
+    expect(asked).toEqual(["https://fdash/api/v1/public/files/text/lines?token=t1&byte=14&encoding=utf-8"]);
   });
 
   it("asks for a new address when the old one no longer reads", async () => {

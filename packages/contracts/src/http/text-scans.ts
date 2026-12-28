@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { ErrorBodySchema } from "../common.ts";
+import { PUBLIC_PREFIX } from "./route.ts";
 
 /**
  * How the bytes of a text file are read (ADR-0051). The page that shows the text names it: the core does not guess.
@@ -26,7 +27,7 @@ const ProgressSchema = z.object({
  */
 const FailedSchema = z.object({ type: z.literal("error"), error: ErrorBodySchema });
 
-/** One line of the answer of `GET /fs/text/lines`, in which every line is a JSON value. */
+/** One line of the answer of `GET /public/files/text/lines`, in which every line is a JSON value. */
 export const TextLinesItemSchema = z.discriminatedUnion("type", [
   WaitingSchema,
   ProgressSchema,
@@ -46,10 +47,10 @@ export const TextLinesItemSchema = z.discriminatedUnion("type", [
 
 /** The longest text to search for, in characters. */
 export const TEXT_QUERY_MAX_LENGTH = 1000;
-/** The most matches one answer of `GET /fs/text/matches` has. */
+/** The most matches one answer of `GET /public/files/text/matches` has. */
 export const TEXT_MATCHES_MAX = 10_000;
 
-/** One line of the answer of `GET /fs/text/matches`, in which every line is a JSON value. */
+/** One line of the answer of `GET /public/files/text/matches`, in which every line is a JSON value. */
 export const TextMatchesItemSchema = z.discriminatedUnion("type", [
   WaitingSchema,
   ProgressSchema,
@@ -75,7 +76,7 @@ export const TextMatchesItemSchema = z.discriminatedUnion("type", [
 ]);
 
 /** What the addresses of the routes that take the token of `pluginTextUrl` begin with. */
-export const TEXT_ROUTES_PATH = "/fs/text";
+export const TEXT_ROUTES_PATH = `${PUBLIC_PREFIX}/files/text`;
 
 export type TextEncodingDto = z.infer<typeof TextEncodingSchema>;
 export type TextLinesItem = z.infer<typeof TextLinesItemSchema>;

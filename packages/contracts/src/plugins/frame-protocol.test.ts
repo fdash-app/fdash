@@ -62,7 +62,7 @@ describe("renditions (capability frame.renditions)", () => {
 
   it("lets init carry the opened file's rendition, placeholder and pixel size", () => {
     const rendition = {
-      url: "https://x/api/v1/fs/rendition?token=a",
+      url: "https://x/api/v1/public/files/rendition?token=a",
       edge: 2048,
       pixelSize: { width: 4000, height: 3000 },
       placeholder: { format: "thumbhash", value: "1QcSHQRnh493V4dIh4eXh1h4kJUI" },

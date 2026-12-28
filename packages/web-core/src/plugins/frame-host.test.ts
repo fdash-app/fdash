@@ -9,7 +9,7 @@ const TOKEN = "page-token-0123456789abcdef";
 const OTHER = { rootId: "media", segments: ["b.txt"] };
 
 const RENDITION = {
-  url: "https://files/api/v1/fs/rendition?token=r",
+  url: "https://files/api/v1/public/files/rendition?token=r",
   edge: 2048,
   pixelSize: { width: 4000, height: 3000 },
   placeholder: { format: "thumbhash", value: "1QcSHQRnh493V4dIh4eXh1h4kJUI" },
@@ -50,8 +50,14 @@ function setup(
   const calls: FrameCalls = {
     listDirectory: answer("listDirectory", { entries: [], complete: true }),
     stat: answer("stat", { bogus: true }),
-    fileUrl: answer("fileUrl", { url: "https://files/api/v1/fs/cap?token=a.b", expiresInSeconds: 3600 }),
-    textUrl: answer("textUrl", { url: "https://files/api/v1/fs/text?token=a.b", expiresInSeconds: 3600 }),
+    fileUrl: answer("fileUrl", {
+      url: "https://files/api/v1/public/files/content?token=a.b",
+      expiresInSeconds: 3600,
+    }),
+    textUrl: answer("textUrl", {
+      url: "https://files/api/v1/public/files/text?token=a.b",
+      expiresInSeconds: 3600,
+    }),
     invokeCommand: answer("invokeCommand", null),
     openPath: answer("openPath", null),
     showMessage: answer("showMessage", null),
@@ -171,7 +177,7 @@ describe("FrameHost", () => {
     host.receive({ type: "ready", protocolVersion: 2 });
     expect(posted[0]).toMatchObject({
       type: "init",
-      fileUrl: { url: "https://files/api/v1/fs/cap?token=a.b", expiresInSeconds: 3600 },
+      fileUrl: { url: "https://files/api/v1/public/files/content?token=a.b", expiresInSeconds: 3600 },
     });
     // Used once: the page's own call for a new URL reaches the core.
     posted.length = 0;
@@ -327,7 +333,7 @@ describe("FrameHost", () => {
       {
         type: "rpc.result",
         id: 7,
-        result: { url: "https://files/api/v1/fs/cap?token=a.b", expiresInSeconds: 3600 },
+        result: { url: "https://files/api/v1/public/files/content?token=a.b", expiresInSeconds: 3600 },
       },
     ]);
   });

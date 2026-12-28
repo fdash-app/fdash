@@ -26,7 +26,9 @@ async function textUrl({ api }: Opened): Promise<void> {
   expect(await api.read(asked)).toMatchObject({ status: 200, text: `${line}\n{"type":"end","size":5}\n` });
   const all = `${url.replace("?", "/matches?")}&encoding=utf-8&query=A&limit=0`;
   expect(await api.read(all)).toMatchObject({ status: 200 });
-  expect(await api.read(url.replace("/fs/text?", "/fs/cap?"))).toMatchObject({ status: 403 });
+  expect(await api.read(url.replace("/public/files/text?", "/public/files/content?"))).toMatchObject({
+    status: 403,
+  });
 }
 
 async function invokeCommand({ app, api }: Opened): Promise<void> {

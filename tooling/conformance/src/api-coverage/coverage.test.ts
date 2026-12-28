@@ -25,7 +25,7 @@ describe("the parts of the API", () => {
     expect(routeOf("GET", "/api/v1/jobs?owner=me")).toBe("listJobs");
     expect(routeOf("POST", "/jobs/drafts")).toBe("createDraft");
     expect(routeOf("POST", "/jobs/drafts/abc/start")).toBe("startDraft");
-    expect(routeOf("GET", "/plugins/pages/1.0.0/assets/ui/index.html")).toBe("pluginAsset");
+    expect(routeOf("GET", "/public/plugins/pages/1.0.0/assets/ui/index.html")).toBe("pluginAsset");
     expect(routeOf("GET", "/plugins/pages/kv/keys")).toBe("listPluginData");
     expect(routeOf("PATCH", "/jobs")).toBeUndefined();
     expect(routeOf("GET", "/nothing")).toBeUndefined();

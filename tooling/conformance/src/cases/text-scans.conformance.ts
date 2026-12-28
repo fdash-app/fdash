@@ -179,7 +179,7 @@ describe("the lines of a large text", { timeout: 60_000 }, () => {
   it("need a token of their own", async () => {
     const path = "/media/a.txt";
     const token = await textToken(core(), path);
-    const content = await core().request(`/fs/cap${encodeQuery({ token })}`);
+    const content = await core().request(`/public/files/content${encodeQuery({ token })}`);
     await refusal(content, 403, "PERMISSION_DENIED");
     const file = await core().request(`/plugins/pages/file-url${encodeQuery({ path })}`);
     const { token: other } = (await file.json()) as { token: string };
@@ -220,7 +220,7 @@ describe("the lines of a large text", { timeout: 60_000 }, () => {
     // A path does not do the work of a token, nor a token that of a path.
     const [path, plugin] = ["/media/a.txt", "pages"];
     const byPath = await core().request(
-      `/fs/text/lines${encodeQuery({ path, plugin, encoding: "utf-8", line: "1" })}`,
+      `/public/files/text/lines${encodeQuery({ path, plugin, encoding: "utf-8", line: "1" })}`,
     );
     await refusal(byPath, 400, "VALIDATION_ERROR");
     const token = await textToken(core(), path);

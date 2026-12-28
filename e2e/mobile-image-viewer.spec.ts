@@ -52,7 +52,7 @@ test("shows a photo's placeholder, then a rendition for the screen, and the orig
   await app.single.goTo("/work/photos");
   const viewer = new ImageViewerPage(page);
   const reads = viewer.recordReads();
-  const renditions = await app.traffic.holdRequests("/fs/rendition");
+  const renditions = await app.traffic.holdRequests("/public/files/rendition");
   await app.single.longPressRow("p1.png");
   await app.single.action(MORE);
   await app.menus.choose(MORE, "View");

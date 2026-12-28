@@ -9,7 +9,9 @@ use axum::http::request::Parts;
 use axum::response::Response;
 use fdash_application::ports::RequestMeta;
 use fdash_contracts::{ApiError, RouteName, decode_query};
-use fdash_core_api::{ApiRequest, CoreApi, RouteMatch, StreamRequest, StreamResponse, match_route};
+use fdash_core_api::{
+    ApiRequest, CoreApi, RouteMatch, StreamRequest, StreamResponse, has_preflight, match_route,
+};
 use fdash_domain::{DomainError, DomainErrorCode};
 use fdash_json::JsonObject;
 use futures_util::StreamExt as _;
@@ -58,8 +60,6 @@ pub(super) async fn answer(
 }
 
 const EVENTS_PATH: &str = "/api/v1/events";
-/// The one stream route a page of another origin reads, so the one with a preflight.
-pub(crate) const CAPABILITY_PATH: &str = "/api/v1/fs/cap";
 
 impl Transport {
     fn send(&self, answer: StreamResponse, request: &RequestMeta) -> Response {
@@ -118,7 +118,7 @@ impl Transport {
             let query = query.ok_or_else(|| invalid("Malformed query string"))?;
             return self.serve_route(method, route, query, meta, body).await;
         }
-        if *method == Method::OPTIONS && path == CAPABILITY_PATH {
+        if *method == Method::OPTIONS && has_preflight(path) {
             return Ok(StreamResponse::capability_preflight());
         }
         let web = self.web.as_ref();

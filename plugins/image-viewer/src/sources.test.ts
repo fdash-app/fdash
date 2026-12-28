@@ -14,7 +14,7 @@ import {
 import type { Size } from "./zoom.ts";
 
 const PHOTO = { width: 4000, height: 3000 };
-const RENDITION = { url: "https://fdash/api/v1/fs/rendition?token=t", edge: 2048 };
+const RENDITION = { url: "https://fdash/api/v1/public/files/rendition?token=t", edge: 2048 };
 
 const PORTRAIT = { width: 3000, height: 4000 };
 const DESKTOP = { width: 1280, height: 720 };

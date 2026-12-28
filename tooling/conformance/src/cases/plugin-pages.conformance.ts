@@ -37,7 +37,7 @@ describe("a plugin with a page", { timeout: 60_000 }, () => {
       await writeFile(join(plugins, "blind/manifest.json"), blind);
     },
   });
-  const ASSETS = "/plugins/pages/1.0.0/assets";
+  const ASSETS = "/public/plugins/pages/1.0.0/assets";
   const askForUrl = (plugin: string, path = "/media/a.txt") =>
     core().request(`/plugins/${plugin}/file-url?${new URLSearchParams({ path })}`);
   const tokenFor = async (path?: string) => {
@@ -48,7 +48,7 @@ describe("a plugin with a page", { timeout: 60_000 }, () => {
     return grant.token;
   };
   const read = (token: string, init?: RequestInit) =>
-    core().request(`/fs/cap?${new URLSearchParams({ token })}`, init);
+    core().request(`/public/files/content?${new URLSearchParams({ token })}`, init);
 
   it("tells the pages for tabs of their own, with the command that opens each, and serves them", async () => {
     const { plugins } = ListPluginsResponseSchema.parse(await (await core().request("/plugins")).json());
@@ -172,7 +172,7 @@ describe("a plugin with a page", { timeout: 60_000 }, () => {
   it.each([
     `${ASSETS}/server.js`,
     `${ASSETS}/manifest.json`,
-    "/plugins/pages/2.0.0/assets/ui/index.html",
+    "/public/plugins/pages/2.0.0/assets/ui/index.html",
     `${ASSETS}/ui/%2E%2E/server.js`,
     `${ASSETS}/ui/..%2Fserver.js`,
   ])("shows nothing else of its package: %s", async (path) => {

@@ -1,56 +1,38 @@
 import { readFileSync } from "node:fs";
-import { API_PREFIX, type RouteContract, routes } from "@fdash-app/contracts";
-import { describe, expect, it } from "vitest";
+import { API_PREFIX, PUBLIC_PREFIX, routes } from "@fdash-app/contracts";
+import { expect, it } from "vitest";
 
 /**
- * What the example deployment lets pass without a login (`deploy/authelia/configuration.yml`): what plugin pages ask,
- * whose sandboxed frames send no cookies (brief 8.7), and nothing else, because fdash asks nobody who they are.
+ * What the example deployment lets pass without a login: one prefix in every version of the API, below which every route checks a token itself or
+ * serves files of plugin pages (`packages/contracts/src/http/public-routes.test.ts`).
  */
 const CONFIGURATION = "deploy/authelia/configuration.yml";
 
-/** Routes without a token that pass, each with its reason. */
-const OPEN = new Set([
-  // The files of plugin pages hold no user data.
-  "pluginAsset",
-]);
-
 /** The `resources` of the rules whose policy is `bypass`. */
-function bypassed(configuration: string): RegExp[] {
+function bypassed(configuration: string): string[] {
   const [, rules = ""] = configuration.split(/^ {2}rules:$/m);
   const [ofAccess = ""] = rules.split(/^\S/m);
   const passing = ofAccess.split(/^ {4}- /m).filter((rule) => /^ {6}policy: bypass$/m.test(rule));
   return passing.flatMap((rule) =>
-    Array.from(rule.matchAll(/^ {8}- "(.+)"$/gm), ([, resource = ""]) => new RegExp(resource)),
+    Array.from(rule.matchAll(/^ {8}- "(.+)"$/gm), ([, resource = ""]) => resource),
   );
 }
 
-/** A path as a request has it. */
-const pathOf = ({ path }: RouteContract) =>
-  `${API_PREFIX}${path.replaceAll(/:\w+/g, "some").replace("*", "dist/ui/index.html")}`;
-
-/** A route that a token alone opens, as its contract says. */
-const takesToken = ({ identity, query }: RouteContract) =>
-  identity === "none" && query?.safeParse({}).error?.issues.some(({ path }) => path[0] === "token") === true;
-
-describe("the login of the example deployment", () => {
+it("the login of the example deployment lets exactly the public routes pass", () => {
   const rules = bypassed(readFileSync(CONFIGURATION, "utf8"));
-  const passes = (url: string) => rules.some((rule) => rule.test(url));
-  const all: [string, RouteContract][] = Object.entries(routes);
-
-  it("lets exactly the files of plugin pages and the routes with a token pass", () => {
-    const expected = all.filter(([name, route]) => OPEN.has(name) || takesToken(route)).map(([name]) => name);
-    expect(expected).toEqual(expect.arrayContaining(["pluginAsset", "capabilityContent"]));
-    for (const question of ["", "?token=a.b", "?path=%2Fmedia&next=/api/v1/fs/cap?token=a.b"])
-      expect(all.filter(([, route]) => passes(pathOf(route) + question)).map(([name]) => name)).toEqual(
-        expected,
-      );
-  });
-
-  it("lets nothing pass that only begins or ends like them", () => {
-    const paths = all.filter(([, route]) => takesToken(route)).map(([, route]) => pathOf(route));
-    for (const path of paths)
-      for (const other of [`${path}/more`, `${path}s`, `${path}/../list`, `/x${path}`, `/?a=${path}`])
-        expect([other, passes(other)]).toEqual([other, false]);
-    expect(["/", "/index.html", `${API_PREFIX}/events`].filter(passes)).toEqual([]);
-  });
+  expect(rules).toEqual([`^/api/v[0-9]+${PUBLIC_PREFIX}/`]);
+  const passing = new RegExp(rules.join("|"));
+  for (const { path } of Object.values(routes))
+    expect([path, passing.test(`${API_PREFIX}${path}`)]).toEqual([
+      path,
+      path.startsWith(`${PUBLIC_PREFIX}/`),
+    ]);
+  for (const other of [
+    "/",
+    `${API_PREFIX}/publicity`,
+    `${API_PREFIX}/public`,
+    `/x${API_PREFIX}/public/`,
+    "/API/v1/public/",
+  ])
+    expect([other, passing.test(other)]).toEqual([other, false]);
 });

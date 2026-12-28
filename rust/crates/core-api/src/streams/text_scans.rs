@@ -48,7 +48,7 @@ fn text_query(asked: Asked<'_>) -> Result<TextQuery, DomainError> {
     })
 }
 
-/// `GET /fs/text/lines`: the line at a byte, or where a line begins, of the file of a token.
+/// `GET /public/files/text/lines`: the line at a byte, or where a line begins, of the file of a token.
 pub(super) async fn text_lines(api: &Context, request: StreamRequest) -> StreamResponse {
     let answer = async {
         let head = request.head;
@@ -122,7 +122,7 @@ async fn lines(
     Ok(json_lines(ResponseBody::Stream(body.await?)))
 }
 
-/// `GET /fs/text/matches`: where a text is found, or how often in each part, in the file of a token.
+/// `GET /public/files/text/matches`: where a text is found, or how often in each part, in the file of a token.
 pub(super) async fn text_matches(api: &Context, request: StreamRequest) -> StreamResponse {
     let answer = async {
         let head = request.head;
