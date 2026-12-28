@@ -737,3 +737,169 @@ fn a_viewer_without_a_saved_state_is_told_only_that_it_is_missing() {
     assert_eq!(log.len(), 1, "{log:?}");
     assert!(log[0].contains("has no `fn saved_state`"), "{log:?}");
 }
+
+#[derive(Default, Serialize, Deserialize)]
+struct Skipped {
+    line: State<u32>,
+    #[serde(default, skip_serializing_if = "is_empty")]
+    note: State<String>,
+}
+
+fn is_empty(note: &State<String>) -> bool {
+    note.get().is_empty()
+}
+
+/// It has another variant, or nothing, once the user pressed "Off".
+#[derive(Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+enum Mode {
+    Note(State<String>),
+    Off,
+}
+
+impl Default for Mode {
+    fn default() -> Self {
+        Self::Note(State::default())
+    }
+}
+
+#[derive(Serialize, Deserialize)]
+struct Maybe {
+    note: Option<State<String>>,
+}
+
+impl Default for Maybe {
+    fn default() -> Self {
+        let note = Some(State::default());
+        Self { note }
+    }
+}
+
+trait Noted: Default + Serialize + serde::de::DeserializeOwned + 'static {
+    fn note(&self) -> Option<&State<String>>;
+    fn off(&mut self) {}
+}
+
+impl Noted for Skipped {
+    fn note(&self) -> Option<&State<String>> {
+        Some(&self.note)
+    }
+}
+
+impl Noted for Mode {
+    fn note(&self) -> Option<&State<String>> {
+        match self {
+            Self::Note(note) => Some(note),
+            Self::Off => None,
+        }
+    }
+
+    fn off(&mut self) {
+        *self = Self::Off;
+    }
+}
+
+impl Noted for Maybe {
+    fn note(&self) -> Option<&State<String>> {
+        self.note.as_ref()
+    }
+
+    fn off(&mut self) {
+        self.note = None;
+    }
+}
+
+struct Noting<T> {
+    viewer: Viewer,
+    saved: T,
+}
+
+impl<T: Noted> Screen for Noting<T> {
+    async fn open(cx: Cx<Self>) -> Result<Self> {
+        Ok(Self {
+            saved: cx.saved_state(),
+            viewer: cx.viewer()?,
+        })
+    }
+
+    fn view(&self, ui: &mut Area<Self>) {
+        let next = self.viewer.around().next;
+        if let Some(note) = self.saved.note() {
+            ui.text_field("Note").bind(note);
+        }
+        ui.button("Off").on_press(|this| this.saved.off());
+        ui.button("Next").on_press(move |this| {
+            let (viewer, next) = (this.viewer.clone(), next.clone());
+            Self::work(async move |_| {
+                viewer.show(&next.unwrap()).await?;
+                Ok(())
+            })
+        });
+    }
+
+    fn saved_state(&self) -> impl Serialize {
+        &self.saved
+    }
+}
+
+#[test]
+fn a_state_that_is_left_out_while_empty_is_not_saved_for_the_next_file_until_it_begins_anew() {
+    let mut screen = open_screen::<Noting<Skipped>>(four());
+    screen.enter("Note", "of b");
+    screen.pass(1000);
+    let before = saves(&screen);
+    assert_eq!(before, [json!({ "line": 0, "note": "of b" })]);
+    screen.press("Next");
+    screen.pass(1000);
+    screen.enter("Note", "of b and more");
+    screen.pass(1000);
+    assert_eq!(saves(&screen), before);
+    let log = screen.log();
+    assert_eq!(log.len(), 1, "{log:?}");
+    assert!(log[0].contains("'note' in `fn saved_state`"), "{log:?}");
+    screen.enter("Note", "");
+    screen.pass(1000);
+    screen.enter("Note", "of c");
+    screen.pass(1000);
+    assert_eq!(screen.state(), Some(json!({ "line": 0, "note": "of c" })));
+}
+
+#[test]
+fn a_state_that_is_left_out_while_empty_is_there_when_the_viewer_opens_again() {
+    let state = json!({ "line": 0, "note": "of b" });
+    let screen = open_screen::<Noting<Skipped>>(four().state(Some(state)));
+    assert_eq!(screen.element("textField", "Note")["value"], "of b");
+}
+
+#[test]
+fn another_variant_is_not_saved_for_the_next_file() {
+    let mut screen = open_screen::<Noting<Mode>>(four());
+    screen.press("Off");
+    screen.pass(1000);
+    assert_eq!(saves(&screen), [json!("off")]);
+    screen.press("Next");
+    screen.pass(1000);
+    screen.press("Off");
+    screen.pass(1000);
+    assert_eq!(saves(&screen), [json!("off")]);
+    let log = screen.log();
+    assert_eq!(log.len(), 1, "{log:?}");
+    assert!(log[0].contains("what `fn saved_state` answers"), "{log:?}");
+}
+
+#[test]
+fn a_viewer_opens_again_with_whatever_it_saved() {
+    let mode = open_screen::<Noting<Mode>>(four().state(Some(json!("off"))));
+    assert_eq!(mode.element("textField", "Note")["value"], "");
+    let maybe = open_screen::<Noting<Maybe>>(four().state(Some(json!({ "note": null }))));
+    assert_eq!(maybe.element("textField", "Note")["value"], "");
+}
+
+#[derive(Default, Serialize, Deserialize)]
+struct Two(State<u32>, State<u32>);
+
+#[test]
+#[should_panic(expected = "what it saves is a list or a tuple, whose parts have no names")]
+fn a_viewer_that_saves_a_tuple_is_told_what_to_write() {
+    open_screen::<Kept<Two>>(four());
+}

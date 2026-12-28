@@ -20,6 +20,9 @@ pub(crate) trait AnyState: Any {
 
 type States = Vec<Rc<dyn AnyState>>;
 
+/// States of two values that stand in the same place.
+type Pairs = Vec<(Rc<dyn AnyState>, Rc<dyn AnyState>)>;
+
 /// What the states write and read now. Only the author knows their type and where they are, so the way there is through serde.
 enum Now {
     /// Something of the author, such as a value for `kv`.
@@ -95,20 +98,34 @@ fn place_of(marks: &Value) -> Option<usize> {
     usize::try_from(fields.get(MARK)?.as_u64()?).ok()
 }
 
+/// Something in a beginning that is no state.
+#[derive(Debug, PartialEq)]
+pub(crate) struct Plain {
+    /// Where it is, such as `look.size`; empty for all of it.
+    pub place: String,
+    /// A list or a tuple with states, whose places have no names.
+    pub is_list: bool,
+}
+
 /// `states`: how many there are.
-fn plain(marks: &Value, states: usize) -> Option<String> {
+fn plain(marks: &Value, states: usize) -> Option<Plain> {
     if place_of(marks).is_some_and(|place| place < states) {
         return None;
     }
     let Some(fields) = marks.as_object().filter(|fields| !fields.is_empty()) else {
-        return Some(String::new());
+        let mut items = marks.as_array().into_iter().flatten();
+        return Some(Plain {
+            place: String::new(),
+            is_list: items.any(|marks| place_of(marks).is_some_and(|place| place < states)),
+        });
     };
     fields.iter().find_map(|(name, marks)| {
-        let inside = plain(marks, states)?;
-        Some(match inside.as_str() {
+        let mut inside = plain(marks, states)?;
+        inside.place = match inside.place.as_str() {
             "" => name.clone(),
-            inside => format!("{name}.{inside}"),
-        })
+            place => format!("{name}.{place}"),
+        };
+        Some(inside)
     })
 }
 
@@ -132,25 +149,38 @@ impl Beginnings {
         Ok(Self { states, marks })
     }
 
-    /// The place of the first thing in it that is no state, such as `look.size`.
-    pub fn plain(&self) -> Option<String> {
+    /// The first thing in it that is no state.
+    pub fn plain(&self) -> Option<Plain> {
         plain(&self.marks, self.states.len())
+    }
+
+    /// Whether each state of `other` has one in the same place here. It has none in another variant of an enum, or in a `None`.
+    pub fn has_all_of(&self, other: &Self) -> bool {
+        self.pairs(other).len() == other.states.len()
     }
 
     /// Each state takes the value of the one that stands in the same place in `other`.
     pub fn begin_as(&self, other: &Self) {
-        self.pair(&self.marks, other, &other.marks);
+        for (state, beginning) in self.pairs(other) {
+            state.begin_as(&*beginning);
+        }
     }
 
-    fn pair(&self, marks: &Value, other: &Self, others: &Value) {
+    fn pairs(&self, other: &Self) -> Pairs {
+        let mut pairs = vec![];
+        self.pair(&self.marks, other, &other.marks, &mut pairs);
+        pairs
+    }
+
+    fn pair(&self, marks: &Value, other: &Self, others: &Value, pairs: &mut Pairs) {
         let state = |of: &Self, marks: &Value| of.states.get(place_of(marks)?).cloned();
         if let (Some(state), Some(beginning)) = (state(self, marks), state(other, others)) {
-            state.begin_as(&*beginning);
+            pairs.push((state, beginning));
             return;
         }
         for (name, marks) in marks.as_object().into_iter().flatten() {
             if let Some(others) = others.get(name) {
-                self.pair(marks, other, others);
+                self.pair(marks, other, others, pairs);
             }
         }
     }

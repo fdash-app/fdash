@@ -165,8 +165,8 @@ impl AnyCx {
                 shared.saved.is_new = false;
                 return;
             };
-            if !shared.saved.is_beginning(saved) {
-                shared.mistake("A viewer went to another file, but `fn saved_state` still answers what is about the one before, so that is not saved. Answer the States that `cx.saved_state()` gave in `open`");
+            if let Some(names) = shared.saved.did_not_begin(saved) {
+                shared.did_not_begin(&names);
             }
         }
     }

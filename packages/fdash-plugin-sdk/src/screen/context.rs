@@ -74,13 +74,18 @@ impl<S: Screen> Cx<S> {
     /// as they begin. It is read in `open`. In a viewer it may hold only [`State`](super::State)s, which begin anew with each file.
     pub fn saved_state<T: Default + Serialize + DeserializeOwned>(&self) -> T {
         let value = self.read(|shared| &mut shared.saved, SAVED);
-        if let Err(error) = self.0.shared.borrow_mut().saved.gives(&value) {
+        let given = {
+            let mut shared = self.0.shared.borrow_mut();
+            let of_file = shared.viewer.is_there();
+            shared.saved.gives(value, of_file)
+        };
+        given.unwrap_or_else(|error| {
             self.log(
                 LogLevel::Error,
                 &format!("The state cannot be saved: {error}"),
             );
-        }
-        value
+            T::default()
+        })
     }
 
     /// What [`Screen::remember`] answered whenever the user had this screen open, each field that still fits, and the others as they

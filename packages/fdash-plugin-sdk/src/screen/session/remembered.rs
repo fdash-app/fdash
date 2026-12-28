@@ -81,6 +81,23 @@ fn tell_remembered(shared: &mut Shared, now: Result<Value>) {
 }
 
 impl Shared {
+    /// A viewer went to another file, and these fields of what it saves still say what they said of the one before. Says it once.
+    pub fn did_not_begin(&mut self, names: &[String]) {
+        const WHAT: &str = "did not begin anew";
+        if self.mistakes.contains(&WHAT) {
+            return;
+        }
+        self.mistakes.push(WHAT);
+        let what = match names {
+            [] => "what `fn saved_state` answers".to_owned(),
+            names => format!("'{}' in `fn saved_state`", names.join("', '")),
+        };
+        let mistake = format!(
+            "A viewer went to another file, but {what} {WHAT}, so nothing is saved until it is as in the beginning. Answer the States that `cx.saved_state()` gave in `open`, without `skip_serializing_if`, and put an `Option` or an enum into one State as a whole"
+        );
+        self.host.log(LogLevel::Warn, &mistake);
+    }
+
     /// Says once what the author has to put right.
     pub fn mistake(&mut self, mistake: &'static str) {
         if !self.mistakes.contains(&mistake) {

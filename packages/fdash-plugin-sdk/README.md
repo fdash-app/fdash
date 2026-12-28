@@ -341,6 +341,8 @@ fn go(&mut self, to: Option<Neighbour>) -> Work<Self> {
 - **`viewer.show(&to)` comes first in the work,** before anything else that waits: then no press is lost while a file opens.
 - **What is saved belongs to one file.** So when `show` goes to another one, the States that `cx.saved_state()` gave in `open` are as in the
   beginning again, without a line of yours. That works for States only: the first opening fails with the name of any other field, such as an `opened: u32`.
+  Write each State always (no `skip_serializing_if`), and put an `Option` or an enum into one State as a whole, as in `State<Option<u32>>`: fdash
+  cannot begin anew what is missing in the beginning, so it saves nothing for the next file then, and the log names the field.
   What `cx.remembered()` gave stays, as the look belongs to all files.
 - **`.repeats()`** lets a held key press the button again, and leaves out what comes while the last press is at work. At a shortcut without a button it is
   `keys.on("next", ...).repeats()`. A button that asks with `confirm` or is a `danger` cannot have it: a held key would answer and delete.

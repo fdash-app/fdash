@@ -60,15 +60,21 @@ pub(crate) struct Hands {
 
 /// What a viewer saves is about one file, so all of it has to begin anew with the next one.
 fn check(saved: &Kept) -> Result<(), Error> {
-    let Some(place) = saved.plain() else {
+    let Some(plain) = saved.plain()? else {
         return Ok(());
     };
-    let what = match place.as_str() {
+    let what = match plain.place.as_str() {
         "" => "what it saves".to_owned(),
         place => format!("'{place}'"),
     };
+    let why = match plain.is_list {
+        true => {
+            "is a list or a tuple, whose parts have no names. Write a struct with a name for each State"
+        }
+        false => "is none",
+    };
     Err(Error::new(format!(
-        "The saved state of a viewer has only States, which begin anew with the next file, but {what} is none"
+        "The saved state of a viewer has only States, which begin anew with the next file, but {what} {why}"
     )))
 }
 
@@ -79,6 +85,11 @@ impl OfViewer {
             Some(file) => Self::Told(file.clone(), opening.get("around").cloned()),
             None => Self::Nothing,
         }
+    }
+
+    /// Whether the screen was opened for a file.
+    pub fn is_there(&self) -> bool {
+        !matches!(self, Self::Nothing)
     }
 
     fn known(&self) -> Option<&ViewedCell> {

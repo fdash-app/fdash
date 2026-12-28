@@ -6,7 +6,7 @@ use serde_json::{Map, Value};
 use super::shared::Shared;
 use super::size::size_of;
 use crate::screen::error::{Error, Result};
-use crate::screen::kept_json::Beginnings;
+use crate::screen::kept_json::{Beginnings, Plain};
 use crate::screen::limits::KEPT_BYTES;
 use crate::screen::ui::number;
 
@@ -28,6 +28,25 @@ pub(crate) struct Kept {
     given: Option<(Beginnings, Begins)>,
     /// It begins just now.
     pub is_new: bool,
+    /// What did not begin anew with it. Nothing is told until that is as in the beginning, as it is about something else.
+    stale: Option<Stale>,
+}
+
+struct Stale {
+    beginning: Value,
+    /// The fields that differed; nothing for a value without fields, which counts as a whole.
+    names: Vec<String>,
+}
+
+impl Stale {
+    fn is_over(&self, now: &Value) -> bool {
+        match self.names.as_slice() {
+            [] => *now == self.beginning,
+            names => names
+                .iter()
+                .all(|name| now.get(name) == self.beginning.get(name)),
+        }
+    }
 }
 
 /// The states of a beginning and what fdash would have of it.
@@ -65,6 +84,7 @@ impl Kept {
             refusal: None,
             given: None,
             is_new: false,
+            stale: None,
         }
     }
 
@@ -94,8 +114,9 @@ impl Kept {
             Value::Object(before) => {
                 for (name, one) in before {
                     let mut next = now.clone();
-                    if let Some(place) = next.as_object_mut().and_then(|next| next.get_mut(name)) {
-                        *place = one.clone();
+                    if let Some(all) = next.as_object_mut() {
+                        // Also one that the beginning has not: the author may leave out what is empty.
+                        all.insert(name.clone(), one.clone());
                         names.push(name);
                         match take(next.clone(), Some(&names))? {
                             true => now = next,
@@ -111,16 +132,29 @@ impl Kept {
         Ok(value)
     }
 
-    /// The author got this, whose states begin anew with [`begin_anew`](Self::begin_anew).
-    pub fn gives<T: Default + Serialize>(&mut self, value: &T) -> Result {
-        let states = Beginnings::new(|| serde_json::to_value(value))?;
+    /// The author gets this, whose states begin anew with [`begin_anew`](Self::begin_anew). `of_file`: it is about one file. It is the
+    /// beginning then when what was kept has not all of its states, as those that it lacks could not begin anew.
+    pub fn gives<T: Default + Serialize>(&mut self, value: T, of_file: bool) -> Result<T> {
+        let states = Beginnings::new(|| serde_json::to_value(&value))?;
+        if of_file {
+            let first = T::default();
+            let firsts = Beginnings::new(|| serde_json::to_value(&first))?;
+            if !states.has_all_of(&firsts) {
+                self.given = Some((firsts, beginning::<T>));
+                return Ok(first);
+            }
+        }
         self.given = Some((states, beginning::<T>));
-        Ok(())
+        Ok(value)
     }
 
-    /// The first place in what the author got that does not begin anew, as it holds something else than a state.
-    pub fn plain(&self) -> Option<String> {
-        self.given.as_ref().and_then(|(states, _)| states.plain())
+    /// The first thing in the beginning of what the author got that does not begin anew, as it is no state. What was kept does not count: a
+    /// user must not be the first to hear of it.
+    pub fn plain(&self) -> Result<Option<Plain>> {
+        match &self.given {
+            Some((_, begins)) => Ok(begins()?.0.plain()),
+            None => Ok(None),
+        }
     }
 
     /// What was kept belonged to something else: the states that the author got are as in the beginning again.
@@ -135,18 +169,30 @@ impl Kept {
         self.refused = None;
         self.unfit = None;
         self.refusal = None;
+        self.stale = None;
         self.is_new = true;
         Ok(())
     }
 
-    /// `now`: what the screen would save right after it began anew. Whether that is the beginning; otherwise it is about something else and
-    /// not told.
-    pub fn is_beginning(&mut self, now: Value) -> bool {
+    /// `now`: what the screen would save right after it began anew. The names of what is not as in the beginning, and so still about something
+    /// else; nothing when all is.
+    pub fn did_not_begin(&mut self, now: Value) -> Option<Vec<String>> {
         self.is_new = false;
         let now = in_script(now);
-        let is_beginning = now == self.told;
-        self.told = now;
-        is_beginning
+        if now == self.told {
+            return None;
+        }
+        let mut names = vec![];
+        if let (Value::Object(all), Value::Object(now)) = (&self.told, &now) {
+            let new = now.keys().filter(|name| !all.contains_key(*name));
+            let differs = |name: &&String| all.get(*name) != now.get(*name);
+            names.extend(all.keys().chain(new).filter(differs).cloned());
+        }
+        self.stale = Some(Stale {
+            beginning: self.told.clone(),
+            names: names.clone(),
+        });
+        Some(names)
     }
 
     /// What to tell fdash now; nothing when it has all, or does not take it (`problem`).
@@ -159,6 +205,14 @@ impl Kept {
             }
         };
         self.unfit = None;
+        if self
+            .stale
+            .as_ref()
+            .is_some_and(|stale| !stale.is_over(&now))
+        {
+            return None;
+        }
+        self.stale = None;
         if self.refused.as_ref() == Some(&now) {
             return None;
         }
@@ -293,6 +347,24 @@ mod tests {
         }
         let mut kept = Kept::new("It", json!({ "year": null }));
         assert_eq!(kept.read::<Book>().unwrap().year.get(), None);
+    }
+
+    #[test]
+    fn a_state_that_is_left_out_while_empty_is_read_again() {
+        #[derive(Default, Serialize, Deserialize)]
+        struct Book {
+            year: State<u32>,
+            #[serde(default, skip_serializing_if = "is_empty")]
+            note: State<String>,
+        }
+        fn is_empty(note: &State<String>) -> bool {
+            note.get().is_empty()
+        }
+        let before = json!({ "gone": 1, "note": "Good", "year": 1965 });
+        let mut kept = Kept::new("It", before);
+        let book: Book = kept.read().unwrap();
+        assert_eq!((book.year.get(), book.note.get()), (1965, "Good".into()));
+        assert_eq!(kept.changed(Ok(json!(book))), None);
     }
 
     #[test]
