@@ -36,6 +36,12 @@ interface Waiting {
 /** More are done before a text is drawn only by a mistake of the plugin. */
 const MOST_WAITING = 100;
 
+/** A way to a line that is not over, and what ends it. */
+interface Way {
+  readonly view: number;
+  readonly end: (answer: TextAnswer) => void;
+}
+
 /** Something the user did, which waits until the plugin has answered the message `after`. */
 interface ByUser {
   readonly after: number;
@@ -43,6 +49,9 @@ interface ByUser {
 }
 
 const DONE: TextAnswer = { result: null };
+const LEFT: TextAnswer = {
+  error: { code: "CANCELLED", message: "The screen does not show this text any more" },
+};
 const refused = async (code: ErrorBody["code"], message: string): Promise<TextAnswer> => ({
   error: { code, message },
 });
@@ -54,6 +63,7 @@ export class ScreenTexts {
   readonly #told = new Map<string, string>();
   readonly #hands = new Map<number, TextHand>();
   readonly #waiting = new Map<number, Waiting[]>();
+  readonly #ways = new Set<Way>();
   #byUser: readonly ByUser[] = [];
   #answers = 0;
   #elements: ScreenDescription["elements"] = new Map();
@@ -76,6 +86,10 @@ export class ScreenTexts {
   answered(answers: number, { elements }: Pick<ScreenDescription, "elements">): void {
     this.#elements = elements;
     this.#answers = answers;
+    // Nobody draws a view that left the screen, so nothing comes of what the plugin did with it.
+    for (const view of this.#waiting.keys())
+      if (this.#elementOf(view) === undefined) this.#waiting.delete(view);
+    for (const { view, end } of this.#ways) if (this.#elementOf(view) === undefined) end(LEFT);
     const due = this.#byUser;
     this.#byUser = [];
     for (const { act, after } of due) this.actOfUser(act, after);
@@ -98,6 +112,11 @@ export class ScreenTexts {
 
   /** Does something with a view of the screen, or keeps it until the view is drawn. */
   act(view: number, act: ScreenTextAct): Promise<TextAnswer> {
+    const done = this.#begin(view, act);
+    return act.do === "goToLine" ? this.#whileShown(view, done) : done;
+  }
+
+  #begin(view: number, act: ScreenTextAct): Promise<TextAnswer> {
     const element = this.#elementOf(view);
     if (element === undefined) return refused("NOT_FOUND", "The screen does not show this view of a text");
     const hand = this.#hands.get(view);
@@ -114,6 +133,21 @@ export class ScreenTexts {
       });
     waiting.push({ act, answer: () => undefined });
     return Promise.resolve(DONE);
+  }
+
+  /** A text that is out of the screen stands still, and would never say where the way led. */
+  #whileShown(view: number, done: Promise<TextAnswer>): Promise<TextAnswer> {
+    return new Promise((resolve) => {
+      const way: Way = {
+        view,
+        end: (answer) => {
+          this.#ways.delete(way);
+          resolve(answer);
+        },
+      };
+      this.#ways.add(way);
+      void done.then(way.end);
+    });
   }
 
   /** The user does something with a view, which is for how the text is once the plugin has answered the message `after`. A held key waits for nothing. */

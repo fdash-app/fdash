@@ -297,6 +297,7 @@ fn step_to(shared: &SharedCell, viewed: &ViewedCell, step: u64, shown: Rc<Open>)
         );
     }
     shared.has_stepped = true;
+    shared.leave_texts();
     let path = object(vec![("path", shown.path.to_core())]);
     tell(&mut shared, "showing", path);
     shown

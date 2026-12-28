@@ -8,10 +8,12 @@ import type {
   ScreenTextSearch,
 } from "@fdash-app/contracts";
 import { type ShownText, shownText, type Text } from "../text.ts";
+import { OvertakenError } from "./overtaken-error.ts";
 
 /**
  * A view of a text: what the user sees of it, and what the plugin does with it. fdash scrolls, searches and follows the text by itself;
- * the screen is drawn again when something here changes. What the plugin does with a view that is not on the screen waits until it is.
+ * the screen is drawn again when something here changes. What the plugin does with a view that is not on the screen waits until it is, but
+ * for the way to a line in one that left it.
  */
 export interface TextView {
   /** The first byte in view; `undefined` until something of the text is seen. */
@@ -41,14 +43,17 @@ export interface TextView {
   /**
    * Goes to a line by its number; the first one is 1, and past the end it is the last one. It answers where that was once the view is
    * there, with `lines`, how many the text has, once all were counted, which is always so at the last one. It rejects with the code
-   * `CANCELLED` when the user or the plugin went elsewhere first, and with `IO_ERROR` when the line cannot be read. `open` must not
-   * wait for it: the view is drawn after it.
+   * `CANCELLED` when the user or the plugin went elsewhere first or the view left the screen, which the user is not told, and with
+   * `IO_ERROR` when the line cannot be read. `open` must not wait for it: the view is drawn after it.
    */
   readonly goToLine: (line: number) => Promise<ScreenTextLine>;
   readonly goToEnd: () => void;
   /** Selects bytes of the file without going there; `null` selects nothing. */
   readonly select: (range: ScreenTextRange | null) => void;
 }
+
+/** The code of a way to a line that ended early. */
+export const CANCELLED = "CANCELLED";
 
 /** Something to do once the view is on the screen. */
 interface Waiting {
@@ -63,6 +68,8 @@ export interface InnerView {
   hear(news: ScreenTextNews | undefined, problem: string | undefined): void;
   /** What waits, which is the caller's to send then. */
   take(): readonly Waiting[];
+  /** It left the screen: nobody waits for a line of it any more. */
+  left(): void;
   /** Something waits. */
   onAct: () => void;
 }
@@ -111,6 +118,12 @@ export function textView(text: Text): TextView {
       if (now !== undefined) own.text.hear(now);
     },
     take: () => waiting.splice(0),
+    left() {
+      const gone = new OvertakenError("The screen does not show this text any more", CANCELLED);
+      for (const one of waiting.splice(0))
+        if (one.act.do === "goToLine") one.answer(Promise.reject(gone));
+        else waiting.push(one);
+    },
     onAct: () => undefined,
   };
   const made: TextView = {
@@ -139,7 +152,13 @@ export function textView(text: Text): TextView {
     goTo: (byte) => ask({ do: "goTo", byte: whole("A byte", byte, 0) }),
     async goToLine(line) {
       const act = { do: "goToLine", line: whole("A line", line, 1) } as const;
-      return (await new Promise<unknown>((resolve) => ask(act, resolve))) as ScreenTextLine;
+      try {
+        return (await new Promise<unknown>((resolve) => ask(act, resolve))) as ScreenTextLine;
+      } catch (error) {
+        // Whoever went elsewhere knows that.
+        const isElsewhere = error instanceof Error && "code" in error && error.code === CANCELLED;
+        throw isElsewhere ? new OvertakenError(error.message, CANCELLED) : error;
+      }
     },
     goToEnd: () => ask({ do: "goToEnd" }),
     select: (range) =>

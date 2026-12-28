@@ -1,5 +1,6 @@
 import type { ScreenMessage } from "@fdash-app/contracts";
-import { drawing, type InnerView, innerView, type TextView } from "./text-view.ts";
+import { OvertakenError } from "./overtaken-error.ts";
+import { CANCELLED, drawing, type InnerView, innerView, type TextView } from "./text-view.ts";
 import type { UiCalls } from "./ui-calls.ts";
 
 /** The views of texts that a screen shows. */
@@ -10,6 +11,10 @@ export class TextViews {
   readonly #numbers = new WeakMap<TextView, number>();
   #count = 0;
   #shown = new Map<number, InnerView>();
+  /** Those with something that waits to be sent. */
+  readonly #acting = new Set<InnerView>();
+  /** Ends what was asked of fdash and has no answer. */
+  readonly #asked = new Set<(why: OvertakenError) => void>();
 
   /** `onAct`: the author did something with a view that waits to be sent. */
   constructor(calls: UiCalls, onAct: () => void) {
@@ -22,7 +27,11 @@ export class TextViews {
     if (known !== undefined) return known;
     this.#count += 1;
     this.#numbers.set(view, this.#count);
-    innerView(view).onAct = this.#onAct;
+    const own = innerView(view);
+    own.onAct = () => {
+      this.#acting.add(own);
+      this.#onAct();
+    };
     return this.#count;
   };
 
@@ -36,9 +45,27 @@ export class TextViews {
       const number = this.numberOf(view);
       const own = innerView(view);
       this.#shown.set(number, own);
+      this.#acting.delete(own);
       for (const { act, answer } of own.take())
-        answer(this.#calls.call({ name: "textView", view: number, act }, true));
+        answer(this.#untilOvertaken(this.#calls.call({ name: "textView", view: number, act }, true)));
     }
+    // They were on the screen before.
+    for (const own of this.#acting) own.left();
+  }
+
+  /** The viewer went to another file: what was asked of the texts before is of no matter any more, and nobody hears of it. */
+  overtake(): void {
+    const why = new OvertakenError("The viewer went to another file", CANCELLED);
+    for (const end of this.#asked) end(why);
+    for (const own of this.#acting) for (const { answer } of own.take()) answer(Promise.reject(why));
+    this.#acting.clear();
+  }
+
+  #untilOvertaken(answered: Promise<unknown>): Promise<unknown> {
+    return new Promise((resolve, reject) => {
+      this.#asked.add(reject);
+      void answered.then(resolve, reject).finally(() => this.#asked.delete(reject));
+    });
   }
 
   heard({ view, news, problem }: Extract<ScreenMessage, { type: "textView" }>): void {

@@ -279,6 +279,36 @@ describe("the text of a described screen", () => {
     expect(text().ownerDocument.activeElement).toBe(text());
   });
 
+  it("says and does nothing of the file before for the next one", async () => {
+    const { logic, logics, session, said, update } = show();
+    const old = await logic();
+    const place = [{ key: "line", values: { line: { is: "count", count: 7 } } }] as const;
+    const note = { said: { key: "readFailed", values: {} }, isFailure: true } as const;
+    old.view = { ...EMPTY_VIEW, news: NEWS, frame: { ...EMPTY_VIEW.frame, place: [...place], note } };
+    await act(() => session.texts.act(1, { do: "goToEnd" }));
+    expect(screen.getByTestId("text-place").textContent).toBe("Line 7");
+    text().focus();
+    const line = session.texts.act(1, { do: "goToLine", line: 5 });
+    const acts = () => old.told.filter(({ tell }) => tell === "act").length;
+    const before = acts();
+    // The plugin does something with the new text in the same update.
+    const next: typeof LOG = {
+      ...LOG,
+      view: 2,
+      source: { from: "file", path: { rootId: "media", segments: ["b.log"] } },
+    };
+    update(next, () => void session.texts.act(2, { do: "findNext" }));
+    expect(text().textContent).toBe("");
+    expect(screen.queryByTestId("text-place")).toBeNull();
+    expect(await line).toMatchObject({ error: { code: "CANCELLED" } });
+    await logic();
+    expect(acts()).toBe(before);
+    expect(logics).toHaveLength(2);
+    expect(logics[1]?.told).toContainEqual({ tell: "act", act: { do: "findNext" } });
+    expect(said.filter((message) => message.type === "textView" && message.view === 2)).toEqual([]);
+    expect(text().ownerDocument.activeElement).toBe(text());
+  });
+
   it("answers why a line was not reached: somebody went elsewhere, or it cannot be read", async () => {
     const { logic, session } = show();
     const shown = await logic();

@@ -709,8 +709,7 @@
             {
               "type": "button",
               "id": "0.3",
-              "label": "Line 3",
-              "error": "Something else moved the text"
+              "label": "Line 3"
             }
           ]
         }
@@ -910,8 +909,7 @@
             {
               "type": "button",
               "id": "0.3",
-              "label": "Line 3",
-              "error": "Something else moved the text"
+              "label": "Line 3"
             },
             {
               "type": "button",

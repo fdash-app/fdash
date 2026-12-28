@@ -183,7 +183,7 @@ fn percent_of(told: &Value) -> Option<u8> {
 /// something here changes. A clone is the same view.
 ///
 /// A handler answers what it does with the view (`|this| this.view.find_next()`), and work waits for it (`view.go_to_line(5).await?`).
-/// What is done with a view that is not on the screen waits until it is.
+/// What is done with a view that is not on the screen waits until it is, but for the way to a line in one that left it.
 #[derive(Clone)]
 pub struct TextView(pub(crate) Rc<Inner>);
 
@@ -293,8 +293,8 @@ impl TextView {
     }
 
     /// Goes to a line by its number; the first one is 1, and past the end it is the last one. It answers where that was once the view is
-    /// there, and fails with the code `CANCELLED` when the user or the plugin went elsewhere first, and with `IO_ERROR` when the line cannot
-    /// be read. `open` must not wait for it: the view is drawn after it.
+    /// there, and fails with the code `CANCELLED` when the user or the plugin went elsewhere first or the view left the screen, which the user is
+    /// not told, and with `IO_ERROR` when the line cannot be read. `open` must not wait for it: the view is drawn after it.
     pub fn go_to_line(&self, line: u64) -> LineAct {
         LineAct(self.numbered(
             "A line",
@@ -436,6 +436,9 @@ impl IntoFuture for LineAct {
     fn into_future(self) -> Self::IntoFuture {
         let arrival = Rc::<Arrival>::default();
         let view = self.0.view.clone();
+        if let Some(shared) = &*view.0.shared.borrow() {
+            shared.borrow_mut().waits_for_text(&arrival);
+        }
         let asked = self.0.ask(Some(Rc::clone(&arrival)));
         Box::pin(async move {
             asked?;
@@ -456,20 +459,35 @@ impl<S: 'static> Handled<S> for LineAct {
     }
 }
 
+/// The code of a way to a line that ended early.
+const CANCELLED: &str = "CANCELLED";
+
 /// Where the answer to going to a line comes in.
 #[derive(Default)]
 pub(crate) struct Arrival {
     line: RefCell<Option<Result<TextLine>>>,
+    /// fdash was asked.
+    pub is_sent: Cell<bool>,
     waker: RefCell<Option<Waker>>,
 }
 
 impl Arrival {
+    /// It leads nowhere any more.
+    pub fn cancel(&self, why: &str) {
+        self.answer(Err(Error::coded(why, Some(CANCELLED))));
+    }
+
     pub fn answer(&self, answer: Result<Value>) {
         let line = answer.and_then(|answer| {
             let number = |name: &str| answer.get(name).and_then(Value::as_u64);
             let lines = number("lines");
             let line = number("line").map(|line| TextLine { line, lines });
             line.ok_or_else(|| Error::new("fdash did not say which line it is"))
+        });
+        // Whoever went elsewhere knows that.
+        let line = line.map_err(|mut error| {
+            error.is_overtaken = error.code() == Some(CANCELLED);
+            error
         });
         self.line.replace(Some(line));
         if let Some(waker) = self.waker.take() {

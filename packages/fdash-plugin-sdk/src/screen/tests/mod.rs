@@ -16,6 +16,7 @@ mod remembered;
 mod rows;
 mod same_ids;
 mod sessions;
+mod text_steps;
 mod texts;
 mod viewer;
 mod views;

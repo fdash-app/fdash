@@ -93,6 +93,7 @@ export class ScreenSession {
       onStep: () => {
         this.#ages.stepped(this.#told.version + 1);
         this.#runs.stepped();
+        this.#texts.overtake();
       },
       log: host.log,
     });

@@ -372,11 +372,17 @@ impl Session {
                 let says = object(vec![("view", (*number).into()), ("act", act)]);
                 let mut shared = self.cx.shared.borrow_mut();
                 match shared.calls.ask("textView", says) {
-                    Ok(call) => shared.asides.push((call, Aside::Text(arrival))),
+                    Ok(call) => {
+                        if let Some(way) = &arrival {
+                            way.is_sent.set(true);
+                        }
+                        shared.asides.push((call, Aside::Text(arrival)));
+                    }
                     Err(error) => drop(arrival.map(|arrival| arrival.answer(Err(error)))),
                 }
             }
         }
+        self.cx.shared.borrow_mut().end_unsent_ways();
     }
 
     /// What comes back after it was gone is a new one.

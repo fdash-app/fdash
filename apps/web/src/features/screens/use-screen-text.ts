@@ -11,6 +11,14 @@ import { useViewersView } from "../viewers/viewers-context.ts";
 
 type Element = ScreenElementOf<"textView">;
 
+/** What came of opening the text of a view. */
+interface Known {
+  readonly view: number;
+  readonly key: string;
+  readonly opened?: { readonly text: OpenText; readonly code: Awaited<ReturnType<typeof loadPart>> };
+  readonly failed?: string;
+}
+
 const optionsOf = ({ wrap, lineNumbers }: Element) => ({
   wordWrap: wrap === true,
   lineNumbers: lineNumbers === true,
@@ -64,16 +72,15 @@ export function useScreenText(options: {
   const { view, source } = element;
   const client = useCoreClient();
   const tabs = useViewersView();
-  const [opened, setOpened] = useState<{
-    readonly text: OpenText;
-    readonly code: Awaited<ReturnType<typeof loadPart>>;
-  }>();
-  const [failed, setFailed] = useState<string>();
+  const [known, setKnown] = useState<Known>();
   const [round, setRound] = useState(0);
-  const latest = useRef({ ...options, tabs });
-  latest.current = { ...options, tabs };
   const path = source.from === "file" ? source.path : null;
   const key = JSON.stringify([pluginId, path, round]);
+  const latest = useRef({ ...options, tabs, key });
+  latest.current = { ...options, tabs, key };
+  // The text of another view, or of the file before, is out of the screen at once, before the next one is there.
+  const isOfNow = known?.view === view && known.key === key;
+  const { opened, failed }: Pick<Known, "opened" | "failed"> = isOfNow ? known : {};
 
   useEffect(() => {
     const { element, tabs } = latest.current;
@@ -104,13 +111,12 @@ export function useScreenText(options: {
         first: toldOf(element),
       };
       const text = await code.openText({ tabId, view }, key, file, tabs, () => !isGone);
-      if (text !== undefined && !isGone) setOpened({ text, code });
+      if (text !== undefined && !isGone) setKnown({ view, key, opened: { text, code } });
     };
-    open().catch((reason: unknown) => isGone || setFailed(String(reason)));
+    open().catch((reason: unknown) => isGone || setKnown({ view, key, failed: String(reason) }));
     return () => {
       isGone = true;
-      setOpened(undefined);
-      setFailed(undefined);
+      setKnown(undefined);
     };
   }, [load, client, tabId, pluginId, view, key]);
 
@@ -164,8 +170,8 @@ export function useScreenText(options: {
       },
       onBroken: (error) => {
         reportError(error);
-        setOpened(undefined);
-        setFailed(String(error));
+        const { element, key } = latest.current;
+        setKnown({ view: element.view, key, failed: String(error) });
       },
     }),
     [tabId],

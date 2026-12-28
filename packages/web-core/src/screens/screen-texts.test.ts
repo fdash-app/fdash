@@ -15,13 +15,18 @@ async function opened() {
     { type: "screen", id: "root", children: ["text", "find"] },
   ];
   let version = 2;
-  const update = (answers: number, acts: readonly ScreenTextAct[] = [], view = 1) => {
+  const update = (
+    answers: number,
+    acts: readonly ScreenTextAct[] = [],
+    view = 1,
+    changed?: ScreenElement[],
+  ) => {
     const calls = acts.map((act, at) => ({ name: "textView" as const, id: version * 1000 + at, view, act }));
     bench.tell("s1", {
       update: {
         version,
         answers,
-        ...(version === 2 ? { elements } : {}),
+        ...(version === 2 ? { elements } : changed === undefined ? {} : { elements: changed }),
         ...(calls.length === 0 ? {} : { calls }),
       },
     });
@@ -70,6 +75,26 @@ describe("the texts of a screen", () => {
     undrawn();
     await update(9, [{ do: "goToEnd" }]);
     expect(done).toHaveLength(3);
+  });
+
+  it("answer the way to a line of a view that left the screen, which nobody goes any more", async () => {
+    const { bench, texts, update, said } = await opened();
+    texts.drawn(1, (act) => (act.do === "goToLine" ? new Promise(() => undefined) : undefined));
+    await update(0, [{ do: "goToLine", line: 3 }]);
+    expect(said("answer")).toEqual([]);
+    const next: ScreenElement = {
+      type: "textView",
+      id: "text",
+      label: "Log",
+      view: 2,
+      source: { from: "own", text: "b" },
+    };
+    await update(0, [{ do: "goToLine", line: 4 }], 2, [next]);
+    await bench.settle();
+    expect(said("answer")).toMatchObject([{ call: 3000, error: { code: "CANCELLED" } }]);
+    // The same for one that nobody has drawn.
+    await update(0, [], 1, [{ ...next, view: 3 }]);
+    expect(said("answer")).toMatchObject([{ call: 3000 }, { call: 4000, error: { code: "CANCELLED" } }]);
   });
 
   it("do what the user wants once the plugin has answered what they did before, and at once else", async () => {
