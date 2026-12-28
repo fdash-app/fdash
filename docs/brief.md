@@ -53,6 +53,7 @@ Each change is also marked in place with its source in parentheses: an ADR, a `d
 43. 2026-12-28: plugin code reads every file with one host function, `files.readFile` (decisions-log 2026-12-27): 8.5, 8.8.
 44. 2026-12-28: pages of plugins name shortcuts, too, and a shortcut with a digit is on the key that types it (decisions-log 2026-12-28): 11.4.
 45. 2026-12-28: described screens read files and hear of their changes (ADR-0060, plan step 5): 8.7.
+46. 2026-12-28: what the protecting proxy lets pass without a login (owner decision, STATUS C-98): 12.
 
 Still pending: any row added to STATUS "To confirm afterwards" after C-118. See `docs/progress/STATUS.md` and `docs/progress/open-questions.md`.
 
@@ -1059,7 +1060,7 @@ These behaviours are acceptance criteria for M4. All thresholds are constants in
   - Global data (roots, plugins, plugin settings, plugin key-value data in the `global` scope) has no owner; plugin key-value data in the `user` scope belongs to the calling user.
   - Every use case asks the `AccessPolicy` port whether the identity may `read`, `write`, `control` or `manage` the resource (root, path, job, plugin, settings, system) before acting (A3, ADR-0016). v1 ships `AllowAllAccessPolicy`; a test runs every use case under a deny-all policy, so per-user rights on roots are a new adapter, not a change to use cases.
   - A later `ProxyHeaderIdentityProvider` (Authelia's `Remote-User` header, accepted only from trusted proxy addresses) and per-user permissions are backlog items.
-- **Deployment guidance (README)**: fdash must not be reachable without the protecting proxy. Do not publish its port to the host or the internet; attach it only to the internal Docker network used by the reverse proxy.
+- **Deployment guidance (README)**: fdash must not be reachable without the protecting proxy. Do not publish its port to the host or the internet; attach it only to the internal Docker network used by the reverse proxy. The proxy lets pass without a login only the files of plugin pages and the routes that a signed, short-lived token of fdash alone opens, because sandboxed pages send no cookies; no route that takes a path is among them.
 - **Bind address**: `server.host` defaults to `127.0.0.1`; the Docker image sets `FDASH_HOST=0.0.0.0`. When bound to a non-loopback address, the server logs a prominent warning that fdash has no authentication and must only be reachable through the protecting proxy.
 - **CSRF**: the browser sends the proxy's session cookie automatically, so mutating requests must carry a custom header (`X-Fdash: 1`) and pass an `Origin` check (against `FDASH_PUBLIC_URL` if set, otherwise against the request's `Host`); WebSocket upgrades check `Origin` the same way.
 - **Path safety**: only configured roots are reachable, in the desktop app also the machine's drives (ADR-0044); every path goes through `VfsPath` (structured, so a name with `/` or `:` can never be read as a separator); the local VFS adapter resolves the real path and verifies that it stays inside the root on every call; the worker re-checks before each step.
