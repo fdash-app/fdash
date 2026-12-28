@@ -23,6 +23,8 @@ const UNSAID_REST: Duration = Duration::from_secs(30);
 pub(super) struct WatchedFiles {
     link: Arc<ScreenLink>,
     places: Arc<Semaphore>,
+    /// What the screen has on its way to a disk. A look counts until it ends, also when its file is watched no more.
+    disk_calls: Arc<Semaphore>,
     shared: Arc<Shared>,
 }
 
@@ -72,9 +74,10 @@ impl Told {
 }
 
 impl WatchedFiles {
-    pub(super) fn new(link: Arc<ScreenLink>) -> Self {
+    pub(super) fn new(link: Arc<ScreenLink>, disk_calls: Arc<Semaphore>) -> Self {
         Self {
             link,
+            disk_calls,
             places: Arc::new(Semaphore::new(LOOKS_AT_ONCE)),
             shared: Arc::default(),
         }
@@ -101,7 +104,7 @@ impl WatchedFiles {
                 return news;
             }
             let sight = self.link.sight();
-            let next = self.look(files, sight);
+            let (next, is_full) = self.look(files, sight);
             let is_due = async {
                 match next {
                     Some(next) => sleep_until(next).await,
@@ -112,6 +115,8 @@ impl WatchedFiles {
                 // It fails only without its sender, which `self` holds.
                 _ = ended.changed() => {}
                 () = is_due => {}
+                // Only to hear that there is room: the next round takes it.
+                _ = self.disk_calls.acquire(), if is_full => {}
                 _ = self.link.sight_other_than(sight) => {}
             }
         }
@@ -119,9 +124,10 @@ impl WatchedFiles {
 
     /// Begins to look at the files whose rest is over, and answers when that of the next one is. One that finds no place
     /// waits for a look to end. The one that waited longest comes first: on a slow disk the others would never have a turn.
-    fn look(&self, files: &Arc<dyn ScreenFiles>, sight: Sight) -> Option<Instant> {
+    /// The second value: some wait because the screen has too much on its way to a disk.
+    fn look(&self, files: &Arc<dyn ScreenFiles>, sight: Sight) -> (Option<Instant>, bool) {
         let now = Instant::now();
-        let mut next: Option<Instant> = None;
+        let (mut next, mut is_full) = (None::<Instant>, false);
         let mut watched = self.shared.files();
         let mut in_turn: Vec<_> = watched.iter_mut().collect();
         in_turn.sort_by_key(|file| file.looked.map(|(ended, _)| ended));
@@ -136,6 +142,10 @@ impl WatchedFiles {
             let Ok(place) = Arc::clone(&self.places).try_acquire_owned() else {
                 continue;
             };
+            let Ok(disk_call) = Arc::clone(&self.disk_calls).try_acquire_owned() else {
+                is_full = true;
+                break;
+            };
             file.looking = Some((now, place));
             let (path, files) = (file.path.clone(), Arc::clone(files));
             let (link, shared) = (Arc::clone(&self.link), Arc::clone(&self.shared));
@@ -145,9 +155,10 @@ impl WatchedFiles {
                     found = files.stat(&path, max_age_ms) => shared.found(&path, now, found),
                     () = link.closed() => {}
                 }
+                drop(disk_call);
             });
         }
-        next
+        (next, is_full)
     }
 }
 

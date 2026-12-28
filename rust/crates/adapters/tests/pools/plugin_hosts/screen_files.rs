@@ -397,6 +397,43 @@ async fn a_file_that_never_answers_gives_its_place_back_when_it_is_watched_no_mo
     assert_eq!(screen.answer(id).as_deref(), Some("a=1"));
 }
 
+/// A root has 16 threads for files. Without these limits one screen would take them all from the user.
+#[tokio::test(start_paused = true)]
+async fn a_screen_never_waits_for_more_than_twelve_files_that_hang() {
+    let screen = screen().await;
+    screen.link.say_sight(Sight::Seen);
+    for number in 0..50 {
+        screen.watch(&[&format!("hung-{number}")]);
+        settle().await;
+    }
+    assert_eq!(screen.looks(), 12);
+    let path = format!(r#""path":{}"#, runtime_path("hung-a"));
+    let stat = screen.ask("files.stat", &path);
+    settle().await;
+    advance(seconds(10)).await;
+    let refused = screen.answer(stat).expect("an answer");
+    assert!(refused.contains("do not answer"), "{refused}");
+    assert_eq!(screen.looks(), 0);
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_look_that_waits_for_the_reads_goes_on_when_they_end() {
+    let screen = screen_on(seconds(2)).await;
+    screen.link.say_sight(Sight::Seen);
+    screen.put("a", "1", 1);
+    let path = format!(r#""path":{}"#, runtime_path("a"));
+    for _ in 0..8 {
+        screen.ask("files.stat", &path);
+    }
+    let id = screen.watch(&["hung-1", "hung-2", "hung-3", "hung-4", "a"]);
+    settle().await;
+    assert_eq!(screen.looks(), 4);
+    advance(seconds(2)).await;
+    assert_eq!((screen.looks(), screen.answer(id)), (8, None));
+    advance(seconds(2)).await;
+    assert_eq!(screen.answer(id).as_deref(), Some("a=1"));
+}
+
 #[tokio::test(start_paused = true)]
 async fn more_files_of_a_slow_disk_than_are_looked_at_at_once_all_have_their_turn() {
     let screen = screen_on(seconds(2)).await;

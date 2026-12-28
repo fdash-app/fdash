@@ -71,6 +71,7 @@ The code of a screen reads files with `files.stat` and `files.readFile` and hear
   screen, and no longer. The tests have a slow file in the adapter for it, not a real disk.
 - **A disk that hangs.** The files are looked at side by side, at most 8 at a time. A look that waits holds up only those who wait for the same file; one that never
   ends is not begun again, and its file is silent until the disk answers. The one that waited longest comes first. Eight such files leave no place for the others, until one is watched no more.
+  A screen has at most 12 looks and reads on their way to a disk, those of files watched no more included, so it never takes all 16 threads that fdash has for the files of a root.
 - **It ends with the call.** `RunningCall` closes the link when the plugin ends its screen or its process ends, and what still looks, reads or waits stops with it.
 - **Limits.** 32 watched files (`SCREEN_LIMITS.watchedFiles`), 8 `files.stat` and `files.readFile` at once for a screen; a further one waits 10 seconds and then fails.
 - **Elements need nothing of their own.** One that shows a file names its path with size and time, and the page reads it at the signed addresses it has already.
