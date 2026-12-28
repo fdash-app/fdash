@@ -89,7 +89,7 @@ impl TextReader {
 
     /// Takes bytes. What they tell of the file concerns every view of it.
     pub fn ranged(&mut self, id: u64, answer: RangeAnswer) -> News {
-        self.file.bytes.take(id, answer)
+        self.file.take(id, answer)
     }
 
     /// Bytes did not come.

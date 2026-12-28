@@ -32,7 +32,7 @@ The logic (`rust/shared/text-model/src/`) has three layers. A layer uses only th
   seen is loaded (`view/loader.rs`).
 - **Reading** (`reader/bytes.rs`): parts of 256 KiB, at most 4 MiB kept. Each answer has the size and the time of the file: it grew, or it is another one.
 - **Encoding** (`reader/encoding.rs`): a mark (UTF-8, UTF-16), else all of a small file decides, else the first part of a large one with bytes over 127. Of a file opened deep only the first 8 KiB
-  are read for it. A file is binary by the core's text test; a test compares both.
+  are read for it. A file is binary by the core's text test; a test compares both. The reader finds it out once: a view that opens later takes what is known, until it is another file.
 - **Blocks** (`reader/file.rs`, `lines.rs`): at most 64 KiB and 1,000 lines, cut from any byte on, forwards or backwards. A line over 2 KiB is shown in pieces, a break that is not in the file.
 - **A file that changes.** One that grew goes on. An answer that does not fit what is known drops everything: "The file has changed." with Retry, which reads the same place.
 - **Follow** (`viewer/follow.rs`, Alt+O): while the end is in view it asks once a second for more and stays at the end. Scrolled up, or in a window nobody sees, it asks nothing. A new file under the old name is shown from its end;

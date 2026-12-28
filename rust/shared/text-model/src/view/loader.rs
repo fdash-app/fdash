@@ -139,10 +139,11 @@ impl Loader {
     fn try_work(&mut self, file: &mut TextFile, loaded: &mut Loaded) -> Result<Work, Missing> {
         if let Some(target) = self.opening {
             file.open(target.byte)?;
-            loaded.take_encoding(file.encoding);
             self.going = Some(target);
             self.opening = None;
         }
+        // Another view may have read what told it.
+        loaded.take_encoding(file.encoding);
         if let Some(target) = self.going {
             let blocks = around(target, file)?;
             loaded.take_encoding(file.encoding);

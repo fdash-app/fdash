@@ -1,6 +1,6 @@
 //! The text of a file from any place on: which bytes are read for it, how they are decoded and where its lines begin.
 
-use super::bytes::{FileBytes, Missing, index};
+use super::bytes::{FileBytes, Missing, News, RangeAnswer, index};
 use super::encoding::{TextEncoding, character_start};
 use super::lines::{
     Edge, PIECE_BYTES, Piece, break_after, break_before, count_breaks, lines_from, looks_binary,
@@ -57,12 +57,23 @@ const SMALL_LINES: usize = 20_000;
 /// How much of its start tells whether a file is binary.
 const START_BYTES: u64 = 8192;
 
+/// How far it was found out how a file is decoded. That holds for all who look at it, until it is another file.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+enum Decoding {
+    /// It has to be opened.
+    #[default]
+    Unknown,
+    /// Only ASCII was read so far: what is read later may tell it.
+    Assumed,
+    /// Bytes over 127 or a mark told it, or all of a small file.
+    Told,
+}
+
 #[derive(Debug, Default)]
 pub struct TextFile {
     pub bytes: FileBytes,
     pub encoding: TextEncoding,
-    /// Whether bytes over 127 or a mark have told the encoding.
-    is_decided: bool,
+    decoding: Decoding,
     pub is_binary: bool,
     is_small: bool,
     /// Behind the byte order mark.
@@ -79,8 +90,21 @@ impl TextFile {
         self.is_small && self.end() <= SMALL_BYTES
     }
 
-    /// Finds out what is needed to show the file around the byte `at`: its size, and how it is decoded.
+    /// Takes the answer to a question.
+    pub fn take(&mut self, id: u64, answer: RangeAnswer) -> News {
+        let news = self.bytes.take(id, answer);
+        if news == News::Replaced {
+            self.decoding = Decoding::Unknown;
+        }
+        news
+    }
+
+    /// Finds out what is needed to show the file around the byte `at`: its size, and how it is decoded. Who opens it
+    /// after others takes what they found out.
     pub fn open(&mut self, at: u64) -> Result<(), Missing> {
+        if self.decoding != Decoding::Unknown {
+            return Ok(());
+        }
         // The end, wherever it will be, is read once the size is known.
         let near = if at > START_BYTES && at < u64::MAX {
             at.saturating_sub(BLOCK_BYTES)
@@ -91,25 +115,25 @@ impl TextFile {
         let start = self.bytes.read_start(START_BYTES);
         let around = self.bytes.read(near, near + 2 * BLOCK_BYTES);
         let (start, around) = (start?, around?);
+        let is_large = self.end() > SMALL_BYTES;
+        let whole = if is_large {
+            Vec::new()
+        } else {
+            self.bytes.read(0, self.end())?
+        };
         let mark = TextEncoding::of_mark(&start);
         self.is_binary =
             mark.is_none_or(|(encoding, _)| encoding == TextEncoding::Utf8) && looks_binary(&start);
         self.start = mark.map_or(0, |(_, bytes)| bytes as u64);
         // Its bytes tell the encoding of a binary file too: text with many controls keeps its accents.
-        self.is_decided = mark.is_some();
-        self.encoding = mark.map_or(TextEncoding::Utf8, |(encoding, _)| encoding);
-        self.is_small = false;
-        if self.end() <= SMALL_BYTES {
-            let whole = self.bytes.read(0, self.end())?;
-            if !self.is_decided {
-                self.encoding = TextEncoding::of_whole(&whole);
-            }
-            self.is_decided = true;
-            self.is_small = count_breaks(&whole, self.encoding) <= SMALL_LINES;
-        } else {
-            self.decide(&around);
-            self.decide(&start);
-        }
+        (self.encoding, self.decoding) = match mark {
+            Some((encoding, _)) => (encoding, Decoding::Told),
+            None if is_large => (TextEncoding::Utf8, Decoding::Assumed),
+            None => (TextEncoding::of_whole(&whole), Decoding::Told),
+        };
+        self.is_small = !is_large && count_breaks(&whole, self.encoding) <= SMALL_LINES;
+        self.decide(&around);
+        self.decide(&start);
         Ok(())
     }
 
@@ -213,11 +237,11 @@ impl TextFile {
 
     /// Learns the encoding from the first bytes that tell it.
     fn decide(&mut self, bytes: &[u8]) {
-        if !self.is_decided
+        if self.decoding == Decoding::Assumed
             && let Some(encoding) = TextEncoding::of_part(bytes)
         {
             self.encoding = encoding;
-            self.is_decided = true;
+            self.decoding = Decoding::Told;
         }
     }
 }

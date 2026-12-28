@@ -8,8 +8,8 @@
 
 mod support;
 
-use fdash_text_model::{Block, Edge, Missing, TextEncoding, TextFile, lines_of};
-use support::{LINE_BYTES, TestFile, numbered};
+use fdash_text_model::{Block, Edge, Missing, News, TextEncoding, TextFile, lines_of};
+use support::{Content, LINE_BYTES, TestFile, numbered};
 
 /// A file that is read as it is asked for.
 struct Opened {
@@ -36,7 +36,7 @@ impl Opened {
             }
             for asked in self.text.bytes.asks() {
                 let answer = self.file.read(asked.from, asked.to);
-                self.text.bytes.take(asked.id, answer);
+                self.text.take(asked.id, answer);
             }
         }
     }
@@ -208,6 +208,27 @@ fn a_large_file_is_decoded_by_the_first_part_that_tells_it() {
     let block = text.after(edge).unwrap();
     assert_eq!(text.text.encoding, TextEncoding::Windows1252);
     assert!(text.lines(&block).contains('é'));
+}
+
+#[test]
+fn what_is_known_of_a_file_holds_until_it_is_another_one() {
+    let mut text = Opened::of("one\n".repeat(600_000));
+    text.text.encoding = TextEncoding::Windows1252;
+    let asked = text.file.asked.len();
+    text.read(|text| text.open(1_000_000));
+    assert_eq!(text.text.encoding, TextEncoding::Windows1252);
+    assert_eq!(text.file.asked.len(), asked);
+
+    text.file.write(Content::Bytes("\u{feff}čeština".into()));
+    text.text.bytes.refresh();
+    let ask = text.text.bytes.asks()[0];
+    let answer = text.file.read(ask.from, ask.to);
+    assert_eq!(text.text.take(ask.id, answer), News::Replaced);
+    text.read(|text| text.open(0));
+    assert_eq!(
+        (text.text.encoding, text.text.start),
+        (TextEncoding::Utf8, 3)
+    );
 }
 
 #[test]
