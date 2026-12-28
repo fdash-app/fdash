@@ -121,10 +121,14 @@ describe("openScreen", () => {
     await test.shortcut("find");
     expect(test.element("textField", "Find").value).toBe("");
     expect(test.calls.at(-1)).toMatchObject({ name: "focus", field: "find" });
+    // The field is there now, so its keys are the user interface's alone, however long they are held.
+    const { length } = test.calls;
+    await test.shortcut("find", { held: 2 });
+    expect(test.calls).toHaveLength(length);
     await test.shortcut("next");
     await expect(async () => test.shortcut("next")).rejects.toThrow("disabled");
-    await expect(async () => test.shortcut("previous")).rejects.toThrow(
-      "The screen has no shortcut 'previous', but 'next', 'undo', 'forget', 'wrap', 'find'",
+    await expect(async () => test.shortcut("last")).rejects.toThrow(
+      "The screen has no shortcut 'last', but 'find', 'next', 'undo', 'forget', 'wrap', 'find', 'previous'",
     );
   });
 

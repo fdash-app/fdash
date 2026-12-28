@@ -89,7 +89,7 @@ export const ScreenMessageSchema = z.discriminatedUnion("type", [
     value: z.union([z.string().max(SCREEN_LIMITS.text), z.boolean(), z.number().min(1).max(99)]),
   }),
   /** Enter in a field with `submits`. */
-  z.object({ type: z.literal("submit"), ...at }),
+  z.object({ type: z.literal("submit"), ...at, held }),
   /** A button; with `row` the action of a row. For a progress: cancel. */
   z.object({
     type: z.literal("press"),

@@ -159,12 +159,14 @@ pub struct ScreenMessageSubmit {
     pub n: u64,
     pub id: screen_element_id::ScreenElementId,
     pub seen: u64,
+    pub held: bool,
 }
 
 wire_object!(ScreenMessageSubmit = SCREEN_MESSAGE_SUBMIT_SCHEMA, ["type" = Literal::Text("submit")], {
     required n "n",
     required id "id",
     required seen "seen",
+    flag held "held" (Literal::Bool(true)),
 });
 
 pub static SCREEN_MESSAGE_SUBMIT_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
@@ -172,6 +174,7 @@ pub static SCREEN_MESSAGE_SUBMIT_SCHEMA: Schema = Schema::Object { others: Other
     Field { name: "n", required: true, schema: &Schema::Number { whole: true, checks: &[NumberCheck { bound: Bound::Min, limit: 0.0, inclusive: false }] } },
     Field { name: "id", required: true, schema: &screen_element_id::SCREEN_ELEMENT_ID_SCHEMA },
     Field { name: "seen", required: true, schema: &Schema::Number { whole: true, checks: &[NumberCheck { bound: Bound::Min, limit: 0.0, inclusive: true }] } },
+    Field { name: "held", required: false, schema: &Schema::Values(&[Literal::Bool(true)]) },
 ] };
 
 #[derive(Debug, Clone, PartialEq)]

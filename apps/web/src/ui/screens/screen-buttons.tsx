@@ -28,11 +28,17 @@ export function ScreenButton({
   readonly size?: "md" | "line";
 }) {
   const { t } = useTranslation();
-  const { primary, press, keysOf, isAway, heldKey } = useDrawing();
+  const { front, press, keysOf, isAway, heldKey } = useDrawing();
   const { id, label, name, style, busy, disabled, error } = element;
   const keys = keysOf(element.shortcut);
   const isLine = size === "line";
-  const variant = isLine ? "ghost" : style === "danger" ? "danger" : id === primary ? "primary" : "default";
+  const variant = isLine
+    ? "ghost"
+    : style === "danger"
+      ? "danger"
+      : id === front.primary
+        ? "primary"
+        : "default";
   return (
     <span className={cn("inline-grid max-w-full min-w-0 gap-1", !isLine && "content-start")}>
       <Button

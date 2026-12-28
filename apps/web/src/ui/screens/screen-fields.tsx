@@ -37,7 +37,7 @@ const IN_BAR = "coarse:min-h-control";
 
 export function ScreenTextField({ element, isBare = false }: Drawn<ScreenElementOf<"textField">> & InBar) {
   const { id, kind, label, snippets: takesSnippets } = element;
-  const { view, act, typing, press, snippets } = useDrawing();
+  const { view, front, typing, press, submit, snippets, heldKey, enterOfShortcut, keysOf } = useDrawing();
   const { t } = useTranslation();
   const error = useError(element);
   const control = useRef<HTMLInputElement | HTMLTextAreaElement | null>(null);
@@ -65,20 +65,24 @@ export function ScreenTextField({ element, isBare = false }: Drawn<ScreenElement
   useAskedFocus(id, control);
   const onKeyDown = (event: KeyboardEvent) => {
     if (event.key !== "Enter" || event.nativeEvent.isComposing) return;
+    if (enterOfShortcut(event, element)) return;
     // In a text of several lines Enter begins a new one.
     if (element.multiline === true && !event.ctrlKey && !event.metaKey) return;
     event.preventDefault();
     event.stopPropagation();
-    if (event.repeat) return;
+    const what = `Enter in ${id}`;
+    if (!event.repeat) heldKey.begin(what);
     if (element.submits === true) {
-      act({ type: "submit", id });
+      if (heldKey.isFor(what)) submit(element, event.repeat);
       return;
     }
-    const button = elementOf(view.screen, buttonOfEnter(view.screen, id) ?? "", "button");
+    if (event.repeat) return;
+    const button = elementOf(view.screen, buttonOfEnter(view.screen, id, front) ?? "", "button");
     if (button !== undefined) press({ id: button.id, button });
   };
   const isSearch = kind === "search";
   const { mixed, suggestions } = element;
+  const keys = keysOf(element.shortcut);
   const placeholder =
     mixed === true ? t("screens.mixed") : (element.placeholder ?? (isSearch || isBare ? label : undefined));
   const props = (described: DescribedControl) => ({
@@ -90,6 +94,7 @@ export function ScreenTextField({ element, isBare = false }: Drawn<ScreenElement
       typing()?.change(id, target.value, place.typedAt(target)),
     onFocus: () => snippets.entered(id),
     onKeyDown,
+    ...(keys[0] === undefined ? {} : { "aria-keyshortcuts": ariaKeys(keys), title: `${label} (${keys[0]})` }),
     ...(placeholder === undefined ? {} : { placeholder }),
     ...(element.maxLength === undefined ? {} : { maxLength: element.maxLength }),
     ...(element.required === true ? { "aria-required": true } : {}),

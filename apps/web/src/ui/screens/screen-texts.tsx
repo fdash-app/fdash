@@ -107,13 +107,13 @@ export function ScreenImage({ element }: Drawn<ScreenElementOf<"image">>) {
 }
 
 export function ScreenCards({ element }: Drawn<ScreenElementOf<"cards">>) {
-  const { act, isAway, picture, numbered } = useDrawing();
+  const { act, isAway, picture, front } = useDrawing();
   return (
     <CardList
       label={element.label}
       disabled={element.disabled === true}
       resting={isAway}
-      numbered={numbered === element.id}
+      numbered={front.numbered === element.id}
       {...(element.pictures === undefined ? {} : { pictures: element.pictures })}
       items={element.items.map((item) => ({
         id: item.key,

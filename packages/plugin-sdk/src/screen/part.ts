@@ -103,7 +103,8 @@ export interface ShortcutOptions {
   /**
    * The name of a shortcut: its keys do what the element does, from anywhere in the screen, and nothing while it is disabled. One
    * that the manifest names under `contributes.screens[].shortcuts`, or one of fdash's own: `undo` and `redo` as everywhere on the
-   * system (in a field they are the field's), and `done`, which is Ctrl+Enter.
+   * system (in a field they are the field's), and `done`, which is Ctrl+Enter. At a text or a number field (plugin API 0.6.3) they put
+   * the focus into it and select its text, at once and also while the plugin is busy or away, and a folded section around it opens.
    */
   readonly shortcut?: string | undefined;
 }

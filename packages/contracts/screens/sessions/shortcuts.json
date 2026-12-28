@@ -62,7 +62,11 @@
                 "2"
               ],
               "shortcuts": [
-                "find"
+                "find",
+                "previous"
+              ],
+              "repeats": [
+                "previous"
               ]
             }
           ]
@@ -88,6 +92,9 @@
               "id": ":find",
               "label": "Find",
               "value": "",
+              "submits": true,
+              "repeats": true,
+              "shortcut": "find",
               "keyed": true,
               "key": "find"
             },
@@ -100,7 +107,11 @@
                 "2"
               ],
               "shortcuts": [
-                "find"
+                "find",
+                "previous"
+              ],
+              "repeats": [
+                "previous"
               ]
             }
           ],
@@ -202,6 +213,88 @@
       ]
     },
     {
+      "what": "the keys of a shortcut that repeats are held",
+      "messages": [
+        {
+          "type": "shortcut",
+          "id": "root",
+          "name": "previous"
+        },
+        {
+          "type": "shortcut",
+          "id": "root",
+          "name": "previous",
+          "held": true
+        }
+      ],
+      "updates": [
+        {
+          "version": 7,
+          "answers": 8,
+          "elements": [
+            {
+              "type": "button",
+              "id": "1.0",
+              "label": "Next",
+              "shortcut": "next"
+            },
+            {
+              "type": "button",
+              "id": "1.1",
+              "label": "Back",
+              "disabled": true,
+              "shortcut": "undo"
+            },
+            {
+              "type": "text",
+              "id": "2",
+              "text": "Page 1 of 3, not wrapped"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "what": "Enter in a field that repeats is held",
+      "messages": [
+        {
+          "type": "submit",
+          "id": ":find"
+        },
+        {
+          "type": "submit",
+          "id": ":find",
+          "held": true
+        }
+      ],
+      "updates": [
+        {
+          "version": 8,
+          "answers": 10,
+          "elements": [
+            {
+              "type": "button",
+              "id": "1.0",
+              "label": "Next",
+              "disabled": true,
+              "shortcut": "next"
+            },
+            {
+              "type": "button",
+              "id": "1.1",
+              "label": "Back",
+              "shortcut": "undo"
+            },
+            {
+              "type": "text",
+              "id": "2",
+              "text": "Page 3 of 3, not wrapped"
+            }
+          ]
+        }
+      ]
+    },
+    {
       "what": "the focus could not be given",
       "messages": [
         {
@@ -220,8 +313,8 @@
       ],
       "updates": [
         {
-          "version": 7,
-          "answers": 8,
+          "version": 9,
+          "answers": 12,
           "calls": [
             {
               "name": "focus",
@@ -231,8 +324,8 @@
           ]
         },
         {
-          "version": 8,
-          "answers": 8,
+          "version": 10,
+          "answers": 12,
           "elements": [
             {
               "type": "banner",
@@ -258,7 +351,11 @@
                 "2"
               ],
               "shortcuts": [
-                "find"
+                "find",
+                "previous"
+              ],
+              "repeats": [
+                "previous"
               ]
             }
           ]

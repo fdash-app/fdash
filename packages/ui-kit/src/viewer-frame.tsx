@@ -72,7 +72,7 @@ export function ViewerFrame(props: ViewerFrameProps) {
         <div className="flex min-h-control min-w-0 flex-1 items-center gap-2 px-2">
           <h2
             id={heading}
-            // No stop of its own: the focus comes here only where the header has no button (`focusFrameHeader`).
+            // No stop of its own: the focus comes here where nothing below has it (`focusFrameHeading`, `focusFrameHeader`).
             tabIndex={-1}
             className={cn("m-0 min-w-0 flex-1 truncate px-2 text-base font-semibold", FOCUS_RING_INSET)}
           >
@@ -89,8 +89,20 @@ export function ViewerFrame(props: ViewerFrameProps) {
   );
 }
 
-/** Puts the focus on the last control of a frame's header, the one beside the page, or on its heading when it has none. */
+/**
+ * Puts the focus on the heading of a frame, for a view that has nothing else for it: nothing there can be pressed, as the user may
+ * still hold the Enter that opened it.
+ */
+export function focusFrameHeading(header: HTMLElement): void {
+  header.querySelector<HTMLElement>("h2")?.focus();
+}
+
+/**
+ * Puts the focus on the last control of a frame's header, the one beside the page, or on its heading when it has none. Only for a user
+ * who goes there: a view that takes the focus by itself uses {@link focusFrameHeading}.
+ */
 export function focusFrameHeader(header: HTMLElement): void {
   const last = [...header.querySelectorAll<HTMLElement>("button")].at(-1);
-  (last ?? header.querySelector<HTMLElement>("h2"))?.focus();
+  if (last === undefined) focusFrameHeading(header);
+  else last.focus();
 }

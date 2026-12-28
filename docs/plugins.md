@@ -1169,7 +1169,7 @@ wrap.set(false); // in a handler, as any other change
 | --------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `text`, `banner`, `facts`, `image`, `link`                | Something to read. A banner has a tone and may have buttons; facts are names with values                                                                                                  |
 | `button`                                                  | `style: "primary"` for the main one, `"danger"`, `confirm` for a question first, `inBar` for [its place in a bar](#arranging-a-screen), `shortcut` for its keys ([Shortcuts](#shortcuts)) |
-| `textField`, `numberField`, `checkbox`, `select`          | Fields. `multiline`, `suggestions`, `mixed` for several values, `onSubmit` for Enter                                                                                                      |
+| `textField`, `numberField`, `checkbox`, `select`          | Fields. `multiline`, `suggestions`, `mixed` for several values, `onSubmit` for [Enter](#shortcuts)                                                                                        |
 | `snippets`                                                | Texts that go into a field at its cursor, such as `{artist}` of a template                                                                                                                |
 | `filter`                                                  | Up to seven choices that all show, each with a count                                                                                                                                      |
 | `table`                                                   | Rows and columns; measured with 100,000 rows, more may be slow                                                                                                                            |
@@ -1186,7 +1186,7 @@ You need not say where something stands: fdash makes bars of buttons and grids o
 list, or over it where there is no room. When that is not enough, arrange the screen yourself.
 
 **One main button.** Give `style: "primary"` to the one thing the user came for. When there are several, only that of the open dialog, else of the details,
-else of the footer is drawn as the main one.
+else of the footer is drawn as the main one. One that is not drawn now, as in a folded section or in closed details of a narrow tab, does not count.
 
 ### Shortcuts
 
@@ -1213,7 +1213,7 @@ const notes = screen(({ focus }) => {
   let isFinding = false;
   return {
     view: () => [
-      isFinding && ui.textField("Find", { key: "find" }).bind(wanted),
+      isFinding && ui.textField("Find", { key: "find", shortcut: "find" }).bind(wanted),
       ui.button("Next", next, { shortcut: "next", disabled: isLast }),
       ui.button("Clear", clear, { shortcut: "clear", confirm: "Clear everything?" }),
     ],
@@ -1227,15 +1227,22 @@ const notes = screen(({ focus }) => {
 });
 ```
 
-- `shortcut` is for `button` and `checkbox`. fdash writes the keys into the tooltip or the menu and tells them to screen readers; never write them into a label.
-- An element goes before a handler of the same name. While its element is disabled or busy, or a dialog covers it, a shortcut does nothing, and
+- `shortcut` is for `button`, `checkbox`, `textField` and `numberField`. At a field its keys put the focus into it and select its text; fdash does that itself, at once, also
+  while your plugin is busy or away, and opens a folded section around the field. So give a field that shows its `shortcut`, and keep a handler of that name with `focus(key)` only for
+  a field that is not there yet, as above: until your answer comes, the next letter would still go to a shortcut of the screen. Your code hears nothing of the keys of a field.
+- fdash writes the keys into the tooltip or the menu and tells them to screen readers; never write them into a label.
+- An element goes before a handler of the same name. While its element is disabled or busy, or a dialog or details cover it, a shortcut does nothing, and
   fdash does nothing else with its keys either. In an open dialog only the shortcuts of its own elements work.
+- An element that is not drawn, in a folded section or in closed details of a narrow tab, is passed over: another element that shows, or your handler of that name, gets the
+  shortcut. So the shortcut of a field that details cover does nothing, but in closed details that do not show it is your handler's. The main button and the digits of cards are chosen in the same way, and nothing
+  that is covered is pressed: `done` takes the main button that shows, but Enter in a field does nothing while the nearest main button around the field is covered. The buttons in `empty` of a table count only while it has no rows, and one in its `menu` is pressed there or by its `shortcut`, never as the main button.
 - `undo`, `redo` and `done` are shortcuts of fdash (Ctrl+Z, Ctrl+Y or Ctrl+Shift+Z, Ctrl+Enter), so use the names without the manifest. `done` presses the main
   button when nothing has that name. The manifest cannot declare them.
 - Keys are written as `Ctrl+Shift+F`, `Alt+ArrowUp`, `F3` or `N`: the modifiers in the order Ctrl, Alt, Shift, Meta. A letter is the key that types it on the
   keyboard of the user, and so is a sign alone, such as `+` or `*`. A digit is the key that types it, with Shift where the keyboard needs that, or the key at its place, unless that types a sign that another shortcut has (`+` on the Czech key of 1); the one beside the letters is `0`, the other one `Numpad0`. On a Mac Cmd is `Meta`. The browser keeps some keys, such as Ctrl+W and Ctrl+T; do not begin with those.
 - **Who gets a key**: a field with the focus keeps what is typed and what edits its text (with Ctrl: A, C, V, X, Y and Z), so a shortcut without Ctrl, Alt or a
-  function key does not work there. A few keys are always fdash's and refused in the manifest: Escape, Tab, Shift+Tab, Enter, Space, the menu key, Shift+F10 and Alt+F10.
+  function key does not work there. Of the Enters a field leaves only those with a modifier that a shortcut of the screen has now, such as Shift+Enter for the match
+  before; any other one is `onSubmit` or presses the main button. A text of several lines keeps Shift+Enter, which begins a line, and Ctrl+Enter where it has `onSubmit`. A select and a table take Shift+Enter themselves, and a cell that is being edited takes every Enter. The Enter of the keypad is `Enter`, unless a shortcut has `NumpadEnter`, and so it is in the lists of fdash. A few keys are always fdash's and refused in the manifest: Escape, Tab, Shift+Tab, Enter, Space, the menu key, Shift+F10 and Alt+F10.
   Then come tables and cards with the keys they walk with, then your shortcuts, then the digits 1 to 9 of cards pressed elsewhere in the screen, then the shortcuts of
   fdash.
 - Shortcuts work while the focus is in the screen, also after your view disabled or removed the element that had it. Two screens may use the same keys, but two shortcuts of one screen that begin with the same key are refused.
@@ -1527,10 +1534,11 @@ handler is done, so nothing goes on after the key was let go. The key has to be 
 ```ts
 ui.button("Next", () => go(next), { shortcut: "next", repeats: true });
 return { view, shortcuts: { down: { run: () => scroll(1), repeats: true } } };
+ui.textField("Find", { onSubmit: () => goTo(nextMatch), repeats: true }).bind(wanted); // beside onSubmit: a held Enter
 ```
 
 Say it for steps through files, records or pages, which do no harm when there are ten of them. Leave it out where each press changes something, such as "Mark and go on". A
-button with `confirm` or the style `danger` cannot have it: the types and `ui.button` refuse it. In tests `view.shortcut("next", { held: 5 })` holds a key.
+button with `confirm` or the style `danger` cannot have it: the types and `ui.button` refuse it. In tests `view.shortcut("next", { held: 5 })` and `view.submit("Find", { held: 5 })` hold a key.
 
 ### Limits
 
@@ -1618,7 +1626,7 @@ expect(test.kv.get("name")).toBe("Grace");
 
 The crate `packages/fdash-plugin-sdk` has the same elements, calls and limits, and a test harness of its own. Its README has an example and a table of what is
 written differently, and `samples/` beside it has the samples of the TypeScript SDK. The [screen of a viewer](#the-screen-of-a-viewer) takes its file from
-`cx.viewer()?`, which has `file()`, `around()` and `show(&to).await`; [`repeats`](#held-keys) is `.repeats()` at a button and at a shortcut.
+`cx.viewer()?`, which has `file()`, `around()` and `show(&to).await`; [`repeats`](#held-keys) is `.repeats()` at a button, at a shortcut and after `.on_submit(...)` of a field.
 
 ### Looking at a screen
 

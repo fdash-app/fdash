@@ -43,23 +43,21 @@ function isOfField(press: KeyInput, chord: string): boolean {
 }
 
 /**
- * The name of the shortcut: one of the plugin's by the keys it has now (`nameOf`, for a chord or a character), else one of fdash's own.
+ * The names of the shortcuts that a press may be for, of which the first that is there to use counts: the plugin's by the keys they have
+ * now (`nameOf`, for a chord or a character), then one of fdash's own. So a shortcut that is not there now does not hide `done`.
  * `isTyping`: the focus is in a field, which keeps what it needs.
  */
-export function pressedShortcut(
+export function pressedShortcuts(
   press: KeyInput,
   isTyping: boolean,
   nameOf: (chord: string) => string | undefined,
-): string | undefined {
+): readonly string[] {
   const bindings = bindingsOf(press);
   const [first] = bindings;
-  if (first === undefined || (isTyping && isOfField(press, first))) return undefined;
-  for (const binding of bindings) {
-    const name = nameOf(binding);
-    if (name !== undefined) return name;
-  }
+  if (first === undefined || (isTyping && isOfField(press, first))) return [];
   // Field by field: an event of the browser has nothing to spread.
   const { code, key, ctrlKey, altKey, shiftKey, metaKey } = press;
   const own = chordOf({ code, key, ctrlKey: ctrlKey || metaKey, altKey, shiftKey, metaKey: false }) ?? "";
-  return OWN_SHORTCUTS.find((each) => OWN_KEYS[each].includes(own));
+  const names = [...bindings.map(nameOf), OWN_SHORTCUTS.find((each) => OWN_KEYS[each].includes(own))];
+  return [...new Set(names.filter((name) => name !== undefined))];
 }

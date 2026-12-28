@@ -230,10 +230,23 @@ impl<S: Screen> Opened<S> {
         self.say(json!({ "type": "submit", "id": self.shown.field(label) }));
     }
 
-    /// The keys of a shortcut, by its name.
+    /// The user keeps Enter down in a field, and the keyboard says it so many times more, which counts only with `.repeats()`.
+    #[track_caller]
+    pub fn hold_submit(&mut self, label: &str, more: usize) {
+        self.submit(label);
+        for _ in 0..more {
+            if let Some(again) = self.shown.held_submit(label) {
+                self.say(again);
+            }
+        }
+    }
+
+    /// The keys of a shortcut, by its name. The plugin hears nothing of one of a field.
     #[track_caller]
     pub fn shortcut(&mut self, name: &str) {
-        self.say(self.shown.shortcut(name));
+        if let Some(said) = self.shown.shortcut(name) {
+            self.say(said);
+        }
     }
 
     /// The user keeps the keys of a shortcut down, and the keyboard says them so many times more, which counts only with `.repeats()`.

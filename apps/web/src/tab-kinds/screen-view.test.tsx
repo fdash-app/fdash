@@ -53,7 +53,7 @@ const ELEMENTS: readonly ScreenElement[] = [
 ];
 
 /** The tab of a viewer whose plugin describes a screen; the test is the plugin and the connection. */
-function show({ byName }: { readonly byName?: true } = {}) {
+function show({ byName, focusToken = 0 }: { readonly byName?: true; readonly focusToken?: number } = {}) {
   const store = new WorkspaceStore();
   const { getState: workspace, dispatch, newTabId } = store;
   openViewer(
@@ -103,7 +103,7 @@ function show({ byName }: { readonly byName?: true } = {}) {
     viewerOf: () => VIEWER,
     pageOf: () => undefined,
     run: () => undefined,
-    commandOn: () => undefined,
+    commandOn: () => ({ titleKey: "commands.tab.detach", icon: "detachTab" as const }),
     formats: { size: String, count: String },
     hasTab: () => true,
     onTabs: () => () => undefined,
@@ -116,7 +116,7 @@ function show({ byName }: { readonly byName?: true } = {}) {
         <ViewersProvider value={viewers}>
           {/* biome-ignore lint/a11y/noStaticElementInteractions: stands for the shell, which hears the keys that a tab leaves. */}
           <div onKeyDown={onKeyDown}>
-            <ViewerView tab={of} form="panel" active focusToken={0} />
+            <ViewerView tab={of} form="panel" active focusToken={focusToken} />
           </div>
         </ViewersProvider>
       </ScreensProvider>
@@ -174,6 +174,15 @@ describe("a viewer whose plugin describes a screen", () => {
     drawn();
     expect(text()).not.toContain("Opening");
     expect(screen.getByRole("button", { name: "Next" })).toBeTruthy();
+  });
+
+  it("has the focus where nothing can be pressed until it is drawn, as a held Enter goes on, then on its first control", () => {
+    const { drawn } = show({ focusToken: 1 });
+    const place = screen.getByRole("group", { name: "a.txt" });
+    expect(screen.getAllByRole("button").length).toBeGreaterThan(0);
+    expect(place.ownerDocument.activeElement).toBe(place);
+    drawn();
+    expect(place.ownerDocument.activeElement).toBe(screen.getByRole("button", { name: "Next" }));
   });
 
   it("shows nothing of a file whose content is still asked for", () => {

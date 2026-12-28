@@ -83,11 +83,12 @@ export function characterOf(press: KeyInput): string | null {
 /**
  * What a press may be bound as, the first that is bound counts: its chord, then the character it types. A digit key that types a sign
  * without Shift is that sign first, as on a Czech keyboard (`+` on the key of 1), and its digit only where nothing has the sign. Recorded
- * is the first, so that the same press runs it.
+ * is the first, so that the same press runs it. The Enter of the keypad is Enter where nothing has `NumpadEnter` itself.
  */
 export function bindingsOf(press: KeyInput): readonly string[] {
   const chord = chordOf(press);
   const character = characterOf(press);
   const found = /^[0-9]$/.test(chord ?? "") ? [character, chord] : [chord, character];
+  if (press.code === "NumpadEnter" && chord !== null) found.push(chord.replace("NumpadEnter", "Enter"));
   return found.filter((binding) => binding !== null);
 }

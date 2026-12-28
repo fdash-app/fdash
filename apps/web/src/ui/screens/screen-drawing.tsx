@@ -3,13 +3,14 @@ import type { MovedBorders, ScreenClient, ScreenOption, ScreenView, UserAction }
 import {
   arranged,
   elementOf,
+  frontOf,
   isCovered,
-  numberedCards,
   repeatsHeld,
   type ShortcutAct,
   shortcutAct,
   shortcutKeys,
   shortcutOf,
+  shortcutOfEnter,
   standing,
 } from "@fdash-app/web-core";
 import {
@@ -67,7 +68,8 @@ export function ScreenDrawing(props: {
   const unit = useUnitInRem(probe);
   const heldKey = useHeldKey(probe);
   const session = useCallback(() => client.session, [client]);
-  const focusOfUser = useFocusOfUser(session, props.view);
+  const typing = useCallback(() => client.typing, [client]);
+  const focusOfUser = useFocusOfUser(typing, props.view);
   const described = props.view.screen;
   const { moved, splitterOf } = useSplitters(props.view, tabId, () => client.typing);
   const ofSplit = useScreenSplits().shares[screenKey];
@@ -82,8 +84,10 @@ export function ScreenDrawing(props: {
   const picture = useScreenPictures(screen);
   const [snippets] = useState(() => new SnippetFields());
   const question = useQuestion(session);
-  const { footer, dialog, covering, primary } = arranged(view.screen);
-  const numbered = numberedCards(view.screen);
+  const { footer, dialog, covering } = arranged(view.screen);
+  const front = frontOf(view.screen, { widthInRem: width, folded: view.folded });
+  const { numbered } = front;
+  const place = { screen: view.screen, front, screenId: screen.id, keymap };
   const act = (action: UserAction, seen?: number) => {
     if (!isAway) session()?.act(action, seen);
   };
@@ -112,15 +116,14 @@ export function ScreenDrawing(props: {
     unit,
     session,
     heldKey,
-    typing: () => client.typing,
+    typing,
     act,
     dismiss: (id) => {
       const now = session();
       if (now === undefined) client.typing?.hide(id);
       else now.act({ type: "dismiss", id });
     },
-    primary,
-    numbered,
+    front,
     isActive,
     isAway,
     words,
@@ -133,30 +136,53 @@ export function ScreenDrawing(props: {
       } else if (press.button.confirm === undefined) say(press);
       else if (!isAway) question.ask(press);
     },
+    submit: ({ id, repeats }, held) => {
+      if (!held) act({ type: "submit", id });
+      else if (repeatsHeld({ repeats }) && canFollow()) act({ type: "submit", id, held });
+    },
+    enterOfShortcut: (event, field) => {
+      const name = shortcutOfEnter(event.nativeEvent, field, place);
+      const act = name === undefined ? undefined : shortcutAct(place, name);
+      if (name === undefined || act === undefined) return false;
+      take(event, name, act);
+      return true;
+    },
     keysOf: (shortcut) => shortcutKeys(shortcut, screen.id, keymap),
   };
   const bar = isCovered(view.screen, width) ? undefined : elementOf(view.screen, footer ?? "", "footer");
   const does = (act: ShortcutAct, held: boolean) => {
     if (act.do === "tell" && (!held || (act.repeats === true && canFollow())))
       drawing.act({ type: "shortcut", id: "root", name: act.name, ...(held ? { held } : {}) });
-    if (act.do === "nothing" || act.do === "tell") return;
+    // At once, whatever the plugin is doing: the next letter is for the field already.
+    if (act.do === "goTo" && !held) client.typing?.goTo(act.id);
+    if (act.do !== "press" && act.do !== "toggle") return;
     const button = elementOf(view.screen, act.id, "button");
     if (button !== undefined) drawing.press({ id: button.id, button, held });
     const checkbox = elementOf(view.screen, act.id, "checkbox");
     if (checkbox !== undefined && !held) client.typing?.change(act.id, !shownValue(view, checkbox));
   };
+  /** The press is the screen's, and does what its shortcut does. */
+  const take = (event: KeyboardEvent, shortcut: string, act: ShortcutAct) => {
+    event.preventDefault();
+    event.stopPropagation();
+    // Held since before the focus came here, it is the screen's too, but does nothing.
+    if (!event.repeat) heldKey.beginShortcut(shortcut);
+    if (heldKey.isForShortcut(shortcut)) does(act, event.repeat);
+  };
   const onKeyDown = (event: KeyboardEvent) => {
     const { nativeEvent, target } = event;
     if (event.defaultPrevented || nativeEvent.isComposing || question.asked !== null || isInMenu(target))
       return;
-    const shortcut = shortcutOf(nativeEvent, isTyping(target), screen.id, keymap);
-    const act = shortcut === undefined ? undefined : shortcutAct(view.screen, shortcut);
-    if (act !== undefined) {
+    const shortcut = shortcutOf(nativeEvent, isTyping(target), place);
+    const act = shortcut === undefined ? undefined : shortcutAct(place, shortcut);
+    if (shortcut !== undefined && act !== undefined) {
+      take(event, shortcut, act);
+      return;
+    }
+    // It led into this field and is held still: the field would type it over its text.
+    if (event.repeat && heldKey.isForShortcut()) {
       event.preventDefault();
       event.stopPropagation();
-      // Held since before the focus came here, it is the screen's too, but does nothing.
-      if (!event.repeat) heldKey.begin(`shortcut ${shortcut}`);
-      if (heldKey.isFor(`shortcut ${shortcut}`)) does(act, event.repeat);
       return;
     }
     // A button of a row: a held Enter counts once, as every key.
@@ -169,7 +195,7 @@ export function ScreenDrawing(props: {
     drawing.act({ type: "open", id: numbered, row: card.key });
   };
   useImperativeHandle(props.keys, () => onKeyDown);
-  const front = elementOf(view.screen, dialog ?? "", "dialog");
+  const open = elementOf(view.screen, dialog ?? "", "dialog");
   const dropped =
     question.dropped === null ? null : (
       <DroppedQuestion press={question.dropped} onClose={question.forgetDropped} />
@@ -182,7 +208,7 @@ export function ScreenDrawing(props: {
         <FocusKeeper arrangement={stands.arrangement}>
           <div className="contents" inert={covering.length > 0}>
             <Area ids={elementOf(view.screen, "root", "screen")?.children ?? []} place="screen" name="/main">
-              {front === undefined ? dropped : null}
+              {open === undefined ? dropped : null}
               <ScreenNotices />
             </Area>
             {bar === undefined ? null : <ScreenFooter element={bar} />}
@@ -196,7 +222,7 @@ export function ScreenDrawing(props: {
             );
           })}
         </FocusKeeper>
-        {front === undefined ? null : <ScreenDialog key={front.id} element={front} told={dropped} />}
+        {open === undefined ? null : <ScreenDialog key={open.id} element={open} told={dropped} />}
         {question.asked === null ? null : (
           <ConfirmPress
             press={question.asked}

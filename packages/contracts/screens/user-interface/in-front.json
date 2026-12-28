@@ -1,0 +1,424 @@
+{
+  "about": "Enter, the main button, the cards of the digits and shortcuts choose only among what is drawn and not covered. What is not drawn, as in closed details of a narrow tab or in a folded section, is passed over; what is covered does nothing. The widths are in rem.",
+  "steps": [
+    {
+      "what": "open details cover the main button beside them and the footer in a narrow tab",
+      "update": {
+        "version": 1,
+        "answers": 0,
+        "whole": true,
+        "elements": [
+          {
+            "type": "textField",
+            "id": "word",
+            "label": "word",
+            "value": ""
+          },
+          {
+            "type": "button",
+            "id": "go",
+            "label": "go",
+            "style": "primary"
+          },
+          {
+            "type": "button",
+            "id": "save",
+            "label": "save",
+            "style": "primary"
+          },
+          {
+            "type": "button",
+            "id": "apply",
+            "label": "apply",
+            "style": "primary"
+          },
+          {
+            "type": "button",
+            "id": "top",
+            "label": "top",
+            "style": "primary"
+          },
+          {
+            "type": "cards",
+            "id": "kinds",
+            "label": "kinds",
+            "items": [
+              {
+                "key": "a",
+                "title": "A"
+              }
+            ]
+          },
+          {
+            "type": "cards",
+            "id": "found",
+            "label": "found",
+            "items": [
+              {
+                "key": "a",
+                "title": "A"
+              }
+            ]
+          },
+          {
+            "type": "footer",
+            "id": "foot",
+            "children": ["save"]
+          },
+          {
+            "type": "split",
+            "id": "split",
+            "main": ["kinds", "go"],
+            "details": {
+              "record": "a",
+              "title": "A",
+              "children": ["word"],
+              "open": true
+            }
+          },
+          {
+            "type": "screen",
+            "id": "root",
+            "children": ["split", "foot"]
+          }
+        ]
+      },
+      "enter": {
+        "word": "go"
+      },
+      "numbered": "kinds",
+      "keysIn": {
+        "40": {
+          "enter": {
+            "word": null
+          },
+          "primary": null,
+          "numbered": null
+        },
+        "80": {
+          "primary": "save"
+        }
+      }
+    },
+    {
+      "what": "an Enter goes no further than a main button that is covered, and the main button is one that shows",
+      "update": {
+        "version": 2,
+        "answers": 0,
+        "elements": [
+          {
+            "type": "screen",
+            "id": "root",
+            "children": ["top", "split"]
+          }
+        ]
+      },
+      "keysIn": {
+        "40": {
+          "enter": {
+            "word": null
+          },
+          "primary": "top"
+        },
+        "80": {
+          "enter": {
+            "word": "go"
+          },
+          "primary": "top"
+        }
+      }
+    },
+    {
+      "what": "closed details, which only a wide tab shows",
+      "update": {
+        "version": 3,
+        "answers": 0,
+        "elements": [
+          {
+            "type": "split",
+            "id": "split",
+            "main": ["word", "kinds"],
+            "details": {
+              "record": "a",
+              "title": "A",
+              "children": ["apply", "found"]
+            }
+          },
+          {
+            "type": "screen",
+            "id": "root",
+            "children": ["split", "foot"]
+          }
+        ]
+      },
+      "enter": {
+        "word": "apply"
+      },
+      "numbered": "found",
+      "keysIn": {
+        "40": {
+          "enter": {
+            "word": "save"
+          },
+          "primary": "save",
+          "numbered": "kinds"
+        },
+        "80": {
+          "primary": "apply"
+        }
+      }
+    },
+    {
+      "what": "a folded section, whose name the plugin may have itself",
+      "update": {
+        "version": 4,
+        "answers": 0,
+        "elements": [
+          {
+            "type": "button",
+            "id": "fast",
+            "label": "fast",
+            "style": "primary",
+            "shortcut": "fast"
+          },
+          {
+            "type": "button",
+            "id": "slow",
+            "label": "slow",
+            "shortcut": "slow"
+          },
+          {
+            "type": "button",
+            "id": "back",
+            "label": "back",
+            "shortcut": "undo"
+          },
+          {
+            "type": "button",
+            "id": "clear",
+            "label": "clear",
+            "shortcut": "clear"
+          },
+          {
+            "type": "section",
+            "id": "more",
+            "title": "More",
+            "collapsed": "yes",
+            "actions": ["clear"],
+            "children": ["fast", "slow", "back", "found"]
+          },
+          {
+            "type": "screen",
+            "id": "root",
+            "children": ["word", "more", "kinds", "top"],
+            "shortcuts": ["fast"]
+          }
+        ]
+      },
+      "enter": {
+        "word": "top"
+      },
+      "numbered": "kinds",
+      "keysIn": {
+        "80": {
+          "primary": "top"
+        }
+      },
+      "shortcuts": {
+        "fast": {
+          "do": "tell",
+          "name": "fast"
+        },
+        "slow": {
+          "do": "nothing"
+        },
+        "undo": null,
+        "clear": {
+          "do": "press",
+          "id": "clear"
+        },
+        "done": {
+          "do": "press",
+          "id": "top"
+        }
+      }
+    },
+    {
+      "what": "opened by the user",
+      "user": {
+        "do": "fold",
+        "section": "more",
+        "isFolded": false
+      },
+      "enter": {
+        "word": "fast"
+      },
+      "numbered": "found",
+      "keysIn": {
+        "80": {
+          "primary": "fast"
+        }
+      },
+      "shortcuts": {
+        "fast": {
+          "do": "press",
+          "id": "fast"
+        },
+        "slow": {
+          "do": "press",
+          "id": "slow"
+        },
+        "undo": {
+          "do": "press",
+          "id": "back"
+        },
+        "done": {
+          "do": "press",
+          "id": "fast"
+        }
+      }
+    },
+    {
+      "what": "one that is folded only in a narrow tab",
+      "update": {
+        "version": 5,
+        "answers": 0,
+        "elements": [
+          {
+            "type": "section",
+            "id": "other",
+            "title": "Other",
+            "collapsed": "auto",
+            "children": ["fast"]
+          },
+          {
+            "type": "screen",
+            "id": "root",
+            "children": ["word", "other", "top"]
+          }
+        ]
+      },
+      "enter": {
+        "word": "fast"
+      },
+      "keysIn": {
+        "40": {
+          "enter": {
+            "word": "top"
+          },
+          "primary": "top"
+        }
+      }
+    },
+    {
+      "what": "a table with rows shows no button of its `empty`, and one of its menu has only its own shortcut",
+      "update": {
+        "version": 6,
+        "answers": 0,
+        "elements": [
+          {
+            "type": "button",
+            "id": "del",
+            "label": "del",
+            "style": "primary",
+            "shortcut": "del"
+          },
+          {
+            "type": "button",
+            "id": "add",
+            "label": "add",
+            "style": "primary",
+            "shortcut": "add"
+          },
+          {
+            "type": "table",
+            "id": "rows",
+            "label": "Rows",
+            "columns": [
+              {
+                "key": "a",
+                "title": "A"
+              }
+            ],
+            "rowCount": 2,
+            "menu": ["del"],
+            "empty": {
+              "title": "No rows",
+              "children": ["add"]
+            }
+          },
+          {
+            "type": "screen",
+            "id": "root",
+            "children": ["word", "rows", "top"]
+          }
+        ]
+      },
+      "enter": {
+        "word": "top"
+      },
+      "keysIn": {
+        "80": {
+          "primary": "top"
+        }
+      },
+      "shortcuts": {
+        "add": {
+          "do": "nothing"
+        },
+        "del": {
+          "do": "press",
+          "id": "del"
+        },
+        "done": {
+          "do": "press",
+          "id": "top"
+        }
+      }
+    },
+    {
+      "what": "without rows it does",
+      "update": {
+        "version": 7,
+        "answers": 0,
+        "elements": [
+          {
+            "type": "table",
+            "id": "rows",
+            "label": "Rows",
+            "columns": [
+              {
+                "key": "a",
+                "title": "A"
+              }
+            ],
+            "rowCount": 0,
+            "menu": ["del"],
+            "empty": {
+              "title": "No rows",
+              "children": ["add"]
+            }
+          }
+        ]
+      },
+      "enter": {
+        "word": "add"
+      },
+      "keysIn": {
+        "80": {
+          "primary": "add"
+        }
+      },
+      "shortcuts": {
+        "add": {
+          "do": "press",
+          "id": "add"
+        },
+        "done": {
+          "do": "press",
+          "id": "add"
+        }
+      }
+    }
+  ]
+}

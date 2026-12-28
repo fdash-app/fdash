@@ -96,6 +96,17 @@ describe("the shortcuts of a page", () => {
     expect(press("KeyZ", "z", { ctrlKey: true })).toBe("left");
   });
 
+  it("take the Enter of the keypad for Enter, and leave `done` what the page has nothing to do for", async () => {
+    const { page, press } = await pageWith({ previous: ["Shift+Enter"], all: ["Ctrl+Enter"] });
+    const heard: string[] = [];
+    for (const name of ["previous", "done"]) page.onShortcut(name, () => heard.push(name));
+    press("NumpadEnter", "Enter", { shiftKey: true });
+    press("Enter", "Enter", { ctrlKey: true });
+    page.onShortcut("all", () => heard.push("all"));
+    press("NumpadEnter", "Enter", { ctrlKey: true });
+    expect(heard).toEqual(["previous", "done", "all"]);
+  });
+
   it("are not for a menu that is open, nor for letters that are being put together", async () => {
     const { page, press } = await pageWith({ next: ["N"] });
     page.onShortcut("next", () => undefined);

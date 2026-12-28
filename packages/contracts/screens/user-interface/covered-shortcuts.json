@@ -1,0 +1,295 @@
+{
+  "about": "Shortcuts act only on what is in front: the open dialog, else the details that lie over the screen, else the screen, of which a narrow tab shows either the details of a split or what they belong to. What is only covered keeps its keys and does nothing; what the plugin does itself goes on under details.",
+  "steps": [
+    {
+      "what": "a split beside its details, or in a narrow tab under them",
+      "update": {
+        "version": 1,
+        "answers": 0,
+        "whole": true,
+        "elements": [
+          {
+            "type": "button",
+            "id": "above",
+            "label": "above",
+            "shortcut": "above"
+          },
+          {
+            "type": "button",
+            "id": "back",
+            "label": "back",
+            "shortcut": "previous"
+          },
+          {
+            "type": "button",
+            "id": "first",
+            "label": "first",
+            "shortcut": "both"
+          },
+          {
+            "type": "button",
+            "id": "find",
+            "label": "find",
+            "shortcut": "undo"
+          },
+          {
+            "type": "button",
+            "id": "inside",
+            "label": "inside",
+            "shortcut": "inside"
+          },
+          {
+            "type": "button",
+            "id": "second",
+            "label": "second",
+            "shortcut": "both"
+          },
+          {
+            "type": "button",
+            "id": "save",
+            "label": "save",
+            "style": "primary"
+          },
+          {
+            "type": "footer",
+            "id": "foot",
+            "children": ["save"]
+          },
+          {
+            "type": "split",
+            "id": "split",
+            "main": ["back", "first", "find"],
+            "details": {
+              "record": "a",
+              "title": "A",
+              "children": ["inside", "second"],
+              "open": true
+            }
+          },
+          {
+            "type": "screen",
+            "id": "root",
+            "children": ["above", "split", "foot"],
+            "shortcuts": ["search", "previous"]
+          }
+        ]
+      },
+      "shortcuts": {
+        "above": {
+          "do": "press",
+          "id": "above"
+        },
+        "previous": {
+          "do": "press",
+          "id": "back"
+        },
+        "both": {
+          "do": "press",
+          "id": "first"
+        },
+        "undo": {
+          "do": "press",
+          "id": "find"
+        },
+        "inside": {
+          "do": "press",
+          "id": "inside"
+        },
+        "done": {
+          "do": "press",
+          "id": "save"
+        },
+        "search": {
+          "do": "tell",
+          "name": "search"
+        }
+      },
+      "shortcutsIn": {
+        "40": {
+          "above": {
+            "do": "press",
+            "id": "above"
+          },
+          "previous": {
+            "do": "nothing"
+          },
+          "both": {
+            "do": "press",
+            "id": "second"
+          },
+          "undo": {
+            "do": "nothing"
+          },
+          "redo": null,
+          "inside": {
+            "do": "press",
+            "id": "inside"
+          },
+          "done": null,
+          "search": {
+            "do": "tell",
+            "name": "search"
+          }
+        }
+      }
+    },
+    {
+      "what": "closed, a narrow tab does not show them",
+      "user": {
+        "do": "act",
+        "action": {
+          "type": "dismiss",
+          "id": "split"
+        }
+      },
+      "shortcutsIn": {
+        "40": {
+          "previous": {
+            "do": "press",
+            "id": "back"
+          },
+          "both": {
+            "do": "press",
+            "id": "first"
+          },
+          "inside": {
+            "do": "nothing"
+          },
+          "done": {
+            "do": "press",
+            "id": "save"
+          }
+        }
+      }
+    },
+    {
+      "what": "details over the screen, the last ones in front",
+      "update": {
+        "version": 2,
+        "answers": 1,
+        "elements": [
+          {
+            "type": "details",
+            "id": "one",
+            "record": "b",
+            "title": "B",
+            "children": ["inside"],
+            "open": true
+          },
+          {
+            "type": "details",
+            "id": "two",
+            "record": "c",
+            "title": "C",
+            "children": ["second"],
+            "open": true
+          },
+          {
+            "type": "screen",
+            "id": "root",
+            "children": ["back", "first", "one", "two", "foot"],
+            "shortcuts": ["search", "previous"]
+          }
+        ]
+      },
+      "shortcuts": {
+        "previous": {
+          "do": "nothing"
+        },
+        "inside": {
+          "do": "nothing"
+        },
+        "both": {
+          "do": "press",
+          "id": "second"
+        },
+        "done": null,
+        "search": {
+          "do": "tell",
+          "name": "search"
+        }
+      }
+    },
+    {
+      "what": "a dialog in front of them",
+      "update": {
+        "version": 3,
+        "answers": 1,
+        "elements": [
+          {
+            "type": "button",
+            "id": "yes",
+            "label": "yes",
+            "shortcut": "previous"
+          },
+          {
+            "type": "dialog",
+            "id": "sure",
+            "title": "Sure?",
+            "children": ["yes"]
+          },
+          {
+            "type": "screen",
+            "id": "root",
+            "children": ["back", "first", "one", "two", "foot", "sure"],
+            "shortcuts": ["search", "previous"]
+          }
+        ]
+      },
+      "shortcuts": {
+        "previous": {
+          "do": "press",
+          "id": "yes"
+        },
+        "both": {
+          "do": "nothing"
+        },
+        "search": {
+          "do": "nothing"
+        }
+      }
+    },
+    {
+      "what": "closed by the user, it is not of the screen any more",
+      "update": {
+        "version": 4,
+        "answers": 1,
+        "elements": [
+          {
+            "type": "screen",
+            "id": "root",
+            "children": ["first", "sure"],
+            "shortcuts": ["search", "previous"]
+          }
+        ]
+      },
+      "shortcuts": {
+        "previous": {
+          "do": "press",
+          "id": "yes"
+        }
+      }
+    },
+    {
+      "what": "so the plugin does itself what its button had",
+      "user": {
+        "do": "act",
+        "action": {
+          "type": "dismiss",
+          "id": "sure"
+        }
+      },
+      "dialog": null,
+      "shortcuts": {
+        "previous": {
+          "do": "tell",
+          "name": "previous"
+        },
+        "both": {
+          "do": "press",
+          "id": "first"
+        }
+      }
+    }
+  ]
+}

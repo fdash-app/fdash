@@ -64,7 +64,9 @@ export function keyPressAction(
   }
   const passes = (commandId: string) =>
     chord !== null && PASS_WHEN_DISABLED.has(chord) && !isEnabled(commandId);
-  const own = event.focus === "text" ? undefined : firstOf(bindings, (each) => kindKeys.get(each));
+  // Of the bindings of the press the first counts that the tab's kind or a command has, as in `pageKeys`.
+  const held = bindings.find((each) => kindKeys.has(each) || keymap.commandFor(each) !== undefined);
+  const own = event.focus === "text" ? undefined : kindKeys.get(held ?? "");
   if (own !== undefined) return passes(own) ? IGNORE : { kind: "command", commandId: own };
   if (event.focus === "text" && (chord === null || !allowedInTextInput(chord))) return IGNORE;
   const inList = event.focus === "list" || event.focus === "page";

@@ -1,7 +1,14 @@
-import type { ScreenPicture } from "@fdash-app/contracts";
+import type { ScreenElementOf, ScreenPicture } from "@fdash-app/contracts";
 import type { PictureSource } from "@fdash-app/ui-kit";
-import type { MovedBorders, ScreenSession, ScreenView, Sizes, UserAction } from "@fdash-app/web-core";
-import { createContext, type ReactNode, useContext } from "react";
+import type {
+  MovedBorders,
+  ScreenFront,
+  ScreenSession,
+  ScreenView,
+  Sizes,
+  UserAction,
+} from "@fdash-app/web-core";
+import { createContext, type KeyboardEvent, type ReactNode, useContext } from "react";
 import type { SnippetFields } from "./snippet-fields.ts";
 import type { HeldKey } from "./use-held-key.ts";
 import type { SplitterOf } from "./use-splitters.ts";
@@ -42,7 +49,7 @@ export interface Drawing {
   readonly session: () => ScreenSession | undefined;
   /** Where fields take what is typed and fdash keeps what it does itself, also while the plugin is away. */
   readonly typing: () =>
-    | Pick<ScreenSession, "view" | "change" | "edit" | "fold" | "tell" | "forget" | "cursorTo">
+    | Pick<ScreenSession, "view" | "askedFocus" | "change" | "edit" | "fold" | "tell" | "forget" | "cursorTo">
     | undefined;
   /**
    * The one way for what only the plugin can do: nothing happens while it is away. Whatever leads here rests then (`isAway`), with
@@ -51,10 +58,8 @@ export interface Drawing {
   readonly act: (action: UserAction) => void;
   /** The user closes a dialog, a panel or details, which fdash does at once. */
   readonly dismiss: (id: string) => void;
-  /** The one button that is drawn as the main one. */
-  readonly primary: string | undefined;
-  /** The cards that the keys 1 to 9 choose from. */
-  readonly numbered: string | undefined;
+  /** What keys act on, with the main button and the cards that digits choose from. */
+  readonly front: ScreenFront;
   /** It is the active tab: the environment's Back is for what stands in it. */
   readonly isActive: boolean;
   /** The plugin hears nothing now: what is shown stays as it is, and only what needs the plugin rests. */
@@ -65,7 +70,11 @@ export interface Drawing {
   readonly width: number;
   /** Asks first where the button wants it. */
   readonly press: (press: Press) => void;
+  /** Enter in a field that `submits`. `held`: the keyboard says it again. */
+  readonly submit: (field: ScreenElementOf<"textField">, held: boolean) => void;
   readonly heldKey: HeldKey;
+  /** Does what a shortcut of the screen does with this Enter in a field; `false`: it has none, so the Enter is the field's. */
+  readonly enterOfShortcut: (event: KeyboardEvent, field: ScreenElementOf<"textField">) => boolean;
   /** The keys of a shortcut by its name, to show at its element. */
   readonly keysOf: (shortcut: string | undefined) => readonly string[];
   readonly picture: (picture: ScreenPicture) => PictureSource;

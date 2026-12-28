@@ -1,6 +1,7 @@
 import { KeyChordSchema } from "@fdash-app/contracts";
 import { describe, expect, it } from "vitest";
 import {
+  bindingsOf,
   canonicalChord,
   characterOf,
   chordOf,
@@ -143,6 +144,10 @@ describe("keymap", () => {
     const keymap = buildKeymap(DEFAULT_DESKTOP_KEYMAP, { "view.refresh": ["NumpadEnter"] });
     expect(keymap.commandFor("NumpadEnter")).toBe("view.refresh");
     expect(keymap.commandFor("Enter")).toBe("entry.open");
+    expect(bindingsOf(press("NumpadEnter", { key: "Enter", altKey: true }))).toEqual([
+      "Alt+NumpadEnter",
+      "Alt+Enter",
+    ]);
     // Menus show no key that does something else; the settings show both.
     expect(keymap.liveChordsOf("entry.open")).toEqual(["Enter"]);
     expect(keymap.chordsOf("entry.open")).toEqual(["Enter", "NumpadEnter"]);

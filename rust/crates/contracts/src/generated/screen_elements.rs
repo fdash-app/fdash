@@ -535,6 +535,8 @@ pub struct ScreenElementTextField {
     pub required: bool,
     pub max_length: Option<u64>,
     pub submits: bool,
+    pub repeats: bool,
+    pub shortcut: Option<String>,
     pub auto_focus: bool,
     pub snippets: Option<ScreenElementTextFieldSnippets>,
 }
@@ -559,6 +561,8 @@ wire_object!(ScreenElementTextField = SCREEN_ELEMENT_TEXT_FIELD_SCHEMA, ["type" 
     flag required "required" (Literal::Bool(true)),
     optional max_length "maxLength",
     flag submits "submits" (Literal::Bool(true)),
+    flag repeats "repeats" (Literal::Bool(true)),
+    optional shortcut "shortcut",
     flag auto_focus "autoFocus" (Literal::Bool(true)),
     optional snippets "snippets",
 });
@@ -584,6 +588,8 @@ pub static SCREEN_ELEMENT_TEXT_FIELD_SCHEMA: Schema = Schema::Object { others: O
     Field { name: "required", required: false, schema: &Schema::Values(&[Literal::Bool(true)]) },
     Field { name: "maxLength", required: false, schema: &Schema::Number { whole: true, checks: &[NumberCheck { bound: Bound::Min, limit: 0.0, inclusive: false }, NumberCheck { bound: Bound::Max, limit: 20_000.0, inclusive: true }] } },
     Field { name: "submits", required: false, schema: &Schema::Values(&[Literal::Bool(true)]) },
+    Field { name: "repeats", required: false, schema: &Schema::Values(&[Literal::Bool(true)]) },
+    Field { name: "shortcut", required: false, schema: &Schema::Text { format: None, checks: &[TextCheck::Pattern { pattern: &PATTERN_1, message: None }] } },
     Field { name: "autoFocus", required: false, schema: &Schema::Values(&[Literal::Bool(true)]) },
     Field { name: "snippets", required: false, schema: &SCREEN_ELEMENT_TEXT_FIELD_SNIPPETS_SCHEMA },
 ] };

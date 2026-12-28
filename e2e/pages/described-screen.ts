@@ -1,6 +1,7 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 import type { FdashApp } from "./fdash-app.ts";
 import { waitFrames } from "./frames.ts";
+import { holdKey } from "./held-key.ts";
 import { JOB_TIMEOUT } from "./jobs-bar.ts";
 import { pointOn } from "./mouse.ts";
 
@@ -249,18 +250,9 @@ export class DescribedScreen {
     for (const key of keys) await this.#page.keyboard.press(key);
   }
 
-  /** Holds a key down, which the keyboard says again and again, until something shows. */
+  /** Holds a key down until something shows. */
   async holdKey(key: Key, until: () => Promise<void>): Promise<void> {
-    let isHeld = true;
-    const shown = until().finally(() => {
-      isHeld = false;
-    });
-    while (isHeld) {
-      await this.#page.keyboard.down(key);
-      await waitFrames(this.#page, 1);
-    }
-    await this.#page.keyboard.up(key);
-    await shown;
+    await holdKey(this.#page, key, until);
   }
 
   /** The keys that a control says it has. */

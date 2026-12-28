@@ -17,6 +17,20 @@ pub struct Bound;
 /// A handler decides what becomes of what the user does.
 pub struct Decided;
 
+/// It has a handler for Enter, beside what `How` says.
+pub struct Submitted<How>(PhantomData<How>);
+
+mod sealed {
+    pub trait Sealed {}
+    impl Sealed for super::Bound {}
+    impl<How: Sealed> Sealed for super::Submitted<How> {}
+}
+
+/// The state has the new value before a handler hears of it. Only this crate says so of a type.
+pub trait IsBound: sealed::Sealed {}
+impl IsBound for Bound {}
+impl<How: IsBound> IsBound for Submitted<How> {}
+
 /// A field before it is said which value it shows.
 #[must_use = "a field shows only with `.bind(&state)`, or with `.value(...)` and `.on_change(...)`"]
 pub struct NewField<S, K> {
@@ -173,7 +187,7 @@ impl<S: 'static, K: Kind + Clone> NewValue<S, K> {
     }
 }
 
-impl<S: 'static, K: Kind + Clone> Field<S, K, Bound> {
+impl<S: 'static, K: Kind + Clone, How: IsBound> Field<S, K, How> {
     /// What else happens: it gets the new value, which the state has already.
     pub fn on_change<R: Handled<S>>(
         self,
@@ -247,6 +261,20 @@ impl<S: 'static, How> Field<S, Check, How> {
     }
 }
 
+macro_rules! goes_to_field {
+    ($(<$($type:ident)?> $kind:ty),+) => {$(
+        impl<S: 'static, How, $($type: 'static)?> Field<S, $kind, How> {
+            /// The name of a shortcut, as at a [`Button`](super::Button): its keys put the focus into the field and select its text, at once
+            /// and also while the plugin is busy or away, and a folded section around it opens.
+            pub fn shortcut(self, name: &str) -> Self {
+                self.spot.set("shortcut", name);
+                self
+            }
+        }
+    )+};
+}
+goes_to_field!(<> Text, <N> Digits<N>);
+
 impl<S: 'static, How> Field<S, Text, How> {
     pub fn kind(self, kind: FieldKind) -> Self {
         self.spot.set("kind", kind);
@@ -289,10 +317,26 @@ impl<S: 'static, How> Field<S, Text, How> {
         self
     }
 
-    /// Enter. Without it Enter presses the primary button of the same part.
-    pub fn on_submit<R: Handled<S>>(self, handler: impl Fn(&mut S) -> R + 'static) -> Self {
+    /// Enter, with Ctrl where the text has several lines. Without it Enter presses the primary button of the same part. An Enter with a
+    /// modifier that a shortcut of the screen has, such as Shift+Enter, is the shortcut's.
+    pub fn on_submit<R: Handled<S>>(
+        self,
+        handler: impl Fn(&mut S) -> R + 'static,
+    ) -> Field<S, Text, Submitted<How>> {
         self.spot.flag("submits", true);
         self.spot.hear("submit", handler);
+        Field {
+            spot: self.spot,
+            kind: self.kind,
+            how: PhantomData,
+        }
+    }
+}
+
+impl<S: 'static, How> Field<S, Text, Submitted<How>> {
+    /// While Enter is held the handler of `on_submit` runs again and again, each time once the time before is done.
+    pub fn repeats(self) -> Self {
+        self.spot.flag("repeats", true);
         self
     }
 }

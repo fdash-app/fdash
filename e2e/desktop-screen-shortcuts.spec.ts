@@ -8,6 +8,7 @@ import { FdashApp } from "./pages/fdash-app.ts";
 
 /** Shortcuts that a plugin names in its manifest for a described screen (ADR-0060). */
 const SECTION = "Sample screens › Shortcuts";
+const MESSAGES = "/plugins/sample-screens/screens/sample-screens.shortcuts/messages";
 
 test.beforeEach(() => writeScreensFile());
 
@@ -39,6 +40,51 @@ test("keys do what their elements do, or what the screen does itself, and a fiel
   await expect(screen.button("Next")).toBeDisabled();
   await screen.pressKeys("n");
   await screen.expectText("Page 3 of 3");
+});
+
+test("the keys of a field put the focus into it while the plugin hears nothing, so the next letter is the field's", async ({
+  page,
+}) => {
+  const app = new FdashApp(page);
+  const screen = new DescribedScreen(page, "Shortcuts");
+  await app.open();
+  await screen.openFromList(app);
+  // The field is not there yet, so the plugin shows it.
+  await screen.pressKeys("Control+f");
+  await expect(screen.field("Find")).toBeFocused();
+  await screen.expectKeys(screen.field("Find"), "Control+F");
+  await screen.pressKeys("o");
+  await screen.expectText("Page 1 of 3, not wrapped");
+  const held = await app.traffic.holdRequests(MESSAGES);
+  await screen.button("Next").focus();
+  await screen.pressKeys("Alt+z");
+  await held.expectHeld();
+  await screen.pressKeys("Control+f", "n");
+  await expect(screen.field("Find")).toBeFocused();
+  // Its text was selected, and "n" is the key of Next elsewhere.
+  await expect(screen.field("Find")).toHaveValue("n");
+  await held.release();
+  await screen.expectText("Page 1 of 3, wrapped");
+  await expect(screen.field("Find")).toHaveValue("n");
+});
+
+test("Enter in a field goes on and Shift+Enter of a shortcut back, also while they are held", async ({
+  page,
+}) => {
+  const app = new FdashApp(page);
+  const screen = new DescribedScreen(page, "Shortcuts");
+  await app.open();
+  await screen.openFromList(app);
+  await screen.expectText("Page 1 of 3");
+  await screen.pressKeys("Control+f");
+  await expect(screen.field("Find")).toBeFocused();
+  await screen.pressKeys("Enter");
+  await screen.expectText("Page 2 of 3");
+  await screen.pressKeys("Shift+Enter");
+  await screen.expectText("Page 1 of 3");
+  await screen.holdKey("Enter", () => screen.expectText("Page 3 of 3"));
+  await screen.holdKey("Shift+Enter", () => screen.expectText("Page 1 of 3"));
+  await expect(screen.field("Find")).toBeFocused();
 });
 
 test("the keys stay the screen's when what has the focus is disabled", async ({ page }) => {

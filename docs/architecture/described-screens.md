@@ -96,10 +96,12 @@ exception until step 10 of the plan: `isTextViewer`, for the text viewer that fd
   9 KB for a step with names like `IMG_1234.jpg`, and more than anybody presses while one file opens.
 - **A file that cannot be opened is a step too.** `show` answers it with its `problem`, as the image viewer shows the error of a missing picture: else one deleted file
   would block the way. A file of another folder is refused by the SDK before anything is shown, and by the app again.
-- **A held key** counts once unless `repeats` stands at the button or at the shortcut of the screen. Then the app sends the message with `held`, once the plugin has answered
+- **A held key** counts once unless `repeats` stands at the button, at the shortcut of the screen or at the field with `submits`. Then the app sends the message with `held`, once the plugin has answered
   everything, and the SDK leaves it out while the handler still works: a held PageDown goes from file to file as each one opens, and never on after the key is up. The drawing passes over
   `repeats` at a button with `confirm` or `danger`, whoever sent it; the core does not look at it. One place decides: `press` in `ui/screens/screen-drawing.tsx`, by web-core `repeatsHeld`. The key must have been pressed
   first for the same thing in this screen (`use-held-key.ts`): the Enter that opened a viewer from the list repeats nothing in it.
+- **Enter in a field** is the field's unless it has a modifier and the screen has a shortcut with it where the user is (web-core `shortcutOfEnter`). The field asks before it does
+  anything itself and `ui/screens/screen-drawing.tsx` does what the shortcut says, so the dialogs of `ui-kit`, which have a rule of their own for Enter, never see it.
 - **`reads`** says what the plugin will want of the file. Nothing depends on it, so a wrong one costs nothing; it is there for a page that reads ahead.
 - **Tab** leaves the screen of a viewer for the other panel, as in every viewer, but not a dialog or a row with a field.
 - **Opened by the name of the file alone** ([Plugin pages](plugin-pages.md)) the session starts at once, but nothing of it is drawn until the content is known. Calls that
@@ -131,9 +133,16 @@ interface. There they are entries of the one keymap (web-core `keymap/plugin-sho
 what the user stored (`keymap`) are those of fdash's commands. They hold only in their screen: they take no key from a command elsewhere, and a conflict is only one among those of the same
 screen. The settings say which command is covered there. `useKeymap` joins both, and the drawing gets the result with the other things of the window (`ScreensView`).
 
-A press goes: the part with the focus (a table, a menu, a field that types) → `shortcutOf` finds the name by the keymap (contracts `pressedShortcut`, the rule that pages in a frame use, too) → `shortcutAct` says what the name does now: press an element, change a
-check box, tell the plugin (message `shortcut`, only for the names that `root` lists), or nothing. The plugin never sees a key. A name of the manifest keeps its keys from fdash also while it does
+A press goes: the part with the focus (a table, a menu, a field that types) → `shortcutOf` finds the name by the keymap (contracts `pressedShortcuts`, the rule that pages in a frame use, too), the first one that is there to use → `shortcutAct` says what the name does now: press an element, change a
+check box, go into a text field (`ScreenSession.goTo`, in the user interface alone, so also while the plugin is away), tell the plugin (message `shortcut`, only for the names that `root` lists), or nothing. The plugin never sees a key. A name of the manifest keeps its keys from fdash also while it does
 nothing. `KEPT_CHORDS` are refused in the manifest and in the settings, and left out when they are stored.
+
+What is in front is said in one place, web-core `frontOf`: the open dialog, else the details over the screen, else the screen, of which a narrow tab shows either the details of a split or what they
+belong to. Shortcuts, Enter in a field, the main button and the digits of cards choose only there. What is not drawn, in closed details or a folded section, is passed over (but a folded section opens for the shortcut of a text field in it); what is covered does nothing: a name
+whose element is covered keeps its keys (but for an Enter in a field, which is the field's then), and an Enter goes no further than a main button that is covered. What the plugin does itself goes on under
+details, not under a dialog. `user-interface/in-front.json` and `covered-shortcuts.json` have the cases.
+
+A key that led into a field and is held still types nothing there (`HeldKey.isForShortcut`).
 
 The call `focus` finds a field by the `key` of its author (`focus.ts`; an SDK that waits for `open` holds it until the first drawing), after the update it came with. Each field asks `askedFocus` after it is drawn, which says yes once;
 what the user does before that ends the wish, and so does a drawing without the field. Who went into a text field after the last step they took elsewhere, or typed in one, keeps the focus,
@@ -196,7 +205,7 @@ These are in the shared cases. Reading them is the quickest way to begin another
   The SDK ends the refusals in fields and cells at the step; one that comes later stands above the screen.
 - **An update never moves** the cursor, the scroll position or the focus; only the call `focus` does the last. The cursor of a table follows the key of its row. `table.cursor` counts
   only when it becomes another one. When its row goes and another one comes under the cursor, the plugin hears of that one.
-- **One main button at a time**: that of the open dialog, else of the details, else of the footer, else of the rest (`arranged`), and that of bars at the end of the screen counts as the footer's. Others with
+- **One main button at a time**: that of the open dialog, else of the details, else of the footer, else of the rest (`frontOf`, so one that shows), and that of bars at the end of the screen counts as the footer's. Others with
   `style: "primary"` are drawn as usual ones.
 - **An author may arrange the screen** (ADR-0060): `row`, `column`, `bar`, `line`, `panel`, `details`, `spacer`, `splitter`, `byRoom`. `standing.ts` is the one function that decides by the
   room: it takes the description and the width in units and answers the parts that stand, with their widths. In a row without room those with `littleRoom: "hide"` go,
@@ -213,7 +222,7 @@ These are in the shared cases. Reading them is the quickest way to begin another
   what was typed stays.
 - **Details in a row that lacks room cover the whole screen**, however deep the row is, and what they cover is out of reach.
 - **Bars and grids come from the order**: buttons that follow each other are a bar, fields that follow each other a grid (`blocksOf`).
-- **What keys do** is `tableStep`, `shortcutOf` with `shortcutAct`, `numberedCards` and `buttonOfEnter`; a key for a row that is not known, as it is scrolled far away, shows it first (`show`), and the next press acts; clicks are `rowClick`: where rows are selected as in a file list
+- **What keys do** is `tableStep`, `shortcutOf` with `shortcutAct`, `frontOf` and `buttonOfEnter`; a key for a row that is not known, as it is scrolled far away, shows it first (`show`), and the next press acts; clicks are `rowClick`: where rows are selected as in a file list
   a plain click selects its row and nothing else, whatever the device setting "Mouse selection" says, and a tap leaves what was ticked. A drawing asks and does what the answer says. In a table `TableHands` does it: where a range begins, which cell is edited, paste and
   fill. An edited cell stays with its row, by the row's key.
 - **Escape** goes to the innermost: an open editor, a selection of rows, the dialog, then the details that cover the list. The details take

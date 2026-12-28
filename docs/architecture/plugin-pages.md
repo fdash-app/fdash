@@ -141,7 +141,7 @@ Web side:
   once and later calls reach the core (m6-plan item 17).
 - Shortcuts of a page (`contributes.viewers[].shortcuts`, `contributes.pages[].shortcuts`) are entries of the one keymap, as those of
   described screens are ([Shortcuts](described-screens.md#shortcuts)). `init` and `context.changed` carry the keys each name has now (`shortcuts`, web-core
-  `pageShortcuts`), and the SDK (`page-shortcuts.ts`) finds the name by `pressedShortcut` of contracts, the same rule for both. A press a handler took
+  `pageShortcuts`), and the SDK (`page-shortcuts.ts`) finds the name by `pressedShortcuts` of contracts, the same rule for both, and takes the first one with a handler. A press a handler took
   ends there; any other is looked up in `appKeys`, so a page that has nothing to do for F5 does not let the browser load fdash again.
 - A viewer never waits forever (m6-plan item 16): `useFrameHost` reports a page that has not said
   `ready` within 15 s (`PAGE_START_LIMIT_MS`: its files did not load) and the desk tells `ViewerFrame`, which shows a

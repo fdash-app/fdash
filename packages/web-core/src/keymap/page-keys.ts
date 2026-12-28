@@ -32,6 +32,12 @@ export function pageKeys(
   for (const [chord, commandId] of tabKeys(tab, keymap.chordsOf)) {
     if (!FOCUS_CHORDS.has(chord) || canRun(commandId)) keys.set(chord, commandId);
   }
+  // A page names the keypad's Enter as such, and it is Enter where nothing has it itself (`bindingsOf`).
+  const taken = new Set([...keymap.bound].map(([chord]) => chord));
+  for (const [chord, commandId] of [...keys]) {
+    const onKeypad = chord.replace(/(^|\+)Enter$/, "$1NumpadEnter");
+    if (!taken.has(onKeypad) && !keys.has(onKeypad)) keys.set(onKeypad, commandId);
+  }
   // A page refuses the whole message for a sign such as `+`.
   return new Map([...keys].filter(([chord]) => KeyChordSchema.safeParse(chord).success));
 }

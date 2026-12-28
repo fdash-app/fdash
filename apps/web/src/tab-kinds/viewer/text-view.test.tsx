@@ -145,7 +145,9 @@ describe("TextView", () => {
   });
 
   it("says why the logic failed, and Retry begins with a new one", async () => {
-    const { logics, newest } = await show();
+    const { logics, newest } = await show({
+      commandOn: () => ({ titleKey: "commands.tab.detach", icon: "detachTab" }),
+    });
     const reported = vi.fn();
     vi.stubGlobal("reportError", reported);
     newest().isBroken = true;
@@ -155,6 +157,9 @@ describe("TextView", () => {
       "The text viewer does not work: RuntimeError: unreachable",
     );
     expect(reported).toHaveBeenCalledTimes(1);
+    // Not a button of the header, which a key that is still held would press.
+    const heading = screen.getByRole("heading", { name: "notes.txt" });
+    expect(heading.ownerDocument.activeElement).toBe(heading);
     fireEvent.click(screen.getByRole("button", { name: "Retry" }));
     await screen.findByRole("document", { name: "notes.txt" });
     expect(logics).toHaveLength(2);

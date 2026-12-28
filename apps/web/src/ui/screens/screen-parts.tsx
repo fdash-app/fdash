@@ -1,14 +1,6 @@
 import type { ScreenElement, ScreenElementOf } from "@fdash-app/contracts";
 import { ClosablePanel, cn, FoldSection, OverflowBar, type OverflowBarItem } from "@fdash-app/ui-kit";
-import {
-  areaOf,
-  blocksOf,
-  drawnName,
-  elementOf,
-  fitting,
-  placeInBar,
-  standBeside,
-} from "@fdash-app/web-core";
+import { areaOf, blocksOf, drawnName, elementOf, fitting, isFolded, placeInBar } from "@fdash-app/web-core";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { buttonInMenu } from "./button-in-menu.ts";
@@ -192,11 +184,11 @@ function ScreenPanel({ element: { id, label, children } }: Drawn<ScreenElementOf
 function ScreenSection({ element }: Drawn<ScreenElementOf<"section">>) {
   const { view, typing, width } = useDrawing();
   const { id, collapsed, actions = [] } = element;
-  const begins = collapsed === "yes" || (collapsed === "auto" && !standBeside(width));
+  const room = { widthInRem: width, folded: view.folded };
   return (
     <FoldSection
       title={element.title}
-      folded={collapsed === undefined ? undefined : (view.folded.get(id) ?? begins)}
+      folded={collapsed === undefined ? undefined : isFolded(element, room)}
       onFold={(isFolded) => typing()?.fold(id, isFolded)}
       {...(actions.length === 0 ? {} : { actions: <ScreenButtons ids={actions} /> })}
     >
@@ -210,13 +202,13 @@ function ScreenSection({ element }: Drawn<ScreenElementOf<"section">>) {
 function ScreenToolbar({ element }: Drawn<ScreenElementOf<"toolbar">>) {
   const { t } = useTranslation();
   const drawing = useDrawing();
-  const { view, primary, press } = drawing;
+  const { view, front, press } = drawing;
   const items = element.children.flatMap((id): readonly OverflowBarItem[] => {
     const child = view.screen.elements.get(id);
     if (child === undefined) return [];
     const item = { id, content: <Part element={child} />, grows: child.type === "textField" };
     const place = placeInBar(child);
-    if (child.type !== "button" || id === primary || place === "always") return [item];
+    if (child.type !== "button" || id === front.primary || place === "always") return [item];
     return [{ ...item, menu: buttonInMenu(child, drawing), rare: place === "never" }];
   });
   return (

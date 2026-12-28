@@ -1,4 +1,6 @@
-//! Shortcuts by name: at a button, at a check box, and one that shows a field and puts the focus into it.
+//! Shortcuts by name: at a button, at a check box, and at a field, whose keys put the focus into it.
+//! While the field is not there, the handler of the same name shows it first.
+//! In the field Enter goes on and Shift+Enter, which the manifest gives to `previous`, goes back, also while they are held.
 use fdash_plugin_sdk::screen::{Area, Cx, Result, Screen, Shortcuts, State, Work};
 
 pub struct Pages {
@@ -20,15 +22,20 @@ impl Screen for Pages {
 
     fn view(&self, ui: &mut Area<Self>) {
         if self.is_finding {
-            ui.key("find").text_field("Find").bind(&self.wanted);
+            ui.key("find")
+                .text_field("Find")
+                .bind(&self.wanted)
+                .shortcut("find")
+                .on_submit(Self::next)
+                .repeats();
         }
         ui.toolbar(|bar| {
             bar.button("Next")
-                .on_press(|this| this.place += 1)
+                .on_press(Self::next)
                 .shortcut("next")
                 .disabled(self.place >= 3);
             bar.button("Back")
-                .on_press(|this| this.place -= 1)
+                .on_press(Self::back)
                 .shortcut("undo")
                 .disabled(self.place <= 1);
             bar.button("Forget")
@@ -50,10 +57,19 @@ impl Screen for Pages {
 
     fn shortcuts(&self, keys: &mut Shortcuts<Self>) {
         keys.on("find", Self::find);
+        keys.on("previous", Self::back).repeats();
     }
 }
 
 impl Pages {
+    fn next(&mut self) {
+        self.place = (self.place + 1).min(3);
+    }
+
+    fn back(&mut self) {
+        self.place = (self.place - 1).max(1);
+    }
+
     fn find(&mut self) -> Work<Self> {
         self.is_finding = true;
         Self::focus("find")

@@ -37,6 +37,8 @@ const KEYMAP = buildKeymap({
   [shortcutId(SCREEN.id, "next")]: ["N"],
   [shortcutId(SCREEN.id, "wrap")]: ["Alt+Z"],
   [shortcutId(SCREEN.id, "find")]: ["Ctrl+F"],
+  [shortcutId(SCREEN.id, "previous")]: ["Shift+Enter"],
+  [shortcutId(SCREEN.id, "all")]: ["Ctrl+Enter"],
 });
 const root = (...children: string[]): ScreenElement => ({ type: "screen", id: "root", children });
 
@@ -99,15 +101,17 @@ function showOn(input: InputMode, ...elements: ScreenElement[]) {
     drawn.add(draw);
     return () => drawn.delete(draw);
   };
-  const drawing = (width: number) => (
+  const drawing = (width: number, isAway = false) => (
     <ScreensProvider value={context}>
-      <Drawn client={client} subscribe={subscribe} view={() => session.view} width={width} />
+      <Drawn client={client} subscribe={subscribe} view={() => session.view} width={width} isAway={isAway} />
     </ScreensProvider>
   );
   const { rerender } = renderWithApp(drawing(60));
   return {
     /** Gives the tab another width, in rem. */
     inWidth: (width: number) => rerender(drawing(width)),
+    /** The plugin hears nothing from now on. */
+    goAway: () => rerender(drawing(60, true)),
     said,
     moved: () => open.bordersOf("1"),
     session,
@@ -457,6 +461,304 @@ describe("a described screen", () => {
     });
     press("once", f);
     expect(said).toHaveLength(5);
+  });
+
+  it("leaves an Enter in a field to a shortcut only where the screen has it, and never from an open dialog", () => {
+    const { said, update } = show(
+      { ...field("Find"), submits: true } as ScreenElement,
+      { ...field("Text"), submits: true, multiline: true } as ScreenElement,
+      { ...root("Find", "Text"), shortcuts: ["previous", "all"] } as ScreenElement,
+    );
+    const enter = (name: string, more: object = {}) =>
+      fireEvent.keyDown(screen.getByRole("textbox", { name }), { code: "Enter", key: "Enter", ...more });
+    enter("Find");
+    enter("Find", { shiftKey: true });
+    enter("Find", { ctrlKey: true });
+    // No shortcut has it.
+    enter("Find", { altKey: true });
+    // Begins a line, so the browser gets it.
+    expect(enter("Text", { shiftKey: true })).toBe(true);
+    enter("Text", { ctrlKey: true });
+    const all = [
+      { type: "submit", id: "Find" },
+      { type: "shortcut", id: "root", name: "previous" },
+      { type: "shortcut", id: "root", name: "all" },
+      { type: "submit", id: "Find" },
+      { type: "submit", id: "Text" },
+    ];
+    expect(said).toMatchObject(all);
+    // Neither the screen's own shortcuts nor its elements are there now.
+    update([
+      { type: "dialog", id: "ask", title: "Ask", children: ["Name"] },
+      { ...field("Name"), submits: true } as ScreenElement,
+      { ...root("Find", "Text", "ask"), shortcuts: ["previous", "all"] } as ScreenElement,
+    ]);
+    enter("Name", { shiftKey: true });
+    expect(said.slice(all.length)).toMatchObject([{ type: "submit", id: "Name" }]);
+    update([root("Find", "Text")]);
+    enter("Find", { shiftKey: true });
+    expect(said.at(-1)).toMatchObject({ type: "submit", id: "Find" });
+  });
+
+  it("does nothing with the shortcut of what the details lie over, and takes the one in them", () => {
+    const button = (id: string, shortcut: string): ScreenElement => ({
+      type: "button",
+      id,
+      label: id,
+      shortcut,
+    });
+    const { said, inWidth, update } = show(
+      button("Earlier", "previous"),
+      button("Next", "next"),
+      { type: "column", id: "list", children: ["Earlier", "Next"] },
+      { type: "row", id: "row", children: ["list", "about"] },
+      { type: "details", id: "about", record: "a", title: "Alien", children: ["Note"], open: true },
+      { ...field("Note"), submits: true } as ScreenElement,
+      root("row"),
+    );
+    const enter = () =>
+      fireEvent.keyDown(screen.getByRole("textbox", { name: "Note" }), {
+        ...{ code: "NumpadEnter", key: "Enter", shiftKey: true },
+      });
+    enter();
+    inWidth(20);
+    enter();
+    // The keys stay the screen's.
+    const back = screen.getByRole("button", { name: "Back" });
+    expect(fireEvent.keyDown(back, { code: "KeyN", key: "n" })).toBe(false);
+    update([
+      button("Before", "previous"),
+      { type: "details", id: "about", record: "a", title: "Alien", children: ["Note", "Before"], open: true },
+    ]);
+    enter();
+    expect(said).toMatchObject([
+      { type: "press", id: "Earlier" },
+      { type: "submit", id: "Note" },
+      { type: "press", id: "Before" },
+    ]);
+  });
+
+  describe("keys press the main button and choose cards only among what is drawn and not covered", () => {
+    const main = (id: string): ScreenElement => ({ type: "button", id, label: id, style: "primary" });
+    const cards = (id: string): ScreenElement => ({
+      type: "cards",
+      id,
+      label: id,
+      items: [{ key: "one", title: `First of ${id}` }],
+    });
+    const enter = (name: string, more: object = {}) =>
+      fireEvent.keyDown(screen.getByRole("textbox", { name }), { code: "Enter", key: "Enter", ...more });
+    const split = (inside: string[], ...beside: string[]): ScreenElement => ({
+      type: "split",
+      id: "split",
+      main: beside,
+      details: { record: "a", title: "Alien", children: inside, open: true },
+    });
+    const FOOTER: ScreenElement = { type: "footer", id: "foot", children: ["Save"] };
+
+    it("nothing that open details of a narrow tab cover", () => {
+      const { said, inWidth } = show(
+        ...[field("Note"), main("Go"), main("Save"), split(["Note"], "Go"), FOOTER],
+        root("split", "foot"),
+      );
+      enter("Note");
+      enter("Note", { ctrlKey: true });
+      expect(said).toEqual([]);
+      inWidth(80);
+      enter("Note");
+      expect(said).toMatchObject([{ type: "press", id: "Go" }]);
+    });
+
+    it("what shows, where a narrow tab does not show the details", () => {
+      const { said, inWidth } = show(
+        ...[field("Name"), cards("Kinds"), main("Apply"), cards("Found"), main("Save"), FOOTER],
+        split(["Apply", "Found"], "Name", "Kinds"),
+        root("split", "foot"),
+      );
+      const { Name, ...at } = { Name: "Name", code: "Digit1", key: "1" };
+      fireEvent.click(screen.getByRole("button", { name: "Back" }));
+      enter(Name);
+      enter(Name, { ctrlKey: true });
+      fireEvent.keyDown(screen.getByRole("button", { name: "Save" }), at);
+      expect(said.slice(1)).toMatchObject([
+        { type: "press", id: "Save" },
+        { type: "press", id: "Save" },
+        { type: "open", id: "Kinds", row: "one" },
+      ]);
+      inWidth(80);
+      enter(Name);
+      expect(said.at(-1)).toMatchObject({ type: "press", id: "Apply" });
+    });
+
+    it("nothing of an empty table that has rows, and nothing of a menu but by its own shortcut", () => {
+      const table = (rowCount: number): ScreenElement => ({
+        type: "table",
+        id: "table",
+        label: "Rows",
+        columns: [{ key: "a", title: "A" }],
+        rowCount,
+        menu: ["Del"],
+        empty: { title: "No rows", children: ["Add"] },
+      });
+      const { said, update } = show(
+        ...[field("Name"), main("Save"), { ...main("Add"), shortcut: "next" } as ScreenElement],
+        ...[{ ...main("Del"), shortcut: "wrap" } as ScreenElement, table(2)],
+        root("Name", "table", "Save"),
+      );
+      const save = () => screen.getByRole("button", { name: "Save" });
+      enter("Name");
+      enter("Name", { ctrlKey: true });
+      fireEvent.keyDown(save(), { code: "KeyN", key: "n" });
+      expect(said).toMatchObject([
+        { type: "press", id: "Save" },
+        { type: "press", id: "Save" },
+      ]);
+      fireEvent.keyDown(save(), { code: "KeyZ", key: "z", altKey: true });
+      expect(said.slice(2)).toMatchObject([{ type: "press", id: "Del" }]);
+      update([table(0)]);
+      enter("Name");
+      fireEvent.keyDown(save(), { code: "KeyN", key: "n" });
+      expect(said.slice(3)).toMatchObject([
+        { type: "press", id: "Add" },
+        { type: "press", id: "Add" },
+      ]);
+    });
+
+    it("what is beside a folded section, and what is in it once the user opens it", () => {
+      const { said } = show(
+        ...[
+          field("Name"),
+          main("Fast"),
+          { ...main("Slow"), shortcut: "next" } as ScreenElement,
+          main("Save"),
+        ],
+        { type: "section", id: "more", title: "More", collapsed: "yes", children: ["Fast", "Slow"] },
+        root("Name", "more", "Save"),
+      );
+      const next = () =>
+        fireEvent.keyDown(screen.getByRole("button", { name: "Save" }), { code: "KeyN", key: "n" });
+      enter("Name");
+      enter("Name", { ctrlKey: true });
+      next();
+      expect(said).toMatchObject([
+        { type: "press", id: "Save" },
+        { type: "press", id: "Save" },
+      ]);
+      fireEvent.click(screen.getByRole("button", { name: "More" }));
+      enter("Name", { ctrlKey: true });
+      next();
+      expect(said.slice(2)).toMatchObject([
+        { type: "press", id: "Fast" },
+        { type: "press", id: "Slow" },
+      ]);
+    });
+  });
+
+  it("goes into a field by its shortcut at once, also while the plugin is away, and selects its text", () => {
+    const { said, goAway } = show(
+      ...[field("Name", "Ann"), { ...field("Find", "old"), shortcut: "find" } as ScreenElement],
+      { type: "section", id: "more", title: "More", collapsed: "yes", children: ["Find"] },
+      { ...root("Name", "more"), shortcuts: ["find"] } as ScreenElement,
+    );
+    const press = (repeat = false) =>
+      fireEvent.keyDown(screen.getByRole("textbox", { name: "Name" }), {
+        ...{ code: "KeyF", key: "f", ctrlKey: true, repeat },
+      });
+    const find = () => screen.getByRole<HTMLInputElement>("textbox", { name: "Find" });
+    expect(screen.queryByRole("textbox", { name: "Find" })).toBeNull();
+    press();
+    expect(find().ownerDocument.activeElement).toBe(find());
+    expect([find().selectionStart, find().selectionEnd]).toEqual([0, 3]);
+    expect(find().getAttribute("aria-keyshortcuts")).toBe("Control+F");
+    goAway();
+    act(() => screen.getByRole("textbox", { name: "Name" }).focus());
+    press(true);
+    expect(find().matches(":focus")).toBe(false);
+    press();
+    expect(find().matches(":focus")).toBe(true);
+    expect(said).toEqual([]);
+  });
+
+  it.each([
+    ["the field has it", "next"],
+    ["the plugin puts the focus there", undefined],
+  ])("types nothing of the held key that led into a field, when %s", (_, shortcut) => {
+    const { session } = show(
+      { ...field("Find", "old"), ...(shortcut && { shortcut }) },
+      { type: "button", id: "Go", label: "Go" },
+      { ...root("Find", "Go"), shortcuts: ["next"] } as ScreenElement,
+    );
+    const find = screen.getByRole("textbox", { name: "Find" });
+    const n = { code: "KeyN", key: "n" };
+    fireEvent.keyDown(screen.getByRole("button", { name: "Go" }), n);
+    if (shortcut === undefined) act(() => void session.focus("find"));
+    expect(find.matches(":focus")).toBe(true);
+    // The browser would type it.
+    expect(fireEvent.keyDown(find, { ...n, repeat: true })).toBe(false);
+    expect(fireEvent.keyDown(find, n)).toBe(true);
+    expect(fireEvent.keyDown(find, { ...n, repeat: true })).toBe(true);
+  });
+
+  it("opens the folded section of the arrangement that shows for the shortcut of a field in it", () => {
+    show(
+      { ...field("Find"), shortcut: "find" } as ScreenElement,
+      { type: "button", id: "Go", label: "Go" },
+      { type: "section", id: "more", title: "More", collapsed: "yes", children: ["Find"] },
+      { type: "byRoom", id: "room", wide: ["Find"], narrow: ["more"] },
+      { type: "row", id: "row", children: ["side", "Go"] },
+      { type: "column", id: "side", children: ["room"], units: 13 },
+      root("row"),
+    );
+    expect(screen.queryByRole("textbox", { name: "Find" })).toBeNull();
+    fireEvent.keyDown(screen.getByRole("button", { name: "Go" }), { code: "KeyF", key: "f", ctrlKey: true });
+    expect(screen.getByRole("textbox", { name: "Find" }).matches(":focus")).toBe(true);
+  });
+
+  it("takes Ctrl+Enter in several lines that submit nothing for the button that is done", () => {
+    const { said } = show(
+      { ...field("Text"), multiline: true } as ScreenElement,
+      { type: "button", id: "save", label: "Save", shortcut: "done" },
+      root("Text", "save"),
+    );
+    fireEvent.keyDown(screen.getByRole("textbox", { name: "Text" }), {
+      code: "Enter",
+      key: "Enter",
+      ctrlKey: true,
+    });
+    expect(said).toMatchObject([{ type: "press", id: "save" }]);
+  });
+
+  it("submits again with a held Enter only where the field says so, begun in it, and as far as the plugin follows", () => {
+    const { said, update, goAway } = show(
+      { ...field("Find"), submits: true, repeats: true } as ScreenElement,
+      { ...field("Name"), submits: true } as ScreenElement,
+      root("Find", "Name"),
+    );
+    const enter = (name: string, repeat: boolean) =>
+      fireEvent.keyDown(screen.getByRole("textbox", { name }), { code: "Enter", key: "Enter", repeat });
+    enter("Find", true);
+    expect(said).toEqual([]);
+    enter("Find", false);
+    // Not answered yet.
+    enter("Find", true);
+    expect(said).toHaveLength(1);
+    update([]);
+    enter("Find", true);
+    expect(said).toMatchObject([
+      { type: "submit", id: "Find" },
+      { type: "submit", id: "Find", held: true },
+    ]);
+    update([]);
+    enter("Name", true);
+    enter("Name", false);
+    update([]);
+    enter("Name", true);
+    expect(said).toHaveLength(3);
+    // While the plugin is away Enter rests, as everything that only the plugin can do.
+    goAway();
+    enter("Name", false);
+    enter("Find", false);
+    expect(said).toHaveLength(3);
   });
 
   it("leaves a letter to the field it is typed into, and gives the focus to the field that is asked for once", () => {

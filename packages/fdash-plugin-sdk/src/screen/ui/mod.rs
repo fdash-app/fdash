@@ -21,7 +21,7 @@ pub use button::{Button, NewButton, NewRowButton, RowButton, RowButtons};
 pub use choice::Choice;
 pub use content::{Banner, Card, Cards, Fact, Image, NewCards, ShownText, Snippet, Snippets};
 pub use controls::Controls;
-pub use field::{Bound, Chosen, Decided, Field, NewField, NewValue};
+pub use field::{Bound, Chosen, Decided, Field, IsBound, NewField, NewValue, Submitted};
 pub use new_fields::Splitter;
 pub use numbers::Number;
 pub(crate) use numbers::Range;
