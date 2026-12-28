@@ -62,7 +62,7 @@ impl Screen for Reader {
             bar.checkbox("Numbers").bind(&self.look.line_numbers);
             bar.button("Find").on_press(Self::toggle_find);
             bar.button("Line 3").on_press(Self::go);
-            bar.button("End").on_press(|this| this.view.go_to_end());
+            bar.button("End").does(self.view.go_to_end());
             bar.button("First word")
                 .on_press(|this| this.view.select(0..4));
             bar.button("Nothing")
@@ -79,14 +79,13 @@ impl Screen for Reader {
                 bar.key("find")
                     .text_field("Find")
                     .bind(&self.find)
-                    .on_submit(|this| this.view.find_next());
+                    .does(self.view.find_next());
                 bar.checkbox("Match case").bind(&self.match_case);
-                bar.button("Next").on_press(|this| this.view.find_next());
-                bar.button("Previous")
-                    .on_press(|this| this.view.find_previous());
+                bar.button("Next").does(self.view.find_next());
+                bar.button("Previous").does(self.view.find_previous());
                 bar.button("Second")
                     .on_press(|this| this.view.find_match(2));
-                bar.button("Stop").on_press(|this| this.view.stop_search());
+                bar.button("Stop").does(self.view.stop_search());
             });
         }
         if !self.is_hidden {

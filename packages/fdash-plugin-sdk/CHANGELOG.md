@@ -36,6 +36,7 @@ A plugin that is built already works as before. The breaking changes are for tho
 - `open_text(&file)` gives the text of an opened file, whatever its encoding is: `text.lines()`, `lines.next().await?`. fdash decodes it, as the text viewer does.
 - `ui.text_view(label, &view)` shows a text of any size in a screen: a file it opened, or a text of your own from `open_text("...")`. `text_view(&text)` makes the view, which says the place, the selection and how the search goes, and has `find_next`, `go_to_line`, `select` and the like. `.wrap`, `.line_numbers`, `.follow` and `.search` take a value or a state. fdash scrolls, searches and follows the text itself, also while the plugin is busy.
 - `ui.text_place(&view)` says where the user is in such a text ("40 %, 12 MB", or the line at the top), and keeps up with the scrolling without the plugin.
+- `.does(self.view.find_next())` at a button, or at a text field for Enter, lets fdash do it itself, also while the plugin is busy. So it is for `find_previous`, `stop_search` and `go_to_end`.
 - The feature `testing`: `open_screen` opens a screen in a test, without fdash.
 
 ### Changed

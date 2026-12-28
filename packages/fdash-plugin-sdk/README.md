@@ -296,15 +296,17 @@ fdash_plugin_sdk::export!(Hello: screens);
 
   // In `fn view`:
   ui.text_view("Log", &self.view).follow(&self.follow).search(self.is_finding.then_some(&self.find));
-  ui.button("Next match").on_press(|this| this.view.find_next());
+  ui.button("Next match").does(self.view.find_next());
   ```
 
   - The options `wrap`, `line_numbers`, `follow`, `search` and `match_case` take a value or a `&State`, which the element only reads. With `None` the search is over.
   - What a view does (`find_next`, `find_previous`, `stop_search`, `find_match`, `go_to`, `go_to_line`, `go_to_end`, `select`) is the answer of a handler, or work waits for it:
     `view.go_to_line(5).await?` on a clone of the view, which is the same one. Without either nothing happens, and the compiler warns.
   - `self.view` says the `place`, `line`, `selection`, `search`, `counting` and `problem`; the text says its `encoding`, `size`, and whether it `is_binary`, `has_broken` bytes or `is_small`.
-    `ui.text_place(&self.view)` says where the user is, in a line, a bar or anywhere else.
-    All else is as in ["Texts in a screen"](https://github.com/fdash-app/fdash/blob/main/docs/plugins.md#texts-in-a-screen).
+  - `.does(...)` at a button, and at a text field for Enter, stands in place of `on_press` and `on_submit` for the four acts without a choice: `find_next`, `find_previous`, `stop_search`,
+    `go_to_end`. fdash does it itself, also while the plugin is busy.
+  - `ui.text_place(&self.view)` says where the user is, in a line, a bar or anywhere else.
+  - All else is as in ["Texts in a screen"](https://github.com/fdash-app/fdash/blob/main/docs/plugins.md#texts-in-a-screen).
 - **Bars and details:** `ui.bar(...)` is a line of controls, wherever it stands, at the top or at the end of the screen. A list with the details of what was
   chosen in it is `ui.row(...)` with a table and `row.details(...)`.
 - **A method that writes parts** takes `&mut Area<Self>`, `&mut Bar<Self>` or what else holds them. One for an area and a bar takes
@@ -410,6 +412,7 @@ border to a `State` to keep it.
 | `showFile(path, { open: true })`, `openSettings(property)`, `kv.list(prefix)`  | `open_in_viewer`, `open_setting`, `list_from`                | No optional arguments                                                               |
 | `file.onChange(listener)` of an opened file                                    | `file.on_change(&cx, listener)?`, in `open` or in work       | `cx` says whose state the listener gets                                             |
 | `view.findNext()` of a text does it at once                                    | A handler answers it, or `.await?` in work                   | One way for all that a handler does; what it only calls would be lost in silence    |
+| `ui.button("Next", view.findNext)`: fdash does it without the plugin           | `ui.button("Next").does(self.view.find_next())`              | An act is a value here, and a handler is a closure                                  |
 | Sorting by `Intl.Collator`                                                     | An order of its own: letters without case, digits as numbers | A component has no tables of languages; accented letters stand at their base letter |
 | A column with numbers and texts is sorted by what is shown                     | Its numbers stand before its texts                           | An order in which both kinds have their place is the same whatever else is there    |
 | A handler or a view that throws leaves the screen as it was                    | A panic ends the plugin's process, with all its screens      | A component cannot catch a panic; answer `Self::refuse(...)` or an error            |

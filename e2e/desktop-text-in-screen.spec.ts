@@ -132,7 +132,13 @@ test("while the plugin does not answer, the text scrolls, is selected and copied
   const app = new FdashApp(page);
   const { log, text } = await openLog(app, page);
   await text.expectFirstLine(1);
+  await log.button("Find").click();
+  await log.field("Text").fill("Line 14999");
+  await log.expectText("Search: waiting");
   const held = await new CoreTraffic(page).holdRequests(TO_PLUGIN);
+  await log.button("Next").click();
+  await text.expectLineSeen(149_990);
+  await text.text.focus();
   await log.pressKeys("End");
   await text.expectLastRow(hugeLine(HUGE_LINES));
   await text.expectPlace(/^100 %/);

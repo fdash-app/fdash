@@ -1,4 +1,4 @@
-import type { ScreenElementOf, ScreenPicture } from "@fdash-app/contracts";
+import type { ScreenElementOf, ScreenKeyAct, ScreenPicture } from "@fdash-app/contracts";
 import type { PictureSource } from "@fdash-app/ui-kit";
 import type {
   MovedBorders,
@@ -24,11 +24,16 @@ export interface Press {
     readonly name?: string | undefined;
     readonly style?: "primary" | "danger" | undefined;
     readonly confirm?: string | undefined;
+    readonly act?: ScreenKeyAct | undefined;
     readonly repeats?: true | undefined;
   };
   /** The key was held down, and the keyboard says it again. */
   readonly held?: boolean;
 }
+
+/** Whether a press rests while the plugin is away: fdash itself does an act in a text. */
+export const needsPlugin = ({ act, confirm }: Pick<Press["button"], "act" | "confirm">) =>
+  act === undefined || confirm !== undefined;
 
 /** What the drawn parts of one screen share. */
 export interface Drawing {
@@ -72,7 +77,7 @@ export interface Drawing {
   readonly width: number;
   /** Asks first where the button wants it. */
   readonly press: (press: Press) => void;
-  /** Enter in a field that `submits`. `held`: the keyboard says it again. */
+  /** Enter in a field that `submits`, or does something with a text. `held`: the keyboard says it again. */
   readonly submit: (field: ScreenElementOf<"textField">, held: boolean) => void;
   readonly heldKey: HeldKey;
   /** Does what a shortcut of the screen does with this Enter in a field; `false`: it has none, so the Enter is the field's. */

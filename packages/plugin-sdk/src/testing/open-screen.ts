@@ -123,7 +123,10 @@ export interface OpenedScreen {
   /** Lets the time pass; nothing in a test waits for a real clock. */
   pass(ms: number): Promise<void>;
   close(): void;
-  /** What the screen asked of fdash so far, `saveState` and `remember` left out. */
+  /**
+   * What the screen asked of fdash so far, `saveState` and `remember` left out. What a button does with a text by itself
+   * (`view.findNext`) is there too, with the `id` 0.
+   */
   readonly calls: readonly ScreenCall[];
   /** What it saved last with `savedState`; give it to the next `openScreen`. */
   readonly state: JsonValue | undefined;
@@ -215,6 +218,12 @@ export async function openScreen(
     await settings.tell();
   }
   const say = async (...said: Said[]) => {
+    const [first] = said;
+    const own = first && shown().actAt(first);
+    if (own !== undefined) {
+      calls.push({ name: "textView", id: 0, view: own.view, act: { do: own.do } });
+      return;
+    }
     await session.say(said);
     await rest();
   };

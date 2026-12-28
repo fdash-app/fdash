@@ -5,6 +5,33 @@ use crate::schema::{Bound, Field, LengthCheck, Literal, NumberCheck, OtherFields
 use fdash_json::WireText;
 use super::{common, screen_element_id, text_scans};
 
+/// `ScreenKeyActSchema`.
+#[derive(Debug, Clone, PartialEq)]
+pub struct ScreenKeyAct {
+    pub view: u64,
+    pub r#do: ScreenKeyActDo,
+}
+
+wire_object!(ScreenKeyAct = SCREEN_KEY_ACT_SCHEMA, [], {
+    required view "view",
+    required r#do "do",
+});
+
+pub static SCREEN_KEY_ACT_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
+    Field { name: "view", required: true, schema: &Schema::Number { whole: true, checks: &[NumberCheck { bound: Bound::Min, limit: 0.0, inclusive: false }] } },
+    Field { name: "do", required: true, schema: &SCREEN_KEY_ACT_DO_SCHEMA },
+] };
+
+wire_values!(
+ScreenKeyActDo = SCREEN_KEY_ACT_DO_SCHEMA {
+    FindNext = "findNext",
+    FindPrevious = "findPrevious",
+    StopSearch = "stopSearch",
+    GoToEnd = "goToEnd",
+});
+
+pub static SCREEN_KEY_ACT_DO_SCHEMA: Schema = Schema::Values(&[Literal::Text("findNext"), Literal::Text("findPrevious"), Literal::Text("stopSearch"), Literal::Text("goToEnd")]);
+
 /// `ScreenTextActSchema`.
 #[derive(Debug, Clone, PartialEq)]
 pub enum ScreenTextAct {

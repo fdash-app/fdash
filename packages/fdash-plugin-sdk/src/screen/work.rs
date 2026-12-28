@@ -122,6 +122,7 @@ mod sealed {
     pub trait Sealed {}
     impl Sealed for () {}
     impl<S> Sealed for super::Work<S> {}
+    impl Sealed for crate::screen::KeyAct {}
     impl Sealed for crate::screen::TextAct {}
     impl Sealed for crate::screen::LineAct {}
     impl Sealed for crate::screen::TextSet {}

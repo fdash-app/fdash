@@ -1,4 +1,4 @@
-import type { CarriedScreen, ScreenMessage, ScreenUpdate } from "@fdash-app/contracts";
+import type { CarriedScreen, ScreenKeyAct, ScreenMessage, ScreenUpdate } from "@fdash-app/contracts";
 import { CameAlong } from "./came-along.ts";
 import { carriedView, type Left } from "./carried.ts";
 import { type ClosedPart, ClosedParts, closedBy } from "./closed-parts.ts";
@@ -246,16 +246,22 @@ export class ScreenSession {
     if (closes !== undefined) this.#close(closes, Number.POSITIVE_INFINITY);
     const waiting = this.#waiting.add(action, began);
     this.#step(entered !== undefined, () => {
-      const field = entered?.arrived(this.#view.screen);
-      const said = field === undefined ? action : ({ type: "submit", id: field } as const);
-      const isAsMeant = field === undefined || this.shownFile.isAfter(began);
-      const version = isAsMeant ? began : this.#view.screen.version;
-      const n = this.#sayStep({ ...said, seen: this.#texts.seenFor(said.id, version) });
+      const said = entered?.said(this.#view.screen, began, this.shownFile) ?? { ...action, seen: began };
+      const n = this.#sayStep({ ...said, seen: this.#texts.seenFor(said.id, said.seen) });
       if (type === "press" || type === "open" || type === "submit") this.#pressed = n;
       waiting?.(n);
       if (closes !== undefined && this.#closed.has(closes)) this.#close(closes, n);
     });
     this.#changed();
+  }
+
+  /** The user does something with a text, which the plugin need not hear of. What they did before may change that text or its search. */
+  actInText(act: ScreenKeyAct, isHeld = false): void {
+    this.#before.isOver();
+    this.askedFocus.acted();
+    this.#step(false, () => {
+      this.texts.actOfUser(act, Math.max(this.#steppedAt, this.#texts.sendHeld()), isHeld);
+    });
   }
 
   /** The user moved the cursor of a table to a place. `isHeard`: the plugin follows; else what stands beside the table stays of the row before. */
@@ -318,13 +324,7 @@ export class ScreenSession {
     if (element === undefined) return;
     const typed: TypedElsewhere = { at, value, element, seen: screen.version };
     if (this.isAhead) this.#ahead.add({ kind: "text", ...typed });
-    else this.#typeNow(typed);
-  }
-
-  #typeNow({ at, value, seen }: TypedElsewhere): void {
-    const { screen } = this.#view;
-    if (typeof at === "string") this.#texts.typeInField(screen, at, value, { seen });
-    else this.#texts.typeInCell(screen, at, String(value), seen);
+    else this.#texts.typeAt(screen, typed);
   }
 
   /** The cursor of a table went to a row: the plugin hears of it. */
@@ -361,7 +361,7 @@ export class ScreenSession {
   #doNow(next: Ahead): void {
     if (next.kind === "step") next.run();
     else if (next.kind === "text") {
-      if (isThereStill(next, this.#view.screen)) this.#typeNow(next);
+      if (isThereStill(next, this.#view.screen)) this.#texts.typeAt(this.#view.screen, next);
       else this.#notices.note(notStored(next.element, String(next.value)));
     } else {
       const { screen } = this.#view;

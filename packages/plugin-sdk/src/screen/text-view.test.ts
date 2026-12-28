@@ -76,6 +76,35 @@ describe("a view of a file", () => {
     expect(test.texts).toContain("40 %");
   });
 
+  it("lets a button and Enter do without the plugin what needs no choice", async () => {
+    const heard: string[] = [];
+    const finder = screen(() => {
+      const view = textView(openText("a"));
+      const find = state("");
+      return () => [
+        ui.textField("Find", { onSubmit: view.findNext }).bind(find),
+        ui.button("Next", view.findNext),
+        ui.button("Back", () => {
+          heard.push("Back");
+          view.findPrevious();
+        }),
+        ui.textView(view, { label: "A", search: { text: find } }),
+      ];
+    });
+    const test = await openScreen(finder);
+    const act = { view: 1, do: "findNext" };
+    expect(test.element("button", "Next")).toMatchObject({ act });
+    expect(test.element("textField", "Find")).toMatchObject({ act });
+    expect(test.element("textField", "Find")).not.toHaveProperty("submits");
+    expect(test.element("button", "Back")).not.toHaveProperty("act");
+    await test.press("Back");
+    expect(heard).toEqual(["Back"]);
+    await test.press("Next");
+    await test.submit("Find");
+    const acts = test.calls.map((call) => call.name === "textView" && call.act.do);
+    expect(acts).toEqual(["findPrevious", "findNext", "findNext"]);
+  });
+
   it("takes the focus by its key, and answers when a line is there", async () => {
     const test = await shown();
     await test.press("Go");

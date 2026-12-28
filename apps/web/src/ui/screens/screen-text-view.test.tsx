@@ -54,7 +54,7 @@ function Drawn(props: {
       client={props.client}
       view={view}
       isActive
-      isAway={false}
+      isAway={props.client.session === undefined}
       words={null}
       width={60}
     />
@@ -71,15 +71,42 @@ function show(first: ScreenElementOf<"textView"> = LOG) {
       for (const draw of drawn) draw();
     },
   );
-  const client = { session, typing: session, notDrawn: vi.fn() } as unknown as ScreenClient;
+  let isHeard = true;
+  const client = {
+    get session() {
+      return isHeard ? session : undefined;
+    },
+    typing: session,
+    notDrawn: vi.fn(),
+  } as unknown as ScreenClient;
   let version = 0;
   const update = (element: ScreenElementOf<"textView">) => {
     version += 1;
     const line: ScreenElement = { type: "line", id: "line", children: ["place"] };
     const place: ScreenElement = { type: "textPlace", id: "place", view: element.view };
-    const root: ScreenElement = { type: "screen", id: "root", children: [element.id, line.id] };
+    const next: ScreenElement = {
+      type: "button",
+      id: "next",
+      label: "Next",
+      act: { view: element.view, do: "findNext" },
+    };
+    const find: ScreenElement = {
+      type: "textField",
+      id: "find",
+      label: "Find",
+      value: "",
+      act: { view: element.view, do: "findPrevious" },
+      repeats: true,
+    };
+    const children = [element.id, line.id, next.id, find.id];
+    const root: ScreenElement = { type: "screen", id: "root", children };
     const whole = version === 1 ? ({ whole: true } as const) : {};
-    session.update({ version, answers: said.length, ...whole, elements: [root, element, line, place] });
+    session.update({
+      version,
+      answers: said.length,
+      ...whole,
+      elements: [root, element, line, place, next, find],
+    });
   };
   update(first);
   const gone = new Set<() => void>();
@@ -129,11 +156,17 @@ function show(first: ScreenElementOf<"textView"> = LOG) {
     if (last === undefined) throw new Error("No logic was started");
     return last;
   };
+  const lose = () =>
+    act(() => {
+      isHeard = false;
+      for (const draw of drawn) draw();
+    });
   return {
     said,
     session,
     logics,
     logic,
+    lose,
     update: (element: typeof LOG, then: () => unknown = () => undefined) =>
       act(() => {
         update(element);
@@ -184,6 +217,26 @@ describe("the text of a described screen", () => {
       { tell: "search", text: "two", matchCase: false },
       { tell: "act", act: { do: "findNext" } },
     ]);
+  });
+
+  it("does what a button or Enter carries by itself, also while the plugin is away", async () => {
+    const { logic, said, lose } = show();
+    const { told } = await logic();
+    const acts = () => told.flatMap((one) => (one.tell === "act" ? [one.act.do] : []));
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    fireEvent.keyDown(screen.getByRole("textbox", { name: "Find" }), { key: "Enter" });
+    fireEvent.keyDown(screen.getByRole("textbox", { name: "Find" }), { key: "Enter", repeat: true });
+    expect(acts()).toEqual(["findNext", "findPrevious", "findPrevious"]);
+    expect(said).toEqual([]);
+    lose();
+    // It needs no plugin, so it does not rest.
+    expect(screen.getByRole("button", { name: "Next" }).getAttribute("aria-disabled")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    expect(acts()).toHaveLength(4);
+    // The plugin has not heard of this text, so the search would be for another one.
+    fireEvent.change(screen.getByRole("textbox", { name: "Find" }), { target: { value: "x" } });
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    expect(acts()).toHaveLength(4);
   });
 
   it("does what the plugin wanted before the text was there, and tells it how the view is", async () => {

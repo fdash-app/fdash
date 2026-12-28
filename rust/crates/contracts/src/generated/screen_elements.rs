@@ -456,6 +456,7 @@ pub struct ScreenElementButton {
     pub rare: bool,
     pub in_bar: Option<ScreenElementButtonInBar>,
     pub shortcut: Option<String>,
+    pub act: Option<screen_text::ScreenKeyAct>,
     pub repeats: bool,
 }
 
@@ -471,6 +472,7 @@ wire_object!(ScreenElementButton = SCREEN_ELEMENT_BUTTON_SCHEMA, ["type" = Liter
     flag rare "rare" (Literal::Bool(true)),
     optional in_bar "inBar",
     optional shortcut "shortcut",
+    optional act "act",
     flag repeats "repeats" (Literal::Bool(true)),
 });
 
@@ -487,6 +489,7 @@ pub static SCREEN_ELEMENT_BUTTON_SCHEMA: Schema = Schema::Object { others: Other
     Field { name: "rare", required: false, schema: &Schema::Values(&[Literal::Bool(true)]) },
     Field { name: "inBar", required: false, schema: &SCREEN_ELEMENT_BUTTON_IN_BAR_SCHEMA },
     Field { name: "shortcut", required: false, schema: &Schema::Text { format: None, checks: &[TextCheck::Pattern { pattern: &PATTERN_1, message: None }] } },
+    Field { name: "act", required: false, schema: &screen_text::SCREEN_KEY_ACT_SCHEMA },
     Field { name: "repeats", required: false, schema: &Schema::Values(&[Literal::Bool(true)]) },
 ] };
 
@@ -539,6 +542,7 @@ pub struct ScreenElementTextField {
     pub required: bool,
     pub max_length: Option<u64>,
     pub submits: bool,
+    pub act: Option<screen_text::ScreenKeyAct>,
     pub repeats: bool,
     pub shortcut: Option<String>,
     pub auto_focus: bool,
@@ -565,6 +569,7 @@ wire_object!(ScreenElementTextField = SCREEN_ELEMENT_TEXT_FIELD_SCHEMA, ["type" 
     flag required "required" (Literal::Bool(true)),
     optional max_length "maxLength",
     flag submits "submits" (Literal::Bool(true)),
+    optional act "act",
     flag repeats "repeats" (Literal::Bool(true)),
     optional shortcut "shortcut",
     flag auto_focus "autoFocus" (Literal::Bool(true)),
@@ -592,6 +597,7 @@ pub static SCREEN_ELEMENT_TEXT_FIELD_SCHEMA: Schema = Schema::Object { others: O
     Field { name: "required", required: false, schema: &Schema::Values(&[Literal::Bool(true)]) },
     Field { name: "maxLength", required: false, schema: &Schema::Number { whole: true, checks: &[NumberCheck { bound: Bound::Min, limit: 0.0, inclusive: false }, NumberCheck { bound: Bound::Max, limit: 20_000.0, inclusive: true }] } },
     Field { name: "submits", required: false, schema: &Schema::Values(&[Literal::Bool(true)]) },
+    Field { name: "act", required: false, schema: &screen_text::SCREEN_KEY_ACT_SCHEMA },
     Field { name: "repeats", required: false, schema: &Schema::Values(&[Literal::Bool(true)]) },
     Field { name: "shortcut", required: false, schema: &Schema::Text { format: None, checks: &[TextCheck::Pattern { pattern: &PATTERN_1, message: None }] } },
     Field { name: "autoFocus", required: false, schema: &Schema::Values(&[Literal::Bool(true)]) },

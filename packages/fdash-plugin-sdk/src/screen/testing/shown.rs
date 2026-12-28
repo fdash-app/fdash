@@ -135,6 +135,14 @@ impl Shown {
         json!({ "type": "press", "id": button.get("id") })
     }
 
+    /// What fdash itself does with a text at a press or an Enter, of which the screen hears nothing.
+    pub fn act_at(&self, message: &Value) -> Option<Value> {
+        let is_it =
+            matches!(text(message, "type"), "press" | "submit") && message.get("row").is_none();
+        let element = is_it.then(|| self.elements.get(text(message, "id")))??;
+        element.get("act").cloned()
+    }
+
     /// What the keys of a shortcut do now: what an element with its name does, else what the screen does itself. `None`: they put the
     /// focus into a field, of which the plugin hears nothing.
     #[track_caller]

@@ -1,6 +1,7 @@
 import type {
   ErrorBody,
   ScreenElementOf,
+  ScreenKeyAct,
   ScreenTextAct,
   ScreenTextLine,
   ScreenTextNews,
@@ -34,6 +35,13 @@ interface Waiting {
 
 /** More are done before a text is drawn only by a mistake of the plugin. */
 const MOST_WAITING = 100;
+
+/** Something the user did, which waits until the plugin has answered the message `after`. */
+interface ByUser {
+  readonly after: number;
+  readonly act: ScreenKeyAct;
+}
+
 const DONE: TextAnswer = { result: null };
 const refused = async (code: ErrorBody["code"], message: string): Promise<TextAnswer> => ({
   error: { code, message },
@@ -46,6 +54,8 @@ export class ScreenTexts {
   readonly #told = new Map<string, string>();
   readonly #hands = new Map<number, TextHand>();
   readonly #waiting = new Map<number, Waiting[]>();
+  #byUser: readonly ByUser[] = [];
+  #answers = 0;
   #elements: ScreenDescription["elements"] = new Map();
 
   constructor(say: (message: Unnumbered) => number) {
@@ -65,6 +75,10 @@ export class ScreenTexts {
   /** The plugin described its screen, and has answered the messages up to `answers`. */
   answered(answers: number, { elements }: Pick<ScreenDescription, "elements">): void {
     this.#elements = elements;
+    this.#answers = answers;
+    const due = this.#byUser;
+    this.#byUser = [];
+    for (const { act, after } of due) this.actOfUser(act, after);
     for (const [key, news] of this.#news.answered(answers)) this.#send(key, news);
   }
 
@@ -100,6 +114,15 @@ export class ScreenTexts {
       });
     waiting.push({ act, answer: () => undefined });
     return Promise.resolve(DONE);
+  }
+
+  /** The user does something with a view, which is for how the text is once the plugin has answered the message `after`. A held key waits for nothing. */
+  actOfUser(act: ScreenKeyAct, after: number, isHeld = false): void {
+    if (after > this.#answers) {
+      if (!isHeld) this.#byUser = [...this.#byUser, { act, after }];
+    }
+    // A text that is gone meanwhile needs nothing any more.
+    else void this.act(act.view, { do: act.do });
   }
 
   #elementOf(view: number): ScreenElementOf<"textView"> | undefined {

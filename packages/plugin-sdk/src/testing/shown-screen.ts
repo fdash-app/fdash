@@ -4,6 +4,7 @@ import {
   SCREEN_ROOT,
   type ScreenElement,
   type ScreenElementOf,
+  type ScreenKeyAct,
   type ScreenRow,
   type ScreenUpdate,
 } from "@fdash-app/contracts";
@@ -88,6 +89,14 @@ export class ShownScreen {
       );
     if (action.disabled === true) throw new Error(`The button '${label}' of the row '${row}' is disabled`);
     return { type: "press", id: place.id, row: place.row, action: action.id };
+  }
+
+  /** What fdash itself does with a text at a press or an Enter, of which the screen hears nothing. */
+  actAt(said: Said): ScreenKeyAct | undefined {
+    if ((said.type !== "press" && said.type !== "submit") || ("row" in said && said.row !== undefined))
+      return undefined;
+    const element = this.#elements.get(said.id);
+    return element !== undefined && "act" in element ? element.act : undefined;
   }
 
   /**

@@ -3,7 +3,7 @@ import { ariaKeys, Button, cn, ExternalLink, Icon, Modal } from "@fdash-app/ui-k
 import { elementOf } from "@fdash-app/web-core";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { type Drawn, type Press, useDrawing } from "./drawing.ts";
+import { type Drawn, needsPlugin, type Press, useDrawing } from "./drawing.ts";
 import { PartMark } from "./focus-keeper.tsx";
 
 /** Buttons at a title or at the end of a footer. */
@@ -47,7 +47,7 @@ export function ScreenButton({
         disabled={disabled === true}
         // One at work keeps the focus, so it is not `disabled`.
         {...(busy === true ? { "aria-disabled": true, "aria-busy": true } : {})}
-        resting={isAway && busy !== true}
+        resting={isAway && busy !== true && needsPlugin(element)}
         {...(name === undefined ? {} : { "aria-label": name, title: name })}
         aria-keyshortcuts={ariaKeys(keys)}
         {...(keys[0] === undefined ? {} : { title: `${name ?? label} (${keys[0]})` })}

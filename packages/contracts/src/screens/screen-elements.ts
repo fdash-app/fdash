@@ -11,7 +11,7 @@ import { SHORTCUT_NAME_PATTERN } from "../plugins/shortcuts.ts";
 import { arrangementElements, InBar } from "./screen-arrangement.ts";
 import { ScreenElementIdSchema } from "./screen-element-id.ts";
 import { SCREEN_LIMITS } from "./screen-limits.ts";
-import { screenTextElement, screenTextPlaceElement } from "./screen-text.ts";
+import { ScreenKeyActSchema, screenTextElement, screenTextPlaceElement } from "./screen-text.ts";
 
 export { ScreenElementIdSchema } from "./screen-element-id.ts";
 
@@ -240,6 +240,8 @@ export const ScreenElementSchema = z.discriminatedUnion("type", [
     inBar: InBar,
     /** The keys of this name press it from anywhere in the screen. */
     shortcut: ShortcutName.optional(),
+    /** What a press does; without it the plugin hears of the press. */
+    act: ScreenKeyActSchema.optional(),
     /** A held key presses it again and again; not with `confirm` or the style `danger`, where a reader passes over it. */
     repeats: z.literal(true).optional(),
   }),
@@ -272,6 +274,8 @@ export const ScreenElementSchema = z.discriminatedUnion("type", [
     maxLength: z.int().positive().max(SCREEN_LIMITS.text).optional(),
     /** The plugin wants to hear of Enter; otherwise Enter presses the primary button of the same part. */
     submits: z.literal(true).optional(),
+    /** What Enter does; the plugin does not hear of it then. */
+    act: ScreenKeyActSchema.optional(),
     /** With `submits`: a held Enter says it again and again. */
     repeats: z.literal(true).optional(),
     /** The keys of this name put the focus into it from anywhere in the screen and select its text. */

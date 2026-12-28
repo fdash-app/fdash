@@ -1568,6 +1568,9 @@ return () => [
 - `wrap`, `lineNumbers`, `follow`, and `text` and `matchCase` of `search` take a value or a `State`. The element only reads the state.
 - **What you do with it**: `findNext()`, `findPrevious()`, `stopSearch()`, `findMatch(number)`, `goTo(byte)`, `goToLine(line)`, `goToEnd()` and
   `select({ from, to })` or `select(null)`. What you do before the view is on the screen waits until it is.
+- **A button or Enter that needs no choice of yours**: give `view.findNext`, `findPrevious`, `stopSearch` or `goToEnd` to a button or `onSubmit` as it is, without calling it. Then fdash does it
+  itself, also by the button's shortcut and while your plugin is busy; it waits until your plugin has answered what the user did before, such as the text they typed. `() => view.findNext()` is a
+  handler of yours as any other: take it where you want to decide. In Rust: `.does(self.view.find_next())`.
 - `goToLine` answers `{ line, lines }` once the view is there. A text with fewer lines goes to its last one. `lines` is how many it has, once fdash has counted all of them, which is always so at the last one; else it is absent.
   It rejects with `CANCELLED` when you or the user went elsewhere first (another act, a key, the wheel, `stopSearch`), and with `IO_ERROR` when the line cannot be read. While lines are counted for more than 0.3 s, `view.counting` is
   there, with its `percent` once that is known. Do not wait for it before you give the first view, as it is drawn after that.

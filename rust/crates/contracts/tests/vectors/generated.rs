@@ -196,6 +196,7 @@ pub(crate) const SCHEMAS: &[(&str, &Schema, Normalize)] = &[
     ("ScreenElementIdSchema", &SCREEN_ELEMENT_ID_SCHEMA, rewrite::<ScreenElementId>),
     ("ScreenElementSchema", &SCREEN_ELEMENT_SCHEMA, rewrite::<ScreenElement>),
     ("ScreenFileSchema", &SCREEN_FILE_SCHEMA, rewrite::<ScreenFile>),
+    ("ScreenKeyActSchema", &SCREEN_KEY_ACT_SCHEMA, rewrite::<ScreenKeyAct>),
     ("ScreenMessageSchema", &SCREEN_MESSAGE_SCHEMA, rewrite::<ScreenMessage>),
     ("ScreenNeighbourSchema", &SCREEN_NEIGHBOUR_SCHEMA, rewrite::<ScreenNeighbour>),
     ("ScreenOpeningSchema", &SCREEN_OPENING_SCHEMA, rewrite::<ScreenOpening>),

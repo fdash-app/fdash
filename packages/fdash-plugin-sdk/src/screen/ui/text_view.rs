@@ -1,9 +1,9 @@
 //! The text of a view on the screen, while its options are given.
 use serde_json::{Map, Value};
 
-use super::parts::SpotOf;
+use super::parts::{Spot, SpotOf};
 use crate::screen::state::State;
-use crate::screen::text_view::TextView;
+use crate::screen::text_view::{KeyAct, TextView};
 
 /// What an option of a text takes: a value, or the [`State`] that has it, which the element only reads. `None` is as without the option.
 pub trait Given<T>: sealed::Sealed {
@@ -55,6 +55,14 @@ pub struct ShownView<S> {
     spot: SpotOf<S>,
     /// Nothing without a search.
     search: Map<String, Value>,
+}
+
+impl Spot {
+    /// What fdash does itself with a view, wherever that stands.
+    pub(super) fn act(&self, act: &KeyAct) {
+        let number = |view: &TextView| self.to.borrow().known.borrow_mut().views.of(view);
+        self.set("act", act.tell(number));
+    }
 }
 
 /// Its number, which says where the user is in it. The view may stand anywhere on the screen.

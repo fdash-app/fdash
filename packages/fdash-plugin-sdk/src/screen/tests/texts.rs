@@ -43,6 +43,8 @@ impl Screen for Log {
         ui.text(self.said.clone());
         ui.button("Close").on_press(|this| this.file.close());
         ui.button("Go").on_press(Self::go);
+        ui.button("Next").does(self.view.find_next());
+        ui.button("Back").on_press(|this| this.view.find_previous());
         ui.button("Line 0").on_press(|this| this.view.go_to_line(0));
         ui.button("Far")
             .on_press(|this| this.view.select(0..1 << 53));
@@ -142,6 +144,20 @@ fn work_waits_until_the_view_is_at_the_line() {
         ]
     );
     says(&screen, "TextLine { line: 7, lines: Some(7) }");
+}
+
+#[test]
+fn a_button_can_do_without_the_plugin_what_needs_no_choice() {
+    let mut screen = log();
+    let act = screen.element("button", "Next")["act"].clone();
+    assert_eq!(act, json!({ "view": 1, "do": "findNext" }));
+    assert_eq!(screen.element("button", "Back").get("act"), None);
+    screen.press("Back");
+    let acts = screen.calls().iter().map(|call| call["act"].clone());
+    let done = acts.collect::<Vec<_>>();
+    screen.press("Next");
+    assert_eq!(done, [json!({ "do": "findPrevious" })]);
+    assert_eq!(screen.calls()[1]["act"], json!({ "do": "findNext" }));
 }
 
 #[test]

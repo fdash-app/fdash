@@ -259,17 +259,17 @@ impl TextView {
     }
 
     /// Goes to the next match, from the end back to the first one.
-    pub fn find_next(&self) -> TextAct {
-        self.act(json!({ "do": "findNext" }))
+    pub fn find_next(&self) -> KeyAct {
+        self.key_act("findNext")
     }
 
-    pub fn find_previous(&self) -> TextAct {
-        self.act(json!({ "do": "findPrevious" }))
+    pub fn find_previous(&self) -> KeyAct {
+        self.key_act("findPrevious")
     }
 
     /// Ends what is searched or counted, also the way to a line; what was found stays.
-    pub fn stop_search(&self) -> TextAct {
-        self.act(json!({ "do": "stopSearch" }))
+    pub fn stop_search(&self) -> KeyAct {
+        self.key_act("stopSearch")
     }
 
     /// Goes to a match by its number; the first one is 1, and a larger number than there are is the last one.
@@ -304,8 +304,8 @@ impl TextView {
         ))
     }
 
-    pub fn go_to_end(&self) -> TextAct {
-        self.act(json!({ "do": "goToEnd" }))
+    pub fn go_to_end(&self) -> KeyAct {
+        self.key_act("goToEnd")
     }
 
     /// Selects bytes of the file without going there; `None` selects nothing.
@@ -318,6 +318,13 @@ impl TextView {
                 0,
                 |_| json!({ "do": "select", "range": { "from": start, "to": end } }),
             ),
+        }
+    }
+
+    fn key_act(&self, name: &'static str) -> KeyAct {
+        KeyAct {
+            view: self.clone(),
+            name,
         }
     }
 
@@ -380,6 +387,41 @@ impl IntoFuture for TextAct {
 impl<S: 'static> Handled<S> for TextAct {
     fn into_work(self) -> Work<S> {
         self.ask(None).map_or_else(Work::failed, |()| Work::NOTHING)
+    }
+}
+
+/// Something to do with a view that needs no choice: a button or Enter in a field does it without the plugin (`.does(view.find_next())`),
+/// a handler answers it, or work waits for it.
+#[must_use = "nothing happens until a button has it with `.does(...)`, the handler answers it, or work has `.await?` after it"]
+pub struct KeyAct {
+    view: TextView,
+    name: &'static str,
+}
+
+impl KeyAct {
+    /// `ScreenKeyAct` of the contracts. `number`: that of its view.
+    pub(crate) fn tell(&self, number: impl FnOnce(&TextView) -> u64) -> Value {
+        json!({ "view": number(&self.view), "do": self.name })
+    }
+
+    fn into_act(self) -> TextAct {
+        let act = json!({ "do": self.name });
+        self.view.act(act)
+    }
+}
+
+impl IntoFuture for KeyAct {
+    type Output = Result;
+    type IntoFuture = std::future::Ready<Result>;
+
+    fn into_future(self) -> Self::IntoFuture {
+        self.into_act().into_future()
+    }
+}
+
+impl<S: 'static> Handled<S> for KeyAct {
+    fn into_work(self) -> Work<S> {
+        self.into_act().into_work()
     }
 }
 

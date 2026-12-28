@@ -76,6 +76,15 @@ export const ScreenTextActSchema = z.discriminatedUnion("do", [
   z.object({ do: z.literal("select"), range: ScreenTextRangeSchema.nullable() }),
 ]);
 
+/**
+ * What a button or Enter in a field does with a view of the screen. The user interface does it itself, once the plugin has answered what
+ * the user did before, and the plugin hears nothing of it.
+ */
+export const ScreenKeyActSchema = z.object({
+  view: z.int().positive(),
+  do: z.enum(["findNext", "findPrevious", "stopSearch", "goToEnd"]),
+});
+
 /** The line that was gone to. `lines`: how many the text has, once all of them were counted, which is always so at the last one. */
 export const ScreenTextLineSchema = z.object({
   line: z.int().positive(),
@@ -127,6 +136,7 @@ export const ScreenTextNewsSchema = z.object({
 export type ScreenTextRange = z.infer<typeof ScreenTextRangeSchema>;
 export type ScreenTextSource = z.infer<typeof ScreenTextSourceSchema>;
 export type ScreenTextAct = z.infer<typeof ScreenTextActSchema>;
+export type ScreenKeyAct = z.infer<typeof ScreenKeyActSchema>;
 export type ScreenTextLine = z.infer<typeof ScreenTextLineSchema>;
 export type ScreenTextSearch = z.infer<typeof ScreenTextSearchSchema>;
 export type ScreenTextCounting = z.infer<typeof ScreenTextCountingSchema>;

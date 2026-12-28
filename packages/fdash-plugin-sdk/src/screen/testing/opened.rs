@@ -201,6 +201,12 @@ impl<S: Screen> Opened<S> {
 
     #[track_caller]
     pub(crate) fn say(&mut self, message: Value) {
+        if let Some(act) = self.shown.act_at(&message) {
+            let does = json!({ "do": act.get("do") });
+            self.calls
+                .push(json!({ "name": "textView", "id": 0, "view": act.get("view"), "act": does }));
+            return;
+        }
         self.session.say([message], 30);
         self.settle();
     }
@@ -383,7 +389,8 @@ impl<S: Screen> Opened<S> {
         self.session.close();
     }
 
-    /// What the screen asked of fdash so far, without what it saves.
+    /// What the screen asked of fdash so far, without what it saves. What a button does with a text by itself (`.does(...)`) is there
+    /// too, with the `id` 0.
     pub fn calls(&self) -> &[Value] {
         &self.calls
     }

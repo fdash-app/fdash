@@ -11,7 +11,8 @@ async function opened() {
   const bench = await started();
   const elements: ScreenElement[] = [
     { type: "textView", id: "text", label: "Log", view: 1, source: { from: "own", text: "a" } },
-    { type: "screen", id: "root", children: ["text"] },
+    { type: "textField", id: "find", label: "Find", value: "" },
+    { type: "screen", id: "root", children: ["text", "find"] },
   ];
   let version = 2;
   const update = (answers: number, acts: readonly ScreenTextAct[] = [], view = 1) => {
@@ -32,7 +33,7 @@ async function opened() {
   if (session === undefined) throw new Error("not open");
   const said = <T extends ScreenMessage["type"]>(type: T) =>
     bench.said.filter((message): message is Extract<ScreenMessage, { type: T }> => message.type === type);
-  return { bench, texts: session.texts, update, said };
+  return { bench, session, texts: session.texts, update, said };
 }
 
 describe("the texts of a screen", () => {
@@ -69,6 +70,30 @@ describe("the texts of a screen", () => {
     undrawn();
     await update(9, [{ do: "goToEnd" }]);
     expect(done).toHaveLength(3);
+  });
+
+  it("do what the user wants once the plugin has answered what they did before, and at once else", async () => {
+    const { bench, session, texts, update } = await opened();
+    const done: string[] = [];
+    texts.drawn(1, (act) => void done.push(act.do));
+    // What the plugin only hears of the text is nothing the user did.
+    texts.tell(1, { news: news(1) });
+    session.actInText({ view: 1, do: "goToEnd" });
+    expect(done).toEqual(["goToEnd"]);
+    session.change("find", "a");
+    session.change("find", "ab");
+    session.actInText({ view: 1, do: "findNext" });
+    session.change("find", "abc");
+    await bench.settle();
+    // A key that is held says it again, so nothing of it is kept.
+    session.actInText({ view: 1, do: "findPrevious" }, true);
+    // The news, "a", and "ab", which would have waited for the answer to "a".
+    await update(2);
+    expect(done).toEqual(["goToEnd"]);
+    await update(3);
+    expect(done).toEqual(["goToEnd", "findNext"]);
+    session.actInText({ view: 2, do: "findNext" });
+    expect(done).toHaveLength(2);
   });
 
   it("answer that there is no such view, and that too much waits", async () => {

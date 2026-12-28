@@ -1,4 +1,5 @@
 import type {
+  ScreenKeyAct,
   ScreenTextAct,
   ScreenTextCounting,
   ScreenTextLine,
@@ -25,7 +26,10 @@ export interface TextView {
   readonly counting: ScreenTextCounting | undefined;
   /** Why the text cannot be read now; what is loaded stays. */
   readonly problem: string | undefined;
-  /** Goes to the next match, from the end back to the first one. */
+  /**
+   * Goes to the next match, from the end back to the first one. Given to a button or `onSubmit` as it is (`view.findNext`), it is done by
+   * fdash without the plugin, as `findPrevious`, `stopSearch` and `goToEnd` are.
+   */
   readonly findNext: () => void;
   readonly findPrevious: () => void;
   /** Ends what is searched or counted, also the way to a line; what was found stays. */
@@ -68,6 +72,11 @@ export function innerView(view: TextView): InnerView {
   if (found === undefined) throw new Error("ui.textView takes what `textView(text)` answers");
   return found;
 }
+
+/** The acts that a button or a field can carry, so that fdash does them without the plugin. */
+const keyActs = new WeakMap<() => unknown, { readonly view: TextView; readonly do: ScreenKeyAct["do"] }>();
+/** What fdash does itself in place of the handler, if that is `view.findNext` or another one without a choice. */
+export const keyActOf = (handler: (() => unknown) | undefined) => handler && keyActs.get(handler);
 
 let isDrawing = false;
 /** Runs the author's view, in which nobody makes a view of a text: it would be another one in every drawing. */
@@ -140,6 +149,8 @@ export function textView(text: Text): TextView {
       }),
   };
   inner.set(made, own);
+  for (const name of ["findNext", "findPrevious", "stopSearch", "goToEnd"] as const)
+    keyActs.set(made[name], { view: made, do: name });
   return made;
 }
 

@@ -1,6 +1,6 @@
 //! What is done with a view of a text does nothing until the handler answers it.
-//~ warning: unused `TextAct` that must be used
-//~ nothing happens until the handler answers it, or work has `.await?` after it
+//~ warning: unused `KeyAct` that must be used
+//~ nothing happens until a button has it with `.does(...)`, the handler answers it, or work has `.await?` after it
 #![allow(dead_code)]
 use fdash_plugin_sdk::open_text;
 use fdash_plugin_sdk::screen::{Area, Cx, Result, Screen, TextView, text_view};
