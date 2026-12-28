@@ -87,6 +87,18 @@ export class DescribedScreen {
     await waitFrames(this.#page, 2);
   }
 
+  /**
+   * fdash says that it cannot be reached, or says so no more. The page's clock moves on a second with each look, as the words come after
+   * a while and the next attempt to connect waits longer the longer the connection is away (up to 30 s).
+   */
+  async expectCut(isCut: boolean): Promise<void> {
+    const says = async () => {
+      await this.#page.clock.runFor(1000);
+      return (await this.root.textContent())?.includes("fdash cannot be reached.");
+    };
+    await expect.poll(says, { intervals: [100], timeout: 15_000 }).toBe(isCut);
+  }
+
   /** The words of fdash stand below the field, which is in sight as a whole. */
   async expectWordsBelow(words: string, field: Locator): Promise<void> {
     const topOfWords = () =>
@@ -98,6 +110,8 @@ export class DescribedScreen {
           words,
         );
     const isBelow = async () => {
+      // They move there after some seconds.
+      await this.#page.clock.runFor(1000);
       const [screen, box, top] = await Promise.all([
         this.root.boundingBox(),
         field.boundingBox(),

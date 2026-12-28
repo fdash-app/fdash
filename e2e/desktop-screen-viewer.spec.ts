@@ -228,6 +228,49 @@ test("it is seen only when the content of the file says that it is the right vie
   await facts.expectText("File 1 of 3");
 });
 
+test("without a connection its buttons rest and it says so, and it goes on when that is back", async ({
+  page,
+}) => {
+  const app = new FdashApp(page);
+  writeFactsFiles();
+  const connection = await app.traffic.interceptEverything();
+  await app.open();
+  await app.left.goTo("/work/facts");
+  await app.left.expectFolder("facts");
+  const facts = await view(app, page, A);
+  await facts.expectText("File 1 of 3");
+  await connection.lose();
+  await facts.expectCut(true);
+  await facts.expectResting("Next");
+  await facts.expectText("It begins with: First");
+  connection.restore();
+  await facts.expectCut(false);
+  await facts.button("Next").click();
+  await new DescribedScreen(page, B).expectText("File 2 of 3");
+});
+
+test("what it says for long without a connection covers no field at the end", async ({ page }) => {
+  const app = new FdashApp(page);
+  writeFactsFiles();
+  const connection = await app.traffic.interceptEverything();
+  await app.open();
+  await app.left.goTo("/work/facts");
+  await app.left.expectFolder("facts");
+  const facts = await view(app, page, A);
+  const note = facts.field("Note");
+  await note.fill("Before");
+  await facts.endBelow(note);
+  await connection.lose();
+  await facts.expectCut(true);
+  await facts.expectWordsBelow("fdash cannot be reached.", note);
+  await note.press("End");
+  await note.pressSequentially(" and after");
+  connection.restore();
+  await facts.expectCut(false);
+  await expect(note).toHaveValue("Before and after");
+  await facts.expectSaved("Before and after");
+});
+
 test.describe("in real time", () => {
   test.use({ realClock: true });
 
@@ -279,48 +322,5 @@ test.describe("in real time", () => {
     await expect(facts.root).not.toContainText("This screen cannot go on.");
     await expect(facts.field("Note")).toHaveValue("Typed meanwhile");
     await facts.expectSaved("Typed meanwhile");
-  });
-
-  test("without a connection its buttons rest and it says so, and it goes on when that is back", async ({
-    page,
-  }) => {
-    const app = new FdashApp(page);
-    writeFactsFiles();
-    const connection = await app.traffic.interceptEverything();
-    await app.open();
-    await app.left.goTo("/work/facts");
-    await app.left.expectFolder("facts");
-    const facts = await view(app, page, A);
-    await facts.expectText("File 1 of 3");
-    await connection.lose();
-    await facts.expectText("fdash cannot be reached.");
-    await facts.expectResting("Next");
-    await facts.expectText("It begins with: First");
-    connection.restore();
-    await expect(facts.root).not.toContainText("fdash cannot be reached.");
-    await facts.button("Next").click();
-    await new DescribedScreen(page, B).expectText("File 2 of 3");
-  });
-
-  test("what it says for long without a connection covers no field at the end", async ({ page }) => {
-    const app = new FdashApp(page);
-    writeFactsFiles();
-    const connection = await app.traffic.interceptEverything();
-    await app.open();
-    await app.left.goTo("/work/facts");
-    await app.left.expectFolder("facts");
-    const facts = await view(app, page, A);
-    const note = facts.field("Note");
-    await note.fill("Before");
-    await facts.endBelow(note);
-    await connection.lose();
-    await facts.expectText("fdash cannot be reached.");
-    await facts.expectWordsBelow("fdash cannot be reached.", note);
-    await note.press("End");
-    await note.pressSequentially(" and after");
-    connection.restore();
-    await expect(facts.root).not.toContainText("fdash cannot be reached.");
-    await expect(note).toHaveValue("Before and after");
-    await facts.expectSaved("Before and after");
   });
 });
