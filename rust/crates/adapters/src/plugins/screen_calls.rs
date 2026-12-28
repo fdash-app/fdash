@@ -32,7 +32,11 @@ impl PluginProcess {
             ScreensRunParams { call, request }
         })?;
         tokio::select! {
-            answer = call.answer() => answer.map(drop).map_err(|error| self.failure(&error)),
+            answer = call.answer() => match answer {
+                // The plugin heard of the end first, by its `screen.next`, and may have passed that on.
+                Err(error) if !link.is_closed() => Err(self.failure(&error)),
+                _ => Ok(()),
+            },
             () = hangs(link) => {
                 let message = "The plugin does not take what happens on its screen".to_owned();
                 Err(self.failure(&runtime_error(ErrorCode::Timeout, message)))
@@ -43,7 +47,7 @@ impl PluginProcess {
                     return Ok(());
                 }
                 let message = "The plugin does not end its closed screen".to_owned();
-        Err(self.failure(&runtime_error(ErrorCode::Timeout, message)))
+                Err(self.failure(&runtime_error(ErrorCode::Timeout, message)))
             }
         }
     }

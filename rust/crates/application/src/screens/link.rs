@@ -72,6 +72,10 @@ impl ScreenLink {
         self.state.send_modify(|state| state.is_closed = true);
     }
 
+    pub fn is_closed(&self) -> bool {
+        self.state.borrow().is_closed
+    }
+
     /// Waits for messages and takes all there are; `None` once the link is closed. Nothing is lost when it is given up.
     pub async fn next(&self) -> Option<Vec<Json>> {
         let mut state = self.state.subscribe();
@@ -116,7 +120,7 @@ impl ScreenLink {
     }
 
     pub fn update(&self, update: Json) {
-        if !self.state.borrow().is_closed {
+        if !self.is_closed() {
             (self.on_update)(update);
         }
     }
