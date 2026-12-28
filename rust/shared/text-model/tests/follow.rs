@@ -4,7 +4,7 @@
 
 mod support;
 
-use fdash_text_model::{TextAct, TextTool};
+use fdash_text_model::{TextAct, TextOptions, TextTool};
 use support::{Content, Reader, TestFile, numbered};
 
 const SECOND: u64 = 1000;
@@ -148,6 +148,32 @@ fn it_starts_anew_with_a_file_that_took_the_place_of_the_old_one() {
     grow(&mut reader, 300);
     reader.wait(SECOND);
     assert_eq!(last(&reader), numbered(300));
+}
+
+#[test]
+fn it_rests_after_a_file_was_emptied_whose_lines_were_still_to_be_counted() {
+    let mut reader = followed(100_000);
+    reader.text.set_options(TextOptions {
+        word_wrap: false,
+        line_numbers: true,
+    });
+    // Each time the end has moved, its lines are counted once it stood still there.
+    grow(&mut reader, 100_010);
+    reader.now += SECOND;
+    reader.settle();
+    let follows = reader.now + SECOND;
+    assert!(reader.text.next_wake().is_some_and(|at| at < follows));
+    reader.file.write(Content::Bytes(Vec::new()));
+    reader.key("End");
+    assert_eq!(reader.seen(), [""; 0]);
+    let asked = reader.file.asked.len();
+    reader.wait(3 * SECOND);
+    assert_eq!(reader.file.asked.len(), asked + 3);
+    assert!(reader.text.next_wake().is_some_and(|at| at > reader.now));
+    assert!(is_followed(&reader));
+    grow(&mut reader, 10);
+    reader.wait(SECOND);
+    assert_eq!(last(&reader), numbered(10));
 }
 
 #[test]

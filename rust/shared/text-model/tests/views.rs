@@ -273,6 +273,23 @@ fn a_text_from_memory_that_is_another_one_is_shown_anew_in_every_view() {
 }
 
 #[test]
+fn a_text_from_memory_that_becomes_empty_leaves_no_number_to_count() {
+    let long = TestFile::of(numbered(1).repeat(8_000));
+    let mut desk = Desk::over(Text::own(), long, &[150_000]);
+    desk.each(|mut view| view.set_line_numbers(true));
+    desk.settle();
+    desk.file.write(Content::Bytes(Vec::new()));
+    desk.text.replace();
+    desk.settle();
+    // Time passes until its line would have been counted.
+    for second in 1..5 {
+        desk.text.settle(second * 1000);
+    }
+    assert_eq!(desk.text.next_wake(), None);
+    assert_eq!(desk.asked, []);
+}
+
+#[test]
 fn a_text_from_memory_is_text_whatever_is_in_it() {
     for (text, is_binary) in [(Text::own(), false), (Text::new(), true)] {
         let desk = Desk::over(text, TestFile::of("a\0b"), &[0]);

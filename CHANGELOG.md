@@ -45,6 +45,7 @@ break things, which "Breaking changes" then names first; a new patch version (0.
 - While you follow a file that is missing for a moment, the text viewer no longer hangs when you go to another place in it, such as its beginning or a line.
 - The text viewer follows a file that is written all the time, such as a busy log: it asked for it without a pause and showed nothing new for a while.
 - The text viewer no longer keeps the browser busy when you come back to a place whose line numbers could not be counted.
+- The text viewer no longer keeps the browser busy when a large log that you follow with line numbers is emptied.
 - In the screen of a plugin, when all text of a field in the details is selected and the details change to another row at that moment, the text stays selected, so what you type replaces it.
 - For plugin authors: a WebAssembly plugin that stops waiting for a file before fdash has opened it no longer uses up one of the files it may read at once.
 

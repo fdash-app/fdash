@@ -81,6 +81,8 @@ impl LineNumbers {
         scans: &mut Scans,
     ) {
         let Some(first) = loaded.blocks.front().map(|part| part.block.from) else {
+            // The text is empty now: the place that waited is no more.
+            self.waiting = None;
             return;
         };
         if !self.is_on {
