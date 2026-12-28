@@ -1,4 +1,4 @@
-import { characterOf, chordOf, type KeyInput } from "./chord-code.ts";
+import { bindingsOf, chordOf, type KeyInput } from "./chord-code.ts";
 import { OWN_SHORTCUTS } from "./shortcuts.ts";
 
 /**
@@ -51,11 +51,13 @@ export function pressedShortcut(
   isTyping: boolean,
   nameOf: (chord: string) => string | undefined,
 ): string | undefined {
-  const chord = chordOf(press);
-  if (chord === null || (isTyping && isOfField(press, chord))) return undefined;
-  const character = characterOf(press);
-  const name = nameOf(chord) ?? (character === null ? undefined : nameOf(character));
-  if (name !== undefined) return name;
+  const bindings = bindingsOf(press);
+  const [first] = bindings;
+  if (first === undefined || (isTyping && isOfField(press, first))) return undefined;
+  for (const binding of bindings) {
+    const name = nameOf(binding);
+    if (name !== undefined) return name;
+  }
   // Field by field: an event of the browser has nothing to spread.
   const { code, key, ctrlKey, altKey, shiftKey, metaKey } = press;
   const own = chordOf({ code, key, ctrlKey: ctrlKey || metaKey, altKey, shiftKey, metaKey: false }) ?? "";

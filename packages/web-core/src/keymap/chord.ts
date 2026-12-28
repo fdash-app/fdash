@@ -6,7 +6,14 @@ import { isCharacterChord, type KeyInput } from "@fdash-app/contracts";
  * equal chords are equal strings (the same form as `KeyChordSchema` in plugin manifests). What a press is stands in
  * contracts, as the pages of plugins ask it too; here is what the keymap adds.
  */
-export { characterOf, chordOf, isCharacterChord, type KeyInput, keyName } from "@fdash-app/contracts";
+export {
+  bindingsOf,
+  characterOf,
+  chordOf,
+  isCharacterChord,
+  type KeyInput,
+  keyName,
+} from "@fdash-app/contracts";
 
 /** The keys a browser moves the focus with: a command has them only where it can run. */
 export const FOCUS_CHORDS: ReadonlySet<string> = new Set(["Tab", "Shift+Tab"]);

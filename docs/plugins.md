@@ -1167,7 +1167,7 @@ const notes = screen(({ focus }) => {
 - `undo`, `redo` and `done` are shortcuts of fdash (Ctrl+Z, Ctrl+Y or Ctrl+Shift+Z, Ctrl+Enter), so use the names without the manifest. `done` presses the main
   button when nothing has that name. The manifest cannot declare them.
 - Keys are written as `Ctrl+Shift+F`, `Alt+ArrowUp`, `F3` or `N`: the modifiers in the order Ctrl, Alt, Shift, Meta. A letter is the key that types it on the
-  keyboard of the user, and so is a sign alone, such as `+` or `*`. A digit is the key that types it, with Shift where the keyboard needs that, or the key at its place; the one beside the letters is `0`, the other one `Numpad0`. On a Mac Cmd is `Meta`. The browser keeps some keys, such as Ctrl+W and Ctrl+T; do not begin with those.
+  keyboard of the user, and so is a sign alone, such as `+` or `*`. A digit is the key that types it, with Shift where the keyboard needs that, or the key at its place, unless that types a sign that another shortcut has (`+` on the Czech key of 1); the one beside the letters is `0`, the other one `Numpad0`. On a Mac Cmd is `Meta`. The browser keeps some keys, such as Ctrl+W and Ctrl+T; do not begin with those.
 - **Who gets a key**: a field with the focus keeps what is typed and what edits its text (with Ctrl: A, C, V, X, Y and Z), so a shortcut without Ctrl, Alt or a
   function key does not work there. A few keys are always fdash's and refused in the manifest: Escape, Tab, Shift+Tab, Enter, Space, the menu key, Shift+F10 and Alt+F10.
   Then come tables and cards with the keys they walk with, then your shortcuts, then the digits 1 to 9 of cards pressed elsewhere in the screen, then the shortcuts of

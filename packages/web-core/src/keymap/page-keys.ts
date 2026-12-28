@@ -27,10 +27,11 @@ export function pageKeys(
   for (const [chord, commandId] of keymap.bound) {
     const taken = COMMANDS.test(commandId) && TAKEN_FROM_PAGES.test(chord);
     if (!taken && chord !== RELOAD_KEY) continue;
-    if (KeyChordSchema.safeParse(chord).success) keys.set(chord, commandId);
+    keys.set(chord, commandId);
   }
   for (const [chord, commandId] of tabKeys(tab, keymap.chordsOf)) {
     if (!FOCUS_CHORDS.has(chord) || canRun(commandId)) keys.set(chord, commandId);
   }
-  return keys;
+  // A page refuses the whole message for a sign such as `+`.
+  return new Map([...keys].filter(([chord]) => KeyChordSchema.safeParse(chord).success));
 }

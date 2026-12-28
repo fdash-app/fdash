@@ -79,3 +79,15 @@ export function characterOf(press: KeyInput): string | null {
   if (press.ctrlKey || press.altKey || press.metaKey) return null;
   return isCharacterChord(press.key) ? press.key : null;
 }
+
+/**
+ * What a press may be bound as, the first that is bound counts: its chord, then the character it types. A digit key that types a sign
+ * without Shift is that sign first, as on a Czech keyboard (`+` on the key of 1), and its digit only where nothing has the sign. Recorded
+ * is the first, so that the same press runs it.
+ */
+export function bindingsOf(press: KeyInput): readonly string[] {
+  const chord = chordOf(press);
+  const character = characterOf(press);
+  const found = /^[0-9]$/.test(chord ?? "") ? [character, chord] : [chord, character];
+  return found.filter((binding) => binding !== null);
+}

@@ -96,3 +96,42 @@ it("runs the command of the letter on the key, and records the same", () => {
     "Alt+1",
   ]);
 });
+
+describe("a digit key that types a sign without Shift", () => {
+  const run = (keymap: Record<string, string[]>, input: KeyInput, focus: "list" | "panel" = "list") =>
+    keyPressAction({ ...input, isComposing: false, defaultPrevented: false, focus }, buildKeymap(keymap));
+  const command = (commandId: string) => ({ kind: "command", commandId });
+  const both = { "test.digit": ["1"], "test.sign": ["+"] };
+
+  it("runs what has the sign, else what has the digit", () => {
+    expect(run(both, press("Digit1", "+"))).toEqual(command("test.sign"));
+    expect(run(both, press("Digit1", "1", SHIFT))).toEqual(command("test.digit"));
+    expect(run({ "test.digit": ["1"] }, press("Digit1", "+"))).toEqual(command("test.digit"));
+    expect(run({ "test.digit": ["2"] }, press("Digit2", "ě"))).toEqual(command("test.digit"));
+    expect(run({}, press("Digit1", "+"))).toEqual({ kind: "type", text: "+" });
+    // French.
+    expect(run({ "test.digit": ["6"], "test.sign": ["-"] }, press("Digit6", "-"))).toEqual(
+      command("test.sign"),
+    );
+  });
+
+  it("leaves a US keyboard as it is, where Shift belongs to the chord", () => {
+    const keymap = { "test.digit": ["Shift+5"], "test.sign": ["%"] };
+    expect(run(keymap, press("Digit5", "%", SHIFT))).toEqual(command("test.digit"));
+  });
+
+  it.each<[string, KeyInput, string]>([
+    ["the sign", press("Digit1", "+"), "+"],
+    ["the digit with Shift", press("Digit1", "1", SHIFT), "1"],
+    ["the digit for a letter", press("Digit2", "ě"), "2"],
+    ["the digit with Alt", press("Digit1", "+", ALT), "Alt+1"],
+    ["the French sign", press("Digit6", "-"), "-"],
+    ["the US chord", press("Digit5", "%", SHIFT), "Shift+5"],
+  ])("records %s, and the same press runs it, also in the jobs panel", (_what, input, chord) => {
+    const recorded = recordKey(startRecording(startShortcutEditor({ "job.test": [] }), "job.test"), input);
+    expect(editedChords(recorded, "job.test")).toEqual([chord]);
+    const keymap = { "job.test": [chord] };
+    expect(run(keymap, input)).toEqual(command("job.test"));
+    expect(run(keymap, input, "panel")).toEqual(command("job.test"));
+  });
+});

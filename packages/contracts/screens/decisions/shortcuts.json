@@ -12,7 +12,15 @@
     "sign": ["Ctrl+Alt+Q"],
     "none": [],
     "fit": ["0"],
-    "end": ["End"]
+    "end": ["End"],
+    "in": ["+"],
+    "out": ["-"],
+    "actual": ["1"],
+    "two": ["2"],
+    "six": ["6"],
+    "tab": ["Ctrl+1"],
+    "shifted": ["Shift+5"],
+    "percent": ["%"]
   },
   "cases": [
     {
@@ -405,6 +413,119 @@
       },
       "typing": true,
       "shortcut": null
+    },
+    {
+      "what": "Czech: the sign that a shortcut names, before the place of its digit key",
+      "press": {
+        "code": "Digit1",
+        "key": "+"
+      },
+      "typing": false,
+      "shortcut": "in"
+    },
+    {
+      "what": "Czech: the digit of that key, with Shift",
+      "press": {
+        "code": "Digit1",
+        "key": "1",
+        "shift": true
+      },
+      "typing": false,
+      "shortcut": "actual"
+    },
+    {
+      "what": "Czech: a letter on a digit key is its digit",
+      "press": {
+        "code": "Digit2",
+        "key": "ě"
+      },
+      "typing": false,
+      "shortcut": "two"
+    },
+    {
+      "what": "Czech: the sign in a field",
+      "press": {
+        "code": "Digit1",
+        "key": "+"
+      },
+      "typing": true,
+      "shortcut": null
+    },
+    {
+      "what": "Czech: a digit key with Ctrl keeps its place",
+      "press": {
+        "code": "Digit1",
+        "key": "+",
+        "ctrl": true
+      },
+      "typing": false,
+      "shortcut": "tab"
+    },
+    {
+      "what": "French: the sign that a shortcut names, before the place of its digit key",
+      "press": {
+        "code": "Digit6",
+        "key": "-"
+      },
+      "typing": false,
+      "shortcut": "out"
+    },
+    {
+      "what": "French: the digit of that key, with Shift",
+      "press": {
+        "code": "Digit6",
+        "key": "6",
+        "shift": true
+      },
+      "typing": false,
+      "shortcut": "six"
+    },
+    {
+      "what": "French: a sign that no shortcut names is the digit of its key",
+      "press": {
+        "code": "Digit1",
+        "key": "&"
+      },
+      "typing": false,
+      "shortcut": "actual"
+    },
+    {
+      "what": "US: a digit",
+      "press": {
+        "code": "Digit1",
+        "key": "1"
+      },
+      "typing": false,
+      "shortcut": "actual"
+    },
+    {
+      "what": "US: the sign on another key",
+      "press": {
+        "code": "Equal",
+        "key": "+",
+        "shift": true
+      },
+      "typing": false,
+      "shortcut": "in"
+    },
+    {
+      "what": "US: Shift and a digit goes before the sign it types",
+      "press": {
+        "code": "Digit5",
+        "key": "%",
+        "shift": true
+      },
+      "typing": false,
+      "shortcut": "shifted"
+    },
+    {
+      "what": "a sign without a scan code",
+      "press": {
+        "code": "",
+        "key": "+"
+      },
+      "typing": false,
+      "shortcut": "in"
     }
   ]
 }

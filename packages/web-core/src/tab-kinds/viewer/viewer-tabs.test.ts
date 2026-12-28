@@ -515,6 +515,14 @@ describe("the commands and keys of a viewer", () => {
     expect(keys.get("Alt+Period")).toBe("tab.next");
   });
 
+  it("never send a page a sign that it would refuse the whole message for", () => {
+    const it = app();
+    it.open("a.txt");
+    const keymap = buildKeymap(DEFAULT_DESKTOP_KEYMAP, { "entry.view": ["+", "Alt+V"] });
+    const keys = pageKeys(activeTab(it.state), keymap);
+    expect([keys.has("+"), keys.get("Alt+V")]).toEqual([false, "viewer.back"]);
+  });
+
   // Tab is no longer the page's: the owner wants it to switch panels as in a list (2026-12-25).
   it("leave the page what it needs: text and the keys of file commands", () => {
     const it = app();

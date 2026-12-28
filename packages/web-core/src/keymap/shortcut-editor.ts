@@ -4,7 +4,7 @@
  * store in the user settings (`keymap`; the defaults stay in code). Pure: the page draws it and
  * feeds it key presses and clicks.
  */
-import { chordOf, type KeyInput } from "./chord.ts";
+import { bindingsOf, type KeyInput } from "./chord.ts";
 import { buildKeymap, type KeymapBindings } from "./keymap.ts";
 import { isKept } from "./plugin-shortcuts.ts";
 import { isReservedChord } from "./reserved-chords.ts";
@@ -61,14 +61,14 @@ export function cancelRecording(editor: ShortcutEditor): ShortcutEditor {
 }
 
 /**
- * A key pressed while recording. A modifier alone keeps waiting; Escape cancels; a chord the
+ * A key pressed while recording: what the same press runs first (`bindingsOf`). A modifier alone keeps waiting; Escape cancels; a chord the
  * browser or fdash keeps is refused; a chord bound elsewhere asks (`resolveConflict`); otherwise the chord
  * is added to the command. The keymap's `conflicts` decide what is bound elsewhere.
  */
 export function recordKey(editor: ShortcutEditor, input: KeyInput): ShortcutEditor {
   const commandId = editor.recording;
-  const chord = chordOf(input);
-  if (commandId === null || chord === null) return editor;
+  const [chord] = bindingsOf(input);
+  if (commandId === null || chord === undefined) return editor;
   if (chord === "Escape") return cancelRecording(editor);
   const stopped = { ...editor, recording: null };
   if (isReservedChord(chord)) return { ...stopped, notice: { kind: "reserved", commandId, chord } };
