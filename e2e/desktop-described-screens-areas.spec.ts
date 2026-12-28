@@ -8,6 +8,8 @@ import { FdashApp } from "./pages/fdash-app.ts";
 const WIDE = 2400;
 /** Half of it is less than the 24 units that the wide arrangement needs. */
 const NARROW = 1000;
+/** What may leave the first bar of "Shelf", in its order. */
+const TOOLS = ["Lend", "Large", "Sort", "Export", "Usual widths", "Forget all"];
 
 test.use({ viewport: { width: WIDE, height: 900 } });
 
@@ -42,8 +44,10 @@ test("a switch works from the menu of a bar as from the bar", async ({ page }) =
   await expect(shelf.button("Large")).toHaveAttribute("aria-pressed", "true");
   await shelf.expectText("Large covers");
   await shelf.inWindow(600);
+  await expect(shelf.button("Large")).toBeHidden();
+  const rest = await shelf.notInBar(TOOLS);
   await shelf.button("More").click();
-  await shelf.expectMenu(["Large", "Sort", "Export", "Usual widths", "Forget all"], { Large: true });
+  await shelf.expectMenu(rest, { Large: true });
   await shelf.chooseSwitch("Large");
   await shelf.inWindow(WIDE);
   await expect(shelf.button("Large")).toHaveAttribute("aria-pressed", "false");
@@ -66,8 +70,9 @@ test("a bar full of what should stay keeps its menu in sight, and nothing is los
   }
   await expect(bar.button("Next")).toBeHidden();
   await expect(bar.button("More")).toBeFocused();
+  const rest = await bar.notInBar(["Previous", "Next", "Compare", "About the library", "Print"]);
   await page.keyboard.press("Enter");
-  await bar.expectMenu(["Previous", "Next", "Compare", "About the library", "Print"]);
+  await bar.expectMenu(rest);
 });
 
 test("the other arrangement keeps the focus and what is typed", async ({ page }) => {

@@ -267,6 +267,18 @@ export class DescribedScreen {
     await this.#page.getByRole("menuitem", { name, exact: true }).click();
   }
 
+  /** Those of a bar's buttons and links that it does not show, for {@link expectMenu}: how many fit depends on the fonts of the system. */
+  async notInBar(names: readonly string[]): Promise<readonly string[]> {
+    const isShown = await Promise.all(
+      names.map((name) =>
+        this.button(name)
+          .or(this.root.getByRole("link", { name, exact: true }))
+          .isVisible(),
+      ),
+    );
+    return names.filter((_, at) => isShown[at] !== true);
+  }
+
   /** What the open menu of a bar offers, in its order; `switches` are those that are on or off. */
   async expectMenu(
     names: readonly string[],
