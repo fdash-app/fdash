@@ -481,6 +481,40 @@ async fn asking_how_a_file_is_counts_with_the_reads() {
 }
 
 #[tokio::test(start_paused = true)]
+async fn the_text_of_a_file_is_decoded_and_counts_with_the_reads() {
+    let screen = screen().await;
+    screen.put("a", "\u{feff}á", 1);
+    let file = format!(r#""file":{{"tag":"path","val":{}}}"#, runtime_path("a"));
+    let read = screen.ask("files.readText", &file);
+    settle().await;
+    let answer = screen.answer(read).expect("an answer");
+    assert!(answer.contains(r#""encoding":"utf8""#), "{answer}");
+    let mut stream = screen.host.take_stream();
+    let text = stream.next().await.expect("bytes").expect("no failure");
+    assert_eq!(&*text, "á".as_bytes());
+    settle().await;
+
+    // Without a mark the encoding of a file whose rest does not come is not known: it answers nothing, and keeps its place.
+    screen.put("a", "á", 2);
+    screen.files.hangs.store(true, Ordering::SeqCst);
+    let first = screen.ask("files.readText", &file);
+    for _ in 0..7 {
+        screen.ask("files.readFile", &file);
+    }
+    settle().await;
+    let ninth = screen.ask("files.readText", &file);
+    settle().await;
+    advance(seconds(10)).await;
+    let refused = screen.answer(ninth).expect("an answer");
+    assert!(refused.contains("reads 8 files already"), "{refused}");
+    assert_eq!(screen.answer(first), None);
+    screen.link.close();
+    settle().await;
+    let ended = screen.answer(first).expect("an answer");
+    assert!(ended.contains("closed"), "{ended}");
+}
+
+#[tokio::test(start_paused = true)]
 async fn a_disk_that_has_to_wake_up_holds_up_nothing_else_and_is_asked_less_often() {
     let screen = screen_on(seconds(6)).await;
     screen.link.say_sight(Sight::Seen);

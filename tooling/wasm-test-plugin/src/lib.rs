@@ -708,15 +708,22 @@ fn in_media(name: &str) -> VfsPath {
     VfsPath { root_id: "media".into(), mounts: vec![], segments: vec![PathSegment::Text(name.into())] }
 }
 
-/// The size that `stat` tells and the second and third byte.
-async fn read_part(call: &CallInfo, path: &VfsPath) -> Result<Value, PluginError> {
+/// The size that `stat` tells, the second and third byte, and the encoding and all of the text.
+async fn read_parts(call: &CallInfo, path: &VfsPath) -> Result<Value, PluginError> {
     let size = files::stat(call.id, path.clone()).await?.size;
-    let stream = files::read_file(call.id, FileRef::Path(path.clone()), Some(1), Some(2)).await?;
+    let file = FileRef::Path(path.clone());
+    let text = read_utf8(files::read_file(call.id, file.clone(), Some(1), Some(2)).await?).await?;
+    let read = files::read_text(call.id, file).await?;
+    let all = read_utf8(read.utf8).await?;
+    Ok(json!({ "size": size, "text": text, "encoding": encoding_name(read.encoding), "all": all }))
+}
+
+async fn read_utf8(stream: u32) -> Result<String, PluginError> {
     let mut text = Vec::new();
     loop {
         let piece = bytes::read(stream, 65_536).await?;
         if piece.is_empty() {
-            return Ok(json!({ "size": size, "text": String::from_utf8_lossy(&text) }));
+            return Ok(String::from_utf8_lossy(&text).into_owned());
         }
         text.extend(piece);
     }
@@ -764,7 +771,7 @@ impl screens::Guest for Plugin {
                 let value = message["value"].as_str().unwrap_or_default();
                 match (message["type"].as_str(), message["id"].as_str()) {
                     (Some("change"), Some("read")) => {
-                        let read = read_part(&call, &in_media(value)).await;
+                        let read = read_parts(&call, &in_media(value)).await;
                         let refused = |refused: PluginError| json!({ "refused": code_name(refused.code) });
                         show("read", read.unwrap_or_else(refused), &message["n"]);
                     }

@@ -7,14 +7,14 @@ use std::task::Poll;
 
 use serde_json::{Map, Value};
 
-use super::files::TestFiles;
-use crate::Incoming;
+use super::files::{TestFiles, decoded};
 use crate::bindings::host::fdash::plugin::files::FileChange;
 use crate::log::LogLevel;
 use crate::screen::error::Result;
 use crate::screen::host::Fdash;
 use crate::screen::work::LocalFuture;
 use crate::types::{CallId, Entry, PluginError, VfsPath};
+use crate::{Incoming, TextEncoding};
 
 #[derive(Default)]
 pub(crate) struct Memory {
@@ -138,6 +138,19 @@ impl TestHost {
             host.turns().await;
             let read = host.0.borrow().files.read(&path, offset, length)?;
             Ok(Bytes::Tried(read.into()))
+        })
+    }
+
+    pub fn read_text(
+        &self,
+        path: VfsPath,
+    ) -> LocalFuture<Result<(TextEncoding, Bytes), PluginError>> {
+        let host = self.clone();
+        Box::pin(async move {
+            host.turns().await;
+            let read = host.0.borrow().files.read(&path, 0, None)?;
+            let (encoding, text) = decoded(read)?;
+            Ok((encoding, Bytes::Tried(text.into_bytes().into())))
         })
     }
 
@@ -278,6 +291,22 @@ impl Host {
                 Box::pin(async { Ok(Bytes::Fdash(bytes.await?)) })
             }
             Self::Tried(host) => host.read_file(path, offset, length),
+        }
+    }
+
+    pub fn read_text(
+        &self,
+        path: VfsPath,
+    ) -> LocalFuture<Result<(TextEncoding, Bytes), PluginError>> {
+        match self {
+            Self::Fdash(host) => {
+                let text = host.read_text(path);
+                Box::pin(async {
+                    let (encoding, utf8) = text.await?;
+                    Ok((encoding, Bytes::Fdash(utf8)))
+                })
+            }
+            Self::Tried(host) => host.read_text(path),
         }
     }
 

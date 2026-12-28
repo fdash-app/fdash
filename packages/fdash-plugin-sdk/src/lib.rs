@@ -22,15 +22,15 @@ pub mod files;
 pub mod outputs;
 pub mod screen;
 
-use bindings::host::fdash::plugin::screen as ui;
 pub use bindings::host::fdash::plugin::files::TextEncoding;
+use bindings::host::fdash::plugin::screen as ui;
 pub use bindings::host::fdash::plugin::{http, job, kv, log, settings, types};
 pub use errors::failure;
 pub use open_file::OpenFile;
 pub use paging::page;
 pub use plugin::{PLUGIN_API_VERSION, Plugin, offered};
 pub use streams::{Incoming, Outgoing};
-pub use text::{Lines, NumberedLine, Text, open_text};
+pub use text::{Lines, NumberedLine, Text, TextSource, open_text};
 pub use wit_bindgen::spawn_local;
 
 macro_rules! guest_interfaces {

@@ -9,8 +9,9 @@ use super::host::Bytes;
 use super::session::{Open, SharedCell, drawn_after, stop_listening};
 use super::work::Handled;
 use crate::edits::FileReader;
-use crate::failure;
+use crate::text::TextSource;
 use crate::types::{ErrorCode, PathSegment, PluginError};
+use crate::{TextEncoding, failure};
 
 /// A file opened with [`cx.open_file`](Cx::open_file). `size`, `modified_at` and `problem` say what fdash told last: how it was when it
 /// was opened, and with a listener how it is now. `read` and `stream` always read the file as it is then.
@@ -113,6 +114,24 @@ impl FileReader for OpenScreenFile {
 
     async fn read(&self, offset: u64, length: u64) -> Result<Vec<u8>, PluginError> {
         self.read(offset, length).await
+    }
+}
+
+impl TextSource for OpenScreenFile {
+    type Pieces = FileStream;
+
+    async fn text(&self) -> Result<(TextEncoding, FileStream), PluginError> {
+        self.check()?;
+        let path = self.open.path.clone().into();
+        let host = self.shared.borrow().host.clone();
+        let (encoding, bytes) = host.read_text(path).await?;
+        self.check()?;
+        let file = self.clone();
+        Ok((encoding, FileStream { file, bytes }))
+    }
+
+    async fn next(pieces: &mut FileStream) -> Result<Option<Vec<u8>>, PluginError> {
+        pieces.next().await
     }
 }
 

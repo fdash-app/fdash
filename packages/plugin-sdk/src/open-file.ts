@@ -47,6 +47,12 @@ export async function textBytesOf(file: OpenFile): Promise<ReadText> {
   return text();
 }
 
+/** `file`, which `openText` takes with this way to its text. */
+export function withText<File extends OpenFile>(file: File, text: FileReads["text"]): File {
+  TEXTS.set(file, text);
+  return file;
+}
+
 /** How the call `call` reads the file `file`. */
 export const readsOf = (host: Host, call: number, file: pluginRuntime.FileRef): FileReads => ({
   bytes: async (offset, length) => readIn(host, await host.files.readFile(call, file, offset, length)),
@@ -72,8 +78,7 @@ export function openFile<Told extends Pick<OpenFile, "name" | "size">>(
       yield* await reads.bytes(offset, length);
     },
   };
-  TEXTS.set(opened, reads.text);
-  return opened;
+  return withText(opened, reads.text);
 }
 
 /** One buffer; a single chunk is handed on as it is. */

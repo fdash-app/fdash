@@ -4,6 +4,7 @@ import { pluginError } from "../plugin-error.ts";
 import type { ScreenFilesHost } from "../screen/open-files.ts";
 import { fileKey } from "../task-path.ts";
 import type { FakeFiles } from "./fake-files.ts";
+import { decodedText } from "./fake-text.ts";
 
 type VfsPath = pluginRuntime.VfsPath;
 
@@ -24,7 +25,11 @@ export class FakeScreenFiles implements ScreenFilesHost {
     openFile(
       {
         bytes: async (offset, length) => this.#read(path, offset, length),
-        text: async () => ({ encoding: "utf8", utf8: this.#read(path) }),
+        text: async () => {
+          this.#check();
+          const { encoding, utf8 } = decodedText(this.#files.read(path));
+          return { encoding, utf8: once(utf8) };
+        },
       },
       told,
     );
@@ -73,11 +78,15 @@ export class FakeScreenFiles implements ScreenFilesHost {
 
   async *#read(path: VfsPath, offset?: number, length?: number): AsyncIterable<Uint8Array> {
     this.#check();
-    yield this.#files.read(path, offset, length);
+    yield* once(this.#files.read(path, offset, length));
   }
 
   #check(): void {
     if (!this.#mayRead)
       throw pluginError("permissionDenied", "The manifest does not let the plugin read files");
   }
+}
+
+async function* once(bytes: Uint8Array): AsyncIterable<Uint8Array> {
+  yield bytes;
 }

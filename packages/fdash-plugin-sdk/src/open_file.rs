@@ -3,6 +3,7 @@
 use crate::bindings::host::fdash::plugin::files::{FileRef, TextEncoding, read_file, read_text};
 use crate::edits::FileReader;
 use crate::renditions::RenditionRequest;
+use crate::text::TextSource;
 use crate::types::{Entry, EntryKind, ErrorCode, PathSegment, PluginError, VfsPath};
 use crate::vfs::MountRequest;
 use crate::{Incoming, failure};
@@ -81,12 +82,6 @@ impl OpenFile {
         Ok(Incoming::new(stream))
     }
 
-    /// The bytes of its text as UTF-8, for [`open_text`](crate::open_text).
-    pub(crate) async fn text(&self) -> Result<(TextEncoding, Incoming), PluginError> {
-        let text = read_text(self.call, self.file.clone()).await?;
-        Ok((text.encoding, Incoming::new(text.utf8)))
-    }
-
     /// Up to `length` bytes from `offset`; fewer only at the end of the file. For parts that fit into memory.
     pub async fn read(&self, offset: u64, length: u64) -> Result<Vec<u8>, PluginError> {
         self.stream(offset, Some(length))
@@ -103,6 +98,19 @@ impl FileReader for OpenFile {
 
     async fn read(&self, offset: u64, length: u64) -> Result<Vec<u8>, PluginError> {
         self.read(offset, length).await
+    }
+}
+
+impl TextSource for OpenFile {
+    type Pieces = Incoming;
+
+    async fn text(&self) -> Result<(TextEncoding, Incoming), PluginError> {
+        let text = read_text(self.call, self.file.clone()).await?;
+        Ok((text.encoding, Incoming::new(text.utf8)))
+    }
+
+    async fn next(pieces: &mut Incoming) -> Result<Option<Vec<u8>>, PluginError> {
+        pieces.next().await
     }
 }
 

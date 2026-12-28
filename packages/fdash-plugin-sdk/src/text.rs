@@ -3,9 +3,10 @@
 use std::cell::Cell;
 use std::rc::Rc;
 
+use crate::OpenFile;
 use crate::bindings::host::fdash::plugin::files::TextEncoding;
+use crate::edits::FileReader;
 use crate::types::PluginError;
-use crate::{Incoming, OpenFile};
 
 /// A line of a text, without its line break (`\n` or `\r\n`).
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -15,8 +16,20 @@ pub struct NumberedLine {
     pub text: String,
 }
 
-/// The text of a file that fdash opened, in a task, an operation, an archive or a rendition. Asks fdash nothing yet.
-pub fn open_text(file: &OpenFile) -> Text {
+/// A file whose text fdash can decode: [`OpenFile`], and [`OpenScreenFile`](crate::screen::OpenScreenFile) in a screen.
+pub trait TextSource: FileReader + Clone {
+    /// The text as UTF-8, piece by piece.
+    type Pieces;
+    #[doc(hidden)]
+    fn text(&self) -> impl Future<Output = Result<(TextEncoding, Self::Pieces), PluginError>>;
+    #[doc(hidden)]
+    fn next(
+        pieces: &mut Self::Pieces,
+    ) -> impl Future<Output = Result<Option<Vec<u8>>, PluginError>>;
+}
+
+/// The text of a file that fdash opened, in a task, an operation, an archive, a rendition or an open screen. Asks fdash nothing yet.
+pub fn open_text<File: TextSource>(file: &File) -> Text<File> {
     Text {
         file: file.clone(),
         encoding: Rc::default(),
@@ -25,12 +38,12 @@ pub fn open_text(file: &OpenFile) -> Text {
 
 /// The text of a file.
 #[derive(Debug, Clone)]
-pub struct Text {
-    file: OpenFile,
+pub struct Text<File = OpenFile> {
+    file: File,
     encoding: Rc<Cell<Option<TextEncoding>>>,
 }
 
-impl Text {
+impl<File: TextSource> Text<File> {
     /// How the bytes of the file are read; `None` until the first line was asked for. A file over 2 MiB that has only ASCII
     /// up to there is UTF-8, also when letters of Windows-1252 come later. They are read right.
     pub fn encoding(&self) -> Option<TextEncoding> {
@@ -44,7 +57,7 @@ impl Text {
 
     /// The lines one after another, for a file however large; one line has to fit into memory. Bytes that are no text are
     /// U+FFFD. A line break at the end of the file begins no further line. Each call reads the file anew.
-    pub fn lines(&self) -> Lines {
+    pub fn lines(&self) -> Lines<File> {
         Lines {
             text: self.clone(),
             read: None,
@@ -54,15 +67,14 @@ impl Text {
 }
 
 /// The lines of a [`Text`]. Dropped before the end, it reads no more.
-#[derive(Debug)]
-pub struct Lines {
-    text: Text,
+pub struct Lines<File: TextSource = OpenFile> {
+    text: Text<File>,
     /// `None` until the first line is asked for.
-    read: Option<Incoming>,
+    read: Option<File::Pieces>,
     cut: LineCutter,
 }
 
-impl Lines {
+impl<File: TextSource> Lines<File> {
     pub async fn next(&mut self) -> Result<Option<NumberedLine>, PluginError> {
         loop {
             if let Some(line) = self.cut.next() {
@@ -76,7 +88,7 @@ impl Lines {
                     none.insert(read)
                 }
             };
-            match read.next().await? {
+            match File::next(read).await? {
                 Some(piece) => self.cut.push(&piece),
                 None => return Ok(self.cut.last()),
             }

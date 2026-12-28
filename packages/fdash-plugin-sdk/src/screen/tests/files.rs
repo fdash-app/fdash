@@ -2,6 +2,7 @@
 use crate::screen::testing::{Opened, Options, file, open_screen};
 use crate::screen::{Area, Cx, FilePath, OpenScreenFile, Result, Screen, Work};
 use crate::types::ErrorCode;
+use crate::{TextEncoding, open_text};
 
 fn log_file() -> FilePath {
     file("media", ["log.txt"]).path
@@ -46,6 +47,7 @@ impl<const LISTENS: bool> Screen for Log<LISTENS> {
         ));
         ui.button("Read").on_press(Self::read);
         ui.button("Stream").on_press(Self::stream);
+        ui.button("Lines").on_press(Self::lines);
         ui.button("Close").on_press(|this| this.file.close());
         ui.button("Close in the middle").on_press(Self::close);
     }
@@ -71,6 +73,20 @@ impl<const LISTENS: bool> Log<LISTENS> {
                 sizes.push(piece.len());
             }
             cx.update(|this| this.text = format!("{sizes:?}"));
+            Ok(())
+        })
+    }
+
+    fn lines(&mut self) -> Work<Self> {
+        let text = open_text(&self.file);
+        Self::work(async move |cx| {
+            let mut lines = text.lines();
+            let mut all = vec![];
+            while let Some(line) = lines.next().await? {
+                all.push(format!("{} {}", line.number, line.text));
+            }
+            let is_utf16 = text.encoding() == Some(TextEncoding::Utf16le);
+            cx.update(|this| this.text = format!("{} utf16={is_utf16}", all.join(", ")));
             Ok(())
         })
     }
@@ -128,6 +144,24 @@ fn a_large_one_comes_in_pieces() {
     screen.change_file(&log_file(), vec![b'x'; (1 << 20) + 11]);
     screen.press("Stream");
     says(&screen, "3 bytes at 0, heard 0: [1048576, 10]");
+}
+
+#[test]
+fn they_give_their_text_line_by_line_while_they_are_open() {
+    let mut screen = opened::<false>();
+    screen.press("Lines");
+    says(&screen, "3 bytes at 0, heard 0: 1 one utf16=false");
+    screen.change_file(&log_file(), b"\xff\xfea\0\n\0\xe1\0".to_vec());
+    screen.press("Lines");
+    says(&screen, "3 bytes at 0, heard 0: 1 a, 2 á utf16=true");
+    let error =
+        |screen: &Opened<Log<false>>| screen.element("button", "Lines")["error"].to_string();
+    screen.change_file(&log_file(), b"caf\xe9".to_vec());
+    screen.press("Lines");
+    assert!(error(&screen).contains("test harness"));
+    screen.press("Close");
+    screen.press("Lines");
+    assert!(error(&screen).contains("The file is closed"));
 }
 
 #[test]

@@ -5,15 +5,21 @@
 const at = (name) => ({ rootId: "media", mounts: [], segments: [{ tag: "text", val: name }] });
 const nameOf = (path) => path.segments[0].val;
 
-/** The size that `stat` tells and the second and third byte. */
-async function readText(host, call, path) {
+/** The size that `stat` tells, the second and third byte, and the encoding and all of the text. */
+async function readParts(host, call, path) {
   const { size } = await host.files.stat(call, path);
-  const stream = await host.files.readFile(call, { tag: "path", val: path }, 1, 2);
-  let text = "";
+  const file = { tag: "path", val: path };
+  const text = await readToEnd(host, await host.files.readFile(call, file, 1, 2));
+  const { encoding, utf8 } = await host.files.readText(call, file);
+  return { size, text, encoding, all: await readToEnd(host, utf8) };
+}
+
+async function readToEnd(host, stream) {
+  const pieces = [];
   for (;;) {
     const piece = await host.bytes.read(stream, 65_536);
-    if (piece.length === 0) return { size, text };
-    text += new TextDecoder().decode(piece);
+    if (piece.length === 0) return Buffer.concat(pieces).toString("utf8");
+    pieces.push(piece);
   }
 }
 
@@ -46,7 +52,7 @@ export default {
               show("settings", await saved.catch(refused), message.n);
             }
             if (message.type === "change" && message.id === "read") {
-              const read = readText(host, call.id, at(message.value));
+              const read = readParts(host, call.id, at(message.value));
               show("read", await read.catch(({ code }) => ({ refused: code })), message.n);
             }
             if (message.type === "change" && message.id === "watch") {

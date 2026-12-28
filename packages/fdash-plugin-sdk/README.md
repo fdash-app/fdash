@@ -38,6 +38,7 @@ fdash_plugin_sdk::export!(Hello: commands);
 - `OpenFile` is the one way to read a file: `OpenFile::at` in a task or an operation, `of_mount` for an archive,
   `of_rendition` for a rendition. In a screen `cx.open_file(&path).await` answers an `OpenScreenFile`, which reads in the same way and
   also says when the file changes.
+- `open_text(&file)` gives the text of either, whatever its encoding is: `text.lines()` and `lines.next().await?`.
 - `files`, `outputs`, `Incoming` and `Outgoing` are the streams; dropped before its end, an outgoing one
   fails for its reader.
 - `offered("log")` tells whether fdash has a capability that the plugin only uses (`Plugin::USES`).

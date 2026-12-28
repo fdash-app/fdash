@@ -3,6 +3,7 @@ import { definePlugin } from "../define-plugin.ts";
 import { shortcuts } from "../screen/samples/shortcuts.ts";
 import { SHORTCUTS } from "../screen/samples/shortcuts-in-manifest.ts";
 import { type ScreenTask, screen, ui } from "../screen.ts";
+import { openText } from "../server.ts";
 import { createPluginHarness } from "./harness.ts";
 import { openScreen } from "./open-screen.ts";
 
@@ -319,6 +320,31 @@ describe("the files of a screen", () => {
     await shown.press("Close");
     await shown.changeFile("log.txt", "one two");
     expect(said(shown)).toBe("3 bytes at 0, heard 0: ");
+    await shown.press("Read");
+    expect(shown.texts.join("\n")).toContain("The file is closed");
+  });
+
+  it("give their text line by line while they are open", async () => {
+    const lines = screen(async ({ openFile }) => {
+      const file = await openFile(place("log.txt"));
+      const text = openText(file);
+      let last = "";
+      const read = async () => {
+        for await (const { number, text: line } of text.lines()) last = `${number}: ${line}`;
+      };
+      return () => [
+        ui.button("Read", read),
+        ui.button("Close", () => file.close()),
+        ui.text(`${text.encoding} ${last}`),
+      ];
+    });
+    const harness = createPluginHarness(definePlugin({ screens: { "demo.log": lines } }), {
+      files: { "log.txt": Uint8Array.of(0xff, 0xfe, 0x61, 0, 0x0a, 0, 0xe1, 0) },
+    });
+    const shown = await openScreen(lines, { harness });
+    await shown.press("Read");
+    expect(said(shown)).toBe("utf-16le 2: á");
+    await shown.press("Close");
     await shown.press("Read");
     expect(shown.texts.join("\n")).toContain("The file is closed");
   });

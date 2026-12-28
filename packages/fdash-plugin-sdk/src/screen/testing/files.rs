@@ -3,9 +3,9 @@ use std::collections::BTreeMap;
 use std::task::Waker;
 
 use crate::bindings::host::fdash::plugin::files::FileChange;
-use crate::failure;
 use crate::screen::file::FilePath;
 use crate::types::{Entry, EntryKind, ErrorCode, PathSegment, PluginError, VfsPath};
+use crate::{TextEncoding, failure};
 
 #[derive(Default)]
 struct Written {
@@ -120,4 +120,34 @@ impl TestFiles {
     fn wake(&mut self) {
         self.waiting.drain(..).for_each(Waker::wake);
     }
+}
+
+/// The text of a file as fdash decodes it, for what is certain: a byte order mark decides and is left out, and what is valid UTF-8 is
+/// UTF-8. Any other file is refused, so that a test never passes with a text that fdash reads otherwise.
+pub(super) fn decoded(bytes: Vec<u8>) -> Result<(TextEncoding, String), PluginError> {
+    let utf16 = |bytes: &[u8], unit: fn([u8; 2]) -> u16| {
+        let (units, odd) = bytes.as_chunks::<2>();
+        let units = units.iter().map(|two| unit(*two));
+        let broken = (!odd.is_empty()).then_some(char::REPLACEMENT_CHARACTER);
+        let text = char::decode_utf16(units).map(|it| it.unwrap_or(char::REPLACEMENT_CHARACTER));
+        text.chain(broken).collect()
+    };
+    match bytes.as_slice() {
+        [0xff, 0xfe, text @ ..] => {
+            return Ok((TextEncoding::Utf16le, utf16(text, u16::from_le_bytes)));
+        }
+        [0xfe, 0xff, text @ ..] => {
+            return Ok((TextEncoding::Utf16be, utf16(text, u16::from_be_bytes)));
+        }
+        _ => {}
+    }
+    let Ok(text) = String::from_utf8(bytes) else {
+        let message = "The test harness reads a text only in UTF-8, or in UTF-16 with a byte order mark; fdash also finds out other encodings";
+        return Err(failure(ErrorCode::Unsupported, message));
+    };
+    let text = text
+        .strip_prefix('\u{feff}')
+        .map(str::to_owned)
+        .unwrap_or(text);
+    Ok((TextEncoding::Utf8, text))
 }

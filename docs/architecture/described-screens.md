@@ -53,7 +53,7 @@ session. A change, in whatever window, reaches the screen as the message `settin
 
 ### Files of a screen
 
-The code of a screen reads files with `files.stat` and `files.readFile` and hears of changes with `files.changes`, all in the running call of `screens.run`
+The code of a screen reads files with `files.stat`, `files.readFile` and `files.readText` and hears of changes with `files.changes`, all in the running call of `screens.run`
 (plugin API 0.6.3). There are no handles in the core: "opened" is an object of the SDK (`screen/open-files.ts`), and what the core keeps ends with the session.
 
 - **Asked at each use.** `FilesForScreen` (`use_cases/plugin_screen_files.rs`) asks the capability, the permission and `AccessPolicy` for the plugin and for the user who opened
@@ -73,7 +73,7 @@ The code of a screen reads files with `files.stat` and `files.readFile` and hear
   ends is not begun again, and its file is silent until the disk answers. The one that waited longest comes first. Eight such files leave no place for the others, until one is watched no more.
   A screen has at most 12 looks and reads on their way to a disk, those of files watched no more included, so it never takes all 16 threads that fdash has for the files of a root.
 - **It ends with the call.** `RunningCall` closes the link when the plugin ends its screen or its process ends, and what still looks, reads or waits stops with it.
-- **Limits.** 32 watched files (`SCREEN_LIMITS.watchedFiles`), 8 `files.stat` and `files.readFile` at once for a screen; a further one waits 10 seconds and then fails.
+- **Limits.** 32 watched files (`SCREEN_LIMITS.watchedFiles`), 8 `files.stat`, `files.readFile` and `files.readText` at once for a screen; a further one waits 10 seconds and then fails.
 - **Elements need nothing of their own.** One that shows a file names its path with size and time, and the page reads it at the signed addresses it has already.
 
 ## Elements and updates

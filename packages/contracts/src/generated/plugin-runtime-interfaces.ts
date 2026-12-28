@@ -97,8 +97,8 @@ export interface HostSource {
 
 /**
  * Read-only files: anything the plugin's `fs` permission allows in a task and in an open screen (there `stat`,
- * `read-file` and `changes`, of files), only the inputs (and items below them) in an operation, and what the host
- * gave to a call. The plugin never gets an OS path.
+ * `read-file`, `read-text` and `changes`, of files), only the inputs (and items below them) in an operation, and
+ * what the host gave to a call. The plugin never gets an OS path.
  *
  * Host interface `files` (a plugin import).
  * Requests fail with a `PluginError` (a rejected promise, or an error thrown by a plugin).

@@ -5,7 +5,7 @@ use crate::bindings::host::fdash::plugin::files::{self, FileChange, FileRef};
 use crate::kv::{self, KvScope};
 use crate::log::{self, LogLevel};
 use crate::types::{CallId, Entry, PluginError, VfsPath};
-use crate::{Incoming, settings, ui};
+use crate::{Incoming, TextEncoding, settings, ui};
 
 use super::error::Result;
 use super::wire::json_text;
@@ -81,6 +81,17 @@ impl Fdash {
         Box::pin(async move {
             let stream = files::read_file(call, FileRef::Path(path), Some(offset), length).await?;
             Ok(Incoming::new(stream))
+        })
+    }
+
+    pub fn read_text(
+        &self,
+        path: VfsPath,
+    ) -> LocalFuture<Result<(TextEncoding, Incoming), PluginError>> {
+        let call = self.0;
+        Box::pin(async move {
+            let text = files::read_text(call, FileRef::Path(path)).await?;
+            Ok((text.encoding, Incoming::new(text.utf8)))
         })
     }
 

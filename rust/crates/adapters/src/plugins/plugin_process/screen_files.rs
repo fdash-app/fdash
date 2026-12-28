@@ -1,13 +1,13 @@
-//! The files of an open screen: serves `files.stat`, `files.readFile` and `files.changes` of its running call.
+//! The files of an open screen: serves `files.stat`, `files.readFile`, `files.readText` and `files.changes` of its running call.
 
 use std::sync::Arc;
 use std::time::Duration;
 
-use fdash_application::ports::{ByteRange, ManagedProcess};
+use fdash_application::ports::{ByteRange, ByteSource, ManagedProcess};
 use fdash_application::screens::{MAX_WATCHED_FILES, ScreenFiles, ScreenLink};
 use fdash_contracts::Wire as _;
 use fdash_contracts::plugin_runtime::{
-    ErrorCode, FileChange, FileRef, FilesReadFileParams, PluginError, VfsPath as RuntimePath,
+    ErrorCode, FileChange, FileRef, PluginError, TextBytes, VfsPath as RuntimePath,
 };
 use fdash_domain::{DomainError, VfsPath};
 use fdash_json::Json;
@@ -20,6 +20,7 @@ use crate::plugins::host_calls::HostCall;
 use crate::plugins::mapping::{from_runtime_path, to_runtime_entry, to_runtime_error};
 use crate::plugins::runtime_peer::runtime_error;
 use crate::plugins::stream_bytes::pump;
+use crate::plugins::text_bytes::{decoded, to_runtime_encoding};
 
 /// Files that one screen reads or asks about at a time; more wait for one of them.
 const READS_AT_ONCE: usize = 8;
@@ -38,6 +39,9 @@ pub(super) struct RunningScreen {
     asked: watch::Sender<u64>,
     watched: WatchedFiles,
 }
+
+/// One of the reads and one of the calls to a disk; both come back when it is dropped.
+type Permit = [OwnedSemaphorePermit; 2];
 
 impl RunningScreen {
     pub(super) fn new(link: Arc<ScreenLink>) -> Self {
@@ -67,7 +71,26 @@ impl RunningScreen {
                     let entry = files.stat(&path, 0).await.map_err(told)?;
                     Ok(to_runtime_entry(&entry).to_json())
                 }
-                HostCall::FilesReadFile(read) => self.read(&**files, process, read).await,
+                HostCall::FilesReadFile(read) => {
+                    let start = read.offset.unwrap_or(0);
+                    let end = read.length.map(|length| start.saturating_add(length));
+                    let range = ByteRange { start, end };
+                    let (permit, bytes) = self.open(&**files, method, read.file, range).await?;
+                    Ok(self.send(process, permit, bytes).into())
+                }
+                HostCall::FilesReadText(read) => {
+                    let whole = ByteRange {
+                        start: 0,
+                        end: None,
+                    };
+                    let (permit, bytes) = self.open(&**files, method, read.file, whole).await?;
+                    let (encoding, text) = decoded(bytes).await.map_err(told)?;
+                    let answer = TextBytes {
+                        encoding: to_runtime_encoding(encoding),
+                        utf8: self.send(process, permit, text).into(),
+                    };
+                    Ok(answer.to_json())
+                }
                 HostCall::FilesChanges(asked) => {
                     let changes = self.changes(files, asked.paths).await?;
                     let changes = changes.iter().map(FileChange::to_json);
@@ -85,7 +108,7 @@ impl RunningScreen {
         }
     }
 
-    async fn permit(&self) -> Result<[OwnedSemaphorePermit; 2], PluginError> {
+    async fn permit(&self) -> Result<Permit, PluginError> {
         let until = Instant::now() + READ_WAITS;
         let take = async |from: &Arc<Semaphore>, message: String| {
             let permit = timeout_at(until, Arc::clone(from).acquire_owned()).await;
@@ -98,22 +121,24 @@ impl RunningScreen {
         Ok([read, take(&self.disk_calls, hangs).await?])
     }
 
-    /// Answers the stream that the bytes come on. It ends with the screen.
-    async fn read(
+    async fn open(
         &self,
         files: &dyn ScreenFiles,
-        process: &dyn ManagedProcess,
-        read: FilesReadFileParams,
-    ) -> Result<Json, PluginError> {
-        let FileRef::Path(path) = read.file else {
-            return Err(unsupported("files.readFile"));
+        method: &str,
+        file: FileRef,
+        range: ByteRange,
+    ) -> Result<(Permit, ByteSource), PluginError> {
+        let FileRef::Path(path) = file else {
+            return Err(unsupported(method));
         };
         let path = path_of(path.val)?;
         let permit = self.permit().await?;
-        let start = read.offset.unwrap_or(0);
-        let end = read.length.map(|length| start.saturating_add(length));
-        let bytes = files.read(&path, ByteRange { start, end }).await;
-        let bytes = bytes.map_err(told)?;
+        let bytes = files.read(&path, range).await.map_err(told)?;
+        Ok((permit, bytes))
+    }
+
+    /// Answers the stream that the bytes come on. It ends with the screen, and the permit with it.
+    fn send(&self, process: &dyn ManagedProcess, permit: Permit, bytes: ByteSource) -> u32 {
         let stream = process.open_stream();
         let id = stream.id();
         let link = Arc::clone(&self.link);
@@ -124,7 +149,7 @@ impl RunningScreen {
             }
             drop(permit);
         });
-        Ok(id.into())
+        id
     }
 
     /// Waits until one of the files is another than the plugin was told last. The next call ends this one without news.

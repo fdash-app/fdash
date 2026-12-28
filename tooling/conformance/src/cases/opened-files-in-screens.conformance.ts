@@ -69,14 +69,16 @@ describe.each(READERS)(
       };
     };
 
-    it("are read in part, and one that is not there is told", async () => {
+    it("are read in part and as text, and one that is not there is told", async () => {
       const screen = await opened();
       await writeFile(file("read.txt"), "hello");
-      expect(await screen.read("read.txt")).toEqual({ size: 5, text: "el" });
+      expect(await screen.read("read.txt")).toEqual({ size: 5, text: "el", encoding: "utf8", all: "hello" });
       // Past the end there are no bytes, and that is no failure.
       await writeFile(file("read.txt"), "h");
-      expect(await screen.read("read.txt")).toEqual({ size: 1, text: "" });
+      expect(await screen.read("read.txt")).toEqual({ size: 1, text: "", encoding: "utf8", all: "h" });
       expect(await screen.read("missing.txt")).toEqual({ refused: "notFound" });
+      await writeFile(file("read.txt"), Buffer.from("caf\xe9", "latin1"));
+      expect(await screen.read("read.txt")).toMatchObject({ encoding: "windows1252", all: "café" });
       screen.close();
     });
 

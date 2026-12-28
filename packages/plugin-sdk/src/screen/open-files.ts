@@ -1,5 +1,5 @@
 import { type pluginRuntime, SCREEN_LIMITS } from "@fdash-app/contracts";
-import type { OpenFile } from "../open-file.ts";
+import { type OpenFile, textBytesOf, withText } from "../open-file.ts";
 import { pluginError } from "../plugin-error.ts";
 import { fileKey } from "../task-path.ts";
 import type { Handled } from "./part.ts";
@@ -83,7 +83,13 @@ export class OpenFiles {
       if (!this.#open.has(open)) throw pluginError("cancelled", "The file is closed");
     };
     const bytes = this.#host.open(path, { name: open.entry.name });
-    return {
+    async function* whileOpen(chunks: AsyncIterable<Uint8Array>) {
+      for await (const chunk of chunks) {
+        check();
+        yield chunk;
+      }
+    }
+    const opened: OpenScreenFile = {
       name: open.entry.name,
       get size() {
         return open.entry.size;
@@ -102,10 +108,7 @@ export class OpenFiles {
       },
       async *stream(range) {
         check();
-        for await (const chunk of bytes.stream(range)) {
-          check();
-          yield chunk;
-        }
+        yield* whileOpen(bytes.stream(range));
       },
       onChange: (listener) => {
         check();
@@ -124,6 +127,11 @@ export class OpenFiles {
         if (open.listeners.length > 0) this.#watch();
       },
     };
+    return withText(opened, async () => {
+      check();
+      const { encoding, utf8 } = await textBytesOf(bytes);
+      return { encoding, utf8: whileOpen(utf8) };
+    });
   }
 
   close(): void {

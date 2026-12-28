@@ -35,7 +35,7 @@ const ENCODINGS: Readonly<Record<pluginRuntime.TextEncoding, TextEncoding>> = {
 const LINE_FEED = 0x0a;
 const CARRIAGE_RETURN = 0x0d;
 
-/** The text of a file that fdash opened, in a task, an operation, an archive or a rendition. It asks fdash nothing yet. */
+/** The text of a file that fdash opened, in a task, an operation, an archive, a rendition or an open screen. It asks fdash nothing yet. */
 export function openText(file: OpenFile): Text {
   let encoding: TextEncoding | undefined;
   return {

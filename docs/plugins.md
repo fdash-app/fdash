@@ -594,8 +594,8 @@ for await (const { number, text } of log.lines()) {
   left out. Bytes that are no text are `\ufffd`.
 - `size` is that of the file in bytes.
 
-In Rust: `open_text(&file)`, `text.lines()` and `while let Some(line) = lines.next().await?`. The test harness reads a text in
-UTF-8, or in UTF-16 with a byte order mark, and refuses any other with `unsupported`.
+In Rust: `open_text(&file)`, `text.lines()` and `while let Some(line) = lines.next().await?`. The test harnesses read a text in
+UTF-8, or in UTF-16 with a byte order mark, and refuse any other with `unsupported`.
 
 `t.files.read(path, range)` is the older way to `open(path, entry).stream(range)` and goes in plugin API 0.7.
 
@@ -1391,6 +1391,7 @@ const log = screen(async ({ files, openFile }) => {
 });
 ```
 
+- `openText(file)` gives [its text](#text). After a change, call `lines()` again.
 - `size` and `modifiedAt` are how the file was when it was opened. With a listener they are how it is now: it stays the same opened file.
 - `onChange(listener)` hears that the file grew, that another took its place, that it vanished or came back. While it cannot be read, `problem` says why, such
   as the code `notFound`, and `size` and `modifiedAt` stay as they were last; `problem` ends by itself when the file is back.
@@ -1403,7 +1404,7 @@ const log = screen(async ({ files, openFile }) => {
 - `close()` ends the listeners and the reads of this file, also those that have not heard of a change yet; closing the screen does it for all. Reading a closed file fails with `cancelled`.
 - fdash asks at every read and every look whether the plugin and the user may read the file, so one that opened may be refused later.
 - A screen opens files by their path; a folder is refused with `invalidInput`. It does not list folders: use a task for that.
-- In Rust it is the same with `cx.open_file(&path)`, `file.modified_at()`, `file.problem()`, `file.on_change(&cx, |this| ...)` and `file.close()`.
+- In Rust it is the same with `cx.open_file(&path)`, `open_text(&file)`, `file.modified_at()`, `file.problem()`, `file.on_change(&cx, |this| ...)` and `file.close()`.
 
 ### Limits
 
