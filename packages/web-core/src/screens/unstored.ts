@@ -37,6 +37,8 @@ export interface TypedAhead {
   /** The record that the details showed then. */
   readonly record: string | undefined;
   readonly goneTo: GoneTo;
+  /** The drawing in which it was begun. */
+  readonly seen: number;
 }
 
 /** What the user typed and the plugin did not answer before its session ended. */

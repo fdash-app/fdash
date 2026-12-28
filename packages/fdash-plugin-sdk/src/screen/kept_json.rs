@@ -1,6 +1,6 @@
 //! States in the JSON of what fdash keeps of a screen: how each finds its beginning, whatever stands around it.
 use std::any::Any;
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use serde::de::DeserializeOwned;
@@ -18,6 +18,7 @@ pub(crate) trait AnyState: Any {
     fn begin_as(&self, beginning: &dyn AnyState);
     /// It is how the user likes the screen, and not about a file.
     fn belongs_to_user(&self);
+    fn is_of_user(&self) -> bool;
 }
 
 type States = Vec<Rc<dyn AnyState>>;
@@ -39,6 +40,19 @@ enum Now {
 
 thread_local! {
     static NOW: RefCell<Now> = const { RefCell::new(Now::Usual) };
+    static FOR_USER: Cell<bool> = const { Cell::new(false) };
+}
+
+/// The states that begin in `run`, or are written in it, are how the user likes the screen.
+pub(crate) fn for_user<T>(run: impl FnOnce() -> T) -> T {
+    FOR_USER.set(true);
+    let done = run();
+    FOR_USER.set(false);
+    done
+}
+
+pub(crate) fn is_for_user() -> bool {
+    FOR_USER.get()
 }
 
 /// What a state writes.
@@ -51,6 +65,9 @@ pub(crate) enum Written {
 }
 
 pub(crate) fn written_as<T: AnyState>(state: &Rc<T>) -> Written {
+    if is_for_user() {
+        state.belongs_to_user();
+    }
     NOW.with_borrow_mut(|now| match now {
         Now::Usual | Now::Reading { .. } => Written::Value,
         Now::Keeping => Written::Kept,
@@ -149,12 +166,6 @@ impl Beginnings {
         };
         let marks = marks?;
         Ok(Self { states, marks })
-    }
-
-    pub fn belong_to_user(&self) {
-        for state in &self.states {
-            state.belongs_to_user();
-        }
     }
 
     /// The first thing in it that is no state.

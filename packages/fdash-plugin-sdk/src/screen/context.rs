@@ -11,7 +11,7 @@ use super::definition::Screen;
 use super::erased::{AnyCx, Of, typed};
 use super::error::{Error, Result};
 use super::file::{File, FilePath};
-use super::kept_json::Beginnings;
+use super::kept_json::for_user;
 use super::open_file::OpenScreenFile;
 use super::session::{
     Aside, Due, Job, Kept, PlanState, REMEMBERED, SAVED, Shared, SharedCell, Task, Work, call,
@@ -92,12 +92,7 @@ impl<S: Screen> Cx<S> {
     /// What [`Screen::remember`] answered whenever the user had this screen open, each field that still fits, and the others as they
     /// begin.
     pub fn remembered<T: Default + Serialize + DeserializeOwned>(&self) -> T {
-        let value: T = self.read(|shared| &mut shared.remembered, REMEMBERED);
-        // What cannot be written is told when it is kept.
-        if let Ok(states) = Beginnings::new(|| serde_json::to_value(&value)) {
-            states.belong_to_user();
-        }
-        value
+        for_user(|| self.read(|shared| &mut shared.remembered, REMEMBERED))
     }
 
     fn read<T: Default + Serialize + DeserializeOwned>(

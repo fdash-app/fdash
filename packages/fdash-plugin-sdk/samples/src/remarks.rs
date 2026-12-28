@@ -1,5 +1,9 @@
 //! A viewer with everything a user can write into a file, and a search that stays from file to file.
-use fdash_plugin_sdk::screen::{Area, Cx, Neighbour, Result, Screen, State, Viewer, Work};
+use std::collections::BTreeSet;
+
+use fdash_plugin_sdk::screen::{
+    Area, Cx, Neighbour, Result, Screen, Selection, State, Viewer, Work,
+};
 use serde::{Deserialize, Serialize};
 
 pub struct Remarks {
@@ -7,12 +11,15 @@ pub struct Remarks {
     of_file: OfFile,
     look: Look,
     lines: Vec<Line>,
+    chosen: BTreeSet<String>,
+    done: String,
 }
 
 #[derive(Serialize, Deserialize)]
 struct OfFile {
     remark: State<String>,
     share: State<f64>,
+    colour: State<String>,
 }
 
 impl Default for OfFile {
@@ -20,6 +27,7 @@ impl Default for OfFile {
         Self {
             remark: State::default(),
             share: State::new(50.0),
+            colour: State::new("red".to_owned()),
         }
     }
 }
@@ -49,6 +57,8 @@ impl Screen for Remarks {
             of_file: cx.saved_state(),
             look: cx.remembered(),
             lines: no_marks(),
+            chosen: BTreeSet::new(),
+            done: String::new(),
         })
     }
 
@@ -58,11 +68,24 @@ impl Screen for Remarks {
         ui.button("Next")
             .on_press(move |this| this.go(next.clone()))
             .disabled(is_last);
-        ui.text(self.viewer.file().display_name());
+        ui.button("Delete the remark")
+            .on_press(|this| {
+                this.of_file.remark.set(String::new());
+                this.done = "deleted".to_owned();
+            })
+            .confirm("Delete it?");
+        let (name, chosen) = (self.viewer.file().display_name(), self.chosen.len());
+        ui.text(format!("{name}: {chosen} chosen, {}", self.done));
         ui.text_field("Search").bind(&self.look.search);
         ui.row(|row| {
             row.column(|ui| {
-                ui.text_field("Remark").bind(&self.of_file.remark);
+                ui.text_field("Remark")
+                    .bind(&self.of_file.remark)
+                    .on_submit(|this| {
+                        this.done = format!("stored '{}'", this.of_file.remark.get());
+                    });
+                let colours = [("red".to_owned(), "Red"), ("blue".to_owned(), "Blue")];
+                ui.select("Colour", colours).bind(&self.of_file.colour);
             });
             row.splitter().bind(&self.of_file.share);
             row.column(|ui| self.lines(ui));
@@ -86,7 +109,11 @@ impl Remarks {
         let viewer = self.viewer.clone();
         Self::work(async move |cx| {
             viewer.show(&next).await?;
-            cx.update(|this| this.lines = no_marks());
+            cx.update(|this| {
+                this.lines = no_marks();
+                this.chosen.clear();
+                this.done.clear();
+            });
             Ok(())
         })
     }
@@ -98,10 +125,23 @@ impl Remarks {
             |line| line.line,
             |this| &mut this.lines,
         )
+        .selection(Selection::Rows)
+        .selected(
+            |line| self.chosen.contains(line.line),
+            |this, ids, is_selected| match is_selected {
+                true => this.chosen.extend(ids),
+                false => this.chosen.retain(|id| !ids.contains(id)),
+            },
+        )
         .columns(|columns| {
             columns
                 .column("Mark", |line| &line.mark)
                 .on_edit(|line, typed| line.mark = typed);
+        })
+        .actions(|row, _| {
+            row.button("Clear")
+                .on_press(|this, line| this.done = format!("cleared {line}"))
+                .danger();
         });
     }
 }

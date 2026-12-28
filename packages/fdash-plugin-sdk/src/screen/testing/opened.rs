@@ -196,7 +196,7 @@ impl<S: Screen> Opened<S> {
     }
 
     #[track_caller]
-    pub(super) fn say(&mut self, message: Value) {
+    pub(crate) fn say(&mut self, message: Value) {
         self.session.say([message], 30);
         self.settle();
     }

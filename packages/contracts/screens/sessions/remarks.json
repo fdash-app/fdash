@@ -86,37 +86,61 @@
               "label": "Next"
             },
             {
-              "type": "text",
+              "type": "button",
               "id": "1",
-              "text": "a.txt"
+              "label": "Delete the remark",
+              "confirm": "Delete it?"
+            },
+            {
+              "type": "text",
+              "id": "2",
+              "text": "a.txt: 0 chosen, "
             },
             {
               "type": "textField",
-              "id": "2",
+              "id": "3",
               "label": "Search",
               "value": ""
             },
             {
               "type": "textField",
-              "id": "3.0.0",
+              "id": "4.0.0",
               "label": "Remark",
-              "value": ""
+              "value": "",
+              "submits": true
+            },
+            {
+              "type": "select",
+              "id": "4.0.1",
+              "label": "Colour",
+              "value": "red",
+              "options": [
+                {
+                  "key": "red",
+                  "label": "Red"
+                },
+                {
+                  "key": "blue",
+                  "label": "Blue"
+                }
+              ]
             },
             {
               "type": "column",
-              "id": "3.0",
+              "id": "4.0",
               "children": [
-                "3.0.0"
+                "4.0.0",
+                "4.0.1"
               ]
             },
             {
               "type": "splitter",
-              "id": "3.1",
+              "id": "4.1",
               "value": 50
             },
             {
               "type": "table",
-              "id": "3.2.0",
+              "id": "4.2.0",
               "label": "Lines",
               "columns": [
                 {
@@ -125,22 +149,23 @@
                   "editable": true
                 }
               ],
-              "rowCount": 2
+              "rowCount": 2,
+              "selection": "rows"
             },
             {
               "type": "column",
-              "id": "3.2",
+              "id": "4.2",
               "children": [
-                "3.2.0"
+                "4.2.0"
               ]
             },
             {
               "type": "row",
-              "id": "3",
+              "id": "4",
               "children": [
-                "3.0",
-                "3.1",
-                "3.2"
+                "4.0",
+                "4.1",
+                "4.2"
               ]
             },
             {
@@ -150,25 +175,42 @@
                 "0",
                 "1",
                 "2",
-                "3"
+                "3",
+                "4"
               ]
             }
           ],
           "rows": [
             {
-              "table": "3.2.0",
+              "table": "4.2.0",
               "from": 0,
               "rows": [
                 {
                   "key": "1",
                   "cells": [
                     ""
+                  ],
+                  "selected": false,
+                  "actions": [
+                    {
+                      "id": "Clear",
+                      "label": "Clear",
+                      "style": "danger"
+                    }
                   ]
                 },
                 {
                   "key": "2",
                   "cells": [
                     ""
+                  ],
+                  "selected": false,
+                  "actions": [
+                    {
+                      "id": "Clear",
+                      "label": "Clear",
+                      "style": "danger"
+                    }
                   ]
                 }
               ]
@@ -202,8 +244,8 @@
           "elements": [
             {
               "type": "text",
-              "id": "1",
-              "text": "b.txt"
+              "id": "2",
+              "text": "b.txt: 0 chosen, "
             }
           ],
           "calls": [
@@ -222,19 +264,24 @@
       ]
     },
     {
-      "what": "what was typed for the file before is told as not stored",
+      "what": "Enter in a field whose text was for the file before stores nothing, and the user reads of the text alone",
       "messages": [
         {
           "type": "change",
-          "id": "3.0.0",
+          "id": "4.0.0",
           "value": "about a",
+          "seen": 1
+        },
+        {
+          "type": "submit",
+          "id": "4.0.0",
           "seen": 1
         }
       ],
       "updates": [
         {
           "version": 4,
-          "answers": 2,
+          "answers": 3,
           "elements": [
             {
               "type": "banner",
@@ -258,7 +305,8 @@
                 "0",
                 "1",
                 "2",
-                "3"
+                "3",
+                "4"
               ]
             }
           ]
@@ -266,11 +314,11 @@
       ]
     },
     {
-      "what": "so is a cell that was typed for it",
+      "what": "a cell that was typed for it is told too",
       "messages": [
         {
           "type": "edit",
-          "id": "3.2.0",
+          "id": "4.2.0",
           "row": "1",
           "column": "Mark",
           "value": "of a",
@@ -280,7 +328,7 @@
       "updates": [
         {
           "version": 5,
-          "answers": 3,
+          "answers": 4,
           "elements": [
             {
               "type": "banner",
@@ -300,7 +348,7 @@
       "messages": [
         {
           "type": "change",
-          "id": "3.1",
+          "id": "4.1",
           "value": 30,
           "seen": 1
         }
@@ -308,7 +356,7 @@
       "updates": [
         {
           "version": 6,
-          "answers": 4,
+          "answers": 5,
           "elements": [
             {
               "type": "banner",
@@ -328,7 +376,7 @@
       "messages": [
         {
           "type": "change",
-          "id": "2",
+          "id": "3",
           "value": "abc",
           "seen": 1
         }
@@ -336,11 +384,11 @@
       "updates": [
         {
           "version": 7,
-          "answers": 5,
+          "answers": 6,
           "elements": [
             {
               "type": "textField",
-              "id": "2",
+              "id": "3",
               "label": "Search",
               "value": "abc"
             },
@@ -370,11 +418,131 @@
       ]
     },
     {
-      "what": "pasted cells do not count either",
+      "what": "Enter alone is told, as nothing else was said of it",
       "messages": [
         {
+          "type": "submit",
+          "id": "4.0.0",
+          "seen": 1
+        }
+      ],
+      "updates": [
+        {
+          "version": 8,
+          "answers": 7,
+          "elements": [
+            {
+              "type": "banner",
+              "id": "failure",
+              "tone": "error",
+              "text": "The screen changed meanwhile, so this was not stored: about a\nThe screen changed meanwhile, so this was not stored: of a\nThe screen changed meanwhile, so this did not count",
+              "children": [
+                "failure.close"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "what": "a choice is told without its key",
+      "messages": [
+        {
+          "type": "change",
+          "id": "3",
+          "value": "abcd",
+          "seen": 1
+        },
+        {
+          "type": "change",
+          "id": "4.0.1",
+          "value": "blue",
+          "seen": 1
+        }
+      ],
+      "updates": [
+        {
+          "version": 9,
+          "answers": 9,
+          "elements": [
+            {
+              "type": "textField",
+              "id": "3",
+              "label": "Search",
+              "value": "abcd"
+            }
+          ],
+          "calls": [
+            {
+              "name": "remember",
+              "values": {
+                "search": "abcd"
+              },
+              "names": [
+                "search"
+              ],
+              "id": 4
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "what": "a row that was chosen for it",
+      "messages": [
+        {
+          "type": "change",
+          "id": "3",
+          "value": "abc",
+          "seen": 1
+        },
+        {
+          "type": "select",
+          "id": "4.2.0",
+          "row": "1",
+          "selected": true,
+          "seen": 1
+        }
+      ],
+      "updates": [
+        {
+          "version": 10,
+          "answers": 11,
+          "elements": [
+            {
+              "type": "textField",
+              "id": "3",
+              "label": "Search",
+              "value": "abc"
+            }
+          ],
+          "calls": [
+            {
+              "name": "remember",
+              "values": {
+                "search": "abc"
+              },
+              "names": [
+                "search"
+              ],
+              "id": 5
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "what": "pasted cells",
+      "messages": [
+        {
+          "type": "change",
+          "id": "3",
+          "value": "abcd",
+          "seen": 1
+        },
+        {
           "type": "paste",
-          "id": "3.2.0",
+          "id": "4.2.0",
           "row": "1",
           "columns": [
             "Mark"
@@ -389,17 +557,112 @@
       ],
       "updates": [
         {
-          "version": 8,
-          "answers": 6,
+          "version": 11,
+          "answers": 13,
           "elements": [
             {
-              "type": "banner",
-              "id": "failure",
-              "tone": "error",
-              "text": "The screen changed meanwhile, so this was not stored: about a\nThe screen changed meanwhile, so this was not stored: of a\nThe screen changed meanwhile, so this did not count",
-              "children": [
-                "failure.close"
-              ]
+              "type": "textField",
+              "id": "3",
+              "label": "Search",
+              "value": "abcd"
+            }
+          ],
+          "calls": [
+            {
+              "name": "remember",
+              "values": {
+                "search": "abcd"
+              },
+              "names": [
+                "search"
+              ],
+              "id": 6
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "what": "a button that asks first, as nobody steps with one",
+      "messages": [
+        {
+          "type": "change",
+          "id": "3",
+          "value": "abc",
+          "seen": 1
+        },
+        {
+          "type": "press",
+          "id": "1",
+          "seen": 1
+        }
+      ],
+      "updates": [
+        {
+          "version": 12,
+          "answers": 15,
+          "elements": [
+            {
+              "type": "textField",
+              "id": "3",
+              "label": "Search",
+              "value": "abc"
+            }
+          ],
+          "calls": [
+            {
+              "name": "remember",
+              "values": {
+                "search": "abc"
+              },
+              "names": [
+                "search"
+              ],
+              "id": 7
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "what": "a dangerous button of a row",
+      "messages": [
+        {
+          "type": "change",
+          "id": "3",
+          "value": "abcd",
+          "seen": 1
+        },
+        {
+          "type": "press",
+          "id": "4.2.0",
+          "row": "1",
+          "action": "Clear",
+          "seen": 1
+        }
+      ],
+      "updates": [
+        {
+          "version": 13,
+          "answers": 17,
+          "elements": [
+            {
+              "type": "textField",
+              "id": "3",
+              "label": "Search",
+              "value": "abcd"
+            }
+          ],
+          "calls": [
+            {
+              "name": "remember",
+              "values": {
+                "search": "abcd"
+              },
+              "names": [
+                "search"
+              ],
+              "id": 8
             }
           ]
         }
@@ -416,8 +679,8 @@
       ],
       "updates": [
         {
-          "version": 9,
-          "answers": 7,
+          "version": 14,
+          "answers": 18,
           "elements": [
             {
               "type": "banner",
@@ -431,13 +694,13 @@
           ]
         },
         {
-          "version": 10,
-          "answers": 7,
+          "version": 15,
+          "answers": 18,
           "elements": [
             {
               "type": "text",
-              "id": "1",
-              "text": "c.txt"
+              "id": "2",
+              "text": "c.txt: 0 chosen, "
             }
           ],
           "calls": [
@@ -449,23 +712,38 @@
                   "c.txt"
                 ]
               },
-              "id": 4
+              "id": 9
             }
           ]
         }
       ]
     },
     {
-      "what": "what is typed for the file that is shown counts",
+      "what": "what is done for the file that is shown counts",
       "messages": [
         {
           "type": "change",
-          "id": "3.0.0",
+          "id": "4.0.0",
           "value": "about c"
         },
         {
+          "type": "submit",
+          "id": "4.0.0"
+        },
+        {
+          "type": "change",
+          "id": "4.0.1",
+          "value": "blue"
+        },
+        {
+          "type": "select",
+          "id": "4.2.0",
+          "row": "1",
+          "selected": true
+        },
+        {
           "type": "edit",
-          "id": "3.2.0",
+          "id": "4.2.0",
           "row": "1",
           "column": "Mark",
           "value": "of c"
@@ -473,28 +751,111 @@
       ],
       "updates": [
         {
-          "version": 11,
-          "answers": 9,
+          "version": 16,
+          "answers": 23,
           "elements": [
             {
+              "type": "text",
+              "id": "2",
+              "text": "c.txt: 1 chosen, stored 'about c'"
+            },
+            {
               "type": "textField",
-              "id": "3.0.0",
+              "id": "4.0.0",
               "label": "Remark",
-              "value": "about c"
+              "value": "about c",
+              "submits": true
+            },
+            {
+              "type": "select",
+              "id": "4.0.1",
+              "label": "Colour",
+              "value": "blue",
+              "options": [
+                {
+                  "key": "red",
+                  "label": "Red"
+                },
+                {
+                  "key": "blue",
+                  "label": "Blue"
+                }
+              ]
             }
           ],
           "rows": [
             {
-              "table": "3.2.0",
+              "table": "4.2.0",
               "from": 0,
               "rows": [
                 {
                   "key": "1",
                   "cells": [
                     "of c"
+                  ],
+                  "selected": true,
+                  "actions": [
+                    {
+                      "id": "Clear",
+                      "label": "Clear",
+                      "style": "danger"
+                    }
                   ]
                 }
               ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "what": "so does the dangerous one",
+      "messages": [
+        {
+          "type": "press",
+          "id": "4.2.0",
+          "row": "1",
+          "action": "Clear"
+        }
+      ],
+      "updates": [
+        {
+          "version": 17,
+          "answers": 24,
+          "elements": [
+            {
+              "type": "text",
+              "id": "2",
+              "text": "c.txt: 1 chosen, cleared 1"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "what": "and the one that asks first",
+      "messages": [
+        {
+          "type": "press",
+          "id": "1"
+        }
+      ],
+      "updates": [
+        {
+          "version": 18,
+          "answers": 25,
+          "elements": [
+            {
+              "type": "text",
+              "id": "2",
+              "text": "c.txt: 1 chosen, deleted"
+            },
+            {
+              "type": "textField",
+              "id": "4.0.0",
+              "label": "Remark",
+              "value": "",
+              "submits": true
             }
           ]
         }
@@ -509,14 +870,14 @@
         },
         {
           "type": "change",
-          "id": "3.0.0",
+          "id": "4.0.0",
           "value": "about c again"
         }
       ],
       "updates": [
         {
-          "version": 12,
-          "answers": 11,
+          "version": 19,
+          "answers": 27,
           "elements": [
             {
               "type": "button",
@@ -526,37 +887,63 @@
             },
             {
               "type": "textField",
-              "id": "3.0.0",
+              "id": "4.0.0",
               "label": "Remark",
-              "value": "about c again"
+              "value": "about c again",
+              "submits": true
             }
           ]
         },
         {
-          "version": 13,
-          "answers": 11,
+          "version": 20,
+          "answers": 27,
           "elements": [
             {
               "type": "text",
-              "id": "1",
-              "text": "d.txt"
+              "id": "2",
+              "text": "d.txt: 0 chosen, "
             },
             {
               "type": "textField",
-              "id": "3.0.0",
+              "id": "4.0.0",
               "label": "Remark",
-              "value": ""
+              "value": "",
+              "submits": true
+            },
+            {
+              "type": "select",
+              "id": "4.0.1",
+              "label": "Colour",
+              "value": "red",
+              "options": [
+                {
+                  "key": "red",
+                  "label": "Red"
+                },
+                {
+                  "key": "blue",
+                  "label": "Blue"
+                }
+              ]
             }
           ],
           "rows": [
             {
-              "table": "3.2.0",
+              "table": "4.2.0",
               "from": 0,
               "rows": [
                 {
                   "key": "1",
                   "cells": [
                     ""
+                  ],
+                  "selected": false,
+                  "actions": [
+                    {
+                      "id": "Clear",
+                      "label": "Clear",
+                      "style": "danger"
+                    }
                   ]
                 }
               ]
@@ -571,7 +958,7 @@
                   "d.txt"
                 ]
               },
-              "id": 5
+              "id": 10
             }
           ]
         }

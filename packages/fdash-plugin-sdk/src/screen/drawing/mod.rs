@@ -19,6 +19,7 @@ pub(crate) use known::{KnownCell, Sort};
 pub(crate) use places::{is_input, place_of, text, typed_in};
 
 use super::by_name::ByName;
+use super::kept_json::AnyState;
 use super::limits;
 use super::work::AnyWork;
 
@@ -50,8 +51,8 @@ struct Part {
     about: Option<String>,
     /// One of those above everything, or its button.
     is_banner: bool,
-    /// What it changes is how the user likes the screen, whatever file it shows.
-    is_of_user: bool,
+    /// The state that it changes.
+    bound: Option<Rc<dyn AnyState>>,
 }
 
 pub(crate) struct Drawing {
@@ -183,12 +184,31 @@ impl Drawing {
         listeners.push((kind.to_owned(), listener));
     }
 
-    pub fn of_user(&mut self, id: &str) {
-        self.parts.of(id).is_of_user = true;
+    pub fn bind(&mut self, id: &str, state: Rc<dyn AnyState>) {
+        self.parts.of(id).bound = Some(state);
     }
 
+    /// What it changes is how the user likes the screen, whatever file it shows. Asked late, as that may be known only after the drawing.
     pub fn is_of_user(&self, id: &str) -> bool {
-        self.parts.get(id).is_some_and(|part| part.is_of_user)
+        let bound = self.parts.get(id).and_then(|part| part.bound.as_ref());
+        bound.is_some_and(|state| state.is_of_user())
+    }
+
+    /// The button asks first or is dangerous, so nobody steps with it; nor with one of a row that is not known here.
+    pub fn is_grave(&self, message: &Value) -> bool {
+        let id = text(message, "id");
+        let is =
+            |button: &Value| button.get("confirm").is_some() || text(button, "style") == "danger";
+        let Some(row) = message.get("row") else {
+            return self.element(id).is_some_and(|button| is(button));
+        };
+        let rows = self.rows_of(id).map(|shown| shown.rows.as_slice());
+        let mut rows = rows.unwrap_or_default().iter();
+        let row = rows.find(|one| one.get("key") == Some(row));
+        let actions = row.and_then(|row| row.get("actions")?.as_array());
+        let mut actions = actions.into_iter().flatten();
+        let action = actions.find(|one| one.get("id") == message.get("action"));
+        action.is_none_or(is)
     }
 
     pub fn listener(&self, id: &str, kind: &str) -> Option<Listener> {

@@ -1,4 +1,4 @@
-import type { CarriedScreen, ScreenCall, ScreenMessage, ScreenUpdate } from "@fdash-app/contracts";
+import type { CarriedScreen, ScreenMessage, ScreenUpdate } from "@fdash-app/contracts";
 import { CameAlong } from "./came-along.ts";
 import { carriedView, type Left } from "./carried.ts";
 import { type ClosedPart, ClosedParts, closedBy } from "./closed-parts.ts";
@@ -12,27 +12,16 @@ import { lostWith, notStored, type ScreenNews, withNews } from "./notices.ts";
 import type { Unnumbered } from "./outbox.ts";
 import { NOTHING_SHOWN, type ScreenView } from "./screen-view.ts";
 import { SessionBefore } from "./session-before.ts";
-import {
-  type Ahead,
-  isThereStill,
-  placeOfTyped,
-  StepsAhead,
-  shownIn,
-  type TypedElsewhere,
-  textOf,
-} from "./steps-ahead.ts";
+import { ShownFile } from "./shown-file.ts";
+import { type Ahead, isThereStill, StepsAhead, shownIn, type TypedElsewhere, textOf } from "./steps-ahead.ts";
 import { structureProblem } from "./structure.ts";
 import { TablesTold } from "./tables-told.ts";
 import type { TypedAt } from "./typed-ahead.ts";
 import { TypedTexts } from "./typed-texts.ts";
 import { type GoneTo, isRowGoneTo, type Unstored } from "./unstored.ts";
 import { UntilAnswered } from "./until-answered.ts";
+import type { UpdateResult } from "./update-result.ts";
 import { rowActedOn, type UserAction } from "./user-action.ts";
-
-/** What an update asks of fdash, or why the screen it describes cannot be drawn. */
-export type UpdateResult =
-  | { readonly ok: true; readonly calls: readonly ScreenCall[] }
-  | { readonly ok: false; readonly problem: string };
 
 /**
  * The state of one opened screen on the side of the user interface, without any drawing (ADR-0050): takes the updates
@@ -55,7 +44,8 @@ export class ScreenSession {
   #steppedAt = 0;
   #notices = 0;
   readonly #texts: TypedTexts;
-  readonly #ahead = new StepsAhead();
+  readonly shownFile = new ShownFile();
+  readonly #ahead = new StepsAhead(this.shownFile);
   readonly #cameAlong = new CameAlong();
   #goneTo: GoneTo;
   readonly #before: SessionBefore;
@@ -76,7 +66,7 @@ export class ScreenSession {
       return this.#said;
     };
     this.#onChange = onChange;
-    this.#texts = new TypedTexts(this.#say, (news) => this.#note(news));
+    this.#texts = new TypedTexts(this.#say, this.shownFile, (news) => this.#note(news));
     this.#tables = new TablesTold({ step: (message) => this.#sayStep(message), rows: this.#say }, tables);
     this.#before = new SessionBefore(this.#texts, this.#waiting, {
       note: (news) => this.#note(news),
@@ -119,6 +109,7 @@ export class ScreenSession {
     }
     if (isRowGoneTo(this.#goneTo)) this.#goneTo = this.#tables.withCursorNow(this.#goneTo);
     this.#described = screen;
+    this.shownFile.updated(update);
     this.askedFocus.answered(this.#answers, answers);
     this.#answers = answers;
     this.#waiting.answered(answers, screen);
@@ -347,7 +338,7 @@ export class ScreenSession {
       else this.#note(notStored(next.element, String(next.value)));
     } else {
       const { screen } = this.#view;
-      const found = placeOfTyped(next, screen, this.#texts.drafts);
+      const found = this.#ahead.placeOf(next, screen, this.#texts.drafts);
       if (found !== undefined) {
         this.#cameAlong.add(found.id, next, shownIn(screen, this.#texts.drafts, found.id));
         this.#texts.typeInField(screen, found.id, found.draft.value, found.draft);

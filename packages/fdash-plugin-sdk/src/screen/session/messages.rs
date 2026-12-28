@@ -92,10 +92,12 @@ impl Session {
         };
         let told = self.told.drawing.clone();
         self.note_step();
-        if self.ages.is_for_file_before(message) && !drawing.is_of_user(id) {
+        if self.ages.is_for_file_before(message, &drawing) {
             // The place is about the next file by now.
-            let mut known = self.known.borrow_mut();
-            known.runs.refuse(None, typed_in(message));
+            if self.ages.is_news(message) {
+                let mut known = self.known.borrow_mut();
+                known.runs.refuse(None, typed_in(message, Some(&drawing)));
+            }
             return;
         }
         // The keyboard says a held key again. It counts only for what is there and does nothing else yet, and nobody has to hear of it.
@@ -119,7 +121,7 @@ impl Session {
             self.known
                 .borrow_mut()
                 .runs
-                .refuse(place, typed_in(message));
+                .refuse(place, typed_in(message, told.as_deref()));
             let advice = self.advice.relabelled(id, told.as_deref(), &drawing);
             self.advise(advice);
             return;
@@ -138,10 +140,12 @@ impl Session {
         let place = place_of(message, &drawing);
         let Some(listener) = drawing.listener_of(message) else {
             // The user interface sends nothing for what it shows as disabled, so the user saw it otherwise.
-            let was_there = told.is_some_and(|told| told.listener_of(message).is_some());
+            let was_there = told
+                .as_ref()
+                .is_some_and(|told| told.listener_of(message).is_some());
             if is_input(kind) && was_there && !is_repeated && !is_held {
                 let mut known = self.known.borrow_mut();
-                known.runs.refuse(place, typed_in(message));
+                known.runs.refuse(place, typed_in(message, told.as_deref()));
             }
             return;
         };

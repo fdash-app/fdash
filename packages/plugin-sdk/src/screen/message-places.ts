@@ -13,11 +13,14 @@ export const IS_INPUT: ReadonlySet<ScreenMessage["type"]> = new Set([
   "open",
 ]);
 
-/** The text the user would lose when a message does not count. */
-export const typedIn = (message: ScreenUserMessage): string | undefined =>
-  (message.type === "change" || message.type === "edit") && typeof message.value === "string"
-    ? message.value
-    : undefined;
+/** The text the user would lose when a message does not count. A choice is none: the message has only its key. */
+export function typedIn(message: ScreenUserMessage, drawing: Description | undefined): string | undefined {
+  if (message.type !== "change" && message.type !== "edit") return undefined;
+  const isChoice = CHOICES.has(drawing?.elements.get(message.id)?.type);
+  return typeof message.value === "string" && !isChoice ? message.value : undefined;
+}
+
+const CHOICES: ReadonlySet<ScreenElement["type"] | undefined> = new Set(["select", "filter"]);
 
 /** What an element is called, as far as it has a label. */
 const labelOf = (element: ScreenElement | undefined) =>

@@ -168,6 +168,18 @@ export class Description implements Describer {
     return this.#ofUser.has(id);
   }
 
+  /** The button asks first or is dangerous, so nobody steps with it; nor with one of a row that is not known here. */
+  isGrave({ id, row, action }: Extract<ScreenMessage, { type: "press" }>): boolean {
+    const element = this.elements.get(id);
+    const rows = this.tables.get(id)?.rows;
+    const button =
+      row === undefined
+        ? element?.type === "button" && element
+        : rows?.find(({ key }) => key === row)?.actions?.find((one) => one.id === action);
+    if (!button) return row !== undefined;
+    return button.confirm !== undefined || button.style === "danger";
+  }
+
   pressState(label: string, id: string, row?: string, action?: string) {
     return this.#known.pressState(this.#identity("button", label, id, row), id, row, action);
   }

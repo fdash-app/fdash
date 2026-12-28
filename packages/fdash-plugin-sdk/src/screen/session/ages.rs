@@ -12,6 +12,8 @@ pub(super) struct Ages {
     pressed: Option<(Value, u64)>,
     /// The first update about the file that a viewer shows now.
     of_file: u64,
+    /// The field of the file before whose text was refused last.
+    refused: Option<String>,
 }
 
 fn seen(message: &Value) -> u64 {
@@ -44,11 +46,31 @@ impl Ages {
     /// A viewer went to another file, which the update `version` will be the first to show.
     pub fn stepped(&mut self, version: u64) {
         self.of_file = version;
+        self.refused = None;
     }
 
-    /// The user wrote it for the file before. A press counts: whoever steps fast presses before they see the next file.
-    pub fn is_for_file_before(&self, message: &Value) -> bool {
-        matches!(text(message, "type"), "change" | "edit" | "paste") && seen(message) < self.of_file
+    /// What the user did to something of the file before. What belongs to the user counts, and so does what may only step: whoever steps
+    /// fast presses before they see the next file.
+    pub fn is_for_file_before(&self, message: &Value, drawing: &Drawing) -> bool {
+        if seen(message) >= self.of_file || drawing.is_of_user(text(message, "id")) {
+            return false;
+        }
+        match text(message, "type") {
+            "change" | "submit" | "edit" | "paste" | "select" => true,
+            "press" => drawing.is_grave(message),
+            _ => false,
+        }
+    }
+
+    /// Whether the user has to hear that it did not count. The Enter after a refused text says nothing more.
+    pub fn is_news(&mut self, message: &Value) -> bool {
+        let id = text(message, "id");
+        match text(message, "type") {
+            "submit" => return self.refused.as_deref() != Some(id),
+            "change" => self.refused = Some(id.to_owned()),
+            _ => {}
+        }
+        true
     }
 
     pub fn pressed(&mut self, message: &Value, version: u64) {

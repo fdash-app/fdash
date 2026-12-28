@@ -329,6 +329,7 @@ fn go(&mut self, to: Option<Neighbour>) -> Work<Self> {
     let viewer = self.viewer.clone();
     Self::work(async move |cx| {
         viewer.show(&to).await?;
+        cx.update(|this| this.text.clear());
         let text = beginning(&viewer).await?;
         cx.update(|this| this.text = text);
         Ok(())
@@ -339,13 +340,16 @@ fn go(&mut self, to: Option<Neighbour>) -> Work<Self> {
 - **`viewer.file()` is always the file shown now.** One that is gone, also when the screen opens, has the reason as its `problem()`. A listener is of
   one file, so call `on_change` again for what `show` answers.
 - **`viewer.show(&to)` comes first in the work,** before anything else that waits: then no press is lost while a file opens.
+- **Clear what you read of the file before right after it,** as above and before anything else that waits: the screen is drawn while you read, and would show
+  the old content under the new name.
 - **What is saved belongs to one file.** So when `show` goes to another one, the States that `cx.saved_state()` gave in `open` are as in the
   beginning again, without a line of yours. That works for States only: the first opening fails with the name of any other field, such as an `opened: u32`.
   Write each State always (no `skip_serializing_if`), and put an `Option` or an enum into one State as a whole, as in `State<Option<u32>>`: fdash
   cannot begin anew what is missing in the beginning, so it saves nothing for the next file then, and the log names the field.
   What `cx.remembered()` gave stays, as the look belongs to all files.
-- **What was typed before the user saw the next file is refused** and told, in cells and at a splitter too. Only an element bound to a State of
-  `cx.remembered()` takes it; one with `on_change` never does, whatever its handler changes.
+- **What the user did to the file before is refused** and told when they had not seen the next one yet: in fields with their Enter, cells, selected rows and
+  moved borders, and with buttons that `confirm` or are a `danger`. Other buttons and shortcuts count, as they may step, and so does an element bound to a State of
+  `cx.remembered()`; one with `on_change` never counts as the user's, whatever its handler changes.
 - **`.repeats()`** lets a held key press the button again, and leaves out what comes while the last press is at work. At a shortcut without a button it is
   `keys.on("next", ...).repeats()`. A button that asks with `confirm` or is a `danger` cannot have it: a held key would answer and delete.
 

@@ -17,9 +17,12 @@ pub(crate) fn is_input(kind: &str) -> bool {
     )
 }
 
-/// The text the user would lose when a message does not count.
-pub(crate) fn typed_in(message: &Value) -> &str {
+/// The text the user would lose when a message does not count. A choice is none: the message has only its key.
+pub(crate) fn typed_in<'a>(message: &'a Value, drawing: Option<&Drawing>) -> &'a str {
+    let element = drawing.and_then(|drawing| drawing.element(text(message, "id")));
+    let is_choice = element.is_some_and(|one| matches!(text(one, "type"), "select" | "filter"));
     match text(message, "type") {
+        _ if is_choice => "",
         "change" | "edit" => text(message, "value"),
         _ => "",
     }

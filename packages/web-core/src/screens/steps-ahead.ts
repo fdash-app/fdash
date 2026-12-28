@@ -2,6 +2,7 @@ import type { ScreenElement } from "@fdash-app/contracts";
 import { elementOf, labelOf, type ScreenDescription } from "./description.ts";
 import { cellKey, type Draft, type DraftValue, type ScreenCellPlace } from "./drafts.ts";
 import { detailsPlaces, isSameField } from "./field-places.ts";
+import type { ShownFile } from "./shown-file.ts";
 import { knownRow } from "./table-view.ts";
 import { editOf, editsUntil, redone, type TypedAt } from "./typed-ahead.ts";
 import { type GoneTo, isRowGoneTo, type RowGoneTo, type TypedAhead, type Unstored } from "./unstored.ts";
@@ -36,7 +37,12 @@ export type Ahead =
  * that comes later stands behind it, so the plugin hears of everything in the order it was done.
  */
 export class StepsAhead {
+  readonly #shownFile: ShownFile;
   #line: readonly Ahead[] = [];
+
+  constructor(shownFile: ShownFile) {
+    this.#shownFile = shownFile;
+  }
 
   get isEmpty(): boolean {
     return this.#line.length === 0;
@@ -67,6 +73,7 @@ export class StepsAhead {
       ...(isText ? { stood: [old] } : {}),
       record: recordOf.get(place),
       goneTo,
+      seen: screen.version,
     } as const;
     if (isText && at?.isUndo === true && goneTo !== "anywhere") this.#undo(typed, value);
     else this.add(typed);
@@ -111,20 +118,26 @@ export class StepsAhead {
     return first;
   }
 
+  /** Where something belongs whose turn has come; `undefined`: nowhere any more, also when it was typed for another file. */
+  placeOf(one: TypedAhead, ...now: [ScreenDescription, ReadonlyMap<string, Draft>]) {
+    return this.#shownFile.isAfter(one.seen) ? undefined : placeOfTyped(one, ...now);
+  }
+
   /** The texts that wait, for a session that goes on after this one. */
   unstored(): readonly Unstored[] {
     return this.#line.flatMap((one): readonly Unstored[] => {
       if (one.kind === "step") return [];
+      const mayReturn = !this.#shownFile.isAfter(one.seen);
       if (one.kind === "typed") {
         const text = textOf(one);
         const draft = { value: text };
         return text === ""
           ? []
-          : [{ id: "", type: "", label: one.label, draft, mayReturn: true, isWaiting: true, ahead: one }];
+          : [{ id: "", type: "", label: one.label, draft, mayReturn, isWaiting: true, ahead: one }];
       }
       const { at, value, element } = one;
       const [id, draft] = typeof at === "string" ? [at, { value }] : [at.table, { value, cell: at }];
-      return [{ id, type: element.type, label: labelOf(element), draft, mayReturn: true, isWaiting: true }];
+      return [{ id, type: element.type, label: labelOf(element), draft, mayReturn, isWaiting: true }];
     });
   }
 
@@ -156,16 +169,19 @@ const isForRecord = (one: Ahead) => one.kind === "typed" || (one.kind === "step"
 const placeIn = (one: Ahead) =>
   one.kind === "step" ? undefined : JSON.stringify(one.kind === "text" ? one.at : [one.place]);
 
-/** Letters that follow each other in one field are one text. */
+/** Letters that follow each other in one field are one text, of the drawing in which it was begun. */
 function joinedTo(last: Ahead, next: Ahead): Ahead | undefined {
   if (last.kind === "text" && next.kind === "text")
-    return placeIn(last) === placeIn(next) && isSameField(next.element, last.element) ? next : undefined;
+    return placeIn(last) === placeIn(next) && isSameField(next.element, last.element)
+      ? { ...next, seen: last.seen }
+      : undefined;
   if (last.kind !== "typed" || next.kind !== "typed" || last.place !== next.place) return undefined;
   if (last.record !== next.record || JSON.stringify(last.goneTo) !== JSON.stringify(next.goneTo))
     return undefined;
-  if ("value" in last.typed || "value" in next.typed) return next;
+  if ("value" in last.typed || "value" in next.typed) return { ...next, seen: last.seen };
   return {
     ...next,
+    seen: last.seen,
     typed: [...last.typed, ...next.typed],
     stood: [...(last.stood ?? []), ...(next.stood ?? [])],
   };

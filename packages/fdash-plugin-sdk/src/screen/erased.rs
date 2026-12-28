@@ -9,7 +9,7 @@ use serde_json::Value;
 use super::context::{Cx, Timer};
 use super::definition::{Keys, Screen, Shortcuts};
 use super::error::Result;
-use super::kept_json::keeping;
+use super::kept_json::{for_user, keeping};
 use super::session::{Due, Job, Listeners, SharedCell, remember, save};
 use super::ui::{Area, Parts, PartsOf};
 use super::work::{AnyWork, Handled, Hears, LocalFuture, Once};
@@ -51,7 +51,9 @@ impl<S: Screen> AnyScreen for S {
     }
 
     fn liked(&self) -> Result<Value> {
-        Ok(keeping(|| serde_json::to_value(self.remember()))?)
+        Ok(for_user(|| {
+            keeping(|| serde_json::to_value(self.remember()))
+        })?)
     }
 }
 

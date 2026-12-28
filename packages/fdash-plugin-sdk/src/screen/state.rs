@@ -6,16 +6,14 @@ use std::rc::Rc;
 
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
-use super::kept_json::{AnyState, Written, beginning_here, written_as};
+use super::kept_json::{AnyState, Written, beginning_here, is_for_user, written_as};
 
 /// A value that an element changes by itself once it is bound to it: `ui.checkbox("Wrap").bind(&self.wrap)`.
 ///
 /// Only for such values; what no element changes is a plain field. It has no `clone`: a second one would be the same value,
 /// which nobody expects of a copy.
-#[derive(Default)]
 pub struct State<T>(Rc<Held<T>>);
 
-#[derive(Default)]
 struct Held<T> {
     value: RefCell<T>,
     /// As long as nobody has changed what fdash kept.
@@ -36,6 +34,10 @@ impl<T: 'static> AnyState for Held<T> {
         self.is_of_user.set(true);
     }
 
+    fn is_of_user(&self) -> bool {
+        self.is_of_user.get()
+    }
+
     fn begin_as(&self, beginning: &dyn AnyState) {
         if let Some(beginning) = (beginning as &dyn Any).downcast_ref::<Self>() {
             self.value.swap(&beginning.value);
@@ -49,7 +51,7 @@ impl<T> State<T> {
         Self(Rc::new(Held {
             value: RefCell::new(value),
             kept: RefCell::default(),
-            is_of_user: Cell::default(),
+            is_of_user: Cell::new(is_for_user()),
         }))
     }
 
@@ -81,6 +83,18 @@ impl<T> State<T> {
     /// The same value for the listener of an element, which runs after the view is over.
     pub(crate) fn shared(&self) -> Self {
         Self(Rc::clone(&self.0))
+    }
+}
+
+impl<T: Default> Default for State<T> {
+    fn default() -> Self {
+        Self::new(T::default())
+    }
+}
+
+impl<T: 'static> State<T> {
+    pub(crate) fn any(&self) -> Rc<dyn AnyState> {
+        Rc::clone(&self.0) as Rc<dyn AnyState>
     }
 }
 
@@ -129,10 +143,6 @@ impl<'de, T: Deserialize<'de> + 'static> Deserialize<'de> for State<T> {
 }
 
 impl<T> State<T> {
-    pub(crate) fn is_of_user(&self) -> bool {
-        self.0.is_of_user.get()
-    }
-
     /// Only while the view is written: nothing changes it then.
     pub(crate) fn borrow(&self) -> Ref<'_, T> {
         self.0.value.borrow()

@@ -1459,6 +1459,7 @@ export const notes = viewerScreen(async ({ file, viewer, savedState }) => {
         async () => {
           if (to === undefined) return;
           shown = await viewer.show(to);
+          text = "";
           text = await begins();
         },
         { disabled: to === undefined, shortcut: label.toLowerCase(), repeats: true },
@@ -1496,11 +1497,14 @@ export const notes = viewerScreen(async ({ file, viewer, savedState }) => {
 - `viewer.show(to)` opens another file, closes the one before and names the tab after it. Draw what it answers. A file that
   is gone or may not be read is shown as well, with the reason as its `problem`: draw that instead of the content, and the user goes on from there. Only files of
   the folder the viewer was opened in can be shown; any other is refused at once with `permissionDenied`. What `savedState` held was about the file before, so its states are as in the beginning again.
-  What the user typed, moved or edited before they saw the new file was for the one before: it is refused, and the user is told so, with the text they typed.
-  Only an element bound to a state of `remembered` takes it, as that is not about a file. One with `value` and `onChange` never does, whatever its handler changes.
+  What the user did to something of the file before, before they saw the new one, is refused, and they are told so, with the text they typed: in fields with their Enter, cells,
+  selected rows and moved borders, and with buttons that ask first or have the style `danger`. What only steps counts, as every other button and shortcut may, and so does an element bound
+  to a state of `remembered`, as that is the user's. One with `value` and `onChange` never counts as the user's, whatever its handler changes.
 - **Call `viewer.show` first of all in the handler,** as above. Then a user who presses "Next" three times gets three files further: a button is not busy during
   such a step, and the last press wins. Up to 50 files further are known without asking, more than anybody presses while one file opens. After a jump
   further than that, such as to the last file, `previous` and `next` are `undefined` until fdash has answered. The steps before it end with the error `cancelled`, which the user does not see.
+- **Clear what you read of the file before in the same moment,** as above: right after `show` and before anything else that waits. The screen is drawn while you read,
+  and would show the old content under the new name.
 - **Give the steps `repeats: true`,** beside their shortcut: then the user leafs on while they hold the key ([below](#held-keys)).
 - **Tab leads to the other panel,** as in every viewer. In a dialog, and in a row that has a field, it goes to the next control. So give every
   button of a viewer a shortcut, as you would in a page: without one the keyboard reaches it only through the controls before it. Leave the way back to fdash.

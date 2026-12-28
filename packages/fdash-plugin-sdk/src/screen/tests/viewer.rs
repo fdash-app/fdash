@@ -903,3 +903,67 @@ struct Two(State<u32>, State<u32>);
 fn a_viewer_that_saves_a_tuple_is_told_what_to_write() {
     open_screen::<Kept<Two>>(four());
 }
+
+/// What the user likes, with States that are not written, or not there, when the screen opens.
+#[derive(Default, Serialize, Deserialize)]
+struct Liked {
+    #[serde(default, skip_serializing_if = "is_empty")]
+    search: State<String>,
+    more: Option<State<String>>,
+}
+
+struct Liking {
+    viewer: Viewer,
+    liked: Liked,
+    plain: State<String>,
+}
+
+impl Screen for Liking {
+    async fn open(cx: Cx<Self>) -> Result<Self> {
+        Ok(Self {
+            viewer: cx.viewer()?,
+            liked: cx.remembered(),
+            plain: State::default(),
+        })
+    }
+
+    fn view(&self, ui: &mut Area<Self>) {
+        let next = self.viewer.around().next;
+        ui.button("Next").on_press(move |this| {
+            let (viewer, next) = (this.viewer.clone(), next.clone());
+            Self::work(async move |_| {
+                if let Some(next) = next {
+                    viewer.show(&next).await?;
+                }
+                Ok(())
+            })
+        });
+        ui.button("More")
+            .on_press(|this| this.liked.more = Some(State::default()));
+        ui.text_field("Search").bind(&self.liked.search);
+        if let Some(more) = &self.liked.more {
+            ui.text_field("More of it").bind(more);
+        }
+        ui.text_field("Plain").bind(&self.plain);
+    }
+
+    fn remember(&self) -> impl Serialize {
+        &self.liked
+    }
+}
+
+#[test]
+fn every_remembered_state_takes_what_was_typed_before_a_step() {
+    let mut screen = open_screen::<Liking>(four());
+    screen.press("More");
+    screen.press("Next");
+    for (label, shown) in [("Search", "late"), ("More of it", "late"), ("Plain", "")] {
+        let id = screen.element("textField", label)["id"].clone();
+        screen.say(json!({ "type": "change", "id": id, "value": "late", "seen": 3 }));
+        assert_eq!(
+            screen.element("textField", label)["value"],
+            json!(shown),
+            "{label}"
+        );
+    }
+}

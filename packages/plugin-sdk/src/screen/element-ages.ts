@@ -11,6 +11,8 @@ export class ElementAges {
   #pressed: { readonly what: string; readonly version: number } | undefined;
   /** The first update about the file that a viewer shows now. */
   #ofFile = 0;
+  /** The field of the file before whose text was refused last. */
+  #refused: string | undefined;
 
   told(drawing: Description, version: number): void {
     for (const id of drawing.elements.keys()) {
@@ -28,11 +30,23 @@ export class ElementAges {
   /** A viewer went to another file, which the update `version` will be the first to show. */
   stepped(version: number): void {
     this.#ofFile = version;
+    this.#refused = undefined;
   }
 
-  /** The user wrote it for the file before. A press counts: whoever steps fast presses before they see the next file. */
-  isForFileBefore({ type, seen }: ScreenUserMessage): boolean {
-    return WRITES.has(type) && seen < this.#ofFile;
+  /**
+   * What the user did to something of the file before. What belongs to the user counts, and so does what may only step: whoever steps
+   * fast presses before they see the next file.
+   */
+  isForFileBefore(message: ScreenUserMessage, drawing: Description): boolean {
+    if (message.seen >= this.#ofFile || drawing.isOfUser(message.id)) return false;
+    return TO_FILE.has(message.type) || (message.type === "press" && drawing.isGrave(message));
+  }
+
+  /** Whether the user has to hear that it did not count. The Enter after a refused text says nothing more. */
+  isNews({ type, id }: ScreenUserMessage): boolean {
+    if (type === "submit") return this.#refused !== id;
+    if (type === "change") this.#refused = id;
+    return true;
   }
 
   pressed(message: ScreenUserMessage, version: number): void {
@@ -45,8 +59,14 @@ export class ElementAges {
   }
 }
 
-/** What puts something into a file. */
-const WRITES: ReadonlySet<ScreenUserMessage["type"]> = new Set(["change", "edit", "paste"]);
+/** What is done to something that stands in the screen of a file. */
+const TO_FILE: ReadonlySet<ScreenUserMessage["type"]> = new Set([
+  "change",
+  "submit",
+  "edit",
+  "paste",
+  "select",
+]);
 
 /** The keyboard says a key again that the user holds down. */
 export const isHeld = (message: ScreenUserMessage): boolean => "held" in message && message.held === true;

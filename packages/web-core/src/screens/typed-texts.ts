@@ -12,6 +12,7 @@ import { detailsPlaces, isSameField } from "./field-places.ts";
 import { Latest } from "./latest.ts";
 import type { ScreenNews } from "./notices.ts";
 import type { Unnumbered } from "./outbox.ts";
+import type { ShownFile } from "./shown-file.ts";
 import { knownRow } from "./table-view.ts";
 import type { Unstored } from "./unstored.ts";
 
@@ -21,6 +22,7 @@ import type { Unstored } from "./unstored.ts";
  */
 export class TypedTexts {
   readonly #say: (message: Unnumbered) => number;
+  readonly #shownFile: ShownFile;
   readonly #tell: (news: ScreenNews) => void;
   /** `seen`: the drawing it was typed into, as the plugin takes it only for what stood there then. */
   readonly #changes = new Latest<{ readonly draft: Draft; readonly seen: number }>();
@@ -32,8 +34,9 @@ export class TypedTexts {
   readonly #returned = new Set<string>();
   #drafts: ReadonlyMap<string, Draft> = new Map();
 
-  constructor(say: (message: Unnumbered) => number, tell: (news: ScreenNews) => void) {
+  constructor(say: (message: Unnumbered) => number, shownFile: ShownFile, tell: (news: ScreenNews) => void) {
     this.#say = say;
+    this.#shownFile = shownFile;
     this.#tell = tell;
   }
 
@@ -98,11 +101,11 @@ export class TypedTexts {
   }
 
   /** What a new session has to put back or to tell, when this one has ended. */
-  unstored({ elements }: ScreenDescription): readonly Unstored[] {
+  unstored({ elements, version }: ScreenDescription): readonly Unstored[] {
     return [...this.#drafts].map(([key, draft]) => {
       const id = draft.cell?.table ?? key;
       const element = elements.get(id);
-      const mayReturn = !this.#returned.has(key);
+      const mayReturn = !this.#returned.has(key) && !this.#shownFile.isAfter(this.#begun.get(key) ?? version);
       return {
         id,
         type: element?.type ?? "",

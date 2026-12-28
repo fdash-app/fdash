@@ -113,9 +113,7 @@ impl<S: 'static, K: Kind + Clone> NewField<S, K> {
     pub fn bind(self, state: &State<K::Value>) -> Field<S, K, Bound> {
         self.put_right(state);
         let NewValue { spot, kind } = self.show(&state.borrow());
-        if state.is_of_user() {
-            spot.to.borrow_mut().of_user(&spot.id);
-        }
+        spot.to.borrow_mut().bind(&spot.id, state.any());
         let (own, state) = (kind.clone(), state.shared());
         spot.listen("change", move |_, message| match own.read(message) {
             Ok(Some(value)) => {

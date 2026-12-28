@@ -22,11 +22,16 @@ export interface AskedPress {
 }
 
 /**
- * Whether the user can still say yes: it is the same session, and the button is there, can be pressed and says and asks what it did.
+ * Whether the user can still say yes: it is the same session about the same file, and the button is there, can be pressed and says and
+ * asks what it did.
  * `session`: the one that shows the screen now; `undefined` while the plugin is away, when nothing is known of it.
  */
-export function isAskedStill({ session: of, place, button }: AskedPress, session: ScreenSession | undefined) {
+export function isAskedStill(
+  { session: of, place, button, seen }: AskedPress,
+  session: ScreenSession | undefined,
+) {
   if (session === undefined) return true;
+  if (session === of && session.shownFile.isAfter(seen)) return false;
   const now = session === of ? buttonAt(session.view.screen, place) : undefined;
   if (now === undefined || now.disabled === true || now.busy === true) return false;
   return now.label === button.label && now.name === button.name && now.confirm === button.confirm;

@@ -5,7 +5,8 @@ import type { Left } from "./carried.ts";
 import { Outbox, type Schedule } from "./outbox.ts";
 import type { RememberedValues } from "./remembered-values.ts";
 import { answerTo, type ScreenHost } from "./screen-host.ts";
-import { ScreenSession, type UpdateResult } from "./screen-session.ts";
+import { ScreenSession } from "./screen-session.ts";
+import type { UpdateResult } from "./update-result.ts";
 
 /** One opening of a screen: the session of the core with what belongs to it. */
 export interface Opening {
