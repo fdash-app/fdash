@@ -4,7 +4,7 @@
  * finds out what it cannot change. Never add a path here without having looked at what reads it.
  */
 export const AREAS = {
-  /** Read by the unit tests alone, which always run. What ships (LICENSE, THIRD-PARTY-NOTICES.md) is not here. */
+  /** Read by the suite `repository` alone, which always runs. What ships (LICENSE, THIRD-PARTY-NOTICES.md) is not here. */
   docs: [
     ...["docs/", "AGENTS.md", "CHANGELOG.md", "CLA.md", "CLAUDE.md", "CONTRIBUTING.md", "README.md"],
     // Kept for reference or run by hand; format, lint and unused code of them are checked in every run.

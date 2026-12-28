@@ -1,4 +1,4 @@
-import { readdirSync, statSync } from "node:fs";
+import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, matchesGlob } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
@@ -33,6 +33,23 @@ function allTestFiles(dir: string): string[] {
     if (statSync(path).isDirectory()) return allTestFiles(join(dir, name));
     return TEST_FILE.test(name) ? [repoPath(repo, path)] : [];
   });
+}
+
+/** Scripts and workflows below `dir` that could start tests. */
+function toolFiles(dir: string): string[] {
+  return readdirSync(join(repo, dir), { withFileTypes: true }).flatMap((entry) => {
+    if (entry.name === "node_modules" || entry.name === "dist") return [];
+    const path = `${dir}/${entry.name}`;
+    if (entry.isDirectory()) return toolFiles(path);
+    return /\.(mjs|sh|ya?ml|ts)$/.test(entry.name) && path !== SELF ? [path] : [];
+  });
+}
+
+/** The suites a command names, also as the arguments of a call (`"--project", "unit"`). Playwright and Docker have the option too. */
+function suitesNamedIn(text: string): string[] {
+  return [...text.matchAll(/--project[\s"',=]+([\w-]+)/g)]
+    .map(([, name = ""]) => name)
+    .filter((name) => TEST_SUITES.some((suite) => suite.name === name));
 }
 
 function inSuite(file: string, suite: TestSuite): boolean {
@@ -73,6 +90,20 @@ describe("test suites", () => {
     expect(wrong).toEqual([]);
   });
 
+  it("runs every suite in exactly one script, and nothing but package.json names suites", async () => {
+    const { scripts } = JSON.parse(readFileSync(join(repo, "package.json"), "utf8")) as {
+      scripts: Record<string, string>;
+    };
+    const run = Object.values(scripts).flatMap((script) => suitesNamedIn(script));
+    expect(run.sort()).toEqual(TEST_SUITES.map(({ name }) => name).sort());
+
+    const callers = [...toolFiles("tooling"), ...toolFiles(".github")];
+    expect(callers).toContain("tooling/check/module-removal.mjs");
+    expect(callers).toContain(".github/workflows/ci.yml");
+    const naming = (await readSources(callers)).filter(({ source }) => suitesNamedIn(source).length > 0);
+    expect(naming.map(({ file }) => file)).toEqual([]);
+  });
+
   it("names every test that starts a process *.process.test.ts", async () => {
     const misplaced = (await readSources(files)).filter(
       ({ file, source }) =>
@@ -110,6 +141,8 @@ describe("test suites", () => {
     expect(STARTS_PROCESS.test("const child = spawn(command, args);")).toBe(true);
     expect(RUNS_COMMAND.test('execFileSync("mkfifo", [path]);')).toBe(true);
     expect(RUNS_COMMAND.test("spawnSync(command);")).toBe(true);
+    expect(suitesNamedIn('["run", "--project", "unit", "--project=web"]')).toEqual(["unit", "web"]);
+    expect(suitesNamedIn("playwright test --project=desktop-chromium")).toEqual([]);
     expect(suitesOf("templates/other/src/x.test.ts")).toEqual([]);
     expect(suitesOf("templates/plugin/src/x.test.ts")).toEqual(["node"]);
     expect(inPerfRun("apps/plugin-host/src/x.perf.test.ts")).toBe(true);

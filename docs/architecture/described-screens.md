@@ -270,6 +270,7 @@ With other builds running on the machine the same took up to twice as long. The 
 
 Memory of one session in the plugin's process (the sample plugin, 2026-12-26): 4.1 MB of heap with 10,000 rows, 42 MB with 100,000, of which about 36 MB are the
 plugin's own rows and about 6 MB what the SDK keeps for each line. With 100,000 rows five reloads within some seconds still end the process.
+Several open sessions add up: each keeps its rows and its drawing until it is closed (decision 2026-12-28).
 
 ## Known next steps
 

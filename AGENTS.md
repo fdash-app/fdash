@@ -219,7 +219,7 @@ Additional rules:
   `pnpm check`; CI runs it. It and `pnpm build` need Rust with the target `wasm32-unknown-unknown` and clang 16
   or newer (`node tooling/rust-plugins/build-plugins.mjs --fetch-clang` puts a pinned one into `node_modules/.cache`).
 - `pnpm test:unit`, `test:web`, `test:node`, `test:process`, `test:perf`: one test suite
-  (`docs/testing.md` "Test suites"); CI runs them as parallel jobs. Name a test that starts a
+  (`docs/testing.md` "Test suites"), `test:unit` also the suite `repository`; CI runs them as parallel jobs. Name a test that starts a
   process `*.process.test.ts`.
 - `pnpm check:module-removal <name>`: proves a feature module can be removed (see "Features are
   modules"); run it after changing a module or its extension points; for a module with a part

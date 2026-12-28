@@ -1,7 +1,7 @@
 // `pnpm check:module-removal <name>`: proves that a feature module can be removed (AGENTS.md
 // "Features are modules"). It copies the working tree (tracked and new files, the way they are now)
 // to `.test-tmp/module-removal-<name>/`, removes the module there the documented way, and runs the
-// type build, the architecture rules and the unit and web test suites on what is left:
+// type build, the architecture rules, `test:unit` (with the rules of the repository) and `test:web` on what is left:
 //
 // - the module's folder on every side that has one: `packages/web-core/src/modules/<name>/`,
 //   `apps/web/src/modules/<name>/`, `packages/contracts/src/modules/<name>/` and `rust/modules/<name>/` (ADR-0056);
@@ -215,7 +215,9 @@ const steps = [
   [pnpm, [...pnpmArgs, "exec", "tsc", "-b"]],
   [pnpm, [...pnpmArgs, "run", "gen:rust-contracts"]],
   [pnpm, [...pnpmArgs, "exec", "depcruise", "apps", "packages", "--config", "dependency-cruiser.config.mjs"]],
-  [pnpm, [...pnpmArgs, "exec", "vitest", "run", "--project", "unit", "--project", "web"]],
+  // The scripts and not the suites, which only package.json names (`test-suites.test.ts`).
+  [pnpm, [...pnpmArgs, "run", "test:unit"]],
+  [pnpm, [...pnpmArgs, "run", "test:web"]],
 ];
 // Offline and without `--locked`: the lock file loses the crate. Built in the copy: in a folder shared by several copies cargo
 // takes a test that was compiled in an earlier one, and that looks for its files there.

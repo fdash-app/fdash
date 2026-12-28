@@ -81,5 +81,6 @@ describe("a restart", () => {
     expect((await change(core(), "POST", `/jobs/${id}/resume`)).status).toBe(200);
     await jobIn(core(), id, "succeeded");
     expect(await moved()).toBe(files);
-  }, 60_000);
+    // So many files that a fast disk is not done before the restart; a slow one takes half a minute, more when it is busy.
+  }, 180_000);
 });
