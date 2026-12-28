@@ -36,7 +36,9 @@ brief disagree, the brief wins and this file must be fixed.
 10. Work on branch `dev`. `main` holds what is released: it moves only at a release, only with the owner's yes and only
     forward to a commit of `dev` (docs/releasing.md "Branches"). Never force-push.
 11. Every change that users notice adds a line under "Unreleased" in the same change: in `CHANGELOG.md`, or in
-    `apps/desktop/CHANGELOG.md` when only the desktop app has it (docs/releasing.md "Changelog").
+    `apps/desktop/CHANGELOG.md` when only the desktop app has it. What only plugin authors notice goes into
+    `packages/plugin-sdk/CHANGELOG.md` (TypeScript, pages, contracts), `packages/fdash-plugin-sdk/CHANGELOG.md` (Rust) or
+    both (docs/releasing.md "Changelog" and "SDKs").
 
 ## Where things go
 
