@@ -19,13 +19,18 @@ authentication_backend:
 access_control:
   default_policy: deny
   rules:
-    # Plugin pages run in sandboxed frames with an opaque origin, so their requests carry no
-    # cookies (brief 8.7): their files (no user data) and capability URLs for file content (each
-    # signed for one file, one user and an hour) must pass without a login. First match wins.
+    # Plugin pages run in sandboxed frames with an opaque origin, so their requests carry no cookies
+    # (brief 8.7). Two kinds of them must pass without a login: the pages' own files (no user data), and
+    # the routes that answer only to a token of fdash. fdash signs each token for one file, one user
+    # and one purpose (the content, the text or a picture of it), for an hour, a picture for a day at most.
+    # Whoever has such a URL can read that much until then. First match wins.
+    # Add no other route: fdash itself asks nobody who they are.
     - domain: files.example.com
       resources:
         - "^/api/v1/plugins/[^/]+/[^/]+/assets/"
         - "^/api/v1/fs/cap([?].*)?$"
+        - "^/api/v1/fs/text/(lines|matches)([?].*)?$"
+        - "^/api/v1/fs/rendition([?].*)?$"
       policy: bypass
     # one_factor: user name and password. two_factor is stronger and recommended once you have
     # registered a second factor (TOTP or WebAuthn) for every user.

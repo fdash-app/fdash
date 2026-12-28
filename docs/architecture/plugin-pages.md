@@ -32,6 +32,10 @@ Server side (brief 8.7, 14.1 item 6):
   preflight for `Range`. The type goes by the ending of the name, never by the content, so an `<img>` that draws the URL asks
   with `crossorigin="anonymous"`: a browser refuses a picture sent as text, JSON or PDF only to a request without CORS. A restart ends every token. The token is in the query because it carries
   the path and may be longer than a path parameter.
+- A proxy with a login has to let the requests of pages pass: the page files and the routes that a token alone
+  opens (`/fs/cap`, `/fs/text/lines`, `/fs/text/matches`, `/fs/rendition`), never one that takes a path. The rules are in
+  `deploy/authelia/configuration.yml`; `login-bypass.test.ts` compares them with the contracts, `deploy/verify.sh` with a
+  running Authelia.
 - `GET /plugins` lists each plugin's `viewers` and `fileTypes` (icons sanitised by the discovery
   with the command icon sanitiser, ADR-0026). The host offers capabilities `frame.v2`,
   `frame.viewer.showing` (plugin API 0.4, OQ-12) and `frame.viewer.neighbours` (0.6.2) among others; `frame.v1` (frame protocol 1) is withdrawn (M5-7).

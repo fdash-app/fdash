@@ -134,7 +134,9 @@ particular changes between minor versions.
 
 For Traefik or another proxy, keep the same structure: the proxy authenticates every request to
 fdash with Authelia (see Authelia's integration guide for your proxy), and fdash has no published
-port.
+port. The paths under `policy: bypass` in `authelia/configuration.yml`, and no others, have to pass without a login:
+the pages of plugins send no cookies, and fdash itself checks the token in these requests. Without them viewers of
+plugins stay empty, show no pictures or cannot search.
 
 ### Verifying the example
 
@@ -143,7 +145,8 @@ file: it builds the image from the repository (in place of `damson/fdash:0.12`),
 `deploy/` under a test domain on `127.0.0.1:18086` (set
 `FDASH_VERIFY_PORT` to change it) with Caddy's local certificate authority, and checks that an
 unauthenticated request is redirected to Authelia, that a wrong password is refused, that after
-logging in fdash's health, its roots and a listing are reachable, and that fdash publishes no port and
+logging in fdash's health, its roots and a listing are reachable, that without a login only the files of plugin pages
+and requests with a valid token of fdash pass, and that fdash publishes no port and
 sits only on the internal network. It removes everything it created (`--keep` keeps it).
 
 ### Building the image yourself

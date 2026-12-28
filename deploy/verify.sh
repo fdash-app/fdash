@@ -6,7 +6,9 @@
 #      nothing without a session;
 #   2. a wrong password is refused;
 #   3. after logging in with Authelia, fdash's health and a root listing are reachable;
-#   4. fdash publishes no port on the host and sits only on the internal network.
+#   4. without a session only the files of plugin pages and requests with a token of fdash pass Authelia, and fdash
+#      refuses a wrong token itself;
+#   5. fdash publishes no port on the host and sits only on the internal network.
 #
 # The copy differs from deploy/ only where a test needs it: the domain, Caddy's local certificate
 # authority instead of public certificates, one host port on 127.0.0.1, the data folders, and PUID
@@ -58,6 +60,7 @@ cp -R "$REPO/deploy/." "$WORK/"
 rm -rf "$WORK/authelia/secrets" "$WORK/fdash-config"
 mkdir -p "$WORK/media/Documents" "$WORK/backup" "$WORK/fdash-config"
 echo "verification file" > "$WORK/media/Documents/verify-me.txt"
+cp "$REPO/apps/web/public/icons/icon-512.png" "$WORK/media/Documents/picture.png"
 for file in "$WORK/compose.yml" "$WORK/Caddyfile" "$WORK/authelia/configuration.yml"; do
   sed -i \
     -e "s#https://auth.example.com#$AUTH#g" \
@@ -142,21 +145,88 @@ if [[ "$listing" == *'verify-me.txt'* ]]; then pass "the media root lists its fi
 page="$("${CURL[@]}" -b "$jar" -o /dev/null -w '%{http_code}' "$FILES/")"
 if [ "$page" = 200 ]; then pass "the web app loads"; else fail "web app: got $page"; fi
 
-# ---- 3b. plugin pages: sandboxed frames send no cookies, so Authelia lets two routes through ----
+# ---- 4. without a session: the requests of plugin pages, whose sandboxed frames send no cookies ----
+API="$FILES/api/v1"
+# What a request without a session is answered: "<code> <the media type>".
+answer() { "${CURL[@]}" --path-as-is -o "$WORK/answer" -w '%{http_code} %{content_type}\n' "$@"; }
+# A token of fdash, which only a request with the session gets.
+token_of() { sed -n 's/.*"token":"\([^"]*\)".*/\1/p'; }
+granted() { "${CURL[@]}" -b "$jar" "$API/plugins/image-viewer/$1?path=%2Fmedia%2FDocuments%2Fverify-me.txt" | token_of; }
+content_token="$(granted file-url)"
+text_token="$(granted text-url)"
+picture='{"items":[{"path":{"rootId":"media","segments":["Documents","picture.png"]},"rendition":true}],"edge":128}'
+rendition_token="$("${CURL[@]}" -b "$jar" -H 'X-Fdash: 1' -H "Origin: $FILES" -H 'Content-Type: application/json' \
+  -d "$picture" "$API/fs/hints" | token_of)"
+
+# passes <route> <its question> <its token> <what the answer has to contain>: the right token is enough, and without
+# one, with a forged one, a changed one and one of another purpose fdash refuses the request itself.
+passes() {
+  local route="$1" question="$2" token="$3" expected="$4" other="$content_token" got wrong name
+  if [ -z "$token" ]; then fail "$route: fdash gave no token"; return; fi
+  got="$(answer "$API$route?token=$token$question")"
+  if [[ "$got" == 200* ]] && grep -qaF -- "$expected" "$WORK/answer"; then
+    pass "$route passes with its token"
+  else
+    fail "$route with its token: got $got"
+  fi
+  if [ "$token" = "$content_token" ]; then other="$text_token"; fi
+  for name in missing forged changed other; do
+    case "$name" in
+      missing) wrong="${question#&}" ;;
+      forged) wrong="token=forged$question" ;;
+      changed) wrong="token=${token%?????}AAAAA$question" ;;
+      other) wrong="token=$other$question" ;;
+    esac
+    got="$(answer "$API$route?$wrong")"
+    # An error of fdash is JSON; one of Authelia is a redirect or 401.
+    if [[ "$got" == 40[03]" application/json"* ]]; then
+      pass "fdash refuses $route, token $name (${got%% *})"
+    else
+      fail "$route, token $name: got $got"
+    fi
+  done
+}
+passes /fs/cap "" "$content_token" "verification file"
+passes /fs/text/lines "&encoding=utf-8&line=1" "$text_token" '"type":"line"'
+passes /fs/text/matches "&encoding=utf-8&query=file&limit=5" "$text_token" '"type":"match"'
+passes /fs/rendition "" "$rendition_token" WEBP
+
 # A built-in plugin's page file loads without a session (it holds no user data).
 # The version comes from the manifest, so a plugin release does not break the check.
-viewer_version="$(node -p 'require(process.argv[1]).version' "$REPO/plugins/text-viewer/manifest.json")"
-code="$("${CURL[@]}" -o /dev/null -w '%{http_code}' "$FILES/api/v1/plugins/text-viewer/$viewer_version/assets/dist/ui/index.html")"
-if [ "$code" = 200 ]; then pass "a plugin page file loads without a session"; else fail "plugin page file: got $code"; fi
-# A capability URL reaches fdash without a session, and fdash refuses a forged token itself.
-code="$("${CURL[@]}" -o /dev/null -w '%{http_code}' "$FILES/api/v1/fs/cap?token=forged")"
-# (400 for a token it cannot read, 403 for one that fails its signature; a 302 would be Authelia.)
-if [ "$code" = 400 ] || [ "$code" = 403 ]; then pass "fdash refuses a forged capability token ($code)"; else fail "forged capability token: got $code"; fi
-# Everything else of the plugin API still needs a session.
-code="$("${CURL[@]}" -o /dev/null -w '%{http_code}' "$FILES/api/v1/plugins")"
-if [ "$code" != 200 ]; then pass "the plugin list still needs a session ($code)"; else fail "the plugin list answered 200 without a session"; fi
+viewer_version="$(sed -n '/^ *"version":/{s/.*: *"\([^"]*\)".*/\1/p;q;}' "$REPO/plugins/image-viewer/manifest.json")"
+assets="/plugins/image-viewer/$viewer_version/assets"
+got="$(answer "$API$assets/dist/ui/index.html")"
+if [[ "$got" == 200* ]]; then pass "a plugin page file loads without a session"; else fail "plugin page file: got $got"; fi
 
-# ---- 4. no published port, internal network only ----
+# Nothing else gets past Authelia, also not with a token or by a path that begins like one that passes.
+file="path=%2Fmedia%2FDocuments%2Fverify-me.txt"
+for route in \
+  "/fs/content?$file" "/fs/content?$file&token=$content_token" \
+  "/fs/lines?$file&plugin=image-viewer&encoding=utf-8&line=1" \
+  "/fs/matches?$file&plugin=image-viewer&encoding=utf-8&query=file&limit=5" \
+  "/fs/list?path=%2Fmedia" "/fs/list?path=%2Fmedia&next=/api/v1/fs/cap?token=$content_token" \
+  "/fs/stat?$file" "/fs/hints" "/fs/text" "/fs/text/" "/fs/text/lines/" "/fs/text/lines/more?token=$text_token" \
+  "/fs/text/linesmore?token=$text_token" "/fs/capital" "/fs/cap/../list?path=%2Fmedia" "/fs/renditions" \
+  "/plugins" "/plugins/image-viewer/file-url?$file" "/plugins/image-viewer/text-url?$file" \
+  "/roots" "/jobs" "/health" "/events"; do
+  got="$(answer "$API$route")"
+  if [[ "$got" == 302* || "$got" == 401* ]]; then
+    pass "${route:0:50} needs a session (${got%% *})"
+  else
+    fail "$route without a session: got $got"
+  fi
+done
+# A path that goes up from the page files passes Authelia as one of them, so fdash must not follow it.
+for up in ".." "%2e%2e" "%2E%2E%2F.." "..%2f.."; do
+  got="$(answer "$API$assets/$up/$up/$up/$up/fs/list?path=%2Fmedia")"
+  if [[ "$got" == 200* ]] || grep -qaF "Documents" "$WORK/answer"; then
+    fail "a listing by way of the page files ($up): got $got"
+  else
+    pass "no listing by way of the page files with $up (${got%% *})"
+  fi
+done
+
+# ---- 5. no published port, internal network only ----
 fdash_id="$(compose ps -q fdash)"
 bindings="$(docker inspect -f '{{json .HostConfig.PortBindings}}' "$fdash_id")"
 published="$(docker port "$fdash_id" || true)"
