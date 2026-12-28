@@ -79,9 +79,12 @@ export class ScreenHeader {
   /** "Attach back" of a window of its own is the last thing in its strip, at the end of the row. */
   async expectAttachAtEnd(windowWidth: number): Promise<void> {
     const attach = this.button("Attach back");
-    const box = await attach.boundingBox();
-    if (box === null) throw new Error("The button is not shown");
-    expect(box.x + box.width).toBeGreaterThan(windowWidth - 24);
+    // Asked until it answers: the first drawing of the screen puts the button into the strip anew.
+    const end = async () => {
+      const box = await attach.boundingBox();
+      return box === null ? 0 : box.x + box.width;
+    };
+    await expect.poll(end).toBeGreaterThan(windowWidth - 24);
     await this.expectDrags(attach, false);
   }
 }
