@@ -197,14 +197,19 @@ export function optionsOf(schema: JsonSchema, types: Types): ReadonlyMap<string,
   return Array.isArray(options) ? byTag(options.filter(isSchema), types) : undefined;
 }
 
-/** The options of a union by what tells them apart: the fields with one fixed value, else the type and its position. */
+/**
+ * The options of a union by what tells them apart: the fields that are always there with one fixed value, else the type and its
+ * position. An optional field with one value, such as `busy: true`, tells nothing: with it the option would be another one.
+ */
 function byTag(options: readonly JsonSchema[], types: Types): ReadonlyMap<string, JsonSchema> {
   const tagged = new Map<string, JsonSchema>();
   for (const option of options) {
-    const { properties, type } = resolve(option, types);
+    const { properties, required, type } = resolve(option, types);
     const fields = isSchema(properties) ? Object.entries(properties) : [];
     const fixed = fields.flatMap(([name, value]) =>
-      isSchema(value) && "const" in value ? [`${name}: ${String(value.const)}`] : [],
+      listOf(required).includes(name) && isSchema(value) && "const" in value
+        ? [`${name}: ${String(value.const)}`]
+        : [],
     );
     const tag = fixed.length > 0 ? fixed.join(", ") : typeof type === "string" ? type : "value";
     let unique = tag;

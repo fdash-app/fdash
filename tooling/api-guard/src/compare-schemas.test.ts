@@ -116,6 +116,20 @@ describe("a union", () => {
     expect(changes("takes", now, one)[0]).toBe("breaking: it: 'type: c' is gone");
   });
 
+  it("does not name an option by a field that may be missing, though it has one value", () => {
+    const button = z.object({
+      type: z.literal("button"),
+      busy: z.literal(true).optional(),
+      text: z.string(),
+    });
+    const other = message("a", z.string());
+    const now = button.extend({ rare: z.literal(true).optional(), text: z.number() });
+    expect(changes("takes", z.union([button, other]), z.union([now, other]))).toEqual([
+      expect.stringMatching(/^breaking: it 'type: button'\.text: 'type' was "string"/),
+      "addition: it 'type: button'.rare: new optional field",
+    ]);
+  });
+
   it("may take the place of one type", () => {
     const wider = z.union([z.string(), z.null()]);
     expect(both(z.string(), wider)).toEqual(["addition: it: 'null' is new", "breaking: it: 'null' is new"]);
