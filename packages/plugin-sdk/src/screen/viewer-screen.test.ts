@@ -207,8 +207,8 @@ describe("the screen of a viewer", () => {
 });
 
 describe("a text that is refused late", () => {
-  /** Refuses a title after `ms`; the user has stepped on by then. */
-  const steppedOn = async (ms: number) => {
+  /** Refuses the title of the first file after `ms`; the user has stepped on by then, and typed `then` there, which is still being stored. */
+  const steppedOn = async (ms: number, then?: string) => {
     const checking = viewerScreen(({ viewer, after }) => () => {
       const { next } = viewer.around();
       return [
@@ -216,7 +216,8 @@ describe("a text that is refused late", () => {
         ui
           .textField("Title")
           .value("")
-          .onChange(async () => {
+          .onChange(async (typed) => {
+            if (typed === then) await new Promise(() => undefined);
             if (ms > 0) await new Promise<void>((resolve) => after(ms, resolve));
             throw new Error("Too short");
           }),
@@ -234,8 +235,9 @@ describe("a text that is refused late", () => {
         { type: "change", id: "1", value: "of a" },
         { type: "press", id: "0" },
       ],
-      500,
+      then === undefined ? 500 : 50,
     );
+    if (then !== undefined) await session.say([{ type: "change", id: "1", value: then }], 500);
     expect(session.updates.flatMap(({ calls = [] }) => calls)).toContainEqual(
       expect.objectContaining({ name: "showing" }),
     );
@@ -244,6 +246,12 @@ describe("a text that is refused late", () => {
 
   it.each([0, 100])("stands above and not in the field of the next file, after %i ms", async (ms) => {
     const elements = await steppedOn(ms);
+    expect(elements.filter((one) => one.type === "textField" && one.refused === true)).toEqual([]);
+    expect(elements.findLast(({ type }) => type === "banner")).toMatchObject({ text: "Too short" });
+  });
+
+  it("is told also when the user has typed into the same field of the next file by then", async () => {
+    const elements = await steppedOn(100, "of b");
     expect(elements.filter((one) => one.type === "textField" && one.refused === true)).toEqual([]);
     expect(elements.findLast(({ type }) => type === "banner")).toMatchObject({ text: "Too short" });
   });

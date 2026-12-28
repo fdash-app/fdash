@@ -1,4 +1,8 @@
 //! The screen of a viewer: its file, those around it and the steps to them.
+use std::cell::Cell;
+use std::rc::Rc;
+use std::task::Poll;
+
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
@@ -215,8 +219,8 @@ impl Screen for Steps {
             Self::work(async move |_| {
                 file.read(0, 1).await?;
                 std::future::poll_fn(|_| match file.read_is_over() {
-                    true => std::task::Poll::Ready(()),
-                    false => std::task::Poll::Pending,
+                    true => Poll::Ready(()),
+                    false => Poll::Pending,
                 })
                 .await;
                 file.read(0, 1).await?;
@@ -968,15 +972,17 @@ fn every_remembered_state_takes_what_was_typed_before_a_step() {
     }
 }
 
-/// Refuses a title only when the next file shows.
+/// Stores a title until `Fill`, which refuses the one of the first file.
 struct Checking {
     viewer: Viewer,
+    is_full: Rc<Cell<bool>>,
 }
 
 impl Screen for Checking {
     async fn open(cx: Cx<Self>) -> Result<Self> {
         Ok(Self {
             viewer: cx.viewer()?,
+            is_full: Rc::default(),
         })
     }
 
@@ -991,15 +997,17 @@ impl Screen for Checking {
                 Ok(())
             })
         });
+        ui.button("Fill").on_press(|this| this.is_full.set(true));
         ui.text_field("Title").value("").on_change(|this, _| {
-            let (viewer, before) = (this.viewer.clone(), this.viewer.file().display_name());
+            let is_first = this.viewer.file().display_name() == "b.txt";
+            let is_full = Rc::clone(&this.is_full);
             Self::work(async move |_| {
-                std::future::poll_fn(|_| match viewer.file().display_name() == before {
-                    true => std::task::Poll::Pending,
-                    false => std::task::Poll::Ready(()),
+                std::future::poll_fn(|_| match is_first && is_full.get() {
+                    true => Poll::Ready(()),
+                    false => Poll::Pending,
                 })
                 .await;
-                Err(crate::screen::Error::new("Too short"))
+                Err(crate::screen::Error::new("Disk full"))
             })
         });
     }
@@ -1007,10 +1015,16 @@ impl Screen for Checking {
 
 #[test]
 fn a_refusal_that_comes_after_the_step_stands_above_and_not_in_the_field_of_the_next_file() {
-    let mut screen = open_screen::<Checking>(four());
-    screen.enter("Title", "of b");
-    screen.press("Next");
-    assert_eq!(told(&screen), ["c.txt"]);
-    assert_eq!(screen.element("textField", "Title").get("error"), None);
-    assert_eq!(screen.element("banner", "")["text"], "Too short");
+    for typed_there in [false, true] {
+        let mut screen = open_screen::<Checking>(four());
+        screen.enter("Title", "of b");
+        screen.press("Next");
+        assert_eq!(told(&screen), ["c.txt"]);
+        if typed_there {
+            screen.enter("Title", "of c");
+        }
+        screen.press("Fill");
+        assert_eq!(screen.element("textField", "Title").get("error"), None);
+        assert_eq!(screen.element("banner", "")["text"], "Disk full");
+    }
 }

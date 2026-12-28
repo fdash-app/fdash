@@ -33,6 +33,8 @@ pub(crate) struct Runs {
     /// Few at a time, so a list is enough.
     runs: Vec<(Place, Run)>,
     last: u64,
+    /// The last one that began for the file before: it has no place in the one that a viewer shows now.
+    last_before: u64,
     failure: Option<String>,
     lost: Vec<String>,
 }
@@ -127,6 +129,7 @@ impl Runs {
     /// A viewer went to another file: what was refused in the fields and cells of the one before does not stand in this one. A reason
     /// that was not drawn yet stands above, as does one that comes only now.
     pub fn stepped(&mut self) {
+        self.last_before = self.last;
         let failure = &mut self.failure;
         self.runs.retain(|(place, run)| {
             if !place.is_button && run.identity.is_none() && run.error.is_some() {
@@ -204,6 +207,15 @@ impl Runs {
 
     /// The handler with this number is done.
     pub fn end(&mut self, place: Option<&Place>, number: u64, failed: Option<&Error>) {
+        let mut place = place;
+        if number <= self.last_before {
+            // It has no place in the next file, and what the user did there since then was for that one.
+            let own = place.filter(|place| self.of(place).is_some_and(|run| run.number == number));
+            if let Some(own) = own {
+                self.remove(&own.id, own.row.as_deref(), own.in_row.as_deref());
+            }
+            place = None;
+        }
         let known = place.and_then(|place| self.of(place));
         let is_known = known.is_some();
         let own = known.filter(|run| run.number == number);

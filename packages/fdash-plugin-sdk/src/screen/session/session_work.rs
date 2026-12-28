@@ -193,6 +193,7 @@ impl Session {
             self.log(LogLevel::Warn, "A handler of the screen failed", error);
         }
         let error = ended.as_ref().err();
+        self.note_step();
         self.known.borrow_mut().runs.end(place, number, error);
         if let Some((pasted, row)) = pasted {
             if ended.is_ok() {

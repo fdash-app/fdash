@@ -50,6 +50,8 @@ export class HandlerRuns {
   readonly #runs = new Map<string, Run>();
   /** What of the user is still being done (`whatOf`), each with the last time it was begun. */
   readonly #working = new Map<string, symbol>();
+  /** Counts the files that a viewer has shown: what was begun for one before has no place in this one. */
+  #file = 0;
   /** The one whose handler is called just now. */
   #now: Run | undefined;
   readonly #onEnd: () => void;
@@ -109,6 +111,7 @@ export class HandlerRuns {
    * was not drawn yet stands above, as does one that comes only now.
    */
   stepped(): void {
+    this.#file += 1;
     for (const [key, { place, state, identity }] of this.#runs) {
       if (place.isButton) continue;
       if (state.error !== undefined && identity === undefined) this.#failure = state.error;
@@ -167,6 +170,7 @@ export class HandlerRuns {
     const key = place === undefined ? "" : keyOf(place.id, place.row, place.inRow);
     this.#runs.delete(key);
     const run: Run | undefined = place && { place, state: {} };
+    const file = this.#file;
     const isThere = () => run !== undefined && this.#runs.get(key) === run;
     const failed = (error: unknown) => {
       if (error instanceof OvertakenError) {
@@ -176,8 +180,12 @@ export class HandlerRuns {
       this.#onError(error);
       const reason = reasonOf(error);
       if (error instanceof ScreenChangedError) {
-        if (isThere()) this.#runs.delete(key);
+        ended();
         this.#changed(error);
+      } else if (file !== this.#file) {
+        // What the user did there since then was for this file.
+        ended();
+        this.#failure = reason;
       } else if (run === undefined || !this.#runs.has(key)) this.#failure = reason;
       else if (isThere()) run.state = { error: reason };
       // Else the user has done the same again, and only that counts.
