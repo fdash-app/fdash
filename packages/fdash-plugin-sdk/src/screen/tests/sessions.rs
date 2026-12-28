@@ -4,8 +4,8 @@ use serde_json::{Value, json};
 use super::same_ids::{SameIds, Screen as Shown, sorted};
 use super::samples;
 use crate::screen::Screen;
-use crate::screen::testing::TestSession;
 use crate::screen::testing::host::TestHost;
+use crate::screen::testing::{TestSession, file as file_at};
 
 fn store(host: &TestHost, step: &Value) {
     for (key, value) in step
@@ -18,6 +18,15 @@ fn store(host: &TestHost, step: &Value) {
     }
 }
 
+fn write_files(host: &TestHost, session: &Value) {
+    let files = session.get("files").and_then(Value::as_object);
+    for (name, text) in files.into_iter().flatten() {
+        let path = file_at("media", [name.as_str()]).path;
+        let text = text.as_str().unwrap().into();
+        host.0.borrow_mut().files.write(&path, Some(text));
+    }
+}
+
 fn replay<S: Screen>(name: &str) {
     let folder = concat!(env!("CARGO_MANIFEST_DIR"), "/../contracts/screens/sessions");
     let file = std::fs::read_to_string(format!("{folder}/{name}.json")).unwrap();
@@ -25,6 +34,7 @@ fn replay<S: Screen>(name: &str) {
     let mut opening = file["opening"].clone();
     let host = TestHost::default();
     store(&host, &file);
+    write_files(&host, &file);
     let mut session = TestSession::<S>::open(host.clone(), &opening);
     let (mut ids, mut shared, mut rust) = (SameIds::default(), Shown::default(), Shown::default());
     for step in file["steps"].as_array().unwrap() {
@@ -36,6 +46,7 @@ fn replay<S: Screen>(name: &str) {
             }
             let kv = std::mem::take(&mut host.0.borrow_mut().kv);
             let next = TestHost::default();
+            write_files(&next, &file);
             next.0.borrow_mut().kv = kv;
             session = TestSession::open(next, &opening);
         }
@@ -97,6 +108,11 @@ fn tags() {
 #[test]
 fn importer() {
     replay::<samples::importer::Importer>("importer");
+}
+
+#[test]
+fn remarks() {
+    replay::<samples::remarks::Remarks>("remarks");
 }
 
 #[test]

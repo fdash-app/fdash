@@ -9,6 +9,8 @@ export class ElementAges {
   readonly #known = new Map<string, { readonly identity: string; readonly since: number }>();
   /** What the user pressed last, and the update they had then. */
   #pressed: { readonly what: string; readonly version: number } | undefined;
+  /** The first update about the file that a viewer shows now. */
+  #ofFile = 0;
 
   told(drawing: Description, version: number): void {
     for (const id of drawing.elements.keys()) {
@@ -23,6 +25,16 @@ export class ElementAges {
     return now === undefined || told?.identityOf(id) !== now || seen < (this.#known.get(id)?.since ?? 0);
   }
 
+  /** A viewer went to another file, which the update `version` will be the first to show. */
+  stepped(version: number): void {
+    this.#ofFile = version;
+  }
+
+  /** The user wrote it for the file before. A press counts: whoever steps fast presses before they see the next file. */
+  isForFileBefore({ type, seen }: ScreenUserMessage): boolean {
+    return WRITES.has(type) && seen < this.#ofFile;
+  }
+
   pressed(message: ScreenUserMessage, version: number): void {
     this.#pressed = { what: whatOf(message), version };
   }
@@ -32,6 +44,9 @@ export class ElementAges {
     return this.#pressed?.what === whatOf(message) && message.seen <= this.#pressed.version;
   }
 }
+
+/** What puts something into a file. */
+const WRITES: ReadonlySet<ScreenUserMessage["type"]> = new Set(["change", "edit", "paste"]);
 
 /** The keyboard says a key again that the user holds down. */
 export const isHeld = (message: ScreenUserMessage): boolean => "held" in message && message.held === true;

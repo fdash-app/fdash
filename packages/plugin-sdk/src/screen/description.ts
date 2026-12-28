@@ -44,6 +44,7 @@ export class Description implements Describer {
   readonly #known: Known;
   /** The keys that the author gave, by the ids of their parts. */
   readonly #named = new Map<string, string>();
+  readonly #ofUser = new Set<string>();
   /** What parts are for that stay when the details are of another record. */
   readonly #about = new Map<string, string>();
   /** The ids of the banners above everything, and of their buttons. */
@@ -86,6 +87,7 @@ export class Description implements Describer {
       if (!drawing.#banners.has(id)) same.elements.set(id, element);
     for (const [id, key] of drawing.#named) same.#named.set(id, key);
     for (const [id, about] of drawing.#about) same.#about.set(id, about);
+    for (const id of drawing.#ofUser) same.#ofUser.add(id);
     same.elements.set(SCREEN_ROOT, { ...root, children: [...top, ...below] });
     for (const [table, rows] of drawing.tables) same.tables.set(table, rows);
     for (const [key, listener] of drawing.#listeners) same.#listeners.set(key, listener);
@@ -156,6 +158,14 @@ export class Description implements Describer {
   listen<T extends ScreenMessageType>(id: string, type: T, listener: Listener<T>): void {
     // The key says the type, so it only ever gets messages of it.
     this.#listeners.set(`${type} ${id}`, listener as unknown as Listener);
+  }
+
+  ofUser(id: string): void {
+    this.#ofUser.add(id);
+  }
+
+  isOfUser(id: string): boolean {
+    return this.#ofUser.has(id);
   }
 
   pressState(label: string, id: string, row?: string, action?: string) {

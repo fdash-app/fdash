@@ -10,6 +10,8 @@ pub(super) struct Ages {
     known: ByName<(String, u64)>,
     /// What the user pressed last, and the update they had then.
     pressed: Option<(Value, u64)>,
+    /// The first update about the file that a viewer shows now.
+    of_file: u64,
 }
 
 fn seen(message: &Value) -> u64 {
@@ -37,6 +39,16 @@ impl Ages {
         let since = self.known.get(id).map_or(0, |(_, since)| *since);
         let old = told.and_then(|told| told.identity_of(id));
         now.is_none() || old != now || seen(message) < since
+    }
+
+    /// A viewer went to another file, which the update `version` will be the first to show.
+    pub fn stepped(&mut self, version: u64) {
+        self.of_file = version;
+    }
+
+    /// The user wrote it for the file before. A press counts: whoever steps fast presses before they see the next file.
+    pub fn is_for_file_before(&self, message: &Value) -> bool {
+        matches!(text(message, "type"), "change" | "edit" | "paste") && seen(message) < self.of_file
     }
 
     pub fn pressed(&mut self, message: &Value, version: u64) {

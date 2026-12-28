@@ -296,6 +296,7 @@ fn step_to(shared: &SharedCell, viewed: &ViewedCell, step: u64, shown: Rc<Open>)
             &format!("The state did not begin anew: {error}"),
         );
     }
+    shared.has_stepped = true;
     let path = object(vec![("path", shown.path.to_core())]);
     tell(&mut shared, "showing", path);
     shown

@@ -40,6 +40,8 @@ export interface Describer {
   /** A short name of what details are about; never the same for two. */
   nameOf(keys: string | number | readonly (string | number)[]): string;
   listen<T extends ScreenMessageType>(id: string, type: T, listener: Listener<T>): void;
+  /** What the element changes is how the user likes the screen, whatever file it shows. */
+  ofUser(id: string): void;
   /** What the runtime knows of a button: its handler is at work, or failed. */
   pressState(label: string, id: string, row?: string, action?: string): PressState;
   /** The user closed a dialog, and what the author does then still works. */

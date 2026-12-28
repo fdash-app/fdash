@@ -189,7 +189,8 @@ These are in the shared cases. Reading them is the quickest way to begin another
 - **Whoever lost something asks for all of it** (`repeat`), after each reconnect too. The SDK sends every call without an answer again with it, and the user
   interface passes over numbers of calls it knows.
 - **`seen` and `n`.** What the user does names the version of the drawing they saw. The plugin drops what was meant for another element,
-  and says so.
+  and says so. When a viewer goes to another file its elements stay the same ones, so the SDK keeps the number of the first drawing after the step: a `change`, `edit` or `paste`
+  with a lower `seen` was for the file before and is refused in the same way, unless its element is bound to a remembered state. A press counts, as a user who steps fast presses before they see the next file.
 - **An update never moves** the cursor, the scroll position or the focus; only the call `focus` does the last. The cursor of a table follows the key of its row. `table.cursor` counts
   only when it becomes another one. When its row goes and another one comes under the cursor, the plugin hears of that one.
 - **One main button at a time**: that of the open dialog, else of the details, else of the footer, else of the rest (`arranged`), and that of bars at the end of the screen counts as the footer's. Others with

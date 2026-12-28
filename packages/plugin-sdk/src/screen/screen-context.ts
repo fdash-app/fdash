@@ -12,6 +12,7 @@ import type { OpenFiles, ScreenFilesHost } from "./open-files.ts";
 import type { Handled } from "./part.ts";
 import type { PlanState, ScreenContext, ScreenItem, ScreenKv } from "./screen.ts";
 import type { ScreenTasks } from "./screen-tasks.ts";
+import { belongsToUser } from "./state.ts";
 import type { Timer } from "./timers.ts";
 import type { UiCalls } from "./ui-calls.ts";
 import { defined, flag } from "./wire.ts";
@@ -91,7 +92,10 @@ export function screenContext(session: Session): ScreenContext {
       return session.locale();
     },
     savedState: (states) => saved.begin(states),
-    remembered: (states) => remembered.begin(states),
+    remembered: (states) => {
+      Object.values(states).forEach(belongsToUser);
+      return remembered.begin(states);
+    },
     kv: {
       // What is stored under the key is the author's own; its kind was compared.
       get: get as ScreenKv["get"],

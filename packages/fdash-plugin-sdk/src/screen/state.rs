@@ -1,6 +1,6 @@
 //! A value that the user changes in an element, which the element is bound to.
 use std::any::Any;
-use std::cell::{Ref, RefCell};
+use std::cell::{Cell, Ref, RefCell};
 use std::fmt;
 use std::rc::Rc;
 
@@ -20,6 +20,8 @@ struct Held<T> {
     value: RefCell<T>,
     /// As long as nobody has changed what fdash kept.
     kept: RefCell<Option<Restored<T>>>,
+    /// It is how the user likes the screen, and not about a file.
+    is_of_user: Cell<bool>,
 }
 
 /// A state has the kept value, or its beginning while an element cannot show the kept one, such as a choice that is not there (yet).
@@ -30,6 +32,10 @@ struct Restored<T> {
 }
 
 impl<T: 'static> AnyState for Held<T> {
+    fn belongs_to_user(&self) {
+        self.is_of_user.set(true);
+    }
+
     fn begin_as(&self, beginning: &dyn AnyState) {
         if let Some(beginning) = (beginning as &dyn Any).downcast_ref::<Self>() {
             self.value.swap(&beginning.value);
@@ -43,6 +49,7 @@ impl<T> State<T> {
         Self(Rc::new(Held {
             value: RefCell::new(value),
             kept: RefCell::default(),
+            is_of_user: Cell::default(),
         }))
     }
 
@@ -122,6 +129,10 @@ impl<'de, T: Deserialize<'de> + 'static> Deserialize<'de> for State<T> {
 }
 
 impl<T> State<T> {
+    pub(crate) fn is_of_user(&self) -> bool {
+        self.0.is_of_user.get()
+    }
+
     /// Only while the view is written: nothing changes it then.
     pub(crate) fn borrow(&self) -> Ref<'_, T> {
         self.0.value.borrow()

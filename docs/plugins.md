@@ -1496,6 +1496,8 @@ export const notes = viewerScreen(async ({ file, viewer, savedState }) => {
 - `viewer.show(to)` opens another file, closes the one before and names the tab after it. Draw what it answers. A file that
   is gone or may not be read is shown as well, with the reason as its `problem`: draw that instead of the content, and the user goes on from there. Only files of
   the folder the viewer was opened in can be shown; any other is refused at once with `permissionDenied`. What `savedState` held was about the file before, so its states are as in the beginning again.
+  What the user typed, moved or edited before they saw the new file was for the one before: it is refused, and the user is told so, with the text they typed.
+  Only an element bound to a state of `remembered` takes it, as that is not about a file. One with `value` and `onChange` never does, whatever its handler changes.
 - **Call `viewer.show` first of all in the handler,** as above. Then a user who presses "Next" three times gets three files further: a button is not busy during
   such a step, and the last press wins. Up to 50 files further are known without asking, more than anybody presses while one file opens. After a jump
   further than that, such as to the last file, `previous` and `next` are `undefined` until fdash has answered. The steps before it end with the error `cancelled`, which the user does not see.

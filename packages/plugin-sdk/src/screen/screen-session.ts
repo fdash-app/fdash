@@ -7,6 +7,7 @@ import { ElementAges, isHeld } from "./element-ages.ts";
 import { HandlerRuns, messageOf, stackOf } from "./handler-runs.ts";
 import { Keeping } from "./keeping.ts";
 import { KeyNames } from "./key-names.ts";
+import { cameTooLate } from "./late-input.ts";
 import { Listeners } from "./listeners.ts";
 import { IS_INPUT, notDrawn, placeOf, typedIn } from "./message-places.ts";
 import { OpenFiles } from "./open-files.ts";
@@ -85,6 +86,7 @@ export class ScreenSession {
       calls: this.#calls,
       redraw: () => this.redrawSoon(),
       mayRepeat: () => this.#runs.mayRepeat(),
+      onStep: () => this.#ages.stepped(this.#told.version + 1),
       log: host.log,
     });
     this.#told = new ToldScreen({
@@ -206,16 +208,8 @@ export class ScreenSession {
     const drawing = this.#newest();
     if (drawing === undefined) return;
     const told = this.#told.drawing;
-    if (this.#ages.isAnother(message, told, drawing)) {
-      if (isHeld(message) || !IS_INPUT.has(message.type) || this.#ages.isRepeated(message)) return;
-      const place = placeOf(message, drawing);
-      if (place !== undefined && this.#runs.isBusy(place)) return;
-      // What was typed for another field must not stand in this one.
-      const isSame = message.type !== "change" && drawing.isRelabelled(message.id, told);
-      this.#runs.refuse(isSame ? place : undefined, typedIn(message));
-      this.#advice.relabelled(message.id, told, drawing);
+    if (cameTooLate(message, drawing, { told, ages: this.#ages, runs: this.#runs, advice: this.#advice }))
       return;
-    }
     if (message.type === "sort") {
       this.#tables.sorted(message);
       return;

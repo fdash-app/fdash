@@ -16,6 +16,8 @@ const MARK: &str = "\0state";
 pub(crate) trait AnyState: Any {
     /// Takes the value of a state of the same type, and nothing kept is behind it any more.
     fn begin_as(&self, beginning: &dyn AnyState);
+    /// It is how the user likes the screen, and not about a file.
+    fn belongs_to_user(&self);
 }
 
 type States = Vec<Rc<dyn AnyState>>;
@@ -147,6 +149,12 @@ impl Beginnings {
         };
         let marks = marks?;
         Ok(Self { states, marks })
+    }
+
+    pub fn belong_to_user(&self) {
+        for state in &self.states {
+            state.belongs_to_user();
+        }
     }
 
     /// The first thing in it that is no state.

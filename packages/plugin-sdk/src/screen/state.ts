@@ -1,4 +1,4 @@
-import type { Handled, Part } from "./part.ts";
+import { describe, type Handled, type Part } from "./part.ts";
 
 /**
  * A value that the user changes on the screen. An element is bound to it with `bind`; the plugin reads it with `get` and changes it
@@ -25,6 +25,12 @@ interface Kept {
   isHidden: boolean;
 }
 const restored = new WeakMap<AnyState, Kept>();
+
+/** The states of `remembered`. */
+const ofUser = new WeakSet<AnyState>();
+
+/** The state is how the user likes the screen, and not about a file. */
+export const belongsToUser = (state: AnyState) => void ofUser.add(state);
 
 /** A state that begins with a value: `state(true)`, `state<"all" | "late">("all")`. */
 export function state<T>(beginning: T): State<T> {
@@ -105,12 +111,24 @@ export function needsValue<P extends Part, Given extends Shown, Shown = Given>(
       putRight(state, canShow);
       // Both kinds of state take what the user can give.
       const set: (value: Given) => void = state.set;
-      const bound = make(state.get(), set);
+      const marked = (part: P): P =>
+        ofUser.has(state)
+          ? {
+              ...part,
+              [describe]: (id, to) => {
+                part[describe](id, to);
+                to.ofUser(id);
+              },
+            }
+          : part;
+      const bound = marked(make(state.get(), set));
       const onChange = (handler: (value: Given) => Handled) =>
-        make(state.get(), (value) => {
-          set(value);
-          return handler(value);
-        });
+        marked(
+          make(state.get(), (value) => {
+            set(value);
+            return handler(value);
+          }),
+        );
       return { ...bound, onChange };
     },
     value: (shown) => ({ onChange: (handler) => make(shown, handler) }),

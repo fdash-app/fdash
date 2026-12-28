@@ -43,6 +43,8 @@ pub(crate) struct Shared {
     pub viewer: OfViewer,
     /// The work that is polled takes a step to another file: its button takes the next one too, before the first is done.
     pub is_step: bool,
+    /// The next drawing is about another file.
+    pub has_stepped: bool,
     /// What the session goes on with beside the handlers, in this order.
     pub begun: Vec<LocalFuture<()>>,
     /// What listeners have to hear of it.
@@ -74,6 +76,7 @@ impl Shared {
             open_files: OpenFiles::default(),
             viewer: OfViewer::of(opening),
             is_step: false,
+            has_stepped: false,
             begun: vec![],
             news: vec![],
             locale: of("locale").as_str().unwrap_or("en").to_owned(),

@@ -1,0 +1,581 @@
+{
+  "opening": {
+    "locale": "en",
+    "file": {
+      "path": {
+        "rootId": "media",
+        "segments": [
+          "a.txt"
+        ]
+      },
+      "size": 3,
+      "modifiedAt": 0
+    },
+    "around": {
+      "before": [],
+      "after": [
+        {
+          "path": {
+            "rootId": "media",
+            "segments": [
+              "b.txt"
+            ]
+          },
+          "displayName": "b.txt"
+        },
+        {
+          "path": {
+            "rootId": "media",
+            "segments": [
+              "c.txt"
+            ]
+          },
+          "displayName": "c.txt"
+        },
+        {
+          "path": {
+            "rootId": "media",
+            "segments": [
+              "d.txt"
+            ]
+          },
+          "displayName": "d.txt"
+        }
+      ],
+      "first": {
+        "path": {
+          "rootId": "media",
+          "segments": [
+            "a.txt"
+          ]
+        },
+        "displayName": "a.txt"
+      },
+      "last": {
+        "path": {
+          "rootId": "media",
+          "segments": [
+            "d.txt"
+          ]
+        },
+        "displayName": "d.txt"
+      },
+      "index": 0,
+      "count": 4
+    }
+  },
+  "kv": {},
+  "files": {
+    "a.txt": "abc",
+    "b.txt": "abc",
+    "c.txt": "abc",
+    "d.txt": "abc"
+  },
+  "steps": [
+    {
+      "what": "it opens with the first file",
+      "updates": [
+        {
+          "version": 1,
+          "answers": 0,
+          "whole": true,
+          "elements": [
+            {
+              "type": "button",
+              "id": "0",
+              "label": "Next"
+            },
+            {
+              "type": "text",
+              "id": "1",
+              "text": "a.txt"
+            },
+            {
+              "type": "textField",
+              "id": "2",
+              "label": "Search",
+              "value": ""
+            },
+            {
+              "type": "textField",
+              "id": "3.0.0",
+              "label": "Remark",
+              "value": ""
+            },
+            {
+              "type": "column",
+              "id": "3.0",
+              "children": [
+                "3.0.0"
+              ]
+            },
+            {
+              "type": "splitter",
+              "id": "3.1",
+              "value": 50
+            },
+            {
+              "type": "table",
+              "id": "3.2.0",
+              "label": "Lines",
+              "columns": [
+                {
+                  "key": "Mark",
+                  "title": "Mark",
+                  "editable": true
+                }
+              ],
+              "rowCount": 2
+            },
+            {
+              "type": "column",
+              "id": "3.2",
+              "children": [
+                "3.2.0"
+              ]
+            },
+            {
+              "type": "row",
+              "id": "3",
+              "children": [
+                "3.0",
+                "3.1",
+                "3.2"
+              ]
+            },
+            {
+              "type": "screen",
+              "id": "root",
+              "children": [
+                "0",
+                "1",
+                "2",
+                "3"
+              ]
+            }
+          ],
+          "rows": [
+            {
+              "table": "3.2.0",
+              "from": 0,
+              "rows": [
+                {
+                  "key": "1",
+                  "cells": [
+                    ""
+                  ]
+                },
+                {
+                  "key": "2",
+                  "cells": [
+                    ""
+                  ]
+                }
+              ]
+            }
+          ],
+          "calls": [
+            {
+              "name": "around",
+              "id": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "what": "the next file",
+      "messages": [
+        {
+          "type": "press",
+          "id": "0"
+        }
+      ],
+      "updates": [
+        {
+          "version": 2,
+          "answers": 1
+        },
+        {
+          "version": 3,
+          "answers": 1,
+          "elements": [
+            {
+              "type": "text",
+              "id": "1",
+              "text": "b.txt"
+            }
+          ],
+          "calls": [
+            {
+              "name": "showing",
+              "path": {
+                "rootId": "media",
+                "segments": [
+                  "b.txt"
+                ]
+              },
+              "id": 2
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "what": "what was typed for the file before is told as not stored",
+      "messages": [
+        {
+          "type": "change",
+          "id": "3.0.0",
+          "value": "about a",
+          "seen": 1
+        }
+      ],
+      "updates": [
+        {
+          "version": 4,
+          "answers": 2,
+          "elements": [
+            {
+              "type": "banner",
+              "id": "failure",
+              "tone": "error",
+              "text": "The screen changed meanwhile, so this was not stored: about a",
+              "children": [
+                "failure.close"
+              ]
+            },
+            {
+              "type": "button",
+              "id": "failure.close",
+              "label": "Close"
+            },
+            {
+              "type": "screen",
+              "id": "root",
+              "children": [
+                "failure",
+                "0",
+                "1",
+                "2",
+                "3"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "what": "so is a cell that was typed for it",
+      "messages": [
+        {
+          "type": "edit",
+          "id": "3.2.0",
+          "row": "1",
+          "column": "Mark",
+          "value": "of a",
+          "seen": 1
+        }
+      ],
+      "updates": [
+        {
+          "version": 5,
+          "answers": 3,
+          "elements": [
+            {
+              "type": "banner",
+              "id": "failure",
+              "tone": "error",
+              "text": "The screen changed meanwhile, so this was not stored: about a\nThe screen changed meanwhile, so this was not stored: of a",
+              "children": [
+                "failure.close"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "what": "the border as it was moved for it does not count either",
+      "messages": [
+        {
+          "type": "change",
+          "id": "3.1",
+          "value": 30,
+          "seen": 1
+        }
+      ],
+      "updates": [
+        {
+          "version": 6,
+          "answers": 4,
+          "elements": [
+            {
+              "type": "banner",
+              "id": "failure",
+              "tone": "error",
+              "text": "The screen changed meanwhile, so this was not stored: about a\nThe screen changed meanwhile, so this was not stored: of a\nThe screen changed meanwhile, so this did not count",
+              "children": [
+                "failure.close"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "what": "the search is the user's and counts for every file",
+      "messages": [
+        {
+          "type": "change",
+          "id": "2",
+          "value": "abc",
+          "seen": 1
+        }
+      ],
+      "updates": [
+        {
+          "version": 7,
+          "answers": 5,
+          "elements": [
+            {
+              "type": "textField",
+              "id": "2",
+              "label": "Search",
+              "value": "abc"
+            },
+            {
+              "type": "banner",
+              "id": "failure",
+              "tone": "error",
+              "text": "The screen changed meanwhile, so this was not stored: about a\nThe screen changed meanwhile, so this was not stored: of a",
+              "children": [
+                "failure.close"
+              ]
+            }
+          ],
+          "calls": [
+            {
+              "name": "remember",
+              "values": {
+                "search": "abc"
+              },
+              "names": [
+                "search"
+              ],
+              "id": 3
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "what": "pasted cells do not count either",
+      "messages": [
+        {
+          "type": "paste",
+          "id": "3.2.0",
+          "row": "1",
+          "columns": [
+            "Mark"
+          ],
+          "lines": [
+            [
+              "of a"
+            ]
+          ],
+          "seen": 1
+        }
+      ],
+      "updates": [
+        {
+          "version": 8,
+          "answers": 6,
+          "elements": [
+            {
+              "type": "banner",
+              "id": "failure",
+              "tone": "error",
+              "text": "The screen changed meanwhile, so this was not stored: about a\nThe screen changed meanwhile, so this was not stored: of a\nThe screen changed meanwhile, so this did not count",
+              "children": [
+                "failure.close"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "what": "a fast second press counts",
+      "messages": [
+        {
+          "type": "press",
+          "id": "0",
+          "seen": 1
+        }
+      ],
+      "updates": [
+        {
+          "version": 9,
+          "answers": 7,
+          "elements": [
+            {
+              "type": "banner",
+              "id": "failure",
+              "tone": "error",
+              "text": "The screen changed meanwhile, so this was not stored: about a\nThe screen changed meanwhile, so this was not stored: of a",
+              "children": [
+                "failure.close"
+              ]
+            }
+          ]
+        },
+        {
+          "version": 10,
+          "answers": 7,
+          "elements": [
+            {
+              "type": "text",
+              "id": "1",
+              "text": "c.txt"
+            }
+          ],
+          "calls": [
+            {
+              "name": "showing",
+              "path": {
+                "rootId": "media",
+                "segments": [
+                  "c.txt"
+                ]
+              },
+              "id": 4
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "what": "what is typed for the file that is shown counts",
+      "messages": [
+        {
+          "type": "change",
+          "id": "3.0.0",
+          "value": "about c"
+        },
+        {
+          "type": "edit",
+          "id": "3.2.0",
+          "row": "1",
+          "column": "Mark",
+          "value": "of c"
+        }
+      ],
+      "updates": [
+        {
+          "version": 11,
+          "answers": 9,
+          "elements": [
+            {
+              "type": "textField",
+              "id": "3.0.0",
+              "label": "Remark",
+              "value": "about c"
+            }
+          ],
+          "rows": [
+            {
+              "table": "3.2.0",
+              "from": 0,
+              "rows": [
+                {
+                  "key": "1",
+                  "cells": [
+                    "of c"
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "what": "the step and what was typed before it was seen come together",
+      "messages": [
+        {
+          "type": "press",
+          "id": "0"
+        },
+        {
+          "type": "change",
+          "id": "3.0.0",
+          "value": "about c again"
+        }
+      ],
+      "updates": [
+        {
+          "version": 12,
+          "answers": 11,
+          "elements": [
+            {
+              "type": "button",
+              "id": "0",
+              "label": "Next",
+              "disabled": true
+            },
+            {
+              "type": "textField",
+              "id": "3.0.0",
+              "label": "Remark",
+              "value": "about c again"
+            }
+          ]
+        },
+        {
+          "version": 13,
+          "answers": 11,
+          "elements": [
+            {
+              "type": "text",
+              "id": "1",
+              "text": "d.txt"
+            },
+            {
+              "type": "textField",
+              "id": "3.0.0",
+              "label": "Remark",
+              "value": ""
+            }
+          ],
+          "rows": [
+            {
+              "table": "3.2.0",
+              "from": 0,
+              "rows": [
+                {
+                  "key": "1",
+                  "cells": [
+                    ""
+                  ]
+                }
+              ]
+            }
+          ],
+          "calls": [
+            {
+              "name": "showing",
+              "path": {
+                "rootId": "media",
+                "segments": [
+                  "d.txt"
+                ]
+              },
+              "id": 5
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

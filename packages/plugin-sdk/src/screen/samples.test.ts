@@ -7,12 +7,15 @@ import {
   ScreenUpdateSchema,
 } from "@fdash-app/contracts";
 import { describe, expect, it } from "vitest";
+import { FakeFiles } from "../testing/fake-files.ts";
+import { FakeScreenFiles } from "../testing/fake-screen-files.ts";
 import { numbered, type Said, TestSession } from "../testing/test-session.ts";
 import { contacts } from "./samples/contacts.ts";
 import { duplicates } from "./samples/duplicates.ts";
 import { greeting } from "./samples/greeting.ts";
 import { hardCases } from "./samples/hard-cases.ts";
 import { importer } from "./samples/importer.ts";
+import { remarks } from "./samples/remarks.ts";
 import { rename } from "./samples/rename.ts";
 import { shelf } from "./samples/shelf.ts";
 import { shortcuts } from "./samples/shortcuts.ts";
@@ -21,6 +24,8 @@ import { tags } from "./samples/tags.ts";
 interface SessionFile {
   readonly opening: ScreenOpening;
   readonly kv: Record<string, JsonValue>;
+  /** The files of the root `media`, whose texts a viewer reads. */
+  readonly files?: Record<string, string>;
   readonly steps: readonly {
     readonly what: string;
     /** The plugin was started again: the screen opens with what it saved last. */
@@ -50,17 +55,24 @@ describe.each([
   ["hard-cases", hardCases],
   ["shortcuts", shortcuts],
   ["shelf", shelf],
+  ["remarks", remarks],
 ])("the session '%s'", (name, definition) => {
   it("answers the messages with the updates written down", async () => {
     const file = await read(name);
     const written: ScreenUpdate[][] = [];
     let { state } = file.opening;
-    let test = new TestSession(definition, file.kv, ScreenOpeningSchema.parse(file.opening));
+    const files = new FakeScreenFiles(new FakeFiles("media", file.files ?? {}, 0, true), true);
+    let test = new TestSession(definition, file.kv, ScreenOpeningSchema.parse(file.opening), { files });
     for (const { restart, kv = {}, messages = [], ms = 30 } of file.steps) {
       if (restart) {
         test.session.close();
         state = test.state ?? state;
-        test = new TestSession(definition, Object.fromEntries(test.kv), { ...file.opening, state });
+        test = new TestSession(
+          definition,
+          Object.fromEntries(test.kv),
+          { ...file.opening, state },
+          { files },
+        );
       }
       for (const [key, value] of Object.entries(kv)) test.kv.set(key, value);
       const answered = await test.say(messages, ms);

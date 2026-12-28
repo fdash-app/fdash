@@ -29,6 +29,7 @@ mod samples {
     pub mod greeting;
     pub mod hard_cases;
     pub mod importer;
+    pub mod remarks;
     pub mod rename;
     pub mod shelf;
     pub mod shortcuts;

@@ -6,6 +6,7 @@ mod file_end;
 mod greeting;
 mod hard_cases;
 mod importer;
+mod remarks;
 mod rename;
 mod shelf;
 mod shortcuts;
@@ -33,6 +34,7 @@ impl Screens for Samples {
             "greeting" => run::<greeting::Greeting>(call, request).await,
             "hard-cases" => run::<hard_cases::HardCases>(call, request).await,
             "importer" => run::<importer::Importer>(call, request).await,
+            "remarks" => run::<remarks::Remarks>(call, request).await,
             "rename" => run::<rename::Rename>(call, request).await,
             "shelf" => run::<shelf::Shelf>(call, request).await,
             "shortcuts" => run::<shortcuts::Pages>(call, request).await,

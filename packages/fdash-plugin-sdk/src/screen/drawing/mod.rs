@@ -50,6 +50,8 @@ struct Part {
     about: Option<String>,
     /// One of those above everything, or its button.
     is_banner: bool,
+    /// What it changes is how the user likes the screen, whatever file it shows.
+    is_of_user: bool,
 }
 
 pub(crate) struct Drawing {
@@ -179,6 +181,14 @@ impl Drawing {
         let listeners = &mut self.parts.of(id).listeners;
         listeners.retain(|(known, _)| known != kind);
         listeners.push((kind.to_owned(), listener));
+    }
+
+    pub fn of_user(&mut self, id: &str) {
+        self.parts.of(id).is_of_user = true;
+    }
+
+    pub fn is_of_user(&self, id: &str) -> bool {
+        self.parts.get(id).is_some_and(|part| part.is_of_user)
     }
 
     pub fn listener(&self, id: &str, kind: &str) -> Option<Listener> {

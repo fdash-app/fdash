@@ -91,6 +91,13 @@ impl Session {
             return;
         };
         let told = self.told.drawing.clone();
+        self.note_step();
+        if self.ages.is_for_file_before(message) && !drawing.is_of_user(id) {
+            // The place is about the next file by now.
+            let mut known = self.known.borrow_mut();
+            known.runs.refuse(None, typed_in(message));
+            return;
+        }
         // The keyboard says a held key again. It counts only for what is there and does nothing else yet, and nobody has to hear of it.
         let is_held = message.get("held").is_some();
         if is_held && self.is_at_work(message) {

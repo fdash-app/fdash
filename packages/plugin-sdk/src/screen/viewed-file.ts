@@ -25,6 +25,8 @@ interface Around {
   readonly redraw: () => void;
   /** The button that takes a step takes the next one too, before the first is done. */
   readonly mayRepeat: () => void;
+  /** The next drawing is about another file. */
+  readonly onStep: () => void;
   readonly log: ScreenContext["log"];
 }
 
@@ -133,6 +135,7 @@ export class ViewedFile implements FileSteps {
     this.#session.files.overtake(this.#shown);
     this.#shown = file;
     this.#session.saved.restart();
+    this.#session.onStep();
     this.#tell({ name: "showing", path: fromRuntimePath(file.path) });
   }
 
