@@ -25,7 +25,7 @@ export function ScreenTextView({
   isBelowBar = false,
 }: Drawn<ScreenElementOf<"textView">> & PartPlace) {
   const { t } = useTranslation();
-  const { tabId, pluginId, session } = useDrawing();
+  const { tabId, pluginId, session, texts } = useDrawing();
   const { formats } = useViewersView();
   const say = sayWith(t, formats);
   const { opened, owner, failure } = useScreenText({
@@ -43,6 +43,10 @@ export function ScreenTextView({
   const early = useRef<string>(undefined);
   const hadFocus = useRef(false);
   useAskedFocus(element.id, shown);
+
+  const { view } = element;
+  const drawn = text?.session;
+  useEffect(() => (drawn === undefined ? undefined : texts.show(view, drawn)), [texts, view, drawn]);
 
   // What stands for the text had the focus until it came.
   const place = useCallback((next: HTMLDivElement | null) => {

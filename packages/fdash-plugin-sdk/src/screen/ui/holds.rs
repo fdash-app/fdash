@@ -9,7 +9,7 @@ use super::field::{Chosen, NewField};
 use super::kinds::{Check, Digits, Pick, Sift, Text};
 use super::new_fields::Splitter;
 use super::numbers::Number;
-use super::text_view::ShownView;
+use super::text_view::{ShownView, text_place};
 use super::words::Picture;
 use super::{Area, Bar, Line, Row, content, inside_of, new_fields, record_of};
 use crate::screen::session::{About, Task};
@@ -46,6 +46,13 @@ macro_rules! holds {
             let mut spot = self.0.spot(Location::caller());
             spot.add("text", vec![("text", text.into().into())]);
             ShownText(spot)
+        }
+    };
+    (@text_place) => {
+        /// Where the user is in the text of a view: how far, or the line at the top. fdash says it while the user scrolls, without the plugin.
+        #[track_caller]
+        pub fn text_place(&mut self, view: &TextView) {
+            text_place(self.0.spot(Location::caller()), view);
         }
     };
     (@button) => {
@@ -235,7 +242,7 @@ macro_rules! holds {
     };
 }
 
-holds!(Area: text button link spacer progress fields areas);
+holds!(Area: text text_place button link spacer progress fields areas);
 holds!(Row: spacer areas details);
-holds!(Line: text button link spacer progress);
-holds!(Bar: text button link spacer fields);
+holds!(Line: text text_place button link spacer progress);
+holds!(Bar: text text_place button link spacer fields);

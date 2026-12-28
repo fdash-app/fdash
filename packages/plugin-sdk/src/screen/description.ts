@@ -124,6 +124,11 @@ export class Description implements Describer {
     return this.#known.numberOf(view);
   }
 
+  /** The number of a view, wherever that stands. */
+  numberOf(view: TextView): number {
+    return this.#known.numberOf(view);
+  }
+
   nameOf(keys: string | number | readonly (string | number)[]): string {
     return this.#known.nameOf(keys);
   }

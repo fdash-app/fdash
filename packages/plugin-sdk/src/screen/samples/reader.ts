@@ -54,7 +54,13 @@ export const reader = screen(({ focus, remembered }) => {
         lineNumbers: look.lineNumbers,
         search: isSearching ? { text: find, matchCase } : undefined,
       }),
-    ui.line([ui.text(said), ui.text(placeOf(view)), ui.text(searchOf(view)), ui.text(`${text.size} bytes`)]),
+    ui.line([
+      ui.textPlace(view),
+      ui.text(said),
+      ui.text(placeOf(view)),
+      ui.text(searchOf(view)),
+      ui.text(`${text.size} bytes`),
+    ]),
   ];
 });
 

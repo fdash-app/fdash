@@ -168,9 +168,10 @@ impl Screen for Mistakes {
         match self.mistake {
             "twice" => drop(ui.text_view("Again", &self.view)),
             "drawn" => drop(ui.text_view("New", &text_view(&self.text))),
+            "place" => ui.text_place(&text_view(&self.text)),
             _ => {}
         }
-        for mistake in ["twice", "drawn"] {
+        for mistake in ["twice", "drawn", "place"] {
             ui.key(mistake)
                 .button(mistake)
                 .on_press(move |this| this.mistake = mistake);
@@ -187,6 +188,7 @@ fn a_mistake_leaves_the_screen_as_it_was_and_says_what_it_is() {
     for (button, why) in [
         ("twice", "A view of a text stands in one place"),
         ("drawn", "Make a view of a text in `open`"),
+        ("place", "Make a view of a text in `open`"),
         ("large", "A text of the plugin's own has at most 256 KiB"),
     ] {
         let mut screen = open_screen::<Mistakes>(Options::default());

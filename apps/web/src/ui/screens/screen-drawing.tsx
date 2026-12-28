@@ -32,6 +32,7 @@ import { ScreenDialog, ScreenFooter } from "./screen-frame.tsx";
 import { DroppedQuestion, ScreenNotices } from "./screen-notices.tsx";
 import { Area } from "./screen-parts.tsx";
 import { ScreenDetails } from "./screen-row.tsx";
+import { ShownTexts } from "./shown-texts.ts";
 import { shownValue } from "./shown-value.ts";
 import { SnippetFields } from "./snippet-fields.ts";
 import { useFocusOfUser } from "./use-asked-focus.ts";
@@ -83,6 +84,7 @@ export function ScreenDrawing(props: {
   const view = { ...props.view, screen: stands.screen };
   const picture = useScreenPictures(screen);
   const [snippets] = useState(() => new SnippetFields());
+  const [texts] = useState(() => new ShownTexts());
   const question = useQuestion(session);
   const { footer, dialog, covering } = arranged(view.screen);
   const front = frontOf(view.screen, { widthInRem: width, folded: view.folded });
@@ -131,6 +133,7 @@ export function ScreenDrawing(props: {
     width,
     picture,
     snippets,
+    texts,
     press: (press) => {
       if (press.held === true) {
         if (repeatsHeld(press.button) && canFollow()) say(press);

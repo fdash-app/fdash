@@ -1172,6 +1172,7 @@ wrap.set(false); // in a handler, as any other change
 | `textField`, `numberField`, `checkbox`, `select`          | Fields. `multiline`, `suggestions`, `mixed` for several values, `onSubmit` for [Enter](#shortcuts)                                                                                        |
 | `snippets`                                                | Texts that go into a field at its cursor, such as `{artist}` of a template                                                                                                                |
 | `textView`                                                | A text of any size to scroll, search and follow ([Texts in a screen](#texts-in-a-screen), plugin API 0.6.3)                                                                               |
+| `textPlace`                                               | Where the user is in a `textView`, in a line, a bar or anywhere else                                                                                                                      |
 | `filter`                                                  | Up to seven choices that all show, each with a count                                                                                                                                      |
 | `table`                                                   | Rows and columns; measured with 100,000 rows, more may be slow                                                                                                                            |
 | `cards`                                                   | Things to choose from with a picture and more to say; the keys 1 to 9 choose                                                                                                              |
@@ -1567,10 +1568,12 @@ return () => [
 - `wrap`, `lineNumbers`, `follow`, and `text` and `matchCase` of `search` take a value or a `State`. The element only reads the state.
 - **What you do with it**: `findNext()`, `findPrevious()`, `stopSearch()`, `findMatch(number)`, `goTo(byte)`, `goToLine(line)`, `goToEnd()` and
   `select({ from, to })` or `select(null)`. What you do before the view is on the screen waits until it is.
-- `goToLine` answers `{ line, lines }` once the view is there: the last line when the text has fewer. It rejects with `CANCELLED` when something else moved the
+- `goToLine` answers `{ line, lines }` once the view is there. A text with fewer lines goes to its last one, and `lines` is how many it has; else `lines` is how many were counted so far. It rejects with `CANCELLED` when something else moved the
   view first. Do not wait for it before you give the first view, as it is drawn after that.
 - **How it is**: `view.place` (the first byte in view), `view.line` (the line at the top, with `lineNumbers`), `view.selection`, `view.search` and `view.problem`. The screen is
   drawn again when one of them changes, a moment after the user stops scrolling.
+- `ui.textPlace(view)` says where the user is, as fdash's own viewer does: "40 %, 12 MB", or the line at the top with `lineNumbers`. It keeps up with the scrolling without your
+  plugin, so take it for a status line instead of `view.place`, which comes later. It is empty while the view is not on the screen, and may stand in several places.
 - **How the text is**: `text.size`, `text.encoding`, `text.isBinary`, `text.hasBroken` (bytes that are no text) and `text.isSmall`, once a view shows it.
 - Places are bytes of the file, not letters. A selection goes from its first byte up to but not including `to`.
 - **A search** of a small text (`isSmall`) goes to the next match while the user types. A large one says `waiting` until `findNext` or another act asks for a match, so give the field

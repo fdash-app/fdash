@@ -50,6 +50,16 @@ export const screenTextElement = z.object({
     .optional(),
 });
 
+/**
+ * Where the user is in the text of a view, in the words of the user interface, which keeps up with the scrolling by itself: how far and
+ * of what size, or the line at the top. Empty while the view is not on the screen.
+ */
+export const screenTextPlaceElement = z.object({
+  type: z.literal("textPlace"),
+  id: ScreenElementIdSchema,
+  view: z.int().positive(),
+});
+
 /** What a plugin does once with a view (the call `textView`). */
 export const ScreenTextActSchema = z.discriminatedUnion("do", [
   z.object({ do: z.literal("findNext") }),

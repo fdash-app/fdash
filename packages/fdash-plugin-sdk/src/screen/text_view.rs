@@ -395,11 +395,17 @@ impl Arrival {
 impl TextView {
     /// What the element says of the text.
     pub(crate) fn source(&self) -> Result<Value, String> {
+        self.is_kept()?;
+        self.0.text.source()
+    }
+
+    /// Whether it outlives the drawing, or what the author has to do for that.
+    pub(crate) fn is_kept(&self) -> Result<(), String> {
         match self.0.is_of_drawing {
             true => {
                 Err("Make a view of a text in `open`, not while the screen is drawn".to_owned())
             }
-            false => self.0.text.source(),
+            false => Ok(()),
         }
     }
 

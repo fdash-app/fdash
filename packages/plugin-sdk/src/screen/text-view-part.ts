@@ -51,6 +51,16 @@ export function textViewPart(view: TextView, options: TextViewOptions): Part<"te
   };
 }
 
+/** Where the user is in the text of a view: how far, or the line at the top. fdash says it while the user scrolls, without the plugin. */
+export const textPlacePart = (view: TextView, options: PartOptions = {}): Part<"textPlace"> => {
+  innerView(view);
+  return {
+    type: "textPlace",
+    ...keyed(options),
+    [describe]: (id, to) => to.add({ type: "textPlace", id, view: to.numberOf(view) }),
+  };
+};
+
 const isOn = (given: Given<boolean> | undefined) =>
   given === undefined ? undefined : read<boolean>(given, (value) => typeof value === "boolean");
 

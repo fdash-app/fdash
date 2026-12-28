@@ -303,6 +303,7 @@ pub(crate) const SCHEMAS: &[(&str, &Schema, Normalize)] = &[
     ("WsHelloSchema", &WS_HELLO_SCHEMA, rewrite::<WsHello>),
     ("WsServerMessageSchema", &WS_SERVER_MESSAGE_SCHEMA, rewrite::<WsServerMessage>),
     ("screenTextElement", &SCREEN_TEXT_ELEMENT, rewrite::<ScreenTextElement>),
+    ("screenTextPlaceElement", &SCREEN_TEXT_PLACE_ELEMENT, rewrite::<ScreenTextPlaceElement>),
     ("pluginRuntime.ActionSchema", &plugin_runtime::ACTION_SCHEMA, rewrite::<plugin_runtime::Action>),
     ("pluginRuntime.ActivationSchema", &plugin_runtime::ACTIVATION_SCHEMA, rewrite::<plugin_runtime::Activation>),
     ("pluginRuntime.AnswerSchema", &plugin_runtime::ANSWER_SCHEMA, rewrite::<plugin_runtime::Answer>),

@@ -50,11 +50,11 @@ export type RowPart = Part<
 >;
 
 /** What may stand in a line. */
-export type LinePart = Part<"text" | "button" | "link" | "progress" | "spacer">;
+export type LinePart = Part<"text" | "textPlace" | "button" | "link" | "progress" | "spacer">;
 
 /** What may stand in a bar. */
 export type BarPart = Part<
-  "button" | "filter" | "textField" | "select" | "checkbox" | "text" | "link" | "spacer"
+  "button" | "filter" | "textField" | "select" | "checkbox" | "text" | "textPlace" | "link" | "spacer"
 >;
 
 function sizeOf({ shares, units, atLeast, hides }: AreaOptions) {

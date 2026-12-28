@@ -303,6 +303,7 @@ fdash_plugin_sdk::export!(Hello: screens);
   - What a view does (`find_next`, `find_previous`, `stop_search`, `find_match`, `go_to`, `go_to_line`, `go_to_end`, `select`) is the answer of a handler, or work waits for it:
     `view.go_to_line(5).await?` on a clone of the view, which is the same one. Without either nothing happens, and the compiler warns.
   - `self.view` says the `place`, `line`, `selection`, `search` and `problem`; the text says its `encoding`, `size`, and whether it `is_binary`, `has_broken` bytes or `is_small`.
+    `ui.text_place(&self.view)` says where the user is, in a line, a bar or anywhere else.
     All else is as in ["Texts in a screen"](https://github.com/fdash-app/fdash/blob/main/docs/plugins.md#texts-in-a-screen).
 - **Bars and details:** `ui.bar(...)` is a line of controls, wherever it stands, at the top or at the end of the screen. A list with the details of what was
   chosen in it is `ui.row(...)` with a table and `row.details(...)`.

@@ -391,3 +391,21 @@ pub static SCREEN_TEXT_ELEMENT_SEARCH_SCHEMA: Schema = Schema::Object { others: 
     Field { name: "text", required: true, schema: &Schema::Text { format: None, checks: &[TextCheck::Length(LengthCheck { bound: Bound::Max, limit: 20_000, message: None })] } },
     Field { name: "matchCase", required: false, schema: &Schema::Values(&[Literal::Bool(true)]) },
 ] };
+
+/// `screenTextPlaceElement`.
+#[derive(Debug, Clone, PartialEq)]
+pub struct ScreenTextPlaceElement {
+    pub id: screen_element_id::ScreenElementId,
+    pub view: u64,
+}
+
+wire_object!(ScreenTextPlaceElement = SCREEN_TEXT_PLACE_ELEMENT, ["type" = Literal::Text("textPlace")], {
+    required id "id",
+    required view "view",
+});
+
+pub static SCREEN_TEXT_PLACE_ELEMENT: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
+    Field { name: "type", required: true, schema: &Schema::Values(&[Literal::Text("textPlace")]) },
+    Field { name: "id", required: true, schema: &screen_element_id::SCREEN_ELEMENT_ID_SCHEMA },
+    Field { name: "view", required: true, schema: &Schema::Number { whole: true, checks: &[NumberCheck { bound: Bound::Min, limit: 0.0, inclusive: false }] } },
+] };

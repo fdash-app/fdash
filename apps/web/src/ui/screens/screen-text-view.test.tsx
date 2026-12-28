@@ -75,9 +75,11 @@ function show(first: ScreenElementOf<"textView"> = LOG) {
   let version = 0;
   const update = (element: ScreenElementOf<"textView">) => {
     version += 1;
-    const root: ScreenElement = { type: "screen", id: "root", children: [element.id] };
+    const line: ScreenElement = { type: "line", id: "line", children: ["place"] };
+    const place: ScreenElement = { type: "textPlace", id: "place", view: element.view };
+    const root: ScreenElement = { type: "screen", id: "root", children: [element.id, line.id] };
     const whole = version === 1 ? ({ whole: true } as const) : {};
-    session.update({ version, answers: said.length, ...whole, elements: [root, element] });
+    session.update({ version, answers: said.length, ...whole, elements: [root, element, line, place] });
   };
   update(first);
   const gone = new Set<() => void>();
@@ -171,6 +173,20 @@ describe("the text of a described screen", () => {
     text.view = { ...EMPTY_VIEW, news: NEWS };
     await act(() => session.texts.act(1, { do: "goToEnd" }));
     expect(said).toContainEqual({ type: "textView", n: 1, view: 1, news: NEWS });
+  });
+
+  it("says beside the text where the user is in it, without the plugin", async () => {
+    const { logic, session, said } = show();
+    const text = await logic();
+    expect(screen.getByTestId("text-place").textContent).toBe("");
+    const place = [
+      { key: "position", values: { percent: { is: "count", count: 40 }, size: { is: "size", bytes: 9 } } },
+      { key: "line", values: { line: { is: "count", count: 7 } } },
+    ] as const;
+    text.view = { ...EMPTY_VIEW, frame: { ...EMPTY_VIEW.frame, place: [...place] } };
+    await act(() => session.texts.act(1, { do: "goToEnd" }));
+    expect(screen.getByTestId("text-place").textContent).toBe("40 %, 9 · Line 7");
+    expect(said).toEqual([]);
   });
 
   it("says why nothing more of the text is read, and tells the plugin", async () => {

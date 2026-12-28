@@ -26,8 +26,9 @@ export const log = screen(async ({ files, savedState, openFile, focus }) => {
       ui.checkbox("Numbers").bind(numbers),
       ui.numberField("Line").bind(line),
       ui.button("Go", async () => {
-        const there = await view.goToLine(line.get() ?? 1);
-        said = `Line ${there.line} of ${there.lines}`;
+        const wanted = line.get() ?? 1;
+        const there = await view.goToLine(wanted);
+        said = there.line < wanted ? `The file has ${there.lines} lines` : `At line ${there.line}`;
       }),
       ui.button("Find", () => {
         isSearching = !isSearching;
@@ -53,6 +54,7 @@ export const log = screen(async ({ files, savedState, openFile, focus }) => {
       search: isSearching ? { text: find } : undefined,
     }),
     ui.line([
+      ui.textPlace(view),
       ui.text(said),
       ui.text(searchOf(view)),
       ui.text(selectionOf(view)),

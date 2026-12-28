@@ -57,6 +57,15 @@ pub struct ShownView<S> {
     search: Map<String, Value>,
 }
 
+/// Its number, which says where the user is in it. The view may stand anywhere on the screen.
+pub(super) fn text_place<S: 'static>(mut spot: SpotOf<S>, view: &TextView) {
+    if let Err(why) = view.is_kept() {
+        spot.fail(why);
+    }
+    let number = spot.to.borrow().known.borrow_mut().views.of(view);
+    spot.add("textPlace", vec![("view", number.into())]);
+}
+
 impl<S: 'static> ShownView<S> {
     pub(crate) fn new(mut spot: SpotOf<S>, label: &str, view: &TextView) -> Self {
         let number = spot.to.borrow_mut().show_view(view, &spot.id);

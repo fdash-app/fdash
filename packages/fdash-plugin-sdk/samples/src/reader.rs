@@ -98,6 +98,7 @@ impl Screen for Reader {
                 .match_case(&self.match_case);
         }
         ui.line(|line| {
+            line.text_place(&self.view);
             line.text(self.said.clone());
             line.text(self.place());
             line.text(self.search());

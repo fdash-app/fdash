@@ -6,6 +6,7 @@ use super::field::{Chosen, NewField};
 use super::kinds::{Check, Digits, Pick, Sift, Text};
 use super::numbers::Number;
 use super::{Area, Bar};
+use crate::screen::text_view::TextView;
 
 mod sealed {
     pub trait Sealed {}
@@ -20,6 +21,8 @@ pub trait Controls<S: 'static>: sealed::Sealed {
     fn key(&mut self, key: impl ToString) -> &mut Self;
     #[track_caller]
     fn text(&mut self, text: impl Into<String>) -> ShownText<S>;
+    #[track_caller]
+    fn text_place(&mut self, view: &TextView);
     #[track_caller]
     fn button(&mut self, label: impl Into<String>) -> NewButton<S>;
     #[track_caller]
@@ -57,6 +60,11 @@ macro_rules! controls {
             #[track_caller]
             fn text(&mut self, text: impl Into<String>) -> ShownText<S> {
                 self.text(text)
+            }
+
+            #[track_caller]
+            fn text_place(&mut self, view: &TextView) {
+                self.text_place(view);
             }
 
             #[track_caller]

@@ -135,6 +135,7 @@ The element `textView` shows a file or a text of the plugin, by the logic of the
 - **News** (message `textView`): place, line, selection, search, size and encoding, once something of the text is seen, and why nothing more is read. `ScreenTexts` of web-core sends the latest only, and not before the plugin
   answered those before (`Latest`). A place is told once the text stands still.
 - **Acts** (call `textView`): find, go, select. The options of the update hold before them. One that comes before the text is drawn waits in `ScreenTexts`, as the module loads with the first text. Only `goToLine` answers late: where it came to, or `CANCELLED`.
+- **Where the user is** (element `textPlace`) names a view and says nothing else: the page fills it from the text that is drawn (`ShownTexts` of apps/web), so it runs along with the scrolling and stands anywhere, also twice.
 - **Nothing of it waits for the plugin.** Scrolling, selecting, searching on and following are done by the page, so nothing is dimmed when the plugin is busy or gone; only the news wait.
 - **Follow** is the viewer's: the page asks for more once a second while the end is seen. The core watches no file for it.
 - `closed: true` of a source says that the plugin closed the file: the page keeps what it has and reads nothing more.

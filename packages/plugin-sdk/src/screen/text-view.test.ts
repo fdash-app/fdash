@@ -54,6 +54,21 @@ describe("a view of a file", () => {
     expect(test.texts).toContain("4 Gone");
   });
 
+  it("says where the user is in it at any place of the screen", async () => {
+    const places = screen(() => {
+      const [first, second] = [textView(openText("a")), textView(openText("b"))];
+      return () => [
+        ui.bar([ui.textPlace(second)]),
+        ui.textView(first, { label: "A" }),
+        ui.textView(second, { label: "B" }),
+      ];
+    });
+    const test = await openScreen(places);
+    const { view } = test.element("textPlace");
+    expect(test.element("textView", "B").view).toBe(view);
+    expect(test.element("textView", "A").view).not.toBe(view);
+  });
+
   it("takes the focus by its key, and answers when a line is there", async () => {
     const test = await shown();
     await test.press("Go");

@@ -245,6 +245,11 @@ export class DescribedScreen {
     await expect(this.root).toContainText(text, { timeout: JOB_TIMEOUT });
   }
 
+  /** Where the user is in a text of the screen, which fdash says itself. */
+  async expectPlace(place: RegExp): Promise<void> {
+    await expect(this.root.getByTestId("text-place")).toHaveText(place);
+  }
+
   /** The screen says so of a job once that has ended. */
   async expectOutcome(text: string): Promise<void> {
     await expect(this.root).toContainText(text, { timeout: JOB_TIMEOUT });

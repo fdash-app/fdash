@@ -37,11 +37,11 @@ test("a large file is gone through with little of it loaded, and the screen hear
 
   await log.field("Line").fill("70000");
   await log.button("Go").click();
-  await log.expectText(`Line 70000 of ${HUGE_LINES}`);
+  await log.expectText("At line 70000");
   await text.expectFirstLine(70_000);
   await log.field("Line").fill("9999999");
   await log.button("Go").click();
-  await log.expectText(`Line ${HUGE_LINES} of ${HUGE_LINES}`);
+  await log.expectText(`The file has ${HUGE_LINES} lines`);
   await text.expectLastRow(hugeLine(HUGE_LINES));
   expect(await text.loadedCharacters()).toBeLessThan(512 * 1024);
 });
@@ -96,6 +96,9 @@ test("a small text of the plugin's own is searched as it is typed, and becomes a
   await reader.button("Match case").click();
   await reader.expectText("1 of 1");
   await reader.chooseRare("Shorter");
+  // Another text is searched once somebody asks, as a changed file is.
+  await reader.expectText("waiting");
+  await reader.button("Next").click();
   await reader.expectText("notFound");
   await expect(text.text).toHaveText("Tea");
 });
@@ -134,6 +137,7 @@ test("while the plugin does not answer, the text scrolls, is selected and copied
   const held = await new CoreTraffic(page).holdRequests(TO_PLUGIN);
   await log.pressKeys("End");
   await text.expectLastRow(hugeLine(HUGE_LINES));
+  await log.expectPlace(/^100 %/);
   await held.expectHeld();
   await log.pressKeys("Control+Home");
   await text.expectFirstLine(1);

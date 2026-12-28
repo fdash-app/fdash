@@ -9,6 +9,7 @@ import type {
   UserAction,
 } from "@fdash-app/web-core";
 import { createContext, type KeyboardEvent, type ReactNode, useContext } from "react";
+import type { ShownTexts } from "./shown-texts.ts";
 import type { SnippetFields } from "./snippet-fields.ts";
 import type { HeldKey } from "./use-held-key.ts";
 import type { SplitterOf } from "./use-splitters.ts";
@@ -80,6 +81,7 @@ export interface Drawing {
   readonly keysOf: (shortcut: string | undefined) => readonly string[];
   readonly picture: (picture: ScreenPicture) => PictureSource;
   readonly snippets: SnippetFields;
+  readonly texts: ShownTexts;
 }
 
 const DrawingContext = createContext<Drawing | null>(null);
