@@ -590,6 +590,40 @@ describe("a described screen", () => {
       expect(said.at(-1)).toMatchObject({ type: "press", id: "Apply" });
     });
 
+    it("nothing of an empty table that has rows, and nothing of a menu but by its own shortcut", () => {
+      const table = (rowCount: number): ScreenElement => ({
+        type: "table",
+        id: "table",
+        label: "Rows",
+        columns: [{ key: "a", title: "A" }],
+        rowCount,
+        menu: ["Del"],
+        empty: { title: "No rows", children: ["Add"] },
+      });
+      const { said, update } = show(
+        ...[field("Name"), main("Save"), { ...main("Add"), shortcut: "next" } as ScreenElement],
+        ...[{ ...main("Del"), shortcut: "wrap" } as ScreenElement, table(2)],
+        root("Name", "table", "Save"),
+      );
+      const save = () => screen.getByRole("button", { name: "Save" });
+      enter("Name");
+      enter("Name", { ctrlKey: true });
+      fireEvent.keyDown(save(), { code: "KeyN", key: "n" });
+      expect(said).toMatchObject([
+        { type: "press", id: "Save" },
+        { type: "press", id: "Save" },
+      ]);
+      fireEvent.keyDown(save(), { code: "KeyZ", key: "z", altKey: true });
+      expect(said.slice(2)).toMatchObject([{ type: "press", id: "Del" }]);
+      update([table(0)]);
+      enter("Name");
+      fireEvent.keyDown(save(), { code: "KeyN", key: "n" });
+      expect(said.slice(3)).toMatchObject([
+        { type: "press", id: "Add" },
+        { type: "press", id: "Add" },
+      ]);
+    });
+
     it("what is beside a folded section, and what is in it once the user opens it", () => {
       const { said } = show(
         ...[

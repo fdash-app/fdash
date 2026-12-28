@@ -309,6 +309,116 @@
           "primary": "top"
         }
       }
+    },
+    {
+      "what": "a table with rows shows no button of its `empty`, and one of its menu has only its own shortcut",
+      "update": {
+        "version": 6,
+        "answers": 0,
+        "elements": [
+          {
+            "type": "button",
+            "id": "del",
+            "label": "del",
+            "style": "primary",
+            "shortcut": "del"
+          },
+          {
+            "type": "button",
+            "id": "add",
+            "label": "add",
+            "style": "primary",
+            "shortcut": "add"
+          },
+          {
+            "type": "table",
+            "id": "rows",
+            "label": "Rows",
+            "columns": [
+              {
+                "key": "a",
+                "title": "A"
+              }
+            ],
+            "rowCount": 2,
+            "menu": ["del"],
+            "empty": {
+              "title": "No rows",
+              "children": ["add"]
+            }
+          },
+          {
+            "type": "screen",
+            "id": "root",
+            "children": ["word", "rows", "top"]
+          }
+        ]
+      },
+      "enter": {
+        "word": "top"
+      },
+      "keysIn": {
+        "80": {
+          "primary": "top"
+        }
+      },
+      "shortcuts": {
+        "add": {
+          "do": "nothing"
+        },
+        "del": {
+          "do": "press",
+          "id": "del"
+        },
+        "done": {
+          "do": "press",
+          "id": "top"
+        }
+      }
+    },
+    {
+      "what": "without rows it does",
+      "update": {
+        "version": 7,
+        "answers": 0,
+        "elements": [
+          {
+            "type": "table",
+            "id": "rows",
+            "label": "Rows",
+            "columns": [
+              {
+                "key": "a",
+                "title": "A"
+              }
+            ],
+            "rowCount": 0,
+            "menu": ["del"],
+            "empty": {
+              "title": "No rows",
+              "children": ["add"]
+            }
+          }
+        ]
+      },
+      "enter": {
+        "word": "add"
+      },
+      "keysIn": {
+        "80": {
+          "primary": "add"
+        }
+      },
+      "shortcuts": {
+        "add": {
+          "do": "press",
+          "id": "add"
+        },
+        "done": {
+          "do": "press",
+          "id": "add"
+        }
+      }
     }
   ]
 }

@@ -30,7 +30,7 @@ break things, which "Breaking changes" then names first; a new patch version (0.
 ### Fixed
 
 - When you keep Enter pressed while you open a file in a viewer whose plugin still starts, it no longer presses a button in the header of the viewer, such as "Open with another viewer" or "Move to a new window".
-- In the screens of plugins a shortcut or an Enter in a field no longer presses a button that details lie over, or that is in a folded section. Ctrl+Enter and the digits of cards take the main button and the cards that you see.
+- In the screens of plugins a shortcut or an Enter in a field no longer presses a button that details lie over, or that does not show, as in a folded section. Ctrl+Enter and the digits of cards take the main button and the cards that you see.
 - You stay in the list when you go back to it before fdash knows what a file is. When the file was open already and its content is of another type by now, the viewer for it opened over the list all the same.
 - The settings of a plugin can be saved again after an update of the plugin that no longer allows a value you had chosen. Until now every change of another setting was refused because of it.
 - A picture whose name has the ending of a text or a PDF, such as `photo.txt`, is shown in the image viewer. It opened there, but nothing was drawn.

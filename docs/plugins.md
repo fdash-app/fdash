@@ -1234,7 +1234,8 @@ const notes = screen(({ focus }) => {
 - An element goes before a handler of the same name. While its element is disabled or busy, or a dialog or details cover it, a shortcut does nothing, and
   fdash does nothing else with its keys either. In an open dialog only the shortcuts of its own elements work.
 - An element that is not drawn, in a folded section or in closed details of a narrow tab, is passed over: another element that shows, or your handler of that name, gets the
-  shortcut. So the shortcut of a field that details cover does nothing, but in closed details that do not show it is your handler's. Enter in a field, `done` and the digits of cards choose in the same way, and press nothing that is covered.
+  shortcut. So the shortcut of a field that details cover does nothing, but in closed details that do not show it is your handler's. The main button and the digits of cards are chosen in the same way, and nothing
+  that is covered is pressed: `done` takes the main button that shows, but Enter in a field does nothing while the nearest main button around the field is covered. The buttons in `empty` of a table count only while it has no rows, and one in its `menu` is pressed there or by its `shortcut`, never as the main button.
 - `undo`, `redo` and `done` are shortcuts of fdash (Ctrl+Z, Ctrl+Y or Ctrl+Shift+Z, Ctrl+Enter), so use the names without the manifest. `done` presses the main
   button when nothing has that name. The manifest cannot declare them.
 - Keys are written as `Ctrl+Shift+F`, `Alt+ArrowUp`, `F3` or `N`: the modifiers in the order Ctrl, Alt, Shift, Meta. A letter is the key that types it on the

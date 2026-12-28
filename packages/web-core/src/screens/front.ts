@@ -13,7 +13,7 @@ export interface FrontRoom {
 }
 
 /**
- * What keys may act on. An element that is not drawn (in a folded section, in closed details of a narrow tab) is in neither set, so a key
+ * What keys may act on. An element that is not drawn (in a folded section, in closed details of a narrow tab, in `empty` of a table with rows) is in neither set, so a key
  * passes it over; one that is covered keeps its keys and does nothing.
  */
 export interface ScreenFront {
@@ -78,6 +78,7 @@ export function frontOf(screen: ScreenDescription, room: FrontRoom): ScreenFront
 /** What of an element is drawn inside it. */
 function drawnIn(element: ScreenElement, room: FrontRoom): Ids {
   if (element.type === "section" && isFolded(element, room)) return element.actions ?? [];
+  if (element.type === "table") return element.rowCount === 0 ? childrenOf(element) : (element.menu ?? []);
   const showsMain =
     !standBeside(room.widthInRem) && element.type === "split" && element.details?.open !== true;
   return showsMain ? element.main : childrenOf(element);
@@ -122,12 +123,16 @@ function cardsIn(screen: ScreenDescription, ids: Ids, among: ReadonlySet<string>
   return undefined;
 }
 
+/** Where a main button may stand: one in the menu of a table does not show, and is pressed only there and by its shortcut. */
+const outsideMenus = (element: ScreenElement): Ids =>
+  element.type === "table" ? childrenOf({ ...element, menu: [] }) : childrenOf(element);
+
 function primaryIn(screen: ScreenDescription, ids: Ids, among: ReadonlySet<string>): string | undefined {
   for (const id of ids) {
     const element = screen.elements.get(id);
     if (element === undefined || !among.has(id)) continue;
     if (element.type === "button" && element.style === "primary") return id;
-    const inside = primaryIn(screen, childrenOf(element), among);
+    const inside = primaryIn(screen, outsideMenus(element), among);
     if (inside !== undefined) return inside;
   }
   return undefined;
@@ -145,7 +150,7 @@ export function buttonOfEnter(
   const parents = parentsOf(screen);
   for (let at = parents.get(field); at !== undefined; at = parents.get(at)) {
     const element = screen.elements.get(at);
-    const inside = element === undefined ? [] : childrenOf(element);
+    const inside = element === undefined ? [] : outsideMenus(element);
     const button = primaryIn(screen, inside, ids);
     if (button !== undefined) return isPressable(screen, button) ? button : undefined;
     // Not one further away instead: it means something else.
