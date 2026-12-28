@@ -137,7 +137,7 @@ that wrap and numbers need no round trip, only if the delay is felt (ADR-0060 "A
 - **2, plugins' pages:** they get no token for a bar, as that raises the plugin API. Their header is 33 and 45 px high by its padding, but not higher in the
   comfortable density (fdash 51). `--fd-bar-height` goes with the next version of the plugin API.
 - **3a:** what is a shortcut and what is a key of the content. The plan: what a user may want to change (search, zoom, next match) has a name in the manifest; arrows, Page Down, Home, End,
-  Enter in a field and Escape stay with the page. A key that fdash itself has in that place wins, as in step 3.
+  Enter in a field and Escape stay with the page. A page's own shortcut goes before fdash's keys, and the settings say what it covers.
 - **4:** whether a range that ends after the file is an error (edits want that) or shorter (archives and renditions expect that). The plan takes shorter, and edits check it.
 - **5:** a listener asks for size and time about once a second. It must not wake a disk that sleeps, nor keep one awake.
 - **7 and 11:** the plugin, the search and the page have to read a file with the same encoding. The core says which; the page decides itself only for a mark or
