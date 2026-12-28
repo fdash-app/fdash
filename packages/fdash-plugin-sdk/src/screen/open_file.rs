@@ -9,8 +9,8 @@ use super::host::Bytes;
 use super::session::{Open, SharedCell, drawn_after, stop_listening};
 use super::work::Handled;
 use crate::edits::FileReader;
+use crate::failure;
 use crate::types::{ErrorCode, PathSegment, PluginError};
-use crate::{failure, open_file};
 
 /// A file opened with [`cx.open_file`](Cx::open_file). `size`, `modified_at` and `problem` say what fdash told last: how it was when it
 /// was opened, and with a listener how it is now. `read` and `stream` always read the file as it is then.
@@ -27,9 +27,8 @@ impl OpenScreenFile {
     pub(crate) async fn at(shared: &SharedCell, path: &FilePath) -> Result<Self> {
         let answer = shared.borrow().host.stat(path.clone().into());
         let entry = drawn_after(shared, answer).await?;
-        open_file::refuse_folder(&entry)?;
         Ok(Self {
-            open: Rc::new(Open::new(path, &entry)),
+            open: Open::new(shared, path, &entry),
             shared: Rc::clone(shared),
         })
     }

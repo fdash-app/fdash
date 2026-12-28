@@ -28,8 +28,8 @@ pub(crate) fn describe<'r>(spot: &mut Spot, rows: AnyRows<'r>, key: KeyOf, optio
     let label = &options.label;
     let names = options.columns.iter().map(|column| column.name.as_str());
     no_twice(spot, label, "columns", &names.collect::<Vec<_>>());
-    let headings = found.groups.iter().map(|group| group.key.as_str());
-    let keys = headings.chain(found.keys.iter().map(|key| &**key));
+    // Not those of folded groups, which nobody can press or edit.
+    let keys = found.lines.iter().map(|line| found.key(*line));
     no_twice(spot, label, "rows", &keys.collect::<Vec<_>>());
 
     let table = Table {

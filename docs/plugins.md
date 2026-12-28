@@ -1378,9 +1378,9 @@ const log = screen(async ({ files, openFile }) => {
   eight files that hang silence them too.
 - Without a listener fdash looks at nothing. A listener on a file of a disk that would go to sleep may keep it awake while the screen is seen, so listen only
   where the user expects news.
-- `close()` ends the listeners and the reads of this file; closing the screen does it for all. Reading a closed file fails with `cancelled`.
+- `close()` ends the listeners and the reads of this file, also those that have not heard of a change yet; closing the screen does it for all. Reading a closed file fails with `cancelled`.
 - fdash asks at every read and every look whether the plugin and the user may read the file, so one that opened may be refused later.
-- A screen opens files by their path and does not list folders: use a task for that.
+- A screen opens files by their path; a folder is refused with `invalidInput`. It does not list folders: use a task for that.
 - In Rust it is the same with `cx.open_file(&path)`, `file.modified_at()`, `file.problem()`, `file.on_change(&cx, |this| ...)` and `file.close()`.
 
 ### Limits

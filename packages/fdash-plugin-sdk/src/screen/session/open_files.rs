@@ -1,7 +1,7 @@
 //! Hears from fdash how the files are that a screen listens to.
 use std::any::Any;
 use std::cell::{Cell, RefCell};
-use std::rc::Rc;
+use std::rc::{Rc, Weak};
 
 use super::shared::SharedCell;
 use crate::bindings::host::fdash::plugin::files::FileChange;
@@ -53,8 +53,8 @@ impl FileState {
 }
 
 impl Open {
-    pub fn new(path: &FilePath, entry: &Entry) -> Self {
-        Self {
+    pub fn new(shared: &SharedCell, path: &FilePath, entry: &Entry) -> Rc<Self> {
+        let open = Rc::new(Self {
             path: path.clone(),
             key: path.key(),
             name: entry.name.clone(),
@@ -65,7 +65,11 @@ impl Open {
             }),
             is_closed: Cell::new(false),
             listeners: RefCell::default(),
-        }
+        });
+        let all = &mut shared.borrow_mut().open_files.all;
+        all.retain(|one| one.strong_count() > 0);
+        all.push(Rc::downgrade(&open));
+        open
     }
 }
 
@@ -78,9 +82,12 @@ struct Asked {
     told: Option<FileState>,
 }
 
-/// The files with a listener. At most 32, so lists are enough.
+/// The files with a listener, at most 32, and all others that are open: few enough for lists.
 #[derive(Default)]
 pub(crate) struct OpenFiles {
+    /// In the order in which they were opened. One that the author keeps nowhere needs no news.
+    all: Vec<Weak<Open>>,
+    /// Those with a listener.
     open: Vec<Rc<Open>>,
     asked: Vec<Asked>,
     /// The files that fdash has to tell again, as somebody opened one as it is not told.
@@ -136,14 +143,16 @@ impl OpenFiles {
         // Told anew though it looks the same: another file took its place.
         let is_replaced = told.is_some_and(|told| told.is_same(&told.after(change)));
         let mut news: Vec<Once> = vec![];
-        for open in self.open.iter().filter(|open| open.key == key) {
+        // Also one without a listener: the author sees the same of every file they opened there.
+        let all = self.all.iter().filter_map(Weak::upgrade);
+        for open in all.filter(|open| open.key == key && !open.is_closed.get()) {
             let now = open.now.borrow().after(change);
             let was = open.now.replace(now);
             if was.is_same(&open.now.borrow()) && !is_replaced {
                 continue;
             }
             for listener in open.listeners.borrow().iter() {
-                let (open, listener) = (Rc::clone(open), Rc::clone(listener));
+                let (open, listener) = (Rc::clone(&open), Rc::clone(listener));
                 news.push(Box::new(move |state| match open.is_closed.get() {
                     true => AnyWork::Nothing,
                     false => listener(state),
@@ -468,6 +477,38 @@ mod tests {
         assert_eq!(heard.get(), 0);
         going.host.0.borrow_mut().files.told.clear();
         going.turns(20);
+        assert_eq!(heard.get(), 1);
+        end_files(&going.shared);
+    }
+
+    #[test]
+    fn a_second_one_without_a_listener_says_the_same_and_closing_one_ends_its_other_listeners() {
+        let mut going = Going::new(0);
+        going.write("a", Some(1));
+        let shared = Rc::clone(&going.shared);
+        let opened = Rc::new(RefCell::new(vec![]));
+        let heard = Rc::new(Cell::new(0));
+        let (opens, hears) = (Rc::clone(&opened), Rc::clone(&heard));
+        going.beside.push(Box::pin(async move {
+            for _ in 0..2 {
+                let file = OpenScreenFile::at(&shared, &path("a")).await.unwrap();
+                opens.borrow_mut().push(file);
+            }
+            let first = opens.borrow()[0].clone();
+            for _ in 0..2 {
+                let (own, hears) = (first.clone(), Rc::clone(&hears));
+                let listener = move |_: &mut dyn Any| {
+                    hears.set(hears.get() + 1);
+                    own.close();
+                    AnyWork::Nothing
+                };
+                listen(&shared, &first.open, Rc::new(listener)).unwrap();
+            }
+        }));
+        going.turns(20);
+        going.write("a", Some(5));
+        going.turns(20);
+        assert_eq!(opened.borrow()[1].size(), Some(5));
         assert_eq!(heard.get(), 1);
         end_files(&going.shared);
     }

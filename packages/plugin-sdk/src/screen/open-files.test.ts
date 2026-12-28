@@ -180,4 +180,29 @@ describe("the open files of a screen", () => {
     await turns(20);
     expect(heard).toBe(1);
   });
+
+  it("say the same when opened twice, and closing one in a listener ends its other listeners", async () => {
+    const news: pluginRuntime.FileChange[][] = [[{ path: pathOf("a"), entry: entryOf("a", 5, 2) }]];
+    const host: ScreenFilesHost = {
+      open: (_path, told) => told as never,
+      stat: async () => entryOf("a", 1, 1),
+      changes: async () => news.shift() ?? new Promise(() => undefined),
+    };
+    const files = new OpenFiles(
+      host,
+      (listener) => void listener(),
+      () => undefined,
+    );
+    const file = await files.open(pathOf("a"));
+    const other = await files.open(pathOf("a"));
+    const heard: string[] = [];
+    for (const name of ["one", "two"])
+      file.onChange(() => {
+        heard.push(name);
+        file.close();
+      });
+    await turns(20);
+    expect(other.size).toBe(5);
+    expect(heard).toEqual(["one"]);
+  });
 });

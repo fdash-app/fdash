@@ -304,6 +304,7 @@ border to a `State` to keep it.
 | `showFile(path, { open: true })`, `openSettings(property)`, `kv.list(prefix)` | `open_in_viewer`, `open_setting`, `list_from`                | No optional arguments                                                               |
 | `file.onChange(listener)` of an opened file                                   | `file.on_change(&cx, listener)?`, in `open` or in work       | `cx` says whose state the listener gets                                             |
 | Sorting by `Intl.Collator`                                                    | An order of its own: letters without case, digits as numbers | A component has no tables of languages; accented letters stand at their base letter |
+| A column with numbers and texts is sorted by what is shown                    | Its numbers stand before its texts                           | An order in which both kinds have their place is the same whatever else is there    |
 | A handler or a view that throws leaves the screen as it was                   | A panic ends the plugin's process, with all its screens      | A component cannot catch a panic; answer `Self::refuse(...)` or an error            |
 | `kind: "number"` at a column, whose cells with more have a `text`             | `Cell::number(stars).info("of 10")`                          | The type says that the column is one of numbers                                     |
 | Timers and "this view is slow" by the clock                                   | Timers may be late while messages come; no such warning      | A component has no clock                                                            |
@@ -332,7 +333,9 @@ fn stores_the_name() {
 Things are found by what the user reads, and what is not there ends the test with what is. No test waits: `.pass(1000)` lets a second go by.
 
 The files that `cx.open_file` opens are invented: `Options::default().content(&path, "one line")` before the screen opens, then `.change_file(&path, "two")` and
-`.remove_file(&path)`, which a listener hears of. A file nobody gave does not exist. What the manifest lets the plugin read is not checked.
+`.remove_file(&path)`, which a listener hears of. A file nobody gave does not exist. What the manifest lets the plugin read is not checked. It is simpler than
+fdash in other ways too: a change is told at once and not after about a second, also while nobody would see the screen; any number of files is read at
+once, where fdash lets eight and the others wait; there are no folders; and a file is of the time 0, then 1, 2 and so on after each change.
 
 ## Building
 

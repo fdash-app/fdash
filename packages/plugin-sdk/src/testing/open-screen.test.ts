@@ -326,6 +326,8 @@ describe("the files of a screen", () => {
   it("do not open when they are not there, or the manifest does not allow it", async () => {
     const missing = createPluginHarness(plugin(true), { files: {} });
     await expect(openScreen(log(true), { harness: missing })).rejects.toMatchObject({ code: "notFound" });
+    const folder = createPluginHarness(plugin(true), { files: { "log.txt/a": "one" } });
+    await expect(openScreen(log(true), { harness: folder })).rejects.toMatchObject({ code: "invalidInput" });
   });
 
   it("are watched up to a limit", async () => {

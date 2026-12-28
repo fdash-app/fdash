@@ -181,3 +181,27 @@ fn a_range_over_a_folded_group_takes_its_rows() {
     screen.table("Songs").select_to("1", "group:old");
     assert_eq!(heard(), ["select 1 2 3"]);
 }
+
+struct Copies;
+
+impl Screen for Copies {
+    async fn open(_cx: Cx<Self>) -> Result<Self> {
+        Ok(Self)
+    }
+
+    fn view(&self, ui: &mut Area<Self>) {
+        let rows = Rows::groups([
+            Group::new("shown", "Shown", &["a", "b"]),
+            Group::new("folded", "Folded", &["a", "a"]).collapsed(true),
+        ]);
+        ui.table("Copies", rows, |key| key).columns(|columns| {
+            columns.column("Key", |key| *key);
+        });
+    }
+}
+
+#[test]
+fn rows_of_a_folded_group_may_have_the_key_of_another() {
+    let mut screen = open_screen::<Copies>(Options::default());
+    assert_eq!(screen.table("Copies").rows().len(), 4);
+}

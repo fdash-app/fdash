@@ -198,7 +198,8 @@ export class OpenFiles {
       open.entry = now.entry;
       open.problem = problem;
       if (isKnown) continue;
-      for (const listener of open.listeners) this.#run(listener);
+      // One of them may close the file, which ends the others.
+      for (const listener of [...open.listeners]) if (this.#open.has(open)) this.#run(listener);
     }
     if (known !== undefined) known.told = { entry: entry ?? told?.entry, problem };
   }

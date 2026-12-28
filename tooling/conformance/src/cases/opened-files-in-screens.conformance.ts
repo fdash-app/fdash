@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { appendFile, rename, rm, stat, utimes, writeFile } from "node:fs/promises";
+import { appendFile, mkdir, rename, rm, stat, utimes, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { setTimeout } from "node:timers/promises";
 import { ScreenUpdateSchema } from "@fdash-app/contracts";
@@ -77,6 +77,15 @@ describe.each(READERS)(
       await writeFile(file("read.txt"), "h");
       expect(await screen.read("read.txt")).toEqual({ size: 1, text: "" });
       expect(await screen.read("missing.txt")).toEqual({ refused: "notFound" });
+      screen.close();
+    });
+
+    it("are no folders", async () => {
+      const screen = await opened();
+      await mkdir(file("folder"));
+      expect(await screen.read("folder")).toEqual({ refused: "invalidInput" });
+      await screen.see(true);
+      expect(await screen.watch("folder")).toEqual({ folder: "invalidInput" });
       screen.close();
     });
 
