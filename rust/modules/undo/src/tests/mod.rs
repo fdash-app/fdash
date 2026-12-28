@@ -8,6 +8,7 @@ mod moved_folders;
 mod operations;
 mod previews;
 mod round_trips;
+mod step_questions;
 mod tree;
 mod unused_folders;
 mod user_work;

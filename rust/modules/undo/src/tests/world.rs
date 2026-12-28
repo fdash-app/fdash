@@ -31,7 +31,7 @@ pub(super) struct World {
     media: Arc<InMemoryVfs>,
     backup: Arc<InMemoryVfs>,
     pub(super) clock: Arc<FakeClock>,
-    jobs: Arc<InMemoryJobRepository>,
+    pub(super) jobs: Arc<InMemoryJobRepository>,
     pub(super) deps: Arc<UseCaseDeps>,
     use_cases: UseCases,
 }
@@ -175,17 +175,6 @@ impl World {
             };
             run(self.jobs.save_steps(id, &[step])).unwrap();
         }
-    }
-
-    /// Whether a worker of the undo found a folder where one before it had begun to make one.
-    pub(super) fn has_untold_folder(&self, undo: &JobId) -> bool {
-        let plan = self.stored(undo).plan.unwrap();
-        let records = run(self.jobs.step_records(undo, 1000)).unwrap().unwrap();
-        let mut done = records.done.iter();
-        done.any(|(step, _)| {
-            let operation = plan.operations.get(step.operation_index);
-            matches!(operation, Some(Operation::Mkdir { .. })) && step.made.is_none()
-        })
     }
 
     pub(super) fn stored(&self, id: &JobId) -> Job {

@@ -2,15 +2,16 @@
 //! works in between, and when the worker of the job or of the undo ends anywhere.
 
 use std::cell::Cell;
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
-use fdash_application::testing::{FixedAccessPolicy, TestCore};
+use fdash_application::testing::{FixedAccessPolicy, TestCore, test_path};
 use fdash_domain::{ConflictPolicy, Operation, VfsPath};
 use proptest::collection::btree_set;
 use proptest::prelude::*;
 use proptest::sample::select;
 
 use super::operations::{mkdir, mv, rename, write};
+use super::previews::stays;
 use super::tree::Tree;
 use super::user_work::{do_work, files, work};
 use super::worker_reports::Cut;
@@ -90,6 +91,74 @@ fn not_written(tree: &Tree) -> Tree {
     files
 }
 
+/// The files that are also in their old place, with the same content. Each file of [`world`] has a content of its own.
+fn doubles(now: &Tree, before: &Tree) -> Tree {
+    let mut doubles = not_written(now);
+    doubles.retain(|path, item| {
+        let mut places = before.iter().filter(|(_, was)| *was == item);
+        !before.contains_key(path) && places.any(|(place, _)| now.get(place) == Some(item))
+    });
+    doubles
+}
+
+/// Nothing is lost or changed, and nothing is there twice but the copy of a move to another disk that was cut off before it
+/// removed the original: the undo cannot tell whose the copy is, so it says so and leaves it.
+fn check_no_file_is_lost(
+    operations: Vec<Operation>,
+    policy: ConflictPolicy,
+    [of_job, of_undo]: [Option<Cut>; 2],
+) -> Result<(), TestCaseError> {
+    let world = world();
+    let before = world.tree();
+    let id = world.job_with("j1", operations, policy, of_job);
+    let preview = world.preview(&id);
+    let mut is_whole = preview.left_out.is_empty();
+    if preview.plan.is_some() {
+        let (_, outcome) = world.undo(&preview, of_undo);
+        is_whole &= outcome.result.items_skipped.is_none();
+    }
+    let mut now = world.tree();
+    for path in doubles(&now, &before).into_keys() {
+        let copy = test_path(&path);
+        let mut left = preview.left_out.iter();
+        let is_told = left.any(|left| left.path == copy && left.reason.as_str() == "uncertain");
+        prop_assert!(is_told, "{} is not named: {:?}", path, preview.left_out);
+        prop_assert!(world.has_cut_move_to(&id, &copy), "{}", path);
+        now.remove(&path);
+    }
+    prop_assert_eq!(contents(&now), contents(&before));
+    if is_whole {
+        prop_assert_eq!(not_written(&now), files(&before));
+    }
+    Ok(())
+}
+
+/// The worker ended when the copy was in place and the original not removed yet, and the next one did not end that move.
+#[test]
+fn the_copy_of_a_cut_move_stays_and_is_named() {
+    let operations = vec![
+        write("/backup/d/e", "written"),
+        mv("/backup/d/a", "/media/n"),
+        mv("/media/b", "/media/d"),
+        rename("/backup/d/e", "b"),
+        mv("/media/d", "/media/n/a"),
+    ];
+    let cut = Some(Cut {
+        at: 5,
+        arrives: false,
+    });
+    check_no_file_is_lost(operations.clone(), ConflictPolicy::Skip, [cut, None]).unwrap();
+
+    let world = world();
+    let before = world.tree();
+    let id = world.job_with("j1", operations, ConflictPolicy::Skip, cut);
+    let preview = world.preview(&id);
+    assert_eq!(stays(&preview), ["/media/n uncertain"]);
+    world.undo(&preview, None);
+    let copy = BTreeMap::from([("/media/n".to_owned(), "file 6".to_owned())]);
+    assert_eq!(doubles(&world.tree(), &before), copy);
+}
+
 fn makes_folder(operations: &[Operation], folder: &VfsPath) -> bool {
     let mut operations = operations.iter();
     operations.any(|operation| matches!(operation, Operation::Mkdir { path } if path == folder))
@@ -160,22 +229,9 @@ proptest! {
     fn no_file_is_lost_when_the_job_was_stopped_in_the_middle(
         operations in operations(),
         policy in policy(),
-        [of_job, of_undo] in [cut(), cut()],
+        cuts in [cut(), cut()],
     ) {
-        let world = world();
-        let before = world.tree();
-        let id = world.job_with("j1", operations, policy, of_job);
-        let preview = world.preview(&id);
-        let mut is_whole = preview.left_out.is_empty();
-        if preview.plan.is_some() {
-            let (_, outcome) = world.undo(&preview, of_undo);
-            is_whole &= outcome.result.items_skipped.is_none();
-        }
-        let now = world.tree();
-        prop_assert_eq!(contents(&now), contents(&before));
-        if is_whole {
-            prop_assert_eq!(not_written(&now), files(&before));
-        }
+        check_no_file_is_lost(operations, policy, cuts)?;
     }
 
     #[test]
