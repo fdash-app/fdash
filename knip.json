@@ -43,5 +43,5 @@
     }
   },
   "ignoreBinaries": ["cargo-about", "dpkg-deb", "rustc"],
-  "ignore": ["spikes/**"]
+  "ignore": ["spikes/**", "packages/contracts/api/plugin/**/*.js"]
 }

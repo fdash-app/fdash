@@ -26,17 +26,20 @@ const gitIn = (cwd: string) => {
   return (...args: string[]) => promisify(execFile)("git", args, { cwd, env });
 };
 
-/** Makes a repository in `root` with one kept component: its hash, and the tree that holds it. */
+/** Makes a repository in `root` with a kept component and kept screens: their hashes, and the tree that holds them. */
 async function makeRepository(root: string) {
   const git = gitIn(root);
   const file = "packages/contracts/api/plugin/0.6/0.6.0.wasm";
   await mkdir(dirname(join(root, file)), { recursive: true });
   await writeFile(join(root, file), "component");
   await writeFile(join(root, file.replace(/wasm$/, "json")), "{}");
+  const screens = file.replace(/wasm$/, "js");
+  await writeFile(join(root, screens), "screens");
   await git("init", "--quiet");
   await git("add", ".");
   const tree = (await git("write-tree")).stdout.trim();
-  return { file, tree, hash: (await git("hash-object", file)).stdout.trim() };
+  const hashOf = async (name: string) => (await git("hash-object", name)).stdout.trim();
+  return { tree, kept: { [file]: await hashOf(file), [screens]: await hashOf(screens) } };
 }
 
 describe("release sources", () => {
@@ -59,8 +62,8 @@ describe("release sources", () => {
   it("lists the components kept at a commit by the hash of git", async () => {
     const root = await mkdtemp(join(tmpdir(), "fdash-release-"));
     try {
-      const { file, tree, hash } = await makeRepository(root);
-      expect(await readKeptComponents(tree, root)).toEqual({ [file]: hash });
+      const { tree, kept } = await makeRepository(root);
+      expect(await readKeptComponents(tree, root)).toEqual(kept);
     } finally {
       await rm(root, { recursive: true, force: true });
     }
@@ -81,9 +84,9 @@ describe("release sources", () => {
       vi.stubEnv("GIT_WORK_TREE", named);
       vi.stubEnv("GIT_OBJECT_DIRECTORY", join(dir, "objects"));
 
-      const { file, tree, hash } = await makeRepository(own);
+      const { tree, kept } = await makeRepository(own);
 
-      expect(await readKeptComponents(tree, own)).toEqual({ [file]: hash });
+      expect(await readKeptComponents(tree, own)).toEqual(kept);
       expect([await readFile(join(dir, "config"), "utf8"), await readdir(dir)]).toEqual(before);
     } finally {
       await rm(root, { recursive: true, force: true });

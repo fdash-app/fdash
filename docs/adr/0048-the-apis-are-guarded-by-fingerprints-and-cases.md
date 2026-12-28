@@ -57,6 +57,8 @@ a version must be easy to drop.
    component of a version without a release is the current test plugin, so nothing is committed twice. A test fails when a
    component is missing, left over or built for another version, and when the current one was not built from its sources
    as they are: `build.sh` writes the hashes of its inputs beside it (`plugin.wasm.json`), and `api:update --release` keeps no outdated one.
+   The sample screens are kept in the same way as the JavaScript SDK of each release built them (`0.6.1.js`), as the rules for keys, focus and
+   typed texts are in the web app: `desktop-released-screens.spec.ts` uses them in a browser.
 
 ## Before 1.0
 

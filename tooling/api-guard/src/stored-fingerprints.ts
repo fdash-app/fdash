@@ -35,7 +35,7 @@ export async function readFingerprints(name: string): Promise<readonly StoredFin
 }
 
 /** The file of a version of an API, relative to the repository. */
-export const versionFile = (name: string, version: string, extension: "json" | "wasm") =>
+export const versionFile = (name: string, version: string, extension: "json" | "wasm" | "js") =>
   `${API_FOLDER}/${name}/${lineOf(version)}/${version}.${extension}`;
 
 export async function writeFingerprint(name: string, fingerprint: Fingerprint): Promise<string> {

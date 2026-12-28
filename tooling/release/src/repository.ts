@@ -85,11 +85,11 @@ export async function readFingerprintMarks(at: string, root = REPOSITORY_ROOT): 
   return Object.fromEntries(await Promise.all(marks)) as FingerprintMarks;
 }
 
-/** The components kept beside the fingerprints as they are at a tag or commit. */
+/** The components and the sample screens kept beside the fingerprints as they are at a tag or commit. */
 export async function readKeptComponents(at: string, root = REPOSITORY_ROOT): Promise<KeptComponents> {
   const listed = await git(["ls-tree", "-r", at, "--", FINGERPRINTS], root);
   // `100644 blob <hash><tab><path>`
-  const files = listed.matchAll(/^\d+ blob ([0-9a-f]+)\t(.+\.wasm)$/gm);
+  const files = listed.matchAll(/^\d+ blob ([0-9a-f]+)\t(.+\.(?:wasm|js))$/gm);
   return Object.fromEntries([...files].map(([, hash = "", path = ""]) => [path, hash]));
 }
 
