@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, expectTypeOf, it } from "vitest";
 import { actions, definePlugin } from "../define-plugin.ts";
 import { utf8Bytes, utf8Text } from "../utf8.ts";
 import { createPluginHarness } from "./harness.ts";
@@ -63,6 +63,9 @@ const plugin = definePlugin({
         ],
       };
       const file = t.files.open(path, await t.files.stat(path));
+      expectTypeOf(file.size).toEqualTypeOf<number | undefined>();
+      const { name } = file;
+      expectTypeOf(t.files.open(path, { name, kind: "file", size: 5 }).size).toEqualTypeOf<number>();
       for await (const chunk of file.stream()) bytes += chunk.length;
       t.progress({ itemsDone: names.length });
       await t.kv.set("user", "last", names.length);

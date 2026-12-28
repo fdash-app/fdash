@@ -37,9 +37,13 @@ export interface TaskFiles {
   list(path: VfsPath): AsyncIterable<pluginRuntime.Entry>;
   /**
    * The file at `path`, of which `stat` or `list` told `entry`. It asks fdash nothing, so open as many as you like.
-   * An archive may not tell the size of a file in it: `size` is absent then, and `stream` gives all its bytes.
+   * An archive may not tell the size of a file in it: `size` is `undefined` then, and `stream` gives all its bytes. For an entry
+   * whose type says that it has a size, that of the file does too.
    */
-  open(path: VfsPath, entry: Pick<pluginRuntime.Entry, "name" | "kind" | "size">): OpenFile;
+  open<Entry extends Pick<pluginRuntime.Entry, "name" | "kind" | "size">>(
+    path: VfsPath,
+    entry: Entry,
+  ): OpenFile & { readonly size: Entry["size"] };
   /**
    * The file's bytes as chunks, optionally from `offset` and at most `length`.
    * @deprecated Goes in plugin API 0.7: `open(path, entry).stream(range)`.

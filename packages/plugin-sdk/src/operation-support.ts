@@ -99,7 +99,7 @@ export function filesOf(host: Host, call: number): TaskFiles {
       if (kind === "directory") throw pluginError("invalidInput", "Only a file can be opened");
       return openFile(readsOf(host, call, { tag: "path", val: path }), {
         name,
-        ...(size === undefined ? {} : { size }),
+        size,
       });
     },
     async *read(path, range = {}) {
