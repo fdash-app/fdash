@@ -38,7 +38,7 @@ plugins its owner trusts (brief 8.8).
 1. Copy `templates/plugin` from the fdash repository to a folder of your own. It holds a working
    plugin, "Word count": a command, a task that returns a report and a viewer page.
 2. In its `package.json`, set the SDK dependency to the version you build against:
-   `"@fdash-app/plugin-sdk": "^0.6.3"` (inside the fdash repository it reads `workspace:^`).
+   `"@fdash-app/plugin-sdk": "^0.7.0"` (inside the fdash repository it reads `workspace:^`).
 3. Choose a plugin id (lower case letters, digits and `-`, at most 64 characters) and replace
    `word-count` with it in `manifest.json`, in the command and viewer ids and in `src/`.
 4. Install and check: `npm install`, `npm test` (the contract test), `npm run typecheck`.

@@ -1,6 +1,6 @@
 {
   "version": "7.0.0",
-  "released": null,
+  "released": "v0.14.0",
   "shape": {
     "facts": {
       "address prefix": "/api/v1",

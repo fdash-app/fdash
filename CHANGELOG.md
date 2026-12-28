@@ -10,6 +10,8 @@ break things, which "Breaking changes" then names first; a new patch version (0.
 
 ## Unreleased
 
+## 0.14.0 - 2026-12-28
+
 ### Breaking changes
 
 - If fdash runs behind a login, change what your proxy lets pass without one: it is the single prefix `/api/v1/public/` now. If you use the deployment example, replace the lines under `resources` of the rule with `policy: bypass` by `- "^/api/v[0-9]+/public/"`, as in `deploy/authelia/configuration.yml`. Until you do, the pages and viewers of plugins stay empty. The old addresses are gone. What is below the prefix is not public: fdash checks a signed key of its own in each request, and only the files of plugin pages, which hold no user data, need none.

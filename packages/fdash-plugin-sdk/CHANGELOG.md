@@ -11,6 +11,8 @@ The version of the crate counts its own changes. Each section names the version 
 
 ## Unreleased
 
+## 0.7.0 - 2026-12-28
+
 Made for plugin API 0.7.0.
 
 fdash runs only plugins made for plugin API 0.7: build yours with this crate and set `api` in its manifest to `^0.7.0`. Until the user updates it, fdash refuses it with the reason and keeps its data, its settings and its jobs that wait.
