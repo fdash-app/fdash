@@ -295,6 +295,12 @@ You declare one field and do nothing more: a page gets the values for the device
 on phones and what it saves elsewhere holds everywhere the phone has no value of its own. Do not declare a second field
 for small screens.
 
+### Keys of commands
+
+`contributes.commands[].keys` are the keys a command begins with, in a file list. fdash gives a key only when none of its own commands, the browser, a
+dialog or a command of a plugin before yours (by plugin id) needs it. Menus show the keys and the settings let the user change them, so
+never write them into a title. For keys inside your own page or screen see [Shortcuts](#shortcuts).
+
 ### When clauses
 
 A small expression language over context keys, evaluated by fdash: `&& || !`, `== != < <= > >=`,

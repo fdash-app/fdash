@@ -71,7 +71,8 @@ Part of the [architecture overview](../architecture.md).
   computes the values in `commands/when-context.ts` (`whenContext`, `whenLookup`: targets by
   "marked, else cursor", extensions, writability, mounts, the tab's view state, layout, input,
   host and platform capabilities). A plugin command whose clause is false is disabled; menus hide
-  disabled plugin commands, the registry ignores their keys.
+  disabled plugin commands, the registry ignores their keys. The keys come from web-core `pluginKeymap`: defaults of the one keymap,
+  without those that a default of fdash or of a plugin before has.
 - **Command looks** (ADR-0025, ADR-0026). `commandLook` (web-core `commands/command-look.ts`) gives
   a command's title and icon now: the first of its `variants` whose clause holds, else its own;
   `MenuState.lookOf` and apps/web `commandView` feed menus, More, the action bar, the header and

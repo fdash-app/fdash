@@ -88,6 +88,30 @@ test("unpacks a zip here and packs two files into a new zip that opens", async (
   await expect(app.left.row("b.txt")).toBeVisible();
 });
 
+test("the keys that the plugin names for its commands run them, and the settings change them", async ({
+  page,
+}) => {
+  writeZip("src", "keys.zip", { "one.txt": "1" });
+  const app = new FdashApp(page);
+  await app.open();
+  await app.left.goTo("/work/src");
+  await app.left.click("keys.zip");
+  await app.press("Alt+F9");
+  await app.plugins.runPlan("Unpack the archive");
+  await expect(app.left.row("one.txt")).toBeVisible();
+
+  await app.openSettings();
+  await app.settings.openShortcuts();
+  await app.shortcuts.expectChords("Archive › Pack into zip…", ["Alt+F5"]);
+  await app.shortcuts.record("Archive › Pack into zip…", "Control+Alt+p");
+  await app.shortcuts.removeChord("Archive › Pack into zip…", "Alt+F5");
+  await app.shortcuts.save();
+  await app.settings.close();
+  await app.left.click("one.txt");
+  await app.press("Control+Alt+p");
+  await app.plugins.expectField(PACK_FORM, "Archive name", "one.txt.zip");
+});
+
 test("Unpack to… asks for the folder to unpack into", async ({ page }) => {
   writeZip("src", "pack.zip", { "one.txt": "1" });
   const app = new FdashApp(page);

@@ -5,6 +5,7 @@ import {
   type InputMode,
   type Keymap,
   keymapIn,
+  pluginKeymap,
   pluginShortcuts,
   restartAttention,
   SETTINGS_CATEGORIES,
@@ -13,7 +14,6 @@ import {
   type ShortcutCommand,
   type StoredUserSettings,
   settingsTargetOf,
-  shortcutKeymap,
   type UploadFile,
 } from "@fdash-app/web-core";
 import { useMemo, useState } from "react";
@@ -126,7 +126,7 @@ export function SettingsWindow(props: SettingsWindowProps) {
   const shortcuts = {
     commands,
     scope,
-    keymap: keymapIn(stored, target, shortcutKeymap(ofPlugins)),
+    keymap: keymapIn(stored, target, pluginKeymap(plugins.plugins)),
     onSave: (changes: EntryChanges<readonly string[]>) => saveShortcuts(t, settings, commands, changes),
   };
 

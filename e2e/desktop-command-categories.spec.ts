@@ -154,6 +154,7 @@ test("lists a plugin command of a category as 'Category › Title' with its reco
   await app.shortcuts.search("Unpack here");
   await expect(app.shortcuts.row("Archive › Unpack here")).toBeVisible();
   await expect(app.shortcuts.row("Unpack here")).toHaveCount(0);
+  await app.shortcuts.expectChords("Archive › Unpack here", ["Alt+F9"]);
   await app.shortcuts.search("SHA-256");
   await expect(app.shortcuts.row("Checksums › SHA-256 checksums")).toBeVisible();
 });
