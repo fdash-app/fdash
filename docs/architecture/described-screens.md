@@ -134,11 +134,11 @@ what the user stored (`keymap`) are those of fdash's commands. They hold only in
 screen. The settings say which command is covered there. `useKeymap` joins both, and the drawing gets the result with the other things of the window (`ScreensView`).
 
 A press goes: the part with the focus (a table, a menu, a field that types) → `shortcutOf` finds the name by the keymap (contracts `pressedShortcuts`, the rule that pages in a frame use, too), the first one that is there to use → `shortcutAct` says what the name does now: press an element, change a
-check box, tell the plugin (message `shortcut`, only for the names that `root` lists), or nothing. The plugin never sees a key. A name of the manifest keeps its keys from fdash also while it does
+check box, go into a text field (`ScreenSession.goTo`, in the user interface alone, so also while the plugin is away), tell the plugin (message `shortcut`, only for the names that `root` lists), or nothing. The plugin never sees a key. A name of the manifest keeps its keys from fdash also while it does
 nothing. `KEPT_CHORDS` are refused in the manifest and in the settings, and left out when they are stored.
 
 What is in front is said in one place, web-core `frontOf`: the open dialog, else the details over the screen, else the screen, of which a narrow tab shows either the details of a split or what they
-belong to. Shortcuts, Enter in a field, the main button and the digits of cards choose only there. What is not drawn, in closed details or a folded section, is passed over; what is covered does nothing: a name
+belong to. Shortcuts, Enter in a field, the main button and the digits of cards choose only there. What is not drawn, in closed details or a folded section, is passed over (but a folded section opens for the shortcut of a text field in it); what is covered does nothing: a name
 whose element is covered keeps its keys (but for an Enter in a field, which is the field's then), and an Enter goes no further than a main button that is covered. What the plugin does itself goes on under
 details, not under a dialog. `user-interface/in-front.json` and `covered-shortcuts.json` have the cases.
 

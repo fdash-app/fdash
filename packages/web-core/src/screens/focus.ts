@@ -1,4 +1,4 @@
-import type { ScreenElement } from "@fdash-app/contracts";
+import { SCREEN_ROOT, type ScreenElement } from "@fdash-app/contracts";
 import { arranged } from "./arrangement.ts";
 import { childrenOf, type ScreenDescription } from "./description.ts";
 import type { ScreenView } from "./screen-view.ts";
@@ -30,10 +30,23 @@ export class AskedFocus {
     { screen, folded }: Pick<ScreenView, "screen" | "folded">,
     key: string,
   ): ScreenView["folded"] | undefined {
-    const found = fieldIn(screen, [arranged(screen).dialog ?? "root"], key, []);
+    const found = fieldIn(
+      screen,
+      [arranged(screen).dialog ?? SCREEN_ROOT],
+      (element) => keyOf(element) === key,
+      [],
+    );
     if (found !== undefined && this.#isInText && !this.#isAnswered) return folded;
     this.#field = found?.id ?? this.#field;
-    return found && new Map([...folded, ...found.sections.map((id) => [id, false] as const)]);
+    return found && opened(folded, found.sections);
+  }
+
+  /** The user goes into this field by its shortcut, so a plugin does not take them away. Answers the sections as `ask` does. */
+  goTo({ screen, folded }: Pick<ScreenView, "screen" | "folded">, field: string): ScreenView["folded"] {
+    this.entered();
+    this.#field = field;
+    const found = fieldIn(screen, [SCREEN_ROOT], ({ id }) => id === field, []);
+    return opened(folded, found?.sections ?? []);
   }
 
   /** The field that still gets it. */
@@ -82,21 +95,24 @@ export class AskedFocus {
   }
 }
 
+const opened = (folded: ScreenView["folded"], sections: readonly string[]): ScreenView["folded"] =>
+  new Map([...folded, ...sections.map((id) => [id, false] as const)]);
+
 const keyOf = (element: ScreenElement) => ("keyed" in element ? element.key : undefined);
 
 function fieldIn(
   screen: ScreenDescription,
   ids: readonly string[],
-  key: string,
+  isIt: (element: ScreenElement) => boolean,
   sections: readonly string[],
 ): FieldToFocus | undefined {
   for (const id of ids) {
     const element = screen.elements.get(id);
     if (element === undefined) continue;
     const isOff = "disabled" in element && element.disabled === true;
-    if (TAKE_FOCUS.has(element.type) && keyOf(element) === key && !isOff) return { id, sections };
+    if (TAKE_FOCUS.has(element.type) && isIt(element) && !isOff) return { id, sections };
     const around = element.type === "section" ? [...sections, id] : sections;
-    const inside = fieldIn(screen, childrenOf(element), key, around);
+    const inside = fieldIn(screen, childrenOf(element), isIt, around);
     if (inside !== undefined) return inside;
   }
   return undefined;

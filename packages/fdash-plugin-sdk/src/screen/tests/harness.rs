@@ -195,6 +195,9 @@ fn a_shortcut_shows_a_field_and_goes_there() {
     let mut screen = open_screen::<Pages>(Options::default().shortcuts(names));
     screen.shortcut("find");
     assert_eq!(screen.calls()[0]["field"], "find");
+    // The field is there now, so its keys are the user interface's alone, however long they are held.
+    screen.hold_shortcut("find", 2);
+    assert_eq!(screen.calls().len(), 1);
     screen.shortcut("wrap");
     screen.shortcut("next");
     assert!(screen.texts().contains(&"Page 2 of 3, wrapped".to_owned()));

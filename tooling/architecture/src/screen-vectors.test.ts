@@ -53,6 +53,8 @@ interface Step {
     | { readonly do: "fold"; readonly section: string; readonly isFolded: boolean }
     /** The plugin asks for it (`focus`), and it is given at once with `isGiven`. */
     | { readonly do: "focus"; readonly key: string; readonly isGiven?: true }
+    /** The user goes into a text field by its shortcut. */
+    | { readonly do: "goTo"; readonly field: string }
     /** The user goes into a text field by themselves. */
     | { readonly do: "enter" }
     /** In the table `table`, through its `TableHands`. */
@@ -160,7 +162,8 @@ function act(
   else if (user.do === "focus") {
     session.focus(user.key);
     if (user.isGiven === true) session.askedFocus.take(session.askedFocus.field ?? "");
-  } else if (user.do === "enter") session.askedFocus.entered();
+  } else if (user.do === "goTo") session.goTo(user.field);
+  else if (user.do === "enter") session.askedFocus.entered();
   else if (user.do === "key") handsOn(user.table).key(user.press, 10);
   else if (user.do === "typeInCell") handsOn(user.table).type(user.value);
   else if (user.do === "endEdit") handsOn(user.table).endEdit(user.how);

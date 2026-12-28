@@ -68,7 +68,8 @@ export function ScreenDrawing(props: {
   const unit = useUnitInRem(probe);
   const heldKey = useHeldKey(probe);
   const session = useCallback(() => client.session, [client]);
-  const focusOfUser = useFocusOfUser(session, props.view);
+  const typing = useCallback(() => client.typing, [client]);
+  const focusOfUser = useFocusOfUser(typing, props.view);
   const described = props.view.screen;
   const { moved, splitterOf } = useSplitters(props.view, tabId, () => client.typing);
   const ofSplit = useScreenSplits().shares[screenKey];
@@ -115,7 +116,7 @@ export function ScreenDrawing(props: {
     unit,
     session,
     heldKey,
-    typing: () => client.typing,
+    typing,
     act,
     dismiss: (id) => {
       const now = session();
@@ -152,7 +153,9 @@ export function ScreenDrawing(props: {
   const does = (act: ShortcutAct, held: boolean) => {
     if (act.do === "tell" && (!held || (act.repeats === true && canFollow())))
       drawing.act({ type: "shortcut", id: "root", name: act.name, ...(held ? { held } : {}) });
-    if (act.do === "nothing" || act.do === "tell") return;
+    // At once, whatever the plugin is doing: the next letter is for the field already.
+    if (act.do === "goTo" && !held) client.typing?.goTo(act.id);
+    if (act.do !== "press" && act.do !== "toggle") return;
     const button = elementOf(view.screen, act.id, "button");
     if (button !== undefined) drawing.press({ id: button.id, button, held });
     const checkbox = elementOf(view.screen, act.id, "checkbox");

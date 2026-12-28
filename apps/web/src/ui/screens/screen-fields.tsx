@@ -37,7 +37,7 @@ const IN_BAR = "coarse:min-h-control";
 
 export function ScreenTextField({ element, isBare = false }: Drawn<ScreenElementOf<"textField">> & InBar) {
   const { id, kind, label, snippets: takesSnippets } = element;
-  const { view, front, typing, press, submit, snippets, heldKey, enterOfShortcut } = useDrawing();
+  const { view, front, typing, press, submit, snippets, heldKey, enterOfShortcut, keysOf } = useDrawing();
   const { t } = useTranslation();
   const error = useError(element);
   const control = useRef<HTMLInputElement | HTMLTextAreaElement | null>(null);
@@ -82,6 +82,7 @@ export function ScreenTextField({ element, isBare = false }: Drawn<ScreenElement
   };
   const isSearch = kind === "search";
   const { mixed, suggestions } = element;
+  const keys = keysOf(element.shortcut);
   const placeholder =
     mixed === true ? t("screens.mixed") : (element.placeholder ?? (isSearch || isBare ? label : undefined));
   const props = (described: DescribedControl) => ({
@@ -93,6 +94,7 @@ export function ScreenTextField({ element, isBare = false }: Drawn<ScreenElement
       typing()?.change(id, target.value, place.typedAt(target)),
     onFocus: () => snippets.entered(id),
     onKeyDown,
+    ...(keys[0] === undefined ? {} : { "aria-keyshortcuts": ariaKeys(keys), title: `${label} (${keys[0]})` }),
     ...(placeholder === undefined ? {} : { placeholder }),
     ...(element.maxLength === undefined ? {} : { maxLength: element.maxLength }),
     ...(element.required === true ? { "aria-required": true } : {}),

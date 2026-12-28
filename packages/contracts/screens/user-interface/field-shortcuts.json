@@ -1,0 +1,234 @@
+{
+  "about": "The shortcut of a text field puts the focus into it, and the plugin hears nothing. A folded section around it opens; where the field does not show otherwise, the plugin's own handler of that name runs, and under what covers it nothing happens.",
+  "steps": [
+    {
+      "what": "fields in front, one that is disabled, one in a folded section and one in details",
+      "update": {
+        "version": 1,
+        "answers": 0,
+        "whole": true,
+        "elements": [
+          {
+            "type": "textField",
+            "id": "find",
+            "label": "find",
+            "value": "",
+            "shortcut": "find"
+          },
+          {
+            "type": "textField",
+            "id": "off",
+            "label": "off",
+            "value": "",
+            "shortcut": "off",
+            "disabled": true
+          },
+          {
+            "type": "textField",
+            "id": "deep",
+            "label": "deep",
+            "value": "",
+            "shortcut": "deep",
+            "keyed": true,
+            "key": "deep"
+          },
+          {
+            "type": "textField",
+            "id": "note",
+            "label": "note",
+            "value": "",
+            "shortcut": "note"
+          },
+          {
+            "type": "textField",
+            "id": "list",
+            "label": "list",
+            "value": "",
+            "shortcut": "list"
+          },
+          {
+            "type": "button",
+            "id": "inside",
+            "label": "inside",
+            "shortcut": "inside"
+          },
+          {
+            "type": "section",
+            "id": "inner",
+            "title": "Inner",
+            "collapsed": "yes",
+            "children": ["deep", "inside"]
+          },
+          {
+            "type": "section",
+            "id": "outer",
+            "title": "Outer",
+            "collapsed": "yes",
+            "children": ["inner"]
+          },
+          {
+            "type": "split",
+            "id": "split",
+            "main": ["list"],
+            "details": {
+              "record": "a",
+              "title": "A",
+              "children": ["note"],
+              "open": true
+            }
+          },
+          {
+            "type": "screen",
+            "id": "root",
+            "children": ["find", "off", "outer", "split"],
+            "shortcuts": ["note", "deep"]
+          }
+        ]
+      },
+      "shortcuts": {
+        "find": {
+          "do": "goTo",
+          "id": "find"
+        },
+        "off": {
+          "do": "nothing"
+        },
+        "deep": {
+          "do": "goTo",
+          "id": "deep"
+        },
+        "inside": {
+          "do": "nothing"
+        },
+        "note": {
+          "do": "goTo",
+          "id": "note"
+        },
+        "list": {
+          "do": "goTo",
+          "id": "list"
+        }
+      },
+      "shortcutsIn": {
+        "40": {
+          "note": {
+            "do": "goTo",
+            "id": "note"
+          },
+          "list": {
+            "do": "nothing"
+          }
+        }
+      }
+    },
+    {
+      "what": "the user goes into it: the sections open, and the plugin hears nothing",
+      "user": {
+        "do": "goTo",
+        "field": "deep"
+      },
+      "says": [],
+      "focus": "deep",
+      "folded": {
+        "outer": false,
+        "inner": false
+      }
+    },
+    {
+      "what": "a plugin does not take them away from there",
+      "user": {
+        "do": "goTo",
+        "field": "find"
+      },
+      "focus": "find"
+    },
+    {
+      "what": "as after a click into the field",
+      "user": {
+        "do": "focus",
+        "key": "deep"
+      },
+      "focus": "find"
+    },
+    {
+      "what": "closed details that do not show leave the name to the plugin",
+      "update": {
+        "version": 2,
+        "answers": 0,
+        "elements": [
+          {
+            "type": "split",
+            "id": "split",
+            "main": ["list"],
+            "details": {
+              "record": "a",
+              "title": "A",
+              "children": ["note"]
+            }
+          }
+        ]
+      },
+      "shortcuts": {
+        "note": {
+          "do": "goTo",
+          "id": "note"
+        }
+      },
+      "shortcutsIn": {
+        "40": {
+          "note": {
+            "do": "tell",
+            "name": "note"
+          },
+          "list": {
+            "do": "goTo",
+            "id": "list"
+          }
+        }
+      }
+    },
+    {
+      "what": "a dialog has only its own",
+      "update": {
+        "version": 3,
+        "answers": 0,
+        "elements": [
+          {
+            "type": "textField",
+            "id": "name",
+            "label": "name",
+            "value": "",
+            "shortcut": "name"
+          },
+          {
+            "type": "dialog",
+            "id": "ask",
+            "title": "Ask",
+            "children": ["name"]
+          },
+          {
+            "type": "screen",
+            "id": "root",
+            "children": ["find", "outer", "split", "ask"],
+            "shortcuts": ["note", "deep"]
+          }
+        ]
+      },
+      "shortcuts": {
+        "name": {
+          "do": "goTo",
+          "id": "name"
+        },
+        "find": {
+          "do": "nothing"
+        },
+        "deep": {
+          "do": "nothing"
+        },
+        "note": {
+          "do": "nothing"
+        }
+      }
+    }
+  ]
+}

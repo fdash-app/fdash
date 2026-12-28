@@ -23,7 +23,7 @@ export interface FieldOptions extends PartOptions {
 /** Of a field that a bar may put into its menu. */
 export type ChoiceOptions = FieldOptions & InBarOptions;
 
-export interface TextFieldOptions extends FieldOptions {
+export interface TextFieldOptions extends FieldOptions, ShortcutOptions {
   readonly placeholder?: string | undefined;
   /** The field stands for several things with different values. Give it `value("")`; the handler runs only when something was typed. */
   readonly mixed?: boolean | undefined;
@@ -76,8 +76,8 @@ export const textField = (
       type: "textField",
       ...keyed(options),
       [describe]: (id, to) => {
-        const { placeholder, mixed, suggestions, multiline, kind, maxLength, onSubmit, repeats, snippets } =
-          options;
+        const { placeholder, mixed, suggestions, multiline, kind, maxLength, snippets } = options;
+        const { onSubmit, repeats, shortcut } = options;
         // JavaScript has no types to refuse it.
         if (repeats === true && onSubmit === undefined)
           throw new Error(`The field '${label}' has \`repeats\`, but no \`onSubmit\` to run again`);
@@ -91,6 +91,7 @@ export const textField = (
           maxLength,
           submits: flag(onSubmit !== undefined),
           repeats: flag(repeats),
+          shortcut,
           snippets,
         });
         to.add({ type: "textField", id, label, value, ...own });
@@ -101,7 +102,7 @@ export const textField = (
     (value) => typeof value === "string",
   );
 
-type NumberFieldOptions = FieldOptions & NumberRange & Pick<TextFieldOptions, "mixed">;
+type NumberFieldOptions = FieldOptions & NumberRange & Pick<TextFieldOptions, "mixed" | "shortcut">;
 
 /**
  * Its value is a number, and `undefined` when the field was emptied; with `required: true` that is refused. What is no number, or out
@@ -116,7 +117,7 @@ export function numberField<Required extends boolean = false>(
       type: "textField",
       ...keyed(options),
       [describe]: (id, to) => {
-        const { min, max, required, mixed } = options;
+        const { min, max, required, mixed, shortcut } = options;
         const text = String(value ?? "");
         const own = defined({
           ...common(id, to, label, text, options),
@@ -124,6 +125,7 @@ export function numberField<Required extends boolean = false>(
           max,
           required: flag(required),
           mixed: flag(mixed),
+          shortcut,
         });
         to.add({ type: "textField", id, label, value: text, kind: "number", ...own });
         // `required` says which numbers it takes.

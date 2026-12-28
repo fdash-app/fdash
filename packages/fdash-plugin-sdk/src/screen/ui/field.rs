@@ -261,6 +261,20 @@ impl<S: 'static, How> Field<S, Check, How> {
     }
 }
 
+macro_rules! goes_to_field {
+    ($(<$($type:ident)?> $kind:ty),+) => {$(
+        impl<S: 'static, How, $($type: 'static)?> Field<S, $kind, How> {
+            /// The name of a shortcut, as at a [`Button`](super::Button): its keys put the focus into the field and select its text, at once
+            /// and also while the plugin is busy or away, and a folded section around it opens.
+            pub fn shortcut(self, name: &str) -> Self {
+                self.spot.set("shortcut", name);
+                self
+            }
+        }
+    )+};
+}
+goes_to_field!(<> Text, <N> Digits<N>);
+
 impl<S: 'static, How> Field<S, Text, How> {
     pub fn kind(self, kind: FieldKind) -> Self {
         self.spot.set("kind", kind);

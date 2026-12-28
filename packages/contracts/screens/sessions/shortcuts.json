@@ -94,6 +94,7 @@
               "value": "",
               "submits": true,
               "repeats": true,
+              "shortcut": "find",
               "keyed": true,
               "key": "find"
             },

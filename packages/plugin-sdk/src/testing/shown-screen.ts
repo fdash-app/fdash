@@ -90,12 +90,16 @@ export class ShownScreen {
     return { type: "press", id: place.id, row: place.row, action: action.id };
   }
 
-  /** What the keys of a shortcut do now: what an element with its name does, else what the screen does itself. */
-  shortcut(name: string): Said {
+  /**
+   * What the keys of a shortcut do now: what an element with its name does, else what the screen does itself. `undefined`: they put the
+   * focus into a field, of which the plugin hears nothing.
+   */
+  shortcut(name: string): Said | undefined {
     const { dialog, inFront, element } = this.#withShortcut(name);
     if (element?.type === "button" && element.busy !== true) return this.press(element.label);
     if (element?.type === "checkbox" && element.disabled !== true)
       return { type: "change", id: element.id, value: !element.value };
+    if (element?.type === "textField" && element.disabled !== true) return undefined;
     if (element !== undefined) throw new Error(`The shortcut '${name}' does nothing now`);
     if (dialog === undefined && this.#ownShortcuts.includes(name))
       return { type: "shortcut", id: SCREEN_ROOT, name };

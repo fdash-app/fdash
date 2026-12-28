@@ -1213,7 +1213,7 @@ const notes = screen(({ focus }) => {
   let isFinding = false;
   return {
     view: () => [
-      isFinding && ui.textField("Find", { key: "find" }).bind(wanted),
+      isFinding && ui.textField("Find", { key: "find", shortcut: "find" }).bind(wanted),
       ui.button("Next", next, { shortcut: "next", disabled: isLast }),
       ui.button("Clear", clear, { shortcut: "clear", confirm: "Clear everything?" }),
     ],
@@ -1227,11 +1227,14 @@ const notes = screen(({ focus }) => {
 });
 ```
 
-- `shortcut` is for `button` and `checkbox`. fdash writes the keys into the tooltip or the menu and tells them to screen readers; never write them into a label.
+- `shortcut` is for `button`, `checkbox`, `textField` and `numberField`. At a field its keys put the focus into it and select its text; fdash does that itself, at once, also
+  while your plugin is busy or away, and opens a folded section around the field. So give a field that shows its `shortcut`, and keep a handler of that name with `focus(key)` only for
+  a field that is not there yet, as above: until your answer comes, the next letter would still go to a shortcut of the screen. Your code hears nothing of the keys of a field.
+- fdash writes the keys into the tooltip or the menu and tells them to screen readers; never write them into a label.
 - An element goes before a handler of the same name. While its element is disabled or busy, or a dialog or details cover it, a shortcut does nothing, and
   fdash does nothing else with its keys either. In an open dialog only the shortcuts of its own elements work.
 - An element that is not drawn, in a folded section or in closed details of a narrow tab, is passed over: another element that shows, or your handler of that name, gets the
-  shortcut. Enter in a field, `done` and the digits of cards choose in the same way, and press nothing that is covered.
+  shortcut. So the shortcut of a field that details cover does nothing, but in closed details that do not show it is your handler's. Enter in a field, `done` and the digits of cards choose in the same way, and press nothing that is covered.
 - `undo`, `redo` and `done` are shortcuts of fdash (Ctrl+Z, Ctrl+Y or Ctrl+Shift+Z, Ctrl+Enter), so use the names without the manifest. `done` presses the main
   button when nothing has that name. The manifest cannot declare them.
 - Keys are written as `Ctrl+Shift+F`, `Alt+ArrowUp`, `F3` or `N`: the modifiers in the order Ctrl, Alt, Shift, Meta. A letter is the key that types it on the

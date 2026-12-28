@@ -49,7 +49,7 @@ export interface Drawing {
   readonly session: () => ScreenSession | undefined;
   /** Where fields take what is typed and fdash keeps what it does itself, also while the plugin is away. */
   readonly typing: () =>
-    | Pick<ScreenSession, "view" | "change" | "edit" | "fold" | "tell" | "forget" | "cursorTo">
+    | Pick<ScreenSession, "view" | "askedFocus" | "change" | "edit" | "fold" | "tell" | "forget" | "cursorTo">
     | undefined;
   /**
    * The one way for what only the plugin can do: nothing happens while it is away. Whatever leads here rests then (`isAway`), with

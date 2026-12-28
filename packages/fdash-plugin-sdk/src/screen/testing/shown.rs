@@ -135,9 +135,10 @@ impl Shown {
         json!({ "type": "press", "id": button.get("id") })
     }
 
-    /// What the keys of a shortcut do now: what an element with its name does, else what the screen does itself.
+    /// What the keys of a shortcut do now: what an element with its name does, else what the screen does itself. `None`: they put the
+    /// focus into a field, of which the plugin hears nothing.
     #[track_caller]
-    pub fn shortcut(&self, name: &str) -> Value {
+    pub fn shortcut(&self, name: &str) -> Option<Value> {
         let (has_dialog, in_front) = self.for_keys();
         let own = in_front.iter().find(|one| text(one, "shortcut") == name);
         if let Some(element) = own {
@@ -145,15 +146,17 @@ impl Shown {
             let id = element.get("id");
             return match text(element, "type") {
                 _ if is_off => panic!("The shortcut '{name}' does nothing now"),
+                "textField" => None,
                 "checkbox" => {
-                    json!({ "type": "change", "id": id, "value": !is_on(element, "value") })
+                    let value = !is_on(element, "value");
+                    Some(json!({ "type": "change", "id": id, "value": value }))
                 }
-                _ => json!({ "type": "press", "id": id }),
+                _ => Some(json!({ "type": "press", "id": id })),
             };
         }
         let own: Vec<_> = self.own_shortcuts().filter(|_| !has_dialog).collect();
         if own.contains(&name) {
-            return json!({ "type": "shortcut", "id": ROOT, "name": name });
+            return Some(json!({ "type": "shortcut", "id": ROOT, "name": name }));
         }
         let there = in_front.iter().map(|one| text(one, "shortcut"));
         let there = listed(there.filter(|name| !name.is_empty()).chain(own));
@@ -165,7 +168,10 @@ impl Shown {
         let (has_dialog, in_front) = self.for_keys();
         let own = in_front.iter().find(|one| text(one, "shortcut") == name);
         if let Some(element) = own {
-            let is_off = is_on(element, "disabled") || is_on(element, "busy");
+            // A field that repeats does that with its Enter.
+            let is_off = is_on(element, "disabled")
+                || is_on(element, "busy")
+                || text(element, "type") == "textField";
             let press = json!({ "type": "press", "id": element.get("id"), "held": true });
             return (is_on(element, "repeats") && !is_off).then_some(press);
         }

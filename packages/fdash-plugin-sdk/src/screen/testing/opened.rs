@@ -241,10 +241,12 @@ impl<S: Screen> Opened<S> {
         }
     }
 
-    /// The keys of a shortcut, by its name.
+    /// The keys of a shortcut, by its name. The plugin hears nothing of one of a field.
     #[track_caller]
     pub fn shortcut(&mut self, name: &str) {
-        self.say(self.shown.shortcut(name));
+        if let Some(said) = self.shown.shortcut(name) {
+            self.say(said);
+        }
     }
 
     /// The user keeps the keys of a shortcut down, and the keyboard says them so many times more, which counts only with `.repeats()`.

@@ -3,8 +3,9 @@ import { state } from "../state.ts";
 import { ui } from "../ui.ts";
 
 /**
- * Shortcuts by name: at a button, at a check box, and one that shows a field and puts the focus into it. In the field Enter goes on
- * and Shift+Enter, which the manifest gives to `previous`, goes back, also while they are held.
+ * Shortcuts by name: at a button, at a check box, and at a field, whose keys put the focus into it. While the field is not there, the
+ * handler of the same name shows it first. In the field Enter goes on and Shift+Enter, which the manifest gives to `previous`, goes back,
+ * also while they are held.
  */
 export const shortcuts = screen(({ focus }) => {
   let isFinding = false;
@@ -16,7 +17,10 @@ export const shortcuts = screen(({ focus }) => {
   };
   return {
     view: () => [
-      isFinding && ui.textField("Find", { key: "find", onSubmit: goBy(1), repeats: true }).bind(wanted),
+      isFinding &&
+        ui
+          .textField("Find", { key: "find", shortcut: "find", onSubmit: goBy(1), repeats: true })
+          .bind(wanted),
       ui.toolbar([
         ui.button("Next", goBy(1), { shortcut: "next", disabled: place >= 3 }),
         ui.button("Back", goBy(-1), { shortcut: "undo", disabled: place <= 1 }),

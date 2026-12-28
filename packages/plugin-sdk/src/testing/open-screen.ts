@@ -76,7 +76,7 @@ export interface OpenedScreen {
   /** Types into a field, ticks a check box, chooses in a select or a filter by the key of the choice. */
   type(label: string, value: string | boolean): Promise<void>;
   /**
-   * The keys of a shortcut, by its name; one whose element is disabled, or that a dialog covers, is an error. `held`: the user keeps
+   * The keys of a shortcut, by its name; one whose element is disabled, or that a dialog covers, is an error. The plugin hears nothing of one of a field. `held`: the user keeps
    * the key down, and the keyboard says it so many times more, which counts only where the screen `repeats`.
    */
   shortcut(name: string, options?: { readonly held?: number }): Promise<void>;
@@ -225,7 +225,8 @@ export async function openScreen(
     press: (label, { row, table } = {}) => say(shown().press(label, row, table)),
     type: (label, value) => say({ type: "change", id: shown().field(label).id, value }),
     shortcut: async (name, { held = 0 } = {}) => {
-      await say(shown().shortcut(name));
+      const said = shown().shortcut(name);
+      if (said !== undefined) await say(said);
       for (let time = 0; time < held; time += 1) {
         const again = shown().heldShortcut(name);
         if (again !== undefined) await say(again);

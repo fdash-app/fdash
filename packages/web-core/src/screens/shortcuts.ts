@@ -56,7 +56,13 @@ const namesOf = (press: KeyInput, isTyping: boolean, { screenId, keymap }: Short
 
 /** Whether an element in front, or the plugin itself, has it. */
 const hasShortcut = (place: ShortcutPlace, name: string): boolean =>
-  withShortcut(place.screen, place.front.ids, name) !== undefined || hears(place, name);
+  elementFor(place, name) !== undefined || hears(place, name);
+
+/** The element in front that has it, else a field in a folded section, which opens for it. */
+function elementFor({ screen, front }: ShortcutPlace, name: string): string | undefined {
+  const fields = [...front.foldedAway].filter((id) => elementOf(screen, id, "textField") !== undefined);
+  return withShortcut(screen, front.ids, name) ?? withShortcut(screen, fields, name);
+}
 
 /** Whether the plugin does it itself: not under a dialog, and not in the place of an element that is only covered. */
 function hears({ screen, front }: ShortcutPlace, name: string): boolean {
@@ -80,6 +86,8 @@ export type ShortcutAct =
   | { readonly do: "press"; readonly id: string }
   /** Changes a check box. */
   | { readonly do: "toggle"; readonly id: string }
+  /** The user goes into a text field (`ScreenSession.goTo`). */
+  | { readonly do: "goTo"; readonly id: string }
   /** The plugin hears the name. */
   | { readonly do: "tell"; readonly name: string; readonly repeats?: true }
   /** The keys are the screen's, but what they are for cannot be used now. */
@@ -91,8 +99,10 @@ export type ShortcutAct =
  */
 export function shortcutAct(place: ShortcutPlace, name: string): ShortcutAct | undefined {
   const { screen, front } = place;
-  const id = withShortcut(screen, front.ids, name) ?? (name === "done" ? front.primary : undefined);
+  const id = elementFor(place, name) ?? (name === "done" ? front.primary : undefined);
   if (id !== undefined) {
+    const field = elementOf(screen, id, "textField");
+    if (field !== undefined) return field.disabled === true ? { do: "nothing" } : { do: "goTo", id };
     const checkbox = elementOf(screen, id, "checkbox");
     if (checkbox !== undefined) return checkbox.disabled === true ? { do: "nothing" } : { do: "toggle", id };
     return isPressable(screen, id) ? { do: "press", id } : { do: "nothing" };

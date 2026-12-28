@@ -281,6 +281,12 @@ export class ScreenSession {
     return true;
   }
 
+  /** The user goes into a text field by its shortcut. The plugin hears nothing of it. */
+  goTo(field: string): void {
+    this.#view = { ...this.#view, folded: this.askedFocus.goTo(this.#view, field) };
+    this.#onChange();
+  }
+
   /** The user closed a dialog, a panel or details while the plugin hears nothing. Another session shows them again if they are still open there. */
   hide(id: string): void {
     const closes = closedBy(this.#view.screen, id);

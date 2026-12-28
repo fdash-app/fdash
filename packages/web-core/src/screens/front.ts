@@ -21,6 +21,8 @@ export interface ScreenFront {
   readonly ids: ReadonlySet<string>;
   /** Those that something lies over: a dialog, or details. The footer counts too, which goes as its buttons mean what is covered. */
   readonly covered: ReadonlySet<string>;
+  /** Those that would be in front if the sections around them were not folded. */
+  readonly foldedAway: ReadonlySet<string>;
   /** The one button of the whole screen that is drawn as the main one, and that `done` presses. */
   readonly primary: string | undefined;
   /** The cards that the keys 1 to 9 choose from. */
@@ -44,15 +46,21 @@ export function frontOf(screen: ScreenDescription, room: FrontRoom): ScreenFront
     }
   };
   add(root, all, (element) => drawnIn(element, room));
-  const ids = new Set<string>();
   // In a narrow tab open details lie over what they belong to, and the footer of the screen goes.
   const isFooterAway = over === undefined && isCovered(screen, room.widthInRem);
   const inFront = root.filter((id) => !isFooterAway || elementOf(screen, id, "footer") === undefined);
-  add(over === undefined ? inFront : [over], ids, (element) =>
-    element.type === "split" && !standBeside(room.widthInRem) && element.details?.open === true
-      ? childrenOf({ ...element, main: [] })
-      : drawnIn(element, room),
-  );
+  const frontWith = (opens: boolean) => {
+    const found = new Set<string>();
+    add(over === undefined ? inFront : [over], found, (element) => {
+      if (opens && element.type === "section") return childrenOf(element);
+      const isUnderDetails = element.type === "split" && !standBeside(room.widthInRem);
+      return isUnderDetails && element.details?.open === true
+        ? childrenOf({ ...element, main: [] })
+        : drawnIn(element, room);
+    });
+    return found;
+  };
+  const ids = frontWith(false);
   const [details, end] = [inDetails(screen, root), endOf(screen, root)];
   const first = (find: typeof primaryIn, places: readonly Ids[]) =>
     (dialog === undefined ? places : [[dialog]])
@@ -61,6 +69,7 @@ export function frontOf(screen: ScreenDescription, room: FrontRoom): ScreenFront
   return {
     ids,
     covered: new Set([...all].filter((id) => !ids.has(id))),
+    foldedAway: new Set([...frontWith(true)].filter((id) => !ids.has(id))),
     primary: first(primaryIn, [details, end, root]),
     numbered: first(cardsIn, [details, root]),
   };

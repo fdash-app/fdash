@@ -273,6 +273,8 @@ export const ScreenElementSchema = z.discriminatedUnion("type", [
     submits: z.literal(true).optional(),
     /** With `submits`: a held Enter says it again and again. */
     repeats: z.literal(true).optional(),
+    /** The keys of this name put the focus into it from anywhere in the screen and select its text. */
+    shortcut: ShortcutName.optional(),
     /** It gets the focus when it appears. */
     autoFocus: z.literal(true).optional(),
     /** `snippets` write into it, each between these two texts. */

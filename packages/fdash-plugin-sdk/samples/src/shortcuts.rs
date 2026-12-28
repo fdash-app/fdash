@@ -1,4 +1,5 @@
-//! Shortcuts by name: at a button, at a check box, and one that shows a field and puts the focus into it.
+//! Shortcuts by name: at a button, at a check box, and at a field, whose keys put the focus into it.
+//! While the field is not there, the handler of the same name shows it first.
 //! In the field Enter goes on and Shift+Enter, which the manifest gives to `previous`, goes back, also while they are held.
 use fdash_plugin_sdk::screen::{Area, Cx, Result, Screen, Shortcuts, State, Work};
 
@@ -24,6 +25,7 @@ impl Screen for Pages {
             ui.key("find")
                 .text_field("Find")
                 .bind(&self.wanted)
+                .shortcut("find")
                 .on_submit(Self::next)
                 .repeats();
         }

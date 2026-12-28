@@ -620,6 +620,31 @@ describe("a described screen", () => {
     });
   });
 
+  it("goes into a field by its shortcut at once, also while the plugin is away, and selects its text", () => {
+    const { said, goAway } = show(
+      ...[field("Name", "Ann"), { ...field("Find", "old"), shortcut: "find" } as ScreenElement],
+      { type: "section", id: "more", title: "More", collapsed: "yes", children: ["Find"] },
+      { ...root("Name", "more"), shortcuts: ["find"] } as ScreenElement,
+    );
+    const press = (repeat = false) =>
+      fireEvent.keyDown(screen.getByRole("textbox", { name: "Name" }), {
+        ...{ code: "KeyF", key: "f", ctrlKey: true, repeat },
+      });
+    const find = () => screen.getByRole<HTMLInputElement>("textbox", { name: "Find" });
+    expect(screen.queryByRole("textbox", { name: "Find" })).toBeNull();
+    press();
+    expect(find().ownerDocument.activeElement).toBe(find());
+    expect([find().selectionStart, find().selectionEnd]).toEqual([0, 3]);
+    expect(find().getAttribute("aria-keyshortcuts")).toBe("Control+F");
+    goAway();
+    act(() => screen.getByRole("textbox", { name: "Name" }).focus());
+    press(true);
+    expect(find().matches(":focus")).toBe(false);
+    press();
+    expect(find().matches(":focus")).toBe(true);
+    expect(said).toEqual([]);
+  });
+
   it("takes Ctrl+Enter in several lines that submit nothing for the button that is done", () => {
     const { said } = show(
       { ...field("Text"), multiline: true } as ScreenElement,
