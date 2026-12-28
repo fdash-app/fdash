@@ -49,6 +49,7 @@ Each change is also marked in place with its source in parentheses: an ADR, a `d
 39. 2026-12-27: fdash draws texts itself, with a shared logic in Rust that runs as WebAssembly in the web app (ADR-0058): 8.7, 12.
 40. 2026-12-27: a shortcut with a letter is on the key that types it, not on its place (decisions-log 2026-12-27): 11.4.
 41. 2026-12-27: fdash's frame is measured in units, and what its lines of 22 px leave of the smallest target with a mouse (decisions-log 2026-12-27, OQ-20): 11.7, 11.10.
+42. 2026-12-28: a plugin names shortcuts for its screens in the manifest, and the user can change their keys (decisions-log 2026-12-27): 11.4.
 
 Still pending: any row added to STATUS "To confirm afterwards" after C-118. See `docs/progress/STATUS.md` and `docs/progress/open-questions.md`.
 
@@ -957,6 +958,8 @@ Default desktop keymap (all remappable, conflicts detected):
 | Ctrl+U | Swap panels |
 
 Plugin commands may recommend default keys in their manifest (for example Alt+F5 pack, Alt+F9 unpack for an archive plugin). They are added only when the chord is free; conflicts are listed in the keymap settings and the user can remap them like any other command. Chords are stored in canonical form (modifiers Ctrl, Alt, Shift, Meta in this order, each once), so "free" is a plain string comparison.
+
+A plugin names shortcuts for its screens in the manifest; fdash lists them in the settings, decides what was pressed and tells the plugin only the name.
 
 **Keyboard shortcuts page** (owner decision 2026-12-20): every binding can be changed, per user, with a UI. Settings lead to a "Keyboard shortcuts" page listing every command of the registry in groups (navigation, selection, files, clipboard, tabs, view, panels, other) with a search by title or chord. Each command shows its chords as keycaps (several allowed), "Add shortcut" (records the next chord, "Press keys…", Escape cancels), a remove button per chord and "Reset" to its defaults; "Reset all" resets every command. A recorded chord bound to another command asks first ("Also used by Copy"): replace (the chord moves) or cancel; the keymap's conflict detection decides. Chords the browser keeps in a normal tab (Ctrl/Cmd+W, T, N and their Shift variants, Ctrl+Tab, F11 and others, kept in `web-core`) are refused with a short explanation. Saving stores only the overrides in the user settings `keymap` (10.2); the defaults stay in code, and the keymap, menu hints and the function-key bar follow the saved keymap at once. The page's model is pure `web-core`.
 
