@@ -76,6 +76,154 @@ impl Greeting {
 }
 ```
 
+A longer one, with a bar, a table and the details of the row under the cursor, a dialog, and what the tab keeps:
+
+```rust
+use fdash_plugin_sdk::screen::{Area, Bar, Cx, Result, Screen, State, Work};
+use serde::{Deserialize, Serialize};
+
+#[derive(Clone, Serialize, Deserialize)]
+struct Note {
+    id: u32,
+    title: String,
+    text: String,
+    stars: u32,
+}
+
+/// What this tab keeps for the next time it is opened.
+#[derive(Default, Serialize, Deserialize)]
+struct Saved {
+    query: State<String>,
+    only_starred: State<bool>,
+}
+
+pub struct Notes {
+    all: Vec<Note>,
+    saved: Saved,
+    chosen: Option<u32>,
+    is_open: bool,
+    /// The title of the note in the dialog, as long as it is open.
+    new: Option<State<String>>,
+}
+
+impl Screen for Notes {
+    async fn open(cx: Cx<Self>) -> Result<Self> {
+        Ok(Self {
+            all: cx.kv().get("notes").await?.unwrap_or_default(),
+            saved: cx.saved_state(),
+            chosen: None,
+            is_open: false,
+            new: None,
+        })
+    }
+
+    fn saved_state(&self) -> impl Serialize {
+        &self.saved
+    }
+
+    fn view(&self, ui: &mut Area<Self>) {
+        ui.bar(|bar| self.tools(bar));
+        ui.row(|row| {
+            row.table("Notes", self.shown(), |note| &note.id)
+                .columns(|columns| {
+                    columns.column("Title", |note| &note.title).sort().wide();
+                    columns.column("Stars", |note| note.stars).sort();
+                })
+                .empty("No notes")
+                .on_cursor(Self::choose)
+                .on_open(|this, _| this.is_open = true);
+            if let Some(note) = self.chosen() {
+                row.details(&note.title, &note.id, |ui| Self::note(ui, note))
+                    .on_close(|this| this.is_open = false)
+                    .open(self.is_open);
+            }
+        });
+        if let Some(title) = &self.new {
+            ui.dialog("New note", |ui| {
+                ui.text_field("Title").bind(title).auto_focus();
+                ui.button("Create").on_press(Self::create).primary();
+            })
+            .on_close(|this| this.new = None);
+        }
+    }
+}
+
+impl Notes {
+    fn tools(&self, bar: &mut Bar<Self>) {
+        bar.text_field("Search").bind(&self.saved.query);
+        bar.checkbox("Starred").bind(&self.saved.only_starred);
+        bar.spacer();
+        bar.button("Add")
+            .on_press(|this| this.new = Some(State::default()))
+            .primary();
+    }
+
+    fn note(ui: &mut Area<Self>, note: &Note) {
+        ui.number_field("Stars")
+            .value(note.stars)
+            .on_change(|this, stars| this.change(|note| note.stars = stars))
+            .max(5);
+        ui.text_field("Text")
+            .value(&note.text)
+            .on_change(|this, text| this.change(|note| note.text = text))
+            .multiline();
+    }
+
+    fn shown(&self) -> Vec<&Note> {
+        let (query, only_starred) = (self.saved.query.get(), self.saved.only_starred.get());
+        let shown = self
+            .all
+            .iter()
+            .filter(|note| note.title.contains(&query) && (note.stars > 0 || !only_starred));
+        shown.collect()
+    }
+
+    fn chosen(&self) -> Option<&Note> {
+        self.all.iter().find(|note| Some(note.id) == self.chosen)
+    }
+
+    /// A handler of a table gets the key of the row as it stands on the wire: a text.
+    fn choose(&mut self, key: String) {
+        self.chosen = key.parse().ok();
+    }
+
+    fn change(&mut self, change: impl FnOnce(&mut Note)) -> Work<Self> {
+        let chosen = self.chosen;
+        if let Some(note) = self.all.iter_mut().find(|note| Some(note.id) == chosen) {
+            change(note);
+        }
+        self.store()
+    }
+
+    fn create(&mut self) -> Work<Self> {
+        let title = self.new.as_ref().map(State::get).unwrap_or_default();
+        if title.is_empty() {
+            return Self::refuse("Give it a title");
+        }
+        let id = self
+            .all
+            .iter()
+            .map(|note| note.id + 1)
+            .max()
+            .unwrap_or_default();
+        let text = String::new();
+        self.all.push(Note {
+            id,
+            title,
+            text,
+            stars: 0,
+        });
+        self.new = None;
+        self.store()
+    }
+
+    fn store(&self) -> Work<Self> {
+        let all = self.all.clone();
+        Self::work(async move |cx| cx.kv().set("notes", all).await)
+    }
+}
+```
+
 The component offers the interface `screens` and hands each screen of its manifest to its type:
 
 ```rust
@@ -97,19 +245,39 @@ fdash_plugin_sdk::export!(Hello: screens);
 - **A handler** gets `&mut Self`. It answers nothing, or work: `Self::work(async move |cx| ...)`. The state is not borrowed while work waits, so take copies
   of what it needs before it, and change the state afterwards in `cx.update(|this| ...)`. `Self::refuse("Not a year")` says at the element why it does not
   count. Where only some branches have work the others answer `Self::nothing()`.
-- **`?` takes any error**, and its text stands at the button, the field or the cell.
-- **`fn saved_state(&self)`** is for this tab, **`fn remember(&self)`** for this user; read them in `open` with `cx.saved_state()` and `cx.remembered()`.
+- **`?` stands in `open` and in work**, inside `Self::work(async move |cx| { ...; Ok(()) })`, and takes any error. Its text stands at the button, the
+  field or the cell. A handler itself answers no `Result`: what may fail there goes into the work, or into `Self::refuse(error.to_string())`.
+- **`fn saved_state(&self) -> impl Serialize`** is for this tab, **`fn remember(&self) -> impl Serialize`** for this user, and both answer a reference to a
+  part of the state (`&self.saved`). Write `impl Serialize` as it stands here; with the type itself (`-> &Saved`) the compiler warns. Read them in
+  `open` with `cx.saved_state()` and `cx.remembered()`.
   fdash has no place yet for what is remembered (ADR-0060, 11): until then `remembered()` answers the beginnings.
+- **Bars and details:** `ui.bar(...)` is a line of controls, wherever it stands, at the top or at the end of the screen. A list with the details of what was
+  chosen in it is `ui.row(...)` with a table and `row.details(...)`.
+- **A method that writes parts** takes `&mut Area<Self>`, `&mut Bar<Self>` or what else holds them. One for an area and a bar takes
+  `&mut impl Controls<Self>`. Above one that is called several times for the same container write `#[track_caller]` (see below).
+- **Numbers** show all their digits: `u64` and `i64` exactly, an `f32` with its own (0.1). NaN and the infinities are no numbers a user can type, so a field or
+  a cell with one is empty, and sorted it stands with the empty ones. A cell that says more than its number is `Cell::number(stars).tone(Tone::Warning)`.
 - **`cx`** is there in `open` and in work: `kv`, `settings`, tasks, files, `after` and the listeners (`on_job`, `on_plan`, `on_files_dropped`,
   `on_settings_changed`, `on_close`). `cx.update` in `open` or inside a handler is a mistake and ends the plugin, as the state is not free there.
 - In a plugin of screens `opt-level = "s"` in the release profile makes the file about a third smaller.
 
 ### Which part is which
 
-A part is known by the line of the code that writes it, so a label may change and parts may come and go around it. Where the same line writes several, in a
-loop or in a method that is called twice for one container, they are counted, and the third one stays the third one. If their order can change, give each a
-key: `ui.key(&file.path).text_field(...)`. Otherwise what the user types stays at the place and gets to another row. The log says so once when it
-happens (`.log()` in a test).
+A part is known by the file and the line that writes it, so a label may change and parts may come and go around it. Where the same line writes several into one
+container they are counted, and the third one stays the third one. When one before it comes or goes, or they change their order, what the user types would get
+to another one. The log says so once when it happens (`.log()` in a test). So:
+
+- In a loop give each a key: `ui.key(&file.path).text_field(...)`.
+- Above a method that is called several times for one container write `#[track_caller]`. Its parts are known by the line that calls it then:
+
+  ```rust
+  #[track_caller]
+  fn year(ui: &mut Area<Self>, label: &str, year: &State<u32>) {
+      ui.number_field(label).bind(year);
+  }
+  ```
+
+  The parts that one call writes are counted, so one of them that is not always there stands last or has a key.
 
 The lines move when the plugin is changed. Nothing that is stored depends on them: `saved_state` and `remember` go by the names of their fields. A text that
 the user had typed but the plugin had not taken when the plugin was updated goes back into the field only where the same line still writes it; otherwise fdash
@@ -132,6 +300,8 @@ border to a `State` to keep it.
 | `onCollapse` at each group and at the rows                                    | One at the table, with the key                               | Groups borrow from the state, handlers do not                                       |
 | `showFile(path, { open: true })`, `openSettings(property)`, `kv.list(prefix)` | `open_file`, `open_setting`, `list_from`                     | No optional arguments                                                               |
 | Sorting by `Intl.Collator`                                                    | An order of its own: letters without case, digits as numbers | A component has no tables of languages; accented letters stand at their base letter |
+| A handler or a view that throws leaves the screen as it was                   | A panic ends the plugin's process, with all its screens      | A component cannot catch a panic; answer `Self::refuse(...)` or an error            |
+| `kind: "number"` at a column, whose cells with more have a `text`             | `Cell::number(stars).info("of 10")`                          | The type says that the column is one of numbers                                     |
 | Timers and "this view is slow" by the clock                                   | Timers may be late while messages come; no such warning      | A component has no clock                                                            |
 | `openScreen` runs tasks with a harness                                        | A task gets a number and waits for `.job(...)`               | The harness for tasks is one for plugins in JavaScript                              |
 | `test.type(...)`, manifest of the harness                                     | `.enter(...)`, `Options::shortcuts`                          | `type` is a word of the language                                                    |

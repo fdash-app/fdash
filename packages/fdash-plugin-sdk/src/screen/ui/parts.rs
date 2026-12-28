@@ -9,6 +9,14 @@ use crate::screen::drawing::{At, Drawing, DrawingCell, Loop, Side, Written};
 use crate::screen::limits::DEPTH;
 use crate::screen::work::{Handled, Work};
 
+/// Tells the files of a plugin apart in the ids of parts, the same each time the plugin is started. FNV-1a, folded.
+fn mark_of(file: &str) -> u32 {
+    let hash = file.bytes().fold(0x811c_9dc5_u32, |hash, byte| {
+        (hash ^ u32::from(byte)).wrapping_mul(0x0100_0193)
+    });
+    (hash >> 16) ^ (hash & 0xffff)
+}
+
 /// The parts inside one element, in their order.
 pub(crate) struct Parts<S> {
     pub to: DrawingCell<S>,
@@ -59,7 +67,7 @@ impl<S: 'static> Parts<S> {
             None => {
                 let count = self.counts.entry((self.step.clone(), at)).or_default();
                 *count += 1;
-                let name = format!("l{}c{}", at.line(), at.column());
+                let name = format!("l{}c{}f{:04x}", at.line(), at.column(), mark_of(at.file()));
                 match count {
                     1 => name,
                     count => format!("{name}#{count}"),

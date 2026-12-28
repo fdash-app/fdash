@@ -7,7 +7,7 @@ use serde::Serialize;
 use serde_json::{Value, json};
 
 use super::choice::{Choice, key_of};
-use super::numbers::{Number, Range, shown};
+use super::numbers::{Number, Range};
 use super::parts::Spot;
 use crate::screen::drawing::text;
 use crate::screen::error::Result;
@@ -93,7 +93,7 @@ impl<N: Number> Kind for Digits<N> {
     type Value = N;
 
     fn tell(&self, value: &N) -> Value {
-        shown(*value).into()
+        value.shown().into()
     }
 
     fn read(&self, message: &Value) -> Result<Option<N>> {

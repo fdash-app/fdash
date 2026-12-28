@@ -188,7 +188,8 @@ for each shared id the one that always belongs to it.
 - `session/` runs the author's code without a clock and without a process: whoever drives it hands on messages, polls the work and says how much time has passed. `run.rs` does it in a
   component, where waiting for messages is the only way to let time pass; `testing/` does it in a test.
 - `drawing/` holds one description and compares two; `ui/` is what an author writes with, `table/` the rows in windows, their order and their messages.
-- An element's id is the line and column that wrote it, with a count for each time the same line wrote one into the same container (`l12c9#2`), or its key.
+- An element's id is the line and column that wrote it with four digits for the file, and a count for each time the same line wrote one into the same container
+  (`l12c9f3a07#2`), or its key.
 - What waits for steps 5, 7, 8 and 8a of the [plan](../progress/viewers-as-plugins-plan.md): opened files, texts, a screen as a viewer, and the store of what is remembered (`remember` in
   `context.rs`). `focus` takes the label until the contract carries the key.
 - Size of the component (2026-12-28): 83 KB without a screen, 564 KB with "Greeting" alone, 814 KB with "Contacts" alone (a table), 2.1 MB with all nine; with

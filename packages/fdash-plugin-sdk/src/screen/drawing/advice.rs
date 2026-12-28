@@ -1,4 +1,4 @@
-//! Finds parts of a loop that nobody named and that change places: what the user types would go with the place.
+//! Finds parts that one line writes several times, that nobody named and that change places: what the user types would go with the place.
 use std::collections::HashMap;
 
 use serde_json::Value;
@@ -20,7 +20,8 @@ impl Loop {
     }
 }
 
-type Rounds = HashMap<(String, At), Vec<String>>;
+/// What a line has written in one place, in its order.
+type Written<'d> = HashMap<(&'d str, At), Vec<&'d str>>;
 
 /// Where `one` stands, when it stands there once.
 fn only_place(list: &[String], one: &String) -> Option<usize> {
@@ -30,40 +31,45 @@ fn only_place(list: &[String], one: &String) -> Option<usize> {
 }
 
 impl<S> Drawing<S> {
-    /// The line of a loop whose parts stand in another order than before, though each says the same.
+    /// The line whose parts stand in another order than before, or after another number of others, though each says the same.
     pub fn moved_since(&self, before: &Self) -> Option<At> {
-        let old = before.rounds();
-        let moved = self.rounds().into_iter().find(|(place, now)| {
+        let (now, old) = (self.lines(), before.lines());
+        let moved = now.into_iter().find(|(place, now)| {
             let Some(old) = old.get(place) else {
                 return false;
             };
+            if now.len() < 2 && old.len() < 2 {
+                return false;
+            }
+            let (Some(now), Some(old)) = (self.shown(now), before.shown(old)) else {
+                return false;
+            };
             now.iter().any(|one| {
-                let (now, old) = (only_place(now, one), only_place(old, one));
+                let (now, old) = (only_place(&now, one), only_place(&old, one));
                 now.is_some() && old.is_some() && now != old
             })
         });
         moved.map(|((_, at), _)| at)
     }
 
-    /// What each round of a loop shows, for those in which the user does something.
-    fn rounds(&self) -> Rounds {
-        let mut lines: HashMap<_, Vec<&Loop>> = HashMap::new();
-        for part in &self.loops {
-            let place = (part.inside.as_str(), part.at);
-            lines.entry(place).or_default().push(part);
+    fn lines(&self) -> Written<'_> {
+        let mut lines = Written::new();
+        for Loop { inside, at, id } in &self.loops {
+            lines.entry((inside, *at)).or_default().push(id);
         }
-        let several = lines.into_iter().filter(|(_, parts)| parts.len() > 1);
-        let shown = several.filter_map(|((inside, at), parts)| {
-            let mut has_control = false;
-            let shown = parts.into_iter().map(|part| {
-                let mut all = String::new();
-                has_control |= self.says(&part.id, &mut all);
-                all
-            });
-            let shown: Vec<_> = shown.collect();
-            has_control.then(|| ((inside.to_owned(), at), shown))
+        lines
+    }
+
+    /// What each of these parts shows; nothing when the user can do nothing in any.
+    fn shown(&self, parts: &[&str]) -> Option<Vec<String>> {
+        let mut has_control = false;
+        let shown = parts.iter().map(|id| {
+            let mut all = String::new();
+            has_control |= self.says(id, &mut all);
+            all
         });
-        shown.collect()
+        let shown = shown.collect();
+        has_control.then_some(shown)
     }
 
     /// Adds what is to be read in a part; answers whether the user can do something there.

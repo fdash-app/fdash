@@ -90,8 +90,9 @@ impl<S: 'static> Told<S> {
         {
             self.has_advised = true;
             telling.advice = Some(format!(
-                "The parts that {}:{} writes in a loop changed their order and have no key, so what the user types in one goes to \
-                 another. Write `.key(&id)` before each: `ui.key(&id).column(...)`",
+                "The parts that {}:{} writes more than once changed their places and have no key, so what the user types in one goes to \
+                 another. In a loop write `.key(&id)` before each: `ui.key(&id).column(...)`. A method that is called several times wants \
+                 `#[track_caller]` above it: each call is a place of its own then",
                 at.file(),
                 at.line()
             ));

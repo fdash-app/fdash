@@ -10,7 +10,8 @@ pub struct SortKey(Key);
 #[derive(Debug, Clone)]
 enum Key {
     Nothing,
-    Number(f64),
+    /// The number and what of a large whole one does not fit into it.
+    Number(f64, i64),
     /// Signs before numbers before letters. Digits beside each other are one number, and capitals and accents make no difference.
     Text(Vec<(u8, u64)>),
 }
@@ -19,11 +20,13 @@ impl Ord for SortKey {
     fn cmp(&self, other: &Self) -> Ordering {
         let class = |key: &Key| match key {
             Key::Nothing => 0,
-            Key::Number(_) => 1,
+            Key::Number(..) => 1,
             Key::Text(_) => 2,
         };
         match (&self.0, &other.0) {
-            (Key::Number(one), Key::Number(other)) => one.total_cmp(other),
+            (Key::Number(one, rest), Key::Number(other, its)) => {
+                one.total_cmp(other).then(rest.cmp(its))
+            }
             (Key::Text(one), Key::Text(other)) => one.cmp(other),
             (one, other) => class(one).cmp(&class(other)),
         }
@@ -46,7 +49,9 @@ impl Eq for SortKey {}
 
 impl<N: Number> From<N> for SortKey {
     fn from(number: N) -> Self {
-        Self(number.told().map_or(Key::Nothing, Key::Number))
+        let rest = number.rest();
+        let told = number.told();
+        Self(told.map_or(Key::Nothing, |told| Key::Number(told, rest)))
     }
 }
 
@@ -148,6 +153,8 @@ mod tests {
         let mut numbers = [Some(10), None, Some(-3), Some(2)];
         numbers.sort_by_key(|number: &Option<i32>| SortKey::from(*number));
         assert_eq!(numbers, [None, Some(-3), Some(2), Some(10)]);
+        let large = |past: u64| SortKey::from(9_007_199_254_740_992 + past);
+        assert!(large(0) < large(1) && large(1) < large(2));
         assert_eq!(SortKey::from("É"), SortKey::from("e\u{301}"));
     }
 }

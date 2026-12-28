@@ -3,12 +3,12 @@ use serde_json::{Value, json};
 
 use super::compare::SortKey;
 use crate::screen::error::Result;
-use crate::screen::ui::{Number, Range, Tone, shown};
+use crate::screen::ui::{Number, Range, Tone};
 
-/// A cell with more to say than its text.
+/// A cell with more to say than its text or its number: `Cell::new("Dune").info("1965")`, `Cell::number(stars).tone(Tone::Warning)`.
 #[derive(Debug, Clone, Default, PartialEq)]
-pub struct Cell {
-    text: String,
+pub struct Cell<Shown = String> {
+    shown: Shown,
     info: Option<String>,
     tone: Option<Value>,
     was: Option<String>,
@@ -17,9 +17,25 @@ pub struct Cell {
 
 impl Cell {
     pub fn new(text: impl Into<String>) -> Self {
+        Self::of(text.into())
+    }
+}
+
+impl<N: Number> Cell<N> {
+    /// Its column is one of numbers: they stand at the right, are sorted by their value, and what the user types there is a number.
+    pub fn number(number: N) -> Self {
+        Self::of(number)
+    }
+}
+
+impl<Shown> Cell<Shown> {
+    fn of(shown: Shown) -> Self {
         Self {
-            text: text.into(),
-            ..Self::default()
+            shown,
+            info: None,
+            tone: None,
+            was: None,
+            error: None,
         }
     }
 
@@ -46,8 +62,20 @@ impl Cell {
         self
     }
 
+    fn map<Other>(self, shown: impl FnOnce(Shown) -> Other) -> Cell<Other> {
+        Cell {
+            shown: shown(self.shown),
+            info: self.info,
+            tone: self.tone,
+            was: self.was,
+            error: self.error,
+        }
+    }
+}
+
+impl Cell {
     pub(crate) fn text(&self) -> &str {
-        &self.text
+        &self.shown
     }
 
     /// `refused`: why the last edit of the cell did not count. `is_fixed`: it cannot be edited, though its column can.
@@ -66,9 +94,9 @@ impl Cell {
             .filter_map(|(name, value)| Some((name.to_owned(), value?)))
             .collect();
         match more.is_empty() {
-            true => json!(self.text),
+            true => json!(self.shown),
             false => {
-                let text = ("text".to_owned(), Value::from(self.text));
+                let text = ("text".to_owned(), Value::from(self.shown));
                 [text].into_iter().chain(more).collect()
             }
         }
@@ -146,6 +174,28 @@ impl Shows for Cell {
     }
 }
 
+impl<N: Number> Shows for Cell<N> {
+    type Typed = N;
+    const IS_NUMBER: bool = true;
+    const IS_NEEDED: bool = N::IS_NEEDED;
+
+    fn range() -> Range {
+        Range::of::<N>()
+    }
+
+    fn cell(self) -> Cell {
+        self.map(N::shown)
+    }
+
+    fn sort_key(&self) -> SortKey {
+        self.shown.into()
+    }
+
+    fn read(range: Range, typed: &str) -> Result<N> {
+        range.read(typed)
+    }
+}
+
 impl<N: Number> Shows for N {
     type Typed = N;
     const IS_NUMBER: bool = true;
@@ -156,7 +206,7 @@ impl<N: Number> Shows for N {
     }
 
     fn cell(self) -> Cell {
-        Cell::new(shown(self))
+        Cell::new(self.shown())
     }
 
     fn sort_key(&self) -> SortKey {

@@ -1,6 +1,7 @@
 //! The test harness, as the tests of a plugin use it.
 use serde_json::{Value, json};
 
+use super::notes::Notes;
 use super::samples::contacts::Contacts;
 use super::samples::duplicates::Duplicates;
 use super::samples::importer::Importer;
@@ -25,12 +26,46 @@ fn job(status: TaskStatus) -> Job {
     }
 }
 
-/// The README is where an author begins, so its example is the sample itself.
+/// The README is where an author begins, so its examples are screens that are built and tried.
 #[test]
-fn the_readme_has_the_sample() {
-    let sample = include_str!("../../../samples/src/greeting.rs");
-    let (_, code) = sample.split_once('\n').unwrap();
-    assert!(include_str!("../../../README.md").contains(code.trim()));
+fn the_readme_has_the_examples() {
+    let readme = include_str!("../../../README.md");
+    for example in [
+        include_str!("../../../samples/src/greeting.rs"),
+        include_str!("notes.rs"),
+    ] {
+        let (first, code) = example.split_once('\n').unwrap();
+        assert!(readme.contains(code.trim()), "{first}");
+    }
+}
+
+#[test]
+fn the_longer_example_of_the_readme_works() {
+    let mut screen = open_screen::<Notes>(Options::default());
+    screen.press("Add");
+    screen.press("Create");
+    assert_eq!(
+        screen.element("button", "Create")["error"],
+        "Give it a title"
+    );
+    for title in ["Dune", "Emma"] {
+        screen.enter("Title", title);
+        screen.press("Create");
+        screen.press("Add");
+    }
+    screen.dismiss("New note");
+    screen.table("Notes").cursor("1");
+    screen.enter("Stars", "4");
+    screen.enter("Text", "Read it");
+    screen.enter("Starred", true);
+    assert_eq!(screen.table("Notes").rows().len(), 1);
+    screen.pass(1000);
+    let next = Options::default()
+        .kv("notes", screen.kv("notes").unwrap())
+        .state(screen.state());
+    let mut again = open_screen::<Notes>(next);
+    assert_eq!(again.table("Notes").cell("1", "Stars"), "4");
+    assert_eq!(again.table("Notes").rows().len(), 1);
 }
 
 #[test]

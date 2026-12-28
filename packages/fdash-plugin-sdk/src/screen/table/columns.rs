@@ -226,11 +226,12 @@ impl<S: 'static, Item: 'static, Shown: Shows> Column<'_, '_, S, Item, Shown, ToE
     }
 }
 
-impl<S: 'static, Item: 'static, N: Number + Shows<Typed = N>>
-    Column<'_, '_, S, Item, N, ToEdit<S, Item>>
+impl<S: 'static, Item: 'static, Shown: Shows> Column<'_, '_, S, Item, Shown, ToEdit<S, Item>>
+where
+    Shown::Typed: Number,
 {
     /// The least number that counts; 0 without it where the type has no sign.
-    pub fn min(self, least: N) -> Self {
+    pub fn min(self, least: Shown::Typed) -> Self {
         self.change(|column| {
             let range = column.range.get();
             let min = least.told();
@@ -238,7 +239,7 @@ impl<S: 'static, Item: 'static, N: Number + Shows<Typed = N>>
         })
     }
 
-    pub fn max(self, most: N) -> Self {
+    pub fn max(self, most: Shown::Typed) -> Self {
         self.change(|column| {
             let range = column.range.get();
             let max = most.told();
