@@ -10,7 +10,9 @@ Part of the [architecture overview](../architecture.md).
   `fdash-web-manifest` plugin in `apps/web/vite.config.ts` runs it on the sources through Vite's
   `runnerImport` (with the `@fdash-app/source` condition, so the registry is read as it is now, never
   from a stale `dist`), writes it into the build (`dist/manifest.webmanifest`, which the server and
-  the Docker image serve like any built file) and serves it from the dev server.
+  the Docker image serve like any built file) and serves it from the dev server. Its link has
+  `crossorigin="use-credentials"`: a browser reads a manifest without cookies otherwise, and a proxy with a login would answer with
+  its login page. So the proxy needs no rule for the manifest; the icons are read with cookies anyway.
 - The service worker is `apps/web/src/infrastructure/service-worker/service-worker.ts`, built by the
   `fdash-service-worker` plugin in `apps/web/vite.config.ts` after the app as one self-contained
   classic script, `dist/sw.js`, with the list of the build's hashed files baked in (so `sw.js`

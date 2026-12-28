@@ -44,6 +44,7 @@ break things, which "Breaking changes" then names first; a new patch version (0.
 
 ### Fixed
 
+- fdash can be installed as an app behind a proxy with a login, such as the deployment example, on the first visit too. The browser asked for the manifest of the app without the cookie of the login and got the login page. Your proxy needs no rule for it.
 - Files that another app shared with fdash and that you did not want, or that are uploaded already, are not asked for again when you load the page again right after it. The address of the page no longer keeps `?share=…`.
 - A job that waits for a plugin which is switched off, removed or refused is not lost any more. Resume and Start say which plugin does not run and why, and leave the job as it is; a job that waited for its turn no longer fails when fdash starts, and one that waits for Start, or a clipboard with something from an archive, does not expire meanwhile. When the plugin runs again, the job can go on. Switching a plugin off while fdash runs still cancels its jobs that run or wait for their turn.
 - The line numbers of a large text are right everywhere in it. Beyond the first 1,000 lines or so they began again at 1, while the number in the bar was right.

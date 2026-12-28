@@ -153,6 +153,13 @@ listing="$("${CURL[@]}" -b "$jar" "$FILES/api/v1/fs/list?path=%2Fmedia%2FDocumen
 if [[ "$listing" == *'verify-me.txt'* ]]; then pass "the media root lists its files"; else fail "listing: $listing"; fi
 page="$("${CURL[@]}" -b "$jar" -o /dev/null -w '%{http_code}' "$FILES/")"
 if [ "$page" = 200 ]; then pass "the web app loads"; else fail "web app: got $page"; fi
+link="$("${CURL[@]}" -b "$jar" "$FILES/" | grep 'rel="manifest"' || true)"
+manifest="$("${CURL[@]}" -b "$jar" "$FILES/manifest.webmanifest")"
+if [[ "$link" == *'crossorigin="use-credentials"'* && "$manifest" == *'"start_url"'* ]]; then
+  pass "a browser that is logged in gets the manifest"
+else
+  fail "manifest: $link $manifest"
+fi
 
 # ---- 4. without a session: the requests of plugin pages, whose sandboxed frames send no cookies ----
 API="$FILES/api/v1"

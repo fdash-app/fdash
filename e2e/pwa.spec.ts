@@ -1,3 +1,4 @@
+import { startLoginProxy } from "./fixtures/login-proxy.ts";
 import { expect, test } from "./fixtures/test.ts";
 import { FdashApp } from "./pages/fdash-app.ts";
 import { Pwa } from "./pages/pwa.ts";
@@ -24,6 +25,22 @@ test("links a valid manifest with icons and the title bar overlay", async ({ pag
     expect(file.status, icon.src).toBe(200);
     expect(file.contentType, icon.src).toContain(icon.type ?? "image/");
   }
+});
+
+test.describe("on a first visit", () => {
+  // Later the worker has the manifest from its own requests, which carry the cookies.
+  test.use({ serviceWorkers: "block" });
+
+  test("the browser gets the manifest behind a proxy with a login", async ({ page, context }) => {
+    const proxy = await startLoginProxy();
+    try {
+      await context.addCookies([proxy.session]);
+      await page.goto(proxy.origin);
+      expect(await new Pwa(page).nameToInstall()).toBe("fdash");
+    } finally {
+      proxy.close();
+    }
+  });
 });
 
 test("the service worker activates and never keeps an old page after a new build", async ({ page }) => {

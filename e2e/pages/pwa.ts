@@ -44,6 +44,13 @@ export class Pwa {
     };
   }
 
+  /** The name in the manifest as the browser itself reads it to install the app; `undefined` when it gets none. */
+  async nameToInstall(): Promise<string | undefined> {
+    const devTools = await this.#context.newCDPSession(this.#page);
+    const { data } = await devTools.send("Page.getAppManifest");
+    return data === undefined || data === "" ? undefined : (JSON.parse(data) as WebAppManifest).name;
+  }
+
   /** Fetches one file of the app (an icon, for example) and returns its status and content type. */
   async fetchFile(path: string): Promise<{ readonly status: number; readonly contentType: string }> {
     const response = await this.#page.request.get(path);

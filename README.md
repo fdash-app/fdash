@@ -142,7 +142,8 @@ For Traefik or another proxy, keep the same structure: the proxy authenticates e
 fdash with Authelia (see Authelia's integration guide for your proxy), and fdash has no published
 port. Let the prefix `/api/v1/public/` pass without a login and keep everything else behind it: the pages of plugins
 send no cookies, and what is there is not public, because fdash itself checks a signed key of its own in each request (only
-the files of these pages, which hold no user data, need none). Without it the pages and viewers of plugins stay empty.
+the files of these pages, which hold no user data, need none). Without it the pages and viewers of plugins stay empty. No rule for the manifest
+(`/manifest.webmanifest`) is needed: the browser reads it with the cookie of the login.
 
 ### Verifying the example
 
