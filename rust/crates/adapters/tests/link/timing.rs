@@ -2,7 +2,9 @@
 //! after everything else and alone.
 //!
 //! The limit is relative to a bare pipe, measured in the same run, so that it holds on slow machines
-//! too. The fastest of several alternating runs is the cost of each way without that of other programs.
+//! too. The fastest of several alternating runs is the cost of each way without that of other programs. These slow a
+//! link down more than a bare pipe, as its threads have to wake each other, so a way that seems too slow is
+//! measured again: one that is too slow by itself stays so in every round.
 
 use std::io::{BufRead as _, BufReader, Read, Write};
 #[cfg(unix)]
@@ -31,6 +33,8 @@ const MAX_SLOWDOWN: f64 = 3.0;
 /// the two processes run, and the link 240 to 570 ms on a busy machine. A copy that encoded every
 /// part three times for nothing took 950 ms and more on both systems.
 const ALWAYS_ALLOWED: Duration = Duration::from_millis(500);
+/// Alternating runs of both ways, at least and at most: more only while the limit does not hold.
+const ROUNDS: std::ops::RangeInclusive<u32> = 3..=12;
 /// For 1 GiB (brief 15.2).
 const MAX_TIME: Duration = Duration::from_secs(30);
 
@@ -188,51 +192,51 @@ fn link_to_child() -> Duration {
     })
 }
 
-/// The fastest of `rounds` runs of a way.
-struct Measured {
-    bare: Duration,
-    tested: Duration,
-}
-
-impl Measured {
-    #[expect(
-        clippy::print_stderr,
-        reason = "the measured values, for `--show-output`"
-    )]
-    fn new(rounds: u32, bare: impl Fn() -> Duration, tested: impl Fn() -> Duration) -> Self {
-        let times = (0..rounds).map(|_| (bare(), tested()));
-        let fastest = times.reduce(|(a, b), (c, d)| (a.min(c), b.min(d)));
-        let (bare, tested) = fastest.expect("a run");
-        let slowdown = tested.as_secs_f64() / bare.as_secs_f64();
-        eprintln!("bare pipe {bare:.1?}, tested {tested:.1?}: {slowdown:.2} times");
-        Self { bare, tested }
+/// Whether what is `tested` holds the limit, by the fastest of [`ROUNDS`] of each way.
+#[expect(
+    clippy::print_stderr,
+    reason = "the measured values, for `--show-output`"
+)]
+fn near_a_bare_pipe(
+    always_allowed: Duration,
+    bare: impl Fn() -> Duration,
+    tested: impl Fn() -> Duration,
+) -> bool {
+    let mut fastest = [Duration::MAX; 2];
+    for round in 1..=*ROUNDS.end() {
+        fastest = [fastest[0].min(bare()), fastest[1].min(tested())];
+        let [bare, tested] = fastest;
+        let holds = tested < bare.mul_f64(MAX_SLOWDOWN).max(always_allowed) && tested < MAX_TIME;
+        if ROUNDS.contains(&round) && (holds || round == *ROUNDS.end()) {
+            let slowdown = tested.as_secs_f64() / bare.as_secs_f64();
+            eprintln!(
+                "bare pipe {bare:.1?}, tested {tested:.1?}: {slowdown:.2} times, {round} rounds"
+            );
+            return holds;
+        }
     }
-
-    /// Whether the limit holds.
-    fn near(&self, always_allowed: Duration) -> bool {
-        self.tested < self.bare.mul_f64(MAX_SLOWDOWN).max(always_allowed)
-    }
+    false
 }
 
 #[test]
 #[ignore = "a timing test: `pnpm test:perf` runs it alone"]
 fn moves_1_gib_from_child_to_parent_nearly_as_fast_as_a_bare_pipe() {
-    let measured = Measured::new(3, || bare_to_parent(CHUNKS), link_to_parent);
-    assert!(measured.near(ALWAYS_ALLOWED) && measured.tested < MAX_TIME);
+    let bare = || bare_to_parent(CHUNKS);
+    assert!(near_a_bare_pipe(ALWAYS_ALLOWED, bare, link_to_parent));
 }
 
 #[test]
 #[ignore = "a timing test: `pnpm test:perf` runs it alone"]
 fn moves_1_gib_from_parent_to_child_nearly_as_fast_as_a_bare_pipe() {
-    let measured = Measured::new(3, || bare_to_child(CHUNKS), link_to_child);
-    assert!(measured.near(ALWAYS_ALLOWED) && measured.tested < MAX_TIME);
+    let bare = || bare_to_child(CHUNKS);
+    assert!(near_a_bare_pipe(ALWAYS_ALLOWED, bare, link_to_child));
 }
 
-/// The negative control: the limit would notice an encoding.
+/// The negative control: the limit would notice an encoding, also after all rounds.
 #[test]
 #[ignore = "a timing test: `pnpm test:perf` runs it alone"]
 fn base64_in_json_messages_fails_the_same_limit() {
     let chunks = CHUNKS / 4;
-    let measured = Measured::new(5, || bare_to_parent(chunks), || base64_to_parent(chunks));
-    assert!(!measured.near(ALWAYS_ALLOWED / 4));
+    let (bare, tested) = (|| bare_to_parent(chunks), || base64_to_parent(chunks));
+    assert!(!near_a_bare_pipe(ALWAYS_ALLOWED / 4, bare, tested));
 }

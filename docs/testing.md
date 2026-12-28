@@ -485,6 +485,11 @@ measured values. Where it can be, a limit is relative to the plain way in the sa
 folder read with the standard library), and the reason of its number stands beside it, with the values of a quiet machine
 (2026-12-25) and of a copy made slower on purpose. Like `pnpm check:rust` it answers at once while no Rust input changed, unless it gets
 `--always` (CI), and fails without cargo.
+A busy machine can also break a relative limit, as it slows the two ways differently. The tests of the link then measure again,
+up to 12 rounds, and count the fastest of each way: what is too slow by itself stays so.
+
+A test that is no timing test waits for a state, or for something to stand still, not for a time that a fast machine needs: a machine that
+runs other checks took 15 times as long (`log_flood.rs`). What asks the browser hundreds of times is a test for each case.
 
 ## Startup measurement
 

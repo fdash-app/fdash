@@ -5,7 +5,8 @@ import { connectToParent } from "../../../../../apps/plugin-host/src/link/parent
 
 const LINES = 400_000;
 
-setTimeout(() => process.exit(3), 120_000).unref();
+// Only for a test that was ended from outside: on a busy machine the lines take minutes.
+setTimeout(() => process.exit(3), 600_000).unref();
 
 const transport = connectToParent();
 transport.onMessage((message) => {

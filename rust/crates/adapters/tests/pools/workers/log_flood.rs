@@ -1,5 +1,8 @@
 //! A job that logs faster than a disk stores, with a real process and a real database. Which lines are
 //! dropped depends on the machine, so other tests look at that (`log_lines.rs` of `fdash-application`).
+//!
+//! The lines are more than its link holds, so it gets full and has to go on. That takes seconds, or minutes where many
+//! programs share the processor: the job may take its time, but not stand still.
 
 use std::sync::Arc;
 use std::time::Duration;
@@ -13,7 +16,7 @@ use fdash_application::testing::{
     FakeClock, InMemoryRootRegistry, RecordingEventPublisher, RecordingLogger,
 };
 use fdash_contracts::WORKER_PROTOCOL_VERSION;
-use fdash_domain::JobStatus;
+use fdash_domain::{Job, JobId, JobStatus};
 
 use super::harness::{copy, media, options, plan_job};
 use super::real_processes::{LIMIT, fixture, launcher};
@@ -64,16 +67,16 @@ async fn a_job_that_logs_without_a_pause_ends_with_its_result() {
     });
     let job = coordinator.submit(plan_job("job-1", vec![copy()])).await;
     let job = job.expect("it is queued");
-    let ended = tokio::time::timeout(LIMIT, async {
-        loop {
-            let job = jobs.get(&job.id).await.expect("the job");
-            if job.status.is_terminal() {
-                return job;
-            }
-            tokio::time::sleep(Duration::from_millis(20)).await;
+    let mut newest = None;
+    let ended = loop {
+        if let Ok(ended) = tokio::time::timeout(LIMIT, end_of(&jobs, &job.id)).await {
+            break ended;
         }
-    });
-    let ended = ended.await.expect("the job ends");
+        let lines = jobs.logs(&job.id).await.expect("the lines");
+        let now = lines.last().map(said);
+        assert_ne!(now, newest, "the job stands still");
+        newest = now;
+    };
     assert_eq!(
         ended.status,
         JobStatus::Succeeded,
@@ -81,8 +84,22 @@ async fn a_job_that_logs_without_a_pause_ends_with_its_result() {
         logger.records.all().last()
     );
     let stored = jobs.logs(&job.id).await.expect("the lines");
-    let said = |line: &JobLogEntry| line.message.to_string_lossy().into_owned();
     let stored: Vec<String> = stored.iter().map(said).collect();
     assert!(stored.len() <= MAX_LOG_LINES_PER_JOB);
     assert_eq!(stored.last().expect("a line"), "line 400000");
+}
+
+/// The job once it has ended.
+async fn end_of(jobs: &SqliteJobRepository, id: &JobId) -> Job {
+    loop {
+        let job = jobs.get(id).await.expect("the job");
+        if job.status.is_terminal() {
+            return job;
+        }
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    }
+}
+
+fn said(line: &JobLogEntry) -> String {
+    line.message.to_string_lossy().into_owned()
 }
