@@ -27,7 +27,7 @@ A plugin that is built already works as before. The breaking changes are for tho
 
 ### Added
 
-- States: `state(...)` holds a value that an element changes by itself with `.bind(state)`; `get()` reads it and `set(value)` changes it.
+- States: `state(...)` holds a value that an element changes by itself with `.bind(state)`; `get()` reads it and `set(value)` changes it. A filter may offer only some of what its state can be, and a choice that is `undefined` is left out.
 - `remembered({ ... })` names the states that fdash keeps for the user on the server, for computers and phones apart, until the user takes "Reset the view".
 - Shortcuts of screens: `contributes.screens[].shortcuts` in the manifest, `shortcut` at a button or a check box, and `shortcuts` beside the view for keys that belong to no element. The user can change the keys in the settings. Two shortcuts of one screen, viewer or page with the same first key are refused.
 - A viewer may be a described screen instead of a web page: `contributes.viewers[].screen` in the manifest and `viewerScreen` in the SDK. It gets its file and the files around it in the list of the user, and shows another one with `viewer.show`. `page` and `mobile` are not needed then.

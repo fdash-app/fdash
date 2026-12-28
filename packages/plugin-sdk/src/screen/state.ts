@@ -80,14 +80,17 @@ export interface Valued<P extends Part, Given> {
 
 /**
  * An element that has a value, before it has one. It is a part of the screen after `bind(state)`, or after `value(...)` with
- * `onChange(...)`. `Shown`: what it can show, `Given`: what the user can make of it.
+ * `onChange(...)`. `Shown`: what it can show, `Given`: what the user can make of it, `Held`: what a state may hold that it is bound to.
  */
-export interface NeedsValue<P extends Part, Given, Shown = Given> {
+export interface NeedsValue<P extends Part, Given, Shown = Given, Held = Shown> {
   /**
    * The usual way: the element shows what the state has, and the user changes it. `onChange` after it is for what happens besides, and
    * runs once the state has the new value.
    */
-  readonly bind: (state: State<Given> | State<Shown>) => P & Valued<P, Given>;
+  readonly bind: (state: {
+    readonly get: () => Held;
+    readonly set: (value: Given) => void;
+  }) => P & Valued<P, Given>;
   /** For a value that the plugin decides about: one that is computed, asked about first, or put right before it counts. */
   readonly value: (shown: Shown) => Valued<P, Given>;
 }
@@ -96,15 +99,14 @@ export interface NeedsValue<P extends Part, Given, Shown = Given> {
  * Makes an element that takes its value by `bind` or by `value`. `make` knows only the second. `canShow`: whether a value that an
  * older version of the plugin left can stand in it.
  */
-export function needsValue<P extends Part, Given extends Shown, Shown = Given>(
-  make: (shown: Shown, onChange: (value: Given) => Handled) => P,
+export function needsValue<P extends Part, Given extends Shown, Shown extends Held = Given, Held = Shown>(
+  make: (shown: Held, onChange: (value: Given) => Handled) => P,
   canShow: (value: unknown) => boolean,
-): NeedsValue<P, Given, Shown> {
+): NeedsValue<P, Given, Shown, Held> {
   return {
     bind: (state) => {
       putRight(state, canShow);
-      // Both kinds of state take what the user can give.
-      const set: (value: Given) => void = state.set;
+      const { set } = state;
       const bound = make(state.get(), set);
       const onChange = (handler: (value: Given) => Handled) =>
         make(state.get(), (value) => {

@@ -1137,7 +1137,7 @@ if (wrap.get()) {
 wrap.set(false); // in a handler, as any other change
 ```
 
-- `bind` fits `textField`, `numberField`, `checkbox`, `select`, `filter` and `splitter`. `onChange` after it is for what happens besides, and
+- `bind` fits `textField`, `numberField`, `checkbox`, `select`, `filter` and `splitter`. A filter may offer only some of what the state can be: leave a choice out, or give it as `undefined`. `onChange` after it is for what happens besides, and
   runs once the state has the new value.
 - **`value` with `onChange`** is for a value that you decide about: one that is computed, asked about first, put right before it counts, or
   belongs to a record. Your handler gets what the user made of it, and what it does not take over does not count:

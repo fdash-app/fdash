@@ -17,22 +17,28 @@ export interface FilterOptions extends PartOptions, InBarOptions {
 
 /**
  * A few choices that all show, with how much there is of each: `{ all: "All", late: { label: "Late", count: 3 } }`. For more than
- * seven take `ui.select`.
+ * seven take `ui.select`. A choice that is `undefined` is not there now; a state that has it, or one that is not named here, shows
+ * nothing chosen.
  */
 export const filter = <const Choice extends string>(
   label: string,
-  choices: Readonly<Record<Choice, string | FilterChoice>>,
+  choices: Readonly<Record<Choice, string | FilterChoice | undefined>>,
   options: FilterOptions = {},
-): NeedsValue<Part<"filter">, Choice> =>
-  needsValue(
+): NeedsValue<Part<"filter">, Choice, Choice, string> => {
+  const isOffered = (value: unknown): value is Choice =>
+    typeof value === "string" && Object.hasOwn(choices, value) && choices[value as Choice] !== undefined;
+  return needsValue(
     (value, onChange) => ({
       type: "filter",
       ...keyed(options),
       [describe]: (id, to) => {
-        const offered = Object.entries<string | FilterChoice>(choices).map(([key, choice]) => {
-          if (typeof choice === "string") return { key, label: choice };
-          return { key, label: choice.label, ...defined({ count: choice.count, tone: choice.tone }) };
-        });
+        const offered = Object.entries<string | FilterChoice | undefined>(choices).flatMap(
+          ([key, choice]) => {
+            if (choice === undefined) return [];
+            if (typeof choice === "string") return { key, label: choice };
+            return { key, label: choice.label, ...defined({ count: choice.count, tone: choice.tone }) };
+          },
+        );
         to.add({
           type: "filter",
           id,
@@ -41,11 +47,9 @@ export const filter = <const Choice extends string>(
           options: offered,
           ...defined({ disabled: flag(options.disabled), inBar: options.inBar }),
         });
-        to.listen(id, "change", ({ value: chosen }) => {
-          const isOffered = typeof chosen === "string" && Object.hasOwn(choices, chosen);
-          return isOffered ? onChange(chosen as Choice) : undefined;
-        });
+        to.listen(id, "change", ({ value: chosen }) => (isOffered(chosen) ? onChange(chosen) : undefined));
       },
     }),
-    (value) => typeof value === "string" && Object.hasOwn(choices, value),
+    isOffered,
   );
+};

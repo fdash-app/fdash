@@ -91,6 +91,12 @@ describe("bind", () => {
     field.bind(state<Size | "huge">("huge"));
     // @ts-expect-error The field could write one that the state does not take.
     field.bind(state<"small">("small"));
+    // A filter may offer only some of what the state can be, and shows nothing chosen where it lacks that one.
+    const topic = state<"all" | "late" | "early">("early");
+    ui.filter("Show", { all: "All", late: "Late" }).bind(topic);
+    ui.filter("Show", { all: "All", late: topic.get() === "all" ? undefined : "Late" }).bind(topic);
+    // @ts-expect-error The filter could write one that the state does not take.
+    ui.filter("Show", { all: "All", soon: "Soon" }).bind(topic);
     // @ts-expect-error Text into a number.
     ui.textField("Year").bind(state(1965));
     // @ts-expect-error Emptied, it has no number.
@@ -102,6 +108,25 @@ describe("bind", () => {
     ui.bar([ui.checkbox("Wrap").value(true)]);
     // Either the state has the value or the plugin decides about it.
     expectTypeOf(ui.checkbox("Wrap").bind(state(true))).not.toHaveProperty("value");
+  });
+});
+
+describe("a filter", () => {
+  it("offers only the choices that are there now", async () => {
+    let hasLate = false;
+    const topic = state<"all" | "late">("late");
+    const test = await openScreen(
+      screen(() => () => [
+        ui.filter("Show", { all: "All", late: hasLate ? "Late" : undefined }).bind(topic),
+        ui.button("Load", () => {
+          hasLate = true;
+        }),
+      ]),
+    );
+    const options = () => test.element("filter", "Show").options.map(({ key }) => key);
+    expect([options(), test.element("filter", "Show").value]).toEqual([["all"], "late"]);
+    await test.press("Load");
+    expect(options()).toEqual(["all", "late"]);
   });
 });
 
