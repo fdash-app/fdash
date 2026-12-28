@@ -181,6 +181,20 @@ export class TextLines {
     return from === undefined || to === undefined ? undefined : { from, to };
   }
 
+  /** Whether all lines that are loaded are selected. Browsers leave out a line break at the end. */
+  isAllSelected(): boolean {
+    const span = this.selected();
+    const selected = span === undefined ? undefined : this.rangeOf(span);
+    if (selected === undefined) return false;
+    const rest = selected.cloneRange();
+    rest.selectNodeContents(this.root);
+    rest.setEnd(selected.startContainer, selected.startOffset);
+    const before = String(rest);
+    rest.selectNodeContents(this.root);
+    rest.setStart(selected.endContainer, selected.endOffset);
+    return /^\n*$/.test(before + String(rest));
+  }
+
   #spotOf(node: Node, offset: number): TextSpotDto | undefined {
     const line = node instanceof Text ? node.parentElement : null;
     const spot = line === null ? undefined : this.#spot(line, offset);

@@ -5,6 +5,7 @@ import type { Density } from "./density.ts";
 import { DragCursorContext, useDragCursorState } from "./drag-cursor.ts";
 import { HeldEnterContext, useHeldEnterWatch } from "./held-enter.ts";
 import { usePressMarks } from "./press-marks.ts";
+import { ONLY_IN_REGION, useSelectionRegion } from "./selection-region.ts";
 
 /** How the user points: a mouse (compact desktop) or a finger (44 px targets). Brief 11.3. */
 export type InputDensity = "fine" | "coarse";
@@ -41,7 +42,8 @@ export interface UiRootProps {
  * The root of the UI: sets `data-input`, `data-density` and `data-theme`, which switch the size and
  * colour tokens of `theme.css`, and hosts the portals of overlays so they get the same tokens.
  * Keeps the browser's own context menu away where fdash's right button works (`browser-menu-guard.ts`)
- * and marks the pressed control for its press veil (`press-marks.ts`), and tells a held Enter from new presses for the dialogs (`held-enter.ts`). While a drag shows a cursor
+ * and marks the pressed control for its press veil (`press-marks.ts`), and tells a held Enter from new presses for the dialogs (`held-enter.ts`). Keeps a selection in
+ * its region (`selection-region.ts`). While a drag shows a cursor
  * (`useDragCursor`) it holds `data-drag-cursor`, which gives the whole app that cursor, controls
  * with their own cursor and overlays included.
  */
@@ -58,6 +60,7 @@ export function UiRoot({ input, theme, density = "compact", className, children,
   );
   useBrowserMenuGuard(container?.ownerDocument);
   usePressMarks(container?.ownerDocument);
+  useSelectionRegion(container);
   const isHeldEnter = useHeldEnterWatch(container?.ownerDocument);
   const dragCursor = useDragCursorState();
   return (
@@ -73,6 +76,7 @@ export function UiRoot({ input, theme, density = "compact", className, children,
         // A drag's cursor wins over every element's own (a button's pointer, a text field's caret).
         "data-[drag-cursor=grabbing]:cursor-grabbing data-[drag-cursor=grabbing]:**:cursor-grabbing!",
         "data-[drag-cursor=copy]:cursor-copy data-[drag-cursor=copy]:**:cursor-copy!",
+        ONLY_IN_REGION,
         className,
       )}
     >

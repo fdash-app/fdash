@@ -1,4 +1,4 @@
-import { cn } from "@fdash-app/ui-kit";
+import { cn, SELECTION_REGION } from "@fdash-app/ui-kit";
 import { type Ref, useId, useLayoutEffect, useState, useSyncExternalStore } from "react";
 import { KEEPS_SIDEWAYS } from "../../features/gestures/keeps-sideways.ts";
 import type { OpenText } from "../../features/text-viewer/open-texts.ts";
@@ -55,6 +55,7 @@ export function TextScroller({ name, text, owner, say, ref }: TextScrollerProps)
           bar !== null && "[scrollbar-width:none]",
         )}
         {...{ [KEEPS_SIDEWAYS]: "" }}
+        {...SELECTION_REGION}
       />
       {bar === null ? null : (
         <TextBar

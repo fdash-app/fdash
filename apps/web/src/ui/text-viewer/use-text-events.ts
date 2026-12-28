@@ -38,6 +38,9 @@ export function useTextEvents(
     };
     scroller.addEventListener("scroll", scrolled, { passive: true, signal });
     ownerDocument.addEventListener("selectionchange", tellSelected, { signal });
+    // Its "Select all" begins at the page, any other selection at a text.
+    const selecting = ({ target }: Event) => drawing.selecting(target === ownerDocument.body);
+    ownerDocument.addEventListener("selectstart", selecting, { signal });
     const copied = (event: ClipboardEvent) => {
       tellSelected();
       if (session.view().selected === null) return;

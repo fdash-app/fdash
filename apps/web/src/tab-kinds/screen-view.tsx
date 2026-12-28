@@ -6,6 +6,7 @@ import {
   focusIsFree,
   type IconName,
   isLastControl,
+  SELECTION_REGION,
   useWidthInRem,
   ViewerFrame,
 } from "@fdash-app/ui-kit";
@@ -110,6 +111,7 @@ export function ScreenTab(props: ScreenTabProps) {
         aria-label={name}
         tabIndex={-1}
         {...keptFocus}
+        {...SELECTION_REGION}
         data-drop-over={isDropTarget ? "" : undefined}
         className="relative flex min-h-0 min-w-0 flex-1 flex-col bg-list-bg outline-none data-drop-over:outline-2 data-drop-over:-outline-offset-2 data-drop-over:outline-drop-outline data-drop-over:outline-dashed"
         // Tab goes through the controls of the screen, as in any form. In a viewer it leads to the other panel, but not out of a

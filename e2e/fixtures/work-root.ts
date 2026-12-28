@@ -191,6 +191,7 @@ export const hugeLine = (line: number) => `Line ${String(line).padStart(6, "0")}
 
 /** Writes a file of `work/texts` anew, or adds to its end as a program does that writes a log. */
 export function writeText(name: string, content: string | Uint8Array, how: "anew" | "append" = "anew"): void {
+  mkdirSync(join(WORK_ROOT, "texts"), { recursive: true });
   writeFileSync(join(WORK_ROOT, "texts", name), content, { flag: how === "append" ? "a" : "w" });
 }
 

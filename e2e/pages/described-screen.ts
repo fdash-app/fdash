@@ -240,6 +240,13 @@ export class DescribedScreen {
     await expect(this.root).toContainText(text);
   }
 
+  /** Presses the lower edge of the screen, where words stand and no control. */
+  async pressFoot(): Promise<void> {
+    const box = await this.root.boundingBox();
+    if (box === null) throw new Error("The screen is not shown");
+    await this.root.click({ position: { x: 20, y: box.height - 12 } });
+  }
+
   /** The screen says so once its plugin runs again: fdash waits up to 5 seconds before it starts one that ended twice within minutes. */
   async expectAgain(text: string): Promise<void> {
     await expect(this.root).toContainText(text, { timeout: JOB_TIMEOUT });

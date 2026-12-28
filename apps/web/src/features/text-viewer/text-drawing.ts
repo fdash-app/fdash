@@ -13,6 +13,8 @@ import type { TextSession, TextSessionOwner } from "./text-session.ts";
 
 /** About as far as browsers go. */
 const ROWS_OF_ARROW = 2;
+/** The key by which the logic selects all of the file, whatever is loaded. */
+const SELECT_ALL = "Ctrl+A";
 
 export class TextDrawing {
   readonly #session: TextSession;
@@ -26,6 +28,7 @@ export class TextDrawing {
   #fit = "";
   #told = "";
   #marked = "";
+  #isSelectingAll = false;
 
   constructor(session: TextSession) {
     this.#session = session;
@@ -198,8 +201,20 @@ export class TextDrawing {
     mark("current", this, rangesOf(current === null ? [] : [current]));
   }
 
+  /** The browser begins a selection: of all there is, or one the user makes. It tells of it once it is made. */
+  selecting(isAll: boolean): void {
+    this.#isSelectingAll = isAll;
+  }
+
   /** What the user selected since goes to the logic. */
   tellSelected(): void {
+    // The browser may tell nothing of its command, when all was selected already: what comes next can be another selection.
+    const isAll = this.#isSelectingAll && this.#lines.isAllSelected();
+    this.#isSelectingAll = false;
+    if (isAll) {
+      this.#selected.keep(() => this.#session.key(SELECT_ALL));
+      return;
+    }
     const span = this.#selected.news();
     if (span !== undefined) this.#session.tell({ tell: "selected", span });
   }

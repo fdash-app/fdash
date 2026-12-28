@@ -20,7 +20,10 @@ function shown(...ids: number[]): TextLines {
   return lines;
 }
 
-afterEach(() => document.body.replaceChildren());
+afterEach(() => {
+  document.getSelection()?.removeAllRanges();
+  document.body.replaceChildren();
+});
 
 test("the marks between lines are not part of the text", () => {
   expect(shown(1, 2).root.textContent).toBe("one\ntwo\nthree\nfour");
@@ -61,6 +64,29 @@ test("a selection of all of the page ends with the text", () => {
     from: { block: 1, line: 0, unit: 0 },
     to: { block: 2, line: 1, unit: 4 },
   });
+});
+
+test("all is selected with or without the line break at its end", () => {
+  const lines = shown(1, 3);
+  const select = (fromUnit: number, line: number, toUnit: number) => {
+    const range = lines.rangeOf({
+      from: { block: 1, line: 0, unit: fromUnit },
+      to: { block: line === 0 ? 3 : 1, line, unit: toUnit },
+    });
+    document.getSelection()?.removeAllRanges();
+    if (range !== undefined) document.getSelection()?.addRange(range);
+  };
+  expect(lines.isAllSelected()).toBe(false);
+  select(0, 0, 5);
+  expect(lines.isAllSelected()).toBe(true);
+  select(0, 0, 4);
+  expect(lines.isAllSelected()).toBe(true);
+  select(0, 0, 3);
+  expect(lines.isAllSelected()).toBe(false);
+  select(1, 0, 5);
+  expect(lines.isAllSelected()).toBe(false);
+  select(0, 1, 3);
+  expect(lines.isAllSelected()).toBe(false);
 });
 
 test("places that are not loaded are nowhere", () => {

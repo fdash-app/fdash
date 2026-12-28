@@ -72,6 +72,25 @@ describe("TextSelected", () => {
     expect(selected.news()).toBeUndefined();
   });
 
+  it("leaves what the browser selected when the logic says that it stands for more, until the lines are made anew", () => {
+    select(0, 4);
+    const range = document.getSelection()?.getRangeAt(0);
+    selected.keep(() => selected.show(span(0, 10), false));
+    expect(document.getSelection()?.getRangeAt(0)).toBe(range);
+    expect(selected.news()).toBeUndefined();
+    selected.show(span(0, 10), true);
+    expect(seen()).toBe("some words");
+  });
+
+  it("does not take for news what the browser selected when the logic had selected as much before", () => {
+    selected.show(span(0, 11), false);
+    select(0, 10);
+    selected.keep(() => selected.show(span(0, 11), false));
+    expect(selected.news()).toBeUndefined();
+    select(0, 4);
+    expect(selected.news()).toEqual(span(0, 4));
+  });
+
   it("does nothing for text that is not loaded", () => {
     selected.show(span(5, 10, 7), false);
     expect(seen()).toBe("");

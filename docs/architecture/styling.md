@@ -120,6 +120,15 @@ shadcn/ui style, all in `ui-kit`.
   and `Tag` (a word after a name, filled in the accent tone, only outlined in the neutral one and in the one for attention). The app's components
   (`FileList` with `FileRow`, `ActionBar`, `FunctionKeyBar`, `TabStrip`, `PathBar`, ...) are built
   from them. Apps build their UI from these, so a change is made once.
+- **Selection regions** (`selection-region.ts` of ui-kit). An element with `SELECTION_REGION` (a text, the screen of a plugin) is selected in as a page of its own: while it was
+  pressed or focused last, `UiRoot` lets nothing around it be selected, but for text fields. So "Select all" of the browser and a drag beyond the edge stay in it. This is the one place for
+  it: no component switches `select-none` for its surroundings. A press elsewhere ends it, so a path or a fact can be selected as always.
+  What cannot be selected still pulls the ends of a selection: Chromium keeps the ends of "Select all" at the page, and a phone's handle dragged beyond the text takes the last thing that can be
+  selected, thousands of lines away. It leaves the ends in what the user can write in, so for such a moment the region is that by a style (`enclosed`; nothing is written, no keyboard comes):
+  while the browser selects all, and while a handle is dragged, until it rests with both ends in sight. The page hears nothing of a handle but `selectionchange` with no finger down. A selection set by a script
+  is no way: the browser takes the handles away. What fdash selects itself goes through `selectRange`, so it does not pass for a handle.
+  When a handle is taken, Chromium sets the other end anew by its place on the screen. The region therefore stays enclosed while an end is out of sight. An end so far away that it is not painted has
+  no such place: the hook remembers it (`isEndLost`), a text neither tells nor sets a selection meanwhile, and it is put back once the handle rests, or before anything uses the selection, such as a copy; the handles are back after a tap on what is marked.
 - **Enforced** by `tooling/architecture/src/styling.test.ts` (one style file, no class selectors
   in it, inline styles only for custom properties, no hard-coded colours or pixel sizes in
   arbitrary values), `theme-tokens.test.ts` (no palette use outside `theme.css`, utilities named
