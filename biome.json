@@ -16,7 +16,8 @@
       "!.test-tmp",
       "!.preview-data",
       "!.claude",
-      "!packages/contracts/screens/sessions"
+      "!packages/contracts/screens/sessions",
+      "!packages/contracts/api/plugin/**/*.js"
     ]
   },
   "formatter": {

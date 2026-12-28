@@ -158,7 +158,7 @@ publish.
    Then run `pnpm api:update --release v0.9.0` and commit both: `chore: release 0.9.0`. The second command marks the
    versions of the plugin API and the HTTP API as released, after which their fingerprints never change
    (docs/testing.md "Fingerprints of the APIs"), and keeps the WebAssembly test plugin beside that of the plugin API
-   (`0.6.0.wasm`): commit it too. The workflow refuses a tag without its section in the
+   (`0.6.0.wasm`), and the sample screens (`0.6.1.js`): commit both too. The workflow refuses a tag without its section in the
    changelog or with lines left under "Unreleased", one without the mark, and one when a file that
    an earlier release marked is gone or marked anew. To take a mark back, see "Taking a mark back".
 4. Preview the notes if you like: `pnpm release:notes v0.9.0`.

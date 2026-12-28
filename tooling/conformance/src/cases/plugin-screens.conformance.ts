@@ -1,4 +1,6 @@
 import { randomUUID } from "node:crypto";
+import { readdir } from "node:fs/promises";
+import { join } from "node:path";
 import { setTimeout } from "node:timers/promises";
 import {
   encodeQuery,
@@ -11,23 +13,43 @@ import { type TestedCore, useTestedCore } from "../harness/core.ts";
 import { EventClient } from "../harness/events.ts";
 import { addPlugin } from "../harness/plugins.ts";
 import { change, refusal } from "../harness/requests.ts";
+import { REPOSITORY } from "../harness/target.ts";
 
 type Changed = Extract<WsServerMessage, { type: "screen.changed" }>["payload"];
 
 const updateOf = ({ update }: Changed) => ScreenUpdateSchema.safeParse(update).data;
 
-/** The same screen in both runtimes. */
+/** Where a component of each released version of the plugin API is kept; beside one with screens lie the sample screens of its SDK. */
+const KEPT = "packages/contracts/api/plugin";
+const RELEASED = (await readdir(join(REPOSITORY, KEPT), { recursive: true })).flatMap(
+  (file) => /(\d+\.\d+\.\d+)\.js$/.exec(file)?.[1] ?? [],
+);
+const lineOf = (version: string) =>
+  version
+    .split(".")
+    .slice(0, version.startsWith("0.") ? 2 : 1)
+    .join(".");
+const idFor = (version: string) => `wasm-screens-${version.replaceAll(".", "-")}`;
+
+/** The same screen in both runtimes, and as a component of each released version. */
 const PLUGINS = [
   ["JavaScript", "screens"],
   ["WebAssembly", "wasm-screens"],
+  ...RELEASED.map((version) => [`WebAssembly built for ${version}`, idFor(version)] as const),
 ] as const;
 
 /** The core with the plugins of both runtimes. */
 const useScreens = () =>
   useTestedCore({
     plugins: true,
-    prepare: ({ plugins }) =>
-      addPlugin(plugins, "wasm-screens", "wasm", { commands: [], uses: ["screens"], screens: ["echo"] }),
+    async prepare({ plugins }) {
+      const made = { commands: [], uses: ["screens"], screens: ["echo"] };
+      await addPlugin(plugins, "wasm-screens", "wasm", made);
+      for (const version of RELEASED) {
+        const code = `${KEPT}/${lineOf(version)}/${version}.wasm`;
+        await addPlugin(plugins, idFor(version), "wasm", { ...made, code, api: version });
+      }
+    },
   });
 
 const press = (n: number, id: string) => ({ n, type: "press", id, seen: 1 });

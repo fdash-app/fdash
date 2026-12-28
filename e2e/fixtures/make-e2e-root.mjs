@@ -4,6 +4,7 @@ import { mkdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { join, resolve, sep } from "node:path";
 import { buildRustViewerPlugin, buildScreensPlugin } from "../../tooling/sample-screens/build.mjs";
 import { writePageApiPlugin } from "./page-api-plugin.ts";
+import { writeReleasedScreens } from "./released-screens.ts";
 import { COLON_NAME, RAW_NAME } from "./special-names.ts";
 import { writeTagPlugin } from "./tag-plugin.ts";
 
@@ -414,6 +415,9 @@ await buildScreensPlugin(
 );
 // Its viewer again, written with the SDK for Rust.
 await buildRustViewerPlugin(join(config, "plugins", "sample-screens-rust", "1.0.0"));
+
+// The same as the SDKs of released versions of the plugin API built them (`<config>/plugins/screens-0-6-2/1.0.0`).
+writeReleasedScreens(config);
 
 // An installed plugin that proposes edits of the invented songs a test writes (`<config>/plugins/e2e-tags/1.0.0`).
 writeTagPlugin(config);

@@ -1,4 +1,5 @@
-// Builds the plugin of the described screens into a folder: `node tooling/sample-screens/build.mjs <folder>`.
+// Builds the plugin of the described screens into a folder: `node tooling/sample-screens/build.mjs <folder>`,
+// or its code alone into a file, as `pnpm api:update --release` keeps it: `... build.mjs --code <file>`.
 import { copyFile, mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -102,14 +103,18 @@ const FACTS_ICON = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
 const logo = (colour) =>
   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 60"><text x="4" y="42" font-family="sans-serif" font-size="40" font-weight="700" fill="${colour}">Sample</text></svg>\n`;
 
-export async function buildScreensPlugin(folder, when) {
-  await mkdir(join(folder, "assets"), { recursive: true });
+async function writeCode(file, minify = false) {
   const bundle = await rolldown({
     input: fileURLToPath(new URL("src/plugin.mjs", import.meta.url)),
     platform: "neutral",
     resolve: { conditionNames: ["@fdash-app/source", "import", "default"] },
   });
-  await bundle.write({ file: join(folder, "server.js"), format: "esm" });
+  await bundle.write({ file, format: "esm", minify });
+}
+
+export async function buildScreensPlugin(folder, when) {
+  await mkdir(join(folder, "assets"), { recursive: true });
+  await writeCode(join(folder, "server.js"));
   await writeFile(join(folder, "manifest.json"), JSON.stringify(manifestOf(when), null, 2));
   await writeFile(join(folder, "assets", "facts.svg"), FACTS_ICON);
   await writeFile(join(folder, "assets", "logo.svg"), logo("#1a1a1a"));
@@ -133,5 +138,5 @@ export async function buildRustViewerPlugin(folder) {
   await writeFile(join(folder, "assets", "facts.svg"), FACTS_ICON);
 }
 
-const [folder] = process.argv.slice(2);
-if (import.meta.main) await buildScreensPlugin(folder);
+const [target, file] = process.argv.slice(2);
+if (import.meta.main) await (target === "--code" ? writeCode(file, true) : buildScreensPlugin(target));

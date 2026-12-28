@@ -221,10 +221,14 @@ the test with what changed, whether it is breaking or an addition, the version i
   speak the same, so one shape stands for both. The files up to 0.6.2 do not have them.
 - **Released versions.** `released` in a file names the first release that has the version; the update refuses to
   change it from then on, and compares with the last released file. `pnpm api:update --release <tag>` sets it before a
-  tag (docs/releasing.md) and keeps the WebAssembly test plugin beside the file (`0.6.0.wasm`).
+  tag (docs/releasing.md) and keeps the WebAssembly test plugin beside the file (`0.6.0.wasm`), and the sample screens
+  as the SDK of that version built them (`0.6.1.js`, from the first version with described screens on).
 - **Components of supported versions.** `plugin-versions.conformance.ts` runs every kept component, and for a version
   without a release the current one. After a change of the WIT or of the test plugin, build it again
   (`tooling/wasm-test-plugin/build.sh`) and commit `plugin.wasm` with `plugin.wasm.json`: `kept-components.test.ts` fails until then.
+- **Screens of supported versions.** `desktop-released-screens.spec.ts` uses the kept sample screens as a user does: it types,
+  edits cells, answers a question, presses the keys of undo and done, and loads the page again. The cases of `plugin-screens.conformance.ts` run also with the kept
+  components. Neither tests what the samples of that version do not use. Never build a kept file again: it shows what others have built.
 - **After an upgrade of zod or TypeScript** the same API may be written in another way. Where the check knows both ways,
   nothing fails. Where it reports a difference it has no rule for, run
   `pnpm api:update --notation`, which writes the last released files anew and keeps their mark, and read the diff before

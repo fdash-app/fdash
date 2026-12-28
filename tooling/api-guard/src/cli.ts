@@ -5,13 +5,14 @@ import { readPackageVersion, releaseTagProblem, VERSION_FILES } from "@fdash-app
 import { REPOSITORY_ROOT } from "@fdash-app/wit-codegen";
 import type { Fingerprint } from "./judge.ts";
 import { keepComponent, requireCurrentComponent } from "./kept-components.ts";
+import { keepScreens } from "./kept-screens.ts";
 import { deleteFingerprint, readApis, readFingerprints, writeFingerprint } from "./stored-fingerprints.ts";
 import { renotedOf, type Update, updateOf } from "./update.ts";
 
 /**
  * `pnpm api:update`: writes the fingerprints of the plugin API and the HTTP API (docs/testing.md "Fingerprints of
  * the APIs"). `--release v0.9.0` also marks them as part of that release, after which they never change, and keeps the
- * WebAssembly test plugin beside that of the plugin API.
+ * WebAssembly test plugin and the sample screens beside that of the plugin API.
  * `--notation` writes the last released ones again after an upgrade of zod or TypeScript that changed only how they
  * are written, and refuses any change that a rule knows.
  */
@@ -35,7 +36,7 @@ async function main(argv: string[]): Promise<void> {
     for (const version of remove) await deleteFingerprint(name, version);
     if (write !== undefined) written.push(await writeFingerprint(name, write));
   }
-  if (pluginApi !== undefined) await keepComponent(pluginApi);
+  if (pluginApi !== undefined) await Promise.all([keepComponent(pluginApi), keepScreens(pluginApi)]);
   await report(written);
 }
 
