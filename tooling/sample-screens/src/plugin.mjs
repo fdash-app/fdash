@@ -13,6 +13,7 @@ import { covers } from "./covers.ts";
 import { facts } from "./facts.ts";
 import { fullBar } from "./full-bar.ts";
 import { library } from "./library.ts";
+import { lines } from "./lines.ts";
 import { log } from "./log.ts";
 import { notes } from "./notes.ts";
 import { pictures } from "./pictures.ts";
@@ -37,6 +38,7 @@ const plugin = definePlugin({
     "sample-screens.shortcuts": shortcuts,
     "sample-screens.facts": facts,
     "sample-screens.reader": reader,
+    "sample-screens.lines": lines,
     "sample-screens.log": log,
   },
   tasks: TASKS,

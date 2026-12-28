@@ -19,6 +19,7 @@ import {
   type WorkspaceAction,
   type WorkspaceState,
 } from "../../workspace/workspace-state.ts";
+import { keepTextPlace, textFileIn, textPlaceIn } from "../text-places.ts";
 import { VIEWER_TAB_COMMANDS } from "./commands.ts";
 import {
   followShownFile,
@@ -417,6 +418,47 @@ describe("the view state of a page", () => {
     const it = saved();
     switchViewer(it.context(), "v1", "log.log", true);
     expect(viewerData(activeTab(it.state))).toMatchObject({ viewerId: "log.log", state: { offset: 7 } });
+  });
+});
+
+describe("where the user is in the texts of its screen", () => {
+  const tabOf = (it: ReturnType<typeof app>) => findTab(it.state, "v1");
+  const byteOf = (it: ReturnType<typeof app>, name: string, element = "text") =>
+    textPlaceIn(tabOf(it), { element, path: file(name) });
+  const keep = (it: ReturnType<typeof app>, name: string, byte: number) =>
+    keepTextPlace(it.context(), "v1", { element: "text", path: file(name), byte });
+
+  it("is kept for each file by itself, over steps and a reload", () => {
+    const it = app();
+    it.open("a.txt");
+    keep(it, "a.txt", 5);
+    followShownFile({ ...it.context(), rowsOfTab: () => undefined }, "v1", file("b.txt"));
+    expect([byteOf(it, "a.txt"), byteOf(it, "b.txt")]).toEqual([5, 0]);
+    keep(it, "b.txt", 9);
+    const stored: unknown = JSON.parse(JSON.stringify(encodeWorkspaceLayout(it.state, DEFAULT_TAB_DEFAULTS)));
+    const restored = restoreWorkspace(stored, { panels: ["l", "r"], newTabId: () => "n" });
+    const tab = restored?.workspace.panels[1].tabs.at(-1);
+    const bytes = ["a.txt", "b.txt"].map((name) => textPlaceIn(tab, { element: "text", path: file(name) }));
+    expect(bytes).toEqual([5, 9]);
+    expect(byteOf(it, "b.txt", "another")).toBe(0);
+  });
+
+  it("belongs to the shown file for a text of the plugin's own", () => {
+    const it = app();
+    it.open("a.txt");
+    expect(textFileIn(tabOf(it), null)).toEqual(file("a.txt"));
+    expect(textFileIn(tabOf(it), file("b.txt"))).toEqual(file("b.txt"));
+    expect(textFileIn(findTab(it.state, "a"), null)).toBeNull();
+  });
+
+  it("goes with the viewer, unless the other one shows the same screen", () => {
+    const it = app();
+    it.open("a.txt");
+    keep(it, "a.txt", 5);
+    switchViewer(it.context(), "v1", "log.log", true);
+    expect(byteOf(it, "a.txt")).toBe(5);
+    switchViewer(it.context(), "v1", "other.log");
+    expect(byteOf(it, "a.txt")).toBe(0);
   });
 });
 

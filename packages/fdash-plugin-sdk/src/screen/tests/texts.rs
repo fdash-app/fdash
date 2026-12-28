@@ -146,6 +146,47 @@ fn work_waits_until_the_view_is_at_the_line() {
     says(&screen, "TextLine { line: 7, lines: Some(7) }");
 }
 
+/// A text that the user can hide.
+struct Hidden {
+    view: TextView,
+    is_shown: State<bool>,
+}
+
+impl Screen for Hidden {
+    async fn open(_: Cx<Self>) -> Result<Self> {
+        Ok(Self {
+            view: text_view(&open_text("one\ntwo\n")),
+            is_shown: State::new(true),
+        })
+    }
+
+    fn view(&self, ui: &mut Area<Self>) {
+        ui.checkbox("Text").bind(&self.is_shown);
+        if self.is_shown.get() {
+            ui.text_view("Log", &self.view);
+        }
+        ui.button("Go").on_press(|this| this.view.go_to(4));
+        ui.button("Select").on_press(|this| this.view.select(4..7));
+    }
+}
+
+#[test]
+fn everything_that_waited_while_the_view_was_hidden_is_done_once_it_is_back() {
+    let mut screen: Opened<Hidden> = open_screen(Options::default());
+    screen.enter("Text", false);
+    for label in ["Go", "Select", "Go"] {
+        screen.press(label);
+    }
+    assert_eq!(screen.calls(), [] as [Value; 0]);
+    screen.enter("Text", true);
+    let acts: Vec<_> = screen
+        .calls()
+        .iter()
+        .map(|call| call["act"]["do"].clone())
+        .collect();
+    assert_eq!(acts, ["goTo", "select", "goTo"]);
+}
+
 #[test]
 fn a_button_can_do_without_the_plugin_what_needs_no_choice() {
     let mut screen = log();

@@ -8,6 +8,7 @@ import {
 } from "@fdash-app/contracts";
 import { isRecord } from "../../workspace/is-record.ts";
 import { decodePlace } from "../stored-place.ts";
+import { decodeTextPlaces, type TextPlace } from "../stored-text-places.ts";
 import type { KindTab, TabDataCodec, TabKind } from "../tab-kind.ts";
 
 /** A file or folder handed to a page when it was opened. */
@@ -15,23 +16,6 @@ export interface PageFile {
   readonly path: VfsPathDto;
   readonly displayName: string;
   readonly kind: EntryDto["kind"];
-}
-
-/** Where a view of a text in a described screen was left. */
-export interface TextPlace {
-  readonly view: number;
-  /** The file; `null` for a text of the plugin's own. */
-  readonly path: VfsPathDto | null;
-  readonly byte: number;
-}
-
-function textPlaces(raw: unknown): readonly TextPlace[] {
-  if (!Array.isArray(raw)) return [];
-  return raw.filter(isRecord).flatMap(({ view, path, byte }) => {
-    const read = VfsPathSchema.nullable().safeParse(path);
-    const areNumbers = Number.isSafeInteger(view) && Number.isSafeInteger(byte);
-    return areNumbers && read.success ? [{ view: Number(view), path: read.data, byte: Number(byte) }] : [];
-  });
 }
 
 /** What the tab of a plugin's page knows. */
@@ -71,7 +55,6 @@ const PAGE_CODEC: TabDataCodec<PageData> = {
     if (typeof raw.pageId !== "string" || typeof raw.title !== "string" || !folder.success) return undefined;
     const place = decodePlace(raw.opener);
     const state = checkViewState(raw.state);
-    const texts = textPlaces(raw.texts);
     return {
       pageId: raw.pageId,
       title: raw.title,
@@ -79,7 +62,7 @@ const PAGE_CODEC: TabDataCodec<PageData> = {
       files: null,
       opener: place === undefined ? null : (tabAt(place) ?? null),
       state: state.ok ? state.state : null,
-      ...(texts.length === 0 ? {} : { texts }),
+      ...decodeTextPlaces(raw.texts),
     };
   },
 };

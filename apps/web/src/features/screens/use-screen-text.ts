@@ -7,15 +7,24 @@ import type { Say } from "../../ui/text-viewer/said.ts";
 import { useCoreClient } from "../core-client-context.tsx";
 import type { OpenText } from "../text-viewer/open-texts.ts";
 import type { TextSession, TextSessionOwner } from "../text-viewer/text-session.ts";
-import { useViewersView } from "../viewers/viewers-context.ts";
+import { useViewersView, type ViewersView } from "../viewers/viewers-context.ts";
 
 type Element = ScreenElementOf<"textView">;
+
+interface Opened {
+  readonly text: OpenText;
+  readonly code: Awaited<ReturnType<typeof loadPart>>;
+  /** Of this text alone: as it goes out of sight it says where it was left, and the element shows the next one by then. */
+  readonly owner: TextSessionOwner;
+  /** Where its place is kept. */
+  readonly kept: { place: ReturnType<ViewersView["textPlace"]> };
+}
 
 /** What came of opening the text of a view. */
 interface Known {
   readonly view: number;
   readonly key: string;
-  readonly opened?: { readonly text: OpenText; readonly code: Awaited<ReturnType<typeof loadPart>> };
+  readonly opened?: Opened;
   readonly failed?: string;
 }
 
@@ -76,8 +85,8 @@ export function useScreenText(options: {
   const [round, setRound] = useState(0);
   const path = source.from === "file" ? source.path : null;
   const key = JSON.stringify([pluginId, path, round]);
-  const latest = useRef({ ...options, tabs, key });
-  latest.current = { ...options, tabs, key };
+  const latest = useRef({ ...options, tabs });
+  latest.current = { ...options, tabs };
   // The text of another view, or of the file before, is out of the screen at once, before the next one is there.
   const isOfNow = known?.view === view && known.key === key;
   const { opened, failed }: Pick<Known, "opened" | "failed"> = isOfNow ? known : {};
@@ -102,16 +111,27 @@ export function useScreenText(options: {
               rights: code.screenRights(pluginId, source.path, refusal),
               ...answers,
             });
+      const kept = { place: tabs.textPlace(tabId, element.id, path) };
       const file = {
         path,
         source: reads,
-        byte: tabs.textPlace(tabId, view, path),
+        byte: kept.place.byte,
         hasPanels: false,
         options: optionsOf(element),
         first: toldOf(element),
       };
       const text = await code.openText({ tabId, view }, key, file, tabs, () => !isGone);
-      if (text !== undefined && !isGone) setKnown({ view, key, opened: { text, code } });
+      if (text === undefined || isGone) return;
+      const owner: TextSessionOwner = {
+        onToggle: () => undefined,
+        onPlace: (byte) => kept.place.keep(byte),
+        onBroken: (error) => {
+          reportError(error);
+          // Another one may be shown by now, which is well.
+          if (!isGone) setKnown({ view, key, failed: String(error) });
+        },
+      };
+      setKnown({ view, key, opened: { text, code, owner, kept } });
     };
     open().catch((reason: unknown) => isGone || setKnown({ view, key, failed: String(reason) }));
     return () => {
@@ -125,8 +145,12 @@ export function useScreenText(options: {
   const [said, own] = [saidOf(element), ownOf(element)];
   // biome-ignore lint/correctness/useExhaustiveDependencies: `said` and `own` stand for what is read of the element.
   useEffect(() => {
-    tellAll?.(latest.current.element);
-  }, [tellAll, said, own]);
+    const { element, tabs } = latest.current;
+    // One of the plugin's own that stays over a step of the viewer belongs to the next file from now on.
+    if (own !== undefined && opened !== undefined)
+      opened.kept.place = tabs.textPlace(tabId, element.id, null);
+    tellAll?.(element);
+  }, [tellAll, said, own, opened, tabId]);
 
   const texts = plugin?.texts;
   useEffect(() => {
@@ -160,25 +184,8 @@ export function useScreenText(options: {
     if (why !== undefined) texts?.tell(view, { problem: why });
   }, [texts, view, why]);
 
-  const owner = useMemo<TextSessionOwner>(
-    () => ({
-      onToggle: () => undefined,
-      onPlace: (byte) => {
-        const { element, tabs } = latest.current;
-        const { source, view } = element;
-        tabs.keepTextPlace(tabId, { view, path: source.from === "file" ? source.path : null, byte });
-      },
-      onBroken: (error) => {
-        reportError(error);
-        const { element, key } = latest.current;
-        setKnown({ view: element.view, key, failed: String(error) });
-      },
-    }),
-    [tabId],
-  );
   return {
     opened,
-    owner,
     failure: why === undefined ? undefined : { why, retry: () => setRound((round) => round + 1) },
   };
 }

@@ -122,10 +122,18 @@ export class LargeText {
   }
 
   /** Lets fdash's searches of the text wait until they are released. */
-  async holdSearches(): Promise<{ readonly release: () => Promise<void> }> {
+  holdSearches(): Promise<{ readonly release: () => Promise<void> }> {
+    return this.#hold(/\/fs\/text\/matches\?/);
+  }
+
+  /** The same for the counting of lines. */
+  holdLines(): Promise<{ readonly release: () => Promise<void> }> {
+    return this.#hold(/\/fs\/text\/lines\?/);
+  }
+
+  async #hold(url: RegExp): Promise<{ readonly release: () => Promise<void> }> {
     let release: () => void = () => undefined;
     const released = new Promise<void>((resolve) => (release = resolve));
-    const url = /\/fs\/text\/matches\?/;
     await this.#page.route(url, async (route) => {
       await released;
       // The page may have given up on it.

@@ -105,11 +105,13 @@ export function switchViewer(
   const tab = findTab(workspace, tabId);
   const data = tab === undefined ? undefined : viewerData(tab);
   if (data === undefined) return;
-  const { byName, ...sure } = data;
+  const { byName, texts, ...sure } = data;
   const isSame = data.viewerId === viewerId;
   if (isSame && byName === undefined) return;
-  const state = isSame || isSameScreen ? data.state : null;
-  dispatch({ type: "setTabKind", tabId, kind: withViewer({ ...sure, viewerId, state }) });
+  const goesOn = isSame || isSameScreen;
+  const state = goesOn ? data.state : null;
+  const places = goesOn && texts !== undefined ? { texts } : {};
+  dispatch({ type: "setTabKind", tabId, kind: withViewer({ ...sure, ...places, viewerId, state }) });
 }
 
 /**

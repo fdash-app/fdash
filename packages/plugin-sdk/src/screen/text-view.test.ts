@@ -115,6 +115,31 @@ describe("a view of a file", () => {
     expect(test.element("button", "Go")).not.toHaveProperty("busy");
   });
 
+  it("does everything that waited while the view was hidden once it is back, in its order", async () => {
+    const isShown = state(true);
+    const test = await openScreen(
+      screen(() => {
+        const view = textView(openText("one\ntwo\n"));
+        return () => [
+          ui.checkbox("Text").bind(isShown),
+          isShown.get() && ui.textView(view, { label: "Log" }),
+          ui.button("Go", () => {
+            view.goTo(4);
+            view.select({ from: 4, to: 7 });
+            view.findNext();
+          }),
+        ];
+      }),
+    );
+    const acts = () => test.calls.flatMap((call) => (call.name === "textView" ? [call.act.do] : []));
+    await test.type("Text", false);
+    await test.press("Go");
+    await test.press("Go");
+    expect(acts()).toEqual([]);
+    await test.type("Text", true);
+    expect(acts()).toEqual(["goTo", "select", "findNext", "goTo", "select", "findNext"]);
+  });
+
   it("shows a state that has nothing a view can show as it begins", async () => {
     const wraps = screen(({ remembered }) => {
       const { wrap } = remembered({ wrap: state(true) });

@@ -130,8 +130,9 @@ message `answer`. What server code has anyway (`kv`, `settings`, `fetch`) it cal
 
 The element `textView` shows a file or a text of the plugin, by the logic of the [text viewer](text-viewer.md) (`viewer/element.rs`), one module for each view. It says what it is of (`source`), its options, and the number of its **view**.
 
-- **A view is known by a number**, not by its element: the place of a text, its news and what is done with it stay when the element moves, vanishes and comes back. An SDK gives the numbers in the order in which the
-  views are drawn first, so a screen that is opened again has the same ones, and the tab finds the place it kept (`keepTextPlace`, at most 20).
+- **A view is known by a number**, not by its element: its news and what is done with it stay when the element moves, vanishes and comes back. An SDK gives the numbers in the order in which the views are drawn first.
+- **Where the user is in a text** belongs to the file and to the id of the element (its place in the drawing, or its key), as numbers count on with every step of a viewer. The tab keeps it (`text-places.ts` of web-core, at most 20), a
+  viewer's as a page's; a text of the plugin's own in a viewer belongs to the shown file. The page keeps a place for the text that says it, never for what the element shows by then: a text tells its last place as it leaves the screen.
 - **News** (message `textView`): place, line, selection, search, counting of lines, size and encoding, once something of the text is seen, and why nothing more is read. `ScreenTexts` of web-core sends the latest only, and not before the plugin
   answered those before (`Latest`). A place is told once the text stands still.
 - **Acts** (call `textView`): find, go, select. The options of the update hold before them: the page tells them to the module as it hands over the act (`use-screen-text.ts`), not once React has drawn them. One that comes before the text is drawn waits in `ScreenTexts`, as the module loads with the first text. Only `goToLine` answers late: where it came to, `CANCELLED` when the user or the plugin went elsewhere first or the view left the screen, or `IO_ERROR`.

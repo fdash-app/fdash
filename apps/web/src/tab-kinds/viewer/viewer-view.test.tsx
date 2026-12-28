@@ -49,8 +49,7 @@ function show(options: Partial<ViewersView> = {}, outside = false, viewerId = TE
     hasTab: () => true,
     onTabs: () => () => undefined,
     keepPlace: () => undefined,
-    textPlace: () => 0,
-    keepTextPlace: () => undefined,
+    textPlace: () => ({ byte: 0, keep: () => undefined }),
     ...options,
   };
   const ui = (token: number, shown = true) => (

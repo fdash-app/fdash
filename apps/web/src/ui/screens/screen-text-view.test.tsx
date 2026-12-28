@@ -125,8 +125,10 @@ function show(first: ScreenElementOf<"textView"> = LOG) {
       return () => gone.delete(listener);
     },
     keepPlace: () => undefined,
-    textPlace: () => 7,
-    keepTextPlace: (_, place) => kept.push(place),
+    textPlace: (_, element, path) => ({
+      byte: 7,
+      keep: (byte) => kept.push({ element, file: path?.segments.at(-1), byte }),
+    }),
   };
   closeTab = () => {
     isOpen = false;
@@ -162,6 +164,7 @@ function show(first: ScreenElementOf<"textView"> = LOG) {
       for (const draw of drawn) draw();
     });
   return {
+    kept,
     said,
     session,
     logics,
@@ -307,6 +310,21 @@ describe("the text of a described screen", () => {
     expect(logics[1]?.told).toContainEqual({ tell: "act", act: { do: "findNext" } });
     expect(said.filter((message) => message.type === "textView" && message.view === 2)).toEqual([]);
     expect(text().ownerDocument.activeElement).toBe(text());
+  });
+
+  it("keeps the place of the file before with that file, also as its text goes out of sight", async () => {
+    const { logic, kept, update } = show();
+    const old = await logic();
+    // The user scrolled a moment ago, so only leaving it says where the text is.
+    old.tell = (told) => {
+      if (told.tell === "left") old.view = { ...EMPTY_VIEW, byte: 50 };
+    };
+    const path = { rootId: "media", segments: ["b.log"] };
+    update({ ...LOG, view: 2, source: { from: "file", path } });
+    expect(text().getAttribute("aria-busy")).toBe("true");
+    expect(kept).toEqual([{ element: "log", file: "a.log", byte: 50 }]);
+    await logic();
+    expect(kept).toHaveLength(1);
   });
 
   it("answers why a line was not reached: somebody went elsewhere, or it cannot be read", async () => {

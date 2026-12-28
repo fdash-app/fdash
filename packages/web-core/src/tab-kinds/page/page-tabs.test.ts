@@ -17,8 +17,9 @@ import {
   type WorkspaceState,
 } from "../../workspace/workspace-state.ts";
 import { copiedKind } from "../tab-questions.ts";
+import { keepTextPlace, textPlaceIn } from "../text-places.ts";
 import { PAGE_TAB_COMMANDS } from "./commands.ts";
-import { handFiles, keepTextPlace, openPage, pageData, savePageState, textPlaceIn } from "./index.ts";
+import { handFiles, openPage, pageData, savePageState } from "./index.ts";
 
 const docs: VfsPathDto = { rootId: "media", segments: ["Docs"] };
 const FILES = [
@@ -198,19 +199,22 @@ describe("a plugin's page in a tab", () => {
     shell.open();
     const other: VfsPathDto = { rootId: "media", segments: ["b.log"] };
     const tab = () => findTab(shell.state, "p1");
-    for (let view = 1; view <= 21; view += 1)
-      keepTextPlace(shell.context(), "p1", { view, path: docs, byte: view * 10 });
-    keepTextPlace(shell.context(), "p1", { view: 3, path: docs, byte: 7 });
-    keepTextPlace(shell.context(), "a", { view: 3, path: docs, byte: 8 });
-    expect([1, 2, 3].map((view) => textPlaceIn(tab(), view, docs))).toEqual([0, 20, 7]);
-    expect([textPlaceIn(tab(), 3, other), textPlaceIn(tab(), 3, null)]).toEqual([0, 0]);
+    const keep = (tabId: string, element: string, byte: number) =>
+      keepTextPlace(shell.context(), tabId, { element, path: docs, byte });
+    for (let at = 1; at <= 21; at += 1) keep("p1", `e${at}`, at * 10);
+    keep("p1", "e3", 7);
+    keep("a", "e3", 8);
+    const places = ["e1", "e2", "e3"].map((element) => textPlaceIn(tab(), { element, path: docs }));
+    expect(places).toEqual([0, 20, 7]);
+    const elsewhere = [other, null].map((path) => textPlaceIn(tab(), { element: "e3", path }));
+    expect(elsewhere).toEqual([0, 0]);
 
     let next = 0;
     const stored: unknown = JSON.parse(
       JSON.stringify(encodeWorkspaceLayout(shell.state, DEFAULT_TAB_DEFAULTS)),
     );
     const restored = restoreWorkspace(stored, { panels: ["l", "r"], newTabId: () => `n${++next}` });
-    expect(textPlaceIn(restored?.workspace.panels[1].tabs[1], 3, docs)).toBe(7);
+    expect(textPlaceIn(restored?.workspace.panels[1].tabs[1], { element: "e3", path: docs })).toBe(7);
     expect(copiedKind(activeTab(shell.state)).kindData).not.toHaveProperty("texts");
   });
 

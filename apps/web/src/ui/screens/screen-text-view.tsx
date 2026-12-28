@@ -28,7 +28,7 @@ export function ScreenTextView({
   const { tabId, pluginId, session, texts } = useDrawing();
   const { formats } = useViewersView();
   const say = sayWith(t, formats);
-  const { opened, owner, failure } = useScreenText({
+  const { opened, failure } = useScreenText({
     load: loadPart,
     element,
     tabId,
@@ -91,7 +91,7 @@ export function ScreenTextView({
     >
       {failure !== undefined ? (
         <Note text={failure.why} onRetry={failure.retry} />
-      ) : text === undefined || TextScroller === undefined ? (
+      ) : opened === undefined || text === undefined || TextScroller === undefined ? (
         <div
           ref={place}
           role="document"
@@ -104,7 +104,14 @@ export function ScreenTextView({
       ) : (
         <>
           <NoteOf text={text} say={say} onRetried={() => shown.current?.focus({ preventScroll: true })} />
-          <TextScroller key={text.key} name={element.label} text={text} owner={owner} say={say} ref={place} />
+          <TextScroller
+            key={text.key}
+            name={element.label}
+            text={text}
+            owner={opened.owner}
+            say={say}
+            ref={place}
+          />
         </>
       )}
     </div>
