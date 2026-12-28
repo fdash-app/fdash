@@ -82,8 +82,10 @@ export interface Keymap {
   readonly shortcutFor: (screenId: string, chord: string) => string | undefined;
   /** Every bound chord with the command it runs. */
   readonly bound: ReadonlyMap<string, string>;
-  /** Chords of a command or a plugin's shortcut, for menus, buttons and the function-key bar. */
+  /** Chords of a command or a plugin's shortcut, as the settings show them: a conflict is told there. */
   readonly chordsOf: (commandId: string) => readonly string[];
+  /** Only those that run it: without a chord that another one has, which goes before it. To show, and for pages. */
+  readonly liveChordsOf: (commandId: string) => readonly string[];
   /** Only among what holds in the same place: a plugin's screen, or all of fdash. */
   readonly conflicts: readonly { readonly chord: string; readonly commandIds: readonly string[] }[];
   /** Chords in user settings that are not chords; they are ignored. */
@@ -134,6 +136,10 @@ export function buildKeymap(defaults: KeymapBindings, overrides: KeymapBindings 
     shortcutFor: (screenId, chord) => scopes.get(screenId)?.get(chord)?.[0],
     bound,
     chordsOf: (commandId) => bindings.get(commandId) ?? [],
+    liveChordsOf: (commandId) =>
+      (bindings.get(commandId) ?? []).filter(
+        (chord) => scopes.get(scopeOf(commandId))?.get(chord)?.[0] === commandId,
+      ),
     conflicts,
     invalid,
   };

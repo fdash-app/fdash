@@ -58,6 +58,15 @@ export function canonicalChord(text: string): string | null {
   return [...ORDER.filter((name) => modifiers.has(name)), normalisedKey].join("+");
 }
 
+/** Letters, digits, signs and Space by their places, on the keypad too. */
+const TYPING_KEY =
+  /^(?:Shift\+)?(?:[A-Z0-9]|Space|Minus|Equal|Bracket(?:Left|Right)|Backslash|Semicolon|Quote|Backquote|Comma|Period|Slash|Intl\w+|Numpad(?!Enter)\w+)$/;
+
+/** Whether a canonical chord is, on some keyboard, how one types a character: a key alone or with Shift, or the character itself. */
+export function typesCharacter(chord: string): boolean {
+  return isCharacterChord(chord) || TYPING_KEY.test(chord);
+}
+
 /**
  * Whether a press types text (type to filter in a file list): a printable character without Ctrl,
  * Alt or Meta. Shift is allowed (capitals).

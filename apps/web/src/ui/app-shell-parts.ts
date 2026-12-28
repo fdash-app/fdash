@@ -138,7 +138,7 @@ export function menuItems(
     ...menuState(registry, context, hasDraft, actionBar),
     titleOf: (look: CommandLook) => lookTitle(t, look),
   };
-  return menuEntries(menu, state, keymap.chordsOf).map((entry) =>
+  return menuEntries(menu, state, keymap.liveChordsOf).map((entry) =>
     entry.kind === "command"
       ? item(entry)
       : {

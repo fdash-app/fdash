@@ -913,6 +913,7 @@ export const EN = {
     alsoUsed: "{{chord}} is also used by {{commands}}.",
     /** At a command of a plugin that asks for keys which something else has. */
     notGiven: "{{chord}} is used by {{commands}}.",
+    types: "{{chord}} types a character, so the plugin did not get it.",
     /** At a shortcut of a plugin's screen. */
     covers: "In this screen {{chord}} does not run {{commands}}.",
     groups: {

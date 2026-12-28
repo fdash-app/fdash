@@ -21,10 +21,10 @@ export function shortcutOf(
 export function shortcutKeys(
   name: string | undefined,
   screenId: string,
-  keymap: Pick<Keymap, "chordsOf">,
+  keymap: Pick<Keymap, "liveChordsOf">,
 ): readonly string[] {
   if (name === undefined) return [];
-  return ownShortcutKeys(name) ?? keymap.chordsOf(shortcutId(screenId, name));
+  return ownShortcutKeys(name) ?? keymap.liveChordsOf(shortcutId(screenId, name));
 }
 
 /** What the keys of a shortcut do now. */

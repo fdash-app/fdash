@@ -50,7 +50,7 @@ function callsOf(tab: DetachedTab) {
     store,
     workspace: store.getState(),
     shown: [],
-    keymap: { bound: [], chordsOf: () => [] },
+    keymap: { bound: [], chordsOf: () => [], liveChordsOf: () => [] },
     viewers: { viewerOf: () => option, pageOf: () => option },
     commandOn: () => undefined,
     runOnTab: () => undefined,

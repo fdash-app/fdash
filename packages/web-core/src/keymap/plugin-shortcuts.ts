@@ -53,8 +53,9 @@ export const shortcutKeymap = (
 ): Readonly<Record<string, readonly string[]>> =>
   Object.fromEntries(shortcuts.map(({ id, keys }) => [id, keys]));
 
-/** What the page of a viewer or a tab is told: the keys that its shortcuts have now. */
+/** What the page of a viewer or a tab is told: the keys that run its shortcuts now, each at one of them. */
 export const pageShortcuts = (
   { id, shortcuts }: { readonly id: string; readonly shortcuts: readonly string[] },
-  { chordsOf }: { readonly chordsOf: (id: string) => readonly string[] },
-): ShortcutKeys => Object.fromEntries(shortcuts.map((name) => [name, [...chordsOf(shortcutId(id, name))]]));
+  { liveChordsOf }: { readonly liveChordsOf: (id: string) => readonly string[] },
+): ShortcutKeys =>
+  Object.fromEntries(shortcuts.map((name) => [name, [...liveChordsOf(shortcutId(id, name))]]));

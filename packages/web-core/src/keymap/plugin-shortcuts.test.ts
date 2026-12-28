@@ -99,6 +99,16 @@ describe("the shortcuts of plugins", () => {
     expect(told("shelf.plan", ["find"])).toEqual({ find: ["Ctrl+F"] });
   });
 
+  it("tell a page a key only at the shortcut that has it: what the user set goes before what an update adds", () => {
+    const shortcuts = ["note", "next"].map((id) => ({ id: shortcutId("shelf.scan", id), keys: ["N"] }));
+    const defaults = Object.fromEntries(shortcuts.map(({ id, keys }) => [id, keys]));
+    const keymap = buildKeymap(defaults, { [shortcutId("shelf.scan", "next")]: ["N"] });
+    expect(pageShortcuts({ id: "shelf.scan", shortcuts: ["note", "next"] }, keymap)).toEqual({
+      note: [],
+      next: ["N"],
+    });
+  });
+
   it("keep what the user set while the plugin has them, and are left out without it", () => {
     const stored = { [FIND]: ["F3"], "shortcut.gone.screen.find": ["F4"] };
     expect(knownOverrides(DEFAULTS, stored, () => false)).toEqual({ [FIND]: ["F3"] });

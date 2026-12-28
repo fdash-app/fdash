@@ -3,7 +3,7 @@
  * their groups, filtered by a search over the title and the chords, each with its edited chords,
  * whether it differs from the defaults and the other commands sharing one of its chords.
  */
-import { canonicalChord } from "./chord.ts";
+import { canonicalChord, typesCharacter } from "./chord.ts";
 import { buildKeymap } from "./keymap.ts";
 import { isReservedChord } from "./reserved-chords.ts";
 import { editedChords, isChanged, type ShortcutEditor } from "./shortcut-editor.ts";
@@ -38,8 +38,8 @@ export interface ShortcutRow {
 
 export interface NotGivenChord {
   readonly chord: string;
-  /** The command that has it, or that the browser keeps it. */
-  readonly why: { readonly usedBy: string } | "reserved";
+  /** The command that has it, or that the browser keeps it, or that it types a character. */
+  readonly why: { readonly usedBy: string } | "reserved" | "types";
 }
 
 export interface SharedChord {
@@ -119,6 +119,7 @@ export function shortcutSections(
 
 /** Why a command has not got a key; `undefined` when the key is free, so the user took it away or can give it. */
 function notGiven(chord: string, usedBy: string | undefined): NotGivenChord | undefined {
+  if (typesCharacter(chord)) return { chord, why: "types" };
   if (usedBy !== undefined) return { chord, why: { usedBy } };
   return isReservedChord(chord) ? { chord, why: "reserved" } : undefined;
 }

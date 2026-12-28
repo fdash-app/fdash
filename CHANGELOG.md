@@ -11,7 +11,7 @@ break things, which "Breaking changes" then names first; a new patch version (0.
 
 - Plugins can name keyboard shortcuts for the screens that fdash draws. They are in the settings under "Keyboard shortcuts" beside those of fdash, where you can change them, also for the phone alone, and give keys to those that begin without any. A button shows its keys in its tooltip.
 - The keys of the PDF viewer and the image viewer are in the settings, too, where you can change them. Space, and the arrows in a picture, stay as they are.
-- The keys that plugins recommend for their commands work: Alt+F5 packs into a zip, Alt+F9 unpacks here and Alt+Shift+F9 unpacks to a folder. They did nothing before. Menus show them, and the settings change them. A key that is taken is not given, and the settings say at the command what has it.
+- The keys that plugins recommend for their commands work: Alt+F5 packs into a zip, Alt+F9 unpacks here and Alt+Shift+F9 unpacks to a folder. They did nothing before. Menus show them, and the settings change them. A key that is taken is not given, and the settings say at the command why.
 - For plugin authors (plugin API 0.6.3): `contributes.screens[].shortcuts` in the manifest, `shortcut` at a button or a check box, `shortcuts` beside the view of a screen, and `focus(label)`, which puts the focus into a field, unless the user is typing in another one.
 - For plugin authors (plugin API 0.6.3): viewers and pages name shortcuts in the manifest, too. The page says what they do with `page.onShortcut(name, handler)`, and `showShortcut` shows their keys at a button. Two shortcuts of one viewer, page or screen with the same first key are refused.
 
@@ -30,6 +30,8 @@ break things, which "Breaking changes" then names first; a new patch version (0.
 - With a finger a tap on the lower part of the path no longer sorts the list by a column.
 - While a plugin is being installed, Cancel and Escape do nothing: they closed the question, and the plugin was installed all the same. When fdash does not answer for 10 seconds, they close the question, and the list of plugins tells what became of it. When only the answer got lost on the way, fdash finds that out and no longer calls the install failed.
 - Shortcuts with a digit work on keyboards that type digits with Shift, such as Czech and French ones: there Shift+0 is 0, and Alt+Shift+1 is Alt+1, as the key without Shift was already. A shortcut that you set with Shift and a digit on such a keyboard has to be set again.
+- The keypad without Num Lock is Home, End, Page Up, Page Down, the arrows, Insert and Delete for shortcuts, too, in lists and everywhere else. A shortcut that you set with such a key has to be set again.
+- Menus and the function key bar show no key that runs something else, because you gave it to another command.
 
 ## 0.13.0 - 2026-12-27
 

@@ -11,7 +11,8 @@
     "letter": ["Alt+C"],
     "sign": ["Ctrl+Alt+Q"],
     "none": [],
-    "fit": ["0"]
+    "fit": ["0"],
+    "end": ["End"]
   },
   "cases": [
     {
@@ -385,6 +386,24 @@
         "key": "0"
       },
       "typing": false,
+      "shortcut": null
+    },
+    {
+      "what": "the keypad without Num Lock",
+      "press": {
+        "code": "Numpad1",
+        "key": "End"
+      },
+      "typing": false,
+      "shortcut": "end"
+    },
+    {
+      "what": "which a field needs",
+      "press": {
+        "code": "Numpad1",
+        "key": "End"
+      },
+      "typing": true,
       "shortcut": null
     }
   ]

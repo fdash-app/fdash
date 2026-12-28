@@ -62,7 +62,8 @@ describe("the letter of a chord on keyboards of other layouts", () => {
     ["AZERTY, Caps Lock", "Digit0", "0", {}, "0"],
     ["a digit at another place", "Digit5", "7", SHIFT, "7"],
     ["keypad", "Numpad0", "0", {}, "Numpad0"],
-    ["keypad without Num Lock", "Numpad0", "Insert", {}, "Numpad0"],
+    ["keypad without Num Lock", "Numpad0", "Insert", {}, "Insert"],
+    ["keypad without Num Lock, a key without a name", "Numpad5", "Clear", {}, "Numpad5"],
     ["no scan code", "", "3", SHIFT, "3"],
   ])("%s: the digit key %s types %s", (_layout, code, key, modifiers, chord) => {
     expect(chordOf(press(code, key, modifiers))).toBe(chord);
@@ -72,7 +73,11 @@ describe("the letter of a chord on keyboards of other layouts", () => {
     expect(chordOf(press("Comma", ";", ALT))).toBe("Alt+Comma");
     expect(chordOf(press("Semicolon", "ů", CTRL))).toBe("Ctrl+Semicolon");
     expect(chordOf(press("F5", "F5"))).toBe("F5");
-    expect(chordOf(press("Numpad1", "End"))).toBe("Numpad1");
+    expect(chordOf(press("Numpad1", "1"))).toBe("Numpad1");
+    expect(chordOf(press("NumpadDecimal", ","))).toBe("NumpadDecimal");
+    // Without Num Lock.
+    expect(chordOf(press("Numpad1", "End"))).toBe("End");
+    expect(chordOf(press("NumpadDecimal", "Delete", SHIFT))).toBe("Shift+Delete");
   });
 });
 

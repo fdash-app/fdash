@@ -43,8 +43,37 @@ describe("the keys of plugin commands", () => {
       });
   });
 
+  it("are compared as fdash writes them, however the manifest does", () => {
+    const sloppy = plugin("a", { all: ["Ctrl+a", "Alt+t", "Alt+r", "Ctrl+w", "Ctrl+Kye"], print: ["Alt+p"] });
+    const other = plugin("b", { print: ["Alt+P"] });
+    const keys = pluginKeymap([sloppy, other]);
+    expect(Object.values(keys)).toEqual([[], ["Alt+P"], []]);
+    const keymap = buildKeymap({ ...DEFAULT_DESKTOP_KEYMAP, ...keys });
+    expect(keymap.conflicts).toEqual([]);
+    expect(keymap.commandFor("Ctrl+A")).toBe("selection.all");
+  });
+
+  it("are never keys that type a character, which the filter and the signs of fdash need", () => {
+    const typing = [
+      "N",
+      "Shift+N",
+      "8",
+      "Shift+8",
+      "Slash",
+      "Minus",
+      "IntlYen",
+      "NumpadMultiply",
+      "Numpad1",
+      "Space",
+      "+",
+    ];
+    const others = ["Alt+N", "Ctrl+8", "Meta+J", "Shift+F9", "Shift+Delete", "Shift+NumpadEnter", "Pause"];
+    const keys = pluginKeymap([plugin("a", { all: [...typing, ...others] })]);
+    expect(Object.values(keys)).toEqual([others]);
+  });
+
   it("that were not given say who has them, until the user sets others", () => {
-    const greedy = plugin("greedy", { all: ["F5", "Ctrl+W", "Alt+F5", "Alt+Shift+F2"] });
+    const greedy = plugin("greedy", { all: ["F5", "Ctrl+W", "Alt+F5", "Alt+Shift+F2", "N"] });
     const [ALL, CHECKED] = ["greedy.all", "zip.pack"].map(pluginCommandId) as [string, string];
     const asked = recommendedKeys([greedy, zip]);
     const commands = [ALL, CHECKED, "entry.copy"].map((id) => ({
@@ -65,6 +94,7 @@ describe("the keys of plugin commands", () => {
       [ALL]: [
         { chord: "F5", why: { usedBy: "entry.copy" } },
         { chord: "Ctrl+W", why: "reserved" },
+        { chord: "N", why: "types" },
       ],
       [CHECKED]: [{ chord: "Alt+F5", why: { usedBy: ALL } }],
       "entry.copy": [],

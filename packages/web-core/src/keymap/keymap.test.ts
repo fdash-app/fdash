@@ -143,6 +143,9 @@ describe("keymap", () => {
     const keymap = buildKeymap(DEFAULT_DESKTOP_KEYMAP, { "view.refresh": ["NumpadEnter"] });
     expect(keymap.commandFor("NumpadEnter")).toBe("view.refresh");
     expect(keymap.commandFor("Enter")).toBe("entry.open");
+    // Menus show no key that does something else; the settings show both.
+    expect(keymap.liveChordsOf("entry.open")).toEqual(["Enter"]);
+    expect(keymap.chordsOf("entry.open")).toEqual(["Enter", "NumpadEnter"]);
     expect(keymap.conflicts).toEqual([{ chord: "NumpadEnter", commandIds: ["view.refresh", "entry.open"] }]);
   });
 

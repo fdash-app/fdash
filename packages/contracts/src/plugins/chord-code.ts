@@ -5,7 +5,7 @@ const NAMED_KEY =
  * The key of a press that a key chord is matched on (brief 11.4), as the `code` it has on a US keyboard. A key that types
  * a letter from A to Z is that letter's, wherever the layout has it: Ctrl+Z is the key labelled Z also on a German or
  * French keyboard. A key that types a digit is that digit's in the same way, but for the keypad, whose keys are keys of
- * their own. Every other press is matched by the place of its key, its `code`: signs, named keys, a digit key that types
+ * their own; without Num Lock they are the keys that they then are (End, Delete, an arrow). Every other press is matched by the place of its key, its `code`: signs, named keys, a digit key that types
  * something else (Czech and French ones do without Shift), and a letter key that types no Latin letter (Cyrillic, AltGr,
  * Option on a Mac, a dead key). A press injected without a scan code (macro keys, remote desktops) has an empty `code` and
  * only a `key`; for it, the code a US keyboard has for that key, "" when there is none (a modifier, a symbol). The one place
@@ -15,10 +15,14 @@ export function chordCode(press: { readonly code: string; readonly key: string }
   const { code, key } = press;
   if (/^[A-Za-z]$/.test(key)) return `Key${key.toUpperCase()}`;
   if (typesDigit(press)) return `Digit${key}`;
+  if (KEYPAD_KEY.test(code) && NAMED_KEY.test(key)) return key;
   if (code !== "") return code;
   if (key === " ") return "Space";
   return NAMED_KEY.test(key) ? key : "";
 }
+
+/** A key of the keypad that Num Lock changes. */
+const KEYPAD_KEY = /^Numpad(?:\d|Decimal)$/;
 
 const typesDigit = ({ code, key }: { readonly code: string; readonly key: string }) =>
   /^[0-9]$/.test(key) && !code.startsWith("Numpad");

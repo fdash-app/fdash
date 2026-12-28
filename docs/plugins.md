@@ -297,9 +297,11 @@ for small screens.
 
 ### Keys of commands
 
-`contributes.commands[].keys` are the keys a command begins with, in a file list. fdash gives a key only when none of its own commands, the browser, a
-dialog or a command of a plugin before yours (by plugin id) needs it. The settings say at your command what has a key
-it did not get. Menus show the keys and the settings let the user change them, so
+`contributes.commands[].keys` are the keys a command begins with, in a file list. Only keys that type nothing are given: with Ctrl, Alt or Meta, or named and
+function keys (`Shift+F9`, `Shift+Delete`). `N`, `Shift+8`, `Slash` and the digits and signs of the keypad are not, as letters filter the list. The
+manifest is not refused for it. fdash gives a key only when none of its own commands, the browser, a
+dialog or a command of a plugin before yours (by plugin id) needs it. For each key it did not get, the keyboard settings say at your
+command why. Menus show the keys and the settings let the user change them, so
 never write them into a title. For keys inside your own page or screen see [Shortcuts](#shortcuts).
 
 ### When clauses
