@@ -7,27 +7,9 @@ use super::{OpenView, TextView, ViewFailure};
 use crate::reader::TextReader;
 
 impl TextView {
-    /// The first byte that is seen, and the one behind the last. A drawing of what was loaded before may name others.
-    pub fn see(&mut self, top: u64, bottom: u64) {
-        if self.is_shown && !self.loader.is_going() {
-            let (from, to) = (self.loaded.from(), self.loaded.to());
-            let top = top.clamp(from, to);
-            self.loaded.seen = (top, bottom.clamp(top, to));
-        }
-    }
-
     /// A finger began to scroll, or it and its momentum ended.
     pub fn touch(&mut self, is_touched: bool) {
         self.loaded.is_touched = is_touched;
-    }
-
-    /// The reader scrolls by a key.
-    pub fn scroll(&mut self) {
-        self.loader.stay();
-        if !self.is_shown {
-            // Who scrolls before the text is there wants its beginning.
-            self.loader.go_to(Target::top(0));
-        }
     }
 
     /// Where the thumb of the bar is held.
@@ -48,6 +30,11 @@ impl TextView {
     /// Whether it is on its way to another place.
     pub fn is_going(&self) -> bool {
         self.loader.is_going() || self.is_ending()
+    }
+
+    /// Whether it is not yet where it was gone to, though perhaps nothing moves: how large the file is may be asked first.
+    pub fn is_on_the_way(&self) -> bool {
+        self.loader.is_going() || self.wanted.is_some()
     }
 
     /// Whether it is on its way to the end.
@@ -93,10 +80,48 @@ impl TextView {
 }
 
 impl OpenView<'_> {
+    /// The first byte that is seen, and the one behind the last. A drawing of what was loaded before may name others.
+    pub fn see(&mut self, top: u64, bottom: u64) {
+        if !self.view.is_shown || self.view.loader.is_going() {
+            return;
+        }
+        let (from, to) = (self.view.loaded.from(), self.view.loaded.to());
+        let top = top.clamp(from, to);
+        self.view.loaded.seen = (top, bottom.clamp(top, to));
+        if self.view.line_search.is_left(top) {
+            self.end_counting();
+        }
+    }
+
+    /// The reader scrolls by a key.
+    pub fn scroll(&mut self) {
+        self.view.loader.stay();
+        if self.view.is_shown {
+            self.end_counting();
+        } else {
+            // Who scrolls before the text is there wants its beginning.
+            self.leave_line();
+            self.view.loader.go_to(Target::top(0));
+        }
+    }
+
+    /// Who goes elsewhere is not pulled to the line that was wanted before.
+    pub(crate) fn leave_line(&mut self) {
+        let is_on_the_way = self.view.is_on_the_way();
+        let scans = &mut self.reader.scans;
+        self.view.line_search.leave(is_on_the_way, scans);
+    }
+
+    /// The lines are not counted any more; a line that was found is still gone to.
+    pub(crate) fn end_counting(&mut self) {
+        self.view.line_search.leave(false, &mut self.reader.scans);
+    }
+
     /// The thumb of the bar of the file is held at this part of its way, or let go.
     pub fn hold_bar(&mut self, position: Option<f64>) {
         self.view.held = position.map(|position| position.clamp(0.0, 1.0));
         if let Some(position) = self.view.held {
+            self.leave_line();
             self.view.wanted = None;
             let (byte, fraction) = target_of(position, self.reader.start(), self.reader.end());
             self.view.loader.drag_to(Target {
@@ -109,6 +134,11 @@ impl OpenView<'_> {
 
     /// Goes to the beginning of a line.
     pub fn go_to(&mut self, byte: u64) {
+        self.leave_line();
+        self.move_to(byte);
+    }
+
+    pub(super) fn move_to(&mut self, byte: u64) {
         let target = Target {
             until: byte + 1,
             ..Target::top(byte)
@@ -127,6 +157,7 @@ impl OpenView<'_> {
 
     /// Goes to the end the file has now, not when it was looked at last.
     pub fn go_to_end(&mut self) {
+        self.leave_line();
         self.want(Target::END);
     }
 
@@ -145,7 +176,10 @@ impl OpenView<'_> {
 
     /// Goes to a line by its number; the first is 1. The core has to find it.
     pub fn go_to_line(&mut self, line: u64) {
-        self.view.line_search.find(line, &mut self.reader.scans);
+        let stands = !self.view.is_on_the_way();
+        let stands = stands.then_some(self.view.loaded.seen.0);
+        let scans = &mut self.reader.scans;
+        self.view.line_search.find(line, stands, scans);
     }
 
     /// The way to a line ends; what was said of it stays.

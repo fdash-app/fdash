@@ -37,13 +37,13 @@ export function shortcutOf(press: KeyInput, isTyping: boolean, place: ShortcutPl
  */
 export function shortcutOfEnter(
   press: KeyInput,
-  { multiline, submits }: Pick<ScreenElementOf<"textField">, "multiline" | "submits">,
+  { multiline, submits, act }: Pick<ScreenElementOf<"textField">, "multiline" | "submits" | "act">,
   place: ShortcutPlace,
 ): string | undefined {
   const { ctrlKey, altKey, shiftKey, metaKey } = press;
   const isWithCtrl = ctrlKey || metaKey;
   if (!isWithCtrl && !altKey && !shiftKey) return undefined;
-  const isOfLines = isWithCtrl ? !shiftKey && submits === true : shiftKey;
+  const isOfLines = isWithCtrl ? !shiftKey && (submits === true || act !== undefined) : shiftKey;
   if (multiline === true && !altKey && isOfLines) return undefined;
   return namesOf(press, false, place).find((name) => hasShortcut(place, name));
 }

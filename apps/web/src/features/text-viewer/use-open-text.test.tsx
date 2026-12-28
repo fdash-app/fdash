@@ -3,6 +3,7 @@
 import type { ViewerData } from "@fdash-app/web-core";
 import { cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
+import { TextSource, viewerRights } from "../../infrastructure/text-logic/text-source.ts";
 import { renderWithApp } from "../../test-support/render.tsx";
 import { ViewersProvider, type ViewersView } from "../viewers/viewers-context.ts";
 import type { OpenText } from "./open-texts.ts";
@@ -30,7 +31,12 @@ function Shown({ load }: { readonly load: () => Promise<TextCode> }) {
 
 it("says that the code did not load, as after an update, and Retry loads it again", async () => {
   const text = { key: "one", session: { tell: vi.fn() } } as unknown as OpenText;
-  const code: TextCode = { openText: async () => text, TextLogic: { prepare: () => undefined } };
+  const code: TextCode = {
+    openText: async () => text,
+    TextLogic: { prepare: () => undefined },
+    TextSource,
+    viewerRights,
+  };
   let isThere = false;
   const load = async () => {
     if (!isThere) throw new Error("no such file");

@@ -116,6 +116,11 @@ fn remarks() {
 }
 
 #[test]
+fn reader() {
+    replay::<samples::reader::Reader>("reader");
+}
+
+#[test]
 fn rename() {
     replay::<samples::rename::Rename>("rename");
 }

@@ -1,4 +1,4 @@
-import type { ScreenElementOf, ScreenPicture } from "@fdash-app/contracts";
+import type { ScreenElementOf, ScreenKeyAct, ScreenPicture } from "@fdash-app/contracts";
 import type { PictureSource } from "@fdash-app/ui-kit";
 import type {
   MovedBorders,
@@ -9,6 +9,7 @@ import type {
   UserAction,
 } from "@fdash-app/web-core";
 import { createContext, type KeyboardEvent, type ReactNode, useContext } from "react";
+import type { ShownTexts } from "./shown-texts.ts";
 import type { SnippetFields } from "./snippet-fields.ts";
 import type { HeldKey } from "./use-held-key.ts";
 import type { SplitterOf } from "./use-splitters.ts";
@@ -23,17 +24,23 @@ export interface Press {
     readonly name?: string | undefined;
     readonly style?: "primary" | "danger" | undefined;
     readonly confirm?: string | undefined;
+    readonly act?: ScreenKeyAct | undefined;
     readonly repeats?: true | undefined;
   };
   /** The key was held down, and the keyboard says it again. */
   readonly held?: boolean;
 }
 
+/** Whether a press rests while the plugin is away: fdash itself does an act in a text. */
+export const needsPlugin = ({ act, confirm }: Pick<Press["button"], "act" | "confirm">) =>
+  act === undefined || confirm !== undefined;
+
 /** What the drawn parts of one screen share. */
 export interface Drawing {
   readonly tabId: string;
   /** The screen whatever tab it is in, and its plugin. */
   readonly screenKey: string;
+  readonly pluginId: string;
   /** The name of the plugin. */
   readonly plugin: string;
   /** Its `screen` is the one that stands in the room of the tab (web-core `standing`). */
@@ -70,7 +77,7 @@ export interface Drawing {
   readonly width: number;
   /** Asks first where the button wants it. */
   readonly press: (press: Press) => void;
-  /** Enter in a field that `submits`. `held`: the keyboard says it again. */
+  /** Enter in a field that `submits`, or does something with a text. `held`: the keyboard says it again. */
   readonly submit: (field: ScreenElementOf<"textField">, held: boolean) => void;
   readonly heldKey: HeldKey;
   /** Does what a shortcut of the screen does with this Enter in a field; `false`: it has none, so the Enter is the field's. */
@@ -79,6 +86,7 @@ export interface Drawing {
   readonly keysOf: (shortcut: string | undefined) => readonly string[];
   readonly picture: (picture: ScreenPicture) => PictureSource;
   readonly snippets: SnippetFields;
+  readonly texts: ShownTexts;
 }
 
 const DrawingContext = createContext<Drawing | null>(null);

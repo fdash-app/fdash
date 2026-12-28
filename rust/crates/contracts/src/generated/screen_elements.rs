@@ -3,7 +3,7 @@
 
 use crate::schema::{Bound, Field, LengthCheck, Literal, NumberCheck, OtherFields, Pattern, Schema, TaggedOption, TextCheck};
 use fdash_json::WireText;
-use super::screen_element_id;
+use super::{screen_element_id, screen_text};
 
 pub const SCREEN_ROOT: &str = "root";
 
@@ -139,6 +139,8 @@ pub enum ScreenElement {
     Facts(ScreenElementFacts),
     Image(ScreenElementImage),
     Snippets(ScreenElementSnippets),
+    TextView(screen_text::ScreenTextElement),
+    TextPlace(screen_text::ScreenTextPlaceElement),
     Row(ScreenElementRow),
     Column(ScreenElementColumn),
     Line(ScreenElementLine),
@@ -150,7 +152,7 @@ pub enum ScreenElement {
     ByRoom(ScreenElementByRoom),
 }
 
-wire_tagged!(ScreenElement = SCREEN_ELEMENT_SCHEMA, "type", [], [Screen: [Literal::Text("screen")], Section: [Literal::Text("section")], Split: [Literal::Text("split")], Footer: [Literal::Text("footer")], Toolbar: [Literal::Text("toolbar")], Dialog: [Literal::Text("dialog")], Text: [Literal::Text("text")], Banner: [Literal::Text("banner")], Progress: [Literal::Text("progress")], Button: [Literal::Text("button")], Link: [Literal::Text("link")], TextField: [Literal::Text("textField")], Checkbox: [Literal::Text("checkbox")], Select: [Literal::Text("select")], Filter: [Literal::Text("filter")], Table: [Literal::Text("table")], Cards: [Literal::Text("cards")], Facts: [Literal::Text("facts")], Image: [Literal::Text("image")], Snippets: [Literal::Text("snippets")], Row: [Literal::Text("row")], Column: [Literal::Text("column")], Line: [Literal::Text("line")], Bar: [Literal::Text("bar")], Panel: [Literal::Text("panel")], Details: [Literal::Text("details")], Spacer: [Literal::Text("spacer")], Splitter: [Literal::Text("splitter")], ByRoom: [Literal::Text("byRoom")]]);
+wire_tagged!(ScreenElement = SCREEN_ELEMENT_SCHEMA, "type", [], [Screen: [Literal::Text("screen")], Section: [Literal::Text("section")], Split: [Literal::Text("split")], Footer: [Literal::Text("footer")], Toolbar: [Literal::Text("toolbar")], Dialog: [Literal::Text("dialog")], Text: [Literal::Text("text")], Banner: [Literal::Text("banner")], Progress: [Literal::Text("progress")], Button: [Literal::Text("button")], Link: [Literal::Text("link")], TextField: [Literal::Text("textField")], Checkbox: [Literal::Text("checkbox")], Select: [Literal::Text("select")], Filter: [Literal::Text("filter")], Table: [Literal::Text("table")], Cards: [Literal::Text("cards")], Facts: [Literal::Text("facts")], Image: [Literal::Text("image")], Snippets: [Literal::Text("snippets")], TextView: [Literal::Text("textView")], TextPlace: [Literal::Text("textPlace")], Row: [Literal::Text("row")], Column: [Literal::Text("column")], Line: [Literal::Text("line")], Bar: [Literal::Text("bar")], Panel: [Literal::Text("panel")], Details: [Literal::Text("details")], Spacer: [Literal::Text("spacer")], Splitter: [Literal::Text("splitter")], ByRoom: [Literal::Text("byRoom")]]);
 
 pub static SCREEN_ELEMENT_SCHEMA: Schema = Schema::Tagged { tag: "type", options: &[
     TaggedOption { values: &[Literal::Text("screen")], schema: &SCREEN_ELEMENT_SCREEN_SCHEMA },
@@ -173,6 +175,8 @@ pub static SCREEN_ELEMENT_SCHEMA: Schema = Schema::Tagged { tag: "type", options
     TaggedOption { values: &[Literal::Text("facts")], schema: &SCREEN_ELEMENT_FACTS_SCHEMA },
     TaggedOption { values: &[Literal::Text("image")], schema: &SCREEN_ELEMENT_IMAGE_SCHEMA },
     TaggedOption { values: &[Literal::Text("snippets")], schema: &SCREEN_ELEMENT_SNIPPETS_SCHEMA },
+    TaggedOption { values: &[Literal::Text("textView")], schema: &screen_text::SCREEN_TEXT_ELEMENT },
+    TaggedOption { values: &[Literal::Text("textPlace")], schema: &screen_text::SCREEN_TEXT_PLACE_ELEMENT },
     TaggedOption { values: &[Literal::Text("row")], schema: &SCREEN_ELEMENT_ROW_SCHEMA },
     TaggedOption { values: &[Literal::Text("column")], schema: &SCREEN_ELEMENT_COLUMN_SCHEMA },
     TaggedOption { values: &[Literal::Text("line")], schema: &SCREEN_ELEMENT_LINE_SCHEMA },
@@ -452,6 +456,7 @@ pub struct ScreenElementButton {
     pub rare: bool,
     pub in_bar: Option<ScreenElementButtonInBar>,
     pub shortcut: Option<String>,
+    pub act: Option<screen_text::ScreenKeyAct>,
     pub repeats: bool,
 }
 
@@ -467,6 +472,7 @@ wire_object!(ScreenElementButton = SCREEN_ELEMENT_BUTTON_SCHEMA, ["type" = Liter
     flag rare "rare" (Literal::Bool(true)),
     optional in_bar "inBar",
     optional shortcut "shortcut",
+    optional act "act",
     flag repeats "repeats" (Literal::Bool(true)),
 });
 
@@ -483,6 +489,7 @@ pub static SCREEN_ELEMENT_BUTTON_SCHEMA: Schema = Schema::Object { others: Other
     Field { name: "rare", required: false, schema: &Schema::Values(&[Literal::Bool(true)]) },
     Field { name: "inBar", required: false, schema: &SCREEN_ELEMENT_BUTTON_IN_BAR_SCHEMA },
     Field { name: "shortcut", required: false, schema: &Schema::Text { format: None, checks: &[TextCheck::Pattern { pattern: &PATTERN_1, message: None }] } },
+    Field { name: "act", required: false, schema: &screen_text::SCREEN_KEY_ACT_SCHEMA },
     Field { name: "repeats", required: false, schema: &Schema::Values(&[Literal::Bool(true)]) },
 ] };
 
@@ -535,6 +542,7 @@ pub struct ScreenElementTextField {
     pub required: bool,
     pub max_length: Option<u64>,
     pub submits: bool,
+    pub act: Option<screen_text::ScreenKeyAct>,
     pub repeats: bool,
     pub shortcut: Option<String>,
     pub auto_focus: bool,
@@ -561,6 +569,7 @@ wire_object!(ScreenElementTextField = SCREEN_ELEMENT_TEXT_FIELD_SCHEMA, ["type" 
     flag required "required" (Literal::Bool(true)),
     optional max_length "maxLength",
     flag submits "submits" (Literal::Bool(true)),
+    optional act "act",
     flag repeats "repeats" (Literal::Bool(true)),
     optional shortcut "shortcut",
     flag auto_focus "autoFocus" (Literal::Bool(true)),
@@ -588,6 +597,7 @@ pub static SCREEN_ELEMENT_TEXT_FIELD_SCHEMA: Schema = Schema::Object { others: O
     Field { name: "required", required: false, schema: &Schema::Values(&[Literal::Bool(true)]) },
     Field { name: "maxLength", required: false, schema: &Schema::Number { whole: true, checks: &[NumberCheck { bound: Bound::Min, limit: 0.0, inclusive: false }, NumberCheck { bound: Bound::Max, limit: 20_000.0, inclusive: true }] } },
     Field { name: "submits", required: false, schema: &Schema::Values(&[Literal::Bool(true)]) },
+    Field { name: "act", required: false, schema: &screen_text::SCREEN_KEY_ACT_SCHEMA },
     Field { name: "repeats", required: false, schema: &Schema::Values(&[Literal::Bool(true)]) },
     Field { name: "shortcut", required: false, schema: &Schema::Text { format: None, checks: &[TextCheck::Pattern { pattern: &PATTERN_1, message: None }] } },
     Field { name: "autoFocus", required: false, schema: &Schema::Values(&[Literal::Bool(true)]) },

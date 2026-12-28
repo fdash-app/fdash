@@ -12,15 +12,13 @@ import {
   type TextMatchesItem,
   type TextToldDto,
 } from "@fdash-app/contracts";
+import type { TextAnswers, TextReads } from "./text-source.ts";
 
 type Read = Extract<TextAskDto, { ask: "read" }>;
 type Head = Omit<Extract<TextToldDto, { tell: "answer" }>, "tell" | "id">;
 
-export interface OwnTextSourceOptions {
+export interface OwnTextSourceOptions extends TextAnswers {
   readonly text: string;
-  readonly tell: (told: TextToldDto) => void;
-  /** Some more bytes of the answer to a question. */
-  readonly take: (id: number, bytes: Uint8Array) => void;
 }
 
 /** A match: where it begins and how many bytes it has. */
@@ -39,7 +37,7 @@ function taken(text: string): [text: string, bytes: Uint8Array] {
   return [whole, bytes];
 }
 
-export class OwnTextSource {
+export class OwnTextSource implements TextReads {
   readonly #options: OwnTextSourceOptions;
   /** The questions whose answers somebody waits for. */
   readonly #running = new Set<number>();
@@ -53,7 +51,9 @@ export class OwnTextSource {
 
   /** Takes another text and says so: neither its size nor its bytes have to tell it. */
   set(text: string): void {
+    const before = this.#text;
     [this.#text, this.#bytes] = taken(text);
+    if (this.#text === before) return;
     this.#options.tell({ tell: "replaced" });
   }
 

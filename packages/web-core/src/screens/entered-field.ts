@@ -1,5 +1,6 @@
 import type { ScreenDescription } from "./description.ts";
 import { detailsPlaces } from "./field-places.ts";
+import type { ShownFile } from "./shown-file.ts";
 import { isForThese } from "./steps-ahead.ts";
 import type { Entered, GoneTo } from "./unstored.ts";
 
@@ -17,11 +18,17 @@ export class EnteredField {
     this.#record = detailsPlaces(screen).recordOf.get(place);
   }
 
-  /** Its turn has come. Answers the field as it is now, if it is there. */
-  arrived(screen: ScreenDescription): string | undefined {
+  /**
+   * Its turn has come. Answers the Enter in the field as it is now, if it is there. `began`: the drawing it was meant in, which counts
+   * where a viewer shows another file by now.
+   */
+  said(screen: ScreenDescription, began: number, shownFile: ShownFile) {
     const { idAt, recordOf } = detailsPlaces(screen);
     if (isForThese({ goneTo: this.#goneTo, place: this.#place, record: this.#record }, screen))
       this.next.record = recordOf.get(this.#place);
-    return idAt.get(this.#place);
+    const id = idAt.get(this.#place);
+    return id === undefined
+      ? undefined
+      : ({ type: "submit", id, seen: shownFile.isAfter(began) ? began : screen.version } as const);
   }
 }

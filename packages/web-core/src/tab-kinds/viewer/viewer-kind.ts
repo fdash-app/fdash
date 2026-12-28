@@ -9,6 +9,7 @@ import { FOCUS_CHORDS } from "../../keymap/chord.ts";
 import { crumbsOf } from "../../navigation/crumbs.ts";
 import { isRecord } from "../../workspace/is-record.ts";
 import { decodePlace } from "../stored-place.ts";
+import { decodeTextPlaces, type TextPlace } from "../stored-text-places.ts";
 import type { KindTab, TabDataCodec, TabKind } from "../tab-kind.ts";
 
 /** What a viewer's tab knows. */
@@ -24,6 +25,8 @@ export interface ViewerData {
    * this viewer and this file, so a change of either drops it (`viewer-tabs.ts`).
    */
   readonly state: ViewState;
+  /** Where the user is in the texts of a described screen, in each file by itself. */
+  readonly texts?: readonly TextPlace[];
   /**
    * The viewer goes by the name of the file alone so far, as its content is still asked for (`OpenedByName`): nothing of
    * the file is shown. Stored too, so that a tab from before a reload is asked for again.
@@ -34,11 +37,12 @@ export interface ViewerData {
 const VIEWER_CODEC: TabDataCodec<ViewerData> = {
   version: 2,
   // Ids are new after a reload, so the opener is stored by its place.
-  encode: ({ viewerId, path, opener, state, byName }, placeOf) => ({
+  encode: ({ viewerId, path, opener, state, texts, byName }, placeOf) => ({
     viewerId,
     path,
     opener: opener === null ? null : placeOf(opener),
     state,
+    ...(texts === undefined ? {} : { texts }),
     ...(byName === undefined ? {} : { byName }),
   }),
   decode: (version, raw, { tabAt }) => {
@@ -53,6 +57,7 @@ const VIEWER_CODEC: TabDataCodec<ViewerData> = {
       path: path.data,
       opener: place === undefined ? null : (tabAt(place) ?? null),
       state: state.ok ? state.state : null,
+      ...decodeTextPlaces(raw.texts),
       ...(raw.byName === true ? { byName: true as const } : {}),
     };
   },

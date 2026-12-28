@@ -9,6 +9,7 @@ use super::numbers::{Number, Range};
 use super::parts::{Spot, SpotOf};
 use super::words::{FieldKind, InBar, number};
 use crate::screen::state::State;
+use crate::screen::text_view::KeyAct;
 use crate::screen::wire::object;
 use crate::screen::work::{Handled, Work};
 
@@ -325,6 +326,16 @@ impl<S: 'static, How> Field<S, Text, How> {
     ) -> Field<S, Text, Submitted<How>> {
         self.spot.flag("submits", true);
         self.spot.hear("submit", handler);
+        self.submitted()
+    }
+
+    /// Enter, in place of `on_submit`: fdash does it itself, once the plugin has the text that was typed.
+    pub fn does(self, act: KeyAct) -> Field<S, Text, Submitted<How>> {
+        self.spot.act(&act);
+        self.submitted()
+    }
+
+    fn submitted(self) -> Field<S, Text, Submitted<How>> {
         Field {
             spot: self.spot,
             kind: self.kind,
@@ -334,7 +345,7 @@ impl<S: 'static, How> Field<S, Text, How> {
 }
 
 impl<S: 'static, How> Field<S, Text, Submitted<How>> {
-    /// While Enter is held the handler of `on_submit` runs again and again, each time once the time before is done.
+    /// While Enter is held the handler of `on_submit` runs, or fdash does it, again and again, each time once the time before is done.
     pub fn repeats(self) -> Self {
         self.spot.flag("repeats", true);
         self

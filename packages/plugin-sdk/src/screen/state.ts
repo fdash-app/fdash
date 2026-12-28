@@ -78,7 +78,7 @@ export function toKeep(state: AnyState): unknown {
 export const isHidden = (state: AnyState): boolean => restored.get(state)?.isHidden === true;
 
 /** Shows what fdash kept for the state where the element can, and the beginning where it cannot. */
-function putRight(state: AnyState, canShow: (value: unknown) => boolean): void {
+export function putRight(state: AnyState, canShow: (value: unknown) => boolean): void {
   const kept = restored.get(state);
   if (kept === undefined || kept.isHidden === !canShow(kept.value)) return;
   kept.isHidden = !kept.isHidden;

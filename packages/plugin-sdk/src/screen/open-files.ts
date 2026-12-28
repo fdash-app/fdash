@@ -1,5 +1,6 @@
 import {
   formatSegmentDisplay,
+  fromRuntimePath,
   fromRuntimeSegment,
   type pluginRuntime,
   SCREEN_LIMITS,
@@ -161,11 +162,16 @@ export class OpenFiles {
         if (open.listeners.length > 0) this.#watch();
       },
     };
-    const file = withText(opened, async () => {
+    const text = async () => {
       check();
       const { encoding, utf8 } = await textBytesOf(bytes);
       return { encoding, utf8: whileOpen(utf8) };
-    });
+    };
+    const file = withText(opened, text, () => ({
+      from: "file",
+      path: fromRuntimePath(path),
+      ...(this.#open.has(open) ? {} : { closed: true }),
+    }));
     this.#byFile.set(file, open);
     return file;
   }

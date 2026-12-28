@@ -1,6 +1,6 @@
 import type { TextOptionDto } from "@fdash-app/contracts";
-import type { CoreClient } from "@fdash-app/web-core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { OwnTextSource } from "../../infrastructure/text-logic/own-text-source.ts";
 import { TextLogic } from "../../infrastructure/text-logic/text-logic.ts";
 import { EMPTY_VIEW, FakeTextLogic } from "../../test-support/fake-text-logic.ts";
 import { TextSession } from "./text-session.ts";
@@ -8,9 +8,9 @@ import { TextSession } from "./text-session.ts";
 async function started() {
   const logics = FakeTextLogic.install();
   const session = new TextSession(await TextLogic.start(), {
-    client: {} as CoreClient,
-    pluginId: "text-viewer",
     path: { rootId: "work", segments: ["a.txt"] },
+    source: (answers) => new OwnTextSource({ text: "", ...answers }),
+    hasPanels: true,
     byte: 7,
     options: { wordWrap: true, lineNumbers: false },
   });

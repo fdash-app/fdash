@@ -72,7 +72,7 @@ export function ScreenTextField({ element, isBare = false }: Drawn<ScreenElement
     event.stopPropagation();
     const what = `Enter in ${id}`;
     if (!event.repeat) heldKey.begin(what);
-    if (element.submits === true) {
+    if (element.submits === true || element.act !== undefined) {
       if (heldKey.isFor(what)) submit(element, event.repeat);
       return;
     }

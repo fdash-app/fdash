@@ -61,6 +61,13 @@ impl Session {
                 }
             }
             "locale" => text(message, "locale").clone_into(&mut shared.borrow_mut().locale),
+            "textView" => {
+                let number = message.get("view").and_then(Value::as_u64);
+                let views = self.drawn.iter().flat_map(|drawing| &drawing.views);
+                for (view, _, _) in views.filter(|(_, known, _)| Some(*known) == number) {
+                    view.hear(message);
+                }
+            }
             "rows" => self.known.borrow_mut().shown(message),
             "cursor" | "open" | "dismiss" | "select" | "collapse" | "sort" | "change"
             | "submit" | "press" | "shortcut" | "edit" | "paste" => self.by_user(message),

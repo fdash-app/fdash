@@ -13,6 +13,8 @@ import { ScreenCheckbox, ScreenFilter, ScreenSelect, ScreenTextField } from "./s
 import { ScreenRow } from "./screen-row.tsx";
 import { ScreenSplit } from "./screen-split.tsx";
 import { ScreenTable } from "./screen-table.tsx";
+import { ScreenTextPlace } from "./screen-text-place.tsx";
+import { ScreenTextView } from "./screen-text-view.tsx";
 import {
   ScreenBanner,
   ScreenCards,
@@ -74,6 +76,10 @@ function Part({
       return <ScreenFilter element={element} />;
     case "table":
       return <ScreenTable element={element} fills={fills} isBelowBar={isBelowBar} />;
+    case "textView":
+      return <ScreenTextView element={element} fills={fills} isBelowBar={isBelowBar} />;
+    case "textPlace":
+      return <ScreenTextPlace element={element} />;
     case "cards":
       return <ScreenCards element={element} />;
     case "facts":

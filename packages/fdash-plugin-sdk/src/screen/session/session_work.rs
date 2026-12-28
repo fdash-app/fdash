@@ -210,6 +210,7 @@ impl Session {
         while let Some(work) = self.works.get_mut(at) {
             let polled = work.future.as_mut().poll(waker);
             self.cx.after_step();
+            self.note_step();
             let Poll::Ready(ended) = polled else {
                 at += 1;
                 continue;

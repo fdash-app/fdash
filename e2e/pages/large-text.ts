@@ -23,10 +23,13 @@ interface Scroller {
 export class LargeText {
   readonly #page: Page;
   readonly #fileName: string;
+  readonly #screen: Locator | undefined;
 
-  constructor(page: Page, fileName: string) {
+  /** `screen`: the described screen it stands in, instead of the text viewer. */
+  constructor(page: Page, fileName: string, screen?: Locator) {
     this.#page = page;
     this.#fileName = fileName;
+    this.#screen = screen;
   }
 
   get #frame(): FrameLocator {
@@ -34,11 +37,22 @@ export class LargeText {
   }
 
   get text(): Locator {
-    return new Viewers(this.#page).shownText;
+    if (this.#screen === undefined) return new Viewers(this.#page).shownText;
+    return this.#screen.getByRole("document", { name: this.#fileName, exact: true });
+  }
+
+  /** Of a described screen: the field "Find", beside a button of that name. */
+  get findField(): Locator {
+    return (this.#screen ?? this.#frame).getByRole("textbox", { name: "Find", exact: true });
+  }
+
+  /** Of a described screen: where the user is, which fdash says itself. */
+  async expectPlace(place: RegExp): Promise<void> {
+    await expect((this.#screen ?? this.#frame).getByTestId("text-place")).toHaveText(place);
   }
 
   get bar(): Locator {
-    return this.#frame.getByRole("scrollbar", { name: "Place in the file", exact: true });
+    return (this.#screen ?? this.#frame).getByRole("scrollbar", { name: "Place in the file", exact: true });
   }
 
   /** The bar for the width of the lines, there only without word wrap. */
@@ -108,10 +122,18 @@ export class LargeText {
   }
 
   /** Lets fdash's searches of the text wait until they are released. */
-  async holdSearches(): Promise<{ readonly release: () => Promise<void> }> {
+  holdSearches(): Promise<{ readonly release: () => Promise<void> }> {
+    return this.#hold(/\/public\/files\/text\/matches\?/);
+  }
+
+  /** The same for the counting of lines. */
+  holdLines(): Promise<{ readonly release: () => Promise<void> }> {
+    return this.#hold(/\/public\/files\/text\/lines\?/);
+  }
+
+  async #hold(url: RegExp): Promise<{ readonly release: () => Promise<void> }> {
     let release: () => void = () => undefined;
     const released = new Promise<void>((resolve) => (release = resolve));
-    const url = /\/public\/files\/text\/matches\?/;
     await this.#page.route(url, async (route) => {
       await released;
       // The page may have given up on it.

@@ -8,11 +8,12 @@ use serde_json::{Map, Value};
 use super::parts::SpotOf;
 use super::words::InBar;
 use crate::screen::erased::{Of, hears};
+use crate::screen::text_view::KeyAct;
 use crate::screen::wire::object;
 use crate::screen::work::{Handled, Hears};
 
 /// A button before it is said what it does.
-#[must_use = "a button does nothing without `.on_press(...)`"]
+#[must_use = "a button does nothing without `.on_press(...)` or `.does(...)`"]
 pub struct NewButton<S>(SpotOf<S>);
 
 /// While its handler works the button is busy, and when it fails the reason stands at it.
@@ -29,6 +30,12 @@ impl<S: 'static> NewButton<S> {
     pub fn on_press<R: Handled<S>>(self, handler: impl Fn(&mut S) -> R + 'static) -> Button<S> {
         self.0.hear("press", handler);
         Button(self.0)
+    }
+
+    /// In place of a handler: fdash does it itself, also while the plugin is busy, once the plugin has answered what the user did before.
+    pub fn does(self, act: KeyAct) -> HeldButton<S> {
+        self.0.act(&act);
+        HeldButton(Button(self.0))
     }
 }
 
@@ -57,10 +64,16 @@ impl<S: 'static> Button<S> {
     }
 }
 
-/// A [`Button`] that a held key presses again and again. It has no `confirm` and no `danger`.
+/// A [`Button`] that does no harm when it is pressed again, after `.repeats()` or `.does(...)`. It has no `confirm` and no `danger`.
 pub struct HeldButton<S>(Button<S>);
 
 impl<S: 'static> HeldButton<S> {
+    /// As [`Button::repeats`].
+    pub fn repeats(self) -> Self {
+        self.0.0.set("repeats", true);
+        self
+    }
+
     /// As [`Button::shortcut`].
     pub fn shortcut(self, name: &str) -> Self {
         Self(self.0.shortcut(name))

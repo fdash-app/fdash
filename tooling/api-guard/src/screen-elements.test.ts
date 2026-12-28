@@ -13,9 +13,17 @@ interface Element extends JsonSchema {
 /** The elements of described screens in a shape, by their type. */
 function elementsOf({ shape }: CurrentApi): ReadonlyMap<string, Element> {
   const union = shape.types.ScreenElement;
-  const options = (union?.oneOf ?? union?.anyOf) as readonly Element[];
-  return new Map(options.map((element) => [String(element.properties.type?.const), element]));
+  const options = (union?.oneOf ?? union?.anyOf) as readonly JsonSchema[];
+  const all = options.map((option) => {
+    const name = namedType(option);
+    return (name === undefined ? option : shape.types[name]) as Element;
+  });
+  return new Map(all.map((element) => [String(element.properties.type?.const), element]));
 }
+
+/** The name of the type that an element stands in when it is not written out in the union. */
+const namedType = ({ $ref }: JsonSchema) =>
+  typeof $ref === "string" ? $ref.replace("#/types/", "") : undefined;
 
 /** What a plugin built for the version before notices (docs/adr/0048). */
 describe("an element of a described screen", async () => {
@@ -38,7 +46,14 @@ describe("an element of a described screen", async () => {
       .filter((name) => name !== "type")
       .map((name) => ({ type, name, required: required.includes(name) })),
   );
-  const at = (type: string, name: string) => `ScreenElement (fdash takes it) 'type: ${type}'.${name}`;
+  /** Where a change is reported: a type with a name of its own is named itself. */
+  const at = (type: string, name: string) => {
+    const element = elementsOf(api).get(type);
+    const own = Object.entries(api.shape.types).find(([, schema]) => schema === element)?.[0];
+    return own === undefined
+      ? `ScreenElement (fdash takes it) 'type: ${type}'.${name}`
+      : `${own} (fdash takes it).${name}`;
+  };
 
   it("breaks where a field is gone, whichever it is", () => {
     expect(fields.length).toBeGreaterThan(50);

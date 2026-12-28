@@ -16,6 +16,8 @@ mod remembered;
 mod rows;
 mod same_ids;
 mod sessions;
+mod text_steps;
+mod texts;
 mod viewer;
 mod views;
 mod who;
@@ -29,6 +31,7 @@ mod samples {
     pub mod greeting;
     pub mod hard_cases;
     pub mod importer;
+    pub mod reader;
     pub mod remarks;
     pub mod rename;
     pub mod shelf;

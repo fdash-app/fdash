@@ -3,25 +3,88 @@
  * means is the logic's business; here its bytes are only handed on.
  */
 
-import { formatPathText, type TextAskDto, type TextToldDto, type VfsPathDto } from "@fdash-app/contracts";
+import {
+  formatPathText,
+  routes,
+  type TextAskDto,
+  type TextToldDto,
+  type VfsPathDto,
+} from "@fdash-app/contracts";
 import type { CoreClient } from "@fdash-app/web-core";
 
 const PART_TIMEOUT_MS = 30_000;
 
 type Read = Extract<TextAskDto, { ask: "read" }>;
 
-export interface TextSourceOptions {
-  readonly client: CoreClient;
-  readonly pluginId: string;
-  readonly path: VfsPathDto;
+/** Where the answers to the questions of a text go. */
+export interface TextAnswers {
   readonly tell: (told: TextToldDto) => void;
   /** Some more bytes of the answer to a question. */
   readonly take: (id: number, bytes: Uint8Array) => void;
 }
 
+/** Answers what the text logic asks for. */
+export interface TextReads {
+  /** Nobody waits for any answer any more. */
+  end(): void;
+  cancel(id: number): void;
+  token(): Promise<void>;
+  read(ask: Read): Promise<void>;
+  /** Takes another text, when it is one from memory. */
+  set?(text: string): void;
+}
+
+type Asked = Pick<Read, "path" | "query">;
+
+/** With what right a file is read. */
+export interface TextRights {
+  /** The token for the scans with its life in seconds, or why there is none. */
+  token(): Promise<{ readonly token: string; readonly seconds: number } | { readonly message: string }>;
+  /** The address that is asked; throws why nothing is read any more. */
+  asked(ask: Asked): Asked;
+}
+
 const messageOf = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
-export class TextSource {
+/** Reads as the viewer of a plugin does: ranges as the user, scans with a token for the file. */
+export const viewerRights = (client: CoreClient, pluginId: string, path: VfsPathDto): TextRights => ({
+  async token() {
+    const granted = await client.pluginTextUrl(pluginId, formatPathText(path));
+    if (!granted.ok) return { message: granted.error.message };
+    const { url, expiresInSeconds: seconds } = granted.value;
+    return { token: new URLSearchParams(url.slice(url.indexOf("?"))).get("token") ?? "", seconds };
+  },
+  asked: (ask) => ask,
+});
+
+/** The scans of a file ask for a token, those for a plugin do not. */
+const WITHOUT_TOKEN: Readonly<Record<string, string>> = {
+  [routes.textLines.path]: routes.fileLines.path,
+  [routes.textMatches.path]: routes.fileMatches.path,
+};
+
+/** Reads what fdash draws for a screen of a plugin, which needs the right to read at each request, and no token. */
+export const screenRights = (
+  pluginId: string,
+  path: VfsPathDto,
+  /** Why the text is not read any more. */
+  refusal: () => string | undefined,
+): TextRights => ({
+  token: async () => ({ token: "screen", seconds: 3600 }),
+  asked: ({ path: address, query: { token: _, ...query } }) => {
+    const why = refusal();
+    if (why !== undefined) throw new Error(why);
+    const file = { ...query, path: formatPathText(path), plugin: pluginId };
+    return { path: WITHOUT_TOKEN[address] ?? address, query: file };
+  },
+});
+
+export interface TextSourceOptions extends TextAnswers {
+  readonly client: Pick<CoreClient, "streamUrl">;
+  readonly rights: TextRights;
+}
+
+export class TextSource implements TextReads {
   readonly #options: TextSourceOptions;
   readonly #running = new Map<number, AbortController>();
   #isEnded = false;
@@ -30,7 +93,6 @@ export class TextSource {
     this.#options = options;
   }
 
-  /** Nobody waits for any answer any more. */
   end(): void {
     this.#isEnded = true;
     for (const id of this.#running.keys()) this.cancel(id);
@@ -42,26 +104,24 @@ export class TextSource {
   }
 
   async token(): Promise<void> {
-    const { client, pluginId, path, tell } = this.#options;
-    const granted = await client.pluginTextUrl(pluginId, formatPathText(path));
+    const { rights, tell } = this.#options;
+    const granted = await rights.token();
     if (this.#isEnded) return;
-    if (!granted.ok) tell({ tell: "noToken", message: granted.error.message });
-    else {
-      const { url, expiresInSeconds } = granted.value;
-      const token = new URLSearchParams(url.slice(url.indexOf("?"))).get("token") ?? "";
-      tell({ tell: "token", token, seconds: expiresInSeconds });
-    }
+    tell("token" in granted ? { tell: "token", ...granted } : { tell: "noToken", ...granted });
   }
 
   async read({ id, path, query, range }: Read): Promise<void> {
-    const { client, tell } = this.#options;
+    const { client, rights, tell } = this.#options;
     const running = new AbortController();
     this.#running.set(id, running);
     // A scan of a large file takes as long as it takes.
     const signals = range === null ? [] : [AbortSignal.timeout(PART_TIMEOUT_MS)];
     let told: TextToldDto = { tell: "answered", id };
     try {
-      const response = await fetch(client.streamUrl(path, query), {
+      // As every answer it comes after the question was asked, also when nothing is asked of the core.
+      await Promise.resolve();
+      const asked = rights.asked({ path, query });
+      const response = await fetch(client.streamUrl(asked.path, asked.query), {
         ...(range === null ? {} : { headers: { Range: range } }),
         cache: "no-store",
         signal: AbortSignal.any([running.signal, ...signals]),

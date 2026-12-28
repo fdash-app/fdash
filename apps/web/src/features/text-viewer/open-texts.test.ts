@@ -1,18 +1,19 @@
 // @vitest-environment happy-dom
 
-import type { CoreClient } from "@fdash-app/web-core";
 import { cleanup, render } from "@testing-library/react";
 import { createElement } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { OwnTextSource } from "../../infrastructure/text-logic/own-text-source.ts";
 import { TextLogic } from "../../infrastructure/text-logic/text-logic.ts";
+import type { TextAnswers } from "../../infrastructure/text-logic/text-source.ts";
 import { FakeTextLogic } from "../../test-support/fake-text-logic.ts";
 import { type OpenText, openText } from "./open-texts.ts";
 
 const OWNER = { onToggle: () => undefined, onPlace: () => undefined, onBroken: () => undefined };
 const FILE = {
-  client: {} as CoreClient,
-  pluginId: "text-viewer",
   path: { rootId: "work", segments: ["a.txt"] },
+  source: (answers: TextAnswers) => new OwnTextSource({ text: "", ...answers }),
+  hasPanels: true,
   byte: 0,
   options: { wordWrap: true, lineNumbers: false },
 };
@@ -45,7 +46,7 @@ const tabs = {
 };
 
 async function open(tabId: string, isAwaited = () => true, key = tabId): Promise<OpenText> {
-  const text = await openText(tabId, key, FILE, tabs, isAwaited);
+  const text = await openText({ tabId }, key, FILE, tabs, isAwaited);
   if (text === undefined) throw new Error("No text was opened");
   return text;
 }
@@ -95,7 +96,7 @@ function holdStart(): () => void {
 it("opens nothing for a tab that was closed meanwhile", async () => {
   const go = holdStart();
   let isAwaited = true;
-  const opening = openText("a", "a", FILE, tabs, () => isAwaited);
+  const opening = openText({ tabId: "a" }, "a", FILE, tabs, () => isAwaited);
   isAwaited = false;
   go();
   expect(await opening).toBeUndefined();
@@ -109,7 +110,7 @@ it("opens nothing for a tab that was closed meanwhile", async () => {
 it("leaves the newer text of a tab alone when an older one comes after it", async () => {
   const go = holdStart();
   let isAwaited = true;
-  const older = openText("a", "first file", FILE, tabs, () => isAwaited);
+  const older = openText({ tabId: "a" }, "first file", FILE, tabs, () => isAwaited);
   isAwaited = false;
   const newer = await open("a", undefined, "second file");
   go();

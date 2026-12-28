@@ -1,20 +1,29 @@
-import type {
-  TextAskDto,
-  TextKeyDoneDto,
-  TextOptionDto,
-  TextOptionsDto,
-  TextToldDto,
-  TextViewDto,
+import {
+  formatPathText,
+  type TextArrivalDto,
+  type TextAskDto,
+  type TextKeyDoneDto,
+  type TextOptionDto,
+  type TextOptionsDto,
+  type TextToldDto,
+  type TextViewDto,
+  type VfsPathDto,
 } from "@fdash-app/contracts";
-import { formatPathText } from "@fdash-app/contracts";
 import { afterPaint } from "../../infrastructure/after-paint.ts";
 import type { TextLogic } from "../../infrastructure/text-logic/text-logic.ts";
-import { TextSource, type TextSourceOptions } from "../../infrastructure/text-logic/text-source.ts";
+import type { TextAnswers, TextReads } from "../../infrastructure/text-logic/text-source.ts";
 
-export interface TextSessionOptions extends Pick<TextSourceOptions, "client" | "pluginId" | "path"> {
+export interface TextSessionOptions {
+  /** The file; `null` for a text in memory. */
+  readonly path: VfsPathDto | null;
+  /** What answers the questions of the logic. */
+  readonly source: (answers: TextAnswers) => TextReads;
   /** Where it was left. */
   readonly byte: number;
+  readonly hasPanels: boolean;
   readonly options: TextOptionsDto;
+  /** What else is known before anything is read. */
+  readonly first?: readonly TextToldDto[];
 }
 
 /** Who shows the text now. */
@@ -29,7 +38,9 @@ export interface TextSessionOwner {
 /** An open text: tells the text logic what happened, asks the core for it, and keeps what is to be drawn. */
 export class TextSession {
   readonly #logic: TextLogic;
-  readonly #source: TextSource;
+  readonly #source: TextReads;
+  /** Who waits to hear that a line was gone to. */
+  #arrived: ((arrival: TextArrivalDto) => void) | undefined;
   readonly #listeners = new Set<() => void>();
   #owner: TextSessionOwner | undefined;
   #view: TextViewDto;
@@ -42,15 +53,15 @@ export class TextSession {
   #isResting = true;
 
   /** It begins to read at once: only for a text that somebody waits for. */
-  constructor(logic: TextLogic, { byte, options, ...file }: TextSessionOptions) {
+  constructor(logic: TextLogic, { path, source, first = [], ...how }: TextSessionOptions) {
     this.#logic = logic;
-    this.#byte = byte;
-    this.#source = new TextSource({
-      ...file,
+    this.#byte = how.byte;
+    this.#source = source({
       tell: (told) => this.tell(told),
       take: (id, bytes) => this.#run(undefined, () => logic.take(id, bytes)),
     });
-    logic.tell({ tell: "open", path: formatPathText(file.path), byte, options });
+    logic.tell({ tell: "open", path: path === null ? null : formatPathText(path), ...how });
+    for (const told of first) logic.tell(told);
     const { view, now } = logic.settle();
     this.#view = view;
     this.#follow(now);
@@ -63,6 +74,11 @@ export class TextSession {
 
   readonly view = (): TextViewDto => this.#view;
 
+  /** Where it stood still last. */
+  get byte(): number {
+    return this.#byte;
+  }
+
   /** Something happened: what follows of it is asked and drawn at once. */
   tell(told: TextToldDto): void {
     this.#run(undefined, () => this.#logic.tell(told));
@@ -74,6 +90,21 @@ export class TextSession {
 
   copied(): string {
     return this.#run("", () => this.#logic.copied());
+  }
+
+  /** Goes to a line, and answers once it is there or something else came of it. */
+  goToLine(line: number): Promise<TextArrivalDto> {
+    this.#arrive({ came: "nowhere" });
+    if (this.#isEnded) return Promise.resolve({ came: "nowhere" });
+    return new Promise((resolve) => {
+      this.#arrived = resolve;
+      this.tell({ tell: "act", act: { do: "goToLine", line } });
+    });
+  }
+
+  /** Another text, when it is one in memory. */
+  setText(text: string): void {
+    this.#source.set?.(text);
   }
 
   /** The lines of a block, for a drawing that has them not yet. */
@@ -103,7 +134,14 @@ export class TextSession {
     this.#isEnded = true;
     this.#stop();
     this.#source.end();
+    this.#arrive({ came: "nowhere" });
     this.#listeners.clear();
+  }
+
+  #arrive(arrival: TextArrivalDto): void {
+    const arrived = this.#arrived;
+    this.#arrived = undefined;
+    arrived?.(arrival);
   }
 
   #run<Answer>(otherwise: Answer, act: () => Answer): Answer {
@@ -175,7 +213,8 @@ export class TextSession {
 
   /** Does what the logic asks for. */
   #follow(now: number): void {
-    const { asks, wake, byte } = this.#view;
+    const { asks, wake, byte, arrival } = this.#view;
+    if (arrival !== null) this.#arrive(arrival);
     for (const ask of asks) this.#do(ask);
     this.#stop();
     if (wake !== null) this.#goOn(wake - now);

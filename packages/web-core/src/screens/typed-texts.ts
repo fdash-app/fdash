@@ -33,6 +33,8 @@ export class TypedTexts {
   readonly #begun = new Map<string, number>();
   readonly #returned = new Set<string>();
   #drafts: ReadonlyMap<string, Draft> = new Map();
+  /** The last message with something typed. */
+  #saidAt = 0;
 
   constructor(say: (message: Unnumbered) => number, shownFile: ShownFile, tell: (news: ScreenNews) => void) {
     this.#say = say;
@@ -75,9 +77,23 @@ export class TypedTexts {
     return Math.min(seen, this.#begun.get(id) ?? seen);
   }
 
-  /** What was kept back goes now, before something that builds on it. */
-  sendHeld(): void {
+  /** Into a field or a cell. */
+  typeAt(
+    screen: ScreenDescription,
+    {
+      at,
+      value,
+      seen,
+    }: { readonly at: string | ScreenCellPlace; readonly value: DraftValue; readonly seen: number },
+  ): void {
+    if (typeof at === "string") this.typeInField(screen, at, value, { seen });
+    else this.typeInCell(screen, at, String(value), seen);
+  }
+
+  /** What was kept back goes now, before something that builds on it. Answers the number of the last message with something typed. */
+  sendHeld(): number {
     for (const [key, change] of this.#changes.flush()) this.#send(key, change);
+    return this.#saidAt;
   }
 
   /** The plugin has answered all messages up to `answers` and describes `screen`. */
@@ -179,6 +195,7 @@ export class TypedTexts {
             seen,
             value: String(value),
           });
+    this.#saidAt = n;
     this.#changes.sent(key, n);
   }
 

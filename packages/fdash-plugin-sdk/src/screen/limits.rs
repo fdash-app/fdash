@@ -12,5 +12,7 @@ pub(crate) const WATCHED_FILES: usize = 32;
 pub(crate) const NEIGHBOURS: usize = 50;
 /// Calls in one update.
 pub(crate) const CALLS_AT_ONCE: usize = 100;
+/// A text of the plugin's own in a view, in UTF-8.
+pub(crate) const OWN_TEXT_BYTES: usize = 256 * 1024;
 /// What a tab keeps, and what is remembered.
 pub(crate) const KEPT_BYTES: usize = 16 * 1024;

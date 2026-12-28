@@ -1,6 +1,6 @@
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { WORK_ROOT } from "./work-root.ts";
+import { hugeLine, WORK_ROOT } from "./work-root.ts";
 
 /** The viewer "Facts" is written with both SDKs, each in a plugin and for files of its own (`tooling/sample-screens/build.mjs`). */
 export const FACTS_SAMPLES = [
@@ -25,6 +25,18 @@ export function writeFactsFiles(ending: Ending = "facts"): void {
     const file = place(name, ending);
     mkdirSync(dirname(file), { recursive: true });
     writeFileSync(file, text);
+  }
+}
+
+/** Two texts of so many lines in the folder `/work/lines`, for the viewer "Lines"; those of `b.lines` say numbers from `second` on. */
+export function writeLinesFiles(count: number, second: number): void {
+  mkdirSync(join(WORK_ROOT, "lines"), { recursive: true });
+  for (const [name, first] of [
+    ["a.lines", 1],
+    ["b.lines", second],
+  ] as const) {
+    const lines = Array.from({ length: count }, (_, index) => `${hugeLine(first + index)}\n`);
+    writeFileSync(join(WORK_ROOT, "lines", name), lines.join(""));
   }
 }
 

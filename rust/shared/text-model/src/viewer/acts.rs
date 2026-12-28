@@ -65,7 +65,10 @@ impl TextViewer {
             TextTool::Numbers => self.toggle(TextOption::LineNumbers),
             TextTool::Wrap => self.toggle(TextOption::WordWrap),
             TextTool::Follow => self.toggle_follow(),
-            TextTool::Retry => self.at().retry(),
+            TextTool::Retry => {
+                self.at().retry();
+                self.follow_again();
+            }
             TextTool::Previous => self.find(true),
             TextTool::Next => self.find(false),
             TextTool::MatchCase => self.toggle_case(),
@@ -93,13 +96,14 @@ impl TextViewer {
             self.follow.stop();
             self.at().pause(false);
         } else {
+            self.at().leave_line();
             self.follow.start(self.now);
             self.at().show_end();
         }
     }
 
     /// Looks for what is typed: what was found of another text is forgotten.
-    fn look_for(&mut self) {
+    pub(super) fn look_for(&mut self) {
         let query = self.find_bar.take_query();
         self.at().look_for(query);
     }
@@ -192,6 +196,14 @@ impl TextViewer {
             "Alt+N" => self.toggle(TextOption::LineNumbers),
             "Alt+O" => self.toggle_follow(),
             "Ctrl+G" => return self.open_panel(Panel::Line),
+            _ => return self.move_key(chord),
+        }
+        KeyDone::Done
+    }
+
+    /// A key of a text without panels: it scrolls, goes to an end or selects everything.
+    pub fn move_key(&mut self, chord: &str) -> KeyDone {
+        match chord {
             "Ctrl+A" => self.act(TextAct::Selected(Some((
                 self.text.start(),
                 self.text.end_of_file(),

@@ -4,6 +4,7 @@
  */
 
 import { z } from "zod";
+import { ScreenTextActSchema, ScreenTextLineSchema, ScreenTextNewsSchema } from "./screens/screen-text.ts";
 
 export const TextToolSchema = z.enum([
   "find",
@@ -42,16 +43,26 @@ export type TextSpanDto = z.infer<typeof TextSpanSchema>;
 
 /** What the page did or got. */
 export const TextToldSchema = z.discriminatedUnion("tell", [
-  /** The first one: the file, or `null` for a text in memory, and the byte where it was left. */
+  /**
+   * The first one: the file, or `null` for a text in memory, and the byte where it was left. `hasPanels`: keys open the panels and
+   * switch the options of the text viewer; without them keys only scroll and select.
+   */
   z.object({
     tell: z.literal("open"),
     path: z.string().nullable(),
     byte: count,
+    hasPanels: z.boolean(),
     options: TextOptionsSchema,
   }),
   /** The text in memory is another one now: all of it is read again. */
   z.object({ tell: z.literal("replaced") }),
   z.object({ tell: z.literal("options"), options: TextOptionsSchema }),
+  /** What is looked for in a text of a described screen; `null`: the search is over. */
+  z.object({ tell: z.literal("search"), text: z.string().nullable(), matchCase: z.boolean() }),
+  /** Whether the end stays in view while the text of a described screen grows. */
+  z.object({ tell: z.literal("follow"), isOn: z.boolean() }),
+  /** What a plugin does with its text. */
+  z.object({ tell: z.literal("act"), act: ScreenTextActSchema }),
   /** From the first row that is seen to the one behind the last. */
   z.object({ tell: z.literal("seen"), span: TextSpanSchema }),
   z.object({ tell: z.literal("selected"), span: TextSpanSchema.nullable() }),
@@ -234,6 +245,13 @@ export const TextBlockSchema = z.object({
 });
 export type TextBlockDto = z.infer<typeof TextBlockSchema>;
 
+export const TextArrivalSchema = z.discriminatedUnion("came", [
+  z.object({ came: z.literal("there"), at: ScreenTextLineSchema }),
+  /** `reason` is absent when something else ended the way there. */
+  z.object({ came: z.literal("nowhere"), reason: z.string().optional() }),
+]);
+export type TextArrivalDto = z.infer<typeof TextArrivalSchema>;
+
 export const TextViewSchema = z.object({
   asks: z.array(TextAskSchema),
   /** When there is something to do without an answer or an act of the user. */
@@ -247,6 +265,10 @@ export const TextViewSchema = z.object({
   show: TextShowSchema.nullable(),
   wordWrap: z.boolean(),
   frame: TextFrameSchema,
+  /** For the plugin whose text it is; `null` until something is seen. */
+  news: ScreenTextNewsSchema.nullable(),
+  /** What came of the last act `goToLine`, said once. */
+  arrival: TextArrivalSchema.nullable(),
   selected: TextSpanSchema.nullable(),
   current: TextSpanSchema.nullable(),
   found: z.array(TextSpanSchema),

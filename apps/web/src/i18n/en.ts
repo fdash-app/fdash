@@ -356,6 +356,7 @@ export const EN = {
     file: "File",
     bars: { file: "Place in the file", lines: "Place in the lines" },
     broke: "The text viewer does not work: {{why}}",
+    closed: "The plugin closed the file.",
     said: {
       status: "{{size}} · {{encoding}}",
       reading: "Reading the text…",

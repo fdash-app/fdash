@@ -19,6 +19,7 @@ import {
 } from "./part.ts";
 import type { ScreenTask } from "./screen-tasks.ts";
 import { table } from "./table.ts";
+import { textPlacePart, textViewPart } from "./text-view-part.ts";
 import { defined, flag } from "./wire.ts";
 
 export interface TextOptions extends PartOptions {
@@ -241,6 +242,8 @@ export const ui = {
   }),
 
   table,
+  textView: textViewPart,
+  textPlace: textPlacePart,
 
   /**
    * The parts of one step of a flow. Another `name` makes all of them new ones, although they stand at the same places:

@@ -21,6 +21,8 @@ const SCREENS = {
   shelf: "Shelf",
   "full-bar": "Full bar",
   shortcuts: "Shortcuts",
+  reader: "Reader",
+  log: "Log",
 };
 
 const FACTS_KEYS = [
@@ -46,6 +48,12 @@ function factsOf(plugin, ending) {
 
 const { screen: FACTS, ...OF_FACTS } = factsOf("sample-screens", "facts");
 
+const LINES = { id: "sample-screens.lines", title: "Lines" };
+const LINES_VIEWER = {
+  ...{ id: "sample-screens.lines-viewer", title: "Lines", screen: LINES.id },
+  ...{ reads: "text", extensions: [".lines"] },
+};
+
 /** `when`: where the menu offers its commands; without it everywhere. */
 const manifestOf = (when) => ({
   id: "sample-screens",
@@ -70,8 +78,14 @@ const manifestOf = (when) => ({
         ...(id === "shortcuts" ? { shortcuts: SHORTCUTS } : {}),
       })),
       FACTS,
+      LINES,
     ],
     ...OF_FACTS,
+    fileTypes: [
+      ...OF_FACTS.fileTypes,
+      { id: "lines", title: "Lines", icon: "assets/facts.svg", extensions: LINES_VIEWER.extensions },
+    ],
+    viewers: [...OF_FACTS.viewers, LINES_VIEWER],
     settings: {
       type: "object",
       properties: {

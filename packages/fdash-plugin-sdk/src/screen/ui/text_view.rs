@@ -1,0 +1,141 @@
+//! The text of a view on the screen, while its options are given.
+use serde_json::{Map, Value};
+
+use super::parts::{Spot, SpotOf};
+use crate::screen::state::State;
+use crate::screen::text_view::{KeyAct, TextView};
+
+/// What an option of a text takes: a value, or the [`State`] that has it, which the element only reads. `None` is as without the option.
+pub trait Given<T>: sealed::Sealed {
+    #[doc(hidden)]
+    fn read(self) -> Option<T>;
+}
+
+mod sealed {
+    pub trait Sealed {}
+    impl Sealed for bool {}
+    impl Sealed for &str {}
+    impl Sealed for String {}
+    impl<T> Sealed for &super::State<T> {}
+    impl<G: Sealed> Sealed for Option<G> {}
+}
+
+impl Given<Self> for bool {
+    fn read(self) -> Option<Self> {
+        Some(self)
+    }
+}
+
+impl Given<String> for &str {
+    fn read(self) -> Option<String> {
+        Some(self.to_owned())
+    }
+}
+
+impl Given<Self> for String {
+    fn read(self) -> Option<Self> {
+        Some(self)
+    }
+}
+
+impl<T: Clone> Given<T> for &State<T> {
+    fn read(self) -> Option<T> {
+        Some(self.get())
+    }
+}
+
+impl<T, G: Given<T>> Given<T> for Option<G> {
+    fn read(self) -> Option<T> {
+        self?.read()
+    }
+}
+
+/// The text of a view, to scroll, select and copy in, while its options are given. It fills the room there is, as a table does.
+pub struct ShownView<S> {
+    spot: SpotOf<S>,
+    /// Nothing without a search.
+    search: Map<String, Value>,
+}
+
+impl Spot {
+    /// What fdash does itself with a view, wherever that stands.
+    pub(super) fn act(&self, act: &KeyAct) {
+        let number = |view: &TextView| self.to.borrow().known.borrow_mut().views.of(view);
+        self.set("act", act.tell(number));
+    }
+}
+
+/// Its number, which says where the user is in it. The view may stand anywhere on the screen.
+pub(super) fn text_place<S: 'static>(mut spot: SpotOf<S>, view: &TextView) {
+    if let Err(why) = view.is_kept() {
+        spot.fail(why);
+    }
+    let number = spot.to.borrow().known.borrow_mut().views.of(view);
+    spot.add("textPlace", vec![("view", number.into())]);
+}
+
+impl<S: 'static> ShownView<S> {
+    pub(crate) fn new(mut spot: SpotOf<S>, label: &str, view: &TextView) -> Self {
+        let number = spot.to.borrow_mut().show_view(view, &spot.id);
+        let source = view.source().unwrap_or_else(|why| {
+            spot.fail(why);
+            Value::Null
+        });
+        let says = vec![
+            ("label", label.into()),
+            ("view", number.into()),
+            ("source", source),
+        ];
+        spot.add("textView", says);
+        let search = Map::new();
+        Self { spot, search }
+    }
+
+    fn flag(self, name: &str, is_on: impl Given<bool>) -> Self {
+        self.spot.flag(name, is_on.read() == Some(true));
+        self
+    }
+
+    /// Breaks long lines; else they are scrolled.
+    pub fn wrap(self, is_on: impl Given<bool>) -> Self {
+        self.flag("wrap", is_on)
+    }
+
+    pub fn line_numbers(self, are_on: impl Given<bool>) -> Self {
+        self.flag("lineNumbers", are_on)
+    }
+
+    /// Begins at the end, and stays there while the file grows, unless the user scrolls up.
+    pub fn follow(self, is_on: impl Given<bool>) -> Self {
+        self.flag("follow", is_on)
+    }
+
+    /// What is looked for. When it changes in a small text ([`is_small`](crate::Text::is_small)), the view goes to the next match by itself;
+    /// a large one waits for [`find_next`](TextView::find_next). Nothing is found for an empty text; with `None` the search is over, and the
+    /// last match is selected: `.search(self.is_searching.then_some(&self.find))`.
+    pub fn search(mut self, text: impl Given<String>) -> Self {
+        match text.read() {
+            Some(text) => drop(self.search.insert("text".to_owned(), text.into())),
+            None => drop(self.search.remove("text")),
+        }
+        self.tell_search()
+    }
+
+    /// Upper and lower case count in the search.
+    pub fn match_case(mut self, is_on: impl Given<bool>) -> Self {
+        match is_on.read() {
+            Some(true) => drop(self.search.insert("matchCase".to_owned(), true.into())),
+            _ => drop(self.search.remove("matchCase")),
+        }
+        self.tell_search()
+    }
+
+    fn tell_search(self) -> Self {
+        let search = match self.search.contains_key("text") {
+            true => self.search.clone().into(),
+            false => Value::Null,
+        };
+        self.spot.set("search", search);
+        self
+    }
+}

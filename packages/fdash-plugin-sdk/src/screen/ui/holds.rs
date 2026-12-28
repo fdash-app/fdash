@@ -9,10 +9,12 @@ use super::field::{Chosen, NewField};
 use super::kinds::{Check, Digits, Pick, Sift, Text};
 use super::new_fields::Splitter;
 use super::numbers::Number;
+use super::text_view::{ShownView, text_place};
 use super::words::Picture;
 use super::{Area, Bar, Line, Row, content, inside_of, new_fields, record_of};
 use crate::screen::session::{About, Task};
 use crate::screen::table::{Rows, Table, ToEdit, ToRead, rows_of};
+use crate::screen::text_view::TextView;
 
 /// Gives a container the parts that may stand in it. Each is known by the line that calls its method, so all are `track_caller`.
 macro_rules! holds {
@@ -44,6 +46,13 @@ macro_rules! holds {
             let mut spot = self.0.spot(Location::caller());
             spot.add("text", vec![("text", text.into().into())]);
             ShownText(spot)
+        }
+    };
+    (@text_place) => {
+        /// Where the user is in the text of a view: how far, or the line at the top. fdash says it while the user scrolls, without the plugin.
+        #[track_caller]
+        pub fn text_place(&mut self, view: &TextView) {
+            text_place(self.0.spot(Location::caller()), view);
         }
     };
     (@button) => {
@@ -159,6 +168,12 @@ macro_rules! holds {
             NewCards::new(self.0.spot(Location::caller()), &label.into(), cards)
         }
 
+        /// The text of a view, of any size, to scroll, select and copy in. A screen reader calls it `label`. See [`text_view`](crate::screen::text_view).
+        #[track_caller]
+        pub fn text_view(&mut self, label: impl Into<String>, view: &TextView) -> ShownView<S> {
+            ShownView::new(self.0.spot(Location::caller()), &label.into(), view)
+        }
+
         /// Names with their values, to read.
         #[track_caller]
         pub fn facts(&mut self, facts: impl IntoIterator<Item = Fact>) {
@@ -227,7 +242,7 @@ macro_rules! holds {
     };
 }
 
-holds!(Area: text button link spacer progress fields areas);
+holds!(Area: text text_place button link spacer progress fields areas);
 holds!(Row: spacer areas details);
-holds!(Line: text button link spacer progress);
-holds!(Bar: text button link spacer fields);
+holds!(Line: text text_place button link spacer progress);
+holds!(Bar: text text_place button link spacer fields);

@@ -1,6 +1,6 @@
 //! A button that does nothing is not taken for one.
 //~ warning: unused `NewButton` that must be used
-//~ a button does nothing without `.on_press(...)`
+//~ a button does nothing without `.on_press(...)` or `.does(...)`
 #![allow(dead_code)]
 use fdash_plugin_sdk::screen::{Area, Cx, Result, Screen};
 

@@ -1,7 +1,7 @@
 //! What the parts of a session share, whatever the state of the screen is. One thread runs all of it.
 use std::cell::RefCell;
 use std::future::poll_fn;
-use std::rc::Rc;
+use std::rc::{Rc, Weak};
 use std::task::Poll;
 
 use serde_json::{Map, Value};
@@ -16,6 +16,7 @@ use super::viewed::OfViewer;
 use crate::screen::error::Result;
 use crate::screen::file::File;
 use crate::screen::host::Host;
+use crate::screen::text_view::Arrival;
 use crate::screen::work::{LocalFuture, Once};
 
 /// Calls whose answer nobody waits for in a handler.
@@ -28,6 +29,8 @@ pub(crate) enum Aside {
     Follow(String),
     /// What fdash has to know, by the name of the call.
     Told(&'static str),
+    /// Something was done with a view of a text; who waits for it.
+    Text(Option<Rc<Arrival>>),
 }
 
 pub(crate) struct Shared {
@@ -36,6 +39,8 @@ pub(crate) struct Shared {
     /// How many calls of the host are out.
     pub host_calls: usize,
     pub asides: Vec<(u64, Aside)>,
+    /// The ways to a line that somebody waits for, also those fdash has not heard of.
+    text_ways: Vec<Weak<Arrival>>,
     pub jobs: Jobs,
     pub timers: Timers,
     pub files: Option<Vec<File>>,
@@ -70,6 +75,7 @@ impl Shared {
             calls: Calls::default(),
             host_calls: 0,
             asides: vec![],
+            text_ways: vec![],
             jobs: Jobs::default(),
             timers: Timers::default(),
             files: files.map(|files| files.iter().filter_map(File::told).collect()),
@@ -97,6 +103,31 @@ impl Shared {
         let call = self.calls.ask(name, says)?;
         self.timers.once(0, Due::Call);
         Ok(call)
+    }
+
+    pub fn waits_for_text(&mut self, way: &Rc<Arrival>) {
+        self.text_ways.retain(|way| way.strong_count() > 0);
+        self.text_ways.push(Rc::downgrade(way));
+    }
+
+    /// The viewer went to another file: where the ways through the texts before lead is of no matter any more, and nobody hears of it.
+    pub fn leave_texts(&mut self) {
+        for way in self.text_ways.drain(..) {
+            if let Some(way) = way.upgrade() {
+                way.cancel("The viewer went to another file");
+            }
+        }
+    }
+
+    /// Everything that is on the screen was sent. What waits still is for a view that left it.
+    pub fn end_unsent_ways(&mut self) {
+        self.text_ways.retain(|way| match way.upgrade() {
+            Some(way) if !way.is_sent.get() => {
+                way.cancel("The screen does not show this text any more");
+                false
+            }
+            way => way.is_some(),
+        });
     }
 
     /// The answers to what nobody waits for.

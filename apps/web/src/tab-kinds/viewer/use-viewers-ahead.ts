@@ -6,8 +6,8 @@ import { useCoreClient } from "../../features/core-client-context.tsx";
 import { pluginSettingsQuery } from "../../features/plugins/plugin-settings-query.ts";
 import { usePluginList } from "../../features/plugins/use-plugin-list.ts";
 import { isTextViewer } from "../../features/text-viewer/is-text-viewer.ts";
+import { loadPart } from "../../ui/text-viewer/load-text-part.ts";
 import type { AheadProps } from "../tab-content.ts";
-import { loadPart } from "./load-text-part.ts";
 
 const NONE: readonly PluginDto[] = [];
 

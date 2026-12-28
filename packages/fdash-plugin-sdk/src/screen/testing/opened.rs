@@ -149,12 +149,16 @@ impl<S: Screen> Opened<S> {
             "chooseFiles" => json!({ "files": [] }),
             "followTask" => return Err(Error::new("fdash does not know this task any more")),
             "focus" if !self.shown.has_field(field) => {
-                let problem = format!("The screen has no field with the key '{field}'");
+                let problem = format!("The screen has no field or text with the key '{field}'");
                 return Err(Error::new(problem));
             }
             "remember" => {
                 self.remember(call);
                 Value::Null
+            }
+            "textView" => {
+                let line = call.pointer("/act/line");
+                line.map_or(Value::Null, |line| json!({ "line": line, "lines": line }))
             }
             _ => json!({}),
         })
@@ -197,6 +201,12 @@ impl<S: Screen> Opened<S> {
 
     #[track_caller]
     pub(crate) fn say(&mut self, message: Value) {
+        if let Some(act) = self.shown.act_at(&message) {
+            let does = json!({ "do": act.get("do") });
+            self.calls
+                .push(json!({ "name": "textView", "id": 0, "view": act.get("view"), "act": does }));
+            return;
+        }
         self.session.say([message], 30);
         self.settle();
     }
@@ -287,6 +297,26 @@ impl<S: Screen> Opened<S> {
         self.say(json!({ "type": "change", "id": self.shown.splitter(label), "value": percent }));
     }
 
+    /// The user reads a text of `ui.text_view`: how its view is now, as `ScreenTextNews` of the contracts says it, such as
+    /// `json!({ "place": 120, "size": 4000 })`. What is left out is as at the beginning of an empty text; `problem` says why it cannot
+    /// be read. `go_to_line` finds every line, unless [`Options::on_call`] answers it.
+    #[track_caller]
+    pub fn see_text(&mut self, label: &str, news: Value) {
+        let mut all = Map::from_iter([
+            ("place".to_owned(), 0.into()),
+            ("size".to_owned(), 0.into()),
+            ("encoding".to_owned(), "utf-8".into()),
+        ]);
+        all.extend(news.as_object().cloned().unwrap_or_default());
+        let problem = all.remove("problem");
+        let view = self.element("textView", label);
+        let mut message = json!({ "type": "textView", "view": view.get("view"), "news": all });
+        if let (Some(problem), Some(says)) = (problem, message.as_object_mut()) {
+            says.insert("problem".to_owned(), problem);
+        }
+        self.say(message);
+    }
+
     /// The user drops files of a panel onto the screen.
     #[track_caller]
     pub fn drop_files(&mut self, files: impl IntoIterator<Item = File>) {
@@ -359,7 +389,8 @@ impl<S: Screen> Opened<S> {
         self.session.close();
     }
 
-    /// What the screen asked of fdash so far, without what it saves.
+    /// What the screen asked of fdash so far, without what it saves. What a button does with a text by itself (`.does(...)`) is there
+    /// too, with the `id` 0.
     pub fn calls(&self) -> &[Value] {
         &self.calls
     }

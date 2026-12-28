@@ -30,6 +30,7 @@ describe("a page that takes files", () => {
       hasTab: () => true,
       onTabs: () => () => undefined,
       keepPlace: () => undefined,
+      textPlace: () => ({ path: null, byte: 0, keep: () => undefined }),
     };
     renderWithApp(
       <DropStateContext.Provider value={{ zones, highlight: null, dragging: true }}>

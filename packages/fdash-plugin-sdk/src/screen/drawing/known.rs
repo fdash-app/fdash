@@ -9,6 +9,7 @@ use crate::screen::by_name::ByName;
 use crate::screen::limits::ROWS_AT_ONCE;
 use crate::screen::session::{KeyNames, Runs};
 use crate::screen::table::SortedRows;
+use crate::screen::text_view::ViewNumbers;
 use crate::screen::wire::object;
 
 /// The rows described before the user interface has said which ones it shows.
@@ -51,6 +52,7 @@ pub(crate) struct Known {
     pub problem: Option<String>,
     /// A state went to its beginning, as an element cannot show what was kept, or back to that.
     pub has_moved: bool,
+    pub views: ViewNumbers,
     tables: ByName<Table>,
 }
 

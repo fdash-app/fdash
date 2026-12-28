@@ -134,13 +134,13 @@ export class HandlerRuns {
   }
 
   /**
-   * A viewer went to another file: what was refused in the fields and cells of the one before does not stand in this one. A reason that
-   * was not drawn yet stands above, as does one that comes only now.
+   * A viewer went to another file: what was refused or failed in the one before does not stand in this one. A reason that was not
+   * drawn yet stands above, as does one that comes only now. A button at work stays busy.
    */
   stepped(): void {
     this.#file += 1;
     for (const [key, { place, state, identity }] of this.#runs) {
-      if (place.isButton) continue;
+      if (place.isButton && state.error === undefined) continue;
       if (state.error !== undefined && identity === undefined) this.#fail(state.error);
       this.#runs.delete(key);
     }

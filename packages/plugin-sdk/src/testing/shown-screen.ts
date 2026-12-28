@@ -4,6 +4,7 @@ import {
   SCREEN_ROOT,
   type ScreenElement,
   type ScreenElementOf,
+  type ScreenKeyAct,
   type ScreenRow,
   type ScreenUpdate,
 } from "@fdash-app/contracts";
@@ -90,6 +91,14 @@ export class ShownScreen {
     return { type: "press", id: place.id, row: place.row, action: action.id };
   }
 
+  /** What fdash itself does with a text at a press or an Enter, of which the screen hears nothing. */
+  actAt(said: Said): ScreenKeyAct | undefined {
+    if ((said.type !== "press" && said.type !== "submit") || ("row" in said && said.row !== undefined))
+      return undefined;
+    const element = this.#elements.get(said.id);
+    return element !== undefined && "act" in element ? element.act : undefined;
+  }
+
   /**
    * What the keys of a shortcut do now: what an element with its name does, else what the screen does itself. `undefined`: they put the
    * focus into a field, of which the plugin hears nothing.
@@ -143,15 +152,16 @@ export class ShownScreen {
     return used.filter((name) => name !== undefined).filter((name) => !known.includes(name));
   }
 
-  /** Throws when `focus` finds no field with the key. */
+  /** Throws when `focus` finds no field or text with the key. */
   focus(key: string): void {
-    const canHave = (one: ScreenElement) => one.type !== "filter" && FIELDS.has(one.type);
+    const canHave = (one: ScreenElement) =>
+      one.type === "textView" || (one.type !== "filter" && FIELDS.has(one.type));
     const found = this.#inOrder.some(
       (one) => canHave(one) && fieldKey(one) === key && !("disabled" in one && one.disabled === true),
     );
     if (!found)
       throw new Error(
-        `The screen has no field with the key '${key}', but ${list(this.#inOrder.flatMap((one) => (canHave(one) ? (fieldKey(one) ?? []) : [])))}`,
+        `The screen has no field or text with the key '${key}', but ${list(this.#inOrder.flatMap((one) => (canHave(one) ? (fieldKey(one) ?? []) : [])))}`,
       );
   }
 
@@ -319,5 +329,6 @@ function textsOf(value: unknown): string[] {
   return [...texts.map(([, one]) => String(one)), ...inside.flatMap(([, one]) => textsOf(one))];
 }
 
-/** What `focus` calls a field. */
-const fieldKey = (element: ScreenElement) => ("keyed" in element ? element.key : undefined);
+/** What `focus` calls a field or a text. */
+const fieldKey = (element: ScreenElement) =>
+  element.type === "textView" || "keyed" in element ? element.key : undefined;

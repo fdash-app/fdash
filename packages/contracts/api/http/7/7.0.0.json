@@ -5387,6 +5387,32 @@
             "properties": {
               "type": {
                 "type": "string",
+                "const": "textView"
+              },
+              "n": {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991
+              },
+              "view": {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991
+              },
+              "news": {
+                "$ref": "#/types/ScreenTextNews"
+              },
+              "problem": {
+                "type": "string"
+              }
+            },
+            "required": ["type", "n", "view"]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
                 "const": "answer"
               },
               "n": {
@@ -5571,6 +5597,168 @@
         "type": "string",
         "minLength": 1,
         "maxLength": 1000
+      },
+      "ScreenTextNews": {
+        "type": "object",
+        "properties": {
+          "place": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "line": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991
+          },
+          "selection": {
+            "$ref": "#/types/ScreenTextRange"
+          },
+          "search": {
+            "$ref": "#/types/ScreenTextSearch"
+          },
+          "counting": {
+            "$ref": "#/types/ScreenTextCounting"
+          },
+          "size": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "encoding": {
+            "$ref": "#/types/TextEncoding"
+          },
+          "isBinary": {
+            "type": "boolean",
+            "const": true
+          },
+          "hasBroken": {
+            "type": "boolean",
+            "const": true
+          },
+          "isSmall": {
+            "type": "boolean",
+            "const": true
+          }
+        },
+        "required": ["place", "size", "encoding"]
+      },
+      "ScreenTextRange": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "to": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": ["from", "to"]
+      },
+      "ScreenTextSearch": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "state": {
+                "type": "string",
+                "const": "waiting"
+              }
+            },
+            "required": ["state"]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "state": {
+                "type": "string",
+                "const": "searching"
+              },
+              "percent": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100
+              }
+            },
+            "required": ["state"]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "state": {
+                "type": "string",
+                "const": "found"
+              },
+              "number": {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991
+              },
+              "count": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "percent": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100
+              }
+            },
+            "required": ["state"]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "state": {
+                "type": "string",
+                "const": "notFound"
+              }
+            },
+            "required": ["state"]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "state": {
+                "type": "string",
+                "const": "stopped"
+              }
+            },
+            "required": ["state"]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "state": {
+                "type": "string",
+                "const": "failed"
+              },
+              "reason": {
+                "type": "string"
+              }
+            },
+            "required": ["state", "reason"]
+          }
+        ]
+      },
+      "ScreenTextCounting": {
+        "type": "object",
+        "properties": {
+          "percent": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          }
+        }
+      },
+      "TextEncoding": {
+        "type": "string",
+        "enum": ["utf-8", "windows-1252", "utf-16le", "utf-16be"]
       },
       "FrameJob": {
         "type": "object",
@@ -6167,10 +6355,6 @@
           }
         },
         "required": ["width", "height"]
-      },
-      "TextEncoding": {
-        "type": "string",
-        "enum": ["utf-8", "windows-1252", "utf-16le", "utf-16be"]
       },
       "TextLinesItem": {
         "oneOf": [

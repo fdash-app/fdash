@@ -1,5 +1,13 @@
+import type { ScreenKeyAct } from "@fdash-app/contracts";
 import { useUnitInRem } from "@fdash-app/ui-kit";
-import type { MovedBorders, ScreenClient, ScreenOption, ScreenView, UserAction } from "@fdash-app/web-core";
+import type {
+  ByKey,
+  MovedBorders,
+  ScreenClient,
+  ScreenOption,
+  ScreenView,
+  UserAction,
+} from "@fdash-app/web-core";
 import {
   arranged,
   elementOf,
@@ -32,6 +40,7 @@ import { ScreenDialog, ScreenFooter } from "./screen-frame.tsx";
 import { DroppedQuestion, ScreenNotices } from "./screen-notices.tsx";
 import { Area } from "./screen-parts.tsx";
 import { ScreenDetails } from "./screen-row.tsx";
+import { ShownTexts } from "./shown-texts.ts";
 import { shownValue } from "./shown-value.ts";
 import { SnippetFields } from "./snippet-fields.ts";
 import { useFocusOfUser } from "./use-asked-focus.ts";
@@ -83,6 +92,7 @@ export function ScreenDrawing(props: {
   const view = { ...props.view, screen: stands.screen };
   const picture = useScreenPictures(screen);
   const [snippets] = useState(() => new SnippetFields());
+  const [texts] = useState(() => new ShownTexts());
   const question = useQuestion(session);
   const { footer, dialog, covering } = arranged(view.screen);
   const front = frontOf(view.screen, { widthInRem: width, folded: view.folded });
@@ -93,8 +103,19 @@ export function ScreenDrawing(props: {
   };
   /** The plugin has answered everything: a held key gets no further ahead of it than one step. */
   const canFollow = () => session()?.isSettled === true;
+  /** Does something with a text, also while the plugin hears nothing. */
+  const actInText = (act: ScreenKeyAct, by: ByKey) => {
+    const now = isAway ? undefined : session();
+    if (now !== undefined) now.actInText(act, by);
+    // What was typed counts only once the plugin has it.
+    else if (view.drafts.size === 0) texts.of(act.view)?.tell({ tell: "act", act: { do: act.do } });
+  };
   /** `seen`: the drawing the user pressed it in, when that is not the last one. */
-  const say = ({ id, row, action, held }: Press, seen?: number) =>
+  const say = ({ id, row, action, held, button }: Press, seen?: number) => {
+    if (button.act !== undefined) {
+      actInText(button.act, { id, isHeld: held, seen });
+      return;
+    }
     act(
       {
         type: "press",
@@ -105,9 +126,11 @@ export function ScreenDrawing(props: {
       },
       seen,
     );
+  };
   const drawing: Drawing = {
     tabId,
     screenKey,
+    pluginId: screen.pluginId,
     plugin: screen.pluginName,
     view,
     rows: stands.rows,
@@ -130,14 +153,18 @@ export function ScreenDrawing(props: {
     width,
     picture,
     snippets,
+    texts,
     press: (press) => {
       if (press.held === true) {
-        if (repeatsHeld(press.button) && canFollow()) say(press);
+        // fdash does an act itself, so there is nothing to get ahead of.
+        if (repeatsHeld(press.button) && (press.button.act !== undefined || canFollow())) say(press);
       } else if (press.button.confirm === undefined) say(press);
       else if (!isAway) question.ask(press);
     },
-    submit: ({ id, repeats }, held) => {
-      if (!held) act({ type: "submit", id });
+    submit: ({ id, repeats, act: own }, held) => {
+      if (own !== undefined) {
+        if (!held || repeatsHeld({ repeats })) actInText(own, { id, isHeld: held });
+      } else if (!held) act({ type: "submit", id });
       else if (repeatsHeld({ repeats }) && canFollow()) act({ type: "submit", id, held });
     },
     enterOfShortcut: (event, field) => {

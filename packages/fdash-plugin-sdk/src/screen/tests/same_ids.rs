@@ -144,7 +144,7 @@ fn list_of<'a>(update: &'a mut Value, name: &str) -> impl Iterator<Item = &'a mu
 }
 
 /// Elements hold each other by their ids, so the order in which an update names them says nothing. A cell that has only a text may be the
-/// text itself.
+/// text itself, and the names of what is remembered have no order.
 pub fn sorted(mut update: Value) -> Value {
     for rows in list_of(&mut update, "rows") {
         for cell in list_of(rows, "rows").flat_map(|row| list_of(row, "cells")) {
@@ -153,6 +153,11 @@ pub fn sorted(mut update: Value) -> Value {
             {
                 *cell = text.clone();
             }
+        }
+    }
+    for call in list_of(&mut update, "calls") {
+        if let Some(names) = call.get_mut("names").and_then(Value::as_array_mut) {
+            names.sort_by_key(Value::to_string);
         }
     }
     let key = |one: &Value| match one {

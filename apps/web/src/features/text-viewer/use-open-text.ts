@@ -2,6 +2,7 @@ import type { TextOptionsDto, ViewState } from "@fdash-app/contracts";
 import type { ViewerData } from "@fdash-app/web-core";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { TextLogic } from "../../infrastructure/text-logic/text-logic.ts";
+import type { TextAnswers, TextSource, viewerRights } from "../../infrastructure/text-logic/text-source.ts";
 import { useCoreClient } from "../core-client-context.tsx";
 import { useViewersView } from "../viewers/viewers-context.ts";
 import type { OpenText, openText } from "./open-texts.ts";
@@ -21,6 +22,8 @@ const byteOf = (state: ViewState | null): number => {
 export interface TextCode {
   readonly openText: typeof openText;
   readonly TextLogic: Pick<typeof TextLogic, "prepare">;
+  readonly TextSource: typeof TextSource;
+  readonly viewerRights: typeof viewerRights;
 }
 
 export interface OpenedText<Code extends TextCode> {
@@ -63,8 +66,15 @@ export function useOpenText<Code extends TextCode>(
       const code = await load();
       if (isGone) return;
       // The file is read whatever the settings say, but shown only as they say.
-      const file = { client, pluginId: PLUGIN, path, byte: byteOf(state), options: options ?? DEFAULTS };
-      const text = await code.openText(tabId, key, file, view, () => !isGone);
+      const rights = code.viewerRights(client, PLUGIN, path);
+      const file = {
+        path,
+        source: (answers: TextAnswers) => new code.TextSource({ client, rights, ...answers }),
+        byte: byteOf(state),
+        hasPanels: true,
+        options: options ?? DEFAULTS,
+      };
+      const text = await code.openText({ tabId }, key, file, view, () => !isGone);
       if (text === undefined || isGone) return;
       if (options === undefined) {
         const saved = await read();

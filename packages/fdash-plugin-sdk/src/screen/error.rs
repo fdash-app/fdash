@@ -14,7 +14,7 @@ pub struct Error {
     pub(crate) is_change: bool,
     /// A text of the user is lost.
     pub(crate) is_loss: bool,
-    /// The user went on to another file meanwhile, so nobody is told of it.
+    /// The user went on to another file or another place meanwhile, so nobody is told of it.
     pub(crate) is_overtaken: bool,
 }
 

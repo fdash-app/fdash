@@ -2,7 +2,7 @@ import type { ScreenMessage, ScreenOpening, ScreenUserMessage } from "@fdash-app
 import { AuthorAdvice } from "./author-advice.ts";
 import { Closing } from "./closing.ts";
 import type { ScreenDefinition } from "./define-screen.ts";
-import { Description, type Known, type TopBanner } from "./description.ts";
+import { Description, type Known } from "./description.ts";
 import { ElementAges, isHeld } from "./element-ages.ts";
 import { HandlerRuns, messageOf, stackOf } from "./handler-runs.ts";
 import { Keeping } from "./keeping.ts";
@@ -16,8 +16,10 @@ import type { View, ViewWithShortcuts } from "./screen.ts";
 import { itemOf, type ScreenHost, screenContext } from "./screen-context.ts";
 import { ScreenTasks } from "./screen-tasks.ts";
 import { TableStates } from "./table-states.ts";
+import { TextViews } from "./text-views.ts";
 import { Timers } from "./timers.ts";
 import { ToldScreen } from "./told-screen.ts";
+import { topBanners } from "./top-banners.ts";
 import { UiCalls } from "./ui-calls.ts";
 import { openDefinition, ViewedFile } from "./viewed-file.ts";
 
@@ -32,13 +34,15 @@ export class ScreenSession {
   readonly failed: Promise<never>;
   readonly #host: ScreenHost;
   readonly #timers: Timers;
-  readonly #calls = new UiCalls(() => this.#timers.once("call", 0, () => this.#draw()));
+  readonly #sendSoon = () => this.#timers.once("call", 0, () => this.#draw());
+  readonly #calls = new UiCalls(this.#sendSoon);
   readonly #tasks = new ScreenTasks(this.#calls);
   readonly #runs: HandlerRuns;
   readonly #keeping: Keeping;
   readonly #files: OpenFiles;
   readonly #viewed: ViewedFile | undefined;
   readonly #tables = new TableStates();
+  readonly #texts = new TextViews(this.#calls, this.#sendSoon);
   readonly #listeners = new Listeners();
   readonly #ages = new ElementAges();
   readonly #names = new KeyNames();
@@ -89,6 +93,7 @@ export class ScreenSession {
       onStep: () => {
         this.#ages.stepped(this.#told.version + 1);
         this.#runs.stepped();
+        this.#texts.overtake();
       },
       log: host.log,
     });
@@ -199,6 +204,9 @@ export class ScreenSession {
         return;
       case "around":
         this.#viewed?.heard(message);
+        return;
+      case "textView":
+        this.#texts.heard(message);
     }
   }
 
@@ -270,9 +278,9 @@ export class ScreenSession {
   }
 
   #parts(view: View): ReturnType<View> {
-    const parts = view();
+    const parts = this.#texts.drawing(view);
     // What stands before an element that cannot show a kept value, or can again, has used the other one.
-    return this.#keeping.haveMoved() ? view() : parts;
+    return this.#keeping.haveMoved() ? this.#texts.drawing(view) : parts;
   }
 
   #draw(): void {
@@ -286,15 +294,16 @@ export class ScreenSession {
     // Before what is told: whoever closes the tab waits for the answer to what they did, not for more.
     this.#isStale = !this.#isViewBroken && this.#keeping.remember();
     const newest = this.#newest() ?? next;
-    const drawing = this.#told.draw(newest, this.#heard, this.#isAsked);
-    if (drawing instanceof Error) {
-      this.#fail(drawing);
+    this.#texts.drawn(newest.views.keys());
+    const told = this.#told.draw(newest, this.#heard, this.#isAsked);
+    if (told instanceof Error) {
+      this.#fail(told);
       return;
     }
     this.#runs.told(this.#told.version);
-    if (drawing !== newest) this.#drawn = drawing;
+    if (told !== newest) this.#drawn = told;
     this.#isAsked = false;
-    this.#forgetGone(drawing);
+    this.#forgetGone(told);
     this.#timers.once("save", SAVE_AFTER_MS, () => this.#save());
   }
 
@@ -310,14 +319,9 @@ export class ScreenSession {
   }
 
   #known(): Known {
-    const banners: TopBanner[] = [];
-    const { failure } = this.#runs;
-    const { problem } = this.#keeping;
-    if (problem !== undefined) banners.push({ id: "problem", text: problem });
-    if (failure !== undefined)
-      banners.push({ id: "failure", text: failure, onClose: () => this.#runs.forgetFailure() });
     return {
-      banners,
+      banners: topBanners(this.#keeping.problem, this.#runs),
+      numberOf: this.#texts.numberOf,
       pressState: (...place) => this.#runs.press(...place),
       refusal: (...place) => this.#runs.refusal(...place),
       window: this.#tables.window,

@@ -21,6 +21,7 @@ import { PartMark } from "./focus-keeper.tsx";
 import { ROW_OF_CONTROLS } from "./screen-blocks.tsx";
 import { ScreenButton, ScreenLink } from "./screen-buttons.tsx";
 import { ScreenFilter, ScreenSelect, ScreenSwitch, ScreenTextField } from "./screen-fields.tsx";
+import { ScreenTextPlace } from "./screen-text-place.tsx";
 
 type Holder<T extends "bar" | "line"> = Drawn<ScreenElementOf<T>>;
 
@@ -72,6 +73,7 @@ const TAKES: Partial<Record<ScreenElement["type"], FittedBarItem["takes"]>> = {
   textField: "field",
   select: "choice",
   text: "text",
+  textPlace: "text",
   spacer: "rest",
 };
 
@@ -83,6 +85,7 @@ function BarPart({ element }: { readonly element: ScreenElement }) {
   if (element.type === "select") return <ScreenSelect element={element} isBare />;
   if (element.type === "filter") return <ScreenFilter element={element} />;
   if (element.type === "text") return <SmallText element={element} />;
+  if (element.type === "textPlace") return <ScreenTextPlace element={element} />;
   return null;
 }
 
@@ -173,6 +176,7 @@ export function ScreenLine({ element }: Holder<"line">) {
   const partOf = (id: string): Omit<SmallLineItem, "id"> | undefined => {
     const part = view.screen.elements.get(id);
     if (part?.type === "text") return { content: <SmallText element={part} />, takes: "text" };
+    if (part?.type === "textPlace") return { content: <ScreenTextPlace element={part} />, takes: "text" };
     if (part?.type === "spacer") return { content: null, takes: "rest" };
     if (part?.type === "button") return { content: <ScreenButton element={part} isBare size="line" /> };
     if (part?.type === "link") return { content: <ScreenLink element={part} isSmall /> };

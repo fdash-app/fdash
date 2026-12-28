@@ -122,11 +122,15 @@ mod sealed {
     pub trait Sealed {}
     impl Sealed for () {}
     impl<S> Sealed for super::Work<S> {}
+    impl Sealed for crate::screen::KeyAct {}
+    impl Sealed for crate::screen::TextAct {}
+    impl Sealed for crate::screen::LineAct {}
+    impl Sealed for crate::screen::TextSet {}
 }
 
 /// What a handler may answer.
 #[diagnostic::on_unimplemented(
-    message = "a handler answers nothing or work, not `{Self}`",
+    message = "a handler answers nothing, work or an act of a view, not `{Self}`",
     label = "answers `{Self}`",
     note = "end it with `;` when there is nothing to wait for",
     note = "answer `Self::work(async move |cx| ...)` for what takes time, and `Self::refuse(\"why\")` for what does not count"

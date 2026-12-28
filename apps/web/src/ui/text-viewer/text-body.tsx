@@ -1,26 +1,23 @@
 import type { TextToolDto } from "@fdash-app/contracts";
-import { cn, focusIsFree } from "@fdash-app/ui-kit";
+import { focusIsFree } from "@fdash-app/ui-kit";
 import {
   type KeyboardEvent,
   type Ref,
   useCallback,
   useEffect,
-  useId,
   useLayoutEffect,
   useRef,
   useState,
   useSyncExternalStore,
 } from "react";
 import { useTranslation } from "react-i18next";
-import { KEEPS_SIDEWAYS } from "../../features/gestures/keeps-sideways.ts";
 import type { Formatters } from "../../features/panel/format.ts";
 import type { OpenText } from "../../features/text-viewer/open-texts.ts";
 import type { TextSessionOwner } from "../../features/text-viewer/text-session.ts";
 import { sayWith } from "./said.ts";
-import { TextBar } from "./text-bar.tsx";
 import { textChord } from "./text-chord.ts";
+import { TextScroller } from "./text-scroller.tsx";
 import { TextPanel, TextToolbar } from "./text-toolbar.tsx";
-import { useTextEvents } from "./use-text-events.ts";
 
 export interface TextBodyProps {
   readonly name: string;
@@ -40,19 +37,11 @@ const RUNS_BUTTON: ReadonlySet<string> = new Set(["Enter", "Space", "NumpadEnter
 export function TextBody({ name, text, owner, formats, onTab, ref }: TextBodyProps) {
   const { t } = useTranslation();
   const say = sayWith(t, formats);
-  const { session, drawing } = text;
-  const { frame, wordWrap } = useSyncExternalStore(session.subscribe, session.view);
-  const across = useSyncExternalStore(drawing.subscribe, drawing.across);
+  const { session } = text;
+  const { frame } = useSyncExternalStore(session.subscribe, session.view);
   const [scroller, setScroller] = useState<HTMLDivElement | null>(null);
-  const id = useId();
-  const { panel, bar } = frame;
+  const { panel } = frame;
   const press = (tool: TextToolDto) => session.tell({ tell: "tool", tool });
-
-  useLayoutEffect(
-    () => (scroller === null ? undefined : drawing.attach(scroller, owner)),
-    [drawing, scroller, owner],
-  );
-  useTextEvents(scroller, session, drawing);
 
   const field = useRef<HTMLInputElement | null>(null);
   const begin = () => {
@@ -125,49 +114,17 @@ export function TextBody({ name, text, owner, formats, onTab, ref }: TextBodyPro
           onTool={press}
         />
       )}
-      <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_auto] grid-rows-[minmax(0,1fr)_auto]">
-        <div
-          ref={(element) => {
-            setScroller(element);
-            if (typeof ref === "function") ref(element);
-            else if (ref !== null && ref !== undefined) ref.current = element;
-          }}
-          id={id}
-          role="document"
-          aria-label={name}
-          // biome-ignore lint/a11y/noNoninteractiveTabindex: a scrolling region takes the focus so the keyboard scrolls it.
-          tabIndex={0}
-          className={cn(
-            "min-w-0 overflow-y-auto bg-list-bg outline-none [overflow-anchor:none]",
-            "[&::highlight(found)]:bg-selected-bg [&::highlight(found)]:text-fg",
-            "[&::highlight(current)]:bg-accent [&::highlight(current)]:text-accent-fg",
-            wordWrap ? "overflow-x-clip" : "overflow-x-auto",
-            bar !== null && "[scrollbar-width:none]",
-          )}
-          {...{ [KEEPS_SIDEWAYS]: "" }}
-        />
-        {bar === null ? null : (
-          <TextBar
-            isAcross={false}
-            position={bar.position}
-            label={bar.label === null ? undefined : say(bar.label)}
-            controls={id}
-            onDrag={(position) => session.tell({ tell: "bar", position })}
-            onDrop={() => session.tell({ tell: "bar", position: null })}
-            onPage={(isForward) => drawing.page(false, isForward)}
-          />
-        )}
-        {bar === null || across === null ? null : (
-          <TextBar
-            isAcross
-            position={across}
-            controls={id}
-            onDrag={(position) => drawing.scrollAcross(position)}
-            onDrop={() => undefined}
-            onPage={(isForward) => drawing.page(true, isForward)}
-          />
-        )}
-      </div>
+      <TextScroller
+        name={name}
+        text={text}
+        owner={owner}
+        say={say}
+        ref={(element) => {
+          setScroller(element);
+          if (typeof ref === "function") ref(element);
+          else if (ref !== null && ref !== undefined) ref.current = element;
+        }}
+      />
     </div>
   );
 }

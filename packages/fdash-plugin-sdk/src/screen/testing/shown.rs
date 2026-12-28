@@ -135,6 +135,14 @@ impl Shown {
         json!({ "type": "press", "id": button.get("id") })
     }
 
+    /// What fdash itself does with a text at a press or an Enter, of which the screen hears nothing.
+    pub fn act_at(&self, message: &Value) -> Option<Value> {
+        let is_it =
+            matches!(text(message, "type"), "press" | "submit") && message.get("row").is_none();
+        let element = is_it.then(|| self.elements.get(text(message, "id")))??;
+        element.get("act").cloned()
+    }
+
     /// What the keys of a shortcut do now: what an element with its name does, else what the screen does itself. `None`: they put the
     /// focus into a field, of which the plugin hears nothing.
     #[track_caller]
@@ -218,12 +226,13 @@ impl Shown {
         })
     }
 
-    /// Whether `focus` finds a field with the key.
+    /// Whether `focus` finds a field or a text with the key.
     pub fn has_field(&self, key: &str) -> bool {
         self.all().into_iter().any(|one| {
             let kind = text(one, "type");
-            let can_have = FIELDS.contains(&kind) && kind != "filter";
-            can_have && text(one, "key") == key && is_on(one, "keyed") && !is_on(one, "disabled")
+            let can_have = FIELDS.contains(&kind) && kind != "filter" && is_on(one, "keyed");
+            let is_free = kind == "textView" || can_have && !is_on(one, "disabled");
+            is_free && text(one, "key") == key
         })
     }
 

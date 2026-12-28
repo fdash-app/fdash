@@ -3,9 +3,11 @@
 
 mod acts;
 mod answers;
+mod element;
 mod find_bar;
 mod follow;
 mod line_bar;
+mod long;
 mod options;
 mod said;
 mod show;
@@ -18,6 +20,7 @@ pub use said::{Said, SaidKey, SaidValue};
 use crate::reader::{RangeAsk, ReaderAsk, ScanAsk, TextEncoding, TextMatch};
 use crate::text::{Text, ViewKey};
 use crate::view::{Copied, LoadedBlock, OpenView, Show, Spot, TextView};
+use element::Element;
 use find_bar::FindBar;
 use follow::Follow;
 use line_bar::LineBar;
@@ -56,6 +59,8 @@ pub struct TextViewer {
     options: TextOptions,
     /// Something is said until something else is.
     news: Option<SaidKey>,
+    /// What a plugin asked for and is told of the text, when it is one of a described screen.
+    element: Element,
     asks: Vec<TextAsk>,
     now: u64,
 }
@@ -83,6 +88,7 @@ impl TextViewer {
             panel: None,
             options,
             news: None,
+            element: Element::default(),
             asks: Vec::new(),
             now,
         }
@@ -119,6 +125,7 @@ impl TextViewer {
     /// Does all that can be done now, and says what to ask for the rest.
     pub fn settle(&mut self, now: u64) -> Vec<TextAsk> {
         self.now = now;
+        self.search_again();
         if self.find_bar.is_due(now) {
             self.find(false);
         }
@@ -129,6 +136,7 @@ impl TextViewer {
         self.text.settle(now);
         self.go_on_following();
         self.find_bar.look(self.view().is_searching(), now);
+        self.look_for_news();
         let mut asks = std::mem::take(&mut self.asks);
         asks.extend(self.at().take_copied().map(TextAsk::Copy));
         asks.extend(self.text.asks(now).into_iter().map(TextAsk::from));
@@ -155,7 +163,8 @@ impl TextViewer {
     pub fn next_wake(&self) -> Option<u64> {
         let is_followed = self.view().is_quiet() && !self.view().is_ending();
         let follow = self.follow.due().filter(|_| is_followed);
-        let own = [follow, self.find_bar.due()].into_iter().flatten();
+        let own = [follow, self.find_bar.due(), self.element.counting.due()];
+        let own = own.into_iter().flatten();
         own.chain(self.text.next_wake()).min()
     }
 

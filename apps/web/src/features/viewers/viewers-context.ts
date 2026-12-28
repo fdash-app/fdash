@@ -4,8 +4,11 @@ import {
   type Command,
   type CommandRegistry,
   findTab,
+  keepTextPlace,
   type PageOption,
   saveViewState,
+  textFileIn,
+  textPlaceIn,
   type ViewerOption,
   workspaceReducer,
 } from "@fdash-app/web-core";
@@ -34,6 +37,15 @@ export interface ViewersView {
   readonly onTabs: (listener: () => void) => () => void;
   /** Keeps where the user is in a file that fdash shows itself. */
   readonly keepPlace: (tabId: string, viewerId: string, path: VfsPathDto, state: ViewState) => void;
+  /**
+   * Where the text of an element in a described screen was left, and keeping it. `path`: `null` for one of the plugin's own, which
+   * belongs to the file that a viewer shows; the answer has that one.
+   */
+  readonly textPlace: (
+    tabId: string,
+    element: string,
+    path: VfsPathDto | null,
+  ) => { readonly path: VfsPathDto | null; readonly byte: number; readonly keep: (byte: number) => void };
 }
 
 const ViewersContext = createContext<ViewersView | null>(null);
@@ -60,10 +72,22 @@ export function viewersViewOf(
 }
 
 /** What a tab keeps and whether it is there. */
-export function tabsOf(store: WorkspaceStore): Pick<ViewersView, "keepPlace" | "hasTab" | "onTabs"> {
+export function tabsOf(
+  store: WorkspaceStore,
+): Pick<ViewersView, "keepPlace" | "textPlace" | "hasTab" | "onTabs"> {
   return {
     hasTab: (tabId) => findTab(store.getState(), tabId) !== undefined,
     onTabs: store.subscribe,
+    textPlace: (tabId, element, path) => {
+      const tab = findTab(store.getState(), tabId);
+      const of = { element, path: textFileIn(tab, path) };
+      return {
+        path: of.path,
+        byte: textPlaceIn(tab, of),
+        keep: (byte) =>
+          keepTextPlace({ workspace: store.getState(), dispatch: store.dispatch }, tabId, { ...of, byte }),
+      };
+    },
     keepPlace: (tabId, viewerId, path, state) =>
       saveViewState({ workspace: store.getState(), dispatch: store.dispatch }, tabId, {
         viewerId,

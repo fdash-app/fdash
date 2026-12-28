@@ -128,7 +128,18 @@ class StoredData implements Iterable<[string, JsonValue]> {
 
 /** Messages of the user say what they saw, the others have no `seen`. */
 export function numbered(said: Said, n: number, seen: number): ScreenMessage {
-  const ofOthers = ["rows", "answer", "job", "files", "plan", "settings", "locale", "around", "repeat"];
+  const ofOthers = [
+    "rows",
+    "textView",
+    "answer",
+    "job",
+    "files",
+    "plan",
+    "settings",
+    "locale",
+    "around",
+    "repeat",
+  ];
   return { ...(ofOthers.includes(said.type) ? {} : { seen }), ...said, n } as ScreenMessage;
 }
 

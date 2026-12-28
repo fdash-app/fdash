@@ -10,6 +10,7 @@ import {
   type ShortcutOptions,
 } from "./part.ts";
 import { type NeedsValue, needsValue } from "./state.ts";
+import { keyActOf } from "./text-view.ts";
 import { defined, flag } from "./wire.ts";
 
 export interface FieldOptions extends PartOptions {
@@ -37,7 +38,7 @@ export interface TextFieldOptions extends FieldOptions, ShortcutOptions {
   /** `ui.snippets` write into it, between these texts: `{ before: "{{ ", after: " }}" }`. */
   readonly snippets?: { readonly before: string; readonly after: string } | undefined;
   /**
-   * Enter, with Ctrl where the text has several lines. Without it Enter presses the primary button of the same part. An Enter with a
+   * Enter, with Ctrl where the text has several lines; fdash itself does `view.findNext` and the like. Without it Enter presses the primary button of the same part. An Enter with a
    * modifier that a shortcut of the screen has, such as Shift+Enter, is the shortcut's.
    */
   readonly onSubmit?: (() => Handled) | undefined;
@@ -81,6 +82,7 @@ export const textField = (
         // JavaScript has no types to refuse it.
         if (repeats === true && onSubmit === undefined)
           throw new Error(`The field '${label}' has \`repeats\`, but no \`onSubmit\` to run again`);
+        const enter = keyActOf(onSubmit);
         const own = defined({
           ...common(id, to, label, value, options),
           placeholder,
@@ -89,14 +91,15 @@ export const textField = (
           multiline: flag(multiline),
           kind,
           maxLength,
-          submits: flag(onSubmit !== undefined),
+          submits: flag(onSubmit !== undefined && enter === undefined),
+          act: enter && { view: to.numberOf(enter.view), do: enter.do },
           repeats: flag(repeats),
           shortcut,
           snippets,
         });
         to.add({ type: "textField", id, label, value, ...own });
         to.listen(id, "change", ({ value: typed }) => onChange(String(typed)));
-        if (onSubmit !== undefined) to.listen(id, "submit", onSubmit);
+        if (onSubmit !== undefined && enter === undefined) to.listen(id, "submit", onSubmit);
       },
     }),
     (value) => typeof value === "string",

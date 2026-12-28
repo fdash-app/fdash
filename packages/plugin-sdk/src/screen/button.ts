@@ -1,5 +1,6 @@
 import type { InBarOptions } from "./in-bar.ts";
 import { describe, type Handled, keyed, type Part, type PartOptions, type ShortcutOptions } from "./part.ts";
+import { keyActOf } from "./text-view.ts";
 import { defined, flag } from "./wire.ts";
 
 interface EveryButtonOptions extends PartOptions, InBarOptions, ShortcutOptions {
@@ -50,7 +51,10 @@ interface RowButton {
   readonly onPress: () => Handled;
 }
 
-/** While its handler works the button is busy, and when it fails the reason stands at it. */
+/**
+ * While its handler works the button is busy, and when it fails the reason stands at it. `view.findNext` and the like in place of a
+ * handler are done by fdash itself, also while the plugin is busy.
+ */
 export function button(label: string, onPress: () => Handled, options: ButtonOptions = {}): ButtonPart {
   const { style, name, disabled, confirm, inBar, shortcut, repeats } = options;
   // JavaScript has no types to refuse it.
@@ -63,14 +67,17 @@ export function button(label: string, onPress: () => Handled, options: ButtonOpt
     ...keyed(options),
     [inRow]: { says, onPress },
     [describe]: (id, to) => {
+      // Who asks first wants the press for a handler.
+      const own = isDangerous ? undefined : keyActOf(onPress);
+      const act = own && { view: to.numberOf(own.view), do: own.do };
       to.add({
         type: "button",
         id,
         ...says,
-        ...defined({ inBar, shortcut, repeats: flag(repeats) }),
+        ...defined({ inBar, shortcut, act, repeats: flag(repeats) }),
         ...to.pressState(label, id),
       });
-      to.listen(id, "press", onPress);
+      if (act === undefined) to.listen(id, "press", onPress);
     },
   };
 }

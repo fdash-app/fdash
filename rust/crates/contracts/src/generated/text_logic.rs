@@ -3,6 +3,49 @@
 
 use crate::schema::{Bound, Field, Literal, NumberCheck, OtherFields, Schema, TaggedOption};
 use fdash_json::{Record, WireText};
+use super::screen_text;
+
+/// `TextArrivalSchema`.
+#[derive(Debug, Clone, PartialEq)]
+pub enum TextArrivalDto {
+    There(TextArrivalThere),
+    Nowhere(TextArrivalNowhere),
+}
+
+wire_tagged!(TextArrivalDto = TEXT_ARRIVAL_SCHEMA, "came", [], [There: [Literal::Text("there")], Nowhere: [Literal::Text("nowhere")]]);
+
+pub static TEXT_ARRIVAL_SCHEMA: Schema = Schema::Tagged { tag: "came", options: &[
+    TaggedOption { values: &[Literal::Text("there")], schema: &TEXT_ARRIVAL_THERE_SCHEMA },
+    TaggedOption { values: &[Literal::Text("nowhere")], schema: &TEXT_ARRIVAL_NOWHERE_SCHEMA },
+] };
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct TextArrivalThere {
+    pub at: screen_text::ScreenTextLine,
+}
+
+wire_object!(TextArrivalThere = TEXT_ARRIVAL_THERE_SCHEMA, ["came" = Literal::Text("there")], {
+    required at "at",
+});
+
+pub static TEXT_ARRIVAL_THERE_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
+    Field { name: "came", required: true, schema: &Schema::Values(&[Literal::Text("there")]) },
+    Field { name: "at", required: true, schema: &screen_text::SCREEN_TEXT_LINE_SCHEMA },
+] };
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct TextArrivalNowhere {
+    pub reason: Option<WireText>,
+}
+
+wire_object!(TextArrivalNowhere = TEXT_ARRIVAL_NOWHERE_SCHEMA, ["came" = Literal::Text("nowhere")], {
+    optional reason "reason",
+});
+
+pub static TEXT_ARRIVAL_NOWHERE_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
+    Field { name: "came", required: true, schema: &Schema::Values(&[Literal::Text("nowhere")]) },
+    Field { name: "reason", required: false, schema: &Schema::Text { format: None, checks: &[] } },
+] };
 
 /// `TextAskSchema`.
 #[derive(Debug, Clone, PartialEq)]
@@ -359,6 +402,9 @@ pub enum TextToldDto {
     Open(TextToldOpen),
     Replaced,
     Options(TextToldOptions),
+    Search(TextToldSearch),
+    Follow(TextToldFollow),
+    Act(TextToldAct),
     Seen(TextToldSeen),
     Selected(TextToldSelected),
     Touched(TextToldTouched),
@@ -375,12 +421,15 @@ pub enum TextToldDto {
     NotAnswered(TextToldNotAnswered),
 }
 
-wire_tagged!(TextToldDto = TEXT_TOLD_SCHEMA, "tell", [Replaced: TextToldReplaced, [Literal::Text("replaced")]; Left: TextToldLeft, [Literal::Text("left")]; NotSaved: TextToldNotSaved, [Literal::Text("notSaved")]], [Open: [Literal::Text("open")], Options: [Literal::Text("options")], Seen: [Literal::Text("seen")], Selected: [Literal::Text("selected")], Touched: [Literal::Text("touched")], Bar: [Literal::Text("bar")], Tool: [Literal::Text("tool")], Edited: [Literal::Text("edited")], Key: [Literal::Text("key")], Token: [Literal::Text("token")], NoToken: [Literal::Text("noToken")], Answer: [Literal::Text("answer")], Answered: [Literal::Text("answered")], NotAnswered: [Literal::Text("notAnswered")]]);
+wire_tagged!(TextToldDto = TEXT_TOLD_SCHEMA, "tell", [Replaced: TextToldReplaced, [Literal::Text("replaced")]; Left: TextToldLeft, [Literal::Text("left")]; NotSaved: TextToldNotSaved, [Literal::Text("notSaved")]], [Open: [Literal::Text("open")], Options: [Literal::Text("options")], Search: [Literal::Text("search")], Follow: [Literal::Text("follow")], Act: [Literal::Text("act")], Seen: [Literal::Text("seen")], Selected: [Literal::Text("selected")], Touched: [Literal::Text("touched")], Bar: [Literal::Text("bar")], Tool: [Literal::Text("tool")], Edited: [Literal::Text("edited")], Key: [Literal::Text("key")], Token: [Literal::Text("token")], NoToken: [Literal::Text("noToken")], Answer: [Literal::Text("answer")], Answered: [Literal::Text("answered")], NotAnswered: [Literal::Text("notAnswered")]]);
 
 pub static TEXT_TOLD_SCHEMA: Schema = Schema::Tagged { tag: "tell", options: &[
     TaggedOption { values: &[Literal::Text("open")], schema: &TEXT_TOLD_OPEN_SCHEMA },
     TaggedOption { values: &[Literal::Text("replaced")], schema: &TEXT_TOLD_REPLACED_SCHEMA },
     TaggedOption { values: &[Literal::Text("options")], schema: &TEXT_TOLD_OPTIONS_SCHEMA },
+    TaggedOption { values: &[Literal::Text("search")], schema: &TEXT_TOLD_SEARCH_SCHEMA },
+    TaggedOption { values: &[Literal::Text("follow")], schema: &TEXT_TOLD_FOLLOW_SCHEMA },
+    TaggedOption { values: &[Literal::Text("act")], schema: &TEXT_TOLD_ACT_SCHEMA },
     TaggedOption { values: &[Literal::Text("seen")], schema: &TEXT_TOLD_SEEN_SCHEMA },
     TaggedOption { values: &[Literal::Text("selected")], schema: &TEXT_TOLD_SELECTED_SCHEMA },
     TaggedOption { values: &[Literal::Text("touched")], schema: &TEXT_TOLD_TOUCHED_SCHEMA },
@@ -401,12 +450,14 @@ pub static TEXT_TOLD_SCHEMA: Schema = Schema::Tagged { tag: "tell", options: &[
 pub struct TextToldOpen {
     pub path: Option<WireText>,
     pub byte: u64,
+    pub has_panels: bool,
     pub options: TextOptionsDto,
 }
 
 wire_object!(TextToldOpen = TEXT_TOLD_OPEN_SCHEMA, ["tell" = Literal::Text("open")], {
     required path "path",
     required byte "byte",
+    required has_panels "hasPanels",
     required options "options",
 });
 
@@ -414,6 +465,7 @@ pub static TEXT_TOLD_OPEN_SCHEMA: Schema = Schema::Object { others: OtherFields:
     Field { name: "tell", required: true, schema: &Schema::Values(&[Literal::Text("open")]) },
     Field { name: "path", required: true, schema: &Schema::Nullable(&Schema::Text { format: None, checks: &[] }) },
     Field { name: "byte", required: true, schema: &Schema::Number { whole: true, checks: &[NumberCheck { bound: Bound::Min, limit: 0.0, inclusive: true }] } },
+    Field { name: "hasPanels", required: true, schema: &Schema::Bool },
     Field { name: "options", required: true, schema: &TEXT_OPTIONS_SCHEMA },
 ] };
 
@@ -438,6 +490,51 @@ wire_object!(TextToldOptions = TEXT_TOLD_OPTIONS_SCHEMA, ["tell" = Literal::Text
 pub static TEXT_TOLD_OPTIONS_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
     Field { name: "tell", required: true, schema: &Schema::Values(&[Literal::Text("options")]) },
     Field { name: "options", required: true, schema: &TEXT_OPTIONS_SCHEMA },
+] };
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct TextToldSearch {
+    pub text: Option<WireText>,
+    pub match_case: bool,
+}
+
+wire_object!(TextToldSearch = TEXT_TOLD_SEARCH_SCHEMA, ["tell" = Literal::Text("search")], {
+    required text "text",
+    required match_case "matchCase",
+});
+
+pub static TEXT_TOLD_SEARCH_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
+    Field { name: "tell", required: true, schema: &Schema::Values(&[Literal::Text("search")]) },
+    Field { name: "text", required: true, schema: &Schema::Nullable(&Schema::Text { format: None, checks: &[] }) },
+    Field { name: "matchCase", required: true, schema: &Schema::Bool },
+] };
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct TextToldFollow {
+    pub is_on: bool,
+}
+
+wire_object!(TextToldFollow = TEXT_TOLD_FOLLOW_SCHEMA, ["tell" = Literal::Text("follow")], {
+    required is_on "isOn",
+});
+
+pub static TEXT_TOLD_FOLLOW_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
+    Field { name: "tell", required: true, schema: &Schema::Values(&[Literal::Text("follow")]) },
+    Field { name: "isOn", required: true, schema: &Schema::Bool },
+] };
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct TextToldAct {
+    pub act: screen_text::ScreenTextAct,
+}
+
+wire_object!(TextToldAct = TEXT_TOLD_ACT_SCHEMA, ["tell" = Literal::Text("act")], {
+    required act "act",
+});
+
+pub static TEXT_TOLD_ACT_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
+    Field { name: "tell", required: true, schema: &Schema::Values(&[Literal::Text("act")]) },
+    Field { name: "act", required: true, schema: &screen_text::SCREEN_TEXT_ACT_SCHEMA },
 ] };
 
 #[derive(Debug, Clone, PartialEq)]
@@ -752,6 +849,8 @@ pub struct TextViewDto {
     pub show: Option<TextShowDto>,
     pub word_wrap: bool,
     pub frame: TextFrameDto,
+    pub news: Option<screen_text::ScreenTextNews>,
+    pub arrival: Option<TextArrivalDto>,
     pub selected: Option<TextSpanDto>,
     pub current: Option<TextSpanDto>,
     pub found: Vec<TextSpanDto>,
@@ -766,6 +865,8 @@ wire_object!(TextViewDto = TEXT_VIEW_SCHEMA, [], {
     required show "show",
     required word_wrap "wordWrap",
     required frame "frame",
+    required news "news",
+    required arrival "arrival",
     required selected "selected",
     required current "current",
     required found "found",
@@ -780,6 +881,8 @@ pub static TEXT_VIEW_SCHEMA: Schema = Schema::Object { others: OtherFields::Drop
     Field { name: "show", required: true, schema: &Schema::Nullable(&TEXT_SHOW_SCHEMA) },
     Field { name: "wordWrap", required: true, schema: &Schema::Bool },
     Field { name: "frame", required: true, schema: &TEXT_FRAME_SCHEMA },
+    Field { name: "news", required: true, schema: &Schema::Nullable(&screen_text::SCREEN_TEXT_NEWS_SCHEMA) },
+    Field { name: "arrival", required: true, schema: &Schema::Nullable(&TEXT_ARRIVAL_SCHEMA) },
     Field { name: "selected", required: true, schema: &Schema::Nullable(&TEXT_SPAN_SCHEMA) },
     Field { name: "current", required: true, schema: &Schema::Nullable(&TEXT_SPAN_SCHEMA) },
     Field { name: "found", required: true, schema: &Schema::List { item: &TEXT_SPAN_SCHEMA, checks: &[] } },

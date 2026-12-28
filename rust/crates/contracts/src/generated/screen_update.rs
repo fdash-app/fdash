@@ -3,7 +3,7 @@
 
 use crate::schema::{Bound, Field, LengthCheck, Literal, NumberCheck, OtherFields, Schema, TaggedOption, TextCheck};
 use fdash_json::{Json, Record, WireText};
-use super::{common, screen_element_id, screen_elements};
+use super::{common, screen_element_id, screen_elements, screen_text};
 
 /// `ScreenCallSchema`.
 #[derive(Debug, Clone, PartialEq)]
@@ -19,10 +19,11 @@ pub enum ScreenCall {
     Focus(ScreenCallFocus),
     Around(ScreenCallAround),
     Showing(ScreenCallShowing),
+    TextView(ScreenCallTextView),
     Close(ScreenCallClose),
 }
 
-wire_tagged!(ScreenCall = SCREEN_CALL_SCHEMA, "name", [], [StartTask: [Literal::Text("startTask")], CancelTask: [Literal::Text("cancelTask")], FollowTask: [Literal::Text("followTask")], SaveState: [Literal::Text("saveState")], Remember: [Literal::Text("remember")], OpenSettings: [Literal::Text("openSettings")], ShowFile: [Literal::Text("showFile")], ChooseFiles: [Literal::Text("chooseFiles")], Focus: [Literal::Text("focus")], Around: [Literal::Text("around")], Showing: [Literal::Text("showing")], Close: [Literal::Text("close")]]);
+wire_tagged!(ScreenCall = SCREEN_CALL_SCHEMA, "name", [], [StartTask: [Literal::Text("startTask")], CancelTask: [Literal::Text("cancelTask")], FollowTask: [Literal::Text("followTask")], SaveState: [Literal::Text("saveState")], Remember: [Literal::Text("remember")], OpenSettings: [Literal::Text("openSettings")], ShowFile: [Literal::Text("showFile")], ChooseFiles: [Literal::Text("chooseFiles")], Focus: [Literal::Text("focus")], Around: [Literal::Text("around")], Showing: [Literal::Text("showing")], TextView: [Literal::Text("textView")], Close: [Literal::Text("close")]]);
 
 pub static SCREEN_CALL_SCHEMA: Schema = Schema::Tagged { tag: "name", options: &[
     TaggedOption { values: &[Literal::Text("startTask")], schema: &SCREEN_CALL_START_TASK_SCHEMA },
@@ -36,6 +37,7 @@ pub static SCREEN_CALL_SCHEMA: Schema = Schema::Tagged { tag: "name", options: &
     TaggedOption { values: &[Literal::Text("focus")], schema: &SCREEN_CALL_FOCUS_SCHEMA },
     TaggedOption { values: &[Literal::Text("around")], schema: &SCREEN_CALL_AROUND_SCHEMA },
     TaggedOption { values: &[Literal::Text("showing")], schema: &SCREEN_CALL_SHOWING_SCHEMA },
+    TaggedOption { values: &[Literal::Text("textView")], schema: &SCREEN_CALL_TEXT_VIEW_SCHEMA },
     TaggedOption { values: &[Literal::Text("close")], schema: &SCREEN_CALL_CLOSE_SCHEMA },
 ] };
 
@@ -233,6 +235,26 @@ pub static SCREEN_CALL_SHOWING_SCHEMA: Schema = Schema::Object { others: OtherFi
     Field { name: "name", required: true, schema: &Schema::Values(&[Literal::Text("showing")]) },
     Field { name: "id", required: true, schema: &Schema::Number { whole: true, checks: &[NumberCheck { bound: Bound::Min, limit: 0.0, inclusive: true }] } },
     Field { name: "path", required: true, schema: &common::VFS_PATH_SCHEMA },
+] };
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ScreenCallTextView {
+    pub id: u64,
+    pub view: u64,
+    pub act: screen_text::ScreenTextAct,
+}
+
+wire_object!(ScreenCallTextView = SCREEN_CALL_TEXT_VIEW_SCHEMA, ["name" = Literal::Text("textView")], {
+    required id "id",
+    required view "view",
+    required act "act",
+});
+
+pub static SCREEN_CALL_TEXT_VIEW_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
+    Field { name: "name", required: true, schema: &Schema::Values(&[Literal::Text("textView")]) },
+    Field { name: "id", required: true, schema: &Schema::Number { whole: true, checks: &[NumberCheck { bound: Bound::Min, limit: 0.0, inclusive: true }] } },
+    Field { name: "view", required: true, schema: &Schema::Number { whole: true, checks: &[NumberCheck { bound: Bound::Min, limit: 0.0, inclusive: false }] } },
+    Field { name: "act", required: true, schema: &screen_text::SCREEN_TEXT_ACT_SCHEMA },
 ] };
 
 #[derive(Debug, Clone, PartialEq)]

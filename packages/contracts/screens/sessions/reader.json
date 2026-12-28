@@ -1,0 +1,1071 @@
+{
+  "opening": {
+    "locale": "en"
+  },
+  "kv": {},
+  "steps": [
+    {
+      "what": "it opens, and goes to the second line once it is drawn",
+      "updates": [
+        {
+          "version": 1,
+          "answers": 0,
+          "whole": true,
+          "elements": [
+            {
+              "type": "checkbox",
+              "id": "0.0",
+              "label": "Wrap",
+              "value": true
+            },
+            {
+              "type": "checkbox",
+              "id": "0.1",
+              "label": "Numbers",
+              "value": false
+            },
+            {
+              "type": "button",
+              "id": "0.2",
+              "label": "Find"
+            },
+            {
+              "type": "button",
+              "id": "0.3",
+              "label": "Line 3"
+            },
+            {
+              "type": "button",
+              "id": "0.4",
+              "label": "End",
+              "act": {
+                "view": 1,
+                "do": "goToEnd"
+              }
+            },
+            {
+              "type": "button",
+              "id": "0.5",
+              "label": "First word"
+            },
+            {
+              "type": "button",
+              "id": "0.6",
+              "label": "Nothing"
+            },
+            {
+              "type": "button",
+              "id": "0.7",
+              "label": "Match 0"
+            },
+            {
+              "type": "button",
+              "id": "0.8",
+              "label": "Shorter"
+            },
+            {
+              "type": "button",
+              "id": "0.9",
+              "label": "Hide"
+            },
+            {
+              "type": "bar",
+              "id": "0",
+              "children": [
+                "0.0",
+                "0.1",
+                "0.2",
+                "0.3",
+                "0.4",
+                "0.5",
+                "0.6",
+                "0.7",
+                "0.8",
+                "0.9"
+              ]
+            },
+            {
+              "type": "textView",
+              "id": ":notes",
+              "label": "Notes",
+              "view": 1,
+              "source": {
+                "from": "own",
+                "text": "Milk and tea\nCall the dentist\nTea for two\n"
+              },
+              "wrap": true,
+              "key": "notes"
+            },
+            {
+              "type": "textPlace",
+              "id": "3.0",
+              "view": 1
+            },
+            {
+              "type": "text",
+              "id": "3.1",
+              "text": ""
+            },
+            {
+              "type": "text",
+              "id": "3.2",
+              "text": ""
+            },
+            {
+              "type": "text",
+              "id": "3.3",
+              "text": ""
+            },
+            {
+              "type": "text",
+              "id": "3.4",
+              "text": "42 bytes"
+            },
+            {
+              "type": "line",
+              "id": "3",
+              "children": [
+                "3.0",
+                "3.1",
+                "3.2",
+                "3.3",
+                "3.4"
+              ]
+            },
+            {
+              "type": "screen",
+              "id": "root",
+              "children": [
+                "0",
+                ":notes",
+                "3"
+              ]
+            }
+          ],
+          "calls": [
+            {
+              "name": "textView",
+              "view": 1,
+              "act": {
+                "do": "goTo",
+                "byte": 13
+              },
+              "id": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "what": "something of the text is seen",
+      "messages": [
+        {
+          "type": "textView",
+          "view": 1,
+          "news": {
+            "place": 13,
+            "size": 42,
+            "encoding": "utf-8",
+            "isSmall": true
+          }
+        }
+      ],
+      "updates": [
+        {
+          "version": 2,
+          "answers": 1,
+          "elements": [
+            {
+              "type": "text",
+              "id": "3.2",
+              "text": "13"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "what": "line numbers: only the element changes",
+      "messages": [
+        {
+          "type": "change",
+          "id": "0.1",
+          "value": true
+        }
+      ],
+      "updates": [
+        {
+          "version": 3,
+          "answers": 2,
+          "elements": [
+            {
+              "type": "checkbox",
+              "id": "0.1",
+              "label": "Numbers",
+              "value": true
+            },
+            {
+              "type": "textView",
+              "id": ":notes",
+              "label": "Notes",
+              "view": 1,
+              "source": {
+                "from": "own",
+                "text": "Milk and tea\nCall the dentist\nTea for two\n"
+              },
+              "wrap": true,
+              "lineNumbers": true,
+              "key": "notes"
+            }
+          ],
+          "calls": [
+            {
+              "name": "remember",
+              "values": {
+                "lineNumbers": true
+              },
+              "names": [
+                "wrap",
+                "lineNumbers"
+              ],
+              "id": 2
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "what": "the search opens; with no text yet it finds nothing",
+      "messages": [
+        {
+          "type": "press",
+          "id": "0.2"
+        }
+      ],
+      "updates": [
+        {
+          "version": 4,
+          "answers": 3,
+          "elements": [
+            {
+              "type": "button",
+              "id": "0.2",
+              "label": "Find",
+              "busy": true
+            },
+            {
+              "type": "textField",
+              "id": "1.:find",
+              "label": "Find",
+              "value": "",
+              "act": {
+                "view": 1,
+                "do": "findNext"
+              },
+              "keyed": true,
+              "key": "find"
+            },
+            {
+              "type": "checkbox",
+              "id": "1.1",
+              "label": "Match case",
+              "value": false
+            },
+            {
+              "type": "button",
+              "id": "1.2",
+              "label": "Next",
+              "act": {
+                "view": 1,
+                "do": "findNext"
+              }
+            },
+            {
+              "type": "button",
+              "id": "1.3",
+              "label": "Previous",
+              "act": {
+                "view": 1,
+                "do": "findPrevious"
+              }
+            },
+            {
+              "type": "button",
+              "id": "1.4",
+              "label": "Second"
+            },
+            {
+              "type": "button",
+              "id": "1.5",
+              "label": "Stop",
+              "act": {
+                "view": 1,
+                "do": "stopSearch"
+              }
+            },
+            {
+              "type": "bar",
+              "id": "1",
+              "children": [
+                "1.:find",
+                "1.1",
+                "1.2",
+                "1.3",
+                "1.4",
+                "1.5"
+              ]
+            },
+            {
+              "type": "textView",
+              "id": ":notes",
+              "label": "Notes",
+              "view": 1,
+              "source": {
+                "from": "own",
+                "text": "Milk and tea\nCall the dentist\nTea for two\n"
+              },
+              "wrap": true,
+              "lineNumbers": true,
+              "search": {
+                "text": ""
+              },
+              "key": "notes"
+            },
+            {
+              "type": "screen",
+              "id": "root",
+              "children": [
+                "0",
+                "1",
+                ":notes",
+                "3"
+              ]
+            }
+          ],
+          "calls": [
+            {
+              "name": "focus",
+              "field": "find",
+              "id": 3
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "what": "the field has the focus",
+      "messages": [
+        {
+          "type": "answer",
+          "call": 3,
+          "result": {}
+        }
+      ],
+      "updates": [
+        {
+          "version": 5,
+          "answers": 4
+        },
+        {
+          "version": 6,
+          "answers": 4,
+          "elements": [
+            {
+              "type": "button",
+              "id": "0.2",
+              "label": "Find"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "what": "what is typed is the search of the view",
+      "messages": [
+        {
+          "type": "change",
+          "id": "1.:find",
+          "value": "tea"
+        }
+      ],
+      "updates": [
+        {
+          "version": 7,
+          "answers": 5,
+          "elements": [
+            {
+              "type": "textField",
+              "id": "1.:find",
+              "label": "Find",
+              "value": "tea",
+              "act": {
+                "view": 1,
+                "do": "findNext"
+              },
+              "keyed": true,
+              "key": "find"
+            },
+            {
+              "type": "textView",
+              "id": ":notes",
+              "label": "Notes",
+              "view": 1,
+              "source": {
+                "from": "own",
+                "text": "Milk and tea\nCall the dentist\nTea for two\n"
+              },
+              "wrap": true,
+              "lineNumbers": true,
+              "search": {
+                "text": "tea"
+              },
+              "key": "notes"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "what": "a match was gone to",
+      "messages": [
+        {
+          "type": "textView",
+          "view": 1,
+          "news": {
+            "place": 13,
+            "size": 42,
+            "encoding": "utf-8",
+            "isSmall": true,
+            "line": 2,
+            "selection": {
+              "from": 30,
+              "to": 33
+            },
+            "search": {
+              "state": "found",
+              "number": 2,
+              "count": 2
+            }
+          }
+        }
+      ],
+      "updates": [
+        {
+          "version": 8,
+          "answers": 6,
+          "elements": [
+            {
+              "type": "text",
+              "id": "3.2",
+              "text": "13, line 2, 30-33"
+            },
+            {
+              "type": "text",
+              "id": "3.3",
+              "text": "2 of 2"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "what": "the button for one match is an act of the view; the others and Enter are done without the plugin",
+      "messages": [
+        {
+          "type": "press",
+          "id": "1.4"
+        }
+      ],
+      "updates": [
+        {
+          "version": 9,
+          "answers": 7,
+          "calls": [
+            {
+              "name": "textView",
+              "view": 1,
+              "act": {
+                "do": "findMatch",
+                "number": 2
+              },
+              "id": 4
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "what": "the search closes",
+      "messages": [
+        {
+          "type": "press",
+          "id": "0.2"
+        }
+      ],
+      "updates": [
+        {
+          "version": 10,
+          "answers": 8,
+          "elements": [
+            {
+              "type": "button",
+              "id": "0.2",
+              "label": "Find",
+              "busy": true
+            },
+            {
+              "type": "textView",
+              "id": ":notes",
+              "label": "Notes",
+              "view": 1,
+              "source": {
+                "from": "own",
+                "text": "Milk and tea\nCall the dentist\nTea for two\n"
+              },
+              "wrap": true,
+              "lineNumbers": true,
+              "key": "notes"
+            },
+            {
+              "type": "screen",
+              "id": "root",
+              "children": [
+                "0",
+                ":notes",
+                "3"
+              ]
+            }
+          ],
+          "removed": [
+            "1.:find",
+            "1.1",
+            "1.2",
+            "1.3",
+            "1.4",
+            "1.5",
+            "1"
+          ],
+          "calls": [
+            {
+              "name": "focus",
+              "field": "notes",
+              "id": 5
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "what": "the text has the focus",
+      "messages": [
+        {
+          "type": "answer",
+          "call": 5,
+          "result": {}
+        }
+      ],
+      "updates": [
+        {
+          "version": 11,
+          "answers": 9
+        },
+        {
+          "version": 12,
+          "answers": 9,
+          "elements": [
+            {
+              "type": "button",
+              "id": "0.2",
+              "label": "Find"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "what": "going to a line waits for the answer",
+      "messages": [
+        {
+          "type": "press",
+          "id": "0.3"
+        }
+      ],
+      "updates": [
+        {
+          "version": 13,
+          "answers": 10,
+          "elements": [
+            {
+              "type": "button",
+              "id": "0.3",
+              "label": "Line 3",
+              "busy": true
+            }
+          ],
+          "calls": [
+            {
+              "name": "textView",
+              "view": 1,
+              "act": {
+                "do": "goToLine",
+                "line": 3
+              },
+              "id": 6
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "what": "it is there",
+      "messages": [
+        {
+          "type": "answer",
+          "call": 6,
+          "result": {
+            "line": 3,
+            "lines": 3
+          }
+        }
+      ],
+      "updates": [
+        {
+          "version": 14,
+          "answers": 11
+        },
+        {
+          "version": 15,
+          "answers": 11,
+          "elements": [
+            {
+              "type": "button",
+              "id": "0.3",
+              "label": "Line 3"
+            },
+            {
+              "type": "text",
+              "id": "3.1",
+              "text": "Line 3 of 3"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "what": "going to a line that something else overtook",
+      "messages": [
+        {
+          "type": "press",
+          "id": "0.3"
+        }
+      ],
+      "updates": [
+        {
+          "version": 16,
+          "answers": 12,
+          "elements": [
+            {
+              "type": "button",
+              "id": "0.3",
+              "label": "Line 3",
+              "busy": true
+            }
+          ],
+          "calls": [
+            {
+              "name": "textView",
+              "view": 1,
+              "act": {
+                "do": "goToLine",
+                "line": 3
+              },
+              "id": 7
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "what": "it says so at the button",
+      "messages": [
+        {
+          "type": "answer",
+          "call": 7,
+          "error": {
+            "code": "CANCELLED",
+            "message": "Something else moved the text"
+          }
+        }
+      ],
+      "updates": [
+        {
+          "version": 17,
+          "answers": 13
+        },
+        {
+          "version": 18,
+          "answers": 13,
+          "elements": [
+            {
+              "type": "button",
+              "id": "0.3",
+              "label": "Line 3"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "what": "a match has a number from 1 on",
+      "messages": [
+        {
+          "type": "press",
+          "id": "0.7"
+        }
+      ],
+      "updates": [
+        {
+          "version": 19,
+          "answers": 14,
+          "elements": [
+            {
+              "type": "button",
+              "id": "0.7",
+              "label": "Match 0",
+              "error": "A match is a whole number from 1 on, not 0"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "what": "the text cannot be read any more",
+      "messages": [
+        {
+          "type": "textView",
+          "view": 1,
+          "problem": "The file is gone"
+        }
+      ],
+      "updates": [
+        {
+          "version": 20,
+          "answers": 15,
+          "elements": [
+            {
+              "type": "text",
+              "id": "3.3",
+              "text": "The file is gone"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "what": "the screen shows it no more, and what is done with it waits",
+      "messages": [
+        {
+          "type": "press",
+          "id": "0.9"
+        },
+        {
+          "type": "press",
+          "id": "0.5"
+        }
+      ],
+      "updates": [
+        {
+          "version": 21,
+          "answers": 17,
+          "elements": [
+            {
+              "type": "screen",
+              "id": "root",
+              "children": [
+                "0",
+                "3"
+              ]
+            }
+          ],
+          "removed": [
+            ":notes"
+          ]
+        }
+      ]
+    },
+    {
+      "what": "news of a view that is not shown count for nothing",
+      "messages": [
+        {
+          "type": "textView",
+          "view": 1,
+          "news": {
+            "place": 0,
+            "size": 42,
+            "encoding": "utf-8",
+            "isSmall": true
+          }
+        }
+      ],
+      "updates": [
+        {
+          "version": 22,
+          "answers": 18
+        }
+      ]
+    },
+    {
+      "what": "it is shown again with the same number, another text, and what waited",
+      "messages": [
+        {
+          "type": "press",
+          "id": "0.8"
+        },
+        {
+          "type": "press",
+          "id": "0.9"
+        }
+      ],
+      "updates": [
+        {
+          "version": 23,
+          "answers": 20,
+          "elements": [
+            {
+              "type": "textView",
+              "id": ":notes",
+              "label": "Notes",
+              "view": 1,
+              "source": {
+                "from": "own",
+                "text": "Tea\n"
+              },
+              "wrap": true,
+              "lineNumbers": true,
+              "key": "notes"
+            },
+            {
+              "type": "text",
+              "id": "3.4",
+              "text": "4 bytes"
+            },
+            {
+              "type": "screen",
+              "id": "root",
+              "children": [
+                "0",
+                ":notes",
+                "3"
+              ]
+            }
+          ],
+          "calls": [
+            {
+              "name": "textView",
+              "view": 1,
+              "act": {
+                "do": "select",
+                "range": {
+                  "from": 0,
+                  "to": 4
+                }
+              },
+              "id": 8
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "what": "the user interface wants all of it",
+      "messages": [
+        {
+          "type": "repeat"
+        }
+      ],
+      "updates": [
+        {
+          "version": 24,
+          "answers": 21,
+          "whole": true,
+          "elements": [
+            {
+              "type": "checkbox",
+              "id": "0.0",
+              "label": "Wrap",
+              "value": true
+            },
+            {
+              "type": "checkbox",
+              "id": "0.1",
+              "label": "Numbers",
+              "value": true
+            },
+            {
+              "type": "button",
+              "id": "0.2",
+              "label": "Find"
+            },
+            {
+              "type": "button",
+              "id": "0.3",
+              "label": "Line 3"
+            },
+            {
+              "type": "button",
+              "id": "0.4",
+              "label": "End",
+              "act": {
+                "view": 1,
+                "do": "goToEnd"
+              }
+            },
+            {
+              "type": "button",
+              "id": "0.5",
+              "label": "First word"
+            },
+            {
+              "type": "button",
+              "id": "0.6",
+              "label": "Nothing"
+            },
+            {
+              "type": "button",
+              "id": "0.7",
+              "label": "Match 0",
+              "error": "A match is a whole number from 1 on, not 0"
+            },
+            {
+              "type": "button",
+              "id": "0.8",
+              "label": "Shorter"
+            },
+            {
+              "type": "button",
+              "id": "0.9",
+              "label": "Hide"
+            },
+            {
+              "type": "bar",
+              "id": "0",
+              "children": [
+                "0.0",
+                "0.1",
+                "0.2",
+                "0.3",
+                "0.4",
+                "0.5",
+                "0.6",
+                "0.7",
+                "0.8",
+                "0.9"
+              ]
+            },
+            {
+              "type": "textView",
+              "id": ":notes",
+              "label": "Notes",
+              "view": 1,
+              "source": {
+                "from": "own",
+                "text": "Tea\n"
+              },
+              "wrap": true,
+              "lineNumbers": true,
+              "key": "notes"
+            },
+            {
+              "type": "textPlace",
+              "id": "3.0",
+              "view": 1
+            },
+            {
+              "type": "text",
+              "id": "3.1",
+              "text": "Line 3 of 3"
+            },
+            {
+              "type": "text",
+              "id": "3.2",
+              "text": "13, line 2, 30-33"
+            },
+            {
+              "type": "text",
+              "id": "3.3",
+              "text": "The file is gone"
+            },
+            {
+              "type": "text",
+              "id": "3.4",
+              "text": "4 bytes"
+            },
+            {
+              "type": "line",
+              "id": "3",
+              "children": [
+                "3.0",
+                "3.1",
+                "3.2",
+                "3.3",
+                "3.4"
+              ]
+            },
+            {
+              "type": "screen",
+              "id": "root",
+              "children": [
+                "0",
+                ":notes",
+                "3"
+              ]
+            }
+          ],
+          "calls": [
+            {
+              "name": "textView",
+              "view": 1,
+              "act": {
+                "do": "goTo",
+                "byte": 13
+              },
+              "id": 1
+            },
+            {
+              "name": "remember",
+              "values": {
+                "lineNumbers": true
+              },
+              "names": [
+                "wrap",
+                "lineNumbers"
+              ],
+              "id": 2
+            },
+            {
+              "name": "textView",
+              "view": 1,
+              "act": {
+                "do": "findMatch",
+                "number": 2
+              },
+              "id": 4
+            },
+            {
+              "name": "textView",
+              "view": 1,
+              "act": {
+                "do": "select",
+                "range": {
+                  "from": 0,
+                  "to": 4
+                }
+              },
+              "id": 8
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

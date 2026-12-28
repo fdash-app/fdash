@@ -8,6 +8,7 @@ import {
 } from "@fdash-app/contracts";
 import { isRecord } from "../../workspace/is-record.ts";
 import { decodePlace } from "../stored-place.ts";
+import { decodeTextPlaces, type TextPlace } from "../stored-text-places.ts";
 import type { KindTab, TabDataCodec, TabKind } from "../tab-kind.ts";
 
 /** A file or folder handed to a page when it was opened. */
@@ -34,16 +35,19 @@ export interface PageData {
   readonly opener: string | null;
   /** What the page saved to be where it was when it is loaded again; `null`: nothing. */
   readonly state: ViewState;
+  /** Where the user is in the texts of a described screen. */
+  readonly texts?: readonly TextPlace[];
 }
 
 const PAGE_CODEC: TabDataCodec<PageData> = {
   version: 1,
-  encode: ({ pageId, title, folder, opener, state }, placeOf) => ({
+  encode: ({ pageId, title, folder, opener, state, texts }, placeOf) => ({
     pageId,
     title,
     folder,
     opener: opener === null ? null : placeOf(opener),
     state,
+    ...(texts === undefined ? {} : { texts }),
   }),
   decode: (version, raw, { tabAt }) => {
     if (version !== PAGE_CODEC.version || !isRecord(raw)) return undefined;
@@ -58,6 +62,7 @@ const PAGE_CODEC: TabDataCodec<PageData> = {
       files: null,
       opener: place === undefined ? null : (tabAt(place) ?? null),
       state: state.ok ? state.state : null,
+      ...decodeTextPlaces(raw.texts),
     };
   },
 };
@@ -88,7 +93,7 @@ export const PAGE_KIND: TabKind<PageData> = {
   // Escape is the page's: it closes the page's own details and dialogs.
   keys: () => new Map(),
   // The state may name what only one page may write to (a session), so a copy starts without it.
-  copy: (data) => ({ ...data, state: null }),
+  copy: ({ texts: _, ...data }) => ({ ...data, state: null }),
 };
 
 export function withPage(data: PageData): KindTab {

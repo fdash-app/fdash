@@ -34,7 +34,7 @@ The logic (`rust/shared/text-model/src/`) has four layers. A layer uses only tho
   aborts all its own requests when the text ends (`end()` of the web app's `TextSource`).
 - **A text in memory** (`own-text-source.ts` of the web app): the reader asks the same questions as for a file, and the app answers them from the text, without the core. Case is ignored by the browser's regular
   expressions (`iu`), which fold every letter as the core does; `rust/vectors/text-search.json` has the cases of both. It has at most 256 KiB, is never taken for binary, and `set` says that it is another
-  text now (`Text::replace`), as neither size nor time would tell. Nothing shows one yet: it is for the text element of plugins.
+  text now (`Text::replace`), as neither size nor time would tell. The text element of plugins shows it ([described-screens.md](described-screens.md#texts)).
 - **Two ways, one code.** A file of at most 2 MiB and 20,000 lines is loaded whole and the browser scrolls it with its own bar. Of a larger one only the text around what is
   seen is loaded (`view/loader.rs`).
 - **Reading** (`reader/bytes.rs`, `parts.rs`): parts of 256 KiB, at most 4 MiB kept, and those beyond it that a view still waits for. Each answer has the size and the time of the file (`Content-Range`, `Last-Modified`), those of the file that was opened for it.
@@ -67,7 +67,7 @@ The web app:
   - The settings are asked for beside it when they are not known yet, and the text is shown as they say.
   - The code and the settings are loaded ahead once the app has nothing to do (`use-viewers-ahead.ts`), not on a device that asks to save data nor on a slow connection.
   - A viewer that is a plugin has to hold this too: fdash opens the file and reads its beginning by itself, and what the plugin sends for the screen comes beside that, never before it.
-- **Opening** (`tab-kinds/viewer/text-view.tsx`): the tab has its header and the place of the text at once (`text-place.tsx`), which has the focus and says after 400 ms that the text is loading; the code that draws a text comes with the first one (`text-part.ts`).
+- **Opening** (`tab-kinds/viewer/text-view.tsx`): the tab has its header and the place of the text at once (`text-place.tsx`), which has the focus and says after 400 ms that the text is loading; the code that draws a text comes with the first one (`ui/text-viewer/text-part.ts`).
   When it cannot be loaded, the view says so with Retry.
 - **Painting** (`text-session.ts`): each piece of work is painted before the next one is loaded (`after-paint.ts`).
 - **Rows** (`text-lines.ts`): one element for each line; blocks out of view are not laid out (`content-visibility`). Line numbers are CSS counters, so they are in no selection and no copy, and a screen

@@ -161,19 +161,18 @@ impl Runs {
         });
     }
 
-    /// A viewer went to another file: what was refused in the fields and cells of the one before does not stand in this one. A reason
-    /// that was not drawn yet stands above, as does one that comes only now.
+    /// A viewer went to another file: what was refused or failed in the one before does not stand in this one. A reason that was not
+    /// drawn yet stands above, as does one that comes only now. A button at work stays busy.
     pub fn stepped(&mut self) {
         self.last_before = self.last;
         let failure = &mut self.failure;
         self.runs.retain(|(place, run)| {
-            if !place.is_button
-                && run.identity.is_none()
+            if run.identity.is_none()
                 && let Some(error) = &run.error
             {
                 *failure = Some(Failure::new(error.clone()));
             }
-            place.is_button
+            place.is_button && run.error.is_none()
         });
     }
 

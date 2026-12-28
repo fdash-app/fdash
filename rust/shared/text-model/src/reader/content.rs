@@ -31,6 +31,11 @@ impl CoreFailure {
         }
     }
 
+    /// The file was changed while it was read.
+    pub(crate) fn is_changed(&self) -> bool {
+        self.reason == "sourceChanged"
+    }
+
     pub fn protocol(message: impl Into<String>) -> Self {
         Self {
             code: "PROTOCOL_ERROR".to_owned(),
