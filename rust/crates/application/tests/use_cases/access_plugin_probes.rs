@@ -1,7 +1,9 @@
 //! One request to each use case of plugins, for `access.rs`.
 
 use fdash_application::SettingsChange;
-use fdash_application::ports::{Clock as _, PluginPackageUpload, TextEncoding, UrlSigner as _};
+use fdash_application::ports::{
+    Clock as _, PluginPackageUpload, RememberedChange, TextEncoding, UrlSigner as _,
+};
 use fdash_application::screens::{NewScreen, SaidOnScreen};
 use fdash_application::testing::{FakeClock, FakeUrlSigner, test_path};
 use fdash_application::text_scans::TextAt;
@@ -82,8 +84,11 @@ probe!(ClosePluginScreen, |it, owner| {
     Seen::of(it.execute(owner, screen, OPEN_SCREEN).await)
 });
 probe!(RememberOnScreen, |it, owner| {
-    let values = [("wrap", Json::Bool(true))].into_iter().collect();
-    Seen::of(it.execute(&owner.into(), (PLUGIN, SCREEN), values).await)
+    let change = RememberedChange {
+        values: [("wrap", Json::Bool(true))].into_iter().collect(),
+        names: vec!["wrap".into()],
+    };
+    Seen::of(it.execute(&owner.into(), (PLUGIN, SCREEN), change).await)
 });
 probe!(ForgetOnScreen, |it, owner| {
     Seen::of(it.execute(&owner.into(), (PLUGIN, SCREEN)).await)

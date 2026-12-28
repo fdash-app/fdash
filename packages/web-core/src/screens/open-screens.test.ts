@@ -30,7 +30,7 @@ function opened() {
         return tabId === "typed" ? {} : undefined;
       },
       jobsChanged: () => undefined,
-      planChanged: (planId: string, state: string) => say(`${planId} ${state}`),
+      say: ({ planId, state }: { planId: string; state: string }) => say(`${planId} ${state}`),
     } as unknown as ScreenClient;
   });
   return { open, heard, settled, seen, take: () => heard.splice(0) };

@@ -1,5 +1,5 @@
-import type { ErrorBody } from "@fdash-app/contracts";
-import type { CoreClient } from "../ports/core-client.ts";
+import type { ErrorBody, ScreenCall } from "@fdash-app/contracts";
+import type { ClientResult, CoreClient } from "../ports/core-client.ts";
 import { errorBody } from "./last-words.ts";
 import type { Schedule } from "./outbox.ts";
 
@@ -9,40 +9,50 @@ const GATHER_MS = 500;
 const AGAIN_MS = 2_000;
 
 interface RememberedDeps {
-  readonly client: Pick<CoreClient, "rememberOnScreen" | "forgetOnScreen">;
+  readonly client: Pick<CoreClient, "rememberOnScreen" | "forgetOnScreen" | "listRemembered">;
   readonly pluginId: string;
   readonly screenId: string;
   readonly schedule: Schedule;
 }
 
-type Values = Readonly<Record<string, unknown>>;
+type Remember = Pick<Extract<ScreenCall, { name: "remember" }>, "values" | "names">;
+type Request = Parameters<RememberedDeps["client"]["rememberOnScreen"]>[0]["body"];
 type Written = ErrorBody | null;
 
-/** Changes on their way, and who waits to hear of them. */
+/** Changes on their way, by their names, and who waits to hear of them. */
 interface Batch {
-  readonly values: Values;
+  readonly changed: ReadonlySet<string>;
   readonly told: readonly ((written: Written) => void)[];
 }
 
 /** Hands the values that a screen remembers to the core: those that changed, together, one request after another. */
 export class RememberedValues {
   readonly #deps: RememberedDeps;
+  /** The last value of each name that changed, and all names there are. A request that is sent again takes them from here. */
+  #last: Remember = { values: {}, names: [] };
   #waiting: Batch | undefined;
   #sent: Batch | undefined;
   /** The request on its way. */
   #running: Promise<void> | undefined;
   #cancelTimer: (() => void) | undefined;
+  #isEnding = false;
 
   constructor(deps: RememberedDeps) {
     this.#deps = deps;
   }
 
   /** Answers once the core has them, or why it does not take them. */
-  add(values: Values): Promise<Written> {
+  add({ values, names }: Remember): Promise<Written> {
     return new Promise((resolve) => {
-      this.#waiting = joined(this.#waiting, { values, told: [resolve] });
-      this.#cancelTimer ??= this.#deps.schedule(GATHER_MS, () => void this.flush());
+      this.#last = { values: { ...this.#last.values, ...values }, names };
+      this.#wait({ changed: new Set(Object.keys(values)), told: [resolve] }, this.#isEnding ? 0 : GATHER_MS);
     });
+  }
+
+  /** Nothing more is done on the screen: what waits is sent now, and what still comes as soon as it does. */
+  async end(): Promise<void> {
+    this.#isEnding = true;
+    await this.flush();
   }
 
   /** Sends what waits now, and what was added meanwhile; it ends when that was tried once. */
@@ -51,14 +61,19 @@ export class RememberedValues {
     const batch = this.#takeWaiting();
     if (batch === undefined) return;
     this.#sent = batch;
-    this.#running = this.#send(batch);
+    this.#running = this.#write(batch).then((written) => {
+      this.#running = undefined;
+      this.#sent = undefined;
+      this.#heard(batch, written);
+    });
     await this.#running;
   }
 
   /** The page goes away now, and with it perhaps the request on its way: all goes once more, with a request that stays. */
   sendLast(): void {
     const batch = joined(this.#sent, this.#takeWaiting());
-    if (batch !== undefined) void this.#write(batch.values, true);
+    // The browser may keep the page and show it again: then who waits hears of it all the same.
+    if (batch !== undefined) void this.#write(batch, true).then((written) => this.#heard(batch, written));
   }
 
   /** The core forgets all of them for this kind of device, with what still waits here. */
@@ -70,22 +85,29 @@ export class RememberedValues {
     return forgotten.ok ? null : errorBody(forgotten.error);
   }
 
-  async #send(batch: Batch): Promise<void> {
-    const written = await this.#write(batch.values);
-    this.#running = undefined;
-    this.#sent = undefined;
-    if (!written.ok && written.error.kind === "network") {
-      // What changed since then is newer.
-      this.#waiting = joined(batch, this.#waiting);
-      this.#cancelTimer ??= this.#deps.schedule(AGAIN_MS, () => void this.flush());
-      return;
-    }
-    for (const tell of batch.told) tell(written.ok ? null : errorBody(written.error));
+  /** Whether the core has some for this screen, on any kind of device. */
+  async isAny(): Promise<boolean> {
+    const { client, pluginId, screenId } = this.#deps;
+    const listed = await client.listRemembered({ params: { id: pluginId } });
+    return listed.ok && listed.value.items.some((item) => item.screenId === screenId);
   }
 
-  #write(values: Values, outlivesPage = false) {
+  #heard(batch: Batch, written: ClientResult<null>): void {
+    if (!written.ok && written.error.kind === "network") this.#wait(batch, AGAIN_MS);
+    else for (const tell of batch.told) tell(written.ok ? null : errorBody(written.error));
+  }
+
+  #wait(batch: Batch, ms: number): void {
+    this.#waiting = joined(this.#waiting, batch);
+    if (ms === 0) void this.flush();
+    else this.#cancelTimer ??= this.#deps.schedule(ms, () => void this.flush());
+  }
+
+  #write({ changed }: Batch, outlivesPage = false) {
     const { client, pluginId, screenId } = this.#deps;
-    const body = { values: values as Parameters<typeof client.rememberOnScreen>[0]["body"]["values"] };
+    const { values, names } = this.#last;
+    const now = Object.fromEntries([...changed].map((name) => [name, values[name]]));
+    const body = { values: now as Request["values"], names };
     return client.rememberOnScreen({ params: { id: pluginId, screenId }, body }, { outlivesPage });
   }
 
@@ -98,7 +120,7 @@ export class RememberedValues {
   }
 }
 
-const joined = (before: Batch | undefined, now: Batch | undefined): Batch | undefined =>
-  before === undefined || now === undefined
-    ? (before ?? now)
-    : { values: { ...before.values, ...now.values }, told: [...before.told, ...now.told] };
+const joined = (some: Batch | undefined, more: Batch | undefined): Batch | undefined =>
+  some === undefined || more === undefined
+    ? (some ?? more)
+    : { changed: new Set([...some.changed, ...more.changed]), told: [...some.told, ...more.told] };

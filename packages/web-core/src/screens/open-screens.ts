@@ -152,7 +152,7 @@ export class OpenScreens {
 
   /**
    * What takes the screen of a tab back to how its plugin made it: the borders the user moved and what it remembers on this kind of
-   * device. `undefined` for a tab without a running screen. It answers why something is still remembered.
+   * device. `undefined` for a tab without a screen that was opened. It answers why something is still remembered.
    */
   resetOf(tabId: string): (() => Promise<ErrorBody | null>) | undefined {
     const client = this.clientOf(tabId);
@@ -172,7 +172,7 @@ export class OpenScreens {
   }
 
   localeChanged(locale: string): void {
-    for (const { client } of this.#clients.values()) client.localeChanged(locale);
+    for (const { client } of this.#clients.values()) client.say({ type: "locale", locale });
   }
 
   previewChanged(preview: ScreenPreview | null): void {
@@ -186,7 +186,7 @@ export class OpenScreens {
 
   /** Told to all of them: a screen passes over a plan that it does not wait for. */
   planChanged(planId: string, state: PlanState): void {
-    for (const { client } of this.#clients.values()) client.planChanged(planId, state);
+    for (const { client } of this.#clients.values()) client.say({ type: "plan", planId, state });
   }
 
   /** Something typed in one of them cannot be sent yet. */

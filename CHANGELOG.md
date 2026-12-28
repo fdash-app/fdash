@@ -7,6 +7,11 @@ break things, which "Breaking changes" then names first; a new patch version (0.
 
 ## Unreleased
 
+### Breaking changes
+
+- For plugin authors who build with the new SDK (a plugin that is built already works as before): elements with a value are written as `ui.checkbox("Wrap").bind(state)` or `.value(x).onChange(handler)`. `ui.checkbox("Wrap", x, handler)` is gone, and so for `textField`, `numberField`, `select` and `filter`.
+- For plugin authors who build with the new SDK: `savedState` takes states, `savedState({ step: state("source") })`, and `autoFocus` is gone: call `focus(key)`.
+
 ### Added
 
 - Plugins can name keyboard shortcuts for the screens that fdash draws. They are in the settings under "Keyboard shortcuts" beside those of fdash, where you can change them, also for the phone alone, and give keys to those that begin without any. A button shows its keys in its tooltip.
@@ -22,7 +27,6 @@ break things, which "Breaking changes" then names first; a new patch version (0.
 
 ### Changed
 
-- For plugin authors: elements with a value are written as `ui.checkbox("Wrap").bind(state)` or `.value(x).onChange(handler)`; `ui.checkbox("Wrap", x, handler)` is gone, and so for `textField`, `numberField`, `select` and `filter`. `savedState` takes states: `savedState({ step: state("source") })`. `autoFocus` is gone: call `focus(key)`. A plugin that is built already works as before.
 - For plugin authors (plugin API 0.6.3): `ctx.settings()`, `s.settings()` in a screen and `settings::get` in Rust answer the defaults of the manifest for settings that nobody changed, where the field was missing before. A stored value that the manifest does not allow any more is left out. The server code of a described screen saves settings of its plugin with `s.saveSettings({ ... })`, for the device it is open on; secrets stay the user's. The test harness does the same with your manifest and refuses settings it does not declare.
 - For plugin authors (plugin API 0.6.3): one way to read files. Tasks and operations open a file with `t.files.open(path, entry)`, and what a provider or a rendition gets as `source` is the same: `name`, `size`, `read(offset, length)` for a part, `stream(range)` for all of it. In Rust it is `OpenFile`, in place of the module `source`, `HostFile` and `files::read`. The `size` is absent when an archive does not tell it. `fileReader` is gone (an opened file does its work), and so are the types `VfsSource` and `RenditionSource` (`GivenFile` replaces them). `FileReader.read` answers fewer bytes at the end of the file, where it failed before; `t.files.read` works until plugin API 0.7. Built plugins run as before.
 - For plugin authors (plugin API 0.6.3): `openText(file)` gives the text of an opened file, whatever its encoding is: `for await (const { number, text } of openText(file).lines())`, and `encoding`. fdash decodes it, as the text viewer does. In Rust it is `open_text(&file)`.

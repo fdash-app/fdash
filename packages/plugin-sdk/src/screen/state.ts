@@ -26,6 +26,30 @@ export function state<T>(beginning: T): State<T> {
   };
 }
 
+/** What a state had before fdash gave it what it kept, and what that was. */
+interface Restored {
+  readonly beginning: unknown;
+  readonly kept: unknown;
+}
+const restored = new WeakMap<AnyState, Restored>();
+
+/** Gives a state the value that fdash kept for it. */
+export function restore(state: AnyState, kept: unknown): void {
+  restored.set(state, { beginning: state.get(), kept });
+  state.set(kept as never);
+}
+
+/** Whether the state may still have what fdash kept; not once an element could not show that. */
+export const isRestored = (state: AnyState): boolean => restored.has(state);
+
+/** An element cannot show what fdash kept for the state, such as a choice that is gone: it begins as the author has it. */
+function putRight(state: AnyState, canShow: (value: unknown) => boolean): void {
+  const from = restored.get(state);
+  if (from === undefined || state.get() !== from.kept || canShow(from.kept)) return;
+  restored.delete(state);
+  state.set(from.beginning as never);
+}
+
 /** An element whose value the plugin gave: it needs to hear what the user makes of it. */
 export interface Valued<P extends Part, Given> {
   /** Runs with the new value. What it does not take over does not count; what it throws stands at the element. */
@@ -46,12 +70,17 @@ export interface NeedsValue<P extends Part, Given, Shown = Given> {
   readonly value: (shown: Shown) => Valued<P, Given>;
 }
 
-/** Makes an element that takes its value by `bind` or by `value`. `make` knows only the second. */
+/**
+ * Makes an element that takes its value by `bind` or by `value`. `make` knows only the second. `canShow`: whether a value that an
+ * older version of the plugin left can stand in it.
+ */
 export function needsValue<P extends Part, Given extends Shown, Shown = Given>(
   make: (shown: Shown, onChange: (value: Given) => Handled) => P,
+  canShow: (value: unknown) => boolean,
 ): NeedsValue<P, Given, Shown> {
   return {
     bind: (state) => {
+      putRight(state, canShow);
       // Both kinds of state take what the user can give.
       const set: (value: Given) => void = state.set;
       const bound = make(state.get(), set);

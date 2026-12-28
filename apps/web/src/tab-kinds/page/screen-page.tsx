@@ -140,7 +140,10 @@ function useDroppedFiles(tabId: string, place: Place, client: ScreenClient | und
     const element = place.current;
     if (element === null || client === undefined) return undefined;
     const give = (items: readonly ScreenFile[]) =>
-      client.filesDropped(items.map(({ path, displayName, kind }) => ({ path, displayName, kind })));
+      client.say({
+        type: "files",
+        files: items.map(({ path, displayName, kind }) => ({ path, displayName, kind })),
+      });
     zones.page(tabId, { element, give });
     return () => zones.page(tabId, null);
   }, [zones, tabId, client]);

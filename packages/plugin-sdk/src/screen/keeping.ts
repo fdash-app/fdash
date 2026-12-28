@@ -5,34 +5,35 @@ import {
   VIEW_STATE_MAX_BYTES,
 } from "@fdash-app/contracts";
 import { messageOf } from "./handler-runs.ts";
-import { KeptStates } from "./kept-states.ts";
+import { type Changed, KeptStates } from "./kept-states.ts";
 import type { UiCalls, WithoutId } from "./ui-calls.ts";
 
 type KeepingCall = WithoutId<Extract<ScreenCall, { name: "saveState" | "remember" }>>;
-type Changed = NonNullable<ReturnType<KeptStates["changed"]>>;
+
+interface KeepingDeps {
+  readonly log: (level: "error", what: string, error: unknown) => void;
+  /** fdash did not take something, and `problem` says why. */
+  readonly onRefused: () => void;
+}
 
 /** Hands on to fdash what it keeps for the screen, and knows why that does not work, as long as that is so. */
 export class Keeping {
   readonly saved: KeptStates;
   readonly remembered: KeptStates;
   readonly #calls: UiCalls;
-  readonly #log: (level: "warn" | "error", what: string, error: unknown) => void;
-  readonly #problems = new Map<KeptStates, string>();
+  readonly #deps: KeepingDeps;
 
-  constructor(
-    opening: Pick<ScreenOpening, "state" | "remembered">,
-    calls: UiCalls,
-    log: (level: "warn" | "error", what: string, error: unknown) => void,
-  ) {
+  constructor(opening: Pick<ScreenOpening, "state" | "remembered">, calls: UiCalls, deps: KeepingDeps) {
     this.saved = new KeptStates("savedState", opening.state, VIEW_STATE_MAX_BYTES);
     this.remembered = new KeptStates("remembered", opening.remembered, REMEMBERED_MAX_BYTES);
     this.#calls = calls;
-    this.#log = log;
+    this.#deps = deps;
   }
 
   /** Why something is not kept, for the user. */
   get problem(): string | undefined {
-    return this.#problems.size === 0 ? undefined : [...this.#problems.values()].join("\n");
+    const problems = [this.saved, this.remembered].flatMap(({ problem }) => problem ?? []);
+    return problems.length === 0 ? undefined : problems.join("\n");
   }
 
   /** Where the user is. Answers whether `problem` is another one now. */
@@ -42,23 +43,34 @@ export class Keeping {
 
   /** How the user likes the screen; the drawing that shows it takes it along. Answers whether `problem` is another one now. */
   remember(): boolean {
-    return this.#keep(this.remembered, ({ changes }) => ({ name: "remember", values: changes }), true);
+    const callOf = ({ all, changes }: Changed): KeepingCall => ({
+      name: "remember",
+      values: changes,
+      names: Object.keys(all),
+    });
+    return this.#keep(this.remembered, callOf, true);
+  }
+
+  /** Whether an element could not show what was kept, since the last time. */
+  wentBack(): boolean {
+    const all = [this.saved.wentBack(), this.remembered.wentBack()];
+    return all.includes(true);
   }
 
   #keep(states: KeptStates, callOf: (changed: Changed) => KeepingCall, isAlongside: boolean): boolean {
-    const what = `The ${states.name} was not saved`;
-    const before = this.#problems.get(states);
-    this.#problems.delete(states);
-    try {
-      const changed = states.changed();
-      if (changed !== undefined)
-        this.#calls
-          .call(callOf(changed), isAlongside)
-          .catch((error: unknown) => this.#log("warn", what, error));
-    } catch (error) {
-      this.#problems.set(states, messageOf(error));
-      if (before === undefined) this.#log("error", what, error);
-    }
-    return this.#problems.get(states) !== before;
+    const before = states.problem;
+    const changed = states.changed();
+    if (changed !== undefined)
+      this.#calls.call(callOf(changed), isAlongside).catch((error: unknown) => {
+        this.#tell(states, error);
+        states.refuse(changed, messageOf(error));
+        this.#deps.onRefused();
+      });
+    if (states.problem !== undefined && before === undefined) this.#tell(states, new Error(states.problem));
+    return states.problem !== before;
+  }
+
+  #tell(states: KeptStates, error: unknown): void {
+    this.#deps.log("error", `The ${states.name} was not saved`, error);
   }
 }

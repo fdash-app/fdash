@@ -129,7 +129,7 @@ describe("remembered", () => {
       return () => [];
     });
     await openScreen(definition, {
-      remembered: { wrap: true, size: "large", topic: "space", order: null, old: 1 },
+      remembered: { wrap: true, size: "large", topic: "space", order: "a", old: 1 },
     });
     expect(seen).toEqual([true, 14, "space", ["a"]]);
   });
@@ -160,6 +160,93 @@ describe("remembered", () => {
     expect(test.remembered).toEqual({});
     await test.type("Text", "y");
     expect(test.remembered).toEqual({ text: "y" });
+    expect(() => test.element("banner")).toThrow();
+  });
+
+  it("begins as the author has it where an element cannot show what an older version left", async () => {
+    const drawn: unknown[] = [];
+    const definition = screen(({ remembered }) => {
+      const all = remembered({
+        name: state<string | undefined>(undefined),
+        size: state<Size>("small"),
+        show: state<"all" | "late">("all"),
+        width: state(25),
+      });
+      const name = all.name as State<string>;
+      return () => {
+        drawn.push(all.size.get());
+        return [
+          ui.text(`Size ${all.size.get()}`),
+          ui.select("Size", { small: "Small", large: "Large" }).bind(all.size),
+          ui.filter("Show", { all: "All", late: "Late" }).bind(all.show),
+          ui.textField("Name").bind(name),
+          ui.row([ui.column([]), ui.splitter({ label: "Width" }).bind(all.width), ui.column([])]),
+        ];
+      };
+    });
+    const test = await openScreen(definition, {
+      remembered: { name: 5, size: "huge", show: "early", width: 400 },
+    });
+    expect(test.texts).toContain("Size small");
+    expect(test.element("select", "Size").value).toBe("small");
+    expect(test.element("filter", "Show").value).toBe("all");
+    expect(test.element("splitter").value).toBe(25);
+    // Not only for this time.
+    expect(test.remembered).toEqual({ name: null, size: "small", show: "all", width: 25 });
+    // What the plugin itself sets wrongly is its error.
+    expect(drawn.slice(0, 2)).toEqual(["huge", "small"]);
+  });
+
+  it("keeps an emptied value empty", async () => {
+    const test = await openScreen(every);
+    await test.type("Year", "");
+    const again = await openScreen(every, { remembered: test.remembered });
+    expect(again.element("textField", "Year").value).toBe("");
+  });
+
+  it("refuses at once what JSON would lose", async () => {
+    const chosen = (value: unknown) =>
+      new TestSession(
+        screen(({ remembered }) => {
+          remembered({ chosen: state(value) });
+          return () => [];
+        }),
+        {},
+        {},
+      ).session.failed;
+    await expect(chosen(new Set(["a"]))).rejects.toThrow(
+      "remembered.chosen has a Set, which fdash cannot keep",
+    );
+    await expect(chosen({ all: [new Map()] })).rejects.toThrow("a Map");
+    await expect(chosen(new Date(0))).rejects.toThrow("a Date");
+    await expect(chosen(Number.NaN)).rejects.toThrow("NaN");
+  });
+
+  it("tells all its names, so that fdash forgets the others", async () => {
+    const test = await openScreen(look(), { remembered: { old: "x".repeat(REMEMBERED_MAX_BYTES - 20) } });
+    await test.type("Wrap", true);
+    expect(test.remembered).toEqual({ wrap: true });
+  });
+
+  it("tells the user why fdash does not take it, and asks again once it is another one", async () => {
+    let isFull = true;
+    const asked: unknown[] = [];
+    const definition = look((wrap) => wrap.set(!wrap.get()));
+    const test = await openScreen(definition, {
+      onCall: (call) => {
+        if (call.name !== "remember") return undefined;
+        asked.push(call.values);
+        if (isFull) throw new Error("There is no room");
+        return undefined;
+      },
+    });
+    await test.press("Go");
+    expect(test.element("banner").text).toBe("There is no room");
+    expect(asked).toEqual([{ wrap: true }]);
+    isFull = false;
+    await test.press("Go");
+    expect(asked).toEqual([{ wrap: true }, { wrap: false }]);
+    expect(test.remembered).toEqual({ wrap: false });
     expect(() => test.element("banner")).toThrow();
   });
 

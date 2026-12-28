@@ -3,7 +3,7 @@
 use std::sync::Arc;
 
 use async_trait::async_trait;
-use fdash_application::ports::{RememberedPlace, RememberedStore};
+use fdash_application::ports::{RememberedChange, RememberedPlace, RememberedStore};
 use fdash_domain::{DeviceKind, DomainError, UserId};
 use fdash_json::{Json, JsonObject};
 use rusqlite::{Connection, OptionalExtension as _, params_from_iter};
@@ -51,7 +51,7 @@ impl RememberedStore for SqliteRememberedStore {
     async fn merge(
         &self,
         place: &RememberedPlace,
-        changes: JsonObject,
+        change: RememberedChange,
         max_bytes: usize,
     ) -> Result<bool, DomainError> {
         let row = row_of(place);
@@ -59,8 +59,7 @@ impl RememberedStore for SqliteRememberedStore {
         let write = self.database.run(move |connection| {
             let before = stored(connection, &row)?;
             let old = before.as_ref().map_or(0, String::len);
-            let values = read_values(before).into_iter().chain(changes);
-            let text = Json::Object(values.collect()).to_text();
+            let text = Json::Object(change.over(read_values(before))).to_text();
             if text.len() > max_bytes && text.len() > old {
                 return Ok(false);
             }

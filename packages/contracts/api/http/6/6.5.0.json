@@ -5453,9 +5453,17 @@
             "additionalProperties": {
               "$ref": "#/types/__schema0"
             }
+          },
+          "names": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
           }
         },
-        "required": ["values"]
+        "required": ["values", "names"]
       },
       "RememberedScreens": {
         "type": "object",

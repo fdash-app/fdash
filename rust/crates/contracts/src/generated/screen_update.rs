@@ -113,17 +113,20 @@ pub static SCREEN_CALL_SAVE_STATE_SCHEMA: Schema = Schema::Object { others: Othe
 pub struct ScreenCallRemember {
     pub id: u64,
     pub values: Record<Json>,
+    pub names: Vec<WireText>,
 }
 
 wire_object!(ScreenCallRemember = SCREEN_CALL_REMEMBER_SCHEMA, ["name" = Literal::Text("remember")], {
     required id "id",
     required values "values",
+    required names "names",
 });
 
 pub static SCREEN_CALL_REMEMBER_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
     Field { name: "name", required: true, schema: &Schema::Values(&[Literal::Text("remember")]) },
     Field { name: "id", required: true, schema: &Schema::Number { whole: true, checks: &[NumberCheck { bound: Bound::Min, limit: 0.0, inclusive: true }] } },
     Field { name: "values", required: true, schema: &Schema::Record { key: &Schema::Text { format: None, checks: &[] }, value: &Schema::Unknown } },
+    Field { name: "names", required: true, schema: &Schema::List { item: &Schema::Text { format: None, checks: &[] }, checks: &[] } },
 ] };
 
 #[derive(Debug, Clone, PartialEq)]

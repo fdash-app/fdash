@@ -52,7 +52,7 @@ and folders in the same parts and inherits both columns. All of it is removed wi
 module `undo`.
 
 **What described screens remember** (ADR-0060) is in the SQLite table of `SqliteRememberedStore` (schema version 14, which keeps the
-history): one row of values by name for a plugin, user, screen and kind of device, at most 16 KiB. It is neither a setting nor part of the
+history): one row of values by name for a plugin, user, screen and kind of device, at most 16 KiB; a change drops the names that the screen no longer has. It is neither a setting nor part of the
 plugin's key-value store, and goes with the plugin's data when that is deleted
 ([Described screens](described-screens.md), "State and what is remembered").
 

@@ -92,7 +92,7 @@ pub use process_launcher::{
     ExitStatus, KillSignal, ManagedProcess, ProcessLauncher, ProcessPermissions, ProcessSpec,
     Program, StartedProcess,
 };
-pub use remembered_store::{RememberedPlace, RememberedStore};
+pub use remembered_store::{RememberedChange, RememberedPlace, RememberedStore};
 pub use rendition_cache::{CachedRendition, Placeholder, RenditionCache, RenditionInfo};
 pub use root_registry::RootRegistry;
 pub use task_spawner::TaskSpawner;

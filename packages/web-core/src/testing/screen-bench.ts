@@ -32,6 +32,8 @@ export class Bench {
   /** Values the core was given to remember, by request; an empty one stands for "forget". */
   readonly remembered: Readonly<Record<string, unknown>>[] = [];
   onRemember: ClientResult<undefined> = OK;
+  /** The core has something that the screen remembers. */
+  isRemembering = false;
   /** Told by fdash itself, after the tab was closed. */
   readonly told: ScreenNews[] = [];
   /** Requests that go on without the page. */
@@ -64,6 +66,10 @@ export class Bench {
         this.remembered.push({});
         return this.onRemember;
       },
+      listRemembered: async () => ({
+        ok: true,
+        value: { items: this.isRemembering ? [{ screenId: "demo.one", device: "phone" }] : [] },
+      }),
       closePluginScreen: async ({ query }: { query: { session: string } }) => {
         this.closed.push(query.session);
         return OK;

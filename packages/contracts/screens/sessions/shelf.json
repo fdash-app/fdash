@@ -644,6 +644,10 @@
               "values": {
                 "isLarge": true
               },
+              "names": [
+                "isLarge",
+                "shelvesWidth"
+              ],
               "id": 2
             }
           ]
@@ -692,6 +696,10 @@
               "values": {
                 "shelvesWidth": 25
               },
+              "names": [
+                "isLarge",
+                "shelvesWidth"
+              ],
               "id": 3
             }
           ]

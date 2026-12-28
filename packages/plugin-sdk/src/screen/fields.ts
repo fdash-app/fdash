@@ -56,27 +56,30 @@ export const textField = (
   label: string,
   options: TextFieldOptions = {},
 ): NeedsValue<Part<"textField">, string> =>
-  needsValue((value, onChange) => ({
-    type: "textField",
-    ...keyed(options),
-    [describe]: (id, to) => {
-      const { placeholder, mixed, suggestions, multiline, kind, maxLength, onSubmit, snippets } = options;
-      const own = defined({
-        ...common(id, to, label, value, options),
-        placeholder,
-        mixed: flag(mixed),
-        suggestions: suggestions && [...suggestions],
-        multiline: flag(multiline),
-        kind,
-        maxLength,
-        submits: flag(onSubmit !== undefined),
-        snippets,
-      });
-      to.add({ type: "textField", id, label, value, ...own });
-      to.listen(id, "change", ({ value: typed }) => onChange(String(typed)));
-      if (onSubmit !== undefined) to.listen(id, "submit", onSubmit);
-    },
-  }));
+  needsValue(
+    (value, onChange) => ({
+      type: "textField",
+      ...keyed(options),
+      [describe]: (id, to) => {
+        const { placeholder, mixed, suggestions, multiline, kind, maxLength, onSubmit, snippets } = options;
+        const own = defined({
+          ...common(id, to, label, value, options),
+          placeholder,
+          mixed: flag(mixed),
+          suggestions: suggestions && [...suggestions],
+          multiline: flag(multiline),
+          kind,
+          maxLength,
+          submits: flag(onSubmit !== undefined),
+          snippets,
+        });
+        to.add({ type: "textField", id, label, value, ...own });
+        to.listen(id, "change", ({ value: typed }) => onChange(String(typed)));
+        if (onSubmit !== undefined) to.listen(id, "submit", onSubmit);
+      },
+    }),
+    (value) => typeof value === "string",
+  );
 
 type NumberFieldOptions = FieldOptions & NumberRange & Pick<TextFieldOptions, "mixed">;
 
@@ -88,41 +91,47 @@ export function numberField<Required extends boolean = false>(
   label: string,
   options: NumberFieldOptions & { readonly required?: Required } = {},
 ): NeedsValue<Part<"textField">, Required extends true ? number : number | undefined, number | undefined> {
-  return needsValue((value, onChange) => ({
-    type: "textField",
-    ...keyed(options),
-    [describe]: (id, to) => {
-      const { min, max, required, mixed } = options;
-      const text = String(value ?? "");
-      const own = defined({
-        ...common(id, to, label, text, options),
-        min,
-        max,
-        required: flag(required),
-        mixed: flag(mixed),
-      });
-      to.add({ type: "textField", id, label, value: text, kind: "number", ...own });
-      // `required` says which numbers it takes.
-      const onNumber = onChange as (typed: number | undefined) => Handled;
-      to.listen(id, "change", ({ value: typed }) => toNumber(typed, options, onNumber));
-    },
-  }));
+  return needsValue(
+    (value, onChange) => ({
+      type: "textField",
+      ...keyed(options),
+      [describe]: (id, to) => {
+        const { min, max, required, mixed } = options;
+        const text = String(value ?? "");
+        const own = defined({
+          ...common(id, to, label, text, options),
+          min,
+          max,
+          required: flag(required),
+          mixed: flag(mixed),
+        });
+        to.add({ type: "textField", id, label, value: text, kind: "number", ...own });
+        // `required` says which numbers it takes.
+        const onNumber = onChange as (typed: number | undefined) => Handled;
+        to.listen(id, "change", ({ value: typed }) => toNumber(typed, options, onNumber));
+      },
+    }),
+    (value) => typeof value === "number" || (value === undefined && options.required !== true),
+  );
 }
 
 export const checkbox = (
   label: string,
   options: ChoiceOptions & ShortcutOptions = {},
 ): NeedsValue<Part<"checkbox">, boolean> =>
-  needsValue((value, onChange) => ({
-    type: "checkbox",
-    ...keyed(options),
-    [describe]: (id, to) => {
-      const { inBar, shortcut } = options;
-      const own = defined({ ...common(id, to, label, String(value), options), inBar, shortcut });
-      to.add({ type: "checkbox", id, label, value, ...own });
-      to.listen(id, "change", ({ value: checked }) => onChange(checked === true));
-    },
-  }));
+  needsValue(
+    (value, onChange) => ({
+      type: "checkbox",
+      ...keyed(options),
+      [describe]: (id, to) => {
+        const { inBar, shortcut } = options;
+        const own = defined({ ...common(id, to, label, String(value), options), inBar, shortcut });
+        to.add({ type: "checkbox", id, label, value, ...own });
+        to.listen(id, "change", ({ value: checked }) => onChange(checked === true));
+      },
+    }),
+    (value) => typeof value === "boolean",
+  );
 
 /** One of `choices`, which has the label of each: `{ all: "All", late: "Late ones" }`. */
 export const select = <const Choice extends string>(
@@ -130,22 +139,25 @@ export const select = <const Choice extends string>(
   choices: Readonly<Record<Choice, string>>,
   options: ChoiceOptions = {},
 ): NeedsValue<Part<"select">, Choice, Choice | undefined> =>
-  needsValue((value, onChange) => ({
-    type: "select",
-    ...keyed(options),
-    [describe]: (id, to) => {
-      const offered = Object.entries<string>(choices).map(([key, name]) => ({ key, label: name }));
-      to.add({
-        type: "select",
-        id,
-        label,
-        value: value ?? "",
-        options: offered,
-        ...defined({ ...common(id, to, label, value ?? "", options), inBar: options.inBar }),
-      });
-      to.listen(id, "change", ({ value: chosen }) => {
-        const isOffered = typeof chosen === "string" && Object.hasOwn(choices, chosen);
-        return isOffered ? onChange(chosen as Choice) : undefined;
-      });
-    },
-  }));
+  needsValue(
+    (value, onChange) => ({
+      type: "select",
+      ...keyed(options),
+      [describe]: (id, to) => {
+        const offered = Object.entries<string>(choices).map(([key, name]) => ({ key, label: name }));
+        to.add({
+          type: "select",
+          id,
+          label,
+          value: value ?? "",
+          options: offered,
+          ...defined({ ...common(id, to, label, value ?? "", options), inBar: options.inBar }),
+        });
+        to.listen(id, "change", ({ value: chosen }) => {
+          const isOffered = typeof chosen === "string" && Object.hasOwn(choices, chosen);
+          return isOffered ? onChange(chosen as Choice) : undefined;
+        });
+      },
+    }),
+    (value) => value === undefined || (typeof value === "string" && Object.hasOwn(choices, value)),
+  );

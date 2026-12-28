@@ -127,8 +127,10 @@ export const splitter = (
   options: SplitterOptions = {},
 ): Part<"splitter"> & NeedsValue<Part<"splitter">, number> => ({
   ...border(options),
-  ...needsValue<Part<"splitter">, number>((value, onChange) => border(options, value, onChange)),
+  ...needsValue<Part<"splitter">, number>((value, onChange) => border(options, value, onChange), isShare),
 });
+
+const isShare = (value: unknown) => typeof value === "number" && value >= 1 && value <= 99;
 
 const border = (
   { label, ...options }: SplitterOptions,
@@ -138,7 +140,7 @@ const border = (
   type: "splitter",
   ...keyed(options),
   [describe]: (id, to) => {
-    if (value !== undefined && !(value >= 1 && value <= 99))
+    if (value !== undefined && !isShare(value))
       throw new Error(`The value of a splitter is a percentage from 1 to 99, not ${value}`);
     to.add({ type: "splitter", id, ...defined({ label, value }) });
     if (onChange !== undefined)

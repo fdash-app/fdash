@@ -1,10 +1,11 @@
-import type {
-  ErrorBody,
-  FrameJob,
-  JsonValue,
-  ScreenCall,
-  ScreenFile,
-  ScreenOpening,
+import {
+  type ErrorBody,
+  type FrameJob,
+  type JsonValue,
+  rememberedAfter,
+  type ScreenCall,
+  type ScreenFile,
+  type ScreenOpening,
 } from "@fdash-app/contracts";
 import type { ScreenDefinition } from "@fdash-app/plugin-sdk/screen";
 import type { OpenScreenOptions } from "@fdash-app/plugin-sdk/testing";
@@ -30,6 +31,7 @@ type Client = Pick<
   | "closePluginScreen"
   | "rememberOnScreen"
   | "forgetOnScreen"
+  | "listRemembered"
   | "subscribe"
   | "pluginAssetUrl"
   | "getPluginData"
@@ -72,9 +74,18 @@ export class PreviewCore {
       this.#close();
       return OK;
     },
-    rememberOnScreen: async ({ body: { values } }) => {
-      this.#remembered = { ...this.#remembered, ...values };
+    rememberOnScreen: async ({ body }) => {
+      const after = rememberedAfter(this.#remembered, body);
+      if (!after.ok)
+        return { ok: false, error: { kind: "api", code: "VALIDATION_ERROR", message: after.problem } };
+      this.#remembered = after.value;
       return OK;
+    },
+    listRemembered: async () => {
+      const screenId = `${PREVIEW_PLUGIN}.screen`;
+      const isKept = Object.keys(this.#remembered).length > 0;
+      const items = isKept ? [{ screenId, device: "computer" as const }] : [];
+      return { ok: true, value: { items } };
     },
     forgetOnScreen: async () => {
       this.#remembered = {};

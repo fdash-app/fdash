@@ -428,7 +428,7 @@ describe("ScreenClient", () => {
     } as const;
     bench.onSend = refused;
     bench.client.session?.change("0", "Ada");
-    bench.client.localeChanged("cs");
+    bench.client.say({ type: "locale", locale: "cs" });
     const { sent } = bench;
     // The core refuses a request for the one message in it that it does not take.
     bench.answers = (messages) => (messages.some(({ type }) => type === "change") ? refused : OK);

@@ -1,8 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { type Bench, OK, started } from "../testing/screen-bench.ts";
+import { Bench, OK, started } from "../testing/screen-bench.ts";
 
-const remember = (id: number, values: Record<string, never> | Record<string, boolean | number>) =>
-  ({ name: "remember", id, values }) as const;
+const remember = (id: number, values: Record<string, never> | Record<string, boolean | number>) => ({
+  name: "remember" as const,
+  id,
+  values,
+  names: ["wrap", "size"],
+});
 const answersIn = (bench: Bench) =>
   bench.said.flatMap((said) => (said.type === "answer" ? [[said.call, said.error?.code]] : []));
 const OFFLINE = { ok: false, error: { kind: "network", message: "offline" } } as const;
@@ -85,5 +89,73 @@ describe("what a screen remembers", () => {
     expect(await bench.client.resetRemembered()).toMatchObject({ message: "offline" });
     await bench.settle();
     expect(bench.opened).toHaveLength(2);
+  });
+
+  it("is answered after the page was kept and shown again, so its tab closes at once", async () => {
+    const bench = await started();
+    bench.draw("s1", [remember(1, { wrap: true })], 2);
+    bench.client.sendLast();
+    bench.client.comeBack();
+    await bench.settle();
+    expect(answersIn(bench)).toEqual([[1, undefined]]);
+    bench.client.close();
+    await bench.settle();
+    expect(bench.closed).toEqual(["s1"]);
+  });
+
+  it("is sent again when the last request of a page that was kept did not arrive", async () => {
+    const bench = await started();
+    bench.onRemember = OFFLINE;
+    bench.draw("s1", [remember(1, { size: 1 })], 2);
+    bench.client.sendLast();
+    bench.client.comeBack();
+    await bench.settle();
+    bench.draw("s1", [remember(2, { size: 2 })], 3);
+    bench.onRemember = OK;
+    await bench.pass(2_000);
+    expect(bench.remembered.at(-1)).toEqual({ size: 2 });
+    expect(answersIn(bench)).toEqual([
+      [1, undefined],
+      [2, undefined],
+    ]);
+  });
+
+  it("does not wait for more once the tab closes", async () => {
+    const bench = await started();
+    bench.client.session?.change("0", "Ada");
+    bench.client.close();
+    await bench.settle();
+    expect(bench.closed).toEqual([]);
+    const answers = bench.said.length;
+    bench.tell("s1", { update: { version: 2, answers, calls: [remember(1, { wrap: true })] } });
+    await bench.settle();
+    expect(bench.remembered).toEqual([{ wrap: true }]);
+    expect(bench.closed).toEqual(["s1"]);
+  });
+
+  it("is written when another version of the plugin takes over", async () => {
+    const bench = await started();
+    bench.draw("s1", [remember(1, { wrap: true })], 2);
+    bench.client.endForNext();
+    await bench.settle();
+    expect(bench.remembered).toEqual([{ wrap: true }]);
+  });
+
+  it("can be what is wrong, so a screen that does not open begins anew without it", async () => {
+    const bench = new Bench();
+    bench.isRemembering = true;
+    bench.client.start();
+    await bench.settle();
+    bench.tell("s1", { ended: { error: { code: "PLUGIN_ERROR", message: "No such list" } } });
+    await bench.settle();
+    expect(bench.phase).toMatchObject({ kind: "ended", mayBeginAnew: true });
+    bench.client.retry(false);
+    await bench.settle();
+    expect(bench.remembered).toEqual([]);
+    bench.tell("s2", { ended: { error: { code: "PLUGIN_ERROR", message: "No such list" } } });
+    bench.client.retry(true);
+    await bench.settle();
+    expect(bench.remembered).toEqual([{}]);
+    expect(bench.opened.at(-1)?.session).toBe("s3");
   });
 });

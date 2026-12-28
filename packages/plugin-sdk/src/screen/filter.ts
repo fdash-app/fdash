@@ -24,25 +24,28 @@ export const filter = <const Choice extends string>(
   choices: Readonly<Record<Choice, string | FilterChoice>>,
   options: FilterOptions = {},
 ): NeedsValue<Part<"filter">, Choice> =>
-  needsValue((value, onChange) => ({
-    type: "filter",
-    ...keyed(options),
-    [describe]: (id, to) => {
-      const offered = Object.entries<string | FilterChoice>(choices).map(([key, choice]) => {
-        if (typeof choice === "string") return { key, label: choice };
-        return { key, label: choice.label, ...defined({ count: choice.count, tone: choice.tone }) };
-      });
-      to.add({
-        type: "filter",
-        id,
-        label,
-        value,
-        options: offered,
-        ...defined({ disabled: flag(options.disabled), inBar: options.inBar }),
-      });
-      to.listen(id, "change", ({ value: chosen }) => {
-        const isOffered = typeof chosen === "string" && Object.hasOwn(choices, chosen);
-        return isOffered ? onChange(chosen as Choice) : undefined;
-      });
-    },
-  }));
+  needsValue(
+    (value, onChange) => ({
+      type: "filter",
+      ...keyed(options),
+      [describe]: (id, to) => {
+        const offered = Object.entries<string | FilterChoice>(choices).map(([key, choice]) => {
+          if (typeof choice === "string") return { key, label: choice };
+          return { key, label: choice.label, ...defined({ count: choice.count, tone: choice.tone }) };
+        });
+        to.add({
+          type: "filter",
+          id,
+          label,
+          value,
+          options: offered,
+          ...defined({ disabled: flag(options.disabled), inBar: options.inBar }),
+        });
+        to.listen(id, "change", ({ value: chosen }) => {
+          const isOffered = typeof chosen === "string" && Object.hasOwn(choices, chosen);
+          return isOffered ? onChange(chosen as Choice) : undefined;
+        });
+      },
+    }),
+    (value) => typeof value === "string" && Object.hasOwn(choices, value),
+  );

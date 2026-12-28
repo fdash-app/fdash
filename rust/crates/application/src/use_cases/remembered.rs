@@ -1,10 +1,9 @@
 //! What the screens of a plugin remember for the user (ADR-0060): changed, listed and forgotten.
 
 use fdash_domain::{DeviceKind, DomainError, DomainErrorCode, UserIdentity};
-use fdash_json::JsonObject;
 
 use crate::plugins::PluginCaller;
-use crate::ports::{AccessAction, RememberedPlace};
+use crate::ports::{AccessAction, RememberedChange, RememberedPlace};
 
 /// The most one screen remembers for a user on one kind of device, as JSON text: `REMEMBERED_MAX_BYTES` of the
 /// contracts. A plugin has no more places than its manifest has screens, so this bounds all of it.
@@ -21,7 +20,7 @@ impl RememberOnScreen {
         &self,
         caller: &PluginCaller,
         (plugin_id, screen_id): (&str, &str),
-        values: JsonObject,
+        change: RememberedChange,
     ) -> Result<(), DomainError> {
         let deps = &self.deps;
         let action = AccessAction::Control;
@@ -30,7 +29,7 @@ impl RememberOnScreen {
         deps.declared_screen(plugin_id, screen_id).await?;
         let place = place_of(caller, plugin_id, screen_id);
         let remembered = &deps.remembered;
-        let merged = remembered.merge(&place, values, MAX_REMEMBERED_BYTES);
+        let merged = remembered.merge(&place, change, MAX_REMEMBERED_BYTES);
         if merged.await? {
             return Ok(());
         }

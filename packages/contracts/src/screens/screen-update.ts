@@ -26,12 +26,14 @@ export const ScreenCallSchema = z.discriminatedUnion("name", [
   z.object({ name: z.literal("saveState"), id: z.int().nonnegative(), state: z.unknown() }),
   /**
    * What the user changed of the values that the screen remembers, by their names. fdash stores them for the user and this kind of
-   * device, and every later opening gets them as `remembered`. Values that are not named stay.
+   * device, and every later opening gets them as `remembered`. `names`: all that the screen remembers, changed or not; what is stored
+   * under any other name, as by an older version of the plugin, goes.
    */
   z.object({
     name: z.literal("remember"),
     id: z.int().nonnegative(),
     values: z.record(z.string(), z.unknown()),
+    names: z.array(z.string()),
   }),
   /** Opens the settings of the plugin, at the setting `property` when there is one. */
   z.object({

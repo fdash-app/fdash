@@ -1,5 +1,6 @@
 //! What the screens of plugins remember for the user (ADR-0060).
 
+use fdash_application::ports::RememberedChange;
 use fdash_contracts::{
     PluginIdParams, PluginScreenParams, RememberOnScreenRequest, RememberedScreensDto,
     RememberedScreensItemsItem, RememberedScreensItemsItemDevice,
@@ -10,11 +11,12 @@ use super::{Handled, name};
 use crate::dispatch::{Context, Input, Reply};
 
 pub(super) async fn remember(api: &Context, mut input: Input) -> Handled {
-    let RememberOnScreenRequest { values } = input.body()?;
+    let RememberOnScreenRequest { values, names } = input.body()?;
+    let change = RememberedChange { values, names };
     let PluginScreenParams { id, screen_id } = input.params()?;
     let remember = &api.use_cases.remember_on_screen;
     let (caller, screen_id) = (input.plugin_caller()?, name(&screen_id));
-    let remembered = remember.execute(&caller, (&id, &screen_id), values);
+    let remembered = remember.execute(&caller, (&id, &screen_id), change);
     remembered.await?;
     Ok(Reply::empty())
 }

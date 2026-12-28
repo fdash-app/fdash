@@ -72,7 +72,7 @@ export async function answerTo(
     case "saveState":
       return refusedOr(host.saveState(call.state));
     case "remember":
-      return refusedOr(await remembered.add(call.values));
+      return refusedOr(await remembered.add(call));
     case "openSettings":
       return refusedOr(host.openSettings(call.property));
     case "showFile":

@@ -10,14 +10,17 @@ pub const REMEMBERED_MAX_BYTES: u64 = 16_384;
 #[derive(Debug, Clone, PartialEq)]
 pub struct RememberOnScreenRequest {
     pub values: Record<Json>,
+    pub names: Vec<WireText>,
 }
 
 wire_object!(RememberOnScreenRequest = REMEMBER_ON_SCREEN_REQUEST_SCHEMA, [], {
     required values "values",
+    required names "names",
 });
 
 pub static REMEMBER_ON_SCREEN_REQUEST_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
     Field { name: "values", required: true, schema: &Schema::Record { key: &Schema::Text { format: None, checks: &[TextCheck::Length(LengthCheck { bound: Bound::Min, limit: 1, message: None }), TextCheck::Length(LengthCheck { bound: Bound::Max, limit: 200, message: None })] }, value: &Schema::Json } },
+    Field { name: "names", required: true, schema: &Schema::List { item: &Schema::Text { format: None, checks: &[TextCheck::Length(LengthCheck { bound: Bound::Min, limit: 1, message: None }), TextCheck::Length(LengthCheck { bound: Bound::Max, limit: 200, message: None })] }, checks: &[] } },
 ] };
 
 /// `RememberedScreensSchema`.

@@ -1,12 +1,12 @@
 //! What screens remember (ADR-0060): for whom, how much, and until when.
 
 use fdash_application::plugins::{ManifestScreen, PluginCaller};
-use fdash_application::ports::{PluginGuestAnswer, PluginGuestCall};
+use fdash_application::ports::{PluginGuestAnswer, PluginGuestCall, RememberedChange};
 use fdash_application::screens::NewScreen;
 use fdash_application::testing::test_manifest;
 use fdash_application::use_cases::MAX_REMEMBERED_BYTES;
 use fdash_domain::{DeviceKind, DomainError, DomainErrorCode, UserIdentity};
-use fdash_json::{Json, JsonObject};
+use fdash_json::{Json, JsonObject, WireText};
 
 use super::plugin_core::{PluginCore, builtin, code, guest};
 
@@ -49,7 +49,12 @@ impl PluginCore {
         values: JsonObject,
     ) -> Result<(), DomainError> {
         let remember = &self.use_cases.remember_on_screen;
-        self.run(remember.execute(caller, screen, values))
+        let names = ["wrap", "size", "split", "note"].map(WireText::from);
+        let change = RememberedChange {
+            values,
+            names: names.into(),
+        };
+        self.run(remember.execute(caller, screen, change))
     }
 
     /// What a screen gets when it is opened now.

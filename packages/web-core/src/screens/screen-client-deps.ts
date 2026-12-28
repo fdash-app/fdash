@@ -11,6 +11,7 @@ export interface ScreenClientDeps {
     | "closePluginScreen"
     | "rememberOnScreen"
     | "forgetOnScreen"
+    | "listRemembered"
     | "subscribe"
   >;
   readonly pluginId: string;

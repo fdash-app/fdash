@@ -1,10 +1,11 @@
-import type {
-  FrameJob,
-  JsonValue,
-  ScreenCall,
-  ScreenElement,
-  ScreenElementOf,
-  ScreenRow,
+import {
+  type FrameJob,
+  type JsonValue,
+  rememberedAfter,
+  type ScreenCall,
+  type ScreenElement,
+  type ScreenElementOf,
+  type ScreenRow,
 } from "@fdash-app/contracts";
 import type { PlanState, ScreenDefinition, ScreenItem } from "../screen/screen.ts";
 import { FakeFiles } from "./fake-files.ts";
@@ -141,6 +142,7 @@ export async function openScreen(
   const jobs = new TaskJobs(harness);
   const shown = () => new ShownScreen(session.updates, options.room);
   const calls: ScreenCall[] = [];
+  let remembered = options.remembered ?? {};
   const declared = options.shortcuts?.map(({ id }) => id);
   let known = 0;
 
@@ -161,11 +163,17 @@ export async function openScreen(
       else if (!(await jobs.next())) return;
     }
   }
+  function remember(call: Extract<ScreenCall, { name: "remember" }>): void {
+    const after = rememberedAfter(remembered, call);
+    if (!after.ok) throw new Error(after.problem);
+    remembered = after.value;
+  }
   async function answerOf(call: ScreenCall): Promise<Said> {
     if (call.name !== "saveState" && call.name !== "remember") calls.push(call);
     try {
       const own = await onCall?.(call);
       if (call.name === "focus") shown().focus(call.field);
+      if (call.name === "remember") remember(call);
       return { type: "answer", call: call.id, result: own ?? jobs.answer(call) ?? {} };
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
@@ -238,7 +246,7 @@ export async function openScreen(
       return session.state;
     },
     get remembered() {
-      return { ...options.remembered, ...session.remembered };
+      return remembered;
     },
     get kv() {
       return new Map(session.kv);

@@ -8,7 +8,7 @@ use fdash_domain::{DomainError, UserId};
 use fdash_json::{Json, JsonObject};
 
 use super::recording::lock;
-use crate::ports::{RememberedPlace, RememberedStore};
+use crate::ports::{RememberedChange, RememberedPlace, RememberedStore};
 
 /// Keyed like the table `plugin_remembered`.
 #[derive(Debug, Default)]
@@ -23,14 +23,14 @@ impl RememberedStore for InMemoryRememberedStore {
     async fn merge(
         &self,
         place: &RememberedPlace,
-        changes: JsonObject,
+        change: RememberedChange,
         max_bytes: usize,
     ) -> Result<bool, DomainError> {
         let mut places = lock(&self.0);
         let size = |values: &JsonObject| Json::Object(values.clone()).to_text().len();
         let before = places.get(place).cloned().unwrap_or_default();
         let old = size(&before);
-        let merged: JsonObject = before.into_iter().chain(changes).collect();
+        let merged = change.over(before);
         let new = size(&merged);
         if new > max_bytes && new > old {
             return Ok(false);

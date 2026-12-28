@@ -117,14 +117,17 @@ screen, after a closed dialog had its turn to give it back. `aria-keyshortcuts` 
 A `State` lives in the SDK alone: `bind` is `value` and a handler that writes the state (`state.ts`), so nothing beyond the SDK knows of it (ADR-0060, 10 and 11).
 
 - `KeptStates` holds the states of `savedState` and of `remembered`: gives them what was kept, name by name, when it is alike to what they begin with, and finds what changed as JSON text.
-- **`savedState`** goes whole as the call `saveState` and stays with the tab. **`remembered`** goes as the call `remember` with the changed values only, in the same update as the answer to what
+  JSON has one empty value: an emptied state is kept as `null` and comes back as `undefined`, or as `null` when it begins with that. What JSON would lose (a `Set`) is an error.
+- A kept value never keeps a bound element from being drawn: when `bind` finds that the element cannot show it, the state goes back to its beginning (`putRight`) and the view runs once more.
+- **`savedState`** goes whole as the call `saveState` and stays with the tab. **`remembered`** goes as the call `remember` with the changed values and all `names` the screen has, in the same update as the answer to what
   the user did: a tab that closes waits for that answer and for nothing more.
-- `RememberedValues` (web-core) gathers these for half a second, writes them with `rememberOnScreen`, and answers the call when the core has them. It writes at once when the tab closes, moves to another window or is
-  opened anew, and with a request that outlives the page when that goes. A core that is not reached is asked again. A known limit: a page that is loaded again
+- `RememberedValues` (web-core) gathers these for half a second, writes them with `rememberOnScreen`, and answers the call when the core has them or refuses them; a refusal is said to the user, as "too large" of the SDK is. It writes at once when the tab closes, moves to another window or is
+  opened anew, and with a request that outlives the page when that goes. What comes after that (`end`) is not gathered any more. A core that is not reached is asked again. A known limit: a page that is loaded again
   before the plugin has answered the change does not remember it.
-- The core merges by name in one step (`PATCH .../remembered`), so with two windows the last change of each value wins, and gives them to the plugin in `opening.remembered`. What a page writes there itself is dropped.
+- The core merges by name in one step (`PATCH .../remembered`), so with two windows the last change of each value wins, and drops what is not among `names`, so that values of an older version take no room for good. It gives them to the plugin in `opening.remembered`. What a page writes there itself is dropped.
 - "Reset the view" (`tab.resetScreen`) forgets them for this kind of device, puts moved borders back and opens the screen again with its `savedState`. The page of the plugin in the settings forgets them
   for all its screens on every device (`listRemembered`, `forgetRemembered`); a screen that is open shows that when it is opened next.
+- "Begin anew" on the page with an error is there when the screen has a `savedState` or remembers something, and forgets both.
 
 ## Rules every user interface keeps
 

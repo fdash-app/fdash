@@ -4,7 +4,7 @@ use std::fmt;
 
 use async_trait::async_trait;
 use fdash_domain::{DeviceKind, DomainError, UserId};
-use fdash_json::JsonObject;
+use fdash_json::{JsonObject, WireText};
 
 /// Whose values these are: one screen of a plugin, for one user on one kind of device. Without `device` a computer.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
@@ -15,6 +15,23 @@ pub struct RememberedPlace {
     pub device: Option<DeviceKind>,
 }
 
+/// What one window changed, and all names that its plugin remembers for the screen, changed or not.
+#[derive(Debug, Clone, PartialEq)]
+pub struct RememberedChange {
+    pub values: JsonObject,
+    pub names: Vec<WireText>,
+}
+
+impl RememberedChange {
+    /// The values that are stored next: the changes over those there were. What has a name that the plugin does not
+    /// have any more goes, or it would take room for good.
+    pub fn over(self, before: JsonObject) -> JsonObject {
+        let Self { values, names } = self;
+        let all = before.into_iter().chain(values);
+        all.filter(|(name, _)| names.contains(name)).collect()
+    }
+}
+
 /// What screens remember (ADR-0060), apart from the settings and the key-value data of the plugin. Only the server
 /// writes it (principle 5).
 #[async_trait]
@@ -22,12 +39,12 @@ pub trait RememberedStore: fmt::Debug + Send + Sync {
     /// The values by their names; empty when nothing is stored.
     async fn get(&self, place: &RememberedPlace) -> Result<JsonObject, DomainError>;
 
-    /// Puts `changes` over the values that are stored, in one step, so of two windows each keeps what it changed.
+    /// Puts the change over the values that are stored, in one step, so of two windows each keeps what it changed.
     /// Whether it was written: not when they would grow over `max_bytes` as JSON text.
     async fn merge(
         &self,
         place: &RememberedPlace,
-        changes: JsonObject,
+        change: RememberedChange,
         max_bytes: usize,
     ) -> Result<bool, DomainError>;
 

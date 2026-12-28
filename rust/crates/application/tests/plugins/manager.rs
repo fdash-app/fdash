@@ -13,7 +13,8 @@ use fdash_application::plugins::{
 use fdash_application::ports::{
     DisabledBy, DiscoveredPlugin, PackageOrigin, PluginDiscovery, PluginHostSpec, PluginKvScope,
     PluginKvStore as _, PluginPackageManager as _, PluginPackageUpload, PluginRegistry as _,
-    PluginStateRecord, PluginStateRepository, RememberedPlace, RememberedStore as _, byte_source,
+    PluginStateRecord, PluginStateRepository, RememberedChange, RememberedPlace,
+    RememberedStore as _, byte_source,
 };
 use fdash_application::testing::{
     InMemoryPluginDiscovery, InMemoryPluginKvStore, InMemoryPluginPackageManager,
@@ -399,7 +400,10 @@ fn lists_pending_changes_and_applies_them_at_the_next_start() {
         screen_id: "viewer.text".to_owned(),
         device: None,
     };
-    let wrap: JsonObject = [("wrap", Json::Bool(true))].into_iter().collect();
+    let wrap = RememberedChange {
+        values: [("wrap", Json::Bool(true))].into_iter().collect(),
+        names: vec!["wrap".into()],
+    };
     run(remembered.merge(&place, wrap, 100)).unwrap();
     let manager = start();
     assert_eq!(run(kv.get("viewer", &scope, &key)), Ok(None));

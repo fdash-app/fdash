@@ -1,11 +1,4 @@
-import type {
-  CarriedScreen,
-  ErrorBody,
-  FrameJob,
-  ScreenFile,
-  ScreenMessage,
-  WsServerMessage,
-} from "@fdash-app/contracts";
+import type { CarriedScreen, ErrorBody, FrameJob, WsServerMessage } from "@fdash-app/contracts";
 import type { CoreSignal } from "../ports/core-client.ts";
 import { Attempts } from "./attempts.ts";
 import { isTypedAhead, type Left, leftOf } from "./carried.ts";
@@ -139,6 +132,7 @@ export class ScreenClient {
   /** Another version of the plugin is there: ends the session and answers what the next one has to go on with. */
   endForNext(): Left | undefined {
     const carried = this.#takeBack();
+    void this.#remembered.end();
     this.release();
     return carried === undefined ? this.#left : leftOf(carried);
   }
@@ -153,16 +147,16 @@ export class ScreenClient {
     else {
       this.#cancelTimer();
       this.#cancelTimer = this.#deps.schedule(CLOSING_MS, () => this.#finish());
-      void this.#remembered.flush();
+      void this.#remembered.end();
       this.#goOnIfSettled();
     }
   }
 
-  /** The user wants to try again; `isAnew`: without what the screen saved. */
+  /** The user wants to try again; `isAnew`: without what the screen saved and remembers. */
   retry(isAnew: boolean): void {
     if (isAnew) this.#deps.host.saveState(null);
     this.#attempts.reset();
-    void this.#open();
+    void (isAnew ? this.resetRemembered() : this.#open());
   }
 
   /** The screen begins as its plugin made it, with what it saved for this tab. Answers why it goes on as it was remembered. */
@@ -189,16 +183,9 @@ export class ScreenClient {
     this.#now?.jobs.changed(jobs);
   }
 
-  filesDropped(files: readonly ScreenFile[]): void {
-    this.#now?.outbox.add({ type: "files", files: [...files] });
-  }
-
-  localeChanged(locale: string): void {
-    this.#now?.outbox.add({ type: "locale", locale });
-  }
-
-  planChanged(planId: string, state: Extract<ScreenMessage, { type: "plan" }>["state"]): void {
-    this.#now?.outbox.add({ type: "plan", planId, state });
+  /** Something that is not done in the screen itself, and that the plugin hears of. */
+  say(news: Extract<Parameters<Opening["outbox"]["add"]>[0], { type: "files" | "locale" | "plan" }>): void {
+    this.#now?.outbox.add(news);
   }
 
   /** What waited for the plugin to answer everything. */
@@ -390,8 +377,15 @@ export class ScreenClient {
       return;
     }
     this.#leave();
-    const mayBeginAnew = this.#deps.host.opening().state !== undefined;
-    this.#snapshots.enter({ kind: "ended", error, mayBeginAnew });
+    const ended = {
+      kind: "ended",
+      error,
+      mayBeginAnew: this.#deps.host.opening().state !== undefined,
+    } as const;
+    this.#snapshots.enter(ended);
+    void this.#remembered.isAny().then((isAny) => {
+      if (isAny && this.snapshot().phase === ended) this.#snapshots.enter({ ...ended, mayBeginAnew: true });
+    });
     this.#goOnIfSettled();
   }
 }

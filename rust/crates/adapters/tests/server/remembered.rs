@@ -1,9 +1,9 @@
 //! What screens remember, in SQLite.
 
 use fdash_adapters::server::SqliteRememberedStore;
-use fdash_application::ports::{RememberedPlace, RememberedStore};
+use fdash_application::ports::{RememberedChange, RememberedPlace, RememberedStore};
 use fdash_domain::{DeviceKind, UserId};
-use fdash_json::JsonObject;
+use fdash_json::{JsonObject, WireText};
 
 use crate::folder::json;
 use crate::job_database::JobDatabase;
@@ -22,22 +22,31 @@ fn values(text: &str) -> JsonObject {
     json(text).as_object().unwrap().clone()
 }
 
+/// A change of a plugin that has the names of these tests.
+fn change(text: &str) -> RememberedChange {
+    let names = ["wrap", "size", "last", "note", "a", "b"].map(WireText::from);
+    RememberedChange {
+        values: values(text),
+        names: names.into(),
+    }
+}
+
 #[test]
 fn changes_are_put_over_what_is_stored_and_outlive_a_restart() {
     run(async {
         let mut db = JobDatabase::new();
         let store = SqliteRememberedStore::new(db.database.clone());
         let text = place("viewer", "owner", "viewer.text", None);
-        for change in [r#"{"wrap":true,"size":14}"#, r#"{"size":16,"last":null}"#] {
-            let merged = store.merge(&text, values(change), 100).await;
+        for one in [r#"{"wrap":true,"size":14}"#, r#"{"size":16,"last":null}"#] {
+            let merged = store.merge(&text, change(one), 100).await;
             assert_eq!(merged, Ok(true));
         }
-        let grown = values(
+        let grown = change(
             r#"{"note":"a text that is much too long for the room there is in this row, and a bit more"}"#,
         );
         assert_eq!(store.merge(&text, grown, 100).await, Ok(false));
         // With a lower limit it can still get smaller.
-        let smaller = store.merge(&text, values(r#"{"size":1}"#), 10).await;
+        let smaller = store.merge(&text, change(r#"{"size":1}"#), 10).await;
         assert_eq!(smaller, Ok(true));
         db.reopen();
         let store = SqliteRememberedStore::new(db.database.clone());
@@ -60,7 +69,7 @@ fn places_are_kept_apart_and_forgotten_alone_or_together() {
             place("other", "owner", "other.text", None),
         ];
         for one in &places {
-            let merged = store.merge(one, values(r#"{"a":1}"#), 100).await;
+            let merged = store.merge(one, change(r#"{"a":1}"#), 100).await;
             assert_eq!(merged, Ok(true));
         }
         let [find, text, on_phone, guest, other] = &places;
@@ -84,10 +93,27 @@ fn a_row_that_cannot_be_read_counts_as_nothing_and_is_replaced() {
         let db = JobDatabase::new();
         let store = SqliteRememberedStore::new(db.database.clone());
         let text = place("viewer", "owner", "viewer.text", None);
-        store.merge(&text, values(r#"{"a":1}"#), 100).await.unwrap();
+        store.merge(&text, change(r#"{"a":1}"#), 100).await.unwrap();
         db.execute("UPDATE plugin_remembered SET values_json = '{'");
         assert_eq!(store.get(&text).await, Ok(JsonObject::default()));
-        store.merge(&text, values(r#"{"b":2}"#), 100).await.unwrap();
+        store.merge(&text, change(r#"{"b":2}"#), 100).await.unwrap();
         assert_eq!(store.get(&text).await, Ok(values(r#"{"b":2}"#)));
+    });
+}
+
+#[test]
+fn a_name_that_the_plugin_has_no_more_takes_no_room_after_the_next_change() {
+    run(async {
+        let db = JobDatabase::new();
+        let store = SqliteRememberedStore::new(db.database.clone());
+        let text = place("viewer", "owner", "viewer.text", None);
+        let old =
+            change(r#"{"note":"an older version of the plugin filled the row with it","a":1}"#);
+        assert_eq!(store.merge(&text, old, 80).await, Ok(true));
+        let mut new = change(r#"{"b":"this did not fit beside the note"}"#);
+        new.names.retain(|name| *name != "note");
+        assert_eq!(store.merge(&text, new, 80).await, Ok(true));
+        let left = values(r#"{"a":1,"b":"this did not fit beside the note"}"#);
+        assert_eq!(store.get(&text).await, Ok(left));
     });
 }

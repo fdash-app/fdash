@@ -1467,13 +1467,17 @@ const look = remembered({ wrap: state(true), width: state(25) });
 
 - **`savedState`** is where the user is: it comes back in the same tab, and goes with it.
 - **`remembered`** is how the user likes the screen: it is there in every tab and after a week, for each user, for computers and phones apart. fdash stores
-  each value under its name on the server when it changes, a splitter once the user lets go. With two windows open the last change of each value wins, and a window that is open does not hear of the other.
+  each value under its name on the server, a splitter once the user lets go: together with what else changes within half a second, and at once when the tab closes. With two windows open the last change of each value wins, and a window that is open does not hear of the other.
   "Reset the view" in the menu of the tab, or "Reset" on the page of your plugin in the settings, takes the user back to how you begin.
 - Neither is for the data of the user, which belongs into `kv`, nor for what they choose in the settings of the plugin.
-- A name that you no longer have is passed over, and a value of another kind than the one you begin with, as from an older version, is left out. Of a text only
-  that it is one is known, so check a choice that may be gone by now: `lists[shown.get()] ?? lists.all`.
+- A value of another kind than the one you begin with, as from an older version, is left out. A choice that is gone by now, bound to a `select` or `filter`, goes back
+  to the one you begin with. Only what your view does with a value before that is yours to check: `lists[shown.get()] ?? lists.all`.
+- A name that you no longer have is passed over, and fdash drops its value from `remembered` at the next change.
+- A field that the user emptied stays empty: `state<number | undefined>(1965)` comes back as `undefined`, not as 1965.
+- They hold texts, numbers, booleans, arrays and plain objects. A `Set`, a `Map` or a `Date` is an error when the screen opens.
+- When the screen fails while it opens, "Begin anew" on the page with the error forgets both.
 
-Each holds at most 16 KiB; put more into `kv`. Keep the `jobId` of work that must not run twice there and go on with `followTask(jobId)`. Its status is `unknown` when fdash
+Each holds at most 16 KiB, and the user is told when it is more; put more into `kv`. Keep the `jobId` of work that must not run twice there and go on with `followTask(jobId)`. Its status is `unknown` when fdash
 has forgotten it: look at what it did before you offer it again.
 
 ### Pictures

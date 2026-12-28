@@ -60,7 +60,10 @@ export class ScreenSession {
     this.#host = host;
     this.#locale = opening.locale;
     this.#timers = new Timers(host.timer);
-    this.#keeping = new Keeping(opening, this.#calls, (...line) => this.#log(...line));
+    this.#keeping = new Keeping(opening, this.#calls, {
+      log: (...line) => this.#log(...line),
+      onRefused: () => this.redrawSoon(),
+    });
     this.#runs = new HandlerRuns(
       () => this.redrawSoon(),
       (error) => this.#log("warn", "A handler of the screen failed", error),
@@ -247,7 +250,7 @@ export class ScreenSession {
     if (!this.#isStale) return this.#drawn;
     try {
       const began = this.#host.now();
-      this.#drawn = new Description(this.#view(), this.#known(), this.#shortcuts);
+      this.#drawn = new Description(this.#parts(this.#view), this.#known(), this.#shortcuts);
       this.#isStale = false;
       this.#isViewBroken = false;
       const ms = Math.round(this.#host.now() - began);
@@ -265,6 +268,12 @@ export class ScreenSession {
       this.#isStale = false;
       return this.#drawn;
     }
+  }
+
+  #parts(view: View): ReturnType<View> {
+    const parts = view();
+    // What stands before an element that could not show a kept value may have used that value.
+    return this.#keeping.wentBack() ? view() : parts;
   }
 
   #draw(): void {
