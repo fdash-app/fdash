@@ -4,15 +4,15 @@ State of 2026-12-28. A new session begins with [HANDOFF.md](HANDOFF.md).
 
 ## Now
 
-| What            | State                                                                                                                            |
-| --------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| Released server | 0.9.0 (2026-12-25), 0.10.0, 0.11.0, 0.12.0, 0.12.1, 0.13.0, 0.13.1 (2026-12-28), [CHANGELOG.md](../../CHANGELOG.md)              |
-| Released app    | desktop 0.1.0 to 0.4.0, previews; 0.4.0 has fdash 0.12.0 inside, [its changelog](../../apps/desktop/CHANGELOG.md)                |
-| APIs            | HTTP 7.0.0 and plugin API 0.7.0, both unreleased. fdash loads plugins for 0.7 alone, those for 0.6 no longer                     |
-| SDKs            | TypeScript and Rust 0.6.3, not published                                                                                         |
-| Milestones      | M0 to M5 are done, M6 is built and reviewed. One point of its acceptance is open: a person follows the README on a clean machine |
+| What            | State                                                                                                                                                      |
+| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Released server | 0.9.0 (2026-12-25), 0.10.0, 0.11.0, 0.12.0, 0.12.1, 0.13.0, 0.13.1, 0.14.0 (2026-12-28), [CHANGELOG.md](../../CHANGELOG.md)                                |
+| Released app    | desktop 0.1.0 to 0.4.0, previews; 0.5.0 with fdash 0.14.0 inside is a draft until the owner has tried it, [its changelog](../../apps/desktop/CHANGELOG.md) |
+| APIs            | HTTP 7.0.0 and plugin API 0.7.0, both released with 0.14.0. fdash loads plugins for 0.7 alone, those for 0.6 no longer                                     |
+| SDKs            | TypeScript and Rust 0.7.0, not published                                                                                                                   |
+| Milestones      | M0 to M5 are done, M6 is built and reviewed. One point of its acceptance is open: a person follows the README on a clean machine                           |
 
-**The next release is 0.14.0,** with the desktop app 0.5.0. The SDKs are not published yet (owner, 2026-12-28). On `dev` for it: the steps 0 to 12 but 9a, and 14 but the image viewer, of [viewers-as-plugins-plan.md](viewers-as-plugins-plan.md).
+**The last release is 0.14.0,** with the desktop app 0.5.0. The SDKs are not published yet (owner, 2026-12-28). It has the steps 0 to 12 but 9a, and 14 but the image viewer, of [viewers-as-plugins-plan.md](viewers-as-plugins-plan.md).
 
 | Part                       | What it brought                                                                                                                                                                      |
 | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -22,11 +22,11 @@ State of 2026-12-28. A new session begins with [HANDOFF.md](HANDOFF.md).
 | Plugin API 0.7.0           | The old ways of screens and of reading files are gone, every plugin here was gone through, and tests keep the old ways out                                                           |
 | Headers and menus          | A plugin fills the header of its tab (`ui.header`), and what may hide is a part of its own (`ui.menu`)                                                                               |
 | Jobs                       | A job whose plugin does not run waits for it, and a clipboard keeps its place                                                                                                        |
-| Menu of a tab              | It has groups and submenus                                                                                                                                                           |
+| Menu of a tab              | It has groups and submenus, and opens the settings of the plugin of the tab                                                                                                          |
 | Selected text              | "Select all" of the browser and the handles of a phone stay in the text; selected text has colours of its own                                                                        |
 | Shared files               | A share that was cancelled or uploaded is not asked for again                                                                                                                        |
 
-**Everything for 0.14.0 is in; it is ready to be released.** The order: fdash 0.14.0, then the plugin outside this repository, as fdash 0.14.0 loads only plugins for plugin API 0.7, then the desktop app 0.5.0. Each needs the owner's yes ([releasing.md](../releasing.md)).
+Nothing is in work and nothing waits to be released, but the draft of the desktop app 0.5.0. Each release needs the owner's yes ([releasing.md](../releasing.md)).
 
 ## Next work
 

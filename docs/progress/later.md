@@ -87,6 +87,8 @@ Then: components make the recommended look the easy way and do not restrict with
 
 ## The code and the release
 
+- **The release builds the image twice:** the tag builds and checks it, publishing builds and checks it again. Publishing the checked one would save about 10 minutes and be surer. Proposed, not decided.
+- **The daily workflow "Advisories" fails on `main`** since 2026-12-26 (seen on 2026-12-28): `setup-node` looks for pnpm, which the job does not install. So the step that checks the support of wasmtime is skipped; the advisories of the crates are checked and are fine.
 - **The core divided by domain,** steps 3 to 8 of [core-modules-plan.md](core-modules-plan.md): about 900 moved files, no new function. The trial with two modules is done; the owner decides about the rest.
 - **What 1.0 needs:** saved data of each release, migrations, a backup before them ([ADR-0048](../adr/0048-the-apis-are-guarded-by-fingerprints-and-cases.md) "Before 1.0").
 - **Publishing the SDKs:** the Rust crate reads the interface from outside its folder ([releasing.md](../releasing.md) "SDKs").
