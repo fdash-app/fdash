@@ -199,6 +199,59 @@ fn reads_a_whole_file_or_a_range_checked_against_its_size() {
 }
 
 #[test]
+fn a_range_tells_of_the_file_it_was_read_from() {
+    let mut roots = Vec::new();
+    let test = Setup::new(|core| {
+        roots = media(core);
+        roots.clone()
+    });
+    let part = read(&test, "/media/docs/a.txt", |size| {
+        // Another file takes its place between the look at it and the reading.
+        roots[0].edit_file_at("/docs/a.txt", "another, longer text", 5_000_000);
+        assert_eq!(size, 10);
+        Ok(Some(ContentRange { start: 2, end: 6 }))
+    });
+    let part = part.unwrap();
+    assert_eq!((part.size, part.entry.mtime_ms), (20, 5_000_000));
+    assert_eq!(part.entry.size, Some(20));
+    assert_eq!(test.run(text_of(part.data)), "othe");
+}
+
+#[test]
+fn what_is_told_of_a_file_that_changes_while_it_is_opened_fits_the_bytes() {
+    let grown = "0123456789 and more";
+    // The file, the range of its 10 bytes, and what is sent with the size that is told.
+    let cases = [
+        (grown, Some((2, 10)), Some(("23456789", 10))),
+        (grown, Some((2, 6)), Some(("2345", 19))),
+        (grown, None, Some(("0123456789", 10))),
+        ("01234", Some((2, 5)), Some(("234", 5))),
+        ("01234", Some((2, 10)), None),
+        ("01234", None, None),
+    ];
+    for (content, range, expected) in cases {
+        let mut roots = Vec::new();
+        let test = Setup::new(|core| {
+            roots = media(core);
+            roots.clone()
+        });
+        let range = range.map(|(start, end)| ContentRange { start, end });
+        let answer = read(&test, "/media/docs/a.txt", |_| {
+            roots[0].edit_file_at("/docs/a.txt", content, 5_000_000);
+            Ok(range)
+        });
+        let Some((sent, size)) = expected else {
+            assert_eq!(code(answer), DomainErrorCode::IoError);
+            continue;
+        };
+        let answer = answer.unwrap();
+        assert_eq!((answer.size, answer.entry.size), (size, Some(size)));
+        assert_eq!((answer.range, answer.entry.mtime_ms), (range, 5_000_000));
+        assert_eq!(test.run(text_of(answer.data)), sent);
+    }
+}
+
+#[test]
 fn follows_a_symlink_to_a_file_inside_the_root_and_refuses_directories() {
     let test = Setup::new(media);
     let linked = read(&test, "/media/link", |_| Ok(None)).unwrap();

@@ -25,7 +25,8 @@ pub type ChooseRange<'a> =
 pub struct FileContent {
     /// The file itself; for a symlink, the file it points to (inside the same root).
     pub entry: Entry,
-    /// The size of the file, also in `entry`.
+    /// The size of the file that was opened, also in `entry`; the end of the bytes when they go to the end it had when it
+    /// was looked at, as it may have grown since.
     pub size: u64,
     /// The name the user asked for: the link's own name when the path is a symlink.
     pub requested_name: EntryName,
@@ -58,8 +59,8 @@ impl ReadContent {
     ) -> Result<FileContent, DomainError> {
         let ReadableFile {
             provider,
-            entry,
-            size,
+            mut entry,
+            mut size,
         } = self.deps.readable_file(identity, path).await?;
         let name = path.name().ok_or_else(|| not_a_file(path))?;
         let wanted = range(size)?;
@@ -71,6 +72,19 @@ impl ReadContent {
         });
         let options = ReadOptions::between(start, end);
         let content = provider.read(&entry.path, options).await?;
+        // The file may have changed since it was looked at: what is told of it is of the bytes that are sent.
+        if let Some(opened) = content.opened {
+            if opened.size < end {
+                let message = "The file was changed while it was opened";
+                return Err(refused(DomainErrorCode::IoError, message, path));
+            }
+            entry.mtime_ms = opened.mtime_ms;
+            // Bytes to the end it had stay the end: who is told of more takes them for too few.
+            if end < size {
+                size = opened.size;
+                entry.size = Some(size);
+            }
+        }
         Ok(FileContent {
             entry,
             size,

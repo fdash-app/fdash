@@ -32,7 +32,8 @@ The logic (`rust/shared/text-model/src/`) has three layers. A layer uses only th
   takes only its own. A view that nobody needs any more is given to `close`, which cancels what it asked.
 - **Two ways, one code.** A file of at most 2 MiB and 20,000 lines is loaded whole and the browser scrolls it with its own bar. Of a larger one only the text around what is
   seen is loaded (`view/loader.rs`).
-- **Reading** (`reader/bytes.rs`, `parts.rs`): parts of 256 KiB, at most 4 MiB kept, and those beyond it that a view still waits for. Each answer has the size and the time of the file (`Content-Range`, `Last-Modified`).
+- **Reading** (`reader/bytes.rs`, `parts.rs`): parts of 256 KiB, at most 4 MiB kept, and those beyond it that a view still waits for. Each answer has the size and the time of the file (`Content-Range`, `Last-Modified`), those of the file that was opened for it.
+  An answer that goes to the end the file had before it was opened tells that end as the size, as it may have grown since: what is told always fits the bytes.
 - **Encoding** (`reader/encoding.rs`): a mark (UTF-8, UTF-16), else all of a small file decides, else the first part of a large one with bytes over 127. Of a file opened deep only the first 8 KiB
   are read for it. A file is binary by the core's text test; a test compares both. The reader finds it out once: a view that opens later takes what is known, until it is another file.
 - **Blocks** (`reader/file.rs`, `lines.rs`): at most 64 KiB and 1,000 lines, cut from any byte on, forwards or backwards. A line over 2 KiB is shown in pieces, a break that is not in the file.
