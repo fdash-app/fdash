@@ -29,6 +29,7 @@ break things, which "Breaking changes" then names first; a new patch version (0.
 - In a window whose title bar holds the tabs, used with a finger, the tabs no longer reach over the path below them.
 - With a finger a tap on the lower part of the path no longer sorts the list by a column.
 - While a plugin is being installed, Cancel and Escape do nothing: they closed the question, and the plugin was installed all the same. When fdash does not answer for 10 seconds, they close the question, and the list of plugins tells what became of it. When only the answer got lost on the way, fdash finds that out and no longer calls the install failed.
+- Shortcuts with a digit work on keyboards that type digits with Shift, such as Czech and French ones: there Shift+0 is 0, and Alt+Shift+1 is Alt+1, as the key without Shift was already. A shortcut that you set with Shift and a digit on such a keyboard has to be set again.
 
 ## 0.13.0 - 2026-12-27
 

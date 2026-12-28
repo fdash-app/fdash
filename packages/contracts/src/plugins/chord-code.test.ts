@@ -17,6 +17,12 @@ describe("the key of a press that a chord is matched on", () => {
     expect(chordCode({ code: "ShiftLeft", key: "Shift" })).toBe("ShiftLeft");
   });
 
+  it("is the digit it types, but on the keypad", () => {
+    expect(chordCode({ code: "Digit1", key: "1" })).toBe("Digit1");
+    expect(chordCode({ code: "Digit5", key: "7" })).toBe("Digit7");
+    expect(chordCode({ code: "Numpad7", key: "7" })).toBe("Numpad7");
+  });
+
   it("comes from the key of a press without a code", () => {
     const of = (key: string) => chordCode({ code: "", key });
     const named = [

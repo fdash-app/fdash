@@ -10,7 +10,8 @@
     "leave": ["Escape"],
     "letter": ["Alt+C"],
     "sign": ["Ctrl+Alt+Q"],
-    "none": []
+    "none": [],
+    "fit": ["0"]
   },
   "cases": [
     {
@@ -344,6 +345,44 @@
         "code": "KeyU",
         "key": "u",
         "ctrl": true
+      },
+      "typing": false,
+      "shortcut": null
+    },
+    {
+      "what": "a digit that needs Shift",
+      "press": {
+        "code": "Digit0",
+        "key": "0",
+        "shift": true
+      },
+      "typing": false,
+      "shortcut": "fit"
+    },
+    {
+      "what": "its key without Shift",
+      "press": {
+        "code": "Digit0",
+        "key": "é"
+      },
+      "typing": false,
+      "shortcut": "fit"
+    },
+    {
+      "what": "Shift and a digit key that types a sign",
+      "press": {
+        "code": "Digit0",
+        "key": ")",
+        "shift": true
+      },
+      "typing": false,
+      "shortcut": null
+    },
+    {
+      "what": "the keypad has keys of its own",
+      "press": {
+        "code": "Numpad0",
+        "key": "0"
       },
       "typing": false,
       "shortcut": null

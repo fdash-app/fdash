@@ -377,7 +377,7 @@ export const FrameToHostSchema = z.discriminatedUnion("type", [
     /** Validated against `FRAME_RPC[method].params`, and there alone: any page may send anything. */
     params: z.unknown(),
   }),
-  /** An app-owned shortcut pressed inside the iframe (the `chordCode` of the press plus modifiers). */
+  /** An app-owned shortcut pressed inside the iframe (the `chordCode` of the press plus modifiers, Shift as `chordShift` says). */
   z.object({
     type: z.literal("key"),
     token: FrameTokenSchema,

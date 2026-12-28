@@ -231,15 +231,17 @@ describe("connect", () => {
     ]);
   });
 
-  it("forwards the letter a key types, as the app takes it on that keyboard", async () => {
+  it("forwards the letter or the digit a key types, as the app takes it on that keyboard", async () => {
     const page = fakeWindow();
     const connecting = connect(page.view);
-    page.fromParent({ ...INIT, appKeys: ["Alt+Z"] });
+    page.fromParent({ ...INIT, appKeys: ["Alt+Z", "Alt+1"] });
     await connecting;
     expect(page.key("KeyZ", { key: "y", altKey: true })).toBe(false);
     expect(page.key("KeyY", { key: "z", altKey: true })).toBe(true);
+    expect(page.key("Digit1", { key: "1", altKey: true, shiftKey: true })).toBe(true);
     expect(page.sent.slice(1)).toEqual([
       { type: "key", token: TOKEN, code: "KeyZ", ctrl: false, alt: true, shift: false, meta: false },
+      { type: "key", token: TOKEN, code: "Digit1", ctrl: false, alt: true, shift: false, meta: false },
     ]);
   });
 

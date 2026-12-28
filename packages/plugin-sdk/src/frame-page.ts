@@ -3,6 +3,7 @@ import {
   checkViewState,
   chordCode,
   chordOf,
+  chordShift,
   FRAME_CALL_CAPABILITIES,
   FRAME_PROTOCOL_VERSION,
   FRAME_RPC,
@@ -159,7 +160,7 @@ export function connect(view: FrameWindow): Promise<FramePage> {
           code: chordCode(event),
           ctrl: event.ctrlKey,
           alt: event.altKey,
-          shift: event.shiftKey,
+          shift: chordShift(event),
           meta: event.metaKey,
         });
       },

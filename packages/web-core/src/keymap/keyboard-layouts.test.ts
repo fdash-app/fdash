@@ -7,6 +7,7 @@ import { editedChords, recordKey, startRecording, startShortcutEditor } from "./
 type Modifiers = Partial<Pick<KeyInput, "ctrlKey" | "altKey" | "shiftKey" | "metaKey">>;
 const CTRL = { ctrlKey: true };
 const ALT = { altKey: true };
+const SHIFT = { shiftKey: true };
 /** AltGr as Windows sends it. */
 const ALT_GR = { ctrlKey: true, altKey: true };
 
@@ -48,9 +49,26 @@ describe("the letter of a chord on keyboards of other layouts", () => {
     expect(chordOf(press("KeyE", "Unidentified", CTRL))).toBe("Ctrl+E");
   });
 
-  it("leaves digits, signs and named keys at their place", () => {
-    // Czech digits are typed with Shift.
-    expect(chordOf(press("Digit3", "š", ALT))).toBe("Alt+3");
+  it.each<[string, string, string, Modifiers, string]>([
+    ["US", "Digit0", "0", {}, "0"],
+    ["US, Shift", "Digit1", "!", SHIFT, "Shift+1"],
+    ["US, Shift", "Digit1", "!", { ...CTRL, ...SHIFT }, "Ctrl+Shift+1"],
+    ["Czech, by its place", "Digit0", "é", {}, "0"],
+    ["Czech", "Digit0", "0", SHIFT, "0"],
+    ["Czech", "Digit3", "š", ALT, "Alt+3"],
+    ["Czech", "Digit3", "3", { ...ALT, ...SHIFT }, "Alt+3"],
+    ["AZERTY, by its place", "Digit0", "à", {}, "0"],
+    ["AZERTY", "Digit0", "0", SHIFT, "0"],
+    ["AZERTY, Caps Lock", "Digit0", "0", {}, "0"],
+    ["a digit at another place", "Digit5", "7", SHIFT, "7"],
+    ["keypad", "Numpad0", "0", {}, "Numpad0"],
+    ["keypad without Num Lock", "Numpad0", "Insert", {}, "Numpad0"],
+    ["no scan code", "", "3", SHIFT, "3"],
+  ])("%s: the digit key %s types %s", (_layout, code, key, modifiers, chord) => {
+    expect(chordOf(press(code, key, modifiers))).toBe(chord);
+  });
+
+  it("leaves signs and named keys at their place", () => {
     expect(chordOf(press("Comma", ";", ALT))).toBe("Alt+Comma");
     expect(chordOf(press("Semicolon", "ů", CTRL))).toBe("Ctrl+Semicolon");
     expect(chordOf(press("F5", "F5"))).toBe("F5");
@@ -69,4 +87,7 @@ it("runs the command of the letter on the key, and records the same", () => {
   expect(run(press("KeyZ", "y", CTRL))).toEqual({ kind: "ignore" });
   const recording = startRecording(startShortcutEditor({ "a.b": [] }), "a.b");
   expect(editedChords(recordKey(recording, press("KeyY", "z", ALT)), "a.b")).toEqual(["Alt+Z"]);
+  expect(editedChords(recordKey(recording, press("Digit1", "1", { ...ALT, ...SHIFT })), "a.b")).toEqual([
+    "Alt+1",
+  ]);
 });
