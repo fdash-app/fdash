@@ -65,10 +65,9 @@ export function ScreenTextField({ element, isBare = false }: Drawn<ScreenElement
   useAskedFocus(id, control);
   const onKeyDown = (event: KeyboardEvent) => {
     if (event.key !== "Enter" || event.nativeEvent.isComposing) return;
-    const isMultiline = element.multiline === true;
-    if (enterOfShortcut(event, isMultiline)) return;
+    if (enterOfShortcut(event, element)) return;
     // In a text of several lines Enter begins a new one.
-    if (isMultiline && !event.ctrlKey && !event.metaKey) return;
+    if (element.multiline === true && !event.ctrlKey && !event.metaKey) return;
     event.preventDefault();
     event.stopPropagation();
     const what = `Enter in ${id}`;

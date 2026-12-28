@@ -86,7 +86,7 @@
         ]
       },
       "numbered": null,
-      "shortcuts": { "undo": null, "done": { "do": "press", "id": "yes" } }
+      "shortcuts": { "undo": { "do": "nothing" }, "done": { "do": "press", "id": "yes" } }
     }
   ]
 }

@@ -23,10 +23,13 @@ break things, which "Breaking changes" then names first; a new patch version (0.
 - After a lost connection, fdash connects again as soon as your device says that the network is back, or you come back to the page (on a phone, say). Until now it first waited out its pause, up to half a minute.
 - The bars and lines around the files have even heights now. With a mouse the path, the column titles, the status line and the function keys are a little lower, the tabs and the tools of a viewer a little higher; about half a file more fits on the screen. On a phone the path row is lower, and the line with the count and Jobs is higher and easier to tap.
 - Files open faster, texts on a phone and over a slow network most of all: the tab is there as soon as you tap, the file is read while fdash still finds out what it is, and a long text shows its first lines before the rest is laid out. A file whose content is not what its name says still opens in the right viewer, and you never see it in the wrong one.
+- In the screens of plugins Ctrl+Enter presses the button that it belongs to, such as Save, also while you type in a field of one line that Enter submits. It submitted the field before.
+- The Enter of the keypad counts as Enter in every shortcut, such as one that you set to Alt+Enter, unless you gave the keypad's own to something else.
 - When a plugin crashes or the connection is lost, what it shows in fdash stays as it was: it is no longer faded, you can still scroll, type, also into the cells of a table, and close a dialog, and the plugin gets what you typed when it is back. Files dropped on it meanwhile are refused. If it cannot go on, the reason and "Retry" stand below it, not in its place.
 
 ### Fixed
 
+- In the screens of plugins a shortcut no longer presses a button that details lie over.
 - You stay in the list when you go back to it before fdash knows what a file is. When the file was open already and its content is of another type by now, the viewer for it opened over the list all the same.
 - The settings of a plugin can be saved again after an update of the plugin that no longer allows a value you had chosen. Until now every change of another setting was refused because of it.
 - A picture whose name has the ending of a text or a PDF, such as `photo.txt`, is shown in the image viewer. It opened there, but nothing was drawn.

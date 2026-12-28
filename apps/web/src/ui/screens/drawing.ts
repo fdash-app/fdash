@@ -69,7 +69,7 @@ export interface Drawing {
   readonly submit: (field: ScreenElementOf<"textField">, held: boolean) => void;
   readonly heldKey: HeldKey;
   /** Does what a shortcut of the screen does with this Enter in a field; `false`: it has none, so the Enter is the field's. */
-  readonly enterOfShortcut: (event: KeyboardEvent, isMultiline: boolean) => boolean;
+  readonly enterOfShortcut: (event: KeyboardEvent, field: ScreenElementOf<"textField">) => boolean;
   /** The keys of a shortcut by its name, to show at its element. */
   readonly keysOf: (shortcut: string | undefined) => readonly string[];
   readonly picture: (picture: ScreenPicture) => PictureSource;

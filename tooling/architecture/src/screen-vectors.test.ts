@@ -17,6 +17,7 @@ import {
   fitting,
   footerParts,
   type InputMode,
+  inFront,
   isCovered,
   numberedCards,
   pastedCells,
@@ -87,6 +88,8 @@ interface Step {
   readonly numbered?: string | null;
   /** What the keys of a shortcut do; `null`: they are not the screen's. */
   readonly shortcuts?: Readonly<Record<string, ShortcutAct | null>>;
+  /** The same by the width of the tab in rem; `shortcuts` are those of a wide one. */
+  readonly shortcutsIn?: Readonly<Record<string, Readonly<Record<string, ShortcutAct | null>>>>;
   /** The field that gets the focus; asked with `do: "focus"`, which finds `null` when there is none. */
   readonly focus?: string | null;
   readonly folded?: Readonly<Record<string, boolean>>;
@@ -197,8 +200,11 @@ function check(step: Step, { view, askedFocus }: ScreenSession, said: readonly S
   for (const [width, { id, ...parts }] of Object.entries(step.footer ?? {}))
     expect(footerParts(screen, id, Number(width)), what).toMatchObject(parts);
   if (step.numbered !== undefined) expect(numberedCards(screen) ?? null, what).toBe(step.numbered);
-  for (const [name, does] of Object.entries(step.shortcuts ?? {}))
-    expect(shortcutAct(screen, name) ?? null, what).toEqual(does);
+  for (const [width, shortcuts] of Object.entries({ "80": step.shortcuts ?? {}, ...step.shortcutsIn }))
+    for (const [name, does] of Object.entries(shortcuts)) {
+      const place = { screen, front: inFront(screen, Number(width)), screenId: "", keymap: buildKeymap({}) };
+      expect(shortcutAct(place, name) ?? null, `${what}: ${name} at ${width}`).toEqual(does);
+    }
   if (step.focus !== undefined) expect(askedFocus.field ?? null, what).toBe(step.focus);
   if (step.folded !== undefined) expect(Object.fromEntries(view.folded), what).toEqual(step.folded);
 }
@@ -256,12 +262,13 @@ describe("what keys and clicks do", () => {
       shift?: boolean;
       meta?: boolean;
     };
+    const NOTHING = { version: 0, elements: new Map<string, ScreenElement>(), rows: new Map() };
     const { keys, cases, enter } = decisions<{
       keys: Record<string, string[]>;
       enter: {
         keys: Record<string, string[]>;
         has: string[];
-        cases: { what: string; press: Press; lines?: "several"; shortcut: string | null }[];
+        cases: { what: string; press: Press; lines?: "several"; submits?: false; shortcut: string | null }[];
       };
       cases: { what: string; press: Press; typing: boolean; shortcut: string | null }[];
     }>("shortcuts.json");
@@ -282,17 +289,20 @@ describe("what keys and clicks do", () => {
     });
     for (const { what, press, typing, shortcut } of cases) {
       const input = inputOf(press);
-      expect(shortcutOf(input, typing, "shelf.books", keymap) ?? null, what).toBe(shortcut);
-      expect(shortcutOf(input, typing, "shelf.other", keymap), what).not.toBe("find");
+      const place = { screen: NOTHING, front: new Set<string>(), screenId: "shelf.books", keymap };
+      expect(shortcutOf(input, typing, place) ?? null, what).toBe(shortcut);
+      expect(shortcutOf(input, typing, { ...place, screenId: "shelf.other" }), what).not.toBe("find");
     }
     const root: ScreenElement = { type: "screen", id: "root", children: [], shortcuts: enter.has };
-    const forEnter = keymapOf(enter.keys);
-    const screen = { version: 1, elements: new Map([["root", root]]), rows: new Map() };
-    for (const { what, press, lines, shortcut } of enter.cases)
-      expect(
-        shortcutOfEnter(inputOf(press), lines === "several", screen, "shelf.books", forEnter) ?? null,
-        what,
-      ).toBe(shortcut);
+    const screen = { ...NOTHING, elements: new Map([["root", root]]) };
+    const place = { screen, front: new Set<string>(), screenId: "shelf.books", keymap: keymapOf(enter.keys) };
+    for (const { what, press, lines, submits = true, shortcut } of enter.cases) {
+      const field = {
+        ...(lines && { multiline: true as const }),
+        ...(submits && { submits: true as const }),
+      };
+      expect(shortcutOfEnter(inputOf(press), field, place) ?? null, what).toBe(shortcut);
+    }
   });
 });
 

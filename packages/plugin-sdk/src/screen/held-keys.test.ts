@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { openScreen } from "../testing/open-screen.ts";
 import { screen } from "./define-screen.ts";
+import type { TextFieldOptions } from "./fields.ts";
 import { ui } from "./ui.ts";
 
 /** Counts what each of its shortcuts did. */
@@ -66,6 +67,17 @@ describe("a held key", () => {
     expect(view.texts[0]).toBe("3 1");
     await view.submit("Slow", { held: 2 });
     expect(view.texts[0]).toBe("13 1");
+  });
+
+  it("leaves the options of a field to be extended", async () => {
+    interface Named extends TextFieldOptions {
+      readonly label: string;
+    }
+    const named = ({ label, ...options }: Named) => ui.textField(label, options).value("");
+    const view = await openScreen(
+      screen(() => () => [named({ label: "Find", onSubmit: () => undefined }).onChange(() => undefined)]),
+    );
+    await view.submit("Find");
   });
 
   it("needs something to submit", async () => {

@@ -23,7 +23,7 @@ export interface FieldOptions extends PartOptions {
 /** Of a field that a bar may put into its menu. */
 export type ChoiceOptions = FieldOptions & InBarOptions;
 
-interface EveryTextFieldOptions extends FieldOptions {
+export interface TextFieldOptions extends FieldOptions {
   readonly placeholder?: string | undefined;
   /** The field stands for several things with different values. Give it `value("")`; the handler runs only when something was typed. */
   readonly mixed?: boolean | undefined;
@@ -36,18 +36,17 @@ interface EveryTextFieldOptions extends FieldOptions {
   readonly maxLength?: number | undefined;
   /** `ui.snippets` write into it, between these texts: `{ before: "{{ ", after: " }}" }`. */
   readonly snippets?: { readonly before: string; readonly after: string } | undefined;
-}
-
-interface SubmittedOnce {
   /**
    * Enter, with Ctrl where the text has several lines. Without it Enter presses the primary button of the same part. An Enter with a
    * modifier that a shortcut of the screen has, such as Shift+Enter, is the shortcut's.
    */
   readonly onSubmit?: (() => Handled) | undefined;
+  /** Only beside `onSubmit`: {@link RepeatedFieldOptions}. */
   readonly repeats?: false | undefined;
 }
 
-interface SubmittedAgain {
+/** Of a text field that a held Enter submits again and again. */
+export interface RepeatedFieldOptions extends Omit<TextFieldOptions, "onSubmit" | "repeats"> {
   readonly onSubmit: () => Handled;
   /**
    * While the user holds Enter down `onSubmit` runs again and again (plugin API 0.6.3), each time once it is done: for steps, such as
@@ -55,8 +54,6 @@ interface SubmittedAgain {
    */
   readonly repeats: boolean | undefined;
 }
-
-export type TextFieldOptions = EveryTextFieldOptions & (SubmittedOnce | SubmittedAgain);
 
 /** What a handler threw stands at its field, unless the author says there what is wrong. */
 function common(
@@ -72,7 +69,7 @@ function common(
 
 export const textField = (
   label: string,
-  options: TextFieldOptions = {},
+  options: TextFieldOptions | RepeatedFieldOptions = {},
 ): NeedsValue<Part<"textField">, string> =>
   needsValue(
     (value, onChange) => ({

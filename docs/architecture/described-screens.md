@@ -133,9 +133,13 @@ interface. There they are entries of the one keymap (web-core `keymap/plugin-sho
 what the user stored (`keymap`) are those of fdash's commands. They hold only in their screen: they take no key from a command elsewhere, and a conflict is only one among those of the same
 screen. The settings say which command is covered there. `useKeymap` joins both, and the drawing gets the result with the other things of the window (`ScreensView`).
 
-A press goes: the part with the focus (a table, a menu, a field that types) → `shortcutOf` finds the name by the keymap (contracts `pressedShortcut`, the rule that pages in a frame use, too) → `shortcutAct` says what the name does now: press an element, change a
+A press goes: the part with the focus (a table, a menu, a field that types) → `shortcutOf` finds the name by the keymap (contracts `pressedShortcuts`, the rule that pages in a frame use, too), the first one that is there to use → `shortcutAct` says what the name does now: press an element, change a
 check box, tell the plugin (message `shortcut`, only for the names that `root` lists), or nothing. The plugin never sees a key. A name of the manifest keeps its keys from fdash also while it does
 nothing. `KEPT_CHORDS` are refused in the manifest and in the settings, and left out when they are stored.
+
+What is in front is said in one place, web-core `inFront`: the open dialog, else the details over the screen, else the screen, of which a narrow tab shows either the details of a split or what they
+belong to. Shortcuts, `done` and the digits of cards act only there. A name whose element is only covered keeps its keys and does nothing, but for an Enter in a field, which is the field's then; what
+the plugin does itself goes on under details, not under a dialog.
 
 The call `focus` finds a field by the `key` of its author (`focus.ts`; an SDK that waits for `open` holds it until the first drawing), after the update it came with. Each field asks `askedFocus` after it is drawn, which says yes once;
 what the user does before that ends the wish, and so does a drawing without the field. Who went into a text field after the last step they took elsewhere, or typed in one, keeps the focus,

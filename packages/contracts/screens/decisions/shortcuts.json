@@ -529,14 +529,17 @@
     }
   ],
   "enter": {
-    "about": "Which shortcut an Enter in a field is for; null: it is the field's. `has`: the shortcuts that the screen has now.",
+    "about": "Which shortcut an Enter in a field is for; null: it is the field's. `has`: the shortcuts that the screen has now, so `all` does not hide `done`. The field submits unless `submits` is false.",
     "keys": {
       "previous": ["Shift+Enter"],
       "new": ["Alt+Enter"],
       "far": ["Ctrl+Shift+Enter"],
-      "unused": ["Alt+Shift+Enter"]
+      "unused": ["Alt+Shift+Enter"],
+      "all": ["Ctrl+Enter"],
+      "keypad": ["Ctrl+Alt+NumpadEnter"],
+      "both": ["Ctrl+Alt+Enter"]
     },
-    "has": ["previous", "new", "far", "done"],
+    "has": ["previous", "new", "far", "keypad", "both", "done"],
     "cases": [
       {
         "what": "Enter alone is the field's",
@@ -642,6 +645,45 @@
         },
         "lines": "several",
         "shortcut": "far"
+      },
+      {
+        "what": "in several lines that submit nothing Ctrl+Enter is as in one line",
+        "press": { "code": "Enter", "key": "Enter", "ctrl": true },
+        "lines": "several",
+        "submits": false,
+        "shortcut": "done"
+      },
+      {
+        "what": "in several lines that submit nothing Shift+Enter still begins one",
+        "press": { "code": "Enter", "key": "Enter", "shift": true },
+        "lines": "several",
+        "submits": false,
+        "shortcut": null
+      },
+      {
+        "what": "the Enter of the keypad alone",
+        "press": { "code": "NumpadEnter", "key": "Enter" },
+        "shortcut": null
+      },
+      {
+        "what": "the Enter of the keypad is Enter",
+        "press": { "code": "NumpadEnter", "key": "Enter", "shift": true },
+        "shortcut": "previous"
+      },
+      {
+        "what": "also for `done`",
+        "press": { "code": "NumpadEnter", "key": "Enter", "ctrl": true },
+        "shortcut": "done"
+      },
+      {
+        "what": "unless a shortcut names it",
+        "press": { "code": "NumpadEnter", "key": "Enter", "ctrl": true, "alt": true },
+        "shortcut": "keypad"
+      },
+      {
+        "what": "the other Enter is never the keypad's",
+        "press": { "code": "Enter", "key": "Enter", "ctrl": true, "alt": true },
+        "shortcut": "both"
       }
     ]
   }

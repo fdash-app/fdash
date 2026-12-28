@@ -500,6 +500,58 @@ describe("a described screen", () => {
     expect(said.at(-1)).toMatchObject({ type: "submit", id: "Find" });
   });
 
+  it("does nothing with the shortcut of what the details lie over, and takes the one in them", () => {
+    const button = (id: string, shortcut: string): ScreenElement => ({
+      type: "button",
+      id,
+      label: id,
+      shortcut,
+    });
+    const { said, inWidth, update } = show(
+      button("Earlier", "previous"),
+      button("Next", "next"),
+      { type: "column", id: "list", children: ["Earlier", "Next"] },
+      { type: "row", id: "row", children: ["list", "about"] },
+      { type: "details", id: "about", record: "a", title: "Alien", children: ["Note"], open: true },
+      { ...field("Note"), submits: true } as ScreenElement,
+      root("row"),
+    );
+    const enter = () =>
+      fireEvent.keyDown(screen.getByRole("textbox", { name: "Note" }), {
+        ...{ code: "NumpadEnter", key: "Enter", shiftKey: true },
+      });
+    enter();
+    inWidth(20);
+    enter();
+    // The keys stay the screen's.
+    const back = screen.getByRole("button", { name: "Back" });
+    expect(fireEvent.keyDown(back, { code: "KeyN", key: "n" })).toBe(false);
+    update([
+      button("Before", "previous"),
+      { type: "details", id: "about", record: "a", title: "Alien", children: ["Note", "Before"], open: true },
+    ]);
+    enter();
+    expect(said).toMatchObject([
+      { type: "press", id: "Earlier" },
+      { type: "submit", id: "Note" },
+      { type: "press", id: "Before" },
+    ]);
+  });
+
+  it("takes Ctrl+Enter in several lines that submit nothing for the button that is done", () => {
+    const { said } = show(
+      { ...field("Text"), multiline: true } as ScreenElement,
+      { type: "button", id: "save", label: "Save", shortcut: "done" },
+      root("Text", "save"),
+    );
+    fireEvent.keyDown(screen.getByRole("textbox", { name: "Text" }), {
+      code: "Enter",
+      key: "Enter",
+      ctrlKey: true,
+    });
+    expect(said).toMatchObject([{ type: "press", id: "save" }]);
+  });
+
   it("submits again with a held Enter only where the field says so, begun in it, and as far as the plugin follows", () => {
     const { said, update, goAway } = show(
       { ...field("Find"), submits: true, repeats: true } as ScreenElement,

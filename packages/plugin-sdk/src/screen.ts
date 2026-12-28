@@ -13,7 +13,7 @@ export type {
 } from "./screen/areas.ts";
 export type { ButtonOptions, ButtonPart } from "./screen/button.ts";
 export { type ScreenDefinition, screen, viewerScreen } from "./screen/define-screen.ts";
-export type { ChoiceOptions, FieldOptions, TextFieldOptions } from "./screen/fields.ts";
+export type { ChoiceOptions, FieldOptions, RepeatedFieldOptions, TextFieldOptions } from "./screen/fields.ts";
 export type { FilterChoice } from "./screen/filter.ts";
 export type { OpenScreenFile } from "./screen/open-files.ts";
 export type { Part, Parts, ShortcutHandler, ShortcutOptions } from "./screen/part.ts";

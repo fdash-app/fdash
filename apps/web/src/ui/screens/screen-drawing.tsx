@@ -3,6 +3,7 @@ import type { MovedBorders, ScreenClient, ScreenOption, ScreenView, UserAction }
 import {
   arranged,
   elementOf,
+  inFront,
   isCovered,
   numberedCards,
   repeatsHeld,
@@ -84,7 +85,10 @@ export function ScreenDrawing(props: {
   const [snippets] = useState(() => new SnippetFields());
   const question = useQuestion(session);
   const { footer, dialog, covering, primary } = arranged(view.screen);
-  const numbered = numberedCards(view.screen);
+  const front = inFront(view.screen, width);
+  const cards = numberedCards(view.screen);
+  const numbered = front.has(cards ?? "") ? cards : undefined;
+  const place = { screen: view.screen, front, screenId: screen.id, keymap };
   const act = (action: UserAction, seen?: number) => {
     if (!isAway) session()?.act(action, seen);
   };
@@ -138,9 +142,9 @@ export function ScreenDrawing(props: {
       if (!held) act({ type: "submit", id });
       else if (repeatsHeld({ repeats }) && canFollow()) act({ type: "submit", id, held });
     },
-    enterOfShortcut: (event, isMultiline) => {
-      const name = shortcutOfEnter(event.nativeEvent, isMultiline, view.screen, screen.id, keymap);
-      const act = name === undefined ? undefined : shortcutAct(view.screen, name);
+    enterOfShortcut: (event, field) => {
+      const name = shortcutOfEnter(event.nativeEvent, field, place);
+      const act = name === undefined ? undefined : shortcutAct(place, name);
       if (name === undefined || act === undefined) return false;
       take(event, name, act);
       return true;
@@ -169,8 +173,8 @@ export function ScreenDrawing(props: {
     const { nativeEvent, target } = event;
     if (event.defaultPrevented || nativeEvent.isComposing || question.asked !== null || isInMenu(target))
       return;
-    const shortcut = shortcutOf(nativeEvent, isTyping(target), screen.id, keymap);
-    const act = shortcut === undefined ? undefined : shortcutAct(view.screen, shortcut);
+    const shortcut = shortcutOf(nativeEvent, isTyping(target), place);
+    const act = shortcut === undefined ? undefined : shortcutAct(place, shortcut);
     if (shortcut !== undefined && act !== undefined) {
       take(event, shortcut, act);
       return;
@@ -185,7 +189,7 @@ export function ScreenDrawing(props: {
     drawing.act({ type: "open", id: numbered, row: card.key });
   };
   useImperativeHandle(props.keys, () => onKeyDown);
-  const front = elementOf(view.screen, dialog ?? "", "dialog");
+  const open = elementOf(view.screen, dialog ?? "", "dialog");
   const dropped =
     question.dropped === null ? null : (
       <DroppedQuestion press={question.dropped} onClose={question.forgetDropped} />
@@ -198,7 +202,7 @@ export function ScreenDrawing(props: {
         <FocusKeeper arrangement={stands.arrangement}>
           <div className="contents" inert={covering.length > 0}>
             <Area ids={elementOf(view.screen, "root", "screen")?.children ?? []} place="screen" name="/main">
-              {front === undefined ? dropped : null}
+              {open === undefined ? dropped : null}
               <ScreenNotices />
             </Area>
             {bar === undefined ? null : <ScreenFooter element={bar} />}
@@ -212,7 +216,7 @@ export function ScreenDrawing(props: {
             );
           })}
         </FocusKeeper>
-        {front === undefined ? null : <ScreenDialog key={front.id} element={front} told={dropped} />}
+        {open === undefined ? null : <ScreenDialog key={open.id} element={open} told={dropped} />}
         {question.asked === null ? null : (
           <ConfirmPress
             press={question.asked}

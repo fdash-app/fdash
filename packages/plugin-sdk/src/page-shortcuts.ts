@@ -2,7 +2,7 @@ import {
   ariaKeys,
   OPEN_MENUS,
   ownShortcutKeys,
-  pressedShortcut,
+  pressedShortcuts,
   type ShortcutKeys,
   TYPING_FIELDS,
 } from "@fdash-app/contracts";
@@ -34,8 +34,9 @@ export class PageShortcuts {
     if (event.isComposing === true || isIn(event.target, OPEN_MENUS)) return false;
     const names = Object.keys(this.#keys);
     const nameOf = (chord: string) => names.find((name) => this.#keys[name]?.includes(chord));
-    const name = pressedShortcut(event, isIn(event.target, TYPING_FIELDS), nameOf);
-    const handler = name === undefined ? undefined : this.#handlers.get(name);
+    const handler = pressedShortcuts(event, isIn(event.target, TYPING_FIELDS), nameOf)
+      .map((name) => this.#handlers.get(name))
+      .find((each) => each !== undefined);
     return handler !== undefined && handler() !== false;
   }
 

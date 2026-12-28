@@ -29,6 +29,7 @@ export {
   textProblem,
 } from "./drafts.ts";
 export { drawnName } from "./field-places.ts";
+export { inFront } from "./front.ts";
 export type { HandedOver, HandOver } from "./leaving.ts";
 export {
   afterMove,
@@ -51,6 +52,7 @@ export type { ScreenView } from "./screen-view.ts";
 export {
   repeatsHeld,
   type ShortcutAct,
+  type ShortcutPlace,
   shortcutAct,
   shortcutKeys,
   shortcutOf,

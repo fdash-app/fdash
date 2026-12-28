@@ -521,6 +521,16 @@ describe("the commands and keys of a viewer", () => {
     expect(keys.get("Alt+Period")).toBe("tab.next");
   });
 
+  it("name the Enter of the keypad beside Enter, unless something has it itself", () => {
+    const it = app();
+    it.open("a.txt");
+    const keysWith = (overrides: Record<string, string[]>) =>
+      pageKeys(activeTab(it.state), buildKeymap(DEFAULT_DESKTOP_KEYMAP, overrides)).get("Alt+NumpadEnter");
+    expect(keysWith({ "tab.next": ["Alt+Enter"] })).toBe("tab.next");
+    expect(keysWith({ "tab.next": ["Alt+Enter"], "tab.new": ["Alt+NumpadEnter"] })).toBe("tab.new");
+    expect(keysWith({ "tab.next": ["Alt+Enter"], "entry.copy": ["Alt+NumpadEnter"] })).toBeUndefined();
+  });
+
   it("never send a page a sign that it would refuse the whole message for", () => {
     const it = app();
     it.open("a.txt");

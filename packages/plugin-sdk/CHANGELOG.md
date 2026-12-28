@@ -13,7 +13,7 @@ The version of the SDK counts its own changes. Each section names the version of
 
 Made for plugin API 0.6.3.
 
-A plugin that is built already works as before. The breaking changes are for those who build with this SDK.
+A plugin that is built already works as before, but for one key: Ctrl+Enter in a one-line text field with `onSubmit` presses the button with `shortcut: "done"` where the screen has one, and no longer submits the field. Without such a button it submits as before. The breaking changes are for those who build with this SDK.
 
 ### Breaking changes
 
@@ -32,7 +32,7 @@ A plugin that is built already works as before. The breaking changes are for tho
 - Shortcuts of screens: `contributes.screens[].shortcuts` in the manifest, `shortcut` at a button or a check box, and `shortcuts` beside the view for keys that belong to no element. The user can change the keys in the settings. Two shortcuts of one screen, viewer or page with the same first key are refused.
 - A viewer may be a described screen instead of a web page: `contributes.viewers[].screen` in the manifest and `viewerScreen` in the SDK. It gets its file and the files around it in the list of the user, and shows another one with `viewer.show`. `page` and `mobile` are not needed then. What the user did to the file before without having seen the next one is refused and told, except in elements bound to a state of `remembered` and with buttons that may only step.
 - `repeats: true` at a button or a shortcut of a described screen lets a held key press it again and again. Without it a held key counts once.
-- `repeats: true` beside `onSubmit` of a text field of a described screen lets a held Enter submit it again and again. An Enter with a modifier that a shortcut of the screen has, such as Shift+Enter, is the shortcut's in a field too; any other Enter is the field's as before.
+- `repeats: true` beside `onSubmit` of a text field of a described screen lets a held Enter submit it again and again. An Enter with a modifier that a shortcut of the screen has, such as Shift+Enter, is the shortcut's in a field too; any other Enter is the field's as before. The options of such a field are `RepeatedFieldOptions`; `TextFieldOptions` can be extended as before.
 - Shortcuts of viewers and pages, named in the manifest too: `page.onShortcut(name, handler)` says what they do, and `showShortcut` shows their keys at a button.
 - `focus(key)` puts the focus into a field of a screen, unless the user is typing in another one.
 - A described screen can be arranged: `ui.row`, `ui.column`, `ui.bar`, `ui.line`, `ui.panel`, `ui.details` and `ui.spacer`, with sizes in units. A bar puts what does not fit into a menu; `inBar` of an item says that it stays in sight (`"always"`) or stands in the menu (`"never"`). `ui.byRoom` gives another arrangement for little room, and `ui.splitter` lets the user move a border; a double click puts it back to where it began, also when it is bound to a state.
@@ -46,5 +46,7 @@ A plugin that is built already works as before. The breaking changes are for tho
 
 - `ctx.settings()`, and `s.settings()` in a screen, answer the defaults of the manifest for settings that nobody changed, where the field was missing before. A stored value that the manifest does not allow any more is left out.
 - A filter without any choice is refused with an error that names it. Until now the screen ended without saying which one it was.
+- A shortcut does nothing while details lie over its element, as it does under a dialog. It pressed a button that nobody saw. In a narrow tab the details of a split count, too, and while they are closed their own shortcuts do nothing.
+- The Enter of the keypad counts as Enter for shortcuts, unless one has `NumpadEnter` itself, and a shortcut on Ctrl+Enter that the screen or page does not have now no longer hides `done`.
 - `t.files.read` still works, until plugin API 0.7: use `t.files.open(path, entry).stream(range)`.
 - The `header` of a page with `fdash-page.css` is 1 px higher: as high as fdash's own bars, except in the comfortable density, where those are higher.

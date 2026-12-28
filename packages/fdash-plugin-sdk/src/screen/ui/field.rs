@@ -20,8 +20,14 @@ pub struct Decided;
 /// It has a handler for Enter, beside what `How` says.
 pub struct Submitted<How>(PhantomData<How>);
 
-/// The state has the new value before a handler hears of it.
-pub trait IsBound {}
+mod sealed {
+    pub trait Sealed {}
+    impl Sealed for super::Bound {}
+    impl<How: Sealed> Sealed for super::Submitted<How> {}
+}
+
+/// The state has the new value before a handler hears of it. Only this crate says so of a type.
+pub trait IsBound: sealed::Sealed {}
 impl IsBound for Bound {}
 impl<How: IsBound> IsBound for Submitted<How> {}
 
