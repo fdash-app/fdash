@@ -100,7 +100,8 @@ impl TextViewer {
 
     /// Looks for what is typed: what was found of another text is forgotten.
     fn look_for(&mut self) {
-        self.view.look_for(self.find_bar.query(), &mut self.reader);
+        let query = self.find_bar.take_query();
+        self.view.look_for(query, &mut self.reader);
     }
 
     pub(super) fn find(&mut self, back: bool) {

@@ -2,6 +2,7 @@
 
 mod support;
 
+use fdash_contracts::TEXT_QUERY_MAX_LENGTH;
 use fdash_text_model::{MatchCount, Query, SearchState};
 use support::desk::{Desk, HALF};
 use support::{Content, TestFile};
@@ -164,6 +165,64 @@ fn the_way_to_a_number_can_be_stopped_and_left_for_the_next_match() {
         desk.release_one();
     }
     assert_eq!(desk.known(), (Some(0), Some(1), 4));
+}
+
+/// The third of a text that does not occur is wanted, then the next: the counting began first, and is answered last.
+fn next_while_counting_nothing() -> Desk {
+    let mut desk = searched("three");
+    desk.held = Some(Vec::new());
+    desk.find_nth(3);
+    desk.find(false);
+    desk.first_comes_last();
+    desk
+}
+
+#[test]
+fn nothing_found_stays_nothing_found_when_the_counts_come() {
+    let mut desk = next_while_counting_nothing();
+    // Up to the end, then from the beginning on.
+    desk.release_one();
+    desk.first_comes_last();
+    desk.release_one();
+    assert_eq!((desk.found(), desk.state()), (None, &SearchState::NotFound));
+    assert!(!desk.views[0].is_searching());
+    assert_eq!(desk.cancelled.len(), 1);
+    desk.release_one();
+    desk.stop();
+    assert_eq!((desk.found(), desk.state()), (None, &SearchState::NotFound));
+}
+
+#[test]
+fn a_count_is_not_told_before_one_was_found() {
+    let failed = SearchState::Failed("No such file".to_owned());
+    for is_stopped in [false, true] {
+        let mut desk = next_while_counting_nothing();
+        desk.broken = Some("No such file");
+        desk.release_one();
+        desk.broken = None;
+        desk.progress();
+        assert_eq!((desk.found(), desk.state()), (None, &failed));
+        if is_stopped {
+            desk.stop();
+        } else {
+            desk.release_one();
+        }
+        assert_eq!((desk.found(), desk.state()), (None, &failed));
+        assert!(!desk.views[0].is_searching());
+    }
+}
+
+#[test]
+fn a_query_longer_than_the_core_takes_is_cut() {
+    let mut desk = searched("one");
+    let long = "é".repeat(5_000);
+    desk.look_for(&long, false);
+    let kept = desk.views[0].query().text.chars().count() as u64;
+    assert_eq!(kept, TEXT_QUERY_MAX_LENGTH);
+    desk.find(false);
+    // The same one again forgets nothing.
+    desk.look_for(&long, false);
+    assert_eq!(desk.state(), &SearchState::NotFound);
 }
 
 #[test]

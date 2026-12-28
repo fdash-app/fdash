@@ -2,7 +2,7 @@
 
 import type { TextBlockDto, TextSpanDto, TextSpotDto } from "@fdash-app/contracts";
 
-/** Behind a line, and before one that goes on a line of the file (`rust/shared/text-model/src/places.rs`). */
+/** Behind a line, and before one that goes on a line of the file (`rust/shared/text-model/src/view/places.rs`). */
 const [LINE_END, GOES_ON] = ["\u0002", "\u0003"];
 
 /** Rows are all as high, whatever font a character is from. */

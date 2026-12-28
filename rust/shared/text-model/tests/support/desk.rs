@@ -104,6 +104,11 @@ impl Desk {
         self.settle();
     }
 
+    /// The first of what is held is answered after the others.
+    pub(crate) fn first_comes_last(&mut self) {
+        self.held.as_mut().unwrap().rotate_left(1);
+    }
+
     /// Says how far the first of what is held is.
     pub(crate) fn progress(&mut self) {
         let id = self.held.as_ref().unwrap()[0].0;

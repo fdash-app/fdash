@@ -94,7 +94,7 @@ impl Search {
         let number = nth.number.clamp(1, counts.matches.max(1));
         let Some((part, before)) = part_of(counts, |part, before| number <= before + part.matches)
         else {
-            self.nothing_found();
+            self.nothing_found(searched);
             return;
         };
         let to = part.byte + part.bytes;
@@ -133,7 +133,7 @@ impl Search {
         let nth = self.nth.take()?;
         let asked = nth.asked?;
         let Some(last) = matches.last() else {
-            self.nothing_found();
+            self.nothing_found(searched);
             return None;
         };
         let came = matches.len() as u64;
@@ -230,12 +230,19 @@ impl Search {
         let is_all = |counting: &Counting| counting.numbered.is_none();
         if self.nth.is_some() {
             self.state = SearchState::Searching(progress);
-        } else if self.finding.is_none() && self.counting.as_ref().is_some_and(is_all) {
+        } else if self.finding.is_none()
+            && self.current.is_some()
+            && self.counting.as_ref().is_some_and(is_all)
+        {
             self.state = SearchState::Found(MatchCount::Counting(progress));
         }
     }
 
+    /// Says how many there are. Without a match gone to, what is said of the search holds.
     pub(super) fn tell_count(&mut self) {
+        if self.current.is_none() {
+            return;
+        }
         self.state = SearchState::Found(match &self.counts {
             Some(counts) => MatchCount::Known {
                 all: counts.matches,

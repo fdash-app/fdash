@@ -141,11 +141,11 @@ impl Search {
         let was_finding = self.finding.is_some() || self.nth.is_some();
         self.end(scans);
         self.is_uncounted = !was_finding;
-        self.state = if was_finding {
-            SearchState::Stopped
-        } else {
-            SearchState::Found(MatchCount::NotCounted)
-        };
+        if was_finding {
+            self.state = SearchState::Stopped;
+        } else if self.current.is_some() {
+            self.state = SearchState::Found(MatchCount::NotCounted);
+        }
     }
 
     fn end(&mut self, scans: &mut Scans) {
@@ -217,7 +217,7 @@ impl Search {
                     Some(*found)
                 }
                 None if finding.is_around => {
-                    self.nothing_found();
+                    self.nothing_found(searched);
                     None
                 }
                 None => {
@@ -237,8 +237,9 @@ impl Search {
         }
     }
 
-    fn nothing_found(&mut self) {
-        self.nth = None;
+    /// There is none in the whole file, so none are counted either.
+    fn nothing_found(&mut self, searched: &mut Searched<'_>) {
+        self.end(searched.scans);
         self.current = None;
         self.state = SearchState::NotFound;
     }

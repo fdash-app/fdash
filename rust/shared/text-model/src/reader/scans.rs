@@ -3,7 +3,10 @@
 
 use std::collections::BTreeMap;
 
+use fdash_contracts::TEXT_QUERY_MAX_LENGTH;
+
 use super::ReaderAsk;
+use super::bytes::index;
 use super::content::CoreFailure;
 use super::encoding::TextEncoding;
 
@@ -14,6 +17,14 @@ const TOKEN_MARGIN_MS: u64 = 30_000;
 pub struct Query {
     pub text: String,
     pub match_case: bool,
+}
+
+impl Query {
+    /// As much of a text as the core looks for.
+    pub(crate) fn cut(text: &str) -> String {
+        let most = index(TEXT_QUERY_MAX_LENGTH);
+        text.chars().take(most).collect()
+    }
 }
 
 /// Where a text is found, of the places that begin at `from` or later and before `to`.

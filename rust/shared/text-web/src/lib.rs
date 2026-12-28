@@ -86,7 +86,7 @@ pub extern "C" fn settle(now: f64) -> *const u8 {
     give(with(|page| Some(page.settle(whole(now)).to_json_text())))
 }
 
-/// The lines of a block, with marks between them (`fdash_text_model`'s `places.rs`).
+/// The lines of a block, with marks between them (`fdash_text_model`'s `view/places.rs`).
 #[cfg_attr(target_arch = "wasm32", unsafe(no_mangle))]
 pub extern "C" fn block(id: f64) -> *const u8 {
     give(with(|page| page.text.lines_of(whole(id))))

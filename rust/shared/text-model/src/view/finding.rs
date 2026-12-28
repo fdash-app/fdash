@@ -10,8 +10,9 @@ const FOUND_AT: f64 = 0.3;
 
 impl TextView {
     /// What is looked for. Another query forgets what was found of the last one; it is not searched before a match is
-    /// asked for.
-    pub fn look_for(&mut self, query: Query, reader: &mut TextReader) {
+    /// asked for. One longer than the core takes is cut.
+    pub fn look_for(&mut self, mut query: Query, reader: &mut TextReader) {
+        query.text = Query::cut(&query.text);
         if *self.search.query() != query {
             self.search.reset(query, &mut reader.scans);
         }

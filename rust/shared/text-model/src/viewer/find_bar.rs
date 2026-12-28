@@ -1,7 +1,5 @@
 //! What is typed to be found, when it is searched, and what is said meanwhile.
 
-use fdash_contracts::TEXT_QUERY_MAX_LENGTH;
-
 use super::said::{Said, SaidKey, count, failed, said, said_with, scanning};
 use crate::reader::Query;
 use crate::view::{MatchCount, SearchState};
@@ -24,8 +22,7 @@ pub(crate) struct FindBar {
 
 impl FindBar {
     pub(crate) fn edited(&mut self, text: &str) {
-        let most = usize::try_from(TEXT_QUERY_MAX_LENGTH).unwrap_or(usize::MAX);
-        self.text = text.chars().take(most).collect();
+        self.text = Query::cut(text);
     }
 
     /// What was just typed is searched a little later, or with Enter in a large file.
@@ -34,8 +31,8 @@ impl FindBar {
         self.waits_for_enter = !is_small && !self.text.is_empty();
     }
 
-    /// What is looked for now, whether that was waited for or not.
-    pub(crate) fn query(&mut self) -> Query {
+    /// What is looked for now: nothing is waited for any more.
+    pub(crate) fn take_query(&mut self) -> Query {
         self.end();
         self.waits_for_enter = false;
         Query {

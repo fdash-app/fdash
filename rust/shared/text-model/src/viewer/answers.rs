@@ -74,6 +74,7 @@ impl TextViewer {
         let Some(answer) = self.reader.scanned(scan, answer) else {
             return;
         };
+        let was_counting = matches!(self.view.line_state(), LineState::Counting(_));
         self.view.scanned(scan, answer, &mut self.reader);
         let is_there = matches!(
             self.view.line_state(),
@@ -82,7 +83,8 @@ impl TextViewer {
                 ..
             }
         );
-        if is_there && self.panel == Some(Panel::Line) {
+        // Another answer may come while the line of an earlier question is still known.
+        if was_counting && is_there && self.panel == Some(Panel::Line) {
             self.close_panel();
         }
     }
