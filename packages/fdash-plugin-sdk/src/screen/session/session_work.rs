@@ -151,6 +151,7 @@ impl Session {
                 row: Some(cell.row.clone()),
                 in_row: Some(cell.column),
                 is_button: false,
+                is_enter: false,
             };
             let number = self.known.borrow_mut().runs.begin(Some(&place));
             let part = Some((Rc::clone(&pasted), cell.row));

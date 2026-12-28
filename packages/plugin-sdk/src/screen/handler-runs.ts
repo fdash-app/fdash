@@ -11,10 +11,16 @@ export interface Place {
   readonly inRow?: string | undefined;
   /** A button is busy while its handler works. */
   readonly isButton: boolean;
+  /** Enter in a field, whose text another handler takes: neither does the work of the other. */
+  readonly isEnter?: boolean;
 }
 
 interface Run {
   readonly place: Place;
+  /** The user has done the same again since then, so only that counts, however it ends. */
+  isOutdated?: true;
+  /** The file it began for (`#file`). */
+  readonly file: number;
   state: PressState;
   /** A second press counts while the first one is at work. */
   mayRepeat?: true;
@@ -45,11 +51,15 @@ const MOST_LOST = 10;
 
 const keyOf = (id: string, row = "", inRow = "") => JSON.stringify([id, row, inRow]);
 
+const doneAt = ({ id, row, inRow, isEnter = false }: Place) => `${isEnter} ${keyOf(id, row, inRow)}`;
+
 /** Runs the handlers of the author, and knows which buttons are busy and what failed where. */
 export class HandlerRuns {
   readonly #runs = new Map<string, Run>();
   /** What of the user is still being done (`whatOf`), each with the last time it was begun. */
   readonly #working = new Map<string, symbol>();
+  /** The newest at each place whose handler has not ended, Enter by itself. */
+  readonly #newest = new Map<string, Run>();
   /** Counts the files that a viewer has shown: what was begun for one before has no place in this one. */
   #file = 0;
   /** The one whose handler is called just now. */
@@ -154,7 +164,11 @@ export class HandlerRuns {
     const error = new ScreenChangedError(typed);
     if (place === undefined) this.#changed(error);
     else
-      this.#runs.set(keyOf(place.id, place.row, place.inRow), { place, state: { error: reasonOf(error) } });
+      this.#runs.set(keyOf(place.id, place.row, place.inRow), {
+        place,
+        file: this.#file,
+        state: { error: reasonOf(error) },
+      });
   }
 
   #changed(error: ScreenChangedError): void {
@@ -189,8 +203,9 @@ export class HandlerRuns {
   runAside(handler: () => Handled, place?: Place): void {
     const key = place === undefined ? "" : keyOf(place.id, place.row, place.inRow);
     this.#runs.delete(key);
-    const run: Run | undefined = place && { place, state: {} };
     const file = this.#file;
+    const run: Run | undefined = place && { place, file, state: {} };
+    let isAtWork = false;
     const isThere = () => run !== undefined && this.#runs.get(key) === run;
     const failed = (error: unknown) => {
       if (error instanceof OvertakenError) {
@@ -202,15 +217,20 @@ export class HandlerRuns {
       if (error instanceof ScreenChangedError) {
         ended();
         this.#changed(error);
+      } else if (run?.isOutdated) {
+        ended();
       } else if (file !== this.#file) {
         // What the user did there since then was for this file.
         ended();
         this.#fail(reason);
       } else if (run === undefined || !this.#runs.has(key)) this.#fail(reason);
       else if (isThere()) run.state = { error: reason };
-      // Else the user has done the same again, and only that counts.
+      // Else something newer stands there.
     };
-    if (run !== undefined) this.#runs.set(key, run);
+    if (run !== undefined) {
+      this.#runs.set(key, run);
+      this.#begin(run);
+    }
     const ended = () => {
       if (isThere()) this.#runs.delete(key);
     };
@@ -222,12 +242,32 @@ export class HandlerRuns {
         return;
       }
       if (run?.place.isButton && run.mayRepeat !== true) run.state = { busy: true };
-      void Promise.resolve(handled).then(ended, failed).then(this.#onEnd);
+      const over = () => {
+        this.#over(run);
+        this.#onEnd();
+      };
+      void Promise.resolve(handled).then(ended, failed).then(over);
+      isAtWork = true;
     } catch (error) {
       failed(error);
     } finally {
       this.#now = undefined;
+      if (!isAtWork) this.#over(run);
     }
+  }
+
+  /** A run from before a step was for another file, so the same done in this one says nothing of it. */
+  #begin(run: Run): void {
+    const what = doneAt(run.place);
+    const older = this.#newest.get(what);
+    if (older?.file === run.file) older.isOutdated = true;
+    this.#newest.set(what, run);
+  }
+
+  #over(run: Run | undefined): void {
+    if (run === undefined) return;
+    const what = doneAt(run.place);
+    if (this.#newest.get(what) === run) this.#newest.delete(what);
   }
 }
 

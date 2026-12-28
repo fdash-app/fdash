@@ -37,6 +37,7 @@ pub(crate) fn place_of(message: &Value, drawing: &Drawing) -> Option<Place> {
         row: in_row.and_then(|_| owned("row")),
         in_row: in_row.and_then(owned),
         is_button,
+        is_enter: text(message, "type") == "submit",
     };
     match text(message, "type") {
         "press" if message.get("row").is_some() => Some(place(Some("action"), true)),

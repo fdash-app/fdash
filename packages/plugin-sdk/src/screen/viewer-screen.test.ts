@@ -257,6 +257,48 @@ describe("a text that is refused late", () => {
   });
 });
 
+describe("a save that fails after a newer one of the same field has succeeded", () => {
+  /** What stands above the screen once the save of "a" has failed; `then` was done in the field meanwhile. */
+  const told = async (then: "ab" | "Enter", steps: boolean) => {
+    const saving = viewerScreen(({ viewer, after }) => () => {
+      const { next } = viewer.around();
+      return [
+        ui.button("Next", async () => void (next && (await viewer.show(next)))),
+        ui
+          .textField("Title", { onSubmit: () => undefined })
+          .value("")
+          .onChange(async (typed) => {
+            if (typed !== "a") return;
+            await new Promise<void>((resolve) => after(200, resolve));
+            throw new Error("Conflict");
+          }),
+      ];
+    });
+    const path = (name: string) => ({ rootId: "test", segments: [name] });
+    const after = [{ path: path("b.txt"), displayName: "b.txt" }];
+    const around = { before: [], after, index: 0, count: 2 };
+    const files = new FakeScreenFiles(new FakeFiles("test", { "a.txt": "", "b.txt": "" }, 0, true), true);
+    const session = new TestSession(saving, {}, { file: { path: path("a.txt") }, around }, { files });
+    await session.pass(30);
+    await session.say([{ type: "change", id: "1", value: "a" }]);
+    await session.say([
+      then === "Enter" ? { type: "submit", id: "1" } : { type: "change", id: "1", value: then },
+    ]);
+    if (steps) await session.say([{ type: "press", id: "0" }]);
+    await session.pass(500);
+    const elements = session.updates.flatMap(({ elements: some = [] }) => some);
+    return elements.flatMap((one) => (one.type === "banner" ? [one.text] : []));
+  };
+
+  it.each([false, true])("is not told, as only the newer one counts; a step meanwhile: %s", async (steps) => {
+    expect(await told("ab", steps)).toEqual([]);
+  });
+
+  it.each([false, true])("is told when only Enter came after it; a step meanwhile: %s", async (steps) => {
+    expect(await told("Enter", steps)).toEqual(["Conflict"]);
+  });
+});
+
 /** A session whose files answer when the test says so. */
 async function slow() {
   const disk = new FakeFiles("test", MANY, 0, true);
