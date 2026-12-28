@@ -73,6 +73,7 @@ export function UiRoot({ input, theme, density = "compact", className, children,
       {...(dragCursor.shown === null ? {} : { "data-drag-cursor": dragCursor.shown })}
       className={cn(
         "h-full w-full overflow-hidden bg-surface font-sans text-fg",
+        "selection:bg-text-selection-bg selection:text-text-selection-fg",
         // A drag's cursor wins over every element's own (a button's pointer, a text field's caret).
         "data-[drag-cursor=grabbing]:cursor-grabbing data-[drag-cursor=grabbing]:**:cursor-grabbing!",
         "data-[drag-cursor=copy]:cursor-copy data-[drag-cursor=copy]:**:cursor-copy!",

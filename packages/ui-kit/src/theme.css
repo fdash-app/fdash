@@ -60,6 +60,8 @@
   --color-hidden-fg: var(--fd-hidden-fg);
   --color-hidden-muted-fg: var(--fd-hidden-muted-fg);
   --color-selected-bg: var(--fd-selected-bg);
+  --color-text-selection-bg: var(--fd-text-selection-bg);
+  --color-text-selection-fg: var(--fd-text-selection-fg);
   --color-cursor-bg: var(--fd-cursor-bg);
   --color-cursor-outline: var(--fd-cursor-outline);
   --color-cursor-inactive-bg: var(--fd-cursor-inactive-bg);
@@ -182,6 +184,9 @@
      */
     --fd-focus-ring: var(--fd-accent);
     --fd-accent-fg: light-dark(var(--fd-palette-white), var(--fd-palette-gray-950));
+    /* Text the user marked (UiRoot): one pair of colours, whatever colours the text and what is behind it have. */
+    --fd-text-selection-bg: var(--fd-palette-blue-700);
+    --fd-text-selection-fg: var(--fd-palette-white);
     --fd-danger: light-dark(var(--fd-palette-red-800), var(--fd-palette-red-200));
     --fd-danger-fg: light-dark(var(--fd-palette-white), var(--fd-palette-red-950));
     --fd-backdrop: color-mix(in srgb, var(--fd-palette-black) 35%, transparent);

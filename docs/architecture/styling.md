@@ -129,6 +129,7 @@ shadcn/ui style, all in `ui-kit`.
   is no way: the browser takes the handles away. What fdash selects itself goes through `selectRange`, so it does not pass for a handle.
   When a handle is taken, Chromium sets the other end anew by its place on the screen. The region therefore stays enclosed while an end is out of sight. An end so far away that it is not painted has
   no such place: the hook remembers it (`isEndLost`), a text neither tells nor sets a selection meanwhile, and it is put back once the handle rests, or before anything uses the selection, such as a copy; the handles are back after a tap on what is marked.
+- **Selected text** has one pair of colours everywhere, `--fd-text-selection-bg` and `--fd-text-selection-fg` (`UiRoot`), also over a match of a search. Pages of plugins in frames keep the browser's.
 - **Enforced** by `tooling/architecture/src/styling.test.ts` (one style file, no class selectors
   in it, inline styles only for custom properties, no hard-coded colours or pixel sizes in
   arbitrary values), `theme-tokens.test.ts` (no palette use outside `theme.css`, utilities named
