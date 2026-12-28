@@ -19,6 +19,8 @@ struct Held<T> {
     value: RefCell<T>,
     /// As long as nobody has changed what fdash kept.
     kept: RefCell<Option<Restored<T>>>,
+    /// What the state began with, once it was changed. Until then it is its value, or the other one of `kept`.
+    beginning: RefCell<Option<T>>,
 }
 
 /// A state has the kept value, or its beginning while an element cannot show the kept one, such as a choice that is not there (yet).
@@ -33,13 +35,19 @@ impl<T> State<T> {
         Self(Rc::new(Held {
             value: RefCell::new(value),
             kept: RefCell::default(),
+            beginning: RefCell::default(),
         }))
     }
 
     /// The screen is drawn after it, as after any change in a handler or in `cx.update`.
     pub fn set(&self, value: T) {
-        self.0.value.replace(value);
-        self.0.kept.replace(None);
+        if let Some(kept) = self.0.kept.take()
+            && !kept.is_hidden
+        {
+            self.0.value.swap(&kept.other.value);
+        }
+        let before = self.0.value.replace(value);
+        self.0.beginning.borrow_mut().get_or_insert(before);
     }
 
     /// Shows what fdash kept where the element can, and the beginning where it cannot. Whether that is another one than before.
@@ -71,6 +79,17 @@ impl<T: Clone> State<T> {
     /// A copy of the value.
     pub fn get(&self) -> T {
         self.0.value.borrow().clone()
+    }
+
+    /// What the author gave the state, whatever it has now.
+    pub(crate) fn beginning(&self) -> T {
+        if let Some(beginning) = &*self.0.beginning.borrow() {
+            return beginning.clone();
+        }
+        match &*self.0.kept.borrow() {
+            Some(kept) if !kept.is_hidden => kept.other.value.borrow().clone(),
+            _ => self.get(),
+        }
     }
 }
 

@@ -38,6 +38,23 @@ test("a screen comes back as the user likes it, even when its tab was closed at 
   await shelf.expectShare(SHELVES, moved);
 });
 
+test("a double click puts a border back to where the plugin began, also a remembered one", async ({
+  page,
+}) => {
+  const app = new FdashApp(page);
+  const shelf = new DescribedScreen(page, "Shelf");
+  const { usual, moved } = await changeShelf(app, shelf);
+  await shelf.closeTab();
+  await shelf.openFromList(app);
+  await shelf.expectShare(SHELVES, moved);
+  await shelf.splitter(SHELVES).dblclick();
+  await shelf.expectShare(SHELVES, usual);
+  await shelf.closeTab();
+  await shelf.openFromList(app);
+  await shelf.expectShare(SHELVES, usual);
+  await shelf.expectText("Large covers");
+});
+
 test("the tab's menu puts a screen back to how the plugin made it", async ({ page }) => {
   const app = new FdashApp(page);
   const shelf = new DescribedScreen(page, "Shelf");

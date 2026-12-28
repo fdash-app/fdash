@@ -36,23 +36,30 @@ export function state<T>(beginning: T): State<T> {
       restored.delete(made);
     },
   };
-  shows.set(made, (next) => {
-    value = next as T;
+  own.set(made, {
+    beginning,
+    show: (next) => {
+      value = next as T;
+    },
   });
   return made;
 }
-const shows = new WeakMap<AnyState, Kept["show"]>();
+/** What an author who made a state themselves does not have. */
+const own = new WeakMap<AnyState, Pick<Kept, "beginning" | "show">>();
+
+/** The value the author gave the state, whatever it has now. */
+const beginningOf = (state: AnyState): unknown => own.get(state)?.beginning;
 
 /** Gives a state the value that fdash kept for it. */
 export function restore(state: AnyState, value: unknown): void {
-  const show = shows.get(state);
-  if (show === undefined) {
+  const made = own.get(state);
+  if (made === undefined) {
     // One that the author made themselves.
     state.set(value as never);
     return;
   }
-  restored.set(state, { value, beginning: state.get(), show, isHidden: false });
-  show(value);
+  restored.set(state, { ...made, value, isHidden: false });
+  made.show(value);
 }
 
 /** What fdash has to keep of the state: a value that could not be shown stays until somebody changes the state. */
@@ -97,22 +104,28 @@ export interface NeedsValue<P extends Part, Given, Shown = Given, Held = Shown> 
 
 /**
  * Makes an element that takes its value by `bind` or by `value`. `make` knows only the second. `canShow`: whether a value that an
- * older version of the plugin left can stand in it.
+ * older version of the plugin left can stand in it. `beginning`: what the author gave the state, when it is bound to one that they
+ * did not make themselves.
  */
 export function needsValue<P extends Part, Given extends Shown, Shown extends Held = Given, Held = Shown>(
-  make: (shown: Held, onChange: (value: Given) => Handled) => P,
+  make: (shown: Held, onChange: (value: Given) => Handled, beginning?: unknown) => P,
   canShow: (value: unknown) => boolean,
 ): NeedsValue<P, Given, Shown, Held> {
   return {
     bind: (state) => {
       putRight(state, canShow);
       const { set } = state;
-      const bound = make(state.get(), set);
+      const beginning = beginningOf(state);
+      const bound = make(state.get(), set, beginning);
       const onChange = (handler: (value: Given) => Handled) =>
-        make(state.get(), (value) => {
-          set(value);
-          return handler(value);
-        });
+        make(
+          state.get(),
+          (value) => {
+            set(value);
+            return handler(value);
+          },
+          beginning,
+        );
       return { ...bound, onChange };
     },
     value: (shown) => ({ onChange: (handler) => make(shown, handler) }),

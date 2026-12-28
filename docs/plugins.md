@@ -1305,10 +1305,10 @@ ui.row([ui.column([shelves], { units: 10 }), ui.splitter(), ui.column([books], {
 - In a column the splitter stands between two of `row`, `column` and `table`. Beside anything else it is not there, and neither where the parts of a row stand below each other
   or one of the two is left out. What was kept waits for it.
 - **To have it remembered** or to change it yourself, bind it to a `state`, as a field: `ui.splitter().bind(look.width)`. The value is what the part before the border has of the two, in percent (1 to 99), and
-  counts in place of their own sizes. It changes once, when the user lets go or stops pressing the arrow keys. Set it to offer widths of your own, or to go back
-  to the first one. fdash then keeps nothing for this border, and a double click does nothing. Where the part between two such borders gives room to one of them, both have another
+  counts in place of their own sizes. It changes once, when the user lets go or stops pressing the arrow keys. Set it to offer widths of your own. A double click or Enter
+  puts it back to what the state began with, also when another value is remembered. fdash then keeps nothing for this border. Where the part between two such borders gives room to one of them, both have another
   percentage, and both states change: bind both.
-- With `value` and `onChange` in place of `bind`: set the value first, then save it, as with a field, or the border goes back while your plugin waits.
+- With `value` and `onChange` in place of `bind` a double click does nothing, as only you know the beginning. Set the value first, then save it, as with a field, or the border goes back while your plugin waits.
 - Give each a `label` when a screen has several ("Width of the shelves"), for those who hear the screen.
 - A splitter is known by its place in the list, as every part is. `isOpen && part` keeps the places of what follows. When the list itself changes, such as one made with `map`, give the
   splitter a `key`, or the user finds another border moved.

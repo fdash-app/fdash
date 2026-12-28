@@ -628,6 +628,19 @@ describe("a described screen", () => {
     expect(border().getAttribute("aria-valuenow")).toBe("33");
   });
 
+  it.each([
+    ["a double click", () => void fireEvent.doubleClick(border())],
+    ["Enter", () => void fireEvent.keyDown(border(), { key: "Enter" })],
+  ])("puts a border that a plugin keeps back to its beginning with %s, once", (_, reset) => {
+    const splitter = { type: "splitter", id: "border", value: 70, beginning: 40 } as const;
+    const { said, moved } = show(...two("row", 70).slice(0, 3), splitter, root("area"));
+    reset();
+    reset();
+    expect(border().getAttribute("aria-valuenow")).toBe("40");
+    expect(said).toMatchObject([{ type: "change", id: "border", value: 40 }]);
+    expect(moved()).toEqual({});
+  });
+
   it("tells where keys put a border before what is done next, which may take the border away", () => {
     const go: ScreenElement = { type: "button", id: "go", label: "Other look" };
     const { said, update } = show(...two("row", 50), go, root("area", "go"));

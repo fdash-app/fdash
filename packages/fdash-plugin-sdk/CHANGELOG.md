@@ -23,7 +23,7 @@ A plugin that is built already works as before. The breaking changes are for tho
 ### Added
 
 - Screens that fdash draws: the module `screen` with the same elements, tables, tasks, files and dialogs as the SDK in TypeScript, and the interface `screens`. What is written differently is in the README.
-- `State` holds a value that an element changes by itself with `.bind(&self.name)`.
+- `State` holds a value that an element changes by itself with `.bind(&self.name)`. A double click on a border that is bound to one puts it back to what the state began with.
 - `fn remember` answers what fdash keeps for the user on the server, for computers and phones apart, until the user takes "Reset the view"; `cx.remembered()` reads it.
 - `fn saved_state` answers what the tab keeps for the next time the screen opens, `None` for nothing; `cx.saved_state()` reads it. If a screen reads it but has no `fn saved_state`, the log says so when the screen opens for the first time, and what was saved stays.
 - Shortcuts of screens, viewers and pages, named in the manifest: `.shortcut(name)` at a button or a checkbox, and `fn shortcuts` for keys that belong to no element. The user can change the keys in the settings. Two shortcuts of one screen, viewer or page with the same first key are refused.

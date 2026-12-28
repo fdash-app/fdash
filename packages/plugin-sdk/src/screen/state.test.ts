@@ -111,6 +111,40 @@ describe("bind", () => {
   });
 });
 
+describe("a border", () => {
+  it("says what its state began with, whatever is remembered or set, and nothing where nobody knows", async () => {
+    let width = 40;
+    const definition = screen(({ remembered }) => {
+      const look = remembered({ width: state(25) });
+      const { get, set } = state(30);
+      const parts = [
+        ui.splitter({ label: "Bound" }).bind(look.width),
+        ui
+          .splitter({ label: "Heard" })
+          .bind(look.width)
+          .onChange(() => undefined),
+        ui.splitter({ label: "Own" }).bind({ get, set }),
+        ui
+          .splitter({ label: "Decided" })
+          .value(width)
+          .onChange((next) => {
+            width = next;
+          }),
+      ];
+      return () => [
+        ...parts.map((part) => ui.row([ui.column([]), part, ui.column([])])),
+        ui.button("Wide", () => look.width.set(70)),
+      ];
+    });
+    const test = await openScreen(definition, { remembered: { width: 60 } });
+    const beginnings = () =>
+      ["Bound", "Heard", "Own", "Decided"].map((label) => test.element("splitter", label).beginning);
+    expect(beginnings()).toEqual([25, 25, undefined, undefined]);
+    await test.press("Wide");
+    expect(beginnings()).toEqual([25, 25, undefined, undefined]);
+  });
+});
+
 describe("a filter", () => {
   it("offers only the choices that are there now", async () => {
     let hasLate = false;

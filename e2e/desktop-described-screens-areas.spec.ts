@@ -177,8 +177,10 @@ test("a plugin that keeps the sizes hears of them, and puts them back", async ({
   await shelf.button("Sort").click();
   await shelf.expectText("Sorted");
   await shelf.expectShare(SHELVES, moved);
-  await shelf.splitter(SHELVES).dblclick();
-  await shelf.expectShare(SHELVES, moved);
   await shelf.button("Usual widths").click();
+  await shelf.expectShare(SHELVES, before);
+  await shelf.dragSplitter(SHELVES, { dx: 100 });
+  await shelf.expectShare(SHELVES, moved);
+  await shelf.splitter(SHELVES).dblclick();
   await shelf.expectShare(SHELVES, before);
 });

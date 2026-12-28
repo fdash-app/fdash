@@ -64,10 +64,11 @@ export function useSplitters(
   return {
     moved: { ...Object.fromEntries([...kept, ...places]), ...dragged },
     splitterOf: (sizes, border) => {
-      const { id, ratio, min, max, value } = border;
+      const { id, ratio, min, max, value, beginning } = border;
       const reset = () => {
-        // Only the plugin knows what its own value goes back to.
         if (value === undefined) move({ [nameOf(id)]: undefined });
+        else if (beginning !== undefined && beginning !== (places.get(id) ?? value))
+          typing()?.act({ type: "change", id, value: beginning });
       };
       const byKey: Readonly<Record<Exclude<SplitterKey, "reset">, number>> = {
         less: ratio - KEY_STEP,
