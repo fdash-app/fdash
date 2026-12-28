@@ -23,7 +23,7 @@ A plugin that is built already works as before, but for one key: Ctrl+Enter in a
 - `rare: true` at a button is `inBar: "never"` now.
 - `fileReader` is gone, as an opened file does its work: `t.files.open(path, entry)`. `GivenFile` replaces the types `VfsSource` and `RenditionSource`.
 - `read` of a `FileReader` answers fewer bytes at the end of the file, where it failed before, and its `size` may be absent, as an archive does not always tell it.
-- In a described screen Ctrl+Shift+Enter no longer means `done`, and Ctrl+Z on a disabled button with `undo` does nothing, where it took back the last job of fdash.
+- In a described screen `undo`, `redo` and `done` mean exactly their keys: Ctrl+Shift+Enter is no longer `done`, Ctrl+Shift+Y no longer `redo` (Ctrl+Shift+Z still is), and none of them comes with Alt held. Ctrl+Z on a disabled button with `undo` does nothing, where it took back the last job of fdash.
 
 ### Added
 
