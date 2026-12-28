@@ -72,9 +72,16 @@ export class OpenedByName {
       // Not when the user closed the tab meanwhile or chose a viewer there.
       if (tab === undefined || !showsIn(tab, file) || isSureTab(tab) !== wasSure) return;
       if (viewerId === file.viewerId) switchViewer(context, tabId, viewerId);
-      else if (wasSure) viewerId === undefined ? ask() : openViewer(context, { ...file, viewerId });
-      else this.#correct(tabId, file, viewerId, ask);
+      else if (!wasSure) this.#correct(tabId, file, viewerId, ask);
+      else if (viewerId === undefined) ask();
+      else this.#openBesideIt(tabId, { ...file, viewerId });
     });
+  }
+
+  /** The tab was open before and stays as it is. A user who left it meanwhile stays where they are. */
+  #openBesideIt(tabId: string, file: NamedFile): void {
+    const context = this.#context();
+    if (activeTab(context.workspace).id === tabId) openViewer(context, file);
   }
 
   /** The tab shows the file in the right viewer, unless another tab does or there is none. */

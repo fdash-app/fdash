@@ -1,4 +1,5 @@
 import { expect, type FrameLocator, type Locator, type Page } from "@playwright/test";
+import { attributesOf } from "./attributes.ts";
 
 /** An element whose computed custom properties are read (the e2e code has no DOM types). */
 interface ThemedElement {
@@ -107,9 +108,8 @@ export class Viewers {
   }
 
   /** The names of the loaded pages (their frames' titles), on screen and behind other tabs. */
-  async #pageNames(frames = this.#page.getByTestId("viewer-page")): Promise<(string | null)[]> {
-    const elements = await frames.all();
-    return Promise.all(elements.map((element) => element.getAttribute("title")));
+  #pageNames(frames = this.#page.getByTestId("viewer-page")): Promise<(string | null)[]> {
+    return attributesOf(frames, "title");
   }
 
   /** The page inside the viewer's frame. */

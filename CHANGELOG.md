@@ -24,6 +24,7 @@ break things, which "Breaking changes" then names first; a new patch version (0.
 
 ### Fixed
 
+- You stay in the list when you go back to it before fdash knows what a file is. When the file was open already and its content is of another type by now, the viewer for it opened over the list all the same.
 - The settings of a plugin can be saved again after an update of the plugin that no longer allows a value you had chosen. Until now every change of another setting was refused because of it.
 - A picture whose name has the ending of a text or a PDF, such as `photo.txt`, is shown in the image viewer. It opened there, but nothing was drawn.
 - In a window whose title bar holds the tabs, used with a finger, the tabs no longer reach over the path below them.

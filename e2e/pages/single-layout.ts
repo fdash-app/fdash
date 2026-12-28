@@ -3,6 +3,7 @@ import {
   DIRECTION_LOCK_DISTANCE_PX,
   LONG_PRESS_MS,
 } from "../../packages/web-core/src/gestures/gesture-constants.ts";
+import { attributesOf } from "./attributes.ts";
 import { PlacesDrawer } from "./places-drawer.ts";
 import { selectedTabsWhileTimePasses } from "./selected-tabs.ts";
 import { SingleLayoutChecks } from "./single-layout-checks.ts";
@@ -49,9 +50,7 @@ export class SingleLayout extends SinglePager {
    * overview's drive), so its text is not its name.
    */
   async expectTabNames(names: readonly string[]): Promise<void> {
-    await expect
-      .poll(async () => Promise.all((await this.tabs.all()).map((tab) => tab.getAttribute("aria-label"))))
-      .toEqual(names);
+    await expect.poll(() => attributesOf(this.tabs, "aria-label")).toEqual(names);
   }
 
   tab(name: string): Locator {

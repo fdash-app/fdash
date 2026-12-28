@@ -1,4 +1,5 @@
 import { expect, type Locator, type Page } from "@playwright/test";
+import { attributesOf } from "./attributes.ts";
 import { expectRootCrumbJoins } from "./crumb-gap.ts";
 import { FileRows } from "./file-rows.ts";
 import { MouseDrag } from "./mouse-drag.ts";
@@ -134,9 +135,7 @@ export class FilePanel extends FileRows {
    */
   async expectTabFocused(name: string): Promise<void> {
     await expect(this.tab(name)).toBeFocused();
-    const tabIndexes = await Promise.all(
-      (await this.tabStrip.getByRole("tab").all()).map((tab) => tab.getAttribute("tabindex")),
-    );
+    const tabIndexes = await attributesOf(this.tabStrip.getByRole("tab"), "tabindex");
     expect(tabIndexes.filter((value) => value === "0")).toHaveLength(1);
   }
 
@@ -234,9 +233,7 @@ export class FilePanel extends FileRows {
 
   /** Names of the rendered rows, in order. */
   async rowNames(): Promise<string[]> {
-    const names: string[] = [];
-    for (const row of await this.rows.all()) names.push((await row.getAttribute("aria-label")) ?? "");
-    return names;
+    return (await attributesOf(this.rows, "aria-label")).map((name) => name ?? "");
   }
 
   /**

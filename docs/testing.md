@@ -784,6 +784,8 @@ rules (AGENTS.md "Styling") concern the app, not these test helpers.
   `waitForTimeout`, no `setTimeout`/`setInterval`, also not in a script for the page: ESLint
   forbids them in `e2e/**/*.ts` (`noRealTime` in `eslint.config.mjs`, proven by
   `tooling/architecture/src/e2e-real-time.test.ts`).
+- **What a wait asks of several elements is read in one go** (`attributesOf` in `e2e/pages/attributes.ts`), never one after the
+  other from `locator.all()`: an element that went away meanwhile never answers, and the wait never asks again.
 - **The clock also runs by itself.** On a busy machine a gesture of many steps takes real time too, and a short touch becomes a
   long-press. One that has to stay short runs in `Touch.onStoppedClock`.
 - **A routed WebSocket loses messages while a popup opens** (Playwright 1.66, measured 2026-12-28). A test that routes the live

@@ -1,5 +1,6 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 import { LONG_PRESS_MS } from "../../packages/web-core/src/gestures/gesture-constants.ts";
+import { attributesOf } from "./attributes.ts";
 import type { Point, Touch } from "./touch.ts";
 
 /** What `expectCursor` reads in the page (the e2e code is compiled without the DOM types). */
@@ -29,9 +30,7 @@ export class TabMoves {
 
   /** The tabs' accessible names in order (a tab may show an icon instead of its name). */
   async expectNames(tabs: Locator, names: readonly string[]): Promise<void> {
-    await expect
-      .poll(async () => Promise.all((await tabs.all()).map((tab) => tab.getAttribute("aria-label"))))
-      .toEqual(names);
+    await expect.poll(() => attributesOf(tabs, "aria-label")).toEqual(names);
   }
 
   /** The bar showing where a dragged tab will go (decorative, so by test id). */

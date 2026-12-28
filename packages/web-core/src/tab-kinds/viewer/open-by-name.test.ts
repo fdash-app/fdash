@@ -166,6 +166,14 @@ describe("opening a file by its name", () => {
     expect(it.views().map((view) => view.split(" ")[1])).toEqual(["text", "images"]);
   });
 
+  it("leaves a user who went on from a text that was open before where they are", async () => {
+    const it = app((context) => void openViewer(context, FILE));
+    it.open();
+    it.dispatch({ type: "activateTab", tabId: "a" });
+    await it.tell("images");
+    expect([it.views(), it.active()]).toEqual([["v1 text"], "a"]);
+  });
+
   it("does nothing more when the user closed the tab or chose a viewer meanwhile", async () => {
     const closed = app();
     closed.open();
