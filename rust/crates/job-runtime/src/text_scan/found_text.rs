@@ -132,6 +132,7 @@ mod tests {
     use std::ops::ControlFlow;
 
     use fdash_contracts::TextEncodingDto as Encoding;
+    use fdash_json::Json;
     use proptest::prelude::*;
 
     use super::{Finder, Match, Query};
@@ -166,6 +167,40 @@ mod tests {
                 .collect(),
             Encoding::Utf16le => units.flat_map(u16::to_le_bytes).collect(),
             Encoding::Utf16be => units.flat_map(u16::to_be_bytes).collect(),
+        }
+    }
+
+    /// The cases that the browser's search of a text in memory answers too (`own-text-source.test.ts` of apps/web).
+    #[test]
+    fn finds_what_the_browser_finds() {
+        let cases = include_str!("../../../../vectors/text-search.json");
+        let Json::List(cases) = Json::parse(cases).unwrap() else {
+            panic!("not a list");
+        };
+        for case in cases {
+            let case = case.as_object().unwrap();
+            let field = |name| case.get(name).unwrap();
+            let string = |name| {
+                field(name)
+                    .as_text()
+                    .unwrap()
+                    .to_string_lossy()
+                    .into_owned()
+            };
+            let (text, query) = (string("text"), string("query"));
+            let match_case = case.get("matchCase").is_some();
+            let found = find_in(&[text.as_bytes()], Encoding::Utf8, &query, match_case);
+            // The first byte is the hundredth here.
+            let found = found
+                .iter()
+                .map(|(byte, bytes)| format!("[{},{bytes}]", byte - 100));
+            let found: Vec<_> = found.collect();
+            let expected = field("matches").to_text();
+            assert_eq!(
+                format!("[{}]", found.join(",")),
+                expected,
+                "{query} in {text}"
+            );
         }
     }
 

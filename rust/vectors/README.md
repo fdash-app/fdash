@@ -15,6 +15,10 @@ test the code against itself.
 that decide it. The core (`crates/application/tests/use_cases/rendition_names.rs`) and `mayHaveRendition` of `web-core`
 (`tooling/architecture/src/rendition-names.test.ts`) answer the same.
 
+`text-search.json` says where a text is found, with letters whose case is no simple matter (Czech, German, Turkish, Greek). People write it. The core
+(`crates/job-runtime/src/text_scan/found_text.rs`) and the search of a text in memory in the browser
+(`apps/web/src/infrastructure/text-logic/own-text-source.test.ts`) answer the same.
+
 ## Where the fixed files come from
 
 - `domain/`: `packages/domain` at commit `f62fd08c` of the branch `backup/dev-before-final-squash` ("test: take the lists and limits the domain shares from the

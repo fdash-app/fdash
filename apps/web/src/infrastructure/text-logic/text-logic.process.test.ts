@@ -13,6 +13,7 @@ import {
 } from "@fdash-app/contracts";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { EN } from "../../i18n/en.ts";
+import { OwnTextSource } from "./own-text-source.ts";
 import type { TextLogic } from "./text-logic.ts";
 
 const REPOSITORY = fileURLToPath(new URL("../../../../../", import.meta.url));
@@ -202,6 +203,44 @@ describe("the text logic as the web app calls it", () => {
     } finally {
       clock.mockRestore();
     }
+  });
+
+  it("shows and searches a text in memory", async () => {
+    const logic = start();
+    const source = new OwnTextSource({
+      text: "Straße\nSTRAẞE\n",
+      tell: (told) => logic.tell(told),
+      take: (id, bytes) => logic.take(id, bytes),
+    });
+    /** Answers all it asks, and what follows of the answers. */
+    const settle = async (): Promise<TextViewDto> => {
+      for (let left = 100; left > 0; left -= 1) {
+        const { view } = logic.settle();
+        if (view.asks.length === 0) return view;
+        for (const ask of view.asks) {
+          if (ask.ask === "read") await source.read(ask);
+          if (ask.ask === "token") await source.token();
+        }
+      }
+      throw new Error("It never settles");
+    };
+    logic.tell({ tell: "open", path: "", byte: 0, options: { wordWrap: true, lineNumbers: true } });
+    const { blocks } = await settle();
+    expect(blocks.map(({ id }) => logic.block(id))).toEqual(["Straße\n\u0002STRAẞE\n\u0002"]);
+    const [block = { id: -1 }] = blocks;
+    const span = (line: number) => ({
+      from: { block: block.id, line, unit: 0 },
+      to: { block: block.id, line, unit: 6 },
+    });
+    // All of it is in view.
+    logic.tell({ tell: "seen", span: { from: span(0).from, to: span(1).to } });
+    logic.key("Ctrl+F", false);
+    logic.tell({ tell: "edited", text: "straße" });
+    logic.key("Enter", true);
+    logic.key("Enter", true);
+    const { current, found, frame } = await settle();
+    expect([current, found]).toEqual([span(0), [span(1)]]);
+    expect(frame.panel?.outcome?.key).toBe("numberOf");
   });
 
   it("does not let pass what is no message", () => {

@@ -1,0 +1,22 @@
+[
+  { "text": "PŘÍLIŠ žluťoučký kůň, příliš", "query": "příliš", "matches": [[0, 9], [31, 9]] },
+  { "text": "PŘÍLIŠ žluťoučký kůň, příliš", "query": "příliš", "matchCase": true, "matches": [[31, 9]] },
+  { "text": "prilis příliš", "query": "prilis", "matches": [[0, 6]] },
+  { "text": "straße STRAẞE STRASSE strasse", "query": "STRAẞE", "matches": [[0, 7], [8, 8]] },
+  { "text": "straße STRAẞE STRASSE strasse", "query": "strasse", "matches": [[17, 7], [25, 7]] },
+  { "text": "ÄÖÜ äöü aou", "query": "äöü", "matches": [[0, 6], [7, 6]] },
+  { "text": "İ I ı i", "query": "i", "matches": [[3, 1], [8, 1]] },
+  { "text": "İ I ı i", "query": "I", "matches": [[3, 1], [8, 1]] },
+  { "text": "İ I ı i", "query": "ı", "matches": [[5, 2]] },
+  { "text": "İ I ı i", "query": "İ", "matches": [[0, 2]] },
+  { "text": "ΟΔΥΣΣΕΥΣ οδυσσευς οδυσσευσ", "query": "οδυσσευς", "matches": [[0, 16], [17, 16], [34, 16]] },
+  { "text": "ς σ Σ", "query": "σ", "matches": [[0, 2], [3, 2], [6, 2]] },
+  { "text": "ς σ Σ", "query": "σ", "matchCase": true, "matches": [[3, 2]] },
+  { "text": "\u212a K k ſ s", "query": "k", "matches": [[0, 3], [4, 1], [6, 1]] },
+  { "text": "\u212a K k ſ s", "query": "S", "matches": [[8, 2], [11, 1]] },
+  { "text": "😀𐐀 𐐨", "query": "𐐨", "matches": [[4, 4], [9, 4]] },
+  { "text": "aaaaa\naa", "query": "aa", "matches": [[0, 2], [2, 2], [6, 2]] },
+  { "text": "a.c abc [x] \\d $1 ^", "query": ".", "matches": [[1, 1]] },
+  { "text": "a.c abc [x] \\d $1 ^", "query": "[x] \\d $1 ^", "matches": [[8, 11]] },
+  { "text": "a-b/c", "query": "-B/", "matches": [[1, 3]] }
+]
