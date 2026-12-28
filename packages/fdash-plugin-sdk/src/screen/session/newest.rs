@@ -14,8 +14,17 @@ pub(super) fn not_drawn(why: &str) -> String {
 }
 
 impl Session {
+    /// After a step of a viewer, before anything of the next file is drawn.
+    fn note_step(&mut self) {
+        if std::mem::take(&mut self.cx.shared.borrow_mut().has_stepped) {
+            self.ages.stepped(self.told.version + 1);
+            self.known.borrow_mut().runs.stepped();
+        }
+    }
+
     /// Nothing while the screen opens, or when it failed.
     pub(super) fn newest(&mut self) -> Option<Rc<Drawing>> {
+        self.note_step();
         if self.is_closed || !self.cx.is_open() {
             return None;
         }

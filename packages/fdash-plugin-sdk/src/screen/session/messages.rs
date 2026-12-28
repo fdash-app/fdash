@@ -91,7 +91,6 @@ impl Session {
             return;
         };
         let told = self.told.drawing.clone();
-        self.note_step();
         if self.ages.is_for_file_before(message, &drawing) {
             // The place is about the next file by now.
             if self.ages.is_news(message) {

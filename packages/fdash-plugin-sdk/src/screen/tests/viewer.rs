@@ -967,3 +967,50 @@ fn every_remembered_state_takes_what_was_typed_before_a_step() {
         );
     }
 }
+
+/// Refuses a title only when the next file shows.
+struct Checking {
+    viewer: Viewer,
+}
+
+impl Screen for Checking {
+    async fn open(cx: Cx<Self>) -> Result<Self> {
+        Ok(Self {
+            viewer: cx.viewer()?,
+        })
+    }
+
+    fn view(&self, ui: &mut Area<Self>) {
+        let next = self.viewer.around().next;
+        ui.button("Next").on_press(move |this| {
+            let (viewer, next) = (this.viewer.clone(), next.clone());
+            Self::work(async move |_| {
+                if let Some(next) = next {
+                    viewer.show(&next).await?;
+                }
+                Ok(())
+            })
+        });
+        ui.text_field("Title").value("").on_change(|this, _| {
+            let (viewer, before) = (this.viewer.clone(), this.viewer.file().display_name());
+            Self::work(async move |_| {
+                std::future::poll_fn(|_| match viewer.file().display_name() == before {
+                    true => std::task::Poll::Pending,
+                    false => std::task::Poll::Ready(()),
+                })
+                .await;
+                Err(crate::screen::Error::new("Too short"))
+            })
+        });
+    }
+}
+
+#[test]
+fn a_refusal_that_comes_after_the_step_stands_above_and_not_in_the_field_of_the_next_file() {
+    let mut screen = open_screen::<Checking>(four());
+    screen.enter("Title", "of b");
+    screen.press("Next");
+    assert_eq!(told(&screen), ["c.txt"]);
+    assert_eq!(screen.element("textField", "Title").get("error"), None);
+    assert_eq!(screen.element("banner", "")["text"], "Too short");
+}

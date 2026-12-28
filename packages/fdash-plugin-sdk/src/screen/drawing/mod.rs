@@ -3,6 +3,7 @@ mod advice;
 mod arrangements;
 mod changes;
 mod finish;
+mod grave;
 mod known;
 mod places;
 
@@ -192,23 +193,6 @@ impl Drawing {
     pub fn is_of_user(&self, id: &str) -> bool {
         let bound = self.parts.get(id).and_then(|part| part.bound.as_ref());
         bound.is_some_and(|state| state.is_of_user())
-    }
-
-    /// The button asks first or is dangerous, so nobody steps with it; nor with one of a row that is not known here.
-    pub fn is_grave(&self, message: &Value) -> bool {
-        let id = text(message, "id");
-        let is =
-            |button: &Value| button.get("confirm").is_some() || text(button, "style") == "danger";
-        let Some(row) = message.get("row") else {
-            return self.element(id).is_some_and(|button| is(button));
-        };
-        let rows = self.rows_of(id).map(|shown| shown.rows.as_slice());
-        let mut rows = rows.unwrap_or_default().iter();
-        let row = rows.find(|one| one.get("key") == Some(row));
-        let actions = row.and_then(|row| row.get("actions")?.as_array());
-        let mut actions = actions.into_iter().flatten();
-        let action = actions.find(|one| one.get("id") == message.get("action"));
-        action.is_none_or(is)
     }
 
     pub fn listener(&self, id: &str, kind: &str) -> Option<Listener> {

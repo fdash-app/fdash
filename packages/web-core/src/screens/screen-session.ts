@@ -93,6 +93,8 @@ export class ScreenSession {
   update(update: ScreenUpdate): UpdateResult {
     const { answers, calls = [] } = update;
     const before = this.#described;
+    // Also of one that cannot be drawn, as an update before it is lost: the plugin shows another file.
+    this.shownFile.updated(update);
     if (!follows(before, update)) {
       if (update.version > before.version && !this.#isRepeating) this.repeat();
       return { ok: true, calls };
@@ -109,7 +111,6 @@ export class ScreenSession {
     }
     if (isRowGoneTo(this.#goneTo)) this.#goneTo = this.#tables.withCursorNow(this.#goneTo);
     this.#described = screen;
-    this.shownFile.updated(update);
     this.askedFocus.answered(this.#answers, answers);
     this.#answers = answers;
     this.#waiting.answered(answers, screen);
@@ -211,7 +212,7 @@ export class ScreenSession {
 
   /** Everything else the user does. What was typed before goes first, as the plugin may build on it. `seen`: the drawing they did it in. */
   act(action: UserAction, seen = this.#view.screen.version): void {
-    const [{ screen }, { type, id }] = [this.#view, action];
+    const [{ screen }, { type, id }, began] = [this.#view, action, this.#texts.seenFor(action.id, seen)];
     this.#before.isOver();
     this.askedFocus.acted();
     const row = rowActedOn(action, screen);
@@ -228,8 +229,9 @@ export class ScreenSession {
     this.#step(entered !== undefined, () => {
       const field = entered?.arrived(this.#view.screen);
       const said = field === undefined ? action : ({ type: "submit", id: field } as const);
-      const version = field === undefined ? seen : this.#view.screen.version;
-      const n = this.#sayStep({ ...said, seen: version });
+      const isAsMeant = field === undefined || this.shownFile.isAfter(began);
+      const version = isAsMeant ? began : this.#view.screen.version;
+      const n = this.#sayStep({ ...said, seen: this.#texts.seenFor(said.id, version) });
       if (type === "press" || type === "open" || type === "submit") this.#pressed = n;
       waiting?.(n);
       if (closes !== undefined && this.#closed.has(closes)) this.#close(closes, n);

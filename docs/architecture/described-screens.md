@@ -172,7 +172,7 @@ These are in the shared cases. Reading them is the quickest way to begin another
   a press. What is typed into the details while such a step has no answer waits as an edit, with all that the user does after it, and is done to
   the same field of the record that the answer shows. The whole rule, with who tells what is lost and what happens when a session, a tab or the
   page ends, is [Who owns a typed text](described-screens-notation.md#who-owns-a-typed-text). `tooling/screen-preview/src/typed-for-one-record.test.ts` checks it with
-  random steps, and `typing-on-a-slow-line.test.ts` beside it at the speed of people over a line of up to a second.
+  random steps, `typed-over-a-step.test.ts` with a viewer whose updates arrive when the test says so, and `typing-on-a-slow-line.test.ts` beside it at the speed of people over a line of up to a second.
 - **While the plugin is away, nothing of a drawn screen is dimmed, moved or taken away** (`ScreenPhase` `opening` and `ended`, or no connection), also after the last attempt. Buttons and shortcuts
   that need the plugin rest and look as always (`Button` `resting`). What the user interface does itself goes on in the session before (`ScreenClient.typing`): fields, folding, closing (`hide`). After a second words lie over the
   end of the drawing and in an open dialog, which covers it; after the last attempt they stay below it, with "Retry" and "Begin anew". Only a screen that was never drawn, or that fdash could not draw, has the reason in its place.
@@ -190,9 +190,10 @@ These are in the shared cases. Reading them is the quickest way to begin another
   interface passes over numbers of calls it knows.
 - **`seen` and `n`.** What the user does names the version of the drawing they saw. The plugin drops what was meant for another element,
   and says so. When a viewer goes to another file its elements stay the same ones, so the SDK keeps the number of the first drawing after the step. The one rule for a lower `seen`:
-  what the user did to something of the file before is refused in the same way (`change`, `submit`, `edit`, `paste`, `select`, and a press of a button with `confirm` or `danger`), and what only steps or
+  what the user did to something of the file before is refused in the same way (`change`, `submit`, `edit`, `paste`, `select`, an `open` of a card, and a press of a button that has `confirm` or `danger` now or had it since `seen`), and what only steps or
   belongs to the user counts (any other press, and what is bound to a remembered state), as who steps fast presses before they see the next file. The user interface knows the step by the call `showing`
-  (`shown-file.ts`): it ends an open question then, and after a crash of the plugin it tells what was typed for the file before, where it puts back what was typed for this one.
+  (`shown-file.ts`): it ends an open question then, drops and tells a refused or unsendable text that still stands in a field, says Enter with the `seen` of the text before it, and after a crash of the plugin it tells what was typed for the file before, where it puts back what was typed for this one.
+  The SDK ends the refusals in fields and cells at the step; one that comes later stands above the screen.
 - **An update never moves** the cursor, the scroll position or the focus; only the call `focus` does the last. The cursor of a table follows the key of its row. `table.cursor` counts
   only when it becomes another one. When its row goes and another one comes under the cursor, the plugin hears of that one.
 - **One main button at a time**: that of the open dialog, else of the details, else of the footer, else of the rest (`arranged`), and that of bars at the end of the screen counts as the footer's. Others with

@@ -347,8 +347,8 @@ fn go(&mut self, to: Option<Neighbour>) -> Work<Self> {
   Write each State always (no `skip_serializing_if`), and put an `Option` or an enum into one State as a whole, as in `State<Option<u32>>`: fdash
   cannot begin anew what is missing in the beginning, so it saves nothing for the next file then, and the log names the field.
   What `cx.remembered()` gave stays, as the look belongs to all files.
-- **What the user did to the file before is refused** and told when they had not seen the next one yet: in fields with their Enter, cells, selected rows and
-  moved borders, and with buttons that `confirm` or are a `danger`. Other buttons and shortcuts count, as they may step, and so does an element bound to a State of
+- **What the user did to the file before is refused** and told when they had not seen the next one yet: in fields with their Enter, cells, selected rows, chosen
+  cards and moved borders, and with buttons that `confirm` or are a `danger`, or were for that file. A refused text does not stay in the field either. Other buttons and shortcuts count, as they may step, and so does an element bound to a State of
   `cx.remembered()`; one with `on_change` never counts as the user's, whatever its handler changes.
 - **`.repeats()`** lets a held key press the button again, and leaves out what comes while the last press is at work. At a shortcut without a button it is
   `keys.on("next", ...).repeats()`. A button that asks with `confirm` or is a `danger` cannot have it: a held key would answer and delete.

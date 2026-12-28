@@ -1,5 +1,5 @@
 import type { ScreenUserMessage } from "@fdash-app/contracts";
-import type { Description } from "./description.ts";
+import type { Description, PressPlace } from "./description.ts";
 
 /**
  * Since which update the user interface has each element. The user acted on what they saw: something done to an
@@ -11,6 +11,8 @@ export class ElementAges {
   #pressed: { readonly what: string; readonly version: number } | undefined;
   /** The first update about the file that a viewer shows now. */
   #ofFile = 0;
+  /** The last update in which a button was grave (`gravePresses`). */
+  readonly #grave = new Map<string, number>();
   /** The field of the file before whose text was refused last. */
   #refused: string | undefined;
 
@@ -19,6 +21,7 @@ export class ElementAges {
       const identity = drawing.identityOf(id) ?? "";
       if (this.#known.get(id)?.identity !== identity) this.#known.set(id, { identity, since: version });
     }
+    for (const press of drawing.gravePresses()) this.#grave.set(pressKey(press), version);
     for (const id of this.#known.keys()) if (!drawing.elements.has(id)) this.#known.delete(id);
   }
 
@@ -35,11 +38,15 @@ export class ElementAges {
 
   /**
    * What the user did to something of the file before. What belongs to the user counts, and so does what may only step: whoever steps
-   * fast presses before they see the next file.
+   * fast presses before they see the next file. A yes counts for the file it was given for, also where the button asks nothing by now.
    */
   isForFileBefore(message: ScreenUserMessage, drawing: Description): boolean {
     if (message.seen >= this.#ofFile || drawing.isOfUser(message.id)) return false;
-    return TO_FILE.has(message.type) || (message.type === "press" && drawing.isGrave(message));
+    if (message.type === "press")
+      return drawing.isGrave(message) || (this.#grave.get(pressKey(message)) ?? -1) >= message.seen;
+    // A card is a choice about the file; a row may lead to another one.
+    if (message.type === "open") return drawing.elements.get(message.id)?.type === "cards";
+    return TO_FILE.has(message.type);
   }
 
   /** Whether the user has to hear that it did not count. The Enter after a refused text says nothing more. */
@@ -58,6 +65,9 @@ export class ElementAges {
     return this.#pressed?.what === whatOf(message) && message.seen <= this.#pressed.version;
   }
 }
+
+/** Of all rows as one: what a button of a row asks is about what is in the file. */
+const pressKey = ({ id, action }: PressPlace) => JSON.stringify([id, action]);
 
 /** What is done to something that stands in the screen of a file. */
 const TO_FILE: ReadonlySet<ScreenUserMessage["type"]> = new Set([

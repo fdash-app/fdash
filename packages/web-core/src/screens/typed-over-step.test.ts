@@ -101,6 +101,95 @@ describe("a text that the user goes on typing while the plugin draws", () => {
 });
 
 describe("a viewer that shows another file", () => {
+  const refused: ScreenElement = {
+    type: "textField",
+    id: "0",
+    label: "Name",
+    value: "",
+    refused: true,
+    error: "Too short",
+  };
+  const name: ScreenElement = { type: "textField", id: "0", label: "Name", value: "" };
+  const notices = (bench: Bench) => bench.client.snapshot().view?.notices;
+  const stepped = async (bench: Bench, version: number, answers: number, elements: ScreenElement[] = []) => {
+    bench.tell("s1", { update: { version, answers, elements, calls: [showing(1)] } });
+    await bench.settle();
+  };
+  const enter = (bench: Bench) => bench.client.session?.act({ type: "submit", id: "0" });
+
+  it("gets no Enter whose text was begun in the file before, typed on or not", async () => {
+    for (const typed of ["of a", undefined]) {
+      const bench = await started();
+      bench.client.session?.change("0", "of");
+      await stepped(bench, 2, 0);
+      if (typed !== undefined) bench.client.session?.change("0", typed);
+      enter(bench);
+      await drawn(bench, 3, 3);
+      enter(bench);
+      await bench.settle();
+      const submits = bench.said.filter(({ type }) => type === "submit");
+      expect(submits.map((one) => "seen" in one && one.seen)).toEqual([1, 3]);
+    }
+  });
+
+  it("does not keep a refused text of the one before, and tells it once", async () => {
+    const bench = await started();
+    bench.client.session?.change("0", "of a");
+    await drawn(bench, 2, 1, [refused]);
+    await drawn(bench, 3, 1);
+    expect(shown(bench)).toEqual(["of a"]);
+    await stepped(bench, 4, 1, [name]);
+    await drawn(bench, 5, 1);
+    expect(shown(bench)).toEqual([]);
+    expect(notices(bench)).toMatchObject([{ kind: "notStored", label: "Name", text: "of a" }]);
+    bench.client.session?.change("0", "of b");
+    await bench.settle();
+    expect(said(bench).at(-1)).toEqual([5, "of b"]);
+  });
+
+  it("does not keep one that never was sent, and takes what is typed for it", async () => {
+    const bench = await started();
+    await drawn(bench, 2, 0, [year]);
+    bench.client.session?.change("0", "19x");
+    await stepped(bench, 3, 0);
+    expect(shown(bench)).toEqual([]);
+    expect(notices(bench)).toMatchObject([{ kind: "notStored", text: "19x", problem: { kind: "number" } }]);
+    bench.client.session?.change("0", "1965");
+    await bench.settle();
+    expect(said(bench)).toEqual([[3, "1965"]]);
+  });
+
+  it("does not keep one that could not be sent after another that was", async () => {
+    const bench = await started();
+    await drawn(bench, 2, 0, [year]);
+    bench.client.session?.change("0", "19");
+    bench.client.session?.change("0", "19x");
+    await stepped(bench, 3, 0);
+    await drawn(bench, 4, 1);
+    expect(shown(bench)).toEqual([]);
+    expect(notices(bench)).toMatchObject([{ text: "19x" }]);
+  });
+
+  it("says nothing of a text that the file before has stored", async () => {
+    const bench = await started();
+    bench.client.session?.change("0", "of a");
+    await stepped(bench, 2, 1);
+    expect(shown(bench)).toEqual([]);
+    expect(notices(bench)).toEqual([]);
+  });
+
+  it("is known also from an update that follows a lost one", async () => {
+    const bench = await started();
+    bench.client.session?.change("0", "of a");
+    await stepped(bench, 3, 0);
+    bench.tell("s1", { ended: { error: crash() } });
+    await bench.pass(500);
+    bench.draw("s2");
+    await bench.settle();
+    expect(shown(bench)).toEqual([]);
+    expect(notices(bench)).toMatchObject([{ text: "of a" }]);
+  });
+
   /** The user types into the first file, the plugin draws the next one and crashes before it answers; what the user typed then. */
   async function crashed(typed: { readonly before?: string; readonly after?: string }) {
     const bench = await started();

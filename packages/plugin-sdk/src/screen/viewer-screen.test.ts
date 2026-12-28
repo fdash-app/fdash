@@ -206,6 +206,49 @@ describe("the screen of a viewer", () => {
   });
 });
 
+describe("a text that is refused late", () => {
+  /** Refuses a title after `ms`; the user has stepped on by then. */
+  const steppedOn = async (ms: number) => {
+    const checking = viewerScreen(({ viewer, after }) => () => {
+      const { next } = viewer.around();
+      return [
+        ui.button("Next", async () => void (next && (await viewer.show(next)))),
+        ui
+          .textField("Title")
+          .value("")
+          .onChange(async () => {
+            if (ms > 0) await new Promise<void>((resolve) => after(ms, resolve));
+            throw new Error("Too short");
+          }),
+      ];
+    });
+    const path = (name: string) => ({ rootId: "test", segments: [name] });
+    const after = [{ path: path("b.txt"), displayName: "b.txt" }];
+    const around = { before: [], after, index: 0, count: 2 };
+    const files = new FakeScreenFiles(new FakeFiles("test", { "a.txt": "", "b.txt": "" }, 0, true), true);
+    const session = new TestSession(checking, {}, { file: { path: path("a.txt") }, around }, { files });
+    await session.pass(30);
+    // The step is done before the refusal is drawn.
+    await session.say(
+      [
+        { type: "change", id: "1", value: "of a" },
+        { type: "press", id: "0" },
+      ],
+      500,
+    );
+    expect(session.updates.flatMap(({ calls = [] }) => calls)).toContainEqual(
+      expect.objectContaining({ name: "showing" }),
+    );
+    return session.updates.flatMap(({ elements = [] }) => elements);
+  };
+
+  it.each([0, 100])("stands above and not in the field of the next file, after %i ms", async (ms) => {
+    const elements = await steppedOn(ms);
+    expect(elements.filter((one) => one.type === "textField" && one.refused === true)).toEqual([]);
+    expect(elements.findLast(({ type }) => type === "banner")).toMatchObject({ text: "Too short" });
+  });
+});
+
 /** A session whose files answer when the test says so. */
 async function slow() {
   const disk = new FakeFiles("test", MANY, 0, true);

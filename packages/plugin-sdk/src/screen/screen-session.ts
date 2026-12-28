@@ -86,7 +86,10 @@ export class ScreenSession {
       calls: this.#calls,
       redraw: () => this.redrawSoon(),
       mayRepeat: () => this.#runs.mayRepeat(),
-      onStep: () => this.#ages.stepped(this.#told.version + 1),
+      onStep: () => {
+        this.#ages.stepped(this.#told.version + 1);
+        this.#runs.stepped();
+      },
       log: host.log,
     });
     this.#told = new ToldScreen({

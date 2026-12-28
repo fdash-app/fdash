@@ -15,6 +15,7 @@ export const remarks = viewerScreen(({ file, viewer, savedState, remembered }) =
   let lines = noMarks();
   let chosen = new Set<string>();
   let done = "";
+  let title = "";
   return () => {
     const { next } = viewer.around();
     return [
@@ -26,6 +27,7 @@ export const remarks = viewerScreen(({ file, viewer, savedState, remembered }) =
           lines = noMarks();
           chosen = new Set();
           done = "";
+          title = "";
         },
         { disabled: next === undefined },
       ),
@@ -79,6 +81,30 @@ export const remarks = viewerScreen(({ file, viewer, savedState, remembered }) =
             ],
           }),
         ]),
+      ]),
+      ui
+        .textField("Title")
+        .value(title)
+        .onChange((typed) => {
+          if (typed.length < 8) throw new Error("Too short");
+          title = typed;
+        }),
+      ui.button(
+        "Reset",
+        () => {
+          remark.set("");
+          done = "reset";
+        },
+        remark.get() === "" ? {} : { confirm: "Forget the remark?" },
+      ),
+      ui.cards("Cover", [
+        {
+          key: "1",
+          title: "One",
+          onOpen: () => {
+            done = "chose a cover";
+          },
+        },
       ]),
     ];
   };

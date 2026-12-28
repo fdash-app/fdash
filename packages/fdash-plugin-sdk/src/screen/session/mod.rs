@@ -327,7 +327,6 @@ impl Session {
         if self.is_closed {
             return;
         }
-        self.note_step();
         let mut shared = self.cx.shared.borrow_mut();
         let told = self.told.draw(
             next,
@@ -357,13 +356,6 @@ impl Session {
         // More than one update takes: the rest goes at once.
         if shared.calls.has_open() {
             shared.timers.once(0, Due::Call);
-        }
-    }
-
-    /// After a step of a viewer, before the first drawing of the next file is told.
-    fn note_step(&mut self) {
-        if std::mem::take(&mut self.cx.shared.borrow_mut().has_stepped) {
-            self.ages.stepped(self.told.version + 1);
         }
     }
 

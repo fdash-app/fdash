@@ -1059,6 +1059,7 @@ Nobody refuses a letter because the network or the plugin is slow.
    same id is another field. So the message names the drawing of the key press (`seen`), however long the text was kept back.
    Whoever goes on typing before the text is answered adds to what they began, so the message names the drawing in which they began: the field of a viewer may be about the next
    file by then, and the text is refused as a whole. A plugin that draws while the user types refuses nothing by this, as the field stays the same one.
+   Enter goes with the `seen` of that text. A refused text, or one that could not be sent, does not stay in the field of the next file: it is told and gone.
 2. **In the details a text belongs to the record the user went to.** A step that may lead to another record is a press, a choice or a move of the
    cursor. A move and a choice name their row, so what is typed next is for that one. A press names none: what is typed next is for the
    record that shows, and when the press leads to another one (`details.record`) it is told, not stored there, as nobody can have meant a record

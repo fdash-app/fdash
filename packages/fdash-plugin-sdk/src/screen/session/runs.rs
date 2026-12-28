@@ -124,6 +124,18 @@ impl Runs {
         });
     }
 
+    /// A viewer went to another file: what was refused in the fields and cells of the one before does not stand in this one. A reason
+    /// that was not drawn yet stands above, as does one that comes only now.
+    pub fn stepped(&mut self) {
+        let failure = &mut self.failure;
+        self.runs.retain(|(place, run)| {
+            if !place.is_button && run.identity.is_none() && run.error.is_some() {
+                failure.clone_from(&run.error);
+            }
+            place.is_button
+        });
+    }
+
     pub fn is_busy(&mut self, place: &Place) -> bool {
         self.of(place).is_some_and(|run| run.is_busy)
     }

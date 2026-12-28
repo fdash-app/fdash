@@ -2,7 +2,7 @@
 use std::collections::BTreeSet;
 
 use fdash_plugin_sdk::screen::{
-    Area, Cx, Neighbour, Result, Screen, Selection, State, Viewer, Work,
+    Area, Card, Cx, Neighbour, Result, Screen, Selection, State, Viewer, Work,
 };
 use serde::{Deserialize, Serialize};
 
@@ -13,6 +13,7 @@ pub struct Remarks {
     lines: Vec<Line>,
     chosen: BTreeSet<String>,
     done: String,
+    title: String,
 }
 
 #[derive(Serialize, Deserialize)]
@@ -59,6 +60,7 @@ impl Screen for Remarks {
             lines: no_marks(),
             chosen: BTreeSet::new(),
             done: String::new(),
+            title: String::new(),
         })
     }
 
@@ -90,6 +92,24 @@ impl Screen for Remarks {
             row.splitter().bind(&self.of_file.share);
             row.column(|ui| self.lines(ui));
         });
+        ui.text_field("Title")
+            .value(&self.title)
+            .on_change(|this, typed| {
+                if typed.len() < 8 {
+                    return Self::refuse("Too short");
+                }
+                this.title = typed;
+                Self::nothing()
+            });
+        let reset = ui.button("Reset").on_press(|this| {
+            this.of_file.remark.set(String::new());
+            this.done = "reset".to_owned();
+        });
+        if !self.of_file.remark.get().is_empty() {
+            reset.confirm("Forget the remark?");
+        }
+        ui.cards("Cover", [Card::new("1", "One")])
+            .on_open(|this, _| this.done = "chose a cover".to_owned());
     }
 
     fn saved_state(&self) -> impl Serialize {
@@ -113,6 +133,7 @@ impl Remarks {
                 this.lines = no_marks();
                 this.chosen.clear();
                 this.done.clear();
+                this.title.clear();
             });
             Ok(())
         })

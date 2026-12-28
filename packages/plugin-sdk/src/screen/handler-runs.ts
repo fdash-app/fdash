@@ -104,6 +104,18 @@ export class HandlerRuns {
     }
   }
 
+  /**
+   * A viewer went to another file: what was refused in the fields and cells of the one before does not stand in this one. A reason that
+   * was not drawn yet stands above, as does one that comes only now.
+   */
+  stepped(): void {
+    for (const [key, { place, state, identity }] of this.#runs) {
+      if (place.isButton) continue;
+      if (state.error !== undefined && identity === undefined) this.#failure = state.error;
+      this.#runs.delete(key);
+    }
+  }
+
   isBusy({ id, row, inRow }: Place): boolean {
     return this.#runs.get(keyOf(id, row, inRow))?.state.busy === true;
   }

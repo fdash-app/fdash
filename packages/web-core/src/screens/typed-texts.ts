@@ -27,8 +27,8 @@ export class TypedTexts {
   /** `seen`: the drawing it was typed into, as the plugin takes it only for what stood there then. */
   readonly #changes = new Latest<{ readonly draft: Draft; readonly seen: number }>();
   /**
-   * The drawing in which a text was begun, until it is answered. Who goes on typing adds to what was meant for that one: in a viewer
-   * the same field may be about another file by now.
+   * The drawing in which a text was begun, until it is answered; of a refused one the last that says so. Who goes on typing adds to
+   * what was meant for that one: in a viewer the same field may be about another file by now.
    */
   readonly #begun = new Map<string, number>();
   readonly #returned = new Set<string>();
@@ -70,6 +70,11 @@ export class TypedTexts {
     this.#type(cellKey(cell), { cell, value, ...withProblem(problem) }, seen);
   }
 
+  /** The drawing that something done to a field is of, such as Enter: the one in which its text was begun. */
+  seenFor(id: string, seen: number): number {
+    return Math.min(seen, this.#begun.get(id) ?? seen);
+  }
+
   /** What was kept back goes now, before something that builds on it. */
   sendHeld(): void {
     for (const [key, change] of this.#changes.flush()) this.#send(key, change);
@@ -84,20 +89,35 @@ export class TypedTexts {
       this.#changes.forget(key);
       this.#begun.delete(key);
     };
-    // First what has no place any more, or the text would go to what stands there now.
-    for (const [key, draft] of this.#drafts) {
+    // What only stood in a field of the file before: a refused text, or one that could not be sent.
+    const leave = (key: string, { cell, value, problem }: Draft) => {
+      const label = labelOf(before.elements.get(cell?.table ?? key));
+      this.#tell({ kind: "notStored", label, text: String(value), problem });
+      forget(key);
+    };
+    for (const [key, draft] of this.#drafts)
+      if (!this.#changes.isWaiting(key) && this.#isOfFileBefore(key)) leave(key, draft);
+    // Then what has no place any more, or the text would go to what stands there now.
+    for (const [key, draft] of drafts) {
       if (placeNow(key, draft, before, screen).isThere) continue;
       this.#tellLost(key, draft, before);
       forget(key);
     }
     for (const [key, change] of this.#changes.answered(answers)) this.#send(key, change);
     for (const [key, draft] of drafts) {
-      if (this.#changes.isWaiting(key) || draft.problem !== undefined) continue;
+      if (this.#changes.isWaiting(key)) continue;
+      const { isRefused } = placeNow(key, draft, before, screen);
+      if (draft.problem === undefined && !isRefused) forget(key);
+      else if (this.#isOfFileBefore(key)) leave(key, draft);
       // It stays with the reason, and whoever puts it right sees the drawing that says so.
-      if (placeNow(key, draft, before, screen).isRefused) this.#begun.delete(key);
-      else forget(key);
+      else if (draft.problem === undefined) this.#begun.set(key, screen.version);
     }
     if (drafts.size !== this.#drafts.size) this.#drafts = drafts;
+  }
+
+  #isOfFileBefore(key: string): boolean {
+    const begun = this.#begun.get(key);
+    return begun !== undefined && this.#shownFile.isAfter(begun);
   }
 
   /** What a new session has to put back or to tell, when this one has ended. */

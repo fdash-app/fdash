@@ -28,6 +28,12 @@ export interface Known
   readonly banners: readonly TopBanner[];
 }
 
+/** A button, or with `action` those of the rows of a table. */
+export interface PressPlace {
+  readonly id: string;
+  readonly action?: string | undefined;
+}
+
 export interface TopBanner {
   readonly id: "failure" | "problem";
   readonly text: string;
@@ -176,8 +182,18 @@ export class Description implements Describer {
       row === undefined
         ? element?.type === "button" && element
         : rows?.find(({ key }) => key === row)?.actions?.find((one) => one.id === action);
-    if (!button) return row !== undefined;
-    return button.confirm !== undefined || button.style === "danger";
+    return button ? isGraveButton(button) : row !== undefined;
+  }
+
+  /** The buttons that are grave in what the user interface has. */
+  gravePresses(): readonly PressPlace[] {
+    const buttons = [...this.elements.values()].filter((one) => one.type === "button").filter(isGraveButton);
+    const ofRows = [...this.tables].flatMap(([id, { rows }]) =>
+      rows.flatMap(({ actions = [] }) =>
+        actions.filter(isGraveButton).map((action) => ({ id, action: action.id })),
+      ),
+    );
+    return [...buttons.map(({ id }) => ({ id })), ...ofRows];
   }
 
   pressState(label: string, id: string, row?: string, action?: string) {
@@ -255,6 +271,13 @@ function notAlike(element: ScreenElement): Error {
   const what = `The ${element.type} '${name}' stands in both arrangements of ui.byRoom, but not alike`;
   return new Error(`${what}. Make it once and put it into both, or give the two another \`key\``);
 }
+
+/** It asks first or is dangerous. */
+const isGraveButton = ({
+  confirm,
+  style,
+}: Partial<Pick<ScreenElementOf<"button">, "confirm" | "style">>): boolean =>
+  confirm !== undefined || style === "danger";
 
 const isPart = (part: object): part is Part => !Array.isArray(part);
 
