@@ -32,6 +32,8 @@ async-trait = "0.1.92"
 axum = { version = "0.8.9", default-features = false, features = ["http1", "tokio", "ws"] }
 base64 = "0.23.1"
 bytes = "1.12.2"
+# Decodes texts (ADR-0060); wasmtime has it as well.
+encoding_rs = { version = "0.8.44", default-features = false, features = ["alloc"] }
 flate2 = "1.1.11"
 futures-util = { version = "0.3.34", default-features = false, features = ["std"] }
 getrandom = "0.4.4"
