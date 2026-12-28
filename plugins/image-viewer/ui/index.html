@@ -89,7 +89,8 @@
     <main id="stage" tabindex="0" aria-busy="true">
       <div id="picture">
         <img id="placeholder" alt="" aria-hidden="true" data-testid="image-placeholder" draggable="false" hidden />
-        <img id="image" class="pending" alt="" draggable="false" />
+        <!-- crossorigin: see offScreen in picture.ts -->
+        <img id="image" class="pending" alt="" draggable="false" crossorigin="anonymous" />
       </div>
     </main>
   </body>

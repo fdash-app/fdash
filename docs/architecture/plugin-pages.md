@@ -29,7 +29,8 @@ Server side (brief 8.7, 14.1 item 6):
   checked again). Answers support `Range` (shared with `GET /fs/content` in
   `fdash-core-api` `streams/content_answer.rs`), carry the file content CSP, `nosniff`, `Access-Control-Allow-Origin: *`,
   exposed range headers and `Cross-Origin-Resource-Policy: cross-origin`; `OPTIONS` answers a
-  preflight for `Range`. A restart ends every token. The token is in the query because it carries
+  preflight for `Range`. The type goes by the ending of the name, never by the content, so an `<img>` that draws the URL asks
+  with `crossorigin="anonymous"`: a browser refuses a picture sent as text, JSON or PDF only to a request without CORS. A restart ends every token. The token is in the query because it carries
   the path and may be longer than a path parameter.
 - `GET /plugins` lists each plugin's `viewers` and `fileTypes` (icons sanitised by the discovery
   with the command icon sanitiser, ADR-0026). The host offers capabilities `frame.v2`,

@@ -36,6 +36,18 @@ export interface PictureElements {
   readonly placeholder: HTMLImageElement;
 }
 
+/**
+ * An image that is decoded before it is shown. It asks for its address as the shown one does (`crossorigin` in the page),
+ * without cookies and by CORS, which fdash allows. Asked for as any other `<img>`, a picture is refused by the browser when the
+ * ending of its name gives it a type that is no picture's, as `photo.txt`; what the bytes are is then for the browser to find.
+ */
+function offScreen(url: string): HTMLImageElement {
+  const image = new Image();
+  image.crossOrigin = "anonymous";
+  image.src = url;
+  return image;
+}
+
 /** The key the rendition store holds an image under. */
 export const keyOf = (shown: Shown): string => JSON.stringify(shown.path);
 
@@ -180,8 +192,7 @@ export class Picture {
       if (browserShows(this.shown.displayName)) await this.#drawOriginal();
       return;
     }
-    const decoding = new Image();
-    decoding.src = offer.url;
+    const decoding = offScreen(offer.url);
     try {
       await decoded(decoding);
     } catch {
@@ -262,8 +273,7 @@ export class Picture {
         if (!this.#current()) return "stale";
         const replacing = this.#drawn === "rendition";
         if (replacing) {
-          const decoding = new Image();
-          decoding.src = url;
+          const decoding = offScreen(url);
           await decoded(decoding);
           if (!this.#current()) return "stale";
         }

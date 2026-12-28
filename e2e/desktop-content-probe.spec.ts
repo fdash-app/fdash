@@ -1,6 +1,7 @@
 import { writeProbeFiles } from "./fixtures/media-files.ts";
 import { test } from "./fixtures/test.ts";
 import { FdashApp } from "./pages/fdash-app.ts";
+import { ImageViewerPage } from "./pages/image-viewer.ts";
 import { PropertiesSheet } from "./pages/properties-sheet.ts";
 
 /**
@@ -47,7 +48,16 @@ test("opens a file with a wrong extension in the viewer of what it is", async ({
   await app.left.cursorTo("photo.txt");
   await app.left.list.press("Enter");
   await app.viewers.expectOpen("photo.txt", "Image viewer");
+  const picture = new ImageViewerPage(page);
+  await picture.expectImage("photo.txt", 40, 30);
   await app.viewers.close("photo.txt");
+
+  // A picture is seen whatever its name says: the type that fdash sends goes by the name.
+  await app.left.cursorTo("photo.pdf");
+  await app.left.list.press("Enter");
+  await app.viewers.expectOpen("photo.pdf", "Image viewer");
+  await picture.expectImage("photo.pdf", 50, 20);
+  await app.viewers.close("photo.pdf");
 
   // "Open with…" offers the image viewer, not the text viewer its name suggests.
   await app.left.cursorTo("photo.txt");

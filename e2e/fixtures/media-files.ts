@@ -44,6 +44,7 @@ export function writeProbeFiles(): void {
   writeFileSync(join(folder, "README"), "Read me first.\n");
   writeFileSync(join(folder, "blob"), Buffer.from([0, 159, 146, 150, 0, 1, 2, 3]));
   writeFileSync(join(folder, "photo.txt"), png(40, 30, [40, 160, 60]));
+  writeFileSync(join(folder, "photo.pdf"), png(50, 20, [40, 60, 160]));
 }
 
 /** `/work/odd-images`: a GIF of two frames, an SVG that names no size, and a broken GIF. */

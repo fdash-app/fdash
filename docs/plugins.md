@@ -737,6 +737,10 @@ const shown = await page.rendition(file.path, 1920); // a smaller image of the f
 await page.call("listDirectory", { path }); // also: stat, invokeCommand, openPath, showMessage
 ```
 
+Give an `<img>` that draws `url` itself the attribute `crossorigin="anonymous"`. fdash names the type of a file by the
+ending of its name, with `nosniff`, and without the attribute the browser refuses a picture named `photo.txt`
+(`ERR_BLOCKED_BY_ORB`), which fdash opens in your viewer because of its content.
+
 `invokeCommand { commandId }` runs one of the plugin's own commands on the file the page shows,
 as a menu would, and answers `null` as soon as fdash took it: the command's outcome (a message, a
 plan to confirm, a job) shows in fdash, not in the page. Call it when the user presses something in the page: while
