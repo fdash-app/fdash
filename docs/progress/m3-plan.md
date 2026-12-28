@@ -1,6 +1,6 @@
 # M3 plan: background jobs
 
-Status: in progress.
+**Finished.** Reviewed in [m3-review.md](m3-review.md).
 
 ## Acceptance criteria (brief section 16)
 

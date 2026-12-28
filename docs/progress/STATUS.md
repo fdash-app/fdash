@@ -1,53 +1,61 @@
 # Status
 
-**Handoff (2026-12-23):** a new session continues from [HANDOFF.md](HANDOFF.md); read it first.
-**Current:** M0 to M5 are done; M6 is built and reviewed ([m6-plan.md](m6-plan.md),
-[m6-review.md](m6-review.md)) but not closed: a short review of B6 and B7 (the fix round and B1 to B5 are
-re-reviewed), and the owner's steps before v0.9.0 ([HANDOFF.md](HANDOFF.md)), are open. Done on 2026-12-23: Windows
-support with a required Windows CI job, the bundled runtime (C-140), B6 and B7, the web start
-measurement, and the fix that keeps files safe in moves, copies and resumed jobs (C-142). The owner
-tried the bundled desktop app on Windows: it works and is much smaller (398 MB
-installed with the installer). What comes next: "Next work" below. Preview:
-`tooling/preview/run-preview.sh` on 10.102.0.10:8090 with generated dummy data only.
-**Styling:** the M2 decision for one plain CSS file (decisions-log 2026-12-20, "M2: plain CSS") is
-replaced by the brief's stack: shadcn/ui-style Radix primitives and Tailwind CSS in `ui-kit`, styles
-in the components, tokens as CSS variables (owner decision 2026-12-20; m4-plan item 10).
-**Done milestones:** M0 ([m0-plan.md](m0-plan.md), reviews a to p in
-[architecture-review.md](architecture-review.md)); M1 ([m1-plan.md](m1-plan.md),
-[m1-review.md](m1-review.md)); M2 ([m2-plan.md](m2-plan.md),
-[m2-review.md](m2-review.md)); M3 ([m3-plan.md](m3-plan.md),
-[m3-review.md](m3-review.md)); M4 ([m4-plan.md](m4-plan.md),
-[m4-review.md](m4-review.md), including the recheck of late M4 work); M5 (2026-12-22,
-[m5-plan.md](m5-plan.md), [m5-review.md](m5-review.md)).
+State of 2026-12-28. A new session begins with [HANDOFF.md](HANDOFF.md).
 
-## History before the squash
+## Now
 
-On 2026-12-23 `dev` was squashed once into one commit per milestone, M0 to M6, on top of `main`
-(decisions-log 2026-12-23), and the tags `m0-done` to `m5-done` were deleted; the trees of the M0 to
-M5 commits equal the trees of those tags. Commit hashes and `m*-done` tags named in the reviews,
-plans, measurements, benchmark results, the decisions log and this file refer to the history before
-the squash, kept on the branch `backup/dev-before-squash` and in a git bundle outside the repository.
-The hashes in the M0 to M3 reviews ([architecture-review.md](architecture-review.md) to
-[m3-review.md](m3-review.md)) are older still: they were already missing from that history.
+| What            | State                                                                                                                            |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| Released server | 0.9.0 (2026-12-25), 0.10.0, 0.11.0, 0.12.0, 0.12.1, 0.13.0, 0.13.1 (2026-12-28), [CHANGELOG.md](../../CHANGELOG.md)              |
+| Released app    | desktop 0.1.0 to 0.4.0, previews; 0.4.0 has fdash 0.12.0 inside, [its changelog](../../apps/desktop/CHANGELOG.md)                |
+| APIs            | HTTP 7.0.0 and plugin API 0.7.0, both unreleased. fdash loads plugins for 0.7 alone, those for 0.6 no longer                     |
+| SDKs            | TypeScript and Rust 0.6.3, not published                                                                                         |
+| Milestones      | M0 to M5 are done, M6 is built and reviewed. One point of its acceptance is open: a person follows the README on a clean machine |
 
-On 2026-12-25 the commits of the rewrite in Rust were joined to a few (ADR-0043); the single ones are on the branch
-`backup/dev-before-final-squash`. Later that day all commits after M6 were joined the same way for the release; those until
-then are on `backup/dev-before-release-squash`.
+**The next release is 0.14.0,** with the desktop app 0.5.0. The SDKs are not published yet (owner, 2026-12-28). On `dev` for it: the steps 0 to 12 but 9a, and 14 but the image viewer, of [viewers-as-plugins-plan.md](viewers-as-plugins-plan.md).
 
-## Next work (2026-12-24)
+| Part                       | What it brought                                                                                                                                                                      |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Screens (batches 14 to 17) | Screens in Rust as the viewer of a file, texts of any size as an element, shortcuts that act only on what is in front, sample screens kept and used in a browser                     |
+| Addresses                  | One prefix without a login (`/api/v1/public/`), a breaking change for everybody behind one                                                                                           |
+| Text viewer                | A plugin in Rust with a described screen ([text-viewer-plugin.md](text-viewer-plugin.md)); more encodings and their choice; the length from which a long line is broken is a setting |
+| Plugin API 0.7.0           | The old ways of screens and of reading files are gone, every plugin here was gone through, and tests keep the old ways out                                                           |
+| Headers and menus          | A plugin fills the header of its tab (`ui.header`), and what may hide is a part of its own (`ui.menu`)                                                                               |
+| Jobs                       | A job whose plugin does not run waits for it, and a clipboard keeps its place                                                                                                        |
+| Menu of a tab              | It has groups and submenus                                                                                                                                                           |
+| Selected text              | "Select all" of the browser and the handles of a phone stay in the text; selected text has colours of its own                                                                        |
+| Shared files               | A share that was cancelled or uploaded is not asked for again                                                                                                                        |
 
-The repository was transferred to `fdash-app/fdash` on 2026-12-24 and its addresses are updated. Other
-clones: `git remote set-url origin https://github.com/fdash-app/fdash.git`, `git fetch`, then a fresh
-checkout of `origin/dev` instead of a plain pull, because the history of `dev` was squashed
-([releasing.md](../releasing.md) "Before the first release").
+**Everything for 0.14.0 is in; it is ready to be released.** The order: fdash 0.14.0, then the plugin outside this repository, as fdash 0.14.0 loads only plugins for plugin API 0.7, then the desktop app 0.5.0. Each needs the owner's yes ([releasing.md](../releasing.md)).
 
-In this order:
+## Next work
 
-1. Done: a last baseline of the Node core on Linux and Windows (docs/benchmarks.md).
-2. Done: the Rust core, approved by the owner on 2026-12-24 (ADR-0021, last amendment), planned in
-   [rust-plan.md](rust-plan.md), on the branch `rust-core`. Compared; the owner decided on 2026-12-24 that fdash
-   goes with it.
-3. The Node core leaves the repository before the first release: [remove-node-core.md](remove-node-core.md) (done).
+**First after the release, approved by the owner on 2026-12-28:** a window of its own gets the menu of its tab, then what the SDK and the contract forbid to plugins is gone through, and the semantic types are completed ([later.md](later.md) "First after the release").
+
+**All else needs the owner's yes.** The order is a proposal.
+
+1. Step 13: the image viewer as a screen, with one placeholder component. The trial is done. The image viewer's row of step 14 goes with it.
+2. Editors for texts and bytes ([editors-plan.md](editors-plan.md)): correct [ADR-0061](../adr/0061-editors-are-plugins-over-a-changed-file.md) first, then the trial of typing on real phones.
+3. The core divided by domain, steps 3 to 8 of [core-modules-plan.md](core-modules-plan.md).
+4. Undo of copies and a call for plugins, steps 6 and 7 of [undo-jobs-plan.md](undo-jobs-plan.md).
+5. The native app, a prototype on branches of its own ([HANDOFF.md](HANDOFF.md#the-native-app)).
+6. Anything of [later.md](later.md).
+
+The state of the plugin outside this repository (step 9a of the plan) cannot be seen here.
+
+Before 1.0, which only the owner calls: "Before 1.0" of [ADR-0048](../adr/0048-the-apis-are-guarded-by-fingerprints-and-cases.md). ADRs still `Proposed`: 0040, 0044, 0048, 0061. OQ-18 is open.
+
+## History
+
+- **M0 to M6** (2026-12-19 to 2026-12-23): the plans `m0-plan.md` to `m6-plan.md` and the reviews beside them, [architecture-review.md](architecture-review.md) for M0.
+- **The core in Rust** (2026-12-24 and 25): [rust-plan.md](rust-plan.md), [rust-desktop.md](rust-desktop.md), [remove-node-core.md](remove-node-core.md).
+- **Viewers as tabs** (0.9.0), **plugin repositories** (0.10.0), **settings, described screens, edits of files, the viewer for large texts** (0.11.0), **undo, large folders in parts, `fdash.toml`** (0.12.0), **texts drawn by fdash** (0.13.0): their plans are here, and the changelog says what users got.
+- The queue to the first release and the requests during M5 stood here until 2026-12-28. All was done; what was left out is in [later.md](later.md).
+
+### History before the squash
+
+`dev` was squashed on 2026-12-23 and again before the first release, last on 2026-12-25. Hashes and the tags `m*-done` in the reviews, plans, measurements, the decisions log and below refer to the history before it, kept on
+the branches `backup/dev-before-squash` and `backup/dev-before-release-squash` with those between. The hashes in the reviews of M0 to M3 are older still and were already missing there. Since 0.9.0 nothing is squashed.
 
 ## To confirm afterwards
 
@@ -245,98 +253,10 @@ Superseded by the owner's additions of 2026-12-19: C-3 (unsupported entries; nam
 
 Superseded later: C-49 (bookmarks as a module, C-91), C-105 (the owner's answers to OQ-8 and OQ-9, 2026-12-22).
 
-## Carried over to later milestones
-
-| ID    | Item                                                                                                                | Milestone  |
-| ----- | ------------------------------------------------------------------------------------------------------------------- | ---------- |
-| M5-19 | Done 2026-12-23: `pnpm check` within its 2 minute budget (58 s on the workstation, 89 s in a Linux container there) | M6         |
-| G28   | Batch access checks for plans with many sources                                                                     | multi-user |
-
-## Queue to the first release (owner, 2026-12-21)
-
-The owner approved finishing M5 and M6 autonomously, in this order:
-
-1. Feature modules (ADR-0031) and the generic per-user data store (ADR-0032), then the remaining
-   feature migrations (bookmarks, tab sets, edge swipe, pull to refresh, share target, Retry, Clear
-   finished, job times, right-button setting, menu categories).
-2. L5: plugin pages, capability URLs, viewers (F3, "Open with…"), built-in text viewer, file types.
-3. About at the bottom of the app menu (m6-plan item 15).
-4. L4: plugins page, install, upgrade, uninstall, controlled restart (done 2026-12-22).
-5. Folder and selection download: a job streaming a plugin's pack operation (WIT `output-kind`
-   `download`, capability `operation.download`), ADR first (done 2026-12-22: ADR-0033, C-109 to
-   C-111; the zip plugin stores already compressed formats, OQ-10 A).
-6. Owner answers of 2026-12-22: tap or Enter opens the default viewer or "Open with…"; action bar
-   settings reorder by drag handle; viewers report the file they show (OQ-12); a read-only file
-   types overview (OQ-11); the share target as a module (OQ-9); `docs/brief.md` updated. Then L7,
-   L8, the M5 review, M5 closed (the movie-organizer contract test is done, item 20).
-   Progress: tap or Enter opens the default viewer or "Open with…" with Download (done); action
-   bar settings reorder by `SortableList` handles (done); viewers report the file they show
-   (OQ-12, C-117, done); the read-only "File types" page (OQ-11, done); the share target as a
-   module (OQ-9 A, C-118, done). L8: the Wasm component loader (m5-plan item 24, ADR-0037, done 2026-12-22).
-   6a. Owner 2026-12-22, small UI items after the M5 review fixes: (1) the tab menu gets one entry "Tab sets…" under "Save tab set": a menu of the saved sets
-   (popup on fine input, sheet on coarse) where a tap on a set opens it (replaces the tabs of both
-   panels, keeps locked tabs, a message with Undo restores the previous tabs) and a trailing "+"
-   button on its row ("Add <name> to tabs") appends its tabs, skipping folders already open in the
-   panel. The places view uses the same row. The row's trailing action is a generic ui-kit `Menu`
-   item action and Undo a generic message action, not tab-set special cases; (2) "Go home" as an icon
-   button in the path bar next to the bookmark icon, opening the home folder set by "Set as home"
-   (the roots while none is set, owner 2026-12-22), with a key in the keymap. Done 2026-12-22: `tabSet.choose`,
-   `tabSet.add`, `tabSet.undo`, ui-kit `MenuItem.action`, `StatusMessageAction`, `navigate.home`
-   (Alt+G) with the path row's Go home button, API 5.2.0 (C-122).
-7. Renditions phase 1 (ADR-0034, owner 2026-12-22): rendition role, cache, ThumbHash placeholders,
-   list thumbnails (device setting on or off), viewer use, built-in EXIF thumbnail plugin, and
-   JPEG, PNG and WebP renditions at any bucket (owner 2026-12-22): first a half-day feasibility
-   check of a WebAssembly codec (`wasm-vips` or the Squoosh codecs) in the plugin sandbox; if it
-   fails, pure JavaScript decoders with a megapixel limit. Done 2026-12-22 (C-124 to C-128),
-   wasm-vips about 0.5 s and 230 to 350 MB against Squoosh about 1.7 s and 520 to 775 MB for a
-   12 MP JPEG. Follow-ups, before M6 is closed: (a) list thumbnails become a feature module through a
-   generic row decoration extension point (features-isolated rule; C-127 recorded it as core
-   because no such point existed), done 2026-12-23 (C-127 decided: module); (b) the image viewer shows a large rendition first (owner 2026-12-22, phones above all): the file's ThumbHash at once while loading (handed in `init`, no extra request), then a rendition sized to the viewer's area times the device pixel ratio, the original only when zoom goes past the rendition's resolution or for Actual size, or at once when the original is not larger than the rendition would be; the next and previous images' renditions requested ahead; formats the browser cannot show (HEIC) always through renditions, done 2026-12-23 (C-131); (c) the
-   content probe is used on open (Enter, tap, F3), in Info and on the File types page, done
-   2026-12-23 (C-130); (d) a host restart above a memory threshold (m6-plan item 12), done
-   2026-12-23 (C-126). Then the rest of M6 (m6-plan), and M6 is closed.
-8. Electron spike on Electron 46 (Node 26) under `spikes/`; result into ADR-0006. Also check that a
-   plugin page in a `WebContentsView` moves between `BrowserWindow`s without a reload (ADR-0038,
-   owner requirement for detached windows in the desktop app), and how tear-off by dragging a tab out of
-   the window and attaching back by dragging behave on X11, Wayland, Windows and macOS.
-   Spike done 2026-12-23 (`spikes/electron/`, ADR-0006 "Electron spike result"): feasible; core
-   in a `utilityProcess`, IPC with JSON text plus a `fdash:` scheme; live view moves, tear-off and
-   attach verified on X11; Wayland, Windows and macOS not verifiable here.
-9. Release workflow: GitHub draft releases only (the owner publishes): `v0.9.0` (server image to
-   Docker Hub `damson/fdash` and GHCR `ghcr.io/fdash-app/fdash`, pushed only on publish) and
-   `desktop-v0.1.0` (Electron, Linux, macOS, Windows experimental, unsigned). The repository is
-   in the GitHub organisation `fdash-app` since 2026-12-24; the owner still checks the Actions
-   secrets there. npm publishing of `@fdash-app/contracts` and
-   `@fdash-app/plugin-sdk` is his step too (ADR-0035).
-   Workflow prepared 2026-12-23 (m6-plan item 14, `docs/releasing.md`): server drafts and image
-   publishing; the desktop jobs build `desktop-v*` tags since 2026-12-23. The owner's steps (secrets,
-   npm, the first tag and publish) are listed in `docs/releasing.md`.
-10. Movie organizer plugin, not built in, on its own branch (brief 8.11 plus the owner's Fix Match
-    design).
-
-## Owner requests during M5
-
-| Date       | Request                                                                                                                                                                                                                                                                                              | State                                                                                                                                                                                                                                                                                                           |
-| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 2026-12-21 | Phone drag and drop: the drag stays in the list shown (folder rows, the parent row and the strip's tabs as targets, spring-loaded tabs, edge scrolling); "Copy here" or "Move here" in a menu at the drop point, the last choice preferred; device setting "Drop on touch" (brief 11.5, 11.7 item 8) | Done: d347da9, 41666b4, 2c55e00, abfd42f, 4ad29bc, 9fa1382 and the edge scroll test; breadcrumbs as targets deferred (decisions-log)                                                                                                                                                                            |
-| 2026-12-21 | A built-in archive plugin, zip first                                                                                                                                                                                                                                                                 | Done in M5 L6: `plugins/archive-zip` (browse, copy out, unpack, pack; ZIP64, stored and deflate, UTF-8 and CP437 names, encrypted archives refused). Forms for "Unpack to…" and the Pack name done (C-73); open: tasks reading inside mounts; P-13 done (C-115); the movie-organizer contract test done (C-116) |
-| 2026-12-21 | Plugin commands only where they apply (when clauses; no Unpack on a text file)                                                                                                                                                                                                                       | Done: ADR-0025, C-75                                                                                                                                                                                                                                                                                            |
-| 2026-12-21 | Plugin commands with their own icons and a puzzle badge                                                                                                                                                                                                                                              | Done: ADR-0026, C-77                                                                                                                                                                                                                                                                                            |
-| 2026-12-21 | Titles and icons by state (Show or Hide hidden files)                                                                                                                                                                                                                                                | Done: ADR-0025, C-76                                                                                                                                                                                                                                                                                            |
-| 2026-12-21 | Jobs bar follow-ups: Retry on failed jobs; the desktop corner shows outcomes only; "Unpack" as a job that waits for Start (ADR-0027)                                                                                                                                                                 | Done: Retry (C-80), corner outcomes (decisions-log), Unpack (ADR-0027 Accepted, C-79, C-81)                                                                                                                                                                                                                     |
-| 2026-12-21 | Tabs in the header (one row), Upload and Settings in the app menu at the logo; a native title bar on Windows: Window Controls Overlay now, Electron later (ADR-0028, C-85)                                                                                                                           |
-
 ## Open questions
 
-See [open-questions.md](open-questions.md): OQ-1 (route layer), OQ-2 (tsc or tsup), OQ-3 (where
-the transport-neutral core API lives, review F-01), OQ-4 (plugin install confirmation in the API),
-OQ-5 (interrupted plugin tasks across a plugin upgrade). OQ-1, OQ-2, OQ-4 and OQ-5 were decided on 2026-12-20 (recommended options); OQ-3 was decided by the owner on 2026-12-22 (option A) and is implemented: `packages/core-api`. OQ-6 (plugins as WebAssembly next to JavaScript): owner agrees with option B in principle; decided at the start of M5 from a 1 to 2 day spike. OQ-7 (file types and icons as a plugin capability separate from viewers): owner agreed, implemented in M5. OQ-16 (a retry keeps the user's conflict policy) was decided by the owner on 2026-12-24 (option A) and is implemented. OQ-18 (overwrites that Windows refuses at random) is open. OQ-17 (folder watching, which nothing implemented): decided 2026-12-24, removed. OQ-13 (the deployment, `ctx.platform`, in the plugin runtime; brief 14.1 item 7): decided B (wait for the desktop work); desktop-v0.1.0 shipped without it because no plugin needs a desktop-only capability yet, so it is deferred past desktop-v0.1.0 to the first desktop-only plugin feature (M6-11).
-
-Open item (2026-12-21, ADR-0032): the "no migrations until v1" rule moves older per-user JSON
-files aside; `fdash.db` still runs its numbered migrations (`schema_meta`). Applying the rule there
-(an older schema version moves `fdash.db` with `-wal` and `-shm` aside and starts empty) is not done
-yet: no schema change is pending, and it touches startup and the job recovery. Recommendation: add it
-with the next schema change.
+[open-questions.md](open-questions.md). Open is OQ-18 (overwrites that Windows refuses at random; the default is to report the error). OQ-13 (what the deployment tells a plugin) waits for the first plugin that needs it.
+All others are decided there.
 
 ## Manual verification
 

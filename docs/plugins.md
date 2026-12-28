@@ -1083,6 +1083,9 @@ A plugin can show a screen without a web page (ADR-0050; like the whole plugin A
 says what is on it, fdash draws it. So it needs no HTML, CSS or page build, looks like fdash in every theme, works on a phone, and will
 work in a fdash that is no web app. Take a [page](#pages-in-tabs) for what the elements below cannot say.
 
+The components make the recommended look the easy way and lead to it, but they do not restrict you without a reason. You say what something means, such as a main button, a warning or a title, never a concrete size, colour or style;
+fdash draws it, in every theme and with a mouse or a finger.
+
 ```ts
 import { definePlugin } from "@fdash-app/plugin-sdk/server";
 import { screen, state, ui } from "@fdash-app/plugin-sdk/screen";

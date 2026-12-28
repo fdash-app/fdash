@@ -1,6 +1,6 @@
 # M0 plan: foundation
 
-Status: done. Step 1, step 2 (reviews a to p) and step 4 complete; tagged `m0-done`.
+**Finished.** Step 1, step 2 (reviews a to p) and step 4 complete; tagged `m0-done`.
 
 M0 is split in two by the owner's instructions:
 

@@ -1,11 +1,12 @@
 #!/usr/bin/env sh
-# Builds the image and (re)starts the preview container on the internal network address.
+# Builds the image and (re)starts the preview container on this machine; give an address of it to reach the preview from another
+# device, such as a phone.
 # Serves only the generated dummy data in <repo>/.preview-data. Also serves HTTPS on the next port with
 # a development CA (needed for the service worker, PWA install and share target on a phone).
 # Usage: tooling/preview/run-preview.sh [address:port]
 set -eu
 cd "$(dirname "$0")/../.."
-BIND="${1:-10.102.0.10:8090}"
+BIND="${1:-127.0.0.1:8090}"
 HOST="${BIND%:*}"
 PORT="${BIND##*:}"
 TLS_BIND="$HOST:$((PORT + 1))"

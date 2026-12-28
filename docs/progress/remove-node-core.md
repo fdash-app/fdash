@@ -1,5 +1,7 @@
 # Removing the Node core
 
+**Finished** on 2026-12-25.
+
 Plan, 2026-12-24. All steps are done (2026-12-25; 0 to 10a in `aa8946d7`). The text below is the plan as it was
 written, with marks where a step is done. The owner decided that fdash goes with the Rust core and that the Node core leaves
 the repository before the first release; it stays in the git history (ADR-0021, last amendment). Paths, lines and counts are

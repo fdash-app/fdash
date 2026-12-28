@@ -1,5 +1,7 @@
 # Large folders: a listing in parts
 
+**Finished** and part of 0.12.0, but for step 5, which belongs to the native app's own branch.
+
 Plan, 2026-12-26, on `dev` at `8a72fba3`, with [ADR-0057](../adr/0057-a-listing-is-streamed-in-parts.md) (Accepted by the
 owner on 2026-12-26, answers in section 9). It merges after 0.11.0; section 10 says what is built. "Measured" is a
 throwaway trial on the Windows workstation: release core, headless Chromium, private memory of one process, medians. Two

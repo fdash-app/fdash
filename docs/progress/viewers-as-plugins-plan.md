@@ -1,7 +1,23 @@
 # Viewers as plugins: plan
 
-Plan of 2026-12-27 for [ADR-0060](../adr/0060-viewers-are-plugins-composed-of-elements.md) (Accepted). The owner released steps 0 to 9 on 2026-12-27; steps 10 to 13 are asked again. Steps 3a, 9a and 14 were added the same day. A spike on a
+Plan of 2026-12-27 for [ADR-0060](../adr/0060-viewers-are-plugins-composed-of-elements.md) (Accepted). The owner released steps 0 to 9 on 2026-12-27; steps 10 to 13 were to be asked again. Steps 10, 11, 12, and 14 without the image viewer are built since 2026-12-28; 13 waits for the owner's yes, and with it the image viewer's row of 14. Steps 3a, 9a and 14 were added the same day. A spike on a
 local branch shows the notation.
+
+## State on 2026-12-28
+
+| Step       | State     | Where                                                                                               |
+| ---------- | --------- | --------------------------------------------------------------------------------------------------- |
+| 0 to 6, 3a | done      | `dev`                                                                                               |
+| 7          | done      | `dev`, batch 16: `ui.textView`, `ui.textPlace`, `text_view`; its encodings came with step 11        |
+| 8, 8a, 9   | done      | `dev`; screens in Rust as viewers in batch 14                                                       |
+| 9a         | not known | in the repository of that plugin; ask the owner. fdash 0.14.0 loads only plugins for plugin API 0.7 |
+| 10         | done      | `dev`: [text-viewer-plugin.md](text-viewer-plugin.md)                                               |
+| 11         | done      | `dev`: `rust/crates/encodings`, and the setting for the length of a line                            |
+| 12         | done      | `dev`: plugin API 0.7.0                                                                             |
+| 13         | not begun | the trial of its gate is done                                                                       |
+| 14         | done      | `dev`, all but the image viewer, which waits for 13: "The last step"                                |
+
+What is unreleased is in "Unreleased" of the changelogs.
 
 ## Rules
 
@@ -216,6 +232,17 @@ that wrap and numbers need no round trip, only if the delay is felt (ADR-0060 "A
   - Fields take what is typed, as the rule wants. Without a connection only what is loaded can be shown: blocks of the text, the shown and the prepared pictures.
   - How a text scrolls and searches meanwhile is not checked: no element for it is drawn in a screen yet.
 
+## To start 13
+
+**13, in this order:**
+
+1. Ask the owner; the figures of the trial and its limits are in "What has to be settled in a step". Take its results, not its code.
+2. **The placeholder component** first, alone: one inner component of ui-kit, one decoder ("one placeholder for every picture" there). The lists' thumbnails move to it, and nothing changes for the user.
+3. **Rights:** `POST /fs/hints` and the address of a rendition (`GET /public/files/rendition`) check the plugin that shows the picture.
+4. **The element** `ui.imageView(file)` in the contract, web app and both SDKs, laid out on its own, with the answers of the neighbours kept. Its zoom and its steps are acts bound to buttons.
+5. **The plugin:** today's keys, zoom and settings as a screen, SVG stays its page. Then the page and the second decoder go.
+6. Measure again as in the trial and show the owner the real screen, on a real phone too.
+
 ## The last step
 
 **Built 2026-12-28** for every plugin but the image viewer, which waits for step 13. "Good": read, and nothing old was found.
@@ -248,5 +275,5 @@ What holds it afterwards, so that nobody has to read for it again:
 
 ## The native app
 
-It is a prototype on its own branch. It draws the same description, so steps 2, 7 and 10 each add cases that it has to pass: rows and columns with GPUI's flexible
+It is a prototype on branches of its own ([HANDOFF.md](HANDOFF.md#the-native-app)). It draws the same description, so steps 2, 7 and 10 each add cases that it has to pass: rows and columns with GPUI's flexible
 boxes, the text over the same reader and view. Its own text viewer goes with step 10. No step waits for it, and it is not released before it passes the cases.

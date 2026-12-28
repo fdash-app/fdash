@@ -3,6 +3,8 @@
 **Finished.** Today's app is described in [desktop.md](../architecture/desktop.md); what this design says about the Node core and its
 utility process is history ([ADR-0043](../adr/0043-the-core-is-written-in-rust.md)).
 
+The prototype of a native app without Electron is another work: [HANDOFF.md](HANDOFF.md#the-native-app).
+
 Design, 2026-12-24, accepted by the coordinating session as a working basis. Done so far: the trial (step 1;
 results in sections 4 and 6, its code is not part of the repository), the two ends of the link (step 2), the start
 and end of the core (step 3), the windows (step 4), the scheme (step 5),

@@ -83,7 +83,7 @@ Significant decisions get an ADR in `adr/` instead.
 - 2026-12-20: M1: a file read opens nothing until its body is read (lazy source that reopens and verifies the checked inode), so dropped sources leak no handle and HEAD reads no content.
 - 2026-12-20: M1: downloads use the requested name (a link downloads under its own name) and are bounded by the announced size.
 - 2026-12-20: M1: `CoreClient.contentUrl` stays in the port: a browser needs a URL for downloads and media elements; a desktop shell can answer with a custom protocol URL (review nit M1-21).
-- 2026-12-20: Preview container: `tooling/preview/run-preview.sh` builds the image with `FDASH_VERSION` from `git describe`, runs as the host user that owns the generated dummy data, binds only 10.102.0.10:8090 (owner decision for an internal network) and mounts only `.preview-data`.
+- 2026-12-20: Preview container: `tooling/preview/run-preview.sh` builds the image with `FDASH_VERSION` from `git describe`, runs as the host user that owns the generated dummy data, binds only one address (owner decision for an internal network) and mounts only `.preview-data`.
 - 2026-12-20: M1: a file that changed while it was read stays `IO_ERROR` (HTTP 500) with `reason: changed`; a dedicated status waits until clients act on it differently (second M1 recheck nit).
 - 2026-12-20: M2: a link in a listing opens as a folder; when it leads to a file the panel shows the error with a download action (listings do not report link target kinds yet).
 - 2026-12-20: M2: commands carry `titleKey` (i18next) instead of a title; the registry lists by id and the palette sorts by translated title.
@@ -1351,3 +1351,4 @@ Significant decisions get an ADR in `adr/` instead.
 - 2026-12-28: A submenu of a fixed menu in which nothing can run is disabled itself. Reason: opening it would only show disabled commands.
 - 2026-12-28: Owner: "Plugin settings" is in the menu of every tab that a plugin draws, after "Open with another viewer", and opens the page of that plugin in the settings. Every plugin has a page there, also one without settings, so it is missing only while the settings cannot be loaded; a window of its own has no menu of the tab, so it is not there.
 - 2026-12-28: The manifest is linked with `crossorigin="use-credentials"`, and proxies need no rule for it. Reason: browsers read a manifest without cookies otherwise, so behind a login the app could not be installed on the first visit; a rule would open one more address for nothing.
+- 2026-12-28: Owner: the components for plugins make the recommended look the easy way and lead to it, but do not restrict without a reason. Plugins choose meanings, never concrete sizes, colours or styles. What the SDK and the contract forbid is gone through first after 0.14.0.

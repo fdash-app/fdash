@@ -1,6 +1,6 @@
 # M4 plan: mobile layout and clipboard
 
-Status: in progress.
+**Finished.** Reviewed in [m4-review.md](m4-review.md).
 
 ## Acceptance criteria (brief section 16)
 

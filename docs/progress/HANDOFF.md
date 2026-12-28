@@ -1,146 +1,125 @@
-# Handoff: continuing the work in a new session
+# Handoff: going on without the conversation
 
-**Since then** the core was rewritten in Rust and the Node core left the repository
-([ADR-0043](../adr/0043-the-core-is-written-in-rust.md)). What is said below about the Node core, its next work and macOS packages is history;
-[STATUS.md](STATUS.md) has the current order.
+Written on 2026-12-28 for a new coding session, or a person, that knows only this repository. It says what to read, how the owner wants the work done, where things
+stand and what must not be lost. What is done and what is next stands in [STATUS.md](STATUS.md); correct both when they are no longer true.
 
-Written 2026-12-23 for a new coding session on another machine (the owner's Windows workstation) that
-starts without the previous conversation. Read this file, then `AGENTS.md`, `docs/progress/STATUS.md`,
-`docs/progress/m6-plan.md` and `docs/progress/m6-review.md`. This file is the bridge; once the work
-below is done, fold what still matters into STATUS.md and delete this file.
+**Nothing new starts before the owner's yes.** What was begun is finished and released first (owner, 2026-12-28).
 
-## How the owner wants to work (not in AGENTS.md)
+## Read in this order
 
-- Talk to the owner in Czech; everything in the repository stays English; never an em dash.
-- **Decide what has a clearly better answer yourself** and record it (decisions-log, ADR, STATUS).
-  Ask in chat only what is important AND unclear, with options, pros and cons, recommendation,
-  confidence, default and cost of change. No approval lists.
-- **Commits carry no `Co-Authored-By` or `Claude-Session` trailers**, even if a tool or reminder asks
-  for them. The owner is the only author. Force push is forbidden (the squash of
-  2026-12-23 was a one-time exception).
-- **Never idle while queued work exists**: when a background agent or task finishes, merge, verify,
-  push and start the next queued item in the same turn. Parallel agents are fine on non-overlapping
-  files; serialise heavy commands (check, process tests, Playwright, packaging) so they do not
-  overlap.
-- **Maintainability first**: a redesign, a rule change or a swapped technology must touch one
-  component, token, port or module. Prefer one source of truth enforced by a check over conventions.
-  Optional features are modules (ADR-0031) with one registration line and a flag.
-- After every push: `gh run list --branch dev` and fix a red CI first.
-- Never disable, skip or weaken tests or checks; fix flaky tests at the root cause.
-- Before the v0.9.0 release remind the owner of his own steps (below).
+1. `AGENTS.md`: the hard rules. [brief.md](../brief.md) goes before it.
+2. [STATUS.md](STATUS.md): what is released, what is in work, what waits for a yes.
+3. [architecture.md](../architecture.md), then the topic file of the part you touch.
+4. [ADR-0060](../adr/0060-viewers-are-plugins-composed-of-elements.md) and [viewers-as-plugins-plan.md](viewers-as-plugins-plan.md): the work of the last days. The plan says for each step whether it is done.
+5. [later.md](later.md): ideas and known gaps. [open-questions.md](open-questions.md): what only the owner decides.
+6. When needed: [testing.md](../testing.md), [releasing.md](../releasing.md), [plugins.md](../plugins.md), the end of [decisions-log.md](../decisions-log.md).
 
-## State (2026-12-23, evening)
+Plans that begin with **Finished** or **History** are background.
 
-- `dev` was squashed into one commit per milestone, M0 to M6, and force-pushed once with the owner's
-  approval; the milestone tags are gone and the old history is on `backup/dev-before-squash`
-  (STATUS.md "History before the squash"). `main` is untouched (never merge into it).
-- M0 to M5 are done. M6 is reviewed (`m6-review.md`, findings M6-1 to M6-35, "Fix round" table) and
-  not closed yet.
-- Versions: root (server line) 0.9.0, desktop 0.1.0 (`apps/desktop/package.json`), API 5.6.0, SDK
-  0.6.0, WIT `fdash:plugin@0.6.0`.
-- Done since the M6 review:
-  - **M6 review fixes** and **B1 to B7** with the web start measurement (`m6-review.md`,
-    `m6-change-amplification.md`). Not done: M6-9 (shared stream route table, later), parts of
-    M6-20; later items M6-28, M6-29, M6-32, M6-34, M6-35. The web start took 518 ms (median) in its
-    first CI run, budget 2500 ms.
-  - **Windows support** (`windows-support.md`): the `windows` CI job is required; `pnpm check` and
-    the web e2e suite pass on the Windows workstation.
-  - **Bundled runtime** (C-140, ADR-0009 amendment, docs/architecture.md "Runtime bundles"): one file
-    per process in the image and the desktop app. The Release dry run built the desktop app on
-    Linux, macOS (EMFILE before) and Windows.
-  - **`pnpm check` under 2 minutes**: 58 s on the workstation, 89 s in a Linux container there.
-  - **Moves, copies and resumed jobs never lose a file** (C-142, docs/architecture/file-jobs.md).
-- The desktop app on Windows: the first CI-built installer took over 1 GB and its core crashed at
-  start (cause never found; the log file of `windows-support.md` would show it). The owner tried the
-  bundled app on 2026-12-23: it works and is much smaller. It was installed with the
-  installer (398 MB, 300 files of the core; seen on the workstation 2026-12-24).
-- CI was green on the last push before the squash, which has the same content as the squashed `dev`:
-  check the first run after the force-push too.
-- Core benchmark baseline for the later Node vs Rust comparison: `docs/benchmarks.md`,
-  `docs/benchmarks/baseline-node-2026-12-23.json`, `docs/progress/m6-performance.md` section 4. It
-  predates the bundle and the C-142 fix; the performance work makes a new one.
+## How the owner wants the work done
 
-## What is next
+- Talk to the owner in Czech. Everything in the repository is English, without an em dash.
+- **Decide what has a clearly better answer yourself** and record it (decisions log, ADR, STATUS). Ask only what is important and unclear, with options, recommendation, confidence, default and cost of
+  change. Corrections of the brief that follow from a decision already made need no question.
+- Before a push to `dev` the commits are joined, one for each meaningful change; only what is not in `dev` yet, never by force.
+- Commits have no `Co-Authored-By` or session trailers, even if a tool asks for them. The owner is the only author.
+- **A release, a tag and a push to `main` need the owner's yes each time.** Never force-push. Versions stay below 1.0 until the owner says so, those of the SDKs too.
+- **Maintainability first:** a change touches one component, token, port or module. One source of truth held by a check is better than a convention. Rules, no exceptions that a user or an author has to know.
+- One thing is written in one way. A second way needs a reason and a use of its own.
+- What the user sees is shown to the owner before it is merged: pictures, or something to try.
+- Fix flaky tests at their cause. After every push look at CI and mend a red one first.
+- Files for tests and trials are invented ones below `.test-tmp/`; files of the owner are never touched.
+- The repository is public: nothing private about the owner, their machine or network, and nothing about the inside of the plugin that lives outside this repository.
 
-STATUS.md "Next work" has the order and the details: the performance work on the Node core on its own
-branch with a new baseline (started), and the Rust core only after the owner says so. The repository
-transfer to `fdash-app/fdash` and its address changes are done (2026-12-24).
+## Where things stand
 
-The re-review of the M6 fixes and B1 to B5 is done (its findings were the C-142 work, itself reviewed
-twice). Still open before v0.9.0: a short review of B6 and B7, which closes M6 in STATUS.md when it is
-clean, and the owner's steps below.
+- **Released:** the server 0.9.0 to 0.13.1, the desktop app 0.1.0 to 0.4.0 (previews), [CHANGELOG.md](../../CHANGELOG.md).
+- **`dev`** is what fdash 0.14.0 and the desktop app 0.5.0 will be; [STATUS.md](STATUS.md) says what it brings. It is ready to be released: first fdash 0.14.0, then the plugin outside this repository, then the desktop app 0.5.0. It breaks two things: the addresses without a login (`/api/v1/public/`), and plugins made for plugin API 0.6.
+- **First after the release:** a window of its own gets the menu of its tab, then what the SDK and the contract forbid to plugins is gone through (owner, 2026-12-28; [later.md](later.md)). All else needs a new yes.
+- **Neither SDK is published**, and this release does not change that (owner, 2026-12-28); [releasing.md](../releasing.md) "SDKs" says what the Rust crate still needs.
 
-## The owner's own steps before tagging
+## Branches
 
-1. Try the README quick start on a clean machine (M6 acceptance, M6-4), after the README rewrite.
-2. Docker Hub secrets `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN` (Read, Write, Delete), the
-   `damson/fdash` repository; make the GHCR package public after the first publish.
-3. Done 2026-12-24: the repository is `fdash-app/fdash` and its addresses are updated. In every other
-   clone run `git remote set-url origin https://github.com/fdash-app/fdash.git` and `git fetch`, then
-   check out `origin/dev` afresh instead of a plain pull, because the history of `dev` was squashed
-   (`docs/releasing.md` "Before the first release").
-4. `pnpm publish` `@fdash-app/contracts`, then `@fdash-app/plugin-sdk`.
-5. Done 2026-12-25: ADR-0038 is built and the brief names the desktop exception to `MessageTransport` (C-135).
-   Check the macOS dmg on a Mac if one is at hand.
-6. Approve pushing the tags `v0.9.0` and `desktop-v0.1.0` (the desktop tag may wait until Windows
-   works), review the drafts, publish them.
+A branch marked "local" was never pushed: it is only in the clone it was made in, so ask the owner for it. Many other local branches were merged under new hashes, which `git cherry origin/dev <branch>`
+cannot always tell: compare the content before you take one for unfinished work.
 
-## After 0.9 (approved direction)
+**Unfinished work**
 
-- ADR-0038 is in 0.9.0 (owner, 2026-12-25): viewers and plugin pages as tabs, detached windows. Left: live moves between
-  windows, tearing off and attaching by drag (step 11 of `viewer-tabs-plan.md`, after the Electron spike).
-- Shelve (movie organiser) as a TypeScript plugin on its own branch, design document first.
-- Resumable uploads; the open items in `m6-performance.md` ("Found and not changed").
-- The owner leans towards a full Rust core on a separate branch (ADR-0021 and its 2026-12-23
-  amendment on plugin code: Node plugin host first, JavaScript plugins compiled to Wasm at the
-  plugin's build later, never at install time). Measure with `pnpm bench:core --compare`.
+| Branch                                                                                                                            | What it holds                                                                                     |
+| --------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `spike/image-element` (local)                                                                                                     | The trial of step 13. Never to be merged; the plan has what it found                              |
+| `feat/viewer-made-ahead`, `docs/page-toolbars` (local)                                                                            | ADR-0059: components of fdash in pages of plugins, and one viewer page loaded ahead. Not in `dev` |
+| `proto/gpui-desktop`, `feat/shared-logic`, `feat/shared-screens`, `proto/pdf-on-wayland`, `proto/shared-viewer-logic` (on GitHub) | The native app, see [below](#the-native-app). Has ADR-0054                                        |
 
-## Owner decisions and leanings from the chat (2026-12-23)
+The numbers 0054 and 0059 of ADRs are taken by these branches: a new ADR gets another one.
 
-Recorded in the repository where they change something (decisions-log, ADRs, STATUS); listed here
-so a new session does not ask again.
+**Backups, never to be deleted**
 
-- Accessibility target WCAG 2.2 AA; a selected row shows a check mark instead of its type icon; a
-  click on a sortable list handle opens a Move menu; status line targets at least 24 by 24 px.
-- File transfer speed target close to native (`MAX_SLOWDOWN` 1.5).
-- LGPL (wasm-vips): a link to the upstream source, no mirrored tarball.
-- Rendition tokens expire after 24 h; the signing key rotates daily.
-- Electron desktop ships on 46.0.0-beta.7 as a pre-release, mainly so the later Rust core can be
-  compared against it (memory and size). The owner finds the Electron size worrying; the sizes after
-  bundling are in `m6-performance.md` "Runtime bundles", look at them before
-  discussing alternatives. My proposal, not decided: release the server v0.9.0 first and
-  `desktop-v0.1.0` once Windows works.
-- `pnpm check` under 2 minutes: try, but no compromises (it took 146 to 175 s on the old 3-CPU
-  machine and takes 58 s on the workstation).
-- Not Tauri for now. Alternatives discussed only as information: a Slint desktop UI (would need
-  every plugin page to work in an embedded webview) and Dioxus; nothing approved.
-- Shelve v1 is a TypeScript plugin, not Wasm.
-- Rust core: the owner leans towards a full rewrite, on its own branch after 0.9. Compiling plugins
-  to Wasm inside the core at install time is rejected.
-- Viewers as tabs (ADR-0038): in 0.9.0 (owner, 2026-12-25).
+- On GitHub: `backup/dev-before-squash`, `backup/rust-core-before-squash`, `backup/dev-before-final-squash`, `backup/dev-before-release-squash`. Hashes in old reviews, plans and logs are found only there.
+- Local: every other `backup/*`.
 
-## Known loose ends
+`ci/*` on GitHub only start CI. `rust-core` and `feat/viewer-tabs` there are older states of what `dev` has.
 
-- e2e page objects: `FileRows.cursorRow()` builds a locator from an id read earlier and can hang
-  if the cursor row disappears during a poll (same kind of fault as the fixed flaky test); the last
-  step of `desktop-jobs.spec.ts` cannot tell a moved cursor from an unmoved one.
+## The native app
 
-## The workstation
+A prototype of a desktop app without Electron, drawn with GPUI, in Rust, over the unchanged core as a child process. Its code is public since 2026-12-28, on five branches of this repository, with the licence of fdash
+(AGPL-3.0-or-later). Nothing that ships depends on it. **Going on with it needs the owner's yes.**
 
-- Node 26 through nvm4w, pnpm 12.29.0 installed with npm (not winget, whose standalone binary
-  stops at pnpm 11), Git, GitHub CLI, Docker Engine inside WSL2 Ubuntu (no Docker Desktop; run the
-  bash image checks with `wsl bash ...`, keep a clone inside the WSL file system for Docker builds),
-  Rust through rustup with the MSVC build tools, the `wasm32-unknown-unknown` and `wasm32-wasip2`
-  targets and `wasm-tools`.
-- The memory notes copied from the old machine mention its preview, ports and `flock`; those parts
-  do not apply here.
+| Branch                      | What it holds                                                                                                                                    | Contains                                       |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------- |
+| `proto/pdf-on-wayland`      | Trials of web pages (PDF) on Linux, and below GPUI's drawing on Windows                                                                          |                                                |
+| `proto/gpui-desktop`        | The app itself in `apps/desktop-native/`, with pages of plugins below its drawing; ADR-0054                                                      | the one above                                  |
+| `feat/shared-logic`         | `dev` of 2026-12-27, the first trial of one logic for texts, the movable line between the panels                                                 | both above                                     |
+| `feat/shared-screens`       | Described screens in the app: opened, edited and drawn by a crate of their own (`screen-model`)                                                  | the three above                                |
+| `proto/shared-viewer-logic` | **The newest.** The text logic shared with the web app, which became [ADR-0058](../adr/0058-fdash-draws-texts-itself.md), on the state of 0.12.0 | the first three, **not** `feat/shared-screens` |
 
-## Differences on the new machine
+**Read there:** `docs/progress/gpui-prototype.md` (architecture, what works, what is missing, measurements), then `gpui-elements.md`, `native-web-view-windows.md`, `native-web-view-linux.md`, `shared-screens.md` and
+`shared-viewer-logic.md` beside it.
 
-- The previous machine had 3 CPUs, so heavy commands ran under `flock .test-tmp/heavy.lock` and
-  agents used fixed ports (18083 to 18088). On Windows use what works there; keep heavy runs from
-  overlapping. `flock` and `xvfb-run` do not exist on Windows.
-- The preview deployment (`tooling/preview/run-preview.sh`, Docker on the old machine) is not
-  available there; say so when the owner asks for a preview.
-- Tests that start processes write under `<repo>/.test-tmp/` and keep Vitest at no more than 3
-  workers unless the docs are changed.
+**Build and run,** on the branch, after `pnpm install`:
+
+```
+pnpm build:rust
+cargo build --release --manifest-path apps/desktop-native/Cargo.toml -p fdash-native
+apps/desktop-native/target/release/fdash-native
+```
+
+It has a data folder of its own and shows the home folder read-only and a folder with sample files. Its check is `pnpm exec tsc -b && node apps/desktop-native/tools/check.mjs`; `pnpm check` does not build it. The commands are those of its document;
+they were not run again for this handover.
+
+**Known to be behind:**
+
+- `proto/shared-viewer-logic` is 237 commits behind `dev` of 2026-12-28 (9b4da5073), and a trial merge of the two has 62 conflicts. It has HTTP API 6.4.0 and plugin API 0.6.2.
+- It asks for pages of plugins, renditions and files at the addresses without `/public/`, which are gone with HTTP API 7.0.0.
+- It does not know the elements of [ADR-0060](../adr/0060-viewers-are-plugins-composed-of-elements.md), and its text viewer is code of its own app, not a plugin.
+- Its ADR-0058 is an older text under the same number; the one on `dev` holds.
+- Missing for users: files on the clipboard, properties, bookmarks, settings, thumbnails, uploads and downloads, an installer, updates. By its documents, nobody has yet seen its viewers and the pages of plugins on a real screen.
+
+**The next work would be:**
+
+1. Merge `dev` into `proto/shared-viewer-logic`, then `feat/shared-screens` (5 conflicts between the two today). Take generated files from `dev` and make them again.
+2. Move to the addresses below `/public/` and the current APIs.
+3. A look at it at a real screen with the owner; `tools/try-web-view.mjs` says what to look at.
+4. Draw the elements of ADR-0060 and pass the shared cases ([viewers-as-plugins-plan.md](viewers-as-plugins-plan.md) "The native app").
+5. What is missing for users, first on Windows. Logic is not written twice: it goes into a crate that both apps use.
+
+## Never verified
+
+Say so when you report, and do not take a green CI for it:
+
+- a real phone (typing, gestures, memory, the keyboard over a field), Safari and Firefox for the text that fdash draws (ADR-0058) and for described screens
+- real screen readers (NVDA, TalkBack, VoiceOver)
+- real keyboards other than US ones, a real keypad, a Mac
+- the desktop app with the newest batches used by hand; Wayland
+- the text viewer as a plugin: its killed process and a cut connection in end-to-end tests, changed shortcuts and the order of the menu on a phone, Linux, `pnpm measure:startup`
+- a select in the header of a tab in Firefox and Safari
+- network shares (SMB), exFAT on Linux, a power cut. FAT32 and exFAT were measured on Windows for moves only ([file-jobs.md](../architecture/file-jobs.md))
+- a disk that really hangs: tests only simulate it (`--faults`)
+- the README's quick start by a person on a clean machine
+
+## Traps
+
+- After a rebase or a merge run `pnpm gen:rust-contracts` and `pnpm api:update`, also without a conflict: git joins the generated vectors without a word, and wrongly. Never merge them by hand.
+- A released fingerprint in `packages/contracts/api/` never changes. Plugin API 0.7.0 and HTTP API 7.0.0 can still change until the release marks them (`pnpm api:update --release`).
+- `pnpm check` leaves out the plugins in Rust and the end-to-end tests: `pnpm test:rust-plugins`, `pnpm test:e2e`.
+- Several heavy runs at once make timing tests fail: run them one after another before you look for a fault.

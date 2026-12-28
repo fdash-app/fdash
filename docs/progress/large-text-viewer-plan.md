@@ -1,5 +1,7 @@
 # Text viewer for large files: plan
 
+**Finished** and part of 0.11.0, but for the checks by hand in section 9. Since 0.13.0 fdash draws the text itself ([ADR-0058](../adr/0058-fdash-draws-texts-itself.md)).
+
 Plan, 2026-12-25, for work after release 0.10.0 (owner), with the owner's answers of the same day. Being built since 2026-12-26 on
 `feat/large-text-viewer`; section 9 says what is done. "Measured" means a throwaway page in
 headless Chromium 161 on the Windows workstation, sandboxed and with the CSP of plugin pages, or a program run there,

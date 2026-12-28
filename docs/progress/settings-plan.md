@@ -1,5 +1,7 @@
 # Settings: plan of the redesign
 
+**Finished** and part of 0.11.0.
+
 Design of 2026-12-26 for the owner's request of 2026-12-25. Decisions about values and devices are in ADR-0053, writing from a page in ADR-0052.
 
 **Built** (2026-12-26, steps 1 to 10); how it is now is in `docs/architecture/settings.md`. Section 1 describes fdash 0.10.0.

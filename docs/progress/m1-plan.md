@@ -1,6 +1,6 @@
 # M1 plan: domain and read path
 
-Status: done. Reviewed (`m1-review.md`), findings fixed, tagged `m1-done`.
+**Finished.** Reviewed (`m1-review.md`), findings fixed, tagged `m1-done`.
 
 ## Acceptance criteria (brief section 16)
 
@@ -20,7 +20,7 @@ Status: done. Reviewed (`m1-review.md`), findings fixed, tagged `m1-done`.
 | 6   | Security tests: `..` and separators in names, percent-encoded separators, symlink escape (listed, never followed out of the root), symlink swapped in on disk, unknown root, CSRF header and `Origin` on every mutating route, active content headers         | done   |
 | 7   | Integration test: 10,000-entry directory listed through HTTP under 500 ms                                                                                                                                                                                     | done   |
 | 8   | `CoreClient` read calls (`getRoot`, `listDirectory`, `stat`, `contentUrl`) with strict query encoding; the browsing UI itself is M2 (rule 8: state in the web-core model)                                                                                     | done   |
-| 9   | Review per `review-checklist.md`, fixes, tag `m1-done`, push, preview container on 10.102.0.10:8090 with dummy data                                                                                                                                           | done   |
+| 9   | Review per `review-checklist.md`, fixes, tag `m1-done`, push, preview container with dummy data                                                                                                                                                               | done   |
 
 ## Risks
 

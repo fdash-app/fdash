@@ -1,6 +1,6 @@
 # M2 plan: desktop UI, read-only
 
-Status: done (`m2-done`).
+**Finished** (`m2-done`).
 
 ## Acceptance criteria (brief section 16)
 

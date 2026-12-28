@@ -1,7 +1,8 @@
 # Undo of a finished job
 
-Plan of 2026-12-26. The decision is [ADR-0055](../adr/0055-undo-of-finished-jobs.md) (`Accepted` by the owner, 2026-12-26). **Step 1,
-the records, is built** (section 13); nothing a user sees is. The brief names it since 2026-12-27, with the wording of section 11.
+**Steps 1 to 5 are finished** and part of 0.12.0 (sections 13 and 14). Steps 6 (a call for plugins) and 7 (copies) are open.
+
+Plan of 2026-12-26. The decision is [ADR-0055](../adr/0055-undo-of-finished-jobs.md) (`Accepted` by the owner, 2026-12-26). The brief names it since 2026-12-27, with the wording of section 11.
 Section 1 describes the code before step 1.
 
 Decided by the owner: a finished job can be taken back in the core, for every plugin and for a move or rename done by

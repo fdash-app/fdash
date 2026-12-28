@@ -1,5 +1,7 @@
 # Viewers as tabs: plan
 
+**Finished** and part of 0.9.0, but for step 11 (moving running pages between windows).
+
 Plan, 2026-12-25, for ADR-0038 (tab kinds, a frame layer, detachable windows). Steps 1 to 6 and
 8 to 10 are built and part of release 0.9.0 (owner, 2026-12-25); step 7 was measured and dropped, step 11 waits for the
 Electron spike. File names are those of commit `2b3a9293`. When the plan was written the code was read, nothing was run. What could not be known from reading is marked **(unverified)**.

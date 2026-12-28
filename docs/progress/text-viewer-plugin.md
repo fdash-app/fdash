@@ -1,6 +1,6 @@
 # The text viewer as a plugin in Rust
 
-Step 10 of the [plan](viewers-as-plugins-plan.md) ([ADR-0060](../adr/0060-viewers-are-plugins-composed-of-elements.md)). Built on 2026-12-28 on the branch `feat/text-viewer-plugin`: `plugins/text-viewer/src/viewer.rs`,
+Step 10 of the [plan](viewers-as-plugins-plan.md) ([ADR-0060](../adr/0060-viewers-are-plugins-composed-of-elements.md)). Built on 2026-12-28, in `dev`: `plugins/text-viewer/src/viewer.rs`,
 about 300 lines. The owner has tried it on 2026-12-28 and finds it good and fast enough. What fdash had for the viewer before it is gone (section 7).
 
 **In short:** it does what the viewer before it does, with a few differences the user can notice (sections 3 and 4): Wrap and Numbers do not change in viewers that are open already, a press of Find, Line…, Wrap, Numbers or

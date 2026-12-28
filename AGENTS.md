@@ -143,6 +143,8 @@ tooling/           Shared tsconfig, ESLint and dependency-cruiser configs, archi
 rust/              The core, one crate per layer in `rust/crates/`, one per removable feature in `rust/modules/` (see "Rust core"):
   json/            JSON values, read and written as JavaScript does
   domain/          Entities, value objects, domain services, domain errors. No I/O.
+  encodings/       Which encoding a text file has and how its bytes are read; the only crate that knows the
+                   libraries for it
   contracts/       Wire types and schema tables (generated), their checks, the frames of process links
   application/     Use cases, ports, JobCoordinator. No I/O.
   core-api/        Transport-neutral core API: routes, validation, identity, DTO mapping, error bodies, stream
@@ -390,6 +392,9 @@ the specification. A rule visible from outside gets a conformance case.
   all `TileAction`).
 - Enforced by `tooling/architecture/src/component-api.test.ts` (a TypeScript AST scan of ui-kit's
   exported types; the allowed `title`, `name` and `key` fields are listed with reasons).
+- Components make the recommended look the easy way, never the only one: a refusal in the SDK or the contract needs a
+  reason (security, readability, it cannot be drawn), and the guide says it. Plugins choose meanings (a tone, a role),
+  never concrete sizes, colours or styles.
 
 ## Features are modules
 

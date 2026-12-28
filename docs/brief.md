@@ -1147,7 +1147,7 @@ The rendition cache (ADR-0034) adds a key for its size limit (default 1 GiB); it
 
 The web application is the priority. The desktop application is built with **Electron** for its windows. JavaScript plugins run on a Node of their own that the app brings. The core is a child process of the app without an open port (ADR-0041). Record this as ADR-0006 in M0, including the rejected alternatives (Tauri: Node core would run as a separate sidecar; Deno Desktop: experimental, Node compatibility of `fork` IPC and native modules unproven; React Native desktop and Avalonia: second UI or different language).
 
-Owner decisions of 2026-12-21: an Electron spike on Electron 46 (Node 26), its result going into ADR-0006 (STATUS "Queue to the first release"), and a first Electron build released as a preview, `desktop-v0.1.0`, next to the server's `v0.9.0` (decisions-log 2026-12-21, section 13). The rest of this section still applies.
+Owner decisions of 2026-12-21: an Electron spike on Electron 46 (Node 26), its result going into ADR-0006 (STATUS "History"), and a first Electron build released as a preview, `desktop-v0.1.0`, next to the server's `v0.9.0` (decisions-log 2026-12-21, section 13). The rest of this section still applies.
 
 The desktop application uses the same executable, the plugin system, `contracts`, `web-core`, `ui-kit` and most of `apps/web`.
 

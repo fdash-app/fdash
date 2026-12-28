@@ -1,5 +1,7 @@
 # M6 plan: hardening and release
 
+**Finished,** but for one point of the acceptance criteria: a person follows the README on a clean machine.
+
 Status: partly prepared in parallel with M5. The owner approved on 2026-12-21 an exception to the
 workflow rule that a milestone starts only after the previous one is tagged: the items below that
 do not collide with M5 work (the Docker image, the README with the deployment example, the startup

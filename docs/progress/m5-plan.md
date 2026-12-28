@@ -1,6 +1,6 @@
 # M5 plan: plugins
 
-Status: in progress. Order by layers (owner, 2026-12-21): each layer builds on the previous one.
+**Finished** on 2026-12-22, reviewed in [m5-review.md](m5-review.md). Order by layers (owner, 2026-12-21): each layer builds on the previous one.
 OQ-6 is decided (option B, decisions log 2026-12-21): JavaScript plugins run natively in a Node
 sandbox process, compiled plugins later as Wasm components in the same sandbox; the plugin runtime
 interface is defined once in WIT in `@fdash-app/contracts` and its TypeScript types and transport zod
