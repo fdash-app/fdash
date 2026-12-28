@@ -10,8 +10,8 @@ impl TextViewer {
         match news {
             News::Refreshed => self.refreshed(),
             News::Replaced => self.replaced(is_searched),
-            News::NotRead(_) if self.follow.is_asking() => {
-                self.follow.missed(self.now);
+            News::NotRead(why) if self.follow.is_asking() => {
+                self.follow.missed(why, self.now);
                 self.at().pause(true);
             }
             News::Nothing | News::NotRead(_) => {}

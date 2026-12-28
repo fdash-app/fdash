@@ -14,6 +14,14 @@ fn remarked(key: SaidKey) -> Said {
     }
 }
 
+fn unread(why: &WhyNotRead) -> Said {
+    match why {
+        WhyNotRead::Failed(why) => failed(SaidKey::ReadFailed, why),
+        WhyNotRead::TooShort => said(SaidKey::ReadTooShort),
+        WhyNotRead::ChangesTooFast => said(SaidKey::ChangesTooFast),
+    }
+}
+
 fn numbered(line: TopLine) -> Said {
     match line {
         TopLine::Line(line) => said_with(SaidKey::Line, [("line", count(line))]),
@@ -60,10 +68,9 @@ impl TextViewer {
     fn note(&self) -> Option<TextNoteViewDto> {
         let failure = self.view().failure().map(|failure| match failure {
             ViewFailure::Changed => said(SaidKey::Changed),
-            ViewFailure::NotRead(WhyNotRead::Failed(why)) => failed(SaidKey::ReadFailed, why),
-            ViewFailure::NotRead(WhyNotRead::TooShort) => said(SaidKey::ReadTooShort),
-            ViewFailure::NotRead(WhyNotRead::ChangesTooFast) => said(SaidKey::ChangesTooFast),
+            ViewFailure::NotRead(why) => unread(why),
         });
+        let failure = failure.or_else(|| self.follow.reason().map(unread));
         let is_failure = failure.is_some();
         let other = || self.follow.news().or(self.news).or_else(|| self.remark());
         let said = failure.or_else(|| other().map(remarked))?;

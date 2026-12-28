@@ -47,6 +47,7 @@ impl TextViewer {
     /// Reads again what could not be read.
     pub fn retry(&mut self) {
         self.at().retry();
+        self.follow.hurry(self.now);
     }
 
     fn scroll(&mut self, by: Scroll) -> KeyDone {

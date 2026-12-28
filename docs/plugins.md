@@ -1298,7 +1298,7 @@ return () => [
   Bars, lines and panels at the top and the end of a screen or a column stay in sight, and what is between them scrolls.
 - **`spacer`** takes the room that is left, so what follows it goes to the other end: across in a row, a bar and a line, down in a column. Several share
   the room.
-- **`panel(label, parts, onClose)`** holds controls for one thing, such as a search, with a button that closes them; Escape does the same. Call
+- **`panel(label, parts, onClose)`** holds controls for one thing, such as a search, with a button that closes them. Escape closes the panel the focus is in, else the last one, before it closes details that lie over the list or a viewer; a dialog closes before a panel in it. Call
   `focus` with the key of its field in the handler that opens it; what the user opened it with has the focus again afterwards.
 - **`details(title, parts, onClose, { of, open })`** in a row show what was chosen in the others. `of` and `open` mean what `key` and `open` mean in a `split`.
 
@@ -1585,7 +1585,7 @@ return () => [
   `onSubmit`. `view.search.state` is `waiting`, `searching` (`percent`), `found` (`number` of `count`, once they are known; `isUncounted` when the counting was stopped), `notFound`, `stopped` or `failed` (`reason`). A search that
   takes less than 0.3 s is never told as `searching`. When a small text is replaced while its match is in view, or when nothing was found, it is searched again by itself. Leave `search` out when your row for it is closed: the match stays selected.
 - **`follow`** begins at the end and stays there while the file grows, unless the user scrolls up; back at the end it goes on. fdash looks once a second while the text is seen, and
-  every ten seconds when the file has been missing for longer than that. You need no `onChange` for it.
+  every ten seconds when it could not be read ten times; then the user reads why, and `view.problem` has it. You need no `onChange` for it.
 - A text of your own is changed with `text.set("...")` and has at most 256 KiB; the place stays as far as the new text goes. A longer one is refused with an error, and the text stays as it was.
 - After `file.close()` what is loaded stays, and what is not says that the plugin closed the file.
 - fdash says "Loading…" in the place of a text that takes longer than 0.4 s to come.

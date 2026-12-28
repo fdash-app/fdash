@@ -3,6 +3,7 @@
 use fdash_contracts::REST_MS;
 
 use super::said::SaidKey;
+use crate::reader::WhyNotRead;
 
 /// A log that is rotated is missing for a moment. One that is away for longer is asked for less often.
 const OFTEN: u32 = 10;
@@ -19,6 +20,8 @@ pub(crate) struct Follow {
     /// It was out of sight: the next question does not wait.
     was_away: bool,
     news: Option<SaidKey>,
+    /// Why the file cannot be read, once that is no matter of a moment.
+    reason: Option<WhyNotRead>,
 }
 
 impl Follow {
@@ -32,6 +35,15 @@ impl Follow {
 
     pub(crate) fn news(&self) -> Option<SaidKey> {
         self.news
+    }
+
+    pub(crate) fn reason(&self) -> Option<&WhyNotRead> {
+        self.reason.as_ref()
+    }
+
+    /// The next question does not wait.
+    pub(crate) fn hurry(&mut self, now: u64) {
+        self.due = self.due.map(|_| now);
     }
 
     pub(crate) fn due(&self) -> Option<u64> {
@@ -94,23 +106,26 @@ impl Follow {
         if self.failures > 0 {
             self.news = None;
         }
+        self.reason = None;
         self.failures = 0;
         self.is_asking = false;
     }
 
     /// The file could not be read. It is still followed, as it may come back.
-    pub(crate) fn missed(&mut self, now: u64) {
+    pub(crate) fn missed(&mut self, why: WhyNotRead, now: u64) {
         self.is_asking = false;
         self.failures = self.failures.saturating_add(1);
         self.news = Some(SaidKey::CannotRead);
         if self.failures >= OFTEN {
             self.due = Some(now + SELDOM_MS);
+            self.reason = Some(why);
         }
     }
 
     /// The file is another one, which is read from the beginning of its life; its end has to be shown.
     pub(crate) fn anew(&mut self) {
         self.is_asking = false;
+        self.reason = None;
         self.failures = 0;
         self.news = Some(SaidKey::StartedAnew);
     }

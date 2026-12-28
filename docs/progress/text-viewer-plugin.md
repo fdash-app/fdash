@@ -124,12 +124,13 @@ put the field into its bar and has the same search.
   After a second a line says that the plugin starts again. Then row, search text and Follow are as before, from `saved_state`. Follow itself is done by fdash and goes on.
 - **No connection:** the same, but only what is loaded can be scrolled to and searched. Today Wrap, Numbers and Go to a loaded place still work then; those rest.
 - **After a reload** the open row, its text and Follow are there again, which before they were not. With Follow on, the end is shown and not the place.
-- **Follow** of a file that is missing goes on, first every second and after ten times every ten seconds, and the switch stays pressed. Before, it was given up and the button let go.
+- **Follow** of a file that is missing goes on, first every second and after ten times every ten seconds, and the switch stays pressed. From the tenth time on the reason is said, with Retry, which asks at once. Before, it was given up and the button let go.
 - **"Stopped" in Go to line** is also said when the user scrolled away while the lines were counted, as the way to the line ended by that too.
 - **Size and encoding are no longer read out when a text opens.** They were in a status of the toolbar; now they are a plain text in the bar, which a screen reader finds there. The status in a viewer is what comes of a
   search or a line, and "Loading…".
 - **"Loading…"** stands in the place of a text that takes longer than 0.4 s, for every plugin with a text. Before, the icon and the name of the file stood there.
-- **Escape** closes an open row first and then the viewer, wherever the focus is, as before. This holds for every panel of a described screen.
+- **Escape** closes an open row first and then the viewer, wherever the focus is, as before, and held on it closes nothing else. This holds for every panel of a described screen, also in details that
+  lie over it; only a dialog closes before a panel in it.
 - **After "Stop"** the button is gone, and the focus is in its row, so Escape and Tab go on from there.
 - **Shortcuts** stand in the settings and can be changed. Wrap and line numbers are no longer among the settings of the plugin; "Reset the view" takes them back.
 

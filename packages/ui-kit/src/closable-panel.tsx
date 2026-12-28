@@ -44,7 +44,7 @@ export function ClosablePanel({ label, closeLabel, onClose, takesFocusFrom, chil
       // It takes the focus when a control in it that had it is gone.
       tabIndex={-1}
       onKeyDown={(event) => {
-        if (event.key !== "Escape" || event.defaultPrevented) return;
+        if (event.key !== "Escape" || event.repeat || event.defaultPrevented) return;
         event.preventDefault();
         event.stopPropagation();
         onClose();

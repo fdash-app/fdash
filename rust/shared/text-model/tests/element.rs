@@ -504,10 +504,11 @@ fn a_followed_text_that_was_away_for_long_is_followed_by_itself_once_it_is_back(
     reader.settle();
     reader.broken = Some("not found".to_owned());
     reader.wait(15 * SECOND);
-    assert!(!reader.is_failed());
+    assert!(reader.is_failed());
     reader.broken = None;
     reader.file.write(Content::Lines(1010));
     reader.wait(10 * SECOND);
+    assert!(!reader.is_failed());
     assert_eq!(last(&reader), numbered(1010));
 }
 

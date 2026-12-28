@@ -66,6 +66,8 @@ export interface Drawing {
   /** The user closes a dialog, a panel or details, which fdash does at once. */
   readonly dismiss: (id: string) => void;
   /** What keys act on, with the main button and the cards that digits choose from. */
+  /** Escape closes the panel in front first, else this. */
+  readonly closeByEscape: (id: string) => void;
   readonly front: ScreenFront;
   /** It is the active tab: the environment's Back is for what stands in it. */
   readonly isActive: boolean;

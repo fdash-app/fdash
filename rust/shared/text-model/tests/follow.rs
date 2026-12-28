@@ -183,11 +183,16 @@ fn it_goes_on_with_a_file_that_is_missing_and_asks_less_often_after_ten_seconds(
     reader.wait(10 * SECOND);
     assert_eq!(
         (reader.note().as_str(), reader.is_failed()),
-        ("cannotRead", false)
+        ("readFailed not found", true)
     );
     let next = reader.text.next_wake().unwrap() - reader.now;
     assert!((9 * SECOND..=10 * SECOND).contains(&next), "{next}");
     reader.wait(60 * SECOND);
+    // Retry asks at once, whatever comes of it.
+    reader.wait(3 * SECOND);
+    reader.retry();
+    let next = reader.text.next_wake().unwrap() - reader.now;
+    assert!(next > 9 * SECOND, "{next}");
     // The switch still says that it follows, and so it does.
     reader.broken = None;
     grow(&mut reader, 1010);

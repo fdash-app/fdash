@@ -33,7 +33,7 @@ break things, which "Breaking changes" then names first; a new patch version (0.
 - When a plugin crashes or the connection is lost, what it shows in fdash stays as it was: it is no longer faded, you can still scroll, type, also into the cells of a table, and close a dialog, and the plugin gets what you typed when it is back. Files dropped on it meanwhile are refused. If it cannot go on, the reason and "Retry" stand below it, not in its place.
 
 - The text viewer has a tidier bar: on a phone its buttons stand in one line, what has no room is in "More", and the size and the line stand under the text. "Find", its text and "Follow" are there again after a reload. Its keys are in the settings under "Keyboard shortcuts", where you can change them. "Wrap" and "Numbers" are remembered for computers and phones apart; they are no longer in the settings of the plugin and begin with their defaults, and a text that is open already in another tab does not change with them. Texts that are open while you upgrade begin at their beginning once.
-- "Follow" in the text viewer goes on when the file is missing for longer than ten seconds, and shows it again once it is back. It gave up before.
+- "Follow" in the text viewer goes on when the file is missing for longer than ten seconds, and shows it again once it is back. From the tenth failed look on it says why the file cannot be read, with "Retry". It gave up before.
 
 ### Fixed
 

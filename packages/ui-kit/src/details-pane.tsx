@@ -13,6 +13,8 @@ export interface DetailsPaneProps {
     | {
         readonly backLabel: string;
         readonly onBack: () => void;
+        /** Where Escape does something else first, such as closing a panel in it. */
+        readonly onEscape?: () => void;
         /** The environment's Back (a phone's system back) is for it: it stands in the active tab. */
         readonly takesBack: boolean;
       }
@@ -45,10 +47,10 @@ export function DetailsPane({ title, covers, actions, children }: DetailsPanePro
       aria-labelledby={id}
       tabIndex={-1}
       onKeyDown={(event) => {
-        if (covers === undefined || event.key !== "Escape" || event.defaultPrevented) return;
+        if (covers === undefined || event.key !== "Escape" || event.repeat || event.defaultPrevented) return;
         event.preventDefault();
         event.stopPropagation();
-        covers.onBack();
+        (covers.onEscape ?? covers.onBack)();
       }}
       className={cn(
         "flex min-h-0 min-w-0 flex-col bg-list-bg outline-none",

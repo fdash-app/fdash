@@ -876,6 +876,27 @@ describe("a described screen", () => {
     expect(said).toMatchObject([{ type: "dismiss", id: "about" }]);
   });
 
+  it("closes a panel in details that lie over the screen before them, one thing for each press of Escape", () => {
+    const { inWidth, said } = show(
+      { type: "row", id: "row", children: ["Filter", "about"] },
+      field("Filter"),
+      { type: "details", id: "about", record: "a", title: "Alien", children: ["search", "Note"], open: true },
+      { type: "panel", id: "search", label: "Search", children: ["Words"] },
+      field("Words"),
+      field("Note"),
+      root("row"),
+    );
+    inWidth(20);
+    const note = screen.getByLabelText("Note");
+    fireEvent.keyDown(note, { key: "Escape" });
+    expect(screen.queryByRole("region", { name: "Search" })).toBeNull();
+    // Held on, it closes nothing else, and the tab hears nothing of it.
+    expect(fireEvent.keyDown(note, { key: "Escape", repeat: true })).toBe(false);
+    expect(said).toMatchObject([{ type: "dismiss", id: "search" }]);
+    fireEvent.keyDown(note, { key: "Escape" });
+    expect(said.at(-1)).toMatchObject({ type: "dismiss", id: "about" });
+  });
+
   const two = (type: "row" | "column", value?: number): ScreenElement[] => [
     { type, id: "area", children: ["a", "border", "b"], shares: 1 },
     { type: "column", id: "a", children: [], shares: 1 },

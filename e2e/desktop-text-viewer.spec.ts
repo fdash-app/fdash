@@ -91,6 +91,16 @@ test("Escape closes the open row first and then the viewer, wherever the focus i
   await app.press("Escape");
   await expect(line.row).toBeHidden();
   await expect(text.text).toBeVisible();
+  // Held on, it closes the row only.
+  await text.button("Find").click();
+  await expect(find.field).toBeFocused();
+  await text.text.focus();
+  await page.keyboard.down("Escape");
+  await expect(find.row).toBeHidden();
+  await page.keyboard.down("Escape");
+  await page.keyboard.down("Escape");
+  await page.keyboard.up("Escape");
+  await expect(text.text).toBeVisible();
   await text.text.focus();
   await app.press("Escape");
   await expect(text.text).toBeHidden();

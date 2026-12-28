@@ -35,7 +35,7 @@ test("each file has its own place in the text, also when the user steps on while
   await app.stopTime();
   await a.text.text.press("PageDown");
   await expect.poll(() => a.text.firstLine()).toBeGreaterThan(1);
-  const place = await a.text.firstLine();
+  const place = await a.text.restingLine();
   await a.screen.button("Next").click();
   await expect(b.screen.root).toBeVisible();
   await app.runTime();

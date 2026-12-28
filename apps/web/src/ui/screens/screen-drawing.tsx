@@ -53,6 +53,8 @@ import { useSplitters } from "./use-splitters.ts";
 const isTyping = (target: EventTarget) =>
   target instanceof Element && target.closest("input:not([type=checkbox]), textarea, select") !== null;
 const isOnButton = (target: EventTarget) => target instanceof Element && target.closest("button") !== null;
+/** What the key that closed something is held for, so that it closes nothing else. */
+const CLOSED = "closed";
 /** An open menu walks by letters and arrows itself. */
 const isInMenu = (target: EventTarget) =>
   target instanceof Element && target.closest("[role=menu], [role=listbox]") !== null;
@@ -144,10 +146,12 @@ export function ScreenDrawing(props: {
     typing,
     act,
     dismiss: (id) => {
+      heldKey.begin(CLOSED);
       const now = session();
       if (now === undefined) client.typing?.hide(id);
       else now.act({ type: "dismiss", id });
     },
+    closeByEscape: (id) => drawing.dismiss(panelInFront(view.screen, front) ?? id),
     front,
     isActive,
     isAway,
@@ -218,11 +222,11 @@ export function ScreenDrawing(props: {
     if (text !== undefined && isOnButton(target)) handFromButton(text, event);
     if (event.isPropagationStopped()) return;
     // Before it closes the viewer, wherever the focus is.
-    const panel = event.key === "Escape" && !event.repeat ? panelInFront(view.screen, front) : undefined;
-    if (panel !== undefined) {
+    const panel = event.repeat ? undefined : panelInFront(view.screen, front);
+    if (event.key === "Escape" && (panel !== undefined || (event.repeat && heldKey.isFor(CLOSED)))) {
       event.preventDefault();
       event.stopPropagation();
-      drawing.dismiss(panel);
+      if (panel !== undefined) drawing.dismiss(panel);
       return;
     }
     // A button of a row: a held Enter counts once, as every key.

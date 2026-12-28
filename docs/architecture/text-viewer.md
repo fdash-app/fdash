@@ -55,7 +55,7 @@ The logic (`rust/shared/text-model/src/`) has four layers. A layer uses only tho
   answers that are taken, not by the look, which may see more already: else a file that is written all the time would be asked for without a pause.
 - **A file that changes.** One that grew goes on. Of another one all that is known is dropped: "The file has changed." with Retry, which reads the same place.
 - **Follow** (`viewer/follow.rs`): while the end is in view it asks for more a second after each answer (`REST_MS`; how long the answer took says nothing of the disk, as it came over a line), and stays at the end. Scrolled up, or in a window nobody sees, it asks nothing; seen again, at once. A new file under the old name is shown from its end;
-  one that is missing is asked for ten times a second apart and then every ten seconds, for as long as it is followed.
+  one that is missing is asked for ten times a second apart and then every ten seconds, for as long as it is followed; from then on the reason is said, with Retry.
 - **Line numbers** (`view/numbers.rs`): counted on from a block whose first line is known, else the core is asked ([text-scans.md](text-scans.md)) when the reader stays at a place for 150 ms.
 - **Go to line** (`view/line_search.rs`) and **Find** (`view/search/`, `view/marks.rs`, `viewer/find_bar.rs`): the core searches, for small files too. A small file is searched 200 ms after the last letter, a large one when a match is asked for. Matches are
   asked for a few views around what is seen. A search waits for the rest of a small file whose first part is shown already, as that may tell another encoding.

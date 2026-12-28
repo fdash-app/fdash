@@ -69,7 +69,7 @@ export function ScreenDetails({
   readonly area: (ids: Ids) => ReactNode;
 }) {
   const { t } = useTranslation();
-  const { dismiss, isActive } = useDrawing();
+  const { dismiss, closeByEscape, isActive } = useDrawing();
   const { id, title, actions } = element;
   return (
     <DetailsPane
@@ -80,6 +80,7 @@ export function ScreenDetails({
           ? {
               backLabel: t("screens.back"),
               onBack: () => dismiss(id),
+              onEscape: () => closeByEscape(id),
               takesBack: isActive,
             }
           : undefined

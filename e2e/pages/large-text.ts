@@ -1,4 +1,5 @@
 import { expect, type FrameLocator, type Locator, type Page } from "@playwright/test";
+import { waitFrames } from "./frames.ts";
 import { CommandMenus } from "./menus.ts";
 import { Touch } from "./touch.ts";
 import { type Marks, type PanelRow, panelRow, seenMarks } from "./viewer-find.ts";
@@ -214,6 +215,17 @@ export class LargeText {
   /** The number the line at the top says of itself. */
   async firstLine(): Promise<number> {
     return Number(/^Line (\d+) /.exec(await this.#rowAt(2))?.[1] ?? 0);
+  }
+
+  /** The line at the top once the browser has ended its scrolling, which takes some frames and no time of the page's clock. */
+  async restingLine(): Promise<number> {
+    const top = () => this.text.evaluate((element: { readonly scrollTop: number }) => element.scrollTop);
+    await expect(async () => {
+      const before = await top();
+      await waitFrames(this.#page, 4);
+      expect(await top()).toBe(before);
+    }).toPass({ timeout: 10_000 });
+    return this.firstLine();
   }
 
   async expectFirstLine(line: number): Promise<void> {
