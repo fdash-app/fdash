@@ -37,6 +37,7 @@ break things, which "Breaking changes" then names first; a new patch version (0.
 - The text viewer no longer shows parts of two files together when a file is replaced while it is read, and no longer takes a file that only grew, such as a log, for another one ("The file has changed.").
 - The text viewer no longer shows old text beside new after Retry, when a file was replaced and the next read of it failed.
 - While you follow a file that is missing for a moment, the text viewer no longer hangs when you go to another place in it, such as its beginning or a line.
+- The text viewer follows a file that is written all the time, such as a busy log: it asked for it without a pause and showed nothing new for a while.
 - The text viewer no longer keeps the browser busy when you come back to a place whose line numbers could not be counted.
 
 ## 0.13.0 - 2026-12-27

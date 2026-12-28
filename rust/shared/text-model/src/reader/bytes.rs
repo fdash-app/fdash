@@ -10,6 +10,7 @@
 use std::collections::{BTreeMap, HashMap};
 
 use super::parts::Parts;
+use super::questions::{Answered, Asked, Look, Purpose};
 use super::ranges::{Missing, News, RangeAnswer, RangeAsk, WhyNotRead};
 
 /// How much is asked for at a time.
@@ -18,37 +19,6 @@ pub(crate) const PART_BYTES: u64 = 256 * 1024;
 const LOOK_BYTES: u64 = 1024;
 /// So many times after each other a part may be read in vain.
 const MOST_IN_VAIN: u32 = 3;
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Purpose {
-    Part(u64),
-    Refresh,
-    /// Reads some of what is kept again, for the answers that wait.
-    Look,
-}
-
-#[derive(Debug, Clone, Copy)]
-struct Asked {
-    purpose: Purpose,
-    from: u64,
-    to: u64,
-}
-
-#[derive(Debug)]
-struct Answered {
-    id: u64,
-    asked: Asked,
-    answer: RangeAnswer,
-}
-
-/// Bytes that are kept and read again.
-#[derive(Debug)]
-struct Look {
-    from: u64,
-    bytes: Vec<u8>,
-    /// How many of the answers that wait came before it was asked.
-    covers: usize,
-}
 
 #[derive(Debug, Default)]
 pub struct FileBytes {
@@ -288,10 +258,15 @@ impl FileBytes {
             self.parts.keep_only_to_compare(look.from, look.bytes);
             self.known_after = self.last_id;
         }
-        self.learn(again);
+        let waiting = std::mem::take(&mut self.waiting);
+        // Only as large as the answers tell it: the look may see more already, which nobody has the bytes of.
+        let sizes = waiting.iter().take(look.covers);
+        let sizes = sizes.map(|waited| waited.answer.size);
+        let size = sizes.filter(|size| *size <= again.size).max();
+        self.size = size.max(self.size);
+        self.version = again.version.clone().or_else(|| self.version.take());
         let mut news = News::Nothing;
         let mut is_in_vain = false;
-        let waiting = std::mem::take(&mut self.waiting);
         for (at, answered) in waiting.into_iter().enumerate() {
             let is_covered = at < look.covers && !is_touched;
             let is_part = matches!(answered.asked.purpose, Purpose::Part(_));
@@ -303,7 +278,7 @@ impl FileBytes {
                 self.accept(answered)
             } else if !is_covered || self.is_as_known(&answered.answer) {
                 self.judge(answered)
-            } else if answered.answer.size < self.size() {
+            } else if answered.answer.size < again.size {
                 self.accept(answered)
             } else {
                 self.ask_again(answered.asked);

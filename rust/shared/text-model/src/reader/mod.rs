@@ -7,6 +7,7 @@ mod encoding;
 mod file;
 mod lines;
 mod parts;
+mod questions;
 mod ranges;
 mod reading;
 mod scans;

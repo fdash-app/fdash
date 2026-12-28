@@ -34,6 +34,8 @@ pub(crate) struct TestFile {
     pub version: u32,
     /// How large the parts are in which matches are counted.
     pub part_bytes: u64,
+    /// So many lines are written after each look of the core at the file, before it opens it.
+    pub grows_by: u64,
     pub asked: Vec<(u64, u64)>,
 }
 
@@ -60,6 +62,7 @@ impl TestFile {
             content,
             version: 1,
             part_bytes: 10,
+            grows_by: 0,
             asked: Vec::new(),
         }
     }
@@ -94,9 +97,15 @@ impl TestFile {
 
     pub(crate) fn read(&mut self, from: u64, to: u64) -> RangeAnswer {
         self.asked.push((from, to));
+        let bytes = self.part(from, to);
+        let seen = self.size();
+        if let (Content::Lines(lines), 1..) = (&self.content, self.grows_by) {
+            self.write(Content::Lines(lines + self.grows_by));
+        }
         RangeAnswer {
-            bytes: self.part(from, to),
-            size: self.size(),
+            bytes,
+            // As the core: bytes to the end that it saw are told to be the end.
+            size: if to < seen { self.size() } else { seen },
             version: Some(self.version.to_string()),
         }
     }

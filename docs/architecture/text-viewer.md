@@ -39,7 +39,8 @@ The logic (`rust/shared/text-model/src/`) has three layers. A layer uses only th
 - **Blocks** (`reader/file.rs`, `lines.rs`): at most 64 KiB and 1,000 lines, cut from any byte on, forwards or backwards. A line over 2 KiB is shown in pieces, a break that is not in the file.
 - **Which file an answer belongs to** (`reader/bytes.rs`). One with the size and the time that are known is of the file that is known. Any other waits for a look: the last KiB of the last part that is kept is read again, asked for
   after the answer came. When it is the same, the file was the same one all the time in between: the answers that waited are taken, or asked for again when only the time changed; then no part is kept, and what was compared stays for the next look. After three times in vain it is a failure. Else it is another file. A question asked
-  before the bytes that are kept were there is outside that time, so its answer is asked for again. An answer that has these bytes itself and is of a larger file, as those of Follow, needs no look.
+  before the bytes that are kept were there is outside that time, so its answer is asked for again. An answer that has these bytes itself and is of a larger file, as those of Follow, needs no look. How large the file is goes by the
+  answers that are taken, not by the look, which may see more already: else a file that is written all the time would be asked for without a pause.
 - **A file that changes.** One that grew goes on. Of another one all that is known is dropped: "The file has changed." with Retry, which reads the same place.
 - **Follow** (`viewer/follow.rs`, Alt+O): while the end is in view it asks once a second for more and stays at the end. Scrolled up, or in a window nobody sees, it asks nothing. A new file under the old name is shown from its end;
   one that is missing is asked for ten times.

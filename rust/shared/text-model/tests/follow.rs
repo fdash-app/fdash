@@ -67,6 +67,24 @@ fn it_goes_on_when_the_end_was_told_by_another_read() {
 }
 
 #[test]
+fn it_follows_a_file_that_is_written_all_the_time() {
+    let mut reader = followed(100_000);
+    // More lines at each question, between the core's look at the file and its opening.
+    reader.file.grows_by = 3;
+    let mut before = String::new();
+    for _ in 0..30 {
+        let asked = reader.file.asked.len();
+        reader.wait(SECOND);
+        // The question of this second and a look at what is known, though each of them finds more.
+        assert!(reader.file.asked.len() <= asked + 3);
+        let shown = reader.seen().pop().unwrap();
+        assert!(shown > before, "{shown}");
+        before = shown;
+        assert_eq!((is_followed(&reader), reader.note().as_str()), (true, ""));
+    }
+}
+
+#[test]
 fn it_pauses_while_the_reader_is_elsewhere() {
     let mut reader = followed(1000);
     reader.scroll(-100);
