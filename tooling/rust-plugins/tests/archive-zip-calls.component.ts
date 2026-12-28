@@ -1,4 +1,4 @@
-import type { PluginModule } from "@fdash-app/contracts";
+import type { PluginModule, pluginRuntime } from "@fdash-app/contracts";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { boundedStreams, fail } from "./bounded-streams.ts";
 import { componentPlugin } from "./component-plugin.ts";
@@ -25,9 +25,9 @@ describe("the zip plugin", { timeout: 30_000 }, () => {
   const call = { id: 1, caller };
 
   /** Mount 1 is the outer archive, mount 2 the inner one, read through mount 1. */
-  const source = {
-    read: async (_call: number, mount: number, offset: number, length: number) => {
-      if (mount === 2) return vfs.read(call, 1, [text("inner.zip")], offset, length);
+  const files = {
+    readFile: async (_call: number, file: pluginRuntime.FileRef, offset = 0, length = outer.length) => {
+      if (file.val === 2) return vfs.read(call, 1, [text("inner.zip")], offset, length);
       const stream = await bytes.open();
       void (async () => {
         for (let at = offset; at < offset + length; at += 65_536)
@@ -50,7 +50,10 @@ describe("the zip plugin", { timeout: 30_000 }, () => {
     vfs.open(call, { mount, providerId: "zip", sourceName: text(sourceName), sourceSize });
 
   beforeEach(async () => {
-    const host = { ...fakeHost().host, bytes, source } as Parameters<PluginModule["create"]>[0];
+    const { host: fake } = fakeHost();
+    const host = { ...fake, bytes, files: { ...fake.files, ...files } } as Parameters<
+      PluginModule["create"]
+    >[0];
     vfs = plugin.create(host, runtime).vfs ?? fail("the plugin has no provider");
     await open(1, "outer.zip", outer.length);
   });

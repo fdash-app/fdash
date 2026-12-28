@@ -146,7 +146,7 @@ interface tasks {
 
 /// VFS providers (manifest `contributes.vfsProviders`): a file opened as a read-only folder. Runs
 /// in the plugin host for browsing and in a plan job's sandbox for copying out. The host numbers the
-/// mounts, reads the source for the plugin (`source.read`, also inside nested mounts) and closes idle
+/// mounts, reads the source for the plugin (`files.read-file` of the `given` mount) and closes idle
 /// mounts with `close`. A provider keeps nothing between mounts.
 interface vfs {
   use types.{call-info, entry, listing, mount-id, path-segment, plugin-error, stream-id};
@@ -203,7 +203,7 @@ interface operations {
 
 /// Renditions (manifest `contributes.renditions`, capability `renditions`, ADR-0034): a smaller
 /// raster image of a file, made in the plugin host. The core numbers the file like a mount and
-/// serves `source.read` of it until the call returns; the plugin answers the image on a stream and,
+/// serves `files.read-file` of it until the call returns; the plugin answers the image on a stream and,
 /// optionally, a placeholder computed from the small image it holds, so the file is decoded once.
 /// Expected failures (`unsupported`, `invalid-input`: a broken, too large or unsupported file) are
 /// remembered by the core until the file or the plugin changes.
@@ -219,7 +219,7 @@ interface renditions {
   record rendition-request {
     /// The rendition id from the manifest, without the plugin id.
     rendition-id: string,
-    /// The file, read with `source.read` under this id while the call runs.
+    /// The file, read as the `given` file of this id while the call runs.
     source: mount-id,
     source-name: path-segment,
     source-size: u64,

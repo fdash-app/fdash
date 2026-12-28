@@ -120,6 +120,12 @@ export const LogLevelSchema = z.enum(["debug", "info", "warn", "error"]);
 /** JSON form of {@link KvScope}. */
 export const KvScopeSchema = z.enum(["global", "user"]);
 
+/** JSON form of {@link FileRef}. */
+export const FileRefSchema = z.discriminatedUnion("tag", [
+  z.object({ tag: z.literal("path"), val: VfsPathSchema }),
+  z.object({ tag: z.literal("given"), val: MountIdSchema }),
+]);
+
 /** JSON form of {@link OutputDecision}. */
 export const OutputDecisionSchema = z.enum(["write", "skip"]);
 

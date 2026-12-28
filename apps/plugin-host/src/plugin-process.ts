@@ -116,7 +116,12 @@ export class PluginProcess {
       },
       settings: { get: request("settings.get"), set: request("settings.set") },
       source: { read: request("source.read") },
-      files: { stat: request("files.stat"), listDir: request("files.listDir"), read: request("files.read") },
+      files: {
+        stat: request("files.stat"),
+        listDir: request("files.listDir"),
+        readFile: request("files.readFile"),
+        read: request("files.read"),
+      },
       outputs: { mkdir: request("outputs.mkdir"), begin: request("outputs.begin") },
       job: { progress: notify("job.progress"), ask: request("job.ask") },
       http: { fetch: request("http.fetch") },

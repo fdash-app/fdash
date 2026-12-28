@@ -28,11 +28,12 @@ export {
   type TaskFiles,
   type TaskHandler,
 } from "./define-plugin.ts";
-export { editedFile, expectedFile, type FileReader, filePart, fileReader, newPiece } from "./file-edit.ts";
+export { editedFile, expectedFile, filePart, newPiece } from "./file-edit.ts";
 export type * from "./generated/runtime-types.ts";
+export type { FileReader, GivenFile, OpenFile } from "./open-file.ts";
 export type { OperationContext, OperationHandler, OperationOutputs } from "./operation-support.ts";
 export { errorCodeOf, pluginError } from "./plugin-error.ts";
-export type { RenditionAsk, RenditionHandler, RenditionImage, RenditionSource } from "./rendition-support.ts";
+export type { RenditionAsk, RenditionHandler, RenditionImage } from "./rendition-support.ts";
 export type { TaskHttp, TaskHttpRequest, TaskHttpResponse } from "./task-http.ts";
 export { PLUGIN_API_STABILITY, PLUGIN_API_VERSION } from "./version.ts";
-export type { MountedFolder, VfsProviderDefinition, VfsSource } from "./vfs-support.ts";
+export type { MountedFolder, VfsProviderDefinition } from "./vfs-support.ts";

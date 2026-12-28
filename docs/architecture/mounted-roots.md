@@ -22,7 +22,7 @@ As built (M5 layer 6):
 
 - Browsing. `PluginMountFactory` (application) implements `PluginVfsProviderFactory` over the
   plugin hosts: it picks the enabled provider, gives each mount an id and opens
-  it in the plugin's host process (`vfs.open`, the plugin reads its file through `source.read`
+  it in the plugin's host process (`vfs.open`, the plugin reads its file through `files.readFile`
   streams served by the host process from the core's provider, so archives nest). The host
   process remembers its mounts; after a host restart a call answers `mountClosed` and the factory
   opens the mount again transparently. A `vfs.read` holds a host lease until its bytes

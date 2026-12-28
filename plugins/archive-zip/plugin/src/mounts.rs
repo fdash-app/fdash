@@ -5,20 +5,19 @@ use std::cell::RefCell;
 use std::collections::HashMap;
 
 use fdash_zip_format::{
-    Budget, CHUNK, Data, EntryReader, Error, Node, NodeId, NodeKind, Range, ReadAt, Segment, Tree,
+    Budget, CHUNK, EntryReader, Error, Node, NodeId, NodeKind, Range, ReadAt, Segment, Tree,
     read_index,
 };
 
 use crate::names::{from_segment, to_segment};
-use fdash_plugin_sdk::Outgoing;
 use fdash_plugin_sdk::failure;
 use fdash_plugin_sdk::page;
-use fdash_plugin_sdk::source;
 use fdash_plugin_sdk::types::{Entry, EntryKind, ErrorCode, Listing, PathSegment, PluginError};
 use fdash_plugin_sdk::vfs::MountRequest;
+use fdash_plugin_sdk::{OpenFile, Outgoing};
 
 struct Mount {
-    name: PathSegment,
+    file: OpenFile,
     tree: Tree,
 }
 
@@ -31,17 +30,13 @@ thread_local! {
     static BUDGET: Budget = Budget::new(TREE_BYTES);
 }
 
-/// The archive of a mount, read for a call.
-struct Source {
-    call: u32,
-    mount: u32,
-}
+/// An archive, for the format, which knows nothing of fdash.
+pub(crate) struct Archive(pub OpenFile);
 
-impl ReadAt for Source {
+impl ReadAt for Archive {
     type Error = PluginError;
     async fn read(&self, offset: u64, length: u64) -> Result<Vec<u8>, PluginError> {
-        let stream = source::read(self.call, self.mount, offset, length).await?;
-        stream.collect(length).await
+        self.0.read(offset, length).await
     }
 }
 
@@ -53,11 +48,8 @@ pub(crate) fn archive_failure(error: Error<PluginError>) -> PluginError {
     }
 }
 
-/// The entries of the archive of `size` bytes.
-pub(crate) async fn read_tree<R: ReadAt<Error = PluginError>>(
-    archive: &R,
-    size: u64,
-) -> Result<Tree, PluginError> {
+/// The entries of the archive.
+pub(crate) async fn read_tree(archive: &Archive, size: u64) -> Result<Tree, PluginError> {
     let mut tree = BUDGET.with(Tree::new);
     let read = read_index(archive, size, CHUNK, |record| tree.add(record));
     read.await.map_err(archive_failure)?;
@@ -71,13 +63,10 @@ pub(crate) async fn open(call: u32, request: MountRequest) -> Result<(), PluginE
             format!("Unknown provider '{}'", request.provider_id),
         ));
     }
-    let source = Source {
-        call,
-        mount: request.mount,
-    };
+    let archive = Archive(OpenFile::of_mount(call, &request));
     let mount = Mount {
-        tree: read_tree(&source, request.source_size).await?,
-        name: request.source_name,
+        tree: read_tree(&archive, request.source_size).await?,
+        file: archive.0,
     };
     MOUNTS.with_borrow_mut(|mounts| mounts.insert(request.mount, mount));
     Ok(())
@@ -135,7 +124,7 @@ const NO_FOLDER: &str = "No such folder in the archive";
 
 pub(crate) fn stat(mount: u32, path: &[PathSegment]) -> Result<Entry, PluginError> {
     at(mount, path, NO_ENTRY, |mount, node| {
-        let name = path.last().unwrap_or(&mount.name).clone();
+        let name = path.last().unwrap_or(mount.file.name()).clone();
         Ok(entry(node, name, false))
     })
 }
@@ -170,19 +159,14 @@ pub(crate) async fn read(
     offset: Option<u64>,
     length: Option<u64>,
 ) -> Result<u32, PluginError> {
-    let data: Data = at(mount, path, NO_ENTRY, |_, node| match node.kind {
-        NodeKind::File { data, .. } => Ok(data),
+    let (file, data) = at(mount, path, NO_ENTRY, |mount, node| match node.kind {
+        NodeKind::File { data, .. } => Ok((mount.file.for_call(call), data)),
         NodeKind::Directory { .. } => {
             Err(failure(ErrorCode::InvalidInput, "A folder has no content"))
         }
     })?;
     let stream = Outgoing::open(call).await?;
-    let reader = EntryReader::new(
-        Source { call, mount },
-        data,
-        Range { offset, length },
-        CHUNK,
-    );
+    let reader = EntryReader::new(Archive(file), data, Range { offset, length }, CHUNK);
     Ok(stream.write_later(|stream| copy(reader, stream)))
 }
 

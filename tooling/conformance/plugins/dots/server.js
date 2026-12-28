@@ -1,5 +1,6 @@
 // Renditions of `.dot` files: the "image" is the text of the file and the longest edge asked for. A file
-// that says `broken` cannot be drawn, one that says `crash` ends the plugin's process.
+// that says `broken` cannot be drawn, one that says `crash` ends the plugin's process. It reads as
+// components built before API 0.6.3 do (`source.read`).
 
 // biome-ignore lint/style/noDefaultExport: the plugin host loads the default export.
 export default {

@@ -29,6 +29,7 @@ use exports::fdash::plugin::{
     screens::{self, ScreenRequest},
     tasks::{self, TaskRequest, TaskResult},
 };
+use fdash::plugin::files::FileRef;
 use fdash::plugin::job::{self, Choice, ProgressUpdate, Question};
 use fdash::plugin::kv::{self, KvScope};
 use fdash::plugin::types::{
@@ -306,7 +307,7 @@ impl commands::Guest for Plugin {
 }
 
 async fn read_all(call: &CallInfo, path: &VfsPath) -> Result<u64, PluginError> {
-    read_to_end(files::read(call.id, path.clone(), None, None).await?).await
+    read_to_end(files::read_file(call.id, FileRef::Path(path.clone()), None, None).await?).await
 }
 
 async fn read_to_end(stream: u32) -> Result<u64, PluginError> {
@@ -350,7 +351,7 @@ async fn retag(call: &CallInfo, selection: &[VfsPath]) -> Result<TaskResult, Plu
     for path in selection {
         let entry = files::stat(call.id, path.clone()).await?;
         let size = entry.size.unwrap_or_default();
-        let stream = files::read(call.id, path.clone(), Some(0), Some(64)).await?;
+        let stream = files::read_file(call.id, FileRef::Path(path.clone()), Some(0), Some(64)).await?;
         let mut head = vec![];
         loop {
             let chunk = bytes::read(stream, 64).await?;
@@ -414,8 +415,8 @@ async fn codes(call: &CallInfo, selection: &[VfsPath]) -> TaskResult {
 async fn reread(call: &CallInfo, path: &VfsPath) -> Result<TaskResult, PluginError> {
     let size = files::stat(call.id, path.clone()).await?.size;
     let streams = [
-        files::read(call.id, path.clone(), Some(0), size).await?,
-        files::read(call.id, path.clone(), None, None).await?,
+        files::read_file(call.id, FileRef::Path(path.clone()), Some(0), size).await?,
+        files::read_file(call.id, FileRef::Path(path.clone()), None, None).await?,
     ];
     for stream in streams {
         bytes::read(stream, 65_536).await?;
@@ -439,7 +440,7 @@ async fn reread(call: &CallInfo, path: &VfsPath) -> Result<TaskResult, PluginErr
 async fn ends(call: &CallInfo, path: &VfsPath) -> Result<TaskResult, PluginError> {
     let mut rows = vec![];
     for offset in [0, 3, 5, 50] {
-        let stream = files::read(call.id, path.clone(), Some(offset), Some(99)).await?;
+        let stream = files::read_file(call.id, FileRef::Path(path.clone()), Some(offset), Some(99)).await?;
         rows.push(told(read_to_end(stream).await, |size| size.to_string()));
     }
     Ok(answers(rows))
@@ -542,10 +543,16 @@ async fn functions(call: &CallInfo, selection: &[VfsPath], url: &str) -> Result<
     let listing = files::list_dir(call.id, folder.clone(), None).await;
     tell("files.listDir", told(listing, |listing| listing.entries.len().to_string()));
 
+    // Components built before API 0.6.3 read with this and `source.read`.
     let read = files::read(call.id, file.clone(), Some(1), Some(3)).await?;
     tell("files.read", "a stream".into());
     tell("bytes.read", told(bytes::read(read, 2).await, |piece| String::from_utf8_lossy(&piece).into_owned()));
     bytes::cancel(read);
+    let read_file = files::read_file(call.id, FileRef::Path(file.clone()), Some(1), Some(3)).await;
+    tell("files.readFile", told(read_file, |stream| {
+        bytes::cancel(stream);
+        "a stream".into()
+    }));
     tell("bytes.cancel", "told".into());
 
     let body = bytes::open(call.id).await?;

@@ -9,7 +9,7 @@ use futures_util::{StreamExt as _, stream};
 
 use super::mapping::to_runtime_error;
 
-/// Copies bytes into a stream toward a plugin process (a `source.read` result), as fast as the plugin
+/// Copies bytes into a stream toward a plugin process (a `files.readFile` result), as fast as the plugin
 /// reads. After a failure the stream is aborted with the reason, so the plugin's read fails instead of seeing a
 /// short file.
 pub(super) async fn pump(mut source: ByteSource, mut stream: Box<dyn OutgoingStream>) {

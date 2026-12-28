@@ -335,6 +335,48 @@ ErrorCode = ERROR_CODE_SCHEMA {
 
 pub static ERROR_CODE_SCHEMA: Schema = Schema::Values(&[Literal::Text("notFound"), Literal::Text("alreadyExists"), Literal::Text("notADirectory"), Literal::Text("permissionDenied"), Literal::Text("invalidInput"), Literal::Text("unsupported"), Literal::Text("cancelled"), Literal::Text("timeout"), Literal::Text("ioError"), Literal::Text("noSpace"), Literal::Text("busy"), Literal::Text("changed"), Literal::Text("pluginError")]);
 
+/// `FileRefSchema`.
+#[derive(Debug, Clone, PartialEq)]
+pub enum FileRef {
+    Path(FileRefPath),
+    Given(FileRefGiven),
+}
+
+wire_tagged!(FileRef = FILE_REF_SCHEMA, "tag", [], [Path: [Literal::Text("path")], Given: [Literal::Text("given")]]);
+
+pub static FILE_REF_SCHEMA: Schema = Schema::Tagged { tag: "tag", options: &[
+    TaggedOption { values: &[Literal::Text("path")], schema: &FILE_REF_PATH_SCHEMA },
+    TaggedOption { values: &[Literal::Text("given")], schema: &FILE_REF_GIVEN_SCHEMA },
+] };
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct FileRefPath {
+    pub val: plugin_runtime_plan_schemas::VfsPath,
+}
+
+wire_object!(FileRefPath = FILE_REF_PATH_SCHEMA, ["tag" = Literal::Text("path")], {
+    required val "val",
+});
+
+pub static FILE_REF_PATH_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
+    Field { name: "tag", required: true, schema: &Schema::Values(&[Literal::Text("path")]) },
+    Field { name: "val", required: true, schema: &plugin_runtime_plan_schemas::VFS_PATH_SCHEMA },
+] };
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct FileRefGiven {
+    pub val: MountId,
+}
+
+wire_object!(FileRefGiven = FILE_REF_GIVEN_SCHEMA, ["tag" = Literal::Text("given")], {
+    required val "val",
+});
+
+pub static FILE_REF_GIVEN_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
+    Field { name: "tag", required: true, schema: &Schema::Values(&[Literal::Text("given")]) },
+    Field { name: "val", required: true, schema: &MOUNT_ID_SCHEMA },
+] };
+
 /// `FormRequestSchema`.
 #[derive(Debug, Clone, PartialEq)]
 pub struct FormRequest {
@@ -769,7 +811,7 @@ pub struct Rendition {
     pub height: u64,
     pub source_size: Option<PixelSize>,
     pub placeholder: Option<Placeholder>,
-    pub bytes: plugin_runtime_host_methods::FilesReadResult,
+    pub bytes: plugin_runtime_host_methods::FilesReadFileResult,
 }
 
 wire_object!(Rendition = RENDITION_SCHEMA, [], {
@@ -787,7 +829,7 @@ pub static RENDITION_SCHEMA: Schema = Schema::Object { others: OtherFields::Drop
     Field { name: "height", required: true, schema: &Schema::Number { whole: true, checks: &[NumberCheck { bound: Bound::Min, limit: 0.0, inclusive: true }, NumberCheck { bound: Bound::Max, limit: 4_294_967_295.0, inclusive: true }] } },
     Field { name: "sourceSize", required: false, schema: &PIXEL_SIZE_SCHEMA },
     Field { name: "placeholder", required: false, schema: &PLACEHOLDER_SCHEMA },
-    Field { name: "bytes", required: true, schema: &plugin_runtime_host_methods::FILES_READ_RESULT_SCHEMA },
+    Field { name: "bytes", required: true, schema: &plugin_runtime_host_methods::FILES_READ_FILE_RESULT_SCHEMA },
 ] };
 
 /// `ReportColumnSchema`.
@@ -959,6 +1001,6 @@ pub type Listing = plugin_runtime_host_methods::FilesListDirResult;
 pub static LISTING_SCHEMA: &Schema = &plugin_runtime_host_methods::FILES_LIST_DIR_RESULT_SCHEMA;
 
 /// `StreamIdSchema`.
-pub type StreamId = plugin_runtime_host_methods::FilesReadResult;
+pub type StreamId = plugin_runtime_host_methods::FilesReadFileResult;
 
-pub static STREAM_ID_SCHEMA: &Schema = &plugin_runtime_host_methods::FILES_READ_RESULT_SCHEMA;
+pub static STREAM_ID_SCHEMA: &Schema = &plugin_runtime_host_methods::FILES_READ_FILE_RESULT_SCHEMA;

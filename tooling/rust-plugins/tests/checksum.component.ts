@@ -56,8 +56,16 @@ describe("checksum plugin", () => {
       { to: "host", method: "files.stat", params: [h.path("a.txt")] },
       { to: "host", method: "files.stat", params: [h.path("b.bin")] },
       { to: "host", method: "files.stat", params: [h.path("sub")] },
-      { to: "host", method: "files.read", params: [h.path("a.txt"), undefined, undefined] },
-      { to: "host", method: "files.read", params: [h.path("b.bin"), undefined, undefined] },
+      {
+        to: "host",
+        method: "files.readFile",
+        params: [{ tag: "path", val: h.path("a.txt") }, 0, undefined],
+      },
+      {
+        to: "host",
+        method: "files.readFile",
+        params: [{ tag: "path", val: h.path("b.bin") }, 0, undefined],
+      },
     ]);
   });
 

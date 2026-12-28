@@ -51,7 +51,7 @@ pub enum PluginProcessEvent {
 
 pub type PluginProcessListener = Box<dyn Fn(PluginProcessEvent) + Send + Sync>;
 
-/// Who serves the host imports of a plugin process. `log.write` and `source.read` it serves itself.
+/// Who serves the host imports of a plugin process. `log.write` and the reads of given files it serves itself.
 #[derive(Debug)]
 pub enum Imports {
     /// `kv` and `settings`, for the caller of the guest call they act for; a plugin host.
@@ -61,7 +61,7 @@ pub enum Imports {
 }
 
 /// The core's side of one plugin process: the runtime interface (ADR-0023) over the process link, the
-/// handshake, guest calls with time limits, and the host imports. The bytes of a `source.read` come
+/// handshake, guest calls with time limits, and the host imports. The bytes of a given file come
 /// from the mounts opened in this process. Streams the plugin writes (a `vfs.read` result) are claimed
 /// by id. A message that is not the protocol kills the process. Process mechanics only:
 /// [`super::ChildPluginHostPool`] owns the hosts, a job worker its sandboxes.
@@ -84,7 +84,7 @@ struct Shared {
 
 #[derive(Debug, Default)]
 struct State {
-    /// Mounts opened in this process: `source.read` reads through them.
+    /// Mounts opened in this process: given files are read through them.
     mounts: HashMap<u64, Arc<dyn MountSource>>,
     /// Callers of the guest calls still running, by call id; host imports act for them.
     callers: HashMap<u64, PluginCaller>,

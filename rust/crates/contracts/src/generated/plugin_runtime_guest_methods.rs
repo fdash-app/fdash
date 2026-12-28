@@ -16,7 +16,7 @@ pub static GUEST_METHODS: &[RuntimeMethod] = &[
     RuntimeMethod { name: "vfs.open", params: &VFS_OPEN_PARAMS_SCHEMA, result: Some(&plugin_runtime_schemas::MOUNT_INFO_SCHEMA) },
     RuntimeMethod { name: "vfs.stat", params: &VFS_STAT_PARAMS_SCHEMA, result: Some(&plugin_runtime_schemas::ENTRY_SCHEMA) },
     RuntimeMethod { name: "vfs.listDir", params: &VFS_LIST_DIR_PARAMS_SCHEMA, result: Some(&plugin_runtime_host_methods::FILES_LIST_DIR_RESULT_SCHEMA) },
-    RuntimeMethod { name: "vfs.read", params: &VFS_READ_PARAMS_SCHEMA, result: Some(&plugin_runtime_host_methods::FILES_READ_RESULT_SCHEMA) },
+    RuntimeMethod { name: "vfs.read", params: &VFS_READ_PARAMS_SCHEMA, result: Some(&plugin_runtime_host_methods::FILES_READ_FILE_RESULT_SCHEMA) },
     RuntimeMethod { name: "vfs.close", params: &VFS_CLOSE_PARAMS_SCHEMA, result: Some(&VFS_CLOSE_RESULT_SCHEMA) },
     RuntimeMethod { name: "operations.run", params: &OPERATIONS_RUN_PARAMS_SCHEMA, result: Some(&OPERATIONS_RUN_RESULT_SCHEMA) },
     RuntimeMethod { name: "renditions.render", params: &RENDITIONS_RENDER_PARAMS_SCHEMA, result: Some(&plugin_runtime_schemas::RENDITION_SCHEMA) },
@@ -328,9 +328,9 @@ pub type VfsOpenResult = plugin_runtime_schemas::MountInfo;
 pub static VFS_OPEN_RESULT_SCHEMA: &Schema = &plugin_runtime_schemas::MOUNT_INFO_SCHEMA;
 
 /// `VfsReadResultSchema`.
-pub type VfsReadResult = plugin_runtime_host_methods::FilesReadResult;
+pub type VfsReadResult = plugin_runtime_host_methods::FilesReadFileResult;
 
-pub static VFS_READ_RESULT_SCHEMA: &Schema = &plugin_runtime_host_methods::FILES_READ_RESULT_SCHEMA;
+pub static VFS_READ_RESULT_SCHEMA: &Schema = &plugin_runtime_host_methods::FILES_READ_FILE_RESULT_SCHEMA;
 
 /// `VfsStatResultSchema`.
 pub type VfsStatResult = plugin_runtime_schemas::Entry;

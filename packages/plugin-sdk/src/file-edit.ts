@@ -1,5 +1,5 @@
 import type { pluginRuntime } from "@fdash-app/contracts";
-import type { TaskFiles } from "./call-context.ts";
+import type { FileReader } from "./open-file.ts";
 import { pluginError } from "./plugin-error.ts";
 import { utf8Bytes } from "./utf8.ts";
 
@@ -7,34 +7,11 @@ type EditPiece = pluginRuntime.EditPiece;
 type ExpectedFile = pluginRuntime.ExpectedFile;
 type FilePart = pluginRuntime.FilePart;
 
-/** What a parser of a file format needs: the size, and any bytes. */
-export interface FileReader {
-  readonly size: number;
-  /** The bytes from `offset`, exactly `length` of them; an error when the file ends before. */
-  read(offset: number, length: number): Promise<Uint8Array>;
-}
-
-/** Reads the file at `path`, whose size `files.stat` told. */
-export function fileReader(
-  files: Pick<TaskFiles, "read">,
-  path: pluginRuntime.VfsPath,
-  size: number,
-): FileReader {
-  return {
-    size,
-    async read(offset, length) {
-      const bytes = new Uint8Array(length);
-      let filled = 0;
-      if (length > 0)
-        for await (const chunk of files.read(path, { offset, length })) {
-          if (filled + chunk.length > length) throw tooShort();
-          bytes.set(chunk, filled);
-          filled += chunk.length;
-        }
-      if (filled < length) throw tooShort();
-      return bytes;
-    },
-  };
+/** The bytes from `offset`, exactly `length` of them; an error when the file ends before. */
+async function exactly(file: FileReader, offset: number, length: number): Promise<Uint8Array> {
+  const bytes = length > 0 ? await file.read(offset, length) : new Uint8Array();
+  if (bytes.length !== length) throw tooShort();
+  return bytes;
 }
 
 /**
@@ -46,7 +23,7 @@ export function editedFile(
   old: FileReader,
   pieces: readonly EditPiece[],
   others: readonly FileReader[] = [],
-): FileReader {
+): Required<FileReader> {
   let size = 0;
   let nextOther = 0;
   const places = pieces.map((piece) => {
@@ -59,11 +36,11 @@ export function editedFile(
   return {
     size,
     async read(offset, length) {
-      if (offset + length > size) throw tooShort();
-      const bytes = new Uint8Array(length);
+      const end = Math.min(offset + length, size);
+      const bytes = new Uint8Array(Math.max(end - offset, 0));
       for (const { start, length: whole, read } of places) {
         const from = Math.max(offset, start);
-        const to = Math.min(offset + length, start + whole);
+        const to = Math.min(end, start + whole);
         if (from < to) bytes.set(await read(from - start, to - from), from - offset);
       }
       return bytes;
@@ -80,7 +57,7 @@ function readerOf(piece: EditPiece, old: FileReader, other: FileReader | undefin
   switch (piece.tag) {
     case "old": {
       const { offset, length } = piece.val;
-      return { length, read: (from, count) => old.read(offset + from, count) };
+      return { length, read: (from, count) => exactly(old, offset + from, count) };
     }
     case "new": {
       const content = piece.val.tag === "text" ? utf8Bytes(piece.val.val) : bytesOf(piece.val.val);
@@ -91,7 +68,7 @@ function readerOf(piece: EditPiece, old: FileReader, other: FileReader | undefin
     case "file": {
       const { offset, length } = piece.val.part;
       if (other === undefined) throw pluginError("invalidInput", "A `file` piece has no reader");
-      return { length, read: (from, count) => other.read(offset + from, count) };
+      return { length, read: (from, count) => exactly(other, offset + from, count) };
     }
   }
 }
@@ -103,7 +80,7 @@ export function newPiece(bytes: Uint8Array): EditPiece {
 
 /** A part of a file with the digest of its bytes. */
 export async function filePart(file: FileReader, offset: number, length: number): Promise<FilePart> {
-  return { offset, length, sha256: await sha256Of(await file.read(offset, length)) };
+  return { offset, length, sha256: await sha256Of(await exactly(file, offset, length)) };
 }
 
 /** The file as the plugin saw it. `ranges`: what it has read; every byte the edit drops must lie in one. */
@@ -112,9 +89,12 @@ export async function expectedFile(
   mtimeMs: number,
   ranges: readonly { readonly offset: number; readonly length: number }[],
 ): Promise<ExpectedFile> {
+  const { size } = file;
+  if (size === undefined)
+    throw pluginError("invalidInput", "A file whose size is not known cannot be edited");
   const parts: FilePart[] = [];
   for (const { offset, length } of ranges) parts.push(await filePart(file, offset, length));
-  return { size: file.size, mtimeMs, parts };
+  return { size, mtimeMs, parts };
 }
 
 const tooShort = () => pluginError("invalidInput", "The file ends before the bytes that were asked for");

@@ -4,58 +4,44 @@ use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD;
 use sha2::{Digest as _, Sha256};
 
-use crate::types::{
-    EditPiece, ErrorCode, ExpectedFile, FileContent, FilePart, PluginError, VfsPath,
-};
-use crate::{failure, files};
+use crate::failure;
+use crate::types::{EditPiece, ErrorCode, ExpectedFile, FileContent, FilePart, PluginError};
 
-/// What a parser of a file format needs: the size, and any bytes.
+/// What a parser of a file format needs: the size, and any bytes. [`OpenFile`](crate::OpenFile) is one, and bytes in memory.
 pub trait FileReader {
-    fn size(&self) -> u64;
-    /// The bytes from `offset`, exactly `length` of them; an error when the file ends before.
+    /// `None` when it is not known.
+    fn size(&self) -> Option<u64>;
+    /// Up to `length` bytes from `offset`; fewer only at the end of the file.
     fn read(&self, offset: u64, length: u64) -> impl Future<Output = Result<Vec<u8>, PluginError>>;
 }
 
-/// A file that the call may read, with the size that `files::stat` told.
-#[derive(Debug)]
-pub struct HostFile {
-    pub call: u32,
-    pub path: VfsPath,
-    pub size: u64,
-}
-
-impl FileReader for HostFile {
-    fn size(&self) -> u64 {
-        self.size
+/// The bytes from `offset`, exactly `length` of them; an error when the file ends before.
+async fn exactly<R: FileReader + ?Sized>(
+    file: &R,
+    offset: u64,
+    length: u64,
+) -> Result<Vec<u8>, PluginError> {
+    if length == 0 {
+        return Ok(Vec::new());
     }
-
-    async fn read(&self, offset: u64, length: u64) -> Result<Vec<u8>, PluginError> {
-        if length == 0 {
-            return Ok(Vec::new());
-        }
-        let stream = files::read(self.call, self.path.clone(), Some(offset), Some(length)).await?;
-        let bytes = stream.collect(length).await?;
-        if bytes.len() as u64 == length {
-            Ok(bytes)
-        } else {
-            Err(too_short())
-        }
+    let bytes = file.read(offset, length).await?;
+    if bytes.len() as u64 == length {
+        Ok(bytes)
+    } else {
+        Err(too_short())
     }
 }
 
 /// Bytes in memory.
 impl FileReader for [u8] {
-    fn size(&self) -> u64 {
-        self.len() as u64
+    fn size(&self) -> Option<u64> {
+        Some(self.len() as u64)
     }
 
     async fn read(&self, offset: u64, length: u64) -> Result<Vec<u8>, PluginError> {
-        let range = usize::try_from(offset)
-            .ok()
-            .zip(usize::try_from(length).ok())
-            .and_then(|(offset, length)| Some(offset..offset.checked_add(length)?));
-        let bytes = range.and_then(|range| self.get(range));
-        bytes.map(<[u8]>::to_vec).ok_or_else(too_short)
+        let within = |at: u64| usize::try_from(at).map_or(self.len(), |at| at.min(self.len()));
+        let range = within(offset)..within(offset.saturating_add(length));
+        Ok(self.get(range).unwrap_or_default().to_vec())
     }
 }
 
@@ -126,13 +112,12 @@ impl<'a, R: FileReader + ?Sized> EditedFile<'a, R> {
 }
 
 impl<R: FileReader + ?Sized> FileReader for EditedFile<'_, R> {
-    fn size(&self) -> u64 {
-        self.size
+    fn size(&self) -> Option<u64> {
+        Some(self.size)
     }
 
     async fn read(&self, offset: u64, length: u64) -> Result<Vec<u8>, PluginError> {
-        let end = offset.checked_add(length).filter(|end| *end <= self.size);
-        let end = end.ok_or_else(too_short)?;
+        let end = offset.saturating_add(length).min(self.size);
         let mut all = Vec::new();
         for place in &self.places {
             let from = offset.max(place.start);
@@ -143,12 +128,12 @@ impl<R: FileReader + ?Sized> FileReader for EditedFile<'_, R> {
             let (from, count) = (from - place.start, to - from);
             match &place.bytes {
                 PlaceBytes::Old { offset } => {
-                    all.extend(self.old.read(offset + from, count).await?)
+                    all.extend(exactly(self.old, offset + from, count).await?)
                 }
                 PlaceBytes::New(bytes) => all.extend(bytes.read(from, count).await?),
                 PlaceBytes::Zeros => all.resize(all.len() + count as usize, 0),
                 PlaceBytes::Other { file, offset } => {
-                    all.extend(file.read(offset + from, count).await?);
+                    all.extend(exactly(*file, offset + from, count).await?);
                 }
             }
         }
@@ -167,7 +152,7 @@ pub async fn file_part<R: FileReader + ?Sized>(
     offset: u64,
     length: u64,
 ) -> Result<FilePart, PluginError> {
-    let digest = Sha256::digest(file.read(offset, length).await?);
+    let digest = Sha256::digest(exactly(file, offset, length).await?);
     let sha256 = digest.iter().map(|byte| format!("{byte:02x}")).collect();
     Ok(FilePart {
         offset,
@@ -183,12 +168,16 @@ pub async fn expected_file<R: FileReader + ?Sized>(
     mtime_ms: i64,
     ranges: &[(u64, u64)],
 ) -> Result<ExpectedFile, PluginError> {
+    let size = file.size().ok_or_else(|| {
+        let message = "A file whose size is not known cannot be edited";
+        failure(ErrorCode::InvalidInput, message)
+    })?;
     let mut parts = Vec::with_capacity(ranges.len());
     for (offset, length) in ranges {
         parts.push(file_part(file, *offset, *length).await?);
     }
     Ok(ExpectedFile {
-        size: file.size(),
+        size,
         mtime_ms,
         parts,
     })
@@ -236,14 +225,19 @@ mod tests {
         ];
         let edited = EditedFile::new(old, &pieces, &[cover]).expect("a file");
         let wanted = b"T:\xffCOVER\0\0, music";
-        assert_eq!(edited.size(), wanted.len() as u64);
+        assert_eq!(edited.size(), Some(wanted.len() as u64));
         for from in 0..=wanted.len() {
             for to in from..=wanted.len() {
                 let read = now(edited.read(from as u64, (to - from) as u64));
                 assert_eq!(read.expect("bytes"), wanted.get(from..to).expect("a range"));
             }
         }
-        assert!(now(edited.read(wanted.len() as u64, 1)).is_err());
+        // Past the end there is less, as in a file.
+        assert_eq!(
+            now(edited.read(wanted.len() as u64 - 1, 9)).expect("bytes"),
+            b"c"
+        );
+        assert!(now(file_part(&edited, wanted.len() as u64 - 1, 2)).is_err());
         assert!(EditedFile::new(old, &pieces, &[]).is_err());
     }
 

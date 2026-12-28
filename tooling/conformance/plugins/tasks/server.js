@@ -4,6 +4,7 @@
 const MEBIBYTE = 1024 * 1024;
 const text = (val) => ({ tag: "text", val });
 const message = (content) => ({ tag: "showMessage", val: { level: "info", text: content } });
+const at = (path) => ({ tag: "path", val: path });
 const nameOf = (path) => path.segments.at(-1).val;
 const hang = () => {
   for (;;);
@@ -50,7 +51,7 @@ export default {
         chunks.push(chunk);
       }
     };
-    const readFile = async (call, path) => readAll(await host.files.read(call.id, path));
+    const readFile = async (call, path) => readAll(await host.files.readFile(call.id, at(path)));
     const tasks = {
       async sizes(call, { selection }) {
         const rows = [];
@@ -91,8 +92,8 @@ export default {
       async reread(call, { selection }) {
         const { size } = await host.files.stat(call.id, selection[0]);
         const streams = [
-          await host.files.read(call.id, selection[0], 0, size),
-          await host.files.read(call.id, selection[0]),
+          await host.files.readFile(call.id, at(selection[0]), 0, size),
+          await host.files.readFile(call.id, at(selection[0])),
         ];
         for (const stream of streams) await host.bytes.read(stream, 65_536);
         const choices = [{ id: "on", label: "Go on" }];
@@ -111,7 +112,7 @@ export default {
       async ends(call, { selection }) {
         const rows = [];
         for (const offset of [0, 3, 5, 50]) {
-          const stream = await host.files.read(call.id, selection[0], offset, 99);
+          const stream = await host.files.readFile(call.id, at(selection[0]), offset, 99);
           const answer = await readAll(stream).then(
             (bytes) => String(bytes.length),
             (error) => error.code,
@@ -130,7 +131,7 @@ export default {
         const operations = [];
         for (const path of selection) {
           const { size, mtimeMs } = await host.files.stat(call.id, path);
-          const head = await readAll(await host.files.read(call.id, path, 0, 64));
+          const head = await readAll(await host.files.readFile(call.id, at(path), 0, 64));
           const [start, end] = [head.indexOf("<") + 1, head.indexOf(">")];
           const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", head.subarray(0, end)));
           const sha256 = Buffer.from(digest).toString("hex");
@@ -188,7 +189,7 @@ export default {
 
     return {
       lifecycle: {
-        hello: () => ({ apiVersion: "0.6.0", requires: [], uses: [] }),
+        hello: () => ({ apiVersion: "0.6.3", requires: [], uses: [] }),
         activate: () => undefined,
         deactivate: () => undefined,
       },

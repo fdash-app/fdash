@@ -41,7 +41,7 @@ export default {
     async function beginnings(call, { selection }) {
       const rows = [];
       for (const path of selection) {
-        const stream = await host.files.read(call.id, path);
+        const stream = await host.files.readFile(call.id, { tag: "path", val: path });
         const piece = await host.bytes.read(stream, 8);
         host.bytes.cancel(stream);
         rows.push({ begins: new TextDecoder().decode(piece) });
@@ -51,7 +51,7 @@ export default {
 
     return {
       lifecycle: {
-        hello: () => ({ apiVersion: "0.6.0", requires: [], uses: [] }),
+        hello: () => ({ apiVersion: "0.6.3", requires: [], uses: [] }),
         activate: () => undefined,
         deactivate: () => undefined,
       },

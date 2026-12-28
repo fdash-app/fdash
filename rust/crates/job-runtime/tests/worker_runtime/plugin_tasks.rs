@@ -301,6 +301,14 @@ pub(crate) fn file(call: u64, root: &str, names: &[&str], more: &str) -> String 
     )
 }
 
+/// The parameters of `files.readFile` for a file at the top of a root.
+pub(crate) fn read_file(call: u64, root: &str, name: &str, range: &str) -> String {
+    let path = format!(
+        r#"{{"rootId":"{root}","mounts":[],"segments":[{{"tag":"text","val":"{name}"}}]}}"#
+    );
+    format!(r#"{{"call":{call},"file":{{"tag":"path","val":{path}}}{range}}}"#)
+}
+
 #[test]
 fn a_task_stats_and_reads_files_of_its_roots() {
     let (result, _) = result_with(|plugin, call| {
@@ -312,10 +320,22 @@ fn a_task_stats_and_reads_files_of_its_roots() {
         let top = plugin.request("files.stat", &file(call, "media", &[], ""));
         assert_eq!(text(&top.unwrap(), &["name", "val"]), Some("media"));
         let range = r#","offset":6,"length":5"#;
-        let stream = plugin.request("files.read", &file(call, "media", &["a.txt"], range));
+        // The second is how components built before API 0.6.3 read.
+        for (method, params) in [
+            ("files.readFile", read_file(call, "media", "a.txt", range)),
+            ("files.read", file(call, "media", &["a.txt"], range)),
+        ] {
+            let stream = plugin.request(method, &params);
+            assert_eq!(
+                plugin.read_stream(&stream.unwrap()).as_deref(),
+                Some("world")
+            );
+        }
+        // A task was given no file by number.
+        let given = format!(r#"{{"call":{call},"file":{{"tag":"given","val":1}}}}"#);
         assert_eq!(
-            plugin.read_stream(&stream.unwrap()).as_deref(),
-            Some("world")
+            plugin.request("files.readFile", &given),
+            Err("notFound".to_owned())
         );
         for (root, name, code) in [
             ("secret", "a.txt", "permissionDenied"),
@@ -324,7 +344,8 @@ fn a_task_stats_and_reads_files_of_its_roots() {
         ] {
             let path = file(call, root, &[name], "");
             assert_eq!(plugin.request("files.stat", &path), Err(code.to_owned()));
-            assert_eq!(plugin.request("files.read", &path), Err(code.to_owned()));
+            let read = plugin.request("files.readFile", &read_file(call, root, name, ""));
+            assert_eq!(read, Err(code.to_owned()));
         }
         Ok("{}".to_owned())
     });

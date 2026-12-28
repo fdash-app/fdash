@@ -25,8 +25,13 @@ describe("the renditions plugin", { timeout: 60_000 }, () => {
       go = resolve;
     });
     const fileOf = (mount: number) => files[mount % SLOW] ?? fail(`no file ${mount}`);
-    const source = {
-      read: async (_call: number, mount: number, offset: number, length: number) => {
+    const readable = {
+      readFile: async (
+        _call: number,
+        { val: mount }: { readonly val: number },
+        offset: number,
+        length: number,
+      ) => {
         const stream = await bytes.open();
         void (async () => {
           if (mount === SLOW) await until;
@@ -36,7 +41,7 @@ describe("the renditions plugin", { timeout: 60_000 }, () => {
         return stream;
       },
     };
-    const host = { bytes, source, log: { write: () => undefined } };
+    const host = { bytes, files: readable, log: { write: () => undefined } };
     const { renditions } = plugin.create(host as unknown as Parameters<PluginModule["create"]>[0], runtime);
     if (renditions === undefined) fail("the plugin has no renditions");
     const render = async (mount: number) => {

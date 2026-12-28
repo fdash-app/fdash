@@ -99,7 +99,7 @@ pub struct InvokeCommand {
 }
 
 /// Opens a mount of the plugin's VFS provider `provider_id` (the id from the manifest, without the
-/// plugin id). Until [`CloseMount`], the host serves the plugin's `source.read` of that mount from
+/// plugin id). Until [`CloseMount`], the host serves the plugin's `files.readFile` of that mount from
 /// `mount.source`.
 #[derive(Debug, Clone)]
 pub struct OpenMount {
@@ -142,7 +142,7 @@ pub struct ComputeColumn {
 }
 
 /// A rendition of a file (ADR-0034). While the call runs, the process serves the plugin's
-/// `source.read` of `source.id` from `source.source`, like a mount's.
+/// `files.readFile` of `source.id` from `source.source`, like a mount's.
 #[derive(Debug, Clone)]
 pub struct Render {
     pub rendition_id: String,

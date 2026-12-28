@@ -7,7 +7,7 @@ use fdash_application::testing::Recording;
 use fdash_contracts::Json;
 use fdash_job_runtime::plugin_sandbox::PluginTools;
 
-use crate::plugin_tasks::{Films, file, media};
+use crate::plugin_tasks::{Films, file, media, read_file};
 use crate::scripted_sandbox::{ACCEPTED, Plugin, ScriptedSandboxes, call_of, error};
 use crate::supervisor::{Supervisor, field, text};
 use crate::{ROOTS, start_job};
@@ -59,7 +59,7 @@ fn a_download_streams_the_one_file_its_plugin_writes() {
         assert_eq!(text(request, &["outputKind"]), Some("download"));
         let totals = format!(r#"{{"call":{call},"update":{{"itemsTotal":1,"bytesTotal":11}}}}"#);
         plugin.notify("job.progress", &totals);
-        let input = plugin.request("files.read", &file(call, "media", &["a.txt"], ""));
+        let input = plugin.request("files.readFile", &read_file(call, "media", "a.txt", ""));
         let content = plugin.read_stream(&input.unwrap()).unwrap();
         let output = format!("packed {content}");
         write_output(plugin, call, ALL_ZIP, &output).unwrap();
@@ -161,8 +161,10 @@ fn archive_or_pack(plugin: &Plugin, method: &str, params: &Json) -> String {
         "vfs.read" => {
             let mount = field(params, &["mount"]).unwrap().to_text();
             let source = plugin.request(
-                "source.read",
-                &format!(r#"{{"call":{call},"mount":{mount},"offset":6,"length":5}}"#),
+                "files.readFile",
+                &format!(
+                    r#"{{"call":{call},"file":{{"tag":"given","val":{mount}}},"offset":6,"length":5}}"#
+                ),
             );
             let bytes = plugin.read_stream(&source.unwrap()).unwrap();
             let mut stream = plugin.open_stream(call);
@@ -186,8 +188,8 @@ fn archive_or_pack(plugin: &Plugin, method: &str, params: &Json) -> String {
             );
             assert_eq!(field(&entry.unwrap(), &["size"]).unwrap().to_text(), "5");
             let read = plugin.request(
-                "files.read",
-                &format!(r#"{{"call":{call},"path":{input}}}"#),
+                "files.readFile",
+                &format!(r#"{{"call":{call},"file":{{"tag":"path","val":{input}}}}}"#),
             );
             let content = plugin.read_stream(&read.unwrap()).unwrap();
             write_output(plugin, call, ALL_ZIP, &content).unwrap();
@@ -279,7 +281,7 @@ fn a_plugin_cannot_act_for_the_call_of_another_plugin() {
                     let input = file(guess, "media", &["b.txt"], "");
                     for (method, params) in [
                         ("files.stat", &input),
-                        ("files.read", &input),
+                        ("files.readFile", &read_file(guess, "media", "b.txt", "")),
                         ("outputs.mkdir", &file(guess, "", &["all.zip"], "")),
                     ] {
                         heard.push(plugin.request(method, params).map(drop));

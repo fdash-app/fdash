@@ -12,7 +12,7 @@ use fdash_application::ports::{
     BlockingRoots, BlockingVfs, ByteRange, CancelSignal, ListOptions, ReadOptions,
 };
 use fdash_contracts::plugin_runtime::{
-    self as runtime, ErrorCode, FilesReadParams, Listing, PathSegmentText, PluginError,
+    self as runtime, ErrorCode, FileRef, FilesReadFileParams, Listing, PathSegmentText, PluginError,
 };
 use fdash_contracts::{Json, Wire as _};
 use fdash_domain::{DomainError, DomainErrorCode, Entry, EntryKind, VfsPath};
@@ -100,7 +100,10 @@ impl<'a> TaskFiles<'a> {
                 let listing = self.list_dir(list.path.clone(), cursor.as_deref());
                 listing.map(|listing| listing.to_json())
             }
-            HostCall::FilesRead(read) => self.read(plugin, read),
+            HostCall::FilesReadFile(read) => match &read.file {
+                FileRef::Path(path) => self.read(plugin, &path.val, read),
+                FileRef::Given(_) => return None,
+            },
             _ => return None,
         })
     }
@@ -156,8 +159,13 @@ impl<'a> TaskFiles<'a> {
     }
 
     /// Answers the stream that the bytes come on.
-    fn read(&self, plugin: &PluginProcess, read: &FilesReadParams) -> Result<Json, PluginError> {
-        let (vfs, at) = self.resolve(read.path.clone())?;
+    fn read(
+        &self,
+        plugin: &PluginProcess,
+        path: &runtime::VfsPath,
+        read: &FilesReadFileParams,
+    ) -> Result<Json, PluginError> {
+        let (vfs, at) = self.resolve(path.clone())?;
         let start = read.offset.unwrap_or(0);
         let end = read.length.map(|length| start.saturating_add(length));
         let options = ReadOptions {

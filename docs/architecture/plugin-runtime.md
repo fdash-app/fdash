@@ -4,7 +4,7 @@ Part of the [architecture overview](../architecture.md).
 
 What plugin server code calls and implements is defined once in WIT, `packages/contracts/wit`
 (package `fdash:plugin@0.6.3`, ADR-0023; its version is that of the plugin API, `PLUGIN_API_VERSION`): shared types (`types`), host interfaces a plugin imports
-(`log`, `kv`, `settings`, `source`, `files`, `outputs`, `job`, `http`, and `bytes`, which is local
+(`log`, `kv`, `settings`, `files`, `outputs`, `job`, `http`, `source` for older components, and `bytes`, which is local
 to the plugin process), guest interfaces it exports (`lifecycle`, required; `commands`,
 `columns`, `tasks`, `vfs`, `operations`, `renditions`), and the worlds `base` and
 `plugin`. `tooling/wit-codegen` (Node only, a parser for the WIT subset the conventions allow)

@@ -1,18 +1,10 @@
 import type { PluginModule, pluginRuntime } from "@fdash-app/contracts";
 import type { CallContext } from "./call-context.ts";
+import { type GivenFile, openFile } from "./open-file.ts";
 import { pluginError } from "./plugin-error.ts";
 import { pumpOut } from "./streams.ts";
-import { readSource } from "./vfs-support.ts";
 
 type Host = Parameters<PluginModule["create"]>[0];
-
-/** The file a rendition is made of, read at any offset through fdash; the plugin never gets an OS path. */
-export interface RenditionSource {
-  readonly name: pluginRuntime.PathSegment;
-  readonly size: number;
-  /** Up to `length` bytes from `offset`; fewer only at the end of the file. */
-  read(offset: number, length: number): Promise<Uint8Array>;
-}
 
 /** What fdash asks for: the longest edge in pixels and the formats it accepts, best first. */
 export interface RenditionAsk {
@@ -44,7 +36,7 @@ export interface RenditionImage {
  * `unsupported`, `invalidInput` or `notFound`), so a file is not tried again until it changes.
  */
 export type RenditionHandler = (
-  source: RenditionSource,
+  source: GivenFile,
   ask: RenditionAsk,
   ctx: CallContext,
 ) => RenditionImage | Promise<RenditionImage>;
@@ -62,11 +54,12 @@ export function renditionsExport(
         : undefined;
       if (handler === undefined)
         throw pluginError("unsupported", `Unknown rendition '${request.renditionId}'`);
-      const source: RenditionSource = {
-        name: request.sourceName,
-        size: request.sourceSize,
-        read: (offset, length) => readSource(host, call.id, request.source, offset, length),
-      };
+      const source = openFile(
+        host,
+        call.id,
+        { tag: "given", val: request.source },
+        { name: request.sourceName, size: request.sourceSize },
+      );
       const ask = { renditionId: request.renditionId, maxEdge: request.maxEdge, formats: request.formats };
       const image = await handler(source, ask, context(call));
       const stream = await host.bytes.open(call.id);

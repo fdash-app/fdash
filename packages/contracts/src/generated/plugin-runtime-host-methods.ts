@@ -7,6 +7,7 @@ import {
   AnswerSchema,
   CallIdSchema,
   EntrySchema,
+  FileRefSchema,
   HttpRequestSchema,
   HttpResponseSchema,
   JsonValueSchema,
@@ -107,6 +108,16 @@ export const FilesListDirParamsSchema = z.object({
 });
 /** Result of `files.list-dir` when it succeeds. */
 export const FilesListDirResultSchema = ListingSchema;
+
+/** Named parameters of `files.read-file`. */
+export const FilesReadFileParamsSchema = z.object({
+  call: CallIdSchema,
+  file: FileRefSchema,
+  offset: z.int().min(0).optional(),
+  length: z.int().min(0).optional(),
+});
+/** Result of `files.read-file` when it succeeds. */
+export const FilesReadFileResultSchema = StreamIdSchema;
 
 /** Named parameters of `files.read`. */
 export const FilesReadParamsSchema = z.object({
@@ -256,7 +267,18 @@ export const HOST_METHODS = {
     paramsSchema: FilesListDirParamsSchema,
     resultSchema: FilesListDirResultSchema,
   },
-  /** The file's bytes from `offset` (default 0), at most `length` (default: to the end). */
+  /**
+   * The file's bytes from `offset` (default 0), at most `length` (default: to the end) on a new stream; fewer only at
+   * the end of the file (API 0.6.3).
+   */
+  "files.readFile": {
+    interface: "files",
+    func: "readFile",
+    params: ["call", "file", "offset", "length"],
+    paramsSchema: FilesReadFileParamsSchema,
+    resultSchema: FilesReadFileResultSchema,
+  },
+  /** Only for components built before API 0.6.3: `read-file` of a path. */
   "files.read": {
     interface: "files",
     func: "read",

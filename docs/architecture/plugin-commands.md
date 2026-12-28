@@ -23,6 +23,9 @@ Part of the [architecture overview](../architecture.md).
   two-line rows show no plugin columns.
 - **Host imports.** The host and the sandbox serve `log`, `kv` (scopes `global` and the caller's
   `user`) and `settings` (`get`; `set` only for an open screen); `files` (read-only), `job.progress` and `job.ask` only in a task.
+  Bytes of a file come from one function, `files.readFile`: of a path there, and of a file that fdash gave by number (a mount's
+  archive, a rendition's source) also in the host. `files.read` and `source.read` of components built before API 0.6.3 become
+  the same call in `HostCall::parse`.
   `kv` and `settings` always reach the server's `PluginStore` (SQLite `plugin_kv`,
   `<config>/plugin-data/<id>/settings.json`, format 3 with a revision and sets, ADR-0053); the worker forwards them
   (`storeRequest`). The owner edits the settings through `GetPluginSettings` and

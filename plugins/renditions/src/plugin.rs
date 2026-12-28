@@ -5,7 +5,7 @@ use fdash_plugin_sdk::renditions::{
     PixelSize, Placeholder, RasterFormat, Rendition, RenditionRequest, Renditions,
 };
 use fdash_plugin_sdk::types::{CallInfo, ErrorCode, PluginError};
-use fdash_plugin_sdk::{Outgoing, failure, source};
+use fdash_plugin_sdk::{OpenFile, Outgoing, failure};
 
 use crate::image::{self, Ask, Codec, Decode, Refusal, Source};
 use crate::render::{Rendered, render};
@@ -24,13 +24,13 @@ impl From<Refusal> for PluginError {
     }
 }
 
-struct File {
-    call: u32,
-    mount: u32,
+/// The file with the size that every rendition is told.
+struct SourceFile {
+    file: OpenFile,
     size: u64,
 }
 
-impl Source for File {
+impl Source for SourceFile {
     type Error = PluginError;
 
     fn size(&self) -> u64 {
@@ -38,7 +38,7 @@ impl Source for File {
     }
 
     async fn read(&self, offset: u64, length: u64, into: &mut Vec<u8>) -> Result<(), PluginError> {
-        let stream = source::read(self.call, self.mount, offset, length).await?;
+        let stream = self.file.stream(offset, Some(length)).await?;
         stream.append_to(into).await
     }
 }
@@ -67,9 +67,8 @@ impl Renditions for Plugin {
             webp: request.formats.contains(&RasterFormat::Webp),
             max_edge: request.max_edge,
         };
-        let file = File {
-            call: call.id,
-            mount: request.source,
+        let file = SourceFile {
+            file: OpenFile::of_rendition(call.id, &request),
             size: request.source_size,
         };
         let (rendered, (width, height)) = image::render(&file, &Codecs, ask).await?;

@@ -6,14 +6,13 @@ use fdash_zip_format::{Writer, WriterError, is_precompressed};
 
 use crate::names::{child, to_segment};
 use crate::unpack::start_progress;
-use fdash_plugin_sdk::Outgoing;
 use fdash_plugin_sdk::failure;
-use fdash_plugin_sdk::files;
-use fdash_plugin_sdk::files::{Entries, read};
+use fdash_plugin_sdk::files::{self, Entries};
 use fdash_plugin_sdk::log::{self, LogLevel};
 use fdash_plugin_sdk::operations::OperationRequest;
 use fdash_plugin_sdk::outputs::create;
 use fdash_plugin_sdk::types::{Entry, EntryKind, ErrorCode, PathSegment, PluginError, VfsPath};
+use fdash_plugin_sdk::{OpenFile, Outgoing};
 
 /// The time of an item that has none (a folder an archive only implies): 1980-01-01, the first a zip knows. The
 /// JavaScript plugin takes the present; a component has no clock.
@@ -23,9 +22,8 @@ struct Item {
     path: VfsPath,
     /// How many of the path's last names it has inside the archive.
     depth: usize,
-    /// None: a folder.
-    size: Option<u64>,
-    mtime_ms: i64,
+    /// A file or a folder.
+    entry: Entry,
 }
 
 pub(crate) async fn run(call: u32, request: OperationRequest) -> Result<(), PluginError> {
@@ -43,7 +41,7 @@ pub(crate) async fn run(call: u32, request: OperationRequest) -> Result<(), Plug
         }
         collect(call, input, &mut items).await?;
     }
-    let bytes = items.iter().filter_map(|item| item.size).sum();
+    let bytes = items.iter().filter_map(|item| item.entry.size).sum();
     start_progress(call, items.len() as u64, bytes);
     match create(call, output, None).await? {
         None => Ok(()),
@@ -60,7 +58,11 @@ async fn collect(call: u32, input: VfsPath, items: &mut Vec<Item>) -> Result<(),
             let entry = files::stat(call, path.clone()).await?;
             let is_folder = entry.kind == EntryKind::Directory;
             if is_folder || entry.kind == EntryKind::File {
-                items.push(item(path.clone(), open.len() + 1, &entry));
+                items.push(Item {
+                    path: path.clone(),
+                    depth: open.len() + 1,
+                    entry,
+                });
             } else {
                 let message = "Skipped an item that is not a file or folder";
                 log::write(LogLevel::Warn, message, None);
@@ -81,15 +83,6 @@ async fn collect(call: u32, input: VfsPath, items: &mut Vec<Item>) -> Result<(),
     }
 }
 
-fn item(path: VfsPath, depth: usize, entry: &Entry) -> Item {
-    Item {
-        path,
-        depth,
-        size: (entry.kind == EntryKind::File).then(|| entry.size.unwrap_or(0)),
-        mtime_ms: entry.mtime_ms.unwrap_or(NO_TIME_MS),
-    }
-}
-
 fn writer_failure(error: WriterError) -> PluginError {
     failure(ErrorCode::PluginError, error.0)
 }
@@ -100,15 +93,17 @@ async fn write(call: u32, items: Vec<Item>, output: Outgoing) -> Result<(), Plug
         let from = item.path.segments.len().saturating_sub(item.depth);
         let names: &[PathSegment] = item.path.segments.get(from..).unwrap_or_default();
         let names: Vec<_> = names.iter().map(to_segment).collect();
-        let Some(size) = item.size else {
-            let header = writer.directory(&names, item.mtime_ms);
+        let mtime_ms = item.entry.mtime_ms.unwrap_or(NO_TIME_MS);
+        if item.entry.kind == EntryKind::Directory {
+            let header = writer.directory(&names, mtime_ms);
             output.write(header.map_err(writer_failure)?).await?;
             continue;
-        };
+        }
         let store = names.last().is_some_and(is_precompressed);
-        let header = writer.begin_file(&names, item.mtime_ms, size, store);
+        let file = OpenFile::at(call, item.path, &item.entry)?;
+        let header = writer.begin_file(&names, mtime_ms, file.size(), store);
         output.write(header.map_err(writer_failure)?).await?;
-        let mut data = read(call, item.path, None, None).await?;
+        let mut data = file.stream(0, None).await?;
         while let Some(piece) = data.next().await? {
             output.write(writer.data(piece)).await?;
         }

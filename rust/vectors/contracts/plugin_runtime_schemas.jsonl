@@ -252,6 +252,30 @@
 ["pluginRuntime.ErrorCodeSchema","busy"]
 ["pluginRuntime.ErrorCodeSchema","changed"]
 ["pluginRuntime.ErrorCodeSchema","invalidInput"]
+["pluginRuntime.FileRefSchema",{"val":2651610793,"tag":"given"},{"tag":"given","val":2651610793}]
+["pluginRuntime.FileRefSchema",{"val":{"segments":[{"val":"\né\"a-中","tag":"text"},{"tag":"bytes","val":""},{"tag":"text","val":"/aaZ /"}],"mounts":[{"source":[1e+300],"providerId":"\\中😀"}],"rootId":"Z/aé\udc80"}},null,[["tag","Invalid discriminator value. Expected 'path' | 'given'"]]]
+["pluginRuntime.FileRefSchema",{"val":{"rootId":"0\u0000\udcff\n","mounts":["\udc80",{"another":1,"providerId":"","source":[{"tag":"text","val":"a Z"},{"tag":"bytes","val":"﻿"}]},{"source":{"x":1},"providerId":"0é\ud800a"}],"segments":[]},"tag":"path"},null,[["val.mounts.0","Invalid input: expected object, received string"],["val.mounts.2.source","Invalid input: expected array, received object"]]]
+["pluginRuntime.FileRefSchema",{"val":2253654499,"tag":"given"},{"tag":"given","val":2253654499}]
+["pluginRuntime.FileRefSchema",{"tag":"given","val":3228372592}]
+["pluginRuntime.FileRefSchema",{"tag":"path","val":-9007199254740992},null,[["val","Invalid input: expected object, received number"]]]
+["pluginRuntime.FileRefSchema",{"tag":"path","val":{"7":{},"rootId":"\udcff0","mounts":[{"providerId":"/a00Z","source":[{"val":"\u0000😀  中a","tag":1e+300},{"tag":"text","val":-1,"another":1},{"val":"","tag":"text"}]},{"source":[]}]}},null,[["val.mounts.0.source.0.tag","Invalid discriminator value. Expected 'text' | 'bytes'"],["val.mounts.0.source.1.val","Invalid input: expected string, received number"],["val.mounts.1.providerId","Invalid input: expected string, received undefined"],["val.segments","Invalid input: expected array, received undefined"]]]
+["pluginRuntime.FileRefSchema",{"another":1,"val":true},null,[["tag","Invalid discriminator value. Expected 'path' | 'given'"]]]
+["pluginRuntime.FileRefSchema",{"tag":"given","val":4294967295}]
+["pluginRuntime.FileRefSchema",{"val":3354399514,"tag":"given"},{"tag":"given","val":3354399514}]
+["pluginRuntime.FileRefSchema",{"tag":"given","val":2374673602}]
+["pluginRuntime.FileRefSchema",{"tag":"given","val":40143170,"é\ud800":-9007199254740992},{"tag":"given","val":40143170}]
+["pluginRuntime.FileRefSchema",{"tag":"path","val":{"segments":[{"tag":"bytes","val":"Z///-/"},{"val":" ","tag":"text"}],"mounts":[{"providerId":"-é﻿\u0000\udcff\ud800","source":[{"tag":"text","val":"\n "},{"val":"Z\ud800\u0000","tag":"bytes"},{"val":"0\u0000/\udc80 -","tag":"bytes"}]},{"source":[{"tag":"text","val":"Z/-0"},{"tag":"text","val":"\n\udc80\ud800\n-"}],"providerId":""}],"rootId":""}},{"tag":"path","val":{"rootId":"","mounts":[{"source":[{"tag":"text","val":"\n "},{"tag":"bytes","val":"Z\ud800\u0000"},{"tag":"bytes","val":"0\u0000/\udc80 -"}],"providerId":"-é﻿\u0000\udcff\ud800"},{"source":[{"tag":"text","val":"Z/-0"},{"tag":"text","val":"\n\udc80\ud800\n-"}],"providerId":""}],"segments":[{"tag":"bytes","val":"Z///-/"},{"tag":"text","val":" "}]}}]
+["pluginRuntime.FileRefSchema",{"tag":"given","val":476246474}]
+["pluginRuntime.FileRefSchema",{"tag":-1,"val":671956072},null,[["tag","Invalid discriminator value. Expected 'path' | 'given'"]]]
+["pluginRuntime.FileRefSchema",{"tag":"path","val":9007199254740992},null,[["val","Invalid input: expected object, received number"]]]
+["pluginRuntime.FileRefSchema",{"val":0,"tag":"given"},{"tag":"given","val":0}]
+["pluginRuntime.FileRefSchema",{"val":2324159057,"tag":"given"},{"tag":"given","val":2324159057}]
+["pluginRuntime.FileRefSchema",{"val":{"rootId":"ééé","mounts":[{"source":[0,{"tag":"bytes","val":"aZ -"}],"providerId":"0\udc80\ud800/"}],"segments":[{"tag":"text","val":" \udcff\udc80"}]},"tag":"path"},null,[["val.mounts.0.source.0","Invalid input: expected object, received number"]]]
+["pluginRuntime.FileRefSchema",{"another":1,"val":2354012325,"tag":"given"},{"tag":"given","val":2354012325}]
+["pluginRuntime.FileRefSchema",{"tag":"given","val":726941970}]
+["pluginRuntime.FileRefSchema",{"tag":"path","val":{"rootId":"Z0Z0-Z","mounts":[{"providerId":"Z-Za/","source":[]},{"source":[{"tag":"bytes"},{"val":""},{"tag":"text","val":"\udc80"}],"providerId":"Z\udc80Zaé"}],"segments":[{"tag":"text","val":"中\ud800𐃿\ud800-"},{"tag":"text","val":"\udc80\n0﻿0/"}]}},null,[["val.mounts.1.source.0.val","Invalid input: expected string, received undefined"],["val.mounts.1.source.1.tag","Invalid discriminator value. Expected 'text' | 'bytes'"]]]
+["pluginRuntime.FileRefSchema",{"tag":"path","val":{"segments":[{"val":"aZ","tag":"bytes"},{"tag":"bytes","val":"Z- ","é\ud800":1e+300},{"tag":"text","val":" /"}],"mounts":[],"rootId":""}},{"tag":"path","val":{"rootId":"","mounts":[],"segments":[{"tag":"bytes","val":"aZ"},{"tag":"bytes","val":"Z- "},{"tag":"text","val":" /"}]}}]
+["pluginRuntime.FileRefSchema",0,null,[["","Invalid input: expected object, received number"]]]
 ["pluginRuntime.FormRequestSchema",{"title":"Z\udcff\n","schema":1e+300,"initialValues":"x","submitCommand":"-ZZ-0a","context":"x"}]
 ["pluginRuntime.FormRequestSchema",{"title":"\udcff","schema":"","initialValues":"7","submitCommand":"/0Z","context":"😀"}]
 ["pluginRuntime.FormRequestSchema",-1,null,[["","Invalid input: expected object, received number"]]]

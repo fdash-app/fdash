@@ -26,7 +26,7 @@ const PIECE = new Uint8Array(MIB).map((_, at) => (at * at) % 251);
 
 /** What `files` answers: the size `stat` says, the pieces of the content, and a failure after them. */
 interface File {
-  readonly size: number;
+  readonly size: number | undefined;
   readonly pieces: () => Iterable<Uint8Array>;
   readonly fails?: boolean;
   /** The first piece comes, the others when this is done. */
@@ -46,8 +46,8 @@ function start(plugin: PluginModule, files: Readonly<Record<string, File>>) {
         if (target.segments[0]?.val === "gone") throw error("notFound", "No such file");
         return { name: target.segments[0], kind: "file", size: fileOf(target).size };
       },
-      read: async (_call: number, target: VfsPath) => {
-        const file = fileOf(target);
+      readFile: async (_call: number, { val }: { readonly val: VfsPath }) => {
+        const file = fileOf(val);
         const signal = running;
         const stream = await bytes.open();
         void (async () => {
@@ -128,6 +128,7 @@ describe("the checksum plugin", { timeout: 60_000 }, () => {
         "whole.bin": whole,
         "shorter.bin": { ...whole, size: 200_000 },
         "longer.bin": { ...whole, size: 10 },
+        "unsized.bin": { ...whole, size: undefined },
         "broken.bin": { ...whole, size: 200_000, fails: true },
       });
     });
@@ -139,6 +140,11 @@ describe("the checksum plugin", { timeout: 60_000 }, () => {
         row("longer.bin"),
       ]);
       expect(plugged.progress.at(-1)).toMatchObject({ bytesDone: 200_000, bytesTotal: 200_010 });
+    });
+
+    it("hashes a file of which its archive tells no size", async () => {
+      const row = { name: "unsized.bin", size: text.length, sha256: sha256(text) };
+      expect(await plugged.hash(1, "unsized.bin")).toEqual([row]);
     });
 
     it("gives no report when a file is gone or breaks off, and hashes the next one", async () => {

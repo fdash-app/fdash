@@ -18,6 +18,7 @@
       "wit files": "a plugin's import",
       "wit files.stat": "async func(call, path)",
       "wit files.list-dir": "async func(call, path, cursor)",
+      "wit files.read-file": "async func(call, file, offset, length)",
       "wit files.read": "async func(call, path, offset, length)",
       "wit outputs": "a plugin's import",
       "wit outputs.mkdir": "async func(call, path)",
@@ -336,6 +337,25 @@
           }
         },
         "required": ["call", "path"]
+      },
+      "wit files.read-file, parameters": {
+        "type": "object",
+        "properties": {
+          "call": {
+            "type": "u32",
+            "alias": "call-id"
+          },
+          "file": {
+            "$ref": "#/types/wit file-ref"
+          },
+          "offset": {
+            "type": "u64"
+          },
+          "length": {
+            "type": "u64"
+          }
+        },
+        "required": ["call", "file"]
       },
       "wit files.read, parameters": {
         "type": "object",
@@ -741,6 +761,10 @@
       },
       "wit files.list-dir, answer": {
         "$ref": "#/types/wit listing"
+      },
+      "wit files.read-file, answer": {
+        "type": "u32",
+        "alias": "stream-id"
       },
       "wit files.read, answer": {
         "type": "u32",
@@ -1940,6 +1964,35 @@
       "wit kv-scope": {
         "type": "string",
         "enum": ["global", "user"]
+      },
+      "wit file-ref": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "tag": {
+                "const": "path"
+              },
+              "val": {
+                "$ref": "#/types/wit vfs-path"
+              }
+            },
+            "required": ["tag", "val"]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "tag": {
+                "const": "given"
+              },
+              "val": {
+                "type": "u32",
+                "alias": "mount-id"
+              }
+            },
+            "required": ["tag", "val"]
+          }
+        ]
       },
       "wit output-decision": {
         "type": "string",

@@ -1,6 +1,8 @@
+import type { pluginRuntime } from "@fdash-app/contracts";
 import type { Entry, PathSegment, PluginModule, VfsPath } from "@fdash-app/plugin-sdk/server";
 import { concat } from "./zip-fixture.ts";
 
+type FileRef = pluginRuntime.FileRef;
 type Host = Parameters<PluginModule["create"]>[0];
 type Node = Uint8Array | "dir";
 
@@ -15,7 +17,7 @@ interface Stream {
 
 /**
  * The host imports of a plugin over an in-memory folder (keyed by segments, root ignored): the
- * `source` of open mounts, read-only `files`, `outputs` that write into the same folder, `bytes`
+ * read-only `files`, also those of open mounts, `outputs` that write into the same folder, `bytes`
  * streams both ways and recorded progress. What the zip plugin does not use throws.
  */
 export function fakeHost(initial: Readonly<Record<string, Node>> = {}) {
@@ -54,13 +56,6 @@ export function fakeHost(initial: Readonly<Record<string, Node>> = {}) {
     log: { write: (_level: string, message: string) => void logs.push(message) },
     kv: { get: unused, set: unused, delete: unused, list: unused },
     settings: { get: unused },
-    source: {
-      read: async (_call: number, mount: number, offset: number, length: number) => {
-        const bytes = mounts.get(mount);
-        if (bytes === undefined) throw new Error("unknown mount");
-        return open([bytes.slice(offset, offset + length)]);
-      },
-    },
     files: {
       stat: async (_call: number, path: VfsPath): Promise<Entry> => {
         const node = lookup(path);
@@ -86,8 +81,9 @@ export function fakeHost(initial: Readonly<Record<string, Node>> = {}) {
         }
         return { entries };
       },
-      read: async (_call: number, path: VfsPath, offset?: number, length?: number) => {
-        const node = lookup(path);
+      readFile: async (_call: number, file: FileRef, offset?: number, length?: number) => {
+        const node = file.tag === "path" ? lookup(file.val) : mounts.get(file.val);
+        if (node === undefined) throw new Error("unknown mount");
         if (node === "dir") throw new Error("a folder");
         const start = offset ?? 0;
         return open([node.slice(start, length === undefined ? undefined : start + length)]);

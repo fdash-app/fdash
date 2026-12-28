@@ -29,7 +29,7 @@ const segments = (path: string): pluginRuntime.PathSegment[] =>
     .filter((part) => part !== "")
     .map((val) => ({ tag: "text", val }));
 
-/** Mounts `source` through the plugin's `vfs` export, as fdash opens an archive (`source.read` served from memory). */
+/** Mounts `source` through the plugin's `vfs` export, as fdash opens an archive (its bytes served from memory). */
 export async function mountOf(deps: {
   readonly providerId: string;
   readonly source: Uint8Array;

@@ -2,8 +2,14 @@
 // `__crash` ends the plugin's process when it is opened, one with `__hang` never answers. One with `__ends` holds
 // `ends.txt`: how many bytes reads gave that reach or begin past the end of the archive. Of a name that starts with
 // `less-` or `more-` it gives a byte less or more than it tells, and it tells no size of one that starts with `unsized-`.
+// Bytes that are no text are `{ base64 }`.
 
 const text = (val) => ({ tag: "text", val });
+/** The file at a path, and the one that a mount opens as a folder. */
+const at = (path) => ({ tag: "path", val: path });
+const given = (mount) => ({ tag: "given", val: mount });
+const bytesOf = (content) =>
+  typeof content === "string" ? Buffer.from(content) : Buffer.from(content.base64, "base64");
 const plan = (title, conflictPolicy, operation) => ({
   tag: "submitPlan",
   val: {
@@ -35,14 +41,14 @@ export default {
     const entry = (archive, name) => {
       const content = archive[name];
       if (content === undefined) throw Object.assign(new Error("missing"), { code: "notFound" });
-      const size = name.startsWith("unsized-") ? undefined : Buffer.byteLength(content);
+      const size = name.startsWith("unsized-") ? undefined : bytesOf(content).length;
       return { name: text(name), kind: "file", size, mtimeMs: 0 };
     };
 
     return {
       lifecycle: {
         hello: () => ({
-          apiVersion: "0.6.0",
+          apiVersion: "0.6.3",
           requires: ["commands", "vfs.provider", "operation.streams"],
           uses: [],
         }),
@@ -63,13 +69,15 @@ export default {
       },
       vfs: {
         async open(call, { mount, sourceSize }) {
-          const archive = JSON.parse(await readText(await host.source.read(call.id, mount, 0, sourceSize)));
+          const archive = JSON.parse(
+            await readText(await host.files.readFile(call.id, given(mount), 0, sourceSize)),
+          );
           if ("__crash" in archive) process.exit(3);
           while ("__hang" in archive);
           if ("__ends" in archive) {
             const sizes = [];
             for (const offset of [0, sourceSize - 1, sourceSize, sourceSize + 50]) {
-              const stream = await host.source.read(call.id, mount, offset, sourceSize + 99);
+              const stream = await host.files.readFile(call.id, given(mount), offset, sourceSize + 99);
               sizes.push((await readText(stream)).length);
             }
             archive["ends.txt"] = sizes.join(" ");
@@ -88,7 +96,7 @@ export default {
         async read(call, mount, path, offset = 0, length = Number.POSITIVE_INFINITY) {
           const stream = await host.bytes.open(call.id);
           const name = path[0].val;
-          const wanted = new TextEncoder().encode(mounts.get(mount)[name]).slice(offset, offset + length);
+          const wanted = bytesOf(mounts.get(mount)[name]).subarray(offset, offset + length);
           const content = name.startsWith("less-")
             ? wanted.slice(0, -1)
             : Buffer.concat([wanted, Buffer.alloc(name.startsWith("more-") ? 1 : 0)]);
@@ -106,12 +114,16 @@ export default {
           if (operationId === "pack") {
             const packed = {};
             for (const input of inputs)
-              packed[input.segments.at(-1).val] = await readText(await host.files.read(call.id, input));
+              packed[input.segments.at(-1).val] = await readText(
+                await host.files.readFile(call.id, at(input)),
+              );
             await writeFile(call, output, JSON.stringify(packed));
             return;
           }
           // More than there is: it ends with the file.
-          const archive = JSON.parse(await readText(await host.files.read(call.id, inputs[0], 0, 1_000_000)));
+          const archive = JSON.parse(
+            await readText(await host.files.readFile(call.id, at(inputs[0]), 0, 1_000_000)),
+          );
           const within = (name) => ({
             ...output,
             segments: [...output.segments, ...name.split("/").map(text)],

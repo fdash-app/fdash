@@ -35,7 +35,9 @@ fdash_plugin_sdk::export!(Hello: commands);
 ```
 
 - The interfaces are those of `packages/contracts/wit`; `docs/plugins.md` describes them, the manifest and the limits.
-- `files`, `source`, `outputs`, `Incoming` and `Outgoing` are the streams; dropped before its end, an outgoing one
+- `OpenFile` is the one way to read a file: `OpenFile::at` in a task or an operation, `of_mount` for an archive,
+  `of_rendition` for a rendition.
+- `files`, `outputs`, `Incoming` and `Outgoing` are the streams; dropped before its end, an outgoing one
   fails for its reader.
 - `offered("log")` tells whether fdash has a capability that the plugin only uses (`Plugin::USES`).
 - While a call waits, fdash may make others: no borrow of shared state may live across an `.await`.

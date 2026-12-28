@@ -8,7 +8,7 @@ use fdash_application::plugins::{
     PluginStoreAccess, PluginStoreCaller, PluginStoreRequest, StoreScope,
 };
 use fdash_contracts::plugin_runtime::{
-    ErrorCode, KvScope, PluginError, ScreenNextParams, SourceReadParams,
+    ErrorCode, FileRef, FilesReadFileParams, KvScope, PluginError, ScreenNextParams,
 };
 use fdash_domain::PluginId;
 use fdash_json::Json;
@@ -36,8 +36,10 @@ pub(super) fn unsupported(method: &str) -> PluginError {
 }
 
 pub(super) async fn serve(shared: Arc<Shared>, call: HostCall) -> Result<Json, PluginError> {
-    if let HostCall::SourceRead(read) = &call {
-        return read_source(&shared, read).await;
+    if let HostCall::FilesReadFile(read) = &call
+        && let FileRef::Given(mount) = &read.file
+    {
+        return read_given(&shared, mount.val, read).await;
     }
     if let HostCall::ScreenNext(next) = &call {
         return next_messages(&shared, next).await;
@@ -130,14 +132,20 @@ async fn next_messages(shared: &Shared, next: &ScreenNextParams) -> Result<Json,
     messages.map(Json::List).ok_or_else(closed)
 }
 
-/// A range of an open mount's source file, on a new stream toward the plugin.
-async fn read_source(shared: &Shared, read: &SourceReadParams) -> Result<Json, PluginError> {
-    let source = shared.state().mounts.get(&read.mount).cloned();
+/// A range of the file that the core gave as `mount` (the source of an open mount or of a rendition), on a new stream
+/// toward the plugin.
+async fn read_given(
+    shared: &Shared,
+    mount: u64,
+    read: &FilesReadFileParams,
+) -> Result<Json, PluginError> {
+    let source = shared.state().mounts.get(&mount).cloned();
     let source = source.ok_or_else(|| {
         let message = "This mount is not open in this process";
         runtime_error(ErrorCode::NotFound, message)
     })?;
-    let bytes = source.read(read.offset, read.length).await;
+    let (offset, length) = (read.offset.unwrap_or(0), read.length.unwrap_or(u64::MAX));
+    let bytes = source.read(offset, length).await;
     let bytes = bytes.map_err(|error| to_runtime_error(&error))?;
     let stream = shared.process.open_stream();
     let id = stream.id();

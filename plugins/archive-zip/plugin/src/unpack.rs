@@ -2,30 +2,17 @@
 //! file streamed from the archive into its partial file. Unsafe names (`..`, absolute paths) are skipped with a
 //! warning; an archive that is encrypted or compressed in an unknown way is refused before anything is written.
 
-use fdash_zip_format::{CHUNK, EntryReader, FormatError, NodeId, NodeKind, Range, ReadAt, Tree};
+use fdash_zip_format::{CHUNK, EntryReader, FormatError, NodeId, NodeKind, Range, Tree};
 
-use crate::mounts::{copy, read_tree};
+use crate::mounts::{Archive, copy, read_tree};
 use crate::names::from_segment;
 use fdash_plugin_sdk::failure;
 use fdash_plugin_sdk::job::{self, ProgressPhase, ProgressUpdate};
 use fdash_plugin_sdk::log::{self, LogLevel};
 use fdash_plugin_sdk::operations::OperationRequest;
+use fdash_plugin_sdk::outputs::{self, create};
 use fdash_plugin_sdk::types::{ErrorCode, PluginError, VfsPath};
-use fdash_plugin_sdk::{files, outputs};
-use fdash_plugin_sdk::{files::read, outputs::create};
-
-struct Archive {
-    call: u32,
-    path: VfsPath,
-}
-
-impl ReadAt for Archive {
-    type Error = PluginError;
-    async fn read(&self, offset: u64, length: u64) -> Result<Vec<u8>, PluginError> {
-        let stream = read(self.call, self.path.clone(), Some(offset), Some(length)).await?;
-        stream.collect(length).await
-    }
-}
+use fdash_plugin_sdk::{OpenFile, files};
 
 /// How a job begins.
 pub(crate) fn start_progress(call: u32, items: u64, bytes: u64) {
@@ -50,9 +37,14 @@ pub(crate) async fn run(call: u32, request: OperationRequest) -> Result<(), Plug
             "Unpacking needs one archive and one folder",
         ));
     };
-    let archive = Archive { call, path };
-    let size = files::stat(call, archive.path.clone()).await?.size;
-    let tree = read_tree(&archive, size.unwrap_or(0)).await?;
+    let entry = files::stat(call, path.clone()).await?;
+    let file = OpenFile::at(call, path, &entry)?;
+    let size = match file.size() {
+        Some(size) => size,
+        None => counted_size(&file).await?,
+    };
+    let archive = Archive(file);
+    let tree = read_tree(&archive, size).await?;
     if tree.has_encrypted_files() {
         return Err(failure(
             ErrorCode::Unsupported,
@@ -67,7 +59,18 @@ pub(crate) async fn run(call: u32, request: OperationRequest) -> Result<(), Plug
         log::write(LogLevel::Warn, &message, None);
     }
     start_progress(call, items, bytes);
-    write_all(&archive, &tree, output).await
+    write_all(call, &archive, &tree, output).await
+}
+
+/// The size of a file that another archive holds without telling it. The entries of a zip are found from its end, so all of
+/// the file is read once for it.
+async fn counted_size(file: &OpenFile) -> Result<u64, PluginError> {
+    let mut data = file.stream(0, None).await?;
+    let mut size = 0;
+    while let Some(piece) = data.next().await? {
+        size += piece.len() as u64;
+    }
+    Ok(size)
 }
 
 /// The largest number the core takes; an archive may claim more for its files together.
@@ -91,7 +94,12 @@ fn count_files(tree: &Tree) -> Result<(u64, u64), FormatError> {
 }
 
 /// `target` follows the folder that is being written; the stack holds what is left of it and of those above it.
-async fn write_all(archive: &Archive, tree: &Tree, mut target: VfsPath) -> Result<(), PluginError> {
+async fn write_all(
+    call: u32,
+    archive: &Archive,
+    tree: &Tree,
+    mut target: VfsPath,
+) -> Result<(), PluginError> {
     let children = |id: NodeId| {
         let children = tree.node(id).and_then(|node| node.children());
         children.unwrap_or_default().iter()
@@ -109,11 +117,11 @@ async fn write_all(archive: &Archive, tree: &Tree, mut target: VfsPath) -> Resul
         target.segments.push(from_segment(&node.name));
         match &node.kind {
             NodeKind::Directory { .. } => {
-                outputs::mkdir(archive.call, target.clone()).await?;
+                outputs::mkdir(call, target.clone()).await?;
                 open.push(children(*id));
             }
             NodeKind::File { data, mtime_ms } => {
-                let output = create(archive.call, target.clone(), Some(*mtime_ms)).await?;
+                let output = create(call, target.clone(), Some(*mtime_ms)).await?;
                 if let Some(output) = output {
                     let reader = EntryReader::new(archive, *data, Range::default(), CHUNK);
                     copy(reader, output).await?;

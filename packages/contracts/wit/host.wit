@@ -48,8 +48,7 @@ interface settings {
   set: async func(call: call-id, values: json) -> result<json, plugin-error>;
 }
 
-/// The file a VFS provider opened (plugin host and plan jobs). It is read at any offset through
-/// the core, also when it lies inside another mount; the plugin never gets an OS path.
+/// Only for components built before API 0.6.3; `files.read-file` with a `given` file does the same.
 interface source {
   use types.{call-id, mount-id, plugin-error, stream-id};
 
@@ -58,13 +57,25 @@ interface source {
 }
 
 /// Read-only files: anything the plugin's `fs` permission allows in a task, only the inputs (and
-/// items below them) in an operation.
+/// items below them) in an operation, and what the host gave to a call. The plugin never gets an OS path.
 interface files {
-  use types.{call-id, entry, listing, plugin-error, stream-id, vfs-path};
+  use types.{call-id, entry, listing, mount-id, plugin-error, stream-id, vfs-path};
+
+  /// Which file is read.
+  variant file-ref {
+    /// One the call may reach (a task, an operation).
+    path(vfs-path),
+    /// The one the host gave under this number: the file a VFS provider opened, also inside another mount, until
+    /// `vfs.close`, or the file of a rendition while its call runs.
+    given(mount-id),
+  }
 
   stat: async func(call: call-id, path: vfs-path) -> result<entry, plugin-error>;
   list-dir: async func(call: call-id, path: vfs-path, cursor: option<string>) -> result<listing, plugin-error>;
-  /// The file's bytes from `offset` (default 0), at most `length` (default: to the end).
+  /// The file's bytes from `offset` (default 0), at most `length` (default: to the end) on a new stream; fewer only at
+  /// the end of the file (API 0.6.3).
+  read-file: async func(call: call-id, file: file-ref, offset: option<u64>, length: option<u64>) -> result<stream-id, plugin-error>;
+  /// Only for components built before API 0.6.3: `read-file` of a path.
   read: async func(call: call-id, path: vfs-path, offset: option<u64>, length: option<u64>) -> result<stream-id, plugin-error>;
 }
 

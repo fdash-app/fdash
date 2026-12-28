@@ -1,4 +1,5 @@
 import type { PluginAbortSignal, pluginRuntime } from "@fdash-app/contracts";
+import type { OpenFile } from "./open-file.ts";
 
 type JsonValue = pluginRuntime.JsonValue;
 type VfsPath = pluginRuntime.VfsPath;
@@ -34,7 +35,15 @@ export interface TaskFiles {
   stat(path: VfsPath): Promise<pluginRuntime.Entry>;
   /** Every entry of a folder, page by page. */
   list(path: VfsPath): AsyncIterable<pluginRuntime.Entry>;
-  /** The file's bytes as chunks, optionally from `offset` and at most `length`. */
+  /**
+   * The file at `path`, of which `stat` or `list` told `entry`. It asks fdash nothing, so open as many as you like.
+   * An archive may not tell the size of a file in it: `size` is absent then, and `stream` gives all its bytes.
+   */
+  open(path: VfsPath, entry: Pick<pluginRuntime.Entry, "name" | "kind" | "size">): OpenFile;
+  /**
+   * The file's bytes as chunks, optionally from `offset` and at most `length`.
+   * @deprecated Goes in plugin API 0.7: `open(path, entry).stream(range)`.
+   */
   read(
     path: VfsPath,
     range?: { readonly offset?: number; readonly length?: number },

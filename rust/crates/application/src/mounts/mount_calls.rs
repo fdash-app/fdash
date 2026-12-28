@@ -48,7 +48,7 @@ pub struct MountPage {
     pub cursor: Option<String>,
 }
 
-/// The source file of a mount, read at any offset through the core (WIT `source.read`): through the
+/// The source file of a mount, read at any offset through the core (WIT `files.read-file`): through the
 /// configured root, or through the outer mount for an archive inside an archive.
 #[async_trait]
 pub trait MountSource: fmt::Debug + Send + Sync {

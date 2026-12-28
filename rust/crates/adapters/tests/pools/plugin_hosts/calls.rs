@@ -202,7 +202,7 @@ fn mirror(
 ) {
     let call = json(object(object(message, "params"), "call"), "id");
     host.say(&format!(
-        r#"{{"jsonrpc":"2.0","id":7000,"method":"source.read","params":{{"call":{call},"mount":{mount},"offset":0,"length":16}}}}"#
+        r#"{{"jsonrpc":"2.0","id":7000,"method":"files.readFile","params":{{"call":{call},"file":{{"tag":"given","val":{mount}}},"offset":0,"length":16}}}}"#
     ));
     let (host, message) = (Arc::clone(host), message.clone());
     tokio::spawn(async move {

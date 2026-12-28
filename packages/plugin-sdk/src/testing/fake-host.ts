@@ -11,7 +11,7 @@ type VfsPath = pluginRuntime.VfsPath;
 
 /** One message between the harness (playing fdash) and the plugin, in the order they happened. */
 export interface HarnessMessage {
-  /** `plugin`: fdash called the plugin (`commands.invoke`); `host`: the plugin called fdash (`files.read`). */
+  /** `plugin`: fdash called the plugin (`commands.invoke`); `host`: the plugin called fdash (`files.readFile`). */
   readonly to: "plugin" | "host";
   /** `<interface>.<method>` of the plugin runtime (ADR-0023). Stream calls (`bytes.*`) are not logged. */
   readonly method: string;
@@ -103,6 +103,15 @@ export function fakeHost(setup: FakeHostSetup, record: FakeHostRecord): Host {
     if (caller === undefined) throw pluginError("invalidInput", `Call ${call} is not open`);
     return `user/${caller.userId}/${key}`;
   };
+  const read = async (file: pluginRuntime.FileRef, offset = 0, length?: number) => {
+    if (file.tag === "path") {
+      readable();
+      return setup.streams.incoming(setup.files.read(file.val, offset, length));
+    }
+    const source = record.sources.get(file.val);
+    if (source === undefined) throw pluginError("notFound", `Mount ${file.val} is not open`);
+    return setup.streams.incoming(source.slice(offset, length === undefined ? undefined : offset + length));
+  };
   return {
     log: {
       write: (level, message, fields) => {
@@ -154,9 +163,7 @@ export function fakeHost(setup: FakeHostSetup, record: FakeHostRecord): Host {
     source: {
       read: async (_call, mount, offset, length) => {
         log("source.read", [mount, offset, length]);
-        const source = record.sources.get(mount);
-        if (source === undefined) throw pluginError("notFound", `Mount ${mount} is not open`);
-        return setup.streams.incoming(source.slice(offset, offset + length));
+        return read({ tag: "given", val: mount }, offset, length);
       },
     },
     files: {
@@ -172,8 +179,11 @@ export function fakeHost(setup: FakeHostSetup, record: FakeHostRecord): Host {
       },
       read: async (_call, path, offset, length) => {
         log("files.read", [path, offset, length]);
-        readable();
-        return setup.streams.incoming(setup.files.read(path, offset, length));
+        return read({ tag: "path", val: path }, offset, length);
+      },
+      readFile: async (_call, file, offset, length) => {
+        log("files.readFile", [file, offset, length]);
+        return read(file, offset, length);
       },
     },
     outputs: {

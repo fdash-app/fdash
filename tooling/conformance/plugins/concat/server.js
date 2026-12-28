@@ -1,5 +1,6 @@
 // A download format: the bytes of every file of the inputs one after another, folders walked depth first
 // and by name. A file named `__fail` makes it fail once the bytes before it are written.
+// It reads as components built before API 0.6.3 do (`files.read`).
 
 // biome-ignore lint/style/noDefaultExport: the plugin host loads the default export.
 export default {

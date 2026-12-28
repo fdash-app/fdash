@@ -31,7 +31,7 @@ export async function countTask(input: JsonValue, t: TaskContext): Promise<{ rep
       continue;
     }
     const counter = new WordCounter();
-    for await (const chunk of t.files.read(path)) {
+    for await (const chunk of t.files.open(path, entry).stream()) {
       if (t.signal.aborted) throw pluginError("cancelled", "Cancelled");
       counter.add(chunk);
     }

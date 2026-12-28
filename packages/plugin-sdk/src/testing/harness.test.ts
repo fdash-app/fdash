@@ -54,16 +54,16 @@ const plugin = definePlugin({
         names.push(entry.name.val);
       }
       let bytes = 0;
-      for await (const chunk of t.files.read({
+      const path = {
         rootId: "test",
         mounts: [],
         segments: [
-          { tag: "text", val: "docs" },
-          { tag: "text", val: "a.txt" },
+          { tag: "text" as const, val: "docs" },
+          { tag: "text" as const, val: "a.txt" },
         ],
-      })) {
-        bytes += chunk.length;
-      }
+      };
+      const file = t.files.open(path, await t.files.stat(path));
+      for await (const chunk of file.stream()) bytes += chunk.length;
       t.progress({ itemsDone: names.length });
       await t.kv.set("user", "last", names.length);
       t.log.write("info", "counted", { bytes });
@@ -202,7 +202,8 @@ describe("plugin test harness", () => {
     expect(harness.messages.map((message) => `${message.to} ${message.method}`)).toEqual([
       "plugin tasks.run",
       "host files.listDir",
-      "host files.read",
+      "host files.stat",
+      "host files.readFile",
       "host job.progress",
       "host kv.set",
       "host log.write",
@@ -325,7 +326,7 @@ describe("plugin test harness", () => {
     await mount.close();
     expect(
       harness.messages.filter((message) => message.to === "host").map((message) => message.method),
-    ).toEqual(["source.read"]);
+    ).toEqual(["files.readFile"]);
   });
 
   it("ends a read with the file when the plugin asks for more, as fdash does", async () => {
@@ -339,7 +340,12 @@ describe("plugin test harness", () => {
       tasks: {
         async ends(_input, t) {
           const path = { rootId: "test", mounts: [], segments: [{ tag: "text" as const, val: "a.txt" }] };
-          for (const offset of [0, 3, 5, 50]) await count(t.files.read(path, { offset, length: 99 }));
+          const file = t.files.open(path, await t.files.stat(path));
+          for (const offset of [0, 3, 5, 50]) {
+            await count(file.stream({ offset, length: 99 }));
+            await count(t.files.read(path, { offset, length: 99 }));
+            sizes.push((await file.read(offset, 99)).length);
+          }
           return {};
         },
       },
@@ -361,7 +367,38 @@ describe("plugin test harness", () => {
     const harness = createPluginHarness(reads, { files: { "a.txt": "hello" } });
     await harness.task("ends", null);
     await harness.mount("ends", utf8Bytes("hello"));
-    expect(sizes).toEqual([5, 2, 0, 0, 5, 2, 0, 0]);
+    expect(sizes).toEqual([5, 5, 5, 2, 2, 2, 0, 0, 0, 0, 0, 0, 5, 2, 0, 0]);
+  });
+
+  it("opens a file of which an archive told no size", async () => {
+    const told: unknown[] = [];
+    const opens = definePlugin({
+      tasks: {
+        async unsized(_input, t) {
+          const name = { tag: "text" as const, val: "a.txt" };
+          const file = t.files.open({ rootId: "test", mounts: [], segments: [name] }, { name, kind: "file" });
+          told.push(file.size);
+          for await (const chunk of file.stream()) told.push(utf8Text(chunk));
+          return {};
+        },
+      },
+    });
+    await createPluginHarness(opens, { files: { "a.txt": "hello" } }).task("unsized", null);
+    expect(told).toEqual([undefined, "hello"]);
+  });
+
+  it("opens only a file", async () => {
+    const opens = definePlugin({
+      tasks: {
+        async folder(_input, t) {
+          const path = { rootId: "test", mounts: [], segments: [{ tag: "text" as const, val: "docs" }] };
+          t.files.open(path, await t.files.stat(path));
+          return {};
+        },
+      },
+    });
+    const harness = createPluginHarness(opens, { files: { "docs/a.txt": "hello" } });
+    await expect(harness.task("folder", null)).rejects.toMatchObject({ code: "invalidInput" });
   });
 
   it("fails clearly when the plugin does not export what is called", async () => {

@@ -10,6 +10,7 @@ import type {
   ColumnEntry,
   CommandRequest,
   Entry,
+  FileRef,
   HelloReply,
   HostHello,
   HttpRequest,
@@ -82,8 +83,7 @@ export interface HostSettings {
 }
 
 /**
- * The file a VFS provider opened (plugin host and plan jobs). It is read at any offset through
- * the core, also when it lies inside another mount; the plugin never gets an OS path.
+ * Only for components built before API 0.6.3; `files.read-file` with a `given` file does the same.
  *
  * Host interface `source` (a plugin import).
  * Requests fail with a `PluginError` (a rejected promise, or an error thrown by a plugin).
@@ -95,7 +95,7 @@ export interface HostSource {
 
 /**
  * Read-only files: anything the plugin's `fs` permission allows in a task, only the inputs (and
- * items below them) in an operation.
+ * items below them) in an operation, and what the host gave to a call. The plugin never gets an OS path.
  *
  * Host interface `files` (a plugin import).
  * Requests fail with a `PluginError` (a rejected promise, or an error thrown by a plugin).
@@ -103,7 +103,12 @@ export interface HostSource {
 export interface HostFiles {
   stat(call: CallId, path: VfsPath): Promise<Entry>;
   listDir(call: CallId, path: VfsPath, cursor?: string): Promise<Listing>;
-  /** The file's bytes from `offset` (default 0), at most `length` (default: to the end). */
+  /**
+   * The file's bytes from `offset` (default 0), at most `length` (default: to the end) on a new stream; fewer only at
+   * the end of the file (API 0.6.3).
+   */
+  readFile(call: CallId, file: FileRef, offset?: number, length?: number): Promise<StreamId>;
+  /** Only for components built before API 0.6.3: `read-file` of a path. */
   read(call: CallId, path: VfsPath, offset?: number, length?: number): Promise<StreamId>;
 }
 
@@ -234,7 +239,7 @@ export interface GuestTasks {
 /**
  * VFS providers (manifest `contributes.vfsProviders`): a file opened as a read-only folder. Runs
  * in the plugin host for browsing and in a plan job's sandbox for copying out. The host numbers the
- * mounts, reads the source for the plugin (`source.read`, also inside nested mounts) and closes idle
+ * mounts, reads the source for the plugin (`files.read-file` of the `given` mount) and closes idle
  * mounts with `close`. A provider keeps nothing between mounts.
  *
  * Guest interface `vfs` (a plugin export).
@@ -273,7 +278,7 @@ export interface GuestOperations {
 /**
  * Renditions (manifest `contributes.renditions`, capability `renditions`, ADR-0034): a smaller
  * raster image of a file, made in the plugin host. The core numbers the file like a mount and
- * serves `source.read` of it until the call returns; the plugin answers the image on a stream and,
+ * serves `files.read-file` of it until the call returns; the plugin answers the image on a stream and,
  * optionally, a placeholder computed from the small image it holds, so the file is decoded once.
  * Expected failures (`unsupported`, `invalid-input`: a broken, too large or unsupported file) are
  * remembered by the core until the file or the plugin changes.

@@ -351,7 +351,7 @@ declares `contributes.renditions` and handles them in `definePlugin({ renditions
 ```ts
 renditions: {
   image: async (source, ask, ctx) => {
-    const head = await source.read(0, 65_536); // read through fdash, any offset
+    const head = await source.read(0, 65_536); // an opened file, see "Reading files"
     // ... decode, resize so the longer edge is at most ask.maxEdge, encode in ask.formats[0]
     return {
       format: "webp",
@@ -426,7 +426,7 @@ that is read. Nothing has to be caught: an error that goes on ends the command o
 | `timeout`          | no answer in time                                                                                                                | try once more at most                                                   |
 | `noSpace`          | the disk is full or a quota is used up                                                                                           | stop: the next write fails too; say how much is needed, if you know     |
 | `busy`             | another program holds the item (Windows more often than Linux)                                                                   | go on with the others and try it again at the end, then name it         |
-| `changed`          | the file or archive is not what it was when it was opened                                                                        | throw away what was read; ask for its `stat` again and begin anew, once |
+| `changed`          | a file got shorter while one read of it ran, or the archive or picture given to a call is not what it was                        | throw away what was read; ask for its `stat` again and begin anew, once |
 | `ioError`          | any other failure of a disk, a connection or a stream                                                                            | leave the item out and name it, or let the error go on                  |
 | `pluginError`      | a failure of the plugin itself, or of fdash with no better code                                                                  | let it go on                                                            |
 
@@ -506,7 +506,8 @@ async function count(input: JsonValue, t: TaskContext) {
   for await (const entry of t.files.list(folder)) {
     /* every entry, paged */
   }
-  for await (const chunk of t.files.read(path, { offset, length })) {
+  const file = t.files.open(path, await t.files.stat(path)); // or an entry of `list`
+  for await (const chunk of file.stream()) {
     /* Uint8Array chunks */
   }
   t.progress({ phase: "working", itemsDone, itemsTotal, bytesDone, bytesTotal, current });
@@ -522,10 +523,41 @@ It is about fdash's configuration, not about the rights of the operating system,
 refuse a step. Files, listings and the files of an operation do not have it. The harness option
 `readOnlyRoot` makes the fake root read-only.
 
-`t.files` (`stat`, `list`, `read`) reads only what `permissions.fs: "read"` allows, read-only.
+`t.files` (`stat`, `list`, `open`) reads only what `permissions.fs: "read"` allows, read-only.
 `t.progress` moves the job's bar and numbers; its text `current` is accepted but not shown yet.
 A report is a table: `columns` (`id`, `title`, `kind`: `text`, `number`, `date`, `badge`) and
 `rows`, one JSON object per row keyed by column id.
+
+## Reading files
+
+Server code reads every file in the same way, as an opened file (plugin API 0.6.3). fdash reads it; the plugin never
+gets a path of the operating system.
+
+| Where                    | The opened file                                           | In Rust                            |
+| ------------------------ | --------------------------------------------------------- | ---------------------------------- |
+| a task, an operation     | `t.files.open(path, entry)`, `op.files.open(path, entry)` | `OpenFile::at(call, path, &entry)` |
+| an archive of a provider | `source` of `open`, until the mount closes                | `OpenFile::of_mount`               |
+| a rendition              | `source`, while the handler runs                          | `OpenFile::of_rendition`           |
+
+It has `name`, `size` and two ways to its bytes:
+
+- `read(offset, length)`: a part that fits into memory, at any offset, such as the header of a format.
+- `stream({ offset, length })`: the bytes one after another, all without a range. Use it for a whole file, however large.
+
+Both give fewer bytes only when the file ends, never an error, so a parser may ask for more than there is and has to
+look at what came. `entry` is what `stat` or `list` told; opening asks fdash nothing. An archive may not tell
+the size of a file in it: `size` is absent then (`None` in Rust), and `stream` without a range gives all its bytes. So use
+`stream` for the whole file, and `size` only where you need it before.
+
+Every read sees the file as it is at that moment, not as it was when you opened it. One that got shorter gives fewer bytes, one that
+was replaced gives the bytes of the new file, and one that is gone fails with `notFound`. Only within one read or
+stream, and for the source of a mount or a rendition, does a file that got shorter fail with `changed`
+([Errors](#errors)).
+
+A stream that you began holds a thread of fdash and up to 2 MiB until it is read or left. Leave the loop (`break`) when you have
+enough; do not keep an iterator that you do not read.
+
+`t.files.read(path, range)` is the older way to `open(path, entry).stream(range)` and goes in plugin API 0.7.
 
 ## Plans and plan operations
 
@@ -569,11 +601,12 @@ the place of the old one.
   without a copy. Use the padding of the format first, and grow by several KiB at once, in multiples of 4 KiB.
 
 ```ts
-import { editedFile, expectedFile, fileReader, newPiece, pluginError } from "@fdash-app/plugin-sdk/server";
+import { editedFile, expectedFile, newPiece, pluginError } from "@fdash-app/plugin-sdk/server";
 
 // `readTag` and `makeTag` are yours: they know the format. The tag stands at the start and is `tag.length` long.
-const { size, mtimeMs } = await t.files.stat(path);
-const file = fileReader(t.files, path, size);
+const entry = await t.files.stat(path);
+const file = t.files.open(path, entry);
+const { size = 0 } = entry;
 const tag = await readTag(file);
 const pieces = [
   newPiece(makeTag({ ...tag.fields, title: "New" }, tag.length)),
@@ -581,12 +614,12 @@ const pieces = [
 ] as const;
 if ((await readTag(editedFile(file, pieces))).fields.title !== "New")
   throw pluginError("invalidInput", "The new tag does not read back");
-const expected = await expectedFile(file, mtimeMs, [{ offset: 0, length: tag.length }]);
+const expected = await expectedFile(file, entry.mtimeMs ?? 0, [{ offset: 0, length: tag.length }]);
 const changes = [{ label: "Title", before: tag.fields.title, after: "New" }];
 operations.push({ tag: "editFile", val: { path, expected, pieces, changes, keepTime: false } });
 ```
 
-In Rust the module `edits` of the SDK has the same: `HostFile`, `EditedFile`, `new_piece`, `file_part`, `expected_file`.
+In Rust the module `edits` of the SDK has the same: `EditedFile`, `new_piece`, `file_part`, `expected_file`.
 
 ## Plugin operations and the download role
 
@@ -598,7 +631,9 @@ when they end. It needs `operation.streams`.
 operations: {
   async pack(input, op) {
     // op.request: { operationId, input, inputs, outputs, outputKind }
-    for await (const chunk of op.files.read(op.request.inputs[0])) { /* ... */ }
+    const [path] = op.request.inputs;
+    const file = op.files.open(path, await op.files.stat(path));
+    for await (const chunk of file.stream()) { /* ... */ }
     await op.outputs.mkdir(path);                          // directory outputs only
     const written = await op.outputs.write(path, chunks);  // "written" or "skipped" (conflict policy)
     op.progress({ bytesDone });
@@ -624,7 +659,7 @@ the file only through fdash, at any offset, also inside other archives:
 ```ts
 vfsProviders: {
   zip: {
-    async open(source, ctx) {          // source: { name, size, read(offset, length) }
+    async open(source, ctx) {          // source: an opened file, see "Reading files"
       return {
         stat(path) { /* Entry */ },    // path: segments below the archive's root
         list(path) { /* Entry[] */ },
@@ -642,7 +677,7 @@ sandbox. A provider keeps nothing between mounts.
 **Give exactly the bytes you tell.** The `size` in an entry is a promise: a read that gives fewer or more bytes, of the
 whole file or of the range asked for, fails, so that a damaged archive never becomes a short copy. Leave `size` out when
 you do not know it; nothing is checked then, and the file can be copied but not opened in a viewer. When the source ends
-early, throw: `source.read` answers fewer bytes at the end of the archive, not an error.
+early, throw: a read answers fewer bytes at the end of the archive, not an error.
 
 ## HTTP and the network allowlist
 
@@ -1272,7 +1307,7 @@ such components (`plugins/`); the example in JavaScript is `templates/plugin`.
 
 **The interface** is the WIT package `fdash:plugin@0.6.3` in `packages/contracts/wit` of the fdash
 repository, the same definition the SDK's TypeScript types are generated from. A component imports
-any of the host interfaces of the world `base` (`log`, `kv`, `settings`, `source`, `files`,
+any of the host interfaces of the world `base` (`log`, `kv`, `settings`, `files`,
 `outputs`, `job`, `http`, `bytes`), exports `lifecycle` and the guest interfaces it contributes:
 
 ```wit

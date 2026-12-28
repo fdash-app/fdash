@@ -1,3 +1,4 @@
+import type { pluginRuntime } from "@fdash-app/contracts";
 import type { PluginModule, VfsPath } from "@fdash-app/plugin-sdk/server";
 import { afterAll, describe, expect, it } from "vitest";
 import { boundedStreams, fail } from "./bounded-streams.ts";
@@ -61,9 +62,6 @@ describe("the zip plugin", { timeout: 240_000 }, () => {
     const host = {
       ...fakeHost().host,
       bytes,
-      source: {
-        read: (_call: number, _mount: number, offset: number, length: number) => ofArchive(offset, length),
-      },
       files: {
         stat: async (_call: number, target: VfsPath) => ({
           name: target.segments.at(-1),
@@ -71,8 +69,8 @@ describe("the zip plugin", { timeout: 240_000 }, () => {
           size: nameOf(target) === "large.txt" ? SIZE : archive.length,
           mtimeMs: 0,
         }),
-        read: (_call: number, target: VfsPath, offset = 0, length = SIZE) =>
-          nameOf(target) === "large.txt"
+        readFile: (_call: number, file: pluginRuntime.FileRef, offset = 0, length = SIZE) =>
+          file.tag === "path" && nameOf(file.val) === "large.txt"
             ? give(offset, Math.min(SIZE, offset + length), (at) => PIECE.subarray(at % MIB))
             : ofArchive(offset, length),
       },

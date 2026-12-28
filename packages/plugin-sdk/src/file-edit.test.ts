@@ -1,23 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { editedFile, expectedFile, type FileReader, filePart, fileReader, newPiece } from "./file-edit.ts";
+import { editedFile, expectedFile, filePart, newPiece } from "./file-edit.ts";
 import type { EditPiece, VfsPath } from "./generated/runtime-types.ts";
+import type { FileReader } from "./open-file.ts";
 
-const text = (bytes: Uint8Array) => new TextDecoder().decode(bytes);
 const PATH: VfsPath = { rootId: "media", mounts: [], segments: [{ tag: "text", val: "a.mp3" }] };
 
-/** A file that comes in chunks of three bytes. */
-function reader(content: string): FileReader {
+/** A file in memory, `size` bytes long as the plugin was told. */
+function reader(content: string, size = content.length): Required<FileReader> {
   const bytes = new TextEncoder().encode(content);
-  return fileReader(
-    {
-      async *read(_path, { offset = 0, length = bytes.length } = {}) {
-        const end = Math.min(offset + length, bytes.length);
-        for (let at = offset; at < end; at += 3) yield bytes.slice(at, Math.min(at + 3, end));
-      },
-    },
-    PATH,
-    bytes.length,
-  );
+  return { size, read: async (offset, length) => bytes.slice(offset, offset + length) };
 }
 
 describe("the edit of a file", () => {
@@ -45,7 +36,8 @@ describe("the edit of a file", () => {
     for (let from = 0; from <= edited.size; from += 1)
       for (let length = 0; from + length <= edited.size; length += 1)
         expect([...(await edited.read(from, length))]).toEqual(wanted.slice(from, from + length));
-    await expect(edited.read(edited.size, 1)).rejects.toMatchObject({ code: "invalidInput" });
+    expect(await edited.read(edited.size - 1, 5)).toHaveLength(1);
+    expect(await edited.read(edited.size + 3, 1)).toHaveLength(0);
   });
 
   it("keeps bytes of any length and value", async () => {
@@ -63,8 +55,13 @@ describe("the edit of a file", () => {
   });
 
   it("refuses a file that ends too early and a piece without its file", async () => {
-    await expect(reader("abc").read(1, 3)).rejects.toMatchObject({ code: "invalidInput" });
-    expect(text(await reader("abc").read(1, 2))).toBe("bc");
+    const shrunk = reader("abc", 5);
+    const tooShort = { code: "invalidInput" };
+    await expect(filePart(shrunk, 1, 3)).rejects.toMatchObject(tooShort);
+    await expect(expectedFile(shrunk, 7, [{ offset: 0, length: 4 }])).rejects.toMatchObject(tooShort);
+    const kept = editedFile(shrunk, [{ tag: "old", val: { offset: 0, length: 5 } }]);
+    await expect(kept.read(0, 5)).rejects.toMatchObject(tooShort);
+    expect(await kept.read(1, 2)).toEqual(new TextEncoder().encode("bc"));
     const part = { offset: 0, length: 1, sha256: "" };
     expect(() => editedFile(reader("a"), [{ tag: "file", val: { path: PATH, part } }])).toThrow();
   });

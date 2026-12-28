@@ -20,7 +20,7 @@ export async function pumpOut(host: Host, stream: number, data: AsyncIterable<Ui
   }
 }
 
-/** An incoming stream (`files.read`) as chunks; a consumer that stops early cancels the rest. */
+/** An incoming stream (`files.readFile`) as chunks; a consumer that stops early cancels the rest. */
 export async function* readIn(host: Host, stream: number): AsyncIterable<Uint8Array> {
   let finished = false;
   try {

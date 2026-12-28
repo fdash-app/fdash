@@ -46,7 +46,7 @@ impl fmt::Debug for PluginMountFactoryDeps {
 }
 
 /// Opens files as folders through the VFS providers of enabled plugins, in their plugin hosts (brief
-/// 8.6, ADR-0003). The core numbers the mounts and serves the plugin's `source.read` from the provider
+/// 8.6, ADR-0003). The core numbers the mounts and serves the plugin's `files.readFile` from the provider
 /// of the root holding the source file, so archives nest. A host restarted meanwhile (idle shutdown, a
 /// crash) has forgotten the mount: it is opened again and the call repeated. Watching works through the
 /// outermost source (brief 9): every listing compares its size and modification time with those seen

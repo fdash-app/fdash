@@ -10,7 +10,7 @@ use fdash_plugin_sdk::types::{
     CallInfo, ColumnKind, EntryKind, ErrorCode, MountStep, PathSegment, PluginError, Report,
     ReportColumn, VfsPath,
 };
-use fdash_plugin_sdk::{failure, files};
+use fdash_plugin_sdk::{OpenFile, failure, files};
 use serde_json::{Value, json};
 use sha2::{Digest as _, Sha256};
 
@@ -139,7 +139,8 @@ async fn checksum(call: &CallInfo, input: &str) -> Result<TaskResult, PluginErro
         let mut hash = Sha256::new();
         let mut size = 0;
         // One piece at a time: the link already reads ahead while it is hashed.
-        let mut data = files::read(call.id, path.clone(), None, None).await?;
+        let file = OpenFile::at(call.id, path.clone(), entry)?;
+        let mut data = file.stream(0, None).await?;
         while let Some(piece) = data.next().await? {
             hash.update(&piece);
             size += piece.len() as u64;

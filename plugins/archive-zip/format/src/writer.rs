@@ -104,16 +104,16 @@ impl Writer {
         &mut self,
         segments: &[Segment],
         mtime_ms: i64,
-        size: u64,
+        size: Option<u64>,
         store: bool,
     ) -> Result<Vec<u8>, WriterError> {
-        let store = store || size == 0;
+        let store = store || size == Some(0);
         let fields = Fields {
             name: Self::name(segments, false)?,
             flags: FLAG_UTF8 | FLAG_DATA_DESCRIPTOR,
             method: if store { METHOD_STORED } else { METHOD_DEFLATE },
             mtime_ms,
-            zip64: self.force_zip64 || size >= ZIP64_THRESHOLD,
+            zip64: self.force_zip64 || size.is_none_or(|size| size >= ZIP64_THRESHOLD),
         };
         let offset = self.written;
         let header = self.give(local_header(&fields));

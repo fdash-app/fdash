@@ -1,21 +1,8 @@
-//! Files that a task may read and the inputs of an operation.
+//! Files that a task may read and the inputs of an operation. [`OpenFile::at`](crate::OpenFile::at) reads one.
 
-use crate::Incoming;
 use crate::bindings::host::fdash::plugin::files;
 pub use crate::bindings::host::fdash::plugin::files::{list_dir, stat};
 use crate::types::{Entry, PluginError, VfsPath};
-
-/// The bytes from `offset` (the start), at most `length` (all).
-pub async fn read(
-    call: u32,
-    path: VfsPath,
-    offset: Option<u64>,
-    length: Option<u64>,
-) -> Result<Incoming, PluginError> {
-    files::read(call, path, offset, length)
-        .await
-        .map(Incoming::new)
-}
 
 /// The entries of a folder, page by page.
 #[derive(Debug)]

@@ -62,7 +62,7 @@ impl fmt::Debug for PlanSandboxesOptions {
 type Started = Result<PluginProcess, DomainError>;
 
 /// The plugin sandboxes of one plan or download job (ADR-0013): one process per plugin, started on first
-/// use, with the context `sandbox`. They serve the job's mounts (VFS provider calls, `source.read` from
+/// use, with the context `sandbox`. They serve the job's mounts (VFS provider calls, `files.readFile` from
 /// the mount's source) and run its plugin operations. Cancelling the job kills them.
 #[derive(Debug)]
 pub struct PlanSandboxes {

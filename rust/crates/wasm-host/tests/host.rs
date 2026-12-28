@@ -335,7 +335,7 @@ fn a_cancelled_call_can_clean_up() {
 fn a_file_is_read_in_the_pieces_the_plugin_asks_for() {
     let core = Core::ready();
     core.call("tasks.run", &task("hash", FILE));
-    core.next_with("files.read");
+    core.next_with("files.readFile");
     let mut stream = core.link.open_stream();
     let id = stream.id();
     core.say(&format!(r#"{{"jsonrpc":"2.0","id":1,"result":{id}}}"#));
@@ -355,7 +355,7 @@ fn a_file_is_read_in_the_pieces_the_plugin_asks_for() {
 fn a_stream_that_fails_fails_the_read() {
     let core = Core::ready();
     core.call("tasks.run", &task("hash", FILE));
-    core.next_with("files.read");
+    core.next_with("files.readFile");
     let stream = core.link.open_stream();
     core.say(&format!(
         r#"{{"jsonrpc":"2.0","id":1,"result":{}}}"#,
@@ -437,7 +437,7 @@ fn a_component_built_for_an_older_patch_version_runs() {
     core.say(r#"{"jsonrpc":"2.0","id":2,"result":null}"#);
     core.next_with(r#""rows":[{"runs":42}]"#);
     core.call("tasks.run", &task("hash", FILE));
-    core.next_with("files.read");
+    core.next_with("files.readFile");
     let mut stream = core.link.open_stream();
     let id = stream.id();
     core.say(&format!(r#"{{"jsonrpc":"2.0","id":3,"result":{id}}}"#));

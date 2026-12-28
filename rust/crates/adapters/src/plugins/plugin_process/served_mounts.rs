@@ -12,7 +12,7 @@ impl PluginProcess {
         self.0.state().mounts.contains_key(&id)
     }
 
-    /// Serves `source.read` of mount `id` from `source` until [`Self::forget_mount`].
+    /// Serves `files.readFile` of mount `id` from `source` until [`Self::forget_mount`].
     pub(in crate::plugins) fn remember_mount(&self, id: u64, source: Arc<dyn MountSource>) {
         self.0.state().mounts.insert(id, source);
     }

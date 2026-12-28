@@ -2,7 +2,7 @@
   "id": "tasks",
   "name": "Commands and tasks",
   "version": "1.0.0",
-  "api": "^0.6.0",
+  "api": "^0.6.3",
   "entry": { "server": "server.js" },
   "permissions": { "fs": "read", "network": [] },
   "contributes": {

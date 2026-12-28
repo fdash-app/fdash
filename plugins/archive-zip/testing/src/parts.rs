@@ -151,7 +151,7 @@ pub fn writer_begin(
     size: u64,
     store: bool,
 ) -> Result<Vec<u8>, Failure> {
-    let run = |writer: &mut zip::Writer| writer.begin_file(&path(&at), mtime_ms, size, store);
+    let run = |writer: &mut zip::Writer| writer.begin_file(&path(&at), mtime_ms, Some(size), store);
     WRITERS
         .with(|writers| writers.with(writer, run))
         .map_err(writer_failure)

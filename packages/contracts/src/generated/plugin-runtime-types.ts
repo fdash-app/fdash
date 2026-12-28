@@ -138,6 +138,16 @@ export type LogLevel = "debug" | "info" | "warn" | "error";
 
 export type KvScope = "global" | "user";
 
+/** Which file is read. */
+export type FileRef =
+  /** One the call may reach (a task, an operation). */
+  | { tag: "path"; val: VfsPath }
+  /**
+   * The one the host gave under this number: the file a VFS provider opened, also inside another mount, until
+   * `vfs.close`, or the file of a rendition while its call runs.
+   */
+  | { tag: "given"; val: MountId };
+
 /**
  * - `write`: Write the bytes into `stream`; the core renames the file into place when the stream ends.
  * - `skip`: The plan's conflict policy skips this item: abort the stream and go on.
@@ -331,7 +341,7 @@ export type RasterFormat = "webp" | "jpeg" | "png";
 export interface RenditionRequest {
   /** The rendition id from the manifest, without the plugin id. */
   renditionId: string;
-  /** The file, read with `source.read` under this id while the call runs. */
+  /** The file, read as the `given` file of this id while the call runs. */
   source: MountId;
   sourceName: PathSegment;
   sourceSize: number;

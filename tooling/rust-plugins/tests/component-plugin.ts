@@ -137,7 +137,7 @@ async function serve(
     return run.apply(target, positionalArgs(method, { ...params, stream }));
   }
   const result = await run.apply(target, positionalArgs(method, params));
-  if (name !== "source.read" && name !== "files.read") return result;
+  if (name !== "files.readFile") return result;
   const outgoing = link.openStream();
   void send(host, result as number, outgoing);
   return outgoing.id;

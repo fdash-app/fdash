@@ -25,6 +25,7 @@ export type ErrorCode = pluginRuntime.ErrorCode;
 export type ExpectedFile = pluginRuntime.ExpectedFile;
 export type FileContent = pluginRuntime.FileContent;
 export type FilePart = pluginRuntime.FilePart;
+export type FileRef = pluginRuntime.FileRef;
 export type FormRequest = pluginRuntime.FormRequest;
 export type GuestColumns = pluginRuntime.GuestColumns;
 export type GuestCommands = pluginRuntime.GuestCommands;

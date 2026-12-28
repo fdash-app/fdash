@@ -45,7 +45,7 @@ describe("word-count plugin", () => {
     const used = new Set(
       h.messages.filter((message) => message.to === "host").map((message) => message.method),
     );
-    expect([...used].sort()).toEqual(["files.read", "files.stat", "job.progress"]);
+    expect([...used].sort()).toEqual(["files.readFile", "files.stat", "job.progress"]);
   });
 
   it("refuses a task without files", async () => {

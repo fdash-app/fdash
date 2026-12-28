@@ -1,5 +1,6 @@
 import type { PluginModule, pluginRuntime } from "@fdash-app/contracts";
 import type { CallContext } from "./call-context.ts";
+import { type GivenFile, openFile } from "./open-file.ts";
 import { pluginError } from "./plugin-error.ts";
 import { pumpOut } from "./streams.ts";
 
@@ -8,17 +9,6 @@ type PathSegment = pluginRuntime.PathSegment;
 
 /** Entries per `vfs.list-dir` page, so a page stays a small message. */
 const LIST_PAGE_SIZE = 1_000;
-
-/**
- * The file a provider opened (an archive), read at any offset through fdash, also when it lies
- * inside another archive. The plugin never gets an OS path.
- */
-export interface VfsSource {
-  readonly name: PathSegment;
-  readonly size: number;
-  /** Up to `length` bytes from `offset`; fewer only at the end of the file. */
-  read(offset: number, length: number): Promise<Uint8Array>;
-}
 
 /** An opened file, browsed like a read-only folder. Paths are relative to its root (empty: the root). */
 export interface MountedFolder {
@@ -35,9 +25,9 @@ export interface MountedFolder {
   close?(): void | Promise<void>;
 }
 
-/** A VFS provider (manifest `contributes.vfsProviders`): opens matching files as folders. */
+/** A VFS provider (manifest `contributes.vfsProviders`): opens matching files as folders. `source` is read until `close`. */
 export interface VfsProviderDefinition {
-  open(source: VfsSource, ctx: CallContext): MountedFolder | Promise<MountedFolder>;
+  open(source: GivenFile, ctx: CallContext): MountedFolder | Promise<MountedFolder>;
 }
 
 /** The guest `vfs` export over the plugin's provider definitions. */
@@ -61,11 +51,12 @@ export function vfsExport(
         : undefined;
       if (provider === undefined)
         throw pluginError("unsupported", `Unknown provider '${request.providerId}'`);
-      const source: VfsSource = {
-        name: request.sourceName,
-        size: request.sourceSize,
-        read: (offset, length) => readSource(host, call.id, request.mount, offset, length),
-      };
+      const source = openFile(
+        host,
+        call.id,
+        { tag: "given", val: request.mount },
+        { name: request.sourceName, size: request.sourceSize },
+      );
       mounts.set(request.mount, await provider.open(source, context(call)));
       return {};
     },
@@ -100,31 +91,4 @@ export function vfsExport(
       await folder?.close?.();
     },
   };
-}
-
-/** `source.read` collected into one buffer (the caller asks for bounded ranges); also renditions. */
-export async function readSource(
-  host: Host,
-  call: number,
-  mount: number,
-  offset: number,
-  length: number,
-): Promise<Uint8Array> {
-  const stream = await host.source.read(call, mount, offset, length);
-  const chunks: Uint8Array[] = [];
-  let total = 0;
-  for (;;) {
-    const chunk = await host.bytes.read(stream, 1 << 20);
-    if (chunk.length === 0) break;
-    chunks.push(chunk);
-    total += chunk.length;
-  }
-  if (chunks.length === 1 && chunks[0] !== undefined) return chunks[0];
-  const bytes = new Uint8Array(total);
-  let at = 0;
-  for (const chunk of chunks) {
-    bytes.set(chunk, at);
-    at += chunk.length;
-  }
-  return bytes;
 }

@@ -21,7 +21,7 @@ const MAX_DIMENSION: u32 = 65_535;
 
 impl PluginProcess {
     /// `renditions.render` (WIT `renditions`, ADR-0034): the file is served to the plugin's
-    /// `source.read` under the call's source id while the call runs, the answer is checked (an accepted
+    /// `files.readFile` under the call's source id while the call runs, the answer is checked (an accepted
     /// format, sane dimensions, a short placeholder) and its image comes as the plugin's stream.
     pub(super) async fn render(
         &self,

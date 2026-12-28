@@ -1,0 +1,61 @@
+import type { PluginModule, pluginRuntime } from "@fdash-app/contracts";
+import { readIn } from "./streams.ts";
+
+type Host = Parameters<PluginModule["create"]>[0];
+
+/** What a parser of a file format needs: the size, and any bytes. */
+export interface FileReader {
+  /** Absent when it is not known, which is not the same as an empty file. */
+  readonly size?: number;
+  /** Up to `length` bytes from `offset`; fewer only at the end of the file. For parts that fit into memory. */
+  read(offset: number, length: number): Promise<Uint8Array>;
+}
+
+/**
+ * A file that plugin code reads, the same in tasks, operations, archives and renditions (plugin API 0.6.3). fdash
+ * reads it; the plugin never gets an OS path.
+ */
+export interface OpenFile extends FileReader {
+  readonly name: pluginRuntime.PathSegment;
+  /** The bytes one after another, all or from `offset` and at most `length`. For a whole file, however large. */
+  stream(range?: { readonly offset?: number; readonly length?: number }): AsyncIterable<Uint8Array>;
+}
+
+/** The file of an archive or a rendition, whose size fdash always tells. */
+export interface GivenFile extends OpenFile {
+  readonly size: number;
+}
+
+/** The file `file` as the call `call` reads it. Opening asks fdash nothing. */
+export function openFile<Told extends Pick<OpenFile, "name" | "size">>(
+  host: Host,
+  call: number,
+  file: pluginRuntime.FileRef,
+  told: Told,
+): OpenFile & Told {
+  const bytes = async (offset?: number, length?: number) =>
+    readIn(host, await host.files.readFile(call, file, offset, length));
+  return {
+    ...told,
+    async read(offset, length) {
+      const chunks: Uint8Array[] = [];
+      for await (const chunk of await bytes(offset, length)) chunks.push(chunk);
+      return joined(chunks);
+    },
+    async *stream({ offset, length } = {}) {
+      yield* await bytes(offset, length);
+    },
+  };
+}
+
+/** One buffer; a single chunk is handed on as it is. */
+function joined(chunks: readonly Uint8Array[]): Uint8Array {
+  if (chunks.length === 1 && chunks[0] !== undefined) return chunks[0];
+  const bytes = new Uint8Array(chunks.reduce((total, chunk) => total + chunk.length, 0));
+  let at = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, at);
+    at += chunk.length;
+  }
+  return bytes;
+}
