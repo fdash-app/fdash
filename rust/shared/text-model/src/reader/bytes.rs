@@ -112,6 +112,7 @@ impl FileBytes {
             .filter(|number| !self.parts.has(*number, to))
             .collect();
         if !missing.is_empty() {
+            self.parts.wait_for(numbers);
             for number in missing {
                 let wanted = self.wanted.entry(number).or_default();
                 *wanted = most.max(*wanted);
@@ -123,11 +124,13 @@ impl FileBytes {
 
     /// What was wanted since the last call and is not on its way.
     pub fn asks(&mut self) -> Vec<RangeAsk> {
+        self.parts.pass();
+        let wanted = std::mem::take(&mut self.wanted);
         let is_asked = |number: &u64| {
-            let mut asked = self.asked.values();
+            let mut asked = self.unsettled();
             asked.any(|asked| asked.purpose == Purpose::Part(*number))
         };
-        let parts: Vec<_> = std::mem::take(&mut self.wanted)
+        let parts: Vec<_> = wanted
             .into_iter()
             .filter(|(number, _)| !is_asked(number))
             .map(|(number, length)| {
@@ -147,6 +150,13 @@ impl FileBytes {
         asks
     }
 
+    /// The questions that wait for an answer, or whose answer waits for another one.
+    fn unsettled(&self) -> impl Iterator<Item = &Asked> {
+        let held = self.doubted.iter().chain(&self.held_back);
+        let asked = self.asked.values().chain(&self.extra);
+        asked.chain(held.map(|(asked, _)| asked))
+    }
+
     fn asked_now(&self, purpose: Purpose, from: u64, length: u64) -> Asked {
         Asked {
             purpose,
@@ -161,7 +171,7 @@ impl FileBytes {
     pub fn refresh(&mut self) {
         let is_refresh = |asked: &Asked| asked.purpose == Purpose::Refresh;
         let from = self.size().saturating_sub(PROBE_BYTES);
-        if !self.asked.values().chain(&self.extra).any(is_refresh) {
+        if !self.unsettled().any(is_refresh) {
             let length = self.size() - from + PART_BYTES;
             let asked = self.asked_now(Purpose::Refresh, from, length);
             self.extra.push(asked);

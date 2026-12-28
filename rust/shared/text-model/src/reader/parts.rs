@@ -1,5 +1,6 @@
 //! The parts of a file that are kept, so that they need not be read again.
 
+use std::collections::BTreeSet;
 use std::ops::Range;
 
 use super::bytes::{PART_BYTES, index};
@@ -11,6 +12,10 @@ const BUDGET_BYTES: usize = 4 * 1024 * 1024;
 pub(super) struct Parts {
     /// By their number, the one used last at the end.
     held: Vec<(u64, Vec<u8>)>,
+    /// All parts of what could not be read since the last call of [`Self::pass`], and those until then. They are kept
+    /// beyond the budget: a read of many would never have them together while others read too.
+    waiting: BTreeSet<u64>,
+    waited: BTreeSet<u64>,
 }
 
 impl Parts {
@@ -42,12 +47,27 @@ impl Parts {
         bytes
     }
 
+    /// Somebody needs all of these and tries again when more came.
+    pub(super) fn wait_for(&mut self, numbers: Range<u64>) {
+        self.waiting.extend(numbers);
+    }
+
+    /// Who still waits has tried again since the last call: what only others waited for may go.
+    pub(super) fn pass(&mut self) {
+        self.waited = std::mem::take(&mut self.waiting);
+    }
+
     pub(super) fn keep(&mut self, number: u64, bytes: Vec<u8>) {
         self.held.retain(|(held, _)| *held != number);
         self.held.push((number, bytes));
         let mut size: usize = self.held.iter().map(|(_, bytes)| bytes.len()).sum();
-        while size > BUDGET_BYTES && self.held.len() > 1 {
-            size -= self.held.remove(0).1.len();
+        let may_go = |(held, _): &(u64, Vec<u8>)| {
+            *held != number && !self.waiting.contains(held) && !self.waited.contains(held)
+        };
+        while size > BUDGET_BYTES
+            && let Some(at) = self.held.iter().position(may_go)
+        {
+            size -= self.held.remove(at).1.len();
         }
     }
 

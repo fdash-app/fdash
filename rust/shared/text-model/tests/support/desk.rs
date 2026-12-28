@@ -76,7 +76,7 @@ impl Desk {
         }
     }
 
-    fn answer(&mut self, ask: ReaderAsk) {
+    pub(crate) fn answer(&mut self, ask: ReaderAsk) {
         match ask {
             ReaderAsk::Range(ask) => {
                 let answer = self.file.read(ask.from, ask.to);

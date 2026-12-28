@@ -6,7 +6,7 @@ use fdash_text_model::{
     MatchCount, Query, ReaderAsk, SearchState, TextEncoding, TextView, ViewFailure,
 };
 use support::desk::Desk;
-use support::{Content, TestFile, lines};
+use support::{Content, LINE_BYTES, TestFile, lines, numbered};
 
 /// Where the letters are that only Windows-1252 has as they are here.
 const ACCENTS: u64 = 1_500_000;
@@ -157,4 +157,40 @@ fn bytes_that_do_not_come_are_a_failure_but_of_a_view_that_is_paused() {
     desk.views[0].retry();
     desk.settle();
     assert_eq!(desk.views[0].failure(), None);
+}
+
+#[test]
+fn views_that_copy_at_once_do_not_push_out_each_others_bytes() {
+    let mut desk = Desk::of(TestFile::numbered(10_000_000), &[0, 0, 0]);
+    desk.settle();
+    desk.file.asked.clear();
+    let bytes = 100_000 * LINE_BYTES;
+    for (view, first) in desk.views.iter_mut().zip([1_000_000, 4_000_000, 7_000_000]) {
+        let from = first * LINE_BYTES;
+        view.select(Some((from, from + bytes)));
+        assert!(view.copy());
+    }
+    // One answer comes at a time, in the order of a poor network.
+    let mut asks = Vec::new();
+    let mut order = 7_usize;
+    let mut copied = Vec::new();
+    while copied.len() < 3 {
+        for view in &mut desk.views {
+            view.settle(&mut desk.reader, 0);
+            copied.extend(view.take_copied());
+        }
+        asks.extend(desk.reader.asks(0));
+        if !asks.is_empty() {
+            order = order * 137 % 1009;
+            let ask = asks.remove(order % asks.len());
+            desk.answer(ask);
+        }
+    }
+    copied.sort();
+    for (text, first) in copied.iter().zip([1_000_000, 4_000_000, 7_000_000]) {
+        assert_eq!(text.len() as u64, bytes);
+        assert!(text.starts_with(&numbered(first + 1)));
+    }
+    // Each lies in nine parts at most.
+    assert!(desk.file.asked.len() <= 27, "{}", desk.file.asked.len());
 }

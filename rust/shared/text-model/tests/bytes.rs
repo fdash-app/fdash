@@ -172,6 +172,78 @@ fn another_time_of_the_same_file_is_no_change_but_it_is_read_again() {
 }
 
 #[test]
+fn what_waits_for_the_look_at_a_changed_file_is_not_asked_again() {
+    let mut file = TestFile::of(content(3 * PART));
+    let mut bytes = FileBytes::default();
+    read(&mut bytes, &mut file, 0, 10);
+    file.version = 2;
+    assert_eq!(bytes.read(PART, 3 * PART), Err(Missing));
+    bytes.refresh();
+    let asks = bytes.asks();
+    assert_eq!(asks.len(), 3);
+    for ask in asks {
+        let answer = file.read(ask.from, ask.to);
+        assert_eq!(bytes.take(ask.id, answer), News::Nothing);
+    }
+    let look = bytes.asks();
+    assert_eq!(look.len(), 1);
+    for _ in 0..3 {
+        assert_eq!(bytes.read(PART, 3 * PART), Err(Missing));
+        bytes.refresh();
+        assert_eq!(bytes.asks(), []);
+    }
+    let answer = file.read(look[0].from, look[0].to);
+    assert_eq!(bytes.take(look[0].id, answer), News::Refreshed);
+    assert_eq!(
+        bytes.read(PART, 3 * PART).map(|read| read.len() as u64),
+        Ok(2 * PART)
+    );
+    // When that look fails, the answers are lost, and asked for again.
+    file.version = 3;
+    assert_eq!(bytes.read(0, PART), Err(Missing));
+    let part = bytes.asks()[0];
+    let answer = file.read(part.from, part.to);
+    assert_eq!(bytes.take(part.id, answer), News::Nothing);
+    let look = bytes.asks()[0];
+    assert_eq!(bytes.read(0, PART), Err(Missing));
+    assert_eq!(bytes.asks(), []);
+    bytes.failed(look.id);
+    assert_eq!(read(&mut bytes, &mut file, 0, PART).0.len() as u64, PART);
+}
+
+#[test]
+fn parts_that_somebody_waits_for_are_kept_beyond_the_budget() {
+    let mut file = TestFile::numbered(256_000_000);
+    let mut bytes = FileBytes::default();
+    read(&mut bytes, &mut file, 0, 10);
+    file.asked.clear();
+    let ranges = [1, 2, 3].map(|at| (at * 100 * PART, (at * 100 + 8) * PART));
+    let mut waiting = ranges.to_vec();
+    let mut asks = Vec::new();
+    while !waiting.is_empty() {
+        waiting.retain(|(from, to)| bytes.read(*from, *to).is_err());
+        asks.extend(bytes.asks());
+        // The answers come from all over the file.
+        if !asks.is_empty() {
+            let ask = asks.remove(asks.len() * 5 / 8);
+            let answer = file.read(ask.from, ask.to);
+            bytes.take(ask.id, answer);
+        }
+    }
+    assert_eq!(file.asked.len(), 24);
+    // Nobody waits any more: the parts used last stay, those before them are let go.
+    let (first, last) = (400 * PART, 500 * PART);
+    read(&mut bytes, &mut file, first, first + 10);
+    read(&mut bytes, &mut file, last, last + 10);
+    assert!(bytes.read(first, first + 10).is_ok());
+    let kept = (0..24).filter(|at| {
+        let from = ((at / 8 + 1) * 100 + at % 8) * PART;
+        bytes.read(from, from + 10).is_ok()
+    });
+    assert_eq!(kept.count(), 14);
+}
+
+#[test]
 fn a_file_may_end_before_what_is_asked_for() {
     let mut file = TestFile::of("0123456789");
     let mut bytes = FileBytes::default();
