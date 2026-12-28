@@ -25,29 +25,42 @@ export const standBeside = (widthInRem: number): boolean => widthInRem >= SPLIT_
 export const isNarrowTable = (widthInRem: number): boolean => widthInRem < NARROW_BELOW;
 export const showsNotes = (widthInRem: number): boolean => widthInRem >= NARROW_BELOW;
 
-/** How many buttons of a toolbar stand in it, given the widths of all and of the menu that takes the others. */
+/** A part of a bar: how wide it is, and when it goes into the menu; without `leaves` it never does. */
+interface FittingPart {
+  readonly width: number;
+  readonly leaves: "first" | "later" | "last" | undefined;
+}
+
+/** Which parts of a bar stand in it, by their places. What goes, goes from the end, and the menu that takes it always has its room. */
 export function fitting(
-  widths: readonly number[],
+  parts: readonly FittingPart[],
   {
     room,
     gap,
     menu,
-    always,
+    hasMenu,
   }: {
     readonly room: number;
     readonly gap: number;
     readonly menu: number;
-    readonly always: ReadonlySet<number>;
+    /** The menu is there also when all of them fit. */
+    readonly hasMenu: boolean;
   },
 ): ReadonlySet<number> {
-  const all = new Set(widths.keys());
-  const sizeOf = (shown: ReadonlySet<number>) =>
-    [...shown].reduce((sum, at) => sum + (widths[at] ?? 0), 0) + Math.max(0, shown.size - 1) * gap;
-  if (sizeOf(all) <= room) return all;
-  const shown = new Set(all);
-  for (const at of [...all].reverse()) {
-    if (sizeOf(shown) + gap + menu <= room) break;
-    if (!always.has(at)) shown.delete(at);
-  }
+  const shown = new Set(parts.keys());
+  // Not laid out, as in a tab that does not show.
+  if (room <= 0) return shown;
+  const isFitting = () => {
+    const widths = [...shown].map((at) => parts[at]?.width ?? 0);
+    if (hasMenu || shown.size < parts.length) widths.push(menu);
+    return widths.reduce((sum, width) => sum + width, 0) + Math.max(0, widths.length - 1) * gap <= room;
+  };
+  const fromTheEnd = [...parts.entries()].reverse();
+  for (const turn of ["first", "later", "last"] as const)
+    for (const [at, { leaves }] of fromTheEnd) {
+      if (leaves !== turn) continue;
+      if (isFitting()) return shown;
+      shown.delete(at);
+    }
   return shown;
 }

@@ -40,6 +40,27 @@ describe("FittedBar", () => {
     expect(screen.getAllByRole("menuitem").map(({ textContent }) => textContent)).toEqual(["Clear", "Sort"]);
   });
 
+  it("gives the focus to the menu when the item that has it goes there", () => {
+    const bar = (shown: readonly number[]) => (
+      <UiRoot theme="dark" input="fine">
+        <FittedBar
+          label="Tools"
+          items={[item("Clear"), item("Scan")]}
+          menuLabel="More"
+          onMenuSelect={vi.fn()}
+          fits={() => new Set(shown)}
+        />
+      </UiRoot>
+    );
+    const { rerender } = render(bar([0, 1]));
+    screen.getByRole("button", { name: "Clear" }).focus();
+    // The menu stands in another place once more items are in it.
+    for (const shown of [[1], []]) {
+      rerender(bar(shown));
+      expect(screen.getByRole("button", { name: "More" }).matches(":focus")).toBe(true);
+    }
+  });
+
   it("says in the menu what is on, and chooses in a submenu", () => {
     const languages = ["en", "cs"].map((id) => ({
       id,

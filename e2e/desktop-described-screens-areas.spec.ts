@@ -50,6 +50,26 @@ test("a switch works from the menu of a bar as from the bar", async ({ page }) =
   await shelf.expectText("Small covers");
 });
 
+test("a bar full of what should stay keeps its menu in sight, and nothing is lost", async ({ page }) => {
+  const app = new FdashApp(page);
+  const bar = new DescribedScreen(page, "Full bar");
+  await app.open();
+  await bar.openFromList(app);
+  await expect(bar.button("More")).toBeHidden();
+  // One panel already: with the other layout the whole screen is drawn anew.
+  await bar.inWindow(700);
+  await bar.button("Next").focus();
+  for (const width of [485, 406, 306]) {
+    await bar.inWindow(width);
+    await expect(bar.button("More")).toBeInViewport({ ratio: 1 });
+    await expect(bar.button("Write everything down")).toBeInViewport({ ratio: 1 });
+  }
+  await expect(bar.button("Next")).toBeHidden();
+  await expect(bar.button("More")).toBeFocused();
+  await page.keyboard.press("Enter");
+  await bar.expectMenu(["Previous", "Next", "Compare", "About the library", "Print"]);
+});
+
 test("the other arrangement keeps the focus and what is typed", async ({ page }) => {
   const app = new FdashApp(page);
   const shelf = new DescribedScreen(page, "Shelf");
@@ -90,6 +110,22 @@ test("a panel takes the focus as it opens, and gives it back as it closes", asyn
 const SHELVES = "Width of the shelves";
 const TEXT = "Height of the books";
 const DETAILS = "Width of the book";
+
+test("a row that stands otherwise keeps the focus in its details", async ({ page }) => {
+  const app = new FdashApp(page);
+  const shelf = new DescribedScreen(page, "Shelf");
+  await app.open();
+  await shelf.openFromList(app);
+  await shelf.table("Books").press("Enter");
+  const note = shelf.field("Note");
+  await note.fill("Again");
+  await shelf.inWindow(NARROW);
+  await expect(note).toBeFocused();
+  await page.keyboard.type("!");
+  await expect(note).toHaveValue("Again!");
+  await shelf.inWindow(WIDE);
+  await expect(note).toBeFocused();
+});
 
 test("a border moves across and down, stays behind another tab and in another width, goes back, and is not stored", async ({
   page,

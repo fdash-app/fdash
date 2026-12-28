@@ -366,6 +366,29 @@ describe("a described screen", () => {
     expect([after.value, after.selectionStart, after.selectionEnd]).toEqual(["Aliens", 2, 4]);
   });
 
+  it.each([
+    ["when a row stands otherwise", "Two", ["left", "right"]],
+    ["when the details come to lie over the screen", "Note", ["left", "about"]],
+  ])("keeps the focus %s", (_, name, children) => {
+    const { inWidth } = show(
+      { type: "row", id: "row", children },
+      { type: "column", id: "left", children: ["One"] },
+      { type: "column", id: "right", children: ["Two"] },
+      { type: "details", id: "about", record: "a", title: "Alien", children: ["Note"], open: true },
+      field("One"),
+      field("Two"),
+      field("Note"),
+      root("row"),
+    );
+    const before = screen.getByLabelText(name);
+    act(() => before.focus());
+    for (const width of [20, 60]) {
+      inWidth(width);
+      expect(screen.getByLabelText(name).matches(":focus"), `at ${width}`).toBe(true);
+      expect(before.isConnected).toBe(false);
+    }
+  });
+
   it("lays the details of a row over the screen without room, and leaves the rest out of reach", () => {
     const { inWidth, said } = show(
       { type: "row", id: "row", children: ["list", "border", "about"] },
@@ -419,15 +442,27 @@ describe("a described screen", () => {
   });
 
   it("tells a plugin that keeps the sizes itself, and shows what it says then", () => {
-    const { moved, said, update } = show(...two("row", 50), root("area"));
+    const { moved, said, session } = show(...two("row", 50), root("area"));
+    vi.useFakeTimers();
     fireEvent.keyDown(border(), { key: "ArrowRight" });
-    expect(said).toMatchObject([{ type: "change", id: "border", value: 55 }]);
+    fireEvent.keyDown(border(), { key: "ArrowRight" });
+    expect(border().getAttribute("aria-valuenow")).toBe("60");
+    expect(said).toEqual([]);
+    act(() => void vi.runAllTimers());
+    vi.useRealTimers();
+    expect(said).toMatchObject([{ type: "change", id: "border", value: 60 }]);
     expect(moved()).toEqual({});
-    // Until it answers the border stays where the user left it.
-    expect(border().getAttribute("aria-valuenow")).toBe("55");
     fireEvent.doubleClick(border());
     expect(said).toHaveLength(1);
-    update([{ type: "splitter", id: "border", value: 33 }]);
+    // Until it answers the border stays where the user left it, whatever else changes.
+    act(
+      () => void session.update({ version: 2, answers: 0, elements: [{ type: "text", id: "t", text: "t" }] }),
+    );
+    expect(border().getAttribute("aria-valuenow")).toBe("60");
+    act(() => {
+      const elements: ScreenElement[] = [{ type: "splitter", id: "border", value: 33 }];
+      session.update({ version: 3, answers: 1, elements });
+    });
     expect(border().getAttribute("aria-valuenow")).toBe("33");
   });
 
@@ -455,7 +490,9 @@ describe("a described screen", () => {
     );
     const texts = screen.getAllByRole("alert").map(({ textContent }) => textContent);
     expect(texts).toEqual(["Year: Not a year", "Go: It did not work: No room"]);
-    expect(screen.getByRole("textbox", { name: "Year" }).getAttribute("aria-invalid")).toBe("true");
+    expect(
+      screen.getByRole("textbox", { name: "Year", description: "Not a year" }).getAttribute("aria-invalid"),
+    ).toBe("true");
     expect(screen.getByRole("button", { name: "Wrap" }).getAttribute("aria-pressed")).toBe("true");
   });
 

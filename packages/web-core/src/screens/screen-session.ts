@@ -2,22 +2,14 @@ import type { CarriedScreen, ScreenCall, ScreenMessage, ScreenUpdate } from "@fd
 import { CameAlong } from "./came-along.ts";
 import { carriedView, type Left } from "./carried.ts";
 import { type ClosedPart, ClosedParts, closedBy } from "./closed-parts.ts";
-import {
-  follows,
-  kept,
-  labelOf,
-  NOTHING_DESCRIBED,
-  type ScreenDescription,
-  withUpdate,
-} from "./description.ts";
+import { follows, kept, NOTHING_DESCRIBED, type ScreenDescription, withUpdate } from "./description.ts";
 import { unaskedDialogs } from "./dialogs.ts";
 import type { DraftValue, ScreenCellPlace } from "./drafts.ts";
 import { EnteredField } from "./entered-field.ts";
 import { detailsPlaces } from "./field-places.ts";
 import { AskedFocus } from "./focus.ts";
-import { lostWith, type ScreenNews, withNews } from "./notices.ts";
+import { lostWith, notStored, type ScreenNews, withNews } from "./notices.ts";
 import type { Unnumbered } from "./outbox.ts";
-import { Pastes } from "./pastes.ts";
 import { NOTHING_SHOWN, type ScreenView } from "./screen-view.ts";
 import { SessionBefore } from "./session-before.ts";
 import {
@@ -34,7 +26,8 @@ import { TablesTold } from "./tables-told.ts";
 import type { TypedAt } from "./typed-ahead.ts";
 import { TypedTexts } from "./typed-texts.ts";
 import { type GoneTo, isRowGoneTo, type Unstored } from "./unstored.ts";
-import type { UserAction } from "./user-action.ts";
+import { UntilAnswered } from "./until-answered.ts";
+import { rowActedOn, type UserAction } from "./user-action.ts";
 
 /** What an update asks of fdash, or why the screen it describes cannot be drawn. */
 export type UpdateResult =
@@ -67,7 +60,7 @@ export class ScreenSession {
   #goneTo: GoneTo;
   readonly #before: SessionBefore;
   readonly #tables: TablesTold;
-  readonly #pastes = new Pastes();
+  readonly #waiting = new UntilAnswered();
   /** Where a drawing asks whether a field gets the focus. */
   readonly askedFocus = new AskedFocus();
   #isRepeating = false;
@@ -127,7 +120,7 @@ export class ScreenSession {
     this.#described = screen;
     this.askedFocus.answered(this.#answers, answers);
     this.#answers = answers;
-    this.#pastes.answered(answers);
+    this.#waiting.answered(answers, screen);
     this.#closed.answered(screen, this.#pressed, answers);
     this.#view = {
       ...this.#view,
@@ -163,7 +156,7 @@ export class ScreenSession {
   /** What was typed or pasted and has no answer. */
   unstored(): readonly Unstored[] {
     const { screen } = this.#view;
-    return [...this.#texts.unstored(screen), ...this.#ahead.unstored(), ...this.#pastes.unstored(screen)];
+    return [...this.#texts.unstored(screen), ...this.#ahead.unstored(), ...this.#waiting.unstored(screen)];
   }
 
   /** For the window that goes on with this session, which is settled. `said`: the number of the last message. */
@@ -185,6 +178,8 @@ export class ScreenSession {
 
   /** fdash did not take a message to the plugin: what was typed or pasted with it is told as lost. */
   refused(message: ScreenMessage): void {
+    this.#waiting.refused(message);
+    this.#changed();
     const lost = lostWith(message, this.#described);
     if (lost !== undefined) this.tell(lost);
   }
@@ -227,8 +222,7 @@ export class ScreenSession {
     const { type, id } = action;
     this.#before.isOver();
     this.askedFocus.acted();
-    const isRow = (type === "select" || type === "open") && screen.elements.get(id)?.type === "table";
-    const row = !isRow ? undefined : type === "select" ? (action.to ?? action.row) : action.row;
+    const row = rowActedOn(action, screen);
     const place = type === "submit" ? detailsPlaces(screen).placeOf.get(id) : undefined;
     const entered =
       place !== undefined && this.#isUnderWay ? new EnteredField(screen, place, this.#goneTo) : undefined;
@@ -238,16 +232,14 @@ export class ScreenSession {
       row === undefined ? elsewhere : { table: id, row, cursor: this.#tables.views.get(id)?.cursor.row };
     const closes = type === "dismiss" ? closedBy(screen, id) : undefined;
     if (closes !== undefined) this.#close(closes, Number.POSITIVE_INFINITY);
-    const paste = action.type === "paste" ? this.#pastes.add(id, action.lines) : undefined;
+    const waiting = this.#waiting.add(action);
     this.#step(entered !== undefined, () => {
       const field = entered?.arrived(this.#view.screen);
-      const n = this.#sayStep(
-        field === undefined
-          ? { ...action, seen: screen.version }
-          : { type: "submit", id: field, seen: this.#view.screen.version },
-      );
+      const said = field === undefined ? action : ({ type: "submit", id: field } as const);
+      const { version } = field === undefined ? screen : this.#view.screen;
+      const n = this.#sayStep({ ...said, seen: version });
       if (type === "press" || type === "open" || type === "submit") this.#pressed = n;
-      if (paste !== undefined) paste.n = n;
+      waiting?.(n);
       if (closes !== undefined && this.#closed.has(closes)) this.#close(closes, n);
     });
     this.#changed();
@@ -284,10 +276,12 @@ export class ScreenSession {
     this.#onChange();
   }
 
-  /** Draws the texts as they are now. */
+  /** Draws the texts and the borders as they are now. */
   #changed(): void {
-    const drafts = this.#ahead.over(this.#texts.drafts, this.#view.screen);
-    if (drafts !== this.#view.drafts) this.#view = { ...this.#view, drafts };
+    const { places } = this.#waiting;
+    const now = { drafts: this.#ahead.over(this.#texts.drafts, this.#view.screen), places };
+    if (now.drafts !== this.#view.drafts || now.places !== this.#view.places)
+      this.#view = { ...this.#view, ...now };
     this.#onChange();
   }
 
@@ -341,7 +335,7 @@ export class ScreenSession {
     if (next.kind === "step") next.run();
     else if (next.kind === "text") {
       if (isThereStill(next, this.#view.screen)) this.#typeNow(next);
-      else this.#note({ kind: "notStored", label: labelOf(next.element), text: String(next.value) });
+      else this.#note(notStored(next.element, String(next.value)));
     } else {
       const { screen } = this.#view;
       const found = placeOfTyped(next, screen, this.#texts.drafts);

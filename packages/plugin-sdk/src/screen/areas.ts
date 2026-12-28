@@ -65,15 +65,6 @@ function sizeOf({ shares, units, atLeast, hides }: AreaOptions) {
   return defined({ shares, units, atLeast, littleRoom: hides === true ? ("hide" as const) : undefined });
 }
 
-/** A part that only holds others. */
-const holder =
-  <Type extends "line" | "bar", P extends Part>(type: Type) =>
-  (parts: Parts<P>, options: PartOptions = {}): Part<Type> => ({
-    type,
-    ...keyed(options),
-    [describe]: (id, to) => to.add({ type, id, children: to.children(id, parts) }),
-  });
-
 const area =
   <Type extends "row" | "column", P extends Part>(type: Type) =>
   (parts: Parts<P>, options: AreaOptions = {}): Part<Type> => ({
@@ -89,13 +80,27 @@ export const row = area<"row", RowPart>("row");
 export const column = area<"column", Part>("column");
 
 /** One low line of small things, such as a status: 1 unit high. */
-export const line = holder<"line", LinePart>("line");
+export const line = (parts: Parts<LinePart>, options: PartOptions = {}): Part<"line"> => ({
+  type: "line",
+  ...keyed(options),
+  [describe]: (id, to) => to.add({ type: "line", id, children: to.children(id, parts) }),
+});
+
+export interface BarOptions extends PartOptions {
+  /** What it is called for those who do not see it, such as "Tools for the shelves"; worth it where a screen has several. */
+  readonly label?: string | undefined;
+}
 
 /**
- * One line of buttons and fields, 1.5 units high. What does not fit goes into a menu "…" where it stood, the last one first; the
- * primary button and what has `inBar: "always"` always show, and a field only gets narrower.
+ * One line of buttons and fields, 1.5 units high. What does not fit goes into a menu "…" where it stood, the last one first. What has
+ * `inBar: "always"` and the primary button go only when nothing else helps, and a field only gets narrower.
  */
-export const bar = holder<"bar", BarPart>("bar");
+export const bar = (parts: Parts<BarPart>, options: BarOptions = {}): Part<"bar"> => ({
+  type: "bar",
+  ...keyed(options),
+  [describe]: (id, to) =>
+    to.add({ type: "bar", id, children: to.children(id, parts), ...defined({ label: options.label }) }),
+});
 
 /** Takes the room that is left, so that what follows it goes to the other end: across in a row, a bar and a line, down in a column. */
 export const spacer = (): Part<"spacer"> => ({

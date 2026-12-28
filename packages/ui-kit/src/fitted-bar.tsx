@@ -3,13 +3,14 @@ import { cn } from "./cn.ts";
 import { IconButton } from "./icon-button.tsx";
 import { Icon } from "./icons.tsx";
 import { Menu, type MenuItem, useMenuPopup } from "./menu.tsx";
+import { BAR_ITEM, BAR_MENU, useBarFocus } from "./use-bar-focus.ts";
 import { type DecideFitting, type FittedItem, useFitting } from "./use-fitting.ts";
 
-export interface FittedBarItem extends Pick<FittedItem, "id" | "menu" | "rare"> {
+export interface FittedBarItem extends Pick<FittedItem, "id" | "menu" | "rare" | "leaves"> {
   readonly content: ReactNode;
   readonly menu?: Omit<MenuItem, "id">;
   /**
-   * `field`: it gets narrower first, down to its least width. `choice`: a drop-down list, as wide as it is. Both are hit over the whole
+   * `field`: it gets narrower first, down to its least width, and below that only when nothing else can go. `choice`: a drop-down list, as wide as it is. Both are hit over the whole
    * height of the bar. `text`: it is cut with dots. `rest`: nothing but the room that is left.
    */
   readonly takes?: "field" | "choice" | "text" | "rest";
@@ -28,25 +29,28 @@ export interface FittedBarProps {
 const FULL_HEIGHT = "-my-bar-pad block py-bar-pad";
 const TAKES = {
   choice: cn(FULL_HEIGHT, "max-w-full min-w-0 shrink-0"),
-  field: cn(FULL_HEIGHT, "min-w-(--fd-bar-field-least) max-w-(--fd-bar-field-most) flex-1"),
-  text: "min-w-0 truncate",
+  field: cn(FULL_HEIGHT, "max-w-(--fd-bar-field-most) min-w-0 shrink grow basis-(--fd-bar-field-least)"),
+  // Long before a field gets less than its least.
+  text: "min-w-0 shrink-100 truncate",
   rest: "min-w-0 flex-1",
 };
 
 /**
  * One line of controls, always in one row as high as a bar of fdash. Those without room go into a menu that stands where the first of
- * them to go stood, so it keeps its place when more follow.
+ * them to go stood, so it keeps its place when more follow. The menu always has its room.
  */
 export function FittedBar({ label, items, menuLabel, onMenuSelect, fits }: FittedBarProps) {
   const bar = useRef<HTMLDivElement>(null);
-  const fitted = items.map(({ id, menu, rare, takes }) => ({
+  const fitted = items.map(({ id, menu, rare, leaves, takes }) => ({
     id,
     menu,
     grows: takes === "field" || takes === "rest",
     isCut: takes === "text",
     ...(rare === true ? { rare } : {}),
+    ...(leaves === undefined ? {} : { leaves }),
   }));
   const shown = useFitting(bar, fitted, fits);
+  const focus = useBarFocus(bar);
   const inMenu = items.filter(
     (item, at) => item.menu !== undefined && (item.rare === true || !shown.has(at)),
   );
@@ -58,6 +62,7 @@ export function FittedBar({ label, items, menuLabel, onMenuSelect, fits }: Fitte
       role="group"
       aria-label={label}
       className="flex min-h-bar min-w-0 items-center gap-2 py-bar-pad"
+      {...focus}
     >
       {items.map((item, at) => {
         const { takes } = item;
@@ -68,6 +73,7 @@ export function FittedBar({ label, items, menuLabel, onMenuSelect, fits }: Fitte
             {inMenu.includes(item) ? null : (
               <Holder
                 data-bar-item={at}
+                {...{ [BAR_ITEM]: item.id }}
                 className={takes === undefined ? "flex max-w-full min-w-0 shrink-0" : TAKES[takes]}
               >
                 {item.content}
@@ -94,6 +100,7 @@ function BarMenu(props: {
       <IconButton
         label={label}
         variant="ghost"
+        {...{ [BAR_MENU]: "" }}
         aria-haspopup={popup}
         aria-expanded={anchor !== null}
         onClick={(event) => setAnchor(event.currentTarget)}

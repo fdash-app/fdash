@@ -24,6 +24,21 @@ test("a phone gets the arrangement for little room, with the rest of a bar in it
   await shelf.expectMenu(["Export", "Usual widths", "Forget all"]);
 });
 
+test("a bar full of what should stay keeps its menu within reach on a phone", async ({ page }, info) => {
+  writeScreensFile();
+  const app = new FdashApp(page);
+  const bar = new DescribedScreen(page, "Full bar");
+  const scan = new AccessibilityScan(page, info);
+  await app.openSingle();
+  await bar.openOnPhone(app);
+  for (const name of ["Previous", "Next", "More", "Write everything down"])
+    await expect(bar.button(name)).toBeInViewport({ ratio: 1 });
+  await bar.expectNoSidewaysScroll();
+  await scan.expectNoViolations("a full bar on a phone");
+  await bar.button("More").tap();
+  await bar.expectMenu(["Compare", "About the library", "Print"]);
+});
+
 test("the details lie over the whole screen on a phone, and Back gives it again", async ({ page }, info) => {
   writeScreensFile();
   const app = new FdashApp(page);

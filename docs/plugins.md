@@ -1220,6 +1220,7 @@ return () => [
   line of text with the room around it: 22 px with a mouse, 30 px with a finger, 34 px in the comfortable density. Units go in halves, and 1 is the least. Down
   they are the least height, as a part grows with what is in it.
 - **`line`** is 1 unit high, for a status, small buttons and progress. **`bar`** is 1.5 units high, for buttons and fields. You write no height for them.
+  A line does not wrap and has no menu, so put few things into it: what has no room there is cut off.
   Bars, lines and panels at the top and the end of a screen or a column stay in sight, and what is between them scrolls.
 - **`spacer`** takes the room that is left, so what follows it goes to the other end: across in a row, a bar and a line, down in a column. Several share
   the room.
@@ -1239,8 +1240,9 @@ ui.row([ui.column([shelves], { units: 10 }), ui.splitter(), ui.column([books], {
 - In a column the splitter stands between two of `row`, `column` and `table`. Beside anything else it is not there, and neither where the parts of a row stand below each other
   or one of the two is left out. What was kept waits for it.
 - **To keep the place yourself** give it a `value` and `onChange`, as a field has them. The value is what the part before the border has of the two, in percent (1 to 99), and
-  counts in place of their own sizes. You hear of a new one once, when the user lets go, and your view has to say it. Store it where you like, offer widths of your own, or go back
-  to the first one. fdash then keeps nothing for this border, and a double click does nothing.
+  counts in place of their own sizes. You hear of a new one once, when the user lets go or stops pressing the arrow keys, and your view has to say it. Store it where you like, offer widths of your own, or go back
+  to the first one. fdash then keeps nothing for this border, and a double click does nothing. Where the part between two such borders gives room to one of them, both have another
+  percentage, and both `onChange` run: store both.
 
   ```ts
   ui.column([shelves]),
@@ -1252,10 +1254,11 @@ ui.row([ui.column([shelves], { units: 10 }), ui.splitter(), ui.column([books], {
 - A splitter is known by its place in the list, as every part is. `isOpen && part` keeps the places of what follows. When the list itself changes, such as one made with `map`, give the
   splitter a `key`, or the user finds another border moved.
 
-**A bar never wraps.** What does not fit goes into a menu "…", the last one first; the menu stands where these parts stood and keeps their order. The main
-button stays, and so does what has `inBar: "always"`; what has `inBar: "never"` is in the menu also where there is room. A field gets narrower and never goes into the menu, a text is cut, a link stays. A `checkbox` in a bar is a button that stays
+**A bar never wraps.** What does not fit goes into a menu "…", the last one first; the menu stands where these parts stood and keeps their order. What has
+`inBar: "always"` goes only when nothing else helps, and the main button last of all; what has `inBar: "never"` is in the menu also where there is room. A field gets narrower and never goes into the menu, a text is cut, a link opens from the menu too. A `checkbox` in a bar is a button that stays
 pressed, and has a tick in the menu; a `select` and a `filter` have a menu of their own there. A bar measures itself, so it works the same in a narrow column. The label
-of a field in a bar shows only while the field is empty, and what is wrong with it stands below the bar.
+of a field in a bar shows only while the field is empty, and what is wrong with it stands below the bar. Give a bar a `label` when a screen has several (`{ label: "Tools for the shelves" }`),
+for those who hear the screen.
 
 **Little room.** Where the parts of a row do not fit beside each other, those with `hides` go first, then details cover the screen, and then the others stand below each
 other. A part needs 12 units, or what you give as `atLeast`. For another arrangement altogether:
@@ -1270,6 +1273,7 @@ ui.byRoom({
 });
 ```
 
+- A dialog is 22 units wide at most, so it always has little room.
 - fdash takes `narrow` where the place has less than 24 units (528 px with a mouse, 720 px with a finger). It goes by the room and not by the device, so half of a small window gets it
   too, and your code does not hear which one shows.
 - **Put the same part into both**, made once as above or with the same `key`. Then what is typed, the focus and the place in it go along when the room changes.

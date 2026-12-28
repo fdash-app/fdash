@@ -60,7 +60,7 @@ export function ScreenDrawing(props: {
   const session = useCallback(() => client.session, [client]);
   const focusOfUser = useFocusOfUser(session, props.view);
   const described = props.view.screen;
-  const { moved, splitterOf } = useSplitters(described, tabId, session);
+  const { moved, splitterOf } = useSplitters(props.view, tabId, session);
   const ofSplit = useScreenSplits().shares[screenKey];
   // By what they say, as they are made anew each time.
   const borders = JSON.stringify(moved);

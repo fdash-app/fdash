@@ -1,4 +1,4 @@
-import type { ScreenMessage } from "@fdash-app/contracts";
+import type { ScreenElement, ScreenMessage } from "@fdash-app/contracts";
 import { labelOf, type ScreenDescription } from "./description.ts";
 import type { DraftProblem } from "./drafts.ts";
 import { pastedText } from "./pastes.ts";
@@ -21,11 +21,19 @@ export type ScreenNews =
 
 /** What was typed or pasted with a message that did not reach the plugin. */
 export function lostWith(message: ScreenMessage, { elements }: ScreenDescription): ScreenNews | undefined {
-  const isTyped = message.type === "change" || message.type === "edit";
+  // A number is the place of a border, which goes back where it was.
+  const isTyped = message.type === "edit" || (message.type === "change" && typeof message.value !== "number");
   if (!isTyped && message.type !== "paste") return undefined;
   const text = message.type === "paste" ? pastedText(message.lines) : String(message.value);
-  return { kind: "notStored", label: labelOf(elements.get(message.id)), text };
+  return notStored(elements.get(message.id), text);
 }
+
+/** What was typed for an element cannot be stored any more. */
+export const notStored = (element: ScreenElement | undefined, text: string): ScreenNews => ({
+  kind: "notStored",
+  label: labelOf(element),
+  text,
+});
 
 /** The newest are what the user can still act on. */
 const MOST = 10;

@@ -1,13 +1,17 @@
 import { useLayoutEffect, useRef, useState } from "react";
 
-/** Which items of these widths fit; the app decides (web-core `fitting`). */
+/** When an item goes into the menu: the `first` before those that go `later`, and the `last` when nothing else helps. */
+type Leaves = "first" | "later" | "last";
+
+/** Which of these parts fit, by their places; the app decides (web-core `fitting`). Without `leaves` a part stays. */
 export type DecideFitting = (
-  widths: readonly number[],
+  parts: readonly { readonly width: number; readonly leaves: Leaves | undefined }[],
   room: {
     readonly room: number;
     readonly gap: number;
     readonly menu: number;
-    readonly always: ReadonlySet<number>;
+    /** The menu is there also when all of them fit. */
+    readonly hasMenu: boolean;
   },
 ) => ReadonlySet<number>;
 
@@ -16,6 +20,8 @@ export interface FittedItem {
   readonly id: string;
   /** What stands for it in the menu; an item without it always stays in the bar. */
   readonly menu?: unknown;
+  /** `first` without it. */
+  readonly leaves?: Leaves;
   /** It takes the room that is left, and gives it back first: only its least width counts. */
   readonly grows?: boolean;
   /** Its text is cut before anything goes into the menu. */
@@ -46,19 +52,20 @@ export function useFitting(
     for (const element of box.querySelectorAll<HTMLElement>("[data-bar-item]")) {
       const item = now.items[Number(element.dataset.barItem)];
       // One that grows is as wide as the bar lets it, which says nothing: it needs its least width.
-      const least = Number.parseFloat(getComputedStyle(element).minWidth) || 0;
+      const { minWidth, flexBasis } = getComputedStyle(element);
+      const least = Math.max(Number.parseFloat(minWidth) || 0, Number.parseFloat(flexBasis) || 0);
       if (item === undefined) continue;
       const own = item.isCut === true ? Math.min(LEAST_TEXT, element.scrollWidth) : element.offsetWidth;
       widths.current.set(item.id, item.grows === true ? least : own);
     }
-    const always = new Set([...now.items.keys()].filter((at) => now.items[at]?.menu === undefined));
-    const own = now.items.map(({ id, rare }) => (rare === true ? 0 : (widths.current.get(id) ?? 0)));
-    // With a rare item the menu is there anyway.
-    const hasMenu = now.items.some(({ rare }) => rare === true);
-    const place = hasMenu
-      ? { room: box.clientWidth - MENU - GAP, menu: 0 }
-      : { room: box.clientWidth, menu: MENU };
-    const next = now.fits(own, { ...place, gap: GAP, always });
+    const places = [...now.items.entries()].filter(([, { rare }]) => rare !== true);
+    const parts = places.map(([, { id, menu, leaves = "first" }]) => ({
+      width: widths.current.get(id) ?? 0,
+      leaves: menu === undefined ? undefined : leaves,
+    }));
+    const hasMenu = places.length < now.items.length;
+    const fitting = now.fits(parts, { room: box.clientWidth, gap: GAP, menu: MENU, hasMenu });
+    const next = new Set(places.flatMap(([at], index) => (fitting.has(index) ? [at] : [])));
     setShown((before) =>
       before.size === next.size && [...next].every((at) => before.has(at)) ? before : next,
     );

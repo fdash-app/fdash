@@ -3,13 +3,18 @@ import { ariaKeys, Button, cn, ExternalLink, Icon, Modal } from "@fdash-app/ui-k
 import { elementOf } from "@fdash-app/web-core";
 import { useTranslation } from "react-i18next";
 import { type Drawn, type Press, useDrawing } from "./drawing.ts";
+import { PartMark } from "./focus-keeper.tsx";
 
 /** Buttons at a title or at the end of a footer. */
 export function ScreenButtons({ ids }: { readonly ids: readonly string[] }) {
   const { view } = useDrawing();
   return ids
     .flatMap((id) => elementOf(view.screen, id, "button") ?? [])
-    .map((element) => <ScreenButton key={element.id} element={element} />);
+    .map((element) => (
+      <PartMark key={element.id} id={element.id}>
+        <ScreenButton element={element} />
+      </PartMark>
+    ));
 }
 
 export function ScreenButton({

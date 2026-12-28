@@ -1126,17 +1126,20 @@ pub static SCREEN_ELEMENT_LINE_SCHEMA: Schema = Schema::Object { others: OtherFi
 #[derive(Debug, Clone, PartialEq)]
 pub struct ScreenElementBar {
     pub id: screen_element_id::ScreenElementId,
+    pub label: Option<WireText>,
     pub children: Vec<screen_element_id::ScreenElementId>,
 }
 
 wire_object!(ScreenElementBar = SCREEN_ELEMENT_BAR_SCHEMA, ["type" = Literal::Text("bar")], {
     required id "id",
+    optional label "label",
     required children "children",
 });
 
 pub static SCREEN_ELEMENT_BAR_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
     Field { name: "type", required: true, schema: &Schema::Values(&[Literal::Text("bar")]) },
     Field { name: "id", required: true, schema: &screen_element_id::SCREEN_ELEMENT_ID_SCHEMA },
+    Field { name: "label", required: false, schema: &Schema::Text { format: None, checks: &[TextCheck::Length(LengthCheck { bound: Bound::Max, limit: 1_000, message: None })] } },
     Field { name: "children", required: true, schema: &Schema::List { item: &screen_element_id::SCREEN_ELEMENT_ID_SCHEMA, checks: &[LengthCheck { bound: Bound::Max, limit: 1_000, message: None }] } },
 ] };
 

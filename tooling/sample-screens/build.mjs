@@ -18,6 +18,7 @@ const SCREENS = {
   backup: "Backup",
   pictures: "Pictures",
   shelf: "Shelf",
+  "full-bar": "Full bar",
   shortcuts: "Shortcuts",
 };
 

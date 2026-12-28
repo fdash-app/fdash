@@ -150,23 +150,29 @@ export function ScreenCheckbox({ element }: Drawn<ScreenElementOf<"checkbox">>) 
 /** A check box in a bar: a button that stays pressed. */
 export function ScreenSwitch({ element }: Drawn<ScreenElementOf<"checkbox">>) {
   const { view, typing, keysOf } = useDrawing();
+  const { id, label, info, disabled, shortcut } = element;
   const control = useRef<HTMLButtonElement>(null);
-  useAskedFocus(element.id, control);
-  const keys = keysOf(element.shortcut);
-  const title = keys[0] === undefined ? element.info : `${element.info ?? element.label} (${keys[0]})`;
+  useAskedFocus(id, control);
+  const keys = keysOf(shortcut);
+  const title = keys[0] === undefined ? info : `${info ?? label} (${keys[0]})`;
   const isOn = shownValue(view, element);
   return (
-    <Button
-      ref={control}
-      aria-pressed={isOn}
-      disabled={element.disabled === true}
-      aria-keyshortcuts={ariaKeys(keys)}
-      {...(title === undefined ? {} : { title })}
-      onClick={() => typing()?.change(element.id, !isOn)}
-      className={cn("max-w-full", isOn && "border-accent bg-selected-bg hover:bg-selected-bg")}
-    >
-      <span className="truncate">{element.label}</span>
-    </Button>
+    <DescribedField label={label} info={info} error={useError(element)} labelled="own" isBare>
+      {({ "aria-describedby": described }) => (
+        <Button
+          ref={control}
+          aria-pressed={isOn}
+          aria-describedby={described}
+          disabled={disabled === true}
+          aria-keyshortcuts={ariaKeys(keys)}
+          {...(title === undefined ? {} : { title })}
+          onClick={() => typing()?.change(id, !isOn)}
+          className={cn("max-w-full", isOn && "border-accent bg-selected-bg hover:bg-selected-bg")}
+        >
+          <span className="truncate">{label}</span>
+        </Button>
+      )}
+    </DescribedField>
   );
 }
 

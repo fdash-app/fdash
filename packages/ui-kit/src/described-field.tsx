@@ -16,7 +16,7 @@ export interface DescribedFieldProps {
   readonly error?: string | undefined;
   /** `above`; `hidden`: only read out; `own`: the control brings its own (a checkbox). */
   readonly labelled?: "above" | "hidden" | "own";
-  /** In a bar nothing stands below the control: whoever draws the bar says what is wrong. */
+  /** In a bar nothing is seen below the control, and whoever draws the bar says what is wrong; it is still read out with it. */
   readonly isBare?: boolean;
   readonly children: (control: DescribedControl) => ReactNode;
 }
@@ -31,7 +31,7 @@ export function DescribedField({
   children,
 }: DescribedFieldProps) {
   const id = useId();
-  const text = isBare ? undefined : (error ?? info);
+  const text = error ?? info;
   const control = children({
     "aria-describedby": text === undefined ? undefined : id,
     "aria-invalid": error === undefined ? undefined : true,
@@ -43,8 +43,12 @@ export function DescribedField({
       {text === undefined ? null : (
         <p
           id={id}
-          {...(error === undefined ? {} : { role: "alert" })}
-          className={cn("m-0 text-meta wrap-anywhere", error === undefined ? "text-muted-fg" : "text-danger")}
+          {...(error === undefined || isBare ? {} : { role: "alert" })}
+          className={
+            isBare
+              ? "sr-only"
+              : cn("m-0 text-meta wrap-anywhere", error === undefined ? "text-muted-fg" : "text-danger")
+          }
         >
           {text}
         </p>

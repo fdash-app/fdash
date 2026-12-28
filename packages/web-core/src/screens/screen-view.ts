@@ -9,6 +9,8 @@ export interface ScreenView {
   /** By the id of a field, or by `cellKey`: what stands there instead of the plugin's value. */
   readonly drafts: ReadonlyMap<string, Draft>;
   readonly tables: ReadonlyMap<string, TableView>;
+  /** Where the user put the borders whose place the plugin keeps, until it answers, by their ids. */
+  readonly places: ReadonlyMap<string, number>;
   /** Sections the user folded or opened. */
   readonly folded: ReadonlyMap<string, boolean>;
   /** What fdash itself has to tell, above the screen. */
@@ -21,6 +23,7 @@ export const NOTHING_SHOWN: ScreenView = {
   screen: NOTHING_DESCRIBED,
   drafts: new Map(),
   tables: new Map(),
+  places: new Map(),
   folded: new Map(),
   notices: [],
   unasked: new Set(),

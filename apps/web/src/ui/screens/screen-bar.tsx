@@ -14,6 +14,7 @@ import { elementOf, fitting, placeInBar } from "@fdash-app/web-core";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { draftProblemText } from "../../features/screens/draft-problem.ts";
+import { openExternalPage } from "../../infrastructure/external-page.ts";
 import { type Drawing, type Drawn, useDrawing } from "./drawing.ts";
 import { PartMark } from "./focus-keeper.tsx";
 import { ScreenButton, ScreenLink } from "./screen-buttons.tsx";
@@ -29,9 +30,9 @@ export function ScreenBar({ element }: Holder<"bar">) {
   /** What the items of the menu do, by their ids. */
   const does = new Map<string, () => void>();
   const items = parts.map((part): FittedBarItem => {
-    const own = inMenu(part, drawing, does);
+    const menu = inMenu(part, drawing, does);
+    const isMain = part.id === drawing.primary;
     const place = placeInBar(part);
-    const menu = part.id === drawing.primary || place === "always" ? undefined : own;
     const takes = TAKES[part.type];
     return {
       id: part.id,
@@ -42,14 +43,15 @@ export function ScreenBar({ element }: Holder<"bar">) {
       ),
       ...(takes === undefined ? {} : { takes }),
       ...(menu === undefined ? {} : { menu }),
-      ...(menu !== undefined && place === "never" ? { rare: true } : {}),
+      ...(isMain ? { leaves: "last" } : place === "always" ? { leaves: "later" } : {}),
+      ...(!isMain && place === "never" ? { rare: true } : {}),
     };
   });
   const problems = parts.flatMap((part) => problemOf(part, drawing, t));
   return (
     <div className="min-w-0 overflow-clip bg-surface px-2">
       <FittedBar
-        label={t("screens.tools")}
+        label={element.label ?? t("screens.tools")}
         menuLabel={t("screens.more")}
         items={items}
         fits={fitting}
@@ -106,6 +108,10 @@ function inMenu(
       disabled: part.disabled === true,
       ...keysIn(part.shortcut),
     };
+  }
+  if (part.type === "link") {
+    does.set(part.id, () => openExternalPage(part.url));
+    return { label: part.label };
   }
   if (part.type === "select" || part.type === "filter") {
     const chosen = view.drafts.get(part.id)?.value ?? part.value;

@@ -1233,3 +1233,6 @@ Significant decisions get an ADR in `adr/` instead.
 - 2026-12-28: A splitter whose place the plugin keeps has `value` and `onChange` as every element with a value, and one number, the percentage that the part before it has of the two; before, `onResize` told the shares of both. Reason: one rule for all elements with a value.
 - 2026-12-28: HTTP API 6.5.0, as the screen message `change` may have a number, the new place of a splitter; the core only passes it on.
 - 2026-12-28: Where an item stands in a bar is one option, `inBar: "always" | "never"`, in place of `keep` and `rare` (ADR-0060, 9). The contract still takes `rare` from plugins made for API 0.6.2; it goes with `toolbar`.
+- 2026-12-28: In a bar without room for all, `inBar: "always"` holds an item back until nothing else helps, and the main button goes last; a link goes as other items do. Reason: with everything held, the menu itself had no room and what did not fit was lost.
+- 2026-12-28: The place of a border that a plugin keeps stays where the user put it until the plugin has answered that message, not until its next update. Reason: an unrelated update put it back for a moment.
+- 2026-12-28: The arrow keys on such a border tell the plugin once, 400 ms after the last press, as a drag does.

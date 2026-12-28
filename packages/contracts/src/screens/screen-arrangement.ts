@@ -12,8 +12,8 @@ const Title = z.string().max(SCREEN_LIMITS.label);
 const Units = z.number().min(1).max(200);
 
 /**
- * Where it stands in a bar: `always` in sight, `never` in sight but in the menu. Without it, in sight while there is room. The main
- * button always is.
+ * Where it stands in a bar: `never` in sight but in the menu, `always` in sight until nothing else helps. Without it, in sight while
+ * there is room. The main button goes last.
  */
 export const InBar = z.enum(["always", "never"]).optional();
 
@@ -39,8 +39,13 @@ export const arrangementElements = [
   z.object({ type: z.literal("column"), id: ScreenElementIdSchema, children: Ids, ...placed }),
   /** One line of small things, 1 unit high: texts, small buttons, progress. */
   z.object({ type: z.literal("line"), id: ScreenElementIdSchema, children: Ids }),
-  /** One line of controls. What does not fit goes into a menu, the last one first. */
-  z.object({ type: z.literal("bar"), id: ScreenElementIdSchema, children: Ids }),
+  /** One line of controls. What does not fit goes into a menu, the last one first. `label`: its name for those who do not see it. */
+  z.object({
+    type: z.literal("bar"),
+    id: ScreenElementIdSchema,
+    label: Title.optional(),
+    children: Ids,
+  }),
   /** Controls for one thing that the user opened and closes again (`dismiss`), such as a search. */
   z.object({
     type: z.literal("panel"),

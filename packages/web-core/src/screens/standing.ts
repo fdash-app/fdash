@@ -25,7 +25,7 @@ export interface StandingScreen {
   readonly screen: ScreenDescription;
   /** Every row whose parts stand beside each other, by its id. */
   readonly rows: ReadonlyMap<string, Sizes>;
-  /** Says which arrangements are used: with another one the same elements stand elsewhere. */
+  /** Says which arrangements are used, how each row stands and what lies over the screen: with another one the same elements stand elsewhere. */
   readonly arrangement: string;
 }
 
@@ -95,6 +95,7 @@ class Placing {
 
   #cover(details: ScreenElement & { readonly type: "details" }): string[] {
     if (details.open !== true) return [];
+    this.#used.push(`${details.id}:over`);
     this.#place(details, this.#tab);
     this.#covering.push(details.id);
     return [];
@@ -134,6 +135,7 @@ class Placing {
     const room = rowRoom(parts, width);
     const stay = new Set(room.stands === "beside" ? room.parts.map(({ id }) => id) : room.ids);
     for (const part of parts) if (part.type === "details" && !stay.has(part.id)) this.#cover(part);
+    this.#used.push(`${row.id}:${room.stands}`);
     const { type: _, ...own } = row;
     if (room.stands === "below") {
       this.#elements.set(row.id, { ...own, type: "column", children: [...stay] });

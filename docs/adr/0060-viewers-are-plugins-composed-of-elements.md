@@ -72,7 +72,7 @@ The notation, the layout and the handles below were tried in a spike on a local 
       ```rust
       struct Files { look: Look }
       #[derive(Default, Serialize, Deserialize)]
-      struct Look { split: State<Split>, wrap: State<bool>, size: State<u32> }
+      struct Look { split: State<f64>, wrap: State<bool>, size: State<u32> }
 
       async fn open(cx: Cx<Self>) -> Result<Self> { Ok(Files { look: cx.remembered() }) }
       fn remember(&self) -> &Look { &self.look }

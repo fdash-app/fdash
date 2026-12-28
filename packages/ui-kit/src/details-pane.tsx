@@ -30,8 +30,10 @@ export function DetailsPane({ title, covers, actions, children }: DetailsPanePro
   useEffect(() => {
     const element = pane.current;
     if (!isCovering || element === null) return undefined;
-    const before = element.ownerDocument.activeElement;
-    element.focus({ preventScroll: true });
+    const now = element.ownerDocument.activeElement;
+    // Someone typing in it goes on when it comes to lie over the rest.
+    const before = element.contains(now) ? null : now;
+    if (before !== null) element.focus({ preventScroll: true });
     return () => {
       if (focusIsFree(element) && before instanceof HTMLElement && before.isConnected)
         before.focus({ preventScroll: true });
