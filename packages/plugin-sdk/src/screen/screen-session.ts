@@ -4,12 +4,12 @@ import { Closing } from "./closing.ts";
 import { Description, type Known, type TopBanner } from "./description.ts";
 import { ElementAges } from "./element-ages.ts";
 import { HandlerRuns, messageOf } from "./handler-runs.ts";
+import { Keeping } from "./keeping.ts";
 import { KeyNames } from "./key-names.ts";
 import { Listeners } from "./listeners.ts";
 import { IS_INPUT, notDrawn, placeOf, typedIn } from "./message-places.ts";
 import { OpenFiles } from "./open-files.ts";
 import type { AtCell } from "./part.ts";
-import { SavedState } from "./saved-state.ts";
 import type { ScreenDefinition, View, ViewWithShortcuts } from "./screen.ts";
 import { itemOf, type ScreenHost, screenContext } from "./screen-context.ts";
 import { ScreenTasks } from "./screen-tasks.ts";
@@ -32,7 +32,7 @@ export class ScreenSession {
   readonly #calls = new UiCalls(() => this.#timers.once("call", 0, () => this.#draw()));
   readonly #tasks = new ScreenTasks(this.#calls);
   readonly #runs: HandlerRuns;
-  readonly #saved: SavedState;
+  readonly #keeping: Keeping;
   readonly #files: OpenFiles;
   readonly #tables = new TableStates();
   readonly #listeners = new Listeners();
@@ -54,15 +54,13 @@ export class ScreenSession {
   #isAsked = false;
   #heard = 0;
   #locale: string;
-  /** Why the savedState is not saved, as long as that is so. */
-  #stateProblem: string | undefined;
   #isClosed = false;
 
   constructor(definition: ScreenDefinition, opening: ScreenOpening, host: ScreenHost) {
     this.#host = host;
     this.#locale = opening.locale;
     this.#timers = new Timers(host.timer);
-    this.#saved = new SavedState(opening.state);
+    this.#keeping = new Keeping(opening, this.#calls, (...line) => this.#log(...line));
     this.#runs = new HandlerRuns(
       () => this.redrawSoon(),
       (error) => this.#log("warn", "A handler of the screen failed", error),
@@ -95,7 +93,9 @@ export class ScreenSession {
     const context = screenContext({
       files: opening.files?.map(itemOf),
       host: this.#host,
-      saved: this.#saved,
+      saved: this.#keeping.saved,
+      remembered: this.#keeping.remembered,
+      isOpening: () => this.#view === undefined,
       tasks: this.#tasks,
       calls: this.#calls,
       opened: this.#files,
@@ -275,12 +275,15 @@ export class ScreenSession {
       this.#told.tell(this.#heard);
       return;
     }
-    const drawing = this.#told.draw(next, this.#heard, this.#isAsked);
+    // Before what is told: whoever closes the tab waits for the answer to what they did, not for more.
+    this.#isStale = !this.#isViewBroken && this.#keeping.remember();
+    const newest = this.#newest() ?? next;
+    const drawing = this.#told.draw(newest, this.#heard, this.#isAsked);
     if (drawing instanceof Error) {
       this.#fail(drawing);
       return;
     }
-    if (drawing !== next) this.#drawn = drawing;
+    if (drawing !== newest) this.#drawn = drawing;
     this.#isAsked = false;
     this.#forgetGone(drawing);
     this.#timers.once("save", SAVE_AFTER_MS, () => this.#save());
@@ -292,28 +295,16 @@ export class ScreenSession {
     this.#runs.keepOnly((id) => drawing.identityOf(id));
   }
 
+  /** A moment after the last change. The states that broke the view are no good to begin with. */
   #save(): void {
-    if (this.#isViewBroken) return;
-    let problem: string | undefined;
-    try {
-      const state = this.#saved.changed();
-      if (state !== undefined)
-        this.#calls.call({ name: "saveState", state }).catch((error: unknown) => {
-          this.#log("warn", "The savedState was not saved", error);
-        });
-    } catch (error) {
-      problem = messageOf(error);
-      if (this.#stateProblem === undefined) this.#log("error", "The savedState was not saved", error);
-    }
-    if (problem === this.#stateProblem) return;
-    this.#stateProblem = problem;
-    this.#draw();
+    if (!this.#isViewBroken && this.#keeping.save()) this.#draw();
   }
 
   #known(): Known {
     const banners: TopBanner[] = [];
-    if (this.#stateProblem !== undefined) banners.push({ id: "problem", text: this.#stateProblem });
     const { failure } = this.#runs;
+    const { problem } = this.#keeping;
+    if (problem !== undefined) banners.push({ id: "problem", text: problem });
     if (failure !== undefined)
       banners.push({ id: "failure", text: failure, onClose: () => this.#runs.forgetFailure() });
     return {

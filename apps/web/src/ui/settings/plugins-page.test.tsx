@@ -171,6 +171,35 @@ describe("the plugins page (brief 8.8, 11.11)", () => {
     expect(calls).toEqual([]);
   });
 
+  it("offers a reset of what the screens of a plugin remember, only where there is something", async () => {
+    const { client } = core([enabled, crashed]);
+    const forgotten: string[] = [];
+    let isReached = false;
+    client.listRemembered = async ({ params: { id } }) => ({
+      ok: true,
+      value: { items: id === "movies" ? [{ screenId: "movies.list", device: "phone" }] : [] },
+    });
+    client.forgetRemembered = async ({ params: { id } }) => {
+      if (!isReached) return { ok: false, error: LOST };
+      forgotten.push(id);
+      return { ok: true, value: null };
+    };
+    const { go } = show(client);
+    await openPlugin("Checksums");
+    await screen.findByRole("heading", { name: "Checksums" });
+    expect(screen.queryByRole("heading", { name: "Views" })).toBeNull();
+    go("Plugins");
+    await openPlugin("Movies");
+    await screen.findByRole("heading", { name: "Views" });
+    fireEvent.click(screen.getByRole("button", { name: "Reset" }));
+    await screen.findByRole("alert");
+    isReached = true;
+    fireEvent.click(screen.getByRole("button", { name: "Reset" }));
+    const said = () => screen.getAllByRole("status").map(({ textContent }) => textContent);
+    await waitFor(() => expect(said().join()).toContain("Reset."));
+    expect(forgotten).toEqual(["movies"]);
+  });
+
   /** The core with a plugin that has a text and a number, whose values it keeps; `accepts` a change or not. */
   function withValues(values: Record<string, string>, accepts: () => boolean = () => true) {
     const { client } = core([{ ...crashed, hasSettings: true }]);

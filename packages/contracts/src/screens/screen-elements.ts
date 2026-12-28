@@ -47,14 +47,18 @@ export const ScreenPictureSchema = z.discriminatedUnion("from", [
   z.object({ from: z.literal("kv"), key: z.string().min(1).max(256) }),
 ]);
 
-/** What all fields have. */
 /** The author named it, so it is the same one with another label; without this another label makes it another field. */
 const Keyed = z.literal(true).optional();
 
+/** The name that the author gave it, by which a `focus` finds it (API 6.5.0). */
+const FieldKey = Key.optional();
+
+/** What all fields have. */
 const field = {
   id: ScreenElementIdSchema,
   label: Label,
   keyed: Keyed,
+  key: FieldKey,
   /** A line below the field; `error` takes its place. */
   info: Label.optional(),
   error: Label.optional(),
@@ -290,6 +294,7 @@ export const ScreenElementSchema = z.discriminatedUnion("type", [
     id: ScreenElementIdSchema,
     label: Label,
     keyed: Keyed,
+    key: FieldKey,
     inBar: InBar,
     value: Key,
     options: z

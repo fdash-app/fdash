@@ -10,7 +10,6 @@ export type {
   LinePart,
   RowPart,
   SplitterOptions,
-  SplitterValue,
 } from "./screen/areas.ts";
 export type { ButtonOptions, ButtonPart } from "./screen/button.ts";
 export type { ChoiceOptions, FieldOptions, TextFieldOptions } from "./screen/fields.ts";
@@ -28,6 +27,7 @@ export {
   type ViewWithShortcuts,
 } from "./screen/screen.ts";
 export type { ScreenTask } from "./screen/screen-tasks.ts";
+export { type AnyState, type NeedsValue, type State, state, type Valued } from "./screen/state.ts";
 export type {
   Cell,
   Column,

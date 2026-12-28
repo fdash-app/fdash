@@ -52,6 +52,7 @@ mod prepare_plan;
 mod read_access;
 mod read_content;
 mod read_rendition;
+mod remembered;
 mod restart;
 mod retry_job;
 mod send_upload_file;
@@ -103,6 +104,9 @@ pub use plugins::{DisablePlugin, EnablePlugin, ListPlugins, PluginList};
 pub use prepare_plan::{PlanRequest, PreparePlan};
 pub use read_content::{ChooseRange, ContentRange, FileContent, ReadContent};
 pub use read_rendition::{ReadRendition, RenditionContent};
+pub use remembered::{
+    ForgetOnScreen, ForgetRemembered, ListRemembered, MAX_REMEMBERED_BYTES, RememberOnScreen,
+};
 pub use restart::{CancelRestart, GetRestartState, RequestRestart};
 pub use retry_job::RetryJob;
 pub use send_upload_file::SendUploadFile;

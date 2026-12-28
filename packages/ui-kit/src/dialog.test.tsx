@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 import { Button } from "./button.tsx";
 import { Dialog } from "./dialog.tsx";
@@ -65,6 +65,39 @@ describe.each([
     expect(screen.queryByRole("button", { name: "Open" })).toBeNull();
     expect(screen.getByRole("button", { name: "OK" })).toBeDefined();
   });
+});
+
+/** A field that takes the focus by itself, as one of a described screen that its plugin asked for. */
+function Eager() {
+  const field = useRef<HTMLInputElement>(null);
+  useEffect(() => field.current?.focus(), []);
+  return <input ref={field} aria-label="Eager" />;
+}
+
+function EagerOpener() {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <Button onClick={() => setOpen(true)}>Open</Button>
+      {open ? (
+        <Dialog title="Lend" onClose={() => setOpen(false)}>
+          <input aria-label="First" />
+          <Eager />
+        </Dialog>
+      ) : null}
+    </>
+  );
+}
+
+it("gives the focus back also when a field in it took it by itself", async () => {
+  render(<EagerOpener />);
+  const opener = screen.getByRole("button", { name: "Open" });
+  opener.focus();
+  fireEvent.click(opener);
+  const field = screen.getByRole("textbox", { name: "Eager" });
+  await waitFor(() => expect(field).toBe(field.ownerDocument.activeElement));
+  fireEvent.keyDown(field, { key: "Escape" });
+  await waitFor(() => expect(opener).toBe(opener.ownerDocument.activeElement));
 });
 
 /** A dialog whose action moves focus elsewhere (as "Edit path" focuses the path field). */

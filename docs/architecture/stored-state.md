@@ -51,6 +51,11 @@ that the job ran with these records (0 for older rows), `jobs.undoes` names the 
 and folders in the same parts and inherits both columns. All of it is removed with the job. `JobRepository::step_records` reads it, for the
 module `undo`.
 
+**What described screens remember** (ADR-0060) is in the SQLite table of `SqliteRememberedStore` (schema version 14, which keeps the
+history): one row of values by name for a plugin, user, screen and kind of device, at most 16 KiB. It is neither a setting nor part of the
+plugin's key-value store, and goes with the plugin's data when that is deleted
+([Described screens](described-screens.md), "State and what is remembered").
+
 **Names a target root cannot store** (G45): `RootCapabilities.nameRules` (domain `NameRules`:
 `charset` `posix` or `windows`, `requiresUtf8`, `maxLength`; API 5.6 `RootDto`, worker protocol 9)
 says which names a root takes. `LocalRootRegistry` starts from the platform

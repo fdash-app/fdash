@@ -28,6 +28,7 @@ export class TaskJobs {
       case "close":
       case "focus":
       case "openSettings":
+      case "remember":
       case "saveState":
       case "showFile":
         return {};

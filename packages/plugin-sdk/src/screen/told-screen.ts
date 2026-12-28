@@ -61,7 +61,7 @@ export class ToldScreen {
 
   /** Sends the calls that wait, and that everything up to `answers` was heard. */
   tell(answers: number, changes: Changes = {}): void {
-    const calls = this.#around.calls.take(changes.whole === true);
+    const calls = this.#around.calls.take(changes.whole === true, this.#drawing !== undefined);
     const isNews = Object.keys(changes).length > 0 || calls.length > 0 || this.#answered < answers;
     if (!isNews) return;
     this.#answered = answers;

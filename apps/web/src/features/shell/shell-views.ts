@@ -19,4 +19,5 @@ export type ShellViews = Pick<
   | "openContextMenu"
   | "openSortMenu"
   | "detachTab"
+  | "screenReset"
 >;

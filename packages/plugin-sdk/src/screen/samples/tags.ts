@@ -1,5 +1,6 @@
 import { screen } from "../screen.ts";
 import type { ScreenTask } from "../screen-tasks.ts";
+import { state } from "../state.ts";
 import { ui } from "../ui.ts";
 
 interface Track {
@@ -12,7 +13,7 @@ interface Track {
 /** A table whose cells are edited, filled by a task of the plugin. */
 export const tags = screen(({ files, kv, startTask, runTask }) => {
   let tracks: Track[] = [];
-  let wanted = "";
+  const wanted = state("");
   let reading: ScreenTask | undefined;
 
   async function read() {
@@ -23,9 +24,7 @@ export const tags = screen(({ files, kv, startTask, runTask }) => {
 
   return () => [
     ui.toolbar([
-      ui.textField("Filter", wanted, (typed) => {
-        wanted = typed;
-      }),
+      ui.textField("Filter").bind(wanted),
       ui.button("Read again", read),
       ui.button("Write tags", () => runTask("tags.write", { tracks }, "Writing tags"), {
         style: "primary",
@@ -35,7 +34,7 @@ export const tags = screen(({ files, kv, startTask, runTask }) => {
     reading && ui.progress(reading),
     ui.table(
       "Tracks",
-      tracks.filter(({ title }) => title.includes(wanted)),
+      tracks.filter(({ title }) => title.includes(wanted.get())),
       {
         rowKey: (track) => track.path,
         columns: [

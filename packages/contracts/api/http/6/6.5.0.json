@@ -67,6 +67,10 @@
       "POST /plugins/:id/screens/:screenId": "a change, answers nothing",
       "POST /plugins/:id/screens/:screenId/messages": "a change, answers nothing",
       "DELETE /plugins/:id/screens/:screenId": "a change, answers nothing",
+      "PATCH /plugins/:id/screens/:screenId/remembered": "a change, answers nothing",
+      "DELETE /plugins/:id/screens/:screenId/remembered": "a change, answers nothing",
+      "GET /plugins/:id/remembered": "a question, answers JSON",
+      "DELETE /plugins/:id/remembered": "a change, answers nothing",
       "GET /plugins/:id/kv": "a question, answers JSON",
       "PUT /plugins/:id/kv": "a change, answers nothing",
       "DELETE /plugins/:id/kv": "a change, answers nothing",
@@ -443,6 +447,21 @@
       },
       "DELETE /plugins/:id/screens/:screenId, query": {
         "$ref": "#/types/ClosePluginScreenQuery"
+      },
+      "PATCH /plugins/:id/screens/:screenId/remembered, params": {
+        "$ref": "#/types/PluginScreenParams"
+      },
+      "PATCH /plugins/:id/screens/:screenId/remembered, body": {
+        "$ref": "#/types/RememberOnScreenRequest"
+      },
+      "DELETE /plugins/:id/screens/:screenId/remembered, params": {
+        "$ref": "#/types/PluginScreenParams"
+      },
+      "GET /plugins/:id/remembered, params": {
+        "$ref": "#/types/PluginIdParams"
+      },
+      "DELETE /plugins/:id/remembered, params": {
+        "$ref": "#/types/PluginIdParams"
       },
       "GET /plugins/:id/kv, params": {
         "$ref": "#/types/PluginIdParams"
@@ -940,6 +959,9 @@
       },
       "POST /plugins/:id/tasks/:taskId, answer": {
         "$ref": "#/types/Job"
+      },
+      "GET /plugins/:id/remembered, answer": {
+        "$ref": "#/types/RememberedScreens"
       },
       "GET /plugins/:id/kv, answer": {
         "$ref": "#/types/PluginDataEntry"
@@ -4772,6 +4794,13 @@
             }
           },
           "state": {},
+          "remembered": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {}
+          },
           "locale": {
             "type": "string",
             "minLength": 2
@@ -5410,6 +5439,46 @@
           }
         },
         "required": ["session"]
+      },
+      "RememberOnScreenRequest": {
+        "type": "object",
+        "properties": {
+          "values": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "additionalProperties": {
+              "$ref": "#/types/__schema0"
+            }
+          }
+        },
+        "required": ["values"]
+      },
+      "RememberedScreens": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "screenId": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "device": {
+                  "type": "string",
+                  "enum": ["computer", "phone"]
+                }
+              },
+              "required": ["screenId", "device"]
+            }
+          }
+        },
+        "required": ["items"]
       },
       "PluginDataKeyQuery": {
         "type": "object",

@@ -2,6 +2,7 @@ import type { FrameJob, JsonValue, pluginRuntime, ScreenMessage } from "@fdash-a
 import type { OpenScreenFile } from "./open-files.ts";
 import type { Handled, Parts } from "./part.ts";
 import type { ScreenTask } from "./screen-tasks.ts";
+import type { AnyState } from "./state.ts";
 
 /** A file or folder handed to the screen. */
 export interface ScreenItem {
@@ -42,11 +43,20 @@ export interface ScreenContext {
   /** The language of fdash, such as `en`. */
   readonly locale: string;
   /**
-   * An object that is there again when the screen is opened again, after a restart of the plugin or of fdash. It has the
-   * properties of `beginning` until something was saved. Change its properties as you like: fdash saves them. JSON of at
-   * most 16 KiB; what is large belongs into `kv`.
+   * Where the user is on the screen, for this tab: the states have their values again when the screen is opened again, after a restart of
+   * the plugin or of fdash. `savedState({ step: state("source") })`, once for a screen. JSON of at most 16 KiB; what is large belongs into
+   * `kv`.
    */
-  savedState<T extends object>(beginning: T): T;
+  savedState<T extends Readonly<Record<string, AnyState>>>(states: T): T;
+  /**
+   * How the user likes the screen, in every tab and after a week: `remembered({ wrap: state(true) })`, once for a screen. fdash stores
+   * each value under its name after it changed, for the user, and for computers and phones apart; "Reset" of the user takes them back to
+   * how they begin. It is no place for the user's data, which belongs into `kv`. JSON of at most 16 KiB (plugin API 0.6.3).
+   *
+   * A value that has another kind than before, as in a new version of the plugin, keeps the one it begins with. Of a text only that it
+   * is one is known: check yourself whether a choice is still offered.
+   */
+  remembered<T extends Readonly<Record<string, AnyState>>>(states: T): T;
   readonly kv: ScreenKv;
   /** The plugin's settings, secrets included; a field that was never saved has the default of the manifest. */
   settings(): Promise<JsonValue>;
@@ -87,11 +97,12 @@ export interface ScreenContext {
    */
   openFile(path: ScreenItem["path"]): Promise<OpenScreenFile>;
   /**
-   * Puts the focus into a field by its label, once, and selects what is in it, so that typing replaces it: a field of the open
-   * dialog, else the first one in the screen. It may appear with the same change: `isOpen = true; return focus("Find");`. It
-   * rejects when there is no such field. A user who is not in the screen any more stays where they are.
+   * Puts the focus into a field by its `key`, once, and selects what is in it, so that typing replaces it: a field of the open
+   * dialog, else the first one in the screen. It may appear with the same change: `isOpen = true; return focus("find");`. It
+   * rejects when there is no such field. A user who is not in the screen any more stays where they are. Said while the screen opens,
+   * it is for the first view.
    */
-  focus(label: string): Promise<void>;
+  focus(key: string): Promise<void>;
   /** What becomes of a plan that a task of the plugin proposed. */
   onPlan(listener: (planId: string, state: PlanState) => Handled): void;
   /** The user dropped files of a panel onto the screen. */
@@ -125,16 +136,16 @@ export interface ScreenDefinition {
 }
 
 /**
- * A screen that fdash draws. `open` runs once for each opened one: its variables are the state, and it answers the view, with
+ * A screen that fdash draws. `open` runs once for each opened one: its variables and states are how it is, and it answers the view, with
  * its `shortcuts` when keys do something that no element does.
  * Until it has, fdash says that the screen loads.
  *
  * ```ts
  * export const greeting = screen(async ({ kv }) => {
- *   let name = await kv.get("name", "");
+ *   const name = state(await kv.get("name", ""));
  *   return () => [
- *     ui.textField("Your name", name, (typed) => { name = typed; }),
- *     ui.button("Save", () => kv.set("name", name), { style: "primary" }),
+ *     ui.textField("Your name").bind(name),
+ *     ui.button("Save", () => kv.set("name", name.get()), { style: "primary" }),
  *   ];
  * });
  * ```

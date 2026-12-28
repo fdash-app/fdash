@@ -1086,15 +1086,13 @@ work in a fdash that is no web app. Take a [page](#pages-in-tabs) for what the e
 
 ```ts
 import { definePlugin } from "@fdash-app/plugin-sdk/server";
-import { screen, ui } from "@fdash-app/plugin-sdk/screen";
+import { screen, state, ui } from "@fdash-app/plugin-sdk/screen";
 
 const greeting = screen(async ({ kv }) => {
-  let name = await kv.get("name", "");
+  const name = state(await kv.get("name", ""));
   return () => [
-    ui.textField("Your name", name, (typed) => {
-      name = typed;
-    }),
-    ui.button("Save", () => kv.set("name", name), { style: "primary" }),
+    ui.textField("Your name").bind(name),
+    ui.button("Save", () => kv.set("name", name.get()), { style: "primary" }),
   ];
 });
 
@@ -1115,11 +1113,44 @@ export default definePlugin({
 
 ### The state and the view
 
-The function given to `screen` runs once when a screen opens. **Its variables are the state.** It answers the view, a function that
+The function given to `screen` runs once when a screen opens. **Its variables are how the screen is.** It answers the view, a function that
 says what the screen shows now, and which runs again after everything that happened. A handler stands at its element and just
 changes the variables. There is nothing to subscribe to and nothing to update.
 
-- The order is always label, value, handler, options.
+**What the user changes at an element is a `state`**, and the element is bound to it:
+
+```ts
+const wrap = state(true);
+const order = state<"name" | "date">("name");
+
+ui.checkbox("Wrap").bind(wrap);
+ui.select("Order", { name: "By name", date: "By date" })
+  .bind(order)
+  .onChange(() => reload());
+
+if (wrap.get()) {
+  /* ... */
+}
+wrap.set(false); // in a handler, as any other change
+```
+
+- `bind` fits `textField`, `numberField`, `checkbox`, `select`, `filter` and `splitter`. `onChange` after it is for what happens besides, and
+  runs once the state has the new value.
+- **`value` with `onChange`** is for a value that you decide about: one that is computed, asked about first, put right before it counts, or
+  belongs to a record. Your handler gets what the user made of it, and what it does not take over does not count:
+
+  ```ts
+  ui.checkbox("Select all").value(selected.size === all.length).onChange((is) => selectAll(is));
+  ui.textField("Title").value(song.title).onChange((typed) => { song.title = typed; });
+  ```
+
+  An element has the one or the other, and none of them does not compile.
+
+  Set the value first, then save it: fdash counts the message as answered as soon as the handler has started. In
+  `async (typed) => { await save(typed); song.title = typed; }` the field goes back to the old text until `save` ends.
+- An emptied `numberField` is `undefined`, so its state is a `state<number | undefined>(...)`; with `required: true` it is a number.
+- What no element changes by itself stays a plain variable.
+- The order is always label, content or choices, handler, options.
 - A handler may be `async`. Its button is busy until it ends. What it throws stands at the button or the field, so throw an
   `Error` with a sentence for the user.
 - When the page is closed or loaded again, a handler that still runs is cut after 10 to 15 seconds. Long work belongs into a job.
@@ -1175,14 +1206,14 @@ const notes = screen(({ focus }) => {
   let isFinding = false;
   return {
     view: () => [
-      isFinding && ui.textField("Find", wanted, setWanted),
+      isFinding && ui.textField("Find", { key: "find" }).bind(wanted),
       ui.button("Next", next, { shortcut: "next", disabled: isLast }),
       ui.button("Clear", clear, { shortcut: "clear", confirm: "Clear everything?" }),
     ],
     shortcuts: {
       find: () => {
         isFinding = true;
-        return focus("Find");
+        return focus("find");
       },
     },
   };
@@ -1201,8 +1232,8 @@ const notes = screen(({ focus }) => {
   Then come tables and cards with the keys they walk with, then your shortcuts, then the digits 1 to 9 of cards pressed elsewhere in the screen, then the shortcuts of
   fdash.
 - Shortcuts work while the focus is in the screen, also after your view disabled or removed the element that had it. Two screens may use the same keys, but two shortcuts of one screen that begin with the same key are refused.
-- `await focus(label)` puts the focus into a field once and selects its text: a field that the same handler brings into the view, too. It throws when there is no
-  such field that can be used, and does nothing when the user went on to something else, or into a text field after what your code answers.
+- `await focus(key)` puts the focus into the field with that `key` once and selects its text: a field that the same handler brings into the view, too. Said in the function
+  given to `screen`, it is for the first view. It throws when there is no such field that can be used, and does nothing when the user went on to something else, or into a text field after what your code answers.
 
 A page in a frame, a viewer too, names them the same way and says what they do. There are no elements that fdash could press, so each has a handler:
 
@@ -1225,7 +1256,7 @@ showShortcut(page, findButton, "find"); // title "Find" becomes "Find (Ctrl+F)",
 ```ts
 return () => [
   ui.bar([
-    ui.textField("Search", query, search, { kind: "search" }),
+    ui.textField("Search", { kind: "search" }).bind(query),
     ui.button("Sort", sort),
     ui.button("Export", exportAll),
     ui.spacer(),
@@ -1251,8 +1282,8 @@ return () => [
   Bars, lines and panels at the top and the end of a screen or a column stay in sight, and what is between them scrolls.
 - **`spacer`** takes the room that is left, so what follows it goes to the other end: across in a row, a bar and a line, down in a column. Several share
   the room.
-- **`panel(label, parts, onClose)`** holds controls for one thing, such as a search, with a button that closes them; Escape does the same. A field with
-  `autoFocus` gets the focus when the user opens the panel, and what they opened it with has it again afterwards.
+- **`panel(label, parts, onClose)`** holds controls for one thing, such as a search, with a button that closes them; Escape does the same. Call
+  `focus` with the key of its field in the handler that opens it; what the user opened it with has the focus again afterwards.
 - **`details(title, parts, onClose, { of, open })`** in a row show what was chosen in the others. `of` and `open` mean what `key` and `open` mean in a `split`.
 
 **Borders the user may move.** A border is fixed unless you put a `ui.splitter()` between two parts of a row or a column:
@@ -1266,17 +1297,11 @@ ui.row([ui.column([shelves], { units: 10 }), ui.splitter(), ui.column([books], {
   the next tab, or the page loaded again, begins with your sizes.
 - In a column the splitter stands between two of `row`, `column` and `table`. Beside anything else it is not there, and neither where the parts of a row stand below each other
   or one of the two is left out. What was kept waits for it.
-- **To keep the place yourself** give it a `value` and `onChange`, as a field has them. The value is what the part before the border has of the two, in percent (1 to 99), and
-  counts in place of their own sizes. You hear of a new one once, when the user lets go or stops pressing the arrow keys, and your view has to say it. Store it where you like, offer widths of your own, or go back
+- **To have it remembered** or to change it yourself, bind it to a `state`, as a field: `ui.splitter().bind(look.width)`. The value is what the part before the border has of the two, in percent (1 to 99), and
+  counts in place of their own sizes. It changes once, when the user lets go or stops pressing the arrow keys. Set it to offer widths of your own, or to go back
   to the first one. fdash then keeps nothing for this border, and a double click does nothing. Where the part between two such borders gives room to one of them, both have another
-  percentage, and both `onChange` run: store both.
-
-  ```ts
-  ui.column([shelves]),
-  ui.splitter({ value: width, onChange: (percent) => { width = percent; } }),
-  ui.column([books]),
-  ```
-
+  percentage, and both states change: bind both.
+- With `value` and `onChange` in place of `bind`: set the value first, then save it, as with a field, or the border goes back while your plugin waits.
 - Give each a `label` when a screen has several ("Width of the shelves"), for those who hear the screen.
 - A splitter is known by its place in the list, as every part is. `isOpen && part` keeps the places of what follows. When the list itself changes, such as one made with `map`, give the
   splitter a `key`, or the user finds another border moved.
@@ -1291,8 +1316,8 @@ for those who hear the screen.
 other. A part needs 12 units, or what you give as `atLeast`. For another arrangement altogether:
 
 ```ts
-const search = ui.textField("Search", query, onSearch, { kind: "search" });
-const topic = ui.filter("Topic", chosen, topics, onTopic);
+const search = ui.textField("Search", { kind: "search" }).bind(query);
+const topic = ui.filter("Topic", topics).bind(chosen);
 
 ui.byRoom({
   wide: [ui.bar([topic, search, ...tools])],
@@ -1417,7 +1442,7 @@ const log = screen(async ({ files, openFile }) => {
 | Rows and columns of a table                                                        | 1,000,000 and 24           |
 | Rows of one paste                                                                  | 2,000                      |
 | Letters of a label, a title or a cell; of a field or a long text; of a key         | 1,000; 20,000; 8,000       |
-| `savedState`                                                                       | 16 KiB                     |
+| `savedState`; `remembered` of a screen, for each kind of device                    | 16 KiB; 16 KiB             |
 | Files with a listener; opened or read at once (more wait up to 10 s, then fail)    | 32; 8                      |
 
 Only the rows in view are sent, so a long table is no matter; a long list of texts is, and so is a task that gets thousands of paths. Let the task find them itself, or
@@ -1433,8 +1458,22 @@ button.
 ### What survives
 
 The variables are gone when the tab closes, and when the process of the plugin ends (an update, a restart, a crash). fdash opens the screen
-again then. `const saved = savedState({ step: "source", address: "" })` is an object that comes back as it was: change its properties. It holds at most
-16 KiB; put more into `kv`. Keep the `jobId` of work that must not run twice there and go on with `followTask(jobId)`. Its status is `unknown` when fdash
+again then. Say once what of it comes back, and for how long:
+
+```ts
+const { step, address } = savedState({ step: state("source"), address: state("") });
+const look = remembered({ wrap: state(true), width: state(25) });
+```
+
+- **`savedState`** is where the user is: it comes back in the same tab, and goes with it.
+- **`remembered`** is how the user likes the screen: it is there in every tab and after a week, for each user, for computers and phones apart. fdash stores
+  each value under its name on the server when it changes, a splitter once the user lets go. With two windows open the last change of each value wins, and a window that is open does not hear of the other.
+  "Reset the view" in the menu of the tab, or "Reset" on the page of your plugin in the settings, takes the user back to how you begin.
+- Neither is for the data of the user, which belongs into `kv`, nor for what they choose in the settings of the plugin.
+- A name that you no longer have is passed over, and a value of another kind than the one you begin with, as from an older version, is left out. Of a text only
+  that it is one is known, so check a choice that may be gone by now: `lists[shown.get()] ?? lists.all`.
+
+Each holds at most 16 KiB; put more into `kv`. Keep the `jobId` of work that must not run twice there and go on with `followTask(jobId)`. Its status is `unknown` when fdash
 has forgotten it: look at what it did before you offer it again.
 
 ### Pictures
@@ -1460,12 +1499,12 @@ expect(test.kv.get("name")).toBe("Grace");
 
 - `rows()`, `element(type, label)` and `texts` say what shows; `open`, `edit`, `select`, `cursor`, `collapse` and `dismiss` do what the user does.
 - `shortcut(name)` does what the keys of a shortcut do. Give `openScreen` the `shortcuts` of the manifest, and a name that is missing there is an error.
-- `openScreen(shelf, { room: "narrow" })` shows the arrangement for little room of each `byRoom`; without it the test sees `wide`. `moveSplitter(40)` moves a border with `onChange`.
+- `openScreen(shelf, { room: "narrow" })` shows the arrangement for little room of each `byRoom`; without it the test sees `wide`. `moveSplitter(40)` moves a border that has a value.
 - With `harness: createPluginHarness(plugin, ...)` the tasks the screen starts really run in it, and both have the same `kv`.
 - `changeFile("logs/today.txt", text)` writes a file as another program would, or removes it with `undefined`, and the listeners of the screen hear of it. The
   files are those of the `harness`.
 - `onCall` answers what the screen asks of fdash, such as `chooseFiles`; what it throws the screen gets as an error.
-- `openScreen(greeting, { state: test.state })` is the screen after a restart. No test waits for a clock: `pass(ms)`.
+- `openScreen(greeting, { state: test.state })` is the screen after a restart, and with `remembered: test.remembered` it is opened again later. No test waits for a clock: `pass(ms)`.
 
 ### In Rust
 

@@ -8,6 +8,21 @@ export interface Left {
   unstored(): readonly Unstored[];
 }
 
+/** Something typed cannot be sent yet. Before the first drawing (no `opening`) the session before still has what was typed. */
+export function isTypedAhead(
+  opening:
+    | {
+        readonly session: Pick<Left, "unstored"> & { readonly isAhead: boolean };
+        readonly outbox: { readonly isStuck: boolean };
+      }
+    | undefined,
+  left: Left | undefined,
+): boolean {
+  if (opening?.session.isAhead === true) return true;
+  const waiting = opening === undefined ? left : opening.outbox.isStuck ? opening.session : undefined;
+  return waiting !== undefined && waiting.unstored().length > 0;
+}
+
 /** What the other window shows as it was here. */
 export function carriedView(session: {
   readonly view: Pick<ScreenView, "folded" | "notices">;

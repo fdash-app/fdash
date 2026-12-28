@@ -39,7 +39,7 @@ const PLACES: readonly (readonly [Domain, RegExp])[] = [
   ["jobs", /^job-runtime\/src\/executor\//],
   [
     "plugins",
-    /plugin|^wasm-host\/|application\/src\/screens\/|node_program|server\/src\/compiler|streams\/pages|form_dto|worker\/sandboxes/,
+    /plugin|^wasm-host\/|application\/src\/screens\/|node_program|\/remembered|server\/src\/compiler|streams\/pages|form_dto|worker\/sandboxes/,
   ],
   [
     "jobs",

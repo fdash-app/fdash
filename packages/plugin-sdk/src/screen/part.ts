@@ -68,12 +68,16 @@ export const describe = Symbol("describe");
 /** Its `key` was made from its place by `ui.step`: the author did not name it. */
 export const isPlaced = Symbol("isPlaced");
 
+/** The `key` that the author gave it, where `ui.step` made a longer one of it. */
+export const ownKey = Symbol("ownKey");
+
 /** An element of a view, made by `ui`. */
 export interface Part<Type extends string = string> {
   readonly type: Type;
   /** Which one it is among parts made from a list. */
   readonly key?: string;
   readonly [isPlaced]?: true;
+  readonly [ownKey]?: string;
   readonly [describe]: (id: string, to: Describer) => void;
 }
 
@@ -87,7 +91,7 @@ export type Parts<P extends Part = Part> = readonly (P | Nothing | readonly (P |
 export interface PartOptions {
   /**
    * Which one this is, so that it stays itself: in a list that changes, and when its label changes ("Move 267 films"). Without it an
-   * element is known by its place and its label.
+   * element is known by its place and its label. `focus` finds a field by it.
    */
   readonly key?: string | number | undefined;
 }

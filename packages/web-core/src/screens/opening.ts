@@ -3,6 +3,7 @@ import { FrameJobs } from "../plugins/frame-jobs.ts";
 import type { CoreClient } from "../ports/core-client.ts";
 import type { Left } from "./carried.ts";
 import { Outbox, type Schedule } from "./outbox.ts";
+import type { RememberedValues } from "./remembered-values.ts";
 import { answerTo, type ScreenHost } from "./screen-host.ts";
 import { ScreenSession, type UpdateResult } from "./screen-session.ts";
 
@@ -99,6 +100,7 @@ export function takeCalls(
   { calls: taken, answering, outbox, jobs, session }: Opening,
   calls: readonly ScreenCall[],
   host: ScreenHost,
+  remembered: RememberedValues,
   schedule: Schedule,
 ): void {
   const wait = (ms: number) => new Promise<void>((resolve) => void schedule(ms, resolve));
@@ -106,7 +108,7 @@ export function takeCalls(
     if (taken.has(call.id)) continue;
     taken.add(call.id);
     answering.add(call.id);
-    void answerTo(call, host, session, wait).then((answer) => {
+    void answerTo(call, host, session, remembered, wait).then((answer) => {
       answering.delete(call.id);
       if ("error" in answer) {
         outbox.add({ type: "answer", call: call.id, error: answer.error });

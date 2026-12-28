@@ -148,6 +148,8 @@ describe("the tab menu", () => {
   it("lists the move to a new window only where it can run", () => {
     expect(menuCommandIds("tab", state([]))).not.toContain("tab.detach");
     expect(menuCommandIds("tab", state(["tab.detach"]))).toContain("tab.detach");
+    expect(menuCommandIds("tab", state([]))).not.toContain("tab.resetScreen");
+    expect(menuCommandIds("tab", state(["tab.resetScreen"]))).toContain("tab.resetScreen");
   });
 
   it("lists its commands, disabled ones too, and a module's entry only while it can run", () => {

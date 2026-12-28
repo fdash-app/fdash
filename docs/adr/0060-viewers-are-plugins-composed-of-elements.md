@@ -57,7 +57,7 @@ The notation, the layout and the handles below were tried in a spike on a local 
    - A handler in Rust answers one type: nothing, or work to be done.
    - The focus goes to an element by its name, as shortcuts do, never by its label.
    - The same things have the same names in Rust and TypeScript, the saved state of a tab included. Only the way of writing differs (`on_change`, `onChange`).
-10. **A value that the user changes belongs to a `State<T>` of the screen, and an element is bound to it** (owner, 2026-12-28). Built with the SDKs, not yet there.
+10. **A value that the user changes belongs to a `State<T>` of the screen, and an element is bound to it** (owner, 2026-12-28). In the TypeScript SDK; Rust gets it with its screens.
     - `bind(state)` is the usual way: the user changes the value, and nobody has to write a handler. A `State<T>` has `get()` and `set(value)`, and a `set` in a handler draws again as
       any change does. State is only for what an element changes by itself; a plain variable stays plain.
     - `value` with `on_change` is for a value that the plugin decides about: a computed "select all", a question before a change, a value that is corrected before it is
@@ -88,6 +88,7 @@ The notation, the layout and the handles below were tried in a spike on a local 
       if (look.wrap.get()) { /* ... */ }
       look.wrap.set(false);
       ```
+    - `savedState` takes states in the same form and keeps them for the tab: two lifetimes, one way of writing.
 
 ## What it means for other decisions
 

@@ -53,18 +53,16 @@ only names that belong to fdash (`startTask`, `kv`, as everywhere in the SDK) an
 function that says what the screen shows now. It runs again after everything that happened.
 
 The four screens are the files in `packages/plugin-sdk/src/screen/samples/`, without their imports
-(`import { screen, ui } from "@fdash-app/plugin-sdk/screen";`).
+(`import { screen, state, ui } from "@fdash-app/plugin-sdk/screen";`).
 
 ### Small form
 
 ```ts
 export const greeting = screen(async ({ kv }) => {
-  let name = await kv.get("name", "");
+  const name = state(await kv.get("name", ""));
   return () => [
-    ui.textField("Your name", name, (typed) => {
-      name = typed;
-    }),
-    ui.button("Save", () => kv.set("name", name), { style: "primary" }),
+    ui.textField("Your name").bind(name),
+    ui.button("Save", () => kv.set("name", name.get()), { style: "primary" }),
   ];
 });
 ```
@@ -85,7 +83,7 @@ export interface Track {
 
 export const tags = screen(({ files, kv, startTask, runTask }) => {
   let tracks: Track[] = [];
-  let wanted = "";
+  const wanted = state("");
   let reading: ScreenTask | undefined;
 
   async function read() {
@@ -96,9 +94,7 @@ export const tags = screen(({ files, kv, startTask, runTask }) => {
 
   return () => [
     ui.toolbar([
-      ui.textField("Filter", wanted, (typed) => {
-        wanted = typed;
-      }),
+      ui.textField("Filter").bind(wanted),
       ui.button("Read again", read),
       ui.button("Write tags", () => runTask("tags.write", { tracks }, "Writing tags"), {
         style: "primary",
@@ -108,7 +104,7 @@ export const tags = screen(({ files, kv, startTask, runTask }) => {
     reading && ui.progress(reading),
     ui.table(
       "Tracks",
-      tracks.filter(({ title }) => title.includes(wanted)),
+      tracks.filter(({ title }) => title.includes(wanted.get())),
       {
         rowKey: (track) => track.path,
         columns: [
@@ -156,34 +152,36 @@ An emptied year is `undefined`. With `required: true` the cell refuses to be emp
 type Step = "source" | "check" | "import";
 
 export const importer = screen(async ({ kv, savedState, runTask, startTask, followTask, close }) => {
-  const saved = savedState({ step: "source" as Step, address: "", job: "" });
-  const loadFound = () => kv.get<string[]>(`found/${saved.address}`, []);
+  const { step, address, job } = savedState({
+    step: state<Step>("source"),
+    address: state(""),
+    job: state(""),
+  });
+  const loadFound = () => kv.get<string[]>(`found/${address.get()}`, []);
   let found = await loadFound();
-  let importing = saved.job === "" ? undefined : followTask(saved.job, "Importing");
+  let importing = job.get() === "" ? undefined : followTask(job.get(), "Importing");
 
   async function look() {
-    await runTask("import.look", { address: saved.address }, "Looking at the source");
+    await runTask("import.look", { address: address.get() }, "Looking at the source");
     found = await loadFound();
-    saved.step = "check";
+    step.set("check");
   }
 
   async function bring() {
-    importing = await startTask("import.bring", { address: saved.address }, "Importing");
-    saved.job = importing.jobId;
-    saved.step = "import";
+    importing = await startTask("import.bring", { address: address.get() }, "Importing");
+    job.set(importing.jobId);
+    step.set("import");
   }
 
   const views = {
     source: () => [
-      ui.textField("Address", saved.address, (typed) => {
-        saved.address = typed;
-      }),
-      ui.button("Next", look, { style: "primary", disabled: saved.address === "" }),
+      ui.textField("Address").bind(address),
+      ui.button("Next", look, { style: "primary", disabled: address.get() === "" }),
     ],
     check: () => [
       ui.text(`${found.length} albums were found.`),
       ui.button("Back", () => {
-        saved.step = "source";
+        step.set("source");
       }),
       ui.button("Import", bring, { style: "primary", disabled: found.length === 0 }),
     ],
@@ -196,7 +194,7 @@ export const importer = screen(async ({ kv, savedState, runTask, startTask, foll
       ui.button("Close", close, { style: "primary", disabled: importing?.isRunning }),
     ],
   };
-  return () => ui.step(saved.step, views[saved.step]());
+  return () => ui.step(step.get(), views[step.get()]());
 });
 ```
 
@@ -215,10 +213,11 @@ interface Row {
 }
 
 export const rename = screen(({ files = [], runTask, close }) => {
-  let pattern = "{name}";
+  const pattern = state("{name}");
   let rows: Row[] = files.map((file) => ({ file }));
 
-  const newName = ({ typedName, file }: Row) => typedName ?? pattern.replace("{name}", file.displayName);
+  const newName = ({ typedName, file }: Row) =>
+    typedName ?? pattern.get().replace("{name}", file.displayName);
 
   async function run() {
     const names = rows.map((row) => ({ path: row.file.path, name: newName(row) }));
@@ -231,14 +230,7 @@ export const rename = screen(({ files = [], runTask, close }) => {
     for (const name of rows.map(newName)) count.set(name, (count.get(name) ?? 0) + 1);
     const isTwice = (row: Row) => (count.get(newName(row)) ?? 0) > 1;
     return [
-      ui.textField(
-        "Pattern",
-        pattern,
-        (typed) => {
-          pattern = typed;
-        },
-        { info: "{name} is the old name" },
-      ),
+      ui.textField("Pattern", { info: "{name} is the old name" }).bind(pattern),
       ui.table("Files", rows, {
         rowKey: (row) => row.file.key,
         columns: [
@@ -583,9 +575,12 @@ export class Greeting extends Screen {
   save = () => this.kv.set("name", this.name);
   view() {
     return [
-      ui.textField("Your name", this.name, (typed) => {
-        this.name = typed;
-      }),
+      ui
+        .textField("Your name")
+        .value(this.name)
+        .onChange((typed) => {
+          this.name = typed;
+        }),
       ui.button("Save", this.save, { style: "primary" }),
     ];
   }
@@ -988,7 +983,7 @@ impl Rename {
 | Options are an object                      | Methods (`.primary()`), and `.into()` at the end of what has them                                                                   | Rust has no arguments with names. `.into()` is noise; `ui.toolbar` and `view` could take tuples or a macro, which costs worse messages of the compiler                               |
 
 Work that belongs to no handler, such as what comes after a task followed since a restart, is `cx.spawn(async move |cx| ...)`; a failure
-of it stands above the screen. `cx.saved_or(beginning)` is `savedState(beginning)`.
+of it stands above the screen. `cx.saved_or(beginning)` is `savedState(states)`.
 
 GPUI writes the first two in the same way (`cx.listener`, `cx.spawn` with `this.update`), so this is known in Rust. No macros are needed. The
 view is evaluated at once, so its parts may borrow from the state, and 10,000 rows are not copied.
@@ -1005,7 +1000,7 @@ out of `min` and `max` at the cell without asking the plugin; the SDK checks aga
 
 ```ts
 { title: "Year", kind: "number", min: 1900, max: 2100, value: (track) => track.year, onEdit: (track, typed) => { track.year = typed; } }
-ui.numberField("Copies", copies, (typed) => { copies = typed; }, { min: 1 })
+ui.numberField("Copies", { min: 1 }).bind(copies)
 ```
 
 For rules of the author there is one way: **what a handler throws stands where the user did it**, at the button, the field or the cell, until the next
@@ -1103,8 +1098,8 @@ This is written down in `typed-texts.ts` (1, 4), `steps-ahead.ts` and `entered-f
   is a timer that is seen, and that ends with the screen.
 - **A slow or impure view.** The view runs often, so it must only read. The runtime logs one
   that takes over 100 ms. Put what is expensive into a variable that a handler sets.
-- **The process of a plugin ends** (a crash, a restart of fdash, an update). The variables are gone. `savedState({ step: "source" })`
-  answers an object that fdash keeps with the tab: change its properties like any others, and the screen opens again with them.
+- **The process of a plugin ends** (a crash, a restart of fdash, an update). The variables are gone. `savedState({ step: state("source") })`
+  names the states that fdash keeps with the tab: change them like any others, and the screen opens again with them.
   What is large belongs into `kv`. A handler that was at work ends there; it is never repeated, as nobody knows how far it came.
 - **Work that must not run twice.** After a restart a screen knows only what is in `savedState`. `runTask` gives no id, so what it started is
   lost to the screen. For work that must not run twice use `startTask`, keep `task.jobId` in `savedState` (it is stored as soon as the
@@ -1169,9 +1164,12 @@ export const importer = screen({
     state.found = await kv.get(`found/${state.address}`, []);
   },
   view: (state, { runTask, kv }) => [
-    ui.textField("Address", state.address, (typed) => {
-      state.address = typed;
-    }),
+    ui
+      .textField("Address")
+      .value(state.address)
+      .onChange((typed) => {
+        state.address = typed;
+      }),
     ui.button("Next", () => look(state, { runTask, kv }), { style: "primary" }),
   ],
 });

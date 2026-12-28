@@ -103,12 +103,28 @@ A press goes: the part with the focus (a table, a menu, a field that types) → 
 check box, tell the plugin (message `shortcut`, only for the names that `root` lists), or nothing. The plugin never sees a key. A name of the manifest keeps its keys from fdash also while it does
 nothing. `KEPT_CHORDS` are refused in the manifest and in the settings, and left out when they are stored.
 
-The call `focus` finds a field by its label (`focus.ts`), after the update it came with. Each field asks `askedFocus` after it is drawn, which says yes once;
+The call `focus` finds a field by the `key` of its author (`focus.ts`; an SDK that waits for `open` holds it until the first drawing), after the update it came with. Each field asks `askedFocus` after it is drawn, which says yes once;
 what the user does before that ends the wish, and so does a drawing without the field. Who went into a text field after the last step they took elsewhere, or typed in one, keeps the focus,
 unless the call comes with the first answer to what was typed.
 
+This is the one way to the focus. `autoFocus` of a field stays in the contract for plugins made for API 0.6.2, and no SDK writes it.
+
 A drawing that disables or removes the element with the focus leaves it to nobody, and keys go to fdash then. `useKeptFocus` puts it on the dialog it was in, else on the place around the
 screen, after a closed dialog had its turn to give it back. `aria-keyshortcuts` everywhere comes from `ariaKeys` of ui-kit.
+
+## State and what is remembered
+
+A `State` lives in the SDK alone: `bind` is `value` and a handler that writes the state (`state.ts`), so nothing beyond the SDK knows of it (ADR-0060, 10 and 11).
+
+- `KeptStates` holds the states of `savedState` and of `remembered`: gives them what was kept, name by name, when it is alike to what they begin with, and finds what changed as JSON text.
+- **`savedState`** goes whole as the call `saveState` and stays with the tab. **`remembered`** goes as the call `remember` with the changed values only, in the same update as the answer to what
+  the user did: a tab that closes waits for that answer and for nothing more.
+- `RememberedValues` (web-core) gathers these for half a second, writes them with `rememberOnScreen`, and answers the call when the core has them. It writes at once when the tab closes, moves to another window or is
+  opened anew, and with a request that outlives the page when that goes. A core that is not reached is asked again. A known limit: a page that is loaded again
+  before the plugin has answered the change does not remember it.
+- The core merges by name in one step (`PATCH .../remembered`), so with two windows the last change of each value wins, and gives them to the plugin in `opening.remembered`. What a page writes there itself is dropped.
+- "Reset the view" (`tab.resetScreen`) forgets them for this kind of device, puts moved borders back and opens the screen again with its `savedState`. The page of the plugin in the settings forgets them
+  for all its screens on every device (`listRemembered`, `forgetRemembered`); a screen that is open shows that when it is opened next.
 
 ## Rules every user interface keeps
 
@@ -151,7 +167,8 @@ These are in the shared cases. Reading them is the quickest way to begin another
 - **A bar measures itself**: `fitting` decides which parts show, always with room for the menu; what the author holds goes later, the main button last. The menu stands where the last one that went stood, and
   gets the focus when what had it goes there (`useBarFocus`). When a row or details stand otherwise, `standing` answers another `arrangement`, and `FocusKeeper` puts the focus back where it was.
 - **An element may be in both branches of a `byRoom`** with the same id; only the branch in use stands. A drawing keeps the focus, the text and the caret when the branch changes
-  (web: `FocusKeeper`). The browser's own undo of a field begins anew there.
+  (web: `FocusKeeper`). The browser's own undo of a field begins anew there. A known limit: where the window itself goes from two panels to one, the whole layout is another one, and the focus and the caret are lost;
+  what was typed stays.
 - **Details in a row that lacks room cover the whole screen**, however deep the row is, and what they cover is out of reach.
 - **Bars and grids come from the order**: buttons that follow each other are a bar, fields that follow each other a grid (`blocksOf`).
 - **What keys do** is `tableStep`, `shortcutOf` with `shortcutAct`, `numberedCards` and `buttonOfEnter`; a key for a row that is not known, as it is scrolled far away, shows it first (`show`), and the next press acts; clicks are `rowClick`: where rows are selected as in a file list

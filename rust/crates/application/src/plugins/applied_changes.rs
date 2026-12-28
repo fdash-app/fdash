@@ -113,9 +113,7 @@ async fn note_source(
         if let Some(packages) = &deps.packages {
             packages.delete_data(plugin_id).await?;
         }
-        if let Some(kv) = &deps.kv {
-            kv.delete_plugin(plugin_id).await?;
-        }
+        delete_data(deps, plugin_id).await?;
         // What the owner switched off stays off. The crashes were those of the other plugin.
         known = known.filter(|known| known.disabled_by != Some(DisabledBy::Crashes));
     }
@@ -154,8 +152,17 @@ async fn delete_stored(
     records: &StateRecords,
     plugin_id: &str,
 ) -> Result<(), DomainError> {
+    delete_data(deps, plugin_id).await?;
+    records.remove(plugin_id).await
+}
+
+/// What the database has of a plugin: what it stored, and what its screens remember.
+async fn delete_data(deps: &PluginManagerDeps, plugin_id: &str) -> Result<(), DomainError> {
     if let Some(kv) = &deps.kv {
         kv.delete_plugin(plugin_id).await?;
     }
-    records.remove(plugin_id).await
+    if let Some(remembered) = &deps.remembered {
+        remembered.delete_plugin(plugin_id).await?;
+    }
+    Ok(())
 }

@@ -1,4 +1,5 @@
 import { type ScreenItem, screen } from "../screen.ts";
+import { state } from "../state.ts";
 import { ui } from "../ui.ts";
 
 interface Copy {
@@ -22,7 +23,7 @@ type Shown = "open" | "chosen" | "all";
 /** A long list to review: how much there is of each kind, details beside the list, the main button always in sight. */
 export const duplicates = screen(async ({ files, kv, runTask, showFile }) => {
   let groups: Group[] = await kv.get("groups", []);
-  let shown: Shown = "open";
+  const shown = state<Shown>("open");
   let current: Group | undefined;
   let isOpen = false;
 
@@ -65,23 +66,18 @@ export const duplicates = screen(async ({ files, kv, runTask, showFile }) => {
 
   return () => [
     ui.toolbar([
-      ui.filter(
-        "Show",
-        shown,
-        {
+      ui
+        .filter("Show", {
           open: { label: "To check", count: open().length, tone: "warning" },
           chosen: { label: "Chosen", count: chosen().length },
           all: { label: "All", count: groups.length },
-        },
-        (choice) => {
-          shown = choice;
-        },
-      ),
+        })
+        .bind(shown),
       ui.button("Look again", find, { inBar: "never" }),
     ]),
     ui.split(
       [
-        ui.table("Files with copies", lists[shown](), {
+        ui.table("Files with copies", lists[shown.get()](), {
           rowKey: (group) => group.id,
           cursor: current?.id,
           onCursor: (group) => {

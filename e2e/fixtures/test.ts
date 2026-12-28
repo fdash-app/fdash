@@ -1,6 +1,7 @@
 import { type APIRequestContext, test as base, type Page } from "@playwright/test";
 import { CspViolations } from "../pages/csp-violations.ts";
 import { resetPluginSettings } from "./plugin-settings.ts";
+import { resetRememberedScreens } from "./remembered-screens.ts";
 import { prepareStillPage } from "./still-page.ts";
 import { clearJobs, enablePlugins, resetSettings, resetWorkRoot } from "./work-root.ts";
 
@@ -9,7 +10,7 @@ import { clearJobs, enablePlugins, resetSettings, resetWorkRoot } from "./work-r
  * every test, whatever ran before it (tests are spread over workers and CI shards per test): it
  * removes jobs and clipboard drafts, gives the work root its known contents, puts the stored
  * settings back to their defaults, enables the plugins a test disabled and resets the settings of
- * the plugins. A test that changes any of them needs no restore of its own
+ * the plugins and what their screens remember. A test that changes any of them needs no restore of its own
  * (docs/testing.md). A feature module's per-user data is cleared by the module's own specs
  * (`clearBookmarks`, `clearTabSets`), so the fixture survives removing the module.
  *
@@ -45,6 +46,7 @@ export const test = base.extend<{
       await resetSettings(request);
       await enablePlugins(request);
       await resetPluginSettings(request);
+      await resetRememberedScreens(request);
       resetWorkRoot();
       await use(undefined);
     },

@@ -1,8 +1,8 @@
-import { type ScreenTask, screen, ui } from "@fdash-app/plugin-sdk/screen";
+import { type ScreenTask, screen, state, ui } from "@fdash-app/plugin-sdk/screen";
 
 /** Proposes a copy of the file it was opened on, with a name that the user types: a screen whose work ends in a plan. */
 export const backup = screen(({ files, savedState, startTask, onPlan, onJob, showFile }) => {
-  const saved = savedState({ name: "copy.screens", note: "" });
+  const saved = savedState({ name: state("copy.screens"), note: state("") });
   const source = files?.[0]?.path;
   let looking: ScreenTask | undefined;
   let plan = "none";
@@ -14,23 +14,19 @@ export const backup = screen(({ files, savedState, startTask, onPlan, onJob, sho
     if (job.kind === "plan") copying = job.status;
   });
   return () => [
-    ui.textField("Name of the copy", saved.name, (typed) => {
-      saved.name = typed;
-    }),
-    ui.textField(
-      "Note",
-      saved.note,
-      (typed) => {
+    ui.textField("Name of the copy").bind(saved.name),
+    ui
+      .textField("Note", { multiline: true })
+      .value(saved.note.get())
+      .onChange((typed) => {
         if (typed === "bad") throw new Error("Not this one.");
-        saved.note = typed;
-      },
-      { multiline: true },
-    ),
+        saved.note.set(typed);
+      }),
     ui.button(
       "Back up",
       async () => {
         if (source === undefined) return;
-        looking = await startTask("backup.look", { source, name: saved.name }, "Looking at the file");
+        looking = await startTask("backup.look", { source, name: saved.name.get() }, "Looking at the file");
       },
       { style: "primary", disabled: source === undefined || looking?.isRunning },
     ),

@@ -7,9 +7,7 @@ use std::{io, process};
 
 use fdash_adapters::config::{ConfigSource, PathRules, load_config, to_instance_config};
 use fdash_adapters::process::ChildProcessLauncher;
-use fdash_adapters::server::{
-    JsonPluginSettingsRepository, SqliteJobRepository, SqlitePluginKvStore,
-};
+use fdash_adapters::server::{JsonPluginSettingsRepository, SqliteJobRepository};
 use fdash_adapters::system::{
     AllowAllAccessPolicy, InProcessEventBus, JsonLogger, JsonLoggerOptions, LogThreshold,
     ProcessExitLifecycle, SingleUserIdentityProvider, SystemClock, TokioTaskSpawner,
@@ -105,7 +103,7 @@ pub(crate) async fn start_core(
         host_read_paths: vec![text(&installation.app_dir)?],
         version: installation.version.clone(),
         launcher: Arc::clone(&launcher),
-        kv: Arc::new(SqlitePluginKvStore::new(Arc::clone(&database))),
+        database: &database,
         settings: Arc::new(JsonPluginSettingsRepository::new(state_dir)),
         clock: Arc::clone(&clock),
         logger: Arc::clone(&logger),

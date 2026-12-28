@@ -1,4 +1,4 @@
-import { type ScreenTask, screen, ui } from "@fdash-app/plugin-sdk/screen";
+import { type ScreenTask, screen, state, ui } from "@fdash-app/plugin-sdk/screen";
 import { IN_ALBUM, shared, type Track, tracksOf } from "./tracks.ts";
 
 type Shown = "all" | "changed" | "unchanged";
@@ -7,8 +7,8 @@ type Shown = "all" | "changed" | "unchanged";
 export const library = screen(({ startTask }) => {
   const tracks = tracksOf(10_000);
   const folded = new Set<number>();
-  let shown: Shown = "all";
-  let wanted = "";
+  const shown = state<Shown>("all");
+  const wanted = state("");
   let current: Track | undefined;
   let isOpen = false;
   let writing: ScreenTask | undefined;
@@ -17,8 +17,8 @@ export const library = screen(({ startTask }) => {
   const matching = () =>
     tracks.filter(
       ({ title, artist, isChanged }) =>
-        (shown === "all" || isChanged === (shown === "changed")) &&
-        `${artist} ${title}`.toLowerCase().includes(wanted.toLowerCase()),
+        (shown.get() === "all" || isChanged === (shown.get() === "changed")) &&
+        `${artist} ${title}`.toLowerCase().includes(wanted.get().toLowerCase()),
     );
   const inAlbum = (album: number) => tracks.slice(album * IN_ALBUM, (album + 1) * IN_ALBUM);
   const albums = () =>
@@ -65,21 +65,25 @@ export const library = screen(({ startTask }) => {
         isOpen = false;
       },
       parts: [
-        ui.textField(
-          "Artist",
-          artists.size === 1 ? (some[0]?.artist ?? "") : "",
-          (typed) => {
+        ui
+          .textField("Artist", { mixed: artists.size > 1, suggestions: [...artists] })
+          .value(artists.size === 1 ? (some[0]?.artist ?? "") : "")
+          .onChange((typed) => {
             for (const track of some) change(track, { artist: typed });
             keep();
-          },
-          { mixed: artists.size > 1, suggestions: [...artists] },
-        ),
-        ui.textField("Genre", shared(some, "genre"), (typed) => {
-          for (const track of some) change(track, { genre: typed });
-        }),
-        ui.textField("Year", shared(some, "year"), (typed) => {
-          for (const track of some) change(track, { year: typed });
-        }),
+          }),
+        ui
+          .textField("Genre")
+          .value(shared(some, "genre"))
+          .onChange((typed) => {
+            for (const track of some) change(track, { genre: typed });
+          }),
+        ui
+          .textField("Year")
+          .value(shared(some, "year"))
+          .onChange((typed) => {
+            for (const track of some) change(track, { year: typed });
+          }),
       ],
     };
   };
@@ -99,11 +103,26 @@ export const library = screen(({ startTask }) => {
       ui.image(ui.asset("logo.svg", { dark: "logo-dark.svg" }), "Logo of the sample", {
         size: "line",
       }),
-      ui.textField("Title", track.title, (typed) => change(track, { title: typed })),
-      ui.textField("Artist", track.artist, (typed) => change(track, { artist: typed })),
-      ui.textField("Genre", track.genre, (typed) => change(track, { genre: typed })),
-      ui.textField("Year", track.year, (typed) => change(track, { year: typed })),
-      ui.numberField("Track", track.number, (typed) => change(track, { number: typed }), { min: 1, max: 99 }),
+      ui
+        .textField("Title")
+        .value(track.title)
+        .onChange((typed) => change(track, { title: typed })),
+      ui
+        .textField("Artist")
+        .value(track.artist)
+        .onChange((typed) => change(track, { artist: typed })),
+      ui
+        .textField("Genre")
+        .value(track.genre)
+        .onChange((typed) => change(track, { genre: typed })),
+      ui
+        .textField("Year")
+        .value(track.year)
+        .onChange((typed) => change(track, { year: typed })),
+      ui
+        .numberField("Track", { min: 1, max: 99 })
+        .value(track.number)
+        .onChange((typed) => change(track, { number: typed })),
       ui.section(
         "File",
         [
@@ -132,26 +151,14 @@ export const library = screen(({ startTask }) => {
     const changed = tracks.filter(({ isChanged }) => isChanged).length;
     return [
       ui.toolbar([
-        ui.filter(
-          "Show",
-          shown,
-          {
+        ui
+          .filter("Show", {
             all: { label: "All", count: tracks.length },
             changed: { label: "Changed", count: changed, tone: "warning" },
             unchanged: { label: "Unchanged", count: tracks.length - changed },
-          },
-          (choice) => {
-            shown = choice;
-          },
-        ),
-        ui.textField(
-          "Search",
-          wanted,
-          (typed) => {
-            wanted = typed;
-          },
-          { kind: "search" },
-        ),
+          })
+          .bind(shown),
+        ui.textField("Search", { kind: "search" }).bind(wanted),
         ui.button("Undo", undo, { shortcut: "undo", disabled: past.length < 2 }),
         ui.button("Fold all", () => {
           for (const { album } of tracks) folded.add(album);
@@ -242,14 +249,7 @@ export const library = screen(({ startTask }) => {
         ui.dialog(
           "Rename the album",
           [
-            ui.textField(
-              "Name",
-              wanted,
-              (typed) => {
-                wanted = typed;
-              },
-              { autoFocus: true, info: "The folder stays as it is." },
-            ),
+            ui.textField("Name", { info: "The folder stays as it is." }).bind(wanted),
             ui.button("Cancel", () => {
               isAsked = false;
             }),

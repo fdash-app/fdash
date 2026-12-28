@@ -58,6 +58,7 @@ impl Plugins {
             offer: offer(&["commands"]),
             packages: None,
             kv: None,
+            remembered: None,
         }));
         run(manager.load()).unwrap();
         Self {

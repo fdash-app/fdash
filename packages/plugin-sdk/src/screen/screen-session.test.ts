@@ -3,6 +3,7 @@ import { describe, expect, expectTypeOf, it } from "vitest";
 import { TestSession } from "../testing/test-session.ts";
 import type { ScreenContext } from "./screen.ts";
 import { type ScreenDefinition, screen } from "./screen.ts";
+import { state } from "./state.ts";
 import { ui } from "./ui.ts";
 
 /** All elements as the user interface has them after the updates. */
@@ -65,7 +66,11 @@ describe("what the user did to an element that is another one by now", () => {
   it("does not write what was typed into the field after it", async () => {
     let isFolder = false;
     const typed: string[] = [];
-    const field = (label: string) => ui.textField(label, "", (text) => void typed.push(`${label}: ${text}`));
+    const field = (label: string) =>
+      ui
+        .textField(label)
+        .value("")
+        .onChange((text) => void typed.push(`${label}: ${text}`));
     let redrawn: () => void = () => undefined;
     const test = await opened(
       screen(({ redraw }) => {
@@ -112,9 +117,9 @@ describe("a failure", () => {
   it("without a place of its own stays until the user does something else", async () => {
     const test = await opened(
       screen(({ savedState }) => {
-        const saved = savedState({ opened: 0 });
+        const saved = savedState({ opened: state(0) });
         return () => {
-          saved.opened += 1;
+          saved.opened.set(saved.opened.get() + 1);
           return [table(["a"])];
         };
       }),
@@ -267,11 +272,12 @@ describe("more than a screen can take", () => {
 it("a savedState that is too large is told until it fits again", async () => {
   const test = await opened(
     screen(({ savedState }) => {
-      const saved = savedState({ text: "" });
+      const saved = savedState({ text: state("") });
       return () => [
-        ui.textField("Text", saved.text, (typed) => {
-          saved.text = typed.repeat(10);
-        }),
+        ui
+          .textField("Text")
+          .value(saved.text.get())
+          .onChange((typed) => saved.text.set(typed.repeat(10))),
       ];
     }),
   );
@@ -290,16 +296,19 @@ describe("the types", () => {
     ui.button("Save", save);
     // @ts-expect-error A function that is answered instead of called.
     ui.button("Never saves", () => save);
+    const field = ui.textField("Never changes").value("");
     // @ts-expect-error A comparison instead of an assignment.
-    ui.textField("Never changes", "", (typed) => typed === "");
-    ui.numberField("Any", 1, (typed) => void expectTypeOf(typed).toEqualTypeOf<number | undefined>());
-    ui.numberField("Needed", 1, (typed) => void expectTypeOf(typed).toEqualTypeOf<number>(), {
-      required: true,
-    });
+    field.onChange((typed) => typed === "");
+    ui.numberField("Any")
+      .value(1)
+      .onChange((typed) => void expectTypeOf(typed).toEqualTypeOf<number | undefined>());
+    ui.numberField("Needed", { required: true })
+      .value(1)
+      .onChange((typed) => void expectTypeOf(typed).toEqualTypeOf<number>());
     const isNeeded: boolean = Math.random() > 2;
-    ui.numberField("Perhaps", 1, (typed) => void expectTypeOf(typed).toEqualTypeOf<number | undefined>(), {
-      required: isNeeded,
-    });
+    ui.numberField("Perhaps", { required: isNeeded })
+      .value(1)
+      .onChange((typed) => void expectTypeOf(typed).toEqualTypeOf<number | undefined>());
     // @ts-expect-error A row is known by a text or a number, not by an object, which two equal ones do not share.
     ui.table("Rows", [{ path: {} }], { columns: [], rowKey: (row) => row.path });
     ui.table("Rows", [{ year: 1 }], {
@@ -362,9 +371,12 @@ it("tells the author once to name an element whose label changed under the user"
   let count = 0;
   const test = await opened(
     screen(() => () => [
-      ui.textField("Name", "", () => {
-        count += 1;
-      }),
+      ui
+        .textField("Name")
+        .value("")
+        .onChange(() => {
+          count += 1;
+        }),
       ui.button(`Write ${count}`, () => undefined),
     ]),
   );

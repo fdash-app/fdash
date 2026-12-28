@@ -155,6 +155,7 @@ impl Core {
             plugin_hosts: Arc::new(plugin_hosts.clone()),
             packages: Some(deps.plugins.packages),
             plugin_store: deps.plugins.store,
+            remembered: deps.plugins.remembered,
             plugin_settings: deps.plugins.settings,
             plugin_assets: deps.plugins.assets,
             url_signer: deps.plugins.url_signer,
@@ -192,6 +193,7 @@ fn plugin_manager(deps: &CoreDeps) -> PluginManager {
         offer: deps.plugins.offer.clone(),
         packages: Some(Arc::clone(&deps.plugins.packages)),
         kv: Some(Arc::clone(&deps.plugins.kv)),
+        remembered: Some(Arc::clone(&deps.plugins.remembered)),
     })
 }
 

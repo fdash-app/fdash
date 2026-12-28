@@ -4,7 +4,11 @@ use std::sync::Arc;
 
 use fdash_domain::{DomainError, DomainErrorCode, UserIdentity};
 
+use fdash_json::{Json, JsonObject};
+
+use super::UseCaseDeps;
 use super::plugin_screen_files::FilesForScreen;
+use super::remembered::place_of;
 use crate::plugins::PluginCaller;
 use crate::ports::AccessAction;
 use crate::screens::{NewScreen, SaidOnScreen};
@@ -13,7 +17,8 @@ use crate::screens::{NewScreen, SaidOnScreen};
 pub(super) const SCREENS: &str = "screens";
 
 use_case! {
-    /// Opens a screen that an enabled plugin declares. What it shows comes as events.
+    /// Opens a screen that an enabled plugin declares, with what it remembers for the user on this kind of device. What
+    /// it shows comes as events.
     OpenPluginScreen
 }
 
@@ -21,24 +26,50 @@ impl OpenPluginScreen {
     pub async fn execute(
         &self,
         caller: &PluginCaller,
-        screen: NewScreen,
+        mut screen: NewScreen,
     ) -> Result<(), DomainError> {
         let deps = &self.deps;
-        let plugin_id = &screen.plugin_id;
+        let (plugin_id, screen_id) = (&screen.plugin_id, &screen.screen_id);
         let action = AccessAction::Control;
         let identity = &caller.identity;
         deps.check_plugin(identity, action, plugin_id).await?;
-        let plugin = deps.plugin_of_page(plugin_id, &[SCREENS]).await?;
-        if !plugin.screens.iter().any(|own| own.id == screen.screen_id) {
-            let message = format!("Plugin '{plugin_id}' has no screen '{}'", screen.screen_id);
-            return Err(DomainError::new(DomainErrorCode::NotFound, message));
-        }
+        deps.declared_screen(plugin_id, screen_id).await?;
+        let place = place_of(caller, plugin_id, screen_id);
+        let remembered = deps.remembered.get(&place).await?;
+        screen.opening = with_remembered(screen.opening, remembered);
         let files = FilesForScreen {
             deps: Arc::clone(deps),
-            plugin_id: plugin_id.clone(),
+            plugin_id: plugin_id.to_owned(),
             identity: identity.clone(),
         };
         deps.screens.open(caller, screen, Arc::new(files))
+    }
+}
+
+/// The opening with what is stored, in place of what a client may have written there.
+fn with_remembered(opening: Json, remembered: JsonObject) -> Json {
+    const NAME: &str = "remembered";
+    let Json::Object(opening) = opening else {
+        return opening;
+    };
+    let opening = opening.into_iter().filter(|(key, _)| key != NAME);
+    let remembered = (!remembered.is_empty()).then(|| (NAME.into(), Json::Object(remembered)));
+    Json::Object(opening.chain(remembered).collect())
+}
+
+impl UseCaseDeps {
+    /// Refuses a screen that no enabled plugin declares.
+    pub(super) async fn declared_screen(
+        &self,
+        plugin_id: &str,
+        screen_id: &str,
+    ) -> Result<(), DomainError> {
+        let plugin = self.plugin_of_page(plugin_id, &[SCREENS]).await?;
+        if plugin.screens.iter().any(|own| own.id == screen_id) {
+            return Ok(());
+        }
+        let message = format!("Plugin '{plugin_id}' has no screen '{screen_id}'");
+        Err(DomainError::new(DomainErrorCode::NotFound, message))
     }
 }
 

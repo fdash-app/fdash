@@ -8,13 +8,15 @@ import type {
 } from "@fdash-app/contracts";
 import type { CoreSignal } from "../ports/core-client.ts";
 import { Attempts } from "./attempts.ts";
-import { type Left, leftOf } from "./carried.ts";
+import { isTypedAhead, type Left, leftOf } from "./carried.ts";
 import { errorBody, LastWords, typedOf } from "./last-words.ts";
 import { type Cut, type HandedOver, type HandOver, Leaving } from "./leaving.ts";
 import { isOpeningSettled, newOpening, type Opening, stopOpening, takeCalls, takeUpdate } from "./opening.ts";
-import { closeInCore, type ScreenClientDeps } from "./screen-client-deps.ts";
+import { RememberedValues } from "./remembered-values.ts";
+import { closeInCore, openInCore, type ScreenClientDeps } from "./screen-client-deps.ts";
 import type { ScreenSnapshot } from "./screen-phase.ts";
 import { ScreenSession } from "./screen-session.ts";
+import { ScreenSnapshots } from "./screen-snapshots.ts";
 
 const AGAIN_MS = 500;
 /** A tab that was closed or moves to another window waits so long for the answer to what was done in it. */
@@ -35,8 +37,7 @@ type Screened = Extract<WsServerMessage, { type: "screen.changed" }>["payload"];
  */
 export class ScreenClient {
   readonly #deps: ScreenClientDeps;
-  readonly #listeners = new Set<() => void>();
-  #snapshot: ScreenSnapshot = { phase: { kind: "opening" }, view: undefined };
+  readonly #snapshots = new ScreenSnapshots();
   #now: Opening | undefined;
   #jobs: readonly FrameJob[] = [];
   #isSeen: boolean | undefined;
@@ -44,6 +45,7 @@ export class ScreenClient {
   /** The session before this one, as long as what was typed in it has no other. */
   #left: Left | undefined;
   readonly #leaving: Leaving;
+  readonly #remembered: RememberedValues;
   #isClosed = false;
   readonly #lastWords = new LastWords();
   #unsubscribe: () => void = () => undefined;
@@ -52,19 +54,16 @@ export class ScreenClient {
   constructor(deps: ScreenClientDeps) {
     this.#deps = deps;
     this.#leaving = new Leaving(deps.schedule, CLOSING_MS);
+    this.#remembered = new RememberedValues(deps);
   }
 
   /** What to act on; `undefined` while the plugin hears nothing. */
   get session(): ScreenSession | undefined {
-    return this.#snapshot.phase.kind === "open" ? this.#now?.session : undefined;
+    return this.#snapshots.current.phase.kind === "open" ? this.#now?.session : undefined;
   }
 
-  readonly snapshot = (): ScreenSnapshot => this.#snapshot;
-
-  readonly subscribe = (listener: () => void): (() => void) => {
-    this.#listeners.add(listener);
-    return () => this.#listeners.delete(listener);
-  };
+  readonly snapshot = (): ScreenSnapshot => this.#snapshots.current;
+  readonly subscribe = this.#snapshots.subscribe;
 
   /**
    * Where fields take what is typed. While the plugin comes back that is the session before: what is typed meanwhile goes into the
@@ -72,7 +71,7 @@ export class ScreenClient {
    */
   get typing(): ScreenSession | undefined {
     const left = this.#left instanceof ScreenSession ? this.#left : undefined;
-    return this.session ?? (this.#snapshot.phase.kind === "opening" ? left : undefined);
+    return this.session ?? (this.#snapshots.current.phase.kind === "opening" ? left : undefined);
   }
 
   /** Its tab was closed, and nothing of the user waits any more. */
@@ -84,18 +83,14 @@ export class ScreenClient {
   get isAhead(): boolean {
     // The window that takes it has it all, or this one goes on with it.
     if (this.#leaving.isAway) return false;
-    const { session } = this;
-    if (session?.isAhead === true) return true;
-    // Before the first drawing the session before still has what was typed.
-    const waiting =
-      session === undefined ? this.#left : this.#now?.outbox.isStuck === true ? session : undefined;
-    return waiting !== undefined && waiting.unstored().length > 0;
+    return isTypedAhead(this.session === undefined ? undefined : this.#now, this.#left);
   }
 
   /** The page goes away now. */
   sendLast(): void {
     this.session?.flush();
     this.#now?.outbox.sendLast();
+    this.#remembered.sendLast();
   }
 
   /** Whether the user sees the screen now: only then the files that the plugin watches are looked at. */
@@ -123,6 +118,7 @@ export class ScreenClient {
    */
   handOver(how: HandOver): Promise<HandedOver | undefined> {
     const left = this.#leaving.wait(how, () => this.#goOnIfSettled());
+    void this.#remembered.flush();
     this.#goOnIfSettled();
     return left;
   }
@@ -157,6 +153,7 @@ export class ScreenClient {
     else {
       this.#cancelTimer();
       this.#cancelTimer = this.#deps.schedule(CLOSING_MS, () => this.#finish());
+      void this.#remembered.flush();
       this.#goOnIfSettled();
     }
   }
@@ -166,6 +163,19 @@ export class ScreenClient {
     if (isAnew) this.#deps.host.saveState(null);
     this.#attempts.reset();
     void this.#open();
+  }
+
+  /** The screen begins as its plugin made it, with what it saved for this tab. Answers why it goes on as it was remembered. */
+  async resetRemembered(): Promise<ErrorBody | null> {
+    if (this.#isClosed) return null;
+    // What it still says to remember is no wish of the user any more.
+    this.#leave();
+    this.#attempts.reset();
+    this.#snapshots.enter({ kind: "opening" });
+    const problem = await this.#remembered.forget();
+    // Meanwhile it was closed, or the server was reached again.
+    if (this.#now === undefined) void this.#open();
+    return problem;
   }
 
   /** The user interface broke while it drew the screen. */
@@ -202,17 +212,17 @@ export class ScreenClient {
   }
 
   get #isSettled(): boolean {
-    if (this.#snapshot.phase.kind === "ended") return true;
+    if (this.#snapshots.current.phase.kind === "ended") return true;
     return this.session !== undefined && this.#now !== undefined && isOpeningSettled(this.#now);
   }
 
   /** Ends the session in this window only. One that ended before goes with what it left. */
   #cut(): Cut {
-    const { phase } = this.#snapshot;
+    const { phase } = this.snapshot();
     const opening = this.#stop();
-    this.#tell({ ...this.#snapshot, phase: { kind: "moving" } });
+    this.#snapshots.enter({ kind: "moving" });
     if (opening === undefined)
-      return { handed: typedOf(this.#left), goBack: () => this.#tell({ ...this.#snapshot, phase }) };
+      return { handed: typedOf(this.#left), goBack: () => this.#snapshots.enter(phase) };
     this.#unsubscribe();
     const screen = opening.session.carried(opening.id, opening.outbox.said);
     return { handed: { screen }, goBack: () => this.start(screen) };
@@ -231,7 +241,7 @@ export class ScreenClient {
     this.#left = leftOf(carried);
     const opening = this.#opening(carried);
     this.#now = opening;
-    this.#tell({ ...this.#snapshot, phase: { kind: "moving" } });
+    this.#snapshots.enter({ kind: "moving" });
     opening.outbox.open();
     opening.session.repeat();
     opening.jobs.start();
@@ -258,14 +268,13 @@ export class ScreenClient {
   async #open(): Promise<void> {
     this.#leave();
     if (this.#isClosed) return;
-    const { client, pluginId, screenId, host, newId } = this.#deps;
-    const opening = this.#opening({ session: newId() });
+    const opening = this.#opening({ session: this.#deps.newId() });
     this.#now = opening;
-    this.#tell({ ...this.#snapshot, phase: { kind: "opening" } });
-    const opened = await client.openPluginScreen({
-      params: { id: pluginId, screenId },
-      body: { session: opening.id, opening: host.opening() },
-    });
+    this.#snapshots.enter({ kind: "opening" });
+    // The core gives them to the plugin with the opening.
+    await this.#remembered.flush();
+    if (this.#now !== opening) return;
+    const opened = await openInCore(this.#deps, opening.id);
     if (this.#now !== opening) return;
     if (opened.ok) {
       opening.outbox.open();
@@ -326,7 +335,7 @@ export class ScreenClient {
       }
       // Something from before a hand-over is no drawing yet.
       if (opening.session.view.screen.version > 0) this.#left = undefined;
-      takeCalls(opening, taken.calls, this.#deps.host, this.#deps.schedule);
+      takeCalls(opening, taken.calls, this.#deps.host, this.#remembered, this.#deps.schedule);
     }
     if (ended === undefined || this.#now !== opening) return;
     // The core closed it without an error: nobody was heard of for long, as the computer slept.
@@ -336,20 +345,21 @@ export class ScreenClient {
 
   #drawn(session: ScreenSession): void {
     const { view } = session;
-    if (session === this.#left && this.#snapshot.phase.kind === "opening")
-      this.#tell({ ...this.#snapshot, view });
+    if (session === this.#left && this.#snapshots.current.phase.kind === "opening")
+      this.#snapshots.tell({ view });
     if (this.#now?.session !== session || view.screen.version === 0) return;
-    if (this.#snapshot.phase.kind !== "open") {
+    if (this.#snapshots.current.phase.kind !== "open") {
       this.#cancelTimer();
       this.#cancelTimer = this.#deps.schedule(LASTED_MS, () => this.#attempts.reset());
     }
-    this.#tell({ phase: { kind: "open" }, view });
+    this.#snapshots.tell({ phase: { kind: "open" }, view });
     this.#goOnIfSettled();
   }
 
   #failed(error: ErrorBody): void {
     const retryAfter = error.details?.retryAfterMs;
-    const isDrawn = ["open", "moving"].includes(this.#snapshot.phase.kind);
+    const { kind } = this.#snapshots.current.phase;
+    const isDrawn = kind === "open" || kind === "moving";
     // What the plugin did wrong may come again with the same press, so the user has to know of it.
     if (isDrawn && error.details?.tooMany !== undefined)
       this.#now?.session.tell({ kind: "openedAgain", reason: error.message });
@@ -370,7 +380,7 @@ export class ScreenClient {
       return;
     }
     this.#leave();
-    this.#tell({ ...this.#snapshot, phase: { kind: "opening" } });
+    this.#snapshots.enter({ kind: "opening" });
     this.#cancelTimer = this.#deps.schedule(waitMs, () => void this.#open());
   }
 
@@ -381,12 +391,7 @@ export class ScreenClient {
     }
     this.#leave();
     const mayBeginAnew = this.#deps.host.opening().state !== undefined;
-    this.#tell({ ...this.#snapshot, phase: { kind: "ended", error, mayBeginAnew } });
+    this.#snapshots.enter({ kind: "ended", error, mayBeginAnew });
     this.#goOnIfSettled();
-  }
-
-  #tell(snapshot: ScreenSnapshot): void {
-    this.#snapshot = snapshot;
-    for (const listener of this.#listeners) listener();
   }
 }

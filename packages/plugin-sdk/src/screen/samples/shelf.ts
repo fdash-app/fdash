@@ -1,4 +1,4 @@
-import { screen, ui } from "../../screen.ts";
+import { screen, state, ui } from "../../screen.ts";
 
 const BOOKS = [
   { id: "dune", title: "Dune", author: "Frank Herbert", year: "1965", topic: "space" },
@@ -10,22 +10,23 @@ const BOOKS = [
 type Topic = "all" | "space" | "people";
 
 /** The parts that arrange a screen: a bar that fits any width, a panel, details beside the list, and another arrangement for little room. */
-export const shelf = screen(() => {
+export const shelf = screen(({ focus, remembered }) => {
   const books = BOOKS.map((book) => ({ ...book, note: "", isRead: false }));
-  let query = "";
-  let topic: Topic = "all";
-  let isLarge = false;
+  // How the user likes the screen: it is so again when it is opened next.
+  const look = remembered({ isLarge: state(false), shelvesWidth: state(25) });
+  const query = state("");
+  const topic = state<Topic>("all");
   let isLending = false;
-  let lender = "";
+  const lender = state("");
   let chosen: string | undefined;
   let isOpen = false;
-  let shelvesWidth = 25;
   let said = "Nothing changed";
 
   return () => {
     const shown = books.filter(
       (book) =>
-        (topic === "all" || book.topic === topic) && book.title.toLowerCase().includes(query.toLowerCase()),
+        (topic.get() === "all" || book.topic === topic.get()) &&
+        book.title.toLowerCase().includes(query.get().toLowerCase()),
     );
     const book = books.find(({ id }) => id === chosen);
     const choose = (id: string) => {
@@ -35,30 +36,20 @@ export const shelf = screen(() => {
       said = text;
     };
     // Made once and put into both arrangements, so what is typed and the focus stay when the room changes.
-    const byTopic = ui.filter("Topic", topic, { all: "All", space: "Space", people: "People" }, (next) => {
-      topic = next;
-    });
-    const search = ui.textField(
-      "Search",
-      query,
-      (typed) => {
-        query = typed;
-      },
-      { kind: "search" },
-    );
+    const byTopic = ui.filter("Topic", { all: "All", space: "Space", people: "People" }).bind(topic);
+    const search = ui.textField("Search", { kind: "search" }).bind(query);
     const read = shown.filter(({ isRead }) => isRead).length;
 
     const tools = [
       ui.button("Lend", () => {
         isLending = !isLending;
+        return isLending ? focus("lender") : undefined;
       }),
-      ui.checkbox("Large", isLarge, (next) => {
-        isLarge = next;
-      }),
+      ui.checkbox("Large").bind(look.isLarge),
       ui.button("Sort", say("Sorted")),
       ui.button("Export", say("Exported")),
       ui.button("Usual widths", () => {
-        shelvesWidth = 25;
+        look.shelvesWidth.set(25);
       }),
       ui.button("Forget all", say("Forgotten"), { confirm: "Forget all books?" }),
       ui.spacer(),
@@ -105,16 +96,9 @@ export const shelf = screen(() => {
           "Lend a book",
           [
             ui.bar([
-              ui.textField(
-                "To whom",
-                lender,
-                (typed) => {
-                  lender = typed;
-                },
-                { autoFocus: true },
-              ),
+              ui.textField("To whom", { key: "lender" }).bind(lender),
               ui.text(book?.title ?? "Choose a book first", { style: "status" }),
-              ui.button("Write down", say(`Lent to ${lender}`), { disabled: book === undefined }),
+              ui.button("Write down", say(`Lent to ${lender.get()}`), { disabled: book === undefined }),
             ]),
           ],
           () => {
@@ -125,20 +109,14 @@ export const shelf = screen(() => {
         ui.column(
           [
             ui.text("Shelves", { style: "strong" }),
-            ui.text(isLarge ? "Large covers" : "Small covers", { style: "quiet" }),
+            ui.text(look.isLarge.get() ? "Large covers" : "Small covers", { style: "quiet" }),
             ui.spacer(),
             ui.text("Four books in all", { style: "quiet" }),
           ],
           { shares: 8, atLeast: 6, hides: true },
         ),
         // The screen keeps this border itself, so it can put it back.
-        ui.splitter({
-          label: "Width of the shelves",
-          value: shelvesWidth,
-          onChange: (value) => {
-            shelvesWidth = value;
-          },
-        }),
+        ui.splitter({ label: "Width of the shelves" }).bind(look.shelvesWidth),
         list,
         ui.splitter({ label: "Width of the book" }),
         book &&
@@ -149,14 +127,20 @@ export const shelf = screen(() => {
                 { name: "Author", value: book.author },
                 { name: "Year", value: book.year },
               ]),
-              ui.textField("Note", book.note, (typed) => {
-                book.note = typed;
-              }),
+              ui
+                .textField("Note")
+                .value(book.note)
+                .onChange((typed) => {
+                  book.note = typed;
+                }),
               ui.bar([
                 ui.spacer(),
-                ui.checkbox("Read", book.isRead, (next) => {
-                  book.isRead = next;
-                }),
+                ui
+                  .checkbox("Read")
+                  .value(book.isRead)
+                  .onChange((next) => {
+                    book.isRead = next;
+                  }),
                 ui.button("Give back", say(`Back: ${book.title}`)),
               ]),
             ],

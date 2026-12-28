@@ -1,7 +1,7 @@
 import type { ScreenCall, ScreenMessage } from "@fdash-app/contracts";
 import { tooMuch } from "./update-size.ts";
 
-type WithoutId<T> = T extends unknown ? Omit<T, "id"> : never;
+export type WithoutId<T> = T extends unknown ? Omit<T, "id"> : never;
 type Answer = Extract<ScreenMessage, { type: "answer" }>;
 
 /** As many as an update may have. */
@@ -21,7 +21,8 @@ export class UiCalls {
     this.#onCall = onCall;
   }
 
-  call(call: WithoutId<ScreenCall>): Promise<unknown> {
+  /** `isAlongside`: the drawing that is made just now takes it along. */
+  call(call: WithoutId<ScreenCall>, isAlongside = false): Promise<unknown> {
     const problem = tooMuch(call.name === "startTask" ? "The input of the task" : "What was asked for", call);
     if (problem !== undefined) return Promise.reject(problem);
     this.#next += 1;
@@ -35,7 +36,7 @@ export class UiCalls {
     const asked = { ...call, id };
     this.#waiting.set(id, asked);
     this.#open.push(asked);
-    this.#onCall();
+    if (!isAlongside) this.#onCall();
     return answered;
   }
 
@@ -47,10 +48,15 @@ export class UiCalls {
 
   /**
    * The calls to send now: those nobody has sent yet, or with `isAgain` all that wait for an answer, as they may have been lost
-   * on the way. The user interface passes over one it knows.
+   * on the way. The user interface passes over one it knows. Until something is drawn there is nothing to give the focus to.
    */
-  take(isAgain: boolean): ScreenCall[] {
+  take(isAgain: boolean, isDrawn: boolean): ScreenCall[] {
     if (isAgain) this.#open = [...this.#waiting.values()];
+    if (!isDrawn) {
+      const now = this.#open.filter(({ name }) => name !== "focus").slice(0, MOST_AT_ONCE);
+      this.#open = this.#open.filter((call) => !now.includes(call));
+      return now;
+    }
     const now = this.#open.splice(0, MOST_AT_ONCE);
     if (this.#open.length > 0) this.#onCall();
     return now;

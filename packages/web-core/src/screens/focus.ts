@@ -1,6 +1,6 @@
 import type { ScreenElement } from "@fdash-app/contracts";
 import { arranged } from "./arrangement.ts";
-import { childrenOf, labelOf, type ScreenDescription } from "./description.ts";
+import { childrenOf, type ScreenDescription } from "./description.ts";
 import type { ScreenView } from "./screen-view.ts";
 
 const TAKE_FOCUS: ReadonlySet<string> = new Set(["textField", "checkbox", "select"]);
@@ -22,15 +22,15 @@ export class AskedFocus {
   #isAnswered = false;
 
   /**
-   * Finds the field with a label that can be used: in the open dialog, else the first one of the screen. Answers the folded sections
+   * Finds the field with a `key` that can be used: in the open dialog, else the first one of the screen. Answers the folded sections
    * with those around it opened, or `undefined` when there is none. Who is typing keeps the focus, unless it is that what the plugin
    * answers.
    */
   ask(
     { screen, folded }: Pick<ScreenView, "screen" | "folded">,
-    label: string,
+    key: string,
   ): ScreenView["folded"] | undefined {
-    const found = fieldIn(screen, [arranged(screen).dialog ?? "root"], label, []);
+    const found = fieldIn(screen, [arranged(screen).dialog ?? "root"], key, []);
     if (found !== undefined && this.#isInText && !this.#isAnswered) return folded;
     this.#field = found?.id ?? this.#field;
     return found && new Map([...folded, ...found.sections.map((id) => [id, false] as const)]);
@@ -82,19 +82,21 @@ export class AskedFocus {
   }
 }
 
+const keyOf = (element: ScreenElement) => ("keyed" in element ? element.key : undefined);
+
 function fieldIn(
   screen: ScreenDescription,
   ids: readonly string[],
-  label: string,
+  key: string,
   sections: readonly string[],
 ): FieldToFocus | undefined {
   for (const id of ids) {
     const element = screen.elements.get(id);
     if (element === undefined) continue;
     const isOff = "disabled" in element && element.disabled === true;
-    if (TAKE_FOCUS.has(element.type) && labelOf(element) === label && !isOff) return { id, sections };
+    if (TAKE_FOCUS.has(element.type) && keyOf(element) === key && !isOff) return { id, sections };
     const around = element.type === "section" ? [...sections, id] : sections;
-    const inside = fieldIn(screen, childrenOf(element), label, around);
+    const inside = fieldIn(screen, childrenOf(element), key, around);
     if (inside !== undefined) return inside;
   }
   return undefined;

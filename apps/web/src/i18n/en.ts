@@ -400,6 +400,7 @@ export const EN = {
     ended: "This screen cannot go on.",
     retry: "Retry",
     beginAnew: "Begin anew",
+    resetFailed: "The view was not reset: {{message}}",
     back: "Back",
     cancel: "Cancel",
     close: "Close",
@@ -430,6 +431,13 @@ export const EN = {
     chooseFolder: "Choose a folder",
   },
   plugins: {
+    /** What the screens of a plugin remember (ADR-0060). */
+    views: {
+      title: "Views",
+      help: "The screens of this plugin remember how you arranged them, on computers and on phones.",
+      reset: "Reset",
+      done: "Reset. A screen that is open shows it when it is opened next.",
+    },
     taskStarted: "Started: {{label}}",
     draftCreated: "{{label}} waits in the jobs bar: open the folder to use and press Start",
     failed: "The plugin command failed: {{message}}",
@@ -1061,6 +1069,7 @@ export const EN = {
       moveRight: "Move tab right",
       moveToOther: "Move tab to other panel",
       detach: "Move to a new window",
+      resetScreen: "Reset the view",
       duplicate: "Duplicate tab",
       setHome: "Set as home",
     },

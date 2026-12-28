@@ -6,7 +6,12 @@ import type { ScreenHost } from "./screen-host.ts";
 export interface ScreenClientDeps {
   readonly client: Pick<
     CoreClient,
-    "openPluginScreen" | "sendScreenMessages" | "closePluginScreen" | "subscribe"
+    | "openPluginScreen"
+    | "sendScreenMessages"
+    | "closePluginScreen"
+    | "rememberOnScreen"
+    | "forgetOnScreen"
+    | "subscribe"
   >;
   readonly pluginId: string;
   readonly screenId: string;
@@ -14,6 +19,16 @@ export interface ScreenClientDeps {
   readonly schedule: Schedule;
   readonly newId: () => string;
 }
+
+/** Has the plugin open the screen with what is stored for it by now. */
+export const openInCore = (
+  { client, pluginId, screenId, host }: Pick<ScreenClientDeps, "client" | "pluginId" | "screenId" | "host">,
+  session: string,
+) =>
+  client.openPluginScreen({
+    params: { id: pluginId, screenId },
+    body: { session, opening: host.opening() },
+  });
 
 /** The core forgets the session, and with it the plugin does. */
 export function closeInCore(

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { definePlugin } from "../define-plugin.ts";
 import { shortcuts } from "../screen/samples/shortcuts.ts";
 import { SHORTCUTS } from "../screen/samples/shortcuts-in-manifest.ts";
-import { type ScreenTask, screen, ui } from "../screen.ts";
+import { type ScreenTask, screen, state, ui } from "../screen.ts";
 import { openText } from "../server.ts";
 import { createPluginHarness } from "./harness.ts";
 import { openScreen } from "./open-screen.ts";
@@ -15,13 +15,11 @@ const place = (name: string) => ({
 
 const songs = screen(async ({ kv, startTask, savedState, chooseFiles, showFile }) => {
   let titles = await kv.get<string[]>("titles", []);
-  const saved = savedState({ filter: "" });
+  const saved = savedState({ filter: state("") });
   let search: ScreenTask | undefined;
   let details: string | undefined;
   return () => [
-    ui.textField("Filter", saved.filter, (typed) => {
-      saved.filter = typed;
-    }),
+    ui.textField("Filter").bind(saved.filter),
     ui.button("Look for songs", async () => {
       search = await startTask("demo.look", { count: 2 }, "Looking");
       await search.done;
@@ -36,7 +34,7 @@ const songs = screen(async ({ kv, startTask, savedState, chooseFiles, showFile }
       [
         ui.table(
           "Songs",
-          titles.filter((title) => title.includes(saved.filter)),
+          titles.filter((title) => title.includes(saved.filter.get())),
           {
             rowKey: (title) => title,
             onOpen: (title) => {
@@ -122,7 +120,7 @@ describe("openScreen", () => {
     expect(test.texts).toContain("Page 2 of 3, wrapped");
     await test.shortcut("find");
     expect(test.element("textField", "Find").value).toBe("");
-    expect(test.calls.at(-1)).toMatchObject({ name: "focus", field: "Find" });
+    expect(test.calls.at(-1)).toMatchObject({ name: "focus", field: "find" });
     await test.shortcut("next");
     await expect(async () => test.shortcut("next")).rejects.toThrow("disabled");
     await expect(async () => test.shortcut("previous")).rejects.toThrow(
@@ -133,11 +131,11 @@ describe("openScreen", () => {
   it("names a shortcut that the manifest does not have, and a field that the focus does not find", async () => {
     const opened = openScreen(shortcuts, { shortcuts: SHORTCUTS.slice(1) });
     await expect(opened).rejects.toThrow("The manifest names no shortcut 'find' for the screen");
-    const lost = screen(({ focus }) => () => [ui.button("Go", () => focus("Nowhere"))]);
+    const lost = screen(({ focus }) => () => [ui.button("Go", () => focus("nowhere"))]);
     const test = await openScreen(lost);
     await test.press("Go");
     expect(test.element("button", "Go")).toMatchObject({
-      error: "The screen has no field 'Nowhere', but nothing of the kind",
+      error: "The screen has no field with the key 'nowhere', but nothing of the kind",
     });
   });
 
@@ -265,21 +263,21 @@ describe("the files of a screen", () => {
   const log = (listen: boolean) =>
     screen(async ({ openFile, savedState }) => {
       const file = await openFile(place("log.txt"));
-      const state = savedState({ heard: 0 });
+      const { heard } = savedState({ heard: state(0) });
       let text = "";
       const read = async () => {
         text = new TextDecoder().decode(await file.read(0, 100));
       };
       if (listen)
         file.onChange(async () => {
-          state.heard += 1;
+          heard.set(heard.get() + 1);
           if (file.problem === undefined) await read();
         });
       return () => [
         ui.button("Read", read),
         ui.button("Close", () => file.close()),
         ui.text(
-          `${file.size} bytes at ${file.modifiedAt}, heard ${state.heard}: ${file.problem?.code ?? text}`,
+          `${file.size} bytes at ${file.modifiedAt}, heard ${heard.get()}: ${file.problem?.code ?? text}`,
         ),
       ];
     });

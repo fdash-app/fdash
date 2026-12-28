@@ -28,6 +28,8 @@ type Client = Pick<
   | "openPluginScreen"
   | "sendScreenMessages"
   | "closePluginScreen"
+  | "rememberOnScreen"
+  | "forgetOnScreen"
   | "subscribe"
   | "pluginAssetUrl"
   | "getPluginData"
@@ -39,6 +41,7 @@ export class PreviewCore {
   readonly #sample: OpenScreenOptions;
   readonly #jobs: TaskJobs;
   readonly #known = new Map<string, FrameJob>();
+  #remembered: Readonly<Record<string, JsonValue>>;
   readonly #onJobs: (jobs: readonly FrameJob[]) => void;
   #tell: (signal: CoreSignal) => void = () => undefined;
   #session: TestSession | undefined;
@@ -51,13 +54,14 @@ export class PreviewCore {
   ) {
     this.#definition = definition;
     this.#sample = sample;
+    this.#remembered = sample.remembered ?? {};
     this.#jobs = new TaskJobs(sample.harness);
     this.#onJobs = onJobs;
   }
 
   readonly client: Client = {
     openPluginScreen: async ({ body: { session, opening } }) => {
-      this.#open(session, opening as ScreenOpening);
+      this.#open(session, { ...(opening as ScreenOpening), remembered: { ...this.#remembered } });
       return OK;
     },
     sendScreenMessages: async ({ body: { messages } }) => {
@@ -66,6 +70,14 @@ export class PreviewCore {
     },
     closePluginScreen: async () => {
       this.#close();
+      return OK;
+    },
+    rememberOnScreen: async ({ body: { values } }) => {
+      this.#remembered = { ...this.#remembered, ...values };
+      return OK;
+    },
+    forgetOnScreen: async () => {
+      this.#remembered = {};
       return OK;
     },
     subscribe: (listener) => {

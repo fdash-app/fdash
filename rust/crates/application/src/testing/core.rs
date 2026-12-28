@@ -9,9 +9,10 @@ use super::{
     FakeArchiveFactory, FakeClock, FakeJobScheduler, FakePluginAdmin, FakePluginHosts,
     FakeRestartControl, FakeTextScanner, FakeUrlSigner, FakeWorkerPool, FixedAccessPolicy,
     InMemoryJobRepository, InMemoryPlanStore, InMemoryPluginAssetReader, InMemoryPluginKvStore,
-    InMemoryPluginPackageManager, InMemoryPluginSettingsRepository, InMemoryRenditionCache,
-    InMemoryRootRegistry, InMemoryUserDataStore, InMemoryUserSettingsRepository, InMemoryVfs,
-    RecordingEventPublisher, RecordingLogger, SequentialIds, TestTasks, test_path,
+    InMemoryPluginPackageManager, InMemoryPluginSettingsRepository, InMemoryRememberedStore,
+    InMemoryRenditionCache, InMemoryRootRegistry, InMemoryUserDataStore,
+    InMemoryUserSettingsRepository, InMemoryVfs, RecordingEventPublisher, RecordingLogger,
+    SequentialIds, TestTasks, test_path,
 };
 use crate::jobs::{JobCoordinator, JobCoordinatorDeps, JobCoordinatorLimits};
 use crate::mounts::{RootResolver, RootResolverOptions};
@@ -50,6 +51,7 @@ pub struct TestCore {
     pub packages: Arc<InMemoryPluginPackageManager>,
     pub plugin_settings: Arc<InMemoryPluginSettingsRepository>,
     pub plugin_kv: Arc<InMemoryPluginKvStore>,
+    pub remembered: Arc<InMemoryRememberedStore>,
     pub plugin_assets: Arc<InMemoryPluginAssetReader>,
     pub rendition_cache: Arc<InMemoryRenditionCache>,
     pub screens: PluginScreens,
@@ -131,6 +133,7 @@ impl TestCore {
             packages: Arc::default(),
             plugin_settings: Arc::default(),
             plugin_kv: Arc::default(),
+            remembered: Arc::default(),
             plugin_assets: Arc::default(),
             rendition_cache: Arc::default(),
             text_scanner: Arc::default(),
@@ -185,6 +188,7 @@ impl TestCore {
             packages: Some(self.packages.clone()),
             plugin_settings: self.plugin_settings.clone(),
             plugin_store: Arc::new(plugin_store),
+            remembered: self.remembered.clone(),
             plugin_assets: self.plugin_assets.clone(),
             url_signer: Arc::new(FakeUrlSigner::default()),
             rendition_cache: self.rendition_cache.clone(),

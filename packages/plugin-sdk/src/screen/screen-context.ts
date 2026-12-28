@@ -6,9 +6,10 @@ import {
   type ScreenUpdate,
 } from "@fdash-app/contracts";
 import { fileKey, taskPath } from "../task-path.ts";
+import { messageOf } from "./handler-runs.ts";
+import { isAlike, type KeptStates } from "./kept-states.ts";
 import type { OpenFiles, ScreenFilesHost } from "./open-files.ts";
 import type { Handled } from "./part.ts";
-import { isAlike, type SavedState } from "./saved-state.ts";
 import type { PlanState, ScreenContext, ScreenItem, ScreenKv } from "./screen.ts";
 import type { ScreenTasks } from "./screen-tasks.ts";
 import type { Timer } from "./timers.ts";
@@ -35,7 +36,10 @@ export interface ScreenHost {
 interface Session {
   readonly files: readonly ScreenItem[] | undefined;
   readonly host: ScreenHost;
-  readonly saved: SavedState;
+  readonly saved: KeptStates;
+  readonly remembered: KeptStates;
+  /** `open` of the author still runs: nothing is drawn yet. */
+  readonly isOpening: () => boolean;
   readonly tasks: ScreenTasks;
   readonly calls: UiCalls;
   readonly opened: OpenFiles;
@@ -65,7 +69,8 @@ function withoutUndefined(value: unknown): unknown {
 }
 
 /** What the author's code gets. */
-export function screenContext({ host, saved, tasks, calls, opened, ...session }: Session): ScreenContext {
+export function screenContext(session: Session): ScreenContext {
+  const { host, saved, remembered, tasks, calls, opened } = session;
   /** The author's code goes on with the answer and may change something, so the view is drawn after it. */
   const drawnAfter = async <T>(answer: Promise<T>): Promise<T> => {
     try {
@@ -85,7 +90,8 @@ export function screenContext({ host, saved, tasks, calls, opened, ...session }:
     get locale() {
       return session.locale();
     },
-    savedState: (beginning) => saved.begin(beginning),
+    savedState: (states) => saved.begin(states),
+    remembered: (states) => remembered.begin(states),
     kv: {
       // What is stored under the key is the author's own; its kind was compared.
       get: get as ScreenKv["get"],
@@ -120,8 +126,16 @@ export function screenContext({ host, saved, tasks, calls, opened, ...session }:
       return (chosen as { readonly files: readonly ScreenFile[] }).files.map(itemOf);
     },
     openFile: (path) => drawnAfter(opened.open(path)),
-    focus: async (field) => {
-      await calls.call({ name: "focus", field });
+    focus: async (key) => {
+      const given = calls.call({ name: "focus", field: key });
+      if (!session.isOpening()) {
+        await given;
+        return;
+      }
+      // It is given with the first drawing, which `open` must not wait for.
+      given.catch((error: unknown) =>
+        host.log.write("warn", `No focus at the beginning: ${messageOf(error)}`),
+      );
     },
     after: session.after,
     redraw: session.redraw,

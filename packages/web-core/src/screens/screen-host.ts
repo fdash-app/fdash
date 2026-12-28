@@ -2,6 +2,7 @@ import type { ErrorBody, ScreenCall, ScreenFile, ScreenOpening, VfsPathDto } fro
 import type { FoundJob, FrameTask } from "../plugins/frame-calls.ts";
 import type { ClientResult } from "../ports/core-client.ts";
 import type { ScreenNews } from "./notices.ts";
+import type { RememberedValues } from "./remembered-values.ts";
 import type { ScreenSession } from "./screen-session.ts";
 
 type Refusal = ErrorBody | null;
@@ -45,6 +46,7 @@ export async function answerTo(
   call: ScreenCall,
   host: ScreenHost,
   screen: Pick<ScreenSession, "focus">,
+  remembered: Pick<RememberedValues, "add">,
   wait: (ms: number) => Promise<void>,
 ): Promise<CallAnswer> {
   switch (call.name) {
@@ -69,6 +71,8 @@ export async function answerTo(
       return followed(call.jobId, host, wait);
     case "saveState":
       return refusedOr(host.saveState(call.state));
+    case "remember":
+      return refusedOr(await remembered.add(call.values));
     case "openSettings":
       return refusedOr(host.openSettings(call.property));
     case "showFile":
@@ -80,7 +84,7 @@ export async function answerTo(
     case "focus": {
       // Who went on to something else is not taken back.
       if (!host.isAttended() || screen.focus(call.field)) return DONE;
-      const message = `The screen has no field '${call.field}' to use`;
+      const message = `The screen has no field with the key '${call.field}' to use`;
       return { error: { code: "NOT_FOUND", message } };
     }
     case "close":

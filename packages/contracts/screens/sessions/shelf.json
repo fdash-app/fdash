@@ -1,11 +1,16 @@
 {
   "opening": {
-    "locale": "en"
+    "locale": "en",
+    "remembered": {
+      "shelvesWidth": 30,
+      "isLarge": "often",
+      "isOld": true
+    }
   },
   "kv": {},
   "steps": [
     {
-      "what": "both arrangements are described, with the same filter and field in them",
+      "what": "both arrangements are described, with the same filter and field in them, as it is remembered where that still fits",
       "updates": [
         {
           "version": 1,
@@ -177,7 +182,7 @@
               "type": "splitter",
               "id": "2.1",
               "label": "Width of the shelves",
-              "value": 25
+              "value": 30
             },
             {
               "type": "table",
@@ -506,11 +511,18 @@
           "answers": 5,
           "elements": [
             {
+              "type": "button",
+              "id": "0.wide.0.2",
+              "label": "Lend",
+              "busy": true
+            },
+            {
               "type": "textField",
-              "id": "1.0.0",
+              "id": "1.0.:lender",
               "label": "To whom",
               "value": "",
-              "autoFocus": true
+              "keyed": true,
+              "key": "lender"
             },
             {
               "type": "text",
@@ -528,7 +540,7 @@
               "type": "bar",
               "id": "1.0",
               "children": [
-                "1.0.0",
+                "1.0.:lender",
                 "1.0.1",
                 "1.0.2"
               ]
@@ -555,6 +567,13 @@
           "removed": [
             "failure",
             "failure.close"
+          ],
+          "calls": [
+            {
+              "name": "focus",
+              "field": "lender",
+              "id": 1
+            }
           ]
         }
       ]
@@ -583,11 +602,98 @@
             }
           ],
           "removed": [
-            "1.0.0",
+            "1.0.:lender",
             "1.0.1",
             "1.0.2",
             "1.0",
             "1"
+          ]
+        }
+      ]
+    },
+    {
+      "what": "a changed look is handed on with the answer, only what changed",
+      "messages": [
+        {
+          "type": "change",
+          "id": "0.wide.0.3",
+          "value": true
+        }
+      ],
+      "updates": [
+        {
+          "version": 7,
+          "answers": 7,
+          "elements": [
+            {
+              "type": "checkbox",
+              "id": "0.wide.0.3",
+              "label": "Large",
+              "value": true
+            },
+            {
+              "type": "text",
+              "id": "2.0.1",
+              "text": "Large covers",
+              "style": "quiet"
+            }
+          ],
+          "calls": [
+            {
+              "name": "remember",
+              "values": {
+                "isLarge": true
+              },
+              "id": 2
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "what": "fdash has stored it",
+      "messages": [
+        {
+          "type": "answer",
+          "call": 2,
+          "result": null
+        }
+      ],
+      "updates": [
+        {
+          "version": 8,
+          "answers": 8
+        }
+      ]
+    },
+    {
+      "what": "the plugin puts the border back, which is remembered as well",
+      "messages": [
+        {
+          "type": "press",
+          "id": "0.wide.0.6"
+        }
+      ],
+      "updates": [
+        {
+          "version": 9,
+          "answers": 9,
+          "elements": [
+            {
+              "type": "splitter",
+              "id": "2.1",
+              "label": "Width of the shelves",
+              "value": 25
+            }
+          ],
+          "calls": [
+            {
+              "name": "remember",
+              "values": {
+                "shelvesWidth": 25
+              },
+              "id": 3
+            }
           ]
         }
       ]

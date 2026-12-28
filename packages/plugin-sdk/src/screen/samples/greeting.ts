@@ -1,13 +1,12 @@
 import { screen } from "../screen.ts";
+import { state } from "../state.ts";
 import { ui } from "../ui.ts";
 
 /** The smallest useful screen: a value of the store in a field, and a button that saves it. */
 export const greeting = screen(async ({ kv }) => {
-  let name = await kv.get("name", "");
+  const name = state(await kv.get("name", ""));
   return () => [
-    ui.textField("Your name", name, (typed) => {
-      name = typed;
-    }),
-    ui.button("Save", () => kv.set("name", name), { style: "primary" }),
+    ui.textField("Your name").bind(name),
+    ui.button("Save", () => kv.set("name", name.get()), { style: "primary" }),
   ];
 });

@@ -29,6 +29,9 @@ export class Bench {
   answers:
     | ((messages: readonly ScreenMessage[]) => ClientResult<undefined> | Promise<ClientResult<undefined>>)
     | undefined;
+  /** Values the core was given to remember, by request; an empty one stands for "forget". */
+  readonly remembered: Readonly<Record<string, unknown>>[] = [];
+  onRemember: ClientResult<undefined> = OK;
   /** Told by fdash itself, after the tab was closed. */
   readonly told: ScreenNews[] = [];
   /** Requests that go on without the page. */
@@ -52,6 +55,14 @@ export class Bench {
         this.sent.push(body);
         if (outlivesPage === true) this.outlived += 1;
         return this.answers?.(body.messages) ?? this.onSend;
+      },
+      rememberOnScreen: async ({ body }: { body: { values: Readonly<Record<string, unknown>> } }) => {
+        this.remembered.push(body.values);
+        return this.onRemember;
+      },
+      forgetOnScreen: async () => {
+        this.remembered.push({});
+        return this.onRemember;
       },
       closePluginScreen: async ({ query }: { query: { session: string } }) => {
         this.closed.push(query.session);

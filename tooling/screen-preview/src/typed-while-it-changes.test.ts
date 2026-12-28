@@ -1,4 +1,4 @@
-import { screen, ui } from "@fdash-app/plugin-sdk/screen";
+import { screen, state, ui } from "@fdash-app/plugin-sdk/screen";
 import { describe, expect, it } from "vitest";
 import { SlowLine } from "./slow-line.ts";
 
@@ -11,8 +11,14 @@ describe("a field that becomes something else while it is typed into", () => {
     const line = new SlowLine(
       screen(() => () => [
         film.title === ""
-          ? ui.textField("Title", film.title, (typed) => void Object.assign(film, { title: typed }))
-          : ui.textField("Artist", film.artist, (typed) => void Object.assign(film, { artist: typed })),
+          ? ui
+              .textField("Title")
+              .value(film.title)
+              .onChange((typed) => void Object.assign(film, { title: typed }))
+          : ui
+              .textField("Artist")
+              .value(film.artist)
+              .onChange((typed) => void Object.assign(film, { artist: typed })),
       ]),
       100,
     );
@@ -29,37 +35,22 @@ describe("a field that becomes something else while it is typed into", () => {
   });
 
   it("tells the text when no field is there any more", async () => {
-    let title = "";
+    const title = state("");
     const line = new SlowLine(
-      screen(() => () => [
-        title === ""
-          ? ui.textField("Title", title, (typed) => {
-              title = typed;
-            })
-          : ui.text("Thank you"),
-      ]),
+      screen(() => () => [title.get() === "" ? ui.textField("Title").bind(title) : ui.text("Thank you")]),
       100,
     );
     await line.settle();
     await line.type("Title", "hello", speed);
     await line.settle();
-    expect(title).toBe("h");
+    expect(title.get()).toBe("h");
     expect(line.told).toContain("hello");
   });
 
   it("goes on in a field whose label changes, when the author named it", async () => {
-    let title = "";
+    const title = state("");
     const line = new SlowLine(
-      screen(() => () => [
-        ui.textField(
-          `Title (${title.length})`,
-          title,
-          (typed) => {
-            title = typed;
-          },
-          { key: "title" },
-        ),
-      ]),
+      screen(() => () => [ui.textField(`Title (${title.get().length})`, { key: "title" }).bind(title)]),
       100,
     );
     await line.settle();
@@ -69,7 +60,7 @@ describe("a field that becomes something else while it is typed into", () => {
       await line.wait(70);
     }
     await line.settle();
-    expect(title).toBe("hello");
+    expect(title.get()).toBe("hello");
     expect(line.told).not.toContain("hel");
   });
 });
@@ -120,21 +111,33 @@ function songs(isAsync = false, isNoteEntered: false | "stays" | "goes on" = fal
           parts: [
             song.artist !== undefined &&
               ui.section("Artist", [
-                ui.textField("Name", song.artist, (typed) => void Object.assign(song, { artist: typed })),
+                ui
+                  .textField("Name")
+                  .value(song.artist)
+                  .onChange((typed) => void Object.assign(song, { artist: typed })),
               ]),
             ui.section("Album", [
-              ui.textField("Name", song.album, (typed) => void Object.assign(song, { album: typed })),
+              ui
+                .textField("Name")
+                .value(song.album)
+                .onChange((typed) => void Object.assign(song, { album: typed })),
             ]),
-            ui.textField("Note", song.note, (typed) => void Object.assign(song, { note: typed }), {
-              ...(isNoteEntered === false
-                ? {}
-                : {
-                    onSubmit: () => {
-                      if (isNoteEntered === "goes on") next(song);
-                    },
-                  }),
-            }),
-            ui.textField("Mood", song.mood, (typed) => void Object.assign(song, { mood: typed })),
+            ui
+              .textField("Note", {
+                ...(isNoteEntered === false
+                  ? {}
+                  : {
+                      onSubmit: () => {
+                        if (isNoteEntered === "goes on") next(song);
+                      },
+                    }),
+              })
+              .value(song.note)
+              .onChange((typed) => void Object.assign(song, { note: typed })),
+            ui
+              .textField("Mood")
+              .value(song.mood)
+              .onChange((typed) => void Object.assign(song, { mood: typed })),
           ],
         },
       ),

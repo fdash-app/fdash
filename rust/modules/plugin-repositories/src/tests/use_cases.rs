@@ -87,6 +87,7 @@ fn setup() -> Setup {
         },
         packages: Some(core.packages.clone()),
         kv: None,
+        remembered: None,
     }));
     core.run(plugins.load()).unwrap();
     let (client, store) = (Arc::default(), Arc::default());

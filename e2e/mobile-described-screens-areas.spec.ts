@@ -1,3 +1,4 @@
+import { rememberedOn } from "./fixtures/remembered-screens.ts";
 import { expect, test } from "./fixtures/test.ts";
 import { writeScreensFile } from "./fixtures/work-root.ts";
 import { AccessibilityScan } from "./pages/accessibility-scan.ts";
@@ -60,4 +61,27 @@ test("the details lie over the whole screen on a phone, and Back gives it again"
   await app.history.back();
   await expect(shelf.details("Emma")).toBeHidden();
   await expect(shelf.root).toBeVisible();
+});
+
+test("a phone remembers a screen apart from the computer, and resets it from the tab's menu", async ({
+  page,
+  request,
+}) => {
+  writeScreensFile();
+  const app = new FdashApp(page);
+  const shelf = new DescribedScreen(page, "Shelf");
+  // The shelves are hidden for want of room, so only the switch says it.
+  const large = shelf.button("Large");
+  await app.openSingle();
+  await shelf.openOnPhone(app);
+  await large.tap();
+  await expect(large).toHaveAttribute("aria-pressed", "true");
+  // Not left to the page that goes away: Chromium ends the emulation of a phone first, and it would speak as a computer.
+  await expect.poll(() => rememberedOn(request, "sample-screens")).toEqual(["phone"]);
+  await page.reload();
+  await expect(large).toHaveAttribute("aria-pressed", "true");
+  await app.single.longPressTab("Shelf");
+  await app.menus.choose("Tab Shelf", "Reset the view");
+  await expect(large).toHaveAttribute("aria-pressed", "false");
+  await expect.poll(() => rememberedOn(request, "sample-screens")).toEqual([]);
 });

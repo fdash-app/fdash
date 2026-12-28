@@ -30,6 +30,7 @@ mod plugin_settings_repository;
 mod plugin_state_repository;
 mod plugin_vfs_provider_factory;
 mod process_launcher;
+mod remembered_store;
 mod rendition_cache;
 mod root_registry;
 mod task_spawner;
@@ -91,6 +92,7 @@ pub use process_launcher::{
     ExitStatus, KillSignal, ManagedProcess, ProcessLauncher, ProcessPermissions, ProcessSpec,
     Program, StartedProcess,
 };
+pub use remembered_store::{RememberedPlace, RememberedStore};
 pub use rendition_cache::{CachedRendition, Placeholder, RenditionCache, RenditionInfo};
 pub use root_registry::RootRegistry;
 pub use task_spawner::TaskSpawner;

@@ -84,6 +84,7 @@ fn plugins(core: &TestCore) -> Arc<PluginManager> {
         offer: offer(&[]),
         packages: None,
         kv: None,
+        remembered: None,
     });
     core.run(manager.load()).unwrap();
     Arc::new(manager)

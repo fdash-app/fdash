@@ -1,9 +1,10 @@
 import { screen } from "../screen.ts";
+import { state } from "../state.ts";
 import { ui } from "../ui.ts";
 
 /** Not an example to follow: labels that change under the user's hands, and a view that can fail. */
 export const hardCases = screen(({ savedState, runTask }) => {
-  const saved = savedState({ tag: "", written: "", isBroken: false });
+  const saved = savedState({ tag: state(""), written: state(""), isBroken: state(false) });
   let changed = 0;
   let isRenaming = false;
 
@@ -18,28 +19,28 @@ export const hardCases = screen(({ savedState, runTask }) => {
 
   return () => {
     // Two rows with one key: that cannot be drawn.
-    const rows = saved.isBroken ? ["a", "a"] : ["a"];
+    const rows = saved.isBroken.get() ? ["a", "a"] : ["a"];
     return [
-      ui.textField("Tag", saved.tag, (typed) => {
-        saved.tag = typed;
-        changed += 1;
-      }),
+      ui
+        .textField("Tag")
+        .bind(saved.tag)
+        .onChange(() => {
+          changed += 1;
+        }),
       ui.button(
         `Write ${changed} tags`,
         () => {
-          saved.written = saved.tag;
+          saved.written.set(saved.tag.get());
         },
         { key: "write" },
       ),
       ui.button(`Forget ${changed} tags`, () => {
-        saved.written = "";
+        saved.written.set("");
       }),
-      ui.textField(`Pattern for ${changed} tags`, saved.written, (typed) => {
-        saved.written = typed;
-      }),
+      ui.textField(`Pattern for ${changed} tags`).bind(saved.written),
       ui.button(isRenaming ? "Renaming" : "Rename", rename),
       ui.button("Break", () => {
-        saved.isBroken = true;
+        saved.isBroken.set(true);
       }),
       ui.table("Rows", rows, { rowKey: (row) => row, columns: [{ title: "Name", value: (row) => row }] }),
     ];

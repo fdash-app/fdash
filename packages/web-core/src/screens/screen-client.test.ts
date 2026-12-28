@@ -397,10 +397,17 @@ describe("ScreenClient", () => {
     for (const isAttended of [true, false]) {
       const bench = await started({ isAttended: () => isAttended });
       const elements = [
-        { type: "textField" as const, id: "find", label: "Find", value: "" },
+        {
+          type: "textField" as const,
+          id: "find",
+          label: "Find",
+          value: "",
+          keyed: true as const,
+          key: "find",
+        },
         { type: "screen" as const, id: "root", children: ["find"] },
       ];
-      const calls = ["Find", "Search"].map((field, id) => ({ name: "focus" as const, id, field }));
+      const calls = ["find", "Find"].map((field, id) => ({ name: "focus" as const, id, field }));
       bench.tell("s1", { update: { version: 2, answers: 0, elements, calls } });
       await bench.settle();
       const { session } = bench.client;

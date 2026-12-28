@@ -1,4 +1,4 @@
-import { screen, ui } from "@fdash-app/plugin-sdk/screen";
+import { screen, state, ui } from "@fdash-app/plugin-sdk/screen";
 import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { SlowLine } from "./slow-line.ts";
@@ -18,21 +18,22 @@ function library() {
     artist: "",
     album: "",
   }));
-  let wanted = "";
+  const wanted = state("");
   let current = "t0";
   const selected = new Set<string>();
   const definition = screen(() => () => {
-    const found = tracks.filter(({ title }) => title.includes(wanted));
+    const found = tracks.filter(({ title }) => title.includes(wanted.get()));
     const chosen = found.filter(({ id }) => (selected.size > 0 ? selected.has(id) : id === current));
     const [first] = chosen;
     const field = (label: string, name: "title" | "artist" | "album") =>
-      ui.textField(label, first?.[name] ?? "", (typed) => {
-        for (const track of chosen) track[name] = typed;
-      });
+      ui
+        .textField(label)
+        .value(first?.[name] ?? "")
+        .onChange((typed) => {
+          for (const track of chosen) track[name] = typed;
+        });
     return [
-      ui.textField("Search", wanted, (typed) => {
-        wanted = typed;
-      }),
+      ui.textField("Search").bind(wanted),
       ui.split(
         [
           ui.table("Tracks", found, {
@@ -58,7 +59,7 @@ function library() {
       ),
     ];
   });
-  return { definition, tracks, wanted: () => wanted };
+  return { definition, tracks, wanted: wanted.get };
 }
 
 function started(delay: number) {

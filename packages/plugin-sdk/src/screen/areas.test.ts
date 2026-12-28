@@ -5,6 +5,7 @@ import { TestSession } from "../testing/test-session.ts";
 import type { Parts } from "./part.ts";
 import { shelf } from "./samples/shelf.ts";
 import { screen } from "./screen.ts";
+import { state } from "./state.ts";
 import { ui } from "./ui.ts";
 
 async function described(view: () => Parts): Promise<readonly ScreenElement[]> {
@@ -22,13 +23,13 @@ const one = (elements: readonly ScreenElement[], id: string) => elements.find((e
 
 describe("ui.byRoom", () => {
   it("knows a part by its key in both arrangements, wherever it stands in them", async () => {
-    const field = () => ui.textField("Name", "", nothing, { key: "name" });
+    const field = () => ui.textField("Name", { key: "name" }).value("").onChange(nothing);
     const elements = await described(() => [
       ui.byRoom({ wide: [ui.bar([field(), ui.text("wide")])], narrow: [ui.text("narrow"), field()] }),
     ]);
     expect(one(elements, "0")).toMatchObject({ wide: ["0.wide.0"], narrow: ["0.narrow.0", "0.:name"] });
     expect(one(elements, "0.wide.0")).toMatchObject({ children: ["0.:name", "0.wide.0.1"] });
-    expect(elements.filter(({ type }) => type === "textField")).toMatchObject([{ keyed: true }]);
+    expect(elements.filter(({ type }) => type === "textField")).toMatchObject([{ keyed: true, key: "name" }]);
   });
 
   it("knows a part that was made once, with all that is in it", async () => {
@@ -85,20 +86,11 @@ describe("ui.splitter", () => {
 
   it("has a value as a field does when the plugin keeps its place, which may put it back", async () => {
     const halves = screen(() => {
-      let left = 25;
+      const left = state(25);
       return () => [
-        ui.row([
-          ui.column([ui.text(`${left} percent`)]),
-          ui.splitter({
-            value: left,
-            onChange: (value) => {
-              left = value;
-            },
-          }),
-          ui.column([]),
-        ]),
+        ui.row([ui.column([ui.text(`${left.get()} percent`)]), ui.splitter().bind(left), ui.column([])]),
         ui.button("Back", () => {
-          left = 25;
+          left.set(25);
         }),
       ];
     });
@@ -112,7 +104,7 @@ describe("ui.splitter", () => {
   });
 
   it("takes a percentage only", async () => {
-    const view = () => [ui.column([]), ui.splitter({ value: 0.4, onChange: () => undefined }), ui.column([])];
+    const view = () => [ui.column([]), ui.splitter().value(0.4).onChange(nothing), ui.column([])];
     await expect(described(view)).rejects.toThrow("a percentage from 1 to 99, not 0.4");
   });
 

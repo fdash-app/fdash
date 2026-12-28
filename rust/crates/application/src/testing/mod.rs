@@ -16,6 +16,7 @@ mod plugin_fakes;
 mod plugin_host_pool;
 mod recorded_steps;
 mod recording;
+mod remembered;
 mod rendition_cache;
 mod restart;
 mod root_registry;
@@ -48,6 +49,7 @@ pub use plugin_fakes::{
 pub use plugin_host_pool::{FakePluginHostPool, default_answer, timed_out};
 pub use recorded_steps::recorded_steps_of;
 pub use recording::{LogRecord, Recording, RecordingEventPublisher, RecordingLogger};
+pub use remembered::InMemoryRememberedStore;
 pub use rendition_cache::InMemoryRenditionCache;
 pub use restart::FakeRestartControl;
 pub use root_registry::InMemoryRootRegistry;

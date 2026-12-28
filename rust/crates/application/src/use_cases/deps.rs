@@ -11,8 +11,8 @@ use crate::plugins::{JobPluginDirectory, PluginAdmin, PluginHosts, PluginStoreAc
 use crate::ports::{
     AccessPolicy, Clock, DownloadScheduler, EventPublisher, IdGenerator, JobRepository,
     JobScheduler, Logger, PlanStore, PluginAssetReader, PluginPackageManager,
-    PluginSettingsRepository, RenditionCache, RootRegistry, TaskSpawner, TextScanner,
-    UploadScheduler, UrlSigner, UserDataKey, UserDataStore, UserSettingsRepository,
+    PluginSettingsRepository, RememberedStore, RenditionCache, RootRegistry, TaskSpawner,
+    TextScanner, UploadScheduler, UrlSigner, UserDataKey, UserDataStore, UserSettingsRepository,
 };
 use crate::screens::PluginScreens;
 
@@ -58,6 +58,8 @@ pub struct UseCaseDeps {
     pub plugin_settings: Arc<dyn PluginSettingsRepository>,
     /// What plugins stored, for their pages (ADR-0046).
     pub plugin_store: Arc<dyn PluginStoreAccess>,
+    /// What the screens of plugins remember (ADR-0060).
+    pub remembered: Arc<dyn RememberedStore>,
     /// Files of plugin pages (brief 8.7).
     pub plugin_assets: Arc<dyn PluginAssetReader>,
     /// Signs capability URLs for file content (C-33).

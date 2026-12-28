@@ -25,6 +25,8 @@ export interface OpenScreenOptions {
   readonly settings?: JsonValue;
   /** The `state` of a screen that was open before: it comes back with it. */
   readonly state?: JsonValue | undefined;
+  /** What the screen has `remembered` for the user, by the names of the states; the `remembered` of a screen that was open before. */
+  readonly remembered?: Readonly<Record<string, JsonValue>> | undefined;
   /** Which arrangement of every `ui.byRoom` the user has; `wide` by default. */
   readonly room?: TestRoom;
   /** `en` by default. */
@@ -97,10 +99,12 @@ export interface OpenedScreen {
   /** Lets the time pass; nothing in a test waits for a real clock. */
   pass(ms: number): Promise<void>;
   close(): void;
-  /** What the screen asked of fdash so far, `saveState` left out. */
+  /** What the screen asked of fdash so far, `saveState` and `remember` left out. */
   readonly calls: readonly ScreenCall[];
   /** What it saved last with `savedState`; give it to the next `openScreen`. */
   readonly state: JsonValue | undefined;
+  /** What fdash remembers for the user by now, by the names of the states. */
+  readonly remembered: Readonly<Record<string, JsonValue>>;
   /** The settings as the screen reads them. */
   readonly settings: Readonly<Record<string, JsonValue>>;
   /** What is stored for the user. */
@@ -125,6 +129,7 @@ export async function openScreen(
     {
       ...(files === undefined ? {} : { files: files.map(screenFile) }),
       ...(options.state === undefined ? {} : { state: options.state }),
+      ...(options.remembered === undefined ? {} : { remembered: { ...options.remembered } }),
       locale: options.locale ?? "en",
     },
     {
@@ -157,7 +162,7 @@ export async function openScreen(
     }
   }
   async function answerOf(call: ScreenCall): Promise<Said> {
-    if (call.name !== "saveState") calls.push(call);
+    if (call.name !== "saveState" && call.name !== "remember") calls.push(call);
     try {
       const own = await onCall?.(call);
       if (call.name === "focus") shown().focus(call.field);
@@ -231,6 +236,9 @@ export async function openScreen(
     calls,
     get state() {
       return session.state;
+    },
+    get remembered() {
+      return { ...options.remembered, ...session.remembered };
     },
     get kv() {
       return new Map(session.kv);

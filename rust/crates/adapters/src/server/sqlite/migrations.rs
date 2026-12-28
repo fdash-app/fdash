@@ -164,6 +164,15 @@ pub(super) const MIGRATIONS: &[&str] = &[
     // 12 -> 13 (ADR-0055): when a done step ended, by which an undo tells what others did in a folder since the job moved
     // it. Older steps have none.
     "ALTER TABLE job_steps ADD COLUMN ended_at INTEGER;",
+    // 13 -> 14 (ADR-0060): what the screens of plugins remember, for each user and kind of device.
+    "CREATE TABLE plugin_remembered (
+       plugin_id TEXT NOT NULL,
+       owner_id TEXT NOT NULL,
+       screen_id TEXT NOT NULL,
+       device TEXT NOT NULL,
+       values_json TEXT NOT NULL,
+       PRIMARY KEY (plugin_id, owner_id, screen_id, device)
+     ) WITHOUT ROWID;",
 ];
 
 /// Brings the schema to the latest version; a database newer than this build is refused.
@@ -339,12 +348,12 @@ mod tests {
         }
         let connection = Connection::open(&file).unwrap();
         let version = connection.query_row("SELECT version FROM schema_meta", [], |row| row.get(0));
-        assert_eq!(version, Ok(13));
+        assert_eq!(version, Ok(14));
         connection
             .execute("UPDATE schema_meta SET version = 99", [])
             .unwrap();
         let refused = open(&file).unwrap_err().to_string();
-        let expected = "fdash.db has schema version 99, newer than this fdash build reads (13)";
+        let expected = "fdash.db has schema version 99, newer than this fdash build reads (14)";
         assert_eq!(refused, expected);
     }
 

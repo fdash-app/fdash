@@ -24,6 +24,15 @@ export const ScreenCallSchema = z.discriminatedUnion("name", [
   z.object({ name: z.literal("followTask"), id: z.int().nonnegative(), jobId: z.string().min(1).max(200) }),
   /** What the screen gets as `state` when it is opened again; `null` forgets it. */
   z.object({ name: z.literal("saveState"), id: z.int().nonnegative(), state: z.unknown() }),
+  /**
+   * What the user changed of the values that the screen remembers, by their names. fdash stores them for the user and this kind of
+   * device, and every later opening gets them as `remembered`. Values that are not named stay.
+   */
+  z.object({
+    name: z.literal("remember"),
+    id: z.int().nonnegative(),
+    values: z.record(z.string(), z.unknown()),
+  }),
   /** Opens the settings of the plugin, at the setting `property` when there is one. */
   z.object({
     name: z.literal("openSettings"),
@@ -46,14 +55,14 @@ export const ScreenCallSchema = z.discriminatedUnion("name", [
     title: z.string().min(1).max(200).optional(),
   }),
   /**
-   * Puts the focus into a field by its label, once, and selects what is in it: in an open dialog, else the first one in the
+   * Puts the focus into a field by its `key`, once, and selects what is in it: in an open dialog, else the first one in the
    * screen; a folded section around it opens. `NOT_FOUND` when there is none that can be used. Nothing happens, and that is no
    * error, when the user is not in the screen any more.
    */
   z.object({
     name: z.literal("focus"),
     id: z.int().nonnegative(),
-    field: z.string().max(SCREEN_LIMITS.label),
+    field: z.string().max(SCREEN_LIMITS.key),
   }),
   /** Closes the tab of the screen. */
   z.object({ name: z.literal("close"), id: z.int().nonnegative() }),

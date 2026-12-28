@@ -50,7 +50,7 @@ interface Step {
     | { readonly do: "showRows"; readonly table: string; readonly first: number; readonly end: number }
     | { readonly do: "repeat" }
     /** The plugin asks for it (`focus`), and it is given at once with `isGiven`. */
-    | { readonly do: "focus"; readonly label: string; readonly isGiven?: true }
+    | { readonly do: "focus"; readonly key: string; readonly isGiven?: true }
     /** The user goes into a text field by themselves. */
     | { readonly do: "enter" }
     /** In the table `table`, through its `TableHands`. */
@@ -139,7 +139,7 @@ function act(
 ): void {
   if (user.do === "repeat") session.repeat();
   else if (user.do === "focus") {
-    session.focus(user.label);
+    session.focus(user.key);
     if (user.isGiven === true) session.askedFocus.take(session.askedFocus.field ?? "");
   } else if (user.do === "enter") session.askedFocus.entered();
   else if (user.do === "key") handsOn(user.table).key(user.press, 10);

@@ -105,6 +105,8 @@ test("a panel takes the focus as it opens, and gives it back as it closes", asyn
   await page.keyboard.press("Escape");
   await expect(panel).toBeHidden();
   await expect(shelf.button("Lend")).toBeFocused();
+  // Its handler waits for the focus it asked for, and the button takes no press until it ended.
+  await expect(shelf.button("Lend")).not.toHaveAttribute("aria-busy");
   await page.keyboard.press("Enter");
   await expect(shelf.field("To whom")).toHaveValue("Ada");
   await shelf.button("Close “Lend a book”").click();

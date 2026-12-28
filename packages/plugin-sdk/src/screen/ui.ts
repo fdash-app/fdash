@@ -12,6 +12,7 @@ import {
   keyed,
   keyOf,
   type Nothing,
+  ownKey,
   type Part,
   type PartOptions,
   type Parts,
@@ -106,8 +107,8 @@ export type FooterPart = Part<"button" | "text" | "progress" | "checkbox">;
 type Disabled = PartOptions & { readonly disabled?: boolean | undefined };
 
 /**
- * The elements of a screen. The order of what they take is always the same: the label or text, the value or content,
- * the handler, options.
+ * The elements of a screen. The order of what they take is always the same: the label or text, the content or choices, the handler,
+ * options. An element with a value gets it afterwards: `ui.checkbox("Wrap").bind(state)`, or `.value(...).onChange(...)`.
  */
 export const ui = {
   text: (text: string, options: TextOptions = {}): Part<"text"> =>
@@ -254,7 +255,9 @@ export const ui = {
         return {
           ...one,
           key: `${name}/${place}`,
-          ...(named === undefined ? { [isPlaced]: true as const } : {}),
+          ...(named === undefined || one.key === undefined
+            ? { [isPlaced]: true as const }
+            : { [ownKey]: one[ownKey] ?? one.key }),
         };
       }),
     ),

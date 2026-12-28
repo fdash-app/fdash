@@ -1,0 +1,43 @@
+["RememberOnScreenRequestSchema",{"values":{" ":-9007199254740992}}]
+["RememberOnScreenRequestSchema",{"values":{"  --Z":{}}}]
+["RememberOnScreenRequestSchema",1.5,null,[["","Invalid input: expected object, received number"]]]
+["RememberOnScreenRequestSchema",{"values":{"0--0":-1},"another":1},{"values":{"0--0":-1}}]
+["RememberOnScreenRequestSchema",{"values":{" //aZ0 ":1.5,"éé\u0000\na":1e+300,"a":"7"}}]
+["RememberOnScreenRequestSchema",{"values":{"\\":1e+300}}]
+["RememberOnScreenRequestSchema",{"values":{"/Z":"\udc80"}}]
+["RememberOnScreenRequestSchema",{"values":{"aa/0-/":false}}]
+["RememberOnScreenRequestSchema",{"values":{"é-\\":true}}]
+["RememberOnScreenRequestSchema",{"values":{" ":-1}}]
+["RememberOnScreenRequestSchema",{},null,[["values","Invalid input: expected record, received undefined"]]]
+["RememberOnScreenRequestSchema",{"values":{"0/  ":9007199254740992,"/aZ- ZZ/0 0aZ0Za Z- Z-  ZZ/-a0--aZZ0 Z/Z/Z-000/0/-a/ 0Za//-000-ZZZ/  - 0 //--/-/aa- a Z aZZZa0 ZZ/ aa0--0aaZ /00-0-Z- 0- 0//a-0 -/aa-0ZZa// -a0Z/-a--/ 0/0/  Z / 0///Z/0-aa0/a a- Z/Z/ ZZ-ZZ a0a/ Z/---Z":"\udc80","Z/-":""}}]
+["RememberOnScreenRequestSchema",{"values":{}}]
+["RememberOnScreenRequestSchema",{"values":{"/-/":"😀"}}]
+["RememberOnScreenRequestSchema",{"values":{"false":"","😀":[null],"/\\ ﻿\\ /\u0000﻿é\"\\😀Z\\\"Z/\udcff \udcffé\udcff﻿\udc80é\ud800é -aZ00\\/Z-😀\n\\/😀﻿\udc80é😀\ud800﻿é﻿\n\"\udcff\u0000Z\udc80Z 😀é\udcffé\n😀𐃿中/   \udc80𐃿😀-\udc80a\udc80 \\\ud800\\a \udcffa\\\ud800中\\ \u0000\ud800😀\n  Zé\u0000/中\udcff 中-/\u0000\udc80中a\udcffa\udcff\\😀\n \"é😀中\\a中\u0000😀/\ud800\\\udc80/é\\0﻿\udc80\"a \n\\\u00000\ud800 😀Z\u0000Z 中\u0000\né/\udcff-é/é\"a/﻿ \n/ \"\n-0﻿éé \udcff\udc80\udcff😀\n😀\n":0}},null,[["values./\\ ﻿\\ /\u0000﻿é\"\\😀Z\\\"Z/� �é�﻿�é�é -aZ00\\/Z-😀\n\\/😀﻿�é😀�﻿é﻿\n\"�\u0000Z�Z 😀é�é\n😀𐃿中/   �𐃿😀-�a� \\�\\a �a\\�中\\ \u0000�😀\n  Zé\u0000/中� 中-/\u0000�中a�a�\\😀\n \"é😀中\\a中\u0000😀/�\\�/é\\0﻿�\"a \n\\\u00000� 😀Z\u0000Z 中\u0000\né/�-é/é\"a/﻿ \n/ \"\n-0﻿éé ���😀\n😀\n","Invalid key in record"]]]
+["RememberOnScreenRequestSchema",{"values":{"﻿é \n":1e+300}}]
+["RememberOnScreenRequestSchema",{"x":1},null,[["values","Invalid input: expected record, received undefined"]]]
+["RememberOnScreenRequestSchema",{"values":{"Za-":"","😀﻿\udc80":false,"Za0ZZ-0":1.5}}]
+["RememberOnScreenRequestSchema",{"values":{"﻿ a0 ﻿":[]}}]
+["RememberOnScreenRequestSchema",{"values":{"aZ-a/Z000 / --aa0/ aaZZZ// -a//00a/-Z ---0  -Z -- Z/ Z0Z0Z 0a/Z00 /0aZ0-//Z -000aaZ-Za0Za/a-Z -Z-0aa-// ZZ / a/Z-/0 -0a-0/a//0/a/-Z-0aaZa-aa- 0- aZ// 0aZ/Z a0/Z-a/Zaa/-/aa/0Z0/aa0-0a0-ZZ-- -Za/- -ZZ-":"😀","﻿":0}}]
+["RememberOnScreenRequestSchema","7",null,[["","Invalid input: expected object, received string"]]]
+["RememberedScreensSchema",{"items":[]}]
+["RememberedScreensSchema",{"7":true,"items":[{"screenId":"0-/0-","device":"phone"},{"device":"phone","screenId":"\u0000"},{"screenId":"\udcff中éé","device":"computer"}]},{"items":[{"screenId":"0-/0-","device":"phone"},{"screenId":"\u0000","device":"phone"},{"screenId":"\udcff中éé","device":"computer"}]}]
+["RememberedScreensSchema",{"items":[{"screenId":"a\u0000𐃿0\udcff","device":"computer","x-other":1e+300,"another":1},{"screenId":true,"device":"phone"},{"screenId":"\udcff\udc80\u0000a中\ud800","device":"phone"}]},null,[["items.1.screenId","Invalid input: expected string, received boolean"]]]
+["RememberedScreensSchema",{"items":"x"},null,[["items","Invalid input: expected array, received string"]]]
+["RememberedScreensSchema",{"items":[{"screenId":" é\udcff \n","device":"computer"},{"screenId":"Za\\","device":"computer"}]}]
+["RememberedScreensSchema",{"items":[{"device":"computer","screenId":"\u0000"},{"screenId":"0-0 ","device":1e+300},{"screenId":"\u0000﻿\ud800\"Z-"}]},null,[["items.1.device","Invalid option: expected one of \"computer\"|\"phone\""],["items.2.device","Invalid option: expected one of \"computer\"|\"phone\""]]]
+["RememberedScreensSchema",{"items":[{"device":"phone"}]},null,[["items.0.screenId","Invalid input: expected string, received undefined"]]]
+["RememberedScreensSchema",-1,null,[["","Invalid input: expected object, received number"]]]
+["RememberedScreensSchema",{"items":[{"screenId":"- é\udcff😀\ud800","device":"phone"},{"device":"phone","screenId":"/"}]},{"items":[{"screenId":"- é\udcff😀\ud800","device":"phone"},{"screenId":"/","device":"phone"}]}]
+["RememberedScreensSchema",{"items":[{"screenId":"0/0Z","device":"phone"},{"screenId":"-// a","device":"phone"},{"screenId":"\udcff","device":"phone"}]}]
+["RememberedScreensSchema",{"items":[{"screenId":" //Z/","device":"phone"}]}]
+["RememberedScreensSchema",{"items":[{"screenId":"a","device":"computer"},{"device":"phone","screenId":"- /a/-"}]},{"items":[{"screenId":"a","device":"computer"},{"screenId":"- /a/-","device":"phone"}]}]
+["RememberedScreensSchema",{"items":[{"screenId":"é😀\"\ud800\\/","device":"phone"}]}]
+["RememberedScreensSchema",{"items":[{"another":1,"device":"phone","screenId":" a"},{"device":"computer","screenId":""}]},null,[["items.1.screenId","Too small: expected string to have >=1 characters"]]]
+["RememberedScreensSchema",{"items":[{"device":"computer"},{"screenId":"中-a/0\\","device":"phone"}]},null,[["items.0.screenId","Invalid input: expected string, received undefined"]]]
+["RememberedScreensSchema",{"items":[{"screenId":"\u0000","device":"computer"},{"screenId":"a","device":"computer"}]}]
+["RememberedScreensSchema",{"items":[{"screenId":"0","device":"phone"},{"screenId":"é\udc80","device":"phone"},{"screenId":"\n﻿","device":"computer"}]}]
+["RememberedScreensSchema",{"items":[null]},null,[["items.0","Invalid input: expected object, received null"]]]
+["RememberedScreensSchema",{"items":[{"screenId":"a-a/aa","device":"phone"},{"screenId":"0Z/Z","device":"phone"}]}]
+["RememberedScreensSchema",{"items":[{"screenId":"\u0000 /","device":"computer"},{"screenId":"Z-\udc80\udc80\udcff","device":"computer"}]}]
+["RememberedScreensSchema",{"items":[{"screenId":"Z","device":-1},{"screenId":"0\udc80","device":"computer"},{"device":"phone"}]},null,[["items.0.device","Invalid option: expected one of \"computer\"|\"phone\""],["items.2.screenId","Invalid input: expected string, received undefined"]]]
+["RememberedScreensSchema",{"items":1.5},null,[["items","Invalid input: expected array, received number"]]]

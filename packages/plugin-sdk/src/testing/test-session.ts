@@ -78,6 +78,13 @@ export class TestSession {
     return last?.name === "saveState" ? (last.state as JsonValue) : undefined;
   }
 
+  /** What the screen handed on to be remembered, the last of each. */
+  get remembered(): Readonly<Record<string, JsonValue>> {
+    const calls = this.updates.flatMap(({ calls: all = [] }) => all);
+    const values = calls.flatMap((call) => (call.name === "remember" ? Object.entries(call.values) : []));
+    return Object.fromEntries(values) as Readonly<Record<string, JsonValue>>;
+  }
+
   /** Lets everything that can go on do so, and the clock pass `ms`. */
   async pass(ms = 0): Promise<void> {
     const end = this.#now + ms;

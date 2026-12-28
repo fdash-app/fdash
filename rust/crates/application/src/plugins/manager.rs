@@ -18,7 +18,8 @@ use super::{
 use crate::CoreEvent;
 use crate::ports::{
     DisabledBy, EventPublisher, Logger, PluginDiscovery, PluginHostSpec, PluginKvStore,
-    PluginPackageManager, PluginRegistry, PluginStateRecord, PluginStateRepository, error_field,
+    PluginPackageManager, PluginRegistry, PluginStateRecord, PluginStateRepository,
+    RememberedStore, error_field,
 };
 
 #[derive(Debug, Clone)]
@@ -33,6 +34,7 @@ pub struct PluginManagerDeps {
     pub packages: Option<Arc<dyn PluginPackageManager>>,
     /// Plugin key-value data, deleted with a removal that asks for it.
     pub kv: Option<Arc<dyn PluginKvStore>>,
+    pub remembered: Option<Arc<dyn RememberedStore>>,
 }
 
 /// The plugins of this fdash (brief 8.3, 8.4): found once at startup (`load`), each with a status the

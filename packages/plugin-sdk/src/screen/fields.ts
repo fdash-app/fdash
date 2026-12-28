@@ -9,6 +9,7 @@ import {
   type PartOptions,
   type ShortcutOptions,
 } from "./part.ts";
+import { type NeedsValue, needsValue } from "./state.ts";
 import { defined, flag } from "./wire.ts";
 
 export interface FieldOptions extends PartOptions {
@@ -24,7 +25,7 @@ export type ChoiceOptions = FieldOptions & InBarOptions;
 
 export interface TextFieldOptions extends FieldOptions {
   readonly placeholder?: string | undefined;
-  /** The field stands for several things with different values. Give an empty `value`; the handler runs only when something was typed. */
+  /** The field stands for several things with different values. Give it `value("")`; the handler runs only when something was typed. */
   readonly mixed?: boolean | undefined;
   /** Values the user may take, such as those that are there already; any other one counts too. */
   readonly suggestions?: readonly string[] | undefined;
@@ -35,8 +36,6 @@ export interface TextFieldOptions extends FieldOptions {
   readonly maxLength?: number | undefined;
   /** Enter. Without it Enter presses the primary button of the same part. */
   readonly onSubmit?: (() => Handled) | undefined;
-  /** It gets the focus when it appears. */
-  readonly autoFocus?: boolean | undefined;
   /** `ui.snippets` write into it, between these texts: `{ before: "{{ ", after: " }}" }`. */
   readonly snippets?: { readonly before: string; readonly after: string } | undefined;
 }
@@ -55,46 +54,41 @@ function common(
 
 export const textField = (
   label: string,
-  value: string,
-  onChange: (typed: string) => Handled,
   options: TextFieldOptions = {},
-): Part<"textField"> => ({
-  type: "textField",
-  ...keyed(options),
-  [describe]: (id, to) => {
-    const { placeholder, mixed, suggestions, multiline, kind, maxLength, onSubmit, autoFocus, snippets } =
-      options;
-    const own = defined({
-      ...common(id, to, label, value, options),
-      placeholder,
-      mixed: flag(mixed),
-      suggestions: suggestions && [...suggestions],
-      multiline: flag(multiline),
-      kind,
-      maxLength,
-      submits: flag(onSubmit !== undefined),
-      autoFocus: flag(autoFocus),
-      snippets,
-    });
-    to.add({ type: "textField", id, label, value, ...own });
-    to.listen(id, "change", ({ value: typed }) => onChange(String(typed)));
-    if (onSubmit !== undefined) to.listen(id, "submit", onSubmit);
-  },
-});
+): NeedsValue<Part<"textField">, string> =>
+  needsValue((value, onChange) => ({
+    type: "textField",
+    ...keyed(options),
+    [describe]: (id, to) => {
+      const { placeholder, mixed, suggestions, multiline, kind, maxLength, onSubmit, snippets } = options;
+      const own = defined({
+        ...common(id, to, label, value, options),
+        placeholder,
+        mixed: flag(mixed),
+        suggestions: suggestions && [...suggestions],
+        multiline: flag(multiline),
+        kind,
+        maxLength,
+        submits: flag(onSubmit !== undefined),
+        snippets,
+      });
+      to.add({ type: "textField", id, label, value, ...own });
+      to.listen(id, "change", ({ value: typed }) => onChange(String(typed)));
+      if (onSubmit !== undefined) to.listen(id, "submit", onSubmit);
+    },
+  }));
 
 type NumberFieldOptions = FieldOptions & NumberRange & Pick<TextFieldOptions, "mixed">;
 
 /**
- * Its handler only gets numbers, and `undefined` when the field was emptied; with `required: true` that is refused. What
- * is no number, or out of `min` and `max`, is refused at the field too.
+ * Its value is a number, and `undefined` when the field was emptied; with `required: true` that is refused. What is no number, or out
+ * of `min` and `max`, is refused at the field too.
  */
 export function numberField<Required extends boolean = false>(
   label: string,
-  value: number | undefined,
-  onChange: (typed: Required extends true ? number : number | undefined) => Handled,
   options: NumberFieldOptions & { readonly required?: Required } = {},
-): Part<"textField"> {
-  return {
+): NeedsValue<Part<"textField">, Required extends true ? number : number | undefined, number | undefined> {
+  return needsValue((value, onChange) => ({
     type: "textField",
     ...keyed(options),
     [describe]: (id, to) => {
@@ -112,48 +106,46 @@ export function numberField<Required extends boolean = false>(
       const onNumber = onChange as (typed: number | undefined) => Handled;
       to.listen(id, "change", ({ value: typed }) => toNumber(typed, options, onNumber));
     },
-  };
+  }));
 }
 
 export const checkbox = (
   label: string,
-  value: boolean,
-  onChange: (checked: boolean) => Handled,
   options: ChoiceOptions & ShortcutOptions = {},
-): Part<"checkbox"> => ({
-  type: "checkbox",
-  ...keyed(options),
-  [describe]: (id, to) => {
-    const { inBar, shortcut } = options;
-    const own = defined({ ...common(id, to, label, String(value), options), inBar, shortcut });
-    to.add({ type: "checkbox", id, label, value, ...own });
-    to.listen(id, "change", ({ value: checked }) => onChange(checked === true));
-  },
-});
+): NeedsValue<Part<"checkbox">, boolean> =>
+  needsValue((value, onChange) => ({
+    type: "checkbox",
+    ...keyed(options),
+    [describe]: (id, to) => {
+      const { inBar, shortcut } = options;
+      const own = defined({ ...common(id, to, label, String(value), options), inBar, shortcut });
+      to.add({ type: "checkbox", id, label, value, ...own });
+      to.listen(id, "change", ({ value: checked }) => onChange(checked === true));
+    },
+  }));
 
 /** One of `choices`, which has the label of each: `{ all: "All", late: "Late ones" }`. */
 export const select = <const Choice extends string>(
   label: string,
-  value: NoInfer<Choice> | undefined,
   choices: Readonly<Record<Choice, string>>,
-  onChange: (choice: NoInfer<Choice>) => Handled,
   options: ChoiceOptions = {},
-): Part<"select"> => ({
-  type: "select",
-  ...keyed(options),
-  [describe]: (id, to) => {
-    const offered = Object.entries<string>(choices).map(([key, name]) => ({ key, label: name }));
-    to.add({
-      type: "select",
-      id,
-      label,
-      value: value ?? "",
-      options: offered,
-      ...defined({ ...common(id, to, label, value ?? "", options), inBar: options.inBar }),
-    });
-    to.listen(id, "change", ({ value: chosen }) => {
-      const isOffered = typeof chosen === "string" && Object.hasOwn(choices, chosen);
-      return isOffered ? onChange(chosen as Choice) : undefined;
-    });
-  },
-});
+): NeedsValue<Part<"select">, Choice, Choice | undefined> =>
+  needsValue((value, onChange) => ({
+    type: "select",
+    ...keyed(options),
+    [describe]: (id, to) => {
+      const offered = Object.entries<string>(choices).map(([key, name]) => ({ key, label: name }));
+      to.add({
+        type: "select",
+        id,
+        label,
+        value: value ?? "",
+        options: offered,
+        ...defined({ ...common(id, to, label, value ?? "", options), inBar: options.inBar }),
+      });
+      to.listen(id, "change", ({ value: chosen }) => {
+        const isOffered = typeof chosen === "string" && Object.hasOwn(choices, chosen);
+        return isOffered ? onChange(chosen as Choice) : undefined;
+      });
+    },
+  }));

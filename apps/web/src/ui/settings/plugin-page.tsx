@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import type { InstalledPluginParts } from "../../modules/index.ts";
 import { pluginState, pluginText } from "./plugin-entry.tsx";
 import { PluginSettings } from "./plugin-settings.tsx";
+import { PluginViews } from "./plugin-views.tsx";
 import type { SettingsScope } from "./scope.ts";
 import type { PluginsPageState } from "./use-plugins-page.ts";
 import type { SettingsSaver } from "./use-settings-saver.ts";
@@ -68,6 +69,7 @@ export function PluginPage({ plugin, page, parts, scope, saver }: PluginPageProp
           <PluginSettings plugin={plugin} scope={scope} saver={saver} />
         </div>
       ) : null}
+      <PluginViews plugin={plugin} />
     </div>
   );
 }

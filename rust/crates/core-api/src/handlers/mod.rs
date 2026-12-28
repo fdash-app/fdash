@@ -9,6 +9,7 @@ mod plugin_data;
 mod plugin_screens;
 mod plugin_settings;
 mod plugins;
+mod remembered;
 mod renditions;
 mod settings;
 mod system;
@@ -96,6 +97,10 @@ handlers! {
     OpenPluginScreen => plugin_screens::open,
     SendScreenMessages => plugin_screens::send,
     ClosePluginScreen => plugin_screens::close,
+    RememberOnScreen => remembered::remember,
+    ForgetOnScreen => remembered::forget_screen,
+    ListRemembered => remembered::list,
+    ForgetRemembered => remembered::forget_all,
     GetPluginData => plugin_data::get,
     SetPluginData => plugin_data::set,
     DeletePluginData => plugin_data::delete,

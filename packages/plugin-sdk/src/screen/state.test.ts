@@ -1,0 +1,201 @@
+import { REMEMBERED_MAX_BYTES, type ScreenCall } from "@fdash-app/contracts";
+import { describe, expect, expectTypeOf, it } from "vitest";
+import { openScreen } from "../testing/open-screen.ts";
+import { TestSession } from "../testing/test-session.ts";
+import { type ScreenDefinition, screen } from "./screen.ts";
+import { type State, state } from "./state.ts";
+import { ui } from "./ui.ts";
+
+type Size = "small" | "large";
+
+/** One of each element with a value, all bound. */
+const every = screen(({ remembered }) => {
+  const look = remembered({
+    name: state(""),
+    year: state<number | undefined>(1965),
+    wrap: state(false),
+    size: state<Size>("small"),
+    show: state<"all" | "late">("all"),
+    width: state(25),
+  });
+  return () => [
+    ui.textField("Name").bind(look.name),
+    ui.numberField("Year").bind(look.year),
+    ui.checkbox("Wrap").bind(look.wrap),
+    ui.select("Size", { small: "Small", large: "Large" }).bind(look.size),
+    ui.filter("Show", { all: "All", late: "Late" }).bind(look.show),
+    ui.row([ui.column([]), ui.splitter({ label: "Width" }).bind(look.width), ui.column([])]),
+  ];
+});
+
+async function opened(
+  definition: ScreenDefinition,
+  remembered?: Record<string, never>,
+): Promise<TestSession> {
+  const test = new TestSession(definition, {}, remembered === undefined ? {} : { remembered });
+  await test.pass(30);
+  return test;
+}
+const callsOf = (test: TestSession): readonly ScreenCall[] => test.updates.flatMap(({ calls = [] }) => calls);
+
+describe("bind", () => {
+  it("shows the state of each kind of element and changes it", async () => {
+    const test = await openScreen(every);
+    expect(test.element("textField", "Year").value).toBe("1965");
+    await test.type("Name", "Dune");
+    await test.type("Year", "1984");
+    await test.type("Wrap", true);
+    await test.type("Size", "large");
+    await test.type("Show", "late");
+    await test.moveSplitter(40);
+    const all = { name: "Dune", year: 1984, wrap: true, size: "large", show: "late", width: 40 };
+    expect(test.remembered).toEqual(all);
+    const again = await openScreen(every, { remembered: test.remembered });
+    expect(again.element("textField", "Name").value).toBe("Dune");
+    expect(again.element("splitter").value).toBe(40);
+  });
+
+  it("does not write what is no number, and tells it at the field", async () => {
+    const test = await openScreen(every);
+    await test.type("Year", "soon");
+    expect(test.element("textField", "Year").error).toBeDefined();
+    expect(test.remembered).toEqual({});
+  });
+
+  it("runs onChange once the state has the value, and keeps the value when that fails", async () => {
+    const seen: unknown[] = [];
+    const wrap = state(false);
+    const test = await openScreen(
+      screen(() => () => [
+        ui
+          .checkbox("Wrap")
+          .bind(wrap)
+          .onChange((is) => {
+            seen.push([is, wrap.get()]);
+            throw new Error("It was not stored");
+          }),
+      ]),
+    );
+    await test.type("Wrap", true);
+    expect(seen).toEqual([[true, true]]);
+    expect(test.element("checkbox", "Wrap")).toMatchObject({ value: true, error: "It was not stored" });
+  });
+
+  it("takes a state of the same kind only, and is no part of a screen without a value", () => {
+    const size = state<Size>("small");
+    expectTypeOf(size).toEqualTypeOf<State<Size>>();
+    const field = ui.select("Size", { small: "Small", large: "Large" });
+    field.bind(size);
+    field.bind(state<Size | undefined>(undefined));
+    // @ts-expect-error A choice that the field does not have.
+    field.bind(state<Size | "huge">("huge"));
+    // @ts-expect-error The field could write one that the state does not take.
+    field.bind(state<"small">("small"));
+    // @ts-expect-error Text into a number.
+    ui.textField("Year").bind(state(1965));
+    // @ts-expect-error Emptied, it has no number.
+    ui.numberField("Year").bind(state(1965));
+    ui.numberField("Year", { required: true }).bind(state(1965));
+    // @ts-expect-error It has no value yet.
+    ui.bar([ui.checkbox("Wrap")]);
+    // @ts-expect-error Nobody hears what the user makes of it.
+    ui.bar([ui.checkbox("Wrap").value(true)]);
+    // Either the state has the value or the plugin decides about it.
+    expectTypeOf(ui.checkbox("Wrap").bind(state(true))).not.toHaveProperty("value");
+  });
+});
+
+describe("remembered", () => {
+  const look = (then: (wrap: State<boolean>) => void = () => undefined) =>
+    screen(({ remembered }) => {
+      const { wrap } = remembered({
+        wrap: state(false),
+        size: state(14),
+        topic: state<string | undefined>(undefined),
+      });
+      return () => [ui.checkbox("Wrap").bind(wrap), ui.button("Go", () => then(wrap))];
+    });
+
+  it("takes what still has the same kind, name by name", async () => {
+    const seen: unknown[] = [];
+    const definition = screen(({ remembered }) => {
+      const all = remembered({
+        wrap: state(false),
+        size: state(14),
+        topic: state<string | undefined>(undefined),
+        order: state(["a"]),
+      });
+      seen.push(...Object.values(all).map(({ get }) => get()));
+      return () => [];
+    });
+    await openScreen(definition, {
+      remembered: { wrap: true, size: "large", topic: "space", order: null, old: 1 },
+    });
+    expect(seen).toEqual([true, 14, "space", ["a"]]);
+  });
+
+  it("goes with the answer to what the user did, only what changed, and not again", async () => {
+    const test = await opened(look());
+    expect(callsOf(test)).toEqual([]);
+    const answered = await test.say([{ type: "change", id: "0", value: true }]);
+    expect(answered[0]).toMatchObject({ answers: 1, calls: [{ name: "remember", values: { wrap: true } }] });
+    await test.say([{ type: "press", id: "1" }]);
+    expect(callsOf(test)).toHaveLength(1);
+  });
+
+  it("hears of a value that the plugin changed", async () => {
+    const test = await opened(look((wrap) => wrap.set(!wrap.get())));
+    await test.say([{ type: "press", id: "1" }]);
+    expect(callsOf(test)).toMatchObject([{ name: "remember", values: { wrap: true } }]);
+  });
+
+  it("is told when it is too large, until it fits again", async () => {
+    const definition = screen(({ remembered }) => {
+      const { text } = remembered({ text: state("") });
+      return () => [ui.textField("Text").bind(text)];
+    });
+    const test = await openScreen(definition);
+    await test.type("Text", "x".repeat(REMEMBERED_MAX_BYTES));
+    expect(test.element("banner").text).toMatch(/remembered of a screen/);
+    expect(test.remembered).toEqual({});
+    await test.type("Text", "y");
+    expect(test.remembered).toEqual({ text: "y" });
+    expect(() => test.element("banner")).toThrow();
+  });
+
+  it("is there once", async () => {
+    const twice = screen(({ remembered }) => {
+      remembered({ a: state(1) });
+      remembered({ b: state(1) });
+      return () => [];
+    });
+    await expect(new TestSession(twice, {}, {}).session.failed).rejects.toThrow("one remembered");
+  });
+});
+
+describe("focus while the screen opens", () => {
+  it("does not hold up the first drawing, and goes with it", async () => {
+    const test = await opened(
+      screen(async ({ focus }) => {
+        await focus("find");
+        return () => [ui.textField("Find", { key: "find" }).bind(state(""))];
+      }),
+    );
+    expect(test.updates[0]).toMatchObject({
+      version: 1,
+      elements: [{ type: "textField", key: "find" }, { type: "screen" }],
+      calls: [{ name: "focus", field: "find" }],
+    });
+  });
+
+  it("finds the key that the author gave in a step", async () => {
+    const test = await openScreen(
+      screen(({ focus }) => () => [
+        ...ui.step("one", [ui.textField("Find", { key: "find" }).bind(state(""))]),
+        ui.button("Go", () => focus("find")),
+      ]),
+    );
+    await test.press("Go");
+    expect(test.element("button", "Go").error).toBeUndefined();
+  });
+});

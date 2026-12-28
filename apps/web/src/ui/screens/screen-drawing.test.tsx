@@ -24,7 +24,14 @@ afterEach(() => {
 });
 
 const SCREEN = { id: "books", pluginId: "shelf", pluginName: "Shelf", pluginVersion: "1" } as ScreenOption;
-const field = (id: string, value = ""): ScreenElement => ({ type: "textField", id, label: id, value });
+const field = (id: string, value = ""): ScreenElement => ({
+  type: "textField",
+  id,
+  label: id,
+  value,
+  keyed: true,
+  key: id.toLowerCase(),
+});
 /** What the user has for the shortcuts of the screen. */
 const KEYMAP = buildKeymap({
   [shortcutId(SCREEN.id, "next")]: ["N"],
@@ -318,7 +325,7 @@ describe("a described screen", () => {
     );
     update([field("Find", "abc"), field("Other"), root("Find", "Other", "next")]);
     const find = screen.getByRole<HTMLInputElement>("textbox", { name: "Find" });
-    act(() => void session.focus("Find"));
+    act(() => void session.focus("find"));
     expect(find.ownerDocument.activeElement).toBe(find);
     expect([find.selectionStart, find.selectionEnd]).toEqual([0, 3]);
     expect(fireEvent.keyDown(find, { code: "KeyN", key: "n" })).toBe(true);
@@ -327,16 +334,16 @@ describe("a described screen", () => {
     act(() => other.focus());
     update([field("Find", "abcd")]);
     expect(find.ownerDocument.activeElement).toBe(other);
-    act(() => void session.focus("Find"));
+    act(() => void session.focus("find"));
     expect(find.ownerDocument.activeElement).toBe(find);
     // Now the user goes there: with the mouse, or with Tab.
     act(() => other.focus());
     fireEvent.click(other);
-    act(() => void session.focus("Find"));
+    act(() => void session.focus("find"));
     expect(find.ownerDocument.activeElement).toBe(other);
     fireEvent.click(screen.getByRole("button", { name: "Next" }));
     fireEvent.keyUp(other, { key: "Tab" });
-    act(() => void session.focus("Find"));
+    act(() => void session.focus("find"));
     expect(find.ownerDocument.activeElement).toBe(other);
   });
 
@@ -355,7 +362,7 @@ describe("a described screen", () => {
     ];
     const { session, update } = show(...parts({}));
     expect(screen.queryByRole("textbox", { name: "Find" })).toBeNull();
-    act(() => void session.focus("Find"));
+    act(() => void session.focus("find"));
     update(parts({ open: true }));
     const find = screen.getByRole("textbox", { name: "Find" });
     expect(find.ownerDocument.activeElement).not.toBe(find);
@@ -494,7 +501,7 @@ describe("a described screen", () => {
   });
 
   it("says below a bar what is wrong in it", () => {
-    const wrong = { ...field("Year"), error: "Not a year" } as ScreenElement;
+    const wrong = { ...field("Year"), info: "Of the first print", error: "Not a year" } as ScreenElement;
     show(
       { type: "bar", id: "bar", children: ["Year", "go", "on"] },
       wrong,
@@ -505,7 +512,7 @@ describe("a described screen", () => {
     const texts = screen.getAllByRole("alert").map(({ textContent }) => textContent);
     expect(texts).toEqual(["Year: Not a year", "Go: It did not work: No room"]);
     expect(
-      screen.getByRole("textbox", { name: "Year", description: "Not a year" }).getAttribute("aria-invalid"),
+      screen.getByRole("textbox", { name: "Year", description: /Not a year/ }).getAttribute("aria-invalid"),
     ).toBe("true");
     expect(screen.getByRole("button", { name: "Wrap" }).getAttribute("aria-pressed")).toBe("true");
   });

@@ -1,5 +1,6 @@
 import {
   activeFolder,
+  type BrowseContext,
   backEndsSelection,
   clipboardDrafts,
   INITIAL_QUESTION_STATE,
@@ -86,6 +87,7 @@ export function useShell(inputs: ShellInputs) {
   const post = notices.setNotice;
   const [tabJobs] = useState(() => new TabJobs());
   const carrier = useRef<TabCarrier | null>(null);
+  const screenReset = useRef<NonNullable<BrowseContext["screenReset"]>>(() => undefined);
   const windowsDeps = { t, windows, store, platform, tabDefaults, homeFolder, post, carrier };
   const { jobsElsewhere, ...detached } = useDetachedWindows(windowsDeps);
   const corner = useJobCorner(jobs, data.jobsLoaded, platform.now, jobsElsewhere);
@@ -124,6 +126,7 @@ export function useShell(inputs: ShellInputs) {
       showInfo: menus.showInfo,
       openContextMenu: menus.openContextMenu,
       openSortMenu: () => menus.setMenu({ kind: "sort" }),
+      screenReset: (tabId) => screenReset.current(tabId),
       ...detached,
     },
     onJobStarted: useCallback((jobId, taskId) => tabJobs.jobStarted(jobId, taskId), [tabJobs]),
@@ -201,6 +204,7 @@ export function useShell(inputs: ShellInputs) {
     jobsElsewhere,
     tabJobs,
     carrier,
+    screenReset,
     hasDraft,
     formatters,
     actionBar,

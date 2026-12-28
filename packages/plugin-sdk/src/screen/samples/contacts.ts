@@ -107,15 +107,13 @@ export const contacts = screen(async ({ kv, close }) => {
         key: [...selected],
         title: `${selected.size} selected`,
         parts: [
-          ui.textField(
-            "Phone",
-            phones().length > 1 ? "" : (phones()[0] ?? ""),
-            async (typed) => {
+          ui
+            .textField("Phone", { mixed: phones().length > 1 })
+            .value(phones().length > 1 ? "" : (phones()[0] ?? ""))
+            .onChange(async (typed) => {
               for (const contact of chosen()) contact.phone = typed;
               await changed();
-            },
-            { mixed: phones().length > 1 },
-          ),
+            }),
         ],
         open: isOpen,
         onClose: () => {

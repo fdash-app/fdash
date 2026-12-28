@@ -70,11 +70,17 @@ function library(stored: (songs: readonly Song[], text: string) => void) {
           title: "Details",
           onClose: () => undefined,
           parts: [
-            ui.textField("Name", shown()[0]?.name ?? "", store),
-            ui.numberField("Year", shown()[0]?.year, (typed) => {
-              for (const song of shown()) song.year = typed;
-              if (typed !== undefined) stored(shown(), String(typed));
-            }),
+            ui
+              .textField("Name")
+              .value(shown()[0]?.name ?? "")
+              .onChange(store),
+            ui
+              .numberField("Year")
+              .value(shown()[0]?.year)
+              .onChange((typed) => {
+                for (const song of shown()) song.year = typed;
+                if (typed !== undefined) stored(shown(), String(typed));
+              }),
           ],
         },
       ),

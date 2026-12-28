@@ -1,4 +1,12 @@
-import { PANEL_FULL, type Platform, showFileFrom, type TabState, viewedName } from "@fdash-app/web-core";
+import {
+  findTab,
+  PANEL_FULL,
+  type Platform,
+  pageData,
+  showFileFrom,
+  type TabState,
+  viewedName,
+} from "@fdash-app/web-core";
 import type { FrameDesk } from "../frames/frame-desk.ts";
 import { type StartPageTask, usePageTasks } from "../plugins/use-page-tasks.ts";
 import { usePlanAnswered } from "../plugins/use-plan-answered.ts";
@@ -61,6 +69,22 @@ export function useShellScreens(deps: ShellScreensDeps): {
     keymap: shellState.keymap,
     shell: screenShell({ shellState, startTask, isAttended }),
   });
+  shellState.screenReset.current = (tabId) => {
+    const reset = screens.open.resetOf(tabId);
+    if (reset === undefined) return undefined;
+    return () => {
+      const tab = findTab(store.getState(), tabId);
+      const screen = screens.screenOf(tab === undefined ? "" : (pageData(tab)?.pageId ?? ""));
+      if (screen !== undefined) screens.splits.onMoved(`${screen.pluginId}/${screen.id}`, undefined);
+      void reset().then((problem) => {
+        if (problem !== null)
+          shellState.notices.setNotice(
+            shellState.t("screens.resetFailed", { message: problem.message }),
+            "error",
+          );
+      });
+    };
+  };
   shellState.carrier.current = useTabCarrier({ open: screens.open, tabJobs, openDialogs, desk: deps.desk });
   return { screens, startTask };
 }

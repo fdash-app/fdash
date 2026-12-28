@@ -1,18 +1,16 @@
 import { screen } from "../screen.ts";
+import { state } from "../state.ts";
 import { ui } from "../ui.ts";
 
 /** Shortcuts by name: at a button, at a check box, and one that shows a field and puts the focus into it. */
 export const shortcuts = screen(({ focus }) => {
   let isFinding = false;
-  let wanted = "";
-  let isWrapped = false;
+  const wanted = state("");
+  const isWrapped = state(false);
   let place = 1;
   return {
     view: () => [
-      isFinding &&
-        ui.textField("Find", wanted, (typed) => {
-          wanted = typed;
-        }),
+      isFinding && ui.textField("Find", { key: "find" }).bind(wanted),
       ui.toolbar([
         ui.button(
           "Next",
@@ -32,25 +30,18 @@ export const shortcuts = screen(({ focus }) => {
           "Forget",
           () => {
             place = 1;
-            wanted = "";
+            wanted.set("");
           },
           { shortcut: "forget", confirm: "Forget everything?" },
         ),
-        ui.checkbox(
-          "Wrap",
-          isWrapped,
-          (is) => {
-            isWrapped = is;
-          },
-          { shortcut: "wrap" },
-        ),
+        ui.checkbox("Wrap", { shortcut: "wrap" }).bind(isWrapped),
       ]),
-      ui.text(`Page ${place} of 3, ${isWrapped ? "wrapped" : "not wrapped"}`),
+      ui.text(`Page ${place} of 3, ${isWrapped.get() ? "wrapped" : "not wrapped"}`),
     ],
     shortcuts: {
       find: () => {
         isFinding = true;
-        return focus("Find");
+        return focus("find");
       },
     },
   };

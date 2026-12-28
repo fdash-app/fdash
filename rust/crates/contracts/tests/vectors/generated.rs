@@ -166,6 +166,8 @@ pub(crate) const SCHEMAS: &[(&str, &Schema, Normalize)] = &[
     ("PluginViewerSchema", &PLUGIN_VIEWER_SCHEMA, rewrite::<PluginViewerDto>),
     ("ProviderIdSchema", &PROVIDER_ID_SCHEMA, rewrite::<ProviderId>),
     ("RefreshPluginRepositoryRequestSchema", &REFRESH_PLUGIN_REPOSITORY_REQUEST_SCHEMA, rewrite::<RefreshPluginRepositoryRequest>),
+    ("RememberOnScreenRequestSchema", &REMEMBER_ON_SCREEN_REQUEST_SCHEMA, rewrite::<RememberOnScreenRequest>),
+    ("RememberedScreensSchema", &REMEMBERED_SCREENS_SCHEMA, rewrite::<RememberedScreensDto>),
     ("RemovePluginQuery", &REMOVE_PLUGIN_QUERY, rewrite::<RemovePluginQuery>),
     ("RenamePlanRequestSchema", &RENAME_PLAN_REQUEST_SCHEMA, rewrite::<RenamePlanRequest>),
     ("RenditionHintSchema", &RENDITION_HINT_SCHEMA, rewrite::<RenditionHintDto>),

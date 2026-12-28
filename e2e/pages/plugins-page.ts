@@ -131,6 +131,12 @@ export class PluginsPage {
     await expect(this.settingsOf(name)).toBeVisible();
   }
 
+  /** "Reset" under "Views" on the open page: its screens forget how the user likes them. */
+  async resetViews(name: string): Promise<void> {
+    await this.settingsOf(name).getByRole("button", { name: "Reset", exact: true }).click();
+    await expect(this.settingsOf(name)).toContainText("Reset. A screen that is open");
+  }
+
   /** Types into a field of the open plugin's page; Enter saves it. */
   async fillSetting(name: string, label: string, value: string): Promise<void> {
     const field = this.settingsOf(name).getByLabel(label, { exact: true });

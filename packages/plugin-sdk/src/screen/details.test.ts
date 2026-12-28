@@ -16,7 +16,12 @@ async function names() {
         key: at,
         title: "Name",
         onClose: () => undefined,
-        parts: [ui.textField("Name", `name ${at}`, (typed) => void stored.push(`${at} ${typed}`))],
+        parts: [
+          ui
+            .textField("Name")
+            .value(`name ${at}`)
+            .onChange((typed) => void stored.push(`${at} ${typed}`)),
+        ],
         actions: [ui.button("Store", () => void stored.push(`${at} pressed`))],
       }),
       ui.button("Other", () => undefined),
@@ -144,9 +149,12 @@ it("tells the author when typing changed the key of the details", async () => {
       title: "File",
       onClose: () => undefined,
       parts: [
-        ui.textField("Name", file.path, (typed) => {
-          file.path = typed;
-        }),
+        ui
+          .textField("Name")
+          .value(file.path)
+          .onChange((typed) => {
+            file.path = typed;
+          }),
       ],
     }),
   ]);

@@ -39,6 +39,7 @@ import {
   PluginSettingsPatchSchema,
   PluginSettingsResponseSchema,
 } from "../plugins/plugin-settings-dto.ts";
+import { RememberedScreensSchema, RememberOnScreenRequestSchema } from "../plugins/remembered-dto.ts";
 import { LARGE_BODY_LIMIT_BYTES, type RouteContract } from "./route.ts";
 
 /**
@@ -198,6 +199,43 @@ export const pluginRoutes = {
     path: "/plugins/:id/screens/:screenId",
     params: PluginScreenParams,
     query: ClosePluginScreenQuery,
+    response: null,
+    mutating: true,
+  },
+  /**
+   * Stores what the user changed of the values that a screen remembers (API 6.5.0, ADR-0060), for the kind of device that asks.
+   * With two windows the last change of each value wins. `VALIDATION_ERROR` when all of them would be larger than
+   * `REMEMBERED_MAX_BYTES`. The screen gets them with `openPluginScreen`.
+   */
+  rememberOnScreen: {
+    method: "PATCH",
+    path: "/plugins/:id/screens/:screenId/remembered",
+    params: PluginScreenParams,
+    body: RememberOnScreenRequestSchema,
+    response: null,
+    mutating: true,
+  },
+  /** Forgets what one screen remembers for the user on the kind of device that asks; nothing to forget is no error. */
+  forgetOnScreen: {
+    method: "DELETE",
+    path: "/plugins/:id/screens/:screenId/remembered",
+    params: PluginScreenParams,
+    response: null,
+    mutating: true,
+  },
+  /** What the screens of a plugin remember for the user (API 6.5.0): where there is something, not the values. */
+  listRemembered: {
+    method: "GET",
+    path: "/plugins/:id/remembered",
+    params: PluginIdParams,
+    response: RememberedScreensSchema,
+    mutating: false,
+  },
+  /** Forgets what all screens of a plugin remember for the user, on every kind of device. */
+  forgetRemembered: {
+    method: "DELETE",
+    path: "/plugins/:id/remembered",
+    params: PluginIdParams,
     response: null,
     mutating: true,
   },

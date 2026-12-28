@@ -19,7 +19,9 @@
             "id": "wrap",
             "label": "Wrap",
             "value": false,
-            "shortcut": "wrap"
+            "shortcut": "wrap",
+            "keyed": true,
+            "key": "wrap"
           },
           {
             "type": "button",
@@ -31,20 +33,26 @@
             "type": "textField",
             "id": "find",
             "label": "Find",
-            "value": ""
+            "value": "",
+            "keyed": true,
+            "key": "find"
           },
           {
             "type": "textField",
             "id": "find2",
             "label": "Find",
-            "value": ""
+            "value": "",
+            "keyed": true,
+            "key": "find"
           },
           {
             "type": "textField",
             "id": "off",
             "label": "Off",
             "value": "",
-            "disabled": true
+            "disabled": true,
+            "keyed": true,
+            "key": "off"
           },
           {
             "type": "button",
@@ -75,7 +83,9 @@
                 "key": "a",
                 "label": "A"
               }
-            ]
+            ],
+            "keyed": true,
+            "key": "order"
           },
           {
             "type": "screen",
@@ -129,10 +139,10 @@
       ]
     },
     {
-      "what": "the first field with the label gets the focus",
+      "what": "the first field with the key gets the focus",
       "user": {
         "do": "focus",
-        "label": "Find"
+        "key": "find"
       },
       "focus": "find",
       "folded": {}
@@ -141,7 +151,7 @@
       "what": "once",
       "user": {
         "do": "focus",
-        "label": "Find",
+        "key": "find",
         "isGiven": true
       },
       "focus": null
@@ -150,7 +160,7 @@
       "what": "what the user does next ends it",
       "user": {
         "do": "focus",
-        "label": "Find"
+        "key": "find"
       },
       "focus": "find"
     },
@@ -167,7 +177,7 @@
       "what": "who types keeps the focus",
       "user": {
         "do": "focus",
-        "label": "Find"
+        "key": "find"
       },
       "focus": null
     },
@@ -182,7 +192,7 @@
       "what": "then it may lead on",
       "user": {
         "do": "focus",
-        "label": "Find"
+        "key": "find"
       },
       "focus": "find"
     },
@@ -199,7 +209,7 @@
       "what": "which is newer than that answer",
       "user": {
         "do": "focus",
-        "label": "Find"
+        "key": "find"
       },
       "focus": null
     },
@@ -218,7 +228,7 @@
       "what": "which may lead to a field",
       "user": {
         "do": "focus",
-        "label": "Find"
+        "key": "find"
       },
       "focus": "find"
     },
@@ -243,7 +253,7 @@
       "what": "it stays theirs",
       "user": {
         "do": "focus",
-        "label": "Find"
+        "key": "find"
       },
       "focus": null
     },
@@ -260,7 +270,7 @@
       "what": "one that is disabled does not",
       "user": {
         "do": "focus",
-        "label": "Off"
+        "key": "off"
       },
       "focus": null
     },
@@ -268,7 +278,7 @@
       "what": "a button is no field",
       "user": {
         "do": "focus",
-        "label": "Go"
+        "key": "go"
       },
       "focus": null
     },
@@ -276,7 +286,7 @@
       "what": "the sections around it open",
       "user": {
         "do": "focus",
-        "label": "Order"
+        "key": "order"
       },
       "focus": "deep",
       "folded": {
@@ -303,7 +313,9 @@
             "label": "Wrap",
             "value": false,
             "shortcut": "wrap",
-            "disabled": true
+            "disabled": true,
+            "keyed": true,
+            "key": "wrap"
           },
           {
             "type": "button",
@@ -342,7 +354,9 @@
             "type": "textField",
             "id": "name",
             "label": "Name",
-            "value": ""
+            "value": "",
+            "keyed": true,
+            "key": "name"
           },
           {
             "type": "dialog",
@@ -376,7 +390,7 @@
       "what": "and its fields",
       "user": {
         "do": "focus",
-        "label": "Name"
+        "key": "name"
       },
       "focus": "name"
     },
@@ -384,7 +398,7 @@
       "what": "not those behind it",
       "user": {
         "do": "focus",
-        "label": "Find",
+        "key": "find",
         "isGiven": true
       },
       "focus": null

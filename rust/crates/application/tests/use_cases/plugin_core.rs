@@ -48,6 +48,7 @@ impl PluginCore {
             },
             packages: deps.packages.clone(),
             kv: None,
+            remembered: None,
         }));
         run(plugins.load()).unwrap();
         deps.plugins = plugins.clone();

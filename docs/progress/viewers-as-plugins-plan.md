@@ -136,7 +136,7 @@ that wrap and numbers need no round trip, only if the delay is felt (ADR-0060 "A
   - The width is counted from the description and the tab, not measured at each part, so it can be tested without a browser and is the same in the native app.
   - A part of both arrangements is the same when it was made once or has the same `key`.
   - **Movable borders** (wish of the owner, 2026-12-28): `ui.splitter()` between two parts, fixed without it, in both directions and at any depth. Its place holds as long as the tab is open. Where the plugin keeps the
-    place, `ui.splitter({ value, onChange })` (Rust: `.value(x).on_change(handler)`), one percentage. The border of `split` stays as it is until `split` goes in step 12.
+    place, `ui.splitter().bind(state)` (Rust: `.value(x).on_change(handler)`), one percentage. The border of `split` stays as it is until `split` goes in step 12.
   - Groups in a bar that go as a whole are left out until a plugin needs one.
 - **8a and 9, state** (the rules are in ADR-0060, 9 to 11). To settle when it is built, each with a proposal:
   - **TypeScript** has elements as calls with arguments (`ui.checkbox(label, value, onChange)`), which leave no place for `.bind(state)`. Proposal: every element with a value

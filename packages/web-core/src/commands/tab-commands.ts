@@ -92,6 +92,14 @@ export const TAB_MENU_COMMANDS: readonly TabCommand[] = [
       dispatch({ type: "duplicateTab", tabId: activeTab(workspace).id, id: newTabId() }),
   },
   {
+    // Listed only on a tab with a described screen (ADR-0060): what it remembers and the borders that were moved.
+    id: "tab.resetScreen",
+    titleKey: "commands.tab.resetScreen",
+    icon: "undo",
+    isEnabled: ({ workspace, screenReset }) => screenReset?.(activeTab(workspace).id) !== undefined,
+    run: ({ workspace, screenReset }) => screenReset?.(activeTab(workspace).id)?.(),
+  },
+  {
     id: "tab.setHome",
     titleKey: "commands.tab.setHome",
     icon: "home",
@@ -122,6 +130,7 @@ export const TAB_MENU_COMMAND_IDS: readonly string[] = [
   "tab.moveRight",
   "tab.duplicate",
   "tab.toggleLock",
+  "tab.resetScreen",
   "tab.setHome",
 ];
 

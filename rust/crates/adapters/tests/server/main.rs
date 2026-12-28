@@ -17,6 +17,7 @@ mod page_tasks;
 mod plugin_data;
 mod plugin_settings;
 mod plugin_state;
+mod remembered;
 mod timing;
 mod undo_records;
 mod user_data;

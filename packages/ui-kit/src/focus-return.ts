@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { type FocusEvent, useEffect, useRef } from "react";
 import { startOnPrimary } from "./dialog-primary.ts";
 
 /** The return target of an overlay that closed in this task (see `useFocusReturn`). */
@@ -35,6 +35,7 @@ export function focusIsFree(element: Element): boolean {
 interface AutoFocusHandlers {
   readonly onOpenAutoFocus: (event: Event) => void;
   readonly onCloseAutoFocus: (event: Event) => void;
+  readonly onFocusCapture: (event: FocusEvent) => void;
 }
 
 /**
@@ -73,6 +74,12 @@ export function useFocusReturn(unasked = false): AutoFocusHandlers {
         event.preventDefault();
         start.focus();
       }
+    },
+    // A field inside that took the focus by itself: Radix then says nothing of an opening.
+    onFocusCapture: ({ currentTarget, relatedTarget }) => {
+      if (previous.current !== null) return;
+      const isFromOutside = relatedTarget instanceof HTMLElement && !currentTarget.contains(relatedTarget);
+      previous.current = isFromOutside ? relatedTarget : handedOver;
     },
     onCloseAutoFocus: (event) => {
       event.preventDefault();

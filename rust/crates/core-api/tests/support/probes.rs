@@ -287,6 +287,9 @@ fn plugin_probe(name: RouteName) -> Probe {
         RouteName::ClosePluginScreen => probe
             .params(&screen)
             .query(&format!(r#"{{"session":"{OPEN_SCREEN}"}}"#)),
+        RouteName::RememberOnScreen => probe.params(&screen).body(r#"{"values":{"wrap":true}}"#),
+        RouteName::ForgetOnScreen => probe.params(&screen),
+        RouteName::ListRemembered | RouteName::ForgetRemembered => probe.params(&plugin),
         RouteName::GetPluginData | RouteName::DeletePluginData => {
             probe.params(&plugin).query(r#"{"key":"a"}"#)
         }

@@ -1,4 +1,5 @@
 import { DETAILS, describe, type Handled, keyed, type Part, type PartOptions, type Parts } from "./part.ts";
+import { type NeedsValue, needsValue } from "./state.ts";
 import { defined, flag } from "./wire.ts";
 
 /**
@@ -113,31 +114,27 @@ export interface SplitterOptions extends PartOptions {
   readonly label?: string | undefined;
 }
 
-/** What the part before the border has of the two beside it, in percent, 1 to 99; the plugin keeps it. */
-export interface SplitterValue {
-  readonly value: number;
-  /** Runs once, when the user lets go. */
-  readonly onChange: (value: number) => Handled;
-}
-
 /**
  * Lets the user move the border between the part before it and the part after it, in a row or a column; other borders are fixed. The
  * sizes the two parts have in the view are where it begins, and `atLeast` is how small they get. fdash keeps its place as long as the
  * tab is open.
  *
- * With `value` and `onChange` the plugin keeps the place instead, as the value of a field: it counts in place of the sizes of the two
- * parts. Then the plugin can store it, offer some of its own, or go back.
+ * With `bind`, or `value` and `onChange`, the plugin keeps the place instead: what the part before the border has of the two beside it, in
+ * percent, 1 to 99. It counts in place of the sizes of the two parts, and changes once, when the user lets go. Then fdash can remember
+ * it, and the plugin can offer some of its own, or go back.
  */
-export const splitter = ({
-  label,
-  value,
-  onChange,
-  ...options
-}: SplitterOptions &
-  (
-    | SplitterValue
-    | { readonly value?: undefined; readonly onChange?: undefined }
-  ) = {}): Part<"splitter"> => ({
+export const splitter = (
+  options: SplitterOptions = {},
+): Part<"splitter"> & NeedsValue<Part<"splitter">, number> => ({
+  ...border(options),
+  ...needsValue<Part<"splitter">, number>((value, onChange) => border(options, value, onChange)),
+});
+
+const border = (
+  { label, ...options }: SplitterOptions,
+  value?: number,
+  onChange?: (value: number) => Handled,
+): Part<"splitter"> => ({
   type: "splitter",
   ...keyed(options),
   [describe]: (id, to) => {

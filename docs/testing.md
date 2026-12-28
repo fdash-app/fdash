@@ -727,7 +727,8 @@ contents, sets the stored settings to the defaults and enables every plugin a te
 module's own specs in a `beforeEach` (`clearBookmarks`, `clearTabSets` in its page objects), so the
 fixture survives removing the module. Specs keep no
 resets or restores of their own; a `beforeEach` only adds data a file needs (many files, long
-names). The settings live in the core and are put back before every test, those for phones too (`resetSettings`, `resetPluginSettings`).
+names). The settings live in the core and are put back before every test, those for phones too (`resetSettings`, `resetPluginSettings`), and the
+screens of plugins forget what they remember (`resetRememberedScreens`).
 
 The second automatic fixture, `csp`, watches every test's page and frames for
 Content-Security-Policy violations (`securitypolicyviolation`, reported on the console by an init

@@ -13,18 +13,18 @@ use fdash_application::plugins::{
 use fdash_application::ports::{
     DisabledBy, DiscoveredPlugin, PackageOrigin, PluginDiscovery, PluginHostSpec, PluginKvScope,
     PluginKvStore as _, PluginPackageManager as _, PluginPackageUpload, PluginRegistry as _,
-    PluginStateRecord, PluginStateRepository, byte_source,
+    PluginStateRecord, PluginStateRepository, RememberedPlace, RememberedStore as _, byte_source,
 };
 use fdash_application::testing::{
     InMemoryPluginDiscovery, InMemoryPluginKvStore, InMemoryPluginPackageManager,
-    InMemoryPluginStateRepository, RecordingEventPublisher, RecordingLogger, discovered, run,
-    test_manifest,
+    InMemoryPluginStateRepository, InMemoryRememberedStore, RecordingEventPublisher,
+    RecordingLogger, discovered, run, test_manifest,
 };
 use fdash_application::{CoreEvent, Revisioned};
 use fdash_domain::{
-    DomainError, DomainErrorCode, OutputKind, PluginSource, PluginStatus, ProviderId,
+    DomainError, DomainErrorCode, OutputKind, PluginSource, PluginStatus, ProviderId, UserIdentity,
 };
-use fdash_json::Json;
+use fdash_json::{Json, JsonObject};
 use futures_util::future::join3;
 
 use super::setup::{Plugins, offer};
@@ -233,6 +233,7 @@ fn manager_deps(state: Arc<dyn PluginStateRepository>) -> PluginManagerDeps {
         offer: offer(&[]),
         packages: None,
         kv: None,
+        remembered: None,
     }
 }
 
@@ -353,11 +354,13 @@ fn lists_pending_changes_and_applies_them_at_the_next_start() {
     packages.failing.insert("staged".to_owned());
     let packages = Arc::new(packages);
     let kv = Arc::new(InMemoryPluginKvStore::default());
+    let remembered = Arc::new(InMemoryRememberedStore::default());
     let state = Arc::new(InMemoryPluginStateRepository::new(vec![enabled("viewer")]));
     let start = || {
         let manager = PluginManager::new(PluginManagerDeps {
             packages: Some(packages.clone()),
             kv: Some(kv.clone()),
+            remembered: Some(remembered.clone()),
             ..manager_deps(state.clone())
         });
         run(manager.load()).unwrap();
@@ -390,8 +393,17 @@ fn lists_pending_changes_and_applies_them_at_the_next_start() {
 
     let (scope, key) = (PluginKvScope::Global, "k".into());
     run(kv.set("viewer", &scope, &key, Json::Null, 100)).unwrap();
+    let place = RememberedPlace {
+        plugin_id: "viewer".to_owned(),
+        owner: UserIdentity::owner().id,
+        screen_id: "viewer.text".to_owned(),
+        device: None,
+    };
+    let wrap: JsonObject = [("wrap", Json::Bool(true))].into_iter().collect();
+    run(remembered.merge(&place, wrap, 100)).unwrap();
     let manager = start();
     assert_eq!(run(kv.get("viewer", &scope, &key)), Ok(None));
+    assert_eq!(run(remembered.get(&place)), Ok(JsonObject::default()));
     assert_eq!(state.records(), []);
     let staged = run(manager.get("staged")).unwrap();
     assert_eq!(staged.pending, Some(install));

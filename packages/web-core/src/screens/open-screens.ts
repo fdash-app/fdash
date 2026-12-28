@@ -1,4 +1,4 @@
-import type { JobDto, ScreenMessage } from "@fdash-app/contracts";
+import type { ErrorBody, JobDto, ScreenMessage } from "@fdash-app/contracts";
 import { frameJobs } from "../plugins/frame-jobs.ts";
 import type { ScreenOption } from "../plugins/viewers.ts";
 import { type Left, leftOf } from "./carried.ts";
@@ -148,6 +148,20 @@ export class OpenScreens {
       Object.fromEntries(all.filter((one): one is [string, number] => one[1] !== undefined)),
     );
     for (const listener of this.#listeners) listener();
+  }
+
+  /**
+   * What takes the screen of a tab back to how its plugin made it: the borders the user moved and what it remembers on this kind of
+   * device. `undefined` for a tab without a running screen. It answers why something is still remembered.
+   */
+  resetOf(tabId: string): (() => Promise<ErrorBody | null>) | undefined {
+    const client = this.clientOf(tabId);
+    if (client === undefined) return undefined;
+    return () => {
+      this.#borders.delete(tabId);
+      for (const listener of this.#listeners) listener();
+      return client.resetRemembered();
+    };
   }
 
   /** The list of jobs came again. */

@@ -1,6 +1,7 @@
 import type { ScreenTone } from "@fdash-app/contracts";
 import type { InBarOptions } from "./in-bar.ts";
-import { describe, type Handled, keyed, type Part, type PartOptions } from "./part.ts";
+import { describe, keyed, type Part, type PartOptions } from "./part.ts";
+import { type NeedsValue, needsValue } from "./state.ts";
 import { defined, flag } from "./wire.ts";
 
 /** One of the choices of a filter. */
@@ -20,29 +21,28 @@ export interface FilterOptions extends PartOptions, InBarOptions {
  */
 export const filter = <const Choice extends string>(
   label: string,
-  value: NoInfer<Choice>,
   choices: Readonly<Record<Choice, string | FilterChoice>>,
-  onChange: (choice: NoInfer<Choice>) => Handled,
   options: FilterOptions = {},
-): Part<"filter"> => ({
-  type: "filter",
-  ...keyed(options),
-  [describe]: (id, to) => {
-    const offered = Object.entries<string | FilterChoice>(choices).map(([key, choice]) => {
-      if (typeof choice === "string") return { key, label: choice };
-      return { key, label: choice.label, ...defined({ count: choice.count, tone: choice.tone }) };
-    });
-    to.add({
-      type: "filter",
-      id,
-      label,
-      value,
-      options: offered,
-      ...defined({ disabled: flag(options.disabled), inBar: options.inBar }),
-    });
-    to.listen(id, "change", ({ value: chosen }) => {
-      const isOffered = typeof chosen === "string" && Object.hasOwn(choices, chosen);
-      return isOffered ? onChange(chosen as Choice) : undefined;
-    });
-  },
-});
+): NeedsValue<Part<"filter">, Choice> =>
+  needsValue((value, onChange) => ({
+    type: "filter",
+    ...keyed(options),
+    [describe]: (id, to) => {
+      const offered = Object.entries<string | FilterChoice>(choices).map(([key, choice]) => {
+        if (typeof choice === "string") return { key, label: choice };
+        return { key, label: choice.label, ...defined({ count: choice.count, tone: choice.tone }) };
+      });
+      to.add({
+        type: "filter",
+        id,
+        label,
+        value,
+        options: offered,
+        ...defined({ disabled: flag(options.disabled), inBar: options.inBar }),
+      });
+      to.listen(id, "change", ({ value: chosen }) => {
+        const isOffered = typeof chosen === "string" && Object.hasOwn(choices, chosen);
+        return isOffered ? onChange(chosen as Choice) : undefined;
+      });
+    },
+  }));

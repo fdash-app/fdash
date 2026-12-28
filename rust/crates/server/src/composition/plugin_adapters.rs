@@ -12,14 +12,16 @@ use fdash_adapters::plugins::{
     PluginHostPoolOptions, RotatingUrlSigner, WasmPlugins, WasmProgram, kill_leftover_hosts,
 };
 use fdash_adapters::process::{SandboxHello, WorkerPluginOptions};
-use fdash_adapters::server::JsonPluginStateRepository;
+use fdash_adapters::server::{
+    JsonPluginStateRepository, SqliteDatabase, SqlitePluginKvStore, SqliteRememberedStore,
+};
 use fdash_application::plugins::{
     CrashPolicy, PluginHostLimits, PluginHostOffer, PluginStore, PluginStoreAccess,
 };
 use fdash_application::ports::{
     Clock, Logger, PluginAssetReader, PluginDiscovery, PluginHostPool, PluginKvStore,
     PluginPackageManager, PluginSettingsRepository, PluginStateRepository, ProcessLauncher,
-    UrlSigner,
+    RememberedStore, UrlSigner,
 };
 use fdash_contracts::{
     FdashConfig, PLUGIN_API_VERSIONS, PLUGIN_CAPABILITIES, WITHDRAWN_PLUGIN_CAPABILITIES,
@@ -50,7 +52,8 @@ pub(super) struct PluginSources<'start> {
     /// Build version announced to plugins in `hello`.
     pub(super) version: String,
     pub(super) launcher: Arc<dyn ProcessLauncher>,
-    pub(super) kv: Arc<dyn PluginKvStore>,
+    /// Keeps the data of plugins and what their screens remember.
+    pub(super) database: &'start Arc<SqliteDatabase>,
     pub(super) settings: Arc<dyn PluginSettingsRepository>,
     pub(super) clock: Arc<dyn Clock>,
     pub(super) logger: Arc<dyn Logger>,
@@ -72,6 +75,8 @@ pub(super) struct PluginAdapters {
     pub(super) packages: Arc<dyn PluginPackageManager>,
     /// Plugin key-value data, deleted with a removal that asks for it.
     pub(super) kv: Arc<dyn PluginKvStore>,
+    /// What screens remember (ADR-0060), deleted with it.
+    pub(super) remembered: Arc<dyn RememberedStore>,
     /// Reads and changes that data under its limits, for plugin code and plugin pages.
     pub(super) store: Arc<PluginStore>,
     /// Plugin settings the owner edits (brief 8.8).
@@ -106,11 +111,12 @@ pub(super) fn plugin_adapters(sources: PluginSources<'_>) -> (PluginAdapters, Wo
         host_read_paths,
         version,
         launcher,
-        kv,
+        database,
         settings,
         clock,
         logger,
     } = sources;
+    let kv = Arc::new(SqlitePluginKvStore::new(Arc::clone(database)));
     let offer = offer();
     let hello = SandboxHello {
         host_version: version,
@@ -118,7 +124,7 @@ pub(super) fn plugin_adapters(sources: PluginSources<'_>) -> (PluginAdapters, Wo
         capabilities: offer.capabilities.clone(),
     };
     // Plugin key-value data and settings; only the server writes them (principle 5).
-    let store = Arc::new(PluginStore::new(Arc::clone(&kv), Arc::clone(&settings)));
+    let store = Arc::new(PluginStore::new(kv.clone(), Arc::clone(&settings)));
     let store_access: Arc<dyn PluginStoreAccess> = store.clone();
     // A sandbox gets the limit explicitly; it does not inherit its worker's own.
     let heap = config.plugins.max_heap_megabytes;
@@ -175,6 +181,7 @@ pub(super) fn plugin_adapters(sources: PluginSources<'_>) -> (PluginAdapters, Wo
         url_signer: Arc::new(RotatingUrlSigner::new(clock)),
         packages: Arc::new(packages),
         kv,
+        remembered: Arc::new(SqliteRememberedStore::new(Arc::clone(database))),
         store,
         settings,
         offer,

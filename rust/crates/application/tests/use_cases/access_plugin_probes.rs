@@ -81,6 +81,19 @@ probe!(ClosePluginScreen, |it, owner| {
     let screen = (PLUGIN, SCREEN);
     Seen::of(it.execute(owner, screen, OPEN_SCREEN).await)
 });
+probe!(RememberOnScreen, |it, owner| {
+    let values = [("wrap", Json::Bool(true))].into_iter().collect();
+    Seen::of(it.execute(&owner.into(), (PLUGIN, SCREEN), values).await)
+});
+probe!(ForgetOnScreen, |it, owner| {
+    Seen::of(it.execute(&owner.into(), (PLUGIN, SCREEN)).await)
+});
+probe!(ListRemembered, |it, owner| Seen::of(
+    it.execute(owner, PLUGIN).await
+));
+probe!(ForgetRemembered, |it, owner| Seen::of(
+    it.execute(owner, PLUGIN).await
+));
 probe!(UsePluginData, |it, owner| {
     let key = "a".into();
     let read = it.execute(owner, PLUGIN, PageStoreRequest::Get { key });

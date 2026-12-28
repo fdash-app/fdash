@@ -15,6 +15,7 @@ import {
   type Handled,
   isPlaced,
   type Listener,
+  ownKey,
   type Part,
   type Parts,
 } from "./part.ts";
@@ -40,8 +41,8 @@ export class Description implements Describer {
   readonly tables = new Map<string, RowsInView>();
   readonly #listeners = new Map<string, Listener>();
   readonly #known: Known;
-  /** The ids of the parts that the author gave a key. */
-  readonly #named = new Set<string>();
+  /** The keys that the author gave, by the ids of their parts. */
+  readonly #named = new Map<string, string>();
   /** What parts are for that stay when the details are of another record. */
   readonly #about = new Map<string, string>();
   /** The ids of the banners above everything, and of their buttons. */
@@ -75,7 +76,7 @@ export class Description implements Describer {
     const below = root.children.filter((id) => !drawing.#banners.has(id));
     for (const [id, element] of drawing.elements)
       if (!drawing.#banners.has(id)) same.elements.set(id, element);
-    for (const id of drawing.#named) same.#named.add(id);
+    for (const [id, key] of drawing.#named) same.#named.set(id, key);
     for (const [id, about] of drawing.#about) same.#about.set(id, about);
     same.elements.set(SCREEN_ROOT, { ...root, children: [...top, ...below] });
     for (const [table, rows] of drawing.tables) same.tables.set(table, rows);
@@ -87,8 +88,8 @@ export class Description implements Describer {
     const known = this.elements.get(element.id);
     if (known === undefined && this.elements.size >= SCREEN_LIMITS.elements)
       throw new Error(`A screen has at most ${SCREEN_LIMITS.elements} elements; show many things in a table`);
-    const isKeyed = this.#named.has(element.id) && isField(element);
-    const now = isKeyed ? { ...element, keyed: true as const } : element;
+    const key = this.#named.get(element.id);
+    const now = key !== undefined && isField(element) ? { ...element, keyed: true as const, key } : element;
     if (known !== undefined && JSON.stringify(known) !== JSON.stringify(now)) throw notAlike(now);
     this.elements.set(element.id, now);
   }
@@ -123,7 +124,7 @@ export class Description implements Describer {
       this.#isAgain = before || place?.isAgain === true;
       if (this.elements.has(child) && !this.#isAgain)
         throw new Error(`Two parts beside each other have the key '${part.key}'`);
-      if (isNamed) this.#named.add(child);
+      if (isNamed) this.#named.set(child, part[ownKey] ?? part.key ?? "");
       if (about !== undefined) this.#about.set(child, about);
       part[describe](child, this);
       this.#isAgain = before;

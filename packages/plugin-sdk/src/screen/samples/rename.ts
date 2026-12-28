@@ -1,4 +1,5 @@
 import { type ScreenItem, screen } from "../screen.ts";
+import { state } from "../state.ts";
 import { ui } from "../ui.ts";
 
 interface Row {
@@ -8,10 +9,11 @@ interface Row {
 
 /** A batch rename: a column that is computed, a mark where two files would have one name, a question before it runs. */
 export const rename = screen(({ files = [], runTask, close }) => {
-  let pattern = "{name}";
+  const pattern = state("{name}");
   let rows: Row[] = files.map((file) => ({ file }));
 
-  const newName = ({ typedName, file }: Row) => typedName ?? pattern.replace("{name}", file.displayName);
+  const newName = ({ typedName, file }: Row) =>
+    typedName ?? pattern.get().replace("{name}", file.displayName);
 
   async function run() {
     const names = rows.map((row) => ({ path: row.file.path, name: newName(row) }));
@@ -24,14 +26,7 @@ export const rename = screen(({ files = [], runTask, close }) => {
     for (const name of rows.map(newName)) count.set(name, (count.get(name) ?? 0) + 1);
     const isTwice = (row: Row) => (count.get(newName(row)) ?? 0) > 1;
     return [
-      ui.textField(
-        "Pattern",
-        pattern,
-        (typed) => {
-          pattern = typed;
-        },
-        { info: "{name} is the old name" },
-      ),
+      ui.textField("Pattern", { info: "{name} is the old name" }).bind(pattern),
       ui.table("Files", rows, {
         rowKey: (row) => row.file.key,
         columns: [

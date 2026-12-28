@@ -85,15 +85,17 @@
           "elements": [
             {
               "type": "textField",
-              "id": "0",
+              "id": ":find",
               "label": "Find",
-              "value": ""
+              "value": "",
+              "keyed": true,
+              "key": "find"
             },
             {
               "type": "screen",
               "id": "root",
               "children": [
-                "0",
+                ":find",
                 "1",
                 "2"
               ],
@@ -105,7 +107,7 @@
           "calls": [
             {
               "name": "focus",
-              "field": "Find",
+              "field": "find",
               "id": 1
             }
           ]
@@ -223,7 +225,7 @@
           "calls": [
             {
               "name": "focus",
-              "field": "Find",
+              "field": "find",
               "id": 2
             }
           ]
@@ -251,7 +253,7 @@
               "id": "root",
               "children": [
                 "failure",
-                "0",
+                ":find",
                 "1",
                 "2"
               ],

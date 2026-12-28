@@ -24,6 +24,11 @@ export const ScreenOpeningSchema = z.object({
   files: z.array(ScreenFileSchema).optional(),
   /** What the screen saved with `saveState` before it was opened again. */
   state: z.unknown().optional(),
+  /**
+   * What the screen remembers for the user on this kind of device, by the names of its values (`remember`). Only the core knows it:
+   * what a client sends here is dropped. Absent when there is nothing.
+   */
+  remembered: z.record(z.string(), z.unknown()).optional(),
   /** The language of fdash, such as `en`. */
   locale: z.string().min(2),
 });
