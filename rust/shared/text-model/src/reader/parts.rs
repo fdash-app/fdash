@@ -12,6 +12,8 @@ const BUDGET_BYTES: usize = 4 * 1024 * 1024;
 pub(super) struct Parts {
     /// By their number, the one used last at the end.
     held: Vec<(u64, Vec<u8>)>,
+    /// Bytes from a place on that are only there to be compared, while no part is held.
+    compared: Option<(u64, Vec<u8>)>,
     /// All parts of what could not be read since the last call of [`Self::pass`], and those until then. They are kept
     /// beyond the budget: a read of many would never have them together while others read too.
     waiting: BTreeSet<u64>,
@@ -65,6 +67,7 @@ impl Parts {
         }
         self.held.retain(|(held, _)| *held != number);
         self.held.push((number, bytes));
+        self.compared = None;
         let mut size: usize = self.held.iter().map(|(_, bytes)| bytes.len()).sum();
         let may_go = |(held, _): &(u64, Vec<u8>)| {
             *held != number && !self.waiting.contains(held) && !self.waited.contains(held)
@@ -90,8 +93,10 @@ impl Parts {
     /// Whether these bytes are the ones that are kept of the same place.
     pub(super) fn fits(&self, from: u64, bytes: &[u8]) -> bool {
         let to = from + bytes.len() as u64;
-        self.held.iter().all(|(number, part)| {
-            let start = number * PART_BYTES;
+        let held = self.held.iter();
+        let held = held.map(|(number, part)| (number * PART_BYTES, part));
+        let compared = self.compared.iter().map(|(start, part)| (*start, part));
+        held.chain(compared).all(|(start, part)| {
             let (low, high) = (from.max(start), to.min(start + part.len() as u64));
             low >= high
                 || bytes.get(index(low - from)..index(high - from))
@@ -99,16 +104,21 @@ impl Parts {
         })
     }
 
-    /// The last bytes of the part used last, at most so many, and where they are.
-    pub(super) fn end_of_last(&self, most: u64) -> Option<(u64, Vec<u8>)> {
-        let (number, part) = self.held.last()?;
+    /// The last bytes that are held, at most so many, and where they are; without a part those that are only there to be
+    /// compared. What is put into the file before them moves them, so they speak for all parts.
+    pub(super) fn last_bytes(&self, most: u64) -> Option<(u64, Vec<u8>)> {
+        let Some((number, part)) = self.held.iter().max_by_key(|(number, _)| *number) else {
+            return self.compared.clone();
+        };
         let start = part.len().saturating_sub(index(most));
         let bytes = part.get(start..).unwrap_or_default().to_vec();
         Some((*number * PART_BYTES + start as u64, bytes))
     }
 
-    pub(super) fn clear(&mut self) {
+    /// Drops all parts, and keeps these bytes to tell whether the file is still the same one.
+    pub(super) fn keep_only_to_compare(&mut self, from: u64, bytes: Vec<u8>) {
         self.held.clear();
+        self.compared = Some((from, bytes));
     }
 
     /// Lets go all but the part used last.

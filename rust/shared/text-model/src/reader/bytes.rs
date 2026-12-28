@@ -15,6 +15,8 @@ use super::parts::Parts;
 pub(crate) const PART_BYTES: u64 = 256 * 1024;
 /// How much of what is kept is compared to tell a file that grew from another one.
 const LOOK_BYTES: u64 = 1024;
+/// So many times after each other a part may be read in vain.
+const MOST_IN_VAIN: u32 = 3;
 
 /// A part of a file as the core answers it.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
@@ -75,6 +77,7 @@ struct Answered {
 /// Bytes that are kept and read again.
 #[derive(Debug)]
 struct Look {
+    from: u64,
     bytes: Vec<u8>,
     /// How many of the answers that wait came before it was asked.
     covers: usize,
@@ -93,6 +96,8 @@ pub struct FileBytes {
     look: Option<Look>,
     /// Answers that wait for a look.
     waiting: Vec<Answered>,
+    /// How often parts were read in vain since some were read well.
+    in_vain: u32,
     /// Questions that no part needs: a refresh, a look.
     extra: Vec<Asked>,
     last_id: u64,
@@ -136,6 +141,7 @@ impl FileBytes {
             }
             return Err(Missing);
         }
+        self.in_vain = 0;
         Ok(self.parts.read(numbers, from, to))
     }
 
@@ -241,7 +247,7 @@ impl FileBytes {
         if !is_first && *id <= self.known_after {
             return self.ask_again(answered.asked);
         }
-        let Some((from, bytes)) = self.parts.end_of_last(LOOK_BYTES) else {
+        let Some((from, bytes)) = self.parts.last_bytes(LOOK_BYTES) else {
             // Nothing is kept that it could be mixed with, and it is newer than what is known.
             if answer.size < self.size() {
                 return self.replaced();
@@ -268,7 +274,11 @@ impl FileBytes {
                 to,
             });
             let covers = self.waiting.len();
-            self.look = Some(Look { bytes, covers });
+            self.look = Some(Look {
+                from,
+                bytes,
+                covers,
+            });
         }
         News::Nothing
     }
@@ -281,17 +291,26 @@ impl FileBytes {
         if again.bytes != look.bytes || again.size < self.size() {
             return self.replaced();
         }
-        if again.size == self.size() && !self.is_as_known(again) {
+        let is_touched = again.size == self.size() && !self.is_as_known(again);
+        if is_touched {
             // Only its time changed: what was not compared may be old.
-            self.parts.clear();
+            self.parts.keep_only_to_compare(look.from, look.bytes);
             self.known_after = self.last_id;
         }
         self.learn(again);
         let mut news = News::Nothing;
+        let mut is_in_vain = false;
         let waiting = std::mem::take(&mut self.waiting);
         for (at, answered) in waiting.into_iter().enumerate() {
-            let is_covered = at < look.covers && answered.id > self.known_after;
-            let next = if !is_covered || self.is_as_known(&answered.answer) {
+            let is_covered = at < look.covers && !is_touched;
+            let is_part = matches!(answered.asked.purpose, Purpose::Part(_));
+            is_in_vain |= is_touched && is_part && !self.is_as_known(&answered.answer);
+            // How large the file is, which is all a refresh asks, was told by the look too.
+            let is_told =
+                answered.asked.purpose == Purpose::Refresh && answered.answer.size == self.size();
+            let next = if at < look.covers && is_told {
+                self.accept(answered)
+            } else if !is_covered || self.is_as_known(&answered.answer) {
                 self.judge(answered)
             } else if answered.answer.size < self.size() {
                 self.accept(answered)
@@ -303,6 +322,11 @@ impl FileBytes {
                 News::Replaced => return next,
                 _ => news = next,
             }
+        }
+        self.in_vain += u32::from(is_in_vain);
+        if news == News::Nothing && self.in_vain >= MOST_IN_VAIN {
+            self.in_vain = 0;
+            return News::NotRead("The file changes faster than it can be read.".to_owned());
         }
         news
     }

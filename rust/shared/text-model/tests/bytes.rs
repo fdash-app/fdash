@@ -451,3 +451,57 @@ fn what_is_known_stands_still_while_a_look_is_on_its_way() {
     assert!(!news.contains(&News::Replaced), "{news:?}");
     assert_eq!(bytes.size(), 2 * PART + 5000);
 }
+
+#[test]
+fn another_file_is_noticed_also_after_a_change_of_only_the_time() {
+    let mut file = TestFile::of(content(2 * PART));
+    let mut bytes = FileBytes::default();
+    read(&mut bytes, &mut file, 0, 2 * PART);
+    file.version += 1;
+    assert_eq!(refresh(&mut bytes, &mut file), [News::Refreshed]);
+    // It is larger, and nothing of the old one was read since.
+    file.write(Content::Bytes(vec![b'x'; (3 * PART) as usize]));
+    assert_eq!(refresh(&mut bytes, &mut file), [News::Replaced]);
+}
+
+#[test]
+fn what_is_put_between_the_parts_that_are_kept_is_noticed() {
+    let mut all = content(6 * PART);
+    let mut file = TestFile::of(all.clone());
+    let mut bytes = FileBytes::default();
+    read(&mut bytes, &mut file, 3 * PART, 3 * PART + 10);
+    read(&mut bytes, &mut file, 0, 10);
+    // Behind the part used last, before the other one.
+    let at = (2 * PART) as usize;
+    all.splice(at..at, [7; 100]);
+    file.write(Content::Bytes(all));
+    assert_eq!(refresh(&mut bytes, &mut file), [News::Replaced]);
+}
+
+#[test]
+fn a_file_that_gets_another_time_all_the_time_is_not_asked_for_without_end() {
+    let mut file = TestFile::of(content(2 * PART));
+    let mut bytes = FileBytes::default();
+    read(&mut bytes, &mut file, 0, 10);
+    let mut answer = |bytes: &mut FileBytes| {
+        let mut told = News::Nothing;
+        for ask in bytes.asks() {
+            file.version += 1;
+            let news = bytes.take(ask.id, file.read(ask.from, ask.to));
+            if news != News::Nothing {
+                told = news;
+            }
+        }
+        told
+    };
+    bytes.refresh();
+    // The question, and one look.
+    assert_eq!(answer(&mut bytes), News::Nothing);
+    assert_eq!(answer(&mut bytes), News::Refreshed);
+    // Its parts are never there together, and that is told.
+    let told = (0..20).find_map(|_| {
+        assert_eq!(bytes.read(0, 2 * PART), Err(Missing));
+        Some(answer(&mut bytes)).filter(|news| *news != News::Nothing)
+    });
+    assert!(matches!(told, Some(News::NotRead(_))), "{told:?}");
+}
