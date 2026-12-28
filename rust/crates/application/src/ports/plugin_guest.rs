@@ -4,7 +4,7 @@ use std::fmt;
 use std::sync::Arc;
 
 use fdash_domain::{
-    DomainError, DomainErrorCode, EntryKind, EntryName, PixelSize, RenditionFormat, VfsPath,
+    DomainError, DomainErrorCode, Entry, EntryKind, EntryName, PixelSize, RenditionFormat, VfsPath,
 };
 use fdash_json::Json;
 
@@ -159,6 +159,8 @@ pub struct Render {
 pub struct RunScreen {
     pub screen_id: String,
     pub opening: Json,
+    /// The file that a viewer's screen shows, as it is now.
+    pub file: Option<Entry>,
     pub link: Arc<ScreenLink>,
 }
 

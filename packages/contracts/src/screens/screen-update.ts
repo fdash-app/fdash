@@ -66,6 +66,13 @@ export const ScreenCallSchema = z.discriminatedUnion("name", [
     id: z.int().nonnegative(),
     field: z.string().max(SCREEN_LIMITS.key),
   }),
+  /** Asks for the messages `around`, one now and one after every change. Of a viewer's screen alone, as the next. */
+  z.object({ name: z.literal("around"), id: z.int().nonnegative() }),
+  /**
+   * The screen shows another file of the same folder now: the tab is named after it, and what was saved with `saveState` belonged
+   * to the one before and is forgotten.
+   */
+  z.object({ name: z.literal("showing"), id: z.int().nonnegative(), path: VfsPathSchema }),
   /** Closes the tab of the screen. */
   z.object({ name: z.literal("close"), id: z.int().nonnegative() }),
 ]);

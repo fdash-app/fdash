@@ -22,6 +22,8 @@ export const SCREEN_LIMITS = {
   pastedRows: 2_000,
   /** Files that a screen watches for changes. */
   watchedFiles: 32,
+  /** Files before the one that a viewer shows, and as many after it, that its screen knows without asking. */
+  neighbours: 5,
   /** A label, a title, a cell. */
   label: 1_000,
   /** A key that the plugin gives: it may be a path. */

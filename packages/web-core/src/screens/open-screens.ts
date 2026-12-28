@@ -173,7 +173,7 @@ export class OpenScreens {
   }
 
   localeChanged(locale: string): void {
-    for (const { client } of this.#clients.values()) client.say({ type: "locale", locale });
+    for (const { client } of this.#clients.values()) client.tell({ type: "locale", locale });
   }
 
   previewChanged(preview: ScreenPreview | null): void {
@@ -187,7 +187,7 @@ export class OpenScreens {
 
   /** Told to all of them: a screen passes over a plan that it does not wait for. */
   planChanged(planId: string, state: PlanState): void {
-    for (const { client } of this.#clients.values()) client.say({ type: "plan", planId, state });
+    for (const { client } of this.#clients.values()) client.tell({ type: "plan", planId, state });
   }
 
   /** Something typed in one of them cannot be sent yet. */

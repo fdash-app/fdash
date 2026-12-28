@@ -230,13 +230,23 @@ pub struct PluginDownloadRole {
 pub struct ManifestViewer {
     pub id: String,
     pub title: WireText,
-    /// Relative to the plugin folder, `/`-separated (`dist/ui/index.html`).
-    pub page: String,
+    /// Relative to the plugin folder, `/`-separated (`dist/ui/index.html`). It has either a page or a screen.
+    pub page: Option<String>,
+    /// The id of one of its plugin's screens (ADR-0060).
+    pub screen: Option<String>,
+    pub reads: Option<ViewerReads>,
     pub file_types: Vec<String>,
     pub extensions: Vec<String>,
     pub mime_types: Vec<String>,
-    pub mobile: bool,
+    /// Said of a page alone.
+    pub mobile: Option<bool>,
     pub shortcuts: Vec<ManifestShortcut>,
+}
+
+/// What a viewer's screen shows of the file: the user interface may read it while the screen opens.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ViewerReads {
+    Text,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

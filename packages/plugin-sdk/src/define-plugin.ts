@@ -3,7 +3,7 @@ import type { CallContext, CallKv, TaskFiles } from "./call-context.ts";
 import { filesOf, type OperationHandler, operationsExport } from "./operation-support.ts";
 import { pluginError } from "./plugin-error.ts";
 import { type RenditionHandler, renditionsExport } from "./rendition-support.ts";
-import type { ScreenDefinition } from "./screen/screen.ts";
+import type { ScreenDefinition } from "./screen/define-screen.ts";
 import { screensExport } from "./screen-support.ts";
 import { httpOf, type TaskHttp } from "./task-http.ts";
 import { PLUGIN_API_VERSION } from "./version.ts";

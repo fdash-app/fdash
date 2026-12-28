@@ -1,4 +1,4 @@
-import type { ScreenDefinition } from "../screen/screen.ts";
+import type { ScreenDefinition } from "../screen/define-screen.ts";
 import type { OpenScreenOptions } from "./open-screen.ts";
 
 /**

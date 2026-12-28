@@ -4,8 +4,8 @@ use fdash_application::plugins::{
     ColumnType, ManifestColumn, ManifestCommand, ManifestContentRule, ManifestFileType,
     ManifestIcon, ManifestMagic, ManifestOperation, ManifestPage, ManifestRendition,
     ManifestScreen, ManifestShortcut, ManifestVfsProvider, ManifestViewer, PluginCommandPlacement,
-    PluginDownloadRole, PluginHostOffer, PluginManifestInfo, PluginRuntime, check_manifest,
-    incompatibility,
+    PluginDownloadRole, PluginFileAccess, PluginHostOffer, PluginManifestInfo, PluginRuntime,
+    ViewerReads, check_manifest, incompatibility,
 };
 use fdash_application::ports::PluginHelloAnswer;
 use fdash_application::testing::test_manifest;
@@ -114,17 +114,65 @@ fn takes_no_shortcut_and_no_key_twice_in_one_viewer_page_or_screen() {
 }
 
 #[test]
+fn shows_a_file_in_a_page_or_in_a_screen_with_what_goes_with_it() {
+    let with = |change: &dyn Fn(&mut ManifestViewer)| {
+        problems(|manifest| {
+            manifest.capabilities.uses = names(&["screens"]);
+            manifest.permissions.fs = PluginFileAccess::Read;
+            manifest.contributes.screens = vec![ManifestScreen {
+                id: "acme-zip.show".to_owned(),
+                title: "Show".into(),
+                shortcuts: Vec::new(),
+            }];
+            let mut viewer = ManifestViewer {
+                id: "acme-zip.info".to_owned(),
+                title: "Info".into(),
+                page: None,
+                screen: Some("acme-zip.show".to_owned()),
+                reads: Some(ViewerReads::Text),
+                file_types: Vec::new(),
+                extensions: names(&[".zip"]),
+                mime_types: Vec::new(),
+                mobile: None,
+                shortcuts: Vec::new(),
+            };
+            change(&mut viewer);
+            manifest.contributes.viewers = vec![viewer];
+        })
+    };
+    assert_eq!(with(&|_| {}), Vec::<String>::new());
+    let page = || Some("ui/info.html".to_owned());
+    assert_eq!(
+        with(&|viewer| viewer.page = page()),
+        ["viewer 'acme-zip.info' needs either page or screen, not both or neither"]
+    );
+    assert_eq!(
+        with(&|viewer| viewer.screen = Some("acme-zip.other".to_owned())),
+        ["viewer 'acme-zip.info' shows the screen 'acme-zip.other', which is not declared"]
+    );
+    assert_eq!(
+        with(&|viewer| (viewer.page, viewer.screen) = (page(), None)),
+        [
+            "viewer 'acme-zip.info' has a page, so it needs mobile",
+            "viewer 'acme-zip.info' has a page, which reads by itself, so it takes no reads",
+        ]
+    );
+}
+
+#[test]
 fn needs_every_page_in_a_folder_of_its_own() {
     let at = |page: &str| {
         problems(|manifest| {
             manifest.contributes.viewers = vec![ManifestViewer {
                 id: "acme-zip.info".to_owned(),
                 title: "Info".into(),
-                page: page.to_owned(),
+                page: Some(page.to_owned()),
+                screen: None,
+                reads: None,
                 file_types: Vec::new(),
                 extensions: names(&[".zip"]),
                 mime_types: Vec::new(),
-                mobile: true,
+                mobile: Some(true),
                 shortcuts: Vec::new(),
             }];
         })

@@ -5,6 +5,7 @@ import { type Ended, isTypedAhead, type Left, leftOf } from "./carried.ts";
 import { errorBody, LastWords, typedOf } from "./last-words.ts";
 import { type Cut, type HandedOver, type HandOver, Leaving } from "./leaving.ts";
 import { isOpeningSettled, newOpening, type Opening, stopOpening, takeCalls, takeUpdate } from "./opening.ts";
+import type { Unnumbered } from "./outbox.ts";
 import { RememberedValues } from "./remembered-values.ts";
 import { closeInCore, openInCore, type ScreenClientDeps } from "./screen-client-deps.ts";
 import type { ScreenSnapshot } from "./screen-phase.ts";
@@ -21,6 +22,9 @@ export const CLOSING_MS = 10_000;
 const ARRIVING_MS = 10_000;
 /** One that lasted so long counts as well opened: what ends it later is a new failure. */
 const LASTED_MS = 30_000;
+
+/** Files dropped on the screen, another language, news of a plan, and what a viewer asked for with `ScreenHost.tellAround`. */
+export type ShellNews = Extract<Unnumbered, { type: "files" | "locale" | "plan" | "around" }>;
 
 type Screened = Extract<WsServerMessage, { type: "screen.changed" }>["payload"];
 
@@ -190,8 +194,8 @@ export class ScreenClient {
     this.#now?.jobs.changed(jobs);
   }
 
-  /** Something that is not done in the screen itself, and that the plugin hears of. */
-  say(news: Extract<Parameters<Opening["outbox"]["add"]>[0], { type: "files" | "locale" | "plan" }>): void {
+  /** Something around the screen that the plugin hears of. */
+  tell(news: ShellNews): void {
     this.#now?.outbox.add(news);
   }
 
@@ -309,6 +313,7 @@ export class ScreenClient {
 
   #hear(signal: CoreSignal): void {
     if (signal.type === "resync") this.#now?.session.repeat();
+    if (signal.type === "connection") this.#snapshots.tell({ isReached: signal.connected });
     if (signal.type !== "event") return;
     const { message } = signal;
     if (message.type === "plugin.settings.changed" && message.payload.pluginId === this.#deps.pluginId)

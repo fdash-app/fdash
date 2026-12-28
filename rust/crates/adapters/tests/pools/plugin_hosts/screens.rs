@@ -35,6 +35,7 @@ fn screen() -> (Arc<ScreenLink>, RunScreen) {
     let link = Arc::new(ScreenLink::new(|_| ()));
     let run = RunScreen {
         screen_id: "echo.screen".to_owned(),
+        file: None,
         opening: Json::Null,
         link: Arc::clone(&link),
     };

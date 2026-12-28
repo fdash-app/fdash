@@ -41,7 +41,24 @@ function manifest(random: Random, wrong: number): unknown {
     ...{ mobile: true, shortcuts: shortcuts() },
   }));
   const screens = some((at) => ({ id: qualified("screen", at), title, shortcuts: shortcuts() }));
-  const opened = [...pages, ...screens].map(({ id }) => id);
+  const [shown, ...others] = screens;
+  const opened = [...pages, ...(shown === undefined || isWrong() ? screens : others)].map(({ id }) => id);
+  const viewed = () => {
+    if (shown === undefined || random.chance(0.5))
+      return {
+        ...(isWrong() ? {} : { page: page() }),
+        ...(isWrong() ? {} : { mobile: true }),
+        ...(isWrong() ? { reads: "text" } : {}),
+        shortcuts: shortcuts(),
+      };
+    return {
+      screen: isWrong() ? `${PLUGIN}.missing` : shown.id,
+      ...(random.chance(0.5) ? { reads: "text" } : {}),
+      ...(isWrong() ? { page: page() } : {}),
+      ...(isWrong() ? { mobile: false } : {}),
+      ...(isWrong() ? { shortcuts: shortcuts() } : {}),
+    };
+  };
   const when = () =>
     random.chance(wrong / 2) ? random.pick(["selectionCount >", "'open", "a b"]) : "allFiles";
   const command = (at: number) => ({
@@ -88,6 +105,7 @@ function manifest(random: Random, wrong: number): unknown {
     name: "Acme",
     version: "1.0.0",
     api: "*",
+    permissions: { fs: isWrong() ? "none" : "read" },
     entry: {
       ...(isWrong() ? {} : { server: `dist/server.${isWasm !== isWrong() ? "wasm" : "js"}` }),
       runtime: isWasm ? "wasm" : "js",
@@ -108,10 +126,8 @@ function manifest(random: Random, wrong: number): unknown {
       viewers: some((at) => ({
         id: qualified("viewer", at),
         title,
-        page: page(),
         extensions: [".a"],
-        mobile: true,
-        shortcuts: shortcuts(),
+        ...viewed(),
       })),
       pages,
       ...(screens.length > 0 ? { screens } : {}),

@@ -2,7 +2,7 @@
 
 export { cursorAfterRowsChange } from "./cursor-place.ts";
 export { createDateFormat, type DateFormat, type DateFormatOptions } from "./date-format.ts";
-export { type FileList, fileNeighbours } from "./file-neighbours.ts";
+export { type FileList, type FilesAround, fileNeighbours, filesAround } from "./file-neighbours.ts";
 export { type EntryIcon, entryIcon } from "./file-type.ts";
 export { folderView } from "./folder-view.ts";
 export { type HoldIndicator, holdIndicator, holdPending } from "./hold-indicator.ts";

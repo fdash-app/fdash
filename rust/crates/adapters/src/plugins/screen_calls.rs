@@ -5,8 +5,10 @@ use std::time::Duration;
 use fdash_application::plugins::PluginCaller;
 use fdash_application::ports::RunScreen;
 use fdash_application::screens::ScreenLink;
+use fdash_contracts::WireText;
 use fdash_contracts::plugin_runtime::{ErrorCode, ScreenRequest, ScreensRunParams};
-use fdash_domain::DomainError;
+use fdash_domain::{DomainError, Entry};
+use fdash_json::{Json, from_integer};
 use tokio::time::timeout;
 
 use super::PluginProcess;
@@ -26,7 +28,7 @@ impl PluginProcess {
         let link = &*screen.link;
         let request = ScreenRequest {
             screen_id: screen.screen_id.into(),
-            opening: screen.opening,
+            opening: opening_of(screen.opening, screen.file.as_ref()),
         };
         let (mut call, _running) = self.begin_screen(caller, &screen.link, |call| {
             ScreensRunParams { call, request }
@@ -51,6 +53,30 @@ impl PluginProcess {
             }
         }
     }
+}
+
+/// What the user interface opened the screen with, and how the file it named is.
+fn opening_of(opening: Json, file: Option<&Entry>) -> Json {
+    let named = opening.as_object().and_then(|fields| fields.get("file"));
+    let named = named.and_then(|named| named.as_object()?.get("path"));
+    let (Some(fields), Some(path), Some(entry)) = (opening.as_object(), named, file) else {
+        return opening;
+    };
+    let size = entry.size.and_then(|size| i64::try_from(size).ok());
+    let file = [
+        ("path", Some(path.clone())),
+        ("size", size.map(|size| Json::Number(from_integer(size)))),
+        (
+            "modifiedAt",
+            Some(Json::Number(from_integer(entry.mtime_ms))),
+        ),
+    ];
+    let file = file
+        .into_iter()
+        .filter_map(|(name, value)| Some((WireText::from(name), value?)));
+    let file = Json::Object(file.collect());
+    let others = fields.iter().filter(|(name, _)| *name != "file").cloned();
+    Json::Object(others.chain([("file".into(), file)]).collect())
 }
 
 /// Waits until a message has waited too long.

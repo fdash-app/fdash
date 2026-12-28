@@ -3,12 +3,13 @@ import {
   activeTab,
   type DetachedTabWindow,
   INITIAL_QUESTION_STATE,
+  nameCollator,
   type Platform,
   type QuestionState,
   TabJobs,
   tabForWindow,
 } from "@fdash-app/web-core";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useCoreClient } from "../core-client-context.tsx";
 import { useFolderPicker } from "../folder-picker/use-folder-picker.ts";
@@ -20,6 +21,7 @@ import { useMountsInUse } from "../mounts/use-mounts-in-use.ts";
 import { usePageTasks } from "../plugins/use-page-tasks.ts";
 import { usePlanAnswered } from "../plugins/use-plan-answered.ts";
 import { usePluginOutcomes } from "../plugins/use-plugin-outcomes.ts";
+import { useTabDefaults } from "../settings/use-tab-defaults-sync.ts";
 import { useShellData } from "../shell/use-shell-data.ts";
 import { useStatusMessages } from "../shell/use-status-messages.ts";
 import { useWorkspace, type WorkspaceStore } from "../workspace/workspace-store.ts";
@@ -85,7 +87,15 @@ export function useDetachedTab({ owner, store, luggage, platform, shape }: Detac
     onPlanWaits: (planId) => screens.open.planChanged(planId, "waiting"),
   });
   const everyKey = useKeymap(data.settings.keymap, EVERY_COMMAND);
+  // The lists are in the app's window, so a viewer steps through its folder as a new tab would show it.
+  const { language } = useTranslation().i18n;
+  const tabDefaults = useTabDefaults(data.settings);
+  const lists = useMemo(
+    () => ({ collator: nameCollator(language), tabDefaults, narrowing: () => null }),
+    [language, tabDefaults],
+  );
   const screens = useDetachedScreen({
+    lists,
     store,
     platform,
     shape,
@@ -129,6 +139,7 @@ export function useDetachedTab({ owner, store, luggage, platform, shape }: Detac
 
   return {
     t,
+    lists,
     everyKey,
     workspace,
     tab,

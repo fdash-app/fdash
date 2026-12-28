@@ -76,6 +76,27 @@ The code of a screen reads files with `files.stat`, `files.readFile` and `files.
 - **Limits.** 32 watched files (`SCREEN_LIMITS.watchedFiles`), 8 `files.stat`, `files.readFile` and `files.readText` at once for a screen; a further one waits 10 seconds and then fails.
 - **Elements need nothing of their own.** One that shows a file names its path with size and time, and the page reads it at the signed addresses it has already.
 
+### The screen of a viewer
+
+A viewer of the manifest names a `page` or a `screen` (plugin API 0.6.3, HTTP API 7.0). A tab of the kind `viewer` shows either, and no code knows a viewer by its id.
+
+- **One place says which screen a tab has:** web-core `tab-kinds/tab-screen.ts` (`tabScreen`, `screenOpening`), for viewers and for pages in tabs. `OpenScreens`,
+  windows, luggage and the drawing (`apps/web/src/tab-kinds/screen-view.tsx`) ask only it.
+- **The opening names the file by its path alone.** The core asks `AccessPolicy`, looks at the file and gives the plugin its size and time, so the first drawing needs
+  no question of the plugin. A refusal ends the screen with the reason and "Retry". A command that opens a viewer's screen is refused in the manifest.
+- **Files around it.** The screen asks once with the call `around`; from then on each change of the list is told by the message `around`: 5 files on both sides, the first,
+  the last, the place and the number of all (web-core `aroundFile`, `apps/web` `use-files-around.ts`). It is the list that pages ask for with `viewer.neighbours`,
+  and only the screens in sight are told.
+- **A step is the plugin's.** The SDK (`screen/viewed-file.ts`) opens the file and says `showing`; the app then renames the tab, moves the cursor of the list and forgets
+  the saved state. `around()` counts from the asked file at once, so that quick presses add up; a message about another file than the asked one is dropped.
+- **`reads`** says what the plugin will want of the file. Nothing depends on it, so a wrong one costs nothing; it is there for a page that reads ahead.
+- **Tab** leaves the screen of a viewer for the other panel, as in every viewer, but not a dialog or a row with a field.
+- **Opened by the name of the file alone** ([Plugin pages](plugin-pages.md)) the session starts at once, but nothing of it is drawn until the content is known. Calls that
+  change something wait until then (`WAITS` in web-core `screen-host.ts`, as `heldCalls` for pages) and are refused when another viewer gets the tab. Two viewers with the
+  same screen keep the session. What the plugin's server code stores by itself cannot wait; the guide says so.
+- **While it cannot answer** the last drawing stays, buttons say `aria-disabled` and shortcuts do nothing. Words come only after a second (`useHasLasted`), so a quick
+  start does not flash.
+
 ## Elements and updates
 
 A screen is a **flat list of elements**. One that holds others names them by id, and `root` holds all. An update carries the elements

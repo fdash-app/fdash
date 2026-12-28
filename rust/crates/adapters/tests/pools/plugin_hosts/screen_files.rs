@@ -74,6 +74,7 @@ async fn screen_on(disk: Duration) -> Screen {
     let link = Arc::new(link);
     let run = RunScreen {
         screen_id: "echo.screen".to_owned(),
+        file: None,
         opening: Json::Null,
         link: Arc::clone(&link),
     };

@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import type { DetachedTab, PluginDto } from "@fdash-app/contracts";
-import { type CoreClient, tabFromWindow, type ViewerOption } from "@fdash-app/web-core";
+import { type CoreClient, type PageOption, tabFromWindow } from "@fdash-app/web-core";
 import { cleanup } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { renderHookWithApp } from "../../test-support/render.tsx";
@@ -45,13 +45,13 @@ function callsOf(tab: DetachedTab) {
   const store = WorkspaceStore.withTab(kind);
   const noPanels = vi.fn(() => REFUSAL);
   const invoke = vi.fn();
-  const option = OPTION as unknown as ViewerOption;
+  const option = OPTION as unknown as PageOption;
   const deps = {
     store,
     workspace: store.getState(),
     shown: [],
     keymap: { bound: [], chordsOf: () => [], liveChordsOf: () => [] },
-    viewers: { viewerOf: () => option, pageOf: () => option },
+    viewers: { viewerOf: () => ({ page: option }), pageOf: () => option },
     commandOn: () => undefined,
     runOnTab: () => undefined,
     shell: {

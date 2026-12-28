@@ -236,7 +236,7 @@ fn read_manifest(
     let viewers = contributes
         .viewers
         .iter()
-        .map(|viewer| (&viewer.page, &viewer.id));
+        .filter_map(|viewer| Some((viewer.page.as_ref()?, &viewer.id)));
     let pages = contributes.pages.iter().map(|page| (&page.page, &page.id));
     for (page, id) in viewers.chain(pages) {
         if !location.join(page).is_file() {

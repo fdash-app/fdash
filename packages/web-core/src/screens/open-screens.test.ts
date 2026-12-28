@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { ScreenOption } from "../plugins/viewers.ts";
 import { OpenScreens, type ScreenTab } from "./open-screens.ts";
-import type { ScreenClient } from "./screen-client.ts";
+import type { ScreenClient, ShellNews } from "./screen-client.ts";
 
 const screenOf = (pluginId: string, pluginVersion = "1") =>
   ({ id: `${pluginId}.main`, pluginId, pluginVersion }) as ScreenOption;
@@ -31,7 +31,7 @@ function opened() {
         return { left: tabId === "typed" ? {} : undefined, stored: Promise.resolve() };
       },
       jobsChanged: () => undefined,
-      say: ({ planId, state }: { planId: string; state: string }) => say(`${planId} ${state}`),
+      tell: (news: ShellNews) => say(news.type === "plan" ? `${news.planId} ${news.state}` : news.type),
     } as unknown as ScreenClient;
   });
   return { open, heard, settled, seen, take: () => heard.splice(0) };

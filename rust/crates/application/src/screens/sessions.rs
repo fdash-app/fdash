@@ -3,7 +3,7 @@
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError, Weak};
 
-use fdash_domain::{DomainError, DomainErrorCode, UserId, UserIdentity};
+use fdash_domain::{DomainError, DomainErrorCode, Entry, UserId, UserIdentity, VfsPath};
 use fdash_json::Json;
 use futures_util::FutureExt as _;
 
@@ -42,6 +42,8 @@ pub struct NewScreen {
     pub session: String,
     pub plugin_id: String,
     pub screen_id: String,
+    /// The file it shows; a viewer's screen has one, and no other.
+    pub file: Option<VfsPath>,
     pub opening: Json,
 }
 
@@ -101,17 +103,19 @@ impl PluginScreens {
     }
 
     /// Starts the call of the screen; it goes on after this returned. `ALREADY_EXISTS` for a session in use. The settings
-    /// it reads are those for the kind of device it was opened on, as long as it is open.
+    /// it reads are those for the kind of device it was opened on, as long as it is open. `file`: how the one it shows is.
     pub fn open(
         &self,
         caller: &PluginCaller,
         new: NewScreen,
         files: Arc<dyn ScreenFiles>,
+        file: Option<Entry>,
     ) -> Result<(), DomainError> {
         let NewScreen {
             session,
             plugin_id,
             screen_id,
+            file: _,
             opening,
         } = new;
         let link = self.link(&caller.identity, &session, (&plugin_id, &screen_id));
@@ -140,6 +144,7 @@ impl PluginScreens {
             let call = RunScreen {
                 screen_id,
                 opening,
+                file,
                 link: Arc::clone(&link),
             };
             let ended = shared

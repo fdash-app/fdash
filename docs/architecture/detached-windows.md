@@ -43,6 +43,8 @@ other window and gets its saved state; a described screen goes on where it was.
 
 ## What goes along (amendment of 2026-12-26)
 
+A viewer with a screen travels like any other described screen, with its file.
+
 The luggage (`TabLuggage`, contracts `windows/tab-luggage.ts`) is what the window that shows a tab knows besides its data. web-core
 `TabCarrier` packs it, `apps/web/src/features/windows/use-tab-carrier.ts` in both windows alike:
 

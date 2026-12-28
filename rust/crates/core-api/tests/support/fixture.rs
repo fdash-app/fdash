@@ -175,11 +175,12 @@ async fn seed(core: &TestCore) {
         session: OPEN_SCREEN.into(),
         plugin_id: PLUGIN.into(),
         screen_id: SCREEN.into(),
+        file: None,
         opening: Json::Null,
     };
     let files = Arc::new(FakeScreenFiles::default());
     core.screens
-        .open(&(&UserIdentity::owner()).into(), screen, files)
+        .open(&(&UserIdentity::owner()).into(), screen, files, None)
         .unwrap();
 }
 
@@ -227,11 +228,13 @@ fn seed_plugin(core: &TestCore) {
     plugin.viewers.push(ManifestViewer {
         id: format!("{PLUGIN}.view"),
         title: "View".into(),
-        page: "ui/index.html".into(),
+        page: Some("ui/index.html".into()),
+        screen: None,
+        reads: None,
         file_types: Vec::new(),
         extensions: vec![".txt".into()],
         mime_types: Vec::new(),
-        mobile: true,
+        mobile: Some(true),
         shortcuts: Vec::new(),
     });
     plugin.screens.push(ManifestScreen {

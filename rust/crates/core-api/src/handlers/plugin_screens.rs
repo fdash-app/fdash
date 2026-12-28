@@ -9,14 +9,17 @@ use fdash_json::{Json, to_integer};
 
 use super::{Handled, name};
 use crate::dispatch::{Context, Input, Reply};
+use crate::wire::from_path_dto;
 
 pub(super) async fn open(api: &Context, mut input: Input) -> Handled {
     let OpenPluginScreenRequest { session, opening } = input.body()?;
     let PluginScreenParams { id, screen_id } = input.params()?;
+    let file = opening.file.as_ref().map(|file| from_path_dto(&file.path));
     let screen = NewScreen {
         session,
         plugin_id: id,
         screen_id: name(&screen_id).into_owned(),
+        file: file.transpose()?,
         opening: opening.to_json(),
     };
     let screens = &api.use_cases.open_plugin_screen;

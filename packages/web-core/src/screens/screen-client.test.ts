@@ -428,7 +428,7 @@ describe("ScreenClient", () => {
     } as const;
     bench.onSend = refused;
     bench.client.session?.change("0", "Ada");
-    bench.client.say({ type: "locale", locale: "cs" });
+    bench.client.tell({ type: "locale", locale: "cs" });
     const { sent } = bench;
     // The core refuses a request for the one message in it that it does not take.
     bench.answers = (messages) => (messages.some(({ type }) => type === "change") ? refused : OK);
@@ -440,6 +440,15 @@ describe("ScreenClient", () => {
       { type: "locale", locale: "cs", n: 2 },
     ]);
     expect(bench.client.snapshot().view?.notices).toMatchObject([{ label: "Name", text: "Ada" }]);
+  });
+
+  it("says whether the core is reached, and stays as it is meanwhile", async () => {
+    const bench = await started();
+    bench.connection(false);
+    expect(bench.client.snapshot()).toMatchObject({ isReached: false, phase: { kind: "open" } });
+    expect(bench.client.snapshot().view).toBeDefined();
+    bench.connection(true);
+    expect(bench.client.snapshot().isReached).toBe(true);
   });
 
   it("asks for the whole screen after every reconnect, and does a call that comes again once", async () => {

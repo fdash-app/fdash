@@ -302,11 +302,13 @@ fn serves_the_folders_of_the_pages_of_an_enabled_plugin() {
     let viewer = |id: &str, page: &str| ManifestViewer {
         id: id.to_owned(),
         title: id.into(),
-        page: page.to_owned(),
+        page: Some(page.to_owned()),
+        screen: None,
+        reads: None,
         file_types: Vec::new(),
         extensions: Vec::new(),
         mime_types: Vec::new(),
-        mobile: false,
+        mobile: Some(false),
         shortcuts: Vec::new(),
     };
     pages.contributes.viewers = vec![

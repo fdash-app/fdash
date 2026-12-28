@@ -15,6 +15,9 @@ export interface BlocksProps {
   readonly isBelowBar?: boolean;
 }
 
+/** Marks what stands beside each other: Tab goes on among them when one is a field (`screen-view.tsx`). */
+export const ROW_OF_CONTROLS = "data-row-of-controls";
+
 /** Any height will do for the borders until the parts are measured. */
 const USUAL_UNITS = 40;
 
@@ -51,6 +54,7 @@ export function DrawnBlocks({
       return (
         <div
           key={keys[at]}
+          {...(isControl(element) ? { [ROW_OF_CONTROLS]: "" } : {})}
           ref={isMovable && block.fills ? boxOf(block.id) : undefined}
           {...heightOf(element, block.fills, {
             isBelowFilling,
@@ -65,6 +69,7 @@ export function DrawnBlocks({
     return (
       <div
         key={keys[at]}
+        {...{ [ROW_OF_CONTROLS]: "" }}
         className={
           block.kind === "buttons"
             ? "flex min-w-0 shrink-0 flex-wrap items-start gap-2"
@@ -78,6 +83,10 @@ export function DrawnBlocks({
     );
   });
 }
+
+/** Whether it is one control or a line of them, and no area with parts of its own. */
+const isControl = (element: ScreenElement | undefined) =>
+  element?.type === "toolbar" || (element !== undefined && !("children" in element));
 
 /** How much of the height a part takes: its shares of what is left, at least its units, or what is in it. */
 function heightOf(

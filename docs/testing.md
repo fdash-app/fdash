@@ -457,6 +457,9 @@ A screen that a plugin describes (ADR-0050, [Described screens](architecture/des
 | `e2e/desktop-plugin-window.spec.ts`                                       | A plugin's tab in a window of its own: a plan, a job and its question there, the way back, closing, loading again                                              |
 | `e2e/desktop-plugin-window-changes.spec.ts`                               | The same windows when the plugin is updated, switched off or removed, and without a connection; with copies of the test plugins (`fixtures/installed-copy.ts`) |
 | `e2e/desktop-described-screens-typing.spec.ts`                            | Typing in a browser with a fast and a slow connection, by keys, by Tab and as a password manager fills; closing the tab and loading again                      |
+| `packages/plugin-sdk/src/screen/viewer-screen.test.ts`                    | The screen of a viewer: its file, the files around it, steps faster than the disk                                                                              |
+| `tooling/conformance/src/cases/files-in-viewers.conformance.ts`           | A viewer with a screen in both runtimes: its file, `around`, `showing`, and what is refused                                                                    |
+| `e2e/desktop-screen-viewer.spec.ts`, `mobile-...`                         | A viewer with a screen behaves as one with a page; its plugin ends, the connection is lost, the file is gone                                                   |
 
 `tooling/sample-screens` holds the screens to look at a change with; `pnpm preview:screens tooling/sample-screens/src/samples.preview.ts` shows them without a core.
 A rule that every user interface has to keep gets a case in `user-interface/` or `decisions/`, not only a test in TypeScript.

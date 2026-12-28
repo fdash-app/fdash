@@ -9,6 +9,7 @@ import { shortcuts } from "../../../packages/plugin-sdk/src/screen/samples/short
 import { albumList } from "./albums.ts";
 import { backup } from "./backup.ts";
 import { covers } from "./covers.ts";
+import { facts } from "./facts.ts";
 import { fullBar } from "./full-bar.ts";
 import { library } from "./library.ts";
 import { notes } from "./notes.ts";
@@ -32,6 +33,7 @@ const plugin = definePlugin({
     "sample-screens.shelf": shelf,
     "sample-screens.full-bar": fullBar,
     "sample-screens.shortcuts": shortcuts,
+    "sample-screens.facts": facts,
   },
   tasks: TASKS,
 });

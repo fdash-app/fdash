@@ -2,7 +2,7 @@ import { REMEMBERED_MAX_BYTES, type ScreenCall } from "@fdash-app/contracts";
 import { describe, expect, expectTypeOf, it } from "vitest";
 import { openScreen } from "../testing/open-screen.ts";
 import { TestSession } from "../testing/test-session.ts";
-import { type ScreenDefinition, screen } from "./screen.ts";
+import { type ScreenDefinition, screen } from "./define-screen.ts";
 import { type State, state } from "./state.ts";
 import { ui } from "./ui.ts";
 

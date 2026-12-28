@@ -12,15 +12,6 @@ const TEXT = {
   id: "text-viewer.text",
   title: "Text",
   pluginId: "text-viewer",
-  pluginVersion: "1.0.0",
-  page: "dist/ui/index.html",
-  readsFiles: true,
-  renditions: false,
-  settings: false,
-  takesFiles: false,
-  tasks: false,
-  shortcuts: [],
-  neighbours: false,
 };
 const HEX = { ...TEXT, id: "hex.view", title: "Hex", pluginId: "hex" };
 

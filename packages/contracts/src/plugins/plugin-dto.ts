@@ -67,7 +67,7 @@ export const PluginCategorySchema = z.object({
 const ExtensionListSchema = z.array(z.string().regex(/^(?:\.[a-z0-9]+)+$/));
 const MimeTypeListSchema = z.array(z.string().min(3).max(255));
 
-/** A shortcut that a plugin names for a viewer, a page or a screen (API 6.5), with the keys it begins with. */
+/** A shortcut that a plugin names for a viewer, a page or a screen (API 7.0), with the keys it begins with. */
 export const PluginShortcutSchema = z.object({
   id: z.string().min(1),
   title: z.string().min(1),
@@ -79,17 +79,20 @@ const PluginShortcutsSchema = z.array(PluginShortcutSchema).optional();
 
 /**
  * A viewer page the plugin contributes (brief 8.7, M5 L5): shown in a sandboxed iframe for the
- * files it matches by file type id, extension or MIME type. `page` is a file of the plugin's,
- * loaded through `CoreClient.pluginAssetUrl`.
+ * files it matches by file type id, extension or MIME type. It has either a `page`, a file of the plugin's
+ * loaded through `CoreClient.pluginAssetUrl`, or a `screen`, one of the plugin's `screens` (API 7.0).
  */
 export const PluginViewerSchema = z.object({
   id: z.string().min(1),
   title: z.string().min(1),
-  page: z.string().min(1),
+  page: z.string().min(1).optional(),
+  screen: z.string().min(1).optional(),
+  /** What the screen shows of the file (`reads` in the manifest): it can be read while the screen opens. */
+  reads: z.enum(["text"]).optional(),
   fileTypes: z.array(z.string().regex(PLUGIN_ID_PATTERN)),
   extensions: ExtensionListSchema,
   mimeTypes: MimeTypeListSchema,
-  /** The page works on touch layouts (`mobile` in the manifest). */
+  /** It works on touch layouts: `mobile` in the manifest for a page, always for a screen. */
   mobile: z.boolean(),
   shortcuts: PluginShortcutsSchema,
 });
@@ -192,7 +195,7 @@ export const PluginSchema = z.object({
   commands: z.array(PluginCommandSchema),
   /** Command categories it declares (owner decision 2026-12-21); absent when it declares none. */
   categories: z.array(PluginCategorySchema).optional(),
-  /** Viewer pages (API 4.1.0, M5 L5); absent when it contributes none. */
+  /** Viewers (API 4.1.0, M5 L5); absent when it contributes none. */
   viewers: z.array(PluginViewerSchema).optional(),
   /** Pages for tabs of their own (ADR-0038); absent when it contributes none. */
   pages: z.array(PluginPageSchema).optional(),

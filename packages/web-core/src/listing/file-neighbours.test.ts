@@ -1,6 +1,6 @@
 import type { EntryDto } from "@fdash-app/contracts";
 import { describe, expect, it } from "vitest";
-import { type FileList, fileNeighbours } from "./file-neighbours.ts";
+import { type FileList, fileNeighbours, filesAround } from "./file-neighbours.ts";
 import { folderView } from "./folder-view.ts";
 import { entryRows, nameCollator, type ViewOptions, viewEntries } from "./listing-view.ts";
 
@@ -152,6 +152,36 @@ describe("fileNeighbours", () => {
 
   it("knows nothing of a file the folder does not have", () => {
     expect(fileNeighbours(list(), "gone.png")).toBeUndefined();
+  });
+});
+
+describe("filesAround", () => {
+  const MANY = entryRows(Array.from({ length: 14 }, (_, at) => entry(`p${at}.png`, at, at)));
+  const named = (names: readonly { displayName: string }[] | undefined) =>
+    names?.map(({ displayName }) => displayName);
+
+  it("tells five files on each side, the nearest first", () => {
+    const around = filesAround(list({}, { rows: MANY }), "p7.png");
+    expect(named(around?.before)).toEqual(["p6.png", "p5.png", "p4.png", "p3.png", "p2.png"]);
+    expect(named(around?.after)).toEqual(["p8.png", "p9.png", "p10.png", "p11.png", "p12.png"]);
+    expect(around).toMatchObject({
+      first: { path: { rootId: "media", segments: ["photos", "p0.png"] }, displayName: "p0.png" },
+      last: { displayName: "p13.png" },
+      index: 7,
+      count: 14,
+    });
+  });
+
+  it("tells nothing beyond the ends", () => {
+    const around = filesAround(list(), "a.png");
+    expect([named(around?.before), named(around?.after)]).toEqual([[], ["img2.png", "img10.png"]]);
+  });
+
+  it("knows the old neighbours of a file that is gone, and nothing of one that never was there", () => {
+    const rows = ROWS.filter(({ displayName }) => displayName !== "img2.png");
+    const around = filesAround(list({}, { rows }), "img2.png", ROWS);
+    expect([named(around?.before), named(around?.after)]).toEqual([["a.png"], ["img10.png"]]);
+    expect(filesAround(list({}, { rows }), "img2.png")).toBeUndefined();
   });
 });
 

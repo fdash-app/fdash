@@ -25,12 +25,14 @@ export class TaskJobs {
         return {};
       case "followTask":
         throw new Error("fdash does not know this task any more");
+      case "around":
       case "close":
       case "focus":
       case "openSettings":
       case "remember":
       case "saveState":
       case "showFile":
+      case "showing":
         return {};
     }
   }

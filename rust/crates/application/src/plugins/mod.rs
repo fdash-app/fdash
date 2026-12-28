@@ -38,7 +38,7 @@ pub use manifest::{
     ManifestMagic, ManifestOperation, ManifestPage, ManifestRendition, ManifestReport,
     ManifestScreen, ManifestShortcut, ManifestVfsProvider, ManifestViewer, PluginCapabilities,
     PluginCommandPlacement, PluginContributions, PluginDownloadRole, PluginEntry, PluginFileAccess,
-    PluginHostOffer, PluginManifestInfo, PluginPermissions, PluginRuntime,
+    PluginHostOffer, PluginManifestInfo, PluginPermissions, PluginRuntime, ViewerReads,
 };
 pub use pending_forms::{NewForm, PendingForm, PendingForms};
 pub(crate) use plan_plugins::mount_plugins_launch;

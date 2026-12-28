@@ -5,7 +5,8 @@ use std::collections::{HashMap, HashSet};
 use fdash_domain::{CONTENT_PROBE_BYTES, OutputKind, VersionRange, satisfies_range};
 
 use super::{
-    ManifestContentRule, PluginContributions, PluginHostOffer, PluginManifestInfo, PluginRuntime,
+    ManifestContentRule, ManifestViewer, PluginContributions, PluginFileAccess, PluginHostOffer,
+    PluginManifestInfo, PluginRuntime,
 };
 
 /// Rules of a manifest a schema cannot state, checked after parsing (brief 8.2, 8.9, ADR-0020):
@@ -166,12 +167,15 @@ fn check_pages(manifest: &PluginManifestInfo, problems: &mut Vec<String>) {
     let viewers = contributes.viewers.iter();
     let own = contributes.pages.iter();
     let pages = viewers
-        .map(|viewer| (&viewer.id, &viewer.page))
+        .filter_map(|viewer| Some((&viewer.id, viewer.page.as_ref()?)))
         .chain(own.map(|page| (&page.id, &page.page)));
     for (id, page) in pages.filter(|(_, page)| !page.contains('/')) {
         problems.push(format!(
             "page '{page}' of '{id}' must be in a folder (such as 'ui/')"
         ));
+    }
+    for viewer in &contributes.viewers {
+        check_viewer(viewer, manifest, problems);
     }
     if !contributes.pages.is_empty() && !names_capability(manifest, "frame.tab") {
         problems.push("pages are declared without the capability frame.tab".to_owned());
@@ -190,6 +194,56 @@ fn check_pages(manifest: &PluginManifestInfo, problems: &mut Vec<String>) {
                 "command '{id}' opens the page '{page}', which is not declared"
             ));
         }
+    }
+    for command in &contributes.commands {
+        let mut screens = contributes.viewers.iter().map(|viewer| &viewer.screen);
+        if let Some(page) = &command.page
+            && screens.any(|screen| screen.as_ref() == Some(page))
+        {
+            let id = &command.id;
+            problems.push(format!(
+                "command '{id}' opens the screen '{page}', which is a viewer's and needs a file"
+            ));
+        }
+    }
+}
+
+/// A viewer shows a page or a screen, and says of it only what goes with that.
+fn check_viewer(
+    viewer: &ManifestViewer,
+    manifest: &PluginManifestInfo,
+    problems: &mut Vec<String>,
+) {
+    let mut say = |problem: String| problems.push(format!("viewer '{}' {problem}", viewer.id));
+    let screen = match (&viewer.page, &viewer.screen) {
+        (None, Some(screen)) => screen,
+        (Some(_), None) => {
+            if viewer.mobile.is_none() {
+                say("has a page, so it needs mobile".to_owned());
+            }
+            if viewer.reads.is_some() {
+                say("has a page, which reads by itself, so it takes no reads".to_owned());
+            }
+            return;
+        }
+        _ => return say("needs either page or screen, not both or neither".to_owned()),
+    };
+    let mut screens = manifest.contributes.screens.iter();
+    if !screens.any(|own| own.id == *screen) {
+        say(format!(
+            "shows the screen '{screen}', which is not declared"
+        ));
+    }
+    if viewer.mobile.is_some() {
+        say("shows a screen, which every device has, so it takes no mobile".to_owned());
+    }
+    if !viewer.shortcuts.is_empty() {
+        say(format!(
+            "shows a screen, so its shortcuts belong to '{screen}'"
+        ));
+    }
+    if manifest.permissions.fs != PluginFileAccess::Read {
+        say("shows a screen, so the plugin needs the permission fs: read".to_owned());
     }
 }
 

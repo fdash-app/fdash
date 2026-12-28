@@ -154,19 +154,50 @@ describe("viewersFor", () => {
         choices: {},
       },
     ).viewers;
+    const known = { id: "text.v0", title: "text 0", pluginId: "text" };
     expect(viewer).toEqual({
-      id: "text.v0",
-      title: "text 0",
-      pluginId: "text",
-      pluginVersion: "1.0.0",
-      page: "ui/index.html",
-      readsFiles: false,
-      renditions: false,
-      settings: false,
-      takesFiles: false,
-      tasks: false,
-      shortcuts: [],
-      neighbours: false,
+      ...known,
+      page: {
+        ...known,
+        pluginVersion: "1.0.0",
+        page: "ui/index.html",
+        readsFiles: false,
+        renditions: false,
+        settings: false,
+        takesFiles: false,
+        tasks: false,
+        shortcuts: [],
+        neighbours: false,
+      },
     });
+  });
+
+  it("names the screen of one that fdash draws, which suits every input", () => {
+    const text: PluginDto = {
+      ...plugin("text", []),
+      screens: [{ id: "text.show", title: "Text" }],
+      viewers: [
+        {
+          id: "text.v0",
+          title: "text 0",
+          screen: "text.show",
+          fileTypes: [],
+          extensions: [".txt"],
+          mimeTypes: [],
+          mobile: true,
+        },
+      ],
+    };
+    const asked = { name: "a.txt", input: "coarse", fileTypes: types, choices: {} } as const;
+    const { viewers } = viewersFor([text], asked);
+    const screen = {
+      id: "text.show",
+      title: "Text",
+      pluginId: "text",
+      pluginName: "text",
+      pluginVersion: "1.0.0",
+    };
+    expect(viewers).toEqual([{ id: "text.v0", title: "text 0", pluginId: "text", screen }]);
+    expect(viewersFor([{ ...text, screens: [] }], asked).viewers).toEqual([]);
   });
 });

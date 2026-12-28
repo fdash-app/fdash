@@ -132,11 +132,13 @@ fn plugin() -> PluginManifestInfo {
         viewers: vec![ManifestViewer {
             id: format!("{PLUGIN}.view"),
             title: "View".into(),
-            page: "ui/index.html".to_owned(),
+            page: Some("ui/index.html".to_owned()),
+            screen: None,
+            reads: None,
             file_types: Vec::new(),
             extensions: vec![".txt".to_owned()],
             mime_types: Vec::new(),
-            mobile: true,
+            mobile: Some(true),
             shortcuts: Vec::new(),
         }],
         screens: vec![ManifestScreen {
@@ -215,11 +217,12 @@ async fn seed_waiting(test: &PluginCore) -> Result<(), DomainError> {
         session: OPEN_SCREEN.to_owned(),
         plugin_id: PLUGIN.to_owned(),
         screen_id: SCREEN.to_owned(),
+        file: None,
         opening: Json::Null,
     };
     let files = Arc::new(FakeScreenFiles::default());
     let caller = (&test.owner).into();
-    test.core.screens.open(&caller, screen, files)?;
+    test.core.screens.open(&caller, screen, files, None)?;
     Ok(())
 }
 

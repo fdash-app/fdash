@@ -1,4 +1,5 @@
-import type { ScreenPreviews } from "@fdash-app/plugin-sdk/testing";
+import { definePlugin } from "@fdash-app/plugin-sdk/server";
+import { createPluginHarness, type ScreenPreviews } from "@fdash-app/plugin-sdk/testing";
 import { contacts } from "../../../packages/plugin-sdk/src/screen/samples/contacts.ts";
 import { duplicates } from "../../../packages/plugin-sdk/src/screen/samples/duplicates.ts";
 import { greeting } from "../../../packages/plugin-sdk/src/screen/samples/greeting.ts";
@@ -6,6 +7,7 @@ import { hardCases } from "../../../packages/plugin-sdk/src/screen/samples/hard-
 import { shelf } from "../../../packages/plugin-sdk/src/screen/samples/shelf.ts";
 import { shortcuts } from "../../../packages/plugin-sdk/src/screen/samples/shortcuts.ts";
 import { SHORTCUTS } from "../../../packages/plugin-sdk/src/screen/samples/shortcuts-in-manifest.ts";
+import { facts } from "./facts.ts";
 import { library } from "./library.ts";
 
 const people = (count: number) =>
@@ -43,5 +45,16 @@ export const previews = {
   Greeting: { screen: greeting, samples: { empty: {}, "a name": { kv: { name: "Ada" } } } },
   Shelf: { screen: shelf, samples: { books: {} } },
   Shortcuts: { screen: shortcuts, samples: { "their first keys": { shortcuts: SHORTCUTS } } },
+  Facts: {
+    screen: facts,
+    samples: {
+      "three files": {
+        harness: createPluginHarness(definePlugin({}), {
+          files: { "a.facts": "First", "b.facts": "Second", "c.facts": "Third" },
+        }),
+        file: "b.facts",
+      },
+    },
+  },
   "Hard cases": { screen: hardCases, samples: { plain: {} } },
 } satisfies ScreenPreviews;

@@ -3,7 +3,7 @@
 use std::pin::pin;
 use std::sync::Arc;
 
-use fdash_application::plugins::{ManifestScreen, PluginCaller, PluginFileAccess};
+use fdash_application::plugins::{ManifestScreen, ManifestViewer, PluginCaller, PluginFileAccess};
 use fdash_application::ports::{AccessAction, ByteRange, PluginGuestAnswer, PluginGuestCall};
 use fdash_application::screens::{
     MAX_SCREEN_UPDATE_BYTES, NewScreen, SaidOnScreen, ScreenLink, Sight,
@@ -12,7 +12,7 @@ use fdash_application::testing::{
     FixedAccessPolicy, Recording, TestCore, discovered, test_manifest, test_path,
 };
 use fdash_application::{CoreEvent, ScreenChange};
-use fdash_domain::{DeviceKind, DomainError, DomainErrorCode, PluginSource, UserIdentity};
+use fdash_domain::{DeviceKind, DomainError, DomainErrorCode, PluginSource, UserIdentity, VfsPath};
 use fdash_json::Json;
 use futures_util::future::poll_immediate;
 
@@ -28,6 +28,27 @@ fn setup() -> PluginCore {
 }
 
 fn setup_with(core: TestCore, fs: PluginFileAccess) -> PluginCore {
+    setup_showing(core, fs, Vec::new())
+}
+
+/// Its screen is the one of a viewer, so it shows a file.
+fn setup_viewer(core: TestCore) -> PluginCore {
+    let viewer = ManifestViewer {
+        id: "shelf.view".to_owned(),
+        title: "Books".into(),
+        page: None,
+        screen: Some(SCREEN.1.to_owned()),
+        reads: None,
+        file_types: Vec::new(),
+        extensions: vec![".txt".to_owned()],
+        mime_types: Vec::new(),
+        mobile: None,
+        shortcuts: Vec::new(),
+    };
+    setup_showing(core, PluginFileAccess::Read, vec![viewer])
+}
+
+fn setup_showing(core: TestCore, fs: PluginFileAccess, viewers: Vec<ManifestViewer>) -> PluginCore {
     let mut manifest = test_manifest("shelf");
     manifest.capabilities.uses = vec!["screens".to_owned()];
     manifest.contributes.screens = vec![ManifestScreen {
@@ -35,6 +56,7 @@ fn setup_with(core: TestCore, fs: PluginFileAccess) -> PluginCore {
         title: "Books".into(),
         shortcuts: Vec::new(),
     }];
+    manifest.contributes.viewers = viewers;
     manifest.permissions.fs = fs;
     let packages = [discovered(manifest, PluginSource::Installed)];
     let test = PluginCore::with(core, packages, |_| {});
@@ -53,10 +75,28 @@ impl PluginCore {
         session: &str,
         screen_id: &str,
     ) -> Result<(), DomainError> {
+        self.open_new(caller, session, screen_id, None)
+    }
+
+    /// The viewer's screen on a file.
+    fn view(&self, file: &str) -> Result<(), DomainErrorCode> {
+        let caller = (&self.owner).into();
+        let opened = self.open_new(&caller, "one", SCREEN.1, Some(test_path(file)));
+        opened.map_err(|error| error.code)
+    }
+
+    fn open_new(
+        &self,
+        caller: &PluginCaller,
+        session: &str,
+        screen_id: &str,
+        file: Option<VfsPath>,
+    ) -> Result<(), DomainError> {
         let screen = NewScreen {
             session: session.to_owned(),
             plugin_id: SCREEN.0.to_owned(),
             screen_id: screen_id.to_owned(),
+            file,
             opening: 7.into(),
         };
         let open = &self.use_cases.open_plugin_screen;
@@ -400,6 +440,48 @@ fn several_screens_with_one_file_ask_its_disk_once() {
     test.core.media.seed_file("/a.txt", "333");
     test.core.clock.advance(1_000);
     assert_eq!(size(1_000), Some(3));
+}
+
+#[test]
+fn a_viewer_opens_with_its_file_as_it_is() {
+    let test = setup_viewer(TestCore::new(FixedAccessPolicy::allow()));
+    test.core.media.seed_file("/a.txt", "hello");
+    assert_eq!(test.view("/media/a.txt"), Ok(()));
+    let (_, call) = test.calls.all().pop().unwrap();
+    let PluginGuestCall::RunScreen(screen) = call else {
+        panic!("no screen was run");
+    };
+    let file = screen.file.unwrap();
+    assert_eq!((file.path, file.size), (test_path("/media/a.txt"), Some(5)));
+}
+
+#[test]
+fn a_viewer_starts_no_plugin_for_a_file_that_cannot_be_shown() {
+    let secret = FixedAccessPolicy::allow_but(AccessAction::Read, test_path("/media/a.txt"));
+    let test = setup_viewer(TestCore::new(secret));
+    test.core.media.seed_file("/a.txt", "hello");
+    let refused = [
+        ("/media/a.txt", DomainErrorCode::PermissionDenied),
+        ("/media/gone.txt", DomainErrorCode::NotFound),
+        ("/media", DomainErrorCode::ValidationError),
+    ];
+    for (file, code) in refused {
+        assert_eq!(test.view(file), Err(code), "{file}");
+    }
+    assert_eq!(test.calls.all().len(), 0);
+}
+
+#[test]
+fn only_a_viewer_opens_with_a_file_and_it_always_does() {
+    let viewer = setup_viewer(TestCore::new(FixedAccessPolicy::allow()));
+    let without = viewer.open("one", SCREEN.1);
+    assert_eq!(code(&without), Some(DomainErrorCode::ValidationError));
+    let other = setup();
+    other.core.media.seed_file("/a.txt", "hello");
+    assert_eq!(
+        other.view("/media/a.txt"),
+        Err(DomainErrorCode::ValidationError)
+    );
 }
 
 #[test]

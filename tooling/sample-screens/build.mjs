@@ -22,6 +22,13 @@ const SCREENS = {
   shortcuts: "Shortcuts",
 };
 
+/** The screen of the viewers, which opens with a file and has no command. */
+const FACTS = "sample-screens.facts";
+const FACTS_KEYS = [
+  { id: "previous", title: "Previous file", keys: ["PageUp"] },
+  { id: "next", title: "Next file", keys: ["PageDown"] },
+];
+
 /** `when`: where the menu offers its commands; without it everywhere. */
 const manifestOf = (when) => ({
   id: "sample-screens",
@@ -39,11 +46,32 @@ const manifestOf = (when) => ({
       ...(when === undefined ? {} : { when }),
       page: `sample-screens.${id}`,
     })),
-    screens: Object.entries(SCREENS).map(([id, title]) => ({
-      id: `sample-screens.${id}`,
-      title,
-      ...(id === "shortcuts" ? { shortcuts: SHORTCUTS } : {}),
-    })),
+    screens: [
+      ...Object.entries(SCREENS).map(([id, title]) => ({
+        id: `sample-screens.${id}`,
+        title,
+        ...(id === "shortcuts" ? { shortcuts: SHORTCUTS } : {}),
+      })),
+      { id: FACTS, title: "Facts", shortcuts: FACTS_KEYS },
+    ],
+    // Without a type of its own such a file is a text by its content, which another viewer opens.
+    fileTypes: [{ id: "facts", title: "Facts", icon: "assets/facts.svg", extensions: [".facts"] }],
+    // The second one says nothing of what it reads, and works the same.
+    viewers: [
+      {
+        id: "sample-screens.facts-viewer",
+        title: "Facts",
+        screen: FACTS,
+        reads: "text",
+        extensions: [".facts"],
+      },
+      {
+        id: "sample-screens.plain-facts-viewer",
+        title: "Plain facts",
+        screen: FACTS,
+        extensions: [".facts"],
+      },
+    ],
     settings: {
       type: "object",
       properties: {
@@ -56,6 +84,7 @@ const manifestOf = (when) => ({
   },
 });
 
+const FACTS_ICON = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18"/></svg>\n`;
 const logo = (colour) =>
   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 60"><text x="4" y="42" font-family="sans-serif" font-size="40" font-weight="700" fill="${colour}">Sample</text></svg>\n`;
 
@@ -68,6 +97,7 @@ export async function buildScreensPlugin(folder, when) {
   });
   await bundle.write({ file: join(folder, "server.js"), format: "esm" });
   await writeFile(join(folder, "manifest.json"), JSON.stringify(manifestOf(when), null, 2));
+  await writeFile(join(folder, "assets", "facts.svg"), FACTS_ICON);
   await writeFile(join(folder, "assets", "logo.svg"), logo("#1a1a1a"));
   await writeFile(join(folder, "assets", "logo-dark.svg"), logo("#f2f2f2"));
 }

@@ -16,6 +16,7 @@ break things, which "Breaking changes" then names first; a new patch version (0.
 - The keys of the PDF viewer and the image viewer are in the settings, too, where you can change them. Space, and the arrows in a picture, stay as they are.
 - The keys that plugins recommend for their commands work: Alt+F5 packs into a zip, Alt+F9 unpacks here and Alt+Shift+F9 unpacks to a folder. They did nothing before. Menus show them, and the settings change them. A key that is taken is not given, and the settings say at the command why.
 - The screens that plugins draw with fdash can remember how you like them, such as the width of a part or a switch: for you, on the server, for computers and phones apart. "Reset the view" in the menu of the tab takes one back, "Reset" on the page of the plugin in the settings all of them.
+- For programs that use the API of fdash: its version is 7.0. In `GET /plugins` a viewer has either `page` or `screen`, so `page` may be missing.
 
 ### Changed
 

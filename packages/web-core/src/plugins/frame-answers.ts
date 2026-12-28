@@ -230,7 +230,7 @@ function checkedAnswer(method: FrameRpcMethod, answer: FrameCallResult): FrameCa
 }
 
 /** Whether `path` names a file in the folder holding `file` (same root, mount and parent). */
-function inFolderOf(path: VfsPathDto, file: VfsPathDto): boolean {
+export function inFolderOf(path: VfsPathDto, file: VfsPathDto): boolean {
   const parent = (of: VfsPathDto) => formatPathText({ ...of, segments: of.segments.slice(0, -1) });
   return (
     path.segments.length > 0 && path.segments.length === file.segments.length && parent(path) === parent(file)

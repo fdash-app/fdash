@@ -44,7 +44,8 @@ fn empty_form() -> Json {
 /// `assets` and the folder of each page, each once; `None` for a plugin without pages and screens.
 pub(super) fn page_folders(manifest: &PluginManifestInfo) -> Option<Vec<Vec<String>>> {
     let contributes = &manifest.contributes;
-    let viewers = contributes.viewers.iter().map(|viewer| &viewer.page);
+    let viewers = contributes.viewers.iter();
+    let viewers = viewers.filter_map(|viewer| viewer.page.as_ref());
     let own = contributes.pages.iter().map(|page| &page.page);
     let mut pages = viewers.chain(own).peekable();
     if pages.peek().is_none() && contributes.screens.is_empty() {

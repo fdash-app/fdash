@@ -210,15 +210,17 @@ default; arrays default to empty.
 | `contributes.operations[].download.label`          | yes      | Format name in "Download as…" (`Zip`).                                                                                                                                                                                                             |
 | `contributes.operations[].download.extension`      | yes      | Extension of the downloaded file (`.zip`).                                                                                                                                                                                                         |
 | `contributes.operations[].download.mime`           | yes      | Its MIME type.                                                                                                                                                                                                                                     |
-| `contributes.viewers`                              |          | Pages that show a file (F3, "Open with…").                                                                                                                                                                                                         |
+| `contributes.viewers`                              |          | What shows a file (F3, "Open with…"): a page or a [described screen](#the-screen-of-a-viewer).                                                                                                                                                     |
 | `contributes.viewers[].id`                         | yes      | `<plugin id>.<name>`.                                                                                                                                                                                                                              |
 | `contributes.viewers[].title`                      | yes      | Name in "Open with…" and, after the file's, of its page's frame.                                                                                                                                                                                   |
-| `contributes.viewers[].page`                       | yes      | The built HTML page (`dist/ui/index.html`).                                                                                                                                                                                                        |
+| `contributes.viewers[].page`                       |          | The built HTML page (`dist/ui/index.html`). A viewer has either `page` or `screen`.                                                                                                                                                                |
+| `contributes.viewers[].screen`                     |          | The id of one of `contributes.screens` (plugin API 0.6.3). It needs `permissions.fs: "read"`, and no command may open it.                                                                                                                          |
+| `contributes.viewers[].reads`                      |          | What the `screen` reads of the file: `text`. A hint for speed only; without it, or with a wrong one, everything works the same.                                                                                                                    |
 | `contributes.viewers[].fileTypes`                  |          | File type ids it opens. Declare them: a file whose content tells another type than its name opens in the viewers of that type (without them, a viewer counts for the types its extensions belong to alone).                                        |
 | `contributes.viewers[].extensions`                 |          | Extensions it opens.                                                                                                                                                                                                                               |
 | `contributes.viewers[].mimeTypes`                  |          | MIME types it opens, `text/*` allowed.                                                                                                                                                                                                             |
-| `contributes.viewers[].mobile`                     | yes      | Whether the page works on touch screens; `false` hides it on phones.                                                                                                                                                                               |
-| `contributes.viewers[].shortcuts`                  |          | The shortcuts of its page, at most 100 ([Shortcuts](#shortcuts)).                                                                                                                                                                                  |
+| `contributes.viewers[].mobile`                     |          | Whether the page works on touch screens; `false` hides it on phones. A `page` needs it, a `screen` takes none: it works everywhere.                                                                                                                |
+| `contributes.viewers[].shortcuts`                  |          | The shortcuts of its page, at most 100 ([Shortcuts](#shortcuts)). Those of a `screen` stand at the screen.                                                                                                                                         |
 | `contributes.viewers[].shortcuts[].id`             | yes      | The name that the code uses: letters and digits. `undo`, `redo` and `done` are fdash's.                                                                                                                                                            |
 | `contributes.viewers[].shortcuts[].title`          | yes      | What the settings call it.                                                                                                                                                                                                                         |
 | `contributes.viewers[].shortcuts[].keys`           |          | The keys it begins with; without them the user sets some, or it has none.                                                                                                                                                                          |
@@ -734,7 +736,8 @@ install dialog says so.
 
 ## Viewers and frame pages
 
-A viewer is a plain HTML page (`ui/index.html` with its script) that fdash shows in an
+A viewer that lists, reads or edits needs no page: take the [screen of a viewer](#the-screen-of-a-viewer), which fdash draws.
+The other kind is a plain HTML page (`ui/index.html` with its script) that fdash shows in an
 `<iframe sandbox="allow-scripts">` with a strict Content-Security-Policy: scripts only from the
 plugin's own files, no cookies, no access to fdash's page. The policy has no `'unsafe-eval'` either; the
 SDK's message schemas validate without generating code in a browser, so a page needs nothing for
@@ -1431,6 +1434,74 @@ const log = screen(async ({ files, openFile }) => {
 - A screen opens files by their path; a folder is refused with `invalidInput`. It does not list folders: use a task for that.
 - In Rust it is the same with `cx.open_file(&path)`, `open_text(&file)`, `file.modified_at()`, `file.problem()`, `file.on_change(&cx, |this| ...)` and `file.close()`.
 
+### The screen of a viewer
+
+`viewerScreen` is a screen that shows a file (plugin API 0.6.3). F3, "Open with…", a tap, the default viewer of a type, the name of the tab and a window of its
+own work as for any viewer:
+
+```ts
+import { state, ui, viewerScreen } from "@fdash-app/plugin-sdk/screen";
+
+export const notes = viewerScreen(async ({ file, viewer, savedState }) => {
+  let shown = file;
+  const begins = async () => new TextDecoder().decode(await shown.read(0, 200));
+  let text = await begins();
+  const saved = savedState({ remark: state("") });
+  return () => {
+    const { previous, next, position, count } = viewer.around();
+    const step = (label: string, to: typeof next) =>
+      ui.button(
+        label,
+        async () => {
+          if (to === undefined) return;
+          shown = await viewer.show(to);
+          text = await begins();
+        },
+        { disabled: to === undefined, shortcut: label.toLowerCase() },
+      );
+    return [
+      ui.bar([step("Previous", previous), step("Next", next)]),
+      ui.text(`${shown.displayName}, ${position ?? "?"} of ${count ?? "?"}`),
+      ui.text(text),
+      ui.textField("Remark").bind(saved.remark),
+    ];
+  };
+});
+```
+
+```jsonc
+"permissions": { "fs": "read" },
+"contributes": {
+  "viewers": [{ "id": "hello.viewer", "title": "Notes", "screen": "hello.notes", "extensions": ["note"], "reads": "text" }],
+  "screens": [{
+    "id": "hello.notes",
+    "title": "Notes",
+    "shortcuts": [
+      { "id": "previous", "title": "Previous file", "keys": ["PageUp"] },
+      { "id": "next", "title": "Next file", "keys": ["PageDown"] }
+    ]
+  }]
+}
+```
+
+- `file` is an [opened file](#files-in-a-screen) already, with `size`, `read` and `onChange`. When the file cannot be read, your code does not run: fdash
+  says why and offers to try again.
+- `viewer.around()` tells the files around the shown one in the list the user came from, as it is now: its order, its filter, and only files that this viewer
+  opens. The view runs again when that changes. It knows nothing until fdash has answered the first call, a moment after the opening. When the shown file is
+  deleted, `previous` and `next` still lead to its old neighbours.
+- `viewer.show(to)` opens another file, closes the one before and names the tab after it. Draw what it answers. When the file cannot be opened, it throws
+  and everything stays. What `savedState` held was about the file before, so its states are as in the beginning again.
+- **Call `viewer.show` first of all in the handler,** as above. Then a user who presses "Next" three times gets three files further: a button is not busy during
+  such a step, and the last press wins. The steps before it end with the error `cancelled`, which the user does not see.
+- **Tab leads to the other panel,** as in every viewer. In a dialog, and in a row that has a field, it goes to the next control. So give what the user needs often a
+  shortcut, and leave the way back to fdash.
+- While the plugin starts again after a crash, or fdash cannot be reached, the last drawing stays, fdash says so after a second, and buttons rest. Fields take
+  what is typed. The screen is opened again with its file and what it saved.
+- fdash may open the viewer by the name of a file while it still looks at the content, and take it away again unseen. Your code runs then and may read; its calls
+  that change something or tell the user something wait. So store nothing in `kv` just because the screen was opened.
+- Give an ending that no plugin knows a [file type](#manifest-reference) of your own (`contributes.fileTypes`), and name it in `fileTypes` of the viewer. Without one a file
+  that looks like text opens in the text viewer.
+
 ### Limits
 
 | What                                                                               | At most                    |
@@ -1443,6 +1514,7 @@ const log = screen(async ({ files, openFile }) => {
 | Rows of one paste                                                                  | 2,000                      |
 | Letters of a label, a title or a cell; of a field or a long text; of a key         | 1,000; 20,000; 8,000       |
 | `savedState`; `remembered` of a screen, for each kind of device                    | 16 KiB; 16 KiB             |
+| Files that `viewer.around()` knows on each side                                    | 5                          |
 | Files with a listener; opened or read at once (more wait up to 10 s, then fail)    | 32; 8                      |
 
 Only the rows in view are sent, so a long table is no matter; a long list of texts is, and so is a task that gets thousands of paths. Let the task find them itself, or
@@ -1507,6 +1579,8 @@ expect(test.kv.get("name")).toBe("Grace");
 - With `harness: createPluginHarness(plugin, ...)` the tasks the screen starts really run in it, and both have the same `kv`.
 - `changeFile("logs/today.txt", text)` writes a file as another program would, or removes it with `undefined`, and the listeners of the screen hear of it. The
   files are those of the `harness`.
+- `file: "notes/a.txt"` opens a `viewerScreen` with a file of the harness, and `list` says which files the user sees around it, in their order. Without it these are
+  all files of the folder by name. `changeList(files)` is another order or filter.
 - `onCall` answers what the screen asks of fdash, such as `chooseFiles`; what it throws the screen gets as an error.
 - `openScreen(greeting, { state: test.state })` is the screen after a restart, and with `remembered: test.remembered` it is opened again later. No test waits for a clock: `pass(ms)`.
 

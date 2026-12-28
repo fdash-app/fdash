@@ -18,8 +18,24 @@ export const ScreenFileSchema = z.object({
   kind: EntrySchema.shape.kind,
 });
 
+/** The file that a viewer's screen shows. The user interface names its path, and the core says how it is. */
+export const ScreenViewedFileSchema = z.object({
+  path: VfsPathSchema,
+  /** Absent when an archive does not tell it. */
+  size: z.int().nonnegative().optional(),
+  /** Milliseconds since 1970. */
+  modifiedAt: z.number().optional(),
+});
+
+/** A file that a viewer's screen can show instead of the one it shows. */
+export const ScreenNeighbourSchema = z.object({ path: VfsPathSchema, displayName: z.string().min(1) });
+
+const NeighboursSchema = z.array(ScreenNeighbourSchema).max(SCREEN_LIMITS.neighbours);
+
 /** What a screen is opened with. */
 export const ScreenOpeningSchema = z.object({
+  /** Of a viewer's screen alone, and there always (plugin API 0.6.3). */
+  file: ScreenViewedFileSchema.optional(),
   /** What was marked, else the item under the cursor; absent when fdash does not have them any more. */
   files: z.array(ScreenFileSchema).optional(),
   /** What the screen saved with `saveState` before it was opened again. */
@@ -132,11 +148,27 @@ export const ScreenMessageSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("settings"), n }),
   z.object({ type: z.literal("files"), n, files: z.array(ScreenFileSchema).min(1) }),
   z.object({ type: z.literal("locale"), n, locale: z.string().min(2) }),
+  /**
+   * The files around `path`, the one that a viewer's screen shows, in the list the user sees: the nearest first. Sent after the
+   * call `around` and after every change. Without `index` the list does not have it, and never had.
+   */
+  z.object({
+    type: z.literal("around"),
+    n,
+    path: VfsPathSchema,
+    before: NeighboursSchema,
+    after: NeighboursSchema,
+    first: ScreenNeighbourSchema.optional(),
+    last: ScreenNeighbourSchema.optional(),
+    index: z.int().nonnegative().optional(),
+    count: z.int().nonnegative().optional(),
+  }),
   /** An update was lost: describe the whole screen again. */
   z.object({ type: z.literal("repeat"), n }),
 ]);
 
 export type ScreenFile = z.infer<typeof ScreenFileSchema>;
+export type ScreenNeighbour = z.infer<typeof ScreenNeighbourSchema>;
 export type ScreenOpening = z.infer<typeof ScreenOpeningSchema>;
 export type ScreenMessage = z.infer<typeof ScreenMessageSchema>;
 /** What the user did to an element. */

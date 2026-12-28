@@ -2,31 +2,39 @@ import type { JobDto } from "@fdash-app/contracts";
 import {
   allTabs,
   deviceKind,
+  findTab,
   type InputMode,
   type Keymap,
+  type OfferedScreens,
   type OpenDialogs,
   OpenScreens,
   type Platform,
-  pageData,
+  type Row,
   ScreenClient,
   type ScreenOption,
   type TabState,
+  tabScreen,
   type WorkspaceState,
 } from "@fdash-app/web-core";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useCoreClient } from "../core-client-context.tsx";
 import type { ShownPlan } from "../plugins/use-plan-preview.ts";
 import { schedule } from "../schedule.ts";
+import type { ListLooks } from "../viewers/use-neighbours.ts";
 import type { WorkspaceStore } from "../workspace/workspace-store.ts";
 import type { ScreenSplits, ScreensView } from "./screens-context.ts";
 import { type ScreenShell, tabScreenHost } from "./tab-screen-host.ts";
+import { useFilesAround } from "./use-files-around.ts";
 
 export interface ScreensDeps {
   readonly store: WorkspaceStore;
   readonly workspace: WorkspaceState;
   /** The tabs on screen (web-core `tabsOnScreen`). */
   readonly shown: readonly TabState[];
-  readonly screenOf: (pageId: string) => ScreenOption | undefined;
+  readonly offered: OfferedScreens;
+  /** How the lists show their folders, for the viewers that step through one. */
+  readonly lists: ListLooks;
+  readonly rowsOfTab: (tabId: string) => readonly Row[] | undefined;
   /** Every job the core has told of; a new array for every list that came. */
   readonly jobs: readonly JobDto[];
   /** The plan the user is asked about now. */
@@ -44,26 +52,47 @@ export interface ScreensDeps {
  * ask of it is done by the shell as it is then.
  */
 export function useScreens(deps: ScreensDeps): ScreensView {
-  const { workspace, shown, screenOf, jobs, preview, openDialogs, input, splits, keymap } = deps;
+  const { store, workspace, shown, jobs, preview, openDialogs, input, splits, keymap } = deps;
   const { locale } = deps.shell;
+  const { viewerOf, screenOf: screenOfPage } = deps.offered;
+  const screenOf = useCallback(
+    (tab: TabState) => tabScreen(tab, { viewerOf, screenOf: screenOfPage }),
+    [viewerOf, screenOfPage],
+  );
   const client = useCoreClient();
   const latest = useRef(deps);
   latest.current = deps;
+  const shows = (tabId: string, screen: ScreenOption) => {
+    const tab = findTab(store.getState(), tabId);
+    const { offered } = latest.current;
+    return tab !== undefined && tabScreen(tab, offered)?.id === screen.id;
+  };
+  const tellAround = useRef<(tabId: string) => void>(() => undefined);
   const [open] = useState(
     () =>
       new OpenScreens(({ tabId, screen }) => {
-        const { store, platform } = latest.current;
+        const { platform } = latest.current;
         return new ScreenClient({
           client,
           pluginId: screen.pluginId,
           screenId: screen.id,
-          host: tabScreenHost({ client, store, tabId, screen, shell: () => latest.current.shell }),
+          host: tabScreenHost({
+            client,
+            store,
+            tabId,
+            screen,
+            isShown: () => shows(tabId, screen),
+            rowsOfTab: (id) => latest.current.rowsOfTab(id),
+            tellAround: () => tellAround.current(tabId),
+            shell: () => latest.current.shell,
+          }),
           schedule,
           newId: platform.newId,
           device: () => deviceKind(platform.deviceScreen()),
         });
       }),
   );
+  tellAround.current = useFilesAround({ store, shown, lists: deps.lists, open });
 
   // First, so that one that opens now does not hear of the change twice.
   const lastLocale = useRef(locale);
@@ -75,7 +104,7 @@ export function useScreens(deps: ScreensDeps): ScreensView {
     const tabs = allTabs(workspace);
     open.keep(
       tabs.flatMap((tab) => {
-        const screen = screenOf(pageData(tab)?.pageId ?? "");
+        const screen = screenOf(tab);
         return screen === undefined ? [] : [{ tabId: tab.id, screen, isShown: shown.includes(tab) }];
       }),
       tabs.map(({ id }) => id),

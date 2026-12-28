@@ -1,0 +1,220 @@
+import type { Page } from "@playwright/test";
+import { deleteFacts, writeFacts, writeFactsFiles } from "./fixtures/facts-files.ts";
+import { expect, test } from "./fixtures/test.ts";
+import { AccessibilityScan } from "./pages/accessibility-scan.ts";
+import { DescribedScreen } from "./pages/described-screen.ts";
+import { DetachedWindow } from "./pages/detached-window.ts";
+import { FdashApp } from "./pages/fdash-app.ts";
+import { WindowFocus } from "./pages/window-focus.ts";
+
+/**
+ * A viewer whose plugin describes a screen (ADR-0060) behaves as one with a page: `tooling/sample-screens` has "Facts", and
+ * "Plain facts", which shows the same screen without saying in its manifest what it reads.
+ */
+const [A, B, C] = ["a.facts", "b.facts", "c.facts"];
+
+async function openList(page: Page): Promise<FdashApp> {
+  const app = new FdashApp(page);
+  writeFactsFiles();
+  await app.open();
+  await app.left.goTo("/work/facts");
+  await app.left.expectFolder("facts");
+  return app;
+}
+
+/** Opens a file with F3, beside the list. */
+async function view(app: FdashApp, page: Page, name: string): Promise<DescribedScreen> {
+  await app.left.expectFocused();
+  await app.left.cursorTo(name);
+  await app.left.list.press("F3");
+  const facts = new DescribedScreen(page, name);
+  await expect(facts.root).toBeVisible();
+  return facts;
+}
+
+test("F3 opens it beside the list, keys step through the files, and F3 goes back", async ({ page }, info) => {
+  const app = await openList(page);
+  const facts = await view(app, page, B);
+  await app.tabMoves.expectNames(app.left.tabs, ["facts"]);
+  await app.tabMoves.expectNames(app.right.tabs, ["Roots", B]);
+  await facts.expectText("b.facts, 10 bytes");
+  await facts.expectText("It begins with: The second");
+  await facts.expectText("File 2 of 3");
+  await new AccessibilityScan(page, info).expectNoViolations("the screen of a viewer");
+
+  await facts.pressKeys("PageDown");
+  const last = new DescribedScreen(page, C);
+  await last.expectText("It begins with: 3rd");
+  await last.expectText("File 3 of 3");
+  await expect(last.button("Next")).toBeDisabled();
+  await app.tabMoves.expectNames(app.right.tabs, ["Roots", C]);
+  await app.left.expectCursor(C);
+
+  // Each press is taken, also while the step before it is on its way.
+  await last.pressKeys("PageUp", "PageUp");
+  const first = new DescribedScreen(page, A);
+  await first.expectText("File 1 of 3");
+  await expect(first.button("Previous")).toBeDisabled();
+
+  await first.pressKeys("F3");
+  await app.left.expectFocused();
+  await app.left.expectCursor(A);
+  await expect(first.root).toBeVisible();
+  await view(app, page, A);
+  await first.pressKeys("Escape");
+  await expect(first.root).toBeHidden();
+  await app.left.expectFocused();
+});
+
+test("Tab goes to the other panel and back, but goes on from a field", async ({ page }) => {
+  const app = await openList(page);
+  const facts = await view(app, page, A);
+  await facts.expectText("File 1 of 3");
+  await facts.pressKeys("Tab");
+  await app.left.expectFocused();
+  await app.left.list.press("Tab");
+  await facts.pressKeys("PageDown");
+  await new DescribedScreen(page, B).expectText("File 2 of 3");
+});
+
+test("what it saves is there after a reload, and is forgotten with the next file", async ({ page }) => {
+  const app = await openList(page);
+  const facts = await view(app, page, A);
+  await facts.field("Note").fill("About the first");
+  await facts.expectSaved("About the first");
+  await app.history.reload();
+  await expect(facts.field("Note")).toHaveValue("About the first");
+  await facts.button("Next").click();
+  const next = new DescribedScreen(page, B);
+  await expect(next.field("Note")).toHaveValue("");
+});
+
+test("it follows its list: another order, and files that are deleted", async ({ page }) => {
+  const app = await openList(page);
+  const facts = await view(app, page, A);
+  await facts.expectText("File 1 of 3");
+  await app.left.sortBy("Size");
+  await app.left.expectSortedBy("Size", "asc");
+  await facts.expectText("File 2 of 3");
+  // The plugin hears of it by itself; the list looks again when the window is used again.
+  const focus = new WindowFocus(page);
+  await focus.lose();
+  deleteFacts(A);
+  await facts.expectText("Problem: notFound");
+  await focus.regain();
+  await expect(app.left.row(A)).toBeHidden();
+  await facts.expectText("File 2 of 3");
+  await facts.button("Next").click();
+  await new DescribedScreen(page, B).expectText("File 2 of 2");
+});
+
+test("the other viewer of the same file shows the same, with no word in its manifest on what it reads", async ({
+  page,
+}) => {
+  const app = await openList(page);
+  // Bytes that are no text: the word in the manifest of the first one is wrong for them.
+  writeFacts(B, new Uint8Array([0xff, 0xfe, 0, 0x41, 0]));
+  const facts = await view(app, page, B);
+  await facts.expectText("b.facts, 5 bytes");
+  await facts.expectText("File 2 of 3");
+  const shown = await facts.root.textContent();
+  await app.viewers.switchViewer(B);
+  await app.viewers.choose(B, "Plain facts");
+  await facts.expectText("File 2 of 3");
+  await expect(facts.root).toHaveText(shown ?? "");
+  await app.viewers.switchViewer(B);
+  await expect(app.viewers.openWith(B)).toContainText("Facts");
+});
+
+test("a file that is gone when it is opened again says so, and Retry shows it once it is back", async ({
+  page,
+}) => {
+  const app = await openList(page);
+  const facts = await view(app, page, A);
+  await facts.expectText("File 1 of 3");
+  deleteFacts(A);
+  await app.history.reload();
+  await facts.expectText("This screen cannot go on.");
+  writeFacts(A, "Again");
+  await facts.button("Retry").click();
+  await facts.expectText("It begins with: Again");
+});
+
+test("it says that it opens only when that takes long", async ({ page }) => {
+  const app = await openList(page);
+  const opening = await app.traffic.holdRequests("/plugins/sample-screens/screens/sample-screens.facts");
+  const facts = await view(app, page, A);
+  await opening.expectHeld();
+  await expect(facts.root).not.toContainText("Opening");
+  await page.clock.runFor(1_000);
+  await facts.expectText("Opening");
+  await opening.release();
+  await facts.expectText("File 1 of 3");
+  await expect(facts.root).not.toContainText("Opening");
+});
+
+test("it is seen only when the content of the file says that it is the right viewer", async ({ page }) => {
+  const app = await openList(page);
+  const probe = await app.traffic.holdRequests("/fs/hints");
+  const facts = await view(app, page, A);
+  await probe.expectHeld();
+  await expect(facts.root).not.toContainText("a.facts, 5 bytes");
+  await probe.release();
+  await facts.expectText("a.facts, 5 bytes");
+  await facts.expectText("File 1 of 3");
+});
+
+test.describe("in real time", () => {
+  test.use({ realClock: true });
+
+  test("it moves to a window of its own with its note, steps there, and comes back", async ({ page }) => {
+    const app = await openList(page);
+    const facts = await view(app, page, A);
+    await facts.field("Note").fill("About the first");
+    const window = await DetachedWindow.openFromHeader(app, page, A);
+    const inWindow = new DescribedScreen(window.page, A);
+    await expect(inWindow.field("Note")).toHaveValue("About the first");
+    await inWindow.expectText("File 1 of 3");
+    await inWindow.button("Next").click();
+    const next = new DescribedScreen(window.page, B);
+    await next.expectText("It begins with: The second");
+    await window.attachBack(B);
+    await new DescribedScreen(page, B).expectText("File 2 of 3");
+  });
+
+  test("it goes on by itself after its plugin ended, with what was typed", async ({ page }) => {
+    const app = await openList(page);
+    const facts = await view(app, page, A);
+    await facts.field("Note").fill("Kept");
+    await facts.expectSaved("Kept");
+    await facts.expectText("Opened before: 0");
+    await facts.button("End the plugin").click();
+    await facts.expectText("Opened before: 1");
+    await expect(facts.field("Note")).toHaveValue("Kept");
+    await facts.button("Next").click();
+    const next = new DescribedScreen(page, B);
+    await next.expectText("File 2 of 3");
+    await app.viewers.close(B);
+  });
+
+  test("without a connection its buttons rest and it says so, and it goes on when that is back", async ({
+    page,
+  }) => {
+    const app = new FdashApp(page);
+    writeFactsFiles();
+    const connection = await app.traffic.interceptEverything();
+    await app.open();
+    await app.left.goTo("/work/facts");
+    await app.left.expectFolder("facts");
+    const facts = await view(app, page, A);
+    await facts.expectText("File 1 of 3");
+    await connection.lose();
+    await facts.expectText("fdash cannot be reached.");
+    await expect(facts.button("Next")).toHaveAttribute("aria-disabled", "true");
+    await facts.expectText("It begins with: First");
+    connection.restore();
+    await expect(facts.root).not.toContainText("fdash cannot be reached.");
+    await facts.button("Next").click();
+    await new DescribedScreen(page, B).expectText("File 2 of 3");
+  });
+});

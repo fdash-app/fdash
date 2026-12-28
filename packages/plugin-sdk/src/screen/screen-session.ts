@@ -1,22 +1,24 @@
 import type { ScreenMessage, ScreenOpening, ScreenUserMessage } from "@fdash-app/contracts";
 import { AuthorAdvice } from "./author-advice.ts";
 import { Closing } from "./closing.ts";
+import type { ScreenDefinition } from "./define-screen.ts";
 import { Description, type Known, type TopBanner } from "./description.ts";
 import { ElementAges } from "./element-ages.ts";
-import { HandlerRuns, messageOf } from "./handler-runs.ts";
+import { HandlerRuns, messageOf, stackOf } from "./handler-runs.ts";
 import { Keeping } from "./keeping.ts";
 import { KeyNames } from "./key-names.ts";
 import { Listeners } from "./listeners.ts";
 import { IS_INPUT, notDrawn, placeOf, typedIn } from "./message-places.ts";
 import { OpenFiles } from "./open-files.ts";
 import type { AtCell } from "./part.ts";
-import type { ScreenDefinition, View, ViewWithShortcuts } from "./screen.ts";
+import type { View, ViewWithShortcuts } from "./screen.ts";
 import { itemOf, type ScreenHost, screenContext } from "./screen-context.ts";
 import { ScreenTasks } from "./screen-tasks.ts";
 import { TableStates } from "./table-states.ts";
 import { Timers } from "./timers.ts";
 import { ToldScreen } from "./told-screen.ts";
 import { UiCalls } from "./ui-calls.ts";
+import { openDefinition, ViewedFile } from "./viewed-file.ts";
 
 const SLOW_VIEW_MS = 100;
 /** What a plugin tells by itself (progress) is gathered for so long; an answer to the user never waits. */
@@ -34,6 +36,7 @@ export class ScreenSession {
   readonly #runs: HandlerRuns;
   readonly #keeping: Keeping;
   readonly #files: OpenFiles;
+  readonly #viewed: ViewedFile | undefined;
   readonly #tables = new TableStates();
   readonly #listeners = new Listeners();
   readonly #ages = new ElementAges();
@@ -76,6 +79,14 @@ export class ScreenSession {
       },
       (error) => this.#log("error", "The open files are not watched any more", error),
     );
+    this.#viewed = ViewedFile.of(opening.file, {
+      files: this.#files,
+      saved: this.#keeping.saved,
+      calls: this.#calls,
+      redraw: () => this.redrawSoon(),
+      mayRepeat: () => this.#runs.mayRepeat(),
+      log: host.log,
+    });
     this.#told = new ToldScreen({
       update: (update) => host.update(update),
       calls: this.#calls,
@@ -115,9 +126,7 @@ export class ScreenSession {
       onSettingsChanged: (listener) => this.#listeners.settings.push(listener),
     });
     try {
-      const answer = await definition.open(context);
-      const { view, shortcuts } = typeof answer === "function" ? { view: answer, shortcuts: {} } : answer;
-      if (typeof view !== "function") throw new Error("A screen has to answer its view, a function");
+      const { view, shortcuts } = await openDefinition(definition, context, this.#viewed);
       this.#view = view;
       this.#shortcuts = shortcuts;
       this.#draw();
@@ -153,9 +162,14 @@ export class ScreenSession {
   }
 
   #handle(message: ScreenMessage): void {
+    if ("seen" in message) {
+      this.#byUser(message);
+      return;
+    }
     switch (message.type) {
       case "repeat":
         this.#isAsked = true;
+        this.#viewed?.askAgain();
         return;
       case "answer":
         this.#calls.answered(message);
@@ -178,19 +192,8 @@ export class ScreenSession {
       case "rows":
         this.#tables.shown(message);
         return;
-      case "cursor":
-      case "open":
-      case "dismiss":
-      case "select":
-      case "collapse":
-      case "sort":
-      case "change":
-      case "submit":
-      case "press":
-      case "shortcut":
-      case "edit":
-      case "paste":
-        this.#byUser(message);
+      case "around":
+        this.#viewed?.heard(message);
     }
   }
 
@@ -226,12 +229,11 @@ export class ScreenSession {
       return;
     }
     if (this.#ages.isRepeated(message) && message.type !== "press") return;
-    const { id } = message;
     const atCell: AtCell = (row, column, handler) =>
-      this.#runs.runAside(handler, { id, row, inRow: column, isButton: false });
+      this.#runs.runAside(handler, { id: message.id, row, inRow: column, isButton: false });
     const handler = () => this.#advice.watched(message.type, listener(atCell), this.#look);
-    const isClose = message.type === "dismiss";
-    this.#runs.run(isClose ? () => this.#closing.until(id, handler()) : handler, placeOf(message, drawing));
+    const run = message.type === "dismiss" ? () => this.#closing.until(message.id, handler()) : handler;
+    this.#runs.run(run, placeOf(message, drawing));
     if (message.type === "press" || message.type === "open") this.#ages.pressed(message, this.#told.version);
   }
 
@@ -329,7 +331,6 @@ export class ScreenSession {
   }
 
   #log(level: "warn" | "error", what: string, error: unknown): void {
-    const stack = error instanceof Error && error.stack !== undefined ? `\n${error.stack}` : "";
-    this.#host.log.write(level, `${what}: ${messageOf(error)}${stack}`);
+    this.#host.log.write(level, `${what}: ${messageOf(error)}${stackOf(error)}`);
   }
 }

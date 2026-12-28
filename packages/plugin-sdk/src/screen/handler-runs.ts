@@ -1,4 +1,5 @@
 import { SCREEN_LIMITS } from "@fdash-app/contracts";
+import { OvertakenError } from "./overtaken-error.ts";
 import type { Handled, PressState } from "./part.ts";
 
 /** Where a handler belongs: a button, a field, or something in a row. What it throws stands there. */
@@ -14,6 +15,8 @@ export interface Place {
 interface Run {
   readonly place: Place;
   state: PressState;
+  /** A second press counts while the first one is at work. */
+  mayRepeat?: true;
   /** What identifies the element at the place, as it was drawn first with this state: for another one the state is over. */
   identity?: string;
   /** The value beside a refusal, as it was drawn first: with another one the refusal is over. */
@@ -44,6 +47,8 @@ const keyOf = (id: string, row = "", inRow = "") => JSON.stringify([id, row, inR
 /** Runs the handlers of the author, and knows which buttons are busy and what failed where. */
 export class HandlerRuns {
   readonly #runs = new Map<string, Run>();
+  /** The one whose handler is called just now. */
+  #now: Run | undefined;
   readonly #onEnd: () => void;
   readonly #onError: (error: unknown) => void;
   #failure: string | undefined;
@@ -100,6 +105,11 @@ export class HandlerRuns {
     return this.#runs.get(keyOf(id, row, inRow))?.state.busy === true;
   }
 
+  /** Called within a handler: its button is not busy, as another press takes the place of this one. */
+  mayRepeat(): void {
+    if (this.#now !== undefined) this.#now.mayRepeat = true;
+  }
+
   /** Says at a place that what the user did there did not count; above everything when there is no such place. */
   refuse(place: Place | undefined, typed?: string): void {
     this.#failure = undefined;
@@ -129,6 +139,10 @@ export class HandlerRuns {
     const run: Run | undefined = place && { place, state: {} };
     const isThere = () => run !== undefined && this.#runs.get(key) === run;
     const failed = (error: unknown) => {
+      if (error instanceof OvertakenError) {
+        ended();
+        return;
+      }
       this.#onError(error);
       const reason = reasonOf(error);
       if (error instanceof ScreenChangedError) {
@@ -143,20 +157,27 @@ export class HandlerRuns {
       if (isThere()) this.#runs.delete(key);
     };
     try {
+      this.#now = run;
       const handled = handler();
       if (!isPromise(handled)) {
         ended();
         return;
       }
-      if (run?.place.isButton) run.state = { busy: true };
+      if (run?.place.isButton && run.mayRepeat !== true) run.state = { busy: true };
       void Promise.resolve(handled).then(ended, failed).then(this.#onEnd);
     } catch (error) {
       failed(error);
+    } finally {
+      this.#now = undefined;
     }
   }
 }
 
 export const messageOf = (error: unknown) => (error instanceof Error ? error.message : String(error));
+
+/** Below the message in the log. */
+export const stackOf = (error: unknown) =>
+  error instanceof Error && error.stack !== undefined ? `\n${error.stack}` : "";
 
 const reasonOf = (error: unknown) => messageOf(error).slice(0, SCREEN_LIMITS.label);
 

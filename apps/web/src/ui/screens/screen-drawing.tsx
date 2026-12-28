@@ -47,12 +47,13 @@ export function ScreenDrawing(props: {
   readonly client: ScreenClient;
   readonly view: ScreenView;
   readonly isActive: boolean;
+  readonly isAway: boolean;
   /** The width of the tab in rem. */
   readonly width: number;
   /** Takes the keys that are pressed while the focus is on the place around the screen. */
   readonly keys?: Ref<(event: KeyboardEvent) => void>;
 }) {
-  const { tabId, screen, client, isActive, width } = props;
+  const { tabId, screen, client, isActive, isAway, width } = props;
   const keymap = useScreenKeymap();
   const screenKey = `${screen.pluginId}/${screen.id}`;
   const probe = useRef<HTMLDivElement>(null);
@@ -96,15 +97,17 @@ export function ScreenDrawing(props: {
     primary,
     numbered,
     isActive,
+    isAway,
     width,
     picture,
     snippets,
-    press: (press) => (press.button.confirm === undefined ? say(press) : setAsked(press)),
+    press: (press) =>
+      isAway ? undefined : press.button.confirm === undefined ? say(press) : setAsked(press),
     keysOf: (shortcut) => shortcutKeys(shortcut, screen.id, keymap),
   };
   const bar = isCovered(view.screen, width) ? undefined : elementOf(view.screen, footer ?? "", "footer");
   const does = (act: ShortcutAct) => {
-    if (act.do === "tell") session()?.act({ type: "shortcut", id: "root", name: act.name });
+    if (act.do === "tell" && !isAway) session()?.act({ type: "shortcut", id: "root", name: act.name });
     if (act.do === "nothing" || act.do === "tell") return;
     const button = elementOf(view.screen, act.id, "button");
     if (button !== undefined) drawing.press({ id: button.id, button });

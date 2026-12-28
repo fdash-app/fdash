@@ -1,7 +1,13 @@
-import { type pluginRuntime, SCREEN_LIMITS } from "@fdash-app/contracts";
+import {
+  formatSegmentDisplay,
+  fromRuntimeSegment,
+  type pluginRuntime,
+  SCREEN_LIMITS,
+} from "@fdash-app/contracts";
 import { type OpenFile, textBytesOf, withText } from "../open-file.ts";
 import { pluginError } from "../plugin-error.ts";
 import { fileKey } from "../task-path.ts";
+import { OvertakenError } from "./overtaken-error.ts";
 import type { Handled } from "./part.ts";
 
 type VfsPath = pluginRuntime.VfsPath;
@@ -11,6 +17,9 @@ type VfsPath = pluginRuntime.VfsPath;
  * when it was opened, and with a listener how it is now. `read` and `stream` always read the file as it is then.
  */
 export interface OpenScreenFile extends OpenFile {
+  readonly path: VfsPath;
+  /** The name as text, which a name that is no valid UTF-8 has too. */
+  readonly displayName: string;
   /** Milliseconds since 1970. */
   readonly modifiedAt: number | undefined;
   /** Why the file cannot be read now, such as the code `notFound`; it ends by itself when the file is back. */
@@ -38,6 +47,8 @@ interface Open {
   entry: pluginRuntime.Entry;
   problem: pluginRuntime.PluginError | undefined;
   readonly listeners: (() => Handled)[];
+  /** A viewer went on to another file, so nobody has to hear why its reads ended. */
+  isOvertaken: boolean;
 }
 
 interface FileState extends Pick<Open, "problem"> {
@@ -57,6 +68,7 @@ export class OpenFiles {
   readonly #run: (listener: () => Handled) => void;
   readonly #onError: (error: unknown) => void;
   readonly #open = new Set<Open>();
+  readonly #byFile = new WeakMap<OpenScreenFile, Open>();
   /** The files that fdash is asked about: since which round without a break, and what it told last since then. */
   readonly #asked = new Map<string, { readonly since: number; told?: FileState }>();
   /** The files that fdash has to tell again, as somebody opened one as it is not told. */
@@ -77,12 +89,20 @@ export class OpenFiles {
   }
 
   async open(path: VfsPath): Promise<OpenScreenFile> {
-    const open: Open = { path, entry: await this.#host.stat(path), problem: undefined, listeners: [] };
+    return this.known(path, await this.#host.stat(path));
+  }
+
+  /** Opens a file of which fdash told already how it is. */
+  known(path: VfsPath, entry: pluginRuntime.Entry): OpenScreenFile {
+    const open: Open = { path, entry, problem: undefined, listeners: [], isOvertaken: false };
     if (!this.#isClosed) this.#open.add(open);
     const check = () => {
-      if (!this.#open.has(open)) throw pluginError("cancelled", "The file is closed");
+      if (this.#open.has(open)) return;
+      const problem = "The file is closed";
+      throw open.isOvertaken ? new OvertakenError(problem) : pluginError("cancelled", problem);
     };
-    const bytes = this.#host.open(path, { name: open.entry.name });
+    const { name } = entry;
+    const bytes = this.#host.open(path, { name });
     async function* whileOpen(chunks: AsyncIterable<Uint8Array>) {
       for await (const chunk of chunks) {
         check();
@@ -90,7 +110,9 @@ export class OpenFiles {
       }
     }
     const opened: OpenScreenFile = {
-      name: open.entry.name,
+      name,
+      path,
+      displayName: formatSegmentDisplay(fromRuntimeSegment(name)),
       get size() {
         return open.entry.size;
       },
@@ -127,11 +149,20 @@ export class OpenFiles {
         if (open.listeners.length > 0) this.#watch();
       },
     };
-    return withText(opened, async () => {
+    const file = withText(opened, async () => {
       check();
       const { encoding, utf8 } = await textBytesOf(bytes);
       return { encoding, utf8: whileOpen(utf8) };
     });
+    this.#byFile.set(file, open);
+    return file;
+  }
+
+  /** Closes a file, as the viewer went on to another. */
+  overtake(file: OpenScreenFile): void {
+    const open = this.#byFile.get(file);
+    if (open !== undefined) open.isOvertaken = true;
+    file.close();
   }
 
   close(): void {

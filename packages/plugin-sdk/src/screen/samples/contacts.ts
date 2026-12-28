@@ -1,4 +1,4 @@
-import { screen } from "../screen.ts";
+import { screen } from "../define-screen.ts";
 import { ui } from "../ui.ts";
 
 interface Contact {

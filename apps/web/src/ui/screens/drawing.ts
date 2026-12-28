@@ -44,6 +44,8 @@ export interface Drawing {
   readonly numbered: string | undefined;
   /** It is the active tab: the environment's Back is for what stands in it. */
   readonly isActive: boolean;
+  /** The plugin hears nothing now: what is shown stays, and buttons can do nothing. */
+  readonly isAway: boolean;
   /** The width of the tab in rem. */
   readonly width: number;
   /** Asks first where the button wants it. */

@@ -9,15 +9,18 @@ export interface WatchedWorkspace {
 
 /**
  * Whether the viewer a tab has now by the name of its file alone turns out to be the right one: `true` once it is known
- * to be, `false` when another one takes its place or the tab goes first.
+ * to be, `false` when another one takes its place or the tab goes first. `isSameIn`: whether the tab still shows it.
  */
-function rightViewer(store: WatchedWorkspace, tab: TabState): Promise<boolean> {
-  const viewerId = viewerData(tab)?.viewerId;
+export function rightViewer(
+  store: WatchedWorkspace,
+  tab: TabState,
+  isSameIn: (now: TabState) => boolean = (now) => viewerData(now)?.viewerId === viewerData(tab)?.viewerId,
+): Promise<boolean> {
   return new Promise((resolve) => {
     let stop: () => void = () => undefined;
     const look = () => {
       const now = findTab(store.getState(), tab.id);
-      const isSame = now !== undefined && viewerData(now)?.viewerId === viewerId;
+      const isSame = now !== undefined && isSameIn(now);
       if (isSame && !isSureTab(now)) return;
       stop();
       resolve(isSame);

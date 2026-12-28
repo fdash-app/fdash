@@ -83,6 +83,7 @@ export function PreviewScreen(props: {
                 client={screen}
                 view={view}
                 isActive
+                isAway={false}
                 width={width}
               />
             </ScreenBoundary>
@@ -112,5 +113,6 @@ function start(definition: ScreenDefinition, sample: OpenScreenOptions, turn: nu
       return `${turn} ${sessions}`;
     },
   });
+  core.onAround = (around) => screen.tell(around);
   return { core, screen };
 }

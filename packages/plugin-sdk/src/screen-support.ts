@@ -2,7 +2,7 @@ import type { PluginModule, pluginRuntime, ScreenMessage, ScreenOpening } from "
 import type { CallContext } from "./call-context.ts";
 import { openFile, readsOf } from "./open-file.ts";
 import { errorCodeOf, pluginError } from "./plugin-error.ts";
-import type { ScreenDefinition } from "./screen/screen.ts";
+import type { ScreenDefinition } from "./screen/define-screen.ts";
 import { ScreenSession } from "./screen/screen-session.ts";
 
 type Host = Parameters<PluginModule["create"]>[0];

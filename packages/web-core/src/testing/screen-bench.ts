@@ -86,6 +86,7 @@ export class Bench {
       pluginId: "demo",
       screenId: "demo.one",
       host: {
+        whenRight: () => undefined,
         opening: () => ({ locale: "en", ...(this.state === undefined ? {} : { state: this.state }) }),
         saveState: (state: unknown) => {
           this.state = state ?? undefined;
@@ -117,6 +118,10 @@ export class Bench {
   settingsChanged(pluginId: string): void {
     const message = { type: "plugin.settings.changed", version: 1, seq: 1, payload: { pluginId } };
     this.#listener({ type: "event", message: message as WsServerMessage });
+  }
+
+  connection(connected: boolean): void {
+    this.#listener({ type: "connection", connected });
   }
 
   resync(): void {

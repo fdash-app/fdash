@@ -65,6 +65,7 @@ probe!(OpenPluginScreen, |it, owner| {
         session: "session-new".to_owned(),
         plugin_id: PLUGIN.to_owned(),
         screen_id: SCREEN.to_owned(),
+        file: None,
         opening: Json::Null,
     };
     Seen::of(it.execute(&owner.into(), screen).await)

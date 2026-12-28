@@ -54,6 +54,7 @@ Each change is also marked in place with its source in parentheses: an ADR, a `d
 44. 2026-12-28: pages of plugins name shortcuts, too, and a shortcut with a digit is on the key that types it (decisions-log 2026-12-28): 11.4.
 45. 2026-12-28: described screens read files and hear of their changes (ADR-0060, plan step 5): 8.7.
 46. 2026-12-28: what the protecting proxy lets pass without a login (owner decision, STATUS C-98): 12.
+47. 2026-12-28: a viewer may be a described screen instead of a page (ADR-0060, plan step 8): 8.6, 8.7.
 
 Still pending: any row added to STATUS "To confirm afterwards" after C-118. See `docs/progress/STATUS.md` and `docs/progress/open-questions.md`.
 
@@ -650,13 +651,13 @@ export default definePlugin({
 - **Forms**: a JSON Schema subset (string, number, boolean, enum, array of strings) rendered by core components. Plugins may generate the JSON Schema from zod.
 - **Plan preview**: a core component listing every operation as "before → after" with a checkbox per operation, so the user can deselect wrong items before execution.
 - **Reports**: a core table component.
-- **Viewer pages**: `{ id, title, page, extensions?, mimeTypes?, mobile }` (8.7); viewers may also name file types (OQ-7).
+- **Viewers**: `{ id, title, page, extensions?, mimeTypes?, mobile }` or, with a described screen, `{ id, title, screen, extensions?, mimeTypes?, reads? }` (8.7); viewers may also name file types (OQ-7).
 - **Pages in tabs**: `{ id, title, page, mobile }`, opened by a command that names one (ADR-0038).
 - **Several viewers for a file** (owner decision, decisions-log 2026-12-22): F3 opens the default viewer: the user's "Always use for .ext" choice (user setting `defaultViewers`) while that viewer still opens the file, else the most specific match (extension, then exact MIME type, then a MIME wildcard such as `text/*`, then file type), on a tie a third-party plugin before a built-in one, then by plugin id and declaration order. "Open with…" in the file menu lists every matching viewer, default first, and then Download; an open viewer switches with "Open with another viewer". Viewers with `mobile: false` are left out on touch input.
 
 ### 8.7 Custom plugin UI
 
-**Described screens** (ADR-0050). A plugin can describe a screen as data (tables, fields, buttons, details beside a list, steps), and fdash draws it as its own part, on a computer and on a phone. Its server code answers what the user does; the plugin ships no HTML or JavaScript for it. It may read files within its `fs` permission, asked at each use, and hears when one changes; fdash looks only while the user sees the screen. This is the first choice for lists, forms and guides. A web page, below, is for what the elements cannot say.
+**Described screens** (ADR-0050). A plugin can describe a screen as data (tables, fields, buttons, details beside a list, steps), and fdash draws it as its own part, on a computer and on a phone. Its server code answers what the user does; the plugin ships no HTML or JavaScript for it. It may read files within its `fs` permission, asked at each use, and hears when one changes; fdash looks only while the user sees the screen. A viewer may be such a screen, too: it gets its file and the files around it in the list, and everything else about viewers is as for a page. This is the first choice for lists, forms and guides. A web page, below, is for what the elements cannot say.
 
 **Web pages in sandboxed iframes.** A plugin that needs its own UI in a slot (`viewer` for F3, matched by MIME type or extension; `tab`, a page of its own in a tab, opened by a command with the marked files) ships a plain HTML page with its JavaScript in `ui/`. fdash shows it in an `<iframe sandbox="allow-scripts">` loaded from the same origin through the URL from `CoreClient.pluginAssetUrl` (14.1); the sandbox gives it an opaque origin, so it cannot read cookies, call the API or touch the app's DOM.
 
@@ -1319,7 +1320,7 @@ Accept when: `docker compose up` on a clean machine works end to end following o
 | Worker | OS process executing one job |
 | Plugin host | OS process running one plugin's short calls |
 | Plugin task | Long plugin work executed as a job in a worker |
-| Contribution | Something a plugin adds declaratively: command, column, setting, VFS provider, operation, viewer page or page in a tab |
+| Contribution | Something a plugin adds declaratively: command, column, setting, VFS provider, operation, viewer or page in a tab |
 | Action | Declarative result of a plugin command (show message, open form, start task, submit plan) |
 | Panel / Tab | Workspace model; one panel holds several tabs |
 | Layout | Single (one tab strip) or dual (two panels), chosen from available width |

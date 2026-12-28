@@ -17,6 +17,7 @@ import { draftProblemText } from "../../features/screens/draft-problem.ts";
 import { openExternalPage } from "../../infrastructure/external-page.ts";
 import { type Drawing, type Drawn, useDrawing } from "./drawing.ts";
 import { PartMark } from "./focus-keeper.tsx";
+import { ROW_OF_CONTROLS } from "./screen-blocks.tsx";
 import { ScreenButton, ScreenLink } from "./screen-buttons.tsx";
 import { ScreenFilter, ScreenSelect, ScreenSwitch, ScreenTextField } from "./screen-fields.tsx";
 
@@ -49,7 +50,7 @@ export function ScreenBar({ element }: Holder<"bar">) {
   });
   const problems = parts.flatMap((part) => problemOf(part, drawing, t));
   return (
-    <div className="min-w-0 overflow-clip bg-surface px-2">
+    <div {...{ [ROW_OF_CONTROLS]: "" }} className="min-w-0 overflow-clip bg-surface px-2">
       <FittedBar
         label={element.label ?? t("screens.tools")}
         menuLabel={t("screens.more")}
@@ -87,7 +88,7 @@ function BarPart({ element }: { readonly element: ScreenElement }) {
 /** What stands for a part in the menu; nothing for one that no menu can hold. */
 function inMenu(
   part: ScreenElement,
-  { view, press, typing, keysOf }: Drawing,
+  { view, press, typing, keysOf, isAway }: Drawing,
   does: Map<string, () => void>,
 ): Omit<MenuItem, "id"> | undefined {
   const keysIn = (name: string | undefined) => {
@@ -97,7 +98,11 @@ function inMenu(
   if (part.type === "button") {
     const { id, label, name, disabled, busy } = part;
     does.set(id, () => press({ id, button: part }));
-    return { label: name ?? label, disabled: disabled === true || busy === true, ...keysIn(part.shortcut) };
+    return {
+      label: name ?? label,
+      disabled: disabled === true || busy === true || isAway,
+      ...keysIn(part.shortcut),
+    };
   }
   if (part.type === "checkbox") {
     const checked = view.drafts.get(part.id)?.value ?? part.value;

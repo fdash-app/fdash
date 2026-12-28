@@ -15,4 +15,6 @@ export interface ScreenSnapshot {
   readonly phase: ScreenPhase;
   /** The last drawing; `undefined` before the first. */
   readonly view: ScreenView | undefined;
+  /** Whether fdash is connected to its core. */
+  readonly isReached: boolean;
 }

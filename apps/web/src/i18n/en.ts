@@ -397,6 +397,8 @@ export const EN = {
   /** What fdash says itself in a screen that a plugin describes. */
   screens: {
     opening: "Opening…",
+    startsAgain: "The plugin starts again. What you see is as it was before.",
+    cut: "fdash cannot be reached. It goes on by itself when the connection is back.",
     ended: "This screen cannot go on.",
     retry: "Retry",
     beginAnew: "Begin anew",

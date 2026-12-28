@@ -8,7 +8,7 @@ use fdash_application::plugins::{
     ManifestMagic, ManifestOperation, ManifestPage, ManifestRendition, ManifestReport,
     ManifestScreen, ManifestShortcut, ManifestVfsProvider, ManifestViewer, PluginCapabilities,
     PluginCommandPlacement, PluginContributions, PluginDownloadRole, PluginEntry, PluginFileAccess,
-    PluginManifestInfo, PluginPermissions, PluginRuntime,
+    PluginManifestInfo, PluginPermissions, PluginRuntime, ViewerReads,
 };
 use fdash_contracts::{
     self as dto, PLUGIN_MANIFEST_VERSION, PluginManifest, Wire as _, WireText, check_when,
@@ -208,7 +208,9 @@ fn contributions(from: dto::PluginManifestContributes) -> PluginContributions {
         viewers: each(from.viewers, |viewer| ManifestViewer {
             id: viewer.id,
             title: viewer.title,
-            page: text(&viewer.page),
+            page: viewer.page.as_ref().map(text),
+            screen: viewer.screen,
+            reads: viewer.reads.then_some(ViewerReads::Text),
             file_types: viewer.file_types,
             extensions: viewer.extensions,
             mime_types: viewer.mime_types,

@@ -1,8 +1,8 @@
 import type { ErrorBody } from "@fdash-app/contracts";
 import type { FrameCallResult, FrameCalls } from "./frame-calls.ts";
 
-/** What a page gets whose file belongs to another viewer; it is on its way out. */
-const WRONG_VIEWER: ErrorBody = { code: "CONFLICT", message: "The file is shown by another viewer" };
+/** What a page or a screen gets whose file belongs to another viewer; it is on its way out. */
+export const WRONG_VIEWER: ErrorBody = { code: "CONFLICT", message: "The file is shown by another viewer" };
 
 /**
  * The calls of a page that nobody sees yet, as it may be the wrong one for its file (ADR-0034). It may read, so that it is

@@ -1,6 +1,6 @@
 import type { JsonValue, ScreenMessage, ScreenOpening, ScreenUpdate } from "@fdash-app/contracts";
+import type { ScreenDefinition } from "../screen/define-screen.ts";
 import type { ScreenFilesHost } from "../screen/open-files.ts";
-import type { ScreenDefinition } from "../screen/screen.ts";
 import { ScreenSession } from "../screen/screen-session.ts";
 import { FakeFiles } from "./fake-files.ts";
 import { FakeScreenFiles } from "./fake-screen-files.ts";
@@ -128,7 +128,7 @@ class StoredData implements Iterable<[string, JsonValue]> {
 
 /** Messages of the user say what they saw, the others have no `seen`. */
 export function numbered(said: Said, n: number, seen: number): ScreenMessage {
-  const ofOthers = ["rows", "answer", "job", "files", "plan", "settings", "locale", "repeat"];
+  const ofOthers = ["rows", "answer", "job", "files", "plan", "settings", "locale", "around", "repeat"];
   return { ...(ofOthers.includes(said.type) ? {} : { seen }), ...said, n } as ScreenMessage;
 }
 

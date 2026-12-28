@@ -37,6 +37,8 @@ interface AddedPlugin {
   readonly uses?: readonly string[];
   /** Described screens, by their names. */
   readonly screens?: readonly string[];
+  /** Viewers that show their files in one of its screens, by the names of those. */
+  readonly viewers?: readonly string[];
   /** Other code than the current one, relative to the repository. */
   readonly code?: string;
   /** The version of the plugin API it was made for; the current one by default. */
@@ -57,6 +59,7 @@ export async function addPlugin(
     network = [],
     uses = [],
     screens = [],
+    viewers = [],
     settings,
     ...made
   }: AddedPlugin = {},
@@ -81,6 +84,10 @@ export async function addPlugin(
       ...(screens.length === 0
         ? {}
         : { screens: screens.map((name) => ({ id: `${id}.${name}`, title: name })) }),
+      viewers: viewers.map((screen) => ({
+        ...{ id: `${id}.${screen}-viewer`, title: screen, screen: `${id}.${screen}` },
+        ...{ extensions: [".shown"], reads: "text" },
+      })),
       ...(settings === undefined ? {} : { settings: { type: "object", properties: settings } }),
     },
   };

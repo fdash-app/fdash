@@ -9,16 +9,16 @@ use fdash_json::{Json, JsonObject};
 use super::UseCaseDeps;
 use super::plugin_screen_files::FilesForScreen;
 use super::remembered::place_of;
-use crate::plugins::PluginCaller;
+use crate::plugins::{PluginCaller, PluginView};
 use crate::ports::AccessAction;
-use crate::screens::{NewScreen, SaidOnScreen};
+use crate::screens::{NewScreen, SaidOnScreen, ScreenFiles as _};
 
 /// The capability a plugin declares for its screens (ADR-0020).
 pub(super) const SCREENS: &str = "screens";
 
 use_case! {
-    /// Opens a screen that an enabled plugin declares, with what it remembers for the user on this kind of device. What
-    /// it shows comes as events.
+    /// Opens a screen that an enabled plugin declares, a viewer's with its file, with what it remembers for the user on
+    /// this kind of device. What it shows comes as events.
     OpenPluginScreen
 }
 
@@ -33,7 +33,18 @@ impl OpenPluginScreen {
         let action = AccessAction::Control;
         let identity = &caller.identity;
         deps.check_plugin(identity, action, plugin_id).await?;
-        deps.declared_screen(plugin_id, screen_id).await?;
+        let plugin = deps.declared_screen(plugin_id, screen_id).await?;
+        let mut viewers = plugin.viewers.iter();
+        let is_viewer = viewers.any(|own| own.screen.as_ref() == Some(screen_id));
+        if is_viewer != screen.file.is_some() {
+            let what = if is_viewer {
+                "needs a file"
+            } else {
+                "takes no file"
+            };
+            let message = format!("The screen '{screen_id}' {what}");
+            return Err(DomainError::new(DomainErrorCode::ValidationError, message));
+        }
         let place = place_of(caller, plugin_id, screen_id);
         let remembered = deps.remembered.get(&place).await?;
         screen.opening = with_remembered(screen.opening, remembered);
@@ -42,7 +53,11 @@ impl OpenPluginScreen {
             plugin_id: plugin_id.to_owned(),
             identity: identity.clone(),
         };
-        deps.screens.open(caller, screen, Arc::new(files))
+        let file = match &screen.file {
+            Some(path) => Some(files.stat(path, 0).await?),
+            None => None,
+        };
+        deps.screens.open(caller, screen, Arc::new(files), file)
     }
 }
 
@@ -58,15 +73,15 @@ fn with_remembered(opening: Json, remembered: JsonObject) -> Json {
 }
 
 impl UseCaseDeps {
-    /// Refuses a screen that no enabled plugin declares.
+    /// The plugin that declares the screen; refuses a screen that no enabled plugin declares.
     pub(super) async fn declared_screen(
         &self,
         plugin_id: &str,
         screen_id: &str,
-    ) -> Result<(), DomainError> {
+    ) -> Result<Arc<PluginView>, DomainError> {
         let plugin = self.plugin_of_page(plugin_id, &[SCREENS]).await?;
         if plugin.screens.iter().any(|own| own.id == screen_id) {
-            return Ok(());
+            return Ok(plugin);
         }
         let message = format!("Plugin '{plugin_id}' has no screen '{screen_id}'");
         Err(DomainError::new(DomainErrorCode::NotFound, message))

@@ -2,7 +2,7 @@
  * The files before and after one in the list the user sees, for a viewer that steps through them (frame call
  * `viewer.neighbours`): the order, the hidden files and the narrowing are the list's own, never a second rule.
  */
-import type { FrameNeighbours } from "@fdash-app/contracts";
+import { type FrameNeighbours, SCREEN_LIMITS, type ScreenMessage } from "@fdash-app/contracts";
 import type { EntryNameDto } from "../workspace/workspace-state.ts";
 import { folderView } from "./folder-view.ts";
 import { nameKey, type Row, rowOrder, type ViewOptions } from "./listing-view.ts";
@@ -43,31 +43,34 @@ function filesOf(list: FileList): Files {
   return found;
 }
 
+/** A file in the list that a viewer steps through. */
+interface Place {
+  readonly shown: Row;
+  readonly index: number;
+  readonly count: number;
+  readonly at: (index: number) => Row | undefined;
+}
+
 /**
  * A file the list does not show counts where it would stand, and so does one that is gone but was in `before`, an earlier
  * listing of the folder. `undefined` for a file in neither.
  */
-export function fileNeighbours(
-  list: FileList,
-  name: EntryNameDto,
-  before: readonly Row[] = [],
-): FrameNeighbours | undefined {
+function placeOf(list: FileList, name: EntryNameDto, before: readonly Row[]): Place | undefined {
   const { files, indexes } = filesOf(list);
   const listed = indexes.get(nameKey(name));
   if (listed !== undefined) {
     const shown = files[listed];
     return shown === undefined
       ? undefined
-      : around(shown, { index: listed, count: files.length }, (index) => files[index]);
+      : { shown, index: listed, count: files.length, at: (index) => files[index] };
   }
   const key = nameKey(name);
   const isAsked = (row: Row) => nameKey(row.name) === key;
   const shown = list.rows.find(isAsked) ?? before.find(isAsked);
   if (shown === undefined) return undefined;
   const index = placeFor(files, shown, list.options);
-  return around(shown, { index, count: files.length + 1 }, (at) =>
-    at === index ? shown : files[at < index ? at : at - 1],
-  );
+  const at = (each: number) => (each === index ? shown : files[each < index ? each : each - 1]);
+  return { shown, index, count: files.length + 1, at };
 }
 
 /** How many of the sorted `files` come before `row`. */
@@ -84,11 +87,15 @@ function placeFor(files: readonly Row[], row: Row, options: ViewOptions): number
   return from;
 }
 
-function around(
-  shown: Row,
-  { index, count }: { readonly index: number; readonly count: number },
-  at: (index: number) => Row | undefined,
-): FrameNeighbours {
+/** The files next to one ({@link placeOf}), for a page. */
+export function fileNeighbours(
+  list: FileList,
+  name: EntryNameDto,
+  before: readonly Row[] = [],
+): FrameNeighbours | undefined {
+  const place = placeOf(list, name, before);
+  if (place === undefined) return undefined;
+  const { shown, index, count, at } = place;
   const previous = at(index - 1);
   const next = at(index + 1);
   return {
@@ -100,6 +107,33 @@ function around(
     last: fileOf(at(count - 1) ?? shown),
   };
 }
+
+export type FilesAround = Omit<Extract<ScreenMessage, { type: "around" }>, "type" | "n" | "path">;
+
+/** Some files on both sides of one ({@link placeOf}), for a screen: it goes on without waiting for an answer at each step. */
+export function filesAround(
+  list: FileList,
+  name: EntryNameDto,
+  before: readonly Row[] = [],
+): FilesAround | undefined {
+  const place = placeOf(list, name, before);
+  if (place === undefined) return undefined;
+  const { shown, index, count, at } = place;
+  const near = (step: 1 | -1) =>
+    Array.from({ length: SCREEN_LIMITS.neighbours }, (_, by) => at(index + step * (by + 1))).flatMap((row) =>
+      row === undefined ? [] : [namedFile(row)],
+    );
+  return {
+    before: near(-1),
+    after: near(1),
+    first: namedFile(at(0) ?? shown),
+    last: namedFile(at(count - 1) ?? shown),
+    index,
+    count,
+  };
+}
+
+const namedFile = ({ path, displayName }: Row) => ({ path, displayName });
 
 function fileOf({ path, displayName, size }: Row): FrameNeighbours["first"] {
   return { path, displayName, ...(size === undefined ? {} : { size }) };

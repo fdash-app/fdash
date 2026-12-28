@@ -1,8 +1,10 @@
-import { formatPathText, type VfsPathDto } from "@fdash-app/contracts";
+import { formatPathText, type PathSegmentDto, type VfsPathDto } from "@fdash-app/contracts";
 import {
   type FileList,
+  type FilesAround,
   type FrameCallResult,
   fileNeighbours,
+  filesAround,
   findTab,
   opensByName,
   type Row,
@@ -81,6 +83,18 @@ export function useNeighbours(store: WorkspaceStore, shown: readonly TabState[],
     };
   };
 
+  /** What stands around a file; when it is gone, in the last listing that had it. */
+  const read = <Found>(
+    of: (list: FileList, name: PathSegmentDto, before?: readonly Row[]) => Found | undefined,
+    tabId: string,
+    list: FileList,
+    name: PathSegmentDto,
+  ): Found | undefined => {
+    const found = of(list, name);
+    if (found !== undefined) seen.current.set(tabId, list.rows);
+    return found ?? of(list, name, seen.current.get(tabId));
+  };
+
   const folders = new Map(
     shown.flatMap(({ id }) => {
       const list = listOf(id);
@@ -106,6 +120,14 @@ export function useNeighbours(store: WorkspaceStore, shown: readonly TabState[],
       const { sort, showHidden, collator } = options;
       return [rows, sort.key, sort.dir, showHidden, collator, narrowing, opens];
     },
+    /** The files around one for a viewer's screen, in the list as it is loaded now; `undefined` when that never had the file. */
+    around: (tabId: string, path: VfsPathDto): FilesAround | undefined => {
+      const list = listOf(tabId);
+      const name = path.segments.at(-1);
+      const rows = list === undefined ? undefined : rowsOf.get(formatPathText(list.folder));
+      if (list === undefined || rows === undefined || name === undefined) return undefined;
+      return read(filesAround, tabId, fileList(tabId, list, rows), name);
+    },
     neighbours: async (tabId: string, path: VfsPathDto): Promise<FrameCallResult> => {
       const asked = listOf(tabId);
       const name = path.segments.at(-1);
@@ -115,10 +137,7 @@ export function useNeighbours(store: WorkspaceStore, shown: readonly TabState[],
           folderListingQuery(client, queryClient, asked.folder),
         );
         // The order may have changed while the folder was read.
-        const list = fileList(tabId, listOf(tabId) ?? asked, rows);
-        const found = fileNeighbours(list, name);
-        if (found !== undefined) seen.current.set(tabId, rows);
-        const value = found ?? fileNeighbours(list, name, seen.current.get(tabId));
+        const value = read(fileNeighbours, tabId, fileList(tabId, listOf(tabId) ?? asked, rows), name);
         return value === undefined ? GONE : { ok: true, value };
       } catch (error) {
         if (error instanceof CoreCallError) return frameAnswer({ ok: false, error: error.error });

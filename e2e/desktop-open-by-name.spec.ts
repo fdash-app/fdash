@@ -138,8 +138,9 @@ test("a user who went back to the list stays there when the file is open in anot
   // What the file is was asked for already; after this it is asked again.
   await app.history.reload();
   await app.viewers.expectOpen("photo.txt", "Image viewer");
-  await app.left.click("photo.txt");
+  // Held before the click, which may ask, too.
   const probe = await app.traffic.holdRequests("/fs/hints");
+  await app.left.click("photo.txt");
   await app.left.list.press("F3");
   await probe.expectHeld();
   await app.left.click("photo.txt");

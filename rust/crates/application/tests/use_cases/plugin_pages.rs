@@ -19,11 +19,13 @@ pub(crate) fn viewer(id: &str, fs: PluginFileAccess) -> PluginManifestInfo {
     manifest.contributes.viewers = vec![ManifestViewer {
         id: format!("{id}.view"),
         title: "View".into(),
-        page: "dist/ui/index.html".to_owned(),
+        page: Some("dist/ui/index.html".to_owned()),
+        screen: None,
+        reads: None,
         file_types: Vec::new(),
         extensions: vec![".txt".to_owned()],
         mime_types: Vec::new(),
-        mobile: true,
+        mobile: Some(true),
         shortcuts: Vec::new(),
     }];
     manifest

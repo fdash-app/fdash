@@ -129,25 +129,3 @@ export interface ViewWithShortcuts {
    */
   readonly shortcuts: Readonly<Record<string, () => Handled>>;
 }
-
-/** A screen of a plugin, for `definePlugin({ screens: { "<id>": ... } })`. */
-export interface ScreenDefinition {
-  readonly open: (context: ScreenContext) => View | ViewWithShortcuts | Promise<View | ViewWithShortcuts>;
-}
-
-/**
- * A screen that fdash draws. `open` runs once for each opened one: its variables and states are how it is, and it answers the view, with
- * its `shortcuts` when keys do something that no element does.
- * Until it has, fdash says that the screen loads.
- *
- * ```ts
- * export const greeting = screen(async ({ kv }) => {
- *   const name = state(await kv.get("name", ""));
- *   return () => [
- *     ui.textField("Your name").bind(name),
- *     ui.button("Save", () => kv.set("name", name.get()), { style: "primary" }),
- *   ];
- * });
- * ```
- */
-export const screen = (open: ScreenDefinition["open"]): ScreenDefinition => ({ open });

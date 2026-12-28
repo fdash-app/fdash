@@ -10,10 +10,12 @@ import {
 import type { ScreenDefinition } from "@fdash-app/plugin-sdk/screen";
 import type { OpenScreenOptions } from "@fdash-app/plugin-sdk/testing";
 import type { CoreClient, CoreSignal, ScreenHost } from "@fdash-app/web-core";
+import { FakeScreenFiles } from "../../../packages/plugin-sdk/src/testing/fake-screen-files.ts";
 import { screenFile } from "../../../packages/plugin-sdk/src/testing/screen-file.ts";
 import { TaskJobs } from "../../../packages/plugin-sdk/src/testing/task-jobs.ts";
-import { TestSession } from "../../../packages/plugin-sdk/src/testing/test-session.ts";
+import { type Said, TestSession } from "../../../packages/plugin-sdk/src/testing/test-session.ts";
 import { TestSettings } from "../../../packages/plugin-sdk/src/testing/test-settings.ts";
+import { ViewerList } from "../../../packages/plugin-sdk/src/testing/viewer-list.ts";
 
 /** The plugin whose screens the preview shows, for the shell. */
 export const PREVIEW_PLUGIN = "preview";
@@ -49,6 +51,11 @@ export class PreviewCore {
   #session: TestSession | undefined;
   #timer: ReturnType<typeof setInterval> | undefined;
 
+  /** Of a viewer's screen: the list its file is in. */
+  readonly #list: ViewerList | undefined;
+  /** Hands the files around the shown one to the screen. */
+  onAround: (around: Extract<Said, { type: "around" }>) => void = () => undefined;
+
   constructor(
     definition: ScreenDefinition,
     sample: OpenScreenOptions,
@@ -59,6 +66,8 @@ export class PreviewCore {
     this.#remembered = sample.remembered ?? {};
     this.#jobs = new TaskJobs(sample.harness);
     this.#onJobs = onJobs;
+    const { file, list, harness } = sample;
+    if (file !== undefined && harness !== undefined) this.#list = new ViewerList(harness.files, file, list);
   }
 
   readonly client: Client = {
@@ -106,10 +115,18 @@ export class PreviewCore {
   readonly host: ScreenHost = {
     opening: () => ({
       locale: this.#sample.locale ?? "en",
+      ...(this.#list === undefined ? {} : { file: this.#list.opening }),
       ...(this.#sample.files === undefined ? {} : { files: this.#sample.files.map(screenFile) }),
       ...(this.#sample.state === undefined ? {} : { state: this.#sample.state }),
     }),
+    whenRight: () => undefined,
     isAttended: () => true,
+    showing: (path) => {
+      for (const said of this.#list?.showing(path) ?? []) this.#sayAround(said);
+    },
+    tellAround: () => {
+      if (this.#list !== undefined) this.#sayAround(this.#list.asked());
+    },
     saveState: () => null,
     startTask: async ({ taskId, input, title }) => {
       const call = {
@@ -149,7 +166,9 @@ export class PreviewCore {
     if (chosen !== undefined) settings.choose(chosen);
     const running = new TestSession(this.#definition, { ...kv }, opening, {
       settings,
-      ...(harness === undefined ? {} : { stored: harness.kv }),
+      ...(harness === undefined
+        ? {}
+        : { stored: harness.kv, files: new FakeScreenFiles(harness.files, true) }),
     });
     this.#session = running;
     let told = 0;
@@ -174,6 +193,10 @@ export class PreviewCore {
     void running.session.failed.catch((error: unknown) => {
       if (this.#session === running) this.#event({ session, ended: { error: errorOf(error) } });
     });
+  }
+
+  #sayAround(said: Said): void {
+    if (said.type === "around") this.onAround(said);
   }
 
   #close(): void {

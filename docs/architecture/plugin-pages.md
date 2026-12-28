@@ -51,6 +51,8 @@ Web side:
   from, or the tab that shows the file with that viewer already), `leaveViewer` (`close` for Escape and Back, `keep` for
   the key of View; a locked viewer is only left), `switchViewer` and `followShownFile`. Which tabs are on screen
   says `tabsOnScreen` (web-core `layout/`).
+- What the tab shows is the viewer's `page`, in a frame, or its `screen`, drawn by fdash ([The screen of a viewer](described-screens.md#the-screen-of-a-viewer)).
+  All that stands here on opening, leaving, switching and the files around is the same for both.
 - A file opens by its name at once, before the content probe answered (`OpenedByName`, `open-by-name.ts`; the rule for every viewer, whoever
   draws it). Until then the tab is a guess (`ViewerData.byName`, asked by `isSureTab`): its viewer loads and reads, but nothing of it is seen.
   - The guess is stored with the tab, so a tab that is still one after a reload is asked about again (`OpenedByName.left`, `resume`). It cannot

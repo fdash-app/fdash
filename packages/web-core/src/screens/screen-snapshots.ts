@@ -4,7 +4,7 @@ import type { ScreenPhase, ScreenSnapshot } from "./screen-phase.ts";
 /** What a screen shows now, for whoever draws it. */
 export class ScreenSnapshots {
   readonly #listeners = new Set<() => void>();
-  #current: ScreenSnapshot = { phase: { kind: "opening" }, view: undefined };
+  #current: ScreenSnapshot = { phase: { kind: "opening" }, view: undefined, isReached: true };
 
   get current(): ScreenSnapshot {
     return this.#current;

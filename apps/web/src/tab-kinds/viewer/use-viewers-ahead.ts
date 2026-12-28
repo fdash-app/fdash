@@ -39,7 +39,7 @@ export function useViewersAhead(platform: AheadProps["platform"]): void {
   const viewers = plugins.flatMap((plugin) =>
     (plugin.viewers ?? []).flatMap(({ id }) => viewerById([plugin], id, DEFAULT_INPUT) ?? []),
   );
-  const withSettings = viewers.filter(({ id, settings }) => settings || isTextViewer(id));
+  const withSettings = viewers.filter(({ id, page }) => page?.settings === true || isTextViewer(id));
   const pluginIds = isIdle ? [...new Set(withSettings.map(({ pluginId }) => pluginId))] : [];
   useQueries({ queries: pluginIds.map((id) => pluginSettingsQuery(client, id)) });
 

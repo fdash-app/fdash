@@ -229,15 +229,23 @@ const RenditionContributionSchema = z.strictObject({
  */
 const PageSchema = pluginFile("html", ".html");
 
-/** A viewer (F3) opens the file types it names (OQ-7), plus files matched by extension or MIME type. */
+/**
+ * A viewer (F3) opens the file types it names (OQ-7), plus files matched by extension or MIME type. It shows them in a
+ * `page`, or since plugin API 0.6.3 in a `screen` of the plugin (ADR-0060), never both (`manifest-rules.ts`).
+ */
 const ViewerContributionSchema = z.strictObject({
   id: QualifiedIdSchema,
   title: z.string().min(1),
-  page: PageSchema,
+  page: PageSchema.optional(),
+  /** The id of one of `screens`, which holds its shortcuts. */
+  screen: QualifiedIdSchema.optional(),
+  /** What its screen shows of the file, so that fdash reads it while the screen opens. It makes nothing but the start faster. */
+  reads: z.enum(["text"]).optional(),
   fileTypes: z.array(ShortIdSchema).default([]),
   extensions: z.array(FileExtensionSchema).default([]),
   mimeTypes: z.array(MimeTypeSchema).default([]),
-  mobile: z.boolean(),
+  /** Whether its page works on a phone; needed with `page`. A screen always does. */
+  mobile: z.boolean().optional(),
   /** Keys that work while its page has the focus (plugin API 0.6.3). */
   shortcuts: ShortcutListSchema.optional(),
 });

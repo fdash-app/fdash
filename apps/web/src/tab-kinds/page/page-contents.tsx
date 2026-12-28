@@ -3,16 +3,20 @@ import { useTranslation } from "react-i18next";
 import { useScreenOf } from "../../features/screens/screens-context.ts";
 import { useViewersView } from "../../features/viewers/viewers-context.ts";
 import { PagePlaceholder, PageView, type PageViewPlace } from "../page-view.tsx";
+import { ScreenTab } from "../screen-view.tsx";
 import { type NeighbourProps, PAGE, type PageProps, type PanelContentProps } from "../tab-content.ts";
-import { ScreenPage } from "./screen-page.tsx";
 
 function OwnPage(place: PageViewPlace) {
   const { t } = useTranslation();
   const { loaded, pageOf } = useViewersView();
   const data = pageData(place.tab);
-  const screen = useScreenOf(data?.pageId);
+  const screen = useScreenOf(place.tab);
   if (data === undefined) return null;
-  if (screen !== undefined) return <ScreenPage {...place} name={data.title} screen={screen} />;
+  if (screen !== undefined) {
+    return (
+      <ScreenTab {...place} name={data.title} screen={screen} buttons={PAGE_HEADER_COMMANDS} icon="plugin" />
+    );
+  }
   const page = pageOf(data.pageId);
   const missing = loaded && page === undefined ? t("viewers.pageMissing") : undefined;
   return (

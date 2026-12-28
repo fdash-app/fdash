@@ -17,9 +17,11 @@ export interface Changed {
 export class KeptStates {
   /** What the author calls them. */
   readonly name: string;
-  readonly #before: Readonly<Record<string, unknown>>;
+  #before: Readonly<Record<string, unknown>>;
   readonly #maxBytes: number;
   #states: Readonly<Record<string, AnyState>> | undefined;
+  /** What they begin with, as JSON text: the author may change a list or an object within the first one. */
+  #beginnings: ReadonlyMap<string, string | undefined> = new Map();
   /** Those at their beginning, as an element cannot show what was kept. */
   #hidden: readonly AnyState[] = [];
   /** What fdash has, as JSON text. */
@@ -46,10 +48,12 @@ export class KeptStates {
   begin<T extends Readonly<Record<string, AnyState>>>(states: T): T {
     if (this.#states !== undefined)
       throw new Error(`A screen has one ${this.name}: put all its values into it`);
+    const beginnings = new Map<string, string | undefined>();
     for (const [name, state] of Object.entries(states)) {
       const beginning = state.get();
       const problem = notJson(beginning);
       if (problem !== undefined) throw new Error(this.#cannotKeep(name, problem));
+      beginnings.set(name, JSON.stringify(beginning));
       if (!Object.hasOwn(this.#before, name)) continue;
       const kept = this.#before[name];
       // JSON has one empty value, and an emptied field is `undefined`.
@@ -57,8 +61,22 @@ export class KeptStates {
       else if (isAlike(kept, beginning)) restore(state, kept);
     }
     this.#states = states;
+    this.#beginnings = beginnings;
     this.#told = this.#texts();
     return states;
+  }
+
+  /** The states are as they began: what was kept belonged to something else, and fdash has dropped it. */
+  restart(): void {
+    this.#before = {};
+    for (const [name, state] of Object.entries(this.#states ?? {})) {
+      const text = this.#beginnings.get(name);
+      state.set((text === undefined ? undefined : JSON.parse(text)) as never);
+    }
+    this.#told = this.#texts();
+    this.#refused = undefined;
+    this.#unfit = undefined;
+    this.#refusal = undefined;
   }
 
   /** Whether other states than the last time are at their beginning, as an element cannot show what was kept. */

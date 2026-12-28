@@ -2,9 +2,9 @@ import type { ScreenElement } from "@fdash-app/contracts";
 import { describe, expect, it } from "vitest";
 import { openScreen } from "../testing/open-screen.ts";
 import { TestSession } from "../testing/test-session.ts";
+import { screen } from "./define-screen.ts";
 import type { Parts } from "./part.ts";
 import { shelf } from "./samples/shelf.ts";
-import { screen } from "./screen.ts";
 import { state } from "./state.ts";
 import { ui } from "./ui.ts";
 

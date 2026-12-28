@@ -3,12 +3,12 @@ import {
   followShownFile,
   handFiles,
   type PageFile,
+  type PageOption,
   pageData,
   type Row,
   savePageState,
   saveViewState,
   type TabState,
-  type ViewerOption,
   viewedName,
   viewerData,
 } from "@fdash-app/web-core";
@@ -21,7 +21,7 @@ import type { ViewersView } from "./viewers-context.ts";
 /** The page a tab shows, with what differs between a viewer and a page of a plugin's own. */
 export interface TabPage {
   readonly tab: TabState;
-  readonly page: ViewerOption;
+  readonly page: PageOption;
   /** The name of the page's frame. */
   readonly name: string;
   readonly start: Omit<FrameHostOptions["start"], "pluginId" | "detached">;
@@ -48,15 +48,15 @@ function viewerPage(
   { store, viewerOf, rowsOfTab, nameOfViewer }: TabPageDeps,
 ): TabPage | undefined {
   const data = viewerData(tab);
-  const viewer = data === undefined ? undefined : viewerOf(data.viewerId);
+  const page = data === undefined ? undefined : viewerOf(data.viewerId)?.page;
   // fdash draws it itself: no page is loaded for it.
-  if (data === undefined || viewer === undefined || isTextViewer(viewer.id)) return undefined;
+  if (data === undefined || page === undefined || isTextViewer(page.id)) return undefined;
   const { viewerId } = data;
   const context = () => ({ workspace: store.getState(), dispatch: store.dispatch });
   return {
     tab,
-    page: viewer,
-    name: nameOfViewer(viewedName(data), viewer.title),
+    page,
+    name: nameOfViewer(viewedName(data), page.title),
     start: {
       slot: "viewer",
       file: { path: data.path, displayName: viewedName(data) },

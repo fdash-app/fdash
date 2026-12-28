@@ -208,7 +208,7 @@ function ScreenSection({ element }: Drawn<ScreenElementOf<"section">>) {
 
 function ScreenToolbar({ element }: Drawn<ScreenElementOf<"toolbar">>) {
   const { t } = useTranslation();
-  const { view, primary, press, keysOf } = useDrawing();
+  const { view, primary, press, keysOf, isAway } = useDrawing();
   const items = element.children.flatMap((id): readonly OverflowBarItem[] => {
     const child = view.screen.elements.get(id);
     if (child === undefined) return [];
@@ -219,7 +219,7 @@ function ScreenToolbar({ element }: Drawn<ScreenElementOf<"toolbar">>) {
     const [shortcut] = keysOf(child.shortcut);
     const menu = {
       label: name ?? label,
-      disabled: disabled === true || busy === true,
+      disabled: disabled === true || busy === true || isAway,
       ...(shortcut === undefined ? {} : { shortcut }),
     };
     return [{ ...item, menu, rare: place === "never" }];

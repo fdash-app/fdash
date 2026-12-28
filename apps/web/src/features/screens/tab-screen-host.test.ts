@@ -1,7 +1,14 @@
 import type { VfsPathDto } from "@fdash-app/contracts";
-import { type CoreClient, NOT_IN_PAGE, type ScreenOption } from "@fdash-app/web-core";
+import {
+  activeTab,
+  type CoreClient,
+  NOT_IN_PAGE,
+  openViewer,
+  type ScreenOption,
+  switchViewer,
+} from "@fdash-app/web-core";
 import { expect, it } from "vitest";
-import type { WorkspaceStore } from "../workspace/workspace-store.ts";
+import { WorkspaceStore } from "../workspace/workspace-store.ts";
 import { type ScreenShell, tabScreenHost } from "./tab-screen-host.ts";
 
 const FOLDER: VfsPathDto = { rootId: "work", segments: [] };
@@ -27,6 +34,9 @@ function hostOf(isAttended: boolean) {
     store: {} as WorkspaceStore,
     tabId: "1",
     screen: {} as ScreenOption,
+    isShown: () => true,
+    rowsOfTab: () => undefined,
+    tellAround: () => undefined,
     shell: () => shell as ScreenShell,
   });
   const all = async () => [
@@ -49,4 +59,29 @@ it("does what the screen asks while the user is in it", async () => {
   const { done, all } = hostOf(true);
   expect(await all()).toMatchObject([null, null, null, [{ path: FOLDER, kind: "directory" }]]);
   expect(done).toEqual(["settings", "show", "view", "choose"]);
+});
+
+it("waits for the content of a file it was opened for by name, and goes on when another viewer has the same screen", async () => {
+  const store = new WorkspaceStore();
+  const { getState, dispatch, newTabId } = store;
+  const path = { rootId: "work", segments: ["a.txt"] };
+  openViewer(
+    { workspace: getState(), dispatch, newTabId, noteTabMove: () => undefined, layout: "dual" },
+    { viewerId: "notes.short", path, opener: null, byName: true },
+  );
+  const { id } = activeTab(getState());
+  const host = tabScreenHost({
+    client: {} as CoreClient,
+    store,
+    tabId: id,
+    screen: {} as ScreenOption,
+    isShown: () => true,
+    rowsOfTab: () => undefined,
+    tellAround: () => undefined,
+    shell: () => ({}) as ScreenShell,
+  });
+  const right = host.whenRight();
+  switchViewer({ workspace: getState(), dispatch }, id, "notes.long");
+  expect(await right).toBe(true);
+  expect(host.whenRight()).toBeUndefined();
 });

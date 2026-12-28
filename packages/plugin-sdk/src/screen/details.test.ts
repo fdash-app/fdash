@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import { TestSession } from "../testing/test-session.ts";
-import { screen } from "./screen.ts";
+import { screen } from "./define-screen.ts";
 import { ui } from "./ui.ts";
 
 /** Names shown one at a time; `Next` is a button of the details. */

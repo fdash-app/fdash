@@ -55,7 +55,8 @@ export function AppShell({
   const { desk, isAttended } = useFrameDesk(store);
   const onTab = commandsOnTab({ store, registry, context: shell.context, run });
   const shown = tabsOnScreen(layout ?? "dual", workspace);
-  const { screens, startTask } = useShellScreens({ shellState, shown, isAttended, platform, desk });
+  const lists = { collator, tabDefaults, narrowing: modules.narrowing };
+  const { screens, startTask } = useShellScreens({ shellState, shown, isAttended, platform, desk, lists });
   const framePages = useTabPages({
     store,
     workspace,
@@ -69,7 +70,7 @@ export function AppShell({
       noPanels: null,
       isAttended,
       rowsOfTab: shellState.rowsOfTab,
-      lists: { collator, tabDefaults, narrowing: modules.narrowing },
+      lists,
       startTask,
       jobs: data.knownJobs,
     },

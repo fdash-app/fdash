@@ -2,7 +2,6 @@ import {
   findTab,
   PANEL_FULL,
   type Platform,
-  pageData,
   showFileFrom,
   type TabState,
   viewedName,
@@ -16,7 +15,7 @@ import { newsText } from "./news-text.ts";
 import type { ScreensView } from "./screens-context.ts";
 import type { ScreenShell } from "./tab-screen-host.ts";
 import { useKeptSplits } from "./use-kept-splits.ts";
-import { useScreens } from "./use-screens.ts";
+import { type ScreensDeps, useScreens } from "./use-screens.ts";
 
 export interface ShellScreensDeps {
   readonly shellState: ReturnType<typeof useShell>;
@@ -24,6 +23,7 @@ export interface ShellScreensDeps {
   readonly shown: readonly TabState[];
   /** Whether the user is in the page of a tab. */
   readonly isAttended: (tabId: string) => boolean;
+  readonly lists: ScreensDeps["lists"];
   readonly platform: Pick<Platform, "deviceScreen" | "newId" | "onLeaving" | "onWindowSignal">;
   readonly desk: Pick<FrameDesk, "leaveField">;
 }
@@ -59,7 +59,9 @@ export function useShellScreens(deps: ShellScreensDeps): {
     store,
     workspace,
     shown,
-    screenOf: shell.viewers.screenOf,
+    offered: shell.viewers,
+    lists: deps.lists,
+    rowsOfTab: shellState.rowsOfTab,
     jobs: knownJobs,
     preview: shell.plugins.preview,
     openDialogs,
@@ -74,7 +76,7 @@ export function useShellScreens(deps: ShellScreensDeps): {
     if (reset === undefined) return undefined;
     return () => {
       const tab = findTab(store.getState(), tabId);
-      const screen = screens.screenOf(tab === undefined ? "" : (pageData(tab)?.pageId ?? ""));
+      const screen = tab === undefined ? undefined : screens.screenOf(tab);
       if (screen !== undefined) screens.splits.onMoved(`${screen.pluginId}/${screen.id}`, undefined);
       void reset().then((problem) => {
         if (problem !== null)

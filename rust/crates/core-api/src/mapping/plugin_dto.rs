@@ -5,7 +5,7 @@ use fdash_application::plugins::{
     ManifestShortcut, ManifestViewer, PluginCategoryDeclaration, PluginColumnDeclaration,
     PluginCommandDeclaration, PluginCommandPlacement, PluginCommandVariant, PluginDownloadFormat,
     PluginFileAccess, PluginFileTypeDeclaration, PluginPendingChange, PluginVfsProviderSummary,
-    PluginView,
+    PluginView, ViewerReads,
 };
 use fdash_application::ports::{PluginChangeEffect, StagedPluginPackage};
 use fdash_application::use_cases::PluginChange;
@@ -150,11 +150,13 @@ fn viewer_to_dto(viewer: &ManifestViewer) -> PluginViewerDto {
     PluginViewerDto {
         id: viewer.id.as_str().into(),
         title: viewer.title.clone(),
-        page: viewer.page.as_str().into(),
+        page: viewer.page.as_deref().map(Into::into),
+        screen: viewer.screen.as_deref().map(Into::into),
+        reads: viewer.reads == Some(ViewerReads::Text),
         file_types: viewer.file_types.clone(),
         extensions: viewer.extensions.clone(),
         mime_types: texts(&viewer.mime_types),
-        mobile: viewer.mobile,
+        mobile: viewer.mobile.unwrap_or(true),
         shortcuts: unless_empty(&viewer.shortcuts, shortcut_to_dto),
     }
 }

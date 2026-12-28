@@ -12,19 +12,18 @@ export type {
   SplitterOptions,
 } from "./screen/areas.ts";
 export type { ButtonOptions, ButtonPart } from "./screen/button.ts";
+export { type ScreenDefinition, screen, viewerScreen } from "./screen/define-screen.ts";
 export type { ChoiceOptions, FieldOptions, TextFieldOptions } from "./screen/fields.ts";
 export type { FilterChoice } from "./screen/filter.ts";
 export type { OpenScreenFile } from "./screen/open-files.ts";
 export type { Part, Parts, ShortcutOptions } from "./screen/part.ts";
-export {
-  type PlanState,
-  type ScreenContext,
-  type ScreenDefinition,
-  type ScreenItem,
-  type ScreenKv,
-  screen,
-  type View,
-  type ViewWithShortcuts,
+export type {
+  PlanState,
+  ScreenContext,
+  ScreenItem,
+  ScreenKv,
+  View,
+  ViewWithShortcuts,
 } from "./screen/screen.ts";
 export type { ScreenTask } from "./screen/screen-tasks.ts";
 export { type AnyState, type NeedsValue, type State, state, type Valued } from "./screen/state.ts";
@@ -40,4 +39,5 @@ export type {
   TextColumn,
 } from "./screen/table-options.ts";
 export { type Card, type Details, type Fact, type Snippet, ui } from "./screen/ui.ts";
+export type { Around, FileSteps, Neighbour, ViewerScreenContext } from "./screen/viewer-screen.ts";
 export { fileKey } from "./task-path.ts";

@@ -516,33 +516,39 @@ pub static PLUGIN_MANIFEST_CONTRIBUTES_OPERATIONS_ITEM_DOWNLOAD_SCHEMA: Schema =
 pub struct PluginManifestContributesViewersItem {
     pub id: String,
     pub title: WireText,
-    pub page: WireText,
+    pub page: Option<WireText>,
+    pub screen: Option<String>,
+    pub reads: bool,
     pub file_types: Vec<String>,
     pub extensions: Vec<String>,
     pub mime_types: Vec<String>,
-    pub mobile: bool,
+    pub mobile: Option<bool>,
     pub shortcuts: Option<shortcuts::ShortcutList>,
 }
 
 wire_object!(PluginManifestContributesViewersItem = PLUGIN_MANIFEST_CONTRIBUTES_VIEWERS_ITEM_SCHEMA, [], {
     required id "id",
     required title "title",
-    required page "page",
+    optional page "page",
+    optional screen "screen",
+    flag reads "reads" (Literal::Text("text")),
     or_default file_types "fileTypes" ("[]"),
     or_default extensions "extensions" ("[]"),
     or_default mime_types "mimeTypes" ("[]"),
-    required mobile "mobile",
+    optional mobile "mobile",
     optional shortcuts "shortcuts",
 });
 
 pub static PLUGIN_MANIFEST_CONTRIBUTES_VIEWERS_ITEM_SCHEMA: Schema = Schema::Object { others: OtherFields::Refused, fields: &[
     Field { name: "id", required: true, schema: &Schema::Text { format: None, checks: &[TextCheck::Pattern { pattern: &PATTERN_7, message: None }] } },
     Field { name: "title", required: true, schema: &Schema::Text { format: None, checks: &[TextCheck::Length(LengthCheck { bound: Bound::Min, limit: 1, message: None })] } },
-    Field { name: "page", required: true, schema: &Schema::Text { format: None, checks: &[TextCheck::Pattern { pattern: &PATTERN_13, message: Some("Relative .html path expected") }] } },
+    Field { name: "page", required: false, schema: &Schema::Text { format: None, checks: &[TextCheck::Pattern { pattern: &PATTERN_13, message: Some("Relative .html path expected") }] } },
+    Field { name: "screen", required: false, schema: &Schema::Text { format: None, checks: &[TextCheck::Pattern { pattern: &PATTERN_7, message: None }] } },
+    Field { name: "reads", required: false, schema: &Schema::Values(&[Literal::Text("text")]) },
     Field { name: "fileTypes", required: false, schema: &Schema::List { item: &Schema::Text { format: None, checks: &[TextCheck::Pattern { pattern: &PATTERN_3, message: None }] }, checks: &[] } },
     Field { name: "extensions", required: false, schema: &Schema::List { item: &Schema::Text { format: None, checks: &[TextCheck::Pattern { pattern: &PATTERN_10, message: Some("Lower-case extension with dot expected") }] }, checks: &[] } },
     Field { name: "mimeTypes", required: false, schema: &Schema::List { item: &Schema::Text { format: None, checks: &[TextCheck::Pattern { pattern: &PATTERN_11, message: None }] }, checks: &[] } },
-    Field { name: "mobile", required: true, schema: &Schema::Bool },
+    Field { name: "mobile", required: false, schema: &Schema::Bool },
     Field { name: "shortcuts", required: false, schema: &shortcuts::SHORTCUT_LIST_SCHEMA },
 ] };
 

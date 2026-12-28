@@ -1061,7 +1061,9 @@ pub static PLUGIN_VFS_PROVIDER_SCHEMA: Schema = Schema::Object { others: OtherFi
 pub struct PluginViewerDto {
     pub id: WireText,
     pub title: WireText,
-    pub page: WireText,
+    pub page: Option<WireText>,
+    pub screen: Option<WireText>,
+    pub reads: bool,
     pub file_types: Vec<String>,
     pub extensions: Vec<String>,
     pub mime_types: Vec<WireText>,
@@ -1072,7 +1074,9 @@ pub struct PluginViewerDto {
 wire_object!(PluginViewerDto = PLUGIN_VIEWER_SCHEMA, [], {
     required id "id",
     required title "title",
-    required page "page",
+    optional page "page",
+    optional screen "screen",
+    flag reads "reads" (Literal::Text("text")),
     required file_types "fileTypes",
     required extensions "extensions",
     required mime_types "mimeTypes",
@@ -1083,7 +1087,9 @@ wire_object!(PluginViewerDto = PLUGIN_VIEWER_SCHEMA, [], {
 pub static PLUGIN_VIEWER_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
     Field { name: "id", required: true, schema: &Schema::Text { format: None, checks: &[TextCheck::Length(LengthCheck { bound: Bound::Min, limit: 1, message: None })] } },
     Field { name: "title", required: true, schema: &Schema::Text { format: None, checks: &[TextCheck::Length(LengthCheck { bound: Bound::Min, limit: 1, message: None })] } },
-    Field { name: "page", required: true, schema: &Schema::Text { format: None, checks: &[TextCheck::Length(LengthCheck { bound: Bound::Min, limit: 1, message: None })] } },
+    Field { name: "page", required: false, schema: &Schema::Text { format: None, checks: &[TextCheck::Length(LengthCheck { bound: Bound::Min, limit: 1, message: None })] } },
+    Field { name: "screen", required: false, schema: &Schema::Text { format: None, checks: &[TextCheck::Length(LengthCheck { bound: Bound::Min, limit: 1, message: None })] } },
+    Field { name: "reads", required: false, schema: &Schema::Values(&[Literal::Text("text")]) },
     Field { name: "fileTypes", required: true, schema: &Schema::List { item: &Schema::Text { format: None, checks: &[TextCheck::Pattern { pattern: &PATTERN_2, message: None }] }, checks: &[] } },
     Field { name: "extensions", required: true, schema: &Schema::List { item: &Schema::Text { format: None, checks: &[TextCheck::Pattern { pattern: &PATTERN_5, message: None }] }, checks: &[] } },
     Field { name: "mimeTypes", required: true, schema: &Schema::List { item: &Schema::Text { format: None, checks: &[TextCheck::Length(LengthCheck { bound: Bound::Min, limit: 3, message: None }), TextCheck::Length(LengthCheck { bound: Bound::Max, limit: 255, message: None })] }, checks: &[] } },

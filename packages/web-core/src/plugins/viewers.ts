@@ -1,4 +1,9 @@
-import { FRAME_CALL_CAPABILITIES, type PluginDto, type PluginPageDto } from "@fdash-app/contracts";
+import {
+  FRAME_CALL_CAPABILITIES,
+  type PluginDto,
+  type PluginPageDto,
+  type PluginViewerDto,
+} from "@fdash-app/contracts";
 import { DEFAULT_INPUT, type InputMode, needsTouchLayout } from "../layout/layout-policy.ts";
 import {
   lastExtension,
@@ -10,9 +15,19 @@ import {
 } from "./file-match.ts";
 import { decideFileType, type FileTypeTable, resolveFileType } from "./file-types.ts";
 
-/** A viewer, or a page of a plugin's own (`pageById`), as the frame layer needs it (brief 8.7). */
+/** A viewer that opens a file (brief 8.7): it shows it in a page, or in a described screen. */
 export interface ViewerOption {
   /** Its id (`text-viewer.text`). */
+  readonly id: string;
+  readonly title: string;
+  readonly pluginId: string;
+  readonly page?: PageOption;
+  readonly screen?: ScreenOption;
+}
+
+/** A page of a viewer, or of a plugin's own (`pageById`), as the frame layer needs it. */
+export interface PageOption {
+  /** The id of its viewer, or its own. */
   readonly id: string;
   readonly title: string;
   readonly pluginId: string;
@@ -66,7 +81,16 @@ export interface ViewerQuery {
   readonly contentType?: string;
 }
 
-function viewerOption(plugin: PluginDto, viewer: PluginPageDto): ViewerOption {
+/** `undefined` for one that names a screen its plugin does not have. */
+function viewerOption(plugin: PluginDto, viewer: PluginViewerDto): ViewerOption | undefined {
+  const { id, title, page } = viewer;
+  const known = { id, title, pluginId: plugin.id };
+  if (page !== undefined) return { ...known, page: pageOption(plugin, { ...viewer, page }) };
+  const screen = plugin.screens?.find((each) => each.id === viewer.screen);
+  return screen === undefined ? undefined : { ...known, screen: screenOption(plugin, screen) };
+}
+
+function pageOption(plugin: PluginDto, viewer: PluginPageDto): PageOption {
   return {
     id: viewer.id,
     title: viewer.title,
@@ -97,7 +121,10 @@ export function viewerById(
   id: string,
   input: InputMode,
 ): ViewerOption | undefined {
-  return optionById(plugins, (plugin) => plugin.viewers, id, input);
+  return ofEnabled(plugins, (plugin) => {
+    const viewer = plugin.viewers?.find((each) => each.id === id);
+    return viewer !== undefined && fitsInput(viewer, input) ? viewerOption(plugin, viewer) : undefined;
+  });
 }
 
 /** A described screen of a plugin (ADR-0050), for the tab that shows it. fdash draws it, so it suits every input. */
@@ -111,31 +138,37 @@ export interface ScreenOption {
 
 /** `undefined` when its plugin is not there or not enabled. */
 export function screenById(plugins: readonly PluginDto[], id: string): ScreenOption | undefined {
-  for (const { status, screens = [], id: pluginId, name: pluginName, version: pluginVersion } of plugins) {
-    const screen = status === "enabled" ? screens.find((each) => each.id === id) : undefined;
-    if (screen !== undefined) return { id, title: screen.title, pluginId, pluginName, pluginVersion };
-  }
-  return undefined;
+  return ofEnabled(plugins, (plugin) => {
+    const screen = plugin.screens?.find((each) => each.id === id);
+    return screen === undefined ? undefined : screenOption(plugin, screen);
+  });
 }
+
+const screenOption = (
+  { id: pluginId, name: pluginName, version: pluginVersion }: PluginDto,
+  { id, title }: Pick<ScreenOption, "id" | "title">,
+): ScreenOption => ({ id, title, pluginId, pluginName, pluginVersion });
 
 /** The page of a plugin's own with an id, for the tab that shows it; as {@link viewerById}. */
 export function pageById(
   plugins: readonly PluginDto[],
   id: string,
   input: InputMode,
-): ViewerOption | undefined {
-  return optionById(plugins, (plugin) => plugin.pages, id, input);
+): PageOption | undefined {
+  return ofEnabled(plugins, (plugin) => {
+    const page = plugin.pages?.find((each) => each.id === id);
+    return page !== undefined && fitsInput(page, input) ? pageOption(plugin, page) : undefined;
+  });
 }
 
-function optionById(
+/** The first answer of an enabled plugin. */
+function ofEnabled<Option>(
   plugins: readonly PluginDto[],
-  pagesOf: (plugin: PluginDto) => readonly PluginPageDto[] | undefined,
-  id: string,
-  input: InputMode,
-): ViewerOption | undefined {
+  find: (plugin: PluginDto) => Option | undefined,
+): Option | undefined {
   for (const plugin of plugins) {
-    const page = plugin.status === "enabled" ? pagesOf(plugin)?.find((each) => each.id === id) : undefined;
-    if (page !== undefined) return fitsInput(page, input) ? viewerOption(plugin, page) : undefined;
+    const found = plugin.status === "enabled" ? find(plugin) : undefined;
+    if (found !== undefined) return found;
   }
   return undefined;
 }
@@ -194,8 +227,9 @@ export function viewersFor(plugins: readonly PluginDto[], query: ViewerQuery): V
                 otherType ? 0 : mimeRank(mimeType, viewer.mimeTypes),
                 opensType ? MATCH_RANK.fileType : 0,
               );
-        if (rank === 0) return [];
-        return [{ option: viewerOption(plugin, viewer), rank, builtin: plugin.source === "builtin", order }];
+        const option = rank === 0 ? undefined : viewerOption(plugin, viewer);
+        if (option === undefined) return [];
+        return [{ option, rank, builtin: plugin.source === "builtin", order }];
       }),
     )
     .sort(

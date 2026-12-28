@@ -5,6 +5,7 @@ import type {
   OpenScreens,
   ScreenClient,
   ScreenOption,
+  TabState,
 } from "@fdash-app/web-core";
 import { createContext, useContext, useSyncExternalStore } from "react";
 
@@ -17,7 +18,7 @@ export interface ScreenSplits {
 
 /** The described screens of plugins in this window (ADR-0050), for the tabs that show them. */
 export interface ScreensView {
-  readonly screenOf: (pageId: string) => ScreenOption | undefined;
+  readonly screenOf: (tab: TabState) => ScreenOption | undefined;
   readonly open: OpenScreens;
   /** What tables are worked in with. */
   readonly input: InputMode;
@@ -30,10 +31,9 @@ const ScreensContext = createContext<ScreensView | null>(null);
 
 export const ScreensProvider = ScreensContext.Provider;
 
-/** The screen a page id names; `undefined` for a page that is a frame, and in a window without screens. */
-export function useScreenOf(pageId: string | undefined): ScreenOption | undefined {
-  const view = useContext(ScreensContext);
-  return pageId === undefined ? undefined : view?.screenOf(pageId);
+/** The screen a tab shows; `undefined` when it shows a frame, and in a window without screens. */
+export function useScreenOf(tab: TabState): ScreenOption | undefined {
+  return useContext(ScreensContext)?.screenOf(tab);
 }
 
 /** A mouse or a finger, which select rows in their own ways. */

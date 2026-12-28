@@ -1,0 +1,101 @@
+import {
+  formatSegmentDisplay,
+  fromRuntimePath,
+  fromRuntimeSegment,
+  type pluginRuntime,
+  type ScreenNeighbour,
+  type ScreenOpening,
+} from "@fdash-app/contracts";
+import { fileKey, taskPath } from "../task-path.ts";
+import type { FakeFiles } from "./fake-files.ts";
+import type { Said } from "./test-session.ts";
+
+type VfsPath = pluginRuntime.VfsPath;
+
+/** So many files on each side fdash tells at once. */
+const NEAR = 5;
+
+const neighbourOf = (path: VfsPath): ScreenNeighbour => {
+  const name = path.segments.at(-1);
+  return {
+    path: fromRuntimePath(path),
+    displayName: name === undefined ? path.rootId : formatSegmentDisplay(fromRuntimeSegment(name)),
+  };
+};
+
+/** The list that the user opened the file of a viewer's screen from, with the file shown now. */
+export class ViewerList {
+  readonly #files: FakeFiles;
+  #shown: VfsPath;
+  /** `undefined`: all files of the folder by their names. */
+  #list: readonly VfsPath[] | undefined;
+  #isAsked = false;
+  #place = 0;
+
+  constructor(files: FakeFiles, file: string, list: readonly string[] | undefined) {
+    this.#files = files;
+    this.#shown = files.path(file);
+    this.#list = list?.map((each) => files.path(each));
+  }
+
+  get opening(): NonNullable<ScreenOpening["file"]> {
+    const { size, mtimeMs } = this.#files.stat(this.#shown);
+    return {
+      path: fromRuntimePath(this.#shown),
+      ...(size === undefined ? {} : { size }),
+      ...(mtimeMs === undefined ? {} : { modifiedAt: mtimeMs }),
+    };
+  }
+
+  /** The screen asked for the files around the shown one. */
+  asked(): Said {
+    this.#isAsked = true;
+    return this.#around();
+  }
+
+  /** The screen went on to another file. */
+  showing(path: ScreenNeighbour["path"]): readonly Said[] {
+    this.#shown = taskPath(path);
+    return this.#news();
+  }
+
+  /** The user sees other files now. */
+  change(list: readonly string[]): readonly Said[] {
+    this.#list = list.map((each) => this.#files.path(each));
+    return this.#news();
+  }
+
+  #news(): readonly Said[] {
+    return this.#isAsked ? [this.#around()] : [];
+  }
+
+  #around(): Said {
+    const own = fileKey(this.#shown);
+    const list = this.#list ?? this.#folder();
+    const at = list.findIndex((each) => fileKey(each) === own);
+    if (at >= 0) this.#place = at;
+    // A file that left the list keeps its place in it.
+    const all = at >= 0 ? list : list.toSpliced(this.#place, 0, this.#shown);
+    const index = at >= 0 ? at : Math.min(this.#place, list.length);
+    const near = all.map(neighbourOf);
+    const [first, last] = [near.at(0), near.at(-1)];
+    return {
+      type: "around",
+      path: fromRuntimePath(this.#shown),
+      before: near.slice(Math.max(0, index - NEAR), index).reverse(),
+      after: near.slice(index + 1, index + 1 + NEAR),
+      ...(first === undefined ? {} : { first }),
+      ...(last === undefined ? {} : { last }),
+      index,
+      count: near.length,
+    };
+  }
+
+  #folder(): readonly VfsPath[] {
+    const folder = { ...this.#shown, segments: this.#shown.segments.slice(0, -1) };
+    const { entries } = this.#files.list(folder, undefined);
+    return entries
+      .filter(({ kind }) => kind === "file")
+      .map(({ name }) => ({ ...folder, segments: [...folder.segments, name] }));
+  }
+}

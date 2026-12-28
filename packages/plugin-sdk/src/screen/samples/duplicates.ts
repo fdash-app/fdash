@@ -1,4 +1,5 @@
-import { type ScreenItem, screen } from "../screen.ts";
+import { screen } from "../define-screen.ts";
+import type { ScreenItem } from "../screen.ts";
 import { state } from "../state.ts";
 import { ui } from "../ui.ts";
 

@@ -17,10 +17,12 @@ pub enum ScreenCall {
     ShowFile(ScreenCallShowFile),
     ChooseFiles(ScreenCallChooseFiles),
     Focus(ScreenCallFocus),
+    Around(ScreenCallAround),
+    Showing(ScreenCallShowing),
     Close(ScreenCallClose),
 }
 
-wire_tagged!(ScreenCall = SCREEN_CALL_SCHEMA, "name", [], [StartTask: [Literal::Text("startTask")], CancelTask: [Literal::Text("cancelTask")], FollowTask: [Literal::Text("followTask")], SaveState: [Literal::Text("saveState")], Remember: [Literal::Text("remember")], OpenSettings: [Literal::Text("openSettings")], ShowFile: [Literal::Text("showFile")], ChooseFiles: [Literal::Text("chooseFiles")], Focus: [Literal::Text("focus")], Close: [Literal::Text("close")]]);
+wire_tagged!(ScreenCall = SCREEN_CALL_SCHEMA, "name", [], [StartTask: [Literal::Text("startTask")], CancelTask: [Literal::Text("cancelTask")], FollowTask: [Literal::Text("followTask")], SaveState: [Literal::Text("saveState")], Remember: [Literal::Text("remember")], OpenSettings: [Literal::Text("openSettings")], ShowFile: [Literal::Text("showFile")], ChooseFiles: [Literal::Text("chooseFiles")], Focus: [Literal::Text("focus")], Around: [Literal::Text("around")], Showing: [Literal::Text("showing")], Close: [Literal::Text("close")]]);
 
 pub static SCREEN_CALL_SCHEMA: Schema = Schema::Tagged { tag: "name", options: &[
     TaggedOption { values: &[Literal::Text("startTask")], schema: &SCREEN_CALL_START_TASK_SCHEMA },
@@ -32,6 +34,8 @@ pub static SCREEN_CALL_SCHEMA: Schema = Schema::Tagged { tag: "name", options: &
     TaggedOption { values: &[Literal::Text("showFile")], schema: &SCREEN_CALL_SHOW_FILE_SCHEMA },
     TaggedOption { values: &[Literal::Text("chooseFiles")], schema: &SCREEN_CALL_CHOOSE_FILES_SCHEMA },
     TaggedOption { values: &[Literal::Text("focus")], schema: &SCREEN_CALL_FOCUS_SCHEMA },
+    TaggedOption { values: &[Literal::Text("around")], schema: &SCREEN_CALL_AROUND_SCHEMA },
+    TaggedOption { values: &[Literal::Text("showing")], schema: &SCREEN_CALL_SHOWING_SCHEMA },
     TaggedOption { values: &[Literal::Text("close")], schema: &SCREEN_CALL_CLOSE_SCHEMA },
 ] };
 
@@ -198,6 +202,37 @@ pub static SCREEN_CALL_FOCUS_SCHEMA: Schema = Schema::Object { others: OtherFiel
     Field { name: "name", required: true, schema: &Schema::Values(&[Literal::Text("focus")]) },
     Field { name: "id", required: true, schema: &Schema::Number { whole: true, checks: &[NumberCheck { bound: Bound::Min, limit: 0.0, inclusive: true }] } },
     Field { name: "field", required: true, schema: &Schema::Text { format: None, checks: &[TextCheck::Length(LengthCheck { bound: Bound::Max, limit: 8_000, message: None })] } },
+] };
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ScreenCallAround {
+    pub id: u64,
+}
+
+wire_object!(ScreenCallAround = SCREEN_CALL_AROUND_SCHEMA, ["name" = Literal::Text("around")], {
+    required id "id",
+});
+
+pub static SCREEN_CALL_AROUND_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
+    Field { name: "name", required: true, schema: &Schema::Values(&[Literal::Text("around")]) },
+    Field { name: "id", required: true, schema: &Schema::Number { whole: true, checks: &[NumberCheck { bound: Bound::Min, limit: 0.0, inclusive: true }] } },
+] };
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ScreenCallShowing {
+    pub id: u64,
+    pub path: common::VfsPathDto,
+}
+
+wire_object!(ScreenCallShowing = SCREEN_CALL_SHOWING_SCHEMA, ["name" = Literal::Text("showing")], {
+    required id "id",
+    required path "path",
+});
+
+pub static SCREEN_CALL_SHOWING_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
+    Field { name: "name", required: true, schema: &Schema::Values(&[Literal::Text("showing")]) },
+    Field { name: "id", required: true, schema: &Schema::Number { whole: true, checks: &[NumberCheck { bound: Bound::Min, limit: 0.0, inclusive: true }] } },
+    Field { name: "path", required: true, schema: &common::VFS_PATH_SCHEMA },
 ] };
 
 #[derive(Debug, Clone, PartialEq)]

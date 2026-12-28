@@ -57,10 +57,11 @@ pub enum ScreenMessage {
     Settings(ScreenMessageSettings),
     Files(ScreenMessageFiles),
     Locale(ScreenMessageLocale),
+    Around(ScreenMessageAround),
     Repeat(ScreenMessageRepeat),
 }
 
-wire_tagged!(ScreenMessage = SCREEN_MESSAGE_SCHEMA, "type", [], [Change: [Literal::Text("change")], Submit: [Literal::Text("submit")], Press: [Literal::Text("press")], Shortcut: [Literal::Text("shortcut")], Dismiss: [Literal::Text("dismiss")], Rows: [Literal::Text("rows")], Select: [Literal::Text("select")], Collapse: [Literal::Text("collapse")], Open: [Literal::Text("open")], Cursor: [Literal::Text("cursor")], Sort: [Literal::Text("sort")], Edit: [Literal::Text("edit")], Paste: [Literal::Text("paste")], Answer: [Literal::Text("answer")], Job: [Literal::Text("job")], Plan: [Literal::Text("plan")], Settings: [Literal::Text("settings")], Files: [Literal::Text("files")], Locale: [Literal::Text("locale")], Repeat: [Literal::Text("repeat")]]);
+wire_tagged!(ScreenMessage = SCREEN_MESSAGE_SCHEMA, "type", [], [Change: [Literal::Text("change")], Submit: [Literal::Text("submit")], Press: [Literal::Text("press")], Shortcut: [Literal::Text("shortcut")], Dismiss: [Literal::Text("dismiss")], Rows: [Literal::Text("rows")], Select: [Literal::Text("select")], Collapse: [Literal::Text("collapse")], Open: [Literal::Text("open")], Cursor: [Literal::Text("cursor")], Sort: [Literal::Text("sort")], Edit: [Literal::Text("edit")], Paste: [Literal::Text("paste")], Answer: [Literal::Text("answer")], Job: [Literal::Text("job")], Plan: [Literal::Text("plan")], Settings: [Literal::Text("settings")], Files: [Literal::Text("files")], Locale: [Literal::Text("locale")], Around: [Literal::Text("around")], Repeat: [Literal::Text("repeat")]]);
 
 pub static SCREEN_MESSAGE_SCHEMA: Schema = Schema::Tagged { tag: "type", options: &[
     TaggedOption { values: &[Literal::Text("change")], schema: &SCREEN_MESSAGE_CHANGE_SCHEMA },
@@ -82,6 +83,7 @@ pub static SCREEN_MESSAGE_SCHEMA: Schema = Schema::Tagged { tag: "type", options
     TaggedOption { values: &[Literal::Text("settings")], schema: &SCREEN_MESSAGE_SETTINGS_SCHEMA },
     TaggedOption { values: &[Literal::Text("files")], schema: &SCREEN_MESSAGE_FILES_SCHEMA },
     TaggedOption { values: &[Literal::Text("locale")], schema: &SCREEN_MESSAGE_LOCALE_SCHEMA },
+    TaggedOption { values: &[Literal::Text("around")], schema: &SCREEN_MESSAGE_AROUND_SCHEMA },
     TaggedOption { values: &[Literal::Text("repeat")], schema: &SCREEN_MESSAGE_REPEAT_SCHEMA },
 ] };
 
@@ -545,6 +547,41 @@ pub static SCREEN_MESSAGE_LOCALE_SCHEMA: Schema = Schema::Object { others: Other
 ] };
 
 #[derive(Debug, Clone, PartialEq)]
+pub struct ScreenMessageAround {
+    pub n: u64,
+    pub path: common::VfsPathDto,
+    pub before: Vec<ScreenNeighbour>,
+    pub after: Vec<ScreenNeighbour>,
+    pub first: Option<ScreenNeighbour>,
+    pub last: Option<ScreenNeighbour>,
+    pub index: Option<u64>,
+    pub count: Option<u64>,
+}
+
+wire_object!(ScreenMessageAround = SCREEN_MESSAGE_AROUND_SCHEMA, ["type" = Literal::Text("around")], {
+    required n "n",
+    required path "path",
+    required before "before",
+    required after "after",
+    optional first "first",
+    optional last "last",
+    optional index "index",
+    optional count "count",
+});
+
+pub static SCREEN_MESSAGE_AROUND_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
+    Field { name: "type", required: true, schema: &Schema::Values(&[Literal::Text("around")]) },
+    Field { name: "n", required: true, schema: &Schema::Number { whole: true, checks: &[NumberCheck { bound: Bound::Min, limit: 0.0, inclusive: false }] } },
+    Field { name: "path", required: true, schema: &common::VFS_PATH_SCHEMA },
+    Field { name: "before", required: true, schema: &Schema::List { item: &SCREEN_NEIGHBOUR_SCHEMA, checks: &[LengthCheck { bound: Bound::Max, limit: 5, message: None }] } },
+    Field { name: "after", required: true, schema: &Schema::List { item: &SCREEN_NEIGHBOUR_SCHEMA, checks: &[LengthCheck { bound: Bound::Max, limit: 5, message: None }] } },
+    Field { name: "first", required: false, schema: &SCREEN_NEIGHBOUR_SCHEMA },
+    Field { name: "last", required: false, schema: &SCREEN_NEIGHBOUR_SCHEMA },
+    Field { name: "index", required: false, schema: &Schema::Number { whole: true, checks: &[NumberCheck { bound: Bound::Min, limit: 0.0, inclusive: true }] } },
+    Field { name: "count", required: false, schema: &Schema::Number { whole: true, checks: &[NumberCheck { bound: Bound::Min, limit: 0.0, inclusive: true }] } },
+] };
+
+#[derive(Debug, Clone, PartialEq)]
 pub struct ScreenMessageRepeat {
     pub n: u64,
 }
@@ -558,9 +595,27 @@ pub static SCREEN_MESSAGE_REPEAT_SCHEMA: Schema = Schema::Object { others: Other
     Field { name: "n", required: true, schema: &Schema::Number { whole: true, checks: &[NumberCheck { bound: Bound::Min, limit: 0.0, inclusive: false }] } },
 ] };
 
+/// `ScreenNeighbourSchema`.
+#[derive(Debug, Clone, PartialEq)]
+pub struct ScreenNeighbour {
+    pub path: common::VfsPathDto,
+    pub display_name: WireText,
+}
+
+wire_object!(ScreenNeighbour = SCREEN_NEIGHBOUR_SCHEMA, [], {
+    required path "path",
+    required display_name "displayName",
+});
+
+pub static SCREEN_NEIGHBOUR_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
+    Field { name: "path", required: true, schema: &common::VFS_PATH_SCHEMA },
+    Field { name: "displayName", required: true, schema: &Schema::Text { format: None, checks: &[TextCheck::Length(LengthCheck { bound: Bound::Min, limit: 1, message: None })] } },
+] };
+
 /// `ScreenOpeningSchema`.
 #[derive(Debug, Clone, PartialEq)]
 pub struct ScreenOpening {
+    pub file: Option<ScreenViewedFile>,
     pub files: Option<Vec<ScreenFile>>,
     pub state: Option<Json>,
     pub remembered: Option<Record<Json>>,
@@ -568,6 +623,7 @@ pub struct ScreenOpening {
 }
 
 wire_object!(ScreenOpening = SCREEN_OPENING_SCHEMA, [], {
+    optional file "file",
     optional files "files",
     optional state "state",
     optional remembered "remembered",
@@ -575,10 +631,31 @@ wire_object!(ScreenOpening = SCREEN_OPENING_SCHEMA, [], {
 });
 
 pub static SCREEN_OPENING_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
+    Field { name: "file", required: false, schema: &SCREEN_VIEWED_FILE_SCHEMA },
     Field { name: "files", required: false, schema: &Schema::List { item: &SCREEN_FILE_SCHEMA, checks: &[] } },
     Field { name: "state", required: false, schema: &Schema::Unknown },
     Field { name: "remembered", required: false, schema: &Schema::Record { key: &Schema::Text { format: None, checks: &[] }, value: &Schema::Unknown } },
     Field { name: "locale", required: true, schema: &Schema::Text { format: None, checks: &[TextCheck::Length(LengthCheck { bound: Bound::Min, limit: 2, message: None })] } },
+] };
+
+/// `ScreenViewedFileSchema`.
+#[derive(Debug, Clone, PartialEq)]
+pub struct ScreenViewedFile {
+    pub path: common::VfsPathDto,
+    pub size: Option<u64>,
+    pub modified_at: Option<f64>,
+}
+
+wire_object!(ScreenViewedFile = SCREEN_VIEWED_FILE_SCHEMA, [], {
+    required path "path",
+    optional size "size",
+    optional modified_at "modifiedAt",
+});
+
+pub static SCREEN_VIEWED_FILE_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
+    Field { name: "path", required: true, schema: &common::VFS_PATH_SCHEMA },
+    Field { name: "size", required: false, schema: &Schema::Number { whole: true, checks: &[NumberCheck { bound: Bound::Min, limit: 0.0, inclusive: true }] } },
+    Field { name: "modifiedAt", required: false, schema: &Schema::Number { whole: false, checks: &[] } },
 ] };
 
 static PATTERN_1: Pattern = Pattern::new("^[A-Za-z][A-Za-z0-9]{0,63}$");

@@ -7,7 +7,8 @@ import {
   type ScreenElementOf,
   type ScreenRow,
 } from "@fdash-app/contracts";
-import type { PlanState, ScreenDefinition, ScreenItem } from "../screen/screen.ts";
+import type { ScreenDefinition } from "../screen/define-screen.ts";
+import type { PlanState, ScreenItem } from "../screen/screen.ts";
 import { FakeFiles } from "./fake-files.ts";
 import { FakeScreenFiles } from "./fake-screen-files.ts";
 import type { PluginHarness } from "./harness.ts";
@@ -16,8 +17,16 @@ import { ShownScreen, type TestRoom } from "./shown-screen.ts";
 import { TaskJobs } from "./task-jobs.ts";
 import { type Said, TestSession } from "./test-session.ts";
 import { TestSettings } from "./test-settings.ts";
+import { ViewerList } from "./viewer-list.ts";
 
 export interface OpenScreenOptions {
+  /** The file that a `viewerScreen` is opened with, one of the harness: `"notes/a.txt"`. */
+  readonly file?: string;
+  /**
+   * The files that the user sees in the list they opened it from, in that order, for `viewer.around()`. All files of the folder by
+   * their names without it.
+   */
+  readonly list?: readonly string[];
   /** What was marked when the screen was opened; `path` of a harness makes the paths. */
   readonly files?: readonly ScreenItem[];
   /** What the plugin has stored for the user; not with a harness, which has its own. */
@@ -97,6 +106,8 @@ export interface OpenedScreen {
    * screen that listens hears of it.
    */
   changeFile(path: string, content: string | Uint8Array | undefined): Promise<void>;
+  /** The user sees other files in the list, or in another order: a viewer's screen that asked for them hears of it. */
+  changeList(files: readonly string[]): Promise<void>;
   /** Lets the time pass; nothing in a test waits for a real clock. */
   pass(ms: number): Promise<void>;
   close(): void;
@@ -124,11 +135,13 @@ export async function openScreen(
   // fdash tells every open screen of the plugin of a change, the one that saved it too.
   let heardSettings = settings.version;
   const root = harness?.files ?? new FakeFiles("test", {}, 0, true);
+  const list = options.file === undefined ? undefined : new ViewerList(root, options.file, options.list);
   const session = new TestSession(
     definition,
     options.kv ?? {},
     {
       ...(files === undefined ? {} : { files: files.map(screenFile) }),
+      ...(list === undefined ? {} : { file: list.opening }),
       ...(options.state === undefined ? {} : { state: options.state }),
       ...(options.remembered === undefined ? {} : { remembered: { ...options.remembered } }),
       locale: options.locale ?? "en",
@@ -151,7 +164,11 @@ export async function openScreen(
     for (;;) {
       const next: Said[] = [];
       for (const { calls: asked = [] } of session.updates.slice(known))
-        for (const call of asked) next.push(await answerOf(call));
+        for (const call of asked) {
+          next.push(await answerOf(call));
+          if (call.name === "around" && list !== undefined) next.push(list.asked());
+          if (call.name === "showing" && list !== undefined) next.push(...list.showing(call.path));
+        }
       known = session.updates.length;
       if (heardSettings !== settings.version) next.push({ type: "settings" });
       heardSettings = settings.version;
@@ -232,6 +249,10 @@ export async function openScreen(
       else root.write(path, content);
       await session.pass(30);
       await rest();
+    },
+    changeList: (files) => {
+      if (list === undefined) throw new Error("Only a screen that was opened with a file has a list");
+      return say(...list.change(files));
     },
     pass: async (ms) => {
       await session.pass(ms);

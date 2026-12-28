@@ -2,14 +2,18 @@ import { checkViewState, type ErrorBody, type ScreenFile, type VfsPathDto } from
 import {
   type CoreClient,
   findTab,
+  followShownFile,
   frameJob,
+  isSureTab,
   NOT_IN_PAGE,
   type NotForgotten,
-  pageData,
+  type Row,
+  rightViewer,
   type ScreenHost,
   type ScreenNews,
   type ScreenOption,
-  savePageState,
+  saveScreenState,
+  screenOpening,
   viewedName,
 } from "@fdash-app/web-core";
 import type { StartPageTask } from "../plugins/use-page-tasks.ts";
@@ -38,34 +42,33 @@ export function tabScreenHost(options: {
   readonly store: WorkspaceStore;
   readonly tabId: string;
   readonly screen: ScreenOption;
+  /** Whether the tab still shows this screen: another viewer may show the file by now. */
+  readonly isShown: () => boolean;
+  readonly rowsOfTab: (tabId: string) => readonly Row[] | undefined;
+  /** Sends the screen the files around the one it shows. */
+  readonly tellAround: () => void;
   readonly shell: () => ScreenShell;
 }): ScreenHost {
-  const { client, store, tabId, screen, shell } = options;
-  const data = () => {
-    const tab = findTab(store.getState(), tabId);
-    return tab === undefined ? undefined : pageData(tab);
-  };
+  const { client, store, tabId, screen, isShown, rowsOfTab, tellAround, shell } = options;
+  const context = () => ({ workspace: store.getState(), dispatch: store.dispatch });
   return {
-    opening: () => {
-      const known = data();
-      return {
-        locale: shell().locale,
-        ...(known?.files == null ? {} : { files: [...known.files] }),
-        ...(known?.state == null ? {} : { state: known.state }),
-      };
+    opening: () => ({ locale: shell().locale, ...screenOpening(findTab(store.getState(), tabId)) }),
+    whenRight: () => {
+      const tab = findTab(store.getState(), tabId);
+      return tab === undefined || isSureTab(tab) ? undefined : rightViewer(store, tab, isShown);
     },
     isAttended: () => shell().isAttended(tabId),
     saveState: (state) => {
       const checked = checkViewState(state);
       if (!checked.ok) return refusal("VALIDATION_ERROR", checked.problem);
-      savePageState(
-        { workspace: store.getState(), dispatch: store.dispatch },
-        tabId,
-        screen.id,
-        checked.state,
-      );
+      const tab = findTab(store.getState(), tabId);
+      if (tab !== undefined && isShown()) saveScreenState(context(), tab, checked.state);
       return null;
     },
+    showing: (path) => {
+      if (isShown()) followShownFile({ ...context(), rowsOfTab }, tabId, path);
+    },
+    tellAround,
     startTask: (task) => shell().startTask(tabId, screen.pluginId, task),
     cancelTask: (jobId) => client.cancelJob({ params: { id: jobId } }),
     findJob: async (jobId) => {

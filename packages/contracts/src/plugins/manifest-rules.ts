@@ -102,9 +102,12 @@ function pageProblems(manifest: PluginManifest): string[] {
   const { commands, viewers, pages, screens = [] } = manifest.contributes;
   const opened = new Set([...pages, ...screens].map(({ id }) => id));
   return [
-    ...[...viewers, ...pages]
-      .filter(({ page }) => !page.includes("/"))
-      .map(({ id, page }) => `page '${page}' of '${id}' must be in a folder (such as 'ui/')`),
+    ...[...viewers, ...pages].flatMap(({ id, page }) =>
+      page === undefined || page.includes("/")
+        ? []
+        : [`page '${page}' of '${id}' must be in a folder (such as 'ui/')`],
+    ),
+    ...viewers.flatMap((viewer) => viewerProblems(viewer, manifest)),
     ...(pages.length > 0 && !namesCapability(manifest, "frame.tab")
       ? ["pages are declared without the capability frame.tab"]
       : []),
@@ -117,6 +120,39 @@ function pageProblems(manifest: PluginManifest): string[] {
         ? []
         : [`command '${id}' opens the page '${page}', which is not declared`],
     ),
+    ...commands.flatMap(({ id, page }) =>
+      page !== undefined && viewers.some(({ screen }) => screen === page)
+        ? [`command '${id}' opens the screen '${page}', which is a viewer's and needs a file`]
+        : [],
+    ),
+  ];
+}
+
+/** A viewer shows a page or a screen, and says of it only what goes with that. */
+function viewerProblems(
+  { id, page, screen, reads, mobile, shortcuts }: Contributed<"viewers">,
+  { contributes, permissions }: PluginManifest,
+): string[] {
+  const viewer = `viewer '${id}'`;
+  if ((page === undefined) === (screen === undefined))
+    return [`${viewer} needs either page or screen, not both or neither`];
+  if (screen === undefined)
+    return [
+      ...(mobile === undefined ? [`${viewer} has a page, so it needs mobile`] : []),
+      ...(reads === undefined ? [] : [`${viewer} has a page, which reads by itself, so it takes no reads`]),
+    ];
+  const isDeclared = (contributes.screens ?? []).some((each) => each.id === screen);
+  return [
+    ...(isDeclared ? [] : [`${viewer} shows the screen '${screen}', which is not declared`]),
+    ...(mobile === undefined
+      ? []
+      : [`${viewer} shows a screen, which every device has, so it takes no mobile`]),
+    ...(shortcuts === undefined || shortcuts.length === 0
+      ? []
+      : [`${viewer} shows a screen, so its shortcuts belong to '${screen}'`]),
+    ...(permissions.fs === "read"
+      ? []
+      : [`${viewer} shows a screen, so the plugin needs the permission fs: read`]),
   ];
 }
 

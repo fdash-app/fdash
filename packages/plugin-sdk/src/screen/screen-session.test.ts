@@ -1,8 +1,8 @@
 import type { ScreenElement, ScreenUpdate } from "@fdash-app/contracts";
 import { describe, expect, expectTypeOf, it } from "vitest";
 import { TestSession } from "../testing/test-session.ts";
+import { type ScreenDefinition, screen } from "./define-screen.ts";
 import type { ScreenContext } from "./screen.ts";
-import { type ScreenDefinition, screen } from "./screen.ts";
 import { state } from "./state.ts";
 import { ui } from "./ui.ts";
 

@@ -103,6 +103,7 @@ export { type KnownRestart, restartAttention, restartPhase, withRestart } from "
 export { VIEWER_COMMANDS, type ViewerCommandContext } from "./viewer-commands.ts";
 export {
   opensByName,
+  type PageOption,
   pageById,
   type ScreenOption,
   screenById,

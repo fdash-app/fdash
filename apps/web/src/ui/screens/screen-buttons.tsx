@@ -27,7 +27,7 @@ export function ScreenButton({
   readonly size?: "md" | "line";
 }) {
   const { t } = useTranslation();
-  const { primary, press, keysOf } = useDrawing();
+  const { primary, press, keysOf, isAway } = useDrawing();
   const { id, label, name, style, busy, disabled, error } = element;
   const keys = keysOf(element.shortcut);
   const isLine = size === "line";
@@ -39,7 +39,8 @@ export function ScreenButton({
         size={size}
         disabled={disabled === true}
         // One at work keeps the focus, so it is not `disabled`.
-        {...(busy === true ? { "aria-disabled": true, "aria-busy": true } : {})}
+        {...(busy === true || isAway ? { "aria-disabled": true } : {})}
+        {...(busy === true ? { "aria-busy": true } : {})}
         {...(name === undefined ? {} : { "aria-label": name, title: name })}
         aria-keyshortcuts={ariaKeys(keys)}
         {...(keys[0] === undefined ? {} : { title: `${name ?? label} (${keys[0]})` })}

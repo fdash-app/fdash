@@ -45,6 +45,7 @@ function Drawn(props: {
   readonly subscribe: (draw: () => void) => () => void;
   readonly view: () => ScreenView;
   readonly width: number;
+  readonly isAway?: boolean;
 }) {
   const view = useSyncExternalStore(props.subscribe, props.view);
   return (
@@ -55,6 +56,7 @@ function Drawn(props: {
         client={props.client}
         view={view}
         isActive
+        isAway={props.isAway === true}
         width={props.width}
       />
     </ScreenBoundary>
