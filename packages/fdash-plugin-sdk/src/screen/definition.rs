@@ -1,12 +1,15 @@
 //! What an author writes: a type with the state of a screen, and what it shows.
+use std::any::Any;
+use std::marker::PhantomData;
 use std::rc::Rc;
 
 use serde::Serialize;
 
 use super::context::Cx;
+use super::erased::{Of, typed};
 use super::error::{Error, Result};
 use super::ui::Area;
-use super::work::{Handled, Work};
+use super::work::{AnyWork, Handled, Work};
 
 /// A screen that fdash draws. Its fields are the state. The README has an example.
 #[expect(
@@ -55,16 +58,26 @@ pub trait Screen: Sized + 'static {
     }
 }
 
-pub(crate) type Run<S> = Rc<dyn Fn(&mut S) -> Work<S>>;
+pub(crate) type Run = Rc<dyn Fn(&mut dyn Any) -> AnyWork>;
 
 /// What keys do that belong to no element.
-pub struct Shortcuts<S>(pub(crate) Vec<(String, Run<S>)>);
+pub struct Shortcuts<S> {
+    pub(crate) all: Vec<(String, Run)>,
+    of: Of<S>,
+}
 
 impl<S: 'static> Shortcuts<S> {
+    pub(crate) fn new() -> Self {
+        Self {
+            all: vec![],
+            of: PhantomData,
+        }
+    }
+
     /// `name` is that of the shortcut in the manifest. An element with the same one goes before it, and while a dialog is open only its
     /// elements have keys.
     pub fn on<R: Handled<S>>(&mut self, name: &str, handler: impl Fn(&mut S) -> R + 'static) {
-        let run = move |state: &mut S| handler(state).into_work();
-        self.0.push((name.to_owned(), Rc::new(run)));
+        let run = move |state: &mut dyn Any| typed(state, |state| handler(state).into_work().0);
+        self.all.push((name.to_owned(), Rc::new(run)));
     }
 }

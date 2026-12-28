@@ -1,85 +1,85 @@
 //! What rows are sorted by: numbers by their value, texts as people sort them.
-use std::cmp::Ordering;
-
 use super::super::ui::Number;
 
-/// A value to sort by, a text or a number.
-#[derive(Debug, Clone)]
-pub struct SortKey(Key);
+/// A value to sort by, a text or a number: bytes that stand in the order of the values, one for most letters. First the class, so
+/// nothing goes before numbers and these before texts.
+#[derive(Debug, Clone, Default, PartialEq, Eq, PartialOrd, Ord)]
+pub struct SortKey(Box<[u8]>);
 
-#[derive(Debug, Clone)]
-enum Key {
-    Nothing,
-    /// The number and what of a large whole one does not fit into it.
-    Number(f64, i64),
-    /// Signs before numbers before letters. Digits beside each other are one number, and capitals and accents make no difference.
-    Text(Vec<(u8, u64)>),
-}
-
-impl Ord for SortKey {
-    fn cmp(&self, other: &Self) -> Ordering {
-        let class = |key: &Key| match key {
-            Key::Nothing => 0,
-            Key::Number(..) => 1,
-            Key::Text(_) => 2,
-        };
-        match (&self.0, &other.0) {
-            (Key::Number(one, rest), Key::Number(other, its)) => {
-                one.total_cmp(other).then(rest.cmp(its))
-            }
-            (Key::Text(one), Key::Text(other)) => one.cmp(other),
-            (one, other) => class(one).cmp(&class(other)),
-        }
-    }
-}
-
-impl PartialOrd for SortKey {
-    fn partial_cmp(&self, other: &Self) -> Option<Ordering> {
-        Some(self.cmp(other))
-    }
-}
-
-impl PartialEq for SortKey {
-    fn eq(&self, other: &Self) -> bool {
-        self.cmp(other) == Ordering::Equal
-    }
-}
-
-impl Eq for SortKey {}
+const NUMBER: u8 = 1;
+const TEXT: u8 = 2;
+/// Of the pieces of a text: signs before numbers before letters, which begin with a larger byte by themselves.
+const SIGN: u8 = 1;
+const DIGITS: u8 = 2;
 
 impl<N: Number> From<N> for SortKey {
     fn from(number: N) -> Self {
         let rest = number.rest();
-        let told = number.told();
-        Self(told.map_or(Key::Nothing, |told| Key::Number(told, rest)))
+        number
+            .told()
+            .map_or_else(Self::default, |told| of_number(told, rest))
     }
 }
 
-impl From<&str> for SortKey {
-    fn from(text: &str) -> Self {
-        let mut pieces: Vec<(u8, u64)> = vec![];
-        let mut is_in_number = false;
-        for char in text.chars().flat_map(char::to_lowercase) {
-            let digit = char.to_digit(10).map(u64::from);
-            match (digit, pieces.last_mut()) {
-                (Some(digit), Some((_, number))) if is_in_number => {
-                    *number = number.saturating_mul(10).saturating_add(digit);
-                }
-                (Some(digit), _) => pieces.push((1, digit)),
-                // An accent that stands by itself.
-                (None, _) if ('\u{300}'..='\u{36f}').contains(&char) => {}
-                (None, _) => {
-                    let class = if char.is_alphabetic() { 2 } else { 0 };
-                    pieces.push((class, u64::from(u32::from(without_accent(char)))));
-                }
-            }
-            is_in_number = digit.is_some();
-        }
-        Self(match pieces.is_empty() {
-            true => Key::Nothing,
-            false => Key::Text(pieces),
-        })
+/// `rest`: what of a large whole number does not fit into `told`.
+fn of_number(told: f64, rest: i64) -> SortKey {
+    let bits = told.to_bits();
+    // The order of `total_cmp`: the sign turned, and all else too where it is less than nothing.
+    let bits = match told.is_sign_negative() {
+        true => !bits,
+        false => bits ^ (1 << 63),
+    };
+    let mut key = vec![NUMBER];
+    key.extend(bits.to_be_bytes());
+    if rest != 0 {
+        key.push(if rest < 0 { 0 } else { 2 });
+        key.extend(rest.to_be_bytes());
+    } else {
+        key.push(1);
     }
+    SortKey(key.into())
+}
+
+impl From<&str> for SortKey {
+    /// Digits beside each other are one number, and capitals and accents make no difference.
+    fn from(text: &str) -> Self {
+        let mut key = Vec::with_capacity(text.len() + 1);
+        key.push(TEXT);
+        let mut number = None;
+        for char in text.chars().flat_map(char::to_lowercase) {
+            if let Some(digit) = char.to_digit(10) {
+                let before = number.unwrap_or(0_u64);
+                number = Some(before.saturating_mul(10).saturating_add(digit.into()));
+                continue;
+            }
+            end_number(&mut key, number.take());
+            // An accent that stands by itself.
+            if ('\u{300}'..='\u{36f}').contains(&char) {
+                continue;
+            }
+            if !char.is_alphabetic() {
+                key.push(SIGN);
+            }
+            key.extend(without_accent(char).encode_utf8(&mut [0; 4]).bytes());
+        }
+        end_number(&mut key, number);
+        match key.len() {
+            1 => Self::default(),
+            _ => Self(key.into()),
+        }
+    }
+}
+
+/// A number with more digits is a larger one.
+fn end_number(key: &mut Vec<u8>, number: Option<u64>) {
+    let Some(number) = number else { return };
+    let bytes = number.to_be_bytes();
+    let bytes = bytes.iter().skip_while(|byte| **byte == 0);
+    key.push(DIGITS);
+    let at = key.len();
+    key.extend(bytes);
+    let count = key.len() - at;
+    key.insert(at, u8::try_from(count).unwrap_or_default());
 }
 
 impl From<String> for SortKey {

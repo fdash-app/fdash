@@ -1,20 +1,20 @@
 //! The handlers of the author, and what they have begun.
+use std::any::Any;
 use std::cell::RefCell;
-use std::collections::HashSet;
 use std::rc::Rc;
 use std::task::{Context, Poll, Waker};
 
 use serde_json::Value;
 
 use super::watch::Watch;
-use super::{Once, Place, Session};
+use super::{Place, Session};
 use crate::log::LogLevel;
-use crate::screen::definition::Screen;
+use crate::screen::by_name::ByName;
 use crate::screen::drawing::{Drawing, text};
 use crate::screen::error::Result;
-use crate::screen::work::{Kind, LocalFuture, Paste, Work};
+use crate::screen::work::{AnyWork, LocalFuture, Once, Paste};
 
-pub(super) struct AtWork<S> {
+pub(super) struct AtWork {
     place: Option<Place>,
     /// Which run of the handler at this place it is.
     number: u64,
@@ -22,32 +22,32 @@ pub(super) struct AtWork<S> {
     /// The dialog or panel that the user closed with it.
     closes: Option<String>,
     watch: Option<Watch>,
-    pasted: Option<(Rc<Pasted<S>>, String)>,
+    pasted: Option<(Rc<Pasted>, String)>,
 }
 
 /// Cells that one paste changes, some of them later.
-struct Pasted<S> {
+struct Pasted {
     rows: Vec<String>,
-    edited: RefCell<HashSet<String>>,
-    paste: Paste<S>,
+    edited: RefCell<ByName<()>>,
+    paste: Paste,
 }
 
-impl<S: 'static> AtWork<S> {
+impl AtWork {
     /// The user sees what the handler did at once.
-    pub fn answer_is_drawn(&mut self, now: Option<&Drawing<S>>) {
+    pub fn answer_is_drawn(&mut self, now: Option<&Drawing>) {
         if let Some(watch) = &mut self.watch {
             watch.answered(now);
         }
     }
 }
 
-impl<S: Screen> Session<S> {
+impl Session {
     /// What nobody did, such as a timer: an older failure still stands. What the handler begins runs until it waits, so that what it asks
     /// for goes out with this update.
     pub(super) fn run_aside(
         &mut self,
         place: Option<Place>,
-        handler: impl FnOnce(&mut S) -> Work<S>,
+        handler: impl FnOnce(&mut dyn Any) -> AnyWork,
     ) {
         let number = self.known.borrow_mut().runs.begin(place.as_ref());
         let Some(work) = self.cx.change(handler) else {
@@ -57,7 +57,7 @@ impl<S: Screen> Session<S> {
     }
 
     /// What nobody did, as soon as there is a state that can hear of it.
-    pub(super) fn tell(&mut self, listener: Once<S>) {
+    pub(super) fn tell(&mut self, listener: Once) {
         match self.cx.is_open() {
             true => self.run_aside(None, listener),
             false => self.cx.listeners.borrow_mut().early.push(listener),
@@ -77,14 +77,14 @@ impl<S: Screen> Session<S> {
         &mut self,
         place: Option<Place>,
         number: u64,
-        work: Work<S>,
-        pasted: Option<(Rc<Pasted<S>>, String)>,
+        work: AnyWork,
+        pasted: Option<(Rc<Pasted>, String)>,
     ) {
-        let ended = match work.0 {
-            Kind::Nothing => Ok(()),
-            Kind::Failed(error) => Err(error),
-            Kind::Paste(paste) => return self.paste(paste),
-            Kind::Future(start) => {
+        let ended = match work {
+            AnyWork::Nothing => Ok(()),
+            AnyWork::Failed(error) => Err(error),
+            AnyWork::Paste(paste) => return self.paste(paste),
+            AnyWork::Future(start) => {
                 let mut future = start(self.cx.clone());
                 let mut waker = Context::from_waker(Waker::noop());
                 match future.as_mut().poll(&mut waker) {
@@ -110,7 +110,7 @@ impl<S: Screen> Session<S> {
         self.ended(place.as_ref(), number, ended, pasted);
     }
 
-    fn paste(&mut self, mut paste: Paste<S>) {
+    fn paste(&mut self, mut paste: Paste) {
         let cells = std::mem::take(&mut paste.cells);
         let mut rows: Vec<String> = cells.iter().map(|cell| cell.row.clone()).collect();
         rows.dedup();
@@ -135,7 +135,7 @@ impl<S: Screen> Session<S> {
     }
 
     /// Tells the author once all cells are done.
-    fn pasted(&mut self, pasted: Rc<Pasted<S>>) {
+    fn pasted(&mut self, pasted: Rc<Pasted>) {
         let Some(Pasted {
             rows,
             edited,
@@ -145,7 +145,7 @@ impl<S: Screen> Session<S> {
             return;
         };
         let edited = edited.into_inner();
-        let rows = rows.into_iter().filter(|row| edited.contains(row));
+        let rows = rows.into_iter().filter(|row| edited.get(row).is_some());
         let rows: Vec<_> = rows.collect();
         if let Some(done) = paste.done.filter(|_| !rows.is_empty()) {
             self.run_aside(None, |state| done(state, rows));
@@ -157,7 +157,7 @@ impl<S: Screen> Session<S> {
         place: Option<&Place>,
         number: u64,
         ended: Result,
-        pasted: Option<(Rc<Pasted<S>>, String)>,
+        pasted: Option<(Rc<Pasted>, String)>,
     ) {
         if let Err(error) = &ended {
             self.log(LogLevel::Warn, "A handler of the screen failed", error);
@@ -166,7 +166,7 @@ impl<S: Screen> Session<S> {
         self.known.borrow_mut().runs.end(place, number, error);
         if let Some((pasted, row)) = pasted {
             if ended.is_ok() {
-                pasted.edited.borrow_mut().insert(row);
+                pasted.edited.borrow_mut().put(&row, ());
             }
             self.pasted(pasted);
         }
@@ -182,7 +182,7 @@ impl<S: Screen> Session<S> {
             };
             let work = self.works.remove(at);
             if let Some(closed) = &work.closes {
-                self.known.borrow_mut().closing.remove(closed);
+                self.known.borrow_mut().closing.retain(|id| id != closed);
             }
             self.ended(work.place.as_ref(), work.number, ended, work.pasted);
             self.cx.shared.borrow_mut().redraw_soon();
@@ -209,7 +209,7 @@ impl<S: Screen> Session<S> {
         }
         if text(message, "type") == "dismiss" {
             last.closes = Some(id.to_owned());
-            self.known.borrow_mut().closing.insert(id.to_owned());
+            self.known.borrow_mut().closing.push(id.to_owned());
         }
         last.watch = self.advice.watch(message);
     }

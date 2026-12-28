@@ -1,31 +1,37 @@
 //! What holds a drawing together: the screen itself, and what stands above everything.
+use std::any::Any;
 use std::rc::Rc;
 
-use serde_json::{Value, json};
+use serde_json::Value;
 
 use super::{Drawing, ROOT, text};
 use crate::screen::definition::Run;
-use crate::screen::work::Work;
+use crate::screen::wire::object;
+use crate::screen::work::AnyWork;
 
-impl<S: 'static> Drawing<S> {
+impl Drawing {
     /// The element that holds the screen, which ends a drawing. `shortcuts`: what keys do that belong to no element.
-    pub fn finish(&mut self, children: Vec<String>, shortcuts: Vec<(String, Run<S>)>) {
+    pub fn finish(&mut self, children: Vec<String>, shortcuts: Vec<(String, Run)>) {
         for (id, element) in std::mem::take(&mut self.again) {
-            if self.elements.get(&id) != Some(&element) {
+            if self.element(&id) != Some(&element) {
                 self.fail(not_alike(&element));
             }
         }
         let mut all = self.top();
         all.extend(children.into_iter().map(Value::from));
-        let names: Vec<Value> = shortcuts.iter().map(|(name, _)| json!(name)).collect();
-        let written = self.add(ROOT, false, json!({ "type": "screen", "children": all }));
+        let names: Vec<Value> = shortcuts
+            .iter()
+            .map(|(name, _)| name.as_str().into())
+            .collect();
+        let mut says = vec![("type", "screen".into()), ("children", all.into())];
         if !names.is_empty() {
-            self.set(ROOT, written, "shortcuts", names.into());
+            says.push(("shortcuts", names.into()));
         }
-        let shortcut = move |state: &mut S, message: &Value| {
+        self.add(ROOT, false, object(says));
+        let shortcut = move |state: &mut dyn Any, message: &Value| {
             let name = text(message, "name");
             let own = shortcuts.iter().find(|(known, _)| known == name);
-            own.map_or(Work::NOTHING, |(_, run)| run(state))
+            own.map_or(AnyWork::Nothing, |(_, run)| run(state))
         };
         self.listen(ROOT, "shortcut", Rc::new(shortcut));
     }
@@ -33,26 +39,28 @@ impl<S: 'static> Drawing<S> {
     /// The same drawing with something above it, for when a newer one could not be made.
     pub fn below(&self, problem: &str) -> Self {
         let mut same = Self {
-            elements: self.elements.clone(),
+            parts: self.parts.clone(),
             order: self.order.clone(),
-            tables: self.tables.clone(),
-            listeners: self.listeners.clone(),
-            named: self.named.clone(),
-            about: self.about.clone(),
             ..Self::new(&self.known)
         };
-        same.order.retain(|id| !self.banners.contains(id));
-        same.elements.retain(|id, _| !self.banners.contains(id));
+        for part in same.parts.values_mut().filter(|part| part.is_banner) {
+            part.element = None;
+        }
+        same.order.retain(|id| !self.is_banner(id));
         let banner = same.banner("problem", problem, false);
-        let root = self.elements.get(ROOT);
+        let root = self.element(ROOT);
         let before = root.and_then(|root| root.get("children")?.as_array());
         let before = before.into_iter().flatten().filter(|id| {
             let id = id.as_str().unwrap_or_default();
-            !self.banners.contains(id)
+            !self.is_banner(id)
         });
         let children: Value = [banner].into_iter().chain(before.cloned()).collect();
         same.set(ROOT, super::Written::First, "children", children);
         same
+    }
+
+    fn is_banner(&self, id: &str) -> bool {
+        self.parts.get(id).is_some_and(|part| part.is_banner)
     }
 
     /// Until it is over, or until the user puts it away.
@@ -68,20 +76,28 @@ impl<S: 'static> Drawing<S> {
 
     fn banner(&mut self, id: &str, text: &str, closes: bool) -> Value {
         let button = format!("{id}.close");
-        let banner = json!({ "type": "banner", "tone": "error", "text": text });
-        let written = self.add(id, false, banner);
+        let mut says = vec![
+            ("type", "banner".into()),
+            ("tone", "error".into()),
+            ("text", text.into()),
+        ];
         if closes {
-            self.set(id, written, "children", json!([button]));
-            let close = json!({ "type": "button", "label": "Close" });
-            self.add(&button, false, close);
+            says.push(("children", vec![button.as_str()].into()));
+        }
+        self.add(id, false, object(says));
+        if closes {
+            let close = vec![("type", "button".into()), ("label", "Close".into())];
+            self.add(&button, false, object(close));
             let known = Rc::clone(&self.known);
-            let close = move |_: &mut S, _: &Value| {
+            let close = move |_: &mut dyn Any, _: &Value| {
                 known.borrow_mut().runs.forget_failure();
-                Work::NOTHING
+                AnyWork::Nothing
             };
             self.listen(&button, "press", Rc::new(close));
         }
-        self.banners.extend([id.to_owned(), button]);
+        for id in [id, &button] {
+            self.parts.of(id).is_banner = true;
+        }
         id.into()
     }
 }

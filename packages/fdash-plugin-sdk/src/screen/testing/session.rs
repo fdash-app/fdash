@@ -1,5 +1,5 @@
 //! A session whose clock only goes on when a test says so.
-use std::rc::Rc;
+use std::marker::PhantomData;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::task::{Context, Wake, Waker};
@@ -9,12 +9,14 @@ use serde_json::{Value, json};
 use super::host::TestHost;
 use crate::screen::definition::Screen;
 use crate::screen::drawing::text;
+use crate::screen::erased::Of;
 use crate::screen::error::Error;
 use crate::screen::session::Session;
 
 pub(crate) struct TestSession<S: Screen> {
+    of: Of<S>,
     pub host: TestHost,
-    session: Session<S>,
+    session: Session,
     messages: u64,
 }
 
@@ -30,7 +32,8 @@ impl Wake for Woken {
 impl<S: Screen> TestSession<S> {
     pub fn open(host: TestHost, opening: &Value) -> Self {
         Self {
-            session: Session::open(Rc::new(host.clone()), opening),
+            of: PhantomData,
+            session: Session::open::<S>(host.clone().into(), opening),
             host,
             messages: 0,
         }

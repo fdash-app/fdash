@@ -1,81 +1,73 @@
 //! The columns of a table, as an author writes them.
+use std::any::Any;
 use std::cell::Cell as Shared;
 use std::marker::PhantomData;
 use std::rc::Rc;
 
-use serde_json::{Map, Value, json};
+use serde_json::{Map, Value};
 
 use super::cells::{Cell, Shows};
 use super::compare::SortKey;
+use super::rows::{Of, Row, about};
 use crate::screen::ui::{Number, Range, number};
-use crate::screen::work::{Handled, Work};
+use crate::screen::wire::{extend, flag, object};
+use crate::screen::work::{AnyWork, Handled};
 
-/// Writes what was typed into a row.
-pub(crate) type Edit<S, Item> = Rc<dyn Fn(&mut Item, &str) -> Work<S>>;
-type SortBy<'r, Item> = Box<dyn Fn(&'r Item) -> SortKey + 'r>;
+type Edit = Box<dyn Fn(&mut dyn Any, &str) -> AnyWork>;
+type Can = Box<dyn Fn(Row) -> bool>;
+type SortBy<'r> = Box<dyn Fn(Row<'r>) -> SortKey + 'r>;
 
-pub(crate) struct ColumnOf<'r, S, Item> {
+pub(crate) struct ColumnOf<'r> {
     /// Its key, or its title.
     pub name: String,
     says: Map<String, Value>,
-    pub cell: Rc<dyn Fn(&'r Item) -> Cell + 'r>,
-    natural: Option<SortBy<'r, Item>>,
-    pub sort: Option<SortBy<'r, Item>>,
-    pub editing: Option<Editing<S, Item>>,
+    pub cell: Box<dyn Fn(Row<'r>) -> Cell + 'r>,
+    natural: Option<SortBy<'r>>,
+    pub sort: Option<SortBy<'r>>,
+    pub editing: Option<Editing>,
     range: Rc<Shared<Range>>,
     is_needed: bool,
 }
 
 /// What it takes to edit a cell, which the listener of the table keeps.
-pub(crate) struct Editing<S, Item> {
-    pub edit: Edit<S, Item>,
-    pub can: Option<fn(&Item) -> bool>,
+pub(crate) struct Editing {
+    /// Writes what was typed into a row.
+    pub edit: Edit,
+    can: Option<Can>,
 }
 
-impl<S, Item> Clone for Editing<S, Item> {
-    fn clone(&self) -> Self {
-        Self {
-            edit: Rc::clone(&self.edit),
-            can: self.can,
-        }
+impl Editing {
+    pub fn can(&self, row: Row) -> bool {
+        self.can.as_ref().is_none_or(|can| can(row))
     }
 }
 
-impl<S, Item> Editing<S, Item> {
-    pub fn can(&self, row: &Item) -> bool {
-        self.can.is_none_or(|can| can(row))
-    }
-}
-
-impl<S, Item> ColumnOf<'_, S, Item> {
+impl ColumnOf<'_> {
     pub fn tell(&self) -> Value {
         let mut says = self.says.clone();
-        let mut say = |name: &str, value: Value| says.insert(name.to_owned(), value);
-        say("key", json!(self.name));
-        if self.sort.is_some() {
-            say("sortable", true.into());
-        }
+        let mut more = vec![
+            ("key", self.name.as_str().into()),
+            ("sortable", flag(self.sort.is_some())),
+        ];
         if self.editing.is_some() {
-            say("editable", true.into());
             let Range { min, max } = self.range.get();
-            for (name, end) in [("min", min), ("max", max)] {
-                if let Some(end) = end {
-                    say(name, number(end));
-                }
-            }
-            if self.is_needed {
-                say("required", true.into());
-            }
+            more.extend([
+                ("editable", true.into()),
+                ("min", min.map(number).into()),
+                ("max", max.map(number).into()),
+                ("required", flag(self.is_needed)),
+            ]);
         }
+        extend(&mut says, object(more));
         says.into()
     }
 }
 
 /// Where the columns of a table are written. The first one says what a row is.
 pub struct Columns<'r, S, Item, Edited> {
-    pub(crate) all: Vec<ColumnOf<'r, S, Item>>,
+    pub(crate) all: Vec<ColumnOf<'r>>,
     key: Option<String>,
-    pub(crate) edited: PhantomData<Edited>,
+    of: Of<'r, S, Item, Edited>,
 }
 
 impl<'r, S: 'static, Item: 'static, Edited> Columns<'r, S, Item, Edited> {
@@ -83,7 +75,7 @@ impl<'r, S: 'static, Item: 'static, Edited> Columns<'r, S, Item, Edited> {
         Self {
             all: vec![],
             key: None,
-            edited: PhantomData,
+            of: PhantomData,
         }
     }
 
@@ -104,15 +96,16 @@ impl<'r, S: 'static, Item: 'static, Edited> Columns<'r, S, Item, Edited> {
         let title = title.into();
         let value = Rc::new(value);
         let cell = Rc::clone(&value);
-        let mut says = Map::from_iter([("title".to_owned(), json!(title))]);
-        if Shown::IS_NUMBER {
-            says.insert("kind".to_owned(), "number".into());
-        }
+        let kind = Shown::IS_NUMBER.then_some("number");
+        let says = object(vec![
+            ("title", title.as_str().into()),
+            ("kind", kind.into()),
+        ]);
         let column = ColumnOf {
             name: self.key.take().unwrap_or(title),
             says,
-            cell: Rc::new(move |row| cell(row).cell()),
-            natural: Some(Box::new(move |row| value(row).sort_key())),
+            cell: about(move |row| cell(row).cell()),
+            natural: Some(about(move |row| value(row).sort_key())),
             sort: None,
             editing: None,
             range: Rc::new(Shared::new(Shown::range())),
@@ -130,13 +123,13 @@ impl<'r, S: 'static, Item: 'static, Edited> Columns<'r, S, Item, Edited> {
 
 /// A column while its options are given.
 pub struct Column<'c, 'r, S, Item, Shown, Edited> {
-    all: &'c mut Vec<ColumnOf<'r, S, Item>>,
+    all: &'c mut Vec<ColumnOf<'r>>,
     at: usize,
-    of: PhantomData<(Shown, Edited)>,
+    of: Of<'r, S, Item, (Shown, Edited)>,
 }
 
 impl<'r, S: 'static, Item: 'static, Shown: Shows, Edited> Column<'_, 'r, S, Item, Shown, Edited> {
-    fn change(self, change: impl FnOnce(&mut ColumnOf<'r, S, Item>)) -> Self {
+    fn change(self, change: impl FnOnce(&mut ColumnOf<'r>)) -> Self {
         if let Some(column) = self.all.get_mut(self.at) {
             change(column);
         }
@@ -182,16 +175,16 @@ impl<'r, S: 'static, Item: 'static, Shown: Shows, Edited> Column<'_, 'r, S, Item
 
     /// The user can sort by the column, and the rows go by this value: `.sort_by(|file| file.size)`.
     pub fn sort_by<By: Into<SortKey>>(self, value: impl Fn(&'r Item) -> By + 'r) -> Self {
-        self.change(|column| column.sort = Some(Box::new(move |row| value(row).into())))
+        self.change(|column| column.sort = Some(about(move |row| value(row).into())))
     }
 }
 
 /// Of a table whose rows can be edited.
-pub struct ToEdit<S, Item>(pub(crate) fn(&mut S) -> &mut [Item]);
+pub struct ToEdit(());
 /// Of a table that is only read.
-pub struct ToRead(pub(crate) ());
+pub struct ToRead(());
 
-impl<S: 'static, Item: 'static, Shown: Shows> Column<'_, '_, S, Item, Shown, ToEdit<S, Item>> {
+impl<S: 'static, Item: 'static, Shown: Shows> Column<'_, '_, S, Item, Shown, ToEdit> {
     /// The cells can be edited. Change the row with what was typed; `Self::refuse("...")` says at the cell why it does not count.
     pub fn on_edit<R: Handled<S>>(
         self,
@@ -199,12 +192,15 @@ impl<S: 'static, Item: 'static, Shown: Shows> Column<'_, '_, S, Item, Shown, ToE
     ) -> Self {
         self.change(|column| {
             let range = Rc::clone(&column.range);
-            let edit = move |row: &mut Item, typed: &str| match Shown::read(range.get(), typed) {
-                Ok(typed) => handler(row, typed).into_work(),
-                Err(error) => Work::failed(error),
+            let edit = move |row: &mut dyn Any, typed: &str| match Shown::read(range.get(), typed) {
+                Ok(typed) => {
+                    let row = row.downcast_mut();
+                    row.map_or(AnyWork::Nothing, |row| handler(row, typed).into_work().0)
+                }
+                Err(error) => AnyWork::Failed(error),
             };
             column.editing = Some(Editing {
-                edit: Rc::new(edit),
+                edit: Box::new(edit),
                 can: None,
             });
         })
@@ -214,7 +210,7 @@ impl<S: 'static, Item: 'static, Shown: Shows> Column<'_, '_, S, Item, Shown, ToE
     pub fn editable(self, can: fn(&Item) -> bool) -> Self {
         self.change(|column| {
             if let Some(editing) = &mut column.editing {
-                editing.can = Some(can);
+                editing.can = Some(Box::new(move |row| row.downcast_ref().is_some_and(can)));
             }
         })
     }
@@ -226,7 +222,7 @@ impl<S: 'static, Item: 'static, Shown: Shows> Column<'_, '_, S, Item, Shown, ToE
     }
 }
 
-impl<S: 'static, Item: 'static, Shown: Shows> Column<'_, '_, S, Item, Shown, ToEdit<S, Item>>
+impl<S: 'static, Item: 'static, Shown: Shows> Column<'_, '_, S, Item, Shown, ToEdit>
 where
     Shown::Typed: Number,
 {

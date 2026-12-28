@@ -1,9 +1,10 @@
 //! What a cell of a table shows, and what the user types into it.
-use serde_json::{Value, json};
+use serde_json::Value;
 
 use super::compare::SortKey;
 use crate::screen::error::Result;
 use crate::screen::ui::{Number, Range, Tone};
+use crate::screen::wire::{flag, object};
 
 /// A cell with more to say than its text or its number: `Cell::new("Dune").info("1965")`, `Cell::number(stars).tone(Tone::Warning)`.
 #[derive(Debug, Clone, Default, PartialEq)]
@@ -81,25 +82,19 @@ impl Cell {
     /// `refused`: why the last edit of the cell did not count. `is_fixed`: it cannot be edited, though its column can.
     pub(crate) fn tell(self, refused: Option<String>, is_fixed: bool) -> Value {
         let is_refused = refused.is_some();
-        let more = [
-            ("info", self.info.map(Value::from)),
-            ("tone", self.tone),
-            ("was", self.was.map(Value::from)),
-            ("error", refused.or(self.error).map(Value::from)),
-            ("refused", is_refused.then_some(Value::Bool(true))),
-            ("readOnly", is_fixed.then_some(Value::Bool(true))),
-        ];
-        let more: Vec<_> = more
-            .into_iter()
-            .filter_map(|(name, value)| Some((name.to_owned(), value?)))
-            .collect();
-        match more.is_empty() {
-            true => json!(self.shown),
-            false => {
-                let text = ("text".to_owned(), Value::from(self.shown));
-                [text].into_iter().chain(more).collect()
-            }
+        let mut says = object(vec![
+            ("info", self.info.into()),
+            ("tone", self.tone.into()),
+            ("was", self.was.into()),
+            ("error", refused.or(self.error).into()),
+            ("refused", flag(is_refused)),
+            ("readOnly", flag(is_fixed)),
+        ]);
+        if says.is_empty() {
+            return self.shown.into();
         }
+        says.insert("text".to_owned(), self.shown.into());
+        says.into()
     }
 }
 

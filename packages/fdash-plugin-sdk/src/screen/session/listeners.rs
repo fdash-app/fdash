@@ -1,10 +1,10 @@
 //! Whom the author wants to hear of what happens beside the elements.
-use std::collections::HashMap;
+use std::any::Any;
 use std::rc::Rc;
 
 use super::Job;
 use crate::screen::file::File;
-use crate::screen::work::{Hears, Work};
+use crate::screen::work::{AnyWork, Hears, Once};
 
 /// What becomes of a plan that a task of the plugin proposed.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -41,34 +41,26 @@ impl PlanState {
     }
 }
 
-pub(crate) type Once<S> = Box<dyn FnOnce(&mut S) -> Work<S>>;
-type Leaves<S> = Box<dyn FnOnce(&mut S)>;
-type OnChange<S> = Rc<dyn Fn(&mut S) -> Work<S>>;
-type OnPlan<S> = Rc<dyn Fn(&mut S, String, PlanState) -> Work<S>>;
+type Leaves = Box<dyn FnOnce(&mut dyn Any)>;
+type OnChange = Rc<dyn Fn(&mut dyn Any) -> AnyWork>;
+type OnPlan = Rc<dyn Fn(&mut dyn Any, String, PlanState) -> AnyWork>;
 
-pub(crate) struct Listeners<S> {
-    pub close: Vec<Leaves<S>>,
-    pub files: Vec<Hears<S, Vec<File>>>,
-    pub jobs: Vec<Hears<S, Job>>,
-    pub plans: Vec<OnPlan<S>>,
-    pub settings: Vec<OnChange<S>>,
-    pub timers: HashMap<u64, Once<S>>,
+#[derive(Default)]
+pub(crate) struct Listeners {
+    pub close: Vec<Leaves>,
+    pub files: Vec<Hears<Vec<File>>>,
+    pub jobs: Vec<Hears<Job>>,
+    pub plans: Vec<OnPlan>,
+    pub settings: Vec<OnChange>,
+    pub timers: Vec<(u64, Once)>,
     pub last_timer: u64,
     /// What happened before the state was there.
-    pub early: Vec<Once<S>>,
+    pub early: Vec<Once>,
 }
 
-impl<S> Default for Listeners<S> {
-    fn default() -> Self {
-        Self {
-            close: vec![],
-            files: vec![],
-            jobs: vec![],
-            plans: vec![],
-            settings: vec![],
-            timers: HashMap::new(),
-            last_timer: 0,
-            early: vec![],
-        }
+impl Listeners {
+    pub fn take_timer(&mut self, number: u64) -> Option<Once> {
+        let at = self.timers.iter().position(|(own, _)| *own == number)?;
+        Some(self.timers.remove(at).1)
     }
 }

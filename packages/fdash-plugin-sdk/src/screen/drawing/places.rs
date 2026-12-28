@@ -26,7 +26,7 @@ pub(crate) fn typed_in(message: &Value) -> &str {
 }
 
 /// Where the handler of a message belongs, when the reason why it fails can stand there.
-pub(crate) fn place_of<S>(message: &Value, drawing: &Drawing<S>) -> Option<Place> {
+pub(crate) fn place_of(message: &Value, drawing: &Drawing) -> Option<Place> {
     let owned = |name: &str| message.get(name).and_then(Value::as_str).map(str::to_owned);
     let id = text(message, "id");
     let place = |in_row: Option<&str>, is_button| Place {
@@ -38,7 +38,7 @@ pub(crate) fn place_of<S>(message: &Value, drawing: &Drawing<S>) -> Option<Place
     match text(message, "type") {
         "press" if message.get("row").is_some() => Some(place(Some("action"), true)),
         "edit" => Some(place(Some("column"), false)),
-        _ => match text(drawing.elements.get(id)?, "type") {
+        _ => match text(drawing.element(id)?, "type") {
             "button" => Some(place(None, true)),
             "textField" | "checkbox" | "select" => Some(place(None, false)),
             _ => None,

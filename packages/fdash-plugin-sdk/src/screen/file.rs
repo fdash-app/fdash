@@ -3,6 +3,7 @@ use serde::de::Error as _;
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use serde_json::{Value, json};
 
+use super::wire::json_text;
 use crate::types::{MountStep, PathSegment, VfsPath};
 
 /// A file or folder handed to the screen. As JSON it goes into the input of a task.
@@ -43,7 +44,13 @@ impl File {
             key: path.key(),
             path,
             display_name: file.get("displayName")?.as_str()?.to_owned(),
-            kind: Deserialize::deserialize(file.get("kind")?).ok()?,
+            kind: match file.get("kind")?.as_str()? {
+                "file" => FileKind::File,
+                "directory" => FileKind::Directory,
+                "symlink" => FileKind::Symlink,
+                "other" => FileKind::Other,
+                _ => return None,
+            },
         })
     }
 
@@ -72,7 +79,7 @@ impl FilePath {
             )
         }));
         all.push(segments.iter().map(segment_to_core).collect());
-        Value::Array(all).to_string()
+        json_text(&Value::Array(all))
     }
 
     /// As the core writes it, with the files that were opened as folders inside each other.

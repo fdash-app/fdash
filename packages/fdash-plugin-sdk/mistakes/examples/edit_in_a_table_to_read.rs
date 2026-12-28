@@ -1,7 +1,7 @@
 //! Cells are edited in an `editable_table`.
 //~ error: no method named `on_edit` found for struct `Column<'_, '_, Note, String, &String, ToRead>` in the current scope
 //~ method not found in `Column<'_, '_, Note, String, &String, ToRead>`
-//~ the method was found for `Column<'_, '_, S, Item, Shown, ToEdit<S, Item>>`
+//~ the method was found for `Column<'_, '_, S, Item, Shown, ToEdit>`
 #![allow(dead_code)]
 use fdash_plugin_sdk::screen::{Area, Cx, Result, Screen};
 

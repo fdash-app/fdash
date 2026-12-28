@@ -1,14 +1,13 @@
 //! Since which update the user interface has each element. The user acted on what they saw: something done to an element that is another
 //! one by now was not meant for it.
-use std::collections::HashMap;
-
 use serde_json::{Value, json};
 
+use crate::screen::by_name::ByName;
 use crate::screen::drawing::{Drawing, text};
 
 #[derive(Default)]
 pub(super) struct Ages {
-    known: HashMap<String, (String, u64)>,
+    known: ByName<(String, u64)>,
     /// What the user pressed last, and the update they had then.
     pressed: Option<(Value, u64)>,
 }
@@ -19,26 +18,20 @@ fn seen(message: &Value) -> u64 {
 }
 
 impl Ages {
-    pub fn told<S>(&mut self, drawing: &Drawing<S>, version: u64) {
-        self.known.retain(|id, _| drawing.elements.contains_key(id));
-        for id in drawing.elements.keys() {
+    pub fn told(&mut self, drawing: &Drawing, version: u64) {
+        let mut known = ByName::default();
+        for (id, _) in drawing.elements() {
             let identity = drawing.identity_of(id).unwrap_or_default();
-            match self.known.get_mut(id) {
-                Some((known, _)) if *known == identity => {}
-                Some(age) => *age = (identity, version),
-                None => {
-                    self.known.insert(id.clone(), (identity, version));
-                }
-            }
+            let since = match self.known.get(id) {
+                Some((old, since)) if *old == identity => *since,
+                _ => version,
+            };
+            known.put(id, (identity, since));
         }
+        self.known = known;
     }
 
-    pub fn is_another<S>(
-        &self,
-        message: &Value,
-        told: Option<&Drawing<S>>,
-        newest: &Drawing<S>,
-    ) -> bool {
+    pub fn is_another(&self, message: &Value, told: Option<&Drawing>, newest: &Drawing) -> bool {
         let id = text(message, "id");
         let now = newest.identity_of(id);
         let since = self.known.get(id).map_or(0, |(_, since)| *since);

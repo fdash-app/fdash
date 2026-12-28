@@ -1,5 +1,4 @@
 //! What the screen asks of the user interface: it goes out with the next update and is answered by a message.
-use std::collections::BTreeMap;
 use std::task::Waker;
 
 use serde_json::{Map, Value};
@@ -14,8 +13,8 @@ pub(crate) struct Calls {
     /// Those that nobody has sent yet.
     open: Vec<Value>,
     /// Those without an answer.
-    waiting: BTreeMap<u64, Value>,
-    answers: BTreeMap<u64, Result<Value>>,
+    waiting: Vec<(u64, Value)>,
+    answers: Vec<(u64, Result<Value>)>,
     wakers: Vec<Waker>,
 }
 
@@ -32,7 +31,7 @@ impl Calls {
         }
         self.last += 1;
         says.insert("id".to_owned(), self.last.into());
-        self.waiting.insert(self.last, says.clone().into());
+        self.waiting.push((self.last, says.clone().into()));
         self.open.push(says.into());
         Ok(self.last)
     }
@@ -42,7 +41,7 @@ impl Calls {
         let Some(call) = message.get("call").and_then(Value::as_u64) else {
             return;
         };
-        if self.waiting.remove(&call).is_none() {
+        if take_out(&mut self.waiting, call).is_none() {
             return;
         }
         let answer = match message.get("error") {
@@ -55,7 +54,7 @@ impl Calls {
                 ))
             }
         };
-        self.answers.insert(call, answer);
+        self.answers.push((call, answer));
         self.wake();
     }
 
@@ -71,19 +70,19 @@ impl Calls {
     }
 
     pub fn take_answer(&mut self, call: u64) -> Option<Result<Value>> {
-        self.answers.remove(&call)
+        take_out(&mut self.answers, call)
     }
 
     /// Nobody waits for the answer any more.
     pub fn forget(&mut self, call: u64) {
-        self.answers.remove(&call);
+        self.answers.retain(|(known, _)| *known != call);
     }
 
     /// The calls to send now: the new ones, or with `is_again` all that wait for an answer, as they may have been lost on the way. The
     /// user interface passes over one it knows.
     pub fn take(&mut self, is_again: bool) -> Vec<Value> {
         if is_again {
-            self.open = self.waiting.values().cloned().collect();
+            self.open = self.waiting.iter().map(|(_, says)| says.clone()).collect();
         }
         let now = self.open.len().min(CALLS_AT_ONCE);
         self.open.drain(..now).collect()
@@ -92,6 +91,12 @@ impl Calls {
     pub fn has_open(&self) -> bool {
         !self.open.is_empty()
     }
+}
+
+/// What belongs to a call. Few are under way at a time, so a list is enough.
+pub(super) fn take_out<T>(all: &mut Vec<(u64, T)>, call: u64) -> Option<T> {
+    let place = all.iter().position(|(known, _)| *known == call)?;
+    Some(all.remove(place).1)
 }
 
 /// The calls in as few updates as they fit into; the first one is sent with what `taken` bytes say.

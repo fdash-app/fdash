@@ -1,13 +1,11 @@
 //! What the log tells the author of a screen that works, but loses what users do. Each once, as it comes again and again.
-use std::collections::HashSet;
-
-use serde_json::{Value, json};
+use serde_json::{Map, Value};
 
 use crate::screen::drawing::{DETAILS, Drawing, text};
 
 #[derive(Default)]
 pub(super) struct Advice {
-    told: HashSet<String>,
+    told: Vec<String>,
     /// The last thing the user did that may lead to another record.
     step: u64,
 }
@@ -21,12 +19,24 @@ pub(super) struct Watch {
 }
 
 impl Watch {
-    pub fn answered<S>(&mut self, now: Option<&Drawing<S>>) {
+    pub fn answered(&mut self, now: Option<&Drawing>) {
         self.records.get_or_insert_with(|| records_of(now));
     }
 }
 
 impl Advice {
+    fn has_told(&self, what: &str) -> bool {
+        self.told.iter().any(|told| told == what)
+    }
+
+    fn is_first(&mut self, what: &str) -> bool {
+        let is_first = !self.has_told(what);
+        if is_first {
+            self.told.push(what.to_owned());
+        }
+        is_first
+    }
+
     pub fn done(&mut self, message: &Value) {
         if !matches!(text(message, "type"), "change" | "edit") {
             let n = message.get("n").and_then(Value::as_u64);
@@ -35,13 +45,13 @@ impl Advice {
     }
 
     /// The label of an element changes, so it wants a name.
-    pub fn relabelled<S>(
+    pub fn relabelled(
         &mut self,
         id: &str,
-        told: Option<&Drawing<S>>,
-        now: &Drawing<S>,
+        told: Option<&Drawing>,
+        now: &Drawing,
     ) -> Option<String> {
-        if !now.is_relabelled(id, told) || !self.told.insert(id.to_owned()) {
+        if !now.is_relabelled(id, told) || !self.is_first(id) {
             return None;
         }
         let (old, new) = (told.map_or("", |told| label(told, id)), label(now, id));
@@ -68,12 +78,12 @@ impl Advice {
 
     /// Whether it still matters: the user has done nothing else since.
     pub fn waits_for(&self, watch: &Watch) -> bool {
-        self.step == watch.step && !self.told.contains("late")
+        self.step == watch.step && !self.has_told("late")
     }
 
     /// The user did something with a row, but it had an effect on the details only after a wait. Until then the user typed into those
     /// before.
-    pub fn late<S>(&mut self, watch: &Watch, now: Option<&Drawing<S>>) -> Option<String> {
+    pub fn late(&mut self, watch: &Watch, now: Option<&Drawing>) -> Option<String> {
         if now.is_none()
             || watch
                 .records
@@ -82,7 +92,7 @@ impl Advice {
         {
             return None;
         }
-        self.told.insert("late".to_owned());
+        self.is_first("late");
         let handler = watch.handler;
         Some(format!(
             "{handler} waited for something before it changed what the details are about, so what is typed meanwhile is stored in the \
@@ -91,34 +101,35 @@ impl Advice {
     }
 
     /// Typing changed what the details are about, so the field the user is in went away.
-    pub fn typed<S>(
+    pub fn typed(
         &mut self,
         messages: &[Value],
-        before: Option<&Drawing<S>>,
-        now: Option<&Drawing<S>>,
+        before: Option<&Drawing>,
+        now: Option<&Drawing>,
     ) -> Option<String> {
         let first = messages.first()?;
         let id = text(first, "id");
         let is_same = |one: &Value| text(one, "type") == "change" && text(one, "id") == id;
-        if !messages.iter().all(is_same) || self.told.contains("key") {
+        if !messages.iter().all(is_same) || self.has_told("key") {
             return None;
         }
         let (before, now) = (before?, now?);
-        let (split, _) = id.split_once(DETAILS)?;
-        let field = before.elements.get(id)?;
-        if now.elements.contains_key(id) {
+        let mut inside = id.as_bytes().windows(DETAILS.len());
+        let split = inside.position(|part| part == DETAILS.as_bytes())?;
+        let field = before.element(id)?;
+        if now.has(id) {
             return None;
         }
-        let details = format!("{split}{DETAILS}");
-        let is_there = now.elements.iter().any(|(other, one)| {
-            other.starts_with(&details)
+        let details = id.get(..split + DETAILS.len())?;
+        let is_there = now.elements().any(|(other, one)| {
+            other.starts_with(details)
                 && one.get("type") == field.get("type")
                 && label(now, other) == label(before, id)
         });
         if !is_there {
             return None;
         }
-        self.told.insert("key".to_owned());
+        self.is_first("key");
         let label = label(before, id);
         Some(format!(
             "What the details are about changed while '{label}' was typed into, so the user lost the field. Take a key that nobody edits, \
@@ -127,22 +138,21 @@ impl Advice {
     }
 }
 
-fn label<'a, S>(drawing: &'a Drawing<S>, id: &str) -> &'a str {
-    let element = drawing.elements.get(id);
+fn label<'a>(drawing: &'a Drawing, id: &str) -> &'a str {
+    let element = drawing.element(id);
     element.map_or("", |element| text(element, "label"))
 }
 
 /// What all details are of.
-fn records_of<S>(drawing: Option<&Drawing<S>>) -> Value {
-    let mut all = vec![];
-    for (id, element) in drawing.into_iter().flat_map(|drawing| &drawing.elements) {
+fn records_of(drawing: Option<&Drawing>) -> Value {
+    let mut all = Map::new();
+    for (id, element) in drawing.into_iter().flat_map(Drawing::elements) {
         let record = match text(element, "type") {
             "details" => element.get("record"),
             "split" => element.get("details").and_then(|of| of.get("record")),
             _ => continue,
         };
-        all.push((id, record));
+        all.insert(id.to_owned(), record.cloned().unwrap_or_default());
     }
-    all.sort_by_key(|(id, _)| *id);
-    json!(all)
+    all.into()
 }

@@ -1,5 +1,7 @@
 //! Words that options take, and how they stand on the wire.
-use serde_json::{Value, json};
+use serde_json::Value;
+
+use crate::screen::wire::object;
 
 macro_rules! words {
     ($($(#[$doc:meta])* $name:ident { $($(#[$word_doc:meta])* $word:ident = $told:literal),+ $(,)? })+) => {$(
@@ -72,17 +74,22 @@ pub struct Picture(Value);
 impl Picture {
     /// From the plugin's folder `assets/`.
     pub fn asset(path: &str) -> Self {
-        Self(json!({ "from": "asset", "path": path }))
+        Self(object(vec![("from", "asset".into()), ("path", path.into())]).into())
     }
 
     /// One in that folder for each theme, such as a logo in dark and in light letters.
     pub fn assets(light: &str, dark: &str) -> Self {
-        Self(json!({ "from": "asset", "path": light, "dark": dark }))
+        let says = vec![
+            ("from", "asset".into()),
+            ("path", light.into()),
+            ("dark", dark.into()),
+        ];
+        Self(object(says).into())
     }
 
     /// One that a task stored for the user under `key`, as a `data:` URL of pixels (PNG, JPEG, WebP, ...), never SVG.
     pub fn stored(key: &str) -> Self {
-        Self(json!({ "from": "kv", "key": key }))
+        Self(object(vec![("from", "kv".into()), ("key", key.into())]).into())
     }
 }
 
@@ -100,7 +107,7 @@ impl From<Picture> for Value {
 pub(crate) fn number(value: f64) -> Value {
     const MOST: f64 = 9_007_199_254_740_991.0;
     match value.fract() == 0.0 && value.abs() <= MOST {
-        true => json!(value as i64),
-        false => json!(value),
+        true => (value as i64).into(),
+        false => value.into(),
     }
 }

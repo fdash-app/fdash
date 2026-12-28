@@ -4,13 +4,14 @@ use std::marker::PhantomData;
 use std::rc::Rc;
 
 use serde::Serialize;
-use serde_json::{Value, json};
+use serde_json::{Map, Value};
 
 use super::choice::{Choice, key_of};
 use super::numbers::{Number, Range};
 use super::parts::Spot;
 use crate::screen::drawing::text;
 use crate::screen::error::Result;
+use crate::screen::wire::{json_text, object};
 
 mod sealed {
     pub trait Sealed {}
@@ -144,15 +145,16 @@ impl Kind for Border {
 }
 
 /// What a kind of field says beside its value.
-pub(crate) fn says_of<T: Serialize>(choices: &[Choice<T>]) -> Value {
-    json!({ "options": choices.iter().map(Choice::tell).collect::<Vec<_>>() })
+pub(crate) fn says_of<T: Serialize>(choices: &[Choice<T>]) -> Map<String, Value> {
+    let options: Vec<_> = choices.iter().map(Choice::tell).collect();
+    object(vec![("options", options.into())])
 }
 
 /// Why the text typed last did not count, as it stands at the field with this value.
-pub(crate) fn refusal<S: 'static>(spot: &Spot<S>, label: &str, value: &Value) -> Option<String> {
+pub(crate) fn refusal(spot: &Spot, label: &str, value: &Value) -> Option<String> {
     let value = match value {
         Value::String(text) => text.clone(),
-        other => other.to_string(),
+        other => json_text(other),
     };
     let to = spot.to.borrow();
     let identity = to.identity("field", label, &spot.id, false);

@@ -1,18 +1,17 @@
 //! The jobs of the plugin as the user interface told of them, and the tasks that a screen follows.
-use std::collections::{BTreeMap, HashSet};
 use std::fmt;
 use std::future::poll_fn;
 use std::task::Poll;
 
-use serde::{Deserialize, Serialize};
-use serde_json::{Map, Value, json};
+use serde_json::Value;
 
 use super::shared::{SharedCell, call};
+use crate::screen::by_name::ByName;
 use crate::screen::error::{Error, Result};
 use crate::screen::ui::Tone;
+use crate::screen::wire::object;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum TaskStatus {
     Draft,
     #[default]
@@ -25,11 +24,34 @@ pub enum TaskStatus {
     Cancelled,
     Interrupted,
     /// fdash does not know it any more, so it has ended, and nobody can say how.
-    #[serde(other)]
     Unknown,
 }
 
+/// What fdash calls each.
+const NAMES: [(TaskStatus, &str); 9] = [
+    (TaskStatus::Draft, "draft"),
+    (TaskStatus::Queued, "queued"),
+    (TaskStatus::Running, "running"),
+    (TaskStatus::WaitingInput, "waitingInput"),
+    (TaskStatus::Cancelling, "cancelling"),
+    (TaskStatus::Succeeded, "succeeded"),
+    (TaskStatus::Failed, "failed"),
+    (TaskStatus::Cancelled, "cancelled"),
+    (TaskStatus::Interrupted, "interrupted"),
+];
+
 impl TaskStatus {
+    fn told(name: &str) -> Self {
+        let known = NAMES.iter().find(|(_, known)| *known == name);
+        known.map_or(Self::Unknown, |(status, _)| *status)
+    }
+
+    #[cfg(any(test, feature = "testing"))]
+    fn name(self) -> &'static str {
+        let known = NAMES.iter().find(|(status, _)| *status == self);
+        known.map_or("unknown", |(_, name)| name)
+    }
+
     pub fn is_running(self) -> bool {
         use TaskStatus::{Cancelling, Draft, Queued, Running, WaitingInput};
         matches!(self, Draft | Queued | Running | WaitingInput | Cancelling)
@@ -46,8 +68,7 @@ impl TaskStatus {
 }
 
 /// How far a job is.
-#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase", default)]
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct Progress {
     pub phase: String,
     pub bytes_done: u64,
@@ -55,6 +76,34 @@ pub struct Progress {
     pub items_done: u64,
     pub items_total: Option<u64>,
     pub current_item: Option<String>,
+}
+
+impl Progress {
+    /// `progress`: `JobProgress` of the contracts.
+    fn told(progress: &Value) -> Self {
+        let text = |name: &str| progress.get(name).and_then(Value::as_str);
+        let number = |name: &str| progress.get(name).and_then(Value::as_u64);
+        Self {
+            phase: text("phase").unwrap_or_default().to_owned(),
+            bytes_done: number("bytesDone").unwrap_or_default(),
+            bytes_total: number("bytesTotal"),
+            items_done: number("itemsDone").unwrap_or_default(),
+            items_total: number("itemsTotal"),
+            current_item: text("currentItem").map(str::to_owned),
+        }
+    }
+
+    #[cfg(any(test, feature = "testing"))]
+    fn tell(&self) -> Value {
+        serde_json::json!({
+            "phase": self.phase,
+            "bytesDone": self.bytes_done,
+            "bytesTotal": self.bytes_total,
+            "itemsDone": self.items_done,
+            "itemsTotal": self.items_total,
+            "currentItem": self.current_item,
+        })
+    }
 }
 
 /// A job of the plugin, a task or a plan, as it is now.
@@ -76,14 +125,12 @@ impl Job {
     pub(crate) fn told(job: &Value) -> Option<Self> {
         let text = |name: &str| job.get(name).and_then(Value::as_str).map(str::to_owned);
         let error = job.get("error").and_then(|error| error.get("message"));
-        let status = job.get("status").map(TaskStatus::deserialize);
-        let progress = job.get("progress").map(Progress::deserialize);
         Some(Self {
             job_id: text("jobId")?,
             task_id: text("taskId"),
             plan_id: text("planId"),
-            status: status.and_then(Result::ok).unwrap_or_default(),
-            progress: progress.and_then(Result::ok).unwrap_or_default(),
+            status: text("status").map_or_else(TaskStatus::default, |name| TaskStatus::told(&name)),
+            progress: job.get("progress").map(Progress::told).unwrap_or_default(),
             error: error.and_then(Value::as_str).map(str::to_owned),
         })
     }
@@ -91,13 +138,14 @@ impl Job {
     #[cfg(any(test, feature = "testing"))]
     pub(crate) fn tell(&self) -> Value {
         let error = self.error.as_ref();
-        let error = error.map(|message| json!({ "code": "PLUGIN_ERROR", "message": message }));
-        json!({
+        let error =
+            error.map(|message| serde_json::json!({ "code": "PLUGIN_ERROR", "message": message }));
+        serde_json::json!({
             "jobId": self.job_id,
             "taskId": self.task_id,
             "planId": self.plan_id,
-            "status": self.status,
-            "progress": self.progress,
+            "status": self.status.name(),
+            "progress": self.progress.tell(),
             "error": error,
         })
     }
@@ -105,26 +153,27 @@ impl Job {
 
 #[derive(Default)]
 pub(crate) struct Jobs {
-    known: BTreeMap<String, Job>,
+    known: ByName<Job>,
     /// Those that fdash does not know any more.
-    unknown: HashSet<String>,
+    unknown: Vec<String>,
 }
 
 impl Jobs {
     pub fn heard(&mut self, job: Job) {
-        self.known.insert(job.job_id.clone(), job);
+        let id = job.job_id.clone();
+        self.known.put(&id, job);
     }
 
     pub fn is_known(&self, job: &str) -> bool {
-        self.known.contains_key(job)
+        self.known.get(job).is_some()
     }
 
     pub fn is_gone(&mut self, job: &str) {
-        self.unknown.insert(job.to_owned());
+        self.unknown.push(job.to_owned());
     }
 
     pub fn all(&self) -> Vec<Job> {
-        self.known.values().cloned().collect()
+        self.known.iter().map(|(_, job)| job.clone()).collect()
     }
 }
 
@@ -223,6 +272,6 @@ impl fmt::Debug for Task {
 }
 
 pub(crate) async fn cancel(shared: &SharedCell, job: &str) -> Result {
-    let says = Map::from_iter([("jobId".to_owned(), json!(job))]);
+    let says = object(vec![("jobId", job.into())]);
     call(shared, "cancelTask", says).await.map(drop)
 }

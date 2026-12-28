@@ -2,13 +2,14 @@
 use std::marker::PhantomData;
 
 use serde::Serialize;
-use serde_json::{Value, json};
+use serde_json::{Map, Value};
 
 use super::kinds::{Check, Digits, Kind, Pick, Sift, Text, refusal};
 use super::numbers::{Number, Range};
-use super::parts::Spot;
+use super::parts::{Spot, SpotOf};
 use super::words::{FieldKind, InBar, number};
 use crate::screen::state::State;
+use crate::screen::wire::object;
 use crate::screen::work::{Handled, Work};
 
 /// The user changes a [`State`] with it.
@@ -19,23 +20,43 @@ pub struct Decided;
 /// A field before it is said which value it shows.
 #[must_use = "a field shows only with `.bind(&state)`, or with `.value(...)` and `.on_change(...)`"]
 pub struct NewField<S, K> {
-    pub(crate) spot: Spot<S>,
+    pub(crate) spot: SpotOf<S>,
     kind: K,
     pub(crate) label: String,
-    /// The type of the element, and what it says beside the value.
-    element: (&'static str, Value),
+    /// The type of the element.
+    element: &'static str,
+    /// What it says beside the value.
+    says: Map<String, Value>,
+}
+
+/// Writes a field with its value.
+fn show(spot: &mut Spot, element: &str, label: String, mut says: Map<String, Value>, value: Value) {
+    let refused = match element {
+        "filter" | "splitter" => None,
+        _ => refusal(spot, &label, &value),
+    };
+    // A border needs no label.
+    if !(element == "splitter" && label.is_empty()) {
+        says.insert("label".to_owned(), label.into());
+    }
+    says.insert("value".to_owned(), value);
+    if let Some(refused) = refused {
+        says.insert("error".to_owned(), refused.into());
+        says.insert("refused".to_owned(), true.into());
+    }
+    spot.add_object(element, says);
 }
 
 /// A field that shows a value which its handler decides about.
 #[must_use = "what the user does here goes nowhere without `.on_change(...)`; take `.bind(&state)` where nothing is decided"]
 pub struct NewValue<S, K> {
-    spot: Spot<S>,
+    spot: SpotOf<S>,
     kind: K,
 }
 
 /// A field that has all it needs; the rest are options.
 pub struct Field<S, K, How> {
-    spot: Spot<S>,
+    spot: SpotOf<S>,
     kind: K,
     how: PhantomData<How>,
 }
@@ -56,39 +77,24 @@ impl<S: 'static, K: Kind + Clone> NewField<S, K> {
     {
     }
 
-    pub(crate) fn new(spot: Spot<S>, kind: K, label: &str, element: &'static str) -> Self {
+    pub(crate) fn new(spot: SpotOf<S>, kind: K, label: &str, element: &'static str) -> Self {
         Self {
             spot,
             kind,
             label: label.to_owned(),
-            element: (element, json!({})),
+            element,
+            says: Map::new(),
         }
     }
 
-    pub(crate) fn saying(mut self, says: Value) -> Self {
-        self.element.1 = says;
+    pub(crate) fn saying(mut self, says: Map<String, Value>) -> Self {
+        self.says = says;
         self
     }
 
     pub(crate) fn show(mut self, value: &K::Value) -> NewValue<S, K> {
         let value = self.kind.tell(value);
-        let (element, mut says) = self.element;
-        let refused = match element {
-            "filter" | "splitter" => None,
-            _ => refusal(&self.spot, &self.label, &value),
-        };
-        if let Some(says) = says.as_object_mut() {
-            // A border needs no label.
-            if !(element == "splitter" && self.label.is_empty()) {
-                says.insert("label".to_owned(), self.label.into());
-            }
-            says.insert("value".to_owned(), value);
-            if let Some(refused) = refused {
-                says.insert("error".to_owned(), refused.into());
-                says.insert("refused".to_owned(), true.into());
-            }
-        }
-        self.spot.add(element, says);
+        show(&mut self.spot, self.element, self.label, self.says, value);
         NewValue {
             spot: self.spot,
             kind: self.kind,
@@ -166,9 +172,9 @@ impl<S: 'static, K: Kind + Clone> Field<S, K, Bound> {
         let own = self.kind.clone();
         let write = self.spot.to.borrow().listener(&self.spot.id, "change");
         self.spot.listen("change", move |state, message| {
-            let written = write.as_ref().map(|write| write(state, message));
+            let written = write.as_ref().map(|write| Work::of(write(state, message)));
             match (written, own.read(message)) {
-                (Some(failed), _) if !failed.is_nothing() => failed,
+                (Some(failed), _) if !failed.0.is_nothing() => failed,
                 (_, Ok(Some(value))) => handler(state, value).into_work(),
                 (_, Ok(None)) => Work::NOTHING,
                 (_, Err(error)) => Work::failed(error),
@@ -274,7 +280,7 @@ impl<S: 'static, How> Field<S, Text, How> {
 
     /// `snippets` write into it, between these two texts.
     pub fn snippets(self, before: &str, after: &str) -> Self {
-        let around = json!({ "before": before, "after": after });
+        let around = object(vec![("before", before.into()), ("after", after.into())]);
         self.spot.set("snippets", around);
         self
     }

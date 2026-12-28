@@ -3,14 +3,13 @@
 //! A component has no clock, so waiting for messages is the only way to let time pass: `screen.next` answers nothing when none came in the
 //! time it was given.
 use std::future::poll_fn;
-use std::rc::Rc;
 use std::task::Poll;
 
 use serde_json::Value;
 
 use super::definition::Screen;
 use super::error::Error;
-use super::host::Fdash;
+use super::host::Host;
 use super::session::{GATHER_MS, Session};
 use crate::screens::ScreenRequest;
 use crate::types::{CallInfo, ErrorCode, PluginError};
@@ -26,7 +25,7 @@ const MESSAGE_MS: u64 = 10;
 pub async fn run<S: Screen>(call: CallInfo, request: ScreenRequest) -> Result<(), PluginError> {
     let opening = serde_json::from_str(&request.opening);
     let opening: Value = opening.map_err(|error| refused(&Error::from(error)))?;
-    let session = Session::<S>::open(Rc::new(Fdash(call.id)), &opening);
+    let session = Session::open::<S>(Host::new(call.id), &opening);
     drive(session, |wait| ui::next(call.id, wait)).await
 }
 
@@ -35,8 +34,8 @@ fn refused(error: &Error) -> PluginError {
 }
 
 /// `next`: waits for messages, so many milliseconds at most.
-async fn drive<S: Screen, Next>(
-    mut session: Session<S>,
+async fn drive<Next>(
+    mut session: Session,
     next: impl Fn(Option<u32>) -> Next,
 ) -> Result<(), PluginError>
 where
@@ -92,7 +91,7 @@ where
     }
 }
 
-fn wait_of<S: Screen>(session: &Session<S>) -> Option<u64> {
+fn wait_of(session: &Session) -> Option<u64> {
     let most = match (session.waits_for_host(), session.has_work()) {
         (true, _) => Some(GATHER_MS),
         (false, true) => Some(WORK_MS),
@@ -146,7 +145,7 @@ mod tests {
     fn drive_with(host: &TestHost, answers: Vec<Said>) -> (Vec<Option<u32>>, Said) {
         let answers = RefCell::new(VecDeque::from(answers));
         let waits = RefCell::new(vec![]);
-        let session = Session::<Counter>::open(Rc::new(host.clone()), &json!({ "locale": "en" }));
+        let session = Session::open::<Counter>(host.clone().into(), &json!({ "locale": "en" }));
         let mut run = pin!(drive(session, |wait| {
             waits.borrow_mut().push(wait);
             let answer = answers.borrow_mut().pop_front().unwrap();

@@ -255,11 +255,13 @@ fdash_plugin_sdk::export!(Hello: screens);
   chosen in it is `ui.row(...)` with a table and `row.details(...)`.
 - **A method that writes parts** takes `&mut Area<Self>`, `&mut Bar<Self>` or what else holds them. One for an area and a bar takes
   `&mut impl Controls<Self>`. Above one that is called several times for the same container write `#[track_caller]` (see below).
-- **Numbers** show all their digits: `u64` and `i64` exactly, an `f32` with its own (0.1). NaN and the infinities are no numbers a user can type, so a field or
+- **Numbers** show all their digits: `u64` and `i64` exactly, an `f32` with its own (0.1). Only `min` and `max` are compared as `f64`, so above 2^53 a limit
+  may be off by its last digits. NaN and the infinities are no numbers a user can type, so a field or
   a cell with one is empty, and sorted it stands with the empty ones. A cell that says more than its number is `Cell::number(stars).tone(Tone::Warning)`.
 - **`cx`** is there in `open` and in work: `kv`, `settings`, tasks, files, `after` and the listeners (`on_job`, `on_plan`, `on_files_dropped`,
   `on_settings_changed`, `on_close`). `cx.update` in `open` or inside a handler is a mistake and ends the plugin, as the state is not free there.
-- In a plugin of screens `opt-level = "s"` in the release profile makes the file about a third smaller.
+- In a plugin of screens add `[profile.release.package."*"]` with `opt-level = "s"` to its `Cargo.toml`: the SDK and all else beside your own code is made for
+  size then. The file is about a quarter smaller, fdash compiles it faster the first time, and a table with 100,000 rows answers as fast.
 
 ### Which part is which
 

@@ -6,11 +6,11 @@ mod finish;
 mod known;
 mod places;
 
+use std::any::Any;
 use std::cell::RefCell;
-use std::collections::{BTreeMap, HashMap, HashSet};
 use std::rc::Rc;
 
-use serde_json::Value;
+use serde_json::{Map, Value};
 
 pub(crate) use advice::Loop;
 use arrangements::Arrangements;
@@ -18,14 +18,15 @@ pub(crate) use arrangements::{At, Side};
 pub(crate) use known::{KnownCell, Sort};
 pub(crate) use places::{is_input, place_of, text, typed_in};
 
+use super::by_name::ByName;
 use super::limits;
-use super::work::Work;
+use super::work::AnyWork;
 
 pub(crate) const ROOT: &str = "root";
 /// Stands between the id of details and what they are about, in the ids of what is in them.
 pub(crate) const DETAILS: &str = ".details";
 
-pub(crate) type Listener<S> = Rc<dyn Fn(&mut S, &Value) -> Work<S>>;
+pub(crate) type Listener = Rc<dyn Fn(&mut dyn Any, &Value) -> AnyWork>;
 
 /// The rows of a table that the user interface wants.
 #[derive(Clone, Default)]
@@ -34,24 +35,30 @@ pub(crate) struct InView {
     pub rows: Vec<Rc<Value>>,
 }
 
-pub(crate) struct Drawing<S> {
-    pub elements: HashMap<String, Rc<Value>>,
+/// What is known of one id.
+#[derive(Clone, Default)]
+struct Part {
+    /// Nothing until the part was written to its end.
+    element: Option<Rc<Value>>,
+    /// Of a table.
+    in_view: Option<InView>,
+    /// By the type of the message.
+    listeners: Vec<(String, Listener)>,
+    /// The author gave it a key.
+    is_named: bool,
+    /// What it is for, where it stays when the details are of another record.
+    about: Option<String>,
+    /// One of those above everything, or its button.
+    is_banner: bool,
+}
+
+pub(crate) struct Drawing {
+    parts: ByName<Part>,
     /// The ids of the elements as they were written.
     order: Vec<String>,
-    pub tables: BTreeMap<String, InView>,
-    /// By the type of the message and the id.
-    listeners: HashMap<String, Listener<S>>,
     pub known: KnownCell,
     /// The first reason why it cannot be shown.
     pub failed: Option<String>,
-    /// The ids of the parts that the author gave a key.
-    named: HashSet<String>,
-    /// What parts are for that stay when the details are of another record.
-    about: HashMap<String, String>,
-    /// The ids of the banners above everything, and of their buttons.
-    banners: HashSet<String>,
-    /// All ids that were given away.
-    taken: HashSet<String>,
     /// What parts say that stand in the other arrangement too: they have to be alike.
     again: Vec<(String, Rc<Value>)>,
     pub arrangements: Option<Arrangements>,
@@ -60,7 +67,7 @@ pub(crate) struct Drawing<S> {
 }
 
 /// While it is written. The parts of a view hold it, so that nobody has to hand it on.
-pub(crate) type DrawingCell<S> = Rc<RefCell<Drawing<S>>>;
+pub(crate) type DrawingCell = Rc<RefCell<Drawing>>;
 
 /// Where the element of a part is written: the first time, or once more for the other arrangement.
 #[derive(Debug, Clone, Copy)]
@@ -69,19 +76,13 @@ pub(crate) enum Written {
     Again(usize),
 }
 
-impl<S> Drawing<S> {
+impl Drawing {
     pub fn new(known: &KnownCell) -> Self {
         Self {
-            elements: HashMap::new(),
+            parts: ByName::default(),
             order: vec![],
-            tables: BTreeMap::new(),
-            listeners: HashMap::new(),
             known: Rc::clone(known),
             failed: None,
-            named: HashSet::new(),
-            about: HashMap::new(),
-            banners: HashSet::new(),
-            taken: HashSet::new(),
             again: vec![],
             arrangements: None,
             depth: 0,
@@ -95,33 +96,52 @@ impl<S> Drawing<S> {
 
     /// `is_again`: the other arrangement has it too. `about`: what it is for, where it stays for another record.
     pub fn take(&mut self, id: &str, key: Option<&str>, is_again: bool, about: Option<&str>) {
-        if !self.taken.insert(id.to_owned()) && !is_again {
+        let is_taken = self.parts.get(id).is_some();
+        let part = self.parts.of(id);
+        part.is_named |= key.is_some();
+        if about.is_some() {
+            part.about = about.map(str::to_owned);
+        }
+        if is_taken && !is_again {
             let key = key.unwrap_or(id);
             self.fail(format!("Two parts beside each other have the key '{key}'"));
         }
-        if key.is_some() {
-            self.named.insert(id.to_owned());
-        }
-        if let Some(about) = about {
-            self.about.insert(id.to_owned(), about.to_owned());
-        }
     }
 
-    /// `element`: an object without its id.
-    pub fn add(&mut self, id: &str, is_again: bool, mut element: Value) -> Written {
-        if let Some(says) = element.as_object_mut() {
-            let is_keyed = self.named.contains(id) && is_field(says.get("type"));
-            says.insert("id".to_owned(), id.into());
-            if is_keyed {
-                says.insert("keyed".to_owned(), true.into());
-            }
+    pub fn element(&self, id: &str) -> Option<&Rc<Value>> {
+        self.parts.get(id)?.element.as_ref()
+    }
+
+    pub fn has(&self, id: &str) -> bool {
+        self.element(id).is_some()
+    }
+
+    /// As they were written.
+    pub fn elements(&self) -> impl Iterator<Item = (&str, &Rc<Value>)> {
+        let ids = self.order.iter();
+        ids.filter_map(|id| Some((id.as_str(), self.element(id)?)))
+    }
+
+    pub fn show_rows(&mut self, table: &str, rows: InView) {
+        self.parts.of(table).in_view = Some(rows);
+    }
+
+    pub fn rows_of(&self, table: &str) -> Option<&InView> {
+        self.parts.get(table)?.in_view.as_ref()
+    }
+
+    /// `says`: all but its id.
+    pub fn add(&mut self, id: &str, is_again: bool, mut says: Map<String, Value>) -> Written {
+        if self.is_named(id) && is_field(says.get("type")) {
+            says.insert("keyed".to_owned(), true.into());
         }
-        let element = Rc::new(element);
+        says.insert("id".to_owned(), id.into());
+        let element = Rc::new(Value::Object(says));
         if is_again {
             self.again.push((id.to_owned(), element));
             return Written::Again(self.again.len() - 1);
         }
-        if self.elements.len() >= limits::ELEMENTS {
+        if self.order.len() >= limits::ELEMENTS {
             let most = limits::ELEMENTS;
             self.fail(format!(
                 "A screen has at most {most} elements; show many things in a table"
@@ -129,14 +149,17 @@ impl<S> Drawing<S> {
             return Written::First;
         }
         self.order.push(id.to_owned());
-        self.elements.insert(id.to_owned(), element);
+        self.parts.of(id).element = Some(element);
         Written::First
     }
 
     /// A property more; `null` takes it away, as the wire has none for what has no value.
     pub fn set(&mut self, id: &str, written: Written, name: &str, value: Value) {
         let element = match written {
-            Written::First => self.elements.get_mut(id),
+            Written::First => self
+                .parts
+                .get_mut(id)
+                .and_then(|part| part.element.as_mut()),
             Written::Again(at) => self.again.get_mut(at).map(|(_, element)| element),
         };
         let Some(says) = element.and_then(|element| Rc::make_mut(element).as_object_mut()) else {
@@ -148,26 +171,34 @@ impl<S> Drawing<S> {
         };
     }
 
-    pub fn listen(&mut self, id: &str, kind: &str, listener: Listener<S>) {
-        self.listeners.insert(format!("{kind} {id}"), listener);
+    pub fn listen(&mut self, id: &str, kind: &str, listener: Listener) {
+        let listeners = &mut self.parts.of(id).listeners;
+        listeners.retain(|(known, _)| known != kind);
+        listeners.push((kind.to_owned(), listener));
     }
 
-    pub fn listener(&self, id: &str, kind: &str) -> Option<Listener<S>> {
-        self.listeners.get(&format!("{kind} {id}")).cloned()
+    pub fn listener(&self, id: &str, kind: &str) -> Option<Listener> {
+        let mut all = self.parts.get(id)?.listeners.iter();
+        let found = all.find(|(known, _)| known == kind);
+        found.map(|(_, listener)| Rc::clone(listener))
     }
 
     /// Who wants to hear a message about an element; nobody when it is gone or disabled by now.
-    pub fn listener_of(&self, message: &Value) -> Option<Listener<S>> {
+    pub fn listener_of(&self, message: &Value) -> Option<Listener> {
         let id = text(message, "id");
-        let element = self.elements.get(id);
+        let element = self.element(id);
         let is_off = element.is_some_and(|element| element.get("disabled").is_some());
         let listener = self.listener(id, text(message, "type"));
         listener.filter(|_| !is_off)
     }
 
+    fn is_named(&self, id: &str) -> bool {
+        self.parts.get(id).is_some_and(|part| part.is_named)
+    }
+
     /// With another one of these an element is another element, although it stands at the same place.
     pub fn identity_of(&self, id: &str) -> Option<String> {
-        let element = self.elements.get(id)?;
+        let element = self.element(id)?;
         let kind = text(element, "type");
         let label = text(element, "label");
         Some(match kind {
@@ -178,8 +209,10 @@ impl<S> Drawing<S> {
     }
 
     pub fn identity(&self, kind: &str, label: &str, id: &str, is_in_row: bool) -> String {
-        let about = self.about.get(id).map_or("", String::as_str);
-        match is_in_row || self.named.contains(id) {
+        let part = self.parts.get(id);
+        let about = part.and_then(|part| part.about.as_deref());
+        let about = about.unwrap_or_default();
+        match is_in_row || self.is_named(id) {
             true => format!("{kind}{about}"),
             false => format!("{kind}{about} {label}"),
         }
@@ -188,7 +221,7 @@ impl<S> Drawing<S> {
     /// Whether an element is there that is known by its label, which is another one than in the drawing before.
     pub fn is_relabelled(&self, id: &str, before: Option<&Self>) -> bool {
         let of = |drawing: &Self| {
-            let element = drawing.elements.get(id)?;
+            let element = drawing.element(id)?;
             Some((element.get("type").cloned(), drawing.identity_of(id)))
         };
         match (of(self), before.and_then(of)) {

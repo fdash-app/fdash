@@ -1,8 +1,10 @@
 //! Screens that fdash draws from a description (manifest `contributes.screens`, ADR-0050, ADR-0060): a type that implements [`Screen`]
 //! holds the state, answers what the screen shows now, and has a method for each thing the user can do. The README has an example.
+mod by_name;
 mod context;
 mod definition;
 mod drawing;
+mod erased;
 mod error;
 mod file;
 mod host;
@@ -16,6 +18,7 @@ pub mod testing;
 #[cfg(test)]
 mod tests;
 mod ui;
+mod wire;
 mod work;
 
 pub use context::{Cx, Kv, Timer};

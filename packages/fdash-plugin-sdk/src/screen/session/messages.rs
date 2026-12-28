@@ -1,15 +1,15 @@
 //! What a session does with each message of the user interface.
+use std::any::Any;
 use std::rc::Rc;
 
 use serde_json::Value;
 
 use super::{Due, Job, PlanState, Session};
-use crate::screen::definition::Screen;
 use crate::screen::drawing::{Drawing, is_input, place_of, text, typed_in};
 use crate::screen::file::File;
-use crate::screen::work::Work;
+use crate::screen::work::AnyWork;
 
-impl<S: Screen> Session<S> {
+impl Session {
     pub(super) fn handle(&mut self, message: &Value) {
         let shared = Rc::clone(&self.cx.shared);
         let listeners = Rc::clone(&self.cx.listeners);
@@ -140,7 +140,7 @@ impl<S: Screen> Session<S> {
     }
 
     /// What the user did. While the handler of a button works a second press of it does nothing.
-    fn run(&mut self, place: Option<super::Place>, handler: impl FnOnce(&mut S) -> Work<S>) {
+    fn run(&mut self, place: Option<super::Place>, handler: impl FnOnce(&mut dyn Any) -> AnyWork) {
         {
             let mut known = self.known.borrow_mut();
             if place
@@ -156,10 +156,10 @@ impl<S: Screen> Session<S> {
 }
 
 /// Whether the drawing has the buttons of the row that was pressed; also when no row was.
-fn is_in_view<S>(drawing: &Drawing<S>, message: &Value) -> bool {
+fn is_in_view(drawing: &Drawing, message: &Value) -> bool {
     let Some(row) = message.get("row") else {
         return true;
     };
-    let table = drawing.tables.get(text(message, "id"));
+    let table = drawing.rows_of(text(message, "id"));
     table.is_none_or(|table| table.rows.iter().any(|one| one.get("key") == Some(row)))
 }

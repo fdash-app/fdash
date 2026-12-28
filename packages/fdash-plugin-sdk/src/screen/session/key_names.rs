@@ -1,6 +1,8 @@
 //! Names what details are about, for the ids of what stands in them: another key is always another name.
 use serde_json::json;
 
+use crate::screen::wire::json_text;
+
 /// What details are about: the key of a row, or of all rows they are for together, in any order.
 pub struct About(Vec<String>, bool);
 
@@ -14,7 +16,7 @@ impl About {
     /// Of several rows together.
     pub fn all(keys: impl IntoIterator<Item = impl ToString>) -> Self {
         let mut keys: Vec<_> = keys.into_iter().map(|key| key.to_string()).collect();
-        keys.sort();
+        keys.sort_unstable();
         Self(keys, true)
     }
 }
@@ -34,8 +36,8 @@ pub(crate) struct KeyNames {
 impl KeyNames {
     pub fn name_of(&mut self, About(keys, are_many): &About) -> String {
         let text = match keys.first() {
-            Some(key) if !are_many => json!(key).to_string(),
-            _ => json!(keys).to_string(),
+            Some(key) if !are_many => json_text(&json!(key)),
+            _ => json_text(&json!(keys)),
         };
         if text.encode_utf16().count() <= LONGEST {
             return text;

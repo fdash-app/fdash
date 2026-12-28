@@ -1,16 +1,17 @@
 //! How parts stand beside and below each other, and what lies over them.
-use serde_json::{Value, json};
+use serde_json::Value;
 
-use super::parts::Spot;
+use super::parts::{Spot, SpotOf};
 use super::words::{Collapsed, number};
 use super::{Buttons, buttons_of};
+use crate::screen::wire::{flag, object};
 use crate::screen::work::Handled;
 
 /// A row or a column while it is said how much room it takes.
-pub struct Placed<S>(pub(crate) Spot<S>);
+pub struct Placed<S>(pub(crate) SpotOf<S>);
 
 /// A bar, while its options are given.
-pub struct Barred<S>(pub(crate) Spot<S>);
+pub struct Barred<S>(pub(crate) SpotOf<S>);
 
 impl<S: 'static> Barred<S> {
     /// What it is called for those who do not see it, such as "Tools for the shelves"; worth it where a screen has several.
@@ -22,11 +23,19 @@ impl<S: 'static> Barred<S> {
 
 /// Details that have all they need, while their options are given.
 pub struct Details<S> {
-    spot: Spot<S>,
+    spot: SpotOf<S>,
     record: String,
 }
 
-fn units<S: 'static>(spot: &Spot<S>, name: &str, wire: &str, units: f64) {
+fn shares(spot: &Spot, shares: f64) {
+    if !(0.01..=1000.0).contains(&shares) {
+        let why = "and it has to be from 0.01 to 1000";
+        spot.fail(format!("`shares` is {shares}, {why}"));
+    }
+    spot.set("shares", number(shares));
+}
+
+fn units(spot: &Spot, name: &str, wire: &str, units: f64) {
     if !(1.0..=200.0).contains(&units) || (units * 2.0).fract() != 0.0 {
         let why = "and it has to be from 1 to 200, in halves";
         spot.fail(format!("`{name}` is {units}, {why}"));
@@ -40,12 +49,7 @@ macro_rules! takes_room {
             /// So many shares of the room that the others leave: 2 beside 1 is two thirds, and 1 is what a part has without it. In a column it
             /// makes the part take the height that is left and scroll by itself.
             pub fn shares($self, shares: impl Into<f64>) -> Self {
-                let shares = shares.into();
-                if !(0.01..=1000.0).contains(&shares) {
-                    let why = "and it has to be from 0.01 to 1000";
-                    $spot.fail(format!("`shares` is {shares}, {why}"));
-                }
-                $spot.set("shares", number(shares));
+                self::shares(&$spot, shares.into());
                 $self
             }
 
@@ -76,19 +80,15 @@ takes_room!(Details, self => self.spot);
 
 /// What the user can close, before it is said what happens then.
 pub struct Closable<S> {
-    pub(crate) spot: Spot<S>,
+    pub(crate) spot: SpotOf<S>,
 }
 
 impl<S: 'static> Closable<S> {
     /// Written already, but for what closes it. While the handler works it counts as closed.
-    pub(crate) fn new(mut spot: Spot<S>, kind: &str, says: Value) -> Self {
-        let is_busy = {
-            let to = spot.to.borrow();
-            let known = to.known.borrow();
-            known.closing.contains(&spot.id)
-        };
+    pub(crate) fn new(mut spot: SpotOf<S>, kind: &str, mut says: Vec<(&str, Value)>) -> Self {
+        let is_busy = kind != "details" && spot.is_closing();
+        says.push(("busy", flag(is_busy)));
         spot.add(kind, says);
-        spot.flag("busy", is_busy && kind != "details");
         Self { spot }
     }
 }
@@ -139,7 +139,7 @@ impl<S: 'static> Details<S> {
 }
 
 /// Parts below a title, while its options are given.
-pub struct Section<S>(pub(crate) Spot<S>);
+pub struct Section<S>(pub(crate) SpotOf<S>);
 
 impl<S: 'static> Section<S> {
     /// Buttons at the title.
@@ -158,7 +158,7 @@ impl<S: 'static> Section<S> {
 
 /// A list and the details of what was chosen in it: a row with details does the same, and more.
 #[doc(hidden)]
-pub struct Split<S>(pub(crate) Spot<S>);
+pub struct Split<S>(pub(crate) SpotOf<S>);
 
 impl<S: 'static> Split<S> {
     pub fn empty(self, text: impl Into<String>) -> Self {
@@ -176,10 +176,12 @@ impl<S: 'static> Split<S> {
     ) -> Self {
         let record = super::record_of(&self.0, &about.into());
         let children = super::inside_of(&self.0, &record, parts);
-        let mut details = json!({ "record": record, "title": title.into(), "children": children });
-        if let Some(details) = details.as_object_mut().filter(|_| is_open) {
-            details.insert("open".to_owned(), true.into());
-        }
+        let details = object(vec![
+            ("record", record.into()),
+            ("title", title.into().into()),
+            ("children", children.into()),
+            ("open", flag(is_open)),
+        ]);
         self.0.set("details", details);
         self.0.hear("dismiss", on_close);
         self

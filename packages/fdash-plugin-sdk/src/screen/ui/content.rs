@@ -1,17 +1,21 @@
 //! What is there to read: texts, banners, facts, images, snippets and cards.
-use serde_json::{Map, Value, json};
+use std::any::Any;
+use std::rc::Rc;
+
+use serde_json::{Map, Value};
 
 use super::button::NewButton;
-use super::parts::{Parts, Spot};
+use super::parts::{PartsOf, Spot, SpotOf};
 use super::words::{ImageSize, Picture, PictureShape, Tone};
 use super::{Buttons, buttons_of};
 use crate::screen::drawing::text;
 use crate::screen::error::Error;
 use crate::screen::session::Task;
-use crate::screen::work::{Handled, Work};
+use crate::screen::wire::object;
+use crate::screen::work::{AnyWork, Handled, Work};
 
 /// A text while its options are given.
-pub struct ShownText<S>(pub(crate) Spot<S>);
+pub struct ShownText<S>(pub(crate) SpotOf<S>);
 
 impl<S: 'static> ShownText<S> {
     /// Less important.
@@ -39,7 +43,7 @@ impl<S: 'static> ShownText<S> {
 }
 
 /// Something the user should not miss, while its options are given.
-pub struct Banner<S>(pub(crate) Spot<S>);
+pub struct Banner<S>(pub(crate) SpotOf<S>);
 
 impl<S: 'static> Banner<S> {
     /// `Info` without it.
@@ -69,19 +73,16 @@ macro_rules! with {
     };
 }
 
-fn object<const N: usize>(says: [(&str, String); N]) -> Map<String, Value> {
-    let says = says.into_iter();
-    says.map(|(name, value)| (name.to_owned(), value.into()))
-        .collect()
-}
-
 /// A name with its value.
 #[derive(Debug, Clone)]
 pub struct Fact(pub(crate) Map<String, Value>);
 
 impl Fact {
     pub fn new(name: impl Into<String>, value: impl Into<String>) -> Self {
-        Self(object([("name", name.into()), ("value", value.into())]))
+        Self(object(vec![
+            ("name", name.into().into()),
+            ("value", value.into().into()),
+        ]))
     }
 
     with!(
@@ -98,7 +99,7 @@ pub struct Snippet(pub(crate) Map<String, Value>);
 
 impl Snippet {
     pub fn new(text: impl Into<String>) -> Self {
-        Self(object([("text", text.into())]))
+        Self(object(vec![("text", text.into().into())]))
     }
 
     with!(
@@ -115,7 +116,10 @@ pub struct Card(pub(crate) Map<String, Value>);
 impl Card {
     /// `key` says which one it is, as that of a row does.
     pub fn new(key: impl ToString, title: impl Into<String>) -> Self {
-        Self(object([("key", key.to_string()), ("title", title.into())]))
+        Self(object(vec![
+            ("key", key.to_string().into()),
+            ("title", title.into().into()),
+        ]))
     }
 
     with!(
@@ -145,21 +149,24 @@ impl Card {
 
 /// Cards before it is said what happens when one is chosen.
 #[must_use = "cards do nothing without `.on_open(...)`"]
-pub struct NewCards<S>(pub(crate) Spot<S>, pub(crate) Vec<String>);
+pub struct NewCards<S>(pub(crate) SpotOf<S>, pub(crate) Vec<String>);
 
 /// Cards while their options are given.
-pub struct Cards<S>(Spot<S>);
+pub struct Cards<S>(SpotOf<S>);
 
 impl<S: 'static> NewCards<S> {
     pub(crate) fn new(
-        mut spot: Spot<S>,
+        mut spot: SpotOf<S>,
         label: &str,
         cards: impl IntoIterator<Item = Card>,
     ) -> Self {
         let cards: Vec<_> = cards.into_iter().map(|Card(says)| says).collect();
         let keys = cards.iter().map(|card| card.get("key")?.as_str());
         let keys = keys.map(|key| key.unwrap_or_default().to_owned()).collect();
-        spot.add("cards", json!({ "label": label, "items": cards }));
+        spot.add(
+            "cards",
+            vec![("label", label.into()), ("items", cards.into())],
+        );
         Self(spot, keys)
     }
 
@@ -194,7 +201,7 @@ impl<S: 'static> Cards<S> {
 }
 
 /// An image while its options are given.
-pub struct Image<S>(pub(crate) Spot<S>);
+pub struct Image<S>(pub(crate) SpotOf<S>);
 
 impl<S: 'static> Image<S> {
     pub fn size(self, size: ImageSize) -> Self {
@@ -209,7 +216,7 @@ impl<S: 'static> Image<S> {
 }
 
 /// Texts to pick, while their options are given.
-pub struct Snippets<S>(pub(crate) Spot<S>);
+pub struct Snippets<S>(pub(crate) SpotOf<S>);
 
 impl<S: 'static> Snippets<S> {
     pub fn disabled(self, is_disabled: bool) -> Self {
@@ -219,34 +226,37 @@ impl<S: 'static> Snippets<S> {
 }
 
 /// How far a task is, with Cancel; nothing once it ended well, and the reason when it failed.
-pub(crate) fn progress<S: 'static>(mut spot: Spot<S>, task: &Task) {
+pub(crate) fn progress(mut spot: Spot, task: &Task) {
     let title = task.title();
     if task.is_running() {
         let progress = task.progress();
-        let mut says = json!({ "label": title, "done": progress.items_done, "cancellable": true });
-        if let (Some(total), Some(says)) = (progress.items_total, says.as_object_mut()) {
-            says.insert("total".to_owned(), total.into());
-        }
+        let says = vec![
+            ("label", title.into()),
+            ("done", progress.items_done.into()),
+            ("total", progress.items_total.into()),
+            ("cancellable", true.into()),
+        ];
         spot.add("progress", says);
         let task = task.clone();
-        spot.listen("press", move |_, _| {
+        let cancel = move |_: &mut dyn Any, _: &Value| {
             let task = task.clone();
-            Work::new(async move |_| task.cancel().await)
-        });
+            AnyWork::new(async move |_| task.cancel().await)
+        };
+        spot.listen_any("press", Rc::new(cancel));
         return;
     }
     match task.error() {
-        None => spot.add("text", json!({ "text": "" })),
+        None => spot.add("text", vec![("text", "".into())]),
         Some(error) => {
-            let tone = Value::from(task.status().tone());
             let text = format!("{title}: {error}");
-            spot.add("banner", json!({ "tone": tone, "text": text }));
+            let tone = task.status().tone();
+            spot.add("banner", vec![("tone", tone.into()), ("text", text.into())]);
         }
     }
 }
 
 impl<S: 'static> Buttons<S> {
-    pub(crate) fn new(parts: Parts<S>) -> Self {
+    pub(crate) fn new(parts: PartsOf<S>) -> Self {
         Self(parts)
     }
 

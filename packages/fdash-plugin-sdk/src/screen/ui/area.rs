@@ -1,11 +1,9 @@
 //! What stands only in the screen itself, in a column or in what has parts below each other.
 use std::panic::Location;
 
-use serde_json::json;
-
 use super::arrange::{Barred, Closable, NewPanel, Split};
 use super::content::{Banner, Snippet, Snippets};
-use super::parts::Spot;
+use super::parts::SpotOf;
 use super::{Area, Bar, Line};
 
 impl<S: 'static> Area<S> {
@@ -13,17 +11,20 @@ impl<S: 'static> Area<S> {
     #[track_caller]
     pub fn banner(&mut self, text: impl Into<String>) -> Banner<S> {
         let mut spot = self.0.spot(Location::caller());
-        spot.add("banner", json!({ "tone": "info", "text": text.into() }));
+        spot.add(
+            "banner",
+            vec![("tone", "info".into()), ("text", text.into().into())],
+        );
         Banner(spot)
     }
 
     /// One low line of small things, such as a status.
     #[track_caller]
     pub fn line(&mut self, parts: impl FnOnce(&mut Line<S>)) {
-        let mut spot = self.0.spot(Location::caller());
+        let spot = self.0.spot(Location::caller());
         let mut inside = Line(spot.parts(""));
         parts(&mut inside);
-        spot.add("line", json!({ "children": spot.ids_of(inside.0) }));
+        spot.holding("line", inside.0);
     }
 
     /// One line of buttons and fields.
@@ -37,12 +38,11 @@ impl<S: 'static> Area<S> {
         kind: &str,
         at: &'static Location<'static>,
         parts: impl FnOnce(&mut Bar<S>),
-    ) -> Spot<S> {
-        let mut spot = self.0.spot(at);
+    ) -> SpotOf<S> {
+        let spot = self.0.spot(at);
         let mut inside = Bar(spot.parts(""));
         parts(&mut inside);
-        spot.add(kind, json!({ "children": spot.ids_of(inside.0) }));
-        spot
+        spot.holding(kind, inside.0)
     }
 
     /// Controls for one thing that the user opened, such as a search, with a button that closes them. It stays as long as the view writes
@@ -77,7 +77,8 @@ impl<S: 'static> Area<S> {
         let spot = self.0.spot(at);
         let mut inside = Self(spot.parts(""));
         parts(&mut inside);
-        let says = json!({ called: title, "children": spot.ids_of(inside.0) });
+        let children = spot.ids_of(inside.0);
+        let says = vec![(called, title.into()), ("children", children.into())];
         NewPanel(Closable::new(spot, kind, says))
     }
 
@@ -90,7 +91,10 @@ impl<S: 'static> Area<S> {
     ) -> Snippets<S> {
         let mut spot = self.0.spot(Location::caller());
         let items: Vec<_> = snippets.into_iter().map(|Snippet(says)| says).collect();
-        spot.add("snippets", json!({ "label": label.into(), "items": items }));
+        spot.add(
+            "snippets",
+            vec![("label", label.into().into()), ("items", items.into())],
+        );
         Snippets(spot)
     }
 
@@ -120,7 +124,8 @@ impl<S: 'static> Area<S> {
         let mut spot = self.0.spot(Location::caller());
         let mut inside = Self(spot.parts(".main"));
         main(&mut inside);
-        spot.add("split", json!({ "main": spot.ids_of(inside.0) }));
+        let main = spot.ids_of(inside.0);
+        spot.add("split", vec![("main", main.into())]);
         Split(spot)
     }
 }

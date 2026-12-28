@@ -1,8 +1,6 @@
 //! Which parts may stand in which container.
 use std::panic::Location;
 
-use serde_json::json;
-
 use super::arrange::{Closable, NewDetails, Placed, Section};
 use super::button::NewButton;
 use super::choice::Choice;
@@ -14,7 +12,7 @@ use super::numbers::Number;
 use super::words::Picture;
 use super::{Area, Bar, Line, Row, content, inside_of, new_fields, record_of};
 use crate::screen::session::{About, Task};
-use crate::screen::table::{Rows, Table, ToEdit, ToRead};
+use crate::screen::table::{Rows, Table, ToEdit, ToRead, rows_of};
 
 /// Gives a container the parts that may stand in it. Each is known by the line that calls its method, so all are `track_caller`.
 macro_rules! holds {
@@ -44,7 +42,7 @@ macro_rules! holds {
         #[track_caller]
         pub fn text(&mut self, text: impl Into<String>) -> ShownText<S> {
             let mut spot = self.0.spot(Location::caller());
-            spot.add("text", json!({ "text": text.into() }));
+            spot.add("text", vec![("text", text.into().into())]);
             ShownText(spot)
         }
     };
@@ -59,21 +57,21 @@ macro_rules! holds {
         #[track_caller]
         pub fn link(&mut self, label: impl Into<String>, url: impl Into<String>) {
             let mut spot = self.0.spot(Location::caller());
-            spot.add("link", json!({ "label": label.into(), "url": url.into() }));
+            spot.add("link", vec![("label", label.into().into()), ("url", url.into().into())]);
         }
     };
     (@spacer) => {
         /// Takes the room that is left, so that what follows it goes to the other end.
         #[track_caller]
         pub fn spacer(&mut self) {
-            self.0.spot(Location::caller()).add("spacer", json!({}));
+            self.0.spot(Location::caller()).add("spacer", vec![]);
         }
     };
     (@progress) => {
         /// How far a task is, with Cancel. It shows nothing once the task ended well, and the reason when it failed.
         #[track_caller]
         pub fn progress(&mut self, task: &Task) {
-            content::progress(self.0.spot(Location::caller()), task);
+            content::progress(self.0.spot(Location::caller()).into_any(), task);
         }
     };
     (@fields) => {
@@ -122,21 +120,19 @@ macro_rules! holds {
         /// over.
         #[track_caller]
         pub fn row(&mut self, parts: impl FnOnce(&mut Row<S>)) -> Placed<S> {
-            let mut spot = self.0.spot(Location::caller());
+            let spot = self.0.spot(Location::caller());
             let mut inside = Row(spot.parts(""));
             parts(&mut inside);
-            spot.add("row", json!({ "children": spot.ids_of(inside.0) }));
-            Placed(spot)
+            Placed(spot.holding("row", inside.0))
         }
 
         /// Parts below each other.
         #[track_caller]
         pub fn column(&mut self, parts: impl FnOnce(&mut Area<S>)) -> Placed<S> {
-            let mut spot = self.0.spot(Location::caller());
+            let spot = self.0.spot(Location::caller());
             let mut inside = Area(spot.parts(""));
             parts(&mut inside);
-            spot.add("column", json!({ "children": spot.ids_of(inside.0) }));
-            Placed(spot)
+            Placed(spot.holding("column", inside.0))
         }
 
         /// Lets the user move the border between the part before it and the part after it; other borders are fixed. The sizes of the two are
@@ -153,7 +149,7 @@ macro_rules! holds {
             let mut inside = Area(spot.parts(""));
             parts(&mut inside);
             let children = spot.ids_of(inside.0);
-            spot.add("section", json!({ "title": title.into(), "children": children }));
+            spot.add("section", vec![("title", title.into().into()), ("children", children.into())]);
             Section(spot)
         }
 
@@ -168,42 +164,41 @@ macro_rules! holds {
         pub fn facts(&mut self, facts: impl IntoIterator<Item = Fact>) {
             let mut spot = self.0.spot(Location::caller());
             let items: Vec<_> = facts.into_iter().map(|Fact(says)| says).collect();
-            spot.add("facts", json!({ "items": items }));
+            spot.add("facts", vec![("items", items.into())]);
         }
 
         /// `alt` says what it shows to who does not see it; empty when a text beside it says so.
         #[track_caller]
         pub fn image(&mut self, picture: Picture, alt: impl Into<String>) -> Image<S> {
             let mut spot = self.0.spot(Location::caller());
-            let picture = serde_json::Value::from(picture);
-            spot.add("image", json!({ "picture": picture, "alt": alt.into() }));
+            spot.add("image", vec![("picture", picture.into()), ("alt", alt.into().into())]);
             Image(spot)
         }
 
         /// Rows of any type. Only those in view are asked for their cells, so there may be many thousands. `key` says which row is which and
         /// never changes for a row: an id, the `key` of a file, not its place.
         #[track_caller]
-        pub fn table<'r, Item: 'static, K: ToString + ?Sized>(
+        pub fn table<'r, Item: 'static, K: ToString + ?Sized + 'static>(
             &mut self,
             label: impl Into<String>,
             rows: impl Into<Rows<'r, Item>>,
             key: fn(&Item) -> &K,
-        ) -> Table<'r, S, Item, K, ToRead> {
+        ) -> Table<'r, S, Item, ToRead> {
             let spot = self.0.spot(Location::caller());
-            Table::new(spot, label.into(), rows.into(), key, ToRead(()))
+            Table::new(spot.into_any(), label.into(), rows.into(), key, None)
         }
 
         /// A table whose cells can be edited. `all` answers the rows of the screen: a handler of a column gets the one with the key.
         #[track_caller]
-        pub fn editable_table<'r, Item: 'static, K: ToString + ?Sized>(
+        pub fn editable_table<'r, Item: 'static, K: ToString + ?Sized + 'static>(
             &mut self,
             label: impl Into<String>,
             rows: impl Into<Rows<'r, Item>>,
             key: fn(&Item) -> &K,
             all: fn(&mut S) -> &mut [Item],
-        ) -> Table<'r, S, Item, K, ToEdit<S, Item>> {
+        ) -> Table<'r, S, Item, ToEdit> {
             let spot = self.0.spot(Location::caller());
-            Table::new(spot, label.into(), rows.into(), key, ToEdit(all))
+            Table::new(spot.into_any(), label.into(), rows.into(), key, Some(rows_of(all)))
         }
     };
     (@details) => {
@@ -221,7 +216,12 @@ macro_rules! holds {
             let spot = self.0.spot(Location::caller());
             let record = record_of(&spot, &about.into());
             let children = inside_of(&spot, &record, parts);
-            let says = json!({ "record": record, "title": title.into(), "children": children, "open": true });
+            let says = vec![
+                ("record", record.as_str().into()),
+                ("title", title.into().into()),
+                ("children", children.into()),
+                ("open", true.into()),
+            ];
             NewDetails { closable: Closable::new(spot, "details", says), record }
         }
     };

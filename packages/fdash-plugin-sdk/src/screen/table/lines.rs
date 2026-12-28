@@ -1,121 +1,148 @@
 //! What stands below each other in a table: groups in their order, the rows of each sorted among themselves, folded ones left out.
-use std::collections::HashSet;
 use std::ops::Range;
-use std::rc::Rc;
 
 use super::options::Options;
-use super::rows::{Group, Rows};
+use super::rows::{AnyGroup, AnyRows, Row};
 use super::sorted::{By, SortedRows};
 use crate::screen::drawing::Sort;
 
-pub(crate) struct Line<Row> {
-    pub key: Rc<str>,
-    pub of: LineOf<Row>,
+/// Begins the key of a line that is the heading of a group.
+pub(crate) const GROUP: &str = "group:";
+
+#[derive(Clone, Copy)]
+pub(crate) enum Line {
+    /// With its place among all rows.
+    Row(usize),
+    /// The heading of a group, with its place among the groups.
+    Group(usize),
 }
 
-pub(crate) enum LineOf<Row> {
-    Row(Row),
-    /// The heading of a group, with the places of its rows among all.
-    Group {
-        rows: Range<usize>,
-        is_folded: bool,
-        /// Which of the groups it is.
-        at: usize,
-    },
+/// What stands above the rows of a group.
+pub(crate) struct Heading {
+    /// Of the line.
+    pub key: String,
+    pub title: String,
+    pub info: Option<String>,
+    pub collapsed: Option<bool>,
+    /// The places of its rows among all.
+    pub rows: Range<usize>,
 }
 
-pub(crate) struct Lines<'r, Item> {
-    /// A row with its place among all.
-    pub lines: Vec<Line<(usize, &'r Item)>>,
-    /// All rows in the order of the author, also those of folded groups.
-    pub all: Vec<(Rc<str>, &'r Item)>,
-    pub groups: Vec<Group<'r, Item>>,
+/// The lines of a table without its rows, as those are the author's to change.
+#[derive(Default)]
+pub(crate) struct Lines {
+    pub lines: Vec<Line>,
+    /// Of all rows in the order of the author, also those of folded groups.
+    pub keys: Vec<Box<str>>,
+    pub groups: Vec<Heading>,
 }
 
-pub(crate) struct Sorting<'s, 'r, S, Item> {
-    pub options: &'s Options<'r, S, Item>,
+pub(crate) struct Sorting<'s, 'r> {
+    pub options: &'s Options<'r>,
     pub sort: Option<&'s Sort>,
     pub sorter: &'s mut SortedRows,
 }
 
-impl<'r, S, Item> Sorting<'_, 'r, S, Item> {
+impl<'r> Sorting<'_, 'r> {
     /// The places of the rows in the order they show.
-    fn order(&mut self, part: &str, rows: &[&'r Item]) -> Option<Vec<usize>> {
+    fn order(&mut self, part: &str, rows: &[Row<'r>]) -> Option<&[usize]> {
         let sort = self.sort?;
         let mut columns = self.options.columns.iter();
         let column = columns.find(|column| column.name == sort.column)?;
         let value = column.sort.as_ref()?;
         let level = self.options.level.as_ref();
         let by = By {
-            keys: rows.iter().map(|row| value(row)).collect(),
-            levels: level.map(|level| rows.iter().map(|row| level(row)).collect()),
+            count: rows.len(),
+            key: &|at| rows.get(at).map(|row| value(*row)).unwrap_or_default(),
+            levels: level.map(|level| rows.iter().map(|row| level(*row)).collect()),
             is_descending: sort.descending,
         };
         Some(self.sorter.sort(part, by))
     }
 }
 
-impl<'r, Item> Lines<'r, Item> {
-    pub fn new<S>(
-        rows: Rows<'r, Item>,
-        key: impl Fn(&Item) -> Rc<str>,
-        mut sorting: Sorting<'_, 'r, S, Item>,
-    ) -> Self {
-        let mut found = Self {
-            lines: vec![],
-            all: vec![],
-            groups: vec![],
-        };
-        match rows {
-            Rows::List(rows) => found.add("", &rows, false, &key, &mut sorting),
-            Rows::Groups(groups) => {
-                for (at, group) in groups.into_iter().map(|kept| kept.0).enumerate() {
-                    let heading: Rc<str> = format!("group:{}", group.key).into();
-                    let is_folded = group.collapsed == Some(true);
-                    let first = found.all.len();
-                    let rows = first..first + group.rows.len();
-                    let of = LineOf::Group {
-                        rows,
-                        is_folded,
-                        at,
-                    };
-                    let key_of_heading = Rc::clone(&heading);
-                    found.lines.push(Line {
-                        key: key_of_heading,
-                        of,
-                    });
-                    found.add(&heading, &group.rows, is_folded, &key, &mut sorting);
-                    found.groups.push(group);
-                }
-                let parts = found.groups.iter();
-                let parts: HashSet<_> = parts.map(|one| format!("group:{}", one.key)).collect();
-                sorting.sorter.keep_only(&parts);
+impl Lines {
+    /// Answers all rows too, in the order of the author.
+    pub fn new<'r>(
+        rows: AnyRows<'r>,
+        key: &dyn Fn(Row) -> String,
+        mut sorting: Sorting<'_, 'r>,
+    ) -> (Self, Vec<Row<'r>>) {
+        sorting.sorter.begin();
+        let mut found = Self::default();
+        let groups = match rows {
+            AnyRows::List(rows) => {
+                found.add("", &rows, false, key, &mut sorting);
+                return (found, rows);
             }
+            AnyRows::Groups(groups) => groups,
+        };
+        let mut all = vec![];
+        for group in groups {
+            let AnyGroup {
+                key: name,
+                title,
+                info,
+                rows,
+                collapsed,
+            } = group;
+            let heading = Heading {
+                key: format!("{GROUP}{name}"),
+                title,
+                info,
+                collapsed,
+                rows: all.len()..all.len() + rows.len(),
+            };
+            found.lines.push(Line::Group(found.groups.len()));
+            found.add(&heading.key, &rows, heading.is_folded(), key, &mut sorting);
+            found.groups.push(heading);
+            all.extend(rows);
         }
-        found
+        (found, all)
     }
 
-    fn add<S>(
+    fn add<'r>(
         &mut self,
         part: &str,
-        rows: &[&'r Item],
+        rows: &[Row<'r>],
         is_folded: bool,
-        key: &impl Fn(&Item) -> Rc<str>,
-        sorting: &mut Sorting<'_, 'r, S, Item>,
+        key: &dyn Fn(Row) -> String,
+        sorting: &mut Sorting<'_, 'r>,
     ) {
-        let first = self.all.len();
-        self.all.extend(rows.iter().map(|row| (key(row), *row)));
+        let first = self.keys.len();
+        self.keys
+            .extend(rows.iter().map(|row| key(*row).into_boxed_str()));
         if is_folded {
             return;
         }
-        let order = sorting.order(part, rows);
-        let order = order.unwrap_or_else(|| (0..rows.len()).collect());
-        for at in order {
-            if let Some((key, row)) = self.all.get(first + at) {
-                let of = LineOf::Row((first + at, *row));
-                let key = Rc::clone(key);
-                self.lines.push(Line { key, of });
+        match sorting.order(part, rows) {
+            Some(order) => {
+                let order = order.iter().map(|at| Line::Row(first + at));
+                self.lines.extend(order);
             }
+            None => self.lines.extend((first..self.keys.len()).map(Line::Row)),
         }
+    }
+
+    pub fn key(&self, line: Line) -> &str {
+        match line {
+            Line::Row(at) => self.keys.get(at).map_or("", |key| key),
+            Line::Group(at) => self.groups.get(at).map_or("", |group| &group.key),
+        }
+    }
+
+    /// Where the line with this key stands.
+    pub fn place(&self, key: &str) -> Option<usize> {
+        self.lines.iter().position(|line| self.key(*line) == key)
+    }
+
+    pub fn find(&self, key: &str) -> Option<Line> {
+        self.lines.get(self.place(key)?).copied()
+    }
+}
+
+impl Heading {
+    pub fn is_folded(&self) -> bool {
+        self.collapsed == Some(true)
     }
 }

@@ -188,13 +188,26 @@ for each shared id the one that always belongs to it.
 - `session/` runs the author's code without a clock and without a process: whoever drives it hands on messages, polls the work and says how much time has passed. `run.rs` does it in a
   component, where waiting for messages is the only way to let time pass; `testing/` does it in a test.
 - `drawing/` holds one description and compares two; `ui/` is what an author writes with, `table/` the rows in windows, their order and their messages.
-- An element's id is the line and column that wrote it with four digits for the file, and a count for each time the same line wrote one into the same container
-  (`l12c9f3a07#2`), or its key.
+- An element's id is the line and column that wrote it with eight digits for the file, and a count for each time the same line wrote one into the same container
+  (`l12c9f3a07b1c2#2`), or its key.
 - What waits for steps 7, 8 and 8a of the [plan](../progress/viewers-as-plugins-plan.md): texts, a screen as a viewer, and the store of what is remembered (`remember` in
   `context.rs`). `focus` takes the label until the contract carries the key.
 - `cx.open_file` answers the `OpenFile` of tasks. That a file changed is not told yet (`files.changes`, `onChange` in TypeScript), and the test harness has no files.
-- Size of the component (2026-12-28): 83 KB without a screen, 564 KB with "Greeting" alone, 814 KB with "Contacts" alone (a table), 2.1 MB with all nine; with
-  `opt-level = "s"` 382 KB, 536 KB and 1.4 MB. serde_json was in the plugins before. Each of the nine opens within 2 MiB of memory.
+- Only thin shells know the type of a screen or a row (`erased.rs`, `work.rs`, `SpotOf`, `PartsOf`): what is behind them works with `dyn Any` and is in a plugin once, whatever
+  its number of screens. What is added to `ui/` or `table/` keeps to that. Lists by name are `ByName`, one map for all of them; objects are made with `wire::object`; text of a value with
+  `wire::json_text`, as `to_string` brings the writer of indented JSON along.
+- The host is a type and not a trait (`host.rs`), so a plugin holds only the functions of fdash that it calls. In tests it is `testing::host::Host`.
+- The order of rows (`table/compare.rs`, `sorted.rs`) is kept in keys whose bytes compare as the values do, about one byte for a letter.
+
+| Component, bytes (2026-12-28)            | No screen | "Greeting" | "Contacts" (a table) | Both    |
+| ---------------------------------------- | --------- | ---------- | -------------------- | ------- |
+| `opt-level = 3` before that              | 82,512    | 560,578    | 812,147              | 915,638 |
+| `opt-level = 3`                          | 82,512    | 403,194    | 571,503              | 585,609 |
+| `opt-level = "s"` for all but the plugin | 79,341    | 302,526    | 430,936              | 443,166 |
+
+In Node on Windows, medians, before that at `opt-level = 3` and after it with `"s"`: the first compile of "Greeting" 187 and 81 ms, from the start of its process to its first
+content 12 ms both times. A table with 100,000 sorted rows: the first sort 87 and 64 ms, a move of the cursor 36 and 28 ms, an edited cell 35 and 27 ms, heap 40.5 and 23.6 MB, of which 18.9 MB
+are the plugin's own rows. With 10,000 rows in groups: heap 2.6 and 2.3 MB, of which 1.9 MB are the plugin's own (TypeScript: 4.1 MB).
 
 ## The drawing in the web app
 

@@ -1,6 +1,5 @@
 //! What the parts of a session share, whatever the state of the screen is. One thread runs all of it.
 use std::cell::RefCell;
-use std::collections::BTreeMap;
 use std::future::poll_fn;
 use std::rc::Rc;
 use std::task::Poll;
@@ -8,29 +7,14 @@ use std::task::Poll;
 use serde_json::{Map, Value};
 
 use super::GATHER_MS;
-use super::calls::Calls;
+use super::calls::{Calls, take_out};
 use super::jobs::Jobs;
 use super::kept::Kept;
 use super::timers::{Due, Timers};
-use crate::OpenFile;
-use crate::log::LogLevel;
 use crate::screen::error::{Error, Result};
 use crate::screen::file::File;
+use crate::screen::host::Host;
 use crate::screen::work::LocalFuture;
-use crate::types::VfsPath;
-
-/// What a session needs of the process it runs in. Each call begins at once; what it answers comes later.
-pub(crate) trait Host {
-    fn get(&self, key: &str) -> LocalFuture<Result<Option<Value>>>;
-    fn set(&self, key: &str, value: Value) -> LocalFuture<Result>;
-    fn delete(&self, key: &str) -> LocalFuture<Result>;
-    fn list(&self, prefix: Option<&str>) -> LocalFuture<Result<Vec<String>>>;
-    fn settings(&self) -> LocalFuture<Result<Value>>;
-    fn save_settings(&self, values: Value) -> LocalFuture<Result<Value>>;
-    fn open_file(&self, path: VfsPath) -> LocalFuture<Result<OpenFile>>;
-    fn log(&self, level: LogLevel, text: &str);
-    fn update(&self, update: Value);
-}
 
 /// Calls whose answer nobody waits for in a handler.
 pub(crate) enum Aside {
@@ -40,11 +24,11 @@ pub(crate) enum Aside {
 }
 
 pub(crate) struct Shared {
-    pub host: Rc<dyn Host>,
+    pub host: Host,
     pub calls: Calls,
     /// How many calls of the host are out.
     pub host_calls: usize,
-    pub asides: BTreeMap<u64, Aside>,
+    pub asides: Vec<(u64, Aside)>,
     pub jobs: Jobs,
     pub timers: Timers,
     pub files: Option<Vec<File>>,
@@ -57,14 +41,14 @@ pub(crate) type SharedCell = Rc<RefCell<Shared>>;
 
 impl Shared {
     /// `opening`: `ScreenOpening` of the contracts.
-    pub fn new(host: Rc<dyn Host>, opening: &Value) -> SharedCell {
+    pub fn new(host: Host, opening: &Value) -> SharedCell {
         let of = |name: &str| opening.get(name).cloned().unwrap_or_default();
         let files = opening.get("files").and_then(Value::as_array);
         Rc::new(RefCell::new(Self {
             host,
             calls: Calls::default(),
             host_calls: 0,
-            asides: BTreeMap::new(),
+            asides: vec![],
             jobs: Jobs::default(),
             timers: Timers::default(),
             files: files.map(|files| files.iter().filter_map(File::told).collect()),
@@ -89,11 +73,11 @@ impl Shared {
 
     /// The answers to what nobody waits for.
     pub fn answered_aside(&mut self) -> Vec<(Aside, Result<Value>)> {
-        let calls: Vec<u64> = self.asides.keys().copied().collect();
+        let calls: Vec<u64> = self.asides.iter().map(|(call, _)| *call).collect();
         let mut answered = vec![];
         for call in calls {
             if let Some(answer) = self.calls.take_answer(call)
-                && let Some(aside) = self.asides.remove(&call)
+                && let Some(aside) = take_out(&mut self.asides, call)
             {
                 answered.push((aside, answer));
             }

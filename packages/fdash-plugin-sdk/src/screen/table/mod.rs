@@ -12,6 +12,7 @@ mod sorted;
 pub use cells::{Cell, Shows};
 pub use columns::{Column, Columns, ToEdit, ToRead};
 pub use compare::SortKey;
-pub use options::{Editable, Selection, Table};
+pub(crate) use options::rows_of;
+pub use options::{Selection, Table};
 pub use rows::{Group, Rows, Selected};
 pub(crate) use sorted::SortedRows;

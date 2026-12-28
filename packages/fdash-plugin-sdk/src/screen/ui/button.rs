@@ -1,31 +1,28 @@
 //! Buttons, by themselves or of a row.
 use std::cell::RefCell;
+use std::marker::PhantomData;
 use std::rc::Rc;
 
-use serde_json::{Map, Value, json};
+use serde_json::{Map, Value};
 
-use super::parts::Spot;
+use super::parts::SpotOf;
 use super::words::InBar;
-use crate::screen::work::{Handled, Work};
+use crate::screen::erased::{Of, hears};
+use crate::screen::wire::object;
+use crate::screen::work::{Handled, Hears};
 
 /// A button before it is said what it does.
 #[must_use = "a button does nothing without `.on_press(...)`"]
-pub struct NewButton<S>(Spot<S>);
+pub struct NewButton<S>(SpotOf<S>);
 
 /// While its handler works the button is busy, and when it fails the reason stands at it.
-pub struct Button<S>(Spot<S>);
+pub struct Button<S>(SpotOf<S>);
 
 impl<S: 'static> NewButton<S> {
-    pub(crate) fn new(mut spot: Spot<S>, label: &str) -> Self {
-        let state = {
-            let to = spot.to.borrow();
-            let identity = to.identity("button", label, &spot.id, false);
-            let mut known = to.known.borrow_mut();
-            known.runs.press_state(&identity, &spot.id, None, None)
-        };
-        let mut says = json!({ "label": label });
-        extend(&mut says, state);
-        spot.add("button", says);
+    pub(crate) fn new(mut spot: SpotOf<S>, label: &str) -> Self {
+        let mut says = spot.press_state(label);
+        says.insert("label".to_owned(), label.into());
+        spot.add_object("button", says);
         Self(spot)
     }
 
@@ -50,12 +47,6 @@ impl<S: 'static> Button<S> {
     pub fn shortcut(self, name: &str) -> Self {
         self.0.set("shortcut", name);
         self
-    }
-}
-
-pub(crate) fn extend(says: &mut Value, more: Map<String, Value>) {
-    if let Some(says) = says.as_object_mut() {
-        says.extend(more);
     }
 }
 
@@ -96,22 +87,21 @@ macro_rules! button_options {
 button_options!(Button);
 button_options!(RowButton);
 
-pub(crate) type RowRun<S> = Rc<dyn Fn(&mut S, String) -> Work<S>>;
-
 /// A button of a row as it was described.
-pub(crate) struct OfRow<S> {
+pub(crate) struct OfRow {
     /// Its key, or its label.
     pub name: String,
-    pub says: Value,
-    pub run: Option<RowRun<S>>,
+    pub says: Map<String, Value>,
+    pub run: Option<Hears<String>>,
 }
 
-type OfRows<S> = Rc<RefCell<Vec<OfRow<S>>>>;
+type OfRows = Rc<RefCell<Vec<OfRow>>>;
 
 /// The buttons of one row.
 pub struct RowButtons<S> {
-    all: OfRows<S>,
+    all: OfRows,
     key: Option<String>,
+    of: Of<S>,
 }
 
 impl<S: 'static> RowButtons<S> {
@@ -119,10 +109,11 @@ impl<S: 'static> RowButtons<S> {
         Self {
             all: Rc::default(),
             key: None,
+            of: PhantomData,
         }
     }
 
-    pub(crate) fn end(self) -> Vec<OfRow<S>> {
+    pub(crate) fn end(self) -> Vec<OfRow> {
         self.all.take()
     }
 
@@ -138,12 +129,13 @@ impl<S: 'static> RowButtons<S> {
         let mut all = self.all.borrow_mut();
         all.push(OfRow {
             name: self.key.take().unwrap_or_else(|| label.clone()),
-            says: json!({ "label": label }),
+            says: object(vec![("label", label.into())]),
             run: None,
         });
         NewRowButton(RowButton {
             at: all.len() - 1,
             all: Rc::clone(&self.all),
+            of: PhantomData,
         })
     }
 }
@@ -154,8 +146,9 @@ pub struct NewRowButton<S>(RowButton<S>);
 
 /// As a [`Button`], but its handler gets the key of the row.
 pub struct RowButton<S> {
-    all: OfRows<S>,
+    all: OfRows,
     at: usize,
+    of: Of<S>,
 }
 
 impl<S: 'static> NewRowButton<S> {
@@ -164,9 +157,8 @@ impl<S: 'static> NewRowButton<S> {
         self,
         handler: impl Fn(&mut S, String) -> R + 'static,
     ) -> RowButton<S> {
-        let run = move |state: &mut S, key| handler(state, key).into_work();
         if let Some(button) = self.0.all.borrow_mut().get_mut(self.0.at) {
-            button.run = Some(Rc::new(run));
+            button.run = Some(hears(handler));
         }
         self.0
     }
@@ -174,12 +166,10 @@ impl<S: 'static> NewRowButton<S> {
 
 impl<S> RowButton<S> {
     fn say(&self, name: &str, value: Value) {
-        if let Some(button) = self.all.borrow_mut().get_mut(self.at)
-            && let Some(says) = button.says.as_object_mut()
-        {
+        if let Some(button) = self.all.borrow_mut().get_mut(self.at) {
             match value {
-                Value::Null => says.remove(name),
-                value => says.insert(name.to_owned(), value),
+                Value::Null => button.says.remove(name),
+                value => button.says.insert(name.to_owned(), value),
             };
         }
     }

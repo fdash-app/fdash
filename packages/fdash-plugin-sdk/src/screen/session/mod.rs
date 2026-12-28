@@ -25,20 +25,21 @@ pub use jobs::{Job, Progress, Task, TaskStatus};
 pub(crate) use kept::Kept;
 pub use key_names::About;
 pub(crate) use key_names::KeyNames;
+pub(crate) use listeners::Listeners;
 pub use listeners::PlanState;
-pub(crate) use listeners::{Listeners, Once};
 pub(crate) use runs::{Place, Runs};
-pub(crate) use shared::{Aside, Host, Shared, SharedCell, call, drawn_after};
+pub(crate) use shared::{Aside, Shared, SharedCell, call, drawn_after};
 pub(crate) use timers::Due;
 
 use self::ages::Ages;
 use self::session_work::AtWork;
 use self::told::Told;
 use self::watch::Advice;
-use super::context::Cx;
 use super::definition::Screen;
 use super::drawing::{Drawing, KnownCell};
+use super::erased::{self, AnyCx, AnyScreen};
 use super::error::{Error, Result};
+use super::host::Host;
 use super::work::LocalFuture;
 use crate::log::LogLevel;
 
@@ -47,14 +48,14 @@ pub(crate) const GATHER_MS: u64 = 30;
 const SAVE_AFTER_MS: u64 = 300;
 
 /// Whoever runs it hands on the messages, polls the work and says how much time has passed.
-pub(crate) struct Session<S: Screen> {
-    cx: Cx<S>,
+pub(crate) struct Session {
+    cx: AnyCx,
     known: KnownCell,
-    opening: Option<LocalFuture<Result<S>>>,
-    works: Vec<AtWork<S>>,
+    opening: Option<LocalFuture<Result<Box<dyn AnyScreen>>>>,
+    works: Vec<AtWork>,
     /// The newest drawing.
-    drawn: Option<Rc<Drawing<S>>>,
-    told: Told<S>,
+    drawn: Option<Rc<Drawing>>,
+    told: Told,
     ages: Ages,
     advice: Advice,
     is_stale: bool,
@@ -67,12 +68,17 @@ pub(crate) struct Session<S: Screen> {
     is_closed: bool,
 }
 
-impl<S: Screen> Session<S> {
+impl Session {
     /// `opening`: `ScreenOpening` of the contracts.
-    pub fn open(host: Rc<dyn Host>, opening: &Value) -> Self {
-        let cx = Cx::new(Shared::new(host, opening));
+    pub fn open<S: Screen>(host: Host, opening: &Value) -> Self {
+        let cx = AnyCx::new(Shared::new(host, opening));
+        let opening = erased::opening::<S>(cx.clone());
+        Self::new(cx, opening)
+    }
+
+    fn new(cx: AnyCx, opening: LocalFuture<Result<Box<dyn AnyScreen>>>) -> Self {
         Self {
-            opening: Some(Box::pin(S::open(cx.clone()))),
+            opening: Some(opening),
             cx,
             known: KnownCell::default(),
             works: vec![],
@@ -152,7 +158,7 @@ impl<S: Screen> Session<S> {
         }
     }
 
-    fn opened(&mut self, opened: Result<S>) {
+    fn opened(&mut self, opened: Result<Box<dyn AnyScreen>>) {
         match opened {
             Ok(state) => {
                 self.cx.begin(state);
@@ -205,7 +211,7 @@ impl<S: Screen> Session<S> {
             }
             Due::Answer | Due::Save => self.save(),
             Due::Own(timer) => {
-                let run = self.cx.listeners.borrow_mut().timers.remove(&timer);
+                let run = self.cx.listeners.borrow_mut().take_timer(timer);
                 if let Some(run) = run {
                     self.tell(run);
                 }
@@ -253,7 +259,7 @@ impl<S: Screen> Session<S> {
             &mut shared.calls,
             &mut self.ages,
         );
-        let host = Rc::clone(&shared.host);
+        let host = shared.host.clone();
         drop(shared);
         for update in told.updates {
             host.update(update);
@@ -282,7 +288,7 @@ impl<S: Screen> Session<S> {
         let Some(drawing) = &self.drawn else { return };
         let mut known = self.known.borrow_mut();
         known.wanted = None;
-        known.keep_only(|id| drawing.elements.contains_key(id));
+        known.keep_only(|id| drawing.has(id));
         known.runs.keep_only(|id| drawing.identity_of(id));
     }
 
@@ -304,11 +310,16 @@ impl<S: Screen> Session<S> {
 
     fn advise(&self, advice: Option<String>) {
         if let Some(advice) = advice {
-            self.cx.log(LogLevel::Warn, &advice);
+            self.write(LogLevel::Warn, &advice);
         }
     }
 
     fn log(&self, level: LogLevel, what: &str, error: &Error) {
-        self.cx.log(level, &format!("{what}: {error}"));
+        self.write(level, &format!("{what}: {error}"));
+    }
+
+    fn write(&self, level: LogLevel, text: &str) {
+        let host = self.cx.shared.borrow().host.clone();
+        host.log(level, text);
     }
 }

@@ -1,29 +1,24 @@
 //! Fields that begin with more than a label: numbers, choices and the border between two parts.
 use std::rc::Rc;
 
-use serde_json::json;
-
 use super::choice::Choice;
 use super::field::{Bound, Chosen, Field, NewField, NewValue};
 use super::kinds::{Border, Digits, Pick, Sift, says_of};
 use super::numbers::{Number, Range};
-use super::parts::Spot;
+use super::parts::SpotOf;
 use super::words::number;
 use crate::screen::state::State;
+use crate::screen::wire::{flag, object};
 
 pub(crate) fn number_field<S: 'static, N: Number>(
-    spot: Spot<S>,
+    spot: SpotOf<S>,
     label: &str,
 ) -> NewField<S, Digits<N>> {
-    let mut says = json!({ "kind": "number" });
-    if let Some(says) = says.as_object_mut() {
-        if let Some(min) = Range::of::<N>().min {
-            says.insert("min".to_owned(), number(min));
-        }
-        if N::IS_NEEDED {
-            says.insert("required".to_owned(), true.into());
-        }
-    }
+    let says = object(vec![
+        ("kind", "number".into()),
+        ("min", Range::of::<N>().min.map(number).into()),
+        ("required", flag(N::IS_NEEDED)),
+    ]);
     NewField::new(spot, Digits::new(), label, "textField").saying(says)
 }
 
@@ -32,7 +27,7 @@ fn all<T>(choices: impl IntoIterator<Item = impl Into<Choice<T>>>) -> Rc<[Choice
 }
 
 pub(crate) fn select<S: 'static, T: Chosen>(
-    spot: Spot<S>,
+    spot: SpotOf<S>,
     label: &str,
     choices: impl IntoIterator<Item = impl Into<Choice<T>>>,
 ) -> NewField<S, Pick<T>> {
@@ -42,7 +37,7 @@ pub(crate) fn select<S: 'static, T: Chosen>(
 }
 
 pub(crate) fn filter<S: 'static, T: Chosen>(
-    spot: Spot<S>,
+    spot: SpotOf<S>,
     label: &str,
     choices: impl IntoIterator<Item = impl Into<Choice<T>>>,
 ) -> NewField<S, Sift<T>> {
@@ -56,8 +51,8 @@ pub(crate) fn filter<S: 'static, T: Chosen>(
 pub struct Splitter<S>(NewField<S, Border>);
 
 impl<S: 'static> Splitter<S> {
-    pub(crate) fn new(mut spot: Spot<S>) -> Self {
-        spot.add("splitter", json!({}));
+    pub(crate) fn new(mut spot: SpotOf<S>) -> Self {
+        spot.add("splitter", vec![]);
         Self(NewField::new(spot, Border(()), "", "splitter"))
     }
 

@@ -1,8 +1,11 @@
 //! What a handler answers: nothing, or work that goes on while the user does.
+use std::any::Any;
+use std::marker::PhantomData;
 use std::pin::Pin;
 use std::rc::Rc;
 
 use super::context::Cx;
+use super::erased::{AnyCx, Of};
 use super::error::{Error, Result};
 
 pub(crate) type LocalFuture<T> = Pin<Box<dyn Future<Output = T>>>;
@@ -10,88 +13,107 @@ pub(crate) type LocalFuture<T> = Pin<Box<dyn Future<Output = T>>>;
 /// Work that a handler answers, made by [`Screen::work`](super::Screen::work) and what stands beside it. Its button is busy until it
 /// ends, and when it fails the reason stands at the element.
 #[must_use = "work begins only when the handler answers it"]
-pub struct Work<S>(pub(crate) Kind<S>);
+pub struct Work<S>(pub(crate) AnyWork, Of<S>);
 
-pub(crate) enum Kind<S> {
+/// Work of a screen, whatever its type.
+#[must_use]
+pub(crate) enum AnyWork {
     Nothing,
     Failed(Error),
-    Future(Start<S>),
-    Paste(Paste<S>),
+    Future(Start),
+    Paste(Paste),
 }
 
-pub(crate) type Start<S> = Box<dyn FnOnce(Cx<S>) -> LocalFuture<Result>>;
+pub(crate) type Start = Box<dyn FnOnce(AnyCx) -> LocalFuture<Result>>;
+
+/// A handler that runs once.
+pub(crate) type Once = Box<dyn FnOnce(&mut dyn Any) -> AnyWork>;
 
 /// A handler that hears one thing, kept for as long as it may happen again.
-pub(crate) type Hears<S, T> = Rc<dyn Fn(&mut S, T) -> Work<S>>;
+pub(crate) type Hears<T> = Rc<dyn Fn(&mut dyn Any, T) -> AnyWork>;
 
 /// Many cells at once: what fails stands at its cell.
-pub(crate) struct Paste<S> {
+pub(crate) struct Paste {
     pub table: String,
-    pub cells: Vec<CellWork<S>>,
+    pub cells: Vec<CellWork>,
     /// Hears at the end of the rows with a cell that did not fail.
-    pub done: Option<Hears<S, Vec<String>>>,
+    pub done: Option<Hears<Vec<String>>>,
 }
 
-pub(crate) struct CellWork<S> {
+pub(crate) struct CellWork {
     pub row: String,
     pub column: String,
-    pub work: Work<S>,
+    pub work: AnyWork,
 }
 
 impl<S: 'static> Work<S> {
-    pub(crate) const NOTHING: Self = Self(Kind::Nothing);
+    pub(crate) const NOTHING: Self = Self(AnyWork::Nothing, PhantomData);
 
-    /// Whether there is no work and nothing failed.
-    pub(crate) fn is_nothing(&self) -> bool {
-        matches!(self.0, Kind::Nothing)
+    pub(crate) fn of(work: AnyWork) -> Self {
+        Self(work, PhantomData)
     }
 
     pub(crate) fn failed(error: Error) -> Self {
-        Self(Kind::Failed(error))
-    }
-
-    pub(crate) fn pasted(paste: Paste<S>) -> Self {
-        Self(Kind::Paste(paste))
+        Self(AnyWork::Failed(error), PhantomData)
     }
 
     pub(crate) fn new<F>(run: impl FnOnce(Cx<S>) -> F + 'static) -> Self
     where
         F: Future<Output = Result> + 'static,
     {
-        Self(Kind::Future(Box::new(move |cx| Box::pin(run(cx)))))
+        Self(AnyWork::new(|cx| run(Cx::of(cx))), PhantomData)
+    }
+}
+
+impl AnyWork {
+    pub fn new<F>(run: impl FnOnce(AnyCx) -> F + 'static) -> Self
+    where
+        F: Future<Output = Result> + 'static,
+    {
+        Self::Future(Box::new(|cx| Box::pin(run(cx))))
+    }
+
+    /// Whether there is no work and nothing failed.
+    pub fn is_nothing(&self) -> bool {
+        matches!(self, Self::Nothing)
     }
 
     /// Runs `next` once this one has ended well; at once when there is nothing to wait for.
-    pub(crate) fn then(self, state: &mut S, next: impl FnOnce(&mut S) -> Self + 'static) -> Self {
-        match self.0 {
-            Kind::Nothing => next(state),
-            Kind::Future(start) => Self::new(async move |cx: Cx<S>| {
+    pub fn then(self, state: &mut dyn Any, next: Once) -> Self {
+        match self {
+            Self::Nothing => next(state),
+            Self::Future(start) => Self::new(async move |cx: AnyCx| {
                 start(cx.clone()).await?;
-                let next = cx.update(next);
-                next.run(cx).await
+                let (mut next, mut work) = (Some(next), Self::Nothing);
+                cx.update(&mut |state| {
+                    if let Some(next) = next.take() {
+                        work = next(state);
+                    }
+                });
+                work.run(cx).await
             }),
-            other => Self(other),
+            other => other,
         }
     }
 
     /// Both, one after the other.
-    pub(crate) fn and(self, other: Self) -> Self {
-        match (self.0, other.0) {
-            (Kind::Nothing, other) => Self(other),
-            (one, Kind::Nothing) => Self(one),
-            (one, other) => Self::new(async move |cx: Cx<S>| {
-                Self(one).run(cx.clone()).await?;
-                Self(other).run(cx).await
+    pub fn and(self, other: Self) -> Self {
+        match (self, other) {
+            (Self::Nothing, other) => other,
+            (one, Self::Nothing) => one,
+            (one, other) => Self::new(async move |cx: AnyCx| {
+                one.run(cx.clone()).await?;
+                other.run(cx).await
             }),
         }
     }
 
-    pub(crate) async fn run(self, cx: Cx<S>) -> Result {
-        match self.0 {
+    async fn run(self, cx: AnyCx) -> Result {
+        match self {
             // Only a table answers what was pasted, and the session takes that apart.
-            Kind::Nothing | Kind::Paste(_) => Ok(()),
-            Kind::Failed(error) => Err(error),
-            Kind::Future(start) => start(cx).await,
+            Self::Nothing | Self::Paste(_) => Ok(()),
+            Self::Failed(error) => Err(error),
+            Self::Future(start) => start(cx).await,
         }
     }
 }

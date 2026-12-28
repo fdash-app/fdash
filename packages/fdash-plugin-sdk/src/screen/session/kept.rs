@@ -3,6 +3,7 @@ use serde::Serialize;
 use serde::de::DeserializeOwned;
 use serde_json::{Map, Value};
 
+use super::size::size_of;
 use crate::screen::error::{Error, Result};
 use crate::screen::limits::KEPT_BYTES;
 
@@ -56,12 +57,11 @@ impl Kept {
     }
 
     /// What to tell when it is another one than before.
-    pub fn changed(&mut self, now: impl Serialize) -> Result<Option<Value>> {
-        let now = serde_json::to_value(now)?;
+    pub fn changed(&mut self, now: Value) -> Result<Option<Value>> {
         if now == self.now {
             return Ok(None);
         }
-        if now.to_string().len() > KEPT_BYTES {
+        if size_of(&now) > KEPT_BYTES {
             let what = self.what;
             return Err(Error::new(format!(
                 "{what} has more than {KEPT_BYTES} bytes"
@@ -72,14 +72,19 @@ impl Kept {
     }
 
     /// Only the fields that are others than before.
-    pub fn changed_fields(&mut self, now: impl Serialize) -> Result<Option<Map<String, Value>>> {
+    pub fn changed_fields(&mut self, now: Value) -> Result<Option<Map<String, Value>>> {
         let before = std::mem::take(&mut self.now);
         self.now = before.clone();
         let Some(Value::Object(now)) = self.changed(now)? else {
             return Ok(None);
         };
-        let is_new = |(name, value): &(String, Value)| before.get(name) != Some(value);
-        Ok(Some(now.into_iter().filter(is_new).collect()))
+        let mut changed = Map::new();
+        for (name, value) in now {
+            if before.get(&name) != Some(&value) {
+                changed.insert(name, value);
+            }
+        }
+        Ok(Some(changed))
     }
 }
 
@@ -115,7 +120,7 @@ mod tests {
         let look: Look = kept.read().unwrap();
         assert!(look.wrap.get());
         assert_eq!(look.size.get(), 20);
-        assert_eq!(kept.changed(&look), Ok(None));
+        assert_eq!(kept.changed(json!(look)), Ok(None));
     }
 
     #[test]
@@ -123,15 +128,15 @@ mod tests {
         let mut kept = Kept::new("It", Value::Null);
         let look: Look = kept.read().unwrap();
         look.wrap.set(false);
-        let changed = kept.changed_fields(&look).unwrap();
+        let changed = kept.changed_fields(json!(look)).unwrap();
         assert_eq!(json!(changed), json!({ "wrap": false }));
-        assert_eq!(kept.changed_fields(&look), Ok(None));
+        assert_eq!(kept.changed_fields(json!(look)), Ok(None));
     }
 
     #[test]
     fn refuses_what_is_too_large() {
         let mut kept = Kept::new("The saved state of a screen", Value::Null);
-        let problem = kept.changed("x".repeat(20_000)).unwrap_err();
+        let problem = kept.changed("x".repeat(20_000).into()).unwrap_err();
         assert_eq!(
             problem.message(),
             "The saved state of a screen has more than 16384 bytes"

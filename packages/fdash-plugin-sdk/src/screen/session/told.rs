@@ -10,48 +10,37 @@ use super::size::{size_of, too_much};
 use crate::screen::drawing::Drawing;
 use crate::screen::error::Error;
 
-pub(super) struct Told<S> {
+#[derive(Default)]
+pub(super) struct Told {
     /// The drawing that the user interface has.
-    pub drawing: Option<Rc<Drawing<S>>>,
+    pub drawing: Option<Rc<Drawing>>,
     pub version: u64,
     answered: u64,
     is_too_much: bool,
     has_advised: bool,
 }
 
-impl<S> Default for Told<S> {
-    fn default() -> Self {
-        Self {
-            drawing: None,
-            version: 0,
-            answered: 0,
-            is_too_much: false,
-            has_advised: false,
-        }
-    }
-}
-
-pub(super) struct Telling<S> {
+pub(super) struct Telling {
     pub updates: Vec<Value>,
     /// The drawing told, or why there is none.
-    pub drawing: Result<Option<Rc<Drawing<S>>>, Error>,
+    pub drawing: Result<Option<Rc<Drawing>>, Error>,
     /// It is too much for an update; said once until one fits again.
     pub problem: Option<Error>,
     /// For the log.
     pub advice: Option<String>,
 }
 
-impl<S: 'static> Told<S> {
+impl Told {
     /// Tells what is new in a drawing, or all of it with `is_whole`, with the calls that wait and that everything up to `answers` was
     /// heard. When that is too much, the drawing before stays, with the reason above it.
     pub fn draw(
         &mut self,
-        next: Option<Rc<Drawing<S>>>,
+        next: Option<Rc<Drawing>>,
         answers: u64,
         is_whole: bool,
         calls: &mut Calls,
         ages: &mut Ages,
-    ) -> Telling<S> {
+    ) -> Telling {
         let mut telling = Telling {
             updates: vec![],
             drawing: Ok(None),

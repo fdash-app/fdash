@@ -3,6 +3,7 @@ use serde::Serialize;
 use serde_json::{Map, Value};
 
 use super::words::Tone;
+use crate::screen::wire::{json_text, object};
 
 /// One of the choices of a filter or a select: `(value, label)` is short for one.
 #[derive(Debug, Clone)]
@@ -16,7 +17,7 @@ impl<T> Choice<T> {
         let label = Value::from(label.into());
         Self {
             value: value.into(),
-            says: Map::from_iter([("label".to_owned(), label)]),
+            says: object(vec![("label", label)]),
         }
     }
 
@@ -52,9 +53,13 @@ impl<T: Serialize> Choice<T> {
 
 /// A value on the wire: as JSON, a text and the name of an enum without quotes.
 pub(crate) fn key_of(value: &impl Serialize) -> String {
-    match serde_json::to_value(value) {
-        Ok(Value::String(text)) => text,
-        Ok(Value::Null) | Err(_) => String::new(),
-        Ok(other) => other.to_string(),
+    serde_json::to_value(value).map_or_else(|_| String::new(), text_of)
+}
+
+fn text_of(value: Value) -> String {
+    match value {
+        Value::String(text) => text,
+        Value::Null => String::new(),
+        other => json_text(&other),
     }
 }
