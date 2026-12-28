@@ -1471,7 +1471,7 @@ const look = remembered({ wrap: state(true), width: state(25) });
   "Reset the view" in the menu of the tab, or "Reset" on the page of your plugin in the settings, takes the user back to how you begin.
 - Neither is for the data of the user, which belongs into `kv`, nor for what they choose in the settings of the plugin.
 - A value of another kind than the one you begin with, as from an older version, is left out. A choice that the bound `select` or `filter` does not have, as its list
-  is not there yet or the choice is gone, is shown as the one you begin with. The kept one stays until the user or your code changes the state, and is shown once it is offered. Only what your view does with a value before that is yours to check: `lists[shown.get()] ?? lists.all`.
+  is not there yet or the choice is gone, is shown as the one you begin with. The kept one stays until the user or your code changes the state, and is shown once it is offered. Where one state is bound to two elements with different choices, each shows what it can, and the state has what the last one shows. Only what your view does with a value before that is yours to check: `lists[shown.get()] ?? lists.all`.
 - Name all your states each time: fdash drops the value of a name that `remembered` does not have at the next change, also of one that you left out only this time, under a condition.
 - A field that the user emptied stays empty: `state<number | undefined>(1965)` comes back as `undefined`, not as 1965. So does a `null`, unless the state begins with `null`.
 - They hold texts, numbers, booleans, arrays and plain objects. A `Set`, a `Map` or a `Date` is an error when the screen opens.

@@ -78,9 +78,10 @@ export class KeptStates {
     if (this.#unfit !== undefined) return undefined;
     const texts = this.#texts();
     if (this.#refused !== undefined && isSame(texts, this.#refused)) return undefined;
+    // Others now, so what was refused may go again once it is back.
+    this.#refused = undefined;
     const names = [...texts.keys()].filter((name) => texts.get(name) !== this.#told.get(name));
     if (names.length === 0) return undefined;
-    this.#refused = undefined;
     const all = Object.fromEntries([...texts].map(([name, text]) => [name, JSON.parse(text)]));
     const checked = checkJson(all, { maxBytes: this.#maxBytes, name: `The ${this.name} of a screen` });
     if (!checked.ok) {
