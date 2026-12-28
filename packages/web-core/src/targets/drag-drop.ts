@@ -22,7 +22,8 @@ import { type EntryNameDto, type PanelIndex, sameName } from "../workspace/works
 export type DropTarget =
   | { readonly kind: "tab"; readonly tabId: string }
   | { readonly kind: "panel"; readonly panel: PanelIndex }
-  | { readonly kind: "page"; readonly tabId: string }
+  /** `rests`: its plugin is away and takes nothing now. */
+  | { readonly kind: "page"; readonly tabId: string; readonly rests?: boolean }
   | {
       readonly kind: "row";
       readonly panel: PanelIndex;

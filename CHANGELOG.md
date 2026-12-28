@@ -22,7 +22,7 @@ break things, which "Breaking changes" then names first; a new patch version (0.
 
 - The bars and lines around the files have even heights now. With a mouse the path, the column titles, the status line and the function keys are a little lower, the tabs and the tools of a viewer a little higher; about half a file more fits on the screen. On a phone the path row is lower, and the line with the count and Jobs is higher and easier to tap.
 - Files open faster, texts on a phone and over a slow network most of all: the tab is there as soon as you tap, the file is read while fdash still finds out what it is, and a long text shows its first lines before the rest is laid out. A file whose content is not what its name says still opens in the right viewer, and you never see it in the wrong one.
-- When a plugin crashes or the connection is lost, what it shows in fdash stays as it was: it is no longer faded, you can still scroll, type and close a dialog, and the plugin gets what you typed when it is back. If it cannot go on, the reason and "Retry" stand below it, not in its place.
+- When a plugin crashes or the connection is lost, what it shows in fdash stays as it was: it is no longer faded, you can still scroll, type, also into the cells of a table, and close a dialog, and the plugin gets what you typed when it is back. Files dropped on it meanwhile are refused. If it cannot go on, the reason and "Retry" stand below it, not in its place.
 
 ### Fixed
 
@@ -46,6 +46,7 @@ break things, which "Breaking changes" then names first; a new patch version (0.
 - In the screen of a plugin, when all text of a field in the details is selected and the details change to another row at that moment, the text stays selected, so what you type replaces it.
 - Deployment example: viewers and pages of plugins can show pictures made by fdash, search a text and number its lines behind Authelia, too. If you use the example, add the two new lines under `policy: bypass` in `deploy/authelia/configuration.yml` to your own configuration. Each such request needs a token that fdash signed; everything else still needs the login.
 - When the screen of a plugin changes while it asks you something before a button, such as "Delete a?", your answer no longer goes to what took the place of that button. The question closes and fdash says that nothing was done.
+- When a plugin starts again while you are far down in one of its tables, the rows in view come back; they stayed empty until you scrolled.
 
 ## 0.13.0 - 2026-12-27
 

@@ -36,6 +36,11 @@ describe("a drop on a plugin's page", () => {
       }
   });
 
+  it("refuses them while its plugin is away", () => {
+    const [items, gesture] = [{ from: dst, paths: [dst] }, { pointer: "mouse", shift: false } as const];
+    expect(dropAt(context, { ...page, rests: true }, items, gesture)).toEqual({ kind: "refused" });
+  });
+
   it("takes no files from the computer, which have no place in fdash", () => {
     expect(uploadDropVerdict(context, page)).toEqual({ allowed: false, reason: "noFolder" });
   });

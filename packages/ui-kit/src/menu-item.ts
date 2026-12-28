@@ -7,6 +7,8 @@ export interface MenuItem {
   /** An icon before the label (decorative: the item is named by its label). */
   readonly icon?: IconSource;
   readonly disabled?: boolean;
+  /** It can do nothing for the moment (`ButtonProps.resting`): it looks as always, and a press leaves the menu open. */
+  readonly resting?: boolean;
   /** Whether it is on: a tick stands before the label. */
   readonly checked?: boolean;
   /** Of the items with `checked` in this menu one is on at a time. */

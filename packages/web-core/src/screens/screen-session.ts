@@ -78,9 +78,10 @@ export class ScreenSession {
     this.#onChange = onChange;
     this.#texts = new TypedTexts(this.#say, (news) => this.#note(news));
     this.#tables = new TablesTold({ step: (message) => this.#sayStep(message), rows: this.#say }, tables);
-    this.#before = new SessionBefore(this.#texts, {
+    this.#before = new SessionBefore(this.#texts, this.#waiting, {
       note: (news) => this.#note(news),
       drop: (n) => this.#drop(n),
+      step: (message) => this.#sayStep(message),
     });
   }
 
@@ -147,11 +148,12 @@ export class ScreenSession {
 
   /** Takes over what was typed in the session before this one, whose plugin did not answer it. Comes before the first update. */
   goOnFrom(before: Left): void {
-    const { notices } = before.view;
-    this.#notices = notices.at(-1)?.n ?? 0;
-    this.#view = { ...this.#view, notices };
-    this.#before.take(before.unstored());
+    this.#notices = before.view.notices.at(-1)?.n ?? 0;
+    this.#view = { ...this.#view, notices: before.view.notices };
+    this.#before.take(before);
   }
+
+  readonly borders = () => this.#waiting.ownPlaces;
 
   /** What was typed or pasted and has no answer. */
   unstored(): readonly Unstored[] {
@@ -218,8 +220,7 @@ export class ScreenSession {
 
   /** Everything else the user does. What was typed before goes first, as the plugin may build on it. `seen`: the drawing they did it in. */
   act(action: UserAction, seen = this.#view.screen.version): void {
-    const { screen } = this.#view;
-    const { type, id } = action;
+    const [{ screen }, { type, id }] = [this.#view, action];
     this.#before.isOver();
     this.askedFocus.acted();
     const row = rowActedOn(action, screen);
@@ -274,8 +275,7 @@ export class ScreenSession {
   /** The user closed a dialog, a panel or details while the plugin hears nothing. Another session shows them again if they are still open there. */
   hide(id: string): void {
     const closes = closedBy(this.#view.screen, id);
-    if (closes === undefined) return;
-    this.#close(closes, Number.POSITIVE_INFINITY);
+    if (closes !== undefined) this.#close(closes, Number.POSITIVE_INFINITY);
     this.#onChange();
   }
 

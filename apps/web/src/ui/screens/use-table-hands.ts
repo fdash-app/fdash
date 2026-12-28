@@ -18,19 +18,24 @@ export function useTableHands(options: {
 }) {
   const { table, rows, room } = options;
   const { t } = useTranslation();
-  const { view, session } = useDrawing();
+  const { view, session, typing, act } = useDrawing();
   const input = useScreenInput();
   const [, drawAgain] = useReducer((times: number) => times + 1, 0);
-  const latest = useRef({ view, room, input });
-  latest.current = { view, room, input };
+  const latest = useRef({ view, room, input, act });
+  latest.current = { view, room, input, act };
   const [hands] = useState(
     () =>
       new TableHands(
         table.id,
         // While one step leads to the next the session knows more than what is drawn.
         () => {
-          const now = session();
-          return { ...latest.current, view: now?.view ?? latest.current.view, session: now };
+          const [now, writes] = [session(), typing()];
+          return {
+            ...latest.current,
+            view: writes?.view ?? latest.current.view,
+            session: now,
+            typing: writes,
+          };
         },
         drawAgain,
       ),

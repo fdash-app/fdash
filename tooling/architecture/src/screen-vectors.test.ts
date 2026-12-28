@@ -109,7 +109,10 @@ describe.each(readdirSync(FOLDER))("%s", (file) => {
     const room = { isNarrow: false, away: new Map() };
     const hands = new Map<string, TableHands>();
     const handsOn = (table: string) => {
-      const around = () => ({ view: session.view, session, room, input: "fine" as const });
+      const around = () => ({
+        ...{ view: session.view, session, typing: session, room, input: "fine" as const },
+        act: (action: UserAction) => session.act(action),
+      });
       const known = hands.get(table) ?? new TableHands(table, around, () => undefined);
       hands.set(table, known);
       return known;

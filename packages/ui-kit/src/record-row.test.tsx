@@ -33,6 +33,7 @@ function show(edited?: string) {
       cursorColumn="Title"
       strings={{ tick: "Tick", collapse: "Collapse", expand: "Expand", actions: "Actions", was: String }}
       editor={edited === undefined ? undefined : { column: edited, field: <input aria-label={edited} /> }}
+      resting={false}
       onPress={ignore}
       onOpen={ignore}
       onTick={ignore}

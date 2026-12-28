@@ -1,6 +1,6 @@
 import { Button, Notice, StatusMessage } from "@fdash-app/ui-kit";
 import type { ScreenClient, ScreenPhase } from "@fdash-app/web-core";
-import type { ReactNode } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useHasLasted } from "../../features/use-has-lasted.ts";
 
@@ -8,17 +8,34 @@ type Ended = Extract<ScreenPhase, { kind: "ended" }>;
 
 /** What is over sooner is not worth words. */
 const WORDS_AFTER_MS = 1_000;
+/** Words that stay longer get a place of their own, so that they cover nothing for good. */
+const WORDS_BELOW_AFTER_MS = 5_000;
 
 /** How a screen is, as far as it is worth words. */
 export function useAway(phase: ScreenPhase, isReached: boolean) {
-  const isLate = useHasLasted(phase.kind === "opening", WORDS_AFTER_MS);
+  const isOpening = phase.kind === "opening";
+  const [isAsked, setAsked] = useState(false);
+  const isLate = useHasLasted(isOpening, WORDS_AFTER_MS) || (isOpening && isAsked);
   const isCut = useHasLasted(!isReached, WORDS_AFTER_MS);
-  return { isLate, isCut, isAway: phase.kind !== "open" || isCut };
+  const isLong = useHasLasted(isOpening || !isReached, WORDS_BELOW_AFTER_MS);
+  const isAway = phase.kind !== "open" || isCut;
+  useEffect(() => {
+    if (!isAway) setAsked(false);
+  }, [isAway]);
+  return {
+    isLate,
+    isCut,
+    isAway,
+    /** What fdash says stands below the drawing, not over its end. */
+    isBelow: phase.kind === "ended" || isLong,
+    /** The user did something that cannot be taken now: the words come at once. */
+    sayNow: () => setAsked(true),
+  };
 }
 
 /** What fdash says while the plugin of a drawn screen is away, if anything. */
 export function awayWords(
-  { isLate, isCut }: ReturnType<typeof useAway>,
+  { isLate, isCut }: Pick<ReturnType<typeof useAway>, "isLate" | "isCut">,
   phase: ScreenPhase,
   client: ScreenClient,
 ): ReactNode {

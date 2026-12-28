@@ -7,6 +7,8 @@ import type { DragEnvironment } from "./drag-environment.ts";
 export interface PageZone {
   readonly element: HTMLElement;
   readonly give: (items: readonly ActionItem[]) => void;
+  /** It takes nothing now. What is dropped all the same, as it was the pointer that rested, it is given, to say so. */
+  readonly rests?: boolean;
 }
 
 /**
@@ -60,7 +62,8 @@ export class DropZones {
     if (element === null) return null;
     for (const [tabId, tab] of this.#tabs) if (tab.contains(element)) return { kind: "tab", tabId };
     for (const [tabId, page] of this.#pages)
-      if (page.element.contains(element)) return { kind: "page", tabId };
+      if (page.element.contains(element))
+        return { kind: "page", tabId, ...(page.rests === true ? { rests: true } : {}) };
     for (const [panel, area] of this.#panels) {
       if (!area.contains(element)) continue;
       const index = this.#lists.get(panel)?.contains(element) === true ? fileListRowAt(element) : null;

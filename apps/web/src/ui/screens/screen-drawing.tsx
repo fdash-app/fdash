@@ -1,5 +1,5 @@
 import { useUnitInRem } from "@fdash-app/ui-kit";
-import type { MovedBorders, ScreenClient, ScreenOption, ScreenView } from "@fdash-app/web-core";
+import type { MovedBorders, ScreenClient, ScreenOption, ScreenView, UserAction } from "@fdash-app/web-core";
 import {
   arranged,
   elementOf,
@@ -69,7 +69,10 @@ export function ScreenDrawing(props: {
   const session = useCallback(() => client.session, [client]);
   const focusOfUser = useFocusOfUser(session, props.view);
   const described = props.view.screen;
-  const { moved, splitterOf } = useSplitters(props.view, tabId, session);
+  const { moved, splitterOf } = useSplitters(props.view, tabId, (id, value) =>
+    // Kept as what is typed: the plugin hears of it when it is back.
+    client.typing?.act({ type: "change", id, value }),
+  );
   const ofSplit = useScreenSplits().shares[screenKey];
   // By what they say, as they are made anew each time.
   const borders = JSON.stringify(moved);
@@ -84,11 +87,14 @@ export function ScreenDrawing(props: {
   const question = useQuestion(session);
   const { footer, dialog, covering, primary } = arranged(view.screen);
   const numbered = numberedCards(view.screen);
+  const act = (action: UserAction, seen?: number) => {
+    if (!isAway) session()?.act(action, seen);
+  };
   /** The plugin has answered everything: a held key gets no further ahead of it than one step. */
   const canFollow = () => session()?.isSettled === true;
   /** `seen`: the drawing the user pressed it in, when that is not the last one. */
   const say = ({ id, row, action, held }: Press, seen?: number) =>
-    session()?.act(
+    act(
       {
         type: "press",
         id,
@@ -110,6 +116,7 @@ export function ScreenDrawing(props: {
     session,
     heldKey,
     typing: () => client.typing,
+    act,
     dismiss: (id) => {
       const now = session();
       if (now === undefined) client.typing?.hide(id);
@@ -124,18 +131,17 @@ export function ScreenDrawing(props: {
     picture,
     snippets,
     press: (press) => {
-      if (isAway) return;
       if (press.held === true) {
         if (repeatsHeld(press.button) && canFollow()) say(press);
       } else if (press.button.confirm === undefined) say(press);
-      else question.ask(press);
+      else if (!isAway) question.ask(press);
     },
     keysOf: (shortcut) => shortcutKeys(shortcut, screen.id, keymap),
   };
   const bar = isCovered(view.screen, width) ? undefined : elementOf(view.screen, footer ?? "", "footer");
   const does = (act: ShortcutAct, held: boolean) => {
-    if (act.do === "tell" && !isAway && (!held || (act.repeats === true && canFollow())))
-      session()?.act({ type: "shortcut", id: "root", name: act.name, ...(held ? { held } : {}) });
+    if (act.do === "tell" && (!held || (act.repeats === true && canFollow())))
+      drawing.act({ type: "shortcut", id: "root", name: act.name, ...(held ? { held } : {}) });
     if (act.do === "nothing" || act.do === "tell") return;
     const button = elementOf(view.screen, act.id, "button");
     if (button !== undefined) drawing.press({ id: button.id, button, held });
@@ -163,7 +169,7 @@ export function ScreenDrawing(props: {
     if (numbered === undefined || !/^[1-9]$/.test(event.key) || card === undefined) return;
     event.preventDefault();
     event.stopPropagation();
-    session()?.act({ type: "open", id: numbered, row: card.key });
+    drawing.act({ type: "open", id: numbered, row: card.key });
   };
   useImperativeHandle(props.keys, () => onKeyDown);
   const front = elementOf(view.screen, dialog ?? "", "dialog");

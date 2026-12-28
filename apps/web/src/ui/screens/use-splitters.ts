@@ -6,7 +6,6 @@ import {
   type MovableBorder,
   type MovedBorders,
   movedWith,
-  type ScreenSession,
   type ScreenView,
   type Sizes,
   splitLabel,
@@ -38,7 +37,8 @@ interface Placed {
 export function useSplitters(
   { screen, places }: ScreenView,
   tabId: string,
-  session: () => ScreenSession | undefined,
+  /** Tells the plugin the place of a border that it keeps itself. */
+  tell: (id: string, value: number) => void,
 ): { readonly moved: MovedBorders; readonly splitterOf: SplitterOf } {
   const { t } = useTranslation();
   const { borders: put, move } = useScreenBorders(tabId);
@@ -59,7 +59,7 @@ export function useSplitters(
     ];
     setDragged({});
     if (own.length > 0) move(Object.fromEntries(own.map(({ id, ratio }) => [nameOf(id), ratio])));
-    for (const one of theirs) session()?.act({ type: "change", id: one.id, value: hundredths(one.ratio) });
+    for (const one of theirs) tell(one.id, hundredths(one.ratio));
   };
   const keys = useKeysEnd(settle);
   /** Shows the sizes, which count once the user lets go. */

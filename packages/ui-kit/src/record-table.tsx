@@ -45,6 +45,8 @@ export interface RecordTableProps {
   };
   readonly sort: { readonly column: string; readonly dir: "asc" | "desc" } | undefined;
   readonly strings: RecordStrings;
+  /** Ticking, folding and sorting can do nothing for the moment (`ButtonProps.resting`). */
+  readonly resting?: boolean;
   readonly editor: RecordEditor | undefined;
   readonly place: ListPlaceOptions;
   /** Changes whenever the table should take the focus; 0: not yet. */
@@ -202,6 +204,7 @@ export function RecordTable(props: RecordTableProps) {
               cursor={index === cursor.index ? "active" : "none"}
               cursorColumn={cursor.column}
               strings={strings}
+              resting={props.resting === true}
               editor={
                 editor?.index === index && field !== undefined ? { column: editor.column, field } : undefined
               }
@@ -232,6 +235,7 @@ function Header({
   parts,
   sort,
   isHidden,
+  resting = false,
   onSort,
 }: RecordTableProps & { readonly isHidden: boolean }): ReactNode {
   return (
@@ -258,6 +262,7 @@ function Header({
             {sortable === true ? (
               <Button
                 variant="ghost"
+                resting={resting}
                 tabIndex={-1}
                 onClick={() => onSort(id)}
                 className={cn(

@@ -1,5 +1,6 @@
 import type { ScreenFile } from "@fdash-app/contracts";
 import {
+  cn,
   focusFirst,
   focusFrameHeader,
   focusIsFree,
@@ -11,11 +12,17 @@ import {
   isSureTab,
   type ScreenClient,
   type ScreenOption,
-  type ScreenPhase,
   type ScreenSnapshot,
   tabKeys,
 } from "@fdash-app/web-core";
-import { type KeyboardEvent, type ReactNode, useEffect, useRef, useSyncExternalStore } from "react";
+import {
+  type KeyboardEvent,
+  type ReactNode,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useSyncExternalStore,
+} from "react";
 import { useTranslation } from "react-i18next";
 import { useDropState } from "../features/drag/drop-zones.ts";
 import { useScreenClient, useScreenKeymap } from "../features/screens/screens-context.ts";
@@ -63,7 +70,13 @@ export function ScreenTab(props: ScreenTabProps) {
   const { chordsOf } = useScreenKeymap();
   usePlaceOfUser(tab.id, place);
   const keptFocus = useKeptFocus(place);
-  const isDropTarget = useDroppedFiles(tab.id, place, client);
+  const isDropTarget = useDroppedFiles({
+    tabId: tab.id,
+    place,
+    client,
+    rests: away.isAway,
+    onRefused: away.sayNow,
+  });
   useFocusToken({ place, header, focusToken, active, isDrawn: view !== undefined });
   return (
     <ViewerFrame
@@ -101,7 +114,7 @@ export function ScreenTab(props: ScreenTabProps) {
             </div>
           </div>
         ) : (
-          <DrawnScreen phase={phase} words={awayWords(away, phase, client)}>
+          <DrawnScreen phase={phase.kind} isBelow={away.isBelow} words={awayWords(away, phase, client)}>
             <ScreenBoundary client={client}>
               <ScreenDrawing
                 tabId={tab.id}
@@ -124,26 +137,46 @@ export function ScreenTab(props: ScreenTabProps) {
 
 /**
  * The drawing with what fdash says of it. While the plugin is away nothing of it is dimmed, moved or taken away: words for a while lie
- * over its end, and those that stay, after the last attempt, have a place below it.
+ * over its end, and those that stay have a place below it.
  */
 function DrawnScreen(props: {
-  readonly phase: ScreenPhase;
+  readonly phase: ScreenSnapshot["phase"]["kind"];
+  readonly isBelow: boolean;
   readonly words: ReactNode;
   readonly children: ReactNode;
 }) {
-  const { phase, words, children } = props;
+  const { phase, isBelow, words, children } = props;
+  const drawn = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const focused = drawn.current?.ownerDocument.activeElement;
+    // The field at the end that somebody types in stays in view above the words.
+    if (isBelow && focused?.matches("input, textarea") === true && drawn.current?.contains(focused) === true)
+      focused.scrollIntoView({ block: "nearest" });
+  }, [isBelow]);
   return (
-    <div
-      className="relative flex min-h-0 min-w-0 flex-1 flex-col"
-      aria-busy={phase.kind === "opening" || phase.kind === "moving"}
-      // On its way to another window: what were typed now would be lost.
-      inert={phase.kind === "moving"}
-    >
-      {children}
-      {words === null ? null : phase.kind === "ended" ? (
-        <div className="max-h-1/2 shrink-0 overflow-y-auto p-2">{words}</div>
-      ) : (
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 z-30 p-2">{words}</div>
+    <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
+      <div
+        ref={drawn}
+        data-testid="screen-drawing"
+        className="flex min-h-0 min-w-0 flex-1 flex-col"
+        // The words stand outside: what is busy is not read out.
+        aria-busy={phase === "opening" || phase === "moving"}
+        // On its way to another window: what were typed now would be lost.
+        inert={phase === "moving"}
+      >
+        {children}
+      </div>
+      {words === null ? null : (
+        <div
+          className={cn(
+            "p-2",
+            isBelow
+              ? "max-h-1/2 shrink-0 overflow-y-auto"
+              : "pointer-events-none absolute inset-x-0 bottom-0 z-30",
+          )}
+        >
+          {words}
+        </div>
       )}
     </div>
   );
@@ -161,21 +194,30 @@ const noChanges = () => () => undefined;
 
 type Place = { readonly current: HTMLDivElement | null };
 
-/** Files dropped on the screen go to the plugin. Answers whether some would be dropped now. */
-function useDroppedFiles(tabId: string, place: Place, client: ScreenClient | undefined): boolean {
+/** Files dropped on the screen go to the plugin, unless it is away. Answers whether some would be dropped now. */
+function useDroppedFiles(options: {
+  readonly tabId: string;
+  readonly place: Place;
+  readonly client: ScreenClient | undefined;
+  readonly rests: boolean;
+  readonly onRefused: () => void;
+}): boolean {
+  const { tabId, place, client, rests } = options;
+  const refused = useRef(options.onRefused);
+  refused.current = options.onRefused;
   const { zones, highlight } = useDropState();
   // biome-ignore lint/correctness/useExhaustiveDependencies: `place` is a ref.
   useEffect(() => {
     const element = place.current;
     if (element === null || client === undefined) return undefined;
-    const give = (items: readonly ScreenFile[]) =>
-      client.tell({
-        type: "files",
-        files: items.map(({ path, displayName, kind }) => ({ path, displayName, kind })),
-      });
-    zones.page(tabId, { element, give });
+    const give = (items: readonly ScreenFile[]) => {
+      const files = items.map(({ path, displayName, kind }) => ({ path, displayName, kind }));
+      if (rests) refused.current();
+      else client.tell({ type: "files", files });
+    };
+    zones.page(tabId, { element, give, rests });
     return () => zones.page(tabId, null);
-  }, [zones, tabId, client]);
+  }, [zones, tabId, client, rests]);
   return highlight?.kind === "page" && highlight.tabId === tabId;
 }
 

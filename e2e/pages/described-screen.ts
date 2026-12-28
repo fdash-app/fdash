@@ -8,7 +8,7 @@ type Key = Parameters<Locator["press"]>[0];
 
 interface Measured {
   readonly textContent: string | null;
-  getBoundingClientRect(): { readonly right: number; readonly width: number };
+  getBoundingClientRect(): { readonly right: number; readonly width: number; readonly top: number };
 }
 
 /** A described screen of the plugin `tooling/sample-screens` in its tab (ADR-0050). */
@@ -75,6 +75,38 @@ export class DescribedScreen {
   async expectResting(name: string): Promise<void> {
     await expect(this.button(name)).toHaveAttribute("aria-disabled", "true");
     await expect(this.button(name)).toHaveCSS("opacity", "1");
+  }
+
+  /** Makes the window so low that the screen ends right below this field. */
+  async endBelow(field: Locator): Promise<void> {
+    const [screen, box] = await Promise.all([this.root.boundingBox(), field.boundingBox()]);
+    const { width, height } = this.#page.viewportSize() ?? { width: 1280, height: 720 };
+    if (screen === null || box === null) throw new Error("The field is not drawn");
+    const less = screen.y + screen.height - (box.y + box.height + 8);
+    await this.#page.setViewportSize({ width, height: Math.floor(height - less) });
+    await waitFrames(this.#page, 2);
+  }
+
+  /** The words of fdash stand below the field, which is in sight as a whole. */
+  async expectWordsBelow(words: string, field: Locator): Promise<void> {
+    const topOfWords = () =>
+      this.root
+        .getByRole("status")
+        .evaluateAll(
+          (all: Measured[], text) =>
+            all.find((one) => one.textContent?.includes(text) === true)?.getBoundingClientRect().top,
+          words,
+        );
+    const isBelow = async () => {
+      const [screen, box, top] = await Promise.all([
+        this.root.boundingBox(),
+        field.boundingBox(),
+        topOfWords(),
+      ]);
+      if (screen === null || box === null || top === undefined) return "not drawn";
+      return box.y >= screen.y && box.y + box.height <= top;
+    };
+    await expect.poll(isBelow, { timeout: 10_000 }).toBe(true);
   }
 
   async closeTab(): Promise<void> {

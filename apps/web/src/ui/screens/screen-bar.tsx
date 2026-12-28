@@ -15,6 +15,7 @@ import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { draftProblemText } from "../../features/screens/draft-problem.ts";
 import { openExternalPage } from "../../infrastructure/external-page.ts";
+import { buttonInMenu } from "./button-in-menu.ts";
 import { type Drawing, type Drawn, useDrawing } from "./drawing.ts";
 import { PartMark } from "./focus-keeper.tsx";
 import { ROW_OF_CONTROLS } from "./screen-blocks.tsx";
@@ -88,21 +89,18 @@ function BarPart({ element }: { readonly element: ScreenElement }) {
 /** What stands for a part in the menu; nothing for one that no menu can hold. */
 function inMenu(
   part: ScreenElement,
-  { view, press, typing, keysOf }: Drawing,
+  drawing: Drawing,
   does: Map<string, () => void>,
 ): Omit<MenuItem, "id"> | undefined {
+  const { view, press, typing, keysOf } = drawing;
   const keysIn = (name: string | undefined) => {
     const [shortcut] = keysOf(name);
     return shortcut === undefined ? {} : { shortcut };
   };
   if (part.type === "button") {
-    const { id, label, name, disabled, busy } = part;
+    const { id } = part;
     does.set(id, () => press({ id, button: part }));
-    return {
-      label: name ?? label,
-      disabled: disabled === true || busy === true,
-      ...keysIn(part.shortcut),
-    };
+    return buttonInMenu(part, drawing);
   }
   if (part.type === "checkbox") {
     const checked = view.drafts.get(part.id)?.value ?? part.value;

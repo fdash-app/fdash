@@ -50,9 +50,12 @@ export function MenuItemButton({
           ? {}
           : { "aria-haspopup": "menu" as const, "aria-expanded": submenu.expanded })}
         disabled={item.disabled === true}
+        {...(item.resting === true ? { "aria-disabled": true } : {})}
         data-autofocus={item.preferred === true ? "" : undefined}
         data-menu-item-id={item.id}
-        onClick={onClick}
+        onClick={(event) => {
+          if (item.resting !== true) onClick(event);
+        }}
         {...(onPointerEnter === undefined ? {} : { onPointerEnter })}
         {...(onKeyDown === undefined ? {} : { onKeyDown })}
         className={cn(

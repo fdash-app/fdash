@@ -23,6 +23,8 @@ export interface CardListProps {
   /** The room for pictures; without it a card has one only when it brings it. */
   readonly pictures?: PictureShape;
   readonly disabled?: boolean;
+  /** As `ButtonProps.resting`. */
+  readonly resting?: boolean;
   /** The first nine show the digit that chooses them, where there is a keyboard; the app hears the keys. */
   readonly numbered?: boolean;
   readonly onSelect: (id: string) => void;
@@ -30,7 +32,7 @@ export interface CardListProps {
 
 /** Things to choose one of, each with more to say than a label. Each card is one button. */
 export function CardList(props: CardListProps) {
-  const { label, items, pictures, disabled = false, numbered = false, onSelect } = props;
+  const { label, items, pictures, disabled = false, resting = false, numbered = false, onSelect } = props;
   return (
     <ul
       aria-label={label}
@@ -42,6 +44,7 @@ export function CardList(props: CardListProps) {
             aria-pressed={item.selected}
             {...(numbered && index < 9 ? { "aria-keyshortcuts": String(index + 1) } : {})}
             disabled={disabled}
+            resting={resting}
             onClick={() => onSelect(item.id)}
             className={cn(
               "h-full min-h-hit w-full items-start justify-start gap-3 rounded-md px-3 py-2 text-left whitespace-normal",

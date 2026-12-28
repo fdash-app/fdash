@@ -2,6 +2,7 @@ import type { ScreenElementOf, ScreenRow } from "@fdash-app/contracts";
 import { Menu, type MenuAnchor } from "@fdash-app/ui-kit";
 import { elementOf } from "@fdash-app/web-core";
 import { useTranslation } from "react-i18next";
+import { buttonInMenu } from "./button-in-menu.ts";
 import { useDrawing } from "./drawing.ts";
 
 /** The menu of a row: its own buttons, then those for the selected rows. */
@@ -13,7 +14,8 @@ export function TableMenu(props: {
 }) {
   const { table, row, anchor, onClose } = props;
   const { t } = useTranslation();
-  const { view, press } = useDrawing();
+  const drawing = useDrawing();
+  const { view, press } = drawing;
   const own = (row.actions ?? []).map((button) => ({
     button,
     itemId: `row ${button.id}`,
@@ -28,11 +30,7 @@ export function TableMenu(props: {
     <Menu
       label={t("screens.rowActions")}
       anchor={anchor}
-      items={items.map(({ itemId, button: { label, name, disabled, busy } }) => ({
-        id: itemId,
-        label: name ?? label,
-        disabled: disabled === true || busy === true,
-      }))}
+      items={items.map(({ itemId, button }) => ({ id: itemId, ...buttonInMenu(button, drawing) }))}
       onSelect={(chosen) => {
         const item = items.find(({ itemId }) => itemId === chosen);
         if (item !== undefined) press(item.press);

@@ -1,7 +1,7 @@
 import type { ScreenElementOf, ScreenRow } from "@fdash-app/contracts";
 import { cn, type MenuAnchor, RecordTable, useWidthInRem } from "@fdash-app/ui-kit";
 import { elementOf, tableRoom } from "@fdash-app/web-core";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { placeId, useListPlaces } from "../../features/panel/list-places-context.tsx";
 import { draftProblemText } from "../../features/screens/draft-problem.ts";
@@ -28,12 +28,12 @@ export function ScreenTable({
   readonly isBelowBar?: boolean;
 }) {
   const { t } = useTranslation();
-  const { tabId, view, session, picture } = useDrawing();
+  const { tabId, view, session, act, isAway, picture } = useDrawing();
   const { id, rowCount, sort } = element;
   const box = useRef<HTMLDivElement>(null);
   const width = useWidthInRem(box);
   const places = useListPlaces() ?? NO_PLACES;
-  const [menu, setMenu] = useState<{ readonly row: ScreenRow; readonly anchor: MenuAnchor } | null>(null);
+  const [menu, setMenu] = useState<{ readonly row: string; readonly anchor: MenuAnchor } | null>(null);
 
   const rows = view.screen.rows.get(id) ?? NO_ROWS;
   const parts = recordParts(element, rows.values());
@@ -44,17 +44,24 @@ export function ScreenTable({
     rows,
     room,
     anchorOf: (index) => box.current?.querySelector(`[aria-rowindex="${index + 2}"]`) ?? null,
-    onMenu: (row, anchor) => setMenu({ row, anchor }),
+    onMenu: (row, anchor) => setMenu({ row: row.key, anchor }),
   });
+  /** As it is now: its buttons may be others since the menu opened. */
+  const menuRow = menu === null ? undefined : [...rows.values()].find(({ key }) => key === menu.row);
+  useEffect(() => {
+    if (menu !== null && menuRow === undefined) setMenu(null);
+  }, [menu, menuRow]);
   const drawing = {
     table: element,
     drafts: view.drafts,
     picture,
     problemText: (problem: Parameters<typeof draftProblemText>[1]) => draftProblemText(t, problem),
   };
+  // Another session, after a restart of the plugin, does not know yet which rows are in view.
+  const shownBy = session();
   const onVisibleRange = useCallback(
-    (first: number, end: number) => session()?.showRows(id, first, end),
-    [session, id],
+    (first: number, end: number) => shownBy?.showRows(id, first, end),
+    [shownBy, id],
   );
 
   const isEmpty = rowCount === 0 && element.empty !== undefined;
@@ -93,12 +100,13 @@ export function ScreenTable({
             actions: t("screens.rowActions"),
             was: (text) => t("screens.was", { text }),
           }}
+          resting={isAway}
           editor={editor}
           // Rows in another order are others: the cursor comes into view.
           place={{ id: placeId(tabId, id), content: sortedAs(element), places }}
           focusToken={0}
           onSort={(key) =>
-            session()?.act({
+            act({
               type: "sort",
               id,
               column: key,
@@ -117,7 +125,9 @@ export function ScreenTable({
         />
       )}
       <CellProblem table={element} row={rows.get(cursor.index)} column={cursor.column} />
-      {menu === null ? null : <TableMenu table={element} {...menu} onClose={() => setMenu(null)} />}
+      {menu === null || menuRow === undefined ? null : (
+        <TableMenu table={element} row={menuRow} anchor={menu.anchor} onClose={() => setMenu(null)} />
+      )}
     </div>
   );
 }

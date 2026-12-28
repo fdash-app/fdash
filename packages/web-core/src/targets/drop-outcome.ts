@@ -60,7 +60,10 @@ export function dropAt(
   gesture: DragGesture,
   touch?: TouchDropPreference,
 ): DropOutcome {
-  if (target.kind === "page") return { kind: "hand", tabId: target.tabId, highlight: target };
+  if (target.kind === "page")
+    return target.rests === true
+      ? { kind: "refused" }
+      : { kind: "hand", tabId: target.tabId, highlight: target };
   return dropOutcome(dropVerdict(context, target, dragged, gesture), gesture.pointer, touch);
 }
 

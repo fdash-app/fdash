@@ -1,6 +1,6 @@
 import type { ScreenPicture } from "@fdash-app/contracts";
 import type { PictureSource } from "@fdash-app/ui-kit";
-import type { MovedBorders, ScreenSession, ScreenView, Sizes } from "@fdash-app/web-core";
+import type { MovedBorders, ScreenSession, ScreenView, Sizes, UserAction } from "@fdash-app/web-core";
 import { createContext, type ReactNode, useContext } from "react";
 import type { SnippetFields } from "./snippet-fields.ts";
 import type { HeldKey } from "./use-held-key.ts";
@@ -41,7 +41,14 @@ export interface Drawing {
   /** The session as it is now; `undefined` while the plugin hears nothing. */
   readonly session: () => ScreenSession | undefined;
   /** Where fields take what is typed and fdash keeps what it does itself, also while the plugin is away. */
-  readonly typing: () => Pick<ScreenSession, "change" | "fold" | "forget"> | undefined;
+  readonly typing: () =>
+    | Pick<ScreenSession, "view" | "change" | "edit" | "fold" | "tell" | "forget">
+    | undefined;
+  /**
+   * The one way for what only the plugin can do: nothing happens while it is away. Whatever leads here rests then (`isAway`), with
+   * `aria-disabled` and as always to the eye.
+   */
+  readonly act: (action: UserAction) => void;
   /** The user closes a dialog, a panel or details, which fdash does at once. */
   readonly dismiss: (id: string) => void;
   /** The one button that is drawn as the main one. */

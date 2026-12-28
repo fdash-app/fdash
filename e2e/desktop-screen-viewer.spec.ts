@@ -301,4 +301,26 @@ test.describe("in real time", () => {
     await facts.button("Next").click();
     await new DescribedScreen(page, B).expectText("File 2 of 3");
   });
+
+  test("what it says for long without a connection covers no field at the end", async ({ page }) => {
+    const app = new FdashApp(page);
+    writeFactsFiles();
+    const connection = await app.traffic.interceptEverything();
+    await app.open();
+    await app.left.goTo("/work/facts");
+    await app.left.expectFolder("facts");
+    const facts = await view(app, page, A);
+    const note = facts.field("Note");
+    await note.fill("Before");
+    await facts.endBelow(note);
+    await connection.lose();
+    await facts.expectText("fdash cannot be reached.");
+    await facts.expectWordsBelow("fdash cannot be reached.", note);
+    await note.press("End");
+    await note.pressSequentially(" and after");
+    connection.restore();
+    await expect(facts.root).not.toContainText("fdash cannot be reached.");
+    await expect(note).toHaveValue("Before and after");
+    await facts.expectSaved("Before and after");
+  });
 });

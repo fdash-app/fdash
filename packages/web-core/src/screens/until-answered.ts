@@ -1,5 +1,6 @@
 import type { ScreenMessage } from "@fdash-app/contracts";
 import type { ScreenDescription } from "./description.ts";
+import type { Unnumbered } from "./outbox.ts";
 import { Pastes } from "./pastes.ts";
 import type { Unstored } from "./unstored.ts";
 import type { UserAction } from "./user-action.ts";
@@ -15,13 +16,28 @@ interface Told {
 export class UntilAnswered {
   readonly #pastes = new Pastes();
   #told: readonly Told[] = [];
+  /** Borders that came from the session before. */
+  readonly #returned = new Set<string>();
   /** Where the user put the borders, in percent, by their ids. Another object once one changes. */
   places: ReadonlyMap<string, number> = new Map();
+
+  /** Those for the session after this one; not what came from one before, as perhaps it is what ends them. */
+  get ownPlaces(): ReadonlyMap<string, number> {
+    return new Map([...this.places].filter(([id]) => !this.#returned.has(id)));
+  }
+
+  /** A border goes back where the user put it in the session before. */
+  putBack(id: string, place: number, seen: number, say: (message: Unnumbered) => number): void {
+    const action = { type: "change", id, value: place } as const;
+    this.add(action)?.(say({ ...action, seen }));
+    this.#returned.add(id);
+  }
 
   /** Answers what takes the number of its message. */
   add(action: UserAction): ((n: number) => void) | undefined {
     if (action.type === "paste") return numbering(this.#pastes.add(action.id, action.lines));
     if (action.type !== "change") return undefined;
+    this.#returned.delete(action.id);
     const told = { id: action.id, place: action.value, n: Number.POSITIVE_INFINITY };
     this.#keep([...this.#told.filter(({ id }) => id !== told.id), told]);
     return numbering(told);

@@ -11,6 +11,7 @@ import {
 } from "@fdash-app/web-core";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
+import { buttonInMenu } from "./button-in-menu.ts";
 import { type Drawn, useDrawing } from "./drawing.ts";
 import { PART, PartMark } from "./focus-keeper.tsx";
 import { ScreenBar, ScreenLine } from "./screen-bar.tsx";
@@ -208,21 +209,15 @@ function ScreenSection({ element }: Drawn<ScreenElementOf<"section">>) {
 
 function ScreenToolbar({ element }: Drawn<ScreenElementOf<"toolbar">>) {
   const { t } = useTranslation();
-  const { view, primary, press, keysOf } = useDrawing();
+  const drawing = useDrawing();
+  const { view, primary, press } = drawing;
   const items = element.children.flatMap((id): readonly OverflowBarItem[] => {
     const child = view.screen.elements.get(id);
     if (child === undefined) return [];
     const item = { id, content: <Part element={child} />, grows: child.type === "textField" };
     const place = placeInBar(child);
     if (child.type !== "button" || id === primary || place === "always") return [item];
-    const { label, name, disabled, busy } = child;
-    const [shortcut] = keysOf(child.shortcut);
-    const menu = {
-      label: name ?? label,
-      disabled: disabled === true || busy === true,
-      ...(shortcut === undefined ? {} : { shortcut }),
-    };
-    return [{ ...item, menu, rare: place === "never" }];
+    return [{ ...item, menu: buttonInMenu(child, drawing), rare: place === "never" }];
   });
   return (
     <OverflowBar

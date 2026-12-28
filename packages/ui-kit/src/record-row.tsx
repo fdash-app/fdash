@@ -25,6 +25,7 @@ export interface RecordRowProps {
   /** The column of the cursor, where it moves from cell to cell. */
   readonly cursorColumn: string | undefined;
   readonly strings: RecordStrings;
+  readonly resting: boolean;
   /** The field over a cell that is edited, with its column. */
   readonly editor: { readonly column: string; readonly field: ReactNode } | undefined;
   readonly onPress: (event: MouseEvent, column: string | undefined) => void;
@@ -98,7 +99,7 @@ const columnAt = (event: MouseEvent): string | undefined =>
     ? (event.target.closest("[data-column]")?.getAttribute("data-column") ?? undefined)
     : undefined;
 
-function Tick({ row, strings, onTick }: RecordRowProps) {
+function Tick({ row, strings, resting, onTick }: RecordRowProps) {
   return (
     <span role="gridcell" className="flex h-full items-center pl-1">
       {row.ticked === undefined ? null : (
@@ -106,6 +107,7 @@ function Tick({ row, strings, onTick }: RecordRowProps) {
           type="checkbox"
           tabIndex={-1}
           aria-label={strings.tick}
+          {...(resting ? { "aria-disabled": true } : {})}
           checked={row.ticked === true}
           ref={(box) => {
             if (box !== null) box.indeterminate = row.ticked === "some";
@@ -124,11 +126,17 @@ function Tick({ row, strings, onTick }: RecordRowProps) {
 }
 
 /** The arrow of a row that folds, in the room of one level. */
-function Fold({ row, strings, onFold }: Pick<RecordRowProps, "row" | "strings" | "onFold">) {
+function Fold({
+  row,
+  strings,
+  resting,
+  onFold,
+}: Pick<RecordRowProps, "row" | "strings" | "resting" | "onFold">) {
   if (row.collapsed === undefined) return null;
   return (
     <Button
       variant="ghost"
+      resting={resting}
       tabIndex={-1}
       aria-label={row.collapsed ? strings.expand : strings.collapse}
       className="h-full min-h-0 w-row-icon min-w-0 border-0 px-0 text-muted-fg hover:text-fg"
@@ -143,7 +151,7 @@ function Fold({ row, strings, onFold }: Pick<RecordRowProps, "row" | "strings" |
   );
 }
 
-function Heading({ row, strings, columns, onFold }: RecordRowProps) {
+function Heading({ row, strings, columns, resting, onFold }: RecordRowProps) {
   const cell = row.cells[0] ?? EMPTY;
   return (
     <span
@@ -151,7 +159,7 @@ function Heading({ row, strings, columns, onFold }: RecordRowProps) {
       aria-colspan={columns.length}
       className="col-span-(--record-count) flex h-full min-w-0 items-center gap-2 pl-1"
     >
-      <Fold row={row} strings={strings} onFold={onFold} />
+      <Fold row={row} strings={strings} resting={resting} onFold={onFold} />
       <RecordValue cell={cell} was={strings.was} />
       {cell.info === undefined ? null : (
         <span className="shrink-0 pr-2 text-meta font-normal text-muted-fg">{cell.info}</span>

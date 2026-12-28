@@ -5,6 +5,8 @@ import type { Unstored } from "./unstored.ts";
 /** What a session leaves to the one that shows the tab after it: what was typed and not stored, and what fdash told. */
 export interface Left {
   readonly view: Pick<ScreenView, "notices">;
+  /** Where the user put borders whose place the plugin keeps, as far as it did not answer. Each goes on into one session only. */
+  borders?(): ReadonlyMap<string, number>;
   unstored(): readonly Unstored[];
 }
 

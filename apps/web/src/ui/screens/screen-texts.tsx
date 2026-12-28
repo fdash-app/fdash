@@ -51,7 +51,6 @@ export function ScreenBanner({ element }: Drawn<ScreenElementOf<"banner">>) {
 
 export function ScreenProgress({ element }: Drawn<ScreenElementOf<"progress">>) {
   const { t, i18n } = useTranslation();
-  const { session } = useDrawing();
   const { id, label, done, total } = element;
   const isKnown = done !== undefined && total !== undefined && total > 0;
   const format = (count: number) => count.toLocaleString(i18n.language);
@@ -73,7 +72,7 @@ export function ScreenProgress({ element }: Drawn<ScreenElementOf<"progress">>) 
         <ProgressBar label={label} {...(isKnown ? { fraction: done / total } : {})} />
       </div>
       {element.cancellable === true ? (
-        <Button onClick={() => session()?.act({ type: "press", id })}>{t("screens.cancel")}</Button>
+        <ScreenButton isBare element={{ type: "button", id, label: t("screens.cancel") }} />
       ) : null}
     </div>
   );
@@ -108,11 +107,12 @@ export function ScreenImage({ element }: Drawn<ScreenElementOf<"image">>) {
 }
 
 export function ScreenCards({ element }: Drawn<ScreenElementOf<"cards">>) {
-  const { session, picture, numbered } = useDrawing();
+  const { act, isAway, picture, numbered } = useDrawing();
   return (
     <CardList
       label={element.label}
       disabled={element.disabled === true}
+      resting={isAway}
       numbered={numbered === element.id}
       {...(element.pictures === undefined ? {} : { pictures: element.pictures })}
       items={element.items.map((item) => ({
@@ -125,7 +125,7 @@ export function ScreenCards({ element }: Drawn<ScreenElementOf<"cards">>) {
         ...(item.badge === undefined ? {} : { badge: item.badge }),
         ...(item.picture === undefined ? {} : { picture: picture(item.picture) }),
       }))}
-      onSelect={(row) => session()?.act({ type: "open", id: element.id, row })}
+      onSelect={(row) => act({ type: "open", id: element.id, row })}
     />
   );
 }

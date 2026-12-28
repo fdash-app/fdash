@@ -9,6 +9,7 @@ import {
   placeOfEdit,
   textInCell,
 } from "./cell-edit.ts";
+import { notStored } from "./notices.ts";
 import type { ScreenSession } from "./screen-session.ts";
 import type { ScreenView } from "./screen-view.ts";
 import {
@@ -30,6 +31,10 @@ export interface TableAround {
   readonly view: ScreenView;
   /** `undefined` while the plugin hears nothing. */
   readonly session: ScreenSession | undefined;
+  /** Where what is typed goes, also while the plugin hears nothing. */
+  readonly typing: Pick<ScreenSession, "edit" | "tell"> | undefined;
+  /** What only the plugin can do; nothing happens while it rests. */
+  readonly act: (action: UserAction) => void;
   /** Nothing is edited in a column that is away; the details are for that. */
   readonly room: Pick<TableRoom, "isNarrow" | "away">;
   readonly input: InputMode;
@@ -63,6 +68,8 @@ export class TableHands {
   /** A range up to a row that is not known yet; it is selected once the row comes. */
   #awaited: number | undefined;
   #edit: CellEdit | undefined;
+  /** The name of the table that is edited: after a restart of the plugin another one may have its id. */
+  #edited = "";
 
   /** `onChange`: the cursor or the edited cell is another one, so the table is drawn again. */
   constructor(id: string, around: () => TableAround, onChange: () => void) {
@@ -98,7 +105,9 @@ export class TableHands {
   rowsChanged(): void {
     if (this.#awaited !== undefined && this.#rows.has(this.#awaited)) this.#selectTo(this.#awaited);
     if (this.#edit === undefined) return;
-    const index = placeOfEdit(this.#edit, this.#rows, this.#table?.rowCount ?? 0);
+    const index = this.#isSameTable(this.#edit)
+      ? placeOfEdit(this.#edit, this.#rows, this.#table?.rowCount ?? 0)
+      : "gone";
     // The plugin says that the text was not stored.
     if (index === "gone") this.leave();
     else this.#edit = { ...this.#edit, index };
@@ -190,13 +199,14 @@ export class TableHands {
     const [edit, table] = [this.#edit, this.#table];
     this.#edit = undefined;
     if (edit === undefined) return;
-    if (table === undefined) {
+    if (table === undefined || !this.#isSameTable(edit)) {
       if (how !== "escape" && edit.value !== edit.before)
-        this.#around().session?.tell({ kind: "notStored", label: edit.title, text: edit.value });
+        this.#around().typing?.tell({ kind: "notStored", label: edit.title, text: edit.value });
+      this.#onChange();
       return;
     }
     const cell = how === "escape" ? undefined : changedCell(table, edit);
-    if (cell !== undefined) this.#around().session?.edit(cell, edit.value);
+    if (cell !== undefined) this.#around().typing?.edit(cell, edit.value);
     this.#place(afterEdit(how, this.#shapeAt(table, this.#at)));
     this.#onChange();
   }
@@ -213,9 +223,14 @@ export class TableHands {
     const [table, row] = [this.#table, this.#rows.get(this.#at)];
     const paste = table && row && pastedCells(text, row, table.columns, this.#column);
     if (paste === undefined) return;
-    this.#act({ ...paste, id: this.#id });
+    const { session, typing } = this.#around();
+    if (session === undefined) {
+      typing?.tell(notStored(table, text));
+      return;
+    }
+    session.act({ ...paste, id: this.#id });
     const [taken, lines] = [paste.lines.length, linesPasted(text)];
-    if (taken < lines) this.#around().session?.tell({ kind: "pasteCut", taken, lines });
+    if (taken < lines) session.tell({ kind: "pasteCut", taken, lines });
   }
 
   get #table(): Table | undefined {
@@ -232,7 +247,7 @@ export class TableHands {
   }
 
   #act(action: UserAction): void {
-    this.#around().session?.act(action);
+    this.#around().act(action);
   }
 
   #shapeAt({ columns, rowCount, selection }: Table, at: number, pageRows = 1): TableShape {
@@ -247,6 +262,11 @@ export class TableHands {
       selectsRows: selection === "rows",
       hasSelected: [...rows.values()].some(({ selected }) => selected === true || selected === "some"),
     };
+  }
+
+  #isSameTable({ column, title }: CellEdit): boolean {
+    const table = this.#table;
+    return table?.label === this.#edited && table.columns[column]?.title === title;
   }
 
   /** The place of a column that was pressed; beside all of them the cursor stays in its own. */
@@ -285,6 +305,7 @@ export class TableHands {
     const [table, row] = [this.#table, this.#rows.get(index)];
     if (table === undefined || row === undefined) return;
     this.#edit = cellEdit(table, this.#around().view.drafts, row, { index, column, typed });
+    this.#edited = table.label;
     this.#onChange();
   }
 

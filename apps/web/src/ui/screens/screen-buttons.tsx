@@ -93,6 +93,7 @@ export function ConfirmPress(props: {
   readonly onClose: () => void;
 }) {
   const { t } = useTranslation();
+  const { isAway } = useDrawing();
   const { button } = props.press;
   return (
     <Modal
@@ -102,7 +103,11 @@ export function ConfirmPress(props: {
       actions={
         <>
           <Button onClick={props.onClose}>{t("screens.cancel")}</Button>
-          <Button variant={button.style === "danger" ? "danger" : "primary"} onClick={props.onConfirm}>
+          <Button
+            variant={button.style === "danger" ? "danger" : "primary"}
+            resting={isAway}
+            onClick={props.onConfirm}
+          >
             {button.label}
           </Button>
         </>
