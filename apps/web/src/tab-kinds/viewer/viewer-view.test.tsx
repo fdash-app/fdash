@@ -123,10 +123,10 @@ describe("ViewerView", () => {
     expect(place.tabIndex).toBe(0);
   });
 
-  it("says that the plugin is gone, with the focus on its header", () => {
+  it("says that the plugin is gone, with the focus on its name, where a held Enter presses nothing", () => {
     show({ viewerOf: () => undefined });
     expect(screen.getByRole("region", { name: "notes.txt" }).textContent).toContain("is not there");
-    expect(focusOf()).toBe(screen.getByRole("button", { name: "Move to a new window" }));
+    expect(focusOf()).toBe(screen.getByRole("heading", { name: "notes.txt" }));
   });
 
   it("says so of a text too, which fdash draws itself", () => {

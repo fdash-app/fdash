@@ -29,7 +29,7 @@ const isDrawn = (viewerTitle: string) => viewerTitle === "Text viewer";
 /** Tells whether the focus is in it. */
 interface Focusable {
   contains(other: unknown): boolean;
-  readonly ownerDocument: { readonly activeElement: unknown };
+  readonly ownerDocument: { readonly activeElement: { readonly tagName: string } | null };
 }
 
 /** A document with the mark of `markPage`, which a load would take away. */
@@ -295,13 +295,14 @@ export class Viewers {
       .toBe(true);
   }
 
-  /** The focus is in the viewer, in its header while there is no page or text yet. */
+  /** The focus is in the viewer, on its place while there is no page or text yet, where Enter presses nothing. */
   async expectFocusInside(fileName: string): Promise<void> {
     await expect
       .poll(() =>
-        this.viewer(fileName).evaluate((element: Focusable) =>
-          element.contains(element.ownerDocument.activeElement),
-        ),
+        this.viewer(fileName).evaluate((element: Focusable) => {
+          const { activeElement } = element.ownerDocument;
+          return element.contains(activeElement) && activeElement?.tagName !== "BUTTON";
+        }),
       )
       .toBe(true);
   }

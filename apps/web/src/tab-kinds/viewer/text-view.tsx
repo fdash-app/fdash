@@ -1,4 +1,4 @@
-import { focusFrameHeader, focusIsFree, ViewerFrame } from "@fdash-app/ui-kit";
+import { focusFrameHeader, focusFrameHeading, focusIsFree, ViewerFrame } from "@fdash-app/ui-kit";
 import { isSureTab, VIEWER_HEADER_COMMANDS, type ViewerData, viewedName } from "@fdash-app/web-core";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -52,7 +52,7 @@ export function TextView(props: TextViewProps) {
     if (!isWanted.current) return;
     // Until the text is there keys are not for the list that was left.
     if (scroller === null) {
-      if (waiting.current === null) focusFrameHeader(top);
+      if (waiting.current === null) focusFrameHeading(top);
       else waiting.current.focus({ preventScroll: true });
     } else {
       isWanted.current = false;

@@ -93,7 +93,14 @@ for (const { language, plugin, ending } of FACTS_SAMPLES) {
       await app.left.expectFocused();
       await app.left.cursorTo(B);
       const facts = new DescribedScreen(page, B);
+      const opening = await app.traffic.holdRequests(FACTS_SCREEN);
       await facts.holdKey("Enter", async () => {
+        await opening.expectHeld();
+        // Nor does it press anything while the screen is on its way.
+        await app.viewers.expectFocusInside(B);
+        await waitFrames(page, 20);
+        await app.viewers.expectFocusInside(B);
+        await opening.release();
         await expect(facts.button("Previous")).toBeFocused();
         await waitFrames(page, 20);
       });

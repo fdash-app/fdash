@@ -1,5 +1,6 @@
 import {
   focusFrameHeader,
+  focusFrameHeading,
   focusIsFree,
   Icon,
   type IconName,
@@ -82,7 +83,7 @@ export function PageView(props: PageViewProps) {
     if (!asked && !(active && focusIsFree(top))) return;
     // On the page's place and not only noted: a menu that closes later leaves the focus where it is now.
     const place = pagePlace.current;
-    if (missing) focusFrameHeader(top);
+    if (missing) focusFrameHeading(top);
     else if (place !== null && place === top.ownerDocument.activeElement) desk.focusPage(tab.id, place);
     else place?.focus({ preventScroll: true });
   }, [focusToken, missing]);

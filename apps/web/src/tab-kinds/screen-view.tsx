@@ -1,13 +1,5 @@
 import type { ScreenFile } from "@fdash-app/contracts";
-import {
-  cn,
-  focusFirst,
-  focusFrameHeader,
-  focusIsFree,
-  type IconName,
-  useWidthInRem,
-  ViewerFrame,
-} from "@fdash-app/ui-kit";
+import { cn, focusFirst, focusIsFree, type IconName, useWidthInRem, ViewerFrame } from "@fdash-app/ui-kit";
 import {
   isSureTab,
   type ScreenClient,
@@ -77,7 +69,7 @@ export function ScreenTab(props: ScreenTabProps) {
     rests: away.isAway,
     onRefused: away.sayNow,
   });
-  useFocusToken({ place, header, focusToken, active, isDrawn: view !== undefined });
+  useFocusToken({ place, focusToken, active, isDrawn: view !== undefined });
   return (
     <ViewerFrame
       form={form}
@@ -221,34 +213,37 @@ function useDroppedFiles(options: {
   return highlight?.kind === "page" && highlight.tabId === tabId;
 }
 
-/** The shell asks for the focus with a new token; the header holds it until the screen is drawn. */
+/**
+ * The shell asks for the focus with a new token. Until the screen is drawn its place holds it, where nothing can be pressed: the user may
+ * still hold the Enter that opened it.
+ */
 function useFocusToken(options: {
   readonly place: Place;
-  readonly header: { readonly current: HTMLElement | null };
   readonly focusToken: number;
   readonly active: boolean;
   readonly isDrawn: boolean;
 }) {
-  const { place, header, focusToken, isDrawn } = options;
+  const { place, focusToken, isDrawn } = options;
   const lastToken = useRef<number | null>(null);
   const isWanted = useRef(false);
   // biome-ignore lint/correctness/useExhaustiveDependencies: a new token asks for the focus; `active` only counts then.
   useEffect(() => {
-    const [element, top] = [place.current, header.current];
-    if (element === null || top === null) return;
+    const element = place.current;
+    if (element === null) return;
     const appears = lastToken.current === null;
     const isNew = lastToken.current !== focusToken;
     lastToken.current = focusToken;
-    if (isNew) isWanted.current = focusToken !== 0 && (!appears || focusIsFree(top));
+    if (isNew) isWanted.current = focusToken !== 0 && (!appears || focusIsFree(element));
     // Not active: the user went to the other panel while the screen was on its way.
     if (!options.active) isWanted.current = false;
     if (!isWanted.current) return;
     // Until it is drawn keys are not for the list that was left.
     if (!isDrawn) {
-      focusFrameHeader(top);
+      element.focus({ preventScroll: true });
       return;
     }
     isWanted.current = false;
-    if (!element.contains(element.ownerDocument.activeElement)) focusFirst(element);
+    const focused = element.ownerDocument.activeElement;
+    if (focused === element || !element.contains(focused)) focusFirst(element);
   }, [focusToken, isDrawn]);
 }
