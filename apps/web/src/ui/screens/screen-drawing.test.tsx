@@ -645,6 +645,19 @@ describe("a described screen", () => {
     expect(said).toHaveLength(2);
   });
 
+  it("draws a small text without a space before it, with a sign of its tone or not", () => {
+    show(
+      { type: "bar", id: "bar", children: ["plain", "tone"] },
+      { type: "line", id: "line", children: ["low"] },
+      { type: "text", id: "plain", text: "2 of 4 read", style: "status" },
+      { type: "text", id: "tone", text: "1 is late", style: "status", tone: "warning" },
+      { type: "text", id: "low", text: "Nothing changed", style: "status" },
+      root("bar", "line"),
+    );
+    const texts = screen.getAllByRole("status").map(({ textContent }) => textContent);
+    expect(texts).toEqual(["2 of 4 read", "1 is late", "Nothing changed"]);
+  });
+
   it("shows the keys of a shortcut in a bar and in its menu", () => {
     show(
       { type: "bar", id: "bar", children: ["wrap", "next"] },

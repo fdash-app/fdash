@@ -161,7 +161,8 @@ function SmallText({ element: { text, tone, style } }: Drawn<ScreenElementOf<"te
         toneText(tone),
       )}
     >
-      <ToneIcon tone={tone} /> {text}
+      <ToneIcon tone={tone} inText />
+      {text}
     </span>
   );
 }
