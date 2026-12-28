@@ -74,6 +74,11 @@ export class TextSession {
 
   readonly view = (): TextViewDto => this.#view;
 
+  /** Where it stood still last. */
+  get byte(): number {
+    return this.#byte;
+  }
+
   /** Something happened: what follows of it is asked and drawn at once. */
   tell(told: TextToldDto): void {
     this.#run(undefined, () => this.#logic.tell(told));

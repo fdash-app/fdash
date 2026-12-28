@@ -52,6 +52,7 @@ export class FakeTextLogic {
   tell(told: TextToldDto): void {
     this.#checked();
     this.told.push(told);
+    if (told.tell === "open") this.view = { ...this.view, byte: told.byte };
   }
 
   key(chord: string, inField: boolean) {

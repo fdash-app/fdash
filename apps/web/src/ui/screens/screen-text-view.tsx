@@ -25,7 +25,7 @@ export function ScreenTextView({
   isBelowBar = false,
 }: Drawn<ScreenElementOf<"textView">> & PartPlace) {
   const { t } = useTranslation();
-  const { tabId, pluginId, session, texts } = useDrawing();
+  const { tabId, pluginId, session, typing, texts } = useDrawing();
   const { formats } = useViewersView();
   const say = sayWith(t, formats);
   const { opened, failure } = useScreenText({
@@ -33,6 +33,7 @@ export function ScreenTextView({
     element,
     tabId,
     pluginId,
+    drawn: typing(),
     plugin: session(),
     say,
     strings: { closed: t("textViewer.closed"), broke: (why) => t("textViewer.broke", { why }) },

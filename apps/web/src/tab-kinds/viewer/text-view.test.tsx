@@ -76,7 +76,7 @@ async function show(
       return () => listeners.delete(listener);
     },
     keepPlace: () => undefined,
-    textPlace: () => ({ byte: 0, keep: () => undefined }),
+    textPlace: () => ({ path: null, byte: 0, keep: () => undefined }),
     ...options,
   };
   const ui = () => (

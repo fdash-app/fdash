@@ -8,6 +8,7 @@ import { useCoreClient } from "../core-client-context.tsx";
 import type { OpenText } from "../text-viewer/open-texts.ts";
 import type { TextSession, TextSessionOwner } from "../text-viewer/text-session.ts";
 import { useViewersView, type ViewersView } from "../viewers/viewers-context.ts";
+import { shownViewsOf } from "./shown-views.ts";
 
 type Element = ScreenElementOf<"textView">;
 
@@ -56,6 +57,11 @@ function tellerOf(session: TextSession): (element: Element) => void {
   };
 }
 
+/** The place is another text's or an older one: a reload would go there. */
+function keepNow(place: Opened["kept"]["place"], { byte }: TextSession): void {
+  if (place.byte !== byte) place.keep(byte);
+}
+
 async function goToLine(session: TextSession, line: number, say: () => Say): Promise<TextAnswer> {
   const arrival = await session.goToLine(line);
   if (arrival.came === "there") return { result: arrival.at };
@@ -72,6 +78,8 @@ export function useScreenText(options: {
   readonly element: Element;
   readonly tabId: string;
   readonly pluginId: string;
+  /** The session that is drawn, also while the plugin hears nothing. */
+  readonly drawn: object | undefined;
   /** The session that hears of it; `undefined` while the plugin hears nothing. */
   readonly plugin: ScreenSession | undefined;
   readonly say: Say;
@@ -84,18 +92,28 @@ export function useScreenText(options: {
   const [known, setKnown] = useState<Known>();
   const [round, setRound] = useState(0);
   const path = source.from === "file" ? source.path : null;
-  const key = JSON.stringify([pluginId, path, round]);
-  const latest = useRef({ ...options, tabs });
-  latest.current = { ...options, tabs };
+  const lastDrawn = useRef<object>({});
+  if (options.drawn !== undefined) lastDrawn.current = options.drawn;
+  const views = shownViewsOf(lastDrawn.current);
+  // The number of a view says nothing of a text without a file once the screen was opened again.
+  const key = JSON.stringify([pluginId, path ?? views.number, round]);
+  const latest = useRef({ ...options, tabs, views });
+  latest.current = { ...options, tabs, views };
   // The text of another view, or of the file before, is out of the screen at once, before the next one is there.
   const isOfNow = known?.view === view && known.key === key;
   const { opened, failed }: Pick<Known, "opened" | "failed"> = isOfNow ? known : {};
 
+  // One with a file too, also when the screen is opened again: an own text that comes after it at the element is not the first there.
   useEffect(() => {
-    const { element, tabs } = latest.current;
+    views.show(element.id, view, latest.current.tabs.textPlace(tabId, element.id, null).path);
+  }, [views, element.id, view, tabId]);
+
+  useEffect(() => {
+    const { element, tabs, views } = latest.current;
     const { source } = element;
     let isGone = false;
     const path = source.from === "file" ? source.path : null;
+    const isFirst = views.show(element.id, view, tabs.textPlace(tabId, element.id, null).path);
     const open = async () => {
       const code = await load();
       if (isGone) return;
@@ -115,13 +133,15 @@ export function useScreenText(options: {
       const file = {
         path,
         source: reads,
-        byte: kept.place.byte,
+        byte: path !== null || isFirst ? kept.place.byte : 0,
         hasPanels: false,
         options: optionsOf(element),
         first: toldOf(element),
       };
       const text = await code.openText({ tabId, view }, key, file, tabs, () => !isGone);
       if (text === undefined || isGone) return;
+      views.kept(element.id);
+      keepNow(kept.place, text.session);
       const owner: TextSessionOwner = {
         onToggle: () => undefined,
         onPlace: (byte) => kept.place.keep(byte),
@@ -147,10 +167,14 @@ export function useScreenText(options: {
   useEffect(() => {
     const { element, tabs } = latest.current;
     // One of the plugin's own that stays over a step of the viewer belongs to the next file from now on.
-    if (own !== undefined && opened !== undefined)
+    if (own !== undefined && opened !== undefined) {
       opened.kept.place = tabs.textPlace(tabId, element.id, null);
+      views.show(element.id, view, opened.kept.place.path);
+      views.kept(element.id);
+    }
     tellAll?.(element);
-  }, [tellAll, said, own, opened, tabId]);
+    if (own !== undefined && opened !== undefined) keepNow(opened.kept.place, opened.text.session);
+  }, [tellAll, said, own, opened, tabId, view, views]);
 
   const texts = plugin?.texts;
   useEffect(() => {

@@ -65,22 +65,26 @@ function show(first: ScreenElementOf<"textView"> = LOG) {
   const logics = FakeTextLogic.install();
   const said: ScreenMessage[] = [];
   const drawn = new Set<() => void>();
-  const session = new ScreenSession(
-    (message) => said.push({ ...message, n: said.length + 1 }),
-    () => {
-      for (const draw of drawn) draw();
-    },
-  );
+  const newSession = () =>
+    new ScreenSession(
+      (message) => said.push({ ...message, n: said.length + 1 }),
+      () => {
+        for (const draw of drawn) draw();
+      },
+    );
+  let session = newSession();
   let isHeard = true;
   const client = {
     get session() {
       return isHeard ? session : undefined;
     },
-    typing: session,
+    get typing() {
+      return session;
+    },
     notDrawn: vi.fn(),
   } as unknown as ScreenClient;
   let version = 0;
-  const update = (element: ScreenElementOf<"textView">) => {
+  const update = (element: ScreenElementOf<"textView">, others: readonly (typeof element)[] = []) => {
     version += 1;
     const line: ScreenElement = { type: "line", id: "line", children: ["place"] };
     const place: ScreenElement = { type: "textPlace", id: "place", view: element.view };
@@ -98,20 +102,22 @@ function show(first: ScreenElementOf<"textView"> = LOG) {
       act: { view: element.view, do: "findPrevious" },
       repeats: true,
     };
-    const children = [element.id, line.id, next.id, find.id];
+    const children = [element.id, line.id, next.id, find.id, ...others.map(({ id }) => id)];
     const root: ScreenElement = { type: "screen", id: "root", children };
     const whole = version === 1 ? ({ whole: true } as const) : {};
     session.update({
       version,
       answers: said.length,
       ...whole,
-      elements: [root, element, line, place, next, find],
+      elements: [root, element, line, place, next, find, ...others],
     });
   };
   update(first);
   const gone = new Set<() => void>();
   let isOpen = true;
   const kept: unknown[] = [];
+  /** What the tab keeps by element and file, 7 where nothing was kept since the page was loaded. */
+  const places = new Map<string, number>();
   const viewers: ViewersView = {
     loaded: true,
     viewerOf: () => undefined,
@@ -125,10 +131,17 @@ function show(first: ScreenElementOf<"textView"> = LOG) {
       return () => gone.delete(listener);
     },
     keepPlace: () => undefined,
-    textPlace: (_, element, path) => ({
-      byte: 7,
-      keep: (byte) => kept.push({ element, file: path?.segments.at(-1), byte }),
-    }),
+    textPlace: (_, element, path) => {
+      const at = JSON.stringify([element, path]);
+      return {
+        path,
+        byte: places.get(at) ?? 7,
+        keep: (byte) => {
+          places.set(at, byte);
+          kept.push({ element, file: path?.segments.at(-1), byte });
+        },
+      };
+    },
   };
   closeTab = () => {
     isOpen = false;
@@ -170,10 +183,17 @@ function show(first: ScreenElementOf<"textView"> = LOG) {
     logics,
     logic,
     lose,
-    update: (element: typeof LOG, then: () => unknown = () => undefined) =>
+    update: (element: typeof LOG, then: () => unknown = () => undefined, others?: readonly (typeof LOG)[]) =>
       act(() => {
-        update(element);
+        update(element, others);
         then();
+      }),
+    /** The plugin ended, and its screen was opened again. */
+    reopen: (element: typeof LOG) =>
+      act(() => {
+        session = newSession();
+        version = 0;
+        update(element);
       }),
   };
 }
@@ -325,6 +345,61 @@ describe("the text of a described screen", () => {
     expect(kept).toEqual([{ element: "log", file: "a.log", byte: 50 }]);
     await logic();
     expect(kept).toHaveLength(1);
+  });
+
+  describe("of the plugin's own", () => {
+    const own = (view: number, text: string): typeof LOG => ({ ...LOG, view, source: { from: "own", text } });
+    const openedAt = (logic: FakeTextLogic | undefined) =>
+      logic?.told.flatMap((told) => (told.tell === "open" ? [told.byte] : []));
+
+    it("goes on where it was left once, and the next one at that element begins at its beginning", async () => {
+      const { logic, logics, session, kept, update } = show(own(1, "first"));
+      const first = await logic();
+      expect(openedAt(first)).toEqual([7]);
+      first.view = { ...EMPTY_VIEW, byte: 5000 };
+      await act(() => session.texts.act(1, { do: "goToEnd" }));
+      expect(kept).toEqual([{ element: "log", byte: 5000 }]);
+      update(own(2, "second"));
+      await waitFor(() => expect(logics).toHaveLength(2));
+      expect(openedAt(logics[1])).toEqual([0]);
+      // Or a reload would open it at the place of the first.
+      expect(kept.at(-1)).toEqual({ element: "log", byte: 0 });
+    });
+
+    it("begins so too when the one before was not even open yet", async () => {
+      const { logic, logics, update } = show(own(1, "first"));
+      update(own(2, "second"));
+      await logic();
+      expect(logics.map(openedAt)).toEqual([[0]]);
+    });
+
+    it("goes on where it was left when the plugin was started again, whatever its view is called then", async () => {
+      const { logic, logics, session, update, reopen } = show(own(1, "first"));
+      await logic();
+      update(own(2, "second"));
+      await waitFor(() => expect(logics).toHaveLength(2));
+      if (logics[1] !== undefined) logics[1].view = { ...EMPTY_VIEW, byte: 80 };
+      await act(() => session.texts.act(2, { do: "goToEnd" }));
+      reopen(own(1, "second"));
+      await waitFor(() => expect(logics).toHaveLength(3));
+      expect(openedAt(logics[2])).toEqual([80]);
+    });
+  });
+
+  it("takes its place along to another element", async () => {
+    const { logic, logics, kept, update } = show();
+    const other: typeof LOG = { ...LOG, id: "other", label: "Other", view: 2 };
+    (await logic()).view = { ...EMPTY_VIEW, byte: 10 };
+    update(LOG, () => undefined, [other]);
+    await waitFor(() => expect(logics).toHaveLength(2));
+    if (logics[1] !== undefined) logics[1].view = { ...EMPTY_VIEW, byte: 20 };
+    const placeOf = (element: string) =>
+      (kept as readonly { readonly element: string; readonly byte: number }[]).findLast(
+        (one) => one.element === element,
+      )?.byte;
+    update({ ...LOG, view: 2 }, () => undefined, [{ ...other, view: 1 }]);
+    await waitFor(() => expect([placeOf("log"), placeOf("other")]).toEqual([20, 10]));
+    expect(logics).toHaveLength(2);
   });
 
   it("answers why a line was not reached: somebody went elsewhere, or it cannot be read", async () => {
