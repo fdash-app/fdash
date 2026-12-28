@@ -181,10 +181,14 @@ impl FileBytes {
 
     /// An answer has less than was asked for, though the file has more: it is asked for again, but not for ever.
     fn came_short(&mut self, asked: Asked) -> News {
-        self.gave_up(asked);
+        let waited = self.gave_up(asked);
         self.in_vain += 1;
         if self.in_vain < MOST_IN_VAIN {
-            return self.ask_again(asked);
+            let waited = waited.into_iter().map(|answered| answered.asked);
+            waited
+                .chain([asked])
+                .for_each(|asked| self.ask_again(asked));
+            return News::Nothing;
         }
         self.in_vain = 0;
         News::NotRead("The answer is shorter than the file.".to_owned())
@@ -200,12 +204,13 @@ impl FileBytes {
         asked.is_some()
     }
 
-    /// Nothing waits for an answer that did not come.
-    fn gave_up(&mut self, asked: Asked) {
-        if asked.purpose == Purpose::Look {
-            self.look = None;
-            self.waiting.clear();
+    /// Nothing waits for an answer that did not come: gives what waited.
+    fn gave_up(&mut self, asked: Asked) -> Vec<Answered> {
+        if asked.purpose != Purpose::Look {
+            return Vec::new();
         }
+        self.look = None;
+        std::mem::take(&mut self.waiting)
     }
 
     /// Whether an answer tells the size and the time that are known. One without bytes tells no time.
@@ -225,13 +230,13 @@ impl FileBytes {
     /// Looks whether an answer is of the file that is known.
     fn judge(&mut self, answered: Answered) -> News {
         let Answered { id, asked, answer } = &answered;
-        let is_first = !self.is_known();
         let fits = self.parts.fits(asked.from, &answer.bytes);
         if self.is_as_known(answer) && fits {
             return self.accept(answered);
         }
-        if !is_first && *id <= self.known_after {
-            return self.ask_again(answered.asked);
+        if self.is_known() && *id <= self.known_after {
+            self.ask_again(answered.asked);
+            return News::Nothing;
         }
         let Some((from, bytes)) = self.parts.last_bytes(LOOK_BYTES) else {
             // Nothing is kept that it could be mixed with, and it is newer than what is known.
@@ -301,7 +306,8 @@ impl FileBytes {
             } else if answered.answer.size < self.size() {
                 self.accept(answered)
             } else {
-                self.ask_again(answered.asked)
+                self.ask_again(answered.asked);
+                News::Nothing
             };
             match next {
                 News::Nothing => {}
@@ -318,11 +324,10 @@ impl FileBytes {
     }
 
     /// Who waits for a part wants it again anyway.
-    fn ask_again(&mut self, asked: Asked) -> News {
+    fn ask_again(&mut self, asked: Asked) {
         if asked.purpose == Purpose::Refresh {
             self.refresh();
         }
-        News::Nothing
     }
 
     fn accept(&mut self, answered: Answered) -> News {

@@ -530,3 +530,20 @@ fn answers_that_are_too_short_are_not_asked_for_without_end() {
     }
     assert_eq!(bytes.read(0, PART).map(|read| read.len() as u64), Ok(PART));
 }
+
+#[test]
+fn a_refresh_is_told_though_the_look_it_waits_for_comes_short() {
+    let mut file = TestFile::of(content(2 * PART));
+    let mut bytes = FileBytes::default();
+    read(&mut bytes, &mut file, 0, 10);
+    file.version += 1;
+    bytes.refresh();
+    let ask = bytes.asks()[0];
+    let news = bytes.take(ask.id, file.read(ask.from, ask.to));
+    assert_eq!(news, News::Nothing);
+    let look = bytes.asks()[0];
+    let mut short = file.read(look.from, look.to);
+    short.bytes.truncate(100);
+    assert_eq!(bytes.take(look.id, short), News::Nothing);
+    assert_eq!(answer(&mut bytes, &mut file), [News::Refreshed]);
+}
