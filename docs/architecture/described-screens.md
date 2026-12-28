@@ -137,9 +137,10 @@ A press goes: the part with the focus (a table, a menu, a field that types) → 
 check box, tell the plugin (message `shortcut`, only for the names that `root` lists), or nothing. The plugin never sees a key. A name of the manifest keeps its keys from fdash also while it does
 nothing. `KEPT_CHORDS` are refused in the manifest and in the settings, and left out when they are stored.
 
-What is in front is said in one place, web-core `inFront`: the open dialog, else the details over the screen, else the screen, of which a narrow tab shows either the details of a split or what they
-belong to. Shortcuts, `done` and the digits of cards act only there. A name whose element is only covered keeps its keys and does nothing, but for an Enter in a field, which is the field's then; what
-the plugin does itself goes on under details, not under a dialog.
+What is in front is said in one place, web-core `frontOf`: the open dialog, else the details over the screen, else the screen, of which a narrow tab shows either the details of a split or what they
+belong to. Shortcuts, Enter in a field, the main button and the digits of cards choose only there. What is not drawn, in closed details or a folded section, is passed over; what is covered does nothing: a name
+whose element is covered keeps its keys (but for an Enter in a field, which is the field's then), and an Enter goes no further than a main button that is covered. What the plugin does itself goes on under
+details, not under a dialog. `user-interface/in-front.json` and `covered-shortcuts.json` have the cases.
 
 The call `focus` finds a field by the `key` of its author (`focus.ts`; an SDK that waits for `open` holds it until the first drawing), after the update it came with. Each field asks `askedFocus` after it is drawn, which says yes once;
 what the user does before that ends the wish, and so does a drawing without the field. Who went into a text field after the last step they took elsewhere, or typed in one, keeps the focus,
@@ -202,7 +203,7 @@ These are in the shared cases. Reading them is the quickest way to begin another
   The SDK ends the refusals in fields and cells at the step; one that comes later stands above the screen.
 - **An update never moves** the cursor, the scroll position or the focus; only the call `focus` does the last. The cursor of a table follows the key of its row. `table.cursor` counts
   only when it becomes another one. When its row goes and another one comes under the cursor, the plugin hears of that one.
-- **One main button at a time**: that of the open dialog, else of the details, else of the footer, else of the rest (`arranged`), and that of bars at the end of the screen counts as the footer's. Others with
+- **One main button at a time**: that of the open dialog, else of the details, else of the footer, else of the rest (`frontOf`, so one that shows), and that of bars at the end of the screen counts as the footer's. Others with
   `style: "primary"` are drawn as usual ones.
 - **An author may arrange the screen** (ADR-0060): `row`, `column`, `bar`, `line`, `panel`, `details`, `spacer`, `splitter`, `byRoom`. `standing.ts` is the one function that decides by the
   room: it takes the description and the width in units and answers the parts that stand, with their widths. In a row without room those with `littleRoom: "hide"` go,
@@ -219,7 +220,7 @@ These are in the shared cases. Reading them is the quickest way to begin another
   what was typed stays.
 - **Details in a row that lacks room cover the whole screen**, however deep the row is, and what they cover is out of reach.
 - **Bars and grids come from the order**: buttons that follow each other are a bar, fields that follow each other a grid (`blocksOf`).
-- **What keys do** is `tableStep`, `shortcutOf` with `shortcutAct`, `numberedCards` and `buttonOfEnter`; a key for a row that is not known, as it is scrolled far away, shows it first (`show`), and the next press acts; clicks are `rowClick`: where rows are selected as in a file list
+- **What keys do** is `tableStep`, `shortcutOf` with `shortcutAct`, `frontOf` and `buttonOfEnter`; a key for a row that is not known, as it is scrolled far away, shows it first (`show`), and the next press acts; clicks are `rowClick`: where rows are selected as in a file list
   a plain click selects its row and nothing else, whatever the device setting "Mouse selection" says, and a tap leaves what was ticked. A drawing asks and does what the answer says. In a table `TableHands` does it: where a range begins, which cell is edited, paste and
   fill. An edited cell stays with its row, by the row's key.
 - **Escape** goes to the innermost: an open editor, a selection of rows, the dialog, then the details that cover the list. The details take

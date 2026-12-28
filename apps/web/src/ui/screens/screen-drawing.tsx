@@ -3,9 +3,8 @@ import type { MovedBorders, ScreenClient, ScreenOption, ScreenView, UserAction }
 import {
   arranged,
   elementOf,
-  inFront,
+  frontOf,
   isCovered,
-  numberedCards,
   repeatsHeld,
   type ShortcutAct,
   shortcutAct,
@@ -84,10 +83,9 @@ export function ScreenDrawing(props: {
   const picture = useScreenPictures(screen);
   const [snippets] = useState(() => new SnippetFields());
   const question = useQuestion(session);
-  const { footer, dialog, covering, primary } = arranged(view.screen);
-  const front = inFront(view.screen, width);
-  const cards = numberedCards(view.screen);
-  const numbered = front.has(cards ?? "") ? cards : undefined;
+  const { footer, dialog, covering } = arranged(view.screen);
+  const front = frontOf(view.screen, { widthInRem: width, folded: view.folded });
+  const { numbered } = front;
   const place = { screen: view.screen, front, screenId: screen.id, keymap };
   const act = (action: UserAction, seen?: number) => {
     if (!isAway) session()?.act(action, seen);
@@ -124,8 +122,7 @@ export function ScreenDrawing(props: {
       if (now === undefined) client.typing?.hide(id);
       else now.act({ type: "dismiss", id });
     },
-    primary,
-    numbered,
+    front,
     isActive,
     isAway,
     words,

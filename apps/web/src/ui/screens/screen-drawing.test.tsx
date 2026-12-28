@@ -538,6 +538,88 @@ describe("a described screen", () => {
     ]);
   });
 
+  describe("keys press the main button and choose cards only among what is drawn and not covered", () => {
+    const main = (id: string): ScreenElement => ({ type: "button", id, label: id, style: "primary" });
+    const cards = (id: string): ScreenElement => ({
+      type: "cards",
+      id,
+      label: id,
+      items: [{ key: "one", title: `First of ${id}` }],
+    });
+    const enter = (name: string, more: object = {}) =>
+      fireEvent.keyDown(screen.getByRole("textbox", { name }), { code: "Enter", key: "Enter", ...more });
+    const split = (inside: string[], ...beside: string[]): ScreenElement => ({
+      type: "split",
+      id: "split",
+      main: beside,
+      details: { record: "a", title: "Alien", children: inside, open: true },
+    });
+    const FOOTER: ScreenElement = { type: "footer", id: "foot", children: ["Save"] };
+
+    it("nothing that open details of a narrow tab cover", () => {
+      const { said, inWidth } = show(
+        ...[field("Note"), main("Go"), main("Save"), split(["Note"], "Go"), FOOTER],
+        root("split", "foot"),
+      );
+      enter("Note");
+      enter("Note", { ctrlKey: true });
+      expect(said).toEqual([]);
+      inWidth(80);
+      enter("Note");
+      expect(said).toMatchObject([{ type: "press", id: "Go" }]);
+    });
+
+    it("what shows, where a narrow tab does not show the details", () => {
+      const { said, inWidth } = show(
+        ...[field("Name"), cards("Kinds"), main("Apply"), cards("Found"), main("Save"), FOOTER],
+        split(["Apply", "Found"], "Name", "Kinds"),
+        root("split", "foot"),
+      );
+      const { Name, ...at } = { Name: "Name", code: "Digit1", key: "1" };
+      fireEvent.click(screen.getByRole("button", { name: "Back" }));
+      enter(Name);
+      enter(Name, { ctrlKey: true });
+      fireEvent.keyDown(screen.getByRole("button", { name: "Save" }), at);
+      expect(said.slice(1)).toMatchObject([
+        { type: "press", id: "Save" },
+        { type: "press", id: "Save" },
+        { type: "open", id: "Kinds", row: "one" },
+      ]);
+      inWidth(80);
+      enter(Name);
+      expect(said.at(-1)).toMatchObject({ type: "press", id: "Apply" });
+    });
+
+    it("what is beside a folded section, and what is in it once the user opens it", () => {
+      const { said } = show(
+        ...[
+          field("Name"),
+          main("Fast"),
+          { ...main("Slow"), shortcut: "next" } as ScreenElement,
+          main("Save"),
+        ],
+        { type: "section", id: "more", title: "More", collapsed: "yes", children: ["Fast", "Slow"] },
+        root("Name", "more", "Save"),
+      );
+      const next = () =>
+        fireEvent.keyDown(screen.getByRole("button", { name: "Save" }), { code: "KeyN", key: "n" });
+      enter("Name");
+      enter("Name", { ctrlKey: true });
+      next();
+      expect(said).toMatchObject([
+        { type: "press", id: "Save" },
+        { type: "press", id: "Save" },
+      ]);
+      fireEvent.click(screen.getByRole("button", { name: "More" }));
+      enter("Name", { ctrlKey: true });
+      next();
+      expect(said.slice(2)).toMatchObject([
+        { type: "press", id: "Fast" },
+        { type: "press", id: "Slow" },
+      ]);
+    });
+  });
+
   it("takes Ctrl+Enter in several lines that submit nothing for the button that is done", () => {
     const { said } = show(
       { ...field("Text"), multiline: true } as ScreenElement,

@@ -37,7 +37,7 @@ const IN_BAR = "coarse:min-h-control";
 
 export function ScreenTextField({ element, isBare = false }: Drawn<ScreenElementOf<"textField">> & InBar) {
   const { id, kind, label, snippets: takesSnippets } = element;
-  const { view, typing, press, submit, snippets, heldKey, enterOfShortcut } = useDrawing();
+  const { view, front, typing, press, submit, snippets, heldKey, enterOfShortcut } = useDrawing();
   const { t } = useTranslation();
   const error = useError(element);
   const control = useRef<HTMLInputElement | HTMLTextAreaElement | null>(null);
@@ -77,7 +77,7 @@ export function ScreenTextField({ element, isBare = false }: Drawn<ScreenElement
       return;
     }
     if (event.repeat) return;
-    const button = elementOf(view.screen, buttonOfEnter(view.screen, id) ?? "", "button");
+    const button = elementOf(view.screen, buttonOfEnter(view.screen, id, front) ?? "", "button");
     if (button !== undefined) press({ id: button.id, button });
   };
   const isSearch = kind === "search";

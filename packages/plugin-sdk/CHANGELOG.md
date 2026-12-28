@@ -46,7 +46,8 @@ A plugin that is built already works as before, but for one key: Ctrl+Enter in a
 
 - `ctx.settings()`, and `s.settings()` in a screen, answer the defaults of the manifest for settings that nobody changed, where the field was missing before. A stored value that the manifest does not allow any more is left out.
 - A filter without any choice is refused with an error that names it. Until now the screen ended without saying which one it was.
-- A shortcut does nothing while details lie over its element, as it does under a dialog. It pressed a button that nobody saw. In a narrow tab the details of a split count, too, and while they are closed their own shortcuts do nothing.
+- A shortcut, or an Enter in a field, does nothing while details lie over the button it is for, as it does under a dialog. It pressed a button that nobody saw. In a narrow tab the details of a split count, too.
+- What is not drawn, in a folded section or in closed details of a narrow tab, is passed over: shortcuts, Enter in a field, `done` and the digits of cards take another element that shows, and a shortcut your handler of that name.
 - The Enter of the keypad counts as Enter for shortcuts, unless one has `NumpadEnter` itself, and a shortcut on Ctrl+Enter that the screen or page does not have now no longer hides `done`.
 - `t.files.read` still works, until plugin API 0.7: use `t.files.open(path, entry).stream(range)`.
 - The `header` of a page with `fdash-page.css` is 1 px higher: as high as fdash's own bars, except in the comfortable density, where those are higher.

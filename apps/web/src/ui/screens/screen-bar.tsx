@@ -33,7 +33,7 @@ export function ScreenBar({ element }: Holder<"bar">) {
   const does = new Map<string, () => void>();
   const items = parts.map((part): FittedBarItem => {
     const menu = inMenu(part, drawing, does);
-    const isMain = part.id === drawing.primary;
+    const isMain = part.id === drawing.front.primary;
     const place = placeInBar(part);
     const takes = TAKES[part.type];
     return {

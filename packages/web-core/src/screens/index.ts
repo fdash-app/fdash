@@ -7,14 +7,11 @@ export {
   type Block,
   type BlocksPlace,
   blocksOf,
-  buttonOfEnter,
   fills,
   footerParts,
   heightsIn,
   idsOfBlocks,
   isCovered,
-  isPressable,
-  numberedCards,
 } from "./arrangement.ts";
 export { type AskedPress, isAskedStill } from "./asked-press.ts";
 export { BlockKeys } from "./block-keys.ts";
@@ -29,7 +26,14 @@ export {
   textProblem,
 } from "./drafts.ts";
 export { drawnName } from "./field-places.ts";
-export { inFront } from "./front.ts";
+export {
+  buttonOfEnter,
+  type FrontRoom,
+  frontOf,
+  isFolded,
+  isPressable,
+  type ScreenFront,
+} from "./front.ts";
 export type { HandedOver, HandOver } from "./leaving.ts";
 export {
   afterMove,

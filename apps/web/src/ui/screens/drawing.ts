@@ -1,6 +1,13 @@
 import type { ScreenElementOf, ScreenPicture } from "@fdash-app/contracts";
 import type { PictureSource } from "@fdash-app/ui-kit";
-import type { MovedBorders, ScreenSession, ScreenView, Sizes, UserAction } from "@fdash-app/web-core";
+import type {
+  MovedBorders,
+  ScreenFront,
+  ScreenSession,
+  ScreenView,
+  Sizes,
+  UserAction,
+} from "@fdash-app/web-core";
 import { createContext, type KeyboardEvent, type ReactNode, useContext } from "react";
 import type { SnippetFields } from "./snippet-fields.ts";
 import type { HeldKey } from "./use-held-key.ts";
@@ -51,10 +58,8 @@ export interface Drawing {
   readonly act: (action: UserAction) => void;
   /** The user closes a dialog, a panel or details, which fdash does at once. */
   readonly dismiss: (id: string) => void;
-  /** The one button that is drawn as the main one. */
-  readonly primary: string | undefined;
-  /** The cards that the keys 1 to 9 choose from. */
-  readonly numbered: string | undefined;
+  /** What keys act on, with the main button and the cards that digits choose from. */
+  readonly front: ScreenFront;
   /** It is the active tab: the environment's Back is for what stands in it. */
   readonly isActive: boolean;
   /** The plugin hears nothing now: what is shown stays as it is, and only what needs the plugin rests. */

@@ -7,14 +7,15 @@ import {
 } from "@fdash-app/contracts";
 import type { Keymap } from "../keymap/keymap.ts";
 import { shortcutId, shortcutName } from "../keymap/plugin-shortcuts.ts";
-import { arranged, isPressable } from "./arrangement.ts";
-import { childrenOf, elementOf, type ScreenDescription } from "./description.ts";
+import { arranged } from "./arrangement.ts";
+import { elementOf, type ScreenDescription } from "./description.ts";
+import { isPressable, type ScreenFront } from "./front.ts";
 
 /** Where the shortcuts of a screen are asked for. */
 export interface ShortcutPlace {
   readonly screen: ScreenDescription;
-  /** What keys may act on now (`inFront`). */
-  readonly front: ReadonlySet<string>;
+  /** What keys may act on now (`frontOf`). */
+  readonly front: ScreenFront;
   readonly screenId: string;
   readonly keymap: Pick<Keymap, "shortcutFor">;
 }
@@ -26,7 +27,7 @@ export interface ShortcutPlace {
 export function shortcutOf(press: KeyInput, isTyping: boolean, place: ShortcutPlace): string | undefined {
   const names = namesOf(press, isTyping, place);
   const isThere = (name: string) =>
-    hasShortcut(place, name) || (name === "done" && primaryOf(place) !== undefined);
+    hasShortcut(place, name) || (name === "done" && place.front.primary !== undefined);
   return names.find(isThere) ?? names[0];
 }
 
@@ -55,27 +56,13 @@ const namesOf = (press: KeyInput, isTyping: boolean, { screenId, keymap }: Short
 
 /** Whether an element in front, or the plugin itself, has it. */
 const hasShortcut = (place: ShortcutPlace, name: string): boolean =>
-  withShortcut(place.screen, place.front, name) !== undefined || hears(place, name);
+  withShortcut(place.screen, place.front.ids, name) !== undefined || hears(place, name);
 
 /** Whether the plugin does it itself: not under a dialog, and not in the place of an element that is only covered. */
-function hears({ screen }: ShortcutPlace, name: string): boolean {
+function hears({ screen, front }: ShortcutPlace, name: string): boolean {
   const heard = elementOf(screen, "root", "screen")?.shortcuts ?? [];
-  return heard.includes(name) && arranged(screen).dialog === undefined && !isAtElement(screen, name);
-}
-
-/** Whether an element of the screen has it, covered or not. One that the user closed is known still, but not of the screen. */
-function isAtElement(screen: ScreenDescription, name: string, ids: readonly string[] = ["root"]): boolean {
-  if (withShortcut(screen, ids, name) !== undefined) return true;
-  return ids.some((id) => {
-    const element = screen.elements.get(id);
-    return element !== undefined && isAtElement(screen, name, childrenOf(element));
-  });
-}
-
-/** The main button, unless it is covered. */
-function primaryOf({ screen, front }: ShortcutPlace): string | undefined {
-  const { primary } = arranged(screen);
-  return front.has(primary ?? "") ? primary : undefined;
+  const isCovered = withShortcut(screen, front.covered, name) !== undefined;
+  return heard.includes(name) && arranged(screen).dialog === undefined && !isCovered;
 }
 
 /** The keys of a shortcut, to show at its element; the first one is the usual one. */
@@ -104,7 +91,7 @@ export type ShortcutAct =
  */
 export function shortcutAct(place: ShortcutPlace, name: string): ShortcutAct | undefined {
   const { screen, front } = place;
-  const id = withShortcut(screen, front, name) ?? (name === "done" ? primaryOf(place) : undefined);
+  const id = withShortcut(screen, front.ids, name) ?? (name === "done" ? front.primary : undefined);
   if (id !== undefined) {
     const checkbox = elementOf(screen, id, "checkbox");
     if (checkbox !== undefined) return checkbox.disabled === true ? { do: "nothing" } : { do: "toggle", id };
@@ -115,7 +102,7 @@ export function shortcutAct(place: ShortcutPlace, name: string): ShortcutAct | u
     return { do: "tell", name, ...(repeats.includes(name) ? { repeats: true } : {}) };
   }
   const isOwn = OWN_SHORTCUTS.some((own) => own === name);
-  return isOwn && !isAtElement(screen, name) ? undefined : { do: "nothing" };
+  return isOwn && withShortcut(screen, front.covered, name) === undefined ? undefined : { do: "nothing" };
 }
 
 /** Whether a held key does it again and again. Something dangerous never, whatever the plugin says. */

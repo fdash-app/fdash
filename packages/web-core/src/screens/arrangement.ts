@@ -1,5 +1,5 @@
-import { SCREEN_ROOT, type ScreenElement } from "@fdash-app/contracts";
-import { childrenOf, elementOf, type ScreenDescription } from "./description.ts";
+import type { ScreenElement } from "@fdash-app/contracts";
+import { elementOf, type ScreenDescription } from "./description.ts";
 import { type BorderPlace, bordersAmong } from "./movable-borders.ts";
 import { showsNotes, standBeside } from "./room.ts";
 import { type SizedPart, sizeOf } from "./row-room.ts";
@@ -154,44 +154,17 @@ export interface ArrangedScreen extends Area {
   readonly dialog: string | undefined;
   /** The details that lie over the screen, the last one in front. */
   readonly covering: readonly string[];
-  /** The one button of the whole screen that is drawn as the main one. */
-  readonly primary: string | undefined;
 }
 
 export function arranged(screen: ScreenDescription): ArrangedScreen {
   const ids = elementOf(screen, "root", "screen")?.children ?? [];
   const last = (type: "footer" | "dialog") => ids.findLast((id) => screen.elements.get(id)?.type === type);
-  const dialog = last("dialog");
   return {
     ...areaOf(screen, ids, "screen"),
     footer: last("footer"),
-    dialog,
+    dialog: last("dialog"),
     covering: ids.filter((id) => screen.elements.get(id)?.type === "details"),
-    primary: primaryNow(screen, ids, dialog),
   };
-}
-
-/** One main button at a time: of the open dialog, else of the details, else of the end of the screen, else of the rest. */
-function primaryNow(screen: ScreenDescription, ids: readonly string[], dialog: string | undefined) {
-  if (dialog !== undefined) return primaryIn(screen, [dialog]);
-  const footers = ids.filter((id) => screen.elements.get(id)?.type === "footer");
-  const atEnd = [...footers, ...areaOf(screen, ids, "screen").bottom];
-  return primaryIn(screen, inDetails(screen, ids)) ?? primaryIn(screen, atEnd) ?? primaryIn(screen, ids);
-}
-
-/** What is in the details that are in front: those over the screen, else those beside something. */
-function inDetails(screen: ScreenDescription, ids: readonly string[]): readonly string[] {
-  const over = ids.findLast((id) => screen.elements.get(id)?.type === "details");
-  if (over !== undefined) return [over];
-  for (const id of ids) {
-    const element = screen.elements.get(id);
-    if (element?.type === "details") return [id];
-    if (element?.type === "split") return element.details?.children ?? [];
-    if (element?.type !== "row" && element?.type !== "column") continue;
-    const inside = inDetails(screen, element.children);
-    if (inside.length > 0) return inside;
-  }
-  return [];
 }
 
 /** The details lie over the rest of the screen: its footer is not shown either, as its buttons mean what is covered. */
@@ -220,61 +193,4 @@ export function footerParts(
     buttons: parts.filter(({ type }) => type === "button").map(({ id }) => id),
     isNarrow,
   };
-}
-
-/** The cards that the keys 1 to 9 choose from: the first ones of the open dialog, else of the details, else of the screen. */
-export function numberedCards(screen: ScreenDescription): string | undefined {
-  const ids = elementOf(screen, "root", "screen")?.children ?? [];
-  const { dialog } = arranged(screen);
-  if (dialog !== undefined) return cardsIn(screen, [dialog]);
-  return cardsIn(screen, inDetails(screen, ids)) ?? cardsIn(screen, ids);
-}
-
-function cardsIn(screen: ScreenDescription, ids: readonly string[]): string | undefined {
-  for (const id of ids) {
-    const element = screen.elements.get(id);
-    if (element?.type === "cards") return element.disabled === true ? undefined : id;
-    const inside = element === undefined ? undefined : cardsIn(screen, childrenOf(element));
-    if (inside !== undefined) return inside;
-  }
-  return undefined;
-}
-
-function primaryIn(screen: ScreenDescription, ids: readonly string[]): string | undefined {
-  for (const id of ids) {
-    const element = screen.elements.get(id);
-    if (element === undefined) continue;
-    if (element.type === "button" && element.style === "primary") return id;
-    const inside = primaryIn(screen, childrenOf(element));
-    if (inside !== undefined) return inside;
-  }
-  return undefined;
-}
-
-/**
- * The button that Enter in a field presses: the main one of the nearest part around it, and of nothing outside a dialog or of
- * details that lie over the screen.
- * `undefined` when there is none, or when it cannot be pressed.
- */
-export function buttonOfEnter(screen: ScreenDescription, field: string): string | undefined {
-  const parents = parentsOf(screen);
-  for (let at = parents.get(field); at !== undefined; at = parents.get(at)) {
-    const element = screen.elements.get(at);
-    const button = element === undefined ? undefined : primaryIn(screen, childrenOf(element));
-    if (button !== undefined) return isPressable(screen, button) ? button : undefined;
-    const isCover = element?.type === "details" && parents.get(at) === SCREEN_ROOT;
-    if (element?.type === "dialog" || isCover) return undefined;
-  }
-  return undefined;
-}
-
-export function isPressable(screen: ScreenDescription, id: string): boolean {
-  const button = elementOf(screen, id, "button");
-  return button !== undefined && button.disabled !== true && button.busy !== true;
-}
-
-function parentsOf({ elements }: ScreenDescription): ReadonlyMap<string, string> {
-  const parents = new Map<string, string>();
-  for (const element of elements.values()) for (const id of childrenOf(element)) parents.set(id, element.id);
-  return parents;
 }

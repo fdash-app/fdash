@@ -16,10 +16,9 @@ import {
   detailsBorder,
   fitting,
   footerParts,
+  frontOf,
   type InputMode,
-  inFront,
   isCovered,
-  numberedCards,
   pastedCells,
   rowClick,
   type ScreenCellPlace,
@@ -51,6 +50,7 @@ interface Step {
     | { readonly do: "cursorTo"; readonly table: string; readonly at: number }
     | { readonly do: "showRows"; readonly table: string; readonly first: number; readonly end: number }
     | { readonly do: "repeat" }
+    | { readonly do: "fold"; readonly section: string; readonly isFolded: boolean }
     /** The plugin asks for it (`focus`), and it is given at once with `isGiven`. */
     | { readonly do: "focus"; readonly key: string; readonly isGiven?: true }
     /** The user goes into a text field by themselves. */
@@ -81,6 +81,17 @@ interface Step {
   /** What is missing of `top`, `bottom` and `covering` is empty. */
   readonly arranged?: object;
   readonly enter?: Readonly<Record<string, string | null>>;
+  /** By the width of the tab in rem; `enter`, `numbered` and the main button of `arranged` are those of a wide one. */
+  readonly keysIn?: Readonly<
+    Record<
+      string,
+      {
+        readonly enter?: Readonly<Record<string, string | null>>;
+        readonly primary?: string | null;
+        readonly numbered?: string | null;
+      }
+    >
+  >;
   /** By the width of the tab in rem. */
   readonly covered?: Readonly<Record<string, boolean>>;
   readonly footer?: Readonly<Record<string, { id: string; texts: string[]; buttons: string[] }>>;
@@ -145,6 +156,7 @@ function act(
   user: NonNullable<Step["user"]>,
 ): void {
   if (user.do === "repeat") session.repeat();
+  else if (user.do === "fold") session.fold(user.section, user.isFolded);
   else if (user.do === "focus") {
     session.focus(user.key);
     if (user.isGiven === true) session.askedFocus.take(session.askedFocus.field ?? "");
@@ -160,9 +172,12 @@ function act(
   else session.showRows(user.table, user.first, user.end);
 }
 
+const WIDE = "80";
+
 function check(step: Step, { view, askedFocus }: ScreenSession, said: readonly ScreenMessage[]): void {
   const { what } = step;
   const { screen, drafts, tables } = view;
+  const frontAt = (width: string) => frontOf(screen, { widthInRem: Number(width), folded: view.folded });
   if (step.says !== undefined) expect(said, what).toEqual(step.says);
   for (const [id, value] of Object.entries(step.shows ?? {})) {
     const element = screen.elements.get(id);
@@ -192,17 +207,27 @@ function check(step: Step, { view, askedFocus }: ScreenSession, said: readonly S
   if (step.dialog !== undefined) expect(arranged(screen).dialog ?? null, what).toBe(step.dialog);
   if (step.unasked !== undefined) expect([...view.unasked], what).toEqual(step.unasked);
   if (step.arranged !== undefined)
-    expect(arranged(screen), what).toEqual({ top: [], bottom: [], covering: [], ...step.arranged });
-  for (const [id, button] of Object.entries(step.enter ?? {}))
-    expect(buttonOfEnter(screen, id) ?? null, what).toBe(button);
+    expect({ ...arranged(screen), primary: frontAt(WIDE).primary }, what).toEqual({
+      top: [],
+      bottom: [],
+      covering: [],
+      ...step.arranged,
+    });
+  const { enter, numbered, keysIn = {} } = step;
+  for (const [width, keys] of [[WIDE, { enter, numbered }] as const, ...Object.entries(keysIn)]) {
+    const front = frontAt(width);
+    for (const [id, button] of Object.entries(keys.enter ?? {}))
+      expect(buttonOfEnter(screen, id, front) ?? null, `${what}: Enter at ${width}`).toBe(button);
+    if (keys.numbered !== undefined) expect(front.numbered ?? null, what).toBe(keys.numbered);
+    if ("primary" in keys) expect(front.primary ?? null, `${what}: main at ${width}`).toBe(keys.primary);
+  }
   for (const [width, covered] of Object.entries(step.covered ?? {}))
     expect(isCovered(screen, Number(width)), what).toBe(covered);
   for (const [width, { id, ...parts }] of Object.entries(step.footer ?? {}))
     expect(footerParts(screen, id, Number(width)), what).toMatchObject(parts);
-  if (step.numbered !== undefined) expect(numberedCards(screen) ?? null, what).toBe(step.numbered);
-  for (const [width, shortcuts] of Object.entries({ "80": step.shortcuts ?? {}, ...step.shortcutsIn }))
+  for (const [width, shortcuts] of Object.entries({ [WIDE]: step.shortcuts ?? {}, ...step.shortcutsIn }))
     for (const [name, does] of Object.entries(shortcuts)) {
-      const place = { screen, front: inFront(screen, Number(width)), screenId: "", keymap: buildKeymap({}) };
+      const place = { screen, front: frontAt(width), screenId: "", keymap: buildKeymap({}) };
       expect(shortcutAct(place, name) ?? null, `${what}: ${name} at ${width}`).toEqual(does);
     }
   if (step.focus !== undefined) expect(askedFocus.field ?? null, what).toBe(step.focus);
@@ -263,6 +288,7 @@ describe("what keys and clicks do", () => {
       meta?: boolean;
     };
     const NOTHING = { version: 0, elements: new Map<string, ScreenElement>(), rows: new Map() };
+    const NO_FRONT = frontOf(NOTHING, { widthInRem: 80, folded: new Map() });
     const { keys, cases, enter } = decisions<{
       keys: Record<string, string[]>;
       enter: {
@@ -289,13 +315,13 @@ describe("what keys and clicks do", () => {
     });
     for (const { what, press, typing, shortcut } of cases) {
       const input = inputOf(press);
-      const place = { screen: NOTHING, front: new Set<string>(), screenId: "shelf.books", keymap };
+      const place = { screen: NOTHING, front: NO_FRONT, screenId: "shelf.books", keymap };
       expect(shortcutOf(input, typing, place) ?? null, what).toBe(shortcut);
       expect(shortcutOf(input, typing, { ...place, screenId: "shelf.other" }), what).not.toBe("find");
     }
     const root: ScreenElement = { type: "screen", id: "root", children: [], shortcuts: enter.has };
     const screen = { ...NOTHING, elements: new Map([["root", root]]) };
-    const place = { screen, front: new Set<string>(), screenId: "shelf.books", keymap: keymapOf(enter.keys) };
+    const place = { screen, front: NO_FRONT, screenId: "shelf.books", keymap: keymapOf(enter.keys) };
     for (const { what, press, lines, submits = true, shortcut } of enter.cases) {
       const field = {
         ...(lines && { multiline: true as const }),

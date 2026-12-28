@@ -1186,7 +1186,7 @@ You need not say where something stands: fdash makes bars of buttons and grids o
 list, or over it where there is no room. When that is not enough, arrange the screen yourself.
 
 **One main button.** Give `style: "primary"` to the one thing the user came for. When there are several, only that of the open dialog, else of the details,
-else of the footer is drawn as the main one.
+else of the footer is drawn as the main one. One that is not drawn now, as in a folded section or in closed details of a narrow tab, does not count.
 
 ### Shortcuts
 
@@ -1230,13 +1230,15 @@ const notes = screen(({ focus }) => {
 - `shortcut` is for `button` and `checkbox`. fdash writes the keys into the tooltip or the menu and tells them to screen readers; never write them into a label.
 - An element goes before a handler of the same name. While its element is disabled or busy, or a dialog or details cover it, a shortcut does nothing, and
   fdash does nothing else with its keys either. In an open dialog only the shortcuts of its own elements work.
+- An element that is not drawn, in a folded section or in closed details of a narrow tab, is passed over: another element that shows, or your handler of that name, gets the
+  shortcut. Enter in a field, `done` and the digits of cards choose in the same way, and press nothing that is covered.
 - `undo`, `redo` and `done` are shortcuts of fdash (Ctrl+Z, Ctrl+Y or Ctrl+Shift+Z, Ctrl+Enter), so use the names without the manifest. `done` presses the main
   button when nothing has that name. The manifest cannot declare them.
 - Keys are written as `Ctrl+Shift+F`, `Alt+ArrowUp`, `F3` or `N`: the modifiers in the order Ctrl, Alt, Shift, Meta. A letter is the key that types it on the
   keyboard of the user, and so is a sign alone, such as `+` or `*`. A digit is the key that types it, with Shift where the keyboard needs that, or the key at its place, unless that types a sign that another shortcut has (`+` on the Czech key of 1); the one beside the letters is `0`, the other one `Numpad0`. On a Mac Cmd is `Meta`. The browser keeps some keys, such as Ctrl+W and Ctrl+T; do not begin with those.
 - **Who gets a key**: a field with the focus keeps what is typed and what edits its text (with Ctrl: A, C, V, X, Y and Z), so a shortcut without Ctrl, Alt or a
   function key does not work there. Of the Enters a field leaves only those with a modifier that a shortcut of the screen has now, such as Shift+Enter for the match
-  before; any other one is `onSubmit` or presses the main button. A text of several lines keeps Shift+Enter, which begins a line, and Ctrl+Enter where it has `onSubmit`. A select and a table take Shift+Enter themselves, and a cell that is being edited takes every Enter. The Enter of the keypad is `Enter`, unless a shortcut has `NumpadEnter`. A few keys are always fdash's and refused in the manifest: Escape, Tab, Shift+Tab, Enter, Space, the menu key, Shift+F10 and Alt+F10.
+  before; any other one is `onSubmit` or presses the main button. A text of several lines keeps Shift+Enter, which begins a line, and Ctrl+Enter where it has `onSubmit`. A select and a table take Shift+Enter themselves, and a cell that is being edited takes every Enter. The Enter of the keypad is `Enter`, unless a shortcut has `NumpadEnter`, and so it is in the lists of fdash. A few keys are always fdash's and refused in the manifest: Escape, Tab, Shift+Tab, Enter, Space, the menu key, Shift+F10 and Alt+F10.
   Then come tables and cards with the keys they walk with, then your shortcuts, then the digits 1 to 9 of cards pressed elsewhere in the screen, then the shortcuts of
   fdash.
 - Shortcuts work while the focus is in the screen, also after your view disabled or removed the element that had it. Two screens may use the same keys, but two shortcuts of one screen that begin with the same key are refused.
