@@ -40,19 +40,25 @@ export class CacheStorageSharedFiles implements SharedFilesSource {
   }
 
   async discard(id: string): Promise<void> {
-    if (shareIdOf(window.location.href) === id) {
-      window.history.replaceState(window.history.state, "", withoutShare(window.location.href));
-    }
+    // First of all: without its address a page that is loaded again in this instant does not ask for what is left of it.
+    leaveShare(id);
+    // A dialog that is closing still has its own entry, and goes back to the one with the share.
+    window.addEventListener("popstate", () => leaveShare(id));
     try {
       const cache = await openShareCache();
       if (cache === null) return;
-      for (const request of await cache.keys()) {
-        if (parseShareEntry(request.url)?.id === id) await cache.delete(request);
-      }
+      const requests = (await cache.keys()).filter((request) => parseShareEntry(request.url)?.id === id);
+      await Promise.all(requests.map((request) => cache.delete(request)));
     } catch {
       // Nothing to clean up that the service worker would not drop after a day anyway.
     }
   }
+}
+
+/** Takes share `id` out of the address of the page. */
+function leaveShare(id: string): void {
+  if (shareIdOf(window.location.href) === id)
+    window.history.replaceState(window.history.state, "", withoutShare(window.location.href));
 }
 
 async function openShareCache(): Promise<Cache | null> {

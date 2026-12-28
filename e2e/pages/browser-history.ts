@@ -64,6 +64,11 @@ export class BrowserHistory {
     await expect(this.#page).toHaveURL((url) => `${url.pathname}${url.search}` === address);
   }
 
+  /** The address has no query parameter `name`. */
+  async expectNoParameter(name: string): Promise<void> {
+    await expect(this.#page).toHaveURL((url) => !url.searchParams.has(name));
+  }
+
   get #lists(): Locator {
     return this.#page.getByRole("listbox");
   }

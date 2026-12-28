@@ -171,7 +171,8 @@ switched off or removed without touching the rest (AGENTS.md "Features are modul
 - Share target (`share-target`, OQ-9 option A): web-core `modules/share-target/` holds the
   manifest's `share_target` (its `webManifest`: a multipart POST of `files` to `/share-target`) and
   `handleShare` (take the share's files, ask for a folder, upload, then discard; kept when the
-  upload cannot start); apps/web `modules/share-target/` holds `ShareTargetRuntime`, run by `start`
+  upload cannot start; a discarded share leaves the address first, also the entry that the closing picker goes back to, so a
+  page that is loaded again never asks for what is left of it); apps/web `modules/share-target/` holds `ShareTargetRuntime`, run by `start`
   once per page load: when the app was opened for a share (`host.sharedFiles.pendingShare()`), the
   folder picker (`host.pickFolder`, only `host.isWritable` folders) asks where the files go and
   `host.upload` uploads them. The port `SharedFilesSource` (`Platform.sharedFiles`), its browser

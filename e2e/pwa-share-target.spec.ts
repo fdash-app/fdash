@@ -2,6 +2,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "./fixtures/test.ts";
 import { LONG_FILE_NAME, WORK_ROOT } from "./fixtures/work-root.ts";
+import { BrowserHistory } from "./pages/browser-history.ts";
 import { FdashApp } from "./pages/fdash-app.ts";
 import { atEveryWidth } from "./pages/page-fit.ts";
 import { Pwa } from "./pages/pwa.ts";
@@ -59,6 +60,7 @@ test("files shared by another app are uploaded into the folder chosen in the pic
   await app.showFolder("/work/dst", "dst");
   await app.expectEntry("shared one.txt");
   await app.expectEntry("shared two.txt");
+  await new BrowserHistory(page).expectNoParameter("share");
   // Handled shares are gone: opening the app again asks nothing.
   await pwa.reload();
   await expect(await app.activeList()).toBeVisible();
@@ -71,6 +73,7 @@ test("cancelling the folder picker discards the shared files", async ({ page }) 
   const title = await shareTwoFiles(app, pwa, new ShareTargetSharing(page));
   await app.picker.cancel(title);
   await app.picker.expectClosed(title);
+  await new BrowserHistory(page).expectNoParameter("share");
   await pwa.reload();
   await expect(await app.activeList()).toBeVisible();
   await app.picker.expectClosed(title);

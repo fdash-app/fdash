@@ -66,6 +66,19 @@ describe("CacheStorageSharedFiles", () => {
     expect([...fake.entries.keys()].map((url) => new URL(url).pathname)).toEqual([shareEntryPath("s2", 0)]);
   });
 
+  it("leaves a discarded share out of the address that a closing dialog goes back to", async () => {
+    vi.stubGlobal("caches", fakeCaches().caches);
+    const source = new CacheStorageSharedFiles();
+    await source.discard("s1");
+    window.history.replaceState({ entry: 1 }, "", shareLandingUrl("s1"));
+    window.dispatchEvent(new PopStateEvent("popstate"));
+    expect(source.pendingShare()).toBeNull();
+    expect(window.history.state).toEqual({ entry: 1 });
+    window.history.replaceState(null, "", shareLandingUrl("s2"));
+    window.dispatchEvent(new PopStateEvent("popstate"));
+    expect(source.pendingShare()).toBe("s2");
+  });
+
   it("has no files without Cache Storage or when it fails", async () => {
     vi.stubGlobal("caches", undefined);
     expect(await new CacheStorageSharedFiles().take("s1")).toEqual([]);
