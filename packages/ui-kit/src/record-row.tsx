@@ -185,7 +185,7 @@ function Below({
   return (
     <span
       role="gridcell"
-      className="pointer-events-none absolute inset-0 col-start-(--below-start) col-end-(--below-end) grid min-w-0 content-center pr-2 pl-[calc(var(--fd-space)+var(--lead-icons)*var(--fd-row-icon-size)+var(--lead-picture)*var(--fd-picture-row)+var(--lead-gaps)*var(--fd-space)*1.5)] leading-tight"
+      className="pointer-events-none absolute inset-0 col-start-(--below-start) col-end-(--below-end) grid min-w-0 content-center pr-2 pl-[calc(var(--fd-space)+var(--lead-icons)*var(--fd-row-icon-size)+var(--lead-picture)*var(--fd-picture-row)+var(--lead-gaps)*var(--fd-space)*1.5)] leading-snug"
       style={{
         "--below-start": belowFrom + (parts.ticks ? 2 : 1),
         "--below-end": parts.actions ? -2 : -1,
@@ -242,7 +242,7 @@ function Cell(props: CellProps) {
         editor.field
       ) : (
         <span
-          className={cn("grid min-w-0 flex-1 leading-tight", column.numeric === true && "justify-items-end")}
+          className={cn("grid min-w-0 flex-1 leading-snug", column.numeric === true && "justify-items-end")}
         >
           <RecordValue
             cell={cell}

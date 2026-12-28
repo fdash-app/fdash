@@ -253,7 +253,7 @@ function TwoLineContent({
       <IconTarget onClick={onIconClick}>
         <RowIcon row={row} />
       </IconTarget>
-      <span className="grid min-w-0 flex-1 leading-tight">
+      <span className="grid min-w-0 flex-1 leading-snug">
         {editor === undefined ? (
           <NameText text={row.name} secondary={row.secondary} className="text-name" />
         ) : (

@@ -15,7 +15,7 @@ const ARIA_OFF = "aria-disabled:border-border aria-disabled:bg-surface aria-disa
 export const buttonVariants = cva(
   [
     "inline-flex shrink-0 cursor-default items-center justify-center gap-1 rounded-sm border px-2",
-    "font-[inherit] text-[length:inherit] leading-tight whitespace-nowrap select-none",
+    "font-[inherit] text-[length:inherit] leading-snug whitespace-nowrap select-none",
     FOCUS_RING,
     "disabled:pointer-events-none disabled:opacity-50",
     HIT_AREA,
