@@ -26,6 +26,7 @@ function pageOf(tabId: string, shown = true, page = "text"): FramePage {
   return {
     key: { tabId, page },
     shown,
+    isSure: true,
     url: `/assets/${page}/index.html`,
     label: tabId,
     onFocus: () => undefined,
@@ -103,6 +104,17 @@ describe("the frame layer", () => {
     expect(active()).not.toBe(frame);
     act(() => desk.focusPage("a", null));
     expect(active()).toBe(frame);
+  });
+
+  it("loads a page out of sight until it is known to be the right one", () => {
+    const { view } = setup();
+    const { rerender } = render(view([{ ...pageOf("a"), isSure: false }], ["a"]));
+    const [frame] = frames();
+    expect(frame?.getAttribute("src")).toContain("/assets/text/index.html");
+    expect(frame?.inert).toBe(true);
+    rerender(view([pageOf("a")], ["a"]));
+    expect(frames()).toEqual([frame]);
+    expect(frame?.inert).toBe(false);
   });
 
   it("knows whether the user is in a page: it has the focus, and no dialog, menu or drawer is open", () => {

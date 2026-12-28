@@ -66,7 +66,7 @@ async function shownFolder(layout: Layout) {
     names,
     list,
     view: () =>
-      act(() => openViewer(context(), { viewerId: "text", path: entry("a.txt").path, opener: list })),
+      act(() => void openViewer(context(), { viewerId: "text", path: entry("a.txt").path, opener: list })),
     close: () =>
       act(() => leaveViewer({ ...context(), tabDefaults: store.tabDefaults, homeFolder: null }, "close")),
   };

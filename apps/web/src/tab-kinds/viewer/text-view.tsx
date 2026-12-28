@@ -6,13 +6,13 @@ import { useOpenText } from "../../features/text-viewer/use-open-text.ts";
 import { useViewersView } from "../../features/viewers/viewers-context.ts";
 import { HeaderTools } from "../header-tools.tsx";
 import type { PageViewPlace } from "../page-view.tsx";
+import { loadPart } from "./load-text-part.ts";
 
 export interface TextViewProps extends PageViewPlace {
   readonly data: ViewerData;
 }
 
-/** Not with `Suspense`, which holds what comes back 300 ms. */
-const loadPart = () => import("./text-part.ts");
+const NOT_SEEN = { opened: undefined, failure: undefined };
 
 /**
  * A tab with a text that fdash draws itself, as WebAssembly says it (ADR-0058). Its header is there at once and holds the
@@ -21,8 +21,10 @@ const loadPart = () => import("./text-part.ts");
 export function TextView(props: TextViewProps) {
   const { tab, form, active, focusToken, onFocus, data } = props;
   const { t } = useTranslation();
-  const { commandOn, formats } = useViewersView();
-  const { opened, owner, failure } = useOpenText(loadPart, tab.id, data);
+  const { commandOn, formats, isSure } = useViewersView();
+  const text = useOpenText(loadPart, tab.id, data);
+  // It is read at once, and seen when it is known to be a text.
+  const { opened, failure } = isSure(tab.id) ? text : NOT_SEEN;
   const TextBody = opened?.code.TextBody;
   // Without another panel Tab goes back to the header, as from the page of a viewer.
   const hasOther = commandOn(tab.id, "panel.focusOther") !== undefined;
@@ -76,7 +78,7 @@ export function TextView(props: TextViewProps) {
           key={opened.text.key}
           name={name}
           text={opened.text}
-          owner={owner}
+          owner={text.owner}
           formats={formats}
           onTab={hasOther ? undefined : toHeader}
           ref={place}

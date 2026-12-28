@@ -2,7 +2,13 @@
 import { formatPathText, type VfsPathDto } from "@fdash-app/contracts";
 import type { TabPlaceContext } from "../../commands/tab-place.ts";
 import type { Row } from "../../listing/listing-view.ts";
-import { activeTab, allTabs, findTab } from "../../workspace/workspace-state.ts";
+import {
+  activeTab,
+  allTabs,
+  findTab,
+  type TabState,
+  type WorkspaceState,
+} from "../../workspace/workspace-state.ts";
 import { closeOrGoBack, goBack, type LeaveContext } from "../go-back.ts";
 import { type OpenBesideContext, openBeside } from "../open-beside.ts";
 import { type ViewerData, viewerData, withViewer } from "./viewer-kind.ts";
@@ -14,18 +20,30 @@ export interface ShownFileContext extends ViewerTabContext {
   readonly rowsOfTab: (tabId: string) => readonly Row[] | undefined;
 }
 
+/** Whether a tab shows this file in this viewer. */
+export function showsIn(tab: TabState, file: Pick<ViewerData, "viewerId" | "path">): boolean {
+  const shown = viewerData(tab);
+  return shown?.viewerId === file.viewerId && formatPathText(shown.path) === formatPathText(file.path);
+}
+
+export function viewerTabOf(
+  workspace: WorkspaceState,
+  file: Pick<ViewerData, "viewerId" | "path">,
+): TabState | undefined {
+  return allTabs(workspace).find((tab) => showsIn(tab, file));
+}
+
 /**
  * Shows a file in a viewer: the tab that has it already, wherever it is (plan 3.4), else a new tab
  * beside the one it was opened from (3.1, `openBeside`), or beside the active one when that is gone. A
- * file that is open already keeps its place.
+ * file that is open already keeps its place. Answers which tab shows it, `undefined` when there was no room.
  */
-export function openViewer(context: OpenBesideContext, file: Omit<ViewerData, "state">): void {
+export function openViewer(
+  context: OpenBesideContext,
+  file: Omit<ViewerData, "state">,
+): { readonly tabId: string; readonly isNew: boolean } | undefined {
   const { workspace, dispatch } = context;
-  const text = formatPathText(file.path);
-  const open = allTabs(workspace).find((tab) => {
-    const shown = viewerData(tab);
-    return shown?.viewerId === file.viewerId && formatPathText(shown.path) === text;
-  });
+  const open = viewerTabOf(workspace, file);
   if (open !== undefined) {
     const data = viewerData(open);
     if (data !== undefined && file.opener !== open.id) {
@@ -33,10 +51,11 @@ export function openViewer(context: OpenBesideContext, file: Omit<ViewerData, "s
       dispatch({ type: "setTabKind", tabId: open.id, kind });
     }
     dispatch({ type: "activateTab", tabId: open.id });
-    return;
+    return { tabId: open.id, isNew: false };
   }
   const from = (file.opener === null ? undefined : findTab(workspace, file.opener)) ?? activeTab(workspace);
-  openBeside(context, from, withViewer({ ...file, state: null }));
+  const tabId = openBeside(context, from, withViewer({ ...file, state: null }));
+  return tabId === undefined ? undefined : { tabId, isNew: true };
 }
 
 /**

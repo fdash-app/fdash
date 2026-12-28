@@ -1,6 +1,6 @@
 //! The text of a file from any place on: which bytes are read for it, how they are decoded and where its lines begin.
 
-use super::bytes::{FileBytes, index};
+use super::bytes::{FileBytes, PART_BYTES, index};
 use super::encoding::{TextEncoding, character_start};
 use super::lines::{
     Edge, PIECE_BYTES, Piece, break_after, break_before, count_breaks, lines_from, looks_binary,
@@ -50,8 +50,10 @@ impl Block {
 
 /// The most a block has.
 pub(crate) const BLOCK_BYTES: u64 = 64 * 1024;
-const BLOCK_LINES: usize = 1000;
-/// A file up to this size is read whole before its encoding is told.
+pub(crate) const BLOCK_LINES: usize = 1000;
+/// So many lines are enough for the first paint of most windows; what is missing of a higher one follows at once.
+pub(crate) const FIRST_LINES: usize = 150;
+/// All of a file up to this size tells its encoding.
 const SMALL_BYTES: u64 = 2 * 1024 * 1024;
 /// One with more lines takes too long to lay out whole, whatever its size.
 const SMALL_LINES: usize = 20_000;
@@ -64,7 +66,10 @@ enum Decoding {
     /// It has to be opened.
     #[default]
     Unknown,
-    /// Only ASCII was read so far: what is read later may tell it.
+    /// The first part of a small file is only ASCII, which reads the same in every encoding without a mark. All else of
+    /// it waits until the whole file is here.
+    Begun,
+    /// Only ASCII was read of a large file so far: what is read later may tell it.
     Assumed,
     /// Bytes over 127 or a mark told it, or all of a small file.
     Told,
@@ -116,31 +121,74 @@ impl TextFile {
         let start = self.bytes.read_start(START_BYTES);
         let around = self.bytes.read(near, near + 2 * BLOCK_BYTES);
         let (start, around) = (start?, around?);
-        let is_large = self.end() > SMALL_BYTES;
-        let whole = if is_large {
-            Vec::new()
-        } else {
-            self.bytes.read(0, self.end())?
-        };
         let mark = TextEncoding::of_mark(&start);
+        let whole = self.whole();
+        let begins = whole.is_err() && mark.is_none() && near + 2 * BLOCK_BYTES <= PART_BYTES;
+        if !(begins && self.begin()?) {
+            self.learn(mark, whole?);
+        }
         self.is_binary =
             mark.is_none_or(|(encoding, _)| encoding == TextEncoding::Utf8) && looks_binary(&start);
         self.start = mark.map_or(0, |(_, bytes)| bytes as u64);
-        // Its bytes tell the encoding of a binary file too: text with many controls keeps its accents.
-        (self.encoding, self.decoding) = match mark {
-            Some((encoding, _)) => (encoding, Decoding::Told),
-            None if is_large => (TextEncoding::Utf8, Decoding::Assumed),
-            None => (TextEncoding::of_whole(&whole), Decoding::Told),
-        };
-        self.is_small = !is_large && count_breaks(&whole, self.encoding) <= SMALL_LINES;
         self.decide(&around);
         self.decide(&start);
+        Ok(())
+    }
+
+    /// All of a small file; nothing of a large one, which is never read whole.
+    fn whole(&mut self) -> Result<Option<Vec<u8>>, Missing> {
+        let is_large = self.end() > SMALL_BYTES;
+        (!is_large)
+            .then(|| self.bytes.read(0, self.end()))
+            .transpose()
+    }
+
+    /// Whether the text can be shown from its first part while the rest is on its way.
+    fn begin(&mut self) -> Result<bool, Missing> {
+        let first = self.bytes.read(0, PART_BYTES)?;
+        let begins = first.is_ascii();
+        if begins {
+            (self.encoding, self.decoding) = (TextEncoding::Utf8, Decoding::Begun);
+            // As if the rest had as many lines; seldom the whole file corrects it.
+            let lines = count_breaks(&first, TextEncoding::Utf8) as u64 * self.end() / PART_BYTES;
+            self.is_small = lines <= SMALL_LINES as u64;
+        }
+        Ok(begins)
+    }
+
+    /// Takes what a mark, or else all of a small file tells.
+    fn learn(&mut self, mark: Option<(TextEncoding, usize)>, whole: Option<Vec<u8>>) {
+        // Its bytes tell the encoding of a binary file too: text with many controls keeps its accents.
+        (self.encoding, self.decoding) = match (mark, &whole) {
+            (Some((encoding, _)), _) => (encoding, Decoding::Told),
+            (None, Some(whole)) => (TextEncoding::of_whole(whole), Decoding::Told),
+            (None, None) => (TextEncoding::Utf8, Decoding::Assumed),
+        };
+        self.is_small =
+            whole.is_some_and(|whole| count_breaks(&whole, self.encoding) <= SMALL_LINES);
+    }
+
+    /// Learns from the whole of a small file that was begun, once it is here.
+    pub(crate) fn finish(&mut self) -> Result<(), Missing> {
+        if self.decoding == Decoding::Begun {
+            let whole = self.whole()?;
+            self.learn(None, whole);
+        }
+        Ok(())
+    }
+
+    /// Before bytes up to `to` are read as text: behind the first part of a small file they need all of it.
+    fn reach(&mut self, to: u64) -> Result<(), Missing> {
+        if to > PART_BYTES {
+            self.finish()?;
+        }
         Ok(())
     }
 
     /// The line at the byte `at`, or in a very long line the piece of it.
     pub fn edge_at(&mut self, at: u64) -> Result<Edge, Missing> {
         let place = at.min(self.end()).max(self.start);
+        self.reach(place + 4)?;
         let nearest = self.aligned(place.saturating_sub(BLOCK_BYTES).max(self.start));
         // A little more on both sides, to see where characters begin.
         let from = nearest.saturating_sub(4).max(self.start);
@@ -168,9 +216,15 @@ impl TextFile {
 
     /// The lines from `edge` on; none at the end of the file.
     pub fn block_after(&mut self, edge: Edge) -> Result<Option<Block>, Missing> {
+        self.some_after(edge, BLOCK_LINES)
+    }
+
+    /// The same with at most so many lines.
+    pub(crate) fn some_after(&mut self, edge: Edge, most: usize) -> Result<Option<Block>, Missing> {
         if edge.at >= self.end() {
             return Ok(None);
         }
+        self.reach(edge.at + BLOCK_BYTES + 4)?;
         // A little more than a block, to see where its last character ends.
         let mut bytes = self.bytes.read(edge.at, edge.at + BLOCK_BYTES + 4)?;
         self.decide(&bytes);
@@ -181,15 +235,21 @@ impl TextFile {
                 bytes.truncate(last);
             }
         }
-        let lines = lines_from(edge.at, &bytes, edge, self.encoding, BLOCK_LINES);
+        let lines = lines_from(edge.at, &bytes, edge, self.encoding, most);
         Ok(self.block(lines, &bytes, edge.at))
     }
 
     /// The lines before the byte `to`, where a line or a piece begins; none at the beginning of the text.
     pub fn block_before(&mut self, to: u64) -> Result<Option<Block>, Missing> {
+        self.some_before(to, BLOCK_LINES)
+    }
+
+    /// The same with at most so many lines.
+    pub(crate) fn some_before(&mut self, to: u64, most: usize) -> Result<Option<Block>, Missing> {
         if to <= self.start {
             return Ok(None);
         }
+        self.reach(to)?;
         let from = self.aligned(to.saturating_sub(BLOCK_BYTES).max(self.start));
         // A little more than a block, to see whether a line or a character begins there.
         let read_from = from.saturating_sub(4).max(self.start);
@@ -209,7 +269,7 @@ impl TextFile {
             starts_line: edge.1,
         };
         let mut lines = lines_from(read_from, &bytes, edge, self.encoding, usize::MAX);
-        lines.drain(..lines.len().saturating_sub(BLOCK_LINES));
+        lines.drain(..lines.len().saturating_sub(most));
         Ok(self.block(lines, &bytes, read_from))
     }
 

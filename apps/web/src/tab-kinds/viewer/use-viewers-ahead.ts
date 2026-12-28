@@ -1,0 +1,60 @@
+import type { PluginDto } from "@fdash-app/contracts";
+import { DEFAULT_INPUT, viewerById } from "@fdash-app/web-core";
+import { useQueries, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
+import { useCoreClient } from "../../features/core-client-context.tsx";
+import { pluginSettingsQuery } from "../../features/plugins/plugin-settings-query.ts";
+import { usePluginList } from "../../features/plugins/use-plugin-list.ts";
+import { isTextViewer } from "../../features/text-viewer/is-text-viewer.ts";
+import type { AheadProps } from "../tab-content.ts";
+import { loadPart } from "./load-text-part.ts";
+
+const NONE: readonly PluginDto[] = [];
+
+/**
+ * Loads what viewers need besides the file while the app has nothing else to do, so that the first file waits for
+ * nothing but itself: the settings of their plugins, which stay current from then on, and the code that draws texts.
+ * Not on a device that is to save data: there all of it comes with the first file.
+ */
+export function useViewersAhead(platform: AheadProps["platform"]): void {
+  const client = useCoreClient();
+  const queryClient = useQueryClient();
+  const plugins = usePluginList().data ?? NONE;
+  const [isIdle, setIdle] = useState(false);
+  const isKnown = plugins.length > 0;
+  useEffect(() => {
+    if (!isKnown || isIdle || platform.savesData()) return undefined;
+    let stop: () => void = () => undefined;
+    const wait = () => {
+      stop = platform.onIdle(() => {
+        // A folder that is on its way comes first.
+        if (queryClient.isFetching() > 0) wait();
+        else setIdle(true);
+      });
+    };
+    wait();
+    return () => stop();
+  }, [isKnown, isIdle, platform, queryClient]);
+
+  const viewers = plugins.flatMap((plugin) =>
+    (plugin.viewers ?? []).flatMap(({ id }) => viewerById([plugin], id, DEFAULT_INPUT) ?? []),
+  );
+  const withSettings = viewers.filter(({ id, settings }) => settings || isTextViewer(id));
+  const pluginIds = isIdle ? [...new Set(withSettings.map(({ pluginId }) => pluginId))] : [];
+  useQueries({ queries: pluginIds.map((id) => pluginSettingsQuery(client, id)) });
+
+  const hasTexts = isIdle && viewers.some(({ id }) => isTextViewer(id));
+  useEffect(() => {
+    // What fails here fails again when a text is opened, where it is said.
+    if (hasTexts)
+      loadPart().then(
+        (code) => code.TextLogic.prepare(),
+        () => undefined,
+      );
+  }, [hasTexts]);
+}
+
+export function ViewersAhead({ platform }: AheadProps): null {
+  useViewersAhead(platform);
+  return null;
+}

@@ -9,4 +9,5 @@ export const PAGE_CONTENT: TabContent = {
   Neighbour: PageNeighbour,
   Window: PageWindow,
   actionBar: false,
+  Ahead: null,
 };

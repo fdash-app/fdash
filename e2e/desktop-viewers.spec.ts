@@ -211,8 +211,9 @@ test("a text whose code is still loading keeps the focus from the list it was op
   page,
 }) => {
   const app = new FdashApp(page);
-  await openTexts(app);
+  // Before the app opens: it loads this code ahead once it has nothing else to do.
   const code = await app.traffic.holdTextCode();
+  await openTexts(app);
   await app.left.cursorTo("app.log");
   await app.left.list.press("Shift+F10");
   await app.menus.choose(FILE_MENU, "Open with…");

@@ -34,9 +34,13 @@ The logic (`rust/shared/text-model/src/`) has three layers. A layer uses only th
   seen is loaded (`view/loader.rs`).
 - **Reading** (`reader/bytes.rs`, `parts.rs`): parts of 256 KiB, at most 4 MiB kept, and those beyond it that a view still waits for. Each answer has the size and the time of the file (`Content-Range`, `Last-Modified`), those of the file that was opened for it.
   An answer that goes to the end the file had before it was opened tells that end as the size, as it may have grown since: what is told always fits the bytes.
-- **Encoding** (`reader/encoding.rs`): a mark (UTF-8, UTF-16), else all of a small file decides, else the first part of a large one with bytes over 127. Of a file opened deep only the first 8 KiB
+- **Encoding** (`reader/encoding.rs`): a mark (UTF-8, UTF-16), else all of a small file (2 MiB) decides, else the first part of a large one with bytes over 127. Of a file opened deep only the first 8 KiB
   are read for it. A file is binary by the core's text test; a test compares both. The reader finds it out once: a view that opens later takes what is known, until it is another file.
-- **Blocks** (`reader/file.rs`, `lines.rs`): at most 64 KiB and 1,000 lines, cut from any byte on, forwards or backwards. A line over 2 KiB is shown in pieces, a break that is not in the file.
+- **A small file is shown before all of it is here** when its first 256 KiB are ASCII only, which reads the same in every encoding without a mark (`Decoding::Begun`). Nothing behind them is
+  read as text before all of it is here, so the text never changes under the reader. Whether it has too many lines to be loaded whole goes by its first part until then. A file with other
+  letters in its first part waits for all of it.
+- **Blocks** (`reader/file.rs`, `lines.rs`): at most 64 KiB and 1,000 lines, the first one 150 lines (`FIRST_LINES`), as laying lines out is what takes longest on a phone. What a higher window lacks comes
+  with the next block, right after the first paint. They are cut from any byte on, forwards or backwards. A line over 2 KiB is shown in pieces, a break that is not in the file.
 - **Which file an answer belongs to** (`reader/bytes.rs`). One with the size and the time that are known is of the file that is known. Any other waits for a look: the last KiB of the last part that is kept is read again, asked for
   after the answer came. When it is the same, the file was the same one all the time in between: the answers that waited are taken, or asked for again when only the time changed; then no part is kept, and what was compared stays for the next look. After three times in vain it is a failure. Else it is another file. A question asked
   before the bytes that are kept were there is outside that time, so its answer is asked for again. An answer that has these bytes itself and is of a larger file, as those of Follow, needs no look. How large the file is goes by the
@@ -52,6 +56,12 @@ The logic (`rust/shared/text-model/src/`) has three layers. A layer uses only th
 
 The web app:
 
+- **What a text waits for** is one answer of the core, however it is opened: its first bytes. All else runs beside that or was loaded before. `tests/opening.rs` counts the round trips of the logic,
+  `*-open-by-name.spec.ts` those of the app; a change that adds one fails there.
+  - The tab opens by the name of the file, and the text is read, while the core is asked what the content is ([plugin-pages.md](plugin-pages.md), `OpenedByName`).
+  - The settings are asked for beside it when they are not known yet, and the text is shown as they say.
+  - The code and the settings are loaded ahead once the app has nothing to do (`use-viewers-ahead.ts`), not on a device that asks to save data.
+  - A viewer that is a plugin has to hold this too: fdash opens the file and reads its beginning by itself, and what the plugin sends for the screen comes beside that, never before it.
 - **Opening** (`tab-kinds/viewer/text-view.tsx`): the tab has its header at once, which holds the focus; the code that draws a text comes with the first one (`text-part.ts`).
   When it cannot be loaded, the view says so with Retry.
 - **Painting** (`text-session.ts`): each piece of work is painted before the next one is loaded (`after-paint.ts`).

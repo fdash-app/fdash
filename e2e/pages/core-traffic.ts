@@ -141,7 +141,7 @@ export class CoreTraffic {
     );
   }
 
-  /** Holds the code that shows a text, which is loaded with the first one. */
+  /** Holds the code that shows a text, which is loaded ahead or with the first one. */
   holdTextCode(): Promise<HeldRequests> {
     return this.#hold((url) => /^\/assets\/text-part-[^/]+\.js$/.test(url.pathname));
   }
@@ -306,6 +306,17 @@ export class CoreTraffic {
         await route.fulfill({ response, json: { ...body, roots } });
       },
     );
+  }
+
+  /** The core says of every file it is asked about that its content is of this type, until `restore`. */
+  async answerProbe(contentType: string): Promise<{ readonly restore: () => Promise<void> }> {
+    const matches = (url: URL) => url.pathname === "/api/v1/fs/hints";
+    const answer = async (route: Route) => {
+      const { items } = route.request().postDataJSON() as { items: unknown[] };
+      await route.fulfill({ json: { items: items.map(() => ({ contentType })) } });
+    };
+    await this.#page.route(matches, answer);
+    return { restore: () => this.#page.unroute(matches, answer) };
   }
 
   /** Counts the page's requests to the core API path `path` from now on (call `count()` to read). */

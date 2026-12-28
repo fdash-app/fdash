@@ -177,6 +177,10 @@ export function writeText(name: string, content: string, how: "anew" | "append" 
   writeFileSync(join(WORK_ROOT, "texts", name), content, { flag: how === "append" ? "a" : "w" });
 }
 
+export function removeText(name: string): void {
+  rmSync(join(WORK_ROOT, "texts", name));
+}
+
 /** `work/texts/wide.txt`: numbered lines as in `huge.txt`, each followed by 60 words (9 MB). */
 export function writeWideText(): void {
   writeViewerFiles();

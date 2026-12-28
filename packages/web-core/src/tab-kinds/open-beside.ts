@@ -18,17 +18,18 @@ export interface OpenBesideContext
 /**
  * Opens a tab from the tab `from`, shown and active: at the end of the panel opposite it, so what it was
  * opened from stays in view, and in the single layout, which shows one tab, right behind it. A panel
- * that is full says so, opens nothing and the answer is false: never another place without a word.
+ * that is full says so, opens nothing and the answer is `undefined`: never another place without a word; else it is the new tab's id.
  */
-export function openBeside(context: OpenBesideContext, from: TabState, kind: KindTab): boolean {
+export function openBeside(context: OpenBesideContext, from: TabState, kind: KindTab): string | undefined {
   const { workspace, dispatch } = context;
   const slot = slotBeside(workspace, from, context.layout);
   if (!canOpenTab(workspace, slot.panel)) {
     context.noteTabMove({ kind: "full", panel: slot.panel });
-    return false;
+    return undefined;
   }
-  dispatch({ type: "addTab", id: context.newTabId(), kind, slot });
-  return true;
+  const id = context.newTabId();
+  dispatch({ type: "addTab", id, kind, slot });
+  return id;
 }
 
 function slotBeside(workspace: WorkspaceState, from: TabState, layout: Layout) {

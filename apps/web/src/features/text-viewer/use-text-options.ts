@@ -15,6 +15,8 @@ const optionsOf = (values: FormValuesDto | undefined): TextOptionsDto => ({
 export interface TextOptions {
   /** `undefined` until they were read. */
   readonly options: TextOptionsDto | undefined;
+  /** The saved ones, once they were read. */
+  readonly read: () => Promise<TextOptionsDto>;
   /** Switches one, at once and in the settings of the plugin, and answers whether that was saved. */
   readonly toggle: (option: TextOptionDto) => Promise<boolean>;
 }
@@ -24,7 +26,8 @@ export function useTextOptions(pluginId: string): TextOptions {
   const client = useCoreClient();
   const queryClient = useQueryClient();
   const device = useDeviceKind();
-  const saved = useQuery(pluginSettingsQuery(client, pluginId));
+  // Live events keep them current: the next text does not ask again.
+  const saved = useQuery({ ...pluginSettingsQuery(client, pluginId), staleTime: 60_000 });
   const [changed, setChanged] = useState<Partial<TextOptionsDto>>({});
   const known = saved.data === undefined ? undefined : pageSettings(saved.data, device);
   const options = { ...optionsOf(known), ...changed };
@@ -46,5 +49,12 @@ export function useTextOptions(pluginId: string): TextOptions {
     },
     [client, queryClient, pluginId],
   );
-  return { options: saved.isPending ? undefined : options, toggle };
+  const read = useCallback(async () => {
+    // What cannot be read is as the plugin has it.
+    const values = await queryClient
+      .ensureQueryData(pluginSettingsQuery(client, pluginId))
+      .catch(() => undefined);
+    return optionsOf(values === undefined ? undefined : pageSettings(values, latest.current.device));
+  }, [client, queryClient, pluginId]);
+  return { options: saved.isPending ? undefined : options, read, toggle };
 }

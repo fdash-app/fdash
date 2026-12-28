@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 
-import type { TextSpanDto, ViewState } from "@fdash-app/contracts";
-import { activeTab, openViewer, type ViewerData, viewerData } from "@fdash-app/web-core";
+import type { PluginSettingsResponseDto, TextSpanDto, ViewState } from "@fdash-app/contracts";
+import { activeTab, type CoreClient, openViewer, type ViewerData, viewerData } from "@fdash-app/web-core";
 import { cleanup, fireEvent, screen } from "@testing-library/react";
 import { act } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -12,6 +12,19 @@ import { renderWithApp } from "../../test-support/render.tsx";
 import { TextView } from "./text-view.tsx";
 
 const TEXT = "text-viewer.text";
+const NO_SETTINGS: PluginSettingsResponseDto = {
+  revision: 1,
+  schema: {
+    type: "object",
+    properties: {
+      wordWrap: { type: "boolean", default: true },
+      lineNumbers: { type: "boolean", default: false },
+    },
+  },
+  values: {},
+  sets: { phone: {} },
+  secrets: {},
+};
 
 /** Closes the tab of the last text, which would be kept for the next one. */
 let closeTab: () => void = () => undefined;
@@ -22,7 +35,11 @@ afterEach(() => {
 });
 
 /** The text of notes.txt in the panel of a tab. */
-async function show(options: Partial<ViewersView> = {}, state: ViewState = null) {
+async function show(
+  options: Partial<ViewersView> = {},
+  state: ViewState = null,
+  client?: Partial<CoreClient>,
+) {
   const logics = FakeTextLogic.install();
   const store = new WorkspaceStore();
   const { getState: workspace, dispatch, newTabId } = store;
@@ -37,6 +54,7 @@ async function show(options: Partial<ViewersView> = {}, state: ViewState = null)
     loaded: true,
     viewerOf: () => undefined,
     pageOf: () => undefined,
+    isSure: () => true,
     run: () => undefined,
     commandOn: () => undefined,
     formats: { size: (bytes) => `${String(bytes)} B`, count: String },
@@ -48,8 +66,8 @@ async function show(options: Partial<ViewersView> = {}, state: ViewState = null)
     keepPlace: () => undefined,
     ...options,
   };
-  renderWithApp(
-    <ViewersProvider value={view}>
+  const ui = (changed: Partial<ViewersView> = {}) => (
+    <ViewersProvider value={{ ...view, ...changed }}>
       <TextView
         tab={tab}
         form="panel"
@@ -57,16 +75,19 @@ async function show(options: Partial<ViewersView> = {}, state: ViewState = null)
         focusToken={1}
         data={{ ...(viewerData(tab) as ViewerData), state }}
       />
-    </ViewersProvider>,
-    { getPluginSettings: async () => ({ ok: false, error: { kind: "network", message: "none" } }) },
+    </ViewersProvider>
   );
-  await screen.findByRole("document", { name: "notes.txt" });
+  const { rerender } = renderWithApp(
+    ui(),
+    client ?? { getPluginSettings: async () => ({ ok: false, error: { kind: "network", message: "none" } }) },
+  );
+  if (view.isSure(tab.id) && client === undefined) await screen.findByRole("document", { name: "notes.txt" });
   const newest = () => logics.at(-1) ?? new FakeTextLogic();
   closeTab = () => {
     tabs = new Set();
     for (const listener of listeners) listener();
   };
-  return { logics, newest };
+  return { logics, newest, change: (changed: Partial<ViewersView>) => rerender(ui(changed)) };
 }
 
 const text = (): HTMLElement => screen.getByRole("document", { name: "notes.txt" });
@@ -76,6 +97,32 @@ describe("TextView", () => {
     await show();
     expect(text().textContent).toBe("one\ntwo");
     expect(text().ownerDocument.activeElement).toBe(text());
+  });
+
+  it("reads the text while its type is asked for, and shows it once it is known", async () => {
+    const { logics, change } = await show({ isSure: () => false });
+    await vi.waitFor(() => expect(logics).toHaveLength(1));
+    expect(logics[0]?.told[0]).toMatchObject({ tell: "open", path: "/media/notes.txt" });
+    expect(screen.queryByRole("document")).toBeNull();
+    const heading = screen.getByRole("heading", { name: "notes.txt" });
+    expect(heading.ownerDocument.activeElement).toBe(heading);
+    change({ isSure: () => true });
+    expect(text().textContent).toBe("one\ntwo");
+    expect(text().ownerDocument.activeElement).toBe(text());
+    expect(logics).toHaveLength(1);
+  });
+
+  it("reads the text while its settings are asked for, and shows it as they say", async () => {
+    const settings = Promise.withResolvers<Awaited<ReturnType<CoreClient["getPluginSettings"]>>>();
+    const { logics } = await show({}, null, { getPluginSettings: () => settings.promise });
+    await vi.waitFor(() => expect(logics).toHaveLength(1));
+    expect(screen.queryByRole("document")).toBeNull();
+    settings.resolve({ ok: true, value: { ...NO_SETTINGS, values: { wordWrap: false } } });
+    await screen.findByRole("document", { name: "notes.txt" });
+    expect(logics[0]?.told[1]).toEqual({
+      tell: "options",
+      options: { wordWrap: false, lineNumbers: false },
+    });
   });
 
   it("says why the logic failed, and Retry begins with a new one", async () => {

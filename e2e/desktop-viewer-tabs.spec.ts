@@ -425,7 +425,7 @@ test("with one panel Tab goes from the header into the page and out of it to the
   await app.viewers.leavePageWithTab(HELLO);
 });
 
-// The viewer opens when the probe of the file's content answered; meanwhile the user goes on.
+// The viewer is shown when the probe of the file's content answered; meanwhile the user goes on.
 test("a dialog opened while the file is probed stays in front of the viewer and keeps the focus", async ({
   page,
 }) => {

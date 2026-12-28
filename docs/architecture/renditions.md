@@ -64,7 +64,8 @@ Part of the [architecture overview](../architecture.md).
   5.5.0: when no type of the extension matches, the other types' magic rules are tried, never
   the text rule, so a PNG named `.txt` is an image and an SVG stays an image). The viewer choice
   then drops extension and MIME matches that contradict the content, and a viewer declaring no
-  types opens the types its extensions belong to alone. The File types page shows each type's
+  types opens the types its extensions belong to alone. Opening does not wait for the answer, only what is seen does
+  ([plugin-pages.md](plugin-pages.md), `OpenedByName`). The File types page shows each type's
   content rules (priority first) and explains them.
 - **Web.** `TabList` takes the visible 50-row blocks (`useVisibleBlocks`) for plugin columns, the
   content probe (`useContentProbe`: web-core `probedFiles`, rows' probed icons, the neutral icon

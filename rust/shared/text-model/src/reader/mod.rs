@@ -26,6 +26,7 @@ pub use scans::{
 
 pub(crate) use bytes::index;
 pub(crate) use encoding::has_broken;
+pub(crate) use file::{BLOCK_LINES, FIRST_LINES};
 pub(crate) use scans::Scans;
 
 /// What the app shall ask the core for a text.

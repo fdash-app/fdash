@@ -3,9 +3,10 @@
  * the same ids (`tab-contents.test.ts`).
  */
 import type { TabState } from "@fdash-app/web-core";
+import { createElement, type ReactNode } from "react";
 import { FOLDER_CONTENT } from "./folder/index.ts";
 import { PAGE_CONTENT } from "./page/index.ts";
-import type { TabContent } from "./tab-content.ts";
+import type { AheadProps, TabContent } from "./tab-content.ts";
 import { VIEWER_CONTENT } from "./viewer/index.ts";
 
 export const TAB_CONTENTS: Readonly<Record<string, TabContent>> = {
@@ -18,4 +19,12 @@ export function contentOf(tab: TabState): TabContent {
   const content = TAB_CONTENTS[tab.kindId];
   if (content === undefined) throw new Error(`No content for tab kind '${tab.kindId}'`);
   return content;
+}
+
+/** What the kinds load ahead, in the window that opens tabs. */
+export function TabsAhead(props: AheadProps): ReactNode {
+  const kinds = Object.entries(TAB_CONTENTS);
+  return kinds.map(([id, { Ahead }]) =>
+    Ahead === null ? null : createElement(Ahead, { ...props, key: id }),
+  );
 }

@@ -5,7 +5,7 @@
 use std::collections::VecDeque;
 
 use super::loaded::{Loaded, LoadedBlock, Target};
-use crate::reader::{Block, Edge, Missing, TextFile};
+use crate::reader::{BLOCK_LINES, Block, Edge, FIRST_LINES, Missing, TextFile};
 
 /// How much text is loaded over and under what is seen: so many bytes, or so many lines when they are short.
 const AHEAD: Amount = Amount {
@@ -16,6 +16,11 @@ const AHEAD: Amount = Amount {
 const VIEW: Amount = Amount {
     bytes: 32 * 1024,
     lines: 400,
+};
+/// Enough to paint when a text opens, as little as possible: laying lines out is what takes longest on a phone.
+const FIRST: Amount = Amount {
+    bytes: VIEW.bytes,
+    lines: FIRST_LINES,
 };
 /// Selected text stays loaded up to here.
 const MOST_BYTES: u64 = 4 * 1024 * 1024;
@@ -56,6 +61,8 @@ pub(crate) struct Loader {
     /// The file is looked at anew before its text is shown there.
     opening: Option<Target>,
     going: Option<Target>,
+    /// Nothing was shown yet: a little is, before the rest is loaded.
+    is_first: bool,
     is_dragging: bool,
     /// The place the bar was dragged to while it is on its way to another.
     dragged: Option<Target>,
@@ -140,12 +147,22 @@ impl Loader {
         if let Some(target) = self.opening {
             file.open(target.byte)?;
             self.going = Some(target);
+            self.is_first = true;
             self.opening = None;
         }
+        // What is here can be shown before all of a small file is.
+        let _ = file.finish();
         // Another view may have read what told it.
         loaded.take_encoding(file.encoding);
         if let Some(target) = self.going {
-            let blocks = around(target, file)?;
+            // Over a place in the middle or at the end of the view all has to be there.
+            let is_little = self.is_first && target.fraction <= 0.0;
+            let blocks = if is_little {
+                around(target, file, FIRST, FIRST_LINES)?
+            } else {
+                around(target, file, VIEW, BLOCK_LINES)?
+            };
+            self.is_first = false;
             loaded.take_encoding(file.encoding);
             loaded.replace(blocks, target);
             if target.fraction >= 1.0 {
@@ -167,15 +184,20 @@ impl Loader {
     }
 }
 
-/// The blocks that fill the view with the target in its place.
-fn around(target: Target, file: &mut TextFile) -> Result<VecDeque<Block>, Missing> {
+/// The blocks that fill the `view` with the target in its place, each with at most so many `lines`.
+fn around(
+    target: Target,
+    file: &mut TextFile,
+    view: Amount,
+    lines: usize,
+) -> Result<VecDeque<Block>, Missing> {
     let mut from = file.edge_at(target.byte)?;
     let mut to = from.at;
     let mut blocks = VecDeque::new();
     let mut below = Amount::default();
     let under = 1.0 - target.fraction;
-    while from.at < file.end() && (from.at <= target.byte || below.times(VIEW) < under) {
-        let Some(block) = file.block_after(from)? else {
+    while from.at < file.end() && (from.at <= target.byte || below.times(view) < under) {
+        let Some(block) = file.some_after(from, lines)? else {
             break;
         };
         from = block.behind(file.encoding);
@@ -187,10 +209,10 @@ fn around(target: Target, file: &mut TextFile) -> Result<VecDeque<Block>, Missin
         blocks.push_back(block);
     }
     // At the end of the file there may be less under the place than wanted, so more is seen over it.
-    let over = target.fraction + (under - below.times(VIEW)).max(0.0);
+    let over = target.fraction + (under - below.times(view)).max(0.0);
     let mut above = Amount::default();
-    while above.times(VIEW) < over {
-        let Some(block) = file.block_before(to)? else {
+    while above.times(view) < over {
+        let Some(block) = file.some_before(to, lines)? else {
             break;
         };
         to = block.from;

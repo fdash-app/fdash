@@ -19,6 +19,8 @@ export interface FramePage {
   readonly key: FrameKey;
   /** The tab is on screen. */
   readonly shown: boolean;
+  /** It is the right page for the file; until that is known it loads out of sight. */
+  readonly isSure: boolean;
   /** The page's URL without the theme, which the layer adds. */
   readonly url: string;
   /** The accessible name of the page. */
@@ -106,7 +108,7 @@ function DrawnFrame({ frame, page, desk, rects, cover, dropOver, platform, theme
     },
     [frameRef],
   );
-  const hidden = !frame.visible || cover === "hidden";
+  const hidden = !frame.visible || !page.isSure || cover === "hidden";
   const reachable = !hidden && cover !== "all";
   // A page never takes the focus by itself, only when its view asked for it (`FrameDesk.focusPage`), and
   // not before it started: until then it would swallow the keys, Escape among them.

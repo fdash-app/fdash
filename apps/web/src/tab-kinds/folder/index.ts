@@ -12,4 +12,5 @@ export const FOLDER_CONTENT: TabContent = {
   Neighbour: FolderNeighbour,
   Window: null,
   actionBar: true,
+  Ahead: null,
 };

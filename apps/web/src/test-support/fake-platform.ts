@@ -25,6 +25,8 @@ export function fakePlatform(overrides: Partial<Platform> = {}) {
       pointerListeners.add(listener);
       return () => pointerListeners.delete(listener);
     },
+    savesData: () => false,
+    onIdle: () => () => undefined,
     deviceScreen: () => ({ touch: false, width: 1920, height: 1080 }),
     onDeviceScreenChange: () => () => undefined,
     walkButtons: () => undefined,

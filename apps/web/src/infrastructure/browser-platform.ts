@@ -9,6 +9,7 @@ import { showTheme } from "./start-theme.ts";
 import { onWindowSignal } from "./window-signals.ts";
 
 const COARSE_POINTER = "(pointer: coarse)";
+const IDLE_AFTER_MS = 500;
 
 /** `Platform` in a browser tab. */
 /** The page's own title, kept by `showFolderInTitle`. */
@@ -87,6 +88,22 @@ export const browserPlatform: Platform = {
     const handle = (event: MediaQueryListEvent) => listener(event.matches);
     query.addEventListener("change", handle);
     return () => query.removeEventListener("change", handle);
+  },
+
+  savesData() {
+    // Not in every browser; one that does not know says nothing.
+    const { connection } = navigator as { readonly connection?: { readonly saveData?: boolean } };
+    return connection?.saveData === true;
+  },
+
+  onIdle(act) {
+    // Safari has no idle callback.
+    if (typeof requestIdleCallback !== "function") {
+      const timer = setTimeout(act, IDLE_AFTER_MS);
+      return () => clearTimeout(timer);
+    }
+    const waiting = requestIdleCallback(act);
+    return () => cancelIdleCallback(waiting);
   },
 
   deviceScreen() {

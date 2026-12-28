@@ -71,6 +71,8 @@ export function useRoots() {
   const client = useCoreClient();
   return useQuery({
     queryKey: rootsQueryKey,
+    // A panel that is drawn anew, as when a viewer opens on a phone, does not ask again.
+    staleTime: 60_000,
     queryFn: async (): Promise<readonly RootDto[]> => (await callValue(client.listRoots())).roots,
   });
 }

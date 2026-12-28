@@ -20,6 +20,8 @@ export interface ViewersView {
   /** The installed plugins are known; before that a viewer that is not found may still be there. */
   readonly loaded: boolean;
   readonly viewerOf: (viewerId: string) => ViewerOption | undefined;
+  /** Whether the viewer of a tab is known to be right for its file; until then nothing of the file is shown. */
+  readonly isSure: (tabId: string) => boolean;
   /** A page of a plugin's own, for the tab that shows it. */
   readonly pageOf: (pageId: string) => ViewerOption | undefined;
   /** Makes the tab the active one and runs a command, which then acts on it. */
@@ -49,13 +51,13 @@ export function useViewersView(): ViewersView {
 export function viewersViewOf(
   shell: {
     readonly plugins: Pick<ViewersView, "loaded">;
-    readonly viewers: Pick<ViewersView, "viewerOf" | "pageOf">;
+    readonly viewers: Pick<ViewersView, "viewerOf" | "pageOf" | "isSure">;
   },
-  onTab: Omit<ViewersView, "loaded" | "viewerOf" | "pageOf" | "formats">,
+  onTab: Omit<ViewersView, "loaded" | "viewerOf" | "pageOf" | "isSure" | "formats">,
   formats: ViewersView["formats"],
 ): ViewersView {
-  const { viewerOf, pageOf } = shell.viewers;
-  return { ...onTab, loaded: shell.plugins.loaded, viewerOf, pageOf, formats };
+  const { viewerOf, pageOf, isSure } = shell.viewers;
+  return { ...onTab, loaded: shell.plugins.loaded, viewerOf, pageOf, isSure, formats };
 }
 
 /** What a tab keeps and whether it is there. */

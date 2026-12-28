@@ -4,7 +4,7 @@
  */
 import type { RootDto } from "@fdash-app/contracts";
 import type { MenuAnchor } from "@fdash-app/ui-kit";
-import type { ListingNarrowing, PanelIndex, TabLocation, TabState } from "@fdash-app/web-core";
+import type { ListingNarrowing, PanelIndex, Platform, TabLocation, TabState } from "@fdash-app/web-core";
 import type { ComponentType, ReactNode, RefObject } from "react";
 import type { PanelView } from "../features/panel/use-panel-view.ts";
 import type { Formats, ListEvents } from "../ui/panel-parts.tsx";
@@ -88,6 +88,12 @@ export interface TabContent {
   readonly Window: ComponentType<{ readonly tab: TabState }> | null;
   /** The single layout's action bar has something to act on; without it the page is the taller. */
   readonly actionBar: boolean;
+  /** Draws nothing: loads what the first tab of this kind needs while the app has nothing else to do. */
+  readonly Ahead: ComponentType<AheadProps> | null;
+}
+
+export interface AheadProps {
+  readonly platform: Pick<Platform, "onIdle" | "savesData">;
 }
 
 /** The box of a page of the pager: its content fills it and never spills. */

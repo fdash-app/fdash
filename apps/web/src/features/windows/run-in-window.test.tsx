@@ -51,7 +51,7 @@ function callsOf(tab: DetachedTab) {
     workspace: store.getState(),
     shown: [],
     keymap: { bound: [], chordsOf: () => [], liveChordsOf: () => [] },
-    viewers: { viewerOf: () => option, pageOf: () => option },
+    viewers: { viewerOf: () => option, pageOf: () => option, isSure: () => true },
     commandOn: () => undefined,
     runOnTab: () => undefined,
     shell: {

@@ -34,7 +34,7 @@ export interface TabPagesDeps {
   /** The tabs on screen (web-core `tabsOnScreen`). */
   readonly shown: readonly TabState[];
   readonly keymap: Keymap;
-  readonly viewers: Pick<ViewersView, "viewerOf" | "pageOf">;
+  readonly viewers: Pick<ViewersView, "viewerOf" | "pageOf" | "isSure">;
   readonly commandOn: ViewersView["commandOn"];
   readonly runOnTab: ViewersView["run"];
   /** The folders, dialogs and jobs around the pages. */
@@ -117,6 +117,7 @@ export function useTabPages(deps: TabPagesDeps): readonly FramePage[] {
     return {
       key: { tabId, page: `${page.id}@${page.pluginVersion}` },
       shown,
+      isSure: viewers.isSure(tabId),
       url: client.pluginAssetUrl(page.pluginId, page.pluginVersion, page.page),
       label: name,
       onFocus: () => store.dispatch({ type: "activateTab", tabId }),
@@ -166,7 +167,11 @@ export function useTabPages(deps: TabPagesDeps): readonly FramePage[] {
             },
             startTask: (task) => shell.startTask(tabId, page.pluginId, task),
           },
-          showMessage: (level, text) => latest.current.onNotice(text, level === "error" ? "error" : "info"),
+          showMessage: (level, text) => {
+            // A page that was the wrong one for its file has nothing to say.
+            const { viewers, onNotice } = latest.current;
+            if (viewers.isSure(tabId)) onNotice(text, level === "error" ? "error" : "info");
+          },
         }),
         onKey: (chord) => {
           const commandId = keys.get(chord);

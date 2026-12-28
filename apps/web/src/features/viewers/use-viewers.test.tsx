@@ -84,6 +84,46 @@ function setup(
   return { hook, store, shown, saveDefaultViewers, download, turnTo };
 }
 
+/** A picture named as a text: `photo.log`. */
+const ICON = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M0 0h24v24z"/></svg>';
+const typesPlugin: PluginDto = {
+  ...viewer("file-types", "builtin"),
+  viewers: [],
+  fileTypes: [
+    {
+      id: "text",
+      title: "Text",
+      extensions: [".log"],
+      mimeTypes: [],
+      iconSvg: ICON,
+      content: [{ priority: 10, text: true }],
+    },
+    {
+      id: "image",
+      title: "Image",
+      extensions: [".png"],
+      mimeTypes: [],
+      iconSvg: ICON,
+      content: [{ priority: 50, magic: [{ offset: 0, hex: "89504e47" }] }],
+    },
+  ],
+};
+const imageViewer: PluginDto = {
+  ...viewer("images", "builtin"),
+  viewers: [
+    {
+      id: "images.view",
+      title: "Images",
+      page: "i.html",
+      fileTypes: ["image"],
+      extensions: [".png"],
+      mimeTypes: [],
+      mobile: true,
+    },
+  ],
+};
+const PHOTO = { path: { rootId: "media", segments: ["photo.log"] }, name: "photo.log", size: 10, mtimeMs: 5 };
+
 describe("useViewers", () => {
   it("opens the default viewer: a third-party one before a built-in one on a tie", async () => {
     const { hook, store, shown } = setup();
@@ -148,54 +188,12 @@ describe("useViewers", () => {
   });
 
   it("opens a file by the type its content tells, found by the probe, when its name says another", async () => {
-    const ICON = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M0 0h24v24z"/></svg>';
-    const typesPlugin: PluginDto = {
-      ...viewer("file-types", "builtin"),
-      viewers: [],
-      fileTypes: [
-        {
-          id: "text",
-          title: "Text",
-          extensions: [".log"],
-          mimeTypes: [],
-          iconSvg: ICON,
-          content: [{ priority: 10, text: true }],
-        },
-        {
-          id: "image",
-          title: "Image",
-          extensions: [".png"],
-          mimeTypes: [],
-          iconSvg: ICON,
-          content: [{ priority: 50, magic: [{ offset: 0, hex: "89504e47" }] }],
-        },
-      ],
-    };
-    const imageViewer: PluginDto = {
-      ...viewer("images", "builtin"),
-      viewers: [
-        {
-          id: "images.view",
-          title: "Images",
-          page: "i.html",
-          fileTypes: ["image"],
-          extensions: [".png"],
-          mimeTypes: [],
-          mobile: true,
-        },
-      ],
-    };
     const asked: unknown[] = [];
     const { hook, shown } = setup({}, [typesPlugin, imageViewer, ...PLUGINS], async (body) => {
       asked.push(body);
       return { ok: true, value: { items: [{ contentType: "image" }] } };
     });
-    const file = {
-      path: { rootId: "media", segments: ["photo.log"] },
-      name: "photo.log",
-      size: 10,
-      mtimeMs: 5,
-    };
+    const file = PHOTO;
     // Until the plugins are known (they decide the rules), answers are not kept: try until they are.
     await waitFor(async () => {
       await act(async () => hook.result.current.controls.view(file));
@@ -204,5 +202,50 @@ describe("useViewers", () => {
       expect(hook.result.current.controls.count(file)).toBe(1);
     });
     expect(asked[0]).toEqual({ body: { items: [{ path: file.path, probe: true, anyType: true }], edge: 1 } });
+  });
+
+  /** The plugins are known, and the content of a file is told by `tell`. */
+  async function withHeldProbe() {
+    const answers: ((contentType: string | undefined) => void)[] = [];
+    const fileHints: CoreClient["fileHints"] = () =>
+      new Promise((resolve) => {
+        answers.push((contentType) =>
+          resolve({ ok: true, value: { items: [contentType === undefined ? {} : { contentType }] } }),
+        );
+      });
+    const it = setup({}, [typesPlugin, imageViewer, ...PLUGINS], fileHints);
+    await waitFor(() => expect(it.hook.queryClient.isFetching()).toBe(0));
+    const tab = () => activeTab(it.store.getState());
+    const isSure = () => it.hook.result.current.isSure(tab().id);
+    const tell = (contentType: string | undefined) => act(async () => answers.shift()?.(contentType));
+    const view = () => act(async () => it.hook.result.current.controls.view(PHOTO));
+    return { ...it, answers, tab, isSure, tell, view };
+  }
+
+  it("opens the tab at once by the name, and shows nothing of the file before its content agrees", async () => {
+    const it = await withHeldProbe();
+    await it.view();
+    expect([it.shown()?.viewerId, it.isSure()]).toEqual(["logs.text", false]);
+    await it.tell("text");
+    expect([it.shown()?.viewerId, it.isSure()]).toEqual(["logs.text", true]);
+  });
+
+  it("puts the right viewer into the tab when the content contradicts the name", async () => {
+    const it = await withHeldProbe();
+    await it.view();
+    const { id } = it.tab();
+    await it.tell("image");
+    expect([it.tab().id, it.shown()?.viewerId, it.isSure()]).toEqual([id, "images.view", true]);
+    // Known from now on: the next time it opens right at once.
+    act(() => it.store.dispatch({ type: "closeTab", tabId: id }));
+    act(() => it.hook.result.current.controls.view(PHOTO));
+    expect([it.shown()?.viewerId, it.isSure(), it.answers]).toEqual(["images.view", true, []]);
+  });
+
+  it("goes by the name when the file went away, so that its viewer says what is wrong", async () => {
+    const it = await withHeldProbe();
+    await it.view();
+    await it.tell(undefined);
+    expect([it.shown()?.viewerId, it.isSure()]).toEqual(["logs.text", true]);
   });
 });

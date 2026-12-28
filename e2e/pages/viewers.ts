@@ -132,6 +132,13 @@ export class Viewers {
     await expect.poll(() => this.#pageNames(this.shownFrameElement)).not.toContain(name);
   }
 
+  /** The page of the viewer loads, but nothing is seen of it. */
+  async expectLoadedUnseen(fileName: string, viewerTitle: string): Promise<void> {
+    await expect(this.viewer(fileName)).toBeVisible();
+    await expect.poll(() => this.#pageNames()).toContain(`${fileName}, ${viewerTitle}`);
+    await expect(this.shownFrameElement).toBeHidden();
+  }
+
   /** The viewer is as wide as the window. */
   async expectFillsWindow(fileName: string): Promise<void> {
     const width = await this.#windowWidth();

@@ -14,7 +14,7 @@ export type OpenPageContext = Omit<OpenBesideContext, "layout"> & Partial<Pick<O
 export function openPage(context: OpenPageContext, page: Omit<PageData, "opener" | "state">): boolean {
   const opener = activeTab(context.workspace);
   const kind = withPage({ ...page, opener: opener.id, state: null });
-  return openBeside({ ...context, layout: context.layout ?? "dual" }, opener, kind);
+  return openBeside({ ...context, layout: context.layout ?? "dual" }, opener, kind) !== undefined;
 }
 
 /** Keeps what the page `pageId` saved with its tab. From its first state on, the files are the page's matter. */

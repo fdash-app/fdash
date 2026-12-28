@@ -8,6 +8,8 @@ export function usePluginList() {
   const client = useCoreClient();
   return useQuery({
     queryKey: pluginsQueryKey,
+    // Live events keep it current: a part that is drawn anew does not ask again.
+    staleTime: 60_000,
     queryFn: async () => (await callValue(client.listPlugins())).plugins,
   });
 }

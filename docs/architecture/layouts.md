@@ -75,7 +75,8 @@ What a tab draws is its kind's (ADR-0038): `apps/web/src/tab-kinds/tab-contents.
 `TAB_KINDS` (`tab-contents.test.ts`). The layouts keep the frame: the panel and its outline, the module's footer, the
 pager, the strip. `folder/` draws the path bar and the file list, `viewer/` the
 header and the place of a plugin's page. A content may also have a `Window` form over everything (drawn by `AppShell`) and says with
-`actionBar` whether the phone's action bar, which acts on files, stays under it.
+`actionBar` whether the phone's action bar, which acts on files, stays under it. Its `Ahead` loads what its tabs
+need once the app has nothing to do (`TabsAhead`, drawn once by `app.tsx`).
 
 What a bar or menu offers is data from web-core (`functionKeyItems`, `actionBarItems`,
 `menuEntries`), and clicks run commands by id. The header holds no commands of its own (owner

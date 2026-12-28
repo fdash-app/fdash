@@ -1,4 +1,4 @@
-import type { ViewState } from "@fdash-app/contracts";
+import type { TextOptionsDto, ViewState } from "@fdash-app/contracts";
 import type { ViewerData } from "@fdash-app/web-core";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { TextLogic } from "../../infrastructure/text-logic/text-logic.ts";
@@ -8,7 +8,9 @@ import type { OpenText, openText } from "./open-texts.ts";
 import type { TextSessionOwner } from "./text-session.ts";
 import { useTextOptions } from "./use-text-options.ts";
 
+/** The plugin with the settings of texts. */
 const PLUGIN = "text-viewer";
+const DEFAULTS: TextOptionsDto = { wordWrap: true, lineNumbers: false };
 
 const byteOf = (state: ViewState | null): number => {
   const byte = typeof state === "object" && state !== null && !Array.isArray(state) ? state.byte : undefined;
@@ -37,7 +39,7 @@ export function useOpenText<Code extends TextCode>(
 ): OpenedText<Code> {
   const client = useCoreClient();
   const view = useViewersView();
-  const { options, toggle } = useTextOptions(PLUGIN);
+  const { options, read, toggle } = useTextOptions(PLUGIN);
   const [opened, setOpened] = useState<OpenedText<Code>["opened"]>();
   const [failed, setFailed] = useState<string>();
   /** How often the text was opened anew: each time with a logic of its own. */
@@ -53,18 +55,23 @@ export function useOpenText<Code extends TextCode>(
   }, [load]);
 
   const key = JSON.stringify([data.viewerId, data.path, round]);
-  const isReady = options !== undefined;
   useEffect(() => {
     const { options, data, view } = latest.current;
-    if (!isReady || options === undefined) return undefined;
     let isGone = false;
     const { path, state } = data;
     const open = async () => {
       const code = await load();
       if (isGone) return;
-      const file = { client, pluginId: PLUGIN, path, byte: byteOf(state), options };
+      // The file is read whatever the settings say, but shown only as they say.
+      const file = { client, pluginId: PLUGIN, path, byte: byteOf(state), options: options ?? DEFAULTS };
       const text = await code.openText(tabId, key, file, view, () => !isGone);
-      if (text !== undefined && !isGone) setOpened({ text, code });
+      if (text === undefined || isGone) return;
+      if (options === undefined) {
+        const saved = await read();
+        if (isGone) return;
+        text.session.tell({ tell: "options", options: saved });
+      }
+      setOpened({ text, code });
     };
     open().catch((reason: unknown) => isGone || setFailed(String(reason)));
     return () => {
@@ -72,7 +79,7 @@ export function useOpenText<Code extends TextCode>(
       setOpened(undefined);
       setFailed(undefined);
     };
-  }, [load, tabId, key, isReady, client]);
+  }, [load, tabId, key, read, client]);
 
   const session = opened?.text.session;
   const owner = useMemo<TextSessionOwner>(
@@ -91,7 +98,8 @@ export function useOpenText<Code extends TextCode>(
     }),
     [tabId, toggle, session],
   );
-  const { wordWrap = true, lineNumbers = false } = options ?? {};
+  const { wordWrap, lineNumbers } = options ?? DEFAULTS;
+  const isReady = options !== undefined;
   useEffect(() => {
     if (isReady) session?.tell({ tell: "options", options: { wordWrap, lineNumbers } });
   }, [session, isReady, wordWrap, lineNumbers]);

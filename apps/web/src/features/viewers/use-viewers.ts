@@ -6,6 +6,7 @@ import {
   type InputMode,
   needsTouchLayout,
   type OpenBesideContext,
+  OpenedByName,
   openViewer,
   pageById,
   screenById,
@@ -18,7 +19,7 @@ import {
   viewersFor,
 } from "@fdash-app/web-core";
 import type { TFunction } from "i18next";
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useContentTypes } from "../plugins/use-content-types.ts";
 import { useSettings } from "../settings/use-settings.ts";
 import type { WorkspaceStore } from "../workspace/workspace-store.ts";
@@ -49,9 +50,9 @@ export interface ViewerDeps {
 /**
  * The viewers of plugins (brief 8.7, owner decision 2026-12-21): which open a file (web-core
  * `viewersFor`, with the user's "Always use" choices from the settings), opening it in a
- * tab (web-core `openViewer`) and the "Open with…" question. Commands reach it through `ViewerControls`. Opening a file asks the
- * content probe first (ADR-0034, `open` look, cached per file revision), so a file whose content
- * tells another type than its name opens in that type's viewer; counting viewers (whether View is
+ * tab (web-core `openViewer`) and the "Open with…" question. Commands reach it through `ViewerControls`. Opening a file asks
+ * the content probe (ADR-0034, `open` look, cached per file revision), so a file whose content tells another type
+ * than its name opens in that type's viewer. The tab does not wait for the answer (web-core `OpenedByName`); counting viewers (whether View is
  * offered) uses what is known of the type already.
  */
 export function useViewers(deps: ViewerDeps) {
@@ -81,6 +82,9 @@ export function useViewers(deps: ViewerDeps) {
   openContext.current = deps.openContext;
   const [question, setQuestion] = useState<ViewerQuestion | null>(null);
 
+  const [byName] = useState(() => new OpenedByName(() => openContext.current()));
+  const unsure = useSyncExternalStore(byName.subscribe, byName.unsure);
+
   /** Shows the file in a tab; asked again after the probe, the workspace may have changed meanwhile. */
   const show = useCallback((path: VfsPathDto, viewer: ViewerOption, opener: string) => {
     openViewer(openContext.current(), { viewerId: viewer.id, path, opener });
@@ -92,12 +96,30 @@ export function useViewers(deps: ViewerDeps) {
       hasOther: (file, viewerId) =>
         matchesOf(file.name, contentTypes.best(file)).viewers.some((viewer) => viewer.id !== viewerId),
       view: (file) => {
+        const { path, name } = file;
         const opener = activeTab(store.getState()).id;
-        void probedMatches(file).then((matches) => {
+        // No viewer opens what the content is: ask, as "Open with…" does.
+        const ask = (matches: ViewerMatches) => setQuestion({ path, name, matches, opener });
+        const open = (matches: ViewerMatches) => {
           const [first] = matches.viewers;
-          // No viewer opens what the content is: ask, as "Open with…" does.
-          if (first === undefined) setQuestion({ path: file.path, name: file.name, matches, opener });
-          else show(file.path, first, opener);
+          if (first === undefined) ask(matches);
+          else show(path, first, opener);
+        };
+        const known = hasContentRules(fileTypes) ? contentTypes.known(file, "open") : null;
+        if (known !== undefined) {
+          open(matchesOf(name, known));
+          return;
+        }
+        const probed = probedMatches(file);
+        const [likely] = matchesOf(name, contentTypes.best(file)).viewers;
+        if (likely === undefined) {
+          void probed.then(open);
+          return;
+        }
+        byName.open({
+          file: { viewerId: likely.id, path, opener },
+          told: probed.then(({ viewers }) => viewers[0]?.id),
+          ask: () => void probed.then(ask),
         });
       },
       // Also with no viewer: the question then offers Download only (owner decision 2026-12-22).
@@ -114,7 +136,7 @@ export function useViewers(deps: ViewerDeps) {
         );
       },
     }),
-    [matchesOf, probedMatches, contentTypes, show, store],
+    [matchesOf, probedMatches, contentTypes, fileTypes, byName, show, store],
   );
 
   /** Opens the file of the question in a viewer; `always` remembers it for the file's extension. */
@@ -157,6 +179,8 @@ export function useViewers(deps: ViewerDeps) {
     dismissQuestion: useCallback(() => setQuestion(null), []),
     /** The viewer with an id, when it can be shown here (web-core `viewerById`). */
     viewerOf: useCallback((id: string) => viewerById(plugins, id, openInput), [plugins, openInput]),
+    /** Whether the viewer of a tab is known to be right for its file; until then it shows nothing. */
+    isSure: useCallback((tabId: string) => !unsure.has(tabId), [unsure]),
     /** The page of a plugin's own with an id (web-core `pageById`). */
     pageOf: useCallback((id: string) => pageById(plugins, id, openInput), [plugins, openInput]),
     /** The described screen with an id, which a plugin offers in place of a page (web-core `screenById`). */

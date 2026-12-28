@@ -71,11 +71,13 @@ impl Loaded {
         self.encoding
     }
 
-    /// The blocks are drawn anew when more of the file told how it is decoded.
+    /// The blocks are drawn anew when more of the file told how it is decoded. ASCII reads as before, also with the only
+    /// change there is: a mark tells UTF-16 before anything is shown.
     pub(crate) fn take_encoding(&mut self, encoding: TextEncoding) {
         if self.encoding != encoding {
             self.encoding = encoding;
-            for loaded in &mut self.blocks {
+            let changed = |loaded: &&mut LoadedBlock| !loaded.block.bytes.is_ascii();
+            for loaded in self.blocks.iter_mut().filter(changed) {
                 self.last_id += 1;
                 loaded.id = self.last_id;
             }

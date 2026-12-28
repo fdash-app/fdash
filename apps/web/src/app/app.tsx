@@ -15,6 +15,7 @@ import { ListPlacesProvider } from "../features/panel/list-places-context.tsx";
 import { createNavigation } from "../features/shell/use-navigation.ts";
 import { useWorkspacePersistence } from "../features/workspace/use-workspace-persistence.ts";
 import { WorkspaceStore } from "../features/workspace/workspace-store.ts";
+import { TabsAhead } from "../tab-kinds/tab-contents.ts";
 import { AppShell } from "../ui/app-shell.tsx";
 import { AppProviders } from "./app-providers.tsx";
 
@@ -48,6 +49,7 @@ export function App(props: AppProps) {
   return (
     <AppProviders client={client} platform={platform} settingsCopy={props.settingsCopy} i18n={i18n}>
       <BackEntryProvider addBackEntry={navigation.pushBackEntry}>
+        <TabsAhead platform={platform} />
         <ListPlacesProvider>
           <AppShell
             store={store}
