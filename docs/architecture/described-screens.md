@@ -70,7 +70,7 @@ The code of a screen reads files with `files.stat` and `files.readFile` and hear
   from its memory, but nothing promises it. So a listener on a file of such a disk may wake it once or keep it from sleeping, as long as the user sees the
   screen, and no longer. The tests have a slow file in the adapter for it, not a real disk.
 - **A disk that hangs.** The files are looked at side by side, at most 8 at a time. A look that waits holds up only those who wait for the same file; one that never
-  ends is not begun again, and its file is silent until the disk answers. Eight such files leave no place for the others.
+  ends is not begun again, and its file is silent until the disk answers. The one that waited longest comes first. Eight such files leave no place for the others, until one is watched no more.
 - **It ends with the call.** `RunningCall` closes the link when the plugin ends its screen or its process ends, and what still looks, reads or waits stops with it.
 - **Limits.** 32 watched files (`SCREEN_LIMITS.watchedFiles`), 8 `files.stat` and `files.readFile` at once for a screen; a further one waits 10 seconds and then fails.
 - **Elements need nothing of their own.** One that shows a file names its path with size and time, and the page reads it at the signed addresses it has already.

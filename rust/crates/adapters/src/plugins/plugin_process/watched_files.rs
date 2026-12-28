@@ -7,7 +7,7 @@ use fdash_application::screens::{ScreenFiles, ScreenLink, Sight};
 use fdash_contracts::plugin_runtime::FileChange;
 use fdash_contracts::{REST_MS, rest_after_look};
 use fdash_domain::{DomainError, DomainErrorCode, Entry, VfsPath};
-use tokio::sync::{Semaphore, watch};
+use tokio::sync::{OwnedSemaphorePermit, Semaphore, watch};
 use tokio::time::{Instant, sleep_until};
 
 use super::screen_files::told;
@@ -43,8 +43,8 @@ struct Watched {
     found: Option<Result<Entry, DomainError>>,
     /// When the last look ended, and how long it took.
     looked: Option<(Instant, Duration)>,
-    /// When the look began that has not ended yet.
-    looking: Option<Instant>,
+    /// When the look began that has not ended yet, and its place, which is free again when the file is watched no more.
+    looking: Option<(Instant, OwnedSemaphorePermit)>,
 }
 
 /// What makes a file another one. Its identity is among it: a new file may have the size and the time of the old one.
@@ -118,11 +118,14 @@ impl WatchedFiles {
     }
 
     /// Begins to look at the files whose rest is over, and answers when that of the next one is. One that finds no place
-    /// waits for a look to end.
+    /// waits for a look to end. The one that waited longest comes first: on a slow disk the others would never have a turn.
     fn look(&self, files: &Arc<dyn ScreenFiles>, sight: Sight) -> Option<Instant> {
         let now = Instant::now();
         let mut next: Option<Instant> = None;
-        for file in &mut *self.shared.files() {
+        let mut watched = self.shared.files();
+        let mut in_turn: Vec<_> = watched.iter_mut().collect();
+        in_turn.sort_by_key(|file| file.looked.map(|(ended, _)| ended));
+        for file in in_turn {
             let Some(due) = file.due(now, sight) else {
                 continue;
             };
@@ -133,16 +136,13 @@ impl WatchedFiles {
             let Ok(place) = Arc::clone(&self.places).try_acquire_owned() else {
                 continue;
             };
-            file.looking = Some(now);
+            file.looking = Some((now, place));
             let (path, files) = (file.path.clone(), Arc::clone(files));
             let (link, shared) = (Arc::clone(&self.link), Arc::clone(&self.shared));
             tokio::spawn(async move {
                 let max_age_ms = i64::try_from(REST_MS).unwrap_or_default();
                 tokio::select! {
-                    found = files.stat(&path, max_age_ms) => {
-                        drop(place);
-                        shared.found(&path, now, found);
-                    }
+                    found = files.stat(&path, max_age_ms) => shared.found(&path, now, found),
                     () = link.closed() => {}
                 }
             });
@@ -160,6 +160,10 @@ impl Watched {
             looked: None,
             looking: None,
         }
+    }
+
+    fn began(&self) -> Option<Instant> {
+        self.looking.as_ref().map(|(began, _)| *began)
     }
 
     /// When to look at it: at once when it is new, never while a look is on its way or nobody sees the screen.
@@ -185,7 +189,7 @@ impl Shared {
     fn found(&self, path: &VfsPath, began: Instant, found: Result<Entry, DomainError>) {
         let mut files = self.files();
         let mut own = files.iter_mut().filter(|file| file.path == *path);
-        if let Some(file) = own.find(|file| file.looking == Some(began)) {
+        if let Some(file) = own.find(|file| file.began() == Some(began)) {
             let now = Instant::now();
             file.looking = None;
             file.looked = Some((now, now - began));

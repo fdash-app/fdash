@@ -382,6 +382,46 @@ async fn a_file_that_never_answers_silences_no_other_and_is_not_asked_again() {
 }
 
 #[tokio::test(start_paused = true)]
+async fn a_file_that_never_answers_gives_its_place_back_when_it_is_watched_no_more() {
+    let screen = screen().await;
+    screen.link.say_sight(Sight::Seen);
+    for _ in 0..8 {
+        screen.watch(&["hung-1"]);
+        settle().await;
+        screen.watch(&[]);
+        settle().await;
+    }
+    screen.put("a", "1", 1);
+    let id = screen.watch(&["a"]);
+    settle().await;
+    assert_eq!(screen.answer(id).as_deref(), Some("a=1"));
+}
+
+#[tokio::test(start_paused = true)]
+async fn more_files_of_a_slow_disk_than_are_looked_at_at_once_all_have_their_turn() {
+    let screen = screen_on(seconds(2)).await;
+    screen.link.say_sight(Sight::Seen);
+    let names: Vec<_> = (0..20).map(|number| format!("f{number}")).collect();
+    let names: Vec<_> = names.iter().map(String::as_str).collect();
+    for name in &names {
+        screen.put(name, "1", 1);
+    }
+    let mut told = Vec::new();
+    let mut id = screen.watch(&names);
+    // Three rounds of eight looks, with the time the plugin takes to ask again.
+    for _ in 0..12 {
+        advance(seconds(1)).await;
+        if let Some(some) = screen.answer(id) {
+            told.extend(some.split(' ').map(str::to_owned));
+            id = screen.watch(&names);
+        }
+    }
+    told.sort_unstable();
+    told.dedup();
+    assert_eq!(told.len(), 20);
+}
+
+#[tokio::test(start_paused = true)]
 async fn asking_how_a_file_is_counts_with_the_reads() {
     let screen = screen().await;
     let path = format!(r#""path":{}"#, runtime_path("hung-1"));
