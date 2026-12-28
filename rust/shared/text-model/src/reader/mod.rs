@@ -7,14 +7,16 @@ mod encoding;
 mod file;
 mod lines;
 mod parts;
+mod ranges;
 mod reading;
 mod scans;
 
-pub use bytes::{FileBytes, Missing, News, RangeAnswer, RangeAsk};
+pub use bytes::FileBytes;
 pub use content::{ContentHead, ContentRequest, CoreFailure, json_of};
 pub use encoding::{TextEncoding, steps};
 pub use file::{Block, TextFile};
 pub use lines::{Edge, Piece, break_length, shown, text_of};
+pub use ranges::{Missing, News, RangeAnswer, RangeAsk};
 pub use reading::{ContentAnswer, Reading, whole_lines};
 pub use scans::{
     Counts, CountsPart, FoundLine, MatchesQuestion, Query, ScanAnswer, ScanAsk, ScanProgress,
@@ -109,6 +111,7 @@ impl TextReader {
 
     /// Takes the answer to a scan, for the views; nothing when nobody waits for it, or when it failed and is asked once
     /// more.
+    #[must_use = "the views wait for it"]
     pub fn scanned(
         &mut self,
         scan: u64,

@@ -36,7 +36,7 @@ impl Opened {
             }
             for asked in self.text.bytes.asks() {
                 let answer = self.file.read(asked.from, asked.to);
-                self.text.take(asked.id, answer);
+                assert_eq!(self.text.take(asked.id, answer), News::Nothing);
             }
         }
     }

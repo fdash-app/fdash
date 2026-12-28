@@ -1,10 +1,11 @@
 //! The text of a file from any place on: which bytes are read for it, how they are decoded and where its lines begin.
 
-use super::bytes::{FileBytes, Missing, News, RangeAnswer, index};
+use super::bytes::{FileBytes, index};
 use super::encoding::{TextEncoding, character_start};
 use super::lines::{
     Edge, PIECE_BYTES, Piece, break_after, break_before, count_breaks, lines_from, looks_binary,
 };
+use super::ranges::{Missing, News, RangeAnswer};
 
 /// Some lines that are shown and let go together.
 #[derive(Debug, Clone, PartialEq, Eq)]

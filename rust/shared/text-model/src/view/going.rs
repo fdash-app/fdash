@@ -7,10 +7,12 @@ use super::{TextView, ViewFailure};
 use crate::reader::TextReader;
 
 impl TextView {
-    /// The first byte that is seen, and the one behind the last.
+    /// The first byte that is seen, and the one behind the last. A drawing of what was loaded before may name others.
     pub fn see(&mut self, top: u64, bottom: u64) {
         if self.is_shown && !self.loader.is_going() {
-            self.loaded.seen = (top, bottom.max(top));
+            let (from, to) = (self.loaded.from(), self.loaded.to());
+            let top = top.clamp(from, to);
+            self.loaded.seen = (top, bottom.clamp(top, to));
         }
     }
 

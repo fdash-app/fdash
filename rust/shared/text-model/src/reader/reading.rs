@@ -2,8 +2,8 @@
 
 use fdash_contracts::{TextLinesItem, TextMatchesItem, Wire};
 
-use super::bytes::RangeAnswer;
 use super::content::{ContentHead, CoreFailure, json_of};
+use super::ranges::RangeAnswer;
 use super::scans::{
     Counts, CountsPart, FoundLine, ScanAnswer, ScanProgress, ScanQuestion, TextMatch,
 };

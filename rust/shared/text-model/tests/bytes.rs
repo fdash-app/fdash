@@ -227,7 +227,7 @@ fn parts_that_somebody_waits_for_are_kept_beyond_the_budget() {
         if !asks.is_empty() {
             let ask = asks.remove(asks.len() * 5 / 8);
             let answer = file.read(ask.from, ask.to);
-            bytes.take(ask.id, answer);
+            assert_eq!(bytes.take(ask.id, answer), News::Nothing);
         }
     }
     assert_eq!(file.asked.len(), 24);
@@ -504,4 +504,29 @@ fn a_file_that_gets_another_time_all_the_time_is_not_asked_for_without_end() {
         Some(answer(&mut bytes)).filter(|news| *news != News::Nothing)
     });
     assert!(matches!(told, Some(News::NotRead(_))), "{told:?}");
+}
+
+#[test]
+fn answers_that_are_too_short_are_not_asked_for_without_end() {
+    let mut file = TestFile::of(content(2 * PART));
+    let mut bytes = FileBytes::default();
+    let mut short = |bytes: &mut FileBytes, is_short: bool| {
+        let ask = bytes.asks()[0];
+        let mut answer = file.read(ask.from, ask.to);
+        if is_short {
+            answer.bytes.pop();
+        }
+        bytes.take(ask.id, answer)
+    };
+    for tries in 0..2 {
+        // Twice is no failure: the file may have grown between the size and the bytes.
+        for _ in 0..2 {
+            assert_eq!(bytes.read(0, PART), Err(Missing));
+            assert_eq!(short(&mut bytes, true), News::Nothing);
+        }
+        assert_eq!(bytes.read(0, PART), Err(Missing));
+        let news = short(&mut bytes, tries == 0);
+        assert_eq!(matches!(news, News::NotRead(_)), tries == 0);
+    }
+    assert_eq!(bytes.read(0, PART).map(|read| read.len() as u64), Ok(PART));
 }

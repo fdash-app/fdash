@@ -194,3 +194,19 @@ fn views_that_copy_at_once_do_not_push_out_each_others_bytes() {
     // Each lies in nine parts at most.
     assert!(desk.file.asked.len() <= 27, "{}", desk.file.asked.len());
 }
+
+#[test]
+fn what_is_seen_lies_in_the_loaded_text() {
+    let mut desk = Desk::of(TestFile::numbered(1000), &[0]);
+    let end = 1000 * LINE_BYTES;
+    for (told, seen) in [
+        ((40, 80), (40, 80)),
+        ((40, 20), (40, 40)),
+        ((end - 20, end + 500), (end - 20, end)),
+        ((end * 9, end * 10), (end, end)),
+    ] {
+        desk.views[0].see(told.0, told.1);
+        assert_eq!(desk.views[0].seen(), seen);
+        desk.settle();
+    }
+}
