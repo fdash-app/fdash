@@ -472,6 +472,10 @@ A screen that a plugin describes (ADR-0050, [Described screens](architecture/des
 | `tooling/conformance/src/cases/files-in-viewers.conformance.ts`           | A viewer with a screen in both runtimes: its file, `around`, `showing`, and what is refused                                                                    |
 | `e2e/desktop-screen-viewer.spec.ts`, `mobile-...`                         | A viewer with a screen behaves as one with a page; its plugin ends, the connection is lost, the file is gone                                                   |
 
+That no plugin of the repository goes back to an old way is held by `tooling/architecture/src/every-plugin.test.ts` for the built-in plugins, the template and those of the conformance suite (manifests, viewers that are pages, letters in the pages' sources),
+`tooling/sample-screens/src/samples.test.ts` and `sample-screens.component.ts` (elements in today's schema) and `tooling/sample-screens/src/guide-examples.test.ts` (examples of the guide compile).
+The plugins of `e2e/fixtures`, the sample screens as a plugin and the Wasm test plugin have no manifest file to read: their suites install them in the core, which refuses another version of the plugin API.
+
 `tooling/sample-screens` holds the screens to look at a change with; `pnpm preview:screens tooling/sample-screens/src/samples.preview.ts` shows them without a core.
 The viewer "Facts" is there with both SDKs: `e2e/desktop-screen-viewer.spec.ts` runs each of its tests with the sample in TypeScript and with the one in Rust, which is built with the core.
 A rule that every user interface has to keep gets a case in `user-interface/` or `decisions/`, not only a test in TypeScript.

@@ -27,10 +27,10 @@ mod samples {
     pub mod contacts;
     pub mod duplicates;
     pub mod facts;
-    pub mod file_end;
     pub mod greeting;
     pub mod hard_cases;
     pub mod importer;
+    pub mod picture_size;
     pub mod reader;
     pub mod remarks;
     pub mod rename;

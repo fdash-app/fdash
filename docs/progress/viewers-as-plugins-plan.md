@@ -215,30 +215,32 @@ that wrap and numbers need no round trip, only if the delay is felt (ADR-0060 "A
 
 ## The last step
 
-Step 14 is done when each line below is filled in with what was found and fixed, and the old ways cannot be used again.
+**Built 2026-12-28** for every plugin but the image viewer, which waits for step 13. "Good": read, and nothing old was found.
 
-| Plugin                               | Reading          | Arrangement | Shortcuts         | Settings   | Viewer       | Checked |
-| ------------------------------------ | ---------------- | ----------- | ----------------- | ---------- | ------------ | ------- |
-| `archive-zip`                        | step 4           | none        | none              | none       | none         |         |
-| `checksum`                           | step 4           | none        | none              | none       | none         |         |
-| `file-types` (runs no code)          | none             | none        | none              | none       | none         |         |
-| `image-viewer`                       | page, by address | step 13     | step 13, or as 3a | to look at | step 13      |         |
-| `pdf-viewer`                         | page, by address | page        | step 3a           | none       | stays a page |         |
-| `renditions`                         | step 4           | none        | none              | none       | none         |         |
-| `text-viewer`                        | steps 5 and 7    | step 10     | step 10           | step 10    | step 10      |         |
-| Template (`templates/plugin`)        | step 4           | to look at  | to look at        | to look at | none         |         |
-| Sample screens of the TypeScript SDK | to look at       | step 12     | to look at        | to look at | none         |         |
-| Template and samples of the Rust SDK | step 9           | step 9      | step 9            | step 9     | step 9       |         |
-| Test plugins (Wasm, conformance)     | step 4           | step 12     | to look at        | to look at | step 8       |         |
-| The plugin outside this repository   | step 9a          | step 9a     | step 9a           | step 9a    | none known   |         |
+| Plugin                                       | Reading                                     | Arrangement      | Shortcuts                                 | Settings                                   | Viewer                        | Checked                         |
+| -------------------------------------------- | ------------------------------------------- | ---------------- | ----------------------------------------- | ------------------------------------------ | ----------------------------- | ------------------------------- |
+| `archive-zip`                                | good                                        | none             | keys of its commands                      | none                                       | none                          | yes                             |
+| `checksum`                                   | good                                        | none             | none                                      | none                                       | none                          | yes                             |
+| `file-types` (runs no code)                  | none                                        | none             | none                                      | none                                       | none                          | yes                             |
+| `image-viewer`                               | old: a page with its own preview decoder    | old: its own bar | named; the arrows and Space are its own   | good                                       | old: a page                   | waits for step 13               |
+| `pdf-viewer`                                 | page, by address                            | page             | named; Enter, Tab and Escape by the focus | none                                       | stays a page                  | yes                             |
+| `renditions`                                 | good                                        | none             | none                                      | none                                       | none                          | yes                             |
+| `text-viewer`                                | good                                        | good             | named                                     | good                                       | described screen              | yes                             |
+| Template (`templates/plugin`)                | good                                        | page             | none                                      | none                                       | a page, as the example of one | yes; its README named `connect` |
+| Sample screens of the TypeScript SDK         | fixed: `facts` decoded bytes                | good             | named                                     | fixed: `covers` had a default of its own   | described screens             | yes                             |
+| Samples of the Rust SDK (it has no template) | fixed: `facts` and `file_end` decoded bytes | good             | named                                     | good                                       | described screens             | yes                             |
+| Test plugins (Wasm, conformance, end-to-end) | good                                        | good             | good                                      | fixed: `e2e-demo` had a default of its own | good                          | yes                             |
+| The plugin outside this repository           | step 9a                                     | step 9a          | step 9a                                   | step 9a                                    | none known                    | in its own repository           |
 
 What holds it afterwards, so that nobody has to read for it again:
 
 - **The API itself is the first check.** What is gone from the WIT, the page calls, the description's schema and both SDKs does not compile and is refused when a plugin is
   loaded. The versions of the plugin API that still had it are dropped with their folders in `packages/contracts/api/`, and the fingerprints show that it is gone.
-- **A test over every plugin in the repository**, template and samples included: its manifest asks for the current version of the plugin API, and its elements are all in today's schema.
-- **A test of the pages' sources:** none compares `event.code` or `event.key` with a letter, as letters are shortcuts with a name.
-- **The guide** (`docs/plugins.md`) is read once for old ways; its examples are compiled where they can be.
+- **A test over the built-in plugins, the template and those of the conformance suite** (`tooling/architecture/src/every-plugin.test.ts`): its manifest asks for the current version of the plugin API and names no withdrawn capability, and
+  a viewer that is a page stands in a list with its reason. The line of the image viewer there ends with step 13, as the test fails once it is no page any more.
+- **The elements are all in today's schema**: the sample screens (`tooling/sample-screens/src/samples.test.ts`), those in Rust and the text viewer as components (`sample-screens.component.ts`).
+- **A test of the pages' sources:** none compares `event.code` or `event.key` with a letter, as letters are shortcuts with a name (`letter-keys.ts`, in the same test). The image viewer passes it too.
+- **The guide** (`docs/plugins.md`) was read once for old ways and mended; its examples that stand for themselves are compiled (`tooling/sample-screens/src/guide-examples.test.ts`).
 - Only the plugin outside this repository cannot be checked here: it runs the same tests in its own repository.
 
 ## The native app

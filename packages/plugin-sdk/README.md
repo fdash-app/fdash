@@ -3,11 +3,13 @@
 The SDK for [fdash](https://github.com/fdash-app/fdash) plugins. Apache-2.0, so a plugin may use
 any licence.
 
-| Entry                           | For                                                                                 |
-| ------------------------------- | ----------------------------------------------------------------------------------- |
-| `@fdash-app/plugin-sdk/server`  | Server code: `definePlugin` (commands, tasks, VFS providers, operations), `actions` |
-| `@fdash-app/plugin-sdk/web`     | Pages in fdash's sandboxed iframes (viewers, pages in tabs): `connect(window)`      |
-| `@fdash-app/plugin-sdk/testing` | Tests: `createPluginHarness`, your server code against an in-memory fdash           |
+| Entry                           | For                                                                                                  |
+| ------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `@fdash-app/plugin-sdk/server`  | Server code: `definePlugin` (commands, tasks, VFS providers, operations), `actions`                  |
+| `@fdash-app/plugin-sdk/screen`  | Screens that fdash draws from a description, viewers too: `screen`, `viewerScreen`, `ui`             |
+| `@fdash-app/plugin-sdk/web`     | Pages in fdash's sandboxed iframes (viewers, pages in tabs): `openViewer(window)`, `connect(window)` |
+| `@fdash-app/plugin-sdk/testing` | Tests: `createPluginHarness`, your server code against an in-memory fdash, and `openScreen`          |
+| `@fdash-app/plugin-sdk/vite`    | The build of a page: `pageViteConfig`                                                                |
 
 Start from the plugin template (`templates/plugin` in the fdash repository) and read the plugin
 guide (`docs/plugins.md`). A plugin depends on the version of the plugin API, which it

@@ -1,6 +1,5 @@
 import { type OpenScreenFile, state, ui, viewerScreen } from "@fdash-app/plugin-sdk/screen";
-
-const FIRST_BYTES = 32;
+import { openText } from "@fdash-app/plugin-sdk/server";
 
 /** A viewer that says something about its file, steps through the list and keeps a note with the tab. */
 export const facts = viewerScreen(async ({ file, viewer, savedState, log }) => {
@@ -16,7 +15,7 @@ export const facts = viewerScreen(async ({ file, viewer, savedState, log }) => {
   };
   const read = async (of: OpenScreenFile) => {
     if (of.problem !== undefined) return;
-    begins = new TextDecoder().decode(await of.read(0, FIRST_BYTES));
+    begins = await firstLine(of);
   };
   await look(shown);
   return () => {
@@ -50,3 +49,8 @@ export const facts = viewerScreen(async ({ file, viewer, savedState, log }) => {
     ];
   };
 });
+
+async function firstLine(file: OpenScreenFile): Promise<string> {
+  for await (const { text } of openText(file).lines()) return text;
+  return "";
+}

@@ -244,18 +244,32 @@ fn they_are_watched_up_to_a_limit() {
     assert_eq!(screen.texts()[0], "heard 1");
 }
 
-#[test]
-fn the_sample_shows_the_end_of_a_file_as_it_is_now() {
-    use super::samples::file_end::FileEnd;
+/// As much of a PNG as says how large it is.
+fn png(width: u32, height: u32) -> Vec<u8> {
+    let mut png = b"\x89PNG\r\n\x1a\n\0\0\0\rIHDR".to_vec();
+    png.extend(width.to_be_bytes());
+    png.extend(height.to_be_bytes());
+    png
+}
 
-    let log = file("media", ["log.txt"]);
-    let options = Options::default().content(&log.path, "first").files([log]);
-    let mut screen = open_screen::<FileEnd>(options);
-    assert_eq!(screen.texts(), ["first"]);
-    screen.change_file(&log_file(), format!("{}second", "x".repeat(3000)));
-    assert_eq!(screen.texts(), [format!("{}second", "x".repeat(1994))]);
+#[test]
+fn the_sample_shows_the_size_of_a_picture_as_it_is_now() {
+    use super::samples::picture_size::PictureSize;
+
+    let picture = file("media", ["log.txt"]);
+    let options = Options::default()
+        .content(&picture.path, png(640, 480))
+        .files([picture]);
+    let mut screen = open_screen::<PictureSize>(options);
+    assert_eq!(screen.texts(), ["640 x 480"]);
+    screen.change_file(&log_file(), png(70_000, 2));
+    assert_eq!(screen.texts(), ["70000 x 2"]);
+    screen.change_file(&log_file(), "x".repeat(24));
+    assert_eq!(screen.texts(), ["Not a PNG"]);
+    screen.change_file(&log_file(), &png(1, 1)[..20]);
+    assert_eq!(screen.texts(), ["Not a PNG"]);
     screen.remove_file(&log_file());
     assert_eq!(screen.texts(), ["'log.txt' does not exist"]);
-    let screen = open_screen::<FileEnd>(Options::default());
+    let screen = open_screen::<PictureSize>(Options::default());
     assert_eq!(screen.texts(), ["Choose a file first."]);
 }

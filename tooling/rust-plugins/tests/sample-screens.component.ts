@@ -1,10 +1,12 @@
 import { readdirSync, readFileSync } from "node:fs";
-import type {
-  PluginModule,
-  pluginRuntime,
-  ScreenElement,
-  ScreenMessage,
-  ScreenUpdate,
+import { isDeepStrictEqual } from "node:util";
+import {
+  type PluginModule,
+  type pluginRuntime,
+  type ScreenElement,
+  type ScreenMessage,
+  type ScreenUpdate,
+  ScreenUpdateSchema,
 } from "@fdash-app/contracts";
 import { afterAll, describe, expect, it } from "vitest";
 import { componentPlugin } from "./component-plugin.ts";
@@ -30,8 +32,14 @@ const sessionOf = (name: string) =>
   JSON.parse(readFileSync(new URL(`${name}.json`, SESSIONS), "utf8")) as Session;
 
 /** An opened screen and what it told so far. */
-function open(name: string, { opening, kv = {} }: Pick<Session, "opening" | "kv">, files = fakeHost()) {
+function open(
+  name: string,
+  { opening, kv = {} }: Pick<Session, "opening" | "kv">,
+  files = fakeHost(),
+  plugin = "sample-screens",
+) {
   const stored = new Map(Object.entries(kv));
+  const strange: ScreenUpdate[] = [];
   const elements = new Map<string, ScreenElement>();
   const queue: object[] = [];
   let version = 0;
@@ -58,6 +66,8 @@ function open(name: string, { opening, kv = {} }: Pick<Session, "opening" | "kv"
       },
       update: (_call: number, update: ScreenUpdate) => {
         version = update.version;
+        // The schema leaves out what it does not know: something of old comes back as another update.
+        if (!isDeepStrictEqual(ScreenUpdateSchema.parse(update), update)) strange.push(update);
         if (update.whole) elements.clear();
         for (const element of update.elements ?? []) elements.set(element.id, element);
         for (const id of update.removed ?? []) elements.delete(id);
@@ -65,8 +75,8 @@ function open(name: string, { opening, kv = {} }: Pick<Session, "opening" | "kv"
       },
     },
   } as unknown as Host;
-  const { screens } = componentPlugin("sample-screens", MEMORY_MIB).create(host, {} as never);
-  const request = { screenId: `sample-screens.${name}`, opening } as never;
+  const { screens } = componentPlugin(plugin, MEMORY_MIB).create(host, {} as never);
+  const request = { screenId: `${plugin}.${name}`, opening } as never;
   const ended = Promise.resolve(screens?.run({ id: 1, caller }, request));
   const until = async <T>(look: () => T | undefined): Promise<T> => {
     for (;;) {
@@ -85,6 +95,8 @@ function open(name: string, { opening, kv = {} }: Pick<Session, "opening" | "kv"
   };
   return {
     elements,
+    /** The updates with something that today's schema does not have. */
+    strange,
     stored,
     ended,
     until,
@@ -107,6 +119,14 @@ const said = (elements: Iterable<ScreenElement>) =>
     return JSON.stringify(texts.map((name) => (element as Partial<Record<string, unknown>>)[name] ?? null));
   }).sort();
 
+/** As much of a PNG as says how large it is. */
+function png(width: number, height: number): Buffer {
+  const bytes = Buffer.from("\x89PNG\r\n\x1a\n\0\0\0\rIHDR".padEnd(24, "\0"), "latin1");
+  bytes.writeUInt32BE(width, 16);
+  bytes.writeUInt32BE(height, 20);
+  return bytes;
+}
+
 afterAll(endProcesses);
 
 describe("the sample screens in Rust", { timeout: 60_000 }, () => {
@@ -116,6 +136,7 @@ describe("the sample screens in Rust", { timeout: 60_000 }, () => {
     const screen = open(name, session);
     await screen.until(() => screen.elements.get("root"));
     expect(said(screen.elements.values())).toEqual(said(first));
+    expect(screen.strange).toEqual([]);
     screen.close();
     await screen.ended;
   });
@@ -131,8 +152,8 @@ describe("the sample screens in Rust", { timeout: 60_000 }, () => {
     await screen.ended;
   });
 
-  it("shows the end of a file as it is now, and says when it is gone", async () => {
-    const files = fakeHost({ "a.log": Buffer.from("x".repeat(3000) + "first") });
+  it("shows the size of a picture as it is now, and says when it is gone", async () => {
+    const files = fakeHost({ "a.png": png(640, 480) });
     const asked: number[] = [];
     let tell: (changes: pluginRuntime.FileChange[]) => void = () => undefined;
     Object.assign(files.host.files, {
@@ -143,18 +164,18 @@ describe("the sample screens in Rust", { timeout: 60_000 }, () => {
         });
       },
     });
-    const marked = [{ path: { rootId: "media", segments: ["a.log"] }, displayName: "a.log", kind: "file" }];
-    const screen = open("file-end", { opening: { locale: "en", files: marked } }, files);
+    const marked = [{ path: { rootId: "media", segments: ["a.png"] }, displayName: "a.png", kind: "file" }];
+    const screen = open("picture-size", { opening: { locale: "en", files: marked } }, files);
     const shown = (end: string) =>
       screen.until(() =>
         [...screen.elements.values()].find((one) => one.type === "text" && one.text.endsWith(end)),
       );
-    expect(await shown("first")).toMatchObject({ text: `${"x".repeat(1995)}first` });
-    const name = { tag: "text", val: "a.log" } as const;
-    files.tree.set("text:a.log", Buffer.from("second"));
-    tell([{ path: path("a.log"), entry: { name, kind: "file", size: 6, mtimeMs: 1 } }]);
-    expect(await shown("second")).toMatchObject({ text: "second" });
-    tell([{ path: path("a.log"), problem: { code: "notFound", message: "It is gone" } }]);
+    await shown("640 x 480");
+    const name = { tag: "text", val: "a.png" } as const;
+    files.tree.set("text:a.png", png(2, 3));
+    tell([{ path: path("a.png"), entry: { name, kind: "file", size: 24, mtimeMs: 1 } }]);
+    await shown("2 x 3");
+    tell([{ path: path("a.png"), problem: { code: "notFound", message: "It is gone" } }]);
     expect(await shown("gone")).toMatchObject({ text: "It is gone" });
     // One question after each answer.
     expect(asked).toEqual([1, 1, 1]);
@@ -193,6 +214,7 @@ describe("the sample screens in Rust", { timeout: 60_000 }, () => {
     await shown("b.txt, 6 bytes");
     expect(looked).toEqual(["b.txt"]);
     expect(screen.find("Next")).toMatchObject({ disabled: true, repeats: true });
+    expect(screen.strange).toEqual([]);
     screen.close();
     await screen.ended;
   });
@@ -201,5 +223,26 @@ describe("the sample screens in Rust", { timeout: 60_000 }, () => {
     await expect(open("other", { opening: { locale: "en" } }).ended).rejects.toMatchObject({
       message: "Unknown screen 'sample-screens.other'",
     });
+  });
+});
+
+describe("the text viewer", { timeout: 60_000 }, () => {
+  it.each(["find", "line"])("has only elements of today's schema, with its row '%s' too", async (row) => {
+    const file = { path: { rootId: "media", segments: ["a.txt"] }, size: 3, modifiedAt: 0 };
+    const opening = {
+      locale: "en",
+      file,
+      around: { before: [], after: [], index: 0, count: 1 },
+      state: { row },
+    };
+    const files = fakeHost({ "a.txt": Buffer.from("one") });
+    const screen = open("view", { opening }, files, "text-viewer");
+    await screen.until(() => screen.elements.get("root"));
+    const types = [...screen.elements.values()].map(({ type }) => type);
+    expect(types).toContain("textView");
+    expect(types).toContain("textField");
+    expect(screen.strange).toEqual([]);
+    screen.close();
+    await screen.ended;
   });
 });

@@ -88,6 +88,12 @@ export function fakeHost(initial: Readonly<Record<string, Node>> = {}) {
         const start = offset ?? 0;
         return open([node.slice(start, length === undefined ? undefined : start + length)]);
       },
+      /** Every text of a test is UTF-8. */
+      readText: async (_call: number, file: FileRef) => {
+        const node = file.tag === "path" ? lookup(file.val) : mounts.get(file.val);
+        if (node === undefined || node === "dir") throw new Error("no text");
+        return { encoding: "utf8", utf8: open([node.slice()]) };
+      },
     },
     outputs: {
       mkdir: async (_call: number, path: VfsPath) => void tree.set(keyOf(path.segments), "dir"),

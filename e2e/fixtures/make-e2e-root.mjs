@@ -129,7 +129,7 @@ export default {
           if (request.commandId === "e2e-demo.greet") {
             const settings = await host.settings.get(call.id);
             const key = typeof settings.apiKey === "string" ? "key set" : "no key";
-            return { tag: "showMessage", val: { level: "info", text: \`\${settings.greeting ?? "Hello"} (\${key})\` } };
+            return { tag: "showMessage", val: { level: "info", text: \`\${settings.greeting} (\${key})\` } };
           }
           if (request.commandId === "e2e-demo.slow") {
             return { tag: "startTask", val: { taskId: "slow", input: request.cwd, label: "Slow demo task" } };
@@ -416,7 +416,7 @@ await buildScreensPlugin(
 // Its viewer again, written with the SDK for Rust.
 await buildRustViewerPlugin(join(config, "plugins", "sample-screens-rust", "1.0.0"));
 
-// The same as the SDKs of released versions of the plugin API built them (`<config>/plugins/screens-0-6-2/1.0.0`).
+// The same as the SDKs of released versions of the plugin API built them (`<config>/plugins/screens-0-7-0/1.0.0`).
 writeReleasedScreens(config);
 
 // An installed plugin that proposes edits of the invented songs a test writes (`<config>/plugins/e2e-tags/1.0.0`).

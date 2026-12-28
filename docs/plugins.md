@@ -784,14 +784,12 @@ The user may move a viewer, or a [page in a tab](#pages-in-tabs), to a window of
 show there. The panels do not, so `openPath`, and `invokeCommand` with a command that opens a page or a screen, reject with a
 `FrameCallError` with the code `UNSUPPORTED`; fdash tells the user to attach the tab back. `page.detached` is
 `true` in such a window: a page can hide the buttons that need these calls. The page is loaded again when it moves, and gets
-what it saved with `page.saveState`. An older fdash refuses every `invokeCommand` and `startTask` there.
+what it saved with `page.saveState`.
 
 The channel belongs to the document that connected (frame protocol 2): fdash sends a random token
 in its first message and answers only messages that carry it, which the SDK does for you. If the
 page navigates its frame (a link the user follows, a reload), the new document has no token and
 fdash stops answering, so a page reached from a plugin page never gets the plugin's file access.
-A page built with an SDK before frame protocol 2 requires `frame.v1`, which fdash no longer
-offers: rebuild it with the current SDK and require `frame.v2`.
 
 Start the page's head with the SDK's theme script, before anything else that draws, and link the
 SDK's base styles after it:
@@ -925,8 +923,8 @@ when more viewers are open than it keeps loaded in the background. The state bel
 the file it shows: after `page.showing` of another file fdash has none, so save the new file's place
 then. fdash keeps it on the device with the tab, does not look into it, and hands it to a later version of
 your plugin as well, so check its shape. Do not save file content or secrets in it. On an fdash without
-the capability `saveState` does nothing. Save a place that holds in a window of another size: the text
-viewer saves the byte of the file at the top of the view, not pixels.
+the capability `saveState` does nothing. Save a place that holds in a window of another size: fdash's PDF
+viewer saves the number of the page, not pixels.
 
 A page never waits forever: a call fdash has not answered within 20 s
 (`FRAME_CALL_TIMEOUT_MS`) rejects with a `FrameCallError` (`IO_ERROR`), and fdash shows the
@@ -947,7 +945,7 @@ fallback so the page also works alone. While the page loads fdash shows `--fd-li
 that background, which `fdash-page.css` gives it, the page does not flash as it opens. The keys fdash owns (Escape closes a viewer, F3
 goes back to the list, tab switching) are forwarded by the SDK, which also follows when the user
 changes them. In a viewer beside another panel they include Tab and Shift+Tab, which switch panels: give every
-button and text field of a viewer a key of its own, and name it in the tooltip. With one panel, in a window
+button and text field of a viewer a shortcut with a name in the manifest, and show its keys with `showShortcut`. With one panel, in a window
 of its own and in pages in tabs, Tab moves through the page as usual. A viewer is a tab and may stay open for hours, so listen to `page.onContext` if
 the page depends on the language or on the plugin's settings. The listener gets the whole context as it
 is now, whichever part changed, so it may repeat what the page knows; `settings` is absent for a plugin
@@ -1298,7 +1296,7 @@ return () => [
   the room.
 - **`panel(label, parts, onClose)`** holds controls for one thing, such as a search, with a button that closes them. Escape closes the panel the focus is in, else the last one, before it closes details that lie over the list or a viewer; a dialog closes before a panel in it. Call
   `focus` with the key of its field in the handler that opens it; what the user opened it with has the focus again afterwards.
-- **`details(title, parts, onClose, { of, open })`** in a row show what was chosen in the others. `of` says which record they are of ([Details of a row](#tables)).
+- **`details(title, parts, onClose, { of, open })`** in a row show what was chosen in the others. `of` says which record they are of ([Details of a row](#tables)). `actions` are small buttons at the title, such as "Previous" and "Next", which keep the focus when the details become others.
   They stand beside the others where each part has its room (12 units, or its `atLeast`), and else cover the whole screen; with `open: false` they are left out then.
 
 **Borders the user may move.** A border is fixed unless you put a `ui.splitter()` between two parts of a row or a column:
@@ -1415,23 +1413,28 @@ A screen changes no files. It starts a [task](#tasks), which may propose a plan,
 [opened file](#reading-files) of tasks with what a screen needs besides:
 
 ```ts
-const log = screen(async ({ files, openFile }) => {
-  const [item] = files;
+const picture = screen(async ({ files, openFile }) => {
+  const item = files?.[0];
   if (item === undefined) return () => [ui.text("Choose a file first.")];
   const file = await openFile(item.path);
-  const lastBytes = async () => {
-    const from = Math.max(0, (file.size ?? 0) - 2000);
-    return new TextDecoder().decode(await file.read(from, 2000));
+  // A PNG begins with its signature and has its width and height in the bytes 16 to 23.
+  const signature = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
+  const readSize = async () => {
+    const bytes = await file.read(0, 24);
+    if (bytes.length < 24 || signature.some((byte, at) => bytes[at] !== byte)) return "Not a PNG";
+    const numbers = new DataView(bytes.buffer, bytes.byteOffset, bytes.length);
+    return `${numbers.getUint32(16)} x ${numbers.getUint32(20)}`;
   };
-  let end = await lastBytes();
+  let size = await readSize();
   file.onChange(async () => {
-    if (file.problem === undefined) end = await lastBytes();
+    if (file.problem === undefined) size = await readSize();
   });
-  return () => [ui.text(file.problem?.message ?? end)];
+  return () => [ui.text(file.problem?.message ?? size)];
 });
 ```
 
-- `openText(file)` gives [its text](#text). After a change, call `lines()` again.
+- `openText(file)` gives [its text](#text), so do not decode bytes yourself. After a change, call `lines()` again. A text that the user reads is a [`ui.textView`](#texts-in-a-screen), which
+  follows the end of a log by itself.
 - `size` and `modifiedAt` are how the file was when it was opened. With a listener they are how it is now: it stays the same opened file.
 - `onChange(listener)` hears that the file grew, that another took its place, that it vanished or came back. While it cannot be read, `problem` says why, such
   as the code `notFound`, and `size` and `modifiedAt` stay as they were last; `problem` ends by itself when the file is back.
@@ -1452,12 +1455,12 @@ const log = screen(async ({ files, openFile }) => {
 own work as for any viewer:
 
 ```ts
-import { state, ui, viewerScreen } from "@fdash-app/plugin-sdk/screen";
+import { state, textView, ui, viewerScreen } from "@fdash-app/plugin-sdk/screen";
+import { openText } from "@fdash-app/plugin-sdk/server";
 
-export const notes = viewerScreen(async ({ file, viewer, savedState }) => {
+export const notes = viewerScreen(({ file, viewer, savedState }) => {
   let shown = file;
-  const begins = async () => shown.problem?.message ?? new TextDecoder().decode(await shown.read(0, 200));
-  let text = await begins();
+  let view = textView(openText(shown));
   const saved = savedState({ remark: state("") });
   return () => {
     const { previous, next, position, count } = viewer.around();
@@ -1467,15 +1470,14 @@ export const notes = viewerScreen(async ({ file, viewer, savedState }) => {
         async () => {
           if (to === undefined) return;
           shown = await viewer.show(to);
-          text = "";
-          text = await begins();
+          view = textView(openText(shown));
         },
         { disabled: to === undefined, shortcut: label.toLowerCase(), repeats: true },
       );
     return [
       ui.bar([step("Previous", previous), step("Next", next)]),
       ui.text(`${shown.displayName}, ${position ?? "?"} of ${count ?? "?"}`),
-      ui.text(text),
+      ui.textView(view, { label: shown.displayName, wrap: true }),
       ui.textField("Remark").bind(saved.remark),
     ];
   };
@@ -1503,7 +1505,7 @@ export const notes = viewerScreen(async ({ file, viewer, savedState }) => {
   opens. The view runs again when that changes. The first drawing knows them already when the user came from the list; after a reload of the page they are told a
   moment later. When the shown file is deleted, `previous` and `next` still lead to its old neighbours.
 - `viewer.show(to)` opens another file, closes the one before and names the tab after it. Draw what it answers. A file that
-  is gone or may not be read is shown as well, with the reason as its `problem`: draw that instead of the content, and the user goes on from there. Only files of
+  is gone or may not be read is shown as well, with the reason as its `problem`: draw that instead of the content (a `ui.textView` does it by itself), and the user goes on from there. Only files of
   the folder the viewer was opened in can be shown; any other is refused at once with `permissionDenied`. What `savedState` held was about the file before, so its states are as in the beginning again.
   What the user did to something of the file before, before they saw the new one, is refused, and they are told so, with the text they typed: in fields with their Enter, cells,
   selected rows, chosen cards and moved borders, and with buttons that ask first or have the style `danger`, or did so for that file. The rows of a list or table count as one here: a late press in a row can be refused because the same button asked first in another row. A refused text does not stay in the field either. What only steps counts, as every other button and shortcut may, and so does an element bound
@@ -1511,7 +1513,7 @@ export const notes = viewerScreen(async ({ file, viewer, savedState }) => {
 - **Call `viewer.show` first of all in the handler,** as above. Then a user who presses "Next" three times gets three files further: a button is not busy during
   such a step, and the last press wins. Up to 50 files further are known without asking, more than anybody presses while one file opens. After a jump
   further than that, such as to the last file, `previous` and `next` are `undefined` until fdash has answered. The steps before it end with the error `cancelled`, which the user does not see.
-- **Clear what you read of the file before in the same moment,** as above: right after `show` and before anything else that waits. The screen is drawn while you read,
+- **Replace what is of the file before in the same moment,** as the view above: right after `show` and before anything else that waits. What you read yourself you clear there. The screen is drawn while you read,
   and would show the old content under the new name.
 - **Give the steps `repeats: true`,** beside their shortcut: then the user leafs on while they hold the key ([below](#held-keys)).
 - **Tab leads to the other panel,** as in every viewer. In a dialog, and in a row that has a field, it goes to the next control. So give every
@@ -1649,8 +1651,8 @@ has forgotten it: look at what it did before you offer it again.
 
 ### Pictures
 
-`{ from: "asset", path: "logo.svg", dark: "logo-dark.svg" }` is a file in the folder `assets/` of the package, `{ from: "kv", key }` one that a task stored
-with `kv` as a `data:` URL (at most 64 KiB) of a PNG, JPEG, WebP, AVIF, GIF, BMP or ICO file (`data:image/png;base64,...`). An SVG file belongs into
+`ui.asset("logo.svg", { dark: "logo-dark.svg" })` is a file in the folder `assets/` of the package, `ui.stored("photo")` one that a task stored
+with `kv` under that key as a `data:` URL (at most 64 KiB) of a PNG, JPEG, WebP, AVIF, GIF, BMP or ICO file (`data:image/png;base64,...`). An SVG file belongs into
 `assets/`: a stored one is not drawn and counts as missing, as a small SVG from elsewhere can stop fdash for minutes. fdash loads the pictures in view and
 never recolours them. Say with `pictures: "portrait"`
 which room they get, or the rows move while pictures come.
@@ -1715,7 +1717,7 @@ such components (`plugins/`); the example in JavaScript is `templates/plugin`.
 **The interface** is the WIT package `fdash:plugin@0.7.0` in `packages/contracts/wit` of the fdash
 repository, the same definition the SDK's TypeScript types are generated from. A component imports
 any of the host interfaces of the world `base` (`log`, `kv`, `settings`, `files`,
-`outputs`, `job`, `http`, `bytes`), exports `lifecycle` and the guest interfaces it contributes:
+`outputs`, `job`, `http`, `bytes`, `screen`), exports `lifecycle` and the guest interfaces it contributes:
 
 ```wit
 package acme:word-count;

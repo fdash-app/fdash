@@ -23,7 +23,24 @@ One key works differently: Ctrl+Enter in a one-line text field with `onSubmit` p
 - `savedState` takes states: `savedState({ step: state("source") })`.
 - `autoFocus` of a text field is gone. Give the field a `key` and call `focus(key)`.
 - `rare: true` at a button is `inBar: "never"` now.
-- `ui.toolbar`, `ui.footer` and `ui.split` are gone. A toolbar is a `ui.bar`, a footer a `ui.bar` or a `ui.line` at the end of the screen, and a split a `ui.row` with `ui.details(title, parts, onClose, { of, open })` in it.
+- `ui.toolbar`, `ui.footer` and `ui.split` are gone. A toolbar is a `ui.bar`, a footer a `ui.bar` or a `ui.line` at the end of the screen (take a `ui.bar` when it holds a main button, as a line cuts off what does not fit), and a split a `ui.row` with `ui.details(title, parts, onClose, { of, open })` in it.
+- The fields of the old details: `key` is `of` now, `title`, `parts` and `onClose` are arguments, and `actions` and `open` are options as before. The type `Details` is gone; `DetailsOptions` has what is left. A screen with a `split` changes like this:
+
+  ```ts
+  // before
+  ui.split([table], book && { key: book.id, title: book.title, parts, actions, open: isOpen, onClose: close }, {
+    empty: "Choose a book",
+  });
+  // now
+  ui.row([
+    ui.column([table]),
+    ui.splitter(),
+    book
+      ? ui.details(book.title, parts, close, { of: book.id, actions, open: isOpen })
+      : ui.column([ui.text("Choose a book")], { hides: true }),
+  ]);
+  ```
+
 - What `split` did by itself you say now: `ui.column([ui.text("Choose a book")], { hides: true })` in the row, while there are no details, stands where `empty` stood, and `shares` of the parts replaces `share: "less"` and `"more"`.
 - Details stand beside the rest where both have 12 units of room, so from about 33 rem with a mouse, and cover the whole screen where they do not; `split` needed 64 rem and covered only its own part. `atLeast` of the parts asks for more.
 - A border can be moved only with a `ui.splitter`, and stays where the user put it as long as the tab is open. To keep it for good, bind it to a state of `remembered`; the border of a `split` was kept in the browser, and those places are lost.

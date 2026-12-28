@@ -92,8 +92,8 @@ export interface ScreenContext {
   /** The user chooses files and folders in fdash; an empty list when they chose none. */
   chooseFiles(title?: string): Promise<readonly ScreenItem[]>;
   /**
-   * Opens a file to read it, and to hear when it changes: `const log = await openFile(files[0].path); log.onChange(...)`
-   *. The plugin needs `"fs": "read"`, and rejects with the code `notFound` when there is no such file.
+   * Opens a file to read it, and to hear when it changes: `const log = await openFile(files[0].path); log.onChange(...)`.
+   * The plugin needs `"fs": "read"`, and rejects with the code `notFound` when there is no such file.
    */
   openFile(path: ScreenItem["path"]): Promise<OpenScreenFile>;
   /**

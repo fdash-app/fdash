@@ -1,7 +1,7 @@
 # fdash-plugin-sdk
 
 What a plugin of [fdash](https://github.com/fdash-app/fdash) in Rust is written with. Apache-2.0, so a plugin may
-use any licence. fdash's own plugins `checksum`, `renditions` and `archive-zip` use it.
+use any licence. fdash's own plugins `checksum`, `renditions`, `archive-zip` and `text-viewer` use it.
 
 It is not on crates.io yet, and its API may still change. Its version counts its own changes. The version of the
 plugin API it is made for is `PLUGIN_API_VERSION`; the `api` range in a plugin's manifest starts there (`^0.7.0`).

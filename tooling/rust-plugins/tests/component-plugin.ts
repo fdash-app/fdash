@@ -137,10 +137,15 @@ async function serve(
     return run.apply(target, positionalArgs(method, { ...params, stream }));
   }
   const result = await run.apply(target, positionalArgs(method, params));
-  if (name !== "files.readFile") return result;
-  const outgoing = link.openStream();
-  void send(host, result as number, outgoing);
-  return outgoing.id;
+  const sent = (stream: number) => {
+    const outgoing = link.openStream();
+    void send(host, stream, outgoing);
+    return outgoing.id;
+  };
+  if (name === "files.readFile") return sent(result as number);
+  if (name !== "files.readText") return result;
+  const text = result as pluginRuntime.TextBytes;
+  return { ...text, utf8: sent(text.utf8) };
 }
 
 /** Bytes of the plugin, into a stream of the test's host. They arrive with the first of them, not before. */

@@ -509,7 +509,7 @@ Example manifest:
   "id": "movie-organizer",
   "name": "Movie Organizer",
   "version": "1.0.0",
-  "api": "^0.6.0",
+  "api": "^0.7.0",
   "description": "Moves loose movie files into properly named folders using online metadata.",
   "entry": { "server": "server.js" },
   "activation": ["onCommand:movie-organizer.organize", "onColumn:movie-organizer.year"],

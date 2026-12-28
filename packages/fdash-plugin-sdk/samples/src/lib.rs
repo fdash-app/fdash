@@ -2,10 +2,10 @@
 mod contacts;
 mod duplicates;
 mod facts;
-mod file_end;
 mod greeting;
 mod hard_cases;
 mod importer;
+mod picture_size;
 mod reader;
 mod remarks;
 mod rename;
@@ -31,10 +31,10 @@ impl Screens for Samples {
             "contacts" => run::<contacts::Contacts>(call, request).await,
             "duplicates" => run::<duplicates::Duplicates>(call, request).await,
             "facts" => run::<facts::Facts>(call, request).await,
-            "file-end" => run::<file_end::FileEnd>(call, request).await,
             "greeting" => run::<greeting::Greeting>(call, request).await,
             "hard-cases" => run::<hard_cases::HardCases>(call, request).await,
             "importer" => run::<importer::Importer>(call, request).await,
+            "picture-size" => run::<picture_size::PictureSize>(call, request).await,
             "remarks" => run::<remarks::Remarks>(call, request).await,
             "reader" => run::<reader::Reader>(call, request).await,
             "rename" => run::<rename::Rename>(call, request).await,

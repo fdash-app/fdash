@@ -8,7 +8,7 @@ example plugin, "Word count", shows the three kinds of plugin code:
 | `manifest.json`                        | What the plugin contributes and needs: a command, a viewer, permissions |
 | `src/server.ts`                        | Server code: the command handler and the `count` task (`definePlugin`)  |
 | `src/count-task.ts`                    | The task: reads the selected files as streams and returns a report      |
-| `ui/index.html`, `src/page.ts`         | The viewer page, shown in a sandboxed iframe (`connect` from the SDK)   |
+| `ui/index.html`, `src/page.ts`         | The viewer page, shown in a sandboxed iframe (`openViewer` of the SDK)  |
 | `fdash-theme.js` (copied from the SDK) | The page's head script: fdash's theme before the first paint            |
 | `src/server.test.ts`                   | The contract test: the server code in the SDK's test harness            |
 | `vite.config.ts`, `vite.ui.config.ts`  | The two builds: `dist/server.js` and `dist/ui/`                         |

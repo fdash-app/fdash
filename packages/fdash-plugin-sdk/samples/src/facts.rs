@@ -1,10 +1,9 @@
 //! A viewer that says something about its file, steps through the list and keeps a note with the tab.
+use fdash_plugin_sdk::open_text;
 use fdash_plugin_sdk::screen::{
     Area, Bar, Cx, Error, Neighbour, Result, Screen, State, Viewer, Work,
 };
 use serde::{Deserialize, Serialize};
-
-const FIRST_BYTES: u64 = 32;
 
 pub struct Facts {
     viewer: Viewer,
@@ -111,6 +110,6 @@ async fn beginning(viewer: &Viewer) -> Result<String> {
     if file.problem().is_some() {
         return Ok(String::new());
     }
-    let begins = file.read(0, FIRST_BYTES).await?;
-    Ok(String::from_utf8_lossy(&begins).into_owned())
+    let first = open_text(&file).lines().next().await?;
+    Ok(first.map(|line| line.text).unwrap_or_default())
 }
