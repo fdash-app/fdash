@@ -10,14 +10,17 @@ const TEXT = [
   "group/text m-0 min-w-full w-max px-2 font-mono leading-tight whitespace-pre [tab-size:4] data-begins:pt-2",
   "data-wraps:w-auto data-wraps:whitespace-pre-wrap data-wraps:wrap-anywhere",
 ].join(" ");
-const BLOCK =
-  "w-max group-data-wraps/text:w-auto [counter-reset:line_var(--before)] [contain-intrinsic-size:var(--width)_var(--height)]";
+const BLOCK = "w-max group-data-wraps/text:w-auto [contain-intrinsic-size:var(--width)_var(--height)]";
 /** Its size is known, so the browser lays out only the blocks near the view. */
 const MEASURED = "[content-visibility:auto]";
 /** The number is drawn, not written, so it is never selected, copied or found, and a screen reader does not read it. */
 const LINE = [
   "min-h-[1lh]",
-  "group-data-numbers/text:pl-(--numbers) group-data-numbers/text:before:sticky group-data-numbers/text:before:left-0",
+  // At the first line and not at the block: lines of a block that is laid out by itself (`MEASURED`) do not count on from outside it.
+  "first:[counter-reset:line_var(--before)]",
+  "group-data-numbers/text:pl-(--numbers)",
+  // Wrapped lines go nowhere sideways, and the number would stick to whatever around the text can scroll.
+  "group-data-numbers/text:group-not-data-wraps/text:before:sticky group-data-numbers/text:before:left-0",
   "group-data-numbers/text:before:-ml-(--numbers) group-data-numbers/text:before:inline-block",
   "group-data-numbers/text:before:w-(--numbers) group-data-numbers/text:before:pr-[2ch]",
   "group-data-numbers/text:before:bg-list-bg group-data-numbers/text:before:text-right",

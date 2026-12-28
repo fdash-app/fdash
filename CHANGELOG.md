@@ -34,6 +34,7 @@ break things, which "Breaking changes" then names first; a new patch version (0.
 
 ### Fixed
 
+- The line numbers of a large text are right everywhere in it. Beyond the first 1,000 lines or so they began again at 1, while the number in the bar was right.
 - When you keep Enter pressed while you open a file in a viewer whose plugin still starts, it no longer presses a button in the header of the viewer, such as "Open with another viewer" or "Move to a new window".
 - In the screens of plugins a shortcut or an Enter in a field no longer presses a button that details lie over, or that does not show, as in a folded section. Ctrl+Enter and the digits of cards take the main button and the cards that you see.
 - You stay in the list when you go back to it before fdash knows what a file is. When the file was open already and its content is of another type by now, the viewer for it opened over the list all the same.
