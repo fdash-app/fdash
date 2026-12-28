@@ -31,6 +31,8 @@ struct Run {
     error: Option<String>,
     /// What identifies the element at the place, as it was drawn first with this state: for another one the state is over.
     identity: Option<String>,
+    /// The version of the update that told its error, once one has.
+    told_in: Option<u64>,
     /// The value beside a refusal, as it was drawn first: with another one the refusal is over.
     value: Option<String>,
 }
@@ -61,6 +63,8 @@ pub(crate) struct Runs {
     last: u64,
     /// The last one that began for the file before: it has no place in the one that a viewer shows now.
     last_before: u64,
+    /// The newest drawing in which the user has done something.
+    seen: u64,
     failure: Option<Failure>,
     lost: Vec<String>,
 }
@@ -139,6 +143,16 @@ impl Runs {
         if let Some(failure) = &mut self.failure {
             failure.told_in.get_or_insert(version);
         }
+        for (_, run) in &mut self.runs {
+            if run.error.is_some() && run.identity.is_some() {
+                run.told_in.get_or_insert(version);
+            }
+        }
+    }
+
+    /// The user did something in the drawing with this version.
+    pub fn saw(&mut self, version: u64) {
+        self.seen = self.seen.max(version);
     }
 
     /// The user did something else in the drawing `seen`: a failure that did not stand there yet has still to be read.
@@ -161,13 +175,13 @@ impl Runs {
         });
     }
 
-    /// A viewer went to another file: what was refused or failed in the one before does not stand in this one. A reason that was not
-    /// drawn yet stands above, as does one that comes only now. A button at work stays busy.
+    /// A viewer went to another file: what was refused or failed in the one before does not stand in this one. A reason that the user
+    /// has not seen yet stands above, as does one that comes only now. A button at work stays busy.
     pub fn stepped(&mut self) {
         self.last_before = self.last;
-        let failure = &mut self.failure;
+        let (failure, seen) = (&mut self.failure, self.seen);
         self.runs.retain(|(place, run)| {
-            if run.identity.is_none()
+            if run.told_in.is_none_or(|told| told > seen)
                 && let Some(error) = &run.error
             {
                 *failure = Some(Failure::new(error.clone()));

@@ -257,6 +257,69 @@ describe("a text that is refused late", () => {
   });
 });
 
+describe("an error at an element of the file before", () => {
+  const failing = viewerScreen(({ file, viewer }) => {
+    let shown = file;
+    const fail = () => {
+      throw new Error("Disk full");
+    };
+    return () => {
+      const { next } = viewer.around();
+      return [
+        ui.text(shown.displayName),
+        ui.button("Next", async () => {
+          if (next !== undefined) shown = await viewer.show(next);
+        }),
+        ui.button("Save", fail),
+        ui.textField("Title").value("").onChange(fail),
+      ];
+    };
+  });
+
+  /** What is told of the error in the next file. */
+  const told = async (at: "button" | "field", when: "at once" | "unseen" | "seen") => {
+    const path = (name: string) => ({ rootId: "test", segments: [name] });
+    const after = [{ path: path("b.txt"), displayName: "b.txt" }];
+    const around = { before: [], after, index: 0, count: 2 };
+    const files = new FakeScreenFiles(new FakeFiles("test", { "a.txt": "", "b.txt": "" }, 0, true), true);
+    const session = new TestSession(failing, {}, { file: { path: path("a.txt") }, around }, { files });
+    await session.pass(30);
+    const seen = session.updates.at(-1)?.version ?? 0;
+    const id = at === "button" ? "2" : "3";
+    const fails =
+      at === "button" ? ({ type: "press", id } as const) : { type: "change" as const, id, value: "x" };
+    const next = { type: "press", id: "1" } as const;
+    if (when === "at once") await session.say([fails, next], 500);
+    else {
+      await session.say([fails], 500);
+      await session.say([when === "seen" ? next : { ...next, seen }], 500);
+    }
+    const elements = new Map(
+      session.updates.flatMap(({ elements: some = [] }) => some).map((one) => [one.id, one]),
+    );
+    expect(elements.get("0")).toMatchObject({ text: "b.txt" });
+    expect(elements.get(id)).not.toHaveProperty(at === "button" ? "error" : "refused");
+    const root = elements.get(SCREEN_ROOT);
+    return root?.type === "screen" && root.children.includes("failure") ? elements.get("failure") : undefined;
+  };
+
+  it.each(["button", "field"] as const)(
+    "goes at the step once the user has seen it at the %s",
+    async (at) => {
+      expect(await told(at, "seen")).toBeUndefined();
+    },
+  );
+
+  it.each([
+    ["button", "at once"],
+    ["button", "unseen"],
+    ["field", "at once"],
+    ["field", "unseen"],
+  ] as const)("of a %s stands above when they stepped before they saw it: %s", async (at, when) => {
+    expect(await told(at, when)).toMatchObject({ text: "Disk full" });
+  });
+});
+
 describe("a save that fails after a newer one of the same field has succeeded", () => {
   /** What stands above the screen once the save of "a" has failed; `then` was done in the field meanwhile. */
   const told = async (then: "ab" | "Enter", steps: boolean) => {

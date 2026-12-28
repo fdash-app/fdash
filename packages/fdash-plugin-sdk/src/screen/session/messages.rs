@@ -95,6 +95,7 @@ impl Session {
         let (kind, id) = (text(message, "type"), text(message, "id"));
         let seen = message.get("seen").and_then(Value::as_u64);
         let seen = seen.unwrap_or_default();
+        self.known.borrow_mut().runs.saw(seen);
         self.advice.done(message);
         let Some(mut drawing) = self.newest() else {
             return;

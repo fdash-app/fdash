@@ -26,6 +26,8 @@ interface Run {
   mayRepeat?: true;
   /** What identifies the element at the place, as it was drawn first with this state: for another one the state is over. */
   identity?: string;
+  /** The version of the update that told its error, once one has. */
+  toldIn?: number;
   /** The value beside a refusal, as it was drawn first: with another one the refusal is over. */
   value?: string;
 }
@@ -62,6 +64,8 @@ export class HandlerRuns {
   readonly #newest = new Map<string, Run>();
   /** Counts the files that a viewer has shown: what was begun for one before has no place in this one. */
   #file = 0;
+  /** The newest drawing in which the user has done something. */
+  #seen = 0;
   /** The one whose handler is called just now. */
   #now: Run | undefined;
   readonly #onEnd: () => void;
@@ -106,6 +110,13 @@ export class HandlerRuns {
   /** The user interface has the drawing with this version. */
   told(version: number): void {
     if (this.#failure !== undefined) this.#toldIn ??= version;
+    for (const run of this.#runs.values())
+      if (run.state.error !== undefined && run.identity !== undefined) run.toldIn ??= version;
+  }
+
+  /** The user did something in the drawing with this version. */
+  saw(version: number): void {
+    this.#seen = Math.max(this.#seen, version);
   }
 
   /** The user did something in the drawing `seen`: a failure that did not stand there yet has still to be read. */
@@ -134,14 +145,14 @@ export class HandlerRuns {
   }
 
   /**
-   * A viewer went to another file: what was refused or failed in the one before does not stand in this one. A reason that was not
-   * drawn yet stands above, as does one that comes only now. A button at work stays busy.
+   * A viewer went to another file: what was refused or failed in the one before does not stand in this one. A reason that the
+   * user has not seen yet stands above, as does one that comes only now. A button at work stays busy.
    */
   stepped(): void {
     this.#file += 1;
-    for (const [key, { place, state, identity }] of this.#runs) {
+    for (const [key, { place, state, toldIn = Number.POSITIVE_INFINITY }] of this.#runs) {
       if (place.isButton && state.error === undefined) continue;
-      if (state.error !== undefined && identity === undefined) this.#fail(state.error);
+      if (state.error !== undefined && toldIn > this.#seen) this.#fail(state.error);
       this.#runs.delete(key);
     }
   }

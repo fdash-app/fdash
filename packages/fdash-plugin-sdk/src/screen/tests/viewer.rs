@@ -1093,3 +1093,62 @@ fn a_save_that_fails_after_a_newer_one_of_the_same_field_is_told_only_when_that_
         assert_eq!(is_told, enters, "enters: {enters}, steps: {steps}");
     }
 }
+
+/// Everything but the step fails.
+struct Failing {
+    viewer: Viewer,
+}
+
+impl Screen for Failing {
+    async fn open(cx: Cx<Self>) -> Result<Self> {
+        Ok(Self {
+            viewer: cx.viewer()?,
+        })
+    }
+
+    fn view(&self, ui: &mut Area<Self>) {
+        ui.text(self.viewer.file().display_name());
+        let next = self.viewer.around().next;
+        ui.button("Next").on_press(move |this| {
+            let (viewer, next) = (this.viewer.clone(), next.clone());
+            Self::work(async move |_| {
+                if let Some(next) = next {
+                    viewer.show(&next).await?;
+                }
+                Ok(())
+            })
+        });
+        ui.button("Save").on_press(|_| Self::refuse("Disk full"));
+        ui.text_field("Title")
+            .value("")
+            .on_change(|_, _| Self::refuse("Disk full"));
+    }
+}
+
+#[test]
+fn an_error_that_the_user_has_not_seen_before_a_step_stands_above_and_one_they_have_goes() {
+    for (kind, label) in [("button", "Save"), ("textField", "Title")] {
+        for when in ["at once", "unseen", "seen"] {
+            let mut screen = open_screen::<Failing>(four());
+            let id = screen.element(kind, label)["id"].clone();
+            let fails = match kind {
+                "button" => json!({ "type": "press", "id": id }),
+                _ => json!({ "type": "change", "id": id, "value": "x" }),
+            };
+            let mut next = json!({ "type": "press", "id": screen.element("button", "Next")["id"] });
+            if when == "at once" {
+                screen.send([fails, next], 500);
+            } else {
+                screen.send([fails], 500);
+                if when == "unseen" {
+                    next["seen"] = json!(1);
+                }
+                screen.send([next], 500);
+            }
+            assert_eq!(told(&screen), ["c.txt"]);
+            assert_eq!(screen.element(kind, label).get("error"), None);
+            let is_above = screen.texts().contains(&"Disk full".to_owned());
+            assert_eq!(is_above, when != "seen", "{kind}, {when}");
+        }
+    }
+}

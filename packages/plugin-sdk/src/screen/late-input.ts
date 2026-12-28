@@ -18,6 +18,7 @@ export function cameTooLate(
   drawing: Description,
   { told, ages, runs, advice }: Around,
 ): boolean {
+  runs.saw(message.seen);
   if (ages.isForFileBefore(message, drawing)) {
     // The place is about the next file by now.
     if (ages.isNews(message)) runs.refuse(undefined, message.seen, typedIn(message, drawing));
