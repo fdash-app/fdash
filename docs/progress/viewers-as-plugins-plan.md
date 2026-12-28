@@ -119,7 +119,7 @@ pass all of them, and from then on a part is merged in both SDKs or in neither.
 
 ### Order
 
-Step 2 needs 0; 1, 3, 4 and 6 depend on nothing. 5 needs 4; 7 needs 5 and 6; 8 needs 2, 3 and 7; 8a needs 2; 3a needs 3; 9 needs 1, 8 and 8a; 9a needs 1 to 9 and comes before 12; 11 can come any time after 6.
+Step 2 needs 0; 1, 3, 4 and 6 depend on nothing. 5 needs 4; 7 needs 5 and 6; 8 needs 2, 3 and 7; 8a needs 2; 3a needs 3; 9 needs 1, 8 and 8a; 9a needs 1 to 9 and comes before 12; 13 needs 7, 8 and 8a; 11 can come any time after 6.
 After step 10 one can stop: PDF and images work as today. Step 14 is then still done, for what was built.
 
 **To measure in step 4,** before and after with `pnpm bench:core` or beside it: a checksum of one large file (the stream), packing one large file and many small ones,
@@ -165,6 +165,46 @@ that wrap and numbers need no round trip, only if the delay is felt (ADR-0060 "A
     frame; when it does not, the session ends and the right viewer comes into the same tab. What the plugin's code did by then must be harmless: a viewer only reads.
   - Settings of the plugin that decide the first paint come with the start of the session or are known in the app already.
 - **10:** what the plugin sends first. The text may be asked for before the plugin answered, else a plugin that has to start holds it up.
+- **13, the trial of its gate** (2026-12-28, branch `spike/image-element`, not to be merged). The element ran the files of today's `plugins/image-viewer` inside the app, without a frame. In a
+  simulated phone the gate holds: swiping, pinching and the next picture are not slower than today. The step itself still waits for the owner.
+
+  | Median [quartiles]                        | Today         | Element       | Element that keeps answers |
+  | ----------------------------------------- | ------------- | ------------- | -------------------------- |
+  | Swipe, something of the next picture, ms  | 148 [144-171] | 115 [95-120]  | 22 [19-27]                 |
+  | Swipe, the next picture sharp, ms         | 163 [159-184] | 130 [123-140] | 42 [36-52]                 |
+  | Swipe, the place is empty, ms             | 130 [128-151] | 99 [74-102]   | 0 [0-0]                    |
+  | Five quick swipes, the last one sharp, ms | 181 [166-199] | 137 [130-173] | 43 [36-70]                 |
+  | Pinch, frames lost, %                     | 11 [8-13]     | 3 [2-7]       | 3 [2-5]                    |
+  | Pinch, longest gap between frames, ms     | 47 [44-53]    | 28 [26-32]    | 27 [25-30]                 |
+  | Double tap, first change, ms              | 221 [211-227] | 211 [207-243] | 231 [219-239]              |
+  - **How it was measured:** profile of a Pixel 7 in headless Chromium, round trip of 60 ms, processor slowed 4 times, 40 JPEGs of 4000 x 3000 whose smaller images were made before, alternating
+    rounds on a machine at 90 to 100 % load. 40 swipes, 50 pinches, 8 for quick swipes and the double tap.
+  - **Limits:** in two earlier runs under more load today and the element without kept answers were about equal, so that column says "not slower", no more. The element did not yet rename the tab
+    or move the cursor, which favours it. Not measured: opening, smaller images made for the first time, GIF, memory, and a pinch while the app is busy (the gestures share its thread).
+  - **Kept answers: yes.** The hints of the neighbours are kept with their images, so a swipe asks nothing first. That is most of the gain.
+  - **It is laid out on its own.** The first version lost 22 to 24 % of the frames of a pinch, because each move laid out about 640 objects of the app. `contain: strict` alone did not help; its
+    boxes also may not be flex items (absolute in a relative one). Then it is 5 objects. A test holds the number of objects per move (`totalObjects` of the trace event `Layout`), not a time.
+  - **The neighbours are the app's**, the list behind `viewer.around` (step 8, up to 50 on each side). The plugin names none, and there is no argument for it. The trial says why: with a plugin that
+    takes 1.5 s for a message, the fifth of five swipes was sharp after 5 s when the plugin named one neighbour on each side, and after 0.1 to 0.2 s with 20.
+  - **The plugin hears which image is shown:** by its file, never "next"; it can be told again, and several are merged into the last. In step 8 it is the other way round: the plugin steps
+    (`viewer.show`) and the app follows (`showing`: name of the tab, cursor, saved state forgotten). Here the app steps, so it does those three itself, and `viewer` in both SDKs has to take a shown
+    file from outside. There it drops a message `around` about another file than the one it shows.
+  - **Rights:** the user's and the plugin's. `GET /fs/content` and the scans of a text check `plugin=<id>` (`feat/text-elements`), but the image comes mostly by `POST /fs/hints` and
+    `GET /fs/rendition`, which do not. The hints need the same check. A token of a rendition names the plugin that makes it, not the one that shows it, and is valid for up to 24 hours: it has to
+    name both, else it outlives a permission that was taken back.
+  - **Proposed element:** `ui.imageView(file)` with `label`, `sharpness`, `onShown(file)` and a state for the zoom. fdash has the gestures, the zoom, the smaller images, the neighbours and an
+    error with Retry. When the plugin names another file, the element goes there (not tried). Previous, next, larger, smaller, fit and 1:1 are acts of the element that a button or a shortcut is
+    bound to: as plain buttons of the plugin they cost a round trip and rest while it is away. The trial had no such buttons, shortcuts, saved zoom or settings.
+  - **Only a real phone can tell:** how it feels under the finger, 90 and 120 Hz, the system's back gesture at the edge, memory with large originals, and Safari, where the layout may behave otherwise.
+- **7, 8, 10 and 13, while the plugin is away** (one rule for all screens, no exception for an element): nothing is dimmed or taken away. Only what needs the plugin rests, its buttons, and what the
+  app does itself goes on: scrolling a text, zooming, stepping. In the trial pinching and stepping went on with the plugin killed. What the branch of step 8 does otherwise (`screen-view.tsx`, read at
+  9fc671441), for texts and pictures alike:
+  - The whole drawing fades to 60 % at once, not after a second (`aria-busy:opacity-60`). It has to go.
+  - When the plugin ended too often, `EndedScreen` takes the place of the drawing. The drawing has to stay, with the message and its two buttons beside it.
+  - The words after a second are a line above the drawing, which moves everything below and gives a fitted picture another size, twice. They have to lie over it or have a place that is always there.
+  - `isAway` stops all buttons and shortcuts. Those bound to an act of an element have to go on.
+  - Fields take what is typed, as the rule wants. Without a connection only what is loaded can be shown: blocks of the text, the shown and the prepared pictures.
+  - How a text scrolls and searches meanwhile is not checked: no element for it is drawn in a screen yet.
 
 ## The last step
 
