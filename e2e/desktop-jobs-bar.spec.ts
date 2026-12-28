@@ -75,7 +75,7 @@ test("a running job's chip fills with its progress and its X cancels it", async 
   await app.left.click("a.txt");
   await app.left.list.press("Shift+F10");
   await app.menus.choose(FILE_MENU, "Slow task");
-  await expect(app.jobsBar.progress("Slow demo task")).toHaveAttribute("aria-valuenow", /^(0|25|50)$/);
+  await app.jobsBar.expectProgress("Slow demo task", 50);
   await app.jobsBar.button("Slow demo task", "Cancel").click();
   await app.jobsBar.expectChips([]);
   await app.jobs.open();

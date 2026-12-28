@@ -19,6 +19,9 @@ interface Point {
  */
 const LINGER_TIMEOUT = 10_000;
 
+/** A job begins with a process of its own and ends only when its files are on the disk; a busy machine may take seconds for either. */
+export const JOB_TIMEOUT = 20_000;
+
 /** The jobs button of the status line: "All jobs (1 running)" on a desktop, "Jobs (...)" on a phone. */
 const JOBS_BUTTON = /^(All jobs|Jobs)( \(|$)/;
 
@@ -107,6 +110,14 @@ export class JobsBar {
   /** A running chip's progress (its background fill). */
   progress(label: string): Locator {
     return this.chip(label).getByRole("progressbar", { name: `Progress of ${label}`, exact: true });
+  }
+
+  /** The job runs and has said how far it is: its chip is filled so far, and its name says so too. */
+  async expectProgress(label: string, percent: number): Promise<void> {
+    await expect(this.progress(label)).toHaveAttribute("aria-valuenow", String(percent), {
+      timeout: JOB_TIMEOUT,
+    });
+    await expect(this.details(label)).toHaveAccessibleName(`${label}: Running, ${percent} %`);
   }
 
   /**

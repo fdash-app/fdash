@@ -47,8 +47,8 @@ if (process.platform === "win32") file("link to readme", "fdash end-to-end fixtu
 else symlinkSync("readme.txt", join(root, "link to readme"));
 
 // An installed test plugin (`<config>/plugins/e2e-demo/1.0.0`) for the plugin flows: commands that
-// propose a plan (a folder `from-plugin`, `first` and `second`, or `tree` with `leaf` in it, in the folder shown), one that starts a slow task
-// reporting its progress in steps, and settings (a greeting and a secret key) that "Greet" reads
+// propose a plan (a folder `from-plugin`, `first` and `second`, or `tree` with `leaf` in it, in the folder shown), one that starts a slow task,
+// which is half done until the folder shown has a file `end-slow-task` (`endSlowTask`), and settings (a greeting and a secret key) that "Greet" reads
 // through its runtime and reports (the key only as set or not), and "Name a folder…", which asks
 // for the name in a form and then proposes the folder; a details-list column "Name length". Plain JavaScript in the module shape `definePlugin` produces.
 const demo = join(config, "plugins", "e2e-demo", "1.0.0");
@@ -61,6 +61,7 @@ writeFileSync(
     version: "1.0.0",
     api: "^0.6.0",
     entry: { server: "server.js" },
+    permissions: { fs: "read", network: [] },
     activation: [
       "onCommand:e2e-demo.plan",
       "onCommand:e2e-demo.plan-two",
@@ -115,10 +116,10 @@ writeFileSync(
   `const text = (val) => ({ tag: "text", val });
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 export default {
-  create(host) {
+  create(host, runtime) {
     return {
       lifecycle: {
-        hello: () => ({ apiVersion: "0.6.0", requires: ["commands", "tasks", "settings.read"], uses: ["forms", "columns"] }),
+        hello: () => ({ apiVersion: "0.6.0", requires: ["commands", "tasks", "settings.read", "files.read"], uses: ["forms", "columns"] }),
         activate() {},
         deactivate() {},
       },
@@ -130,7 +131,7 @@ export default {
             return { tag: "showMessage", val: { level: "info", text: \`\${settings.greeting ?? "Hello"} (\${key})\` } };
           }
           if (request.commandId === "e2e-demo.slow") {
-            return { tag: "startTask", val: { taskId: "slow", input: null, label: "Slow demo task" } };
+            return { tag: "startTask", val: { taskId: "slow", input: request.cwd, label: "Slow demo task" } };
           }
           const at = request.cwd;
           const mkdir = (...names) => ({
@@ -186,11 +187,11 @@ export default {
         },
       },
       tasks: {
-        async run(call) {
-          for (let step = 0; step < 4; step += 1) {
-            host.job.progress(call.id, { itemsDone: step, itemsTotal: 4 });
-            await pause(1000);
-          }
+        async run(call, request) {
+          host.job.progress(call.id, { itemsDone: 2, itemsTotal: 4 });
+          const mayEnd = { ...request.input, segments: [...request.input.segments, text("end-slow-task")] };
+          const isThere = () => host.files.stat(call.id, mayEnd).then(() => true, () => false);
+          while (!runtime.signal(call.id).aborted && !(await isThere())) await pause(50);
           return { report: { title: "Slow demo", columns: [{ id: "steps", title: "Steps", kind: "number" }], rows: [{ steps: 4 }] } };
         },
       },

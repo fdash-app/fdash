@@ -126,7 +126,7 @@ test("the plan of a page's task opens at once, and only its own job stays in the
   const board = new BoardPage(page);
   await openBoard(app, board);
   await board.startTask("Propose");
-  await expect(app.plugins.plan("Create from-board")).toBeVisible();
+  await app.plugins.expectOpened("Create from-board");
   await board.expectJobs(["task succeeded"]);
   await app.plugins.runOpenedPlan("Create from-board");
   await board.expectJobs(["task succeeded", "plan succeeded"]);

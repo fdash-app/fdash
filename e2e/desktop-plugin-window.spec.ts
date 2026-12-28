@@ -144,7 +144,7 @@ test("the preview, the job and its question show in the window and not in the ap
   await inWindow.field("Name of the copy").fill("other.screens");
   await inWindow.button("Back up").click();
   await window.app.plugins.runOpenedPlanInTime(COPYING);
-  await inWindow.expectText("Copy: succeeded.");
+  await inWindow.expectOutcome("Copy: succeeded.");
   await expect(app.left.row("other.screens")).toBeVisible();
 
   await inWindow.button("Back up").click();
@@ -153,7 +153,7 @@ test("the preview, the job and its question show in the window and not in the ap
   await expect(app.conflict.dialog).toBeHidden();
   await expect(app.plugins.plan(COPYING)).toBeHidden();
   await window.app.conflict.answer("Keep both");
-  await inWindow.expectText("Copy: succeeded.");
+  await inWindow.expectOutcome("Copy: succeeded.");
   await expect(app.left.row("other (2).screens")).toBeVisible();
 });
 
@@ -167,7 +167,7 @@ test("a preview goes on in the panel the tab went back to", async ({ page }) => 
   await window.expectClosed();
   await screen.button("Back up").click();
   await app.plugins.runOpenedPlanInTime(COPYING);
-  await screen.expectText("Copy: succeeded.");
+  await screen.expectOutcome("Copy: succeeded.");
 });
 
 test("what needs the panels is refused, and the user is told", async ({ page }) => {

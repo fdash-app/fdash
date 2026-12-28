@@ -1,6 +1,7 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 import type { FdashApp } from "./fdash-app.ts";
 import { waitFrames } from "./frames.ts";
+import { JOB_TIMEOUT } from "./jobs-bar.ts";
 import { pointOn } from "./mouse.ts";
 
 type Key = Parameters<Locator["press"]>[0];
@@ -179,6 +180,11 @@ export class DescribedScreen {
   /** Text of the screen that is no name of a control. */
   async expectText(text: string): Promise<void> {
     await expect(this.root).toContainText(text);
+  }
+
+  /** The screen says so of a job once that has ended. */
+  async expectOutcome(text: string): Promise<void> {
+    await expect(this.root).toContainText(text, { timeout: JOB_TIMEOUT });
   }
 
   /** Presses keys wherever the focus is. */

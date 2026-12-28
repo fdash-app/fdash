@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "./fixtures/test.ts";
-import { WORK_ROOT } from "./fixtures/work-root.ts";
+import { endSlowTask, WORK_ROOT } from "./fixtures/work-root.ts";
 import { FdashApp } from "./pages/fdash-app.ts";
 import { PluginsPage } from "./pages/plugins-page.ts";
 
@@ -50,10 +50,8 @@ test("shows a slow plugin task's progress on the jobs bar", async ({ page }) => 
   await app.single.action(MORE);
   await app.menus.choose(MORE, "Slow task");
   // Its chip on the jobs bar fills with the progress, which its name says too.
-  await expect(app.jobsBar.progress("Slow demo task")).toHaveAttribute("aria-valuenow", /^(25|50|75)$/);
-  await expect(app.jobsBar.details("Slow demo task")).toHaveAccessibleName(
-    /^Slow demo task: Running, (25|50|75) %$/,
-  );
+  await app.jobsBar.expectProgress("Slow demo task", 50);
+  endSlowTask("src");
   await app.jobs.open();
   await app.jobs.expectStatus("Slow demo task", "Done");
 });

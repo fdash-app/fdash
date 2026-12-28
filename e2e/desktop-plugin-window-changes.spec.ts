@@ -77,9 +77,9 @@ test("a window without connection keeps what is typed and goes on when it is bac
   await expect(inWindow.field(NAME)).toHaveValue("meanwhile.screens");
   await inWindow.button("Back up").click();
   await screenWindow.app.plugins.runOpenedPlanInTime("Copy to meanwhile.screens");
-  await inWindow.expectText("Copy: succeeded.");
+  await inWindow.expectOutcome("Copy: succeeded.");
   await boardInWindow.startTask("Propose");
-  await expect(boardWindow.app.plugins.plan("Create from-board")).toBeVisible();
+  await boardWindow.app.plugins.expectOpened("Create from-board");
   // The page was not loaded again.
   await boardInWindow.expectStarted(1, 0);
 });

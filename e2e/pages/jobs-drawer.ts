@@ -1,9 +1,6 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 import { drawnTop } from "./drawn-part.ts";
-import { type ChipButton, expectTileTargets } from "./jobs-bar.ts";
-
-/** A job ends only when its files are on the disk, and a CI machine's disk may take seconds for that. */
-const JOB_TIMEOUT = 20_000;
+import { type ChipButton, expectTileTargets, JOB_TIMEOUT } from "./jobs-bar.ts";
 
 /**
  * The user's jobs list (brief 11.6, 11.7, 11.8): in every layout the jobs panel (a region "Jobs")

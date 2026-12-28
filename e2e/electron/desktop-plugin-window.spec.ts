@@ -31,11 +31,11 @@ test("a described screen moves to a new window, works there and comes back", asy
     await expect(inWindow.field("Name of the copy")).toHaveValue("other.screens");
     await inWindow.button("Back up").click();
     await window.app.plugins.runOpenedPlanInTime("Copy to other.screens");
-    await inWindow.expectText("Copy: succeeded.");
+    await inWindow.expectOutcome("Copy: succeeded.");
     await expect(app.left.row("other.screens")).toBeVisible();
     await window.attachBack("Backup");
     await window.expectClosed();
-    await screen.expectText("Copy: succeeded.");
+    await screen.expectOutcome("Copy: succeeded.");
   } finally {
     await electron.close();
   }

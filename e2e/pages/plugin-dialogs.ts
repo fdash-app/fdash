@@ -1,4 +1,5 @@
 import { expect, type Locator, type Page } from "@playwright/test";
+import { JOB_TIMEOUT } from "./jobs-bar.ts";
 
 /**
  * What plugin commands lead to (M5): a form a plugin opens (named by its title, OK or Cancel), the
@@ -149,16 +150,21 @@ export class PluginDialogs {
     await expect(this.plan(title).getByRole("alert")).toHaveText(reason);
   }
 
+  /** The preview of a plan that a task proposed has opened by itself and has the focus. The task runs as a job first. */
+  async expectOpened(title: string): Promise<void> {
+    await expect(this.plan(title)).toBeFocused({ timeout: JOB_TIMEOUT });
+  }
+
   /** Runs a plan whose preview opened by itself: Run takes nothing in its first moment. */
   async runOpenedPlan(title: string): Promise<void> {
-    await expect(this.plan(title)).toBeFocused();
+    await this.expectOpened(title);
     await this.#page.clock.runFor(1000);
     await this.runPlan(title);
   }
 
   /** The same in a page with the browser's own clock: presses Run until it takes the press. */
   async runOpenedPlanInTime(title: string): Promise<void> {
-    await expect(this.plan(title)).toBeFocused();
+    await this.expectOpened(title);
     const run = this.plan(title).getByRole("button", { name: "Run", exact: true });
     await expect(async () => {
       if (await run.isVisible()) await run.click({ timeout: 500 });
@@ -168,7 +174,7 @@ export class PluginDialogs {
 
   /** Runs such a plan with an Enter on Run that is held down until the preview is gone. */
   async runOpenedPlanHoldingEnter(title: string): Promise<void> {
-    await expect(this.plan(title)).toBeFocused();
+    await this.expectOpened(title);
     await this.#page.clock.runFor(1000);
     await this.plan(title).getByRole("button", { name: "Run", exact: true }).focus();
     await this.#page.keyboard.down("Enter");

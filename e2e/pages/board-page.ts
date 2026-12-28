@@ -1,4 +1,5 @@
 import { expect, type FrameLocator, type Locator, type Page } from "@playwright/test";
+import { JOB_TIMEOUT } from "./jobs-bar.ts";
 
 /** The page "Board" of the test plugin `e2e-board` in a tab of its own (ADR-0038). */
 export class BoardPage {
@@ -73,9 +74,8 @@ export class BoardPage {
 
   /** The jobs of its plugin it heard of, in the order they came, each with its last state. */
   async expectJobs(jobs: readonly string[]): Promise<void> {
-    await expect(this.#content.getByRole("list", { name: "Jobs" }).getByRole("listitem")).toHaveText([
-      ...jobs,
-    ]);
+    const items = this.#content.getByRole("list", { name: "Jobs" }).getByRole("listitem");
+    await expect(items).toHaveText([...jobs], { timeout: JOB_TIMEOUT });
   }
 
   async expectFocused(): Promise<void> {
