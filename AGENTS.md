@@ -118,7 +118,8 @@ packages/
   contracts/       zod schemas for every wire format; the Rust types and checks are generated from them
   plugin-sdk/      SDK of the plugin API for plugin authors (entry points `server`, `web`, `testing`,
                    `vite` for plugin page builds and `page/*` for the page theme and stylesheet)
-  fdash-plugin-sdk/ The SDK for plugins written in Rust (a crate, not published yet)
+  fdash-plugin-sdk/ The SDK for plugins written in Rust, screens included (a crate, not published yet); `samples/` are
+                   its sample screens, `mistakes/` the usual mistakes with what the compiler says about them
   web-core/        Frontend model and logic without React
   ui-kit/          Presentational React components (props in, events out)
 plugins/           Built-in plugins, same format and SDK as external plugins; those in Rust share the
@@ -213,7 +214,8 @@ Additional rules:
   side (`node tooling/rust/check.mjs --part lints|tests`).
 - `pnpm check:conformance`: the step `conformance` alone: the conformance suite without the plugin made from the
   template; it answers at once in the same way (docs/testing.md "Conformance suite").
-- `pnpm test:rust-plugins`: lints and tests the plugins in Rust as built components (docs/testing.md). Not in
+- `pnpm test:rust-plugins`: lints and tests the plugins in Rust as built components, and compares what the
+  compiler says about the usual mistakes of screens with the kept messages (docs/testing.md). Not in
   `pnpm check`; CI runs it. It and `pnpm build` need Rust with the target `wasm32-unknown-unknown` and clang 16
   or newer (`node tooling/rust-plugins/build-plugins.mjs --fetch-clang` puts a pinned one into `node_modules/.cache`).
 - `pnpm test:unit`, `test:web`, `test:node`, `test:process`, `test:perf`: one test suite
