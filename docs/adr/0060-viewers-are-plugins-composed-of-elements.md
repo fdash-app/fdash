@@ -52,6 +52,42 @@ The notation, the layout and the handles below were tried in a spike on a local 
 7. **Settings have their defaults in the manifest and nowhere else.** The core fills them in for the plugin's server code too, which today gets
    only what was saved. The code has the type; the test harness opens the screen with the manifest, so a name that does not fit fails there.
 8. **The Rust SDK gets notation A:** a trait with `open` and `view`, handlers as methods, work as a value that a handler answers.
+9. **There is one way to do a thing** (owner, 2026-12-28). A second one needs a clear reason and a use case. From that follow, for both SDKs:
+   - Where an item of a bar goes when there is little room is one option (`inBar`), not two that say the opposite.
+   - A handler in Rust answers one type: nothing, or work to be done.
+   - The focus goes to an element by its name, as shortcuts do, never by its label.
+   - The same things have the same names in Rust and TypeScript, the saved state of a tab included. Only the way of writing differs (`on_change`, `onChange`).
+10. **A value that the user changes belongs to a `State<T>` of the screen, and an element is bound to it** (owner, 2026-12-28). Built with the SDKs, not yet there.
+    - `bind(state)` is the usual way: the user changes the value, and nobody has to write a handler. A `State<T>` has `get()` and `set(value)`, and a `set` in a handler draws again as
+      any change does. State is only for what an element changes by itself; a plain variable stays plain.
+    - `value` with `on_change` is for a value that the plugin decides about: a computed "select all", a question before a change, a value that is corrected before it is
+      kept. The compiler refuses both on one element.
+    - `on_change` looks the same in both cases and gets the new value. With `bind` it is called after the value is written, so it is for what happens besides.
+    - `bind` is made of `value` and `on_change` inside the SDK. The description, the core, the web app and the native app do not know of it. No macros in Rust.
+11. **What is remembered is said in one place, and fdash stores it** (owner, 2026-12-28). `bind` stores nothing, and no element stores anything by itself: `rememberAs` at an
+    element was considered and is out.
+    - The screen names one object of states, below. fdash stores it after a change: on the server, for each user, for computers and phones apart, and apart from the settings
+      and `kv`. It can be reset. The key is the name of the field, so an author writes no names as texts. A screen that remembers nothing writes none of it.
+
+      ```rust
+      struct Files { look: Look }
+      #[derive(Default, Serialize, Deserialize)]
+      struct Look { split: State<Split>, wrap: State<bool>, size: State<u32> }
+
+      async fn open(cx: Cx<Self>) -> Result<Self> { Ok(Files { look: cx.remembered() }) }
+      fn remember(&self) -> &Look { &self.look }
+
+      ui.checkbox("Wrap").bind(&self.look.wrap);
+      ui.number("Size").bind(&self.look.size).on_change(|this, _| this.reload());
+      ui.checkbox("Select all").value(self.all_selected()).on_change(|this, on| this.select_all(on));
+      ```
+
+      ```ts
+      const look = remembered({ wrap: state(true), size: state(14) });
+      ui.checkbox("Wrap").bind(look.wrap);
+      if (look.wrap.get()) { /* ... */ }
+      look.wrap.set(false);
+      ```
 
 ## What it means for other decisions
 

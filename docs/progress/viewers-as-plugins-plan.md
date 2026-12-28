@@ -80,6 +80,7 @@ Settled by the owner on 2026-12-27: one way for all plugin code on the server, a
 | 6   | **`text-model` divided** into reader, view and today's viewer on top of both. The search becomes a state of the view instead of the Find panel, and the view can go to the n-th match                                                                                                                                                              | nothing                                                                                      | its cases stay as they are, own cases for the search                                  |
 | 7   | **Text and its view as elements** over opened files, and a text of the plugin's own. `Text` in tasks. The text has the focus when a screen opens, unless a field asks for it                                                                                                                                                                       | nothing                                                                                      | shared cases, `desktop-text-markup.spec.ts` for the element, keys right after opening |
 | 8   | **A screen as the viewer of a file.** The manifest names a `screen`; F3, Open with, the name of the tab and the remembered place work as for a page. What is shown while the plugin or the connection is away                                                                                                                                      | nothing                                                                                      | e2e with a test plugin, a killed plugin, a cut connection                             |
+| 8a  | **State, `bind` and what is remembered** (ADR-0060, 9 to 11): the store in the core for each user, computers and phones apart, with a reset and with the removal of a plugin; the TypeScript SDK gets `state`, `bind` and `remembered`, `focus` by name and the names it shares with Rust. Rust gets the same in step 9                            | what was set by hand in a screen is there again, and can be reset                            | use cases, conformance, shared cases for both SDKs, e2e with a reload and a phone     |
 | 9   | **Rust SDK for screens** with notation A, handles, test harness and template. The messages of the compiler for usual mistakes are kept as a test                                                                                                                                                                                                   | nothing                                                                                      | the 21 mistakes of the spike that concern A                                           |
 | 9a  | **The plugin outside this repository** moves to the new arrangement, the one way to read, and saving of settings from its code. Its release needs the owner's yes                                                                                                                                                                                  | its screens arranged anew, also on a phone                                                   | its own tests, against a core with steps 1 to 9                                       |
 | 10  | **The text viewer as a plugin in Rust.** Needs the owner's yes to the look. Then the app's own viewer goes                                                                                                                                                                                                                                         | buttons answer after a round trip, and not without a connection; order of the bar on a phone | e2e of today's viewer unchanged, startup and opening measured                         |
@@ -92,24 +93,25 @@ Settled by the owner on 2026-12-27: one way for all plugin code on the server, a
 
 Everything comes to both SDKs. TypeScript has screens already, so it gets each part with its step; Rust gets reading in step 4 and all of screens at once in step 9.
 
-| Step | TypeScript SDK                                                                | Rust SDK                                              |
-| ---- | ----------------------------------------------------------------------------- | ----------------------------------------------------- |
-| 1    | settings with their defaults, saving them, news of a change                   | settings with their defaults for tasks and operations |
-| 2    | the parts of the arrangement, `spacer`, `splitter`, `inBar`, shares and units | in step 9                                             |
-| 3    | shortcuts by name, at an element or alone                                     | in step 9                                             |
-| 3a   | `page.onShortcut` in the entry point `web`                                    | nothing: a page in a frame is written for the browser |
-| 4    | the opened file in tasks, operations, archives and renditions                 | the same                                              |
-| 5    | the opened file in screens, with the listener                                 | in step 9                                             |
-| 6    | nothing                                                                       | nothing                                               |
-| 7    | `Text` and `TextView`, a text of the plugin's own; `Text` in tasks            | `Text` in tasks; the rest in step 9                   |
-| 8    | a screen as the viewer of a file, what a tab keeps                            | in step 9                                             |
-| 9    | nothing                                                                       | screens with all of steps 1 to 3, 5, 7 and 8          |
-| 9a   | nothing; what the move shows to be missing is added to both                   | the same                                              |
-| 10   | nothing                                                                       | nothing; the first built-in plugin that uses it all   |
-| 11   | the encodings and the choice of one for a `Text`                              | the same                                              |
-| 12   | `split`, `toolbar`, `footer`, `fileReader` and `source` go                    | `source` and `HostFile` go                            |
-| 13   | the image over an opened file, with zoom, and thumbnails                      | the same                                              |
-| 14   | whatever old way is still there goes                                          | the same                                              |
+| Step | TypeScript SDK                                                                | Rust SDK                                                                      |
+| ---- | ----------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| 1    | settings with their defaults, saving them, news of a change                   | settings with their defaults for tasks and operations                         |
+| 2    | the parts of the arrangement, `spacer`, `splitter`, `inBar`, shares and units | in step 9                                                                     |
+| 3    | shortcuts by name, at an element or alone                                     | in step 9                                                                     |
+| 3a   | `page.onShortcut` in the entry point `web`                                    | nothing: a page in a frame is written for the browser                         |
+| 4    | the opened file in tasks, operations, archives and renditions                 | the same                                                                      |
+| 5    | the opened file in screens, with the listener                                 | in step 9                                                                     |
+| 6    | nothing                                                                       | nothing                                                                       |
+| 7    | `Text` and `TextView`, a text of the plugin's own; `Text` in tasks            | `Text` in tasks; the rest in step 9                                           |
+| 8    | a screen as the viewer of a file, what a tab keeps                            | in step 9                                                                     |
+| 8a   | `state`, `bind`, `remembered`, focus by name, shared names                    | in step 9                                                                     |
+| 9    | nothing                                                                       | screens with all of steps 1 to 3, 5, 7, 8 and 8a, one return type of handlers |
+| 9a   | nothing; what the move shows to be missing is added to both                   | the same                                                                      |
+| 10   | nothing                                                                       | nothing; the first built-in plugin that uses it all                           |
+| 11   | the encodings and the choice of one for a `Text`                              | the same                                                                      |
+| 12   | `split`, `toolbar`, `footer`, `fileReader` and `source` go                    | `source` and `HostFile` go                                                    |
+| 13   | the image over an opened file, with zoom, and thumbnails                      | the same                                                                      |
+| 14   | whatever old way is still there goes                                          | the same                                                                      |
 
 Shared cases hold both SDKs to the same names and the same behaviour: one case says what the user does and what the screen or the call has to answer, and a plugin in
 each language runs it. The names differ only in the way of writing (`atLeast`, `at_least`). A step that adds a part to TypeScript adds its case; step 9 has to
@@ -117,7 +119,7 @@ pass all of them, and from then on a part is merged in both SDKs or in neither.
 
 ### Order
 
-Step 2 needs 0; 1, 3, 4 and 6 depend on nothing. 5 needs 4; 7 needs 5 and 6; 8 needs 2, 3 and 7; 3a needs 3; 9 needs 1 and 8; 9a needs 1 to 9 and comes before 12; 11 can come any time after 6.
+Step 2 needs 0; 1, 3, 4 and 6 depend on nothing. 5 needs 4; 7 needs 5 and 6; 8 needs 2, 3 and 7; 8a needs 2; 3a needs 3; 9 needs 1, 8 and 8a; 9a needs 1 to 9 and comes before 12; 11 can come any time after 6.
 After step 10 one can stop: PDF and images work as today. Step 14 is then still done, for what was built.
 
 **To measure in step 4,** before and after with `pnpm bench:core` or beside it: a checksum of one large file (the stream), packing one large file and many small ones,
@@ -136,6 +138,13 @@ that wrap and numbers need no round trip, only if the delay is felt (ADR-0060 "A
   - **Movable borders** (wish of the owner, 2026-12-28): `ui.splitter()` between two parts, fixed without it, in both directions and at any depth. Its place holds as long as the tab is open. Where the plugin keeps the
     place, `ui.splitter({ value, onChange })` (Rust: `.value(x).on_change(handler)`), one percentage. The border of `split` stays as it is until `split` goes in step 12.
   - Groups in a bar that go as a whole are left out until a plugin needs one.
+- **8a and 9, state** (the rules are in ADR-0060, 9 to 11). To settle when it is built, each with a proposal:
+  - **TypeScript** has elements as calls with arguments (`ui.checkbox(label, value, onChange)`), which leave no place for `.bind(state)`. Proposal: every element with a value
+    is written as `ui.checkbox("Wrap").bind(state)` or `.value(x).onChange(handler)`, and the calls with arguments go in the same step, so that there are not two ways.
+  - **Values that are no longer valid.** A derived `Deserialize` refuses the whole object when one field does not fit, and a field with a type that TypeScript only knows while it
+    compiles cannot be checked when it is read. Proposal: each field is read by itself, and one that does not fit keeps the value it begins with.
+  - **A splitter** needs a place to begin when it is bound. Proposal: its state is the percentage of its `value`, so the author writes `state(30)`, and the sizes of the parts beside it do not count.
+  - **Rust:** a handler runs after `view` has given back `&self`, so `State<T>` has to be a handle that is shared, not the value itself; `get()` answers a copy (`Clone`). Not tried yet.
 - **2, plugins' pages:** they get no token for a bar, as that raises the plugin API. Their header is 33 and 45 px high by its padding, but not higher in the
   comfortable density (fdash 51). `--fd-bar-height` goes with the next version of the plugin API.
 - **3a:** what is a shortcut and what is a key of the content. The plan: what a user may want to change (search, zoom, next match) has a name in the manifest; arrows, Page Down, Home, End,

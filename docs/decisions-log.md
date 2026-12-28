@@ -1232,3 +1232,4 @@ Significant decisions get an ADR in `adr/` instead.
 - 2026-12-28: Where the user put a splitter is held by `OpenScreens` beside the screens of the window and travels in `TabLuggage`, not in the data of the tab. Reason: the owner wants nothing stored, and a tab's data goes into the workspace and into tab sets.
 - 2026-12-28: A splitter whose place the plugin keeps has `value` and `onChange` as every element with a value, and one number, the percentage that the part before it has of the two; before, `onResize` told the shares of both. Reason: one rule for all elements with a value.
 - 2026-12-28: HTTP API 6.5.0, as the screen message `change` may have a number, the new place of a splitter; the core only passes it on.
+- 2026-12-28: Where an item stands in a bar is one option, `inBar: "always" | "never"`, in place of `keep` and `rare` (ADR-0060, 9). The contract still takes `rare` from plugins made for API 0.6.2; it goes with `toolbar`.
