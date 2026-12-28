@@ -64,3 +64,9 @@ The web app:
   that is still on its way.
 - **Keys**: the text takes its own keys before the app does. They are matched as every shortcut (`chordCode`), with Cmd of a Mac as Ctrl (`text-chord.ts`).
   When the control with the focus vanishes (Retry, Stop, a row that closes), the open row or the text takes the focus. Escape and Tab in the rows "Find" and "Go to line" stay there; Tab in the text switches panels.
+
+Known limits:
+
+- When something is put into a file that also grows, while several parts are on their way, an old part can stay beside new ones until the file changes again: the look is at a part that is kept, not at the answers that wait.
+- When only the time of a file changed, the blocks a view has loaded stay as they were, and nothing says so.
+- A file replaced by one of the same size within the same second is not noticed: the core tells the time in whole seconds.
