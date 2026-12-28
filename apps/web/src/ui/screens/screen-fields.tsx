@@ -88,7 +88,6 @@ export function ScreenTextField({ element, isBare = false }: Drawn<ScreenElement
     disabled: element.disabled === true,
     onChange: ({ target }: { readonly target: HTMLInputElement | HTMLTextAreaElement }) =>
       typing()?.change(id, target.value, place.typedAt(target)),
-    onSelect: place.onSelect,
     onFocus: () => snippets.entered(id),
     onKeyDown,
     ...(placeholder === undefined ? {} : { placeholder }),

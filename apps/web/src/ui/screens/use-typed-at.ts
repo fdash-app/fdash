@@ -20,7 +20,6 @@ export function useTypedAt(options: {
 }) {
   const { control, id, isMultiline, draft, value, typing } = options;
   const from = useRef<{ readonly at: number; readonly isUndo: boolean } | null>(null);
-  const isAll = useRef(false);
   // biome-ignore lint/correctness/useExhaustiveDependencies: a field of several lines is another control.
   useEffect(() => {
     const field = control.current;
@@ -36,6 +35,10 @@ export function useTypedAt(options: {
   /** The text of the field where something typed before it came along. */
   const own = useRef<string | undefined>(undefined);
   const drawn = useRef(id);
+  // Looked at now, as the text of the next record takes the selection away before any effect runs. The browser tells of a selection
+  // (`selectionchange`) in a task of its own, which may come after the next record.
+  const isAll = useRef(false);
+  if (drawn.current !== id) isAll.current = isAllSelected(control.current);
   const caret = draft?.caret;
   // biome-ignore lint/correctness/useExhaustiveDependencies: the value as it is when the field becomes another one.
   useLayoutEffect(() => {
@@ -58,15 +61,10 @@ export function useTypedAt(options: {
     if (control.current !== null && before !== undefined) forgetUndo(control.current);
   }, [control, typing]);
   return {
-    onSelect: ({ currentTarget }: { readonly currentTarget: TextControl }) => {
-      const { selectionStart, selectionEnd, value } = currentTarget;
-      isAll.current = value !== "" && selectionStart === 0 && selectionEnd === value.length;
-    },
     /** Where the change was made that was just heard of; `undefined` when nobody can say. */
     typedAt: (field: TextControl): TypedAt | undefined => {
       const began = from.current;
       from.current = null;
-      isAll.current = false;
       // After an undo what came back is chosen, and the caret stands behind it.
       const { selectionEnd: after } = field;
       if (began?.isUndo === true && field.value === own.current) forgetUndo(field);
@@ -74,6 +72,12 @@ export function useTypedAt(options: {
       return { from: began.at, caret: after, ...(began.isUndo ? { isUndo: true } : {}) };
     },
   };
+}
+
+function isAllSelected(field: TextControl | null): boolean {
+  if (field === null) return false;
+  const { selectionStart, selectionEnd, value } = field;
+  return value !== "" && selectionStart === 0 && selectionEnd === value.length;
 }
 
 /** A browser has no other way to forget what it could undo in a field than a new text. */

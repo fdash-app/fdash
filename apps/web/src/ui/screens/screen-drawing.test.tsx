@@ -156,6 +156,20 @@ describe("a described screen", () => {
     expect(said.at(-1)).toMatchObject({ type: "change", id: "split.detailsb.0", value: "S-econd" });
   });
 
+  it("keeps all of a field selected for the next record, before the browser has told of the selection", () => {
+    const { update } = show(SONGS, ...details("a", "First"), root("split"));
+    update([], SONG_ROWS);
+    const title = screen.getByRole<HTMLInputElement>("textbox", { name: "Title" });
+    title.focus();
+    // No `selectionchange` here: a browser sends it in a task of its own, and the next record may come before it.
+    title.select();
+    update(details("b", "Second"));
+    expect([title.value, title.selectionStart, title.selectionEnd]).toEqual(["Second", 0, 6]);
+    title.setSelectionRange(1, 3);
+    update(details("a", "First"));
+    expect(title.selectionStart).toBe(title.selectionEnd);
+  });
+
   it("leaves what an undo brought back in the field of the next record", () => {
     const { session, update } = show(SONGS, ...details("a", "First"), root("split"));
     update([], SONG_ROWS);
