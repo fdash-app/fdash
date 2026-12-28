@@ -1,6 +1,7 @@
 //! The core API over HTTP. Everything that is HTTP is here and nothing else: the framing, the CSRF and Origin
 //! rules, the size of a body.
 
+mod chunked_body;
 mod connection;
 mod gzip;
 mod incoming_body;
