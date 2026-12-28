@@ -1106,7 +1106,7 @@ This is written down in `typed-texts.ts` (1, 4), `steps-ahead.ts` and `entered-f
   task has started) and go on with `followTask`. A task that fdash does not know any more has the status `unknown`: it may have ended
   well, so look before you offer it again.
 - **A state the view cannot draw.** While a view fails the last drawing stays with the reason above it, and the state is not saved. When a screen
-  cannot open with what was saved, fdash offers to begin anew.
+  cannot open with what was saved, fdash offers to begin anew, below the last drawing when there is one.
 - **Two windows with one screen.** Each opened screen runs the function anew and has variables of its own. What they share is
   in `kv`, and the last one that writes wins. fdash does not tell a screen of a change in `kv`.
 - **Large states.** `savedState` holds at most 16 KiB, written after a pause. The variables may hold 10,000 rows; only

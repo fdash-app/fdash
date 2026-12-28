@@ -1,7 +1,7 @@
 import type { ScreenPicture } from "@fdash-app/contracts";
 import type { PictureSource } from "@fdash-app/ui-kit";
 import type { MovedBorders, ScreenSession, ScreenView, Sizes } from "@fdash-app/web-core";
-import { createContext, useContext } from "react";
+import { createContext, type ReactNode, useContext } from "react";
 import type { SnippetFields } from "./snippet-fields.ts";
 import type { HeldKey } from "./use-held-key.ts";
 import type { SplitterOf } from "./use-splitters.ts";
@@ -40,16 +40,20 @@ export interface Drawing {
   readonly unit: number;
   /** The session as it is now; `undefined` while the plugin hears nothing. */
   readonly session: () => ScreenSession | undefined;
-  /** Where fields take what is typed, also while the plugin comes back. */
-  readonly typing: () => Pick<ScreenSession, "change"> | undefined;
+  /** Where fields take what is typed and fdash keeps what it does itself, also while the plugin is away. */
+  readonly typing: () => Pick<ScreenSession, "change" | "fold" | "forget"> | undefined;
+  /** The user closes a dialog, a panel or details, which fdash does at once. */
+  readonly dismiss: (id: string) => void;
   /** The one button that is drawn as the main one. */
   readonly primary: string | undefined;
   /** The cards that the keys 1 to 9 choose from. */
   readonly numbered: string | undefined;
   /** It is the active tab: the environment's Back is for what stands in it. */
   readonly isActive: boolean;
-  /** The plugin hears nothing now: what is shown stays, and buttons can do nothing. */
+  /** The plugin hears nothing now: what is shown stays as it is, and only what needs the plugin rests. */
   readonly isAway: boolean;
+  /** What fdash says of that. It stands beside the drawing, and in a dialog, which covers that place. */
+  readonly words: ReactNode;
   /** The width of the tab in rem. */
   readonly width: number;
   /** Asks first where the button wants it. */

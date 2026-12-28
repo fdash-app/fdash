@@ -6,13 +6,13 @@ import { useDrawing } from "./drawing.ts";
 /** What fdash itself has to tell about the screen, until the user puts it away. */
 export function ScreenNotices() {
   const { t } = useTranslation();
-  const { view, session } = useDrawing();
+  const { view, typing } = useDrawing();
   return view.notices.map((notice) => (
     <Notice
       key={`notice ${notice.n}`}
       tone="error"
       text={newsText(t, notice)}
-      actions={<Button onClick={() => session()?.forget(notice.n)}>{t("screens.close")}</Button>}
+      actions={<Button onClick={() => typing()?.forget(notice.n)}>{t("screens.close")}</Button>}
     />
   ));
 }

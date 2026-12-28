@@ -1,12 +1,9 @@
 import type { ScreenFile } from "@fdash-app/contracts";
 import {
-  Button,
   focusFirst,
   focusFrameHeader,
   focusIsFree,
   type IconName,
-  Notice,
-  StatusMessage,
   useWidthInRem,
   ViewerFrame,
 } from "@fdash-app/ui-kit";
@@ -14,14 +11,15 @@ import {
   isSureTab,
   type ScreenClient,
   type ScreenOption,
+  type ScreenPhase,
   type ScreenSnapshot,
   tabKeys,
 } from "@fdash-app/web-core";
-import { type KeyboardEvent, useEffect, useRef, useSyncExternalStore } from "react";
+import { type KeyboardEvent, type ReactNode, useEffect, useRef, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
 import { useDropState } from "../features/drag/drop-zones.ts";
 import { useScreenClient, useScreenKeymap } from "../features/screens/screens-context.ts";
-import { useHasLasted } from "../features/use-has-lasted.ts";
+import { awayWords, EndedScreen, useAway } from "../ui/screens/screen-away.tsx";
 import { ROW_OF_CONTROLS } from "../ui/screens/screen-blocks.tsx";
 import { ScreenBoundary } from "../ui/screens/screen-boundary.tsx";
 import { ScreenDrawing } from "../ui/screens/screen-drawing.tsx";
@@ -40,8 +38,6 @@ export interface ScreenTabProps extends PageViewPlace {
 }
 
 const NOT_STARTED: ScreenSnapshot = { phase: { kind: "opening" }, view: undefined, isReached: true };
-/** What is over sooner is not worth words. */
-const WORDS_AFTER_MS = 1_000;
 
 /**
  * A tab with a described screen of a plugin (ADR-0050), a viewer's or one of its own: the header as of any page, and the screen
@@ -63,8 +59,7 @@ export function ScreenTab(props: ScreenTabProps) {
   // It is opened at once, and seen when it is known to be the right one for the file.
   const isSure = isSureTab(tab);
   const { phase, view } = isSure ? snapshot : NOT_STARTED;
-  const isLate = useHasLasted(phase.kind === "opening", WORDS_AFTER_MS);
-  const isCut = useHasLasted(!isReached, WORDS_AFTER_MS);
+  const away = useAway(phase, isReached);
   const { chordsOf } = useScreenKeymap();
   usePlaceOfUser(tab.id, place);
   const keptFocus = useKeptFocus(place);
@@ -96,26 +91,17 @@ export function ScreenTab(props: ScreenTabProps) {
           if (!tabKeys(tab, chordsOf).has("Tab") || isAmongFields(event.target)) event.stopPropagation();
         }}
       >
-        {phase.kind === "ended" ? (
+        {phase.kind === "ended" && view === undefined ? (
           <EndedScreen client={client} phase={phase} />
         ) : view === undefined || client === undefined || width === undefined ? (
           <div className="grid justify-items-center text-muted-fg">
             <PagePlaceholder name={name} icon={icon} />
-            <div role="status">{isCut ? t("screens.cut") : isLate ? t("screens.opening") : null}</div>
+            <div role="status">
+              {away.isCut ? t("screens.cut") : away.isLate ? t("screens.opening") : null}
+            </div>
           </div>
         ) : (
-          // While the plugin comes back buttons do nothing, but fields go on: what is typed is kept for it.
-          <div
-            className="flex min-h-0 min-w-0 flex-1 flex-col aria-busy:opacity-60"
-            aria-busy={phase.kind !== "open"}
-            // On its way to another window: what were typed now would be lost.
-            inert={phase.kind === "moving"}
-          >
-            {isCut || isLate ? (
-              <div className="p-2">
-                <Notice tone="info" text={isCut ? t("screens.cut") : t("screens.startsAgain")} />
-              </div>
-            ) : null}
+          <DrawnScreen phase={phase} words={awayWords(away, phase, client)}>
             <ScreenBoundary client={client}>
               <ScreenDrawing
                 tabId={tab.id}
@@ -123,15 +109,43 @@ export function ScreenTab(props: ScreenTabProps) {
                 client={client}
                 view={view}
                 isActive={active}
-                isAway={phase.kind !== "open" || isCut}
+                isAway={away.isAway}
+                words={awayWords(away, phase, client)}
                 width={width}
                 keys={keys}
               />
             </ScreenBoundary>
-          </div>
+          </DrawnScreen>
         )}
       </div>
     </ViewerFrame>
+  );
+}
+
+/**
+ * The drawing with what fdash says of it. While the plugin is away nothing of it is dimmed, moved or taken away: words for a while lie
+ * over its end, and those that stay, after the last attempt, have a place below it.
+ */
+function DrawnScreen(props: {
+  readonly phase: ScreenPhase;
+  readonly words: ReactNode;
+  readonly children: ReactNode;
+}) {
+  const { phase, words, children } = props;
+  return (
+    <div
+      className="relative flex min-h-0 min-w-0 flex-1 flex-col"
+      aria-busy={phase.kind === "opening" || phase.kind === "moving"}
+      // On its way to another window: what were typed now would be lost.
+      inert={phase.kind === "moving"}
+    >
+      {children}
+      {words === null ? null : phase.kind === "ended" ? (
+        <div className="max-h-1/2 shrink-0 overflow-y-auto p-2">{words}</div>
+      ) : (
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 z-30 p-2">{words}</div>
+      )}
+    </div>
   );
 }
 
@@ -144,29 +158,6 @@ function isAmongFields(target: EventTarget): boolean {
 }
 
 const noChanges = () => () => undefined;
-
-function EndedScreen({
-  client,
-  phase,
-}: {
-  readonly client: ScreenClient | undefined;
-  readonly phase: Extract<ScreenSnapshot["phase"], { kind: "ended" }>;
-}) {
-  const { t } = useTranslation();
-  return (
-    <div className="grid content-start justify-items-start gap-3 p-4">
-      <StatusMessage tone="error" text={t("screens.ended")} detail={phase.error?.message ?? ""} />
-      <div className="flex flex-wrap gap-2">
-        <Button variant="primary" onClick={() => client?.retry(false)}>
-          {t("screens.retry")}
-        </Button>
-        {phase.mayBeginAnew ? (
-          <Button onClick={() => client?.retry(true)}>{t("screens.beginAnew")}</Button>
-        ) : null}
-      </div>
-    </div>
-  );
-}
 
 type Place = { readonly current: HTMLDivElement | null };
 

@@ -8,8 +8,8 @@ import { PRESS_FEEDBACK } from "./press-feedback.ts";
 import { NO_DRAG_REGION } from "./window-region.ts";
 
 /** A filled button that is off looks like any other one that is: dark text on a faded accent is hard to read. */
-const OFF =
-  "disabled:border-border disabled:bg-surface disabled:text-fg aria-disabled:border-border aria-disabled:bg-surface aria-disabled:text-fg";
+const OFF = "disabled:border-border disabled:bg-surface disabled:text-fg";
+const ARIA_OFF = "aria-disabled:border-border aria-disabled:bg-surface aria-disabled:text-fg";
 
 /** Classes of a button by variant and size; also used by toolbar buttons and menu items. */
 export const buttonVariants = cva(
@@ -17,7 +17,7 @@ export const buttonVariants = cva(
     "inline-flex shrink-0 cursor-default items-center justify-center gap-1 rounded-sm border px-2",
     "font-[inherit] text-[length:inherit] leading-tight whitespace-nowrap select-none",
     FOCUS_RING,
-    "disabled:pointer-events-none disabled:opacity-50 aria-disabled:opacity-50",
+    "disabled:pointer-events-none disabled:opacity-50",
     HIT_AREA,
     PRESS_FEEDBACK,
     // Clickable inside the window's title bar (the header, `TitleBar`).
@@ -47,8 +47,11 @@ export const buttonVariants = cva(
          */
         line: "h-auto min-h-0 min-w-(--fd-target-min) -mt-(--fd-line-reach) self-stretch rounded-none border-x border-b-0 border-t-(length:--fd-line-reach) bg-clip-padding px-1.5 py-0 after:content-none [&_svg]:size-[1lh]",
       },
+      /** Off for the moment and as always to the eye (`ButtonProps.resting`). */
+      resting: { true: "", false: "aria-disabled:opacity-50" },
     },
-    defaultVariants: { variant: "default", size: "md" },
+    compoundVariants: [{ variant: ["primary", "danger"], resting: false, class: ARIA_OFF }],
+    defaultVariants: { variant: "default", size: "md", resting: false },
   },
 );
 
@@ -60,12 +63,23 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   readonly size?: ButtonSize;
   /** Renders the single child (for example a link) with the button's classes instead of a `<button>`. */
   readonly asChild?: boolean;
+  /** It can do nothing for the moment, for a reason that is told elsewhere: it looks as always and keeps the focus. */
+  readonly resting?: boolean;
   readonly ref?: Ref<HTMLButtonElement>;
 }
 
 /** A button (shadcn/ui style). `type` defaults to "button", so it never submits a form by accident. */
-export function Button({ variant, size, asChild = false, className, type, ...props }: ButtonProps) {
-  const classes = cn(buttonVariants({ variant, size }), className);
+export function Button({
+  variant,
+  size,
+  asChild = false,
+  resting = false,
+  className,
+  type,
+  ...rest
+}: ButtonProps) {
+  const classes = cn(buttonVariants({ variant, size, resting }), className);
+  const props = resting ? { ...rest, "aria-disabled": true } : rest;
   if (asChild) return <Slot className={classes} {...props} />;
   // The variant is also an attribute: a dialog finds its primary action by it (`dialog-primary.ts`).
   return <button type={type ?? "button"} data-variant={variant} className={classes} {...props} />;

@@ -14,6 +14,7 @@ import {
 } from "@fdash-app/web-core";
 import {
   type KeyboardEvent,
+  type ReactNode,
   type Ref,
   useCallback,
   useImperativeHandle,
@@ -51,12 +52,14 @@ export function ScreenDrawing(props: {
   readonly view: ScreenView;
   readonly isActive: boolean;
   readonly isAway: boolean;
+  /** What fdash says while it is so, if anything. */
+  readonly words: ReactNode;
   /** The width of the tab in rem. */
   readonly width: number;
   /** Takes the keys that are pressed while the focus is on the place around the screen. */
   readonly keys?: Ref<(event: KeyboardEvent) => void>;
 }) {
-  const { tabId, screen, client, isActive, isAway, width } = props;
+  const { tabId, screen, client, isActive, isAway, words, width } = props;
   const keymap = useScreenKeymap();
   const screenKey = `${screen.pluginId}/${screen.id}`;
   const probe = useRef<HTMLDivElement>(null);
@@ -102,10 +105,16 @@ export function ScreenDrawing(props: {
     session,
     heldKey,
     typing: () => client.typing,
+    dismiss: (id) => {
+      const now = session();
+      if (now === undefined) client.typing?.hide(id);
+      else now.act({ type: "dismiss", id });
+    },
     primary,
     numbered,
     isActive,
     isAway,
+    words,
     width,
     picture,
     snippets,
@@ -179,6 +188,8 @@ export function ScreenDrawing(props: {
             press={asked}
             onClose={() => setAsked(null)}
             onConfirm={() => {
+              // The question stays, as the answer would reach nobody.
+              if (isAway) return;
               setAsked(null);
               say(asked);
             }}

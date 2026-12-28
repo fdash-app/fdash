@@ -10,6 +10,11 @@ export class ScreenSnapshots {
     return this.#current;
   }
 
+  /** The plugin hears nothing, but may again: what was drawn stays, and what fdash does itself goes on. */
+  get isAway(): boolean {
+    return this.#current.phase.kind === "opening" || this.#current.phase.kind === "ended";
+  }
+
   readonly subscribe = (listener: () => void): (() => void) => {
     this.#listeners.add(listener);
     return () => this.#listeners.delete(listener);

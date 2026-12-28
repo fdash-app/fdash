@@ -88,7 +88,7 @@ function BarPart({ element }: { readonly element: ScreenElement }) {
 /** What stands for a part in the menu; nothing for one that no menu can hold. */
 function inMenu(
   part: ScreenElement,
-  { view, press, typing, keysOf, isAway }: Drawing,
+  { view, press, typing, keysOf }: Drawing,
   does: Map<string, () => void>,
 ): Omit<MenuItem, "id"> | undefined {
   const keysIn = (name: string | undefined) => {
@@ -100,7 +100,7 @@ function inMenu(
     does.set(id, () => press({ id, button: part }));
     return {
       label: name ?? label,
-      disabled: disabled === true || busy === true || isAway,
+      disabled: disabled === true || busy === true,
       ...keysIn(part.shortcut),
     };
   }

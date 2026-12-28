@@ -84,6 +84,7 @@ export function PreviewScreen(props: {
                 view={view}
                 isActive
                 isAway={false}
+                words={null}
                 width={width}
               />
             </ScreenBoundary>

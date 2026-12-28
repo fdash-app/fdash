@@ -327,6 +327,29 @@ describe("ScreenClient", () => {
     expect(bench.opened.at(-1)).toEqual({ session: "s6", state: undefined });
   });
 
+  it("keeps the drawing after the last attempt, takes what is typed, and brings it back", async () => {
+    const bench = await started();
+    for (let attempt = 1; attempt <= 5; attempt += 1) {
+      bench.tell(`s${attempt}`, { ended: { error: crash(100) } });
+      if (attempt < 5) await bench.pass(5_000);
+    }
+    expect(bench.phase.kind).toBe("ended");
+    bench.client.typing?.change("0", "Ada");
+    expect(bench.client.snapshot().view?.drafts.get("0")?.value).toBe("Ada");
+    bench.client.retry(false);
+    expect(bench.client.snapshot().view?.drafts.get("0")?.value).toBe("Ada");
+    await bench.settle();
+    bench.draw("s6");
+    expect(bench.client.session?.view.drafts.get("0")?.value).toBe("Ada");
+  });
+
+  it("shows nothing of a screen that fdash could not draw", async () => {
+    const bench = await started();
+    bench.client.notDrawn("It broke");
+    expect(bench.phase.kind).toBe("ended");
+    expect(bench.client.snapshot().view).toBeUndefined();
+  });
+
   it("shows why a screen does not open at all", async () => {
     const bench = new Bench();
     bench.client.start();

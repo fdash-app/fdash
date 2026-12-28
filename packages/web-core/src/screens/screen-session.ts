@@ -271,6 +271,14 @@ export class ScreenSession {
     return true;
   }
 
+  /** The user closed a dialog, a panel or details while the plugin hears nothing. Another session shows them again if they are still open there. */
+  hide(id: string): void {
+    const closes = closedBy(this.#view.screen, id);
+    if (closes === undefined) return;
+    this.#close(closes, Number.POSITIVE_INFINITY);
+    this.#onChange();
+  }
+
   fold(section: string, isFolded: boolean): void {
     this.#view = { ...this.#view, folded: new Map(this.#view.folded).set(section, isFolded) };
     this.#onChange();

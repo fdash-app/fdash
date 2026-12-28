@@ -173,6 +173,9 @@ These are in the shared cases. Reading them is the quickest way to begin another
   the same field of the record that the answer shows. The whole rule, with who tells what is lost and what happens when a session, a tab or the
   page ends, is [Who owns a typed text](described-screens-notation.md#who-owns-a-typed-text). `tooling/screen-preview/src/typed-for-one-record.test.ts` checks it with
   random steps, and `typing-on-a-slow-line.test.ts` beside it at the speed of people over a line of up to a second.
+- **While the plugin is away, nothing of a drawn screen is dimmed, moved or taken away** (`ScreenPhase` `opening` and `ended`, or no connection), also after the last attempt. Buttons and shortcuts
+  that need the plugin rest and look as always (`Button` `resting`). What the user interface does itself goes on in the session before (`ScreenClient.typing`): fields, folding, closing (`hide`). After a second words lie over the
+  end of the drawing and in an open dialog, which covers it; after the last attempt they stay below it, with "Retry" and "Begin anew". Only a screen that was never drawn, or that fdash could not draw, has the reason in its place.
 - **A dialog, and details that cover the list, close at once** when the user says so, whatever the plugin does (`closed-parts.ts`): the next key or tap is for
   what shows then, not lost while the plugin answers. Details show again for another record, or after a later press that keeps them open. A dialog stays closed while its `onClose` is at work (`busy`), names its plugin, and gets no focus on its main button when no
   press led to it (`view.unasked`).

@@ -13,7 +13,7 @@ export function ScreenSplit({
   column,
 }: Drawn<ScreenElementOf<"split">> & { readonly column: (ids: readonly string[]) => ReactNode }) {
   const { t } = useTranslation();
-  const { width, session, isActive } = useDrawing();
+  const { width, dismiss, isActive } = useDrawing();
   const { id, main, details, empty, share } = element;
   const border = useDetailsSplit(share);
   const isBeside = standBeside(width);
@@ -40,7 +40,7 @@ export function ScreenSplit({
               covers
                 ? {
                     backLabel: t("screens.back"),
-                    onBack: () => session()?.act({ type: "dismiss", id }),
+                    onBack: () => dismiss(id),
                     takesBack: isActive,
                   }
                 : undefined

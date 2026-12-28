@@ -57,6 +57,7 @@ function Drawn(props: {
         view={view}
         isActive
         isAway={props.isAway === true}
+        words={null}
         width={props.width}
       />
     </ScreenBoundary>

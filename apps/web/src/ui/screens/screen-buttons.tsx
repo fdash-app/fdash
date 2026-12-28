@@ -39,8 +39,8 @@ export function ScreenButton({
         size={size}
         disabled={disabled === true}
         // One at work keeps the focus, so it is not `disabled`.
-        {...(busy === true || isAway ? { "aria-disabled": true } : {})}
-        {...(busy === true ? { "aria-busy": true } : {})}
+        {...(busy === true ? { "aria-disabled": true, "aria-busy": true } : {})}
+        resting={isAway && busy !== true}
         {...(name === undefined ? {} : { "aria-label": name, title: name })}
         aria-keyshortcuts={ariaKeys(keys)}
         {...(keys[0] === undefined ? {} : { title: `${name ?? label} (${keys[0]})` })}
@@ -110,8 +110,15 @@ export function ConfirmPress(props: {
     >
       <p className="m-0 whitespace-pre-line wrap-anywhere">{button.confirm}</p>
       <PluginName />
+      <WordsInDialog />
     </Modal>
   );
+}
+
+/** At the end of a dialog, in view however long the dialog is. */
+export function WordsInDialog() {
+  const { words } = useDrawing();
+  return words === null ? null : <div className="sticky bottom-0">{words}</div>;
 }
 
 /** Marks a dialog with the tab whose screen it belongs to: who is in the one is in the other. */

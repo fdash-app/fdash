@@ -13,6 +13,8 @@ import { WindowFocus } from "./pages/window-focus.ts";
  * "Plain facts", which shows the same screen without saying in its manifest what it reads.
  */
 const [A, B, C] = ["a.facts", "b.facts", "c.facts"];
+/** Where the app asks the core to open it. */
+const FACTS_SCREEN = "/plugins/sample-screens/screens/sample-screens.facts";
 
 async function openList(page: Page): Promise<FdashApp> {
   const app = new FdashApp(page);
@@ -204,7 +206,7 @@ test("a file that is gone when it is opened again leads to those around it", asy
 
 test("it says that it opens only when that takes long", async ({ page }) => {
   const app = await openList(page);
-  const opening = await app.traffic.holdRequests("/plugins/sample-screens/screens/sample-screens.facts");
+  const opening = await app.traffic.holdRequests(FACTS_SCREEN);
   const facts = await view(app, page, A);
   await opening.expectHeld();
   await expect(facts.root).not.toContainText("Opening");
@@ -259,6 +261,26 @@ test.describe("in real time", () => {
     await app.viewers.close(B);
   });
 
+  test("what it shows stays when it cannot be opened again, with Retry below it and what is typed meanwhile", async ({
+    page,
+  }) => {
+    const app = await openList(page);
+    const facts = await view(app, page, A);
+    await facts.expectText("Opened before: 0");
+    const opening = await app.traffic.failRequests(FACTS_SCREEN, "PLUGIN_ERROR");
+    await facts.button("End the plugin").click();
+    await facts.expectText("This screen cannot go on.");
+    await facts.expectText("It begins with: First");
+    await facts.expectResting("Next");
+    await facts.field("Note").fill("Typed meanwhile");
+    await opening.restore();
+    await facts.button("Retry").click();
+    await facts.expectText("Opened before: 1");
+    await expect(facts.root).not.toContainText("This screen cannot go on.");
+    await expect(facts.field("Note")).toHaveValue("Typed meanwhile");
+    await facts.expectSaved("Typed meanwhile");
+  });
+
   test("without a connection its buttons rest and it says so, and it goes on when that is back", async ({
     page,
   }) => {
@@ -272,7 +294,7 @@ test.describe("in real time", () => {
     await facts.expectText("File 1 of 3");
     await connection.lose();
     await facts.expectText("fdash cannot be reached.");
-    await expect(facts.button("Next")).toHaveAttribute("aria-disabled", "true");
+    await facts.expectResting("Next");
     await facts.expectText("It begins with: First");
     connection.restore();
     await expect(facts.root).not.toContainText("fdash cannot be reached.");

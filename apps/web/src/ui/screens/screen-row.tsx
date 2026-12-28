@@ -69,7 +69,7 @@ export function ScreenDetails({
   readonly area: (ids: Ids) => ReactNode;
 }) {
   const { t } = useTranslation();
-  const { session, isActive } = useDrawing();
+  const { dismiss, isActive } = useDrawing();
   const { id, title, actions } = element;
   return (
     <DetailsPane
@@ -79,7 +79,7 @@ export function ScreenDetails({
         covers
           ? {
               backLabel: t("screens.back"),
-              onBack: () => session()?.act({ type: "dismiss", id }),
+              onBack: () => dismiss(id),
               takesBack: isActive,
             }
           : undefined

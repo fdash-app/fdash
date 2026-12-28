@@ -1500,8 +1500,9 @@ export const notes = viewerScreen(async ({ file, viewer, savedState }) => {
   button of a viewer a shortcut, as you would in a page: without one the keyboard reaches it only through the controls before it. Leave the way back to fdash.
 - **The focus** goes to the first list or control, as in any screen, but never to a button that is the first only because those before it are disabled: then the
   screen itself has it, so that Enter does not press "Delete" at the first file. Shortcuts work from there.
-- While the plugin starts again after a crash, or fdash cannot be reached, the last drawing stays, fdash says so after a second, and buttons rest. Fields take
-  what is typed. The screen is opened again with its file and what it saved.
+- While the plugin starts again after a crash, or fdash cannot be reached, the last drawing stays as it is, not dimmed, and fdash says so after a second. Only what needs
+  the plugin rests: buttons and shortcuts. Scrolling, folding, closing a dialog and typing go on, and the plugin gets what was typed afterwards. When the screen cannot be opened again, the reason and "Retry" stand below the
+  drawing. A plugin that fdash switches off after repeated crashes loses its tab as one that the user disables. The screen is opened again with its file and what it saved.
 - fdash may open the viewer by the name of a file while it still looks at the content, and take it away again unseen. Your code runs then and may read; its calls
   to the user interface that change something or tell the user something wait. **`kv.set` and `saveSettings` do not wait:** they take effect at once, also when it
   turns out to be the wrong viewer. So store nothing just because the screen was opened, only after the user did something.

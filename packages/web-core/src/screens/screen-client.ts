@@ -63,12 +63,12 @@ export class ScreenClient {
   readonly subscribe = this.#snapshots.subscribe;
 
   /**
-   * Where fields take what is typed. While the plugin comes back that is the session before: what is typed meanwhile goes into the
+   * Where fields take what is typed. While the plugin is away that is the session before: what is typed meanwhile goes into the
    * next one with the rest.
    */
   get typing(): ScreenSession | undefined {
     const left = this.#left instanceof ScreenSession ? this.#left : undefined;
-    return this.session ?? (this.#snapshots.current.phase.kind === "opening" ? left : undefined);
+    return this.session ?? (this.#snapshots.isAway ? left : undefined);
   }
 
   /** Its tab was closed, and nothing of the user waits any more. */
@@ -186,6 +186,7 @@ export class ScreenClient {
   /** The user interface broke while it drew the screen. */
   notDrawn(problem: string): void {
     this.#ended({ code: "PLUGIN_ERROR", message: `fdash could not draw this screen: ${problem}` });
+    this.#snapshots.tell({ view: undefined });
   }
 
   /** The jobs of the plugin, whenever a list of them came. */
@@ -344,8 +345,7 @@ export class ScreenClient {
 
   #drawn(session: ScreenSession): void {
     const { view } = session;
-    if (session === this.#left && this.#snapshots.current.phase.kind === "opening")
-      this.#snapshots.tell({ view });
+    if (session === this.#left && this.#snapshots.isAway) this.#snapshots.tell({ view });
     if (this.#now?.session !== session || view.screen.version === 0) return;
     if (this.#snapshots.current.phase.kind !== "open") {
       this.#cancelTimer();

@@ -14,7 +14,7 @@ import {
   type TabState,
   type ViewerOption,
 } from "@fdash-app/web-core";
-import { act, cleanup, fireEvent, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { FrameDesk } from "../features/frames/frame-desk.ts";
 import { FrameDeskProvider } from "../features/frames/frame-desk-context.ts";
@@ -67,6 +67,7 @@ function show({ byName }: { readonly byName?: true } = {}) {
   );
   const tab = activeTab(workspace());
   const said: ScreenMessage[] = [];
+  const retried: boolean[] = [];
   const session = new ScreenSession(
     (message) => said.push({ ...message, n: said.length + 1 }),
     () => undefined,
@@ -78,6 +79,7 @@ function show({ byName }: { readonly byName?: true } = {}) {
       return snapshot.phase.kind === "open" ? session : undefined;
     },
     typing: session,
+    retry: (isAnew: boolean) => retried.push(isAnew),
     snapshot: () => snapshot,
     subscribe: (listener: () => void) => {
       draw = listener;
@@ -135,6 +137,18 @@ function show({ byName }: { readonly byName?: true } = {}) {
       rerender(drawing(activeTab(workspace())));
     },
     be,
+    /** What was drawn before, with a dialog in front. */
+    ask: () => {
+      const elements = [
+        { type: "screen" as const, id: "root", children: ["next", "sure"] },
+        { type: "button" as const, id: "next", label: "Next" },
+        { type: "dialog" as const, id: "sure", title: "Sure?", children: [] },
+      ];
+      session.update({ version: 2, answers: said.length, whole: true, elements });
+      be({ view: session.view });
+    },
+    retried,
+    look: () => be({ view: session.view }),
     phase: (kind: Exclude<ScreenPhase["kind"], "ended">) => be({ phase: { kind } }),
     drawn: () => {
       session.update({ version: 1, answers: 0, whole: true, elements: [...ELEMENTS] });
@@ -170,7 +184,55 @@ describe("a viewer whose plugin describes a screen", () => {
     expect(screen.getByRole("button", { name: "Next" })).toBeTruthy();
   });
 
-  it("stays as it was with its buttons off while its plugin starts again, and says so when that lasts", () => {
+  it("keeps its drawing beside the reason and Retry when its plugin does not come back", () => {
+    const { drawn, be, retried } = show();
+    drawn();
+    be({
+      phase: { kind: "ended", error: { code: "PLUGIN_ERROR", message: "It crashed" }, mayBeginAnew: true },
+    });
+    expect(screen.getByRole("alert").textContent).toContain("It crashed");
+    const word = screen.getByRole("textbox", { name: "Word" });
+    fireEvent.change(word, { target: { value: "still typed" } });
+    expect(screen.getByRole("button", { name: "Next" }).getAttribute("aria-disabled")).toBe("true");
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    fireEvent.click(screen.getByRole("button", { name: "Begin anew" }));
+    expect(retried).toEqual([false, true]);
+    const group = screen.getByRole("group", { name: "a.txt" });
+    expect(group.ownerDocument.activeElement).toBe(group);
+  });
+
+  it("says it in its dialog too, which covers the rest", () => {
+    const { drawn, ask, be, retried } = show();
+    drawn();
+    ask();
+    be({ phase: { kind: "ended", error: undefined, mayBeginAnew: false } });
+    const dialog = within(screen.getByRole("dialog", { name: "Sure?" }));
+    fireEvent.click(dialog.getByRole("button", { name: "Retry" }));
+    expect(retried).toEqual([false]);
+  });
+
+  it("closes a dialog by itself while its plugin is away, and goes on with the fields", () => {
+    const { drawn, ask, phase, look, said } = show();
+    drawn();
+    ask();
+    phase("opening");
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    look();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(said).toEqual([]);
+  });
+
+  it("says only why it does not open when it was never drawn", () => {
+    const { be } = show();
+    be({
+      phase: { kind: "ended", error: { code: "PLUGIN_ERROR", message: "No data" }, mayBeginAnew: false },
+    });
+    expect(screen.getByRole("alert").textContent).toContain("No data");
+    expect(screen.queryByRole("button", { name: "Next" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Retry" })).toBeTruthy();
+  });
+
+  it("stays as it was with its buttons at rest while its plugin starts again, and says so when that lasts", () => {
     const { drawn, phase, said } = show();
     drawn();
     phase("opening");

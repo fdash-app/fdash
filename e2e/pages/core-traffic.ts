@@ -174,18 +174,18 @@ export class CoreTraffic {
 
   /**
    * Answers the page's requests to the core API path `path` with an fdash error `code` whose
-   * server text the page must never show (call before {@link open}).
+   * server text the page must never show (call before {@link open}), until `restore`.
    */
-  async failRequests(path: string, code: string): Promise<void> {
-    await this.#page.route(
-      (url) => url.pathname === `/api/v1${path}`,
-      (route) =>
-        route.fulfill({
-          status: 500,
-          contentType: "application/json",
-          body: JSON.stringify({ error: { code, message: "Server text that is never shown" } }),
-        }),
-    );
+  async failRequests(path: string, code: string): Promise<{ readonly restore: () => Promise<void> }> {
+    const matches = (url: URL) => url.pathname === `/api/v1${path}`;
+    const fail = (route: Route) =>
+      route.fulfill({
+        status: 500,
+        contentType: "application/json",
+        body: JSON.stringify({ error: { code, message: "Server text that is never shown" } }),
+      });
+    await this.#page.route(matches, fail);
+    return { restore: () => this.#page.unroute(matches, fail) };
   }
 
   /**

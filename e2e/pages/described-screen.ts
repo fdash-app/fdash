@@ -71,6 +71,12 @@ export class DescribedScreen {
     await expect(this.field(field)).toBeVisible();
   }
 
+  /** The button can do nothing for the moment, and looks as always. */
+  async expectResting(name: string): Promise<void> {
+    await expect(this.button(name)).toHaveAttribute("aria-disabled", "true");
+    await expect(this.button(name)).toHaveCSS("opacity", "1");
+  }
+
   async closeTab(): Promise<void> {
     await this.#page.getByRole("tab", { name: this.#name, exact: true }).click({ button: "middle" });
     await expect(this.root).toBeHidden();

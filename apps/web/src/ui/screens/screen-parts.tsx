@@ -170,7 +170,7 @@ function Flow({ ids }: { readonly ids: readonly string[] }) {
 
 function ScreenPanel({ element: { id, label, children } }: Drawn<ScreenElementOf<"panel">>) {
   const { t } = useTranslation();
-  const { view, session, isActive } = useDrawing();
+  const { view, dismiss, isActive } = useDrawing();
   const isFlush = children.every((one) =>
     ["bar", "line"].includes(view.screen.elements.get(one)?.type ?? "bar"),
   );
@@ -178,7 +178,7 @@ function ScreenPanel({ element: { id, label, children } }: Drawn<ScreenElementOf
     <ClosablePanel
       label={label}
       closeLabel={t("screens.closePanel", { label })}
-      onClose={() => session()?.act({ type: "dismiss", id })}
+      onClose={() => dismiss(id)}
       takesFocusFrom={(opener) => isActive && opener.closest(`[${PART}]`) !== null}
     >
       <div className={cn("min-w-0 bg-surface", !isFlush && "px-3 py-2")}>
@@ -189,14 +189,14 @@ function ScreenPanel({ element: { id, label, children } }: Drawn<ScreenElementOf
 }
 
 function ScreenSection({ element }: Drawn<ScreenElementOf<"section">>) {
-  const { view, session, width } = useDrawing();
+  const { view, typing, width } = useDrawing();
   const { id, collapsed, actions = [] } = element;
   const begins = collapsed === "yes" || (collapsed === "auto" && !standBeside(width));
   return (
     <FoldSection
       title={element.title}
       folded={collapsed === undefined ? undefined : (view.folded.get(id) ?? begins)}
-      onFold={(isFolded) => session()?.fold(id, isFolded)}
+      onFold={(isFolded) => typing()?.fold(id, isFolded)}
       {...(actions.length === 0 ? {} : { actions: <ScreenButtons ids={actions} /> })}
     >
       <div className="grid min-w-0 gap-3">
@@ -208,7 +208,7 @@ function ScreenSection({ element }: Drawn<ScreenElementOf<"section">>) {
 
 function ScreenToolbar({ element }: Drawn<ScreenElementOf<"toolbar">>) {
   const { t } = useTranslation();
-  const { view, primary, press, keysOf, isAway } = useDrawing();
+  const { view, primary, press, keysOf } = useDrawing();
   const items = element.children.flatMap((id): readonly OverflowBarItem[] => {
     const child = view.screen.elements.get(id);
     if (child === undefined) return [];
@@ -219,7 +219,7 @@ function ScreenToolbar({ element }: Drawn<ScreenElementOf<"toolbar">>) {
     const [shortcut] = keysOf(child.shortcut);
     const menu = {
       label: name ?? label,
-      disabled: disabled === true || busy === true || isAway,
+      disabled: disabled === true || busy === true,
       ...(shortcut === undefined ? {} : { shortcut }),
     };
     return [{ ...item, menu, rare: place === "never" }];
