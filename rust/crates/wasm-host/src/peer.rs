@@ -421,9 +421,12 @@ mod tests {
     #[test]
     fn a_stream_in_an_answer_that_nobody_waits_for_is_given_up() {
         let body = |id| format!(r#"{{"status":200,"headers":[],"body":{id}}}"#);
+        let utf8 = |id| format!(r#"{{"encoding":"windows1250","utf8":{id}}}"#);
         for before in [true, false] {
             let file = is_read_after("files.readFile", |id| id.to_string(), before);
             assert!(!file, "before the answer: {before}");
+            let text = is_read_after("files.readText", utf8, before);
+            assert!(!text, "before the answer: {before}");
             let page = is_read_after("http.fetch", body, before);
             assert!(!page, "before the answer: {before}");
         }
