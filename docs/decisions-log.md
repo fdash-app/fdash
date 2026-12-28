@@ -1250,3 +1250,5 @@ Significant decisions get an ADR in `adr/` instead.
 - 2026-12-28: In a screen in Rust NaN and the infinities show as an empty field or cell, because no user can type them and JSON has none; whole numbers are written and read as such, never through an `f64`.
 - 2026-12-28: Inside the Rust SDK screens and rows have no type (`dyn Any`); only the functions an author calls know it. Reason: each screen brought about 170 KB of the same code; a second one costs about 14 KB now. `Table` has no parameter for the type of the key any more.
 - 2026-12-28: The workspace `plugins` makes the Rust SDK and serde_json with `opt-level = "s"`. Reason: about a quarter smaller, compiled faster the first time, and no step of a screen was slower.
+- 2026-12-28: In Rust the listener of an opened file is `file.on_change(&cx, ...)`: the file has no type of the screen, so it can be handed to any function that reads files; `cx` says whose state the listener gets.
+- 2026-12-28: Errors of the functions of fdash have the same codes in screens in both languages (`notFound`). In Rust they were in capitals before, as only the codes of the user interface are.

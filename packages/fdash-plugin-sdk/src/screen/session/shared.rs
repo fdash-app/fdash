@@ -10,11 +10,12 @@ use super::GATHER_MS;
 use super::calls::{Calls, take_out};
 use super::jobs::Jobs;
 use super::kept::Kept;
+use super::open_files::OpenFiles;
 use super::timers::{Due, Timers};
 use crate::screen::error::{Error, Result};
 use crate::screen::file::File;
 use crate::screen::host::Host;
-use crate::screen::work::LocalFuture;
+use crate::screen::work::{LocalFuture, Once};
 
 /// Calls whose answer nobody waits for in a handler.
 pub(crate) enum Aside {
@@ -32,6 +33,11 @@ pub(crate) struct Shared {
     pub jobs: Jobs,
     pub timers: Timers,
     pub files: Option<Vec<File>>,
+    pub open_files: OpenFiles,
+    /// What the session goes on with beside the handlers, in this order.
+    pub begun: Vec<LocalFuture<()>>,
+    /// What listeners have to hear of it.
+    pub news: Vec<Once>,
     pub locale: String,
     pub saved: Kept,
     pub remembered: Kept,
@@ -52,6 +58,9 @@ impl Shared {
             jobs: Jobs::default(),
             timers: Timers::default(),
             files: files.map(|files| files.iter().filter_map(File::told).collect()),
+            open_files: OpenFiles::default(),
+            begun: vec![],
+            news: vec![],
             locale: of("locale").as_str().unwrap_or("en").to_owned(),
             saved: Kept::new("The saved state of a screen", of("state")),
             // A fdash that remembers nothing yet says nothing here.

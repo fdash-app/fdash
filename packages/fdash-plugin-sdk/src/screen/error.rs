@@ -50,7 +50,8 @@ impl Error {
         &self.message
     }
 
-    /// The code of an error of fdash, such as `NOT_FOUND`.
+    /// The code of an error of fdash, such as `notFound`, as in TypeScript. What the user interface refuses, such as `cancel_task`, has the
+    /// codes of the core, such as `NOT_FOUND`.
     pub fn code(&self) -> Option<&str> {
         self.code.as_deref()
     }
@@ -79,18 +80,18 @@ impl<E: std::error::Error + 'static> From<E> for Error {
 
 fn name_of(code: ErrorCode) -> &'static str {
     match code {
-        ErrorCode::NotFound => "NOT_FOUND",
-        ErrorCode::AlreadyExists => "ALREADY_EXISTS",
-        ErrorCode::NotADirectory => "NOT_A_DIRECTORY",
-        ErrorCode::PermissionDenied => "PERMISSION_DENIED",
-        ErrorCode::InvalidInput => "INVALID_INPUT",
-        ErrorCode::Unsupported => "UNSUPPORTED",
-        ErrorCode::Cancelled => "CANCELLED",
-        ErrorCode::Timeout => "TIMEOUT",
-        ErrorCode::IoError => "IO_ERROR",
-        ErrorCode::NoSpace => "NO_SPACE",
-        ErrorCode::Busy => "BUSY",
-        ErrorCode::Changed => "CHANGED",
-        ErrorCode::PluginError => "PLUGIN_ERROR",
+        ErrorCode::NotFound => "notFound",
+        ErrorCode::AlreadyExists => "alreadyExists",
+        ErrorCode::NotADirectory => "notADirectory",
+        ErrorCode::PermissionDenied => "permissionDenied",
+        ErrorCode::InvalidInput => "invalidInput",
+        ErrorCode::Unsupported => "unsupported",
+        ErrorCode::Cancelled => "cancelled",
+        ErrorCode::Timeout => "timeout",
+        ErrorCode::IoError => "ioError",
+        ErrorCode::NoSpace => "noSpace",
+        ErrorCode::Busy => "busy",
+        ErrorCode::Changed => "changed",
+        ErrorCode::PluginError => "pluginError",
     }
 }

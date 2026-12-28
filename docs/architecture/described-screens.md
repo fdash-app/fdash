@@ -192,7 +192,8 @@ for each shared id the one that always belongs to it.
   (`l12c9f3a07b1c2#2`), or its key.
 - What waits for steps 7, 8 and 8a of the [plan](../progress/viewers-as-plugins-plan.md): texts, a screen as a viewer, and the store of what is remembered (`remember` in
   `context.rs`). `focus` takes the label until the contract carries the key.
-- `cx.open_file` answers the `OpenFile` of tasks. That a file changed is not told yet (`files.changes`, `onChange` in TypeScript), and the test harness has no files.
+- `session/open_files.rs` hears of changed files as `open-files.ts` does. Its questions to the host go on beside the handlers (`Shared::begun`, polled in the order in which they
+  began), and only `on_change` and `close` bring them into a plugin. The files of a test are in `testing/files.rs`.
 - Only thin shells know the type of a screen or a row (`erased.rs`, `work.rs`, `SpotOf`, `PartsOf`): what is behind them works with `dyn Any` and is in a plugin once, whatever
   its number of screens. What is added to `ui/` or `table/` keeps to that. Lists by name are `ByName`, one map for all of them; objects are made with `wire::object`; text of a value with
   `wire::json_text`, as `to_string` brings the writer of indented JSON along.

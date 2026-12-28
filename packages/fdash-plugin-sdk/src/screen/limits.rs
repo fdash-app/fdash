@@ -5,6 +5,8 @@ pub(crate) const ELEMENTS: usize = 2_000;
 pub(crate) const DEPTH: usize = 12;
 pub(crate) const ROWS_AT_ONCE: usize = 400;
 pub(crate) const LABEL: usize = 1_000;
+/// Files with a listener.
+pub(crate) const WATCHED_FILES: usize = 32;
 /// Calls in one update.
 pub(crate) const CALLS_AT_ONCE: usize = 100;
 /// What a tab keeps, and what is remembered.

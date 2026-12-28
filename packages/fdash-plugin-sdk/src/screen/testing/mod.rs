@@ -11,6 +11,7 @@
     clippy::panic,
     reason = "only tests use it, and a panic is how a test fails"
 )]
+mod files;
 pub(crate) mod host;
 mod in_table;
 mod opened;

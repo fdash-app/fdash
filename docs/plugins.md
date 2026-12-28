@@ -1339,7 +1339,7 @@ A screen changes no files. It starts a [task](#tasks), which may propose a plan,
 - `await runTask(id, input, title)` starts one and waits for its end, so the button is busy; it throws when the task failed.
 - `task = await startTask(id, input, title)` answers at once, for `ui.progress(task)`; wait with `await task.done`. A task has no result: let it write to `kv` and read
   that after it.
-- `cancelTask(jobId)` cancels a task of your plugin. The job of a plan belongs to the user and is refused with `NOT_FOUND`.
+- `cancelTask(jobId)` cancels a task of your plugin. The job of a plan belongs to the user and is refused with `NOT_FOUND`: what the user interface refuses has the codes of the core, not [those of the functions](#errors).
 - `onPlan((planId, state) => ...)` says what became of the preview: `shown`, `waiting`, `closed` or `started`. `onJob` hears of all jobs of the plugin.
 - `files` are the marked ones, as for a page; `openFile` [reads one](#files-in-a-screen). `chooseFiles()` lets the user choose a folder, `showFile(path)` puts the cursor on a file in the other panel, and
   `onFilesDropped` hears of files dragged onto the screen. `chooseFiles`, `showFile` and `openSettings` take the user elsewhere, so they are refused with an
@@ -1381,6 +1381,7 @@ const log = screen(async ({ files, openFile }) => {
 - `close()` ends the listeners and the reads of this file; closing the screen does it for all. Reading a closed file fails with `cancelled`.
 - fdash asks at every read and every look whether the plugin and the user may read the file, so one that opened may be refused later.
 - A screen opens files by their path and does not list folders: use a task for that.
+- In Rust it is the same with `cx.open_file(&path)`, `file.modified_at()`, `file.problem()`, `file.on_change(&cx, |this| ...)` and `file.close()`.
 
 ### Limits
 

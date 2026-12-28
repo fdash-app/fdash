@@ -7,6 +7,7 @@ mod key_names;
 mod listeners;
 mod messages;
 mod newest;
+mod open_files;
 mod runs;
 mod session_work;
 mod shared;
@@ -27,6 +28,8 @@ pub use key_names::About;
 pub(crate) use key_names::KeyNames;
 pub(crate) use listeners::Listeners;
 pub use listeners::PlanState;
+use open_files::end_files;
+pub(crate) use open_files::{Open, listen, stop_listening};
 pub(crate) use runs::{Place, Runs};
 pub(crate) use shared::{Aside, Shared, SharedCell, call, drawn_after};
 pub(crate) use timers::Due;
@@ -53,6 +56,8 @@ pub(crate) struct Session {
     known: KnownCell,
     opening: Option<LocalFuture<Result<Box<dyn AnyScreen>>>>,
     works: Vec<AtWork>,
+    /// What goes on beside them, such as the wait for news of a file.
+    beside: Vec<LocalFuture<()>>,
     /// The newest drawing.
     drawn: Option<Rc<Drawing>>,
     told: Told,
@@ -82,6 +87,7 @@ impl Session {
             cx,
             known: KnownCell::default(),
             works: vec![],
+            beside: vec![],
             drawn: None,
             told: Told::default(),
             ages: Ages::default(),
@@ -130,7 +136,14 @@ impl Session {
         }
         self.answered_aside();
         self.tell_early();
-        self.go_on(waker);
+        loop {
+            self.go_on_beside(waker);
+            self.go_on(waker);
+            // Work may have begun more.
+            if self.cx.shared.borrow().begun.is_empty() {
+                break;
+            }
+        }
     }
 
     /// The answers to what no handler waits for.
@@ -185,6 +198,8 @@ impl Session {
         self.cx.end();
         self.opening = None;
         self.works.clear();
+        self.beside.clear();
+        end_files(&self.cx.shared);
         self.drawn = None;
         self.told.drawing = None;
     }

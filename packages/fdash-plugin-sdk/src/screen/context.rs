@@ -11,12 +11,12 @@ use super::definition::Screen;
 use super::erased::{AnyCx, Of, typed};
 use super::error::Result;
 use super::file::{File, FilePath};
+use super::open_file::OpenScreenFile;
 use super::session::{
     Aside, Due, Job, Kept, PlanState, Shared, SharedCell, Task, call, cancel, drawn_after,
 };
 use super::wire::object;
 use super::work::Handled;
-use crate::OpenFile;
 use crate::log::LogLevel;
 
 /// In `open` and in work. A clone is the same screen. The state is only borrowed inside `update`, never while something is awaited, as
@@ -108,7 +108,7 @@ impl<S: Screen> Cx<S> {
     }
 
     /// Changes the named settings of the plugin and answers all of them, as [`settings`](Self::settings) does. On a phone the values are
-    /// for phones, elsewhere for every device where the user set no other. It fails with the code `INVALID_INPUT` for a field that is
+    /// for phones, elsewhere for every device where the user set no other. It fails with the code `invalidInput` for a field that is
     /// not in `contributes.settings`, is secret or does not take the value; nothing changes then. Every open screen and page of the
     /// plugin hears of a change, this one too.
     pub async fn save_settings<T: DeserializeOwned>(&self, values: impl Serialize) -> Result<T> {
@@ -171,8 +171,8 @@ impl<S: Screen> Cx<S> {
     }
 
     /// Opens a file for reading, as it is now. It needs the capability `files.read` and `permissions.fs` in the manifest.
-    pub async fn open_file(&self, path: &FilePath) -> Result<OpenFile> {
-        opened(&self.0.shared, path).await
+    pub async fn open_file(&self, path: &FilePath) -> Result<OpenScreenFile> {
+        OpenScreenFile::at(&self.0.shared, path).await
     }
 
     /// Opens a file in its viewer.
@@ -271,11 +271,6 @@ impl<S: Screen> Cx<S> {
         let host = self.0.shared.borrow().host.clone();
         host.log(level, text);
     }
-}
-
-async fn opened(shared: &SharedCell, path: &FilePath) -> Result<OpenFile> {
-    let answer = shared.borrow().host.open_file(path.clone().into());
-    drawn_after(shared, answer).await
 }
 
 /// What `cx.after` runs later.

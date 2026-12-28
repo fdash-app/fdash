@@ -1,10 +1,11 @@
 //! What a session needs of the process it runs in. Each call begins at once; what it answers comes later.
 use serde_json::Value;
 
+use crate::bindings::host::fdash::plugin::files::{self, FileChange, FileRef};
 use crate::kv::{self, KvScope};
 use crate::log::{self, LogLevel};
-use crate::types::{CallId, VfsPath};
-use crate::{OpenFile, files, settings, ui};
+use crate::types::{CallId, Entry, PluginError, VfsPath};
+use crate::{Incoming, settings, ui};
 
 use super::error::Result;
 use super::wire::json_text;
@@ -17,8 +18,10 @@ pub(crate) struct Fdash(CallId);
 /// Not behind a trait: every plugin would hold all functions of fdash then, also those it never calls.
 #[cfg(not(any(test, feature = "testing")))]
 pub(crate) type Host = Fdash;
+#[cfg(not(any(test, feature = "testing")))]
+pub(crate) type Bytes = Incoming;
 #[cfg(any(test, feature = "testing"))]
-pub(crate) use super::testing::host::Host;
+pub(crate) use super::testing::host::{Bytes, Host};
 
 impl Fdash {
     pub fn new(call: CallId) -> Self {
@@ -63,12 +66,28 @@ impl Fdash {
         })
     }
 
-    pub fn open_file(&self, path: VfsPath) -> LocalFuture<Result<OpenFile>> {
+    pub fn stat(&self, path: VfsPath) -> LocalFuture<Result<Entry>> {
+        let call = self.0;
+        Box::pin(async move { Ok(files::stat(call, path).await?) })
+    }
+
+    pub fn read_file(
+        &self,
+        path: VfsPath,
+        offset: u64,
+        length: Option<u64>,
+    ) -> LocalFuture<Result<Incoming, PluginError>> {
         let call = self.0;
         Box::pin(async move {
-            let entry = files::stat(call, path.clone()).await?;
-            Ok(OpenFile::at(call, path, &entry)?)
+            let stream = files::read_file(call, FileRef::Path(path), Some(offset), length).await?;
+            Ok(Incoming::new(stream))
         })
+    }
+
+    /// Waits until one of them changed; a new call ends the one before, which answers none.
+    pub fn changes(&self, paths: Vec<VfsPath>) -> LocalFuture<Result<Vec<FileChange>>> {
+        let call = self.0;
+        Box::pin(async move { Ok(files::changes(call, paths).await?) })
     }
 
     pub fn log(&self, level: LogLevel, text: &str) {

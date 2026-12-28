@@ -9,7 +9,7 @@ use super::shown::{Shown, list};
 use crate::screen::definition::Screen;
 use crate::screen::drawing::text;
 use crate::screen::error::{Error, Result};
-use crate::screen::file::File;
+use crate::screen::file::{File, FilePath};
 use crate::screen::session::{Job, PlanState};
 
 /// An opened screen. Every action ends when the screen has answered it.
@@ -32,6 +32,9 @@ pub fn open_screen<S: Screen>(options: Options) -> Opened<S> {
         let mut memory = host.0.borrow_mut();
         memory.kv.extend(options.kv.iter().cloned());
         memory.settings.clone_from(&options.settings);
+        for (path, content) in &options.content {
+            memory.files.write(path, Some(content.clone()));
+        }
     }
     let mut opening = Map::new();
     let locale = options.locale.as_deref().unwrap_or("en");
@@ -248,6 +251,24 @@ impl<S: Screen> Opened<S> {
             memory.settings_version += 1;
         }
         self.settle();
+    }
+
+    /// Another program writes a file, a new one too.
+    #[track_caller]
+    pub fn change_file(&mut self, path: &FilePath, content: impl AsRef<[u8]>) {
+        self.write(path, Some(content.as_ref().to_vec()));
+    }
+
+    /// Another program removes a file.
+    #[track_caller]
+    pub fn remove_file(&mut self, path: &FilePath) {
+        self.write(path, None);
+    }
+
+    #[track_caller]
+    fn write(&mut self, path: &FilePath, content: Option<Vec<u8>>) {
+        self.session.host.0.borrow_mut().files.write(path, content);
+        self.pass(30);
     }
 
     /// Lets the time pass; nothing in a test waits for a real clock.

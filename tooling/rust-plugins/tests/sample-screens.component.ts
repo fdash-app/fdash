@@ -1,9 +1,15 @@
 import { readdirSync, readFileSync } from "node:fs";
-import type { PluginModule, ScreenElement, ScreenMessage, ScreenUpdate } from "@fdash-app/contracts";
+import type {
+  PluginModule,
+  pluginRuntime,
+  ScreenElement,
+  ScreenMessage,
+  ScreenUpdate,
+} from "@fdash-app/contracts";
 import { afterAll, describe, expect, it } from "vitest";
 import { componentPlugin } from "./component-plugin.ts";
 import { endProcesses } from "./server-process.ts";
-import { caller, fakeHost } from "./support/fake-host.ts";
+import { caller, fakeHost, path } from "./support/fake-host.ts";
 
 /**
  * The sample screens of the SDK for Rust as a built component, in the core's executable. Every step of the shared sessions is
@@ -125,25 +131,33 @@ describe("the sample screens in Rust", { timeout: 60_000 }, () => {
     await screen.ended;
   });
 
-  it("reads the end of a file, and says when it cannot", async () => {
+  it("shows the end of a file as it is now, and says when it is gone", async () => {
     const files = fakeHost({ "a.log": Buffer.from("x".repeat(3000) + "first") });
-    const path = { rootId: "media", segments: ["a.log"] };
-    const marked = [{ path, displayName: "a.log", kind: "file" }];
+    const asked: number[] = [];
+    let tell: (changes: pluginRuntime.FileChange[]) => void = () => undefined;
+    Object.assign(files.host.files, {
+      changes: (_call: number, paths: readonly unknown[]) => {
+        asked.push(paths.length);
+        return new Promise<pluginRuntime.FileChange[]>((resolve) => {
+          tell = resolve;
+        });
+      },
+    });
+    const marked = [{ path: { rootId: "media", segments: ["a.log"] }, displayName: "a.log", kind: "file" }];
     const screen = open("file-end", { opening: { locale: "en", files: marked } }, files);
     const shown = (end: string) =>
       screen.until(() =>
         [...screen.elements.values()].find((one) => one.type === "text" && one.text.endsWith(end)),
       );
     expect(await shown("first")).toMatchObject({ text: `${"x".repeat(1995)}first` });
+    const name = { tag: "text", val: "a.log" } as const;
     files.tree.set("text:a.log", Buffer.from("second"));
-    screen.say({ type: "press", id: screen.find("Read again").id } as never);
+    tell([{ path: path("a.log"), entry: { name, kind: "file", size: 6, mtimeMs: 1 } }]);
     expect(await shown("second")).toMatchObject({ text: "second" });
-    files.tree.clear();
-    screen.say({ type: "press", id: screen.find("Read again").id } as never);
-    await screen.until(() => {
-      const button = screen.find("Read again");
-      return "error" in button && button.error === "Not found" ? true : undefined;
-    });
+    tell([{ path: path("a.log"), problem: { code: "notFound", message: "It is gone" } }]);
+    expect(await shown("gone")).toMatchObject({ text: "It is gone" });
+    // One question after each answer.
+    expect(asked).toEqual([1, 1, 1]);
     screen.close();
     await screen.ended;
   });

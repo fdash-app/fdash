@@ -73,6 +73,26 @@ impl Session {
         }
     }
 
+    /// Polls what goes on beside the handlers, in the order in which it began. The listeners hear each piece of news before the next.
+    pub(super) fn go_on_beside(&mut self, waker: &mut Context<'_>) {
+        let mut at = 0;
+        loop {
+            let begun = std::mem::take(&mut self.cx.shared.borrow_mut().begun);
+            self.beside.extend(begun);
+            let Some(one) = self.beside.get_mut(at) else {
+                return;
+            };
+            match one.as_mut().poll(waker) {
+                Poll::Ready(()) => drop(self.beside.remove(at)),
+                Poll::Pending => at += 1,
+            }
+            let news = std::mem::take(&mut self.cx.shared.borrow_mut().news);
+            for listener in news {
+                self.tell(listener);
+            }
+        }
+    }
+
     fn take_up(
         &mut self,
         place: Option<Place>,

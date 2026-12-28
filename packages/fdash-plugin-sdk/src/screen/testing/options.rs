@@ -19,6 +19,7 @@ type OnCall = Box<dyn FnMut(&Value) -> Option<Result<Value>>>;
 #[derive(Default)]
 pub struct Options {
     pub(super) files: Option<Vec<File>>,
+    pub(super) content: Vec<(FilePath, Vec<u8>)>,
     pub(super) kv: Vec<(String, Value)>,
     pub(super) settings: Map<String, Value>,
     pub(super) state: Option<Value>,
@@ -32,6 +33,13 @@ impl Options {
     /// What was marked when the screen was opened; [`file`] makes one.
     pub fn files(mut self, files: impl IntoIterator<Item = File>) -> Self {
         self.files = Some(files.into_iter().collect());
+        self
+    }
+
+    /// A file that `cx.open_file` opens, with what is in it: `.content(&file("media", ["log.txt"]).path, "one line")`. One without it does
+    /// not exist. Whether the manifest lets the plugin read files is not checked.
+    pub fn content(mut self, path: &FilePath, content: impl AsRef<[u8]>) -> Self {
+        self.content.push((path.clone(), content.as_ref().to_vec()));
         self
     }
 

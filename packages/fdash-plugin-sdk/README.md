@@ -36,7 +36,8 @@ fdash_plugin_sdk::export!(Hello: commands);
 
 - The interfaces are those of `packages/contracts/wit`; `docs/plugins.md` describes them, the manifest and the limits.
 - `OpenFile` is the one way to read a file: `OpenFile::at` in a task or an operation, `of_mount` for an archive,
-  `of_rendition` for a rendition, and `cx.open_file(&path).await` in a screen.
+  `of_rendition` for a rendition. In a screen `cx.open_file(&path).await` answers an `OpenScreenFile`, which reads in the same way and
+  also says when the file changes.
 - `files`, `outputs`, `Incoming` and `Outgoing` are the streams; dropped before its end, an outgoing one
   fails for its reader.
 - `offered("log")` tells whether fdash has a capability that the plugin only uses (`Plugin::USES`).
@@ -259,7 +260,7 @@ fdash_plugin_sdk::export!(Hello: screens);
   may be off by its last digits. NaN and the infinities are no numbers a user can type, so a field or
   a cell with one is empty, and sorted it stands with the empty ones. A cell that says more than its number is `Cell::number(stars).tone(Tone::Warning)`.
 - **`cx`** is there in `open` and in work: `kv`, `settings`, tasks, files, `after` and the listeners (`on_job`, `on_plan`, `on_files_dropped`,
-  `on_settings_changed`, `on_close`). `cx.update` in `open` or inside a handler is a mistake and ends the plugin, as the state is not free there.
+  `on_settings_changed`, `on_close`). A file that you opened has a listener of its own, `file.on_change(&cx, ...)`. `cx.update` in `open` or inside a handler is a mistake and ends the plugin, as the state is not free there.
 - In a plugin of screens add `[profile.release.package."*"]` with `opt-level = "s"` to its `Cargo.toml`: the SDK and all else beside your own code is made for
   size then. The file is about a quarter smaller, fdash compiles it faster the first time, and a table with 100,000 rows answers as fast.
 
@@ -301,13 +302,16 @@ border to a `State` to keep it.
 | Options of a select are objects                                               | Pairs `(value, "Label")`, or `Choice`                        | Shorter                                                                             |
 | `onCollapse` at each group and at the rows                                    | One at the table, with the key                               | Groups borrow from the state, handlers do not                                       |
 | `showFile(path, { open: true })`, `openSettings(property)`, `kv.list(prefix)` | `open_in_viewer`, `open_setting`, `list_from`                | No optional arguments                                                               |
-| `onChange`, `problem` and `close` of an opened file                           | Not there yet: open the file again to see how it is now      | It comes later                                                                      |
+| `file.onChange(listener)` of an opened file                                   | `file.on_change(&cx, listener)?`, in `open` or in work       | `cx` says whose state the listener gets                                             |
 | Sorting by `Intl.Collator`                                                    | An order of its own: letters without case, digits as numbers | A component has no tables of languages; accented letters stand at their base letter |
 | A handler or a view that throws leaves the screen as it was                   | A panic ends the plugin's process, with all its screens      | A component cannot catch a panic; answer `Self::refuse(...)` or an error            |
 | `kind: "number"` at a column, whose cells with more have a `text`             | `Cell::number(stars).info("of 10")`                          | The type says that the column is one of numbers                                     |
 | Timers and "this view is slow" by the clock                                   | Timers may be late while messages come; no such warning      | A component has no clock                                                            |
 | `openScreen` runs tasks with a harness                                        | A task gets a number and waits for `.job(...)`               | The harness for tasks is one for plugins in JavaScript                              |
 | `test.type(...)`, manifest of the harness                                     | `.enter(...)`, `Options::shortcuts`                          | `type` is a word of the language                                                    |
+
+The codes of errors are the same in both: `error.code()` answers `Some("notFound")` where `error.code` is `"notFound"`, and a `PluginError` has them as
+`ErrorCode::NotFound`. Only what the user interface refuses, such as `cancel_task`, has the codes of the core in both, such as `NOT_FOUND`.
 
 ### Testing a screen
 
@@ -325,7 +329,10 @@ fn stores_the_name() {
 }
 ```
 
-Things are found by what the user reads, and what is not there ends the test with what is. No test waits: `.pass(1000)` lets a second go by. The harness has no files to read yet: `cx.open_file` fails in it.
+Things are found by what the user reads, and what is not there ends the test with what is. No test waits: `.pass(1000)` lets a second go by.
+
+The files that `cx.open_file` opens are invented: `Options::default().content(&path, "one line")` before the screen opens, then `.change_file(&path, "two")` and
+`.remove_file(&path)`, which a listener hears of. A file nobody gave does not exist. What the manifest lets the plugin read is not checked.
 
 ## Building
 

@@ -1,18 +1,20 @@
 //! What fdash is for a screen under test: a store and settings in memory.
 use std::cell::RefCell;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, VecDeque};
 use std::future::poll_fn;
 use std::rc::Rc;
 use std::task::Poll;
 
 use serde_json::{Map, Value};
 
-use crate::OpenFile;
+use super::files::TestFiles;
+use crate::Incoming;
+use crate::bindings::host::fdash::plugin::files::FileChange;
 use crate::log::LogLevel;
-use crate::screen::error::{Error, Result};
+use crate::screen::error::Result;
 use crate::screen::host::Fdash;
 use crate::screen::work::LocalFuture;
-use crate::types::{CallId, VfsPath};
+use crate::types::{CallId, Entry, PluginError, VfsPath};
 
 #[derive(Default)]
 pub(crate) struct Memory {
@@ -22,6 +24,21 @@ pub(crate) struct Memory {
     pub settings_version: u64,
     pub updates: Vec<Value>,
     pub log: Vec<String>,
+    pub files: TestFiles,
+    /// Not 0: how long an answer takes varies, the same way in every run.
+    pub random: u32,
+}
+
+impl Memory {
+    fn turns(&mut self) -> u32 {
+        if self.random == 0 {
+            return 1;
+        }
+        self.random ^= self.random << 13;
+        self.random ^= self.random >> 17;
+        self.random ^= self.random << 5;
+        1 + self.random % 4
+    }
 }
 
 /// A clone has the same store.
@@ -29,7 +46,7 @@ pub(crate) struct Memory {
 pub(crate) struct TestHost(pub Rc<RefCell<Memory>>);
 
 /// fdash never answers at once.
-async fn turn() {
+pub(crate) async fn turn() {
     let mut is_later = false;
     poll_fn(|context| {
         if std::mem::replace(&mut is_later, true) {
@@ -42,13 +59,20 @@ async fn turn() {
 }
 
 impl TestHost {
+    async fn turns(&self) {
+        let turns = self.0.borrow_mut().turns();
+        for _ in 0..turns {
+            turn().await;
+        }
+    }
+
     fn later<T: 'static>(
         &self,
         answer: impl FnOnce(&mut Memory) -> T + 'static,
     ) -> LocalFuture<Result<T>> {
         let host = self.clone();
         Box::pin(async move {
-            turn().await;
+            host.turns().await;
             Ok(answer(&mut host.0.borrow_mut()))
         })
     }
@@ -98,10 +122,39 @@ impl TestHost {
         })
     }
 
-    pub fn open_file(&self, _path: VfsPath) -> LocalFuture<Result<OpenFile>> {
-        Box::pin(async {
-            turn().await;
-            Err(Error::new("The test harness has no files to read yet"))
+    pub fn stat(&self, path: VfsPath) -> LocalFuture<Result<Entry>> {
+        let answer = self.later(move |memory| memory.files.stat(&path));
+        Box::pin(async { Ok(answer.await??) })
+    }
+
+    pub fn read_file(
+        &self,
+        path: VfsPath,
+        offset: u64,
+        length: Option<u64>,
+    ) -> LocalFuture<Result<Bytes, PluginError>> {
+        let host = self.clone();
+        Box::pin(async move {
+            host.turns().await;
+            let read = host.0.borrow().files.read(&path, offset, length)?;
+            Ok(Bytes::Tried(read.into()))
+        })
+    }
+
+    pub fn changes(&self, paths: Vec<VfsPath>) -> LocalFuture<Result<Vec<FileChange>>> {
+        let host = self.clone();
+        Box::pin(async move {
+            let question = host.0.borrow_mut().files.ask(&paths);
+            host.turns().await;
+            let news = poll_fn(|context| {
+                let files = &mut host.0.borrow_mut().files;
+                let news = files.news(&paths, question, context.waker());
+                news.map_or(Poll::Pending, Poll::Ready)
+            });
+            let news = news.await;
+            // It is on its way for a while, so another question may have been asked meanwhile.
+            host.turns().await;
+            Ok(news)
         })
     }
 
@@ -117,6 +170,32 @@ impl TestHost {
 
     pub fn update(&self, update: Value) {
         self.0.borrow_mut().updates.push(update);
+    }
+}
+
+/// The bytes of a file: of fdash itself, or of what stands for it.
+pub(crate) enum Bytes {
+    Fdash(Incoming),
+    Tried(VecDeque<u8>),
+}
+
+impl Bytes {
+    pub async fn next(&mut self) -> Result<Option<Vec<u8>>, PluginError> {
+        match self {
+            Self::Fdash(bytes) => bytes.next().await,
+            Self::Tried(bytes) => {
+                turn().await;
+                let piece: Vec<u8> = bytes.drain(..bytes.len().min(1 << 20)).collect();
+                Ok(Some(piece).filter(|piece| !piece.is_empty()))
+            }
+        }
+    }
+
+    pub async fn collect(self, length: u64) -> Result<Vec<u8>, PluginError> {
+        match self {
+            Self::Fdash(bytes) => bytes.collect(length).await,
+            Self::Tried(bytes) => Ok(bytes.into()),
+        }
     }
 }
 
@@ -180,10 +259,32 @@ impl Host {
         }
     }
 
-    pub fn open_file(&self, path: VfsPath) -> LocalFuture<Result<OpenFile>> {
+    pub fn stat(&self, path: VfsPath) -> LocalFuture<Result<Entry>> {
         match self {
-            Self::Fdash(host) => host.open_file(path),
-            Self::Tried(host) => host.open_file(path),
+            Self::Fdash(host) => host.stat(path),
+            Self::Tried(host) => host.stat(path),
+        }
+    }
+
+    pub fn read_file(
+        &self,
+        path: VfsPath,
+        offset: u64,
+        length: Option<u64>,
+    ) -> LocalFuture<Result<Bytes, PluginError>> {
+        match self {
+            Self::Fdash(host) => {
+                let bytes = host.read_file(path, offset, length);
+                Box::pin(async { Ok(Bytes::Fdash(bytes.await?)) })
+            }
+            Self::Tried(host) => host.read_file(path, offset, length),
+        }
+    }
+
+    pub fn changes(&self, paths: Vec<VfsPath>) -> LocalFuture<Result<Vec<FileChange>>> {
+        match self {
+            Self::Fdash(host) => host.changes(paths),
+            Self::Tried(host) => host.changes(paths),
         }
     }
 

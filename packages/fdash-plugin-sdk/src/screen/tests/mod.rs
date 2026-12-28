@@ -3,6 +3,7 @@ mod areas;
 mod details;
 mod edits;
 mod events;
+mod files;
 mod harness;
 mod limits;
 mod lines;
@@ -20,6 +21,7 @@ mod who;
 mod samples {
     pub mod contacts;
     pub mod duplicates;
+    pub mod file_end;
     pub mod greeting;
     pub mod hard_cases;
     pub mod importer;

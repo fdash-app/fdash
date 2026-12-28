@@ -7,6 +7,14 @@ use crate::types::{Entry, EntryKind, ErrorCode, PathSegment, PluginError, VfsPat
 use crate::vfs::MountRequest;
 use crate::{Incoming, failure};
 
+pub(crate) fn refuse_folder(entry: &Entry) -> Result<(), PluginError> {
+    if entry.kind == EntryKind::Directory {
+        let message = "Only a file can be opened";
+        return Err(failure(ErrorCode::InvalidInput, message));
+    }
+    Ok(())
+}
+
 /// A file that a call reads. Opening asks fdash nothing.
 #[derive(Debug, Clone)]
 pub struct OpenFile {
@@ -20,10 +28,7 @@ impl OpenFile {
     /// The file at `path` in a task, an operation or an open screen, of which `files::stat` or a listing told `entry`. An archive may
     /// not tell the size of a file in it: `size` is `None` then, and `stream` gives all its bytes.
     pub fn at(call: u32, path: VfsPath, entry: &Entry) -> Result<Self, PluginError> {
-        if entry.kind == EntryKind::Directory {
-            let message = "Only a file can be opened";
-            return Err(failure(ErrorCode::InvalidInput, message));
-        }
+        refuse_folder(entry)?;
         Ok(Self {
             call,
             file: FileRef::Path(path),
