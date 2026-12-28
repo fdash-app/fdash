@@ -1273,3 +1273,7 @@ Significant decisions get an ADR in `adr/` instead.
 - 2026-12-28: A viewer has `page` or `screen` in one list `viewers`; `reads: "text"` is a hint for speed only. Reason: one place for "Open with" and the defaults, and a wrong hint must not break anything.
 - 2026-12-28: fdash says that a screen opens, starts again or is cut off only after a second. Reason: most are over sooner, and the words would flash.
 - 2026-12-28: A held key calls the handler of a described screen once. Reason: each press is a round trip to the plugin, and they would queue.
+- 2026-12-28: A viewer's screen knows 50 files on each side instead of 5, and gets them with its opening. Reason: 11 quick presses in 12 files ended at the seventh. A queue of wanted steps would need a call "one further" beside `viewer.show(file)`; telling more files needs nothing new and costs about 9 KB for a step.
+- 2026-12-28: `viewer.show` goes on to a file that cannot be opened and answers it with its `problem`, where it stayed before. Reason: one deleted file blocked the way to all after it; the image viewer goes on too.
+- 2026-12-28: The first focus in a described screen goes to no button that is the first only because those before it are disabled, but to the screen. Reason: at the first file, Previous being disabled, Enter could press "Delete".
+- 2026-12-28: What a screen saved stays when the user chooses another viewer that shows the same screen. Reason: the session goes on there, and after a reload its notes were gone.

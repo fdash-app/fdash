@@ -1,6 +1,9 @@
-import type { ScreenMessage, ScreenNeighbour } from "@fdash-app/contracts";
+import type { ScreenAround, ScreenNeighbour } from "@fdash-app/contracts";
 import { fileKey, taskPath } from "../task-path.ts";
 import type { Around, Neighbour } from "./viewer-screen.ts";
+
+/** What fdash tells of the files around the one at `path`. */
+export type HeardAround = ScreenAround & { readonly path: ScreenNeighbour["path"] };
 
 const neighbourOf = ({ path, displayName }: ScreenNeighbour): Neighbour => ({
   path: taskPath(path),
@@ -42,7 +45,7 @@ export class AroundFile implements Around {
     return this.#index === undefined ? undefined : this.#index + 1;
   }
 
-  heard(message: Extract<ScreenMessage, { type: "around" }>): void {
+  heard(message: HeardAround): void {
     // It was sent before fdash heard of the last step.
     if (fileKey(taskPath(message.path)) !== fileKey(this.#shown.path)) return;
     this.#before = message.before.map(neighbourOf);

@@ -32,10 +32,25 @@ export const ScreenNeighbourSchema = z.object({ path: VfsPathSchema, displayName
 
 const NeighboursSchema = z.array(ScreenNeighbourSchema).max(SCREEN_LIMITS.neighbours);
 
+/**
+ * The files around the one that a viewer's screen shows, in the list the user sees: the nearest first. Without `index` the list
+ * does not have that file, and never had.
+ */
+export const ScreenAroundSchema = z.object({
+  before: NeighboursSchema,
+  after: NeighboursSchema,
+  first: ScreenNeighbourSchema.optional(),
+  last: ScreenNeighbourSchema.optional(),
+  index: z.int().nonnegative().optional(),
+  count: z.int().nonnegative().optional(),
+});
+
 /** What a screen is opened with. */
 export const ScreenOpeningSchema = z.object({
   /** Of a viewer's screen alone, and there always (plugin API 0.6.3). */
   file: ScreenViewedFileSchema.optional(),
+  /** Of a viewer's screen, when fdash has the list the user came from; later ones are told by the message `around`. */
+  around: ScreenAroundSchema.optional(),
   /** What was marked, else the item under the cursor; absent when fdash does not have them any more. */
   files: z.array(ScreenFileSchema).optional(),
   /** What the screen saved with `saveState` before it was opened again. */
@@ -149,19 +164,13 @@ export const ScreenMessageSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("files"), n, files: z.array(ScreenFileSchema).min(1) }),
   z.object({ type: z.literal("locale"), n, locale: z.string().min(2) }),
   /**
-   * The files around `path`, the one that a viewer's screen shows, in the list the user sees: the nearest first. Sent after the
-   * call `around` and after every change. Without `index` the list does not have it, and never had.
+   * The files around `path`, the one that a viewer's screen shows. Sent after the call `around` and after every change.
    */
   z.object({
     type: z.literal("around"),
     n,
     path: VfsPathSchema,
-    before: NeighboursSchema,
-    after: NeighboursSchema,
-    first: ScreenNeighbourSchema.optional(),
-    last: ScreenNeighbourSchema.optional(),
-    index: z.int().nonnegative().optional(),
-    count: z.int().nonnegative().optional(),
+    ...ScreenAroundSchema.shape,
   }),
   /** An update was lost: describe the whole screen again. */
   z.object({ type: z.literal("repeat"), n }),
@@ -169,6 +178,7 @@ export const ScreenMessageSchema = z.discriminatedUnion("type", [
 
 export type ScreenFile = z.infer<typeof ScreenFileSchema>;
 export type ScreenNeighbour = z.infer<typeof ScreenNeighbourSchema>;
+export type ScreenAround = z.infer<typeof ScreenAroundSchema>;
 export type ScreenOpening = z.infer<typeof ScreenOpeningSchema>;
 export type ScreenMessage = z.infer<typeof ScreenMessageSchema>;
 /** What the user did to an element. */

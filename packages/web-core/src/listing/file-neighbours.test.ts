@@ -156,19 +156,21 @@ describe("fileNeighbours", () => {
 });
 
 describe("filesAround", () => {
-  const MANY = entryRows(Array.from({ length: 14 }, (_, at) => entry(`p${at}.png`, at, at)));
+  const MANY = entryRows(Array.from({ length: 140 }, (_, at) => entry(`p${at}.png`, at, at)));
   const named = (names: readonly { displayName: string }[] | undefined) =>
     names?.map(({ displayName }) => displayName);
 
-  it("tells five files on each side, the nearest first", () => {
-    const around = filesAround(list({}, { rows: MANY }), "p7.png");
-    expect(named(around?.before)).toEqual(["p6.png", "p5.png", "p4.png", "p3.png", "p2.png"]);
-    expect(named(around?.after)).toEqual(["p8.png", "p9.png", "p10.png", "p11.png", "p12.png"]);
+  it("tells fifty files on each side, the nearest first", () => {
+    const around = filesAround(list({}, { rows: MANY }), "p70.png");
+    const names = (from: number, step: number) =>
+      Array.from({ length: 50 }, (_, by) => `p${from + step * by}.png`);
+    expect(named(around?.before)).toEqual(names(69, -1));
+    expect(named(around?.after)).toEqual(names(71, 1));
     expect(around).toMatchObject({
       first: { path: { rootId: "media", segments: ["photos", "p0.png"] }, displayName: "p0.png" },
-      last: { displayName: "p13.png" },
-      index: 7,
-      count: 14,
+      last: { displayName: "p139.png" },
+      index: 70,
+      count: 140,
     });
   });
 

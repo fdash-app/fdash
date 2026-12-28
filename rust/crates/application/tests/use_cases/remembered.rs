@@ -66,6 +66,7 @@ impl PluginCore {
             plugin_id: screen.0.to_owned(),
             screen_id: screen.1.to_owned(),
             opening: Json::Object(values(opening)),
+            file: None,
         };
         let open = &self.use_cases.open_plugin_screen;
         self.run(open.execute(caller, new)).unwrap();

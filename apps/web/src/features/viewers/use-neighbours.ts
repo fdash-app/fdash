@@ -18,7 +18,7 @@ import { useQueries, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef } from "react";
 import { CoreCallError } from "../core-call.ts";
 import { useCoreClient } from "../core-client-context.tsx";
-import { folderListingQuery } from "../panel/listing-queries.ts";
+import { type FolderListing, folderListingQuery, listingQueryKey } from "../panel/listing-queries.ts";
 import type { NarrowingOf } from "../panel/use-panel-view.ts";
 import { useFileTypes } from "../plugins/use-file-types.ts";
 import { usePluginList } from "../plugins/use-plugin-list.ts";
@@ -120,12 +120,18 @@ export function useNeighbours(store: WorkspaceStore, shown: readonly TabState[],
       const { sort, showHidden, collator } = options;
       return [rows, sort.key, sort.dir, showHidden, collator, narrowing, opens];
     },
-    /** The files around one for a viewer's screen, in the list as it is loaded now; `undefined` when that never had the file. */
+    /**
+     * The files around one for a viewer's screen, in the list as it is loaded now, also of a tab that is not in `shown` yet;
+     * `undefined` when that never had the file or is not loaded.
+     */
     around: (tabId: string, path: VfsPathDto): FilesAround | undefined => {
       const list = listOf(tabId);
       const name = path.segments.at(-1);
-      const rows = list === undefined ? undefined : rowsOf.get(formatPathText(list.folder));
-      if (list === undefined || rows === undefined || name === undefined) return undefined;
+      if (list === undefined || name === undefined) return undefined;
+      const folder = formatPathText(list.folder);
+      const rows =
+        rowsOf.get(folder) ?? queryClient.getQueryData<FolderListing>(listingQueryKey(folder))?.rows;
+      if (rows === undefined) return undefined;
       return read(filesAround, tabId, fileList(tabId, list, rows), name);
     },
     neighbours: async (tabId: string, path: VfsPathDto): Promise<FrameCallResult> => {

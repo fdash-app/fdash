@@ -155,6 +155,26 @@ describe("useNeighbours", () => {
     expect(await it.sequence("c.png")).toEqual(["c.png", "d.png"]);
   });
 
+  it("knows what is around the file of a tab that is only about to be shown", async () => {
+    const it = await viewing();
+    const context = {
+      workspace: it.store.getState(),
+      dispatch: it.store.dispatch,
+      newTabId: it.store.newTabId,
+      noteTabMove: () => undefined,
+      layout: "dual",
+    } as const;
+    openViewer(context, { viewerId: "image.view", path: pathOf("b.png"), opener: it.list });
+    const next = activeTab(it.store.getState()).id;
+    expect(it.result.current.madeOf(next)).toBeUndefined();
+    expect(it.result.current.around(next, pathOf("b.png"))).toMatchObject({
+      before: [{ displayName: "a.png" }],
+      after: [{ displayName: "c.png" }],
+      index: 1,
+      count: 3,
+    });
+  });
+
   it("goes by the settings of new tabs without that list", async () => {
     const it = await viewing({ opener: false });
     expect(await it.sequence()).toEqual(["c.png", "a.png", "b.png"]);

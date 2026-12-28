@@ -24,7 +24,7 @@ import type { ListLooks } from "../viewers/use-neighbours.ts";
 import type { WorkspaceStore } from "../workspace/workspace-store.ts";
 import type { ScreenSplits, ScreensView } from "./screens-context.ts";
 import { type ScreenShell, tabScreenHost } from "./tab-screen-host.ts";
-import { useFilesAround } from "./use-files-around.ts";
+import { type TellFilesAround, useFilesAround } from "./use-files-around.ts";
 
 export interface ScreensDeps {
   readonly store: WorkspaceStore;
@@ -67,7 +67,7 @@ export function useScreens(deps: ScreensDeps): ScreensView {
     const { offered } = latest.current;
     return tab !== undefined && tabScreen(tab, offered)?.id === screen.id;
   };
-  const tellAround = useRef<(tabId: string) => void>(() => undefined);
+  const filesAround = useRef<TellFilesAround>({ now: () => undefined, asked: () => undefined });
   const [open] = useState(
     () =>
       new OpenScreens(({ tabId, screen }) => {
@@ -83,7 +83,8 @@ export function useScreens(deps: ScreensDeps): ScreensView {
             screen,
             isShown: () => shows(tabId, screen),
             rowsOfTab: (id) => latest.current.rowsOfTab(id),
-            tellAround: () => tellAround.current(tabId),
+            aroundNow: (path) => filesAround.current.now(tabId, path),
+            tellAround: () => filesAround.current.asked(tabId),
             shell: () => latest.current.shell,
           }),
           schedule,
@@ -92,7 +93,7 @@ export function useScreens(deps: ScreensDeps): ScreensView {
         });
       }),
   );
-  tellAround.current = useFilesAround({ store, shown, lists: deps.lists, open });
+  filesAround.current = useFilesAround({ store, shown, lists: deps.lists, open });
 
   // First, so that one that opens now does not hear of the change twice.
   const lastLocale = useRef(locale);

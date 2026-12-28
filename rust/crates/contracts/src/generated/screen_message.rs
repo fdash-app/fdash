@@ -5,6 +5,35 @@ use crate::schema::{Bound, Field, LengthCheck, Literal, NumberCheck, OtherFields
 use fdash_json::{Json, Record, WireText};
 use super::{common, frame_protocol, screen_element_id};
 
+/// `ScreenAroundSchema`.
+#[derive(Debug, Clone, PartialEq)]
+pub struct ScreenAround {
+    pub before: Vec<ScreenNeighbour>,
+    pub after: Vec<ScreenNeighbour>,
+    pub first: Option<ScreenNeighbour>,
+    pub last: Option<ScreenNeighbour>,
+    pub index: Option<u64>,
+    pub count: Option<u64>,
+}
+
+wire_object!(ScreenAround = SCREEN_AROUND_SCHEMA, [], {
+    required before "before",
+    required after "after",
+    optional first "first",
+    optional last "last",
+    optional index "index",
+    optional count "count",
+});
+
+pub static SCREEN_AROUND_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
+    Field { name: "before", required: true, schema: &Schema::List { item: &SCREEN_NEIGHBOUR_SCHEMA, checks: &[LengthCheck { bound: Bound::Max, limit: 50, message: None }] } },
+    Field { name: "after", required: true, schema: &Schema::List { item: &SCREEN_NEIGHBOUR_SCHEMA, checks: &[LengthCheck { bound: Bound::Max, limit: 50, message: None }] } },
+    Field { name: "first", required: false, schema: &SCREEN_NEIGHBOUR_SCHEMA },
+    Field { name: "last", required: false, schema: &SCREEN_NEIGHBOUR_SCHEMA },
+    Field { name: "index", required: false, schema: &Schema::Number { whole: true, checks: &[NumberCheck { bound: Bound::Min, limit: 0.0, inclusive: true }] } },
+    Field { name: "count", required: false, schema: &Schema::Number { whole: true, checks: &[NumberCheck { bound: Bound::Min, limit: 0.0, inclusive: true }] } },
+] };
+
 /// `ScreenFileSchema`.
 #[derive(Debug, Clone, PartialEq)]
 pub struct ScreenFile {
@@ -573,8 +602,8 @@ pub static SCREEN_MESSAGE_AROUND_SCHEMA: Schema = Schema::Object { others: Other
     Field { name: "type", required: true, schema: &Schema::Values(&[Literal::Text("around")]) },
     Field { name: "n", required: true, schema: &Schema::Number { whole: true, checks: &[NumberCheck { bound: Bound::Min, limit: 0.0, inclusive: false }] } },
     Field { name: "path", required: true, schema: &common::VFS_PATH_SCHEMA },
-    Field { name: "before", required: true, schema: &Schema::List { item: &SCREEN_NEIGHBOUR_SCHEMA, checks: &[LengthCheck { bound: Bound::Max, limit: 5, message: None }] } },
-    Field { name: "after", required: true, schema: &Schema::List { item: &SCREEN_NEIGHBOUR_SCHEMA, checks: &[LengthCheck { bound: Bound::Max, limit: 5, message: None }] } },
+    Field { name: "before", required: true, schema: &Schema::List { item: &SCREEN_NEIGHBOUR_SCHEMA, checks: &[LengthCheck { bound: Bound::Max, limit: 50, message: None }] } },
+    Field { name: "after", required: true, schema: &Schema::List { item: &SCREEN_NEIGHBOUR_SCHEMA, checks: &[LengthCheck { bound: Bound::Max, limit: 50, message: None }] } },
     Field { name: "first", required: false, schema: &SCREEN_NEIGHBOUR_SCHEMA },
     Field { name: "last", required: false, schema: &SCREEN_NEIGHBOUR_SCHEMA },
     Field { name: "index", required: false, schema: &Schema::Number { whole: true, checks: &[NumberCheck { bound: Bound::Min, limit: 0.0, inclusive: true }] } },
@@ -616,6 +645,7 @@ pub static SCREEN_NEIGHBOUR_SCHEMA: Schema = Schema::Object { others: OtherField
 #[derive(Debug, Clone, PartialEq)]
 pub struct ScreenOpening {
     pub file: Option<ScreenViewedFile>,
+    pub around: Option<ScreenAround>,
     pub files: Option<Vec<ScreenFile>>,
     pub state: Option<Json>,
     pub remembered: Option<Record<Json>>,
@@ -624,6 +654,7 @@ pub struct ScreenOpening {
 
 wire_object!(ScreenOpening = SCREEN_OPENING_SCHEMA, [], {
     optional file "file",
+    optional around "around",
     optional files "files",
     optional state "state",
     optional remembered "remembered",
@@ -632,6 +663,7 @@ wire_object!(ScreenOpening = SCREEN_OPENING_SCHEMA, [], {
 
 pub static SCREEN_OPENING_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
     Field { name: "file", required: false, schema: &SCREEN_VIEWED_FILE_SCHEMA },
+    Field { name: "around", required: false, schema: &SCREEN_AROUND_SCHEMA },
     Field { name: "files", required: false, schema: &Schema::List { item: &SCREEN_FILE_SCHEMA, checks: &[] } },
     Field { name: "state", required: false, schema: &Schema::Unknown },
     Field { name: "remembered", required: false, schema: &Schema::Record { key: &Schema::Text { format: None, checks: &[] }, value: &Schema::Unknown } },

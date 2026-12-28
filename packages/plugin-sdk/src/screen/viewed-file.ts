@@ -2,11 +2,11 @@ import {
   formatSegmentDisplay,
   fromRuntimePath,
   fromRuntimeSegment,
-  type ScreenMessage,
   type ScreenOpening,
 } from "@fdash-app/contracts";
+import { pluginError } from "../plugin-error.ts";
 import { fileKey, taskPath } from "../task-path.ts";
-import { AroundFile } from "./around-file.ts";
+import { AroundFile, type HeardAround } from "./around-file.ts";
 import type { ScreenDefinition } from "./define-screen.ts";
 import { messageOf } from "./handler-runs.ts";
 import type { KeptStates } from "./kept-states.ts";
@@ -15,6 +15,8 @@ import { OvertakenError } from "./overtaken-error.ts";
 import type { ScreenContext, ViewWithShortcuts } from "./screen.ts";
 import type { UiCalls } from "./ui-calls.ts";
 import type { FileSteps, Neighbour } from "./viewer-screen.ts";
+
+const OVERTAKEN = "Another file was asked for after this one";
 
 interface Around {
   readonly files: OpenFiles;
@@ -25,6 +27,9 @@ interface Around {
   readonly mayRepeat: () => void;
   readonly log: ScreenContext["log"];
 }
+
+const folderKey = (path: OpenScreenFile["path"]) =>
+  fileKey({ ...path, segments: path.segments.slice(0, -1) });
 
 /** The file that the screen of a viewer shows, and its steps to others. */
 export class ViewedFile implements FileSteps {
@@ -38,8 +43,14 @@ export class ViewedFile implements FileSteps {
     | undefined;
 
   /** `undefined` for a screen that is no viewer's. */
-  static of(file: ScreenOpening["file"], session: Around): ViewedFile | undefined {
-    return file === undefined ? undefined : new ViewedFile(file, session);
+  static of(
+    { file, around }: Pick<ScreenOpening, "file" | "around">,
+    session: Around,
+  ): ViewedFile | undefined {
+    if (file === undefined) return undefined;
+    const viewed = new ViewedFile(file, session);
+    if (around !== undefined) viewed.#around.heard({ path: file.path, ...around });
+    return viewed;
   }
 
   private constructor({ path, size, modifiedAt }: NonNullable<ScreenOpening["file"]>, session: Around) {
@@ -65,34 +76,38 @@ export class ViewedFile implements FileSteps {
 
   readonly show = (neighbour: Neighbour): Promise<OpenScreenFile> => {
     const key = fileKey(neighbour.path);
+    if (folderKey(neighbour.path) !== folderKey(this.#shown.path))
+      return Promise.reject(
+        pluginError("permissionDenied", "A viewer shows only files of the folder it was opened in"),
+      );
     this.#session.mayRepeat();
     if (this.#step?.key === key) return this.#step.opened;
     this.#step?.giveUp();
     this.#step = undefined;
     // At once, so that a second press goes on from there.
     this.#around.step(neighbour);
-    if (key === fileKey(this.#shown.path)) return Promise.resolve(this.#shown);
+    if (key === fileKey(this.#shown.path)) {
+      // After a jump nothing is known of the files around this one any more.
+      this.askAgain();
+      return Promise.resolve(this.#shown);
+    }
     let giveUp: () => void = () => undefined;
     const isGivenUp = new Promise<never>((_, reject) => {
-      giveUp = () => reject(new OvertakenError("Another file was asked for after this one"));
+      giveUp = () => reject(new OvertakenError(OVERTAKEN));
     });
-    const opening = this.#session.files.open(neighbour.path);
+    const opening = this.#session.files.openAnyway(neighbour.path);
     const opened = Promise.race([isGivenUp, opening]).then(
       (file) => {
+        if (this.#step !== step) {
+          file.close();
+          throw new OvertakenError(OVERTAKEN);
+        }
         this.#step = undefined;
         this.#stepTo(file);
         return file;
       },
       (error: unknown) => {
-        if (this.#step === step) {
-          this.#step = undefined;
-          this.#around.step(this.#shown);
-          this.askAgain();
-        } else
-          void opening.then(
-            (file) => file.close(),
-            () => undefined,
-          );
+        void opening.then((file) => file.close());
         throw error;
       },
     );
@@ -107,7 +122,7 @@ export class ViewedFile implements FileSteps {
     if (this.#isAsked) this.#ask();
   }
 
-  heard(message: Extract<ScreenMessage, { type: "around" }>): void {
+  heard(message: HeardAround): void {
     this.#around.heard(message);
   }
 

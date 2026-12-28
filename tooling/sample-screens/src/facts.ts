@@ -15,6 +15,7 @@ export const facts = viewerScreen(async ({ file, viewer, savedState, log }) => {
     await read(of);
   };
   const read = async (of: OpenScreenFile) => {
+    if (of.problem !== undefined) return;
     begins = new TextDecoder().decode(await of.read(0, FIRST_BYTES));
   };
   await look(shown);

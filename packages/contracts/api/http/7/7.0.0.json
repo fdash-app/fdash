@@ -4798,6 +4798,9 @@
           "file": {
             "$ref": "#/types/ScreenViewedFile"
           },
+          "around": {
+            "$ref": "#/types/ScreenAround"
+          },
           "files": {
             "type": "array",
             "items": {
@@ -4835,6 +4838,55 @@
           }
         },
         "required": ["path"]
+      },
+      "ScreenAround": {
+        "type": "object",
+        "properties": {
+          "before": {
+            "maxItems": 50,
+            "type": "array",
+            "items": {
+              "$ref": "#/types/ScreenNeighbour"
+            }
+          },
+          "after": {
+            "maxItems": 50,
+            "type": "array",
+            "items": {
+              "$ref": "#/types/ScreenNeighbour"
+            }
+          },
+          "first": {
+            "$ref": "#/types/ScreenNeighbour"
+          },
+          "last": {
+            "$ref": "#/types/ScreenNeighbour"
+          },
+          "index": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": ["before", "after"]
+      },
+      "ScreenNeighbour": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "$ref": "#/types/VfsPath"
+          },
+          "displayName": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": ["path", "displayName"]
       },
       "ScreenFile": {
         "type": "object",
@@ -5424,14 +5476,14 @@
                 "$ref": "#/types/VfsPath"
               },
               "before": {
-                "maxItems": 5,
+                "maxItems": 50,
                 "type": "array",
                 "items": {
                   "$ref": "#/types/ScreenNeighbour"
                 }
               },
               "after": {
-                "maxItems": 5,
+                "maxItems": 50,
                 "type": "array",
                 "items": {
                   "$ref": "#/types/ScreenNeighbour"
@@ -5506,19 +5558,6 @@
           }
         },
         "required": ["jobId", "kind", "status", "progress"]
-      },
-      "ScreenNeighbour": {
-        "type": "object",
-        "properties": {
-          "path": {
-            "$ref": "#/types/VfsPath"
-          },
-          "displayName": {
-            "type": "string",
-            "minLength": 1
-          }
-        },
-        "required": ["path", "displayName"]
       },
       "ClosePluginScreenQuery": {
         "type": "object",

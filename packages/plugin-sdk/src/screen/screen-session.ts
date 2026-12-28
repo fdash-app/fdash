@@ -79,7 +79,7 @@ export class ScreenSession {
       },
       (error) => this.#log("error", "The open files are not watched any more", error),
     );
-    this.#viewed = ViewedFile.of(opening.file, {
+    this.#viewed = ViewedFile.of(opening, {
       files: this.#files,
       saved: this.#keeping.saved,
       calls: this.#calls,

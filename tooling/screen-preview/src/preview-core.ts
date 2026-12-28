@@ -115,7 +115,7 @@ export class PreviewCore {
   readonly host: ScreenHost = {
     opening: () => ({
       locale: this.#sample.locale ?? "en",
-      ...(this.#list === undefined ? {} : { file: this.#list.opening }),
+      ...this.#list?.opening,
       ...(this.#sample.files === undefined ? {} : { files: this.#sample.files.map(screenFile) }),
       ...(this.#sample.state === undefined ? {} : { state: this.#sample.state }),
     }),

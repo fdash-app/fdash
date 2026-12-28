@@ -1,6 +1,7 @@
 import { checkViewState, type ErrorBody, type ScreenFile, type VfsPathDto } from "@fdash-app/contracts";
 import {
   type CoreClient,
+  type FilesAround,
   findTab,
   followShownFile,
   frameJob,
@@ -45,14 +46,20 @@ export function tabScreenHost(options: {
   /** Whether the tab still shows this screen: another viewer may show the file by now. */
   readonly isShown: () => boolean;
   readonly rowsOfTab: (tabId: string) => readonly Row[] | undefined;
+  /** The files around the one it opens with; `undefined` while nobody knows them. */
+  readonly aroundNow: (path: VfsPathDto) => FilesAround | undefined;
   /** Sends the screen the files around the one it shows. */
   readonly tellAround: () => void;
   readonly shell: () => ScreenShell;
 }): ScreenHost {
-  const { client, store, tabId, screen, isShown, rowsOfTab, tellAround, shell } = options;
+  const { client, store, tabId, screen, isShown, rowsOfTab, aroundNow, tellAround, shell } = options;
   const context = () => ({ workspace: store.getState(), dispatch: store.dispatch });
   return {
-    opening: () => ({ locale: shell().locale, ...screenOpening(findTab(store.getState(), tabId)) }),
+    opening: () => {
+      const opening = screenOpening(findTab(store.getState(), tabId));
+      const around = opening.file === undefined ? undefined : aroundNow(opening.file.path);
+      return { locale: shell().locale, ...opening, ...(around === undefined ? {} : { around }) };
+    },
     whenRight: () => {
       const tab = findTab(store.getState(), tabId);
       return tab === undefined || isSureTab(tab) ? undefined : rightViewer(store, tab, isShown);

@@ -188,6 +188,7 @@ pub(crate) const SCHEMAS: &[(&str, &Schema, Normalize)] = &[
     ("RootSchema", &ROOT_SCHEMA, rewrite::<RootDto>),
     ("SaveUserDataRequestSchema", &SAVE_USER_DATA_REQUEST_SCHEMA, rewrite::<SaveUserDataRequest>),
     ("ScannedFileSchema", &SCANNED_FILE_SCHEMA, rewrite::<ScannedFile>),
+    ("ScreenAroundSchema", &SCREEN_AROUND_SCHEMA, rewrite::<ScreenAround>),
     ("ScreenButtonStyleSchema", &SCREEN_BUTTON_STYLE_SCHEMA, rewrite::<ScreenButtonStyle>),
     ("ScreenCallSchema", &SCREEN_CALL_SCHEMA, rewrite::<ScreenCall>),
     ("ScreenCellSchema", &SCREEN_CELL_SCHEMA, rewrite::<ScreenCell>),

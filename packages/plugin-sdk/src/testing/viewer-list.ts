@@ -3,6 +3,8 @@ import {
   fromRuntimePath,
   fromRuntimeSegment,
   type pluginRuntime,
+  SCREEN_LIMITS,
+  type ScreenAround,
   type ScreenNeighbour,
   type ScreenOpening,
 } from "@fdash-app/contracts";
@@ -13,7 +15,7 @@ import type { Said } from "./test-session.ts";
 type VfsPath = pluginRuntime.VfsPath;
 
 /** So many files on each side fdash tells at once. */
-const NEAR = 5;
+const NEAR = SCREEN_LIMITS.neighbours;
 
 const neighbourOf = (path: VfsPath): ScreenNeighbour => {
   const name = path.segments.at(-1);
@@ -38,7 +40,11 @@ export class ViewerList {
     this.#list = list?.map((each) => files.path(each));
   }
 
-  get opening(): NonNullable<ScreenOpening["file"]> {
+  get opening(): Pick<ScreenOpening, "file" | "around"> {
+    return { file: this.#file(), around: this.#near() };
+  }
+
+  #file(): NonNullable<ScreenOpening["file"]> {
     const { size, mtimeMs } = this.#files.stat(this.#shown);
     return {
       path: fromRuntimePath(this.#shown),
@@ -70,6 +76,10 @@ export class ViewerList {
   }
 
   #around(): Said {
+    return { type: "around", path: fromRuntimePath(this.#shown), ...this.#near() };
+  }
+
+  #near(): ScreenAround {
     const own = fileKey(this.#shown);
     const list = this.#list ?? this.#folder();
     const at = list.findIndex((each) => fileKey(each) === own);
@@ -80,8 +90,6 @@ export class ViewerList {
     const near = all.map(neighbourOf);
     const [first, last] = [near.at(0), near.at(-1)];
     return {
-      type: "around",
-      path: fromRuntimePath(this.#shown),
       before: near.slice(Math.max(0, index - NEAR), index).reverse(),
       after: near.slice(index + 1, index + 1 + NEAR),
       ...(first === undefined ? {} : { first }),

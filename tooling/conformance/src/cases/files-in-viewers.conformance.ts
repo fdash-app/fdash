@@ -45,12 +45,23 @@ describe.each(VIEWERS)("a viewer with a screen in %s", { timeout: 60_000 }, (_la
     const session = randomUUID();
     const path = inMedia("a.txt");
     const file = { path, size: 999, modifiedAt: 1 };
-    expect((await open("shown", { file, state: { line: 3 } }, session)).status).toBe(204);
+    const around = {
+      before: [],
+      after: [{ path: inMedia("b.txt"), displayName: "b.txt" }],
+      index: 0,
+      count: 2,
+    };
+    expect((await open("shown", { file, around, state: { line: 3 } }, session)).status).toBe(204);
     const { payload } = await events.next("screen.changed", (event) => event.payload.session === session);
     const [element] = ScreenUpdateSchema.parse(payload.update).elements ?? [];
     const { opening } = JSON.parse(element?.type === "text" ? element.text : "") as { opening: unknown };
     const modifiedAt = Math.floor((await stat(join(core().media, "a.txt"))).mtimeMs);
-    expect(opening).toEqual({ locale: "en", state: { line: 3 }, file: { path, size: 5, modifiedAt } });
+    expect(opening).toEqual({
+      locale: "en",
+      around,
+      state: { line: 3 },
+      file: { path, size: 5, modifiedAt },
+    });
     events.close();
   });
 

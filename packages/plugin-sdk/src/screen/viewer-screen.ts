@@ -24,12 +24,16 @@ export interface Around {
 
 /** The files a viewer can go on to. */
 export interface FileSteps {
-  /** Nothing is known of them until fdash has answered the first call, a moment after the screen was opened. */
+  /**
+   * Known from the beginning when fdash has the list, which it has when the user came from it. After a reload of the page nothing
+   * is known until a moment after the first call. Of the next files 50 are known on each side.
+   */
   around(): Around;
   /**
    * Shows another file: opens it, closes the one before and names the tab after it. The states of `savedState` are as in the
-   * beginning then, as they were about the file before. Draw what the answer says, `file = await viewer.show(next)`. When the file
-   * cannot be opened it rejects and everything stays. A second call while one is on its way wins, and the first one rejects with
+   * beginning then, as they were about the file before. Draw what the answer says, `file = await viewer.show(next)`. A file that
+   * cannot be opened, as it is gone or may not be read, is shown too, with the reason as its `problem`: the user sees why, and goes
+   * on from there. A file of another folder is refused at once with the code `permissionDenied`. A second call while one is on its way wins, and the first one rejects with
    * the code `cancelled`, which the user is not told. So that no press is lost, `around()` is about the asked file at once, and a
    * button whose handler calls this first of all is not busy meanwhile.
    */

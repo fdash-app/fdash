@@ -126,6 +126,34 @@ test("the other viewer of the same file shows the same, with no word in its mani
   await expect(app.viewers.openWith(B)).toContainText("Facts");
 });
 
+test("what it saved stays with the other viewer of the same screen, also after a reload", async ({
+  page,
+}) => {
+  const app = await openList(page);
+  const facts = await view(app, page, B);
+  await facts.field("Note").fill("Mine");
+  await facts.expectSaved("Mine");
+  await app.viewers.switchViewer(B);
+  await app.viewers.choose(B, "Plain facts");
+  await expect(facts.field("Note")).toHaveValue("Mine");
+  await app.history.reload();
+  await expect(facts.field("Note")).toHaveValue("Mine");
+});
+
+test("a file that is gone does not block the way to those after it", async ({ page }) => {
+  const app = await openList(page);
+  const facts = await view(app, page, A);
+  await facts.expectText("File 1 of 3");
+  // Next is the first button that can be pressed, but the focus is not on it only because Previous is off.
+  await expect(facts.root).toBeFocused();
+  deleteFacts(B);
+  await facts.pressKeys("PageDown");
+  const gone = new DescribedScreen(page, B);
+  await gone.expectText("Problem: notFound");
+  await gone.pressKeys("PageDown");
+  await new DescribedScreen(page, C).expectText("It begins with: 3rd");
+});
+
 test("a file that is gone when it is opened again says so, and Retry shows it once it is back", async ({
   page,
 }) => {

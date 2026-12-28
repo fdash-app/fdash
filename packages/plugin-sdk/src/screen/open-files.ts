@@ -5,8 +5,9 @@ import {
   SCREEN_LIMITS,
 } from "@fdash-app/contracts";
 import { type OpenFile, textBytesOf, withText } from "../open-file.ts";
-import { pluginError } from "../plugin-error.ts";
+import { errorCodeOf, pluginError } from "../plugin-error.ts";
 import { fileKey } from "../task-path.ts";
+import { messageOf } from "./handler-runs.ts";
 import { OvertakenError } from "./overtaken-error.ts";
 import type { Handled } from "./part.ts";
 
@@ -92,9 +93,20 @@ export class OpenFiles {
     return this.known(path, await this.#host.stat(path));
   }
 
+  /** A file that cannot be opened is open too, and has the reason as its `problem`. */
+  async openAnyway(path: VfsPath): Promise<OpenScreenFile> {
+    try {
+      return await this.open(path);
+    } catch (error) {
+      const name = path.segments.at(-1) ?? { tag: "text", val: path.rootId };
+      const entry = { name, kind: "file", size: undefined, mtimeMs: undefined } as const;
+      return this.known(path, entry, { code: errorCodeOf(error) ?? "ioError", message: messageOf(error) });
+    }
+  }
+
   /** Opens a file of which fdash told already how it is. */
-  known(path: VfsPath, entry: pluginRuntime.Entry): OpenScreenFile {
-    const open: Open = { path, entry, problem: undefined, listeners: [], isOvertaken: false };
+  known(path: VfsPath, entry: pluginRuntime.Entry, problem?: pluginRuntime.PluginError): OpenScreenFile {
+    const open: Open = { path, entry, problem, listeners: [], isOvertaken: false };
     if (!this.#isClosed) this.#open.add(open);
     const check = () => {
       if (this.#open.has(open)) return;

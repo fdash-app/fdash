@@ -2,6 +2,7 @@ import type { VfsPathDto } from "@fdash-app/contracts";
 import {
   activeTab,
   type CoreClient,
+  type FilesAround,
   NOT_IN_PAGE,
   openViewer,
   type ScreenOption,
@@ -36,6 +37,7 @@ function hostOf(isAttended: boolean) {
     screen: {} as ScreenOption,
     isShown: () => true,
     rowsOfTab: () => undefined,
+    aroundNow: () => undefined,
     tellAround: () => undefined,
     shell: () => shell as ScreenShell,
   });
@@ -77,6 +79,7 @@ it("waits for the content of a file it was opened for by name, and goes on when 
     screen: {} as ScreenOption,
     isShown: () => true,
     rowsOfTab: () => undefined,
+    aroundNow: () => undefined,
     tellAround: () => undefined,
     shell: () => ({}) as ScreenShell,
   });
@@ -84,4 +87,34 @@ it("waits for the content of a file it was opened for by name, and goes on when 
   switchViewer({ workspace: getState(), dispatch }, id, "notes.long");
   expect(await right).toBe(true);
   expect(host.whenRight()).toBeUndefined();
+});
+
+it("opens a viewer with the files around its own, and without them while the list is not loaded", () => {
+  const store = new WorkspaceStore();
+  const { getState, dispatch, newTabId } = store;
+  const path = { rootId: "work", segments: ["a.txt"] };
+  openViewer(
+    { workspace: getState(), dispatch, newTabId, noteTabMove: () => undefined, layout: "dual" },
+    { viewerId: "notes.short", path, opener: null },
+  );
+  let around: FilesAround | undefined;
+  const asked: VfsPathDto[] = [];
+  const host = tabScreenHost({
+    client: {} as CoreClient,
+    store,
+    tabId: activeTab(getState()).id,
+    screen: {} as ScreenOption,
+    isShown: () => true,
+    rowsOfTab: () => undefined,
+    aroundNow: (of) => {
+      asked.push(of);
+      return around;
+    },
+    tellAround: () => undefined,
+    shell: () => ({ locale: "en" }) as ScreenShell,
+  });
+  expect(host.opening()).toEqual({ locale: "en", file: { path } });
+  around = { before: [], after: [], index: 0, count: 1 };
+  expect(host.opening()).toEqual({ locale: "en", file: { path }, around });
+  expect(asked).toEqual([path, path]);
 });

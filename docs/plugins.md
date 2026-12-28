@@ -1444,7 +1444,7 @@ import { state, ui, viewerScreen } from "@fdash-app/plugin-sdk/screen";
 
 export const notes = viewerScreen(async ({ file, viewer, savedState }) => {
   let shown = file;
-  const begins = async () => new TextDecoder().decode(await shown.read(0, 200));
+  const begins = async () => shown.problem?.message ?? new TextDecoder().decode(await shown.read(0, 200));
   let text = await begins();
   const saved = savedState({ remark: state("") });
   return () => {
@@ -1487,18 +1487,22 @@ export const notes = viewerScreen(async ({ file, viewer, savedState }) => {
 - `file` is an [opened file](#files-in-a-screen) already, with `size`, `read` and `onChange`. When the file cannot be read, your code does not run: fdash
   says why and offers to try again.
 - `viewer.around()` tells the files around the shown one in the list the user came from, as it is now: its order, its filter, and only files that this viewer
-  opens. The view runs again when that changes. It knows nothing until fdash has answered the first call, a moment after the opening. When the shown file is
-  deleted, `previous` and `next` still lead to its old neighbours.
-- `viewer.show(to)` opens another file, closes the one before and names the tab after it. Draw what it answers. When the file cannot be opened, it throws
-  and everything stays. What `savedState` held was about the file before, so its states are as in the beginning again.
+  opens. The view runs again when that changes. The first drawing knows them already when the user came from the list; after a reload of the page they are told a
+  moment later. When the shown file is deleted, `previous` and `next` still lead to its old neighbours.
+- `viewer.show(to)` opens another file, closes the one before and names the tab after it. Draw what it answers. A file that
+  is gone or may not be read is shown as well, with the reason as its `problem`: draw that instead of the content, and the user goes on from there. Only files of
+  the folder the viewer was opened in can be shown; any other is refused at once with `permissionDenied`. What `savedState` held was about the file before, so its states are as in the beginning again.
 - **Call `viewer.show` first of all in the handler,** as above. Then a user who presses "Next" three times gets three files further: a button is not busy during
-  such a step, and the last press wins. The steps before it end with the error `cancelled`, which the user does not see.
-- **Tab leads to the other panel,** as in every viewer. In a dialog, and in a row that has a field, it goes to the next control. So give what the user needs often a
-  shortcut, and leave the way back to fdash.
+  such a step, and the last press wins. Up to 50 files further are known without asking, more than anybody presses while one file opens. The steps before it end with the error `cancelled`, which the user does not see.
+- **Tab leads to the other panel,** as in every viewer. In a dialog, and in a row that has a field, it goes to the next control. So give every
+  button of a viewer a shortcut, as you would in a page: without one the keyboard reaches it only through the controls before it. Leave the way back to fdash.
+- **The focus** goes to the first list or control, as in any screen, but never to a button that is the first only because those before it are disabled: then the
+  screen itself has it, so that Enter does not press "Delete" at the first file. Shortcuts work from there.
 - While the plugin starts again after a crash, or fdash cannot be reached, the last drawing stays, fdash says so after a second, and buttons rest. Fields take
   what is typed. The screen is opened again with its file and what it saved.
 - fdash may open the viewer by the name of a file while it still looks at the content, and take it away again unseen. Your code runs then and may read; its calls
-  that change something or tell the user something wait. So store nothing in `kv` just because the screen was opened.
+  to the user interface that change something or tell the user something wait. **`kv.set` and `saveSettings` do not wait:** they take effect at once, also when it
+  turns out to be the wrong viewer. So store nothing just because the screen was opened, only after the user did something.
 - Give an ending that no plugin knows a [file type](#manifest-reference) of your own (`contributes.fileTypes`), and name it in `fileTypes` of the viewer. Without one a file
   that looks like text opens in the text viewer.
 
@@ -1514,7 +1518,7 @@ export const notes = viewerScreen(async ({ file, viewer, savedState }) => {
 | Rows of one paste                                                                  | 2,000                      |
 | Letters of a label, a title or a cell; of a field or a long text; of a key         | 1,000; 20,000; 8,000       |
 | `savedState`; `remembered` of a screen, for each kind of device                    | 16 KiB; 16 KiB             |
-| Files that `viewer.around()` knows on each side                                    | 5                          |
+| Files that `viewer.around()` knows on each side                                    | 50                         |
 | Files with a listener; opened or read at once (more wait up to 10 s, then fail)    | 32; 8                      |
 
 Only the rows in view are sent, so a long table is no matter; a long list of texts is, and so is a task that gets thousands of paths. Let the task find them itself, or

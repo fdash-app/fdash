@@ -141,7 +141,7 @@ export async function openScreen(
     options.kv ?? {},
     {
       ...(files === undefined ? {} : { files: files.map(screenFile) }),
-      ...(list === undefined ? {} : { file: list.opening }),
+      ...(list === undefined ? {} : list.opening),
       ...(options.state === undefined ? {} : { state: options.state }),
       ...(options.remembered === undefined ? {} : { remembered: { ...options.remembered } }),
       locale: options.locale ?? "en",

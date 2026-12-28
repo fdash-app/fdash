@@ -1,4 +1,4 @@
-import { SCREEN_ROOT, type ScreenMessage, type ScreenOpening } from "@fdash-app/contracts";
+import { SCREEN_LIMITS, SCREEN_ROOT, type ScreenMessage, type ScreenOpening } from "@fdash-app/contracts";
 import { describe, expect, it } from "vitest";
 import { definePlugin } from "../define-plugin.ts";
 import { errorCodeOf } from "../plugin-error.ts";
@@ -22,12 +22,13 @@ const MANY = Object.fromEntries(
 /** Shows its file, where it is, and what it saved about it. */
 const notes = viewerScreen(async ({ file, viewer, savedState }) => {
   let shown = file;
-  let text = utf8Text(await shown.read(0, 100));
+  const read = async () => shown.problem?.code ?? utf8Text(await shown.read(0, 100));
+  let text = await read();
   const saved = savedState({ line: state(0), marks: state<number[]>([]) });
   const go = async (to: Neighbour | undefined) => {
     if (to === undefined) return;
     shown = await viewer.show(to);
-    text = utf8Text(await shown.read(0, 100));
+    text = await read();
   };
   return () => {
     const { previous, next, first, last, position, count } = viewer.around();
@@ -123,15 +124,74 @@ describe("the screen of a viewer", () => {
     expect(view.texts[0]).toContain("c.txt");
   });
 
-  it("keeps the shown file and its state when the next one cannot be opened", async () => {
-    const view = await opened();
-    await view.press("Read on");
+  it("goes on to a file that is gone, says why it cannot be read, and goes on from there", async () => {
+    const view = await opened({ list: ["n/a.txt", "n/b.txt", "n/c.txt", "n/d.txt"] });
     await view.changeFile("n/c.txt", undefined);
     await view.press("Next");
-    expect(view.texts[0]).toContain("b.txt: two");
-    expect(view.texts[1]).toContain("line 10");
-    expect(view.element("button", "Next").error).toContain("does not exist");
+    expect(view.texts.slice(0, 2)).toEqual(["c.txt: notFound, undefined bytes", "3 of 4, line 0, 0 marks"]);
+    expect(view.element("button", "Next").error).toBeUndefined();
+    await view.press("Next");
+    expect(view.texts[0]).toBe("d.txt: four, 4 bytes");
+    const shown = view.calls.flatMap((call) => (call.name === "showing" ? [call.path.segments.at(-1)] : []));
+    expect(shown).toEqual(["c.txt", "d.txt"]);
+  });
+
+  it("hears when a file that was gone when it was shown is there", async () => {
+    const waiting = viewerScreen(({ file, viewer }) => {
+      let shown = file;
+      return () => [
+        ui.text(shown.problem?.code ?? `${shown.size} bytes`),
+        ui.button("Next", async () => {
+          const { next } = viewer.around();
+          if (next === undefined) return;
+          shown = await viewer.show(next);
+          shown.onChange(() => undefined);
+        }),
+      ];
+    });
+    const view = await openScreen(waiting, {
+      harness: harness(),
+      file: "n/b.txt",
+      list: ["n/b.txt", "n/e.txt"],
+    });
+    await view.press("Next");
+    expect(view.texts[0]).toBe("notFound");
+    await view.changeFile("n/e.txt", "back");
+    expect(view.texts[0]).toBe("4 bytes");
+  });
+
+  it("refuses a file of another folder at once, and stays", async () => {
+    const files = { ...FILES, "o/a.txt": "elsewhere" };
+    const lost = viewerScreen(({ file, viewer }) => {
+      let shown = file;
+      return () => [
+        ui.text(`${shown.displayName} ${viewer.around().position}`),
+        ui.button("Elsewhere", async () => {
+          const path = {
+            ...file.path,
+            segments: ["o", "a.txt"].map((val) => ({ tag: "text", val }) as const),
+          };
+          shown = await viewer.show({ path, displayName: "a.txt" });
+        }),
+      ];
+    });
+    const view = await openScreen(lost, { harness: harness(files), file: "n/b.txt" });
+    await view.press("Elsewhere");
+    expect(view.element("button", "Elsewhere").error).toContain("only files of the folder");
+    expect(view.texts[0]).toBe("b.txt 2");
     expect(view.calls.filter(({ name }) => name === "showing")).toEqual([]);
+  });
+
+  it("knows the files around its own in its first drawing", async () => {
+    const plain = viewerScreen(({ viewer }) => () => [ui.text(`${viewer.around().next?.displayName}`)]);
+    const path = (name: string) => ({ rootId: "test", segments: ["n", name] });
+    const after = [{ path: path("b.txt"), displayName: "b.txt" }];
+    const around = { before: [], after, index: 0, count: 2 };
+    const session = new TestSession(plain, {}, { file: { path: path("a.txt") }, around });
+    await session.pass(30);
+    expect(session.updates[0]?.elements).toContainEqual(expect.objectContaining({ text: "b.txt" }));
+    // The later ones it has to ask for.
+    expect(session.updates[0]?.calls).toMatchObject([{ name: "around" }]);
   });
 });
 
@@ -173,6 +233,8 @@ async function slow() {
       shortcuts: {
         next: () => go(viewer.around().next),
         previous: () => go(viewer.around().previous),
+        last: () => go(viewer.around().last),
+        back: () => go({ path: file.path, displayName: file.displayName }),
         read: async () => void (await shown.read(0, 1)),
       },
     };
@@ -180,16 +242,21 @@ async function slow() {
   const path = (name: string) => ({ rootId: "test", segments: ["m", name] });
   const session = new TestSession(stepping, {}, { file: { path: path("05"), size: 0 } }, { files: host });
   await session.pass(30);
+  const neighbour = (at: number) => {
+    const displayName = String(at).padStart(2, "0");
+    return { path: path(displayName), displayName };
+  };
   const near = (from: number, step: number) =>
-    [1, 2, 3, 4, 5].map((by) => {
-      const displayName = String(from + step * by).padStart(2, "0");
-      return { path: path(displayName), displayName };
-    });
+    Array.from({ length: SCREEN_LIMITS.neighbours }, (_, by) => from + step * (by + 1))
+      .filter((at) => at >= 0 && at < 20)
+      .map(neighbour);
   const around = (index: number): Omit<Extract<ScreenMessage, { type: "around" }>, "n"> => ({
     type: "around",
     path: path(String(index).padStart(2, "0")),
     before: near(index, -1),
     after: near(index, 1),
+    first: neighbour(0),
+    last: neighbour(19),
     index,
     count: 20,
   });
@@ -240,14 +307,33 @@ describe("steps of a viewer that are faster than the disk", () => {
     expect(buttons().findLast(({ label }) => label === "Later")?.busy).toBe(true);
   });
 
-  it("go back to where they were when the last file cannot be opened", async () => {
-    const { key, answer, text, session, around, says, remove } = await slow();
+  it("count all, however many are made before the first file is open", async () => {
+    const { key, answer, text } = await slow();
+    for (let press = 0; press < 13; press += 1) await key("next");
+    await answer();
+    expect(text()).toBe("18, 19");
+  });
+
+  it("go on past a file that is gone", async () => {
+    const { key, answer, text, says, remove } = await slow();
     await key("next");
     remove("07");
     await key("next");
     await answer();
-    expect(text()).toBe("05, 6");
-    expect(says()).toHaveLength(1);
+    expect(text()).toBe("07, 8");
+    expect(says()).toEqual([]);
+    await key("next");
+    await answer();
+    expect(text()).toBe("08, 9");
+  });
+
+  it("ask for the files around the shown one after a jump that was taken back", async () => {
+    const { key, answer, text, session, around } = await slow();
+    const asks = () =>
+      session.updates.flatMap(({ calls = [] }) => calls).filter(({ name }) => name === "around");
+    await key("last");
+    await key("back");
+    expect(asks()).toHaveLength(2);
     await session.say([around(5)]);
     await key("next");
     await answer();
