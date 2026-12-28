@@ -7,8 +7,14 @@ use crate::log::LogLevel;
 use crate::screen::error::Result;
 use crate::screen::wire::object;
 
-/// `now`: what `fn saved_state` of the screen answers.
-pub(crate) fn save(shared: &mut Shared, now: Result<Value>) {
+/// `now`: what `fn saved_state` of the screen answers, `None` without one. Then nothing goes out, as that would replace what is saved.
+pub(crate) fn save(shared: &mut Shared, now: Result<Option<Value>>) {
+    let Some(now) = now.transpose() else {
+        if shared.saved.work.is_some() {
+            shared.mistake("The state is not saved: `open` reads `cx.saved_state()`, but the screen has no `fn saved_state` that answers it, such as `&self.saved`");
+        }
+        return;
+    };
     match shared.saved.work {
         Some(work) => (work.tell)(shared, now),
         None if matches!(now, Ok(Value::Null)) => {}
@@ -38,9 +44,6 @@ pub(crate) const REMEMBERED: Work = Work {
 };
 
 fn tell_saved(shared: &mut Shared, now: Result<Value>) {
-    if shared.saved.is_forgotten(&now) {
-        return shared.mistake("The state is not saved: `open` reads `cx.saved_state()`, but the screen has no `fn saved_state` that answers it, such as `&self.saved`");
-    }
     if let Some(changed) = shared.saved.changed(now) {
         // `null` is a state too.
         let says = Map::from_iter([("state".to_owned(), changed.all.clone())]);
