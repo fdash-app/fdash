@@ -1,0 +1,93 @@
+//! The parts of a file that are kept, so that they need not be read again.
+
+use std::ops::Range;
+
+use super::bytes::{PART_BYTES, index};
+
+/// How much is kept; the parts used least recently go first. A small file, which is read whole, fits.
+const BUDGET_BYTES: usize = 4 * 1024 * 1024;
+
+#[derive(Debug, Default)]
+pub(super) struct Parts {
+    /// By their number, the one used last at the end.
+    held: Vec<(u64, Vec<u8>)>,
+}
+
+impl Parts {
+    fn position(&self, number: u64) -> Option<usize> {
+        self.held.iter().position(|(held, _)| *held == number)
+    }
+
+    /// Whether a part is here up to the byte `to` of the file. The last part of a file that grew since, and one of
+    /// which only the start was read, may end before.
+    pub(super) fn has(&self, number: u64, to: u64) -> bool {
+        let part = self.position(number).and_then(|at| self.held.get(at));
+        part.is_some_and(|(_, bytes)| {
+            number * PART_BYTES + bytes.len() as u64 >= to.min((number + 1) * PART_BYTES)
+        })
+    }
+
+    /// The bytes from `from` to `to` in these parts, which are used now.
+    pub(super) fn read(&mut self, numbers: Range<u64>, from: u64, to: u64) -> Vec<u8> {
+        let mut bytes = Vec::with_capacity(index(to - from));
+        for number in numbers {
+            let start = number * PART_BYTES;
+            if let Some(at) = self.position(number) {
+                let part = self.held.remove(at);
+                let within = |at: u64| index(at.saturating_sub(start)).min(part.1.len());
+                bytes.extend_from_slice(part.1.get(within(from)..within(to)).unwrap_or_default());
+                self.held.push(part);
+            }
+        }
+        bytes
+    }
+
+    pub(super) fn keep(&mut self, number: u64, bytes: Vec<u8>) {
+        self.held.retain(|(held, _)| *held != number);
+        self.held.push((number, bytes));
+        let mut size: usize = self.held.iter().map(|(_, bytes)| bytes.len()).sum();
+        while size > BUDGET_BYTES && self.held.len() > 1 {
+            size -= self.held.remove(0).1.len();
+        }
+    }
+
+    /// Adds bytes to the part that ended the file at `end`, as far as they belong to it.
+    pub(super) fn extend(&mut self, end: u64, added: &[u8]) {
+        let part = self.held.iter_mut().find(|(number, part)| {
+            number * PART_BYTES + part.len() as u64 == end && (part.len() as u64) < PART_BYTES
+        });
+        if let Some((_, part)) = part {
+            let room = index(PART_BYTES).saturating_sub(part.len());
+            part.extend_from_slice(added.get(..room).unwrap_or(added));
+        }
+    }
+
+    /// Whether these bytes are the ones that are kept of the same place.
+    pub(super) fn fits(&self, from: u64, bytes: &[u8]) -> bool {
+        let to = from + bytes.len() as u64;
+        self.held.iter().all(|(number, part)| {
+            let start = number * PART_BYTES;
+            let (low, high) = (from.max(start), to.min(start + part.len() as u64));
+            low >= high
+                || bytes.get(index(low - from)..index(high - from))
+                    == part.get(index(low - start)..index(high - start))
+        })
+    }
+
+    /// The part used last, and where it ends in the file.
+    pub(super) fn last(&self) -> Option<(u64, u64)> {
+        let (number, bytes) = self.held.last()?;
+        Some((*number, number * PART_BYTES + bytes.len() as u64))
+    }
+
+    pub(super) fn clear(&mut self) {
+        self.held.clear();
+    }
+
+    /// Lets go all but the part used last.
+    pub(super) fn rest(&mut self) {
+        let last = self.held.pop();
+        self.held.clear();
+        self.held.extend(last);
+    }
+}

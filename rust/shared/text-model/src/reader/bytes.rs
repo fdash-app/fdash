@@ -4,10 +4,10 @@
 
 use std::collections::{BTreeMap, HashMap, VecDeque};
 
+use super::parts::Parts;
+
 /// How much is asked for at a time.
 pub(crate) const PART_BYTES: u64 = 256 * 1024;
-/// How much is kept; the parts used least recently go first. A small file, which is read whole, fits.
-const BUDGET_BYTES: usize = 4 * 1024 * 1024;
 /// How much of what is known is compared to tell a file that grew from another one.
 const PROBE_BYTES: u64 = 1024;
 
@@ -65,8 +65,7 @@ type Answered = (Asked, RangeAnswer);
 
 #[derive(Debug, Default)]
 pub struct FileBytes {
-    /// By their number, the one used last at the end.
-    parts: Vec<(u64, Vec<u8>)>,
+    parts: Parts,
     size: Option<u64>,
     version: Option<String>,
     /// How much of which part.
@@ -108,7 +107,7 @@ impl FileBytes {
         let numbers = from / PART_BYTES..to.div_ceil(PART_BYTES);
         let missing: Vec<_> = numbers
             .clone()
-            .filter(|number| !self.holds(*number, to))
+            .filter(|number| !self.parts.has(*number, to))
             .collect();
         if !missing.is_empty() {
             for number in missing {
@@ -117,29 +116,7 @@ impl FileBytes {
             }
             return Err(Missing);
         }
-        let mut bytes = Vec::with_capacity(index(to - from));
-        for number in numbers {
-            let start = number * PART_BYTES;
-            if let Some(at) = self.position(number) {
-                let part = self.parts.remove(at);
-                let within = |at: u64| index(at.saturating_sub(start)).min(part.1.len());
-                bytes.extend_from_slice(part.1.get(within(from)..within(to)).unwrap_or_default());
-                self.parts.push(part);
-            }
-        }
-        Ok(bytes)
-    }
-
-    fn position(&self, number: u64) -> Option<usize> {
-        self.parts.iter().position(|(held, _)| *held == number)
-    }
-
-    /// The last part of a file that grew since, and the first one after [`Self::read_start`], may end before what is asked for.
-    fn holds(&self, number: u64, to: u64) -> bool {
-        let part = self.position(number).and_then(|at| self.parts.get(at));
-        part.is_some_and(|(_, bytes)| {
-            number * PART_BYTES + bytes.len() as u64 >= to.min((number + 1) * PART_BYTES)
-        })
+        Ok(self.parts.read(numbers, from, to))
     }
 
     /// What was wanted since the last call and is not on its way.
@@ -243,11 +220,11 @@ impl FileBytes {
         let is_between = Some(known) != asked.size
             && size < known
             && size >= asked.size.unwrap_or_default()
-            && self.fits(asked.from, &answer.bytes);
+            && self.parts.fits(asked.from, &answer.bytes);
         if is_as_asked || is_between {
             return self.accept(&asked, answer);
         }
-        if size < known || !self.fits(asked.from, &answer.bytes) {
+        if size < known || !self.parts.fits(asked.from, &answer.bytes) {
             return self.replaced();
         }
         let probe = self.probe(asked.from);
@@ -263,18 +240,17 @@ impl FileBytes {
 
     /// A little of the part used last, unless it is where `from` is, which was compared already.
     fn probe(&self, from: u64) -> Option<Asked> {
-        let (number, bytes) = self.parts.last()?;
-        if *number == from / PART_BYTES {
+        let (number, end) = self.parts.last()?;
+        if number == from / PART_BYTES {
             return None;
         }
-        let end = number * PART_BYTES + bytes.len() as u64;
         let start = end.saturating_sub(PROBE_BYTES);
         Some(self.asked_now(Purpose::Probe, start, end - start))
     }
 
     fn settle_doubt(&mut self, probe: &Asked, again: &RangeAnswer) -> News {
         let is_unchanged = again.bytes.len() as u64 == probe.to - probe.from
-            && self.fits(probe.from, &again.bytes);
+            && self.parts.fits(probe.from, &again.bytes);
         match self.doubted.take() {
             Some((asked, answer)) if is_unchanged => self.conclude(&asked, answer),
             Some(_) => self.replaced(),
@@ -296,56 +272,23 @@ impl FileBytes {
     fn accept(&mut self, asked: &Asked, answer: RangeAnswer) -> News {
         match asked.purpose {
             Purpose::Part(number) => {
-                self.keep(number, answer.bytes);
+                self.parts.keep(number, answer.bytes);
                 News::Nothing
             }
             Purpose::Refresh => {
-                self.extend(asked, &answer.bytes);
+                // So that the part that ended the file need not be read again.
+                let end = asked.size.unwrap_or_default();
+                let added = answer.bytes.get(index(end - asked.from)..);
+                self.parts.extend(end, added.unwrap_or_default());
                 News::Refreshed
             }
             Purpose::Probe => News::Nothing,
         }
     }
 
-    /// Adds what a refresh brought to the part that ended the file, so that it need not be read again.
-    fn extend(&mut self, asked: &Asked, bytes: &[u8]) {
-        let end = asked.size.unwrap_or_default();
-        let added = bytes.get(index(end - asked.from)..).unwrap_or_default();
-        let part = self.parts.iter_mut().find(|(number, part)| {
-            number * PART_BYTES + part.len() as u64 == end && (part.len() as u64) < PART_BYTES
-        });
-        if let Some((_, part)) = part {
-            let room = index(PART_BYTES).saturating_sub(part.len());
-            part.extend_from_slice(added.get(..room).unwrap_or(added));
-        }
-    }
-
-    /// Whether these bytes are the ones that are kept of the same place.
-    fn fits(&self, from: u64, bytes: &[u8]) -> bool {
-        let to = from + bytes.len() as u64;
-        self.parts.iter().all(|(number, part)| {
-            let start = number * PART_BYTES;
-            let (low, high) = (from.max(start), to.min(start + part.len() as u64));
-            low >= high
-                || bytes.get(index(low - from)..index(high - from))
-                    == part.get(index(low - start)..index(high - start))
-        })
-    }
-
-    fn keep(&mut self, number: u64, bytes: Vec<u8>) {
-        self.parts.retain(|(held, _)| *held != number);
-        self.parts.push((number, bytes));
-        let mut held: usize = self.parts.iter().map(|(_, bytes)| bytes.len()).sum();
-        while held > BUDGET_BYTES && self.parts.len() > 1 {
-            held -= self.parts.remove(0).1.len();
-        }
-    }
-
     /// Lets go what can be read again, but for a part that tells whether the file is still the same one.
     pub fn rest(&mut self) {
-        let last = self.parts.pop();
-        self.parts.clear();
-        self.parts.extend(last);
+        self.parts.rest();
     }
 
     fn replaced(&mut self) -> News {

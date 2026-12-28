@@ -6,6 +6,7 @@ mod content;
 mod encoding;
 mod file;
 mod lines;
+mod parts;
 mod reading;
 mod scans;
 
