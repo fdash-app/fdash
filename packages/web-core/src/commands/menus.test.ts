@@ -157,6 +157,7 @@ describe("the tab menu", () => {
   it("lists the move to a new window only where it can run", () => {
     expect(menuCommandIds("tab", state([]))).not.toContain("tab.detach");
     expect(menuCommandIds("tab", state(["tab.detach"]))).toContain("tab.detach");
+    expect(menuCommandIds("tab", state([]))).not.toContain("tab.pluginSettings");
     expect(menuCommandIds("tab", state([]))).not.toContain("tab.resetScreen");
     expect(menuCommandIds("tab", state(["tab.resetScreen"]))).toContain("tab.resetScreen");
   });
@@ -195,6 +196,7 @@ describe("the tab menu", () => {
       "tab.close",
       "tab.closeMore >",
       "viewer.switch",
+      "tab.pluginSettings",
       "tab.detach",
       "tab.move >",
       "tab.duplicate",

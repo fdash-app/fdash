@@ -1057,6 +1057,7 @@ export const EN = {
       moveRight: "Move tab right",
       moveToOther: "Move tab to other panel",
       detach: "Move to a new window",
+      pluginSettings: "Plugin settings",
       resetScreen: "Reset the view",
       duplicate: "Duplicate tab",
       setHome: "Set as home",

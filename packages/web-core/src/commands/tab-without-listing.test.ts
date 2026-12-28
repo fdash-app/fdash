@@ -115,6 +115,7 @@ function context(active: 0 | 1, dispatched: WorkspaceAction[] = []): Everything 
     showSurface: ignore,
     settingsAvailable: true,
     openSettings: ignore,
+    openPluginSettings: ignore,
     openAbout: ignore,
     statusMessage: null,
     openStatusMessage: ignore,

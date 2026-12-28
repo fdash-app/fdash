@@ -8,6 +8,7 @@
  */
 
 import type { VfsPathDto } from "@fdash-app/contracts";
+import { pluginOf } from "../tab-kinds/tab-questions.ts";
 import { activeTab, canOpenTab, folderOf, otherPanel } from "../workspace/workspace-state.ts";
 import type { BrowseContext } from "./browse-context.ts";
 import type { CommandIcon } from "./command-icons.ts";
@@ -21,6 +22,10 @@ export interface TabMenuContext extends BrowseContext {
   readonly setHome: (path: VfsPathDto | null) => void;
   /** The user's home folder (settings); `null` while none is set. */
   readonly homeFolder: VfsPathDto | null;
+  /** Whether the settings loaded (they cannot be edited otherwise). */
+  readonly settingsAvailable: boolean;
+  /** Opens the settings on the page of a plugin. */
+  readonly openPluginSettings: (pluginId: string) => void;
   /** Puts the folder's path (text form) on the system clipboard. */
   readonly copyPath: (path: VfsPathDto) => void;
 }
@@ -93,6 +98,18 @@ export const TAB_MENU_COMMANDS: readonly TabCommand[] = [
       dispatch({ type: "duplicateTab", tabId: activeTab(workspace).id, id: newTabId() }),
   },
   {
+    // Listed only on a tab that a plugin draws. Every plugin has a page there, also one without settings.
+    id: "tab.pluginSettings",
+    titleKey: "commands.tab.pluginSettings",
+    icon: "settings",
+    isEnabled: ({ workspace, settingsAvailable }) =>
+      settingsAvailable && pluginOf(activeTab(workspace)) !== null,
+    run: ({ workspace, openPluginSettings }) => {
+      const pluginId = pluginOf(activeTab(workspace));
+      if (pluginId !== null) openPluginSettings(pluginId);
+    },
+  },
+  {
     // Listed only on a tab with a described screen (ADR-0060): what it remembers and the borders that were moved.
     id: "tab.resetScreen",
     titleKey: "commands.tab.resetScreen",
@@ -135,6 +152,7 @@ export const TAB_MENU: MenuLayout = [
   ],
   [
     "viewer.switch",
+    "tab.pluginSettings",
     "tab.detach",
     {
       id: "tab.move",

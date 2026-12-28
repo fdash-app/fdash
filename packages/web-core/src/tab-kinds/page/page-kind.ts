@@ -7,6 +7,7 @@ import {
   type ViewState,
 } from "@fdash-app/contracts";
 import { isRecord } from "../../workspace/is-record.ts";
+import { pluginOfId } from "../plugin-of-id.ts";
 import { decodePlace } from "../stored-place.ts";
 import { decodeTextPlaces, type TextPlace } from "../stored-text-places.ts";
 import type { KindTab, TabDataCodec, TabKind } from "../tab-kind.ts";
@@ -76,6 +77,7 @@ export const PAGE_KIND: TabKind<PageData> = {
   codec: PAGE_CODEC,
   namePath: ({ title }) => [title],
   icon: () => "plugin",
+  plugin: ({ pageId }) => pluginOfId(pageId),
   folder: ({ folder }) => folder,
   // A page reads no files, so nothing has to stay open for it.
   openPaths: () => [],

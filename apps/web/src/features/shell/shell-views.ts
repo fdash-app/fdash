@@ -12,6 +12,7 @@ export type ShellViews = Pick<
   | "showSurface"
   | "settingsAvailable"
   | "openSettings"
+  | "openPluginSettings"
   | "openAbout"
   | "editPath"
   | "focusButtons"

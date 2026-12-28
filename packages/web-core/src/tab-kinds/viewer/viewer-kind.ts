@@ -8,6 +8,7 @@ import {
 import { FOCUS_CHORDS } from "../../keymap/chord.ts";
 import { crumbsOf } from "../../navigation/crumbs.ts";
 import { isRecord } from "../../workspace/is-record.ts";
+import { pluginOfId } from "../plugin-of-id.ts";
 import { decodePlace } from "../stored-place.ts";
 import { decodeTextPlaces, type TextPlace } from "../stored-text-places.ts";
 import type { KindTab, TabDataCodec, TabKind } from "../tab-kind.ts";
@@ -73,6 +74,7 @@ export const VIEWER_KIND: TabKind<ViewerData> = {
       .slice(1)
       .map((crumb) => crumb.label),
   icon: () => "file",
+  plugin: ({ viewerId }) => pluginOfId(viewerId),
   folder: ({ path }) => ({ ...path, segments: path.segments.slice(0, -1) }),
   openPaths: ({ path }) => [path],
   openedFromTab: true,

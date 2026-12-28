@@ -12,6 +12,7 @@ const PAGE_KIND: TabKind<{ readonly folder: VfsPathDto }> = {
   inTabSets: false,
   codec: { version: 1, encode: (data) => data, decode: () => undefined },
   namePath: () => ["Page"],
+  plugin: () => null,
   icon: () => "folder",
   folder: ({ folder }) => folder,
   openPaths: ({ folder }) => [folder],

@@ -67,6 +67,8 @@ export interface TabKind<Data> {
    */
   namePath(data: Data, names: TabNames): readonly string[];
   icon(data: Data): TabIcon;
+  /** The id of the plugin that draws the tab; `null`: fdash draws it itself. */
+  plugin(data: Data): string | null;
   /** The folder the tab belongs to (the address, a new tab, copying the path); `null`: the roots. */
   folder(data: Data): TabLocation;
   /** The paths the tab shows: archives they lie in stay open (`mounts.inUse`). */

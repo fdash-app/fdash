@@ -125,6 +125,11 @@ export class PluginsPage {
     return this.#settings.page(name);
   }
 
+  /** The settings are open on the page of this plugin. */
+  async expectSettingsOf(name: string): Promise<void> {
+    await expect(this.settingsOf(name)).toBeVisible();
+  }
+
   /** Opens a plugin's page from its entry in the list. */
   async openSettings(name: string): Promise<void> {
     await this.plugin(name).getByRole("button", { name, exact: true }).click();

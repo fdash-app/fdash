@@ -46,6 +46,8 @@ function setup(layout: "dual" | "single" = "dual") {
     setHome: () => undefined,
     homeFolder: null,
     copyPath: () => undefined,
+    settingsAvailable: true,
+    openPluginSettings: () => undefined,
   });
   const ids = (panel: PanelIndex) => workspace.panels[panel].tabs.map((tab) => tab.id);
   return { registry, context, notes, ids, workspace: () => workspace };

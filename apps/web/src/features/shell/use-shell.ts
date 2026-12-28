@@ -120,6 +120,7 @@ export function useShell(inputs: ShellInputs) {
       showSurface: surface.show,
       settingsAvailable: !settingsQuery.isError,
       openSettings: dialogs.openSettings,
+      openPluginSettings: dialogs.openPluginSettings,
       openAbout: dialogs.openAbout,
       editPath: signals.editPath,
       focusButtons: (panel) => platform.walkButtons(panel, () => signals.focusList(panel)),

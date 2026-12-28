@@ -21,6 +21,11 @@ export function tabIcon(tab: KindTab): TabIcon {
   return kindOf(tab).icon(tab.kindData);
 }
 
+/** The id of the plugin that draws the tab, or `null`. */
+export function pluginOf(tab: KindTab): string | null {
+  return kindOf(tab).plugin(tab.kindData);
+}
+
 /** The labels from the root down to the tab's own name, the last one. */
 export function tabNamePath(tab: KindTab, names: TabNames): readonly string[] {
   return kindOf(tab).namePath(tab.kindData, names);

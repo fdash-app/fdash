@@ -17,6 +17,7 @@ export const FOLDER_KIND: TabKind<FolderData> = {
     return labels.length > 1 ? labels.slice(1) : labels;
   },
   icon: ({ location }) => (location === null ? "roots" : "folder"),
+  plugin: () => null,
   folder: ({ location }) => location,
   openPaths: ({ location }) => (location === null ? [] : [location]),
   openedFromTab: false,

@@ -40,6 +40,8 @@ function setup(options: { location?: VfsPathDto | null } = {}) {
     setHome: (path) => void calls.push(`home ${path === null ? "roots" : name(path)}`),
     homeFolder: null,
     copyPath: (path) => void calls.push(`copy ${name(path)}`),
+    settingsAvailable: true,
+    openPluginSettings: () => undefined,
     ...extra,
   });
   return { registry, context, calls, workspace: () => workspace };
