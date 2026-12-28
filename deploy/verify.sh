@@ -251,7 +251,8 @@ for path in \
   "/API/v1/public/$list" "/api/v/public/$list" "/api/v1x/public/$list" "/api/v2/public/$list" "/?next=/api/v1/public/" \
   "$v1/roots/../public/a" "$v1/roots/..%2fpublic/a" "$v1/roots%2f..%2fpublic%2fa" "$v1/roots#/../public/a" "$v1/roots%23/../public/a" \
   "$v1/roots%3f/../public/a" "$v1/jobs/..%2fpublic%2fa" "$v1/me/data/..%2f..%2fpublic%2fa" \
-  "$v1/me/data/bookmarks/..%2f..%2f..%2fpublic%2fa" "$v1/plugins/image-viewer/screens/..%2f..%2f..%2fpublic%2fa"; do
+  "$v1/me/data/bookmarks/..%2f..%2f..%2fpublic%2fa" "$v1/plugins/image-viewer/screens/..%2f..%2f..%2fpublic%2fa" \
+  "$v1/jobs/..%252fpublic%252fa" "$v1/jobs/%252e%252e%252fpublic%252fa" "$v1/jobs/..%5cpublic%5ca"; do
   refused "$path"
 done
 

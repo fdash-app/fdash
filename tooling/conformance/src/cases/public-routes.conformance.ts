@@ -71,18 +71,25 @@ describe("what passes the login of a proxy", { timeout: 60_000 }, () => {
     expect((await get(`${PUBLIC}${page}/index.html`)).status).toBe(200);
   });
 
-  // Authelia decodes a path and follows its `..` before it compares it with the prefix.
+  // Authelia decodes a path and follows its `..` before it compares it with the prefix, Zoraxy decodes it twice.
   it("is not what only looks public to a proxy", async () => {
     for (const path of [
       "/me/data/bookmarks/..%2f..%2f..%2fpublic%2fa",
       "/jobs/..%2fpublic%2fa",
       "/plugins/pages/screens/..%2f..%2f..%2fpublic%2fa",
       "/jobs/..%2f..%2f..%2fapi%2fv2%2fpublic%2fa",
+      "/jobs/..%252fpublic%252fa",
+      "/jobs/%252e%252e%252fpublic%252fa",
+      "/me/data/bookmarks/..%5c..%5c..%5cpublic%5ca",
     ])
       for (const method of ["GET", "PUT", "POST", "DELETE"]) {
         const answer = await rawRequest(core(), method, `${API_PREFIX}${path}`, { "x-fdash": "1" });
-        expect([method, path, answer.status]).toEqual([method, path, 404]);
+        // Refused as a path where the method has a route, else there is none.
+        expect([400, 404], `${method} ${path}`).toContain(answer.status);
+        expect(answer.body).toMatch(/"message":"(Malformed request: a broken escape|No route )/);
       }
+    const job = await get(`${API_PREFIX}/jobs/..%2fpublic%2fa`);
+    expect([job.status, job.body]).toEqual([400, expect.stringContaining("VALIDATION_ERROR")]);
   });
 
   it("leads nowhere else, however the path is written", async () => {

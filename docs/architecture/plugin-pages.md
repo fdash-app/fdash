@@ -38,6 +38,9 @@ Server side (brief 8.7, 14.1 item 6):
   when it answers without a user and needs a token; `contracts/src/http/public-routes.test.ts` holds that and names the two exceptions,
   the page files (no token) and `/health` (no user, behind the login). `login-bypass.test.ts` compares the rule in
   `deploy/authelia/configuration.yml` with the prefix, `public-routes.conformance.ts` asks a core, and `deploy/verify.sh` a running Authelia.
+  A proxy decodes a path before it compares it, so `/jobs/..%2Fpublic%2Fa` passes that rule too. `match_route` therefore refuses, for every
+  route behind the login, a decoded parameter with `/`, `\`, `%`, `?` or `#`, or that is `.` or `..`; a test over all routes tries it. The
+  check belongs to fdash for good: no rule of a proxy can replace it.
 - `GET /plugins` lists each plugin's `viewers` and `fileTypes` (icons sanitised by the discovery
   with the command icon sanitiser, ADR-0026). The host offers capabilities `frame.v2`,
   `frame.viewer.showing` (plugin API 0.4, OQ-12) and `frame.viewer.neighbours` (0.6.2) among others; `frame.v1` (frame protocol 1) is withdrawn (M5-7).

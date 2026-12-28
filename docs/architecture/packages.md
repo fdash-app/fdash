@@ -94,7 +94,7 @@ A request whose headers have come is never cut, however long its body, its answe
 
 A request with a `#` in its target is answered with 400 before anything looks at it, and its connection ends: `http::Uri` drops the `#` and what follows, so fdash would serve another address than the one a proxy asked about. `request_heads.rs` sees the first line of each request on its way to `hyper`. It does not guess where one begins: `hyper` gets bytes only up to the end of a request's headers or of a body, so when it answers with a request, the last lines it got are the request's, and it says how long the body is. `chunked_body.rs` finds the end of a body in chunks; content is never split. When that end is not clear, the next request of the connection is refused.
 
-`login_rules.rs` refuses (400) what the example's old rule for Authelia lets through besides the files of plugin pages: a `/assets/` in the query of a route below `/plugins/`, and on every route a path parameter with a `/` or dots. Installations keep their rules when fdash is updated, so the check stays as long as the old rule may be in use.
+Two checks refuse (400) what a proxy could let pass without a login by mistake. On every route behind the login a path parameter that is no single segment once decoded (a `/`, `\`, `%`, `?`, `#`, or dots) is refused by `match_route` in `fdash-core-api`, **for good**: a proxy decodes the path before it compares it, so such an address meets any rule, also the one of today. A `/assets/` in the query of a route below `/plugins/` is refused by `login_rules.rs`, because the example's rule for Authelia up to 0.13.0 is met by it; installations keep their rules when fdash is updated, so this one stays as long as that rule may be in use.
 
 ## `contracts`
 

@@ -20,7 +20,7 @@ use super::connection::CutTarget;
 use super::gzip::{compressed, compressed_file};
 use super::incoming_body::IncomingBody;
 use super::json_body::{DEFAULT_BODY_LIMIT, read_json};
-use super::login_rules::check_address;
+use super::login_rules::check_query;
 use super::origin_guard::OriginGuard;
 use super::outgoing::to_http;
 use crate::static_files::WebApp;
@@ -109,10 +109,10 @@ impl Transport {
         if !matches!(*method, Method::GET | Method::HEAD | Method::OPTIONS) {
             self.origins.check_change(&meta)?;
         }
-        if let Some(route) =
-            route.map_err(|_| invalid("Malformed request: a broken escape in its path"))?
-        {
-            check_address(&route, parts.uri.query().unwrap_or_default())?;
+        if let Some(route) = route.map_err(|_| {
+            invalid("Malformed request: a broken escape, a / or dots in a part of its path")
+        })? {
+            check_query(&route, parts.uri.query().unwrap_or_default())?;
             // Strict decoding (G42): `+` stays a plus, invalid escapes and repeated keys are refused.
             let query = decode_query(parts.uri.query().unwrap_or_default());
             let query = query.ok_or_else(|| invalid("Malformed query string"))?;
