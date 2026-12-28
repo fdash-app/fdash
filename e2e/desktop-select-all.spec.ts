@@ -101,7 +101,7 @@ test("a text whose selection went to another one has none any more", async ({ pa
   await app.left.goTo("/work/texts");
   await view(app, page, "two.txt");
   await app.right.openTabMenu("two.txt");
-  await app.menus.choose("Tab two.txt", "Move tab to other panel");
+  await app.menus.chooseIn("Tab two.txt", "Move tab", "To other panel");
   const one = new LargeText(page, "log.screens", log.root);
   const selection = new BrowserSelection(page);
   await one.text.click();
@@ -121,7 +121,7 @@ test("of two texts it selects the one that was pressed last", async ({ page }) =
   await view(app, page, "one.txt");
   await view(app, page, "two.txt");
   await app.right.openTabMenu("two.txt");
-  await app.menus.choose("Tab two.txt", "Move tab to other panel");
+  await app.menus.chooseIn("Tab two.txt", "Move tab", "To other panel");
   const selection = new BrowserSelection(page);
   for (const [file, lines] of [
     ["one.txt", one],
