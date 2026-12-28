@@ -7,21 +7,19 @@ use crate::view::LineState;
 
 impl TextViewer {
     pub fn ranged(&mut self, id: u64, answer: Result<RangeAnswer, String>) {
-        match answer {
-            Ok(answer) => match self.reader.ranged(id, answer) {
-                News::Nothing => {}
-                News::Refreshed => self.refreshed(),
-                News::Replaced => self.replaced(),
-            },
-            Err(message) => {
-                self.reader.range_failed(id);
-                self.range_failed(message);
-            }
+        let news = self.reader.ranged(id, answer);
+        if matches!(news, News::NotRead(_)) && self.follow.is_asking() {
+            self.view.pause(!self.follow.missed());
+        }
+        self.view.told(&news, &mut self.reader);
+        match news {
+            News::Refreshed => self.refreshed(),
+            News::Replaced => self.replaced(),
+            News::Nothing | News::NotRead(_) => {}
         }
     }
 
     fn refreshed(&mut self) {
-        self.view.refreshed(&self.reader);
         if self.follow.is_asking() {
             self.follow.answered();
             self.view.pause(false);
@@ -35,22 +33,9 @@ impl TextViewer {
     /// The file is another one. Who follows it sees its end.
     fn replaced(&mut self) {
         self.line_bar.end();
-        self.view.forget(&mut self.reader);
         if self.follow.is_on() {
             self.follow.anew();
             self.view.reopen_at_end();
-        } else {
-            self.view.changed();
-        }
-    }
-
-    fn range_failed(&mut self, message: String) {
-        self.view.give_up();
-        if self.follow.is_asking() {
-            self.view.pause(!self.follow.missed());
-        }
-        if !self.view.is_paused() {
-            self.view.fail(message);
         }
     }
 
@@ -60,7 +45,8 @@ impl TextViewer {
             Ok((token, seconds)) => self.reader.token(token, seconds, self.now),
             Err(message) => {
                 for scan in self.reader.no_token() {
-                    self.view.scan_failed(scan, &message);
+                    self.view
+                        .scanned(scan, Err(message.clone()), &mut self.reader);
                 }
             }
         }

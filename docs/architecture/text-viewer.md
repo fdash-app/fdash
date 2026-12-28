@@ -28,6 +28,8 @@ The logic (`rust/shared/text-model/src/`) has three layers. A layer uses only th
 | `view/`   | `TextView`: one look at a text, given the reader with each call. What is loaded and seen, places, line numbers, search, matches and selection |
 | `viewer/` | `TextViewer`: today's viewer with one reader and one view. The rows "Find" and "Go to line", keys, buttons, following a file and all it says  |
 
+- **Several views of one text** (`view/answers.rs`): who holds a reader and its views hands each answer to the reader, and what comes of it to every view: `told` for bytes, `scanned` for scans, of which each view
+  takes only its own. A view that nobody needs any more is given to `close`, which cancels what it asked.
 - **Two ways, one code.** A file of at most 2 MiB and 20,000 lines is loaded whole and the browser scrolls it with its own bar. Of a larger one only the text around what is
   seen is loaded (`view/loader.rs`).
 - **Reading** (`reader/bytes.rs`, `parts.rs`): parts of 256 KiB, at most 4 MiB kept. Each answer has the size and the time of the file: it grew, or it is another one.

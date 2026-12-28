@@ -1,8 +1,8 @@
 //! Views of one text without a viewer around them.
 
 use fdash_text_model::{
-    CoreFailure, MatchCount, Query, ReaderAsk, ScanAsk, ScanProgress, ScanQuestion, SearchState,
-    TextReader, TextView,
+    CoreFailure, MatchCount, Query, RangeAnswer, ReaderAsk, ScanAsk, ScanProgress, ScanQuestion,
+    SearchState, TextReader, TextView,
 };
 
 use super::TestFile;
@@ -47,7 +47,8 @@ impl Desk {
             for view in &mut self.views {
                 view.settle(&mut self.reader, 0);
                 if let Some(show) = view.take_show() {
-                    view.see(show.target.byte, show.target.byte + 4);
+                    let byte = show.target.byte.min(self.reader.end());
+                    view.see(byte, byte + 4);
                 }
             }
             let asks = self.reader.asks(0);
@@ -62,11 +63,24 @@ impl Desk {
         panic!("it never settles");
     }
 
+    /// Answers what is asked, though no view goes on by itself.
+    pub(crate) fn settle_asked(&mut self) {
+        loop {
+            let asks = self.reader.asks(0);
+            if asks.is_empty() {
+                return;
+            }
+            for ask in asks {
+                self.answer(ask);
+            }
+        }
+    }
+
     fn answer(&mut self, ask: ReaderAsk) {
         match ask {
             ReaderAsk::Range(ask) => {
                 let answer = self.file.read(ask.from, ask.to);
-                self.reader.ranged(ask.id, answer);
+                self.range(ask.id, Ok(answer));
             }
             ReaderAsk::Token => self.reader.token("token".to_owned(), 3600, 0),
             ReaderAsk::Scan(id, ask) => {
@@ -77,6 +91,14 @@ impl Desk {
                 }
             }
             ReaderAsk::CancelScan(id) => self.cancelled.push(id),
+        }
+    }
+
+    /// Hands on an answer, and what it tells of the file to every view.
+    pub(crate) fn range(&mut self, id: u64, answer: Result<RangeAnswer, String>) {
+        let news = self.reader.ranged(id, answer);
+        for view in &mut self.views {
+            view.told(&news, &mut self.reader);
         }
     }
 

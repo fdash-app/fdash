@@ -88,14 +88,13 @@ impl TextReader {
         ranges.chain(self.scans.asks(now)).collect()
     }
 
-    /// Takes bytes. What they tell of the file concerns every view of it.
-    pub fn ranged(&mut self, id: u64, answer: RangeAnswer) -> News {
-        self.file.take(id, answer)
-    }
-
-    /// Bytes did not come.
-    pub fn range_failed(&mut self, id: u64) {
-        self.file.bytes.failed(id);
+    /// Takes bytes, or why they did not come. What that tells of the file has to be told to every view of it.
+    pub fn ranged(&mut self, id: u64, answer: Result<RangeAnswer, String>) -> News {
+        match answer {
+            Ok(answer) => self.file.take(id, answer),
+            Err(why) if self.file.bytes.failed(id) => News::NotRead(why),
+            Err(_) => News::Nothing,
+        }
     }
 
     /// The token of the scans with its life in seconds.
@@ -103,7 +102,7 @@ impl TextReader {
         self.scans.token(token, seconds, now);
     }
 
-    /// There is no token: the scans that have failed with it.
+    /// There is no token: the scans that have failed with it, for the views.
     pub fn no_token(&mut self) -> Vec<u64> {
         self.scans.no_token()
     }

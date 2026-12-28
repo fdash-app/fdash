@@ -15,7 +15,7 @@ pub use reader::{
 };
 pub use view::{
     Copied, LineState, LoadedBlock, MatchCount, SearchState, Show, Spot, Target, TextView, TopLine,
-    ViewFailure, lines_of, position_of, target_of,
+    ViewFailure, lines_of,
 };
 pub use viewer::{
     KeyDone, Panel, Said, SaidKey, SaidValue, Scroll, TextAct, TextAsk, TextOption, TextOptions,

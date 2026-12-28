@@ -124,13 +124,15 @@ impl TextView {
         self.line_search.end(&mut reader.scans);
     }
 
-    /// Reads nothing until it is told to go on; what is shown stays.
+    /// Reads nothing until it is told to go on; what is shown stays, and bytes that do not come are no failure.
     pub fn pause(&mut self, is_paused: bool) {
         self.is_paused = is_paused;
     }
 
-    pub fn is_paused(&self) -> bool {
-        self.is_paused
+    /// Shows the end of the file after it became another one.
+    pub fn reopen_at_end(&mut self) {
+        self.failure = None;
+        self.loader.open(Target::END);
     }
 
     /// Reads on after a failure. Another file is shown at the same place.

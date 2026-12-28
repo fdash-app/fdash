@@ -3,11 +3,22 @@
 use super::loaded::Target;
 use super::search::Searched;
 use super::{TextView, ViewFailure};
-use crate::reader::{ScanAnswer, ScanProgress, Scanned, TextReader};
+use crate::reader::{News, ScanAnswer, ScanProgress, Scanned, TextReader};
 
 impl TextView {
+    /// Takes what an answer told of the file. When it is another one now, nothing that was known of it holds: that is a
+    /// failure until [`Self::retry`] or [`Self::reopen_at_end`], and what is shown stays till then.
+    pub fn told(&mut self, news: &News, reader: &mut TextReader) {
+        match news {
+            News::Nothing => {}
+            News::Refreshed => self.refreshed(reader),
+            News::Replaced => self.replaced(reader),
+            News::NotRead(why) => self.not_read(why),
+        }
+    }
+
     /// It is known how large the file is now.
-    pub fn refreshed(&mut self, reader: &TextReader) {
+    fn refreshed(&mut self, reader: &TextReader) {
         match self.wanted.take() {
             Some(Target::END) => self.show_end(reader),
             Some(target) => self.loader.go_to(target),
@@ -15,25 +26,12 @@ impl TextView {
         }
     }
 
-    /// The file is another one: nothing that is known of it holds. What is shown stays until [`Self::reopen_at_end`]
-    /// or [`Self::changed`] says what comes of it.
-    pub fn forget(&mut self, reader: &mut TextReader) {
-        self.search.clear(&mut reader.scans);
-        self.numbers.switch(self.numbers.is_on, &mut reader.scans);
-        self.line_search.end(&mut reader.scans);
+    fn replaced(&mut self, reader: &mut TextReader) {
+        self.end_scans(reader);
         self.selection.clear();
         self.copying.end();
         self.wanted = None;
         self.is_paused = false;
-    }
-
-    /// Shows the end of the other file.
-    pub fn reopen_at_end(&mut self) {
-        self.loader.open(Target::END);
-    }
-
-    /// The other file is opened when the text was only just being opened, else it is a failure.
-    pub fn changed(&mut self) {
         if self.loader.is_opening() && self.tries > 1 {
             // It changed while it was read.
             self.tries -= 1;
@@ -42,15 +40,26 @@ impl TextView {
         }
     }
 
-    /// Bytes did not come: what waits for them is given up.
-    pub fn give_up(&mut self) {
+    /// What waits for the bytes is given up. While it is paused that is no failure.
+    fn not_read(&mut self, why: &str) {
         self.wanted = None;
         self.copying.end();
+        if !self.is_paused {
+            self.failure = Some(ViewFailure::NotRead(why.to_owned()));
+        }
     }
 
-    /// Nothing more is read until [`Self::retry`].
-    pub fn fail(&mut self, why: String) {
-        self.failure = Some(ViewFailure::NotRead(why));
+    /// Nobody looks at it any more: what it asked the core is cancelled.
+    pub fn close(mut self, reader: &mut TextReader) {
+        self.end_scans(reader);
+    }
+
+    /// Ends all that it asked of the whole file.
+    fn end_scans(&mut self, reader: &mut TextReader) {
+        self.search.clear(&mut reader.scans);
+        self.numbers.switch(self.numbers.is_on, &mut reader.scans);
+        self.line_search.end(&mut reader.scans);
+        self.marks.end(&mut reader.scans);
     }
 
     /// How far a scan is. A scan of another view is left alone, here and in what follows.
@@ -67,7 +76,7 @@ impl TextView {
         }
     }
 
-    /// What [`TextReader::scanned`] gave.
+    /// What [`TextReader::scanned`] gave, or why a scan of [`TextReader::no_token`] failed.
     pub fn scanned(&mut self, scan: u64, answer: Scanned, reader: &mut TextReader) {
         let answer = match answer {
             Ok(answer) => answer,
@@ -94,7 +103,7 @@ impl TextView {
         }
     }
 
-    pub fn scan_failed(&mut self, scan: u64, why: &str) {
+    fn scan_failed(&mut self, scan: u64, why: &str) {
         if self.numbers.owns(scan) {
             self.numbers.failed();
         } else if self.line_search.owns(scan) {

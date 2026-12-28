@@ -48,14 +48,18 @@ impl FoundMarks {
         self.known.as_ref().map_or(&[], |known| &known.matches)
     }
 
+    pub(crate) fn end(&mut self, scans: &mut Scans) {
+        if let Some(asked) = self.asked.take() {
+            scans.cancel(asked.scan);
+        }
+        self.known = None;
+    }
+
     /// To be called when other text is seen or another match is the current one: asks for what is missing.
     pub(crate) fn look(&mut self, search: &Search, loaded: &Loaded, size: u64, scans: &mut Scans) {
         let current = search.current();
         if current.is_none() || *search.query() != self.query || size != self.size {
-            if let Some(asked) = self.asked.take() {
-                scans.cancel(asked.scan);
-            }
-            self.known = None;
+            self.end(scans);
             self.query = search.query().clone();
             self.size = size;
         }

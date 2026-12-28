@@ -2,9 +2,11 @@
 
 mod support;
 
-use fdash_text_model::{Query, TextEncoding, TextView};
+use fdash_text_model::{
+    MatchCount, Query, ReaderAsk, SearchState, TextEncoding, TextView, ViewFailure,
+};
 use support::desk::Desk;
-use support::{TestFile, lines};
+use support::{Content, TestFile, lines};
 
 /// Where the letters are that only Windows-1252 has as they are here.
 const ACCENTS: u64 = 1_500_000;
@@ -65,4 +67,94 @@ fn views_that_open_at_once_agree() {
         [TextEncoding::Windows1252; 2]
     );
     assert!(line_at(&desk.views[1], ACCENTS).contains("áé x"));
+}
+
+/// Two views in which "one" is searched and selected.
+fn searched() -> Desk {
+    let mut desk = Desk::of(TestFile::of("one\ntwo\n".repeat(50)), &[0, 80]);
+    for view in &mut desk.views {
+        let query = Query {
+            text: "one".to_owned(),
+            match_case: false,
+        };
+        view.look_for(query, &mut desk.reader);
+        view.find(false, &mut desk.reader);
+        view.select(Some((0, 3)));
+    }
+    desk
+}
+
+#[test]
+fn a_view_that_is_closed_leaves_nothing_behind_in_the_core() {
+    let mut desk = searched();
+    desk.held = Some(Vec::new());
+    desk.settle();
+    for view in &mut desk.views {
+        view.set_line_numbers(true, &mut desk.reader);
+        view.go_to_line(30, &mut desk.reader);
+    }
+    desk.settle();
+    // Both have found theirs: they count, ask for the marks and look for a line.
+    desk.release_one();
+    desk.release_one();
+    let of_both = desk.held.as_ref().map_or(0, Vec::len);
+    let closed = desk.views.pop();
+    closed
+        .unwrap_or_else(|| panic!("two views"))
+        .close(&mut desk.reader);
+    desk.settle();
+    assert_eq!((of_both, desk.cancelled.len()), (6, 3));
+    while desk.held.as_ref().is_some_and(|held| !held.is_empty()) {
+        desk.release_one();
+    }
+    assert_eq!(desk.known(), (Some(0), Some(1), 50));
+}
+
+#[test]
+fn another_file_is_a_failure_of_every_view_until_it_is_told_to_go_on() {
+    let mut desk = searched();
+    desk.settle();
+    desk.file
+        .write(Content::Bytes(b"caf\xe9\nand more of it\n".to_vec()));
+    desk.reader.refresh();
+    desk.settle_asked();
+    for view in &desk.views {
+        assert_eq!(view.failure(), Some(&ViewFailure::Changed));
+        assert_eq!((view.found(), view.selected()), (None, None));
+        assert_eq!(view.search_state(), &SearchState::Unknown);
+        assert_eq!(line_at(view, 0), "one");
+    }
+    desk.views[0].retry();
+    desk.views[1].reopen_at_end();
+    desk.settle();
+    for view in &desk.views {
+        assert_eq!(view.encoding(), TextEncoding::Windows1252);
+        assert_eq!(line_at(view, 0), "café");
+    }
+    assert_eq!(desk.views[1].seen().0, desk.reader.end());
+}
+
+#[test]
+fn bytes_that_do_not_come_are_a_failure_but_of_a_view_that_is_paused() {
+    let mut desk = searched();
+    desk.settle();
+    desk.views[1].pause(true);
+    desk.reader.refresh();
+    let ask = desk.reader.asks(0).pop();
+    let Some(ReaderAsk::Range(ask)) = ask else {
+        panic!("{ask:?}");
+    };
+    desk.range(ask.id, Err("No such file".to_owned()));
+    let failures: Vec<_> = desk.views.iter().map(TextView::failure).collect();
+    let not_read = ViewFailure::NotRead("No such file".to_owned());
+    assert_eq!(failures, [Some(&not_read), None]);
+    // What was found stays, and it goes on when it is told to.
+    let found = SearchState::Found(MatchCount::Known {
+        all: 50,
+        number: Some(1),
+    });
+    assert_eq!(desk.state(), &found);
+    desk.views[0].retry();
+    desk.settle();
+    assert_eq!(desk.views[0].failure(), None);
 }

@@ -110,7 +110,9 @@ fn a_part_is_asked_for_once_until_it_fails() {
     assert_eq!(asks.len(), 1);
     assert_eq!(bytes.read(2, 6), Err(Missing));
     assert_eq!(bytes.asks(), []);
-    bytes.failed(asks[0].id);
+    assert!(bytes.failed(asks[0].id));
+    // Nobody waits for it any more.
+    assert!(!bytes.failed(asks[0].id));
     assert_eq!(read(&mut bytes, &mut file, 8, 10).0, b"89");
 }
 

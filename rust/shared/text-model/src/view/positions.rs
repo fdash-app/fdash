@@ -6,7 +6,7 @@
     clippy::cast_precision_loss,
     reason = "a place on a bar needs no more places"
 )]
-pub fn position_of(top: u64, bottom: u64, start: u64, end: u64) -> f64 {
+pub(crate) fn position_of(top: u64, bottom: u64, start: u64, end: u64) -> f64 {
     let over = top.saturating_sub(start) as f64;
     let under = end.saturating_sub(bottom) as f64;
     if over + under == 0.0 {
@@ -23,7 +23,7 @@ pub fn position_of(top: u64, bottom: u64, start: u64, end: u64) -> f64 {
     clippy::cast_sign_loss,
     reason = "between the beginning and the end of a file"
 )]
-pub fn target_of(position: f64, start: u64, end: u64) -> (u64, f64) {
+pub(crate) fn target_of(position: f64, start: u64, end: u64) -> (u64, f64) {
     let fraction = position.clamp(0.0, 1.0);
     let into = (fraction * end.saturating_sub(start) as f64).round() as u64;
     (start + into, fraction)

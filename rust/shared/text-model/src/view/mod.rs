@@ -19,7 +19,7 @@ pub use line_search::LineState;
 pub use loaded::{LoadedBlock, Show, Target};
 pub use numbers::TopLine;
 pub use places::{Copied, Spot, lines_of};
-pub use positions::{position_of, target_of};
+pub(crate) use positions::target_of;
 pub use search::{MatchCount, SearchState};
 pub(crate) use selection::MOST_COPIED;
 

@@ -33,14 +33,16 @@ pub struct RangeAsk {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Missing;
 
-/// What an answer told of the file.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+/// What an answer told of the file, for every view of it ([`crate::TextView::told`]).
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum News {
     Nothing,
     /// The question of [`FileBytes::refresh`] is answered.
     Refreshed,
     /// The file is not the one that was read before: all of it was dropped.
     Replaced,
+    /// Bytes did not come, for this reason.
+    NotRead(String),
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -192,12 +194,17 @@ impl FileBytes {
     }
 
     /// A question failed. Answers held back for it are dropped, so that they are asked for again.
-    pub fn failed(&mut self, id: u64) {
+    /// `false` for one about a file that was forgotten meanwhile.
+    pub fn failed(&mut self, id: u64) -> bool {
         let asked = self.asked.remove(&id);
-        if asked.is_some_and(|asked| asked.purpose == Purpose::Probe) {
+        if asked
+            .as_ref()
+            .is_some_and(|asked| asked.purpose == Purpose::Probe)
+        {
             self.doubted = None;
             self.held_back.clear();
         }
+        asked.is_some()
     }
 
     /// Looks whether the file is still the one it was.
