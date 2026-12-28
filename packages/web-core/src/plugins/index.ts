@@ -40,6 +40,7 @@ export type { FrameContext, FrameHostDeps, FrameSituation, FrameStart } from "./
 export { frameJob, frameJobs } from "./frame-jobs.ts";
 export { type FrameRenditionAnswer, frameRendition } from "./frame-rendition.ts";
 export { FRAME_THEME_TOKENS } from "./frame-theme-tokens.ts";
+export { InstallAnswers, type InstallFound } from "./install-answers.ts";
 export { mayOpenAsFolder } from "./mount-match.ts";
 export { OpenDialogs } from "./open-dialogs.ts";
 export { pageSettings, pageSettingsProblem } from "./page-settings.ts";
@@ -56,7 +57,6 @@ export {
   planRows,
 } from "./plan-outline.ts";
 export {
-  isInstallPending,
   newlyAutoDisabled,
   orderedPlugins,
   type PluginActions,

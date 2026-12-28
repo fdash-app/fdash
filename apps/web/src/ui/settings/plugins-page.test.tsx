@@ -5,7 +5,7 @@ import type {
   RestartStateDto,
   StagedPluginDto,
 } from "@fdash-app/contracts";
-import type { CoreClient, UploadFile } from "@fdash-app/web-core";
+import type { CoreClient, CoreClientError, UploadFile } from "@fdash-app/web-core";
 import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { showSettings } from "../../test-support/settings-window.tsx";
@@ -49,6 +49,19 @@ const posters: PluginDto = {
   name: "Posters",
   version: "2.0.0",
   source: "installed",
+};
+
+/** The same once its package was confirmed. */
+const waits: PluginDto = { ...posters, pending: { kind: "install", version: "2.0.0" } };
+/** Neither installed nor failed. */
+const UNSURE = "Posters 2.0.0 waits for the restart.";
+
+const LOST: CoreClientError = { kind: "network", message: "Failed to fetch" };
+const GONE: CoreClientError = { kind: "api", code: "NOT_FOUND", message: "No staged plugin package" };
+const REFUSED: CoreClientError = {
+  kind: "api",
+  code: "IO_ERROR",
+  message: "The package could not be staged",
 };
 
 /** A core with these plugins; records the calls the page makes. */
@@ -407,7 +420,7 @@ describe("the plugins page (brief 8.8, 11.11)", () => {
     await waitFor(() => expect(notices).toEqual(["Posters installs after a restart"]));
   });
 
-  it("stays failed when another package of the same version was installed just before", async () => {
+  it("says only what is known when another package of the same version was installed just before", async () => {
     const plugins = [enabled];
     const { client } = core(plugins);
     let uploads = 0;
@@ -435,11 +448,11 @@ describe("the plugins page (brief 8.8, 11.11)", () => {
     fireEvent.click(within(await question()).getByRole("button", { name: "Install" }));
     await waitFor(() => expect(notices).toEqual(["Posters installs after a restart"]));
     fireEvent.click(within(await question()).getByRole("button", { name: "Install" }));
-    await within(await question()).findByRole("alert");
+    expect((await within(await question()).findByRole("alert")).textContent).toContain(UNSURE);
     expect(notices).toHaveLength(1);
   });
 
-  it("stays failed when the same version waited for the restart before", async () => {
+  it("says only what is known when the same version waited for the restart before", async () => {
     const { client } = core([enabled, { ...posters, pending: { kind: "install", version: "2.0.0" } }]);
     const confirmPluginInstall: CoreClient["confirmPluginInstall"] = async () => ({
       ok: false,
@@ -450,7 +463,126 @@ describe("the plugins page (brief 8.8, 11.11)", () => {
     fireEvent.click(await within(dialog()).findByRole("button", { name: "Install from file…" }));
     const question = await screen.findByRole("dialog", { name: "Install Posters 2.0.0?" });
     fireEvent.click(within(question).getByRole("button", { name: "Install" }));
-    await within(question).findByRole("alert");
+    expect((await within(question).findByRole("alert")).textContent).toContain(UNSURE);
+    expect(notices).toEqual([]);
+  });
+
+  /** What the page says of a package whose confirmation fails after `meanwhile` changed the list of the core. */
+  async function whenFailed(meanwhile: PluginDto, error: CoreClientError, plugins: PluginDto[] | null = []) {
+    const listed = plugins ?? [];
+    const { client } = core(listed);
+    const { listPlugins } = client;
+    let isRead = plugins !== null;
+    const { dialog, notices } = show(
+      {
+        ...client,
+        // Without `plugins` the page has no list until the confirmation.
+        listPlugins: async (...call) =>
+          isRead && listPlugins !== undefined ? listPlugins(...call) : new Promise(() => undefined),
+        confirmPluginInstall: async () => {
+          isRead = true;
+          listed.splice(0, listed.length, meanwhile);
+          return { ok: false, error };
+        },
+      },
+      [{ name: "a.fdplug", size: 10 }],
+    );
+    if (plugins !== null && plugins.length > 0) await entry("Posters");
+    fireEvent.click(await within(dialog()).findByRole("button", { name: "Install from file…" }));
+    const question = await screen.findByRole("dialog", { name: /Posters/ });
+    fireEvent.click(within(question).getByRole("button", { name: "Install" }));
+    const alert = async () => (await screen.findByRole("alert")).textContent;
+    return { notices, alert };
+  }
+
+  it.each([
+    ["was not there", []],
+    ["was another version", [{ ...posters, version: "1.0.0" }]],
+  ])(
+    "counts as done when the core started again and the plugin, which %s, is installed",
+    async (_what, before) => {
+      const { notices } = await whenFailed(posters, GONE, before);
+      await waitFor(() => expect(notices).toEqual(["Posters is installed"]));
+      expect(screen.queryByRole("alert")).toBeNull();
+    },
+  );
+
+  it("is failed when that version was installed before", async () => {
+    const { notices, alert } = await whenFailed(posters, LOST, [posters]);
+    expect(await alert()).toContain("could not be changed");
+    expect(notices).toEqual([]);
+  });
+
+  it.each([
+    ["the core refused it, so another window may have installed that version", REFUSED, []],
+    ["no list was there when it was asked about", LOST, null],
+  ])("says only what is known when %s", async (_why, error, before) => {
+    const { notices, alert } = await whenFailed(waits, error, before);
+    const text = await alert();
+    expect(text).toContain(UNSURE);
+    expect(text).not.toContain("could not be changed");
+    expect(notices).toEqual([]);
+  });
+
+  /** A core that installs, but loses the answers to all packages after the first, whose answer is `first`. */
+  function losing(first: () => ReturnType<CoreClient["confirmPluginInstall"]>, reaches: boolean) {
+    const plugins = [enabled];
+    let uploads = 0;
+    const client: Partial<CoreClient> = {
+      ...core(plugins).client,
+      installPlugin: async () => {
+        uploads += 1;
+        return { ok: true, value: { ...staged, token: `staged-token-000${uploads}` } };
+      },
+      confirmPluginInstall: async ({ params: { token } }) => {
+        const isFirst = token === "staged-token-0001";
+        if (isFirst || reaches) plugins.push(waits);
+        return isFirst ? first() : { ok: false, error: LOST };
+      },
+      cancelPluginChange: async () => {
+        plugins.pop();
+        return { ok: true, value: null };
+      },
+    };
+    return { ...show(client, [{ name: "a.fdplug", size: 10 }]), uploads: () => uploads };
+  }
+
+  it("counts as done again after the same version was taken back", async () => {
+    const answer = async () => ({ ok: true, value: { plugin: waits, effective: "afterRestart" } }) as const;
+    const { dialog, notices, go } = losing(answer, true);
+    const install = async () => {
+      fireEvent.click(await within(dialog()).findByRole("button", { name: "Install from file…" }));
+      const question = await screen.findByRole("dialog", { name: "Install Posters 2.0.0?" });
+      fireEvent.click(within(question).getByRole("button", { name: "Install" }));
+    };
+    await install();
+    await openPlugin("Posters");
+    fireEvent.click(await screen.findByRole("button", { name: "Keep as it is" }));
+    go("Plugins");
+    await waitFor(() => expect(screen.queryByRole("region", { name: "Posters" })).toBeNull());
+    await install();
+    await waitFor(() => expect(notices).toHaveLength(2));
+    expect(notices[1]).toBe("Posters installs after a restart");
+  });
+
+  it("says only what is known when one of the same version that was left is still on its way", async () => {
+    const { dialog, notices, uploads } = losing(() => new Promise(() => undefined), false);
+    const upload = await within(dialog()).findByRole("button", { name: "Install from file…" });
+    const question = () => screen.findByRole("dialog", { name: "Install Posters 2.0.0?" });
+    fireEvent.click(upload);
+    const first = await question();
+    fireEvent.click(upload);
+    await waitFor(() => expect(uploads()).toBe(2));
+    vi.useFakeTimers();
+    try {
+      fireEvent.click(within(first).getByRole("button", { name: "Install" }));
+      act(() => void vi.advanceTimersByTime(10_000));
+    } finally {
+      vi.useRealTimers();
+    }
+    fireEvent.click(within(first).getByRole("button", { name: "Cancel" }));
+    fireEvent.click(within(await question()).getByRole("button", { name: "Install" }));
+    expect((await within(await question()).findByRole("alert")).textContent).toContain(UNSURE);
     expect(notices).toEqual([]);
   });
 

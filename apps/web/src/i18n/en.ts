@@ -531,7 +531,14 @@ export const EN = {
         "Install only plugins you trust. A plugin runs its own code on this server, and its pages run in your browser, where its network permissions cannot be enforced.",
       confirm: "Install",
       cancel: "Cancel",
-      staged: "{{name}} installs after a restart",
+      done: {
+        waiting: "{{name}} installs after a restart",
+        installed: "{{name}} is installed",
+      },
+      unsure: {
+        waiting: "{{reason}} {{name}} {{version}} waits for the restart.",
+        installed: "{{reason}} {{name}} {{version}} is installed.",
+      },
       newPermission: "New: {{permission}}",
       downgrade:
         "This version is older than the installed one. It may not be able to read what the newer one stored.",

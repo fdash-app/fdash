@@ -3,12 +3,13 @@ import {
   type ClientResult,
   type CoreClientError,
   errorReason,
-  isInstallPending,
+  InstallAnswers,
+  type InstallFound,
   type UploadFile,
 } from "@fdash-app/web-core";
 import { useQueryClient } from "@tanstack/react-query";
 import type { TFunction } from "i18next";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useState } from "react";
 import { useCoreClient } from "../core-client-context.tsx";
 import { errorText } from "../errors/error-text.ts";
 import type { PostMessage } from "../shell/use-status-messages.ts";
@@ -17,7 +18,8 @@ import { pluginsQueryKey } from "./plugin-keys.ts";
 import { usePluginList } from "./use-plugin-list.ts";
 
 const NO_PLUGINS: readonly PluginDto[] = [];
-const versionOf = ({ plugin }: StagedPluginDto) => `${plugin.id} ${plugin.version}`;
+/** The core said that it installs the package. */
+const CONFIRMED: InstallFound = { place: "waiting", isOwn: true };
 
 /**
  * The plugins page's data and actions (brief 8.4, 11.11): the list, enabling and disabling at
@@ -25,31 +27,26 @@ const versionOf = ({ plugin }: StagedPluginDto) => `${plugin.id} ${plugin.versio
  * the chosen package is uploaded and checked (`staged` then holds what it asks for), and only the
  * owner's confirmation stages it. A second package waits until the first is decided, so the one on the screen never
  * changes under the pointer. A failure is shown on the page (`error`), that of a confirmation with its question, which
- * then stays: the core keeps the package until it expires. Where only the answer was lost, the list tells that the
- * plugin waits for the restart, and it counts as installed.
+ * then stays: the core keeps the package until it expires. The list may tell then that the package was installed all the
+ * same, or that its version is there and nobody knows from which package (`InstallAnswers`).
  */
 export function usePluginAdmin(t: TFunction, notify: PostMessage) {
   const client = useCoreClient();
   const queryClient = useQueryClient();
   const query = usePluginList();
   const [waiting, setWaiting] = useState<readonly StagedPluginDto[]>([]);
-  /**
-   * The packages of which the same version may have waited for the restart already when they were asked about, by token,
-   * and those installed here, by `versionOf`: that such a version waits does not tell that this package was installed.
-   */
-  const waitedBefore = useRef(new Set<string>());
+  const [answers] = useState(() => new InstallAnswers());
   const ask = useCallback(
     (checked: StagedPluginDto) => {
-      const known = queryClient.getQueryData<readonly PluginDto[]>(pluginsQueryKey);
-      if (known === undefined || isInstallPending(known, checked)) waitedBefore.current.add(checked.token);
+      answers.asked(checked, queryClient.getQueryData<readonly PluginDto[]>(pluginsQueryKey));
       setWaiting((others) => [...others, checked]);
     },
-    [queryClient],
+    [queryClient, answers],
   );
   const decided = (token: string) => setWaiting((all) => all.filter((one) => one.token !== token));
   const [uploading, setUploading] = useState(false);
   const [installing, setInstalling] = useState<string | null>(null);
-  /** The last failure, with the token of the package that was not installed. */
+  /** The last failure, with the token of the package it is about. */
   const [failure, setFailure] = useState<{ readonly text: string; readonly token?: string } | null>(null);
   const staged = waiting[0] ?? null;
   const isOfStaged = staged !== null && failure?.token === staged.token;
@@ -62,38 +59,37 @@ export function usePluginAdmin(t: TFunction, notify: PostMessage) {
       }),
     [t],
   );
-  /** Runs a change; the list and the restart state follow (the event also reloads them). */
-  const change = useCallback(
-    async <T>(
-      call: Promise<ClientResult<T>>,
-      done?: () => void,
-      /** Whether a failed change was made all the same. */
-      isMade: (cause: CoreClientError) => Promise<boolean> = async (cause) => {
-        failed(cause);
-        return false;
-      },
-    ) => {
-      setFailure(null);
-      const result = await call;
-      if (!result.ok && !(await isMade(result.error))) return;
-      done?.();
-      await Promise.all([
+  /** The list and the restart state follow a change (the event also reloads them). */
+  const reload = useCallback(
+    () =>
+      Promise.all([
         queryClient.invalidateQueries({ queryKey: pluginsQueryKey }),
         queryClient.invalidateQueries({ queryKey: restartQueryKey }),
-      ]);
+      ]),
+    [queryClient],
+  );
+  /** Runs a change that is made or fails. */
+  const change = useCallback(
+    async <T>(call: Promise<ClientResult<T>>, done?: () => void) => {
+      setFailure(null);
+      const result = await call;
+      if (!result.ok) return failed(result.error);
+      done?.();
+      await reload();
     },
-    [queryClient, failed],
+    [reload, failed],
   );
 
   /** Asks the core itself, and once: a query would wait for the connection to come back. */
-  const isInstalledAnyway = async (confirmed: StagedPluginDto): Promise<boolean> => {
+  const find = async (
+    confirmed: StagedPluginDto,
+    cause: CoreClientError,
+  ): Promise<InstallFound | undefined> => {
     const read = await client.listPlugins();
-    if (!read.ok) return false;
+    if (!read.ok) return undefined;
     const { plugins } = read.value;
     queryClient.setQueryData(pluginsQueryKey, plugins);
-    const before = waitedBefore.current;
-    if (before.has(confirmed.token) || before.has(versionOf(confirmed))) return false;
-    return isInstallPending(plugins, confirmed);
+    return answers.found(confirmed, cause, plugins);
   };
 
   return {
@@ -101,7 +97,7 @@ export function usePluginAdmin(t: TFunction, notify: PostMessage) {
     loading: query.isPending,
     error: isOfStaged ? null : (failure?.text ?? null),
     staged,
-    /** Why the package that is asked about was not installed when it was confirmed. */
+    /** What went wrong when the package that is asked about was confirmed. */
     stagedError: isOfStaged ? failure.text : null,
     /** Whether the package that is asked about is being installed. */
     installing: staged !== null && installing === staged.token,
@@ -130,24 +126,27 @@ export function usePluginAdmin(t: TFunction, notify: PostMessage) {
     ask,
     /** Installs this package, the one the owner was shown; `keepData` keeps the data of the same plugin from another source. */
     confirm: async (confirmed: StagedPluginDto, keepData: boolean) => {
-      const { token } = confirmed;
+      const { token, plugin } = confirmed;
+      const { name, version } = plugin;
       setInstalling(token);
+      setFailure(null);
+      answers.sent(confirmed);
       const query = keepData ? { query: { keepData: "true" as const } } : {};
-      await change(
-        client.confirmPluginInstall({ params: { token }, ...query }),
-        () => {
-          waitedBefore.current.add(versionOf(confirmed));
-          decided(token);
-          notify(t("plugins.install.staged", { name: confirmed.plugin.name }));
-        },
-        async (cause) => {
-          if (await isInstalledAnyway(confirmed)) return true;
-          // The core has discarded it: another try would fail as well.
-          if (errorReason(cause) === "NOT_FOUND") decided(token);
-          failed(cause, token);
-          return false;
-        },
-      );
+      const result = await client.confirmPluginInstall({ params: { token }, ...query });
+      const found = result.ok ? CONFIRMED : await find(confirmed, result.error);
+      answers.answered(confirmed);
+      if (found?.isOwn === true) {
+        decided(token);
+        notify(t(`plugins.install.done.${found.place}`, { name }));
+        await reload();
+      } else if (!result.ok) {
+        // The core has discarded it: another try would fail as well.
+        if (errorReason(result.error) === "NOT_FOUND") decided(token);
+        const reason = errorText(t, result.error);
+        if (found === undefined) failed(result.error, token);
+        else
+          setFailure({ token, text: t(`plugins.install.unsure.${found.place}`, { reason, name, version }) });
+      }
       setInstalling((current) => (current === token ? null : current));
     },
     /**
