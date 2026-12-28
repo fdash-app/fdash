@@ -7,6 +7,8 @@ break things, which "Breaking changes" then names first; a new patch version (0.
 
 ## Unreleased
 
+## 0.13.1 - 2026-12-28
+
 ### Fixed
 
 - **Security:** behind nginx with Authelia, a request with a crafted address could reach fdash without a login, because the two read the address differently. fdash now refuses every request whose address holds an unescaped `#`, which no browser sends. If nginx stands in front of your fdash, update; if you cannot yet, let nginx refuse such requests with the line under "Security model" in the README. Caddy, as in the example of the README, escapes the `#` and is not concerned, nor is the desktop app.
