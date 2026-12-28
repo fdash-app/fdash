@@ -93,12 +93,14 @@ export function followShownFile(
 
 /**
  * Shows the tab's file in another viewer, in the same tab (plan 3.5). Chosen by the user or by the content of the file, it
- * is the right one from then on, also when it is the one that was there.
+ * is the right one from then on, also when it is the one that was there. `isSameScreen`: both viewers show it in the same described
+ * screen, which goes on with what it saved.
  */
 export function switchViewer(
   { workspace, dispatch }: ViewerTabContext,
   tabId: string,
   viewerId: string,
+  isSameScreen = false,
 ): void {
   const tab = findTab(workspace, tabId);
   const data = tab === undefined ? undefined : viewerData(tab);
@@ -106,7 +108,7 @@ export function switchViewer(
   const { byName, ...sure } = data;
   const isSame = data.viewerId === viewerId;
   if (isSame && byName === undefined) return;
-  const state = isSame ? data.state : null;
+  const state = isSame || isSameScreen ? data.state : null;
   dispatch({ type: "setTabKind", tabId, kind: withViewer({ ...sure, viewerId, state }) });
 }
 

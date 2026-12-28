@@ -412,6 +412,12 @@ describe("the view state of a page", () => {
     });
     expect(stateOf(switched)).toBeNull();
   });
+
+  it("is kept when the other viewer shows the same screen", () => {
+    const it = saved();
+    switchViewer(it.context(), "v1", "log.log", true);
+    expect(viewerData(activeTab(it.state))).toMatchObject({ viewerId: "log.log", state: { offset: 7 } });
+  });
 });
 
 describe("the stored workspace", () => {

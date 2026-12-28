@@ -2,6 +2,7 @@ import type { PluginDto, VfsPathDto } from "@fdash-app/contracts";
 import {
   activeTab,
   fileTypeTable,
+  findTab,
   hasContentRules,
   type InputMode,
   needsTouchLayout,
@@ -18,6 +19,7 @@ import {
   type ViewerOption,
   viewedName,
   viewerById,
+  viewerData,
   viewersFor,
 } from "@fdash-app/web-core";
 import type { TFunction } from "i18next";
@@ -160,7 +162,14 @@ export function useViewers(deps: ViewerDeps) {
       setQuestion(null);
       const { path, tabId, opener } = question;
       if (tabId === undefined) show(path, viewer, opener);
-      else switchViewer({ workspace: store.getState(), dispatch: store.dispatch }, tabId, viewer.id);
+      else {
+        const workspace = store.getState();
+        const tab = findTab(workspace, tabId);
+        const before = tab === undefined ? undefined : viewerData(tab);
+        const screen = before === undefined ? undefined : viewerById(plugins, before.viewerId, input)?.screen;
+        const isSameScreen = screen !== undefined && screen.id === viewer.screen?.id;
+        switchViewer({ workspace, dispatch: store.dispatch }, tabId, viewer.id, isSameScreen);
+      }
       const { extension } = question.matches;
       if (always && extension !== "") {
         saveDefaultViewers(
@@ -169,7 +178,7 @@ export function useViewers(deps: ViewerDeps) {
         );
       }
     },
-    [question, show, store, saveDefaultViewers, t],
+    [question, show, store, plugins, input, saveDefaultViewers, t],
   );
 
   /** Downloads the file of the question ("Download" in "Open with…"). */

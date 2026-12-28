@@ -6,6 +6,7 @@ import {
   type InputMode,
   isSureTab,
   openViewer,
+  saveScreenState,
   viewerData,
 } from "@fdash-app/web-core";
 import { act, cleanup, waitFor } from "@testing-library/react";
@@ -194,6 +195,37 @@ describe("useViewers", () => {
       await act(async () => next.hook.result.current.controls.view(FILE));
       expect(next.shown()?.viewerId).toBe("notes.view");
     });
+  });
+
+  it("keeps what a screen saved when the other viewer has the same one", async () => {
+    const both = ["notes.short", "notes.long"].map((id) => ({
+      ...{ id, title: id, screen: "notes.show", mobile: true },
+      ...{ fileTypes: [], extensions: [".log"], mimeTypes: [] },
+    }));
+    const notes: PluginDto = {
+      ...viewer("notes", "builtin"),
+      screens: [{ id: "notes.show", title: "Notes" }],
+      viewers: both,
+    };
+    const { hook, store, shown } = setup({ ".log": "notes.short" }, [...PLUGINS, notes]);
+    const { getState, dispatch, newTabId } = store;
+    openViewer(
+      { workspace: getState(), dispatch, newTabId, noteTabMove: () => undefined, layout: "dual" },
+      { viewerId: "notes.short", path: PATH, opener: null },
+    );
+    const tab = activeTab(getState());
+    const state = { note: "mine" };
+    saveScreenState({ workspace: getState(), dispatch }, tab, state);
+    const choose = async (id: string) => {
+      await act(async () => hook.result.current.controls.chooseViewer(FILE, tab.id));
+      const option = hook.result.current.question?.matches.viewers.find((each) => each.id === id);
+      if (option === undefined) throw new Error(`${id} is not offered`);
+      act(() => hook.result.current.choose(option, false));
+    };
+    await choose("notes.long");
+    expect(shown()).toMatchObject({ viewerId: "notes.long", state });
+    await choose("logs.text");
+    expect(shown()).toMatchObject({ viewerId: "logs.text", state: null });
   });
 
   it("follows the user's choice from the settings", async () => {
