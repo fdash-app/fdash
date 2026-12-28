@@ -4,7 +4,7 @@
 
 mod support;
 
-use fdash_text_model::TextTool;
+use fdash_text_model::{TextAct, TextTool};
 use support::{Content, Reader, TestFile, numbered};
 
 const SECOND: u64 = 1000;
@@ -25,6 +25,13 @@ fn is_followed(reader: &Reader) -> bool {
 
 fn grow(reader: &mut Reader, lines: u64) {
     reader.file.write(Content::Lines(lines));
+}
+
+fn hold_bar(reader: &mut Reader, position: f64) {
+    reader.text.act(TextAct::BarHeld(Some(position)));
+    reader.settle();
+    reader.text.act(TextAct::BarHeld(None));
+    reader.settle();
 }
 
 fn last(reader: &Reader) -> String {
@@ -106,4 +113,47 @@ fn it_bears_a_file_that_is_missing_for_a_moment_and_gives_up_after_ten_seconds()
         (reader.note().as_str(), reader.is_failed()),
         ("readFailed not found", true)
     );
+}
+
+#[test]
+fn who_goes_elsewhere_while_the_file_is_away_gets_there_when_it_is_back() {
+    type Go = (&'static str, fn(&mut Reader), bool);
+    let ways: [Go; 5] = [
+        (
+            "Home",
+            |reader| {
+                reader.key("Home");
+            },
+            false,
+        ),
+        ("line", |reader| reader.go_to_line(5), false),
+        ("bar", |reader| hold_bar(reader, 0.4), false),
+        ("bar to the end", |reader| hold_bar(reader, 1.0), true),
+        (
+            "End",
+            |reader| {
+                reader.key("End");
+            },
+            true,
+        ),
+    ];
+    for (way, go, is_end) in ways {
+        let mut reader = followed(200_000);
+        let seen = reader.seen();
+        reader.broken = Some("no such file".into());
+        reader.wait(3 * SECOND / 2);
+        go(&mut reader);
+        reader.wait(SECOND / 2);
+        reader.broken = None;
+        if reader.is_failed() {
+            reader.press(TextTool::Retry);
+        }
+        reader.wait(5 * SECOND);
+        assert_eq!(reader.seen() == seen, is_end, "{way}");
+        if is_end {
+            grow(&mut reader, 200_010);
+            reader.wait(2 * SECOND);
+            assert_eq!(last(&reader), numbered(200_010), "{way}");
+        }
+    }
 }

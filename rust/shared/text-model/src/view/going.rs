@@ -92,6 +92,11 @@ impl TextView {
         self.loader.go_to_end(&reader.file, &self.loaded);
     }
 
+    /// Whether it is on its way to another place.
+    pub fn is_going(&self) -> bool {
+        self.loader.is_going() || self.is_ending()
+    }
+
     /// Whether it is on its way to the end.
     pub fn is_ending(&self) -> bool {
         self.loader.is_ending()

@@ -40,11 +40,12 @@ impl TextView {
         }
     }
 
-    /// What waits for the bytes is given up. While it is paused that is no failure.
+    /// What waits for the bytes is given up. While it is paused that is no failure, and that the file is another one
+    /// stays the failure: what is shown is of the old one.
     fn not_read(&mut self, why: &str) {
         self.wanted = None;
         self.copying.end();
-        if !self.is_paused {
+        if !self.is_paused && self.failure != Some(ViewFailure::Changed) {
             self.failure = Some(ViewFailure::NotRead(why.to_owned()));
         }
     }

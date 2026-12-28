@@ -138,3 +138,26 @@ fn the_panel_is_closed_by_its_own_line_and_by_no_other_answer() {
     reader.key("Enter");
     assert!(reader.text.field().is_none());
 }
+
+#[test]
+fn back_at_a_place_where_counting_failed_nothing_is_waited_for() {
+    let mut reader = with_numbers(TestFile::numbered(1_000_000));
+    reader.scan_failures = vec![
+        CoreFailure {
+            code: "IO_ERROR".to_owned(),
+            message: "The disk is gone".to_owned(),
+            reason: String::new(),
+        };
+        2
+    ];
+    drag(&mut reader, 500_000);
+    reader.wait(SETTLED);
+    let asked = reader.scans.len();
+    // Another place, but for less time than a number needs.
+    drag(&mut reader, 800_000);
+    reader.wait(SETTLED / 2);
+    drag(&mut reader, 500_000);
+    // It would never settle.
+    reader.wait(2 * SETTLED);
+    assert_eq!(reader.scans.len(), asked);
+}

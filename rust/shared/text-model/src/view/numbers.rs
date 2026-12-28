@@ -105,6 +105,8 @@ impl LineNumbers {
         }
         let is_loaded = |byte: u64| loaded.blocks.iter().any(|part| part.block.from == byte);
         if self.asked.is_some_and(|(byte, _)| is_loaded(byte)) || self.failed_at == Some(first) {
+            // Nor does a place wait that was only passed.
+            self.waiting = None;
             return;
         }
         match self.waiting.filter(|(byte, _)| *byte == first) {

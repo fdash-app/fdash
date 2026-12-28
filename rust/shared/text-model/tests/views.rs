@@ -210,3 +210,30 @@ fn what_is_seen_lies_in_the_loaded_text() {
         desk.settle();
     }
 }
+
+#[test]
+fn another_file_stays_one_when_a_read_fails_after_it() {
+    let mut desk = Desk::of(TestFile::numbered(200_000), &[0, 2_000_000]);
+    desk.settle();
+    desk.file
+        .write(Content::Bytes("new text\n".repeat(500_000).into()));
+    desk.reader.refresh();
+    desk.settle_asked();
+    // One view goes on, and what it reads fails for all.
+    desk.views[0].retry();
+    desk.views[0].settle(&mut desk.reader, 0);
+    for ask in desk.reader.asks(0) {
+        if let ReaderAsk::Range(ask) = ask {
+            desk.range(ask.id, Err("The network is away".to_owned()));
+        }
+    }
+    assert_eq!(desk.views[1].failure(), Some(&ViewFailure::Changed));
+    for view in &mut desk.views {
+        view.retry();
+    }
+    desk.settle();
+    for view in &desk.views {
+        let mut blocks = view.blocks();
+        assert!(blocks.all(|part| !part.block.bytes.contains(&b'0')));
+    }
+}

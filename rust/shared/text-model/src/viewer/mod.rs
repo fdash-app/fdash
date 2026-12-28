@@ -106,6 +106,10 @@ impl TextViewer {
         if self.find_bar.is_due(now) {
             self.find(false);
         }
+        if self.view.is_going() {
+            // Who follows a file that is away for a moment, and goes elsewhere, waits for that place.
+            self.view.pause(false);
+        }
         self.view.settle(&mut self.reader, now);
         self.go_on_following();
         self.find_bar.look(self.view.is_searching(), now);
