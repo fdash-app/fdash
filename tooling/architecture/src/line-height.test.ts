@@ -25,10 +25,13 @@ describe("lines as high as their letters", () => {
       `const a = "truncate leading-tight";`,
       `const b = "fine:leading-none leading-snug leading-normal";`,
       `const c = "leading-(--fd-tool-text-height)";`,
+      `const d = "fine:text-sm/4 text-meta/tight text-muted-fg/60 text-sm";`,
     ].join("\n");
     expect(lowLineViolations("x.tsx", source)).toEqual([
       "x.tsx:1: leading-tight (use leading-snug)",
       "x.tsx:2: leading-none (use leading-snug)",
+      "x.tsx:4: text-sm/4 (use leading-snug)",
+      "x.tsx:4: text-meta/tight (use leading-snug)",
     ]);
     expect(lowLineViolations("x.tsx", source, { "x.tsx": "test" })).toEqual([]);
   });

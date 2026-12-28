@@ -59,7 +59,13 @@ function nameIn(screenId: string, keymap: ShortcutPlace["keymap"], chord: string
 
 /** Whether the plugin gave a press to this screen, which may not be drawn yet. Not of fdash's own ones: those may be for the rest of fdash. */
 export const isShortcutOf = (press: KeyInput, screenId: string, keymap: ShortcutPlace["keymap"]): boolean =>
-  bindingsOf(press).some((chord) => nameIn(screenId, keymap, chord) !== undefined);
+  namesOfPress(press, { screenId, keymap }).length > 0;
+
+/** The plugin's names of the shortcuts that a press is one of in this screen. */
+export const namesOfPress = (
+  press: KeyInput,
+  { screenId, keymap }: Pick<ShortcutPlace, "screenId" | "keymap">,
+): readonly string[] => bindingsOf(press).flatMap((chord) => nameIn(screenId, keymap, chord) ?? []);
 
 /** Whether an element in front, or the plugin itself, has it. */
 const hasShortcut = (place: ShortcutPlace, name: string): boolean =>

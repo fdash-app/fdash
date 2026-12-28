@@ -162,8 +162,12 @@ details, not under a dialog. `user-interface/in-front.json` and `covered-shortcu
 
 A key that led into a field and is held still types nothing there (`HeldKey.isForShortcut`).
 
-A shortcut of the plugin that is pressed while its screen is not drawn yet waits and is done after the first drawing (`useEarlyKey`), so who opens a file and presses Ctrl+F at once is in the search. Only the first press waits: what comes after it may be
-meant for what that one opens. It is forgotten when the user goes elsewhere or the screen cannot open.
+A shortcut of the plugin that is pressed while its screen is not drawn yet waits and is done after the first drawing (`useEarlyKey`), so who opens a file and presses Ctrl+F at once is in the search. The last such press counts (`waitingAfter`). Any
+other key takes it back, but for text, Enter and Backspace after a shortcut with Ctrl or the like: that is meant for the field that this one opens, so it neither
+takes it back nor counts as a shortcut itself; that text is not kept. It is forgotten as well after a press with the pointer, after 5
+seconds (`EARLY_KEY_MS`), when the browser's tab is hidden, when the user goes elsewhere and when the screen cannot open, and it never
+presses what has the style `danger`. The keys that leave a tab (`keysOfWaitingTab`: Escape, F3 of a viewer, Alt+W) stay fdash's until the
+screen is drawn, so one that does not come can be closed.
 
 The call `focus` finds a field or a text by the `key` of its author (`focus.ts`; an SDK that waits for `open` holds it until the first drawing), after the update it came with. Each field asks `askedFocus` after it is drawn, which says yes once;
 what the user does before that ends the wish, and so does a drawing without the field. Who went into a text field after the last step they took elsewhere, or typed in one, keeps the focus,

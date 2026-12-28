@@ -12,6 +12,7 @@ import {
 import {
   arranged,
   isSureTab,
+  keysOfWaitingTab,
   type ScreenClient,
   type ScreenOption,
   type ScreenSnapshot,
@@ -87,7 +88,8 @@ export function ScreenTab(props: ScreenTabProps) {
   useFocusToken({ place, focusToken, active, isDrawn: view !== undefined });
   const isDrawn = view !== undefined && width !== undefined;
   const takeEarly = useEarlyKey({
-    ...{ place, screen, keymap },
+    ...{ place, screen, keymap, drawing: view?.screen },
+    kept: keysOfWaitingTab(tab, chordsOf),
     state: isDrawn ? "drawn" : phase.kind === "ended" ? "ended" : "opening",
   });
   return (

@@ -3,6 +3,7 @@ import type { ScreenElement, ScreenMessage } from "@fdash-app/contracts";
 import {
   activeTab,
   buildKeymap,
+  EARLY_KEY_MS,
   OpenScreens,
   openViewer,
   type ScreenClient,
@@ -44,6 +45,7 @@ const SCREEN: ScreenOption = {
   pluginVersion: "1",
 };
 const VIEWER: ViewerOption = { id: "notes.text", title: "Notes", pluginId: "notes", screen: SCREEN };
+const NEXT: ScreenElement = { type: "button", id: "next", label: "Next", shortcut: "next" };
 const WORD: ScreenElement = { type: "textField", id: "word", label: "Word", value: "" };
 const ELEMENTS: readonly ScreenElement[] = [
   { type: "screen", id: "root", children: ["next", "find", "row"] },
@@ -105,7 +107,12 @@ function show({
     screenOf: () => SCREEN,
     open,
     input: "fine" as const,
-    keymap: buildKeymap({ "panel.focusOther": ["Tab"], [shortcutId(SCREEN.id, "find")]: ["Ctrl+F"] }),
+    keymap: buildKeymap({
+      ...{ "panel.focusOther": ["Tab"], "entry.view": ["F3"], "tab.close": ["Alt+W"] },
+      [shortcutId(SCREEN.id, "find")]: ["Ctrl+F", "F3", "Alt+W"],
+      [shortcutId(SCREEN.id, "erase")]: ["Ctrl+E"],
+      [shortcutId(SCREEN.id, "next")]: ["Ctrl+M"],
+    }),
   };
   const viewers = {
     loaded: true,
@@ -160,8 +167,8 @@ function show({
     retried,
     look: () => be({ view: session.view }),
     phase: (kind: Exclude<ScreenPhase["kind"], "ended">) => be({ phase: { kind } }),
-    drawnWith: (header: string | undefined, elements: readonly ScreenElement[]) => {
-      const root = { type: "screen" as const, id: "root", children: [], ...(header && { header }) };
+    drawnWith: (header: string | undefined, elements: readonly ScreenElement[], children: string[] = []) => {
+      const root = { type: "screen" as const, id: "root", children, ...(header && { header }) };
       session.update({
         version: said.length + 1,
         answers: said.length,
@@ -296,6 +303,55 @@ describe("a viewer whose plugin describes a screen", () => {
       other.focus();
       drawn();
       expect(screen.getByRole("textbox", { name: "Find" }).matches(":focus")).toBe(false);
+    });
+
+    it("goes before the one that was pressed first", () => {
+      const { drawnWith, said } = show({ focusToken: 1 });
+      press("f");
+      press("m");
+      drawnWith(undefined, [NEXT], ["next"]);
+      expect(said).toMatchObject([{ type: "press", id: "next" }]);
+    });
+
+    it.each([
+      ["another key", () => press("ArrowDown", { ctrlKey: false })],
+      ["a press with the pointer", () => fireEvent.pointerDown(screen.getByRole("group", { name: "a.txt" }))],
+      ["a while", () => vi.advanceTimersByTime(EARLY_KEY_MS)],
+      [
+        "a look at another tab of the browser",
+        () => {
+          const { ownerDocument } = screen.getByRole("group", { name: "a.txt" });
+          vi.spyOn(ownerDocument, "visibilityState", "get").mockReturnValue("hidden");
+          fireEvent(ownerDocument, new Event("visibilitychange"));
+        },
+      ],
+    ])("is forgotten after %s", (_, happens) => {
+      const { drawn } = show({ focusToken: 1 });
+      press("f");
+      happens();
+      drawn();
+      expect(screen.getByRole("textbox", { name: "Find" }).matches(":focus")).toBe(false);
+    });
+
+    it("presses nothing dangerous", () => {
+      const { drawnWith, said } = show({ focusToken: 1 });
+      press("e");
+      drawnWith(
+        undefined,
+        [{ type: "button", id: "erase", label: "Erase", shortcut: "erase", style: "danger" }],
+        ["erase"],
+      );
+      expect(said).toEqual([]);
+      press("e");
+      expect(said).toMatchObject([{ type: "press", id: "erase" }]);
+    });
+
+    it("is none of the keys that leave a screen which does not come", () => {
+      const { onKeyDown } = show({ focusToken: 1 });
+      press("Escape", { ctrlKey: false });
+      press("F3", { code: "F3", ctrlKey: false });
+      press("w", { ctrlKey: false, altKey: true });
+      expect(onKeyDown).toHaveBeenCalledTimes(3);
     });
 
     it("is forgotten when the screen could not open", () => {

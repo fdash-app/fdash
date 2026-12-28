@@ -54,6 +54,14 @@ export function tabKeys(
   return kindOf(tab).keys(chordsOf);
 }
 
+/** The chords that fdash keeps in a tab while its content is on its way: with them the user can leave one that does not come. */
+export function keysOfWaitingTab(
+  tab: KindTab,
+  chordsOf: (commandId: string) => readonly string[],
+): ReadonlySet<string> {
+  return new Set([...tabKeys(tab, chordsOf).keys(), ...chordsOf("tab.close")]);
+}
+
 /** The command that leaves the tab (Back), or `null`. */
 export function leaveCommand(tab: KindTab): string | null {
   return kindOf(tab).leaveCommand;

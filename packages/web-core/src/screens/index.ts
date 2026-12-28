@@ -23,6 +23,7 @@ export {
   type ScreenCellPlace,
   textProblem,
 } from "./drafts.ts";
+export { EARLY_KEY_MS, isDangerous, isEarly, waitingAfter } from "./early-key.ts";
 export { drawnName } from "./field-places.ts";
 export {
   buttonOfEnter,
@@ -53,7 +54,6 @@ export { ScreenSession } from "./screen-session.ts";
 export type { ByKey, TextAnswer, TextHand, TextNews } from "./screen-texts.ts";
 export type { ScreenView } from "./screen-view.ts";
 export {
-  isShortcutOf,
   repeatsHeld,
   type ShortcutAct,
   type ShortcutPlace,

@@ -329,6 +329,8 @@
     /* What one types into a field: as the text around it. */
     --fd-field-size: 1em;
     --fd-icon-size: 16px;
+    /* The icon of a button in a line, by its letters. */
+    --fd-line-icon-size: 1.25em;
     /* The plugin badge in a corner of a command icon. */
     --fd-icon-badge-size: 10px;
     --fd-app-icon-size: 18px;

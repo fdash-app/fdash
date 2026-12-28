@@ -1235,6 +1235,8 @@ const notes = screen(({ focus }) => {
   while your plugin is busy or away, and opens a folded section around the field. So give a field that shows its `shortcut`, and keep a handler of that name with `focus(key)` only for
   a field that is not there yet, as above: until your answer comes, the next letter would still go to a shortcut of the screen. Your code hears nothing of the keys of a field.
 - fdash writes the keys into the tooltip or the menu and tells them to screen readers; never write them into a label.
+- Give something dangerous a button with `style: "danger"` or `confirm`, not only a handler: fdash can recognise only those, and does not repeat them for a held key
+  or press a `danger` one for a key from before the screen was drawn.
 - An element goes before a handler of the same name. While its element is disabled or busy, or a dialog or details cover it, a shortcut does nothing, and
   fdash does nothing else with its keys either. In an open dialog only the shortcuts of its own elements work.
 - An element that is not drawn, in a folded section or in details that are left out, is passed over: another element that shows, or your handler of that name, gets the

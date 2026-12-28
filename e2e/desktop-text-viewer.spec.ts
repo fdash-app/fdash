@@ -3,6 +3,7 @@ import { patchPluginSettings } from "./fixtures/plugin-settings.ts";
 import { rememberedOn } from "./fixtures/remembered-screens.ts";
 import { expect, test } from "./fixtures/test.ts";
 import { HUGE_LINES, hugeLine, writeHugeText, writeText } from "./fixtures/work-root.ts";
+import { DescribedScreen } from "./pages/described-screen.ts";
 import { FdashApp } from "./pages/fdash-app.ts";
 import { holdKey } from "./pages/held-key.ts";
 import { LargeText } from "./pages/large-text.ts";
@@ -45,6 +46,31 @@ test("while the plugin answers nothing the text scrolls and the next match is fo
   await text.expectPosition(100);
   await held.release();
   await expect(find.outcome).toHaveText(/ of 35$/);
+});
+
+test("while the viewer does not open, the keys that leave it work, also after a shortcut of it", async ({
+  page,
+}) => {
+  const app = new FdashApp(page);
+  await app.open();
+  await app.left.goTo("/work/texts");
+  await app.left.expectFolder("texts");
+  const held = await app.traffic.holdRequests("/plugins/text-viewer/screens/text-viewer.view");
+  const viewer = new DescribedScreen(page, HUGE).root;
+  const openAndPress = async (...keys: readonly string[]) => {
+    await app.left.cursorTo(HUGE);
+    await app.left.list.press("F3");
+    await expect(viewer).toBeFocused();
+    for (const key of keys) await viewer.press(key);
+  };
+  for (const key of ["Escape", "Alt+w"]) {
+    await openAndPress("Control+f", key);
+    await expect(viewer).toHaveCount(0);
+  }
+  // Back to the file, as from any viewer.
+  await openAndPress("Control+f", "F3");
+  await app.left.expectFocused();
+  await held.release();
 });
 
 test("after a press in the header the arrows and Page Down scroll the text", async ({ page }) => {

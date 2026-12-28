@@ -6,7 +6,7 @@ export * from "./page/index.ts";
 export { type SteppedList, steppedList } from "./stepped-list.ts";
 export type { LeftText } from "./stored-text-places.ts";
 export type { KindTab, TabIcon, TabNames } from "./tab-kind.ts";
-export { isDetachable, openerOf, tabIcon, tabKeys } from "./tab-questions.ts";
+export { isDetachable, keysOfWaitingTab, openerOf, tabIcon, tabKeys } from "./tab-questions.ts";
 export { type OfferedScreens, saveScreenState, screenOpening, tabScreen } from "./tab-screen.ts";
 export { fileLeftIn, keepTextPlace, textFileIn, textPlaceIn } from "./text-places.ts";
 export * from "./viewer/index.ts";

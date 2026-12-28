@@ -45,7 +45,7 @@ export const buttonVariants = cva(
          * least `--fd-target-min` square (WCAG 2.5.8). A line with a mouse is lower, so there the button's transparent top
          * border reaches over what is above it (`--fd-line-reach`); its background stays in the line.
          */
-        line: "h-auto min-h-0 min-w-(--fd-target-min) -mt-(--fd-line-reach) self-stretch rounded-none border-x border-b-0 border-t-(length:--fd-line-reach) bg-clip-padding px-1.5 py-0 after:content-none [&_svg]:size-[1lh]",
+        line: "h-auto min-h-0 min-w-(--fd-target-min) -mt-(--fd-line-reach) self-stretch rounded-none border-x border-b-0 border-t-(length:--fd-line-reach) bg-clip-padding px-1.5 py-0 after:content-none [&_svg]:size-(--fd-line-icon-size)",
       },
       /** Off for the moment and as always to the eye (`ButtonProps.resting`). */
       resting: { true: "", false: "aria-disabled:opacity-50" },
