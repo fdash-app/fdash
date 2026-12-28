@@ -32,7 +32,7 @@ const pages = [
   ...textFiles("./plugins").filter((file) => /\.json$/.test(file)),
 ];
 
-describe("the names of other products", { timeout: 60_000 }, () => {
+describe("the names of other products", () => {
   it("are found in texts, not in comments and stored values", () => {
     const source = `// Total Commander\nconst a = ["totalCommander", "As in Total Commander", <p>Norton Commander</p>];`;
     expect(texts("probe.tsx", source).filter((text) => OTHER_PRODUCT.test(text))).toHaveLength(2);

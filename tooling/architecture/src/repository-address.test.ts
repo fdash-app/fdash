@@ -20,7 +20,7 @@ const EXCEPTIONS: Readonly<Record<string, string>> = {
 const files = textFiles(".");
 
 // It reads every file of the repository: over 5 s on a busy machine.
-describe("the repository address", { timeout: 60_000 }, () => {
+describe("the repository address", () => {
   it("reads the files that carry it", () => {
     expect(files).toEqual(
       expect.arrayContaining([

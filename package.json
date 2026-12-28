@@ -21,7 +21,7 @@
     "knip": "knip",
     "test": "pnpm run test:suites && pnpm run test:perf",
     "test:suites": "vitest run",
-    "test:unit": "vitest run --project unit",
+    "test:unit": "vitest run --project unit --project repository",
     "test:web": "vitest run --project web",
     "test:node": "vitest run --project node",
     "test:process": "vitest run --project process",

@@ -5,7 +5,8 @@ import { vi } from "vitest";
 function measureRows(list: HTMLElement): void {
   for (const row of within(list).getAllByRole("listitem"))
     vi.spyOn(row, "getBoundingClientRect").mockImplementation(() => {
-      const index = within(list).getAllByRole("listitem").indexOf(row);
+      // Asked for very often, so by the place in the list and not by the role.
+      const index = Array.from(row.parentElement?.children ?? []).indexOf(row);
       return new DOMRect(0, index * 40, 300, 40);
     });
 }

@@ -40,7 +40,8 @@ Windows"; never to hide a failure.
 
 | Suite        | What it covers                                                         | Needs                       |
 | ------------ | ---------------------------------------------------------------------- | --------------------------- |
-| `unit`       | contracts, web-core, plugin-sdk, the rules of the repository           | nothing                     |
+| `unit`       | contracts, web-core, plugin-sdk                                        | nothing                     |
+| `repository` | the rules of the repository and its tools (runs with `unit`)           | nothing                     |
 | `web`        | apps/web and ui-kit in a simulated DOM                                 | happy-dom                   |
 | `node`       | plugin host, desktop main process and plugins in one process           | temp dirs                   |
 | `process`    | files named `*.process.test.ts`: real plugin host processes            | `tsc -b` first              |
@@ -52,12 +53,17 @@ Windows"; never to hide a failure.
 | rust-plugins | `pnpm test:rust-plugins`: plugins in Rust in the core (see below)      | Rust for WebAssembly, clang |
 | image        | `tooling/docker/check-image.sh <image>`: the built Docker image        | Docker, an image            |
 
-The `unit`, `web` and `node` suites run without per-file isolation (`isolate: false`): the files
+The `unit`, `repository`, `web` and `node` suites run without per-file isolation (`isolate: false`): the files
 of one Vitest worker share modules and the simulated DOM, which saves most of the import and DOM
 setup time. A test file must therefore leave nothing behind: mocks, stubbed globals and environment
 variables are restored by the config, and `tooling/architecture/src/shared-environment-guard.ts`
 restores timers, storage and the selection, and fails a file that leaves rendered elements in the document (call
 `cleanup` from Testing Library after each test). The `process` suite keeps isolation.
+
+A test may take 5 s, and 60 s in the suites `repository` and `process`: reading or generating all files and starting a program take long
+on a busy machine and measure nothing. The limits stand in `test-suites.ts`, not in the tests. Vitest cannot stop a test that ran out of
+time. In the suite `web`, `apps/web/src/test-support/abandoned-test.ts` lets it end and takes React out of its `act` before the next
+test starts, so that it fails alone.
 
 The `process` suite starts the built plugin host (`dist/main.js`, as production does), so it needs `tsc -b`. One of its tests
 drives the real text logic and builds it first, which needs cargo with `wasm32-unknown-unknown` (`FDASH_BUILT=1` takes the one that is there).

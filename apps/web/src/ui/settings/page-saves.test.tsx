@@ -5,13 +5,28 @@ import {
   type StoredUserSettings,
   withPatch,
 } from "@fdash-app/web-core";
-import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { DEFAULT_SETTINGS } from "../../features/settings/use-settings.ts";
 import { showSettings } from "../../test-support/settings-window.tsx";
 import { moveWithKeys } from "../../test-support/sortable-list.ts";
 
 afterEach(cleanup);
+
+/** Lets everything that waits for no time have its turn. */
+const turn = () => act(async () => void (await new Promise((resolve) => setTimeout(resolve, 0))));
+
+/** What `look` finds, after as many turns as it takes. It counts turns and no time, so a busy machine changes nothing. */
+async function eventually<Found>(look: () => Found): Promise<Found> {
+  for (let turns = 0; turns < 20; turns += 1) {
+    try {
+      return look();
+    } catch {
+      await turn();
+    }
+  }
+  return look();
+}
 
 type Answer = "stored" | "lost" | "conflict";
 
@@ -44,7 +59,7 @@ function slowCore() {
       stored = { ...stored, revision: stored.revision + 1, settings: { ...stored.settings, ...settings } };
     },
     answer: async (answer: Answer) => {
-      await waitFor(() => expect(waiting).toHaveLength(1));
+      await eventually(() => expect(waiting).toHaveLength(1));
       await act(async () => waiting.shift()?.(answer));
     },
   };
@@ -63,9 +78,7 @@ describe("quick moves in the action bar", () => {
   async function threeMoves() {
     const core = slowCore();
     const { go } = showSettings(core.client);
-    await act(async () => {
-      await new Promise((resolve) => setTimeout(resolve, 0));
-    });
+    await turn();
     go("Action bar");
     const [a, b, c, d, ...others] = names() as [string, string, string, string, ...string[]];
     await moveWithKeys(list(), a, "ArrowDown", 1);
@@ -85,7 +98,7 @@ describe("quick moves in the action bar", () => {
       await core.answer("stored");
       expect(names()).toEqual(right);
     }
-    await waitFor(() => expect(status()).toBe("Saved"));
+    await eventually(() => expect(status()).toBe("Saved"));
     expect(inCore()).toEqual(right);
     expect(names()).toEqual(right);
   });
@@ -97,7 +110,7 @@ describe("quick moves in the action bar", () => {
     await core.answer("lost");
     expect(names()).toEqual(right);
     await core.answer("stored");
-    await waitFor(() => expect(status()).toBe("Saved"));
+    await eventually(() => expect(status()).toBe("Saved"));
     expect(inCore()).toEqual(right);
     expect(screen.queryByRole("alert")).toBeNull();
   });
@@ -105,11 +118,11 @@ describe("quick moves in the action bar", () => {
   it("go back together when the last one fails too, and are tried again together", async () => {
     const { core, right, inCore, before } = await threeMoves();
     for (const _ of [1, 2, 3]) await core.answer("lost");
-    await waitFor(() => expect(status()).toBe("Not saved"));
+    await eventually(() => expect(status()).toBe("Not saved"));
     expect(names()).toEqual(before);
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     await core.answer("stored");
-    await waitFor(() => expect(status()).toBe("Saved"));
+    await eventually(() => expect(status()).toBe("Saved"));
     expect(inCore()).toEqual(right);
     expect(names()).toEqual(right);
   });
@@ -120,7 +133,7 @@ describe("quick moves in the action bar", () => {
     core.change({ theme: "dark" });
     await core.answer("conflict");
     for (const _ of [1, 2, 3]) await core.answer("stored");
-    await waitFor(() => expect(status()).toBe("Saved"));
+    await eventually(() => expect(status()).toBe("Saved"));
     expect(inCore()).toEqual(right);
     expect(core.stored().settings.theme).toBe("dark");
   });
@@ -156,16 +169,16 @@ describe("a shortcut that took its keys from another command", () => {
   it("is still told when only the other command is changed again, and tried again alone", async () => {
     const core = takeKeys();
     await core.answer("lost");
-    expect((await screen.findByRole("alert")).textContent).toContain("Copy, Move: ");
+    expect((await eventually(() => screen.getByRole("alert"))).textContent).toContain("Copy, Move: ");
     giveMoveF9();
     await core.answer("stored");
-    await waitFor(() => expect(status()).toBe("Not saved"));
+    await eventually(() => expect(status()).toBe("Not saved"));
     expect(screen.getByRole("alert").textContent).toMatch(/^Copy: /);
     const keysOfMove = core.stored().settings.keymap["entry.move"];
     expect(keysOfMove).toContain("F9");
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     await core.answer("stored");
-    await waitFor(() => expect(status()).toBe("Saved"));
+    await eventually(() => expect(status()).toBe("Saved"));
     expect(core.stored().settings.keymap).toEqual({ "entry.copy": ["F5", "F6"], "entry.move": keysOfMove });
   });
 
@@ -174,7 +187,7 @@ describe("a shortcut that took its keys from another command", () => {
     giveMoveF9();
     await core.answer("lost");
     await core.answer("stored");
-    await waitFor(() => expect(status()).toBe("Not saved"));
+    await eventually(() => expect(status()).toBe("Not saved"));
     expect(screen.getByRole("alert").textContent).toMatch(/^Copy: /);
   });
 
@@ -183,13 +196,13 @@ describe("a shortcut that took its keys from another command", () => {
     await core.answer("stored");
     fireEvent.click(screen.getByRole("button", { name: "Reset all" }));
     await core.answer("lost");
-    await screen.findByRole("alert");
+    await eventually(() => screen.getByRole("alert"));
     giveMoveF9();
     await core.answer("stored");
     const keysOfMove = core.stored().settings.keymap["entry.move"];
-    fireEvent.click(await screen.findByRole("button", { name: "Try again" }));
+    fireEvent.click(await eventually(() => screen.getByRole("button", { name: "Try again" })));
     await core.answer("stored");
-    await waitFor(() => expect(status()).toBe("Saved"));
+    await eventually(() => expect(status()).toBe("Saved"));
     expect(core.stored().settings.keymap).toEqual({ "entry.move": keysOfMove });
   });
 });

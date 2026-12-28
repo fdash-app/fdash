@@ -23,7 +23,7 @@ const otherVersions = (source: string): string[] =>
   [...source.matchAll(NAMED)].map((match) => match[1] ?? "").filter((version) => version !== VERSION);
 
 // It reads every file of the repository: over 5 s on a busy machine.
-describe("the version of the plugin API", { timeout: 60_000 }, () => {
+describe("the version of the plugin API", () => {
   it("is the only one that sources name", async () => {
     const files = textFiles(".").filter(
       (file) => !Object.keys(EXCEPTIONS).some((glob) => matchesGlob(file, glob)),
