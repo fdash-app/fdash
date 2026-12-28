@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { ENABLED_MODULES } from "../modules/registry.ts";
 import { LISTED_ONLY_WHEN_ENABLED } from "./action-bar.ts";
 import { DEFAULT_ACTION_BAR_ORDER, reorderActionBar } from "./action-bar-order.ts";
+import { layoutCommandIds, partCommandIds } from "./menu-layout.ts";
 import {
   APP_MENU_COMMAND_IDS,
   actionBarItems,
@@ -13,19 +14,27 @@ import {
   menuCommandIds,
   menuEntries,
 } from "./menus.ts";
-import { PATH_MENU_COMMAND_IDS } from "./tab-commands.ts";
+import { PATH_MENU_COMMAND_IDS, TAB_MENU } from "./tab-commands.ts";
+
+/** The commands feature modules add to a menu entry by entry, those of a submenu too. */
+const added = ENABLED_MODULES.menus.map((entry) => ({
+  menu: entry.menu,
+  ids: partCommandIds(entry.entry),
+  onlyWhenEnabled: entry.onlyWhenEnabled === true,
+}));
 
 /** Ids without the entries feature modules add (each module tests its own place). */
 const withoutModules = (ids: readonly string[]): string[] =>
   ids.filter(
     (id) =>
       !ENABLED_MODULES.actionBar.some((entry) => entry.commandId === id) &&
-      !ENABLED_MODULES.menus.some((entry) => entry.commandId === id),
+      !added.some((entry) => entry.ids.includes(id)),
   );
 
 const state = (enabled: readonly string[], overrides: Partial<MenuState> = {}): MenuState => ({
   selectionMode: false,
   selectionCount: 0,
+  showsFolder: true,
   hasDraft: false,
   actionBar: { order: DEFAULT_ACTION_BAR_ORDER, slots: { browsing: 7, selection: 6 } },
   isEnabled: (id) => enabled.includes(id),
@@ -158,20 +167,66 @@ describe("the tab menu", () => {
       "tab.close",
       "tab.closeOthers",
       "tab.closeAll",
-      "tab.copyToOther",
       "tab.moveToOther",
+      "tab.copyToOther",
       "tab.moveLeft",
       "tab.moveRight",
       "tab.duplicate",
       "tab.toggleLock",
       "tab.setHome",
     ]);
-    for (const entry of ENABLED_MODULES.menus.filter((candidate) => candidate.menu === "tab")) {
+    for (const { ids, onlyWhenEnabled } of added.filter((entry) => entry.menu === "tab")) {
       const listed = (enabled: readonly string[]) =>
-        menuCommandIds("tab", state(enabled)).includes(entry.commandId);
-      expect(listed([entry.commandId]), entry.commandId).toBe(true);
-      if (entry.onlyWhenEnabled === true) expect(listed([]), entry.commandId).toBe(false);
+        menuCommandIds("tab", state(enabled)).filter((id) => ids.includes(id));
+      expect(listed(ids)).toEqual(ids);
+      if (onlyWhenEnabled) expect(listed([])).toEqual([]);
     }
+  });
+
+  it("is divided into closing, the tab itself and its folder, with the rest in submenus", () => {
+    const own = layoutCommandIds(TAB_MENU);
+    const chords = (id: string) => (id === "tab.moveLeft" ? ["Alt+Shift+Comma"] : []);
+    const entries = menuEntries("tab", state(own), chords).filter((entry) =>
+      entry.kind === "command"
+        ? own.includes(entry.commandId)
+        : own.includes(entry.children[0]?.commandId ?? ""),
+    );
+    expect(entries.map((entry) => (entry.kind === "command" ? entry.commandId : `${entry.id} >`))).toEqual([
+      "tab.close",
+      "tab.closeMore >",
+      "viewer.switch",
+      "tab.detach",
+      "tab.move >",
+      "tab.duplicate",
+      "tab.toggleLock",
+      "tab.resetScreen",
+      "tab.setHome",
+    ]);
+    const move = entries.find((entry) => entry.kind === "submenu" && entry.id === "tab.move");
+    // Short titles under the submenu's; the shortcut stays on the command.
+    expect(
+      move?.kind === "submenu" ? move.children.map((it) => [it.look.titleKey, it.shortcut]) : [],
+    ).toEqual([
+      ["tabMenu.move.toOther", null],
+      ["tabMenu.move.copyToOther", null],
+      ["tabMenu.move.left", "Alt+Shift+Comma"],
+      ["tabMenu.move.right", null],
+    ]);
+  });
+
+  it("lists Set as home only on a tab that shows a folder, though it can run on others", () => {
+    expect(menuCommandIds("tab", state(["tab.setHome"], { showsFolder: false }))).not.toContain(
+      "tab.setHome",
+    );
+  });
+
+  it("starts each group but the first with a separator, whatever it starts with now", () => {
+    const starts = (enabled: readonly string[]) =>
+      menuEntries("tab", state(enabled), () => []).flatMap((entry) =>
+        entry.separatorBefore === true ? [entry.kind === "command" ? entry.commandId : entry.id] : [],
+      );
+    expect(starts(["viewer.switch"])[0]).toBe("viewer.switch");
+    expect(starts([])[0]).toBe("tab.move");
   });
 });
 

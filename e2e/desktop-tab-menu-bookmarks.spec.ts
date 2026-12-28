@@ -3,8 +3,8 @@ import { clearBookmarks } from "./pages/bookmarks-places.ts";
 import { FdashApp } from "./pages/fdash-app.ts";
 
 /**
- * Bookmarks from the tab menu (M4 plan): "Bookmark this folder" ends the tab menu, after "Set as
- * home" and what other modules add; the places dialog lists the bookmark, and the menu then offers
+ * Bookmarks from the tab menu (M4 plan): "Bookmark this folder" stands before "Set as home" in the
+ * tab menu; the places dialog lists the bookmark, and the menu then offers
  * "Remove bookmark".
  */
 
@@ -18,19 +18,7 @@ test("bookmarks a tab's folder from the tab menu and opens it from the places di
   await app.left.goTo("/media/Movies");
   await app.left.expectFolder("Movies");
   await app.left.openTabMenu("Movies");
-  await app.menus.expectFirstItems("Tab Movies", [
-    "Close tab",
-    "Close other tabs",
-    "Close all tabs",
-    "Copy tab to other panel",
-    "Move tab to other panel",
-    "Move tab left",
-    "Move tab right",
-    "Duplicate tab",
-    "Lock tab",
-    "Set as home",
-  ]);
-  await app.menus.expectLastItems("Tab Movies", ["Bookmark this folder"]);
+  await app.menus.expectNeighbours("Tab Movies", ["Bookmark this folder", "Set as home"]);
   await app.menus.choose("Tab Movies", "Bookmark this folder");
   await expect(app.notice).toHaveText("Bookmark added.");
 

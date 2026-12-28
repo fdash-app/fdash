@@ -1,6 +1,7 @@
 import { type EntryDto, MAX_TABS_PER_PANEL, type PluginDto, type VfsPathDto } from "@fdash-app/contracts";
 import { describe, expect, it } from "vitest";
 import { CommandRegistry } from "../commands/command-registry.ts";
+import { partCommandIds } from "../commands/menu-layout.ts";
 import { FILE_MENU_COMMAND_IDS, type MenuState, menuCommandIds } from "../commands/menus.ts";
 import { pluginCommandId } from "../commands/plugin-command-id.ts";
 import { entryRows, nameCollator, rootRows, viewEntries, withParentRow } from "../listing/listing-view.ts";
@@ -208,6 +209,7 @@ describe("plugin commands", () => {
     const state: MenuState = {
       selectionMode: true,
       selectionCount: 1,
+      showsFolder: true,
       hasDraft: false,
       actionBar: { order: { browsing: [], selection: [] }, slots: { browsing: 4, selection: 4 } },
       isEnabled: () => true,
@@ -215,7 +217,7 @@ describe("plugin commands", () => {
       pluginCommandIds: ids,
     };
     // Without the entries feature modules add (each module tests its own place).
-    const moduleIds = new Set(ENABLED_MODULES.menus.map((entry) => entry.commandId));
+    const moduleIds = new Set(ENABLED_MODULES.menus.flatMap(({ entry }) => partCommandIds(entry)));
     const file = (current: MenuState) => menuCommandIds("file", current).filter((id) => !moduleIds.has(id));
     expect(file(state)).toEqual([...FILE_MENU_COMMAND_IDS, "plugin.checksum.run"]);
     expect(menuCommandIds("more", state)).toEqual(["plugin.checksum.run"]);
@@ -250,6 +252,7 @@ describe("plugin commands", () => {
     const state = (current: PluginCommandContext): MenuState => ({
       selectionMode: false,
       selectionCount: 0,
+      showsFolder: true,
       hasDraft: false,
       actionBar: { order: { browsing: [], selection: [] }, slots: { browsing: 4, selection: 4 } },
       isEnabled: (id) => registry.isEnabled(id, current),

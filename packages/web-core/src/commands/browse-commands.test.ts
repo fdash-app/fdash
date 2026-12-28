@@ -101,7 +101,6 @@ function setup() {
       },
       viewers: {
         count: () => viewerCount,
-        hasOther: () => viewerCount > 1,
         view: ({ name }) => void viewed.push(name),
         chooseViewer: ({ name }) => void asked.push(name),
       },

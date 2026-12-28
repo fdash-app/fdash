@@ -90,6 +90,7 @@ export function menuState(
   return {
     selectionMode: inSelectionMode(folder),
     selectionCount: folder?.selection.length ?? 0,
+    showsFolder: folder !== undefined,
     hasDraft,
     actionBar,
     isEnabled: (id) => registry.isEnabled(id, context),
@@ -145,6 +146,7 @@ export function menuItems(
           id: `group:${entry.id}`,
           label: lookTitle(t, entry.look),
           icon: iconOf(entry.look),
+          disabled: !entry.children.some((child) => child.enabled),
           children: entry.children.map(item),
           ...(entry.separatorBefore === true ? { separatorBefore: true } : {}),
         },

@@ -16,7 +16,8 @@ import type { ActionBarMode, ActionBarOrder } from "./action-bar-order.ts";
 import type { CommandGroup } from "./command-group.ts";
 import type { CommandLook } from "./command-look.ts";
 import { groupEntries } from "./group-entries.ts";
-import { PATH_MENU_COMMAND_IDS, TAB_MENU_COMMAND_IDS } from "./tab-commands.ts";
+import { listedLayout, type MenuLayout, partCommandIds, withPart } from "./menu-layout.ts";
+import { PATH_MENU_COMMAND_IDS, TAB_MENU } from "./tab-commands.ts";
 
 /**
  * The file context menu (right button held, Shift+F10, the ContextMenu key; owner decision
@@ -53,6 +54,11 @@ export interface MenuState {
   /** Whether the shown tab is in selection mode, and how many items are selected. */
   readonly selectionMode: boolean;
   readonly selectionCount: number;
+  /**
+   * Whether the shown tab shows a folder or the roots, and not a file or a plugin's page: only then the
+   * menus list what is about that folder (`LISTED_ONLY_ON_A_FOLDER`).
+   */
+  readonly showsFolder: boolean;
   /** Whether a clipboard draft exists. */
   readonly hasDraft: boolean;
   /** The user's action bar lists and the bar's button slots per mode (More's content follows them). */
@@ -81,6 +87,17 @@ export interface MenuState {
   readonly attentionOf?: (commandId: string) => string | undefined;
 }
 
+/**
+ * Commands a menu lists only on a tab that shows a folder (owner decision 2026-12-28): "Set as home" and
+ * module entries marked `onlyOnFolder`. They still run elsewhere, for the folder the tab belongs to.
+ */
+const LISTED_ONLY_ON_A_FOLDER: ReadonlySet<string> = new Set([
+  "tab.setHome",
+  ...ENABLED_MODULES.menus
+    .filter((contribution) => contribution.onlyOnFolder === true)
+    .flatMap((contribution) => partCommandIds(contribution.entry)),
+]);
+
 /** The action bar's items: the icons that fit, then More with the rest of the mode's list. */
 export function actionBarItems(state: MenuState): readonly ActionBarItem[] {
   return actionBar({
@@ -95,24 +112,20 @@ export function actionBarItems(state: MenuState): readonly ActionBarItem[] {
 /** The menus whose commands do not depend on the action bar. */
 type FixedMenu = Exclude<CommandMenuKind, "more">;
 
-/** A core menu with the entries the enabled modules add to it, each after the item it names. */
-function withModuleMenuEntries(menu: FixedMenu, core: readonly string[]): readonly string[] {
+/** A core menu with the entries the enabled modules add to it, each beside the command it names. */
+function withModuleMenuEntries(menu: FixedMenu, core: MenuLayout): MenuLayout {
   return ENABLED_MODULES.menus
     .filter((entry) => entry.menu === menu)
-    .reduce<readonly string[]>((list, entry) => {
-      const after = list.indexOf(entry.after);
-      const at = after === -1 ? list.length : after + 1;
-      return [...list.slice(0, at), entry.commandId, ...list.slice(at)];
-    }, core);
+    .reduce((layout, contribution) => withPart(layout, contribution.entry, contribution), core);
 }
 
-const FIXED_MENUS: Readonly<Record<FixedMenu, readonly string[]>> = {
-  file: withModuleMenuEntries("file", FILE_MENU_COMMAND_IDS),
-  tab: withModuleMenuEntries("tab", TAB_MENU_COMMAND_IDS),
-  path: withModuleMenuEntries("path", PATH_MENU_COMMAND_IDS),
-  app: withModuleMenuEntries("app", APP_MENU_COMMAND_IDS),
-  sort: withModuleMenuEntries("sort", SORT_COMMAND_IDS),
-  selection: withModuleMenuEntries("selection", SELECTION_MENU_COMMAND_IDS),
+const FIXED_MENUS: Readonly<Record<FixedMenu, MenuLayout>> = {
+  file: withModuleMenuEntries("file", [FILE_MENU_COMMAND_IDS]),
+  tab: withModuleMenuEntries("tab", TAB_MENU),
+  path: withModuleMenuEntries("path", [PATH_MENU_COMMAND_IDS]),
+  app: withModuleMenuEntries("app", [APP_MENU_COMMAND_IDS]),
+  sort: withModuleMenuEntries("sort", [SORT_COMMAND_IDS]),
+  selection: withModuleMenuEntries("selection", [SELECTION_MENU_COMMAND_IDS]),
 };
 
 /**
@@ -126,7 +139,7 @@ const FIXED_MENUS: Readonly<Record<FixedMenu, readonly string[]>> = {
  */
 export function menuCommandIds(menu: CommandMenuKind, state: MenuState): readonly string[] {
   const { core, plugins } = menuParts(menu, state);
-  return [...core, ...plugins];
+  return [...core.flat().flatMap(partCommandIds), ...plugins];
 }
 
 /**
@@ -144,7 +157,7 @@ export function menuAttention(menu: CommandMenuKind, state: MenuState): string |
 function menuParts(
   menu: CommandMenuKind,
   state: MenuState,
-): { readonly core: readonly string[]; readonly plugins: readonly string[] } {
+): { readonly core: MenuLayout; readonly plugins: readonly string[] } {
   const inBarList = state.actionBar.order[state.selectionMode ? "selection" : "browsing"];
   const plugins =
     menu === "file" || menu === "more"
@@ -152,16 +165,18 @@ function menuParts(
           (id) => state.isEnabled(id) && !(menu === "more" && inBarList.includes(id)),
         )
       : [];
-  const core =
+  const layout: MenuLayout =
     menu === "more"
-      ? actionBarItems(state).flatMap((item) =>
-          item.kind === "menu" && item.menu === "more" ? item.commandIds : [],
-        )
+      ? [
+          actionBarItems(state).flatMap((item) =>
+            item.kind === "menu" && item.menu === "more" ? item.commandIds : [],
+          ),
+        ]
       : FIXED_MENUS[menu];
-  return {
-    core: core.filter((id) => !LISTED_ONLY_WHEN_ENABLED.has(id) || state.isEnabled(id)),
-    plugins,
-  };
+  const isListed = (id: string) =>
+    (!LISTED_ONLY_WHEN_ENABLED.has(id) || state.isEnabled(id)) &&
+    (!LISTED_ONLY_ON_A_FOLDER.has(id) || state.showsFolder);
+  return { core: listedLayout(layout, isListed), plugins };
 }
 
 /** One command of a menu: whether it can run now and its first key chord (the hint shown). */
@@ -172,19 +187,19 @@ export interface MenuCommandEntry {
   readonly look: CommandLook;
   readonly enabled: boolean;
   readonly shortcut: string | null;
-  /** A separator line goes before it: the plugins' entries start after the core's. */
+  /** A separator line goes before it: a group of the menu starts here, or the plugins' entries. */
   readonly separatorBefore?: true;
   /** What waits behind it (`Command.attention`), as an i18next key; its item shows a dot. */
   readonly attention?: string;
 }
 
 /**
- * A category's submenu (owner decision 2026-12-21): its title and icon, and the commands it lists
- * (each with its own shortcut hint).
+ * A submenu, of the menu's own (`MenuSubmenu`) or of a category of plugin commands (owner decision
+ * 2026-12-21): its title and icon, and the commands it lists (each with its own shortcut hint).
  */
 export interface MenuSubmenuEntry {
   readonly kind: "submenu";
-  /** The category id. */
+  /** The id of the submenu or the category. */
   readonly id: string;
   readonly look: CommandLook;
   readonly children: readonly MenuCommandEntry[];
@@ -195,10 +210,11 @@ export interface MenuSubmenuEntry {
 export type MenuEntry = MenuCommandEntry | MenuSubmenuEntry;
 
 /**
- * The items a menu shows: the core's commands (`menuCommandIds`), then, after a separator, the
- * plugins' entries, sorted by title, a group with two or more commands as a submenu
- * (`groupEntries`; modules assign the groups). Each command with whether it can run now and the shortcut hint
- * from the keymap (`chordsOf`, the first chord bound to the command).
+ * The items a menu shows: the core's (`menuCommandIds`), a separator between its groups and its
+ * submenus with the short titles of their commands, then, after a separator, the plugins' entries,
+ * sorted by title, a group with two or more commands as a submenu (`groupEntries`; modules assign
+ * the groups). Each command with whether it can run now and the shortcut hint from the keymap
+ * (`chordsOf`, the first chord bound to the command).
  */
 export function menuEntries(
   menu: CommandMenuKind,
@@ -229,12 +245,32 @@ export function menuEntries(
       children: part.items.map(withoutGroup),
     };
   });
-  const [first, ...rest] = grouped;
-  return [
-    ...core.map(entry),
-    ...(first === undefined ? [] : [core.length > 0 ? { ...first, separatorBefore: true as const } : first]),
-    ...rest,
-  ];
+  const own = core.map((group) =>
+    group.map((part): MenuEntry => {
+      if (typeof part === "string") return entry(part);
+      return {
+        kind: "submenu",
+        id: part.id,
+        look: { titleKey: part.titleKey, icon: part.icon, fromPlugin: false },
+        children: part.items.map(({ commandId, titleKey }) => {
+          const command = entry(commandId);
+          return { ...command, look: { ...command.look, titleKey } };
+        }),
+      };
+    }),
+  );
+  return separated([...own, grouped]);
+}
+
+/** The entries of the groups in one list, a separator before each group but the first; empty ones are left out. */
+function separated(groups: readonly (readonly MenuEntry[])[]): readonly MenuEntry[] {
+  return groups
+    .filter((group) => group.length > 0)
+    .flatMap((group, index) =>
+      group.map((entry, at) =>
+        index > 0 && at === 0 ? { ...entry, separatorBefore: true as const } : entry,
+      ),
+    );
 }
 
 function withoutGroup({

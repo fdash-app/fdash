@@ -5,7 +5,7 @@ import { addFromPlaces, TabSetsMenu } from "./pages/tab-sets-menu.ts";
 
 /**
  * Saved tab sets on a phone: the tab menu (a long-press on a tab) saves them and lists them in a
- * sheet ("Tab sets…"); the places drawer lists them with the same rows.
+ * sheet ("Tab sets" › "Open…"); the places drawer lists them with the same rows.
  */
 
 test.beforeEach(async ({ request }) => {
@@ -18,7 +18,7 @@ test("saves the tabs from a tab's menu and lists the set in the places drawer", 
   await app.single.goTo("/work/src");
   await app.single.expectFolder("src");
   await app.single.longPressTab("src");
-  await app.menus.choose("Tab src", "Save tab set");
+  await app.menus.chooseIn("Tab src", "Tab sets", "Save…", "tap");
   await new TabSetDialog(page).save("Phone");
 
   // Tab sets show in the places drawer a swipe on the first tab opens.
@@ -27,7 +27,7 @@ test("saves the tabs from a tab's menu and lists the set in the places drawer", 
   await app.single.places.list.expectGroup("Saved tab sets", ["Phone"]);
 });
 
-test("Tab sets… opens a set as a sheet, keeps the locked tab, undoes, and its + adds tabs", async ({
+test("Tab sets › Open opens a set as a sheet, keeps the locked tab, undoes, and its + adds tabs", async ({
   page,
 }) => {
   const app = new FdashApp(page);
@@ -35,7 +35,7 @@ test("Tab sets… opens a set as a sheet, keeps the locked tab, undoes, and its 
   await app.single.goTo("/work/src");
   await app.single.expectFolder("src");
   await app.single.longPressTab("src");
-  await app.menus.choose("Tab src", "Save tab set");
+  await app.menus.chooseIn("Tab src", "Tab sets", "Save…", "tap");
   await new TabSetDialog(page).save("Phone");
 
   // The tab moves on to dst and is locked there.
@@ -47,7 +47,7 @@ test("Tab sets… opens a set as a sheet, keeps the locked tab, undoes, and its 
 
   const sets = new TabSetsMenu(page, (target) => app.single.touch.tap(target));
   await app.single.longPressTab("dst, locked");
-  await app.menus.choose("Tab dst", "Tab sets…");
+  await app.menus.chooseIn("Tab dst", "Tab sets", "Open…", "tap");
   await sets.expectOpen();
   await sets.expectSheet();
   await sets.expectItems(["Phone", "Add Phone to tabs"]);
@@ -60,7 +60,7 @@ test("Tab sets… opens a set as a sheet, keeps the locked tab, undoes, and its 
 
   // The + adds the set's tabs; a second time from the places drawer nothing is left to add.
   await app.single.longPressTab("dst, locked");
-  await app.menus.choose("Tab dst", "Tab sets…");
+  await app.menus.chooseIn("Tab dst", "Tab sets", "Open…", "tap");
   await sets.add("Phone");
   await app.single.expectTabNames(["dst, locked", "src", "Roots"]);
   await expect(app.notice).toHaveText("1 tab of “Phone” added.");

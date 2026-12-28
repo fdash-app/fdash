@@ -30,10 +30,8 @@ export const VIEWER_TAB_COMMANDS: readonly Command<BrowseContext>[] = [
     id: "viewer.switch",
     titleKey: "commands.viewer.switch",
     icon: "openWith",
-    isEnabled: (context) => {
-      const data = shown(context);
-      return data !== undefined && context.viewers?.hasOther(fileOf(data), data.viewerId) === true;
-    },
+    // Also when no other viewer opens the file: the question offers Download too (owner 2026-12-28).
+    isEnabled: (context) => shown(context) !== undefined,
     run: (context) => {
       const data = shown(context);
       if (data !== undefined) context.viewers?.chooseViewer(fileOf(data), activeTab(context.workspace).id);

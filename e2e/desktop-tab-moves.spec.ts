@@ -169,8 +169,10 @@ test("the tab menu moves a tab and shows the keys", async ({ page }) => {
   const app = new FdashApp(page);
   await threeTabs(app);
   await app.left.openTabMenu("Movies");
-  await app.menus.expectShortcut("Tab Movies", "Move tab right", "Alt+Shift+.");
-  await app.menus.choose("Tab Movies", "Move tab right");
+  await app.menus.openSubmenu("Tab Movies", "Move tab", "keyboard");
+  await app.menus.expectItems("Move tab", ["To other panel", "Copy to other panel", "Left", "Right"]);
+  await app.menus.expectShortcut("Move tab", "Right", "Alt+Shift+.");
+  await app.menus.choose("Move tab", "Right");
   await app.tabMoves.expectNames(app.left.tabs, ["Music", "Movies", "Documents"]);
 });
 

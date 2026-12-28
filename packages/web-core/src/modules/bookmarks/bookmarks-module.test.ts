@@ -9,6 +9,7 @@ import { hotlistItems } from "./hotlist.ts";
 const state = (enabled: readonly string[], overrides: Partial<MenuState> = {}): MenuState => ({
   selectionMode: false,
   selectionCount: 0,
+  showsFolder: true,
   hasDraft: false,
   actionBar: { order: DEFAULT_ACTION_BAR_ORDER, slots: { browsing: 7, selection: 6 } },
   isEnabled: (id) => enabled.includes(id),
@@ -17,11 +18,16 @@ const state = (enabled: readonly string[], overrides: Partial<MenuState> = {}): 
 });
 
 describe("the bookmarks module's contributions", () => {
-  it("lists only the bookmark command that applies, at the end of the tab menu", () => {
-    const add = menuCommandIds("tab", state(["bookmark.add"]));
-    expect(add.at(-1)).toBe("bookmark.add");
-    expect(add).not.toContain("bookmark.remove");
-    expect(menuCommandIds("tab", state(["bookmark.remove"])).at(-1)).toBe("bookmark.remove");
+  it("lists only the bookmark command that applies, before Set as home in the tab menu", () => {
+    const listed = (enabled: string) =>
+      menuCommandIds("tab", state([enabled, "tab.setHome"])).filter(
+        (id) => id.startsWith("bookmark.") || id === "tab.setHome",
+      );
+    expect(listed("bookmark.add")).toEqual(["bookmark.add", "tab.setHome"]);
+    expect(listed("bookmark.remove")).toEqual(["bookmark.remove", "tab.setHome"]);
+    // The tab of a file lists neither, though both can run (Ctrl+D offers the one that applies).
+    const inFile = menuCommandIds("tab", state(["bookmark.add", "bookmark.remove"], { showsFolder: false }));
+    expect(inFile.filter((id) => id.startsWith("bookmark."))).toEqual([]);
   });
 
   it("stays out of the More menu and opens the hotlist with Ctrl+D", () => {

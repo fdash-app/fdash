@@ -82,3 +82,25 @@ test("each panel's hotlist stays inside its panel, never reaching over the other
     await expect(hotlist.menu).toHaveCount(0);
   }
 });
+
+test("on the tab of a file Ctrl+D acts on the file's folder, which the menu of the tab does not list", async ({
+  page,
+}) => {
+  const app = new FdashApp(page);
+  await app.open();
+  await app.left.goTo("/work/src");
+  await app.left.expectFolder("src");
+  await app.left.cursorTo("a.txt");
+  await app.left.list.press("F3");
+  await app.right.openTabMenu("a.txt");
+  await app.menus.expectNoItem("Tab a.txt", "Bookmark this folder");
+  await app.menus.close("Tab a.txt");
+  await app.press("Control+d");
+  const hotlist = panelHotlist(page, app.right);
+  await hotlist.expectItems(["Add current folder", "Manage bookmarks…"]);
+  await hotlist.choose("Add current folder");
+  await expect(app.notice).toHaveText("Bookmark added.");
+  // Bookmarked: Ctrl+D offers the other one now.
+  await app.press("Control+d");
+  await hotlist.expectItems(["/work/src", "Remove current folder", "Manage bookmarks…"]);
+});

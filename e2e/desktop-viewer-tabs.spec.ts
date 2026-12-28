@@ -319,6 +319,18 @@ test("the place is kept in a text with Windows line ends and empty lines", async
   }
 });
 
+test("a file that one viewer opens can be opened otherwise from its tab, which is no folder", async ({
+  page,
+}) => {
+  const app = new FdashApp(page);
+  await openMedia(app);
+  await view(app, RED, IMAGE_VIEWER);
+  await app.right.openTabMenu(RED);
+  await app.menus.expectNoItem(`Tab ${RED}`, "Set as home");
+  await app.menus.choose(`Tab ${RED}`, "Open with another viewer");
+  await app.viewers.expectChoices(RED, [IMAGE_VIEWER, "Download"]);
+});
+
 test("Back leaves a locked viewer open", async ({ page }) => {
   const app = new FdashApp(page);
   await openTexts(app);

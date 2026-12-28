@@ -9,8 +9,8 @@ import { folderDownloadCommands } from "./folder-download-commands.ts";
 export const FOLDER_DOWNLOAD_MODULE: CoreModule = {
   id: "folder-download",
   menus: [
-    { menu: "file", commandId: "entry.downloadItems", after: "entry.download", onlyWhenEnabled: true },
-    { menu: "file", commandId: "entry.downloadAs", after: "entry.downloadItems", onlyWhenEnabled: true },
+    { menu: "file", entry: "entry.downloadItems", after: "entry.download", onlyWhenEnabled: true },
+    { menu: "file", entry: "entry.downloadAs", after: "entry.downloadItems", onlyWhenEnabled: true },
   ],
   actionBar: [
     { mode: "selection", commandId: "entry.downloadItems", after: "entry.download", onlyWhenEnabled: true },

@@ -4,6 +4,7 @@ import { DEFAULT_ACTION_BAR_ORDER } from "../../commands/action-bar-order.ts";
 import type { CommandGroup } from "../../commands/command-group.ts";
 import type { CommandLook } from "../../commands/command-look.ts";
 import { groupedTitle } from "../../commands/grouped-title.ts";
+import { partCommandIds } from "../../commands/menu-layout.ts";
 import { FILE_MENU_COMMAND_IDS, type MenuEntry, type MenuState, menuEntries } from "../../commands/menus.ts";
 import { pluginCommandId } from "../../commands/plugin-command-id.ts";
 import { pluginCommands } from "../../plugins/plugin-commands.ts";
@@ -54,6 +55,7 @@ function fileMenu(
   const state: MenuState = {
     selectionMode: false,
     selectionCount: 1,
+    showsFolder: true,
     hasDraft: false,
     actionBar: { order: DEFAULT_ACTION_BAR_ORDER, slots: { browsing: 7, selection: 6 } },
     isEnabled: (id) => !commands.has(id) || enabled(id),
@@ -94,7 +96,7 @@ const pluginPart = (entries: readonly MenuEntry[]) => shape(entries).slice(coreP
 describe("command categories in menus (owner decision 2026-12-21)", () => {
   it("lists the core's commands, a separator, then a category of two or more commands as a submenu", () => {
     const entries = fileMenu([ZIP, CHECKSUM, TOOLS]);
-    const moduleIds = new Set(ENABLED_MODULES.menus.map((entry) => entry.commandId));
+    const moduleIds = new Set(ENABLED_MODULES.menus.flatMap(({ entry }) => partCommandIds(entry)));
     expect(
       corePart(entries)
         .map((entry) => (entry.kind === "command" ? entry.commandId : ""))
@@ -122,6 +124,7 @@ describe("command categories in menus (owner decision 2026-12-21)", () => {
       {
         selectionMode: false,
         selectionCount: 1,
+        showsFolder: true,
         hasDraft: false,
         actionBar: { order: DEFAULT_ACTION_BAR_ORDER, slots: { browsing: 7, selection: 6 } },
         isEnabled: () => true,

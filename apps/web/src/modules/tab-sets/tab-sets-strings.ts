@@ -10,6 +10,8 @@ export const TAB_SETS_STRINGS = {
     cancel: "Cancel",
     saved: "Tab set “{{name}}” saved.",
     menu: "Tab sets",
+    /** Short titles in the tab menu's submenu "Tab sets". */
+    inMenu: { save: "Save…", open: "Open…" },
     add: "Add {{name}} to tabs",
     opened: "Tab set “{{name}}” opened.",
     undo: "Undo",

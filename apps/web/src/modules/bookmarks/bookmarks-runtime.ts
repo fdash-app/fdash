@@ -123,7 +123,7 @@ export class BookmarksRuntime implements ModuleInstance, BookmarksState {
     this.#changed();
   }
 
-  /** The folder of the active tab of the active panel (the hotlist acts on it). */
+  /** The folder the active tab of the active panel belongs to, shown or not (the hotlist acts on it). */
   activeLocation(): VfsPathDto | null {
     return folderOf(activeTab(this.host.store.getState()));
   }

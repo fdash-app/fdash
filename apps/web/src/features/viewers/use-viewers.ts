@@ -117,8 +117,6 @@ export function useViewers(deps: ViewerDeps) {
   const controls = useMemo(
     (): ViewerControls => ({
       count: (file) => matchesOf(file.name, contentTypes.best(file)).viewers.length,
-      hasOther: (file, viewerId) =>
-        matchesOf(file.name, contentTypes.best(file)).viewers.some((viewer) => viewer.id !== viewerId),
       view: (file) => {
         const { path, name } = file;
         const opener = activeTab(store.getState()).id;

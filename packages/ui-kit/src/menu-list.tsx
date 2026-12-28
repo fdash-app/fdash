@@ -22,8 +22,8 @@ interface MenuListProps {
 
 /**
  * The items of a menu as a `menu` with arrow-key navigation (Radix roving focus, Home and End,
- * wrapping); disabled items are skipped. An item with `children` opens its submenu as `submenus`
- * says; only one flyout is open at a time.
+ * wrapping); disabled items are skipped, and a disabled submenu stays closed. An item with `children`
+ * opens its submenu as `submenus` says; only one flyout is open at a time.
  */
 export function MenuList({ label, items, onSelect, onAction, submenus, onKeyDown }: MenuListProps) {
   const [open, setOpen] = useState<{ readonly id: string; readonly byKeyboard: boolean } | null>(null);
@@ -43,9 +43,10 @@ export function MenuList({ label, items, onSelect, onAction, submenus, onKeyDown
             {hasSubmenu(item) && submenus.kind === "flyout" ? (
               <SubmenuFlyout
                 item={item}
-                open={open?.id === item.id}
+                open={open?.id === item.id && item.disabled !== true}
                 byKeyboard={open?.byKeyboard === true}
-                onOpen={(byKeyboard) => setOpen({ id: item.id, byKeyboard })}
+                // A disabled button still hears the pointer; it only closes another flyout, as any item does.
+                onOpen={(byKeyboard) => setOpen(item.disabled === true ? null : { id: item.id, byKeyboard })}
                 onClose={() => setOpen(null)}
                 onSelect={onSelect}
                 renderItem={(props) => <MenuItemButton item={item} amongTicks={amongTicks} {...props} />}

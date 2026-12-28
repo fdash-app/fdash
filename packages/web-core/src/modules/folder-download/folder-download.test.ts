@@ -140,6 +140,7 @@ describe("folder download commands", () => {
     const state = (enabled: readonly string[]): MenuState => ({
       selectionMode: true,
       selectionCount: 2,
+      showsFolder: true,
       hasDraft: false,
       actionBar: { order: DEFAULT_ACTION_BAR_ORDER, slots: { browsing: 7, selection: 6 } },
       isEnabled: (id) => enabled.includes(id),

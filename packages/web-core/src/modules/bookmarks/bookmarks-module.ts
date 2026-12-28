@@ -3,15 +3,21 @@ import { bookmarkCommands } from "./bookmark-commands.ts";
 
 /**
  * Bookmarks as a module (ADR-0031): Ctrl+D opens the hotlist; "Bookmark this folder" and "Remove
- * bookmark" end the tab menu (after "Set as home" and what modules registered later put there),
- * only the one that applies listed.
+ * bookmark" stand before "Set as home" in the tab menu, only the one that applies listed,
+ * and only on a tab that shows a folder.
  */
 export const BOOKMARKS_MODULE: CoreModule = {
   id: "bookmarks",
   keymap: { "bookmarks.hotlist": ["Ctrl+D"] },
   menus: [
-    { menu: "tab", commandId: "bookmark.add", after: "tab.setHome", onlyWhenEnabled: true },
-    { menu: "tab", commandId: "bookmark.remove", after: "bookmark.add", onlyWhenEnabled: true },
+    { menu: "tab", entry: "bookmark.add", before: "tab.setHome", onlyWhenEnabled: true, onlyOnFolder: true },
+    {
+      menu: "tab",
+      entry: "bookmark.remove",
+      after: "bookmark.add",
+      onlyWhenEnabled: true,
+      onlyOnFolder: true,
+    },
   ],
   commands: bookmarkCommands,
 };

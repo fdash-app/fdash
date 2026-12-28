@@ -6,6 +6,7 @@
  */
 import { ENABLED_MODULES } from "../modules/registry.ts";
 import { type ActionBarMode, type ActionBarOrder, splitActionBar } from "./action-bar-order.ts";
+import { partCommandIds } from "./menu-layout.ts";
 import { isPluginCommandId } from "./plugin-command-id.ts";
 
 /** Menus the bar opens: sorting, the selection's options and the rest of the list ("More"). */
@@ -60,7 +61,8 @@ export interface ActionBarInput {
  * Commands listed (on the bar, in More and in the menus) only while they can run: the core's
  * Download, which applies to one file (owner decision 2026-12-21: Download of a folder or several
  * items comes from a module, hidden without a plugin that packs them, ADR-0033), moving a tab to a
- * window of its own (viewers only, not on touch, ADR-0038), "Reset the view" of a described screen, and module entries marked `onlyWhenEnabled`.
+ * window of its own (not on touch, ADR-0038), "Open with another viewer" (a tab with a file), "Reset
+ * the view" of a described screen, and module entries marked `onlyWhenEnabled`.
  */
 export const LISTED_ONLY_WHEN_ENABLED: ReadonlySet<string> = new Set([
   "entry.download",
@@ -70,7 +72,9 @@ export const LISTED_ONLY_WHEN_ENABLED: ReadonlySet<string> = new Set([
   ...ENABLED_MODULES.actionBar
     .filter((entry) => entry.onlyWhenEnabled === true)
     .map((entry) => entry.commandId),
-  ...ENABLED_MODULES.menus.filter((entry) => entry.onlyWhenEnabled === true).map((entry) => entry.commandId),
+  ...ENABLED_MODULES.menus
+    .filter((contribution) => contribution.onlyWhenEnabled === true)
+    .flatMap((contribution) => partCommandIds(contribution.entry)),
 ]);
 
 /** Whether an item of a list shows on the bar or in More now: Paste only while a draft exists. */

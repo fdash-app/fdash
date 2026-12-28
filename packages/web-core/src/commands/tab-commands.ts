@@ -12,6 +12,7 @@ import { activeTab, canOpenTab, folderOf, otherPanel } from "../workspace/worksp
 import type { BrowseContext } from "./browse-context.ts";
 import type { CommandIcon } from "./command-icons.ts";
 import type { Command } from "./command-registry.ts";
+import type { MenuLayout } from "./menu-layout.ts";
 import { navigateIn } from "./navigation.ts";
 import { placeTab } from "./tab-place.ts";
 
@@ -118,21 +119,39 @@ export const TAB_MENU_COMMANDS: readonly TabCommand[] = [
   },
 ];
 
-/** The tab menu's commands in the order shown (brief 11.7 item 9). */
-export const TAB_MENU_COMMAND_IDS: readonly string[] = [
-  "tab.close",
-  "tab.closeOthers",
-  "tab.closeAll",
-  "tab.copyToOther",
-  "tab.moveToOther",
-  "tab.detach",
-  "viewer.switch",
-  "tab.moveLeft",
-  "tab.moveRight",
-  "tab.duplicate",
-  "tab.toggleLock",
-  "tab.resetScreen",
-  "tab.setHome",
+/** The tab menu (brief 11.7 item 9): closing, the tab itself, and the folder it shows. */
+export const TAB_MENU: MenuLayout = [
+  [
+    "tab.close",
+    {
+      id: "tab.closeMore",
+      titleKey: "tabMenu.closeMore.title",
+      icon: "closeOthers",
+      items: [
+        { commandId: "tab.closeOthers", titleKey: "tabMenu.closeMore.others" },
+        { commandId: "tab.closeAll", titleKey: "tabMenu.closeMore.all" },
+      ],
+    },
+  ],
+  [
+    "viewer.switch",
+    "tab.detach",
+    {
+      id: "tab.move",
+      titleKey: "tabMenu.move.title",
+      icon: "moveTabToOther",
+      items: [
+        { commandId: "tab.moveToOther", titleKey: "tabMenu.move.toOther" },
+        { commandId: "tab.copyToOther", titleKey: "tabMenu.move.copyToOther" },
+        { commandId: "tab.moveLeft", titleKey: "tabMenu.move.left" },
+        { commandId: "tab.moveRight", titleKey: "tabMenu.move.right" },
+      ],
+    },
+    "tab.duplicate",
+    "tab.toggleLock",
+    "tab.resetScreen",
+  ],
+  ["tab.setHome"],
 ];
 
 /** The path bar menu's commands (brief 11.7 item 9). */

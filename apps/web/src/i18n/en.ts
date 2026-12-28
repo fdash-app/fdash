@@ -192,6 +192,15 @@ export const EN = {
   },
   tabMenu: {
     title: "Tab {{name}}",
+    /** The submenus: the titles of their commands are short, the submenu's title says the rest. */
+    closeMore: { title: "Close more", others: "Close other tabs", all: "Close all tabs" },
+    move: {
+      title: "Move tab",
+      toOther: "To other panel",
+      copyToOther: "Copy to other panel",
+      left: "Left",
+      right: "Right",
+    },
     lock: "Lock tab",
     unlock: "Unlock tab",
     homeSet: "Home folder set.",

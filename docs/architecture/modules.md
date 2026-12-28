@@ -14,8 +14,8 @@ switched off or removed without touching the rest (AGENTS.md "Features are modul
 
 - A web-core module (`CoreModule`) contributes default keys (merged into `DEFAULT_DESKTOP_KEYMAP`),
   entries of the phone's action bar lists (`withModuleEntries`, placed after a named item, into
-  `DEFAULT_ACTION_BAR_ORDER`), entries of the fixed menus (`menus`, placed after a named item,
-  optionally only while they can run), job actions (`jobActions`: a command on one job, with the
+  `DEFAULT_ACTION_BAR_ORDER`), entries of the fixed menus (`menus`: a command or a whole submenu, placed
+  before or after a named command, optionally only while they can run or only on a tab that shows a folder), job actions (`jobActions`: a command on one job, with the
   keys of its text and name; its `lead` is the glyph at the start of the tile of a job it applies
   to where the core puts none (`applies(job, jobs)`; a window without the module's commands leaves the glyph out),
   `row` a text button on the job's row where no glyph of the row runs it already, `card` a button on the job's outcome
@@ -95,8 +95,8 @@ switched off or removed without touching the rest (AGENTS.md "Features are modul
 - Bookmarks (`bookmarks`): contracts `modules/bookmarks/` declares the list (`BOOKMARKS_DATA`, a
   `document` of at most 1000 bookmarks, schema version 2); web-core `modules/bookmarks/` holds the
   list operations (`bookmarkMovedTo` for a drop), the hotlist items (`hotlistItems`), the commands
-  (`bookmarkCommands`: add, remove, open, remove a row, the hotlist on Ctrl+D) and the tab menu entries after "Set as
-  home"; apps/web `modules/bookmarks/` holds `BookmarksRuntime` (the list through
+  (`bookmarkCommands`: add, remove, open, remove a row, the hotlist on Ctrl+D) and the tab menu entries before "Set as
+  home", on a tab that shows a folder; apps/web `modules/bookmarks/` holds `BookmarksRuntime` (the list through
   `host.userData.document`, the open hotlist), the bookmark button of each path row, the hotlist
   menu, the bookmarks section of the places view and the bookmarks group of the folder picker. The
   places view itself (the roots and the modules' sections; `places.show`, Alt+B, a dialog or
@@ -105,10 +105,10 @@ switched off or removed without touching the rest (AGENTS.md "Features are modul
   `collection` of at most 200 sets of a name and both panels' folders, schema version 3); web-core
   `modules/tab-sets/` holds the set content (`tabSetOf`, `openTabSet`, `addTabSet`), the rows
   (`tabSetRows`, `TAB_SET_ROW_ACTION`: a set's name opens it, its trailing "+" adds its tabs), the
-  commands (`tabSetCommands`: save, `tabSet.choose` ("Tab sets…"), open the set named by
+  commands (`tabSetCommands`: save, `tabSet.choose` (the menu of the saved sets), open the set named by
   `targetItem` in place of the unlocked tabs, add its tabs skipping folders open in the panel, and
-  `tabSet.undo`, which restores the tabs before the last opening once) and the tab menu entries
-  "Save tab set" after "Set as home" and "Tab sets…" after it; apps/web `modules/tab-sets/` holds
+  `tabSet.undo`, which restores the tabs before the last opening once) and the submenu
+  "Tab sets" (Save…, Open…) at the end of the tab menu; apps/web `modules/tab-sets/` holds
   `TabSetsRuntime` (the sets through `host.userData.collection`, new ids from `host.newId`), the
   name dialog and the menu of the sets (overlays, the ui-kit `Menu` with a `MenuItem.action` per
   row), the section of the places view (a `ChoiceList` with the same rows), one folder picker group

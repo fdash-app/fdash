@@ -53,7 +53,7 @@ export { isPluginCommandId, pluginCommandId } from "./plugin-command-id.ts";
 export { type LayoutSurface, SHELL_COMMANDS, type ShellCommandContext } from "./shell-commands.ts";
 export {
   PATH_MENU_COMMAND_IDS,
-  TAB_MENU_COMMAND_IDS,
+  TAB_MENU,
   TAB_MENU_COMMANDS,
   type TabMenuContext,
 } from "./tab-commands.ts";

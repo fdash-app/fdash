@@ -81,7 +81,11 @@ need once the app has nothing to do (`TabsAhead`, drawn once by `app.tsx`).
 What a bar or menu offers is data from web-core (`functionKeyItems`, `actionBarItems`,
 `menuEntries`), and clicks run commands by id. The header holds no commands of its own (owner
 decision 2026-12-21): its logo opens the app menu, the web-core command menu `app`
-(`APP_MENU_COMMAND_IDS`: Upload, Settings, About), so a new app-wide action is one entry there. A new layout is a new folder under `layouts/` and one
+(`APP_MENU_COMMAND_IDS`: Upload, Settings, About), so a new app-wide action is one entry there. A fixed menu is groups of commands and submenus
+(`MenuLayout`, `commands/menu-layout.ts`; the tab menu is `TAB_MENU`): `menuEntries` draws the separators between the
+groups, leaves out what is listed only while it can run or only on a tab that shows a folder, and shows a submenu left with one command as that command. In a
+submenu a command has a short title of the submenu's; its full one stays in the shortcut settings (owner decision 2026-12-28). A submenu
+in which nothing can run is disabled. A new layout is a new folder under `layouts/` and one
 entry in `LAYOUTS`. Layout-dependent behaviour (tab walking, transfer targets, back ending
 selection) is decided in web-core from the layout in the command context, not in components.
 Input type is decided once (web-core `decideInput`, typed `InputMode`; `DEFAULT_INPUT` where a
@@ -147,7 +151,7 @@ finger-sized target would otherwise reach over the middle of a short name.
 
 **Moving tabs** (owner decision 2026-12-22): a tab is reordered or moved to the other panel by
 dragging it, by keys (Move tab left Alt+Shift+Comma, right Alt+Shift+Period, to the other panel
-Alt+Shift+M) and from the tab menu. One web-core function decides and announces every way:
+Alt+Shift+M) and from "Move tab" in the tab menu. One web-core function decides and announces every way:
 `placeTab` (`commands/tab-place.ts`) asks `tabDropOutcome` what placing a tab at a `TabSlot` does
 (move, copy, nothing, or refused for a full panel), dispatches the reducer's `moveTab` or `copyTab`
 (`workspace/tab-move.ts`; the whole `TabState` moves, so any later kind of tab moves the same way)

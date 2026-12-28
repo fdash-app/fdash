@@ -22,6 +22,10 @@ export interface BookmarkControls {
   readonly openHotlist: () => void;
 }
 
+/**
+ * The folder the active tab belongs to: the one it shows, or that of its file or page. The hotlist
+ * offers it on every tab, the tab menu only where the folder is shown (`onlyOnFolder`).
+ */
 const folder = (context: BrowseContext): VfsPathDto | null => folderOf(activeTab(context.workspace));
 
 /** The module's commands, built for its controls (`commands` of `BOOKMARKS_MODULE`). */

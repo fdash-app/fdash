@@ -11,7 +11,8 @@ import {
   type WorkspaceState,
 } from "../workspace/workspace-state.ts";
 import { CommandRegistry } from "./command-registry.ts";
-import { TAB_MENU_COMMAND_IDS, TAB_MENU_COMMANDS, type TabMenuContext } from "./tab-commands.ts";
+import { layoutCommandIds } from "./menu-layout.ts";
+import { TAB_MENU, TAB_MENU_COMMANDS, type TabMenuContext } from "./tab-commands.ts";
 import { TAB_MOVE_COMMANDS } from "./tab-move-commands.ts";
 import { placeTab, type TabMoveNote } from "./tab-place.ts";
 
@@ -140,7 +141,7 @@ describe("tab move commands", () => {
 
   it("are in the tab menu and have default keys (decisions-log 2026-12-22)", () => {
     for (const id of ["tab.moveLeft", "tab.moveRight", "tab.moveToOther"]) {
-      expect(TAB_MENU_COMMAND_IDS).toContain(id);
+      expect(layoutCommandIds(TAB_MENU)).toContain(id);
     }
     const keymap = buildKeymap(DEFAULT_DESKTOP_KEYMAP);
     expect(keymap.commandFor("Alt+Shift+Comma")).toBe("tab.moveLeft");

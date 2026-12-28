@@ -2,8 +2,8 @@ import { expect, type Locator, type Page } from "@playwright/test";
 import type { PlacesList } from "./menus.ts";
 
 /**
- * The menu of the saved tab sets (the tab sets module, owner decision 2026-12-22): "Tab sets…" in
- * the tab menu opens it (a popup with a mouse, a bottom sheet on a phone). A press on a set opens
+ * The menu of the saved tab sets (the tab sets module, owner decision 2026-12-22): "Tab sets" › "Open…"
+ * in the tab menu opens it (a popup with a mouse, a bottom sheet on a phone). A press on a set opens
  * it in place of the unlocked tabs; the "+" at the end of its row, "Add <name> to tabs", adds its
  * tabs. The places view lists the sets with the same rows.
  */

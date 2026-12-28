@@ -137,7 +137,6 @@ describe("useViewers", () => {
     const { hook, store, shown } = setup();
     const from = activeTab(store.getState()).id;
     expect(hook.result.current.controls.count(FILE)).toBe(2);
-    expect(hook.result.current.controls.hasOther(FILE, "logs.text")).toBe(true);
     await act(async () => hook.result.current.controls.view(FILE));
     expect(shown()).toEqual({ viewerId: "logs.text", path: PATH, opener: from, state: null });
   });
@@ -245,6 +244,23 @@ describe("useViewers", () => {
     expect(download).toHaveBeenCalledWith(movie);
     expect(hook.result.current.question).toBeNull();
     expect(shown()).toBeUndefined();
+  });
+
+  it("asks by the file's name when its content cannot be looked at", async () => {
+    const lost = async () => Promise.reject(new Error("no connection"));
+    const gone: CoreClient["fileHints"] = async ({ body }) => ({
+      ok: true,
+      value: { items: body.items.map(() => ({ error: "not-found" })) },
+    });
+    for (const fileHints of [lost, gone]) {
+      const { hook, store } = setup({}, [typesPlugin, imageViewer, ...PLUGINS], fileHints);
+      const tabId = activeTab(store.getState()).id;
+      await act(async () => hook.result.current.controls.chooseViewer(PHOTO, tabId));
+      await waitFor(() => expect(hook.result.current.question).not.toBeNull());
+      expect(hook.result.current.question).toMatchObject({ name: PHOTO.name, tabId });
+      expect(hook.result.current.question?.matches.viewers.length).toBeGreaterThan(0);
+      cleanup();
+    }
   });
 
   it("replaces the viewer in the tab that asked for another one", async () => {

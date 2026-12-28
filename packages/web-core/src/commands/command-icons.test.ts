@@ -13,9 +13,10 @@ import { BROWSE_COMMANDS } from "./browse-commands.ts";
 import { COMMAND_ICONS, commandIcon, GENERIC_COMMAND_ICON } from "./command-icons.ts";
 import type { Command } from "./command-registry.ts";
 import { FILE_COMMANDS } from "./file-commands.ts";
+import { layoutCommandIds } from "./menu-layout.ts";
 import { APP_MENU_COMMAND_IDS, FILE_MENU_COMMAND_IDS } from "./menus.ts";
 import { SHELL_COMMANDS } from "./shell-commands.ts";
-import { PATH_MENU_COMMAND_IDS, TAB_MENU_COMMAND_IDS, TAB_MENU_COMMANDS } from "./tab-commands.ts";
+import { PATH_MENU_COMMAND_IDS, TAB_MENU, TAB_MENU_COMMANDS } from "./tab-commands.ts";
 
 /** Every built-in command, as the app registers them. */
 const COMMANDS: readonly Command<never>[] = [
@@ -40,7 +41,7 @@ const NOT_YET_REGISTERED = new Set<string>();
 /** Every list a menu, a bar or a card draws commands from. */
 const LISTS: Readonly<Record<string, readonly string[]>> = {
   "file menu": FILE_MENU_COMMAND_IDS,
-  "tab menu": TAB_MENU_COMMAND_IDS,
+  "tab menu": layoutCommandIds(TAB_MENU),
   "path menu": PATH_MENU_COMMAND_IDS,
   "sort menu": SORT_COMMAND_IDS,
   "selection menu": SELECTION_MENU_COMMAND_IDS,
@@ -88,6 +89,11 @@ describe("command icons", () => {
       const icons = ids.map((id) => commandIcon(byId.get(id)));
       expect({ name, icons: new Set(icons).size }).toEqual({ name, icons: icons.length });
     }
+    // The top of the tab menu, its submenus by their own icons.
+    const top = TAB_MENU.flat().map((part) =>
+      typeof part === "string" ? commandIcon(byId.get(part)) : part.icon,
+    );
+    expect(new Set(top).size).toBe(top.length);
     // Sort opens the sort menu: its icon differs from every sort key's.
     const sortIcons = SORT_COMMAND_IDS.map((id) => commandIcon(byId.get(id)));
     for (const id of Object.keys(MENU_OPENING_COMMANDS))

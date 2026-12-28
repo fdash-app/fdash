@@ -526,7 +526,6 @@ describe("the commands and keys of a viewer", () => {
       ...it.context(),
       viewers: {
         count: () => count,
-        hasOther: () => count > 1,
         view: () => undefined,
         chooseViewer: (asked: ViewedFile, tabId?: string) => void it.notes.push([asked.name, tabId]),
       },
@@ -538,18 +537,20 @@ describe("the commands and keys of a viewer", () => {
     };
   };
 
-  it("run only while a viewer is the active tab", () => {
+  it("run only while a viewer is the active tab, whatever else opens its file", () => {
     const it = app();
     expect(enabled(it, { count: 2 }).ids).toEqual([]);
     it.open("a.txt");
-    expect(enabled(it).ids).toEqual(["viewer.close", "viewer.back"]);
-    expect(enabled(it, { count: 2 }).ids).toEqual(["viewer.close", "viewer.back", "viewer.switch"]);
+    // Also with no other viewer, or none any more: the question offers Download (owner 2026-12-28).
+    for (const count of [0, 1, 2]) {
+      expect(enabled(it, { count }).ids).toEqual(["viewer.close", "viewer.back", "viewer.switch"]);
+    }
   });
 
   it("ask for another viewer of this tab", () => {
     const it = app();
     it.open("a.txt");
-    void enabled(it, { count: 2 }).run("viewer.switch");
+    void enabled(it).run("viewer.switch");
     expect(it.notes).toEqual([["a.txt", "v1"]]);
   });
 

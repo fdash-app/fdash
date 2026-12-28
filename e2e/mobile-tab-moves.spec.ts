@@ -77,15 +77,15 @@ test("a long-press without moving still opens the tab menu, which moves the tab"
   const app = new FdashApp(page);
   await twoTabs(app);
   await app.single.longPressTab("Movies");
-  await app.menus.choose("Tab Movies", "Move tab right");
+  await app.menus.chooseIn("Tab Movies", "Move tab", "Right", "tap");
   await app.single.expectTabNames(["Music", "Movies", "Roots"]);
   await app.single.longPressTab("Movies");
-  await app.menus.choose("Tab Movies", "Move tab to other panel");
+  await app.menus.chooseIn("Tab Movies", "Move tab", "To other panel", "tap");
   await app.single.expectTabNames(["Music", "Roots", "Movies"]);
   await expect(app.single.activeTab).toHaveAccessibleName("Movies");
   await app.single.expectFolder("Movies");
   await app.single.longPressTab("Movies");
-  await app.menus.choose("Tab Movies", "Move tab left");
+  await app.menus.chooseIn("Tab Movies", "Move tab", "Left", "tap");
   await app.single.expectTabNames(["Music", "Movies", "Roots"]);
 });
 

@@ -1436,7 +1436,7 @@ ui.header([ui.title(file.displayName), ui.spacer(), tools()]);
 
   What is wrong with such a field stands below the header.
 - The tab keeps its name in any case: that of the file, or the `title` of the screen in the manifest. So it has one for those who hear it, with or without a header.
-- fdash puts nothing of its own into the header of a tab. "Open with another viewer" and "Move to a new window" are in the menu of the tab.
+- fdash puts nothing of its own into the header of a tab. "Open with another viewer" (on a tab with a file) and "Move to a new window" are in the menu of the tab.
 - **In a window of its own** the header is also the title bar. That strip is always there: without a header of yours it has the name, and at its end "Attach back". The user moves the
   window by the free places of the header, and never by a button or a field. So keep a title or a spacer in every header, or nothing is left to move it by.
 - A [page in a frame](#pages-in-tabs) cannot fill the header yet: there fdash writes the name.

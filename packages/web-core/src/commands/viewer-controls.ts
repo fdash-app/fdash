@@ -24,8 +24,6 @@ export interface ViewerControls {
    * a probe's answer already at hand); 0 hides View and Open with.
    */
   count(file: ViewedFile): number;
-  /** Whether a viewer besides this one opens the file ("Open with another viewer"). */
-  hasOther(file: ViewedFile, viewerId: string): boolean;
   /**
    * Opens the file in its default viewer (F3), its type decided by its content first (the probe,
    * ADR-0034); when no viewer opens that type, asks as "Open with…" does.

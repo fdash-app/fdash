@@ -56,19 +56,6 @@ export class CommandMenus {
       .toEqual([...items]);
   }
 
-  /** The menu starts with `items` (the core's entries; feature modules may add more after them). */
-  async expectFirstItems(title: string, items: readonly string[]): Promise<void> {
-    await expect
-      .poll(async () =>
-        (
-          await this.items(title).evaluateAll((elements: { getAttribute(name: string): string | null }[]) =>
-            elements.map((element) => element.getAttribute("aria-label")),
-          )
-        ).slice(0, items.length),
-      )
-      .toEqual([...items]);
-  }
-
   /** A command the menu lists but that cannot run now. */
   async expectDisabled(title: string, item: string): Promise<void> {
     await expect(this.named(title).getByRole("menuitem", { name: item, exact: true })).toBeDisabled();
@@ -180,17 +167,36 @@ export class CommandMenus {
    * start after the core's).
    */
   async expectEntries(title: string, entries: readonly string[]): Promise<void> {
-    const menu = this.named(title);
+    await expect.poll(() => this.#entries(title)).toEqual([...entries]);
+  }
+
+  /** The menu starts with `entries`, as `expectEntries` writes them (feature modules may add more after them). */
+  async expectFirstEntries(title: string, entries: readonly string[]): Promise<void> {
     await expect
-      .poll(() =>
-        menu
-          .getByRole("menuitem")
-          .or(menu.getByRole("separator"))
-          .evaluateAll((elements: { getAttribute(name: string): string | null }[]) =>
-            elements.map((element) => element.getAttribute("aria-label") ?? "---"),
-          ),
-      )
+      .poll(async () => (await this.#entries(title)).slice(0, entries.length))
       .toEqual([...entries]);
+  }
+
+  /** The menu lists `items` one right after the other. */
+  async expectNeighbours(title: string, items: readonly string[]): Promise<void> {
+    await expect
+      .poll(async () => {
+        const entries = await this.#entries(title);
+        const first = entries.indexOf(items[0] ?? "");
+        return first === -1 ? [] : entries.slice(first, first + items.length);
+      })
+      .toEqual([...items]);
+  }
+
+  /** The names of the menu's entries, `---` for a separator line. */
+  #entries(title: string): Promise<string[]> {
+    const menu = this.named(title);
+    return menu
+      .getByRole("menuitem")
+      .or(menu.getByRole("separator"))
+      .evaluateAll((elements: { getAttribute(name: string): string | null }[]) =>
+        elements.map((element) => element.getAttribute("aria-label") ?? "---"),
+      );
   }
 
   /** The menu lists `category` as an item that opens a submenu (a command category). */

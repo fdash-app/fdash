@@ -14,6 +14,7 @@ import type { BrowseContext } from "../commands/browse-context.ts";
 import type { CommandGroup } from "../commands/command-group.ts";
 import type { CommandIcon } from "../commands/command-icons.ts";
 import type { Command } from "../commands/command-registry.ts";
+import type { MenuPart, MenuPlace } from "../commands/menu-layout.ts";
 
 /** A command the module adds to one of the phone's action bar lists, placed after another one. */
 export interface ActionBarContribution {
@@ -26,16 +27,18 @@ export interface ActionBarContribution {
 }
 
 /**
- * A command the module adds to one of the fixed menus (the tab menu, the file menu, ...), placed
- * after another one (at the end when that item is not in the menu).
+ * What the module adds to one of the fixed menus (the tab menu, the file menu, ...): a command or a
+ * submenu of commands, placed before or after another command, in its group (at the end when that
+ * command is not in the menu).
  */
-export interface MenuContribution {
+export type MenuContribution = MenuPlace & {
   readonly menu: "file" | "tab" | "path" | "app" | "sort" | "selection";
-  readonly commandId: string;
-  readonly after: string;
+  readonly entry: MenuPart;
+  /** Listed only on a tab that shows a folder, as the entry is about it. */
+  readonly onlyOnFolder?: boolean;
   /** Listed only while it can run (of two commands that exclude each other, the one that applies). */
   readonly onlyWhenEnabled?: boolean;
-}
+};
 
 /** The glyph of a job action at the start of a job's tile; `tone` as ui-kit `TileAction`. */
 export interface JobActionLook {

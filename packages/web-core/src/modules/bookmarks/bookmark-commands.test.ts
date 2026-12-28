@@ -1,8 +1,13 @@
 import type { BookmarkDto, VfsPathDto } from "@fdash-app/contracts";
-import { describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { BrowseContext } from "../../commands/browse-context.ts";
 import { CommandRegistry } from "../../commands/command-registry.ts";
-import { fakeBrowseContext, folderIn } from "../../testing/index.ts";
+import {
+  addKindWithoutListing,
+  fakeBrowseContext,
+  folderIn,
+  tabWithoutListing,
+} from "../../testing/index.ts";
 import { workspaceReducer } from "../../workspace/workspace.ts";
 import {
   createWorkspace,
@@ -49,6 +54,12 @@ function setup(options: { bookmarks?: readonly BookmarkDto[]; location?: VfsPath
   return { registry, context, calls, workspace: () => workspace };
 }
 
+let removeKind: (() => void) | undefined;
+beforeAll(() => {
+  removeKind = addKindWithoutListing();
+});
+afterAll(() => removeKind?.());
+
 describe("the bookmarks module's commands", () => {
   it("bookmark the tab's folder, then offer only to remove it", async () => {
     const fresh = setup();
@@ -61,6 +72,24 @@ describe("the bookmarks module's commands", () => {
     expect(marked.registry.isEnabled("bookmark.add", marked.context())).toBe(false);
     await marked.registry.execute("bookmark.remove", marked.context());
     expect(marked.calls).toEqual(["remove Movies"]);
+  });
+
+  it("act on the folder a file's tab belongs to, as the hotlist offers it there too", async () => {
+    for (const [bookmarks, runs, other, call] of [
+      [[], "bookmark.add", "bookmark.remove", "add Movies"],
+      [[{ path: movies }], "bookmark.remove", "bookmark.add", "remove Movies"],
+    ] as const) {
+      const { registry, context, calls } = setup({ bookmarks });
+      const shown = context();
+      const [left, right] = shown.workspace.panels;
+      const workspace: WorkspaceState = {
+        ...shown.workspace,
+        panels: [{ ...left, tabs: [tabWithoutListing("l1", movies)] }, right],
+      };
+      expect(registry.isEnabled(other, { ...shown, workspace })).toBe(false);
+      await registry.execute(runs, { ...shown, workspace });
+      expect(calls).toEqual([call]);
+    }
   });
 
   it("need a folder: the roots overview cannot be bookmarked", () => {

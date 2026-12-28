@@ -184,7 +184,7 @@ test("the tab menu opens at the pointer and copies a tab to the other panel", as
   await openSrc(app);
   await app.left.openTabMenu("src");
   await app.menus.expectOpen("Tab src");
-  await app.menus.choose("Tab src", "Copy tab to other panel");
+  await app.menus.chooseIn("Tab src", "Move tab", "Copy to other panel");
   await expect(app.right.tabs).toHaveCount(2);
   await expect(app.right.activeTab).toHaveAccessibleName("src");
   await app.right.expectFolder("src");

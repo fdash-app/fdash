@@ -188,3 +188,57 @@ describe("a submenu on coarse input (the sheet drills in)", () => {
     expect(log).toEqual(["close"]);
   });
 });
+
+/** A menu whose submenu Archive is disabled, after one that is not. */
+const Disabled = ({
+  input,
+  disabled = true,
+}: {
+  readonly input: InputDensity;
+  readonly disabled?: boolean;
+}) => (
+  <UiRoot input={input} theme="system">
+    <Menu
+      label="File actions"
+      items={[
+        { id: "tools", label: "Tools", children: [{ id: "hash", label: "Hash" }] },
+        ...ITEMS.map((item) => (item.id === "category:archive" ? { ...item, disabled } : item)),
+      ]}
+      anchor={pointAnchor(20, 20)}
+      backLabel={(name) => `Back from ${name}`}
+      onClose={() => undefined}
+      onSelect={() => undefined}
+    />
+  </UiRoot>
+);
+
+describe("a disabled submenu", () => {
+  const archive = () => screen.queryByRole("menu", { name: "Archive" });
+
+  it("does not open by hover, click or arrow key, and hovering it closes another one", () => {
+    render(<Disabled input="fine" />);
+    const item = archiveItem();
+    fireEvent.pointerEnter(screen.getByRole("menuitem", { name: "Tools" }), { pointerType: "mouse" });
+    expect(screen.queryByRole("menu", { name: "Tools" })).not.toBeNull();
+    fireEvent.pointerEnter(item, { pointerType: "mouse" });
+    expect(archive()).toBeNull();
+    expect(screen.queryByRole("menu", { name: "Tools" })).toBeNull();
+    fireEvent.click(item, { detail: 1 });
+    fireEvent.keyDown(item, { key: "ArrowRight" });
+    expect(archive()).toBeNull();
+  });
+
+  it("closes when it becomes disabled while it is open", () => {
+    const { rerender } = render(<Disabled input="fine" disabled={false} />);
+    fireEvent.pointerEnter(archiveItem(), { pointerType: "mouse" });
+    expect(archive()).not.toBeNull();
+    rerender(<Disabled input="fine" />);
+    expect(archive()).toBeNull();
+  });
+
+  it("does not take the sheet on coarse input", () => {
+    render(<Disabled input="coarse" />);
+    fireEvent.click(archiveItem());
+    expect(archive()).toBeNull();
+  });
+});

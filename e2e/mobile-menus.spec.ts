@@ -38,18 +38,22 @@ test("a long-press on a tab header opens the tab menu", async ({ page }) => {
   await app.single.goTo("/work/src");
   await app.single.expectFolder("src");
   await app.single.longPressTab("src");
-  await app.menus.expectFirstItems("Tab src", [
+  await app.menus.expectFirstEntries("Tab src", [
     "Close tab",
-    "Close other tabs",
-    "Close all tabs",
-    "Copy tab to other panel",
-    "Move tab to other panel",
-    "Move tab left",
-    "Move tab right",
+    "Close more",
+    "---",
+    "Move tab",
     "Duplicate tab",
     "Lock tab",
-    "Set as home",
+    "---",
   ]);
+  // Both panels have one tab: nothing more to close.
+  await app.menus.expectDisabled("Tab src", "Close more");
+  // A submenu takes the sheet; its back row returns to the menu.
+  await app.menus.openSubmenu("Tab src", "Move tab", "tap");
+  await app.menus.expectItems("Move tab", ["To other panel", "Copy to other panel", "Left", "Right"]);
+  await app.menus.backRow("Move tab").tap();
+  await app.menus.expectOpen("Tab src");
   await app.press("Escape");
   await app.menus.expectClosed("Tab src");
 
