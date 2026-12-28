@@ -16,7 +16,8 @@ a version must be easy to drop.
 
 1. **A fingerprint is a committed file with the shape of an API**, readable in a diff, one per version, in one folder
    per supported line: `packages/contracts/api/plugin/0.6/0.6.0.json`, `api/http/6/6.1.0.json`. It is made from the
-   sources (zod schemas as JSON Schema, the WIT, the entry of a JavaScript plugin). The TypeScript generated from the WIT is
+   sources (zod schemas as JSON Schema, the WIT, the entry of a JavaScript plugin). What the WIT only calls JSON and has a
+   schema of its own, as the updates and messages of described screens, is in it with that schema (from 0.6.3 on). The TypeScript generated from the WIT is
    not in it a second time: the WIT is the judge for both languages. How the WIT is written in JavaScript is in it for a
    small fixed sample, so a change of that notation is seen too. Texts are left out.
 2. **A test compares** the sources with the last released fingerprint and with the one of the current version. It says

@@ -17,8 +17,8 @@ import { witShape } from "./wit-shape.ts";
 const JAVASCRIPT_FILE = "plugins/plugin-module.ts";
 
 /**
- * The plugin API (docs/plugins.md "Versioning and compatibility"): the WIT, the entry of a JavaScript plugin, the manifest and
- * the messages of pages. Not here: what a plugin takes along as a copy in its own package (the functions of the
+ * The plugin API (docs/plugins.md "Versioning and compatibility"): the WIT, the entry of a JavaScript plugin, the manifest,
+ * the messages of pages, and what a described screen and fdash say to each other. Not here: what a plugin takes along as a copy in its own package (the functions of the
  * SDK, its page stylesheet), which counts with the version of the SDK, and the messages between fdash and its own
  * plugin host.
  */
@@ -38,6 +38,7 @@ async function pluginApiShape(): Promise<ApiShape> {
   const file = join(REPOSITORY_ROOT, "packages/contracts/src", JAVASCRIPT_FILE);
   const entry = declarationFacts(file, await readFile(file, "utf8"));
   const schemas = new SchemaReader(contracts);
+  const screens = screenParts(schemas);
   const takes = {
     ...wit.takes,
     manifest: schemas.read(contracts.PluginManifestSchema),
@@ -46,8 +47,9 @@ async function pluginApiShape(): Promise<ApiShape> {
     "page call task.start, input in bytes": { maximum: contracts.TASK_INPUT_MAX_BYTES },
     "page call state.save, state in bytes": { maximum: contracts.VIEW_STATE_MAX_BYTES },
     "page call kv.set, value in bytes": { maximum: contracts.PAGE_DATA_MAX_BYTES },
+    ...screens.takes,
   };
-  const gives: Record<string, JsonSchema> = { ...wit.gives };
+  const gives: Record<string, JsonSchema> = { ...wit.gives, ...screens.gives };
   // Each on its own: a page drops a message it does not know (docs/plugins.md), so a new one is an addition.
   for (const message of contracts.HostToFrameSchema.options)
     gives[`message to a page ${message.shape.type.value}`] = schemas.read(message);
@@ -62,6 +64,30 @@ async function pluginApiShape(): Promise<ApiShape> {
     gives,
     types: { ...wit.types, ...schemas.types },
   });
+}
+
+/**
+ * What goes through `screen.update` and `screen.next`, which the WIT and the event `screen.changed` only call JSON. The SDKs
+ * of both languages write and read the same.
+ */
+function screenParts(schemas: SchemaReader): Pick<ApiShape, "takes" | "gives"> {
+  const { updateBytes, elements, depth, watchedFiles, ownTextBytes } = contracts.SCREEN_LIMITS;
+  const gives: Record<string, JsonSchema> = {
+    "screen opening": schemas.read(contracts.ScreenOpeningSchema),
+  };
+  // Each on its own, as with pages: a plugin passes over a message it does not know.
+  for (const message of contracts.ScreenMessageSchema.options)
+    gives[`message to a screen ${message.shape.type.value}`] = schemas.read(message);
+  const takes = {
+    "screen update": schemas.read(contracts.ScreenUpdateSchema),
+    // Limits that no schema has.
+    "screen update in bytes": { maximum: updateBytes },
+    "screen elements at once": { maximum: elements },
+    "screen elements inside each other": { maximum: depth },
+    "screen files watched": { maximum: watchedFiles },
+    "screen text of its own in bytes": { maximum: ownTextBytes },
+  };
+  return { takes, gives };
 }
 
 /** Names plugins use that are neither types nor messages. */

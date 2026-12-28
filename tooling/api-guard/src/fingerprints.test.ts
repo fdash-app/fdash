@@ -24,11 +24,17 @@ describe("the APIs", async () => {
     );
     expect(plugin?.shape.demands["wit lifecycle.hello"]).toBe("async func(hello)");
     expect(Object.keys(plugin?.shape.takes ?? {})).toEqual(
-      expect.arrayContaining(["manifest", "page message", "page call kv.set"]),
+      expect.arrayContaining(["manifest", "page message", "page call kv.set", "screen update"]),
     );
     // Each on its own, so that a new one is an addition.
     expect(Object.keys(plugin?.shape.gives ?? {})).toEqual(
-      expect.arrayContaining(["message to a page init", "message to a page theme"]),
+      expect.arrayContaining([
+        "message to a page init",
+        "message to a page theme",
+        "screen opening",
+        "message to a screen press",
+        "message to a screen rows",
+      ]),
     );
     expect(http?.shape.facts["GET /jobs/:id"]).toBe("a question, answers JSON");
     expect(http?.shape.events["job.updated"]?.version).toBeGreaterThan(6);

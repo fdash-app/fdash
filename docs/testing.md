@@ -200,10 +200,10 @@ with its manifest.
 `packages/contracts/api/` holds what others depend on in readable files, and `fingerprints.test.ts` of
 `tooling/api-guard` (unit suite) compares them with the sources (ADR-0048):
 
-| Folder               | What its files say                                                                                                                                                                                                         |
-| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `api/plugin/<line>/` | The plugin API (`PLUGIN_API_VERSION`): the WIT, the entry of a JavaScript plugin, the manifest, the messages and calls of pages with their limits, capabilities, the keys of when clauses, the theme names a page gets     |
-| `api/http/<line>/`   | The HTTP and WebSocket API (`API_VERSION`): routes with their requests and answers, the error body with its codes, the messages of a client, the events with their versions, the values of the user data (`/me/data/:key`) |
+| Folder               | What its files say                                                                                                                                                                                                                                                                          |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `api/plugin/<line>/` | The plugin API (`PLUGIN_API_VERSION`): the WIT, the entry of a JavaScript plugin, the manifest, the messages and calls of pages with their limits, the updates, elements and messages of described screens with theirs, capabilities, the keys of when clauses, the theme names a page gets |
+| `api/http/<line>/`   | The HTTP and WebSocket API (`API_VERSION`): routes with their requests and answers, the error body with its codes, the messages of a client, the events with their versions, the values of the user data (`/me/data/:key`)                                                                  |
 
 A line is the versions compatible with each other (`0.6`, `6`) and has one file per version. A change of shape fails
 the test with what changed, whether it is breaking or an addition, the version it needs and the command. Texts
@@ -216,6 +216,9 @@ the test with what changed, whether it is breaking or an addition, the version i
   a list breaks those who receive it. For a type of the WIT the functions that use it say who sends it (`wit-shape.ts`); one
   that goes both ways may only gain optional fields, and one that `bytes` uses (`error-code`) may not change within a line. What the check does not know to be safe is breaking. An event whose own version
   (`WS_PAYLOAD_VERSIONS`) rises is an addition, as an older client then loads its state again.
+- **Described screens** go through functions of the WIT and an event that call them JSON, so their schemas are parts of their
+  own: `screen update` with the elements and calls, `screen opening`, each message, and the limits no schema has. Both SDKs
+  speak the same, so one shape stands for both. The files up to 0.6.2 do not have them.
 - **Released versions.** `released` in a file names the first release that has the version; the update refuses to
   change it from then on, and compares with the last released file. `pnpm api:update --release <tag>` sets it before a
   tag (docs/releasing.md) and keeps the WebAssembly test plugin beside the file (`0.6.0.wasm`).
