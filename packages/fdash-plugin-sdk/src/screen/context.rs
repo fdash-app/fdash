@@ -193,12 +193,15 @@ impl<S: Screen> Cx<S> {
         Ok(files.into_iter().flatten().filter_map(File::told).collect())
     }
 
-    /// Puts the focus into a field by its label, once, and selects what is in it, so that typing replaces it: a field of the open dialog,
-    /// else the first one in the screen. It fails when there is no such field. A user who is not in the screen any more stays where they
-    /// are. In a handler: `Self::focus("Find")`.
-    pub async fn focus(&self, field: &str) -> Result {
-        self.ask("focus", object(vec![("field", json!(field))]))
-            .await
+    /// Puts the focus into a field by its key (`ui.key("find").text_field("Find")`), once, and selects what is in it, so that typing
+    /// replaces it: a field of the open dialog, else the first one in the screen. It fails when there is no such field. A user who is not
+    /// in the screen any more stays where they are. In a handler: `Self::focus("find")`. In `open` it is for the first view.
+    pub async fn focus(&self, key: &str) -> Result {
+        if !self.0.is_open() {
+            self.0.shared.borrow_mut().first_focus = Some(key.to_owned());
+            return Ok(());
+        }
+        self.ask("focus", object(vec![("field", json!(key))])).await
     }
 
     /// Closes the tab.

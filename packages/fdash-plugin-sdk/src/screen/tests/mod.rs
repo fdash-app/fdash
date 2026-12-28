@@ -11,6 +11,7 @@ mod notes;
 mod numbers;
 mod page;
 mod places;
+mod remembered;
 mod rows;
 mod same_ids;
 mod sessions;

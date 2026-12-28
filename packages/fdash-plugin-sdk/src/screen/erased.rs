@@ -4,13 +4,14 @@ use std::cell::RefCell;
 use std::marker::PhantomData;
 use std::rc::Rc;
 
-use serde_json::{Map, Value};
+use serde_json::{Map, Value, json};
 
 use super::context::{Cx, Timer};
 use super::definition::{Run, Screen, Shortcuts};
 use super::error::Result;
 use super::session::{Aside, Due, Job, Listeners, SharedCell};
 use super::ui::{Area, Parts, PartsOf};
+use super::wire::object;
 use super::work::{AnyWork, Handled, Hears, LocalFuture, Once};
 
 /// Marks what is written for the screen `S` and holds nothing of it.
@@ -120,26 +121,39 @@ impl AnyCx {
         );
     }
 
-    /// Tells what is kept for the next time, as far as it is another one than before.
-    pub fn save(&self) -> Result {
+    /// Tells what this tab keeps for the next time, when it is another one than before.
+    pub fn save(&self) {
         let state = self.state.borrow();
-        let Some(state) = state.as_ref() else {
-            return Ok(());
-        };
+        let Some(state) = state.as_ref() else { return };
         let mut shared = self.shared.borrow_mut();
-        let saved = state.saved().and_then(|saved| {
-            if let Some(saved) = shared.saved.changed(saved)? {
-                // `null` is a state too.
-                let mut says = Map::new();
-                says.insert("state".to_owned(), saved);
-                let call = shared.ask("saveState", says)?;
-                shared.asides.push((call, Aside::SaveState));
+        if let Some(changed) = shared.saved.changed(state.saved()) {
+            // `null` is a state too.
+            let says = Map::from_iter([("state".to_owned(), changed.all.clone())]);
+            match shared.ask("saveState", says) {
+                Ok(call) => shared.asides.push((call, Aside::SaveState(changed))),
+                Err(problem) => shared.saved.refuse(changed, &problem),
             }
-            Ok(())
-        });
-        let liked = state.liked();
-        let remembered = liked.and_then(|liked| shared.remembered.changed_fields(liked));
-        saved.and(remembered.map(remember))
+        }
+    }
+
+    /// Tells what fdash remembers of the screen, when it is another one than before: only what changed, and all names there are, as fdash
+    /// drops the others. It goes out with the drawing that comes next.
+    pub fn remember(&self) {
+        let state = self.state.borrow();
+        let Some(state) = state.as_ref() else { return };
+        let mut shared = self.shared.borrow_mut();
+        if let Some(changed) = shared.remembered.changed(state.liked()) {
+            let names = changed.all.as_object().into_iter().flatten();
+            let names: Vec<_> = names.map(|(name, _)| name.as_str()).collect();
+            let says = object(vec![
+                ("values", changed.fields.clone().into()),
+                ("names", json!(names)),
+            ]);
+            match shared.calls.ask("remember", says) {
+                Ok(call) => shared.asides.push((call, Aside::Remember(changed))),
+                Err(problem) => shared.remembered.refuse(changed, &problem),
+            }
+        }
     }
 
     pub fn later(&self, ms: u64, run: Once) -> Timer {
@@ -173,7 +187,3 @@ impl AnyCx {
         }
     }
 }
-
-/// The fields of what is remembered that changed. fdash has no place for them yet (step 8a): then they go out here, as a call beside
-/// `saveState`.
-fn remember(_changed: Option<Map<String, Value>>) {}

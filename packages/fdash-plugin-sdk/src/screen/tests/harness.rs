@@ -194,7 +194,7 @@ fn a_shortcut_shows_a_field_and_goes_there() {
     let names = ["find", "wrap", "next", "forget"];
     let mut screen = open_screen::<Pages>(Options::default().shortcuts(names));
     screen.shortcut("find");
-    assert_eq!(screen.calls()[0]["field"], "Find");
+    assert_eq!(screen.calls()[0]["field"], "find");
     screen.shortcut("wrap");
     screen.shortcut("next");
     assert!(screen.texts().contains(&"Page 2 of 3, wrapped".to_owned()));

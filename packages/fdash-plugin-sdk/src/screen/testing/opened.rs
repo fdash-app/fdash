@@ -45,6 +45,9 @@ pub fn open_screen<S: Screen>(options: Options) -> Opened<S> {
     if let Some(state) = &options.state {
         opening.insert("state".to_owned(), state.clone());
     }
+    if !options.remembered.is_empty() {
+        opening.insert("remembered".to_owned(), options.remembered.clone().into());
+    }
     let mut shown = Shown::default();
     shown.room = options.room;
     let mut screen = Opened {
@@ -99,7 +102,7 @@ impl<S: Screen> Opened<S> {
     }
 
     fn answer(&mut self, call: &Value) -> Value {
-        if text(call, "name") != "saveState" {
+        if !matches!(text(call, "name"), "saveState" | "remember") {
             self.calls.push(call.clone());
         }
         let own = self
@@ -130,10 +133,26 @@ impl<S: Screen> Opened<S> {
             "chooseFiles" => json!({ "files": [] }),
             "followTask" => return Err(Error::new("fdash does not know this task any more")),
             "focus" if !self.shown.has_field(field) => {
-                return Err(Error::new(format!("The screen has no field '{field}'")));
+                let problem = format!("The screen has no field with the key '{field}'");
+                return Err(Error::new(problem));
+            }
+            "remember" => {
+                self.remember(call);
+                Value::Null
             }
             _ => json!({}),
         })
+    }
+
+    /// As fdash does: the values over those there were, and nothing under a name that the screen has not.
+    fn remember(&mut self, call: &Value) {
+        let remembered = &mut self.options.remembered;
+        let values = call.get("values").and_then(Value::as_object);
+        for (name, value) in values.into_iter().flatten() {
+            remembered.insert(name.clone(), value.clone());
+        }
+        let names: Vec<_> = list(call, "names").collect();
+        remembered.retain(|name, _| names.iter().any(|one| one.as_str() == Some(name)));
     }
 
     /// Raw messages in one batch, for what the user does before the screen has answered.
@@ -290,6 +309,11 @@ impl<S: Screen> Opened<S> {
     /// What it saved last; give it to the next [`Options::state`].
     pub fn state(&self) -> Option<Value> {
         self.session.state().or_else(|| self.options.state.clone())
+    }
+
+    /// What fdash remembers of the screen by now; give it to the next [`Options::remembered`].
+    pub fn remembered(&self) -> Map<String, Value> {
+        self.options.remembered.clone()
     }
 
     /// What is stored for the user under a key.

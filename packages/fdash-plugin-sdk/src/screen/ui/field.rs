@@ -101,8 +101,17 @@ impl<S: 'static, K: Kind + Clone> NewField<S, K> {
         }
     }
 
+    /// A kept value that the element cannot show must not keep the screen from being drawn.
+    pub(crate) fn put_right(&self, state: &State<K::Value>) {
+        if state.put_right(|value| self.kind.can_show(value)) {
+            let to = self.spot.to.borrow();
+            to.known.borrow_mut().has_moved = true;
+        }
+    }
+
     /// The user changes this state, and nobody has to write a handler.
     pub fn bind(self, state: &State<K::Value>) -> Field<S, K, Bound> {
+        self.put_right(state);
         let NewValue { spot, kind } = self.show(&state.borrow());
         let (own, state) = (kind.clone(), state.shared());
         spot.listen("change", move |_, message| match own.read(message) {
@@ -269,12 +278,6 @@ impl<S: 'static, How> Field<S, Text, How> {
 
     pub fn max_length(self, characters: usize) -> Self {
         self.spot.set("maxLength", characters);
-        self
-    }
-
-    /// It gets the focus when it appears.
-    pub fn auto_focus(self) -> Self {
-        self.spot.flag("autoFocus", true);
         self
     }
 

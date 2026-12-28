@@ -3,7 +3,7 @@ use std::rc::Rc;
 
 use super::choice::Choice;
 use super::field::{Bound, Chosen, Field, NewField, NewValue};
-use super::kinds::{Border, Digits, Pick, Sift, says_of};
+use super::kinds::{Border, Digits, Kind as _, Pick, Sift, says_of};
 use super::numbers::{Number, Range};
 use super::parts::SpotOf;
 use super::words::number;
@@ -66,6 +66,7 @@ impl<S: 'static> Splitter<S> {
     /// What the part before the border has of the two beside it, in percent, 1 to 99. It counts in place of their sizes, and changes
     /// once, when the user lets go.
     pub fn bind(self, state: &State<f64>) -> Field<S, Border, Bound> {
+        self.0.put_right(state);
         self.check(*state.borrow());
         self.0.bind(state)
     }
@@ -77,7 +78,7 @@ impl<S: 'static> Splitter<S> {
     }
 
     fn check(&self, percent: f64) {
-        if !(1.0..=99.0).contains(&percent) {
+        if !Border(()).can_show(&percent) {
             self.0.spot.fail(format!(
                 "The value of a splitter is a percentage from 1 to 99, not {percent}"
             ));

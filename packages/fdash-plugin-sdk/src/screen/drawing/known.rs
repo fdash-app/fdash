@@ -49,6 +49,8 @@ pub(crate) struct Known {
     pub wanted: Option<(String, String)>,
     /// Why the state is not saved, as long as that is so.
     pub problem: Option<String>,
+    /// A state went to its beginning, as an element cannot show what was kept, or back to that.
+    pub has_moved: bool,
     tables: ByName<Table>,
 }
 

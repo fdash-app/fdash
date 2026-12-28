@@ -30,7 +30,8 @@ pub trait Screen: Sized + 'static {
     fn saved_state(&self) -> impl Serialize {}
 
     /// What `cx.remembered()` answers whenever the user opens this screen: how they like it, in an object of
-    /// [`State`](super::State)s, `&self.look`.
+    /// [`State`](super::State)s, `&self.look`. fdash stores each field under its name when it changes: for the user, on the server, for
+    /// computers and phones apart. At most 16 KiB.
     fn remember(&self) -> impl Serialize {}
 
     /// Work that a handler answers: `Self::work(async move |cx| ...)`.
@@ -51,10 +52,10 @@ pub trait Screen: Sized + 'static {
         Work::NOTHING
     }
 
-    /// Puts the focus into a field, which may appear with the same change, and selects what is in it.
-    fn focus(field: impl Into<String>) -> Work<Self> {
-        let field = field.into();
-        Self::work(async move |cx| cx.focus(&field).await)
+    /// Puts the focus into the field with this key, which may appear with the same change, and selects what is in it.
+    fn focus(key: impl Into<String>) -> Work<Self> {
+        let key = key.into();
+        Self::work(async move |cx| cx.focus(&key).await)
     }
 }
 

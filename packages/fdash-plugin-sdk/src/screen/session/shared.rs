@@ -9,7 +9,7 @@ use serde_json::{Map, Value};
 use super::GATHER_MS;
 use super::calls::{Calls, take_out};
 use super::jobs::Jobs;
-use super::kept::Kept;
+use super::kept::{Changed, Kept};
 use super::open_files::OpenFiles;
 use super::timers::{Due, Timers};
 use crate::screen::error::{Error, Result};
@@ -19,7 +19,10 @@ use crate::screen::work::{LocalFuture, Once};
 
 /// Calls whose answer nobody waits for in a handler.
 pub(crate) enum Aside {
-    SaveState,
+    SaveState(Changed),
+    Remember(Changed),
+    /// The one that `open` asked for.
+    Focus,
     /// A task of an earlier opening, by its job.
     Follow(String),
 }
@@ -41,6 +44,8 @@ pub(crate) struct Shared {
     pub locale: String,
     pub saved: Kept,
     pub remembered: Kept,
+    /// The field that `open` puts the focus into; it is there with the first drawing.
+    pub first_focus: Option<String>,
 }
 
 pub(crate) type SharedCell = Rc<RefCell<Shared>>;
@@ -63,8 +68,8 @@ impl Shared {
             news: vec![],
             locale: of("locale").as_str().unwrap_or("en").to_owned(),
             saved: Kept::new("The saved state of a screen", of("state")),
-            // A fdash that remembers nothing yet says nothing here.
             remembered: Kept::new("What is remembered of a screen", of("remembered")),
+            first_focus: None,
         }))
     }
 

@@ -1,6 +1,6 @@
 //! The parts that arrange a screen: a bar that fits any width, a panel, details beside the list, and another arrangement for little room.
 use fdash_plugin_sdk::screen::{
-    Area, Bar, Cx, Fact, FieldKind, InBar, Line, Result, Screen, State,
+    Area, Bar, Cx, Fact, FieldKind, InBar, Line, Result, Screen, State, Work,
 };
 use serde::{Deserialize, Serialize};
 
@@ -23,16 +23,32 @@ enum Topic {
     People,
 }
 
+/// How the user likes the screen: it is so again when it is opened next.
+#[derive(Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct Look {
+    is_large: State<bool>,
+    shelves_width: State<f64>,
+}
+
+impl Default for Look {
+    fn default() -> Self {
+        Self {
+            is_large: State::default(),
+            shelves_width: State::new(25.0),
+        }
+    }
+}
+
 pub struct Shelf {
+    look: Look,
     books: Vec<Book>,
     query: State<String>,
     topic: State<Topic>,
-    is_large: State<bool>,
     is_lending: bool,
     lender: State<String>,
     chosen: Option<String>,
     is_open: bool,
-    shelves_width: State<f64>,
     said: String,
 }
 
@@ -55,8 +71,9 @@ fn book(
 }
 
 impl Screen for Shelf {
-    async fn open(_cx: Cx<Self>) -> Result<Self> {
+    async fn open(cx: Cx<Self>) -> Result<Self> {
         Ok(Self {
+            look: cx.remembered(),
             books: vec![
                 book("dune", "Dune", "Frank Herbert", "1965", Topic::Space),
                 book("emma", "Emma", "Jane Austen", "1815", Topic::People),
@@ -65,14 +82,16 @@ impl Screen for Shelf {
             ],
             query: State::default(),
             topic: State::default(),
-            is_large: State::default(),
             is_lending: false,
             lender: State::default(),
             chosen: None,
             is_open: false,
-            shelves_width: State::new(25.0),
             said: "Nothing changed".to_owned(),
         })
+    }
+
+    fn remember(&self) -> impl Serialize {
+        &self.look
     }
 
     fn view(&self, ui: &mut Area<Self>) {
@@ -103,7 +122,7 @@ impl Screen for Shelf {
             // The screen keeps this border itself, so it can put it back.
             row.splitter()
                 .label("Width of the shelves")
-                .bind(&self.shelves_width);
+                .bind(&self.look.shelves_width);
             row.column(|ui| self.list(ui)).shares(24);
             row.splitter().label("Width of the book");
             if let Some(book) = self.chosen() {
@@ -152,13 +171,12 @@ impl Shelf {
     }
 
     fn tools(&self, bar: &mut Bar<Self>) {
-        bar.button("Lend")
-            .on_press(|this| this.is_lending = !this.is_lending);
-        bar.checkbox("Large").bind(&self.is_large);
+        bar.button("Lend").on_press(Self::begin_to_lend);
+        bar.checkbox("Large").bind(&self.look.is_large);
         bar.button("Sort").on_press(Self::say("Sorted"));
         bar.button("Export").on_press(Self::say("Exported"));
         bar.button("Usual widths")
-            .on_press(|this| this.shelves_width.set(25.0));
+            .on_press(|this| this.look.shelves_width.set(25.0));
         bar.button("Forget all")
             .on_press(Self::say("Forgotten"))
             .confirm("Forget all books?");
@@ -171,9 +189,18 @@ impl Shelf {
             .primary();
     }
 
+    fn begin_to_lend(&mut self) -> Work<Self> {
+        self.is_lending = !self.is_lending;
+        if self.is_lending {
+            Self::focus("lender")
+        } else {
+            Self::nothing()
+        }
+    }
+
     fn lend(&self, bar: &mut Bar<Self>) {
         let book = self.chosen();
-        bar.text_field("To whom").bind(&self.lender).auto_focus();
+        bar.key("lender").text_field("To whom").bind(&self.lender);
         bar.text(book.map_or("Choose a book first", |book| book.title))
             .status();
         bar.button("Write down")
@@ -183,7 +210,7 @@ impl Shelf {
 
     fn shelves(&self, ui: &mut Area<Self>) {
         ui.text("Shelves").strong();
-        ui.text(if self.is_large.get() {
+        ui.text(if self.look.is_large.get() {
             "Large covers"
         } else {
             "Small covers"

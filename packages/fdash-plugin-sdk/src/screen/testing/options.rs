@@ -23,6 +23,7 @@ pub struct Options {
     pub(super) kv: Vec<(String, Value)>,
     pub(super) settings: Map<String, Value>,
     pub(super) state: Option<Value>,
+    pub(super) remembered: Map<String, Value>,
     pub(super) room: Room,
     pub(super) locale: Option<String>,
     pub(super) shortcuts: Option<Vec<String>>,
@@ -58,6 +59,13 @@ impl Options {
     /// The [`state`](super::Opened::state) of a screen that was open before.
     pub fn state(mut self, state: Option<Value>) -> Self {
         self.state = state;
+        self
+    }
+
+    /// What fdash remembers of the screen for the user, by the names of the fields; the [`remembered`](super::Opened::remembered) of a
+    /// screen that was open before.
+    pub fn remembered(mut self, values: Map<String, Value>) -> Self {
+        self.remembered = values;
         self
     }
 

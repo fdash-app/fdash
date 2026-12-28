@@ -60,7 +60,7 @@ impl Screen for Notes {
         });
         if let Some(title) = &self.new {
             ui.dialog("New note", |ui| {
-                ui.text_field("Title").bind(title).auto_focus();
+                ui.key("title").text_field("Title").bind(title);
                 ui.button("Create").on_press(Self::create).primary();
             })
             .on_close(|this| this.new = None);
@@ -73,9 +73,7 @@ impl Notes {
         bar.text_field("Search").bind(&self.saved.query);
         bar.checkbox("Starred").bind(&self.saved.only_starred);
         bar.spacer();
-        bar.button("Add")
-            .on_press(|this| this.new = Some(State::default()))
-            .primary();
+        bar.button("Add").on_press(Self::begin).primary();
     }
 
     fn note(ui: &mut Area<Self>, note: &Note) {
@@ -113,6 +111,11 @@ impl Notes {
             change(note);
         }
         self.store()
+    }
+
+    fn begin(&mut self) -> Work<Self> {
+        self.new = Some(State::default());
+        Self::focus("title")
     }
 
     fn create(&mut self) -> Work<Self> {

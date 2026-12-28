@@ -23,7 +23,7 @@ break things, which "Breaking changes" then names first; a new patch version (0.
 - For plugin authors (plugin API 0.6.3): the code of a described screen reads files with `openFile(path)`: `size`, `modifiedAt`, `read` and `stream` as in a task, and `onChange(listener)`, which hears that the file grew, was replaced, vanished or came back. fdash looks at the file only while the user sees the screen. In tests `changeFile` of `openScreen` changes it.
 - For plugin authors: screens in Rust. The crate `fdash-plugin-sdk` has the same elements, tables, tasks, files and dialogs as the SDK in TypeScript, values that a field changes by itself (`State` and `bind`), and a test harness. What is written differently is in its README.
 - The screens that plugins draw with fdash can remember how you like them, such as the width of a part or a switch: for you, on the server, for computers and phones apart. "Reset the view" in the menu of the tab takes one back, "Reset" on the page of the plugin in the settings all of them.
-- For plugin authors (plugin API 0.6.3): `state(...)`, to which an element is bound with `.bind(state)`, and `remembered({ ... })` for the states that fdash keeps for the user.
+- For plugin authors (plugin API 0.6.3): `state(...)`, to which an element is bound with `.bind(state)`, and `remembered({ ... })` for the states that fdash keeps for the user. In Rust `fn remember` answers them and `cx.remembered()` reads them.
 
 ### Changed
 

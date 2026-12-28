@@ -21,6 +21,11 @@ mod sealed {
 pub trait Kind: sealed::Sealed + 'static {
     /// What the user changes.
     type Value: 'static;
+    /// Whether an element can show it. A value that fdash kept may not fit any more.
+    #[doc(hidden)]
+    fn can_show(&self, _value: &Self::Value) -> bool {
+        true
+    }
     #[doc(hidden)]
     fn tell(&self, value: &Self::Value) -> Value;
     /// `None`: that is no value of this field, so it is passed over.
@@ -102,6 +107,12 @@ impl<N: Number> Kind for Digits<N> {
     }
 }
 
+/// Nothing chosen is shown, too.
+fn is_among<T: Serialize>(choices: &[Choice<T>], value: &T) -> bool {
+    let key = key_of(value);
+    key.is_empty() || choices.iter().any(|one| key_of(&one.value) == key)
+}
+
 fn chosen<T: Clone + Serialize>(choices: &[Choice<T>], message: &Value) -> Option<T> {
     let key = text(message, "value");
     let one = choices.iter().find(|one| key_of(&one.value) == key);
@@ -110,6 +121,10 @@ fn chosen<T: Clone + Serialize>(choices: &[Choice<T>], message: &Value) -> Optio
 
 impl<T: Clone + Serialize + 'static> Kind for Pick<T> {
     type Value = T;
+
+    fn can_show(&self, value: &T) -> bool {
+        is_among(&self.0, value)
+    }
 
     fn tell(&self, value: &T) -> Value {
         key_of(value).into()
@@ -123,6 +138,10 @@ impl<T: Clone + Serialize + 'static> Kind for Pick<T> {
 impl<T: Clone + Serialize + 'static> Kind for Sift<T> {
     type Value = T;
 
+    fn can_show(&self, value: &T) -> bool {
+        is_among(&self.0, value)
+    }
+
     fn tell(&self, value: &T) -> Value {
         key_of(value).into()
     }
@@ -134,6 +153,10 @@ impl<T: Clone + Serialize + 'static> Kind for Sift<T> {
 
 impl Kind for Border {
     type Value = f64;
+
+    fn can_show(&self, value: &f64) -> bool {
+        (1.0..=99.0).contains(value)
+    }
 
     fn tell(&self, value: &f64) -> Value {
         super::words::number(*value)

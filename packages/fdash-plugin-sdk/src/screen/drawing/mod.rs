@@ -44,8 +44,8 @@ struct Part {
     in_view: Option<InView>,
     /// By the type of the message.
     listeners: Vec<(String, Listener)>,
-    /// The author gave it a key.
-    is_named: bool,
+    /// The key that the author gave it.
+    key: Option<String>,
     /// What it is for, where it stays when the details are of another record.
     about: Option<String>,
     /// One of those above everything, or its button.
@@ -98,7 +98,9 @@ impl Drawing {
     pub fn take(&mut self, id: &str, key: Option<&str>, is_again: bool, about: Option<&str>) {
         let is_taken = self.parts.get(id).is_some();
         let part = self.parts.of(id);
-        part.is_named |= key.is_some();
+        if key.is_some() {
+            part.key = key.map(str::to_owned);
+        }
         if about.is_some() {
             part.about = about.map(str::to_owned);
         }
@@ -132,8 +134,10 @@ impl Drawing {
 
     /// `says`: all but its id.
     pub fn add(&mut self, id: &str, is_again: bool, mut says: Map<String, Value>) -> Written {
-        if self.is_named(id) && is_field(says.get("type")) {
+        let key = self.parts.get(id).and_then(|part| part.key.clone());
+        if let Some(key) = key.filter(|_| is_field(says.get("type"))) {
             says.insert("keyed".to_owned(), true.into());
+            says.insert("key".to_owned(), key.into());
         }
         says.insert("id".to_owned(), id.into());
         let element = Rc::new(Value::Object(says));
@@ -193,7 +197,7 @@ impl Drawing {
     }
 
     fn is_named(&self, id: &str) -> bool {
-        self.parts.get(id).is_some_and(|part| part.is_named)
+        self.parts.get(id).is_some_and(|part| part.key.is_some())
     }
 
     /// With another one of these an element is another element, although it stands at the same place.

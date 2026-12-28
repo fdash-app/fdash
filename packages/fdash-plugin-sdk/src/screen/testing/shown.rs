@@ -181,12 +181,12 @@ impl Shown {
         })
     }
 
-    /// Whether `focus` finds a field.
-    pub fn has_field(&self, label: &str) -> bool {
+    /// Whether `focus` finds a field with the key.
+    pub fn has_field(&self, key: &str) -> bool {
         self.all().into_iter().any(|one| {
             let kind = text(one, "type");
             let can_have = FIELDS.contains(&kind) && kind != "filter";
-            can_have && name_of(one) == label && !is_on(one, "disabled")
+            can_have && text(one, "key") == key && is_on(one, "keyed") && !is_on(one, "disabled")
         })
     }
 

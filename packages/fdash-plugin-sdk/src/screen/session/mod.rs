@@ -43,6 +43,7 @@ use super::drawing::{Drawing, KnownCell};
 use super::erased::{self, AnyCx, AnyScreen};
 use super::error::{Error, Result};
 use super::host::Host;
+use super::wire::object;
 use super::work::LocalFuture;
 use crate::log::LogLevel;
 
@@ -151,10 +152,30 @@ impl Session {
         let answered = self.cx.shared.borrow_mut().answered_aside();
         for (aside, answer) in answered {
             match (aside, answer) {
-                (Aside::SaveState, Err(error)) => {
-                    self.log(LogLevel::Warn, "The state was not saved", &error);
+                (Aside::Focus, Ok(_)) => {}
+                (Aside::SaveState(_), Ok(_)) => {
+                    self.cx.shared.borrow_mut().saved.accept();
+                    self.accepted();
                 }
-                (Aside::SaveState, Ok(_)) => {}
+                (Aside::Remember(_), Ok(_)) => {
+                    self.cx.shared.borrow_mut().remembered.accept();
+                    self.accepted();
+                }
+                (Aside::SaveState(changed), Err(error)) => {
+                    let mut shared = self.cx.shared.borrow_mut();
+                    shared.saved.refuse(changed, &error);
+                    drop(shared);
+                    self.refused("The state was not saved", &error);
+                }
+                (Aside::Remember(changed), Err(error)) => {
+                    let mut shared = self.cx.shared.borrow_mut();
+                    shared.remembered.refuse(changed, &error);
+                    drop(shared);
+                    self.refused("What is remembered was not saved", &error);
+                }
+                (Aside::Focus, Err(error)) => {
+                    self.log(LogLevel::Warn, "No focus at the beginning", &error);
+                }
                 (Aside::Follow(id), answer) => {
                     let is_known = self.cx.shared.borrow().jobs.is_known(&id);
                     match answer.ok().as_ref().and_then(Job::told) {
@@ -175,6 +196,7 @@ impl Session {
         match opened {
             Ok(state) => {
                 self.cx.begin(state);
+                self.focus_first();
                 self.tell_early();
                 self.is_stale = true;
                 self.draw();
@@ -183,6 +205,18 @@ impl Session {
                 self.log(LogLevel::Error, "The screen could not be opened", &error);
                 self.fail(error);
             }
+        }
+    }
+
+    /// What `open` asked for goes out with the first drawing.
+    fn focus_first(&mut self) {
+        let mut shared = self.cx.shared.borrow_mut();
+        let Some(field) = shared.first_focus.take() else {
+            return;
+        };
+        let says = object(vec![("field", field.into())]);
+        if let Ok(call) = shared.calls.ask("focus", says) {
+            shared.asides.push((call, Aside::Focus));
         }
     }
 
@@ -262,7 +296,12 @@ impl Session {
 
     fn draw(&mut self) {
         self.is_stale = true;
-        let next = self.newest();
+        let mut next = self.newest();
+        // Before what is told: whoever closes the tab waits for the answer to what they did, not for more.
+        if next.is_some() && self.remember() {
+            self.is_stale = true;
+            next = self.newest();
+        }
         if self.is_closed {
             return;
         }
@@ -311,16 +350,52 @@ impl Session {
         if self.is_view_broken {
             return;
         }
-        let problem = self.cx.save().err();
-        let before = self.known.borrow().problem.clone();
-        if let Some(problem) = problem.as_ref().filter(|_| before.is_none()) {
-            self.log(LogLevel::Error, "The state was not saved", problem);
-        }
-        let problem = problem.map(|problem| problem.message().to_owned());
-        if problem != before {
-            self.known.borrow_mut().problem = problem;
+        self.cx.save();
+        if self.is_problem_new() {
             self.draw();
         }
+    }
+
+    /// Whether another problem stands above the screen now.
+    fn remember(&mut self) -> bool {
+        if self.is_view_broken {
+            return false;
+        }
+        self.cx.remember();
+        self.is_problem_new()
+    }
+
+    /// fdash did not take what was to be kept: the user hears why.
+    fn refused(&mut self, what: &str, error: &Error) {
+        self.log(LogLevel::Error, what, error);
+        let problem = self.problem();
+        self.known.borrow_mut().problem = problem;
+        self.draw();
+    }
+
+    /// What the user was told of a refusal goes.
+    fn accepted(&mut self) {
+        if self.is_problem_new() {
+            self.draw();
+        }
+    }
+
+    /// Why something is not kept, for the user.
+    fn problem(&self) -> Option<String> {
+        let shared = self.cx.shared.borrow();
+        let problems = [shared.saved.problem(), shared.remembered.problem()];
+        let problems: Vec<_> = problems.into_iter().flatten().collect();
+        (!problems.is_empty()).then(|| problems.join("\n"))
+    }
+
+    fn is_problem_new(&mut self) -> bool {
+        let problem = self.problem();
+        let before = std::mem::replace(&mut self.known.borrow_mut().problem, problem.clone());
+        if let (Some(problem), None) = (&problem, &before) {
+            let problem = Error::new(problem.clone());
+            self.log(LogLevel::Error, "The state was not saved", &problem);
+        }
+        problem != before
     }
 
     fn advise(&self, advice: Option<String>) {

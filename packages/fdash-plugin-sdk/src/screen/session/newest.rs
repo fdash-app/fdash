@@ -23,8 +23,17 @@ impl Session {
             return self.drawn.clone();
         }
         let next = self.cx.state.borrow().as_deref().map(|state| {
-            let to = Drawing::new(&self.known);
-            let (mut next, children) = written(to, state);
+            let write = || {
+                let drawn = written(Drawing::new(&self.known), state);
+                let has_moved = std::mem::take(&mut self.known.borrow_mut().has_moved);
+                (drawn, has_moved)
+            };
+            let (mut drawn, has_moved) = write();
+            if has_moved {
+                // Parts before the element have read the state as it was.
+                (drawn, _) = write();
+            }
+            let (mut next, children) = drawn;
             next.finish(children, state.keys());
             next
         })?;

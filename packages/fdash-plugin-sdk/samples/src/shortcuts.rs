@@ -20,7 +20,7 @@ impl Screen for Pages {
 
     fn view(&self, ui: &mut Area<Self>) {
         if self.is_finding {
-            ui.text_field("Find").bind(&self.wanted);
+            ui.key("find").text_field("Find").bind(&self.wanted);
         }
         ui.toolbar(|bar| {
             bar.button("Next")
@@ -56,6 +56,6 @@ impl Screen for Pages {
 impl Pages {
     fn find(&mut self) -> Work<Self> {
         self.is_finding = true;
-        Self::focus("Find")
+        Self::focus("find")
     }
 }
