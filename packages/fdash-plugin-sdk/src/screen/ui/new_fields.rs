@@ -42,6 +42,11 @@ pub(crate) fn filter<S: 'static, T: Chosen>(
     choices: impl IntoIterator<Item = impl Into<Choice<T>>>,
 ) -> NewField<S, Sift<T>> {
     let choices = all(choices);
+    if choices.is_empty() {
+        spot.fail(format!(
+            "The filter '{label}' has no choices; leave it out while there are none"
+        ));
+    }
     let says = says_of(&choices);
     NewField::new(spot, Sift(choices), label, "filter").saying(says)
 }

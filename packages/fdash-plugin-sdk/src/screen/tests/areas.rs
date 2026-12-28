@@ -56,6 +56,15 @@ fn a_part_that_is_not_alike_in_both_is_refused() {
 }
 
 #[test]
+fn a_filter_that_has_no_choice_left_is_refused() {
+    let why = refused(|_, ui| {
+        let none: [(String, &str); 0] = [];
+        ui.filter("Topic", none).bind(&State::new(String::new()));
+    });
+    assert!(why.contains("The filter 'Topic' has no choices"), "{why}");
+}
+
+#[test]
 fn a_size_that_nobody_could_draw_is_refused() {
     let why = refused(|_, ui| {
         ui.column(|_| ()).units(0.5);

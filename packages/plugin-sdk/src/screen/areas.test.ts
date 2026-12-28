@@ -72,6 +72,11 @@ describe("ui.byRoom", () => {
   });
 });
 
+it("refuses a filter that has no choice left", async () => {
+  const none = () => [ui.filter("Topic", { space: undefined }).value("space").onChange(nothing)];
+  await expect(described(none)).rejects.toThrow("The filter 'Topic' has no choices");
+});
+
 it("refuses sizes that no user interface could draw", async () => {
   await expect(described(() => [ui.column([], { units: 0.5 })])).rejects.toThrow("`units` is 0.5");
   await expect(described(() => [ui.row([], { atLeast: 1.3 })])).rejects.toThrow("`atLeast` is 1.3");

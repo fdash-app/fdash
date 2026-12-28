@@ -44,5 +44,6 @@ A plugin that is built already works as before. The breaking changes are for tho
 ### Changed
 
 - `ctx.settings()`, and `s.settings()` in a screen, answer the defaults of the manifest for settings that nobody changed, where the field was missing before. A stored value that the manifest does not allow any more is left out.
+- A filter without any choice is refused with an error that names it. Until now the screen ended without saying which one it was.
 - `t.files.read` still works, until plugin API 0.7: use `t.files.open(path, entry).stream(range)`.
 - The `header` of a page with `fdash-page.css` is 1 px higher: as high as fdash's own bars, except in the comfortable density, where those are higher.

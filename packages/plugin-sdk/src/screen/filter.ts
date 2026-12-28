@@ -39,6 +39,8 @@ export const filter = <const Choice extends string>(
             return { key, label: choice.label, ...defined({ count: choice.count, tone: choice.tone }) };
           },
         );
+        if (offered.length === 0)
+          throw new Error(`The filter '${label}' has no choices; leave it out while there are none`);
         to.add({
           type: "filter",
           id,
