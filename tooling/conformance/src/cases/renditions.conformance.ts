@@ -41,6 +41,12 @@ describe("a rendition", { timeout: 60_000 }, () => {
     });
   });
 
+  it("is made from the text of a file, decoded", async () => {
+    await writeFile(join(core().media, "a.notetext"), Buffer.from("caf\xe9", "latin1"));
+    const image = await read((await hintOf("a.notetext"))?.token);
+    expect([image.status, await image.text()]).toEqual([200, "windows1252: café"]);
+  });
+
   it("is made at once for the facts of a file", async () => {
     expect(await hintOf("facts.dot", { facts: true })).toMatchObject({
       placeholder: { format: "test", value: "facts" },

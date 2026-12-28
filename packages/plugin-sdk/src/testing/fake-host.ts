@@ -3,6 +3,7 @@ import { pluginError } from "../plugin-error.ts";
 import { utf8Bytes } from "../utf8.ts";
 import type { FakeFiles } from "./fake-files.ts";
 import type { FakeStreams } from "./fake-streams.ts";
+import { decodedText } from "./fake-text.ts";
 import type { TestSettings } from "./test-settings.ts";
 
 type Host = Parameters<PluginModule["create"]>[0];
@@ -103,15 +104,17 @@ export function fakeHost(setup: FakeHostSetup, record: FakeHostRecord): Host {
     if (caller === undefined) throw pluginError("invalidInput", `Call ${call} is not open`);
     return `user/${caller.userId}/${key}`;
   };
-  const read = async (file: pluginRuntime.FileRef, offset = 0, length?: number) => {
+  const bytesOf = (file: pluginRuntime.FileRef, offset = 0, length?: number) => {
     if (file.tag === "path") {
       readable();
-      return setup.streams.incoming(setup.files.read(file.val, offset, length));
+      return setup.files.read(file.val, offset, length);
     }
     const source = record.sources.get(file.val);
     if (source === undefined) throw pluginError("notFound", `Mount ${file.val} is not open`);
-    return setup.streams.incoming(source.slice(offset, length === undefined ? undefined : offset + length));
+    return source.slice(offset, length === undefined ? undefined : offset + length);
   };
+  const read = async (file: pluginRuntime.FileRef, offset?: number, length?: number) =>
+    setup.streams.incoming(bytesOf(file, offset, length));
   return {
     log: {
       write: (level, message, fields) => {
@@ -190,7 +193,8 @@ export function fakeHost(setup: FakeHostSetup, record: FakeHostRecord): Host {
       },
       readText: async (_call, file) => {
         log("files.readText", [file]);
-        return { encoding: "utf8", utf8: await read(file) };
+        const { encoding, utf8 } = decodedText(bytesOf(file));
+        return { encoding, utf8: setup.streams.incoming(utf8) };
       },
     },
     outputs: {

@@ -594,8 +594,8 @@ for await (const { number, text } of log.lines()) {
   left out. Bytes that are no text are `\ufffd`.
 - `size` is that of the file in bytes.
 
-In Rust: `open_text(&file)`, `text.lines()` and `while let Some(line) = lines.next().await?`. The test harness reads every text as
-UTF-8.
+In Rust: `open_text(&file)`, `text.lines()` and `while let Some(line) = lines.next().await?`. The test harness reads a text in
+UTF-8, or in UTF-16 with a byte order mark, and refuses any other with `unsupported`.
 
 `t.files.read(path, range)` is the older way to `open(path, entry).stream(range)` and goes in plugin API 0.7.
 

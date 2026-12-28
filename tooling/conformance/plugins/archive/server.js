@@ -2,7 +2,8 @@
 // `__crash` ends the plugin's process when it is opened, one with `__hang` never answers. One with `__ends` holds
 // `ends.txt`: how many bytes reads gave that reach or begin past the end of the archive. Of a name that starts with
 // `less-` or `more-` it gives a byte less or more than it tells, and it tells no size of one that starts with `unsized-`.
-// Bytes that are no text are `{ base64 }`.
+// Bytes that are no text are `{ base64 }`. One with the name `__text` holds `text.txt`: the archive's own encoding and text
+// as fdash decodes it.
 
 const text = (val) => ({ tag: "text", val });
 /** The file at a path, and the one that a mount opens as a folder. */
@@ -81,6 +82,10 @@ export default {
               sizes.push((await readText(stream)).length);
             }
             archive["ends.txt"] = sizes.join(" ");
+          }
+          if ("__text" in archive) {
+            const { encoding, utf8 } = await host.files.readText(call.id, given(mount));
+            archive["text.txt"] = `${encoding}: ${await readText(utf8)}`;
           }
           mounts.set(mount, archive);
           return {};

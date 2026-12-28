@@ -1,0 +1,11 @@
+{
+  "id": "note-text",
+  "name": "Text of notes",
+  "version": "1.0.0",
+  "api": "^0.6.3",
+  "entry": { "server": "server.js" },
+  "capabilities": { "requires": ["renditions"], "uses": [] },
+  "activation": ["onRendition:notetext"],
+  "permissions": { "fs": "read", "network": [] },
+  "contributes": { "renditions": [{ "id": "notetext", "extensions": [".notetext"] }] }
+}

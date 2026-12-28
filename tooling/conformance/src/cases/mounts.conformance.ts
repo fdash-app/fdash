@@ -77,6 +77,14 @@ describe("a file opened as a folder", { timeout: 60_000 }, () => {
     expect(await readFile(file("copied", "x.txt"), "utf8")).toBe("inside x");
   });
 
+  it("gives its plugin its own text, decoded", async () => {
+    await writeFile(file("text.arc"), Buffer.from('{"__text":"\xe9"}', "latin1"));
+    const root = await rootOf("text.arc");
+    const inside = formatPathText({ ...root.path, segments: ["text.txt"] });
+    const content = await core().request(`/fs/content?path=${encodeURIComponent(inside)}`);
+    expect([content.status, await content.text()]).toEqual([200, 'windows1252: {"__text":"é"}']);
+  });
+
   it("closes with its plugin and opens again with it", async () => {
     const root = await rootOf("a.arc");
     const client = await EventClient.welcomed(core());

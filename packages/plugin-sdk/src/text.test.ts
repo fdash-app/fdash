@@ -4,7 +4,11 @@ import { type OpenFile, openText, type TaskResult, type Text } from "./server.ts
 import { createPluginHarness } from "./testing/harness.ts";
 
 /** What `read` answers of the text of `content`, which comes in pieces of `chunkSize` bytes. */
-async function ofText(content: string, chunkSize: number, read: (text: Text) => Promise<unknown>) {
+async function ofText(
+  content: string | Uint8Array,
+  chunkSize: number,
+  read: (text: Text) => Promise<unknown>,
+) {
   let answer: unknown;
   const plugin = definePlugin({
     tasks: {
@@ -52,6 +56,54 @@ describe("the text of a file", () => {
       [2, "b"],
     ];
     expect(told).toEqual([[4, undefined], "utf-8", lines]);
+  });
+
+  const read = async (text: Text) => [await linesOf(text), text.encoding];
+
+  it.each([
+    ["utf-8", [0xef, 0xbb, 0xbf, 0xc3, 0xa1], "á"],
+    ["utf-16le", [0xff, 0xfe, 0xe1, 0, 0x3d, 0xd8, 0, 0xde], "á\u{1f600}"],
+    ["utf-16be", [0xfe, 0xff, 0, 0xe1, 0xd8, 0x3d, 0], "á\ufffd\ufffd"],
+  ])("in %s by its mark is read by the harness as by fdash", async (encoding, bytes, line) => {
+    expect(await ofText(Uint8Array.from(bytes), 100, read)).toEqual([[[1, line]], encoding]);
+  });
+
+  it("in an encoding that the harness cannot find out is refused there", async () => {
+    await expect(ofText(Uint8Array.of(0x63, 0xe1), 100, read)).rejects.toMatchObject({
+      code: "unsupported",
+      message: expect.stringContaining("test harness") as string,
+    });
+  });
+
+  it("is that of an archive and of the source of a rendition too", async () => {
+    const seen: unknown[] = [];
+    const harness = createPluginHarness(
+      definePlugin({
+        vfsProviders: {
+          notes: {
+            async open(source) {
+              seen.push(await linesOf(openText(source)));
+              return {
+                stat: () => ({ name: source.name, kind: "directory" }),
+                list: () => [],
+                async *read() {
+                  yield new Uint8Array();
+                },
+              };
+            },
+          },
+        },
+        renditions: {
+          async note(source) {
+            seen.push(await linesOf(openText(source)));
+            return { format: "png", width: 1, height: 1, bytes: new Uint8Array(1) };
+          },
+        },
+      }),
+    );
+    await harness.mount("notes", Uint8Array.of(0xff, 0xfe, 0xe1, 0));
+    await harness.render("note", Uint8Array.of(0xfe, 0xff, 0, 0xe1));
+    expect(seen).toEqual([[[1, "á"]], [[1, "á"]]]);
   });
 
   it("is only that of a file that fdash opened", async () => {
