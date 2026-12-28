@@ -4,6 +4,8 @@ import type { ClientResult } from "../ports/core-client.ts";
 const RETRY_MS = 2_000;
 /** Something is said so often, so that the core knows that somebody still looks. */
 const ALIVE_MS = 45_000;
+/** How long the core may wait to hear who looks, when nothing else is said meanwhile. */
+const WORD_MS = 1_000;
 const MOST_AT_ONCE = 500;
 
 /** Sent again it would be answered the same. */
@@ -51,6 +53,7 @@ export class Outbox {
   /** The core has to hear once more that somebody looks. */
   #isWordDue = false;
   #cancelTimer: () => void = () => undefined;
+  #cancelWord: () => void = () => undefined;
 
   /** `onLost`: the core does not know the session any more. `onRefused`: it does not take this message, whenever it is sent. `onSent`: it has taken some. `said`: the last number of the window that had the session before. */
   constructor(
@@ -117,11 +120,17 @@ export class Outbox {
     this.#sayWord();
   }
 
-  /** Every request says it, and one goes at once when it changed. */
+  /**
+   * Every request says it. One goes at once when the user comes back to the screen; otherwise it can go with the next message, so
+   * that opening a screen beside another one takes no request for it.
+   */
   seen(isSeen: boolean): void {
     if (this.#isSeen === isSeen) return;
+    const isBack = isSeen && this.#isSeen === false;
     this.#isSeen = isSeen;
-    this.#sayWord();
+    this.#cancelWord();
+    if (isBack) this.#sayWord();
+    else this.#cancelWord = this.#schedule(WORD_MS, () => this.#sayWord());
   }
 
   #sayWord(): void {
@@ -132,6 +141,7 @@ export class Outbox {
   close(): void {
     this.#isClosed = true;
     this.#cancelTimer();
+    this.#cancelWord();
   }
 
   /** Answers the number of the message. */
@@ -152,6 +162,7 @@ export class Outbox {
   async #request(): Promise<void> {
     this.#isSending = true;
     this.#isWordDue = false;
+    this.#cancelWord();
     const messages = this.#waiting.slice(0, this.#atOnce);
     const sent = await this.#send(messages, false, this.#isSeen);
     this.#isSending = false;

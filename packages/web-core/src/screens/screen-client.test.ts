@@ -71,15 +71,21 @@ describe("ScreenClient", () => {
     expect(bench.said.map(({ type }) => type)).toEqual(["locale", "change", "files"]);
   });
 
-  it("says at once whether the user sees the screen, and with everything after that", async () => {
+  it("says whether the user sees the screen with the next message, soon without one, and at once when they are back", async () => {
     const bench = await started();
     const said = () => bench.sent.splice(0).map(({ seen, leaving }) => [seen, leaving]);
     bench.client.seenChanged(true);
     bench.client.seenChanged(true);
     await bench.settle();
+    expect(said()).toEqual([]);
+    bench.client.session?.change("0", "Ada");
+    await bench.settle();
+    await bench.pass(1_000);
     expect(said()).toEqual([[true, undefined]]);
     bench.client.seenChanged(false);
-    await bench.settle();
+    await bench.pass(999);
+    expect(said()).toEqual([]);
+    await bench.pass(1);
     await bench.pass(45_000);
     expect(said()).toEqual([
       [false, undefined],
@@ -101,7 +107,7 @@ describe("ScreenClient", () => {
     bench.tell("s1", { ended: { error: crash() } });
     await bench.pass(500);
     bench.draw("s2");
-    await bench.settle();
+    await bench.pass(1_000);
     expect(said()).toEqual([[true, undefined]]);
   });
 
