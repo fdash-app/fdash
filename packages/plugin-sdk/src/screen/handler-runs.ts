@@ -1,4 +1,5 @@
-import { SCREEN_LIMITS } from "@fdash-app/contracts";
+import { SCREEN_LIMITS, type ScreenUserMessage } from "@fdash-app/contracts";
+import { isHeld, whatOf } from "./element-ages.ts";
 import { OvertakenError } from "./overtaken-error.ts";
 import type { Handled, PressState } from "./part.ts";
 
@@ -47,6 +48,8 @@ const keyOf = (id: string, row = "", inRow = "") => JSON.stringify([id, row, inR
 /** Runs the handlers of the author, and knows which buttons are busy and what failed where. */
 export class HandlerRuns {
   readonly #runs = new Map<string, Run>();
+  /** What of the user is still being done (`whatOf`), each with the last time it was begun. */
+  readonly #working = new Map<string, symbol>();
   /** The one whose handler is called just now. */
   #now: Run | undefined;
   readonly #onEnd: () => void;
@@ -125,11 +128,26 @@ export class HandlerRuns {
     else this.#failure = reason;
   }
 
-  /** What the user did. While the handler of a button works a second press of it does nothing. */
-  run(handler: () => Handled, place?: Place): void {
+  /**
+   * What the user did. While the handler of a button works a second press of it does nothing, and a key said again because it is held
+   * does nothing even where the button takes another press meanwhile.
+   */
+  run(handler: () => Handled, place?: Place, message?: ScreenUserMessage): void {
     if (place !== undefined && this.isBusy(place)) return;
+    const what = message === undefined ? "" : whatOf(message);
+    if (message !== undefined && isHeld(message) && this.#working.has(what)) return;
     this.#failure = undefined;
-    this.runAside(handler, place);
+    this.runAside(() => {
+      const handled = handler();
+      if (!isPromise(handled)) return handled;
+      const work = Symbol();
+      this.#working.set(what, work);
+      const ended = () => {
+        if (this.#working.get(what) === work) this.#working.delete(what);
+      };
+      void Promise.resolve(handled).then(ended, ended);
+      return handled;
+    }, place);
   }
 
   /** What nobody did, such as a timer: an older failure still stands. */

@@ -29,7 +29,7 @@ export const facts = viewerScreen(async ({ file, viewer, savedState, log }) => {
           shown = await viewer.show(to);
           await look(shown);
         },
-        { shortcut, disabled: to === undefined },
+        { shortcut, repeats: true, disabled: to === undefined },
       );
     const { displayName, size = 0, problem } = shown;
     return [

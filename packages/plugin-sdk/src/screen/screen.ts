@@ -1,6 +1,6 @@
 import type { FrameJob, JsonValue, pluginRuntime, ScreenMessage } from "@fdash-app/contracts";
 import type { OpenScreenFile } from "./open-files.ts";
-import type { Handled, Parts } from "./part.ts";
+import type { Handled, Parts, ShortcutHandler } from "./part.ts";
 import type { ScreenTask } from "./screen-tasks.ts";
 import type { AnyState } from "./state.ts";
 
@@ -127,5 +127,5 @@ export interface ViewWithShortcuts {
    * What the keys of a shortcut do, by its name in the manifest. An element with the same `shortcut` goes before it, and while a
    * dialog is open only its elements have keys. What a handler throws stands above the screen.
    */
-  readonly shortcuts: Readonly<Record<string, () => Handled>>;
+  readonly shortcuts: Readonly<Record<string, ShortcutHandler>>;
 }

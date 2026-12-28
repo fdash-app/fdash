@@ -106,6 +106,9 @@ export interface ShortcutOptions {
   readonly shortcut?: string | undefined;
 }
 
+/** What the keys of a shortcut do. With `repeats` again and again while a key is held, each time once `run` is done; else once. */
+export type ShortcutHandler = (() => Handled) | { readonly run: () => Handled; readonly repeats: boolean };
+
 /** The key of a row or a card as text. */
 export const keyOf = (key: string | number) => String(key);
 

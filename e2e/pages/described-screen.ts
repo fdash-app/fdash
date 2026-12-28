@@ -192,6 +192,20 @@ export class DescribedScreen {
     for (const key of keys) await this.#page.keyboard.press(key);
   }
 
+  /** Holds a key down, which the keyboard says again and again, until something shows. */
+  async holdKey(key: Key, until: () => Promise<void>): Promise<void> {
+    let isHeld = true;
+    const shown = until().finally(() => {
+      isHeld = false;
+    });
+    while (isHeld) {
+      await this.#page.keyboard.down(key);
+      await waitFrames(this.#page, 1);
+    }
+    await this.#page.keyboard.up(key);
+    await shown;
+  }
+
   /** The keys that a control says it has. */
   async expectKeys(control: Locator, keys: string): Promise<void> {
     await expect(control).toHaveAttribute("aria-keyshortcuts", keys);

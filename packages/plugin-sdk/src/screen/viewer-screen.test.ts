@@ -231,7 +231,7 @@ async function slow() {
         }),
       ],
       shortcuts: {
-        next: () => go(viewer.around().next),
+        next: { run: () => go(viewer.around().next), repeats: true },
         previous: () => go(viewer.around().previous),
         last: () => go(viewer.around().last),
         back: () => go({ path: file.path, displayName: file.displayName }),
@@ -268,7 +268,8 @@ async function slow() {
   };
   const says = () =>
     session.updates.flatMap(({ elements = [] }) => elements).filter(({ type }) => type === "banner");
-  const key = (name: string) => session.say([{ type: "shortcut", id: SCREEN_ROOT, name }]);
+  const key = (name: string, held = false) =>
+    session.say([{ type: "shortcut", id: SCREEN_ROOT, name, ...(held ? { held } : {}) }]);
   const answer = async () => {
     for (const go of waiting.splice(0)) go();
     await session.pass(30);
@@ -312,6 +313,20 @@ describe("steps of a viewer that are faster than the disk", () => {
     for (let press = 0; press < 13; press += 1) await key("next");
     await answer();
     expect(text()).toBe("18, 19");
+  });
+
+  it("wait for the file while a key is held, so nothing goes on after it is let go", async () => {
+    const { key, answer, text, waiting } = await slow();
+    await key("next");
+    for (let time = 0; time < 30; time += 1) await key("next", true);
+    expect(waiting).toHaveLength(1);
+    await answer();
+    expect(text()).toBe("06, 7");
+    for (let time = 0; time < 30; time += 1) await key("next", true);
+    expect(waiting).toHaveLength(1);
+    await answer();
+    expect(text()).toBe("07, 8");
+    expect(waiting).toEqual([]);
   });
 
   it("go on past a file that is gone", async () => {

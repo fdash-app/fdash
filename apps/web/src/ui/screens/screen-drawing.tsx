@@ -5,6 +5,7 @@ import {
   elementOf,
   isCovered,
   numberedCards,
+  repeatsHeld,
   type ShortcutAct,
   shortcutAct,
   shortcutKeys,
@@ -36,6 +37,7 @@ import { useSplitters } from "./use-splitters.ts";
 
 const isTyping = (target: EventTarget) =>
   target instanceof Element && target.closest("input:not([type=checkbox]), textarea, select") !== null;
+const isOnButton = (target: EventTarget) => target instanceof Element && target.closest("button") !== null;
 /** An open menu walks by letters and arrows itself. */
 const isInMenu = (target: EventTarget) =>
   target instanceof Element && target.closest("[role=menu], [role=listbox]") !== null;
@@ -76,12 +78,15 @@ export function ScreenDrawing(props: {
   const [asked, setAsked] = useState<Press | null>(null);
   const { footer, dialog, covering, primary } = arranged(view.screen);
   const numbered = numberedCards(view.screen);
-  const say = ({ id, row, action }: Press) =>
+  /** The plugin has answered everything: a held key gets no further ahead of it than one step. */
+  const canFollow = () => session()?.isSettled === true;
+  const say = ({ id, row, action, held }: Press) =>
     session()?.act({
       type: "press",
       id,
       ...(row === undefined ? {} : { row }),
       ...(action === undefined ? {} : { action }),
+      ...(held === true ? { held } : {}),
     });
   const drawing: Drawing = {
     tabId,
@@ -101,18 +106,24 @@ export function ScreenDrawing(props: {
     width,
     picture,
     snippets,
-    press: (press) =>
-      isAway ? undefined : press.button.confirm === undefined ? say(press) : setAsked(press),
+    press: (press) => {
+      if (isAway) return;
+      if (press.held === true) {
+        if (repeatsHeld(press.button) && canFollow()) say(press);
+      } else if (press.button.confirm === undefined) say(press);
+      else setAsked(press);
+    },
     keysOf: (shortcut) => shortcutKeys(shortcut, screen.id, keymap),
   };
   const bar = isCovered(view.screen, width) ? undefined : elementOf(view.screen, footer ?? "", "footer");
-  const does = (act: ShortcutAct) => {
-    if (act.do === "tell" && !isAway) session()?.act({ type: "shortcut", id: "root", name: act.name });
+  const does = (act: ShortcutAct, held: boolean) => {
+    if (act.do === "tell" && !isAway && (!held || (act.repeats === true && canFollow())))
+      session()?.act({ type: "shortcut", id: "root", name: act.name, ...(held ? { held } : {}) });
     if (act.do === "nothing" || act.do === "tell") return;
     const button = elementOf(view.screen, act.id, "button");
-    if (button !== undefined) drawing.press({ id: button.id, button });
+    if (button !== undefined) drawing.press({ id: button.id, button, held });
     const checkbox = elementOf(view.screen, act.id, "checkbox");
-    if (checkbox !== undefined) client.typing?.change(act.id, !shownValue(view, checkbox));
+    if (checkbox !== undefined && !held) client.typing?.change(act.id, !shownValue(view, checkbox));
   };
   const onKeyDown = (event: KeyboardEvent) => {
     const { nativeEvent, target } = event;
@@ -122,9 +133,11 @@ export function ScreenDrawing(props: {
     if (act !== undefined) {
       event.preventDefault();
       event.stopPropagation();
-      if (!event.repeat) does(act);
+      does(act, event.repeat);
       return;
     }
+    // A button of a row: a held Enter counts once, as every key.
+    if (event.repeat && event.key === "Enter" && isOnButton(target)) event.preventDefault();
     if (event.repeat || event.altKey || event.ctrlKey || event.metaKey || isTyping(target)) return;
     const card = elementOf(view.screen, numbered ?? "", "cards")?.items[Number(event.key) - 1];
     if (numbered === undefined || !/^[1-9]$/.test(event.key) || card === undefined) return;

@@ -155,6 +155,8 @@ export const ScreenElementSchema = z.discriminatedUnion("type", [
     children: Ids,
     /** Shortcuts the plugin wants to hear of itself (message `shortcut`), where no element in the screen has them. */
     shortcuts: z.array(ShortcutName).max(100).optional(),
+    /** Those of them that a held key says again and again. */
+    repeats: z.array(ShortcutName).max(100).optional(),
   }),
   /** Parts that belong together, with a title; `collapsed` (it begins folded or not) lets the user fold it. */
   z.object({
@@ -237,6 +239,8 @@ export const ScreenElementSchema = z.discriminatedUnion("type", [
     inBar: InBar,
     /** The keys of this name press it from anywhere in the screen. */
     shortcut: ShortcutName.optional(),
+    /** A held key presses it again and again; not with `confirm` or the style `danger`, where a reader passes over it. */
+    repeats: z.literal(true).optional(),
   }),
   /** A page of the web, opened outside of fdash. */
   z.object({

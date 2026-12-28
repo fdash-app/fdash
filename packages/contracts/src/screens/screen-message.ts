@@ -11,6 +11,12 @@ const n = z.int().positive();
 /** What the user does names the element, and the version of the last update they saw. */
 const at = { n, id: ScreenElementIdSchema, seen: z.int().nonnegative() };
 
+/**
+ * The keyboard says it again, as the key is held down; sent only for what `repeats`, once everything before it is answered. The plugin
+ * leaves it out while its handler still works.
+ */
+const held = z.literal(true).optional();
+
 /** A file or folder handed to a screen; `path` as the core writes it. */
 export const ScreenFileSchema = z.object({
   path: VfsPathSchema,
@@ -87,9 +93,10 @@ export const ScreenMessageSchema = z.discriminatedUnion("type", [
     ...at,
     row: Key.optional(),
     action: Key.optional(),
+    held,
   }),
   /** The keys of a shortcut that the screen wants to hear of (`shortcuts` of the element `screen`, which `id` names). */
-  z.object({ type: z.literal("shortcut"), ...at, name: z.string().regex(SHORTCUT_NAME_PATTERN) }),
+  z.object({ type: z.literal("shortcut"), ...at, name: z.string().regex(SHORTCUT_NAME_PATTERN), held }),
   /** The user closed a dialog. */
   z.object({ type: z.literal("dismiss"), ...at }),
   /** The rows of a table that the user interface wants to have, now and after every change. */

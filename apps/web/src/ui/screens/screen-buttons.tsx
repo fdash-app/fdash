@@ -47,6 +47,12 @@ export function ScreenButton({
         onClick={() => {
           if (busy !== true) press({ id, button: element });
         }}
+        onKeyDown={(event) => {
+          if (event.key !== "Enter" || !event.repeat) return;
+          // The browser would press it again itself.
+          event.preventDefault();
+          if (busy !== true) press({ id, button: element, held: true });
+        }}
         className="max-w-full justify-self-start"
       >
         {busy === true ? (

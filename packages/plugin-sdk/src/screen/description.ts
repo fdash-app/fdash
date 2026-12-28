@@ -18,6 +18,7 @@ import {
   ownKey,
   type Part,
   type Parts,
+  type ShortcutHandler,
 } from "./part.ts";
 
 /** What outlives the single drawing: how presses go, and what the user interface wants of tables. */
@@ -55,17 +56,24 @@ export class Description implements Describer {
   #hasFooter = false;
 
   /** `shortcuts`: what keys do that belong to no element. */
-  constructor(parts: Parts, known: Known, shortcuts: Readonly<Record<string, () => Handled>> = {}) {
+  constructor(parts: Parts, known: Known, shortcuts: Readonly<Record<string, ShortcutHandler>> = {}) {
     this.#known = known;
     const children = this.children("", parts);
     const names = Object.keys(shortcuts);
+    const repeating = Object.entries(shortcuts).flatMap(([name, handler]) =>
+      typeof handler === "object" && handler.repeats ? [name] : [],
+    );
     this.add({
       type: "screen",
       id: SCREEN_ROOT,
       children: [...this.#top(known.banners), ...children],
       ...(names.length === 0 ? {} : { shortcuts: names }),
+      ...(repeating.length === 0 ? {} : { repeats: repeating }),
     });
-    this.listen(SCREEN_ROOT, "shortcut", ({ name }) => shortcuts[name]?.());
+    this.listen(SCREEN_ROOT, "shortcut", ({ name }) => {
+      const handler = shortcuts[name];
+      return typeof handler === "object" ? handler.run() : handler?.();
+    });
   }
 
   /** The same drawing with something above it, for when a newer one could not be made. */

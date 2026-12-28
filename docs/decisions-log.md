@@ -1277,3 +1277,4 @@ Significant decisions get an ADR in `adr/` instead.
 - 2026-12-28: `viewer.show` goes on to a file that cannot be opened and answers it with its `problem`, where it stayed before. Reason: one deleted file blocked the way to all after it; the image viewer goes on too.
 - 2026-12-28: The first focus in a described screen goes to no button that is the first only because those before it are disabled, but to the screen. Reason: at the first file, Previous being disabled, Enter could press "Delete".
 - 2026-12-28: What a screen saved stays when the user chooses another viewer that shows the same screen. Reason: the session goes on there, and after a reload its notes were gone.
+- 2026-12-28: A held key counts once in a described screen unless the button or the shortcut says `repeats: true`, and then only while the handler is not at work; `confirm` and `danger` refuse it. Reason: a forgotten word costs comfort, never files, and leafing with a held key works as in pages.

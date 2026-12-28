@@ -320,6 +320,37 @@ describe("a described screen", () => {
     expect(said).toHaveLength(all.length);
   });
 
+  it("repeats with a held key only what says so and is not dangerous, and only as far as the plugin follows", () => {
+    const button = (id: string, more: object) =>
+      ({ type: "button", id, label: id, ...more }) as Extract<ScreenElement, { type: "button" }>;
+    const { said, update } = show(
+      button("step", { shortcut: "next", repeats: true }),
+      button("once", {}),
+      button("danger", { repeats: true, style: "danger" }),
+      { ...root("step", "once", "danger"), shortcuts: ["find"], repeats: ["find"] } as ScreenElement,
+    );
+    const press = (name: string, key: object) =>
+      fireEvent.keyDown(screen.getByRole("button", { name }), { repeat: true, ...key });
+    const enter = { code: "Enter", key: "Enter" };
+    const n = { code: "KeyN", key: "n" };
+    press("step", n);
+    expect(said).toMatchObject([{ type: "press", id: "step", held: true }]);
+    // Not answered yet.
+    press("step", n);
+    press("step", enter);
+    expect(said).toHaveLength(1);
+    update([]);
+    press("step", enter);
+    expect(said).toMatchObject([{ held: true }, { type: "press", id: "step", held: true }]);
+    update([]);
+    // The browser itself would press these again.
+    expect(press("once", enter)).toBe(false);
+    expect(press("danger", enter)).toBe(false);
+    expect(said).toHaveLength(2);
+    press("once", { code: "KeyF", key: "f", ctrlKey: true });
+    expect(said.at(-1)).toMatchObject({ type: "shortcut", name: "find", held: true });
+  });
+
   it("leaves a letter to the field it is typed into, and gives the focus to the field that is asked for once", () => {
     const { said, session, update } = show(
       { type: "button", id: "next", label: "Next", shortcut: "next" },

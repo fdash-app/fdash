@@ -47,7 +47,7 @@ export type { ScreenHost } from "./screen-host.ts";
 export type { ScreenPhase, ScreenSnapshot } from "./screen-phase.ts";
 export { ScreenSession } from "./screen-session.ts";
 export type { ScreenView } from "./screen-view.ts";
-export { type ShortcutAct, shortcutAct, shortcutKeys, shortcutOf } from "./shortcuts.ts";
+export { repeatsHeld, type ShortcutAct, shortcutAct, shortcutKeys, shortcutOf } from "./shortcuts.ts";
 export { type ScreenRoom, type StandingScreen, standing } from "./standing.ts";
 export { type KeyTaken, type TableAround, TableHands } from "./table-hands.ts";
 export {

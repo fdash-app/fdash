@@ -16,7 +16,7 @@ export { type ScreenDefinition, screen, viewerScreen } from "./screen/define-scr
 export type { ChoiceOptions, FieldOptions, TextFieldOptions } from "./screen/fields.ts";
 export type { FilterChoice } from "./screen/filter.ts";
 export type { OpenScreenFile } from "./screen/open-files.ts";
-export type { Part, Parts, ShortcutOptions } from "./screen/part.ts";
+export type { Part, Parts, ShortcutHandler, ShortcutOptions } from "./screen/part.ts";
 export type {
   PlanState,
   ScreenContext,

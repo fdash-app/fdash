@@ -181,6 +181,7 @@ pub struct ScreenMessagePress {
     pub seen: u64,
     pub row: Option<WireText>,
     pub action: Option<WireText>,
+    pub held: bool,
 }
 
 wire_object!(ScreenMessagePress = SCREEN_MESSAGE_PRESS_SCHEMA, ["type" = Literal::Text("press")], {
@@ -189,6 +190,7 @@ wire_object!(ScreenMessagePress = SCREEN_MESSAGE_PRESS_SCHEMA, ["type" = Literal
     required seen "seen",
     optional row "row",
     optional action "action",
+    flag held "held" (Literal::Bool(true)),
 });
 
 pub static SCREEN_MESSAGE_PRESS_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
@@ -198,6 +200,7 @@ pub static SCREEN_MESSAGE_PRESS_SCHEMA: Schema = Schema::Object { others: OtherF
     Field { name: "seen", required: true, schema: &Schema::Number { whole: true, checks: &[NumberCheck { bound: Bound::Min, limit: 0.0, inclusive: true }] } },
     Field { name: "row", required: false, schema: &Schema::Text { format: None, checks: &[TextCheck::Length(LengthCheck { bound: Bound::Max, limit: 8_000, message: None })] } },
     Field { name: "action", required: false, schema: &Schema::Text { format: None, checks: &[TextCheck::Length(LengthCheck { bound: Bound::Max, limit: 8_000, message: None })] } },
+    Field { name: "held", required: false, schema: &Schema::Values(&[Literal::Bool(true)]) },
 ] };
 
 #[derive(Debug, Clone, PartialEq)]
@@ -206,6 +209,7 @@ pub struct ScreenMessageShortcut {
     pub id: screen_element_id::ScreenElementId,
     pub seen: u64,
     pub name: String,
+    pub held: bool,
 }
 
 wire_object!(ScreenMessageShortcut = SCREEN_MESSAGE_SHORTCUT_SCHEMA, ["type" = Literal::Text("shortcut")], {
@@ -213,6 +217,7 @@ wire_object!(ScreenMessageShortcut = SCREEN_MESSAGE_SHORTCUT_SCHEMA, ["type" = L
     required id "id",
     required seen "seen",
     required name "name",
+    flag held "held" (Literal::Bool(true)),
 });
 
 pub static SCREEN_MESSAGE_SHORTCUT_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
@@ -221,6 +226,7 @@ pub static SCREEN_MESSAGE_SHORTCUT_SCHEMA: Schema = Schema::Object { others: Oth
     Field { name: "id", required: true, schema: &screen_element_id::SCREEN_ELEMENT_ID_SCHEMA },
     Field { name: "seen", required: true, schema: &Schema::Number { whole: true, checks: &[NumberCheck { bound: Bound::Min, limit: 0.0, inclusive: true }] } },
     Field { name: "name", required: true, schema: &Schema::Text { format: None, checks: &[TextCheck::Pattern { pattern: &PATTERN_1, message: None }] } },
+    Field { name: "held", required: false, schema: &Schema::Values(&[Literal::Bool(true)]) },
 ] };
 
 #[derive(Debug, Clone, PartialEq)]

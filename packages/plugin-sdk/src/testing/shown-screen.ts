@@ -92,9 +92,7 @@ export class ShownScreen {
 
   /** What the keys of a shortcut do now: what an element with its name does, else what the screen does itself. */
   shortcut(name: string): Said {
-    const dialog = this.#inOrder.findLast(({ type }) => type === "dialog");
-    const inFront = dialog === undefined ? this.#inOrder : this.#below(dialog.id);
-    const element = inFront.find((one) => shortcutOf(one) === name);
+    const { dialog, inFront, element } = this.#withShortcut(name);
     if (element?.type === "button" && element.busy !== true) return this.press(element.label);
     if (element?.type === "checkbox" && element.disabled !== true)
       return { type: "change", id: element.id, value: !element.value };
@@ -104,6 +102,27 @@ export class ShownScreen {
     const there = [...inFront.map(shortcutOf), ...(dialog === undefined ? this.#ownShortcuts : [])];
     const names = there.filter((one) => one !== undefined);
     throw new Error(`The screen has no shortcut '${name}', but ${list(names)}`);
+  }
+
+  /** What the keys do when they are held and said again; `undefined`: nothing. */
+  heldShortcut(name: string): Said | undefined {
+    const { dialog, element } = this.#withShortcut(name);
+    if (element?.type === "button" && element.repeats === true) {
+      const isOff = element.disabled === true || element.busy === true;
+      return isOff ? undefined : { type: "press", id: element.id, held: true };
+    }
+    const root = this.#elements.get(SCREEN_ROOT);
+    const isOwn = element === undefined && dialog === undefined && root?.type === "screen";
+    return isOwn && root.repeats?.includes(name) === true
+      ? { type: "shortcut", id: SCREEN_ROOT, name, held: true }
+      : undefined;
+  }
+
+  /** The open dialog, what stands in front, and what there has the shortcut. */
+  #withShortcut(name: string) {
+    const dialog = this.#inOrder.findLast(({ type }) => type === "dialog");
+    const inFront = dialog === undefined ? this.#inOrder : this.#below(dialog.id);
+    return { dialog, inFront, element: inFront.find((one) => shortcutOf(one) === name) };
   }
 
   /** Names that are used but not in the manifest, so they have no keys. */

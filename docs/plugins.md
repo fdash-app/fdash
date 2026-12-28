@@ -1457,7 +1457,7 @@ export const notes = viewerScreen(async ({ file, viewer, savedState }) => {
           shown = await viewer.show(to);
           text = await begins();
         },
-        { disabled: to === undefined, shortcut: label.toLowerCase() },
+        { disabled: to === undefined, shortcut: label.toLowerCase(), repeats: true },
       );
     return [
       ui.bar([step("Previous", previous), step("Next", next)]),
@@ -1494,6 +1494,7 @@ export const notes = viewerScreen(async ({ file, viewer, savedState }) => {
   the folder the viewer was opened in can be shown; any other is refused at once with `permissionDenied`. What `savedState` held was about the file before, so its states are as in the beginning again.
 - **Call `viewer.show` first of all in the handler,** as above. Then a user who presses "Next" three times gets three files further: a button is not busy during
   such a step, and the last press wins. Up to 50 files further are known without asking, more than anybody presses while one file opens. The steps before it end with the error `cancelled`, which the user does not see.
+- **Give the steps `repeats: true`,** beside their shortcut: then the user leafs on while they hold the key ([below](#held-keys)).
 - **Tab leads to the other panel,** as in every viewer. In a dialog, and in a row that has a field, it goes to the next control. So give every
   button of a viewer a shortcut, as you would in a page: without one the keyboard reaches it only through the controls before it. Leave the way back to fdash.
 - **The focus** goes to the first list or control, as in any screen, but never to a button that is the first only because those before it are disabled: then the
@@ -1505,6 +1506,19 @@ export const notes = viewerScreen(async ({ file, viewer, savedState }) => {
   turns out to be the wrong viewer. So store nothing just because the screen was opened, only after the user did something.
 - Give an ending that no plugin knows a [file type](#manifest-reference) of your own (`contributes.fileTypes`), and name it in `fileTypes` of the viewer. Without one a file
   that looks like text opens in the text viewer.
+
+### Held keys
+
+A held key counts once in every described screen, however often the keyboard says it. With `repeats` it counts again and again (plugin API 0.6.3), each time once the
+handler is done, so nothing goes on after the key was let go:
+
+```ts
+ui.button("Next", () => go(next), { shortcut: "next", repeats: true });
+return { view, shortcuts: { down: { run: () => scroll(1), repeats: true } } };
+```
+
+Say it for steps through files, records or pages, which do no harm when there are ten of them. Leave it out where each press changes something, such as "Mark and go on". A
+button with `confirm` or the style `danger` cannot have it: the types and `ui.button` refuse it. In tests `view.shortcut("next", { held: 5 })` holds a key.
 
 ### Limits
 

@@ -33,7 +33,11 @@ export class ElementAges {
   }
 }
 
-const whatOf = (message: ScreenUserMessage) => {
+/** The keyboard says a key again that the user holds down. */
+export const isHeld = (message: ScreenUserMessage): boolean => "held" in message && message.held === true;
+
+/** Which thing the user did, the same for each time they do it. */
+export const whatOf = (message: ScreenUserMessage) => {
   const { type, id } = message;
   if (type === "press") return JSON.stringify([type, id, message.row, message.action]);
   if (type === "shortcut") return JSON.stringify([type, id, message.name]);

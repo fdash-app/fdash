@@ -15,7 +15,10 @@ export interface Press {
     readonly name?: string | undefined;
     readonly style?: "primary" | "danger" | undefined;
     readonly confirm?: string | undefined;
+    readonly repeats?: true | undefined;
   };
+  /** The key was held down, and the keyboard says it again. */
+  readonly held?: boolean;
 }
 
 /** What the drawn parts of one screen share. */

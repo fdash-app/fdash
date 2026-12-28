@@ -189,12 +189,14 @@ pub struct ScreenElementScreen {
     pub id: screen_element_id::ScreenElementId,
     pub children: Vec<screen_element_id::ScreenElementId>,
     pub shortcuts: Option<Vec<String>>,
+    pub repeats: Option<Vec<String>>,
 }
 
 wire_object!(ScreenElementScreen = SCREEN_ELEMENT_SCREEN_SCHEMA, ["type" = Literal::Text("screen")], {
     required id "id",
     required children "children",
     optional shortcuts "shortcuts",
+    optional repeats "repeats",
 });
 
 pub static SCREEN_ELEMENT_SCREEN_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
@@ -202,6 +204,7 @@ pub static SCREEN_ELEMENT_SCREEN_SCHEMA: Schema = Schema::Object { others: Other
     Field { name: "id", required: true, schema: &screen_element_id::SCREEN_ELEMENT_ID_SCHEMA },
     Field { name: "children", required: true, schema: &Schema::List { item: &screen_element_id::SCREEN_ELEMENT_ID_SCHEMA, checks: &[LengthCheck { bound: Bound::Max, limit: 1_000, message: None }] } },
     Field { name: "shortcuts", required: false, schema: &Schema::List { item: &Schema::Text { format: None, checks: &[TextCheck::Pattern { pattern: &PATTERN_1, message: None }] }, checks: &[LengthCheck { bound: Bound::Max, limit: 100, message: None }] } },
+    Field { name: "repeats", required: false, schema: &Schema::List { item: &Schema::Text { format: None, checks: &[TextCheck::Pattern { pattern: &PATTERN_1, message: None }] }, checks: &[LengthCheck { bound: Bound::Max, limit: 100, message: None }] } },
 ] };
 
 #[derive(Debug, Clone, PartialEq)]
@@ -449,6 +452,7 @@ pub struct ScreenElementButton {
     pub rare: bool,
     pub in_bar: Option<ScreenElementButtonInBar>,
     pub shortcut: Option<String>,
+    pub repeats: bool,
 }
 
 wire_object!(ScreenElementButton = SCREEN_ELEMENT_BUTTON_SCHEMA, ["type" = Literal::Text("button")], {
@@ -463,6 +467,7 @@ wire_object!(ScreenElementButton = SCREEN_ELEMENT_BUTTON_SCHEMA, ["type" = Liter
     flag rare "rare" (Literal::Bool(true)),
     optional in_bar "inBar",
     optional shortcut "shortcut",
+    flag repeats "repeats" (Literal::Bool(true)),
 });
 
 pub static SCREEN_ELEMENT_BUTTON_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
@@ -478,6 +483,7 @@ pub static SCREEN_ELEMENT_BUTTON_SCHEMA: Schema = Schema::Object { others: Other
     Field { name: "rare", required: false, schema: &Schema::Values(&[Literal::Bool(true)]) },
     Field { name: "inBar", required: false, schema: &SCREEN_ELEMENT_BUTTON_IN_BAR_SCHEMA },
     Field { name: "shortcut", required: false, schema: &Schema::Text { format: None, checks: &[TextCheck::Pattern { pattern: &PATTERN_1, message: None }] } },
+    Field { name: "repeats", required: false, schema: &Schema::Values(&[Literal::Bool(true)]) },
 ] };
 
 wire_values!(

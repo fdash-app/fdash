@@ -1,4 +1,10 @@
-import { type KeyInput, OWN_SHORTCUTS, ownShortcutKeys, pressedShortcut } from "@fdash-app/contracts";
+import {
+  type KeyInput,
+  OWN_SHORTCUTS,
+  ownShortcutKeys,
+  pressedShortcut,
+  type ScreenElementOf,
+} from "@fdash-app/contracts";
 import type { Keymap } from "../keymap/keymap.ts";
 import { shortcutId, shortcutName } from "../keymap/plugin-shortcuts.ts";
 import { arranged, isPressable } from "./arrangement.ts";
@@ -33,7 +39,7 @@ export type ShortcutAct =
   /** Changes a check box. */
   | { readonly do: "toggle"; readonly id: string }
   /** The plugin hears the name. */
-  | { readonly do: "tell"; readonly name: string }
+  | { readonly do: "tell"; readonly name: string; readonly repeats?: true }
   /** The keys are the screen's, but what they are for cannot be used now. */
   | { readonly do: "nothing" };
 
@@ -49,10 +55,19 @@ export function shortcutAct(screen: ScreenDescription, name: string): ShortcutAc
     if (checkbox !== undefined) return checkbox.disabled === true ? { do: "nothing" } : { do: "toggle", id };
     return isPressable(screen, id) ? { do: "press", id } : { do: "nothing" };
   }
-  const heard = elementOf(screen, "root", "screen")?.shortcuts ?? [];
-  if (dialog === undefined && heard.includes(name)) return { do: "tell", name };
+  const { shortcuts: heard = [], repeats = [] } = elementOf(screen, "root", "screen") ?? {};
+  if (dialog === undefined && heard.includes(name))
+    return { do: "tell", name, ...(repeats.includes(name) ? { repeats: true } : {}) };
   return OWN_SHORTCUTS.some((own) => own === name) ? undefined : { do: "nothing" };
 }
+
+/** Whether a held key does it again and again. Something dangerous never, whatever the plugin says. */
+export const repeatsHeld = ({
+  repeats,
+  confirm,
+  style,
+}: Partial<Pick<ScreenElementOf<"button">, "repeats" | "confirm" | "style">>): boolean =>
+  repeats === true && confirm === undefined && style !== "danger";
 
 function withShortcut(screen: ScreenDescription, ids: readonly string[], name: string): string | undefined {
   for (const id of ids) {

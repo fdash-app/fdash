@@ -66,6 +66,15 @@ test("F3 opens it beside the list, keys step through the files, and F3 goes back
   await app.left.expectFocused();
 });
 
+test("a held key goes on through the files and ends at the last", async ({ page }) => {
+  const app = await openList(page);
+  const facts = await view(app, page, A);
+  await facts.expectText("File 1 of 3");
+  await facts.holdKey("PageDown", async () => {
+    await new DescribedScreen(page, C).expectText("File 3 of 3");
+  });
+});
+
 test("Tab goes to the other panel and back, but goes on from a field", async ({ page }) => {
   const app = await openList(page);
   const facts = await view(app, page, A);

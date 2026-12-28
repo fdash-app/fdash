@@ -3,7 +3,7 @@ import { AuthorAdvice } from "./author-advice.ts";
 import { Closing } from "./closing.ts";
 import type { ScreenDefinition } from "./define-screen.ts";
 import { Description, type Known, type TopBanner } from "./description.ts";
-import { ElementAges } from "./element-ages.ts";
+import { ElementAges, isHeld } from "./element-ages.ts";
 import { HandlerRuns, messageOf, stackOf } from "./handler-runs.ts";
 import { Keeping } from "./keeping.ts";
 import { KeyNames } from "./key-names.ts";
@@ -207,7 +207,7 @@ export class ScreenSession {
     if (drawing === undefined) return;
     const told = this.#told.drawing;
     if (this.#ages.isAnother(message, told, drawing)) {
-      if (!IS_INPUT.has(message.type) || this.#ages.isRepeated(message)) return;
+      if (isHeld(message) || !IS_INPUT.has(message.type) || this.#ages.isRepeated(message)) return;
       const place = placeOf(message, drawing);
       if (place !== undefined && this.#runs.isBusy(place)) return;
       // What was typed for another field must not stand in this one.
@@ -223,7 +223,7 @@ export class ScreenSession {
     const listener = drawing.listenerOf(message);
     if (listener === undefined) {
       // The user interface sends nothing for what it shows as disabled, so the user saw it otherwise.
-      const wasThere = told?.listenerOf(message) !== undefined;
+      const wasThere = !isHeld(message) && told?.listenerOf(message) !== undefined;
       if (IS_INPUT.has(message.type) && wasThere && !this.#ages.isRepeated(message))
         this.#runs.refuse(placeOf(message, drawing), typedIn(message));
       return;
@@ -233,7 +233,7 @@ export class ScreenSession {
       this.#runs.runAside(handler, { id: message.id, row, inRow: column, isButton: false });
     const handler = () => this.#advice.watched(message.type, listener(atCell), this.#look);
     const run = message.type === "dismiss" ? () => this.#closing.until(message.id, handler()) : handler;
-    this.#runs.run(run, placeOf(message, drawing));
+    this.#runs.run(run, placeOf(message, drawing), message);
     if (message.type === "press" || message.type === "open") this.#ages.pressed(message, this.#told.version);
   }
 
