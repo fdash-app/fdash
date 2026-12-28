@@ -1,5 +1,6 @@
 import type { PluginDto, PluginViewerDto } from "@fdash-app/contracts";
 import { describe, expect, it } from "vitest";
+import type { InputMode } from "../layout/index.ts";
 import { fileTypesOverview } from "./file-types-overview.ts";
 
 function plugin(id: string, extra: Partial<PluginDto> = {}): PluginDto {
@@ -67,6 +68,32 @@ describe("fileTypesOverview", () => {
         { id: "logs.view", title: "Log viewer", defaultFor: [".log"] },
       ],
     });
+  });
+
+  it("counts a viewer that is a described screen like any other, as the default and as the choice, on a phone too", () => {
+    const { page: _, ...shown } = viewer("notes.view", "Notes", {
+      extensions: [".log"],
+      screen: "notes.show",
+    });
+    const notes = plugin("notes", {
+      source: "installed",
+      viewers: [shown],
+      screens: [{ id: "notes.show", title: "Notes" }],
+    });
+    const plugins = [...PLUGINS.filter(({ id }) => id !== "logs"), notes];
+    const viewersOf = (input: InputMode, choices: Readonly<Record<string, string>>) =>
+      fileTypesOverview(plugins, { input, choices }).find(({ id }) => id === "text")?.viewers;
+    for (const input of ["fine", "coarse"] as const) {
+      expect(viewersOf(input, {})).toEqual([
+        { id: "text-viewer.text", title: "Text viewer", defaultFor: [".txt"] },
+        { id: "notes.view", title: "Notes", defaultFor: [".log"] },
+      ]);
+      expect(viewersOf(input, { ".log": "text-viewer.text" })).toContainEqual({
+        id: "notes.view",
+        title: "Notes",
+        defaultFor: [],
+      });
+    }
   });
 
   it("follows the user's Always use choice and this device's input, as opening a file does", () => {

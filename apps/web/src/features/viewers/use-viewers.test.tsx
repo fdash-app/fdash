@@ -163,6 +163,39 @@ describe("useViewers", () => {
     expect(saveDefaultViewers).toHaveBeenCalledWith({ ".log": "text-viewer.text" }, "viewers.remembered");
   });
 
+  it("remembers a viewer that is a described screen, and opens the next file in it on a phone too", async () => {
+    const notes: PluginDto = {
+      ...viewer("notes", "builtin"),
+      screens: [{ id: "notes.show", title: "Notes" }],
+      viewers: [
+        {
+          id: "notes.view",
+          title: "Notes",
+          screen: "notes.show",
+          fileTypes: [],
+          extensions: [".log"],
+          mimeTypes: [],
+          mobile: true,
+        },
+      ],
+    };
+    const plugins = [...PLUGINS, notes];
+    const asked = setup({}, plugins);
+    await act(async () => asked.hook.result.current.controls.chooseViewer(FILE));
+    const option = asked.hook.result.current.question?.matches.viewers.find(({ id }) => id === "notes.view");
+    if (option === undefined) throw new Error("the screen is not offered");
+    act(() => asked.hook.result.current.choose(option, true));
+    expect(asked.shown()?.viewerId).toBe("notes.view");
+    expect(asked.saveDefaultViewers).toHaveBeenCalledWith({ ".log": "notes.view" }, "viewers.remembered");
+    cleanup();
+    const next = setup({ ".log": "notes.view" }, plugins);
+    next.turnTo("coarse");
+    await waitFor(async () => {
+      await act(async () => next.hook.result.current.controls.view(FILE));
+      expect(next.shown()?.viewerId).toBe("notes.view");
+    });
+  });
+
   it("follows the user's choice from the settings", async () => {
     const { hook, shown } = setup({ ".log": "text-viewer.text" });
     await waitFor(async () => {

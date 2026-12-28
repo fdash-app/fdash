@@ -1,5 +1,6 @@
 import {
   type FormSchema,
+  type PluginDto,
   type PluginSettingsResponseDto,
   USER_SETTINGS_DEFAULTS,
   type UserSettingsDto,
@@ -195,6 +196,38 @@ describe("the viewers chosen for good", () => {
     expect(values(".log", "everywhere")).toContain("");
     expect(values(".log", "phone")).not.toContain("");
     expect(values(".png", "phone")).toContain("");
+  });
+
+  it("offer a viewer that is a described screen, also for the phone", () => {
+    const notes: PluginDto = {
+      id: "notes",
+      name: "Notes",
+      version: "1.0.0",
+      source: "installed",
+      status: "enabled",
+      permissions: { fs: "read", network: [] },
+      commands: [],
+      screens: [{ id: "notes.show", title: "Notes" }],
+      viewers: [
+        {
+          id: "notes.view",
+          title: "Notes",
+          screen: "notes.show",
+          fileTypes: [],
+          extensions: [".log"],
+          mimeTypes: [],
+          mobile: true,
+        },
+      ],
+    };
+    for (const input of ["fine", "coarse"] as const) {
+      const rows = viewerRows({ plugins: [notes], input, stored, target: "phone" });
+      const control = rows.find(({ id }) => id === "viewer..log")?.control;
+      expect(control?.kind === "choice" ? control.options : []).toContainEqual({
+        value: "notes.view",
+        text: { words: "Notes" },
+      });
+    }
   });
 
   it("are put back alone, the others stay", () => {
