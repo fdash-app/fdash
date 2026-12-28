@@ -20,7 +20,11 @@ export const PARTS = {
   "renditions-testing": { folder: "renditions", crate: "fdash-renditions", features: "testing", c: true },
   "archive-zip-testing": { folder: "archive-zip/testing", crate: "fdash-zip-testing" },
 };
-export const ALL = { ...PLUGINS, ...PARTS };
+/** Plugins that only tests run; they go into no `dist`. */
+export const SAMPLES = {
+  "sample-screens": { folder: "../packages/fdash-plugin-sdk/samples", crate: "fdash-sample-screens" },
+};
+export const ALL = { ...PLUGINS, ...PARTS, ...SAMPLES };
 
 /** Where build-plugins.mjs builds a component or a module of parts; a plugin goes into its `dist` too. */
 export const componentFile = (id) => join(cache, "components", `${id}.wasm`);

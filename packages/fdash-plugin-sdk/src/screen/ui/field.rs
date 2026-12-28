@@ -1,0 +1,315 @@
+//! Fields: a value that the user changes, bound to a state or decided about by a handler.
+use std::marker::PhantomData;
+
+use serde::Serialize;
+use serde_json::{Value, json};
+
+use super::kinds::{Check, Digits, Kind, Pick, Sift, Text, refusal};
+use super::numbers::{Number, Range};
+use super::parts::Spot;
+use super::words::{FieldKind, InBar, number};
+use crate::screen::state::State;
+use crate::screen::work::{Handled, Work};
+
+/// The user changes a [`State`] with it.
+pub struct Bound;
+/// A handler decides what becomes of what the user does.
+pub struct Decided;
+
+/// A field before it is said which value it shows.
+#[must_use = "a field shows only with `.bind(&state)`, or with `.value(...)` and `.on_change(...)`"]
+pub struct NewField<S, K> {
+    pub(crate) spot: Spot<S>,
+    kind: K,
+    pub(crate) label: String,
+    /// The type of the element, and what it says beside the value.
+    element: (&'static str, Value),
+}
+
+/// A field that shows a value which its handler decides about.
+#[must_use = "what the user does here goes nowhere without `.on_change(...)`; take `.bind(&state)` where nothing is decided"]
+pub struct NewValue<S, K> {
+    spot: Spot<S>,
+    kind: K,
+}
+
+/// A field that has all it needs; the rest are options.
+pub struct Field<S, K, How> {
+    spot: Spot<S>,
+    kind: K,
+    how: PhantomData<How>,
+}
+
+/// No field without a value has it, so the compiler says what is missing.
+#[diagnostic::on_unimplemented(
+    message = "the field does not say what it shows",
+    label = "write `.value(...)` before it",
+    note = "or `.bind(&self.state)`, and no handler, where nothing is decided"
+)]
+pub trait HasValue {}
+
+impl<S: 'static, K: Kind + Clone> NewField<S, K> {
+    #[doc(hidden)]
+    pub fn on_change<R: Handled<S>>(self, _: impl Fn(&mut S, K::Value) -> R + 'static)
+    where
+        Self: HasValue,
+    {
+    }
+
+    pub(crate) fn new(spot: Spot<S>, kind: K, label: &str, element: &'static str) -> Self {
+        Self {
+            spot,
+            kind,
+            label: label.to_owned(),
+            element: (element, json!({})),
+        }
+    }
+
+    pub(crate) fn saying(mut self, says: Value) -> Self {
+        self.element.1 = says;
+        self
+    }
+
+    pub(crate) fn show(mut self, value: &K::Value) -> NewValue<S, K> {
+        let value = self.kind.tell(value);
+        let (element, mut says) = self.element;
+        let refused = match element {
+            "filter" | "splitter" => None,
+            _ => refusal(&self.spot, &self.label, &value),
+        };
+        if let Some(says) = says.as_object_mut() {
+            // A border needs no label.
+            if !(element == "splitter" && self.label.is_empty()) {
+                says.insert("label".to_owned(), self.label.into());
+            }
+            says.insert("value".to_owned(), value);
+            if let Some(refused) = refused {
+                says.insert("error".to_owned(), refused.into());
+                says.insert("refused".to_owned(), true.into());
+            }
+        }
+        self.spot.add(element, says);
+        NewValue {
+            spot: self.spot,
+            kind: self.kind,
+        }
+    }
+
+    /// The user changes this state, and nobody has to write a handler.
+    pub fn bind(self, state: &State<K::Value>) -> Field<S, K, Bound> {
+        let NewValue { spot, kind } = self.show(&state.borrow());
+        let (own, state) = (kind.clone(), state.shared());
+        spot.listen("change", move |_, message| match own.read(message) {
+            Ok(Some(value)) => {
+                state.set(value);
+                Work::NOTHING
+            }
+            Ok(None) => Work::NOTHING,
+            Err(error) => Work::failed(error),
+        });
+        Field {
+            spot,
+            kind,
+            how: PhantomData,
+        }
+    }
+}
+
+impl<S: 'static> NewField<S, Text> {
+    pub fn value(self, value: impl Into<String>) -> NewValue<S, Text> {
+        self.show(&value.into())
+    }
+}
+
+macro_rules! shows_its_value {
+    ($(<$($type:ident: $bound:path)?> $kind:ty),+) => {$(
+        impl<S: 'static, $($type: $bound)?> NewField<S, $kind> {
+            /// What stands there now. The handler of `on_change` decides what comes next.
+            pub fn value(self, value: <$kind as Kind>::Value) -> NewValue<S, $kind> {
+                self.show(&value)
+            }
+        }
+    )+};
+}
+shows_its_value!(<> Check, <N: Number> Digits<N>, <T: Chosen> Pick<T>, <T: Chosen> Sift<T>);
+
+/// What can be chosen from.
+pub trait Chosen: Clone + Serialize + 'static {}
+impl<T: Clone + Serialize + 'static> Chosen for T {}
+
+impl<S: 'static, K: Kind + Clone> NewValue<S, K> {
+    pub fn on_change<R: Handled<S>>(
+        self,
+        handler: impl Fn(&mut S, K::Value) -> R + 'static,
+    ) -> Field<S, K, Decided> {
+        let Self { spot, kind } = self;
+        let own = kind.clone();
+        spot.listen("change", move |state, message| match own.read(message) {
+            Ok(Some(value)) => handler(state, value).into_work(),
+            Ok(None) => Work::NOTHING,
+            Err(error) => Work::failed(error),
+        });
+        Field {
+            spot,
+            kind,
+            how: PhantomData,
+        }
+    }
+}
+
+impl<S: 'static, K: Kind + Clone> Field<S, K, Bound> {
+    /// What else happens: it gets the new value, which the state has already.
+    pub fn on_change<R: Handled<S>>(
+        self,
+        handler: impl Fn(&mut S, K::Value) -> R + 'static,
+    ) -> Self {
+        let own = self.kind.clone();
+        let write = self.spot.to.borrow().listener(&self.spot.id, "change");
+        self.spot.listen("change", move |state, message| {
+            let written = write.as_ref().map(|write| write(state, message));
+            match (written, own.read(message)) {
+                (Some(failed), _) if !failed.is_nothing() => failed,
+                (_, Ok(Some(value))) => handler(state, value).into_work(),
+                (_, Ok(None)) => Work::NOTHING,
+                (_, Err(error)) => Work::failed(error),
+            }
+        });
+        self
+    }
+}
+
+macro_rules! disabled {
+    ($(<$($type:ident)?> $kind:ty),+) => {$(
+        impl<S: 'static, How, $($type: 'static)?> Field<S, $kind, How> {
+            pub fn disabled(self, is_disabled: bool) -> Self {
+                self.spot.flag("disabled", is_disabled);
+                self
+            }
+        }
+    )+};
+}
+disabled!(<> Text, <> Check, <N> Digits<N>, <T> Pick<T>, <T> Sift<T>);
+
+macro_rules! lines_below {
+    ($(<$($type:ident)?> $kind:ty),+) => {$(
+        impl<S: 'static, How, $($type: 'static)?> Field<S, $kind, How> {
+            /// A line below the field.
+            pub fn info(self, info: impl Into<String>) -> Self {
+                self.spot.set("info", info.into());
+                self
+            }
+
+            /// What is wrong with the value, if anything; it takes the place of `info`.
+            pub fn error(self, error: Option<impl Into<String>>) -> Self {
+                if let Some(error) = error {
+                    self.spot.set("error", error.into());
+                }
+                self
+            }
+        }
+    )+};
+}
+lines_below!(<> Text, <> Check, <N> Digits<N>, <T> Pick<T>);
+
+macro_rules! stands_in_bar {
+    ($(<$($type:ident)?> $kind:ty),+) => {$(
+        impl<S: 'static, How, $($type: 'static)?> Field<S, $kind, How> {
+            pub fn in_bar(self, place: InBar) -> Self {
+                self.spot.set("inBar", place);
+                self
+            }
+        }
+    )+};
+}
+stands_in_bar!(<> Check, <T> Pick<T>, <T> Sift<T>);
+
+impl<S: 'static, How> Field<S, Check, How> {
+    /// The name of a shortcut, as at a [`Button`](super::Button).
+    pub fn shortcut(self, name: &str) -> Self {
+        self.spot.set("shortcut", name);
+        self
+    }
+}
+
+impl<S: 'static, How> Field<S, Text, How> {
+    pub fn kind(self, kind: FieldKind) -> Self {
+        self.spot.set("kind", kind);
+        self
+    }
+
+    pub fn placeholder(self, text: impl Into<String>) -> Self {
+        self.spot.set("placeholder", text.into());
+        self
+    }
+
+    /// It stands for several things with different values. Give it an empty value; it is written only when something was typed.
+    pub fn mixed(self, is_mixed: bool) -> Self {
+        self.spot.flag("mixed", is_mixed);
+        self
+    }
+
+    /// Values the user may take, such as those that are there already; any other one counts too.
+    pub fn suggestions(self, all: impl IntoIterator<Item = impl Into<String>>) -> Self {
+        let all: Vec<String> = all.into_iter().map(Into::into).collect();
+        self.spot.set("suggestions", all);
+        self
+    }
+
+    /// It takes several lines and grows with them.
+    pub fn multiline(self) -> Self {
+        self.spot.flag("multiline", true);
+        self
+    }
+
+    pub fn max_length(self, characters: usize) -> Self {
+        self.spot.set("maxLength", characters);
+        self
+    }
+
+    /// It gets the focus when it appears.
+    pub fn auto_focus(self) -> Self {
+        self.spot.flag("autoFocus", true);
+        self
+    }
+
+    /// `snippets` write into it, between these two texts.
+    pub fn snippets(self, before: &str, after: &str) -> Self {
+        let around = json!({ "before": before, "after": after });
+        self.spot.set("snippets", around);
+        self
+    }
+
+    /// Enter. Without it Enter presses the primary button of the same part.
+    pub fn on_submit<R: Handled<S>>(self, handler: impl Fn(&mut S) -> R + 'static) -> Self {
+        self.spot.flag("submits", true);
+        self.spot.hear("submit", handler);
+        self
+    }
+}
+
+impl<S: 'static, N: Number, How> Field<S, Digits<N>, How> {
+    fn limit(self, name: &str, end: N, change: impl Fn(&mut Range, f64)) -> Self {
+        if let Some(end) = end.told() {
+            let mut range = self.kind.range.get();
+            change(&mut range, end);
+            self.kind.range.set(range);
+            self.spot.set(name, number(end));
+        }
+        self
+    }
+
+    /// The least that counts; 0 without it where the type has no sign.
+    pub fn min(self, least: N) -> Self {
+        self.limit("min", least, |range, least| range.min = Some(least))
+    }
+
+    pub fn max(self, most: N) -> Self {
+        self.limit("max", most, |range, most| range.max = Some(most))
+    }
+
+    /// It stands for several things with different values.
+    pub fn mixed(self, is_mixed: bool) -> Self {
+        self.spot.flag("mixed", is_mixed);
+        self
+    }
+}

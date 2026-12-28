@@ -3,6 +3,10 @@
 //!
 //! While a call of a plugin waits, fdash may make others, so no borrow of shared state may live across an `.await`.
 
+// The samples name it as a plugin does.
+#[cfg(test)]
+extern crate self as fdash_plugin_sdk;
+
 #[doc(hidden)]
 pub mod bindings;
 mod errors;
@@ -15,7 +19,9 @@ mod streams;
 pub mod edits;
 pub mod files;
 pub mod outputs;
+pub mod screen;
 
+use bindings::host::fdash::plugin::screen as ui;
 pub use bindings::host::fdash::plugin::{http, job, kv, log, settings, types};
 pub use errors::failure;
 pub use open_file::OpenFile;
@@ -49,4 +55,6 @@ guest_interfaces! {
     operations as Operations;
     /// Smaller pictures of files.
     renditions as Renditions;
+    /// Screens that fdash draws: `screen::run::<MyScreen>(call, request)`, see [`screen`].
+    screens as Screens;
 }

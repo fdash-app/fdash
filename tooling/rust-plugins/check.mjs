@@ -6,11 +6,12 @@ import { join } from "node:path";
 import { buildDebug } from "../rust/cargo.mjs";
 import { TARGET } from "../rust/wasm-module.mjs";
 import { clangVariables, findClang } from "./clang.mjs";
-import { ALL, cache, here, PLUGINS, repo, target, workspace } from "./plugins.mjs";
+import { checkMistakes } from "./mistakes.mjs";
+import { ALL, cache, here, PLUGINS, repo, SAMPLES, target, workspace } from "./plugins.mjs";
 
 const SDK = "fdash-plugin-sdk";
-const ids = process.argv.length > 2 ? process.argv.slice(2) : Object.keys(PLUGINS);
-const unknown = ids.find((id) => !Object.hasOwn(PLUGINS, id));
+const ids = process.argv.length > 2 ? process.argv.slice(2) : Object.keys({ ...PLUGINS, ...SAMPLES });
+const unknown = ids.find((id) => !Object.hasOwn(ALL, id));
 
 function run(command, args, cwd, variables = {}) {
   const { status, error } = spawnSync(command, args, {
@@ -23,7 +24,7 @@ function run(command, args, cwd, variables = {}) {
 }
 
 async function check() {
-  if (unknown !== undefined) throw new Error(`Unknown plugin ${unknown}: ${Object.keys(PLUGINS).join(", ")}`);
+  if (unknown !== undefined) throw new Error(`Unknown plugin ${unknown}: ${Object.keys(ALL).join(", ")}`);
   const warnings = ["--", "-D", "warnings"];
   // From `plugins/`, whose rust-toolchain.toml counts for it too.
   const maker = ["--manifest-path", join(here, "component/Cargo.toml")];
@@ -32,9 +33,22 @@ async function check() {
   run("cargo", ["test", "--locked", "--quiet", "--package", SDK], workspace);
   run(
     "cargo",
-    ["clippy", "--locked", "--quiet", "--target", TARGET, "--package", SDK, ...warnings],
+    [
+      "clippy",
+      "--locked",
+      "--quiet",
+      "--target",
+      TARGET,
+      "--package",
+      SDK,
+      "--features",
+      "testing",
+      ...warnings,
+    ],
     workspace,
   );
+  const surprises = checkMistakes();
+  if (surprises.length > 0) throw new Error(surprises.join("\n"));
   const all = [...ids, ...ids.map((id) => `${id}-testing`).filter((id) => Object.hasOwn(ALL, id))];
   // Before the lints, because it says what to install where clang is missing.
   run(process.execPath, [join(here, "build-plugins.mjs"), ...all], repo);

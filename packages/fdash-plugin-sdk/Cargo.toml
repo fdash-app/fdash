@@ -8,9 +8,15 @@ description = "What a plugin of fdash in Rust is written with."
 publish = false
 workspace = "../../plugins"
 
+[features]
+# `fdash_plugin_sdk::testing`: opens a screen in a test, without fdash.
+testing = []
+
 [dependencies]
 # The edit of a file: new bytes travel as base64, the parts that were read as digests.
 base64.workspace = true
+serde.workspace = true
+serde_json.workspace = true
 sha2.workspace = true
 wit-bindgen = { workspace = true, features = ["async-spawn"] }
 

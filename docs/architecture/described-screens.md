@@ -10,7 +10,7 @@ one is in [Writing fdash plugins](../plugins.md#described-screens); why it is wr
 | Layer        | What it does                                                                      | Where                                                                                                         |
 | ------------ | --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
 | Definition   | Elements, messages, updates, limits as zod schemas                                | `packages/contracts/src/screens/`                                                                             |
-| Writing      | Runs the author's function, compares two drawings, sends what changed             | `packages/plugin-sdk/src/screen/`; the same in Rust as a trial in `spikes/described-screens-rust`             |
+| Writing      | Runs the author's function, compares two drawings, sends what changed             | `packages/plugin-sdk/src/screen/`, in Rust `packages/fdash-plugin-sdk/src/screen/`                            |
 | Passing on   | Sessions, access, sizes; it looks into no element                                 | `rust/crates/application/src/screens/`, `use_cases/plugin_screens.rs`, `adapters/src/plugins/screen_calls.rs` |
 | Interpreting | Keeps the screen as the user has it, decides what keys, clicks and the width mean | `packages/web-core/src/screens/`                                                                              |
 | Drawing      | Turns the elements into controls                                                  | `apps/web/src/ui/screens/`, with the controls of `packages/ui-kit`                                            |
@@ -171,14 +171,28 @@ heading is as high as the other rows, because lists with one height for all are 
 
 ## Shared cases
 
-| Folder in `packages/contracts/screens/` | What it proves                                                                                                                                                                                         | Run by                                                 |
-| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------ |
-| `sessions/`                             | An SDK: the sample screens (`plugin-sdk/src/screen/samples/`) answer these messages with exactly these updates                                                                                         | `samples.test.ts`; most of them also the trial in Rust |
-| `user-interface/`                       | An interpreter: after these updates and this input it says these messages and shows these values, cursors and buttons                                                                                  | `tooling/architecture/src/screen-vectors.test.ts`      |
-| `decisions/`                            | Questions with one answer: keys in a table, clicks, shortcuts, what is pasted, which buttons fit, where the border to the details stands, how a row with its splitters and a `byRoom` stand in a width | The same                                               |
+| Folder in `packages/contracts/screens/` | What it proves                                                                                                                                                                                         | Run by                                                    |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------- |
+| `sessions/`                             | An SDK: the sample screens (`plugin-sdk/src/screen/samples/`) answer these messages with exactly these updates                                                                                         | `samples.test.ts`; in Rust `src/screen/tests/sessions.rs` |
+| `user-interface/`                       | An interpreter: after these updates and this input it says these messages and shows these values, cursors and buttons                                                                                  | `tooling/architecture/src/screen-vectors.test.ts`         |
+| `decisions/`                            | Questions with one answer: keys in a table, clicks, shortcuts, what is pasted, which buttons fit, where the border to the details stands, how a row with its splitters and a `byRoom` stand in a width | The same                                                  |
 
 `sessions/` are also ready screens to draw: every update in them is a real one. After a change on purpose `vitest -u` writes them
 again; read the difference, as it is what plugins will see.
+
+## The SDK in Rust
+
+`packages/fdash-plugin-sdk/src/screen/` is written after the one in TypeScript and passes the same sessions; its ids of elements are others, so the test finds
+for each shared id the one that always belongs to it.
+
+- `session/` runs the author's code without a clock and without a process: whoever drives it hands on messages, polls the work and says how much time has passed. `run.rs` does it in a
+  component, where waiting for messages is the only way to let time pass; `testing/` does it in a test.
+- `drawing/` holds one description and compares two; `ui/` is what an author writes with, `table/` the rows in windows, their order and their messages.
+- An element's id is the line and column that wrote it, with a count for each time the same line wrote one into the same container (`l12c9#2`), or its key.
+- What waits for steps 5, 7, 8 and 8a of the [plan](../progress/viewers-as-plugins-plan.md): opened files, texts, a screen as a viewer, and the store of what is remembered (`remember` in
+  `context.rs`). `focus` takes the label until the contract carries the key.
+- Size of the component (2026-12-28): 83 KB without a screen, 564 KB with "Greeting" alone, 814 KB with "Contacts" alone (a table), 2.1 MB with all nine; with
+  `opt-level = "s"` 382 KB, 536 KB and 1.4 MB. serde_json was in the plugins before. Each of the nine opens within 2 MiB of memory.
 
 ## The drawing in the web app
 

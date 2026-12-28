@@ -1,0 +1,27 @@
+//! The samples are written as a plugin writes them, and answer the shared sessions as those in TypeScript do.
+mod areas;
+mod details;
+mod edits;
+mod events;
+mod harness;
+mod limits;
+mod lines;
+mod page;
+mod rows;
+mod same_ids;
+mod sessions;
+mod views;
+mod who;
+
+#[path = "../../../samples/src"]
+mod samples {
+    pub mod contacts;
+    pub mod duplicates;
+    pub mod greeting;
+    pub mod hard_cases;
+    pub mod importer;
+    pub mod rename;
+    pub mod shelf;
+    pub mod shortcuts;
+    pub mod tags;
+}

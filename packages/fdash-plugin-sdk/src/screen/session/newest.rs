@@ -1,0 +1,54 @@
+//! Draws the view as everything is now.
+use std::rc::Rc;
+
+use super::Session;
+use crate::log::LogLevel;
+use crate::screen::definition::{Screen, Shortcuts};
+use crate::screen::drawing::Drawing;
+use crate::screen::error::Error;
+use crate::screen::ui::{Area, written};
+
+/// Stands above the screen as it was before.
+pub(super) fn not_drawn(why: &str) -> String {
+    let problem = format!("The screen could not be drawn again: {why}");
+    problem.chars().take(crate::screen::limits::LABEL).collect()
+}
+
+impl<S: Screen> Session<S> {
+    /// Nothing while the screen opens, or when it failed.
+    pub(super) fn newest(&mut self) -> Option<Rc<Drawing<S>>> {
+        if self.is_closed || !self.cx.is_open() {
+            return None;
+        }
+        if !self.is_stale {
+            return self.drawn.clone();
+        }
+        let next = self.cx.look(|state| {
+            let to = Drawing::new(&self.known);
+            let (mut next, children) = written(to, |parts| {
+                let mut ui = Area::new(parts);
+                state.view(&mut ui);
+                ui.parts()
+            });
+            let mut keys = Shortcuts(vec![]);
+            state.shortcuts(&mut keys);
+            next.finish(children, keys.0);
+            next
+        })?;
+        self.is_stale = false;
+        self.is_view_broken = next.failed.is_some();
+        let Some(why) = next.failed else {
+            self.drawn = Some(Rc::new(next));
+            return self.drawn.clone();
+        };
+        let error = Error::new(why);
+        self.log(LogLevel::Error, "The view of the screen failed", &error);
+        let Some(before) = &self.drawn else {
+            self.fail(error);
+            return None;
+        };
+        // The screen before stays, with its state: what the user does next may put it right.
+        self.drawn = Some(Rc::new(before.below(&not_drawn(error.message()))));
+        self.drawn.clone()
+    }
+}

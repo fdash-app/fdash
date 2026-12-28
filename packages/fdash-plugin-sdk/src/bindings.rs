@@ -16,6 +16,7 @@ pub mod host {
                 import fdash:plugin/job@0.6.3;
                 import fdash:plugin/http@0.6.3;
                 import fdash:plugin/bytes@0.6.3;
+                import fdash:plugin/screen@0.6.3;
             }
         ",
         path: "../contracts/wit",
@@ -72,4 +73,9 @@ guest!(
     renditions,
     "package fdash:sdk-renditions; world sdk-renditions { export fdash:plugin/renditions@0.6.3; }",
     "fdash:sdk-renditions/sdk-renditions"
+);
+guest!(
+    screens,
+    "package fdash:sdk-screens; world sdk-screens { export fdash:plugin/screens@0.6.3; }",
+    "fdash:sdk-screens/sdk-screens"
 );

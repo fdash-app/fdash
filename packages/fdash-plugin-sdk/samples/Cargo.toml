@@ -1,0 +1,19 @@
+[package]
+name = "fdash-sample-screens"
+version = "0.0.0"
+edition = "2024"
+license = "Apache-2.0"
+description = "The screens of the plugin SDK for Rust as one plugin, each the same as its sample in TypeScript."
+publish = false
+workspace = "../../../plugins"
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+fdash-plugin-sdk.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+
+[lints]
+workspace = true

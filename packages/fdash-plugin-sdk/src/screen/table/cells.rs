@@ -1,0 +1,169 @@
+//! What a cell of a table shows, and what the user types into it.
+use serde_json::{Value, json};
+
+use super::compare::SortKey;
+use crate::screen::error::Result;
+use crate::screen::ui::{Number, Range, Tone, shown};
+
+/// A cell with more to say than its text.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct Cell {
+    text: String,
+    info: Option<String>,
+    tone: Option<Value>,
+    was: Option<String>,
+    error: Option<String>,
+}
+
+impl Cell {
+    pub fn new(text: impl Into<String>) -> Self {
+        Self {
+            text: text.into(),
+            ..Self::default()
+        }
+    }
+
+    /// A second line.
+    pub fn info(mut self, info: impl Into<String>) -> Self {
+        self.info = Some(info.into());
+        self
+    }
+
+    pub fn tone(mut self, tone: Tone) -> Self {
+        self.tone = Some(tone.into());
+        self
+    }
+
+    /// The value before, where the cell shows a change.
+    pub fn was(mut self, before: impl Into<String>) -> Self {
+        self.was = Some(before.into());
+        self
+    }
+
+    /// What is wrong with the value, if anything.
+    pub fn error(mut self, error: Option<impl Into<String>>) -> Self {
+        self.error = error.map(Into::into);
+        self
+    }
+
+    pub(crate) fn text(&self) -> &str {
+        &self.text
+    }
+
+    /// `refused`: why the last edit of the cell did not count. `is_fixed`: it cannot be edited, though its column can.
+    pub(crate) fn tell(self, refused: Option<String>, is_fixed: bool) -> Value {
+        let is_refused = refused.is_some();
+        let more = [
+            ("info", self.info.map(Value::from)),
+            ("tone", self.tone),
+            ("was", self.was.map(Value::from)),
+            ("error", refused.or(self.error).map(Value::from)),
+            ("refused", is_refused.then_some(Value::Bool(true))),
+            ("readOnly", is_fixed.then_some(Value::Bool(true))),
+        ];
+        let more: Vec<_> = more
+            .into_iter()
+            .filter_map(|(name, value)| Some((name.to_owned(), value?)))
+            .collect();
+        match more.is_empty() {
+            true => json!(self.text),
+            false => {
+                let text = ("text".to_owned(), Value::from(self.text));
+                [text].into_iter().chain(more).collect()
+            }
+        }
+    }
+}
+
+/// What the value of a column may be. Its type is also that of what the user types there.
+#[diagnostic::on_unimplemented(
+    message = "a cell cannot show `{Self}`",
+    note = "a column answers a text, a number, an `Option` of one, or a `Cell` with more to say"
+)]
+pub trait Shows {
+    type Typed: 'static;
+    #[doc(hidden)]
+    const IS_NUMBER: bool = false;
+    /// Only of numbers.
+    #[doc(hidden)]
+    const IS_NEEDED: bool = false;
+    #[doc(hidden)]
+    fn range() -> Range {
+        Range::default()
+    }
+    #[doc(hidden)]
+    fn cell(self) -> Cell;
+    #[doc(hidden)]
+    fn sort_key(&self) -> SortKey;
+    #[doc(hidden)]
+    fn read(range: Range, typed: &str) -> Result<Self::Typed>;
+}
+
+macro_rules! texts {
+    ($($type:ty, $text:ident => $shown:expr;)+) => {$(
+        impl Shows for $type {
+            type Typed = String;
+
+            fn cell(self) -> Cell {
+                let $text = &self;
+                Cell::new($shown)
+            }
+
+            fn sort_key(&self) -> SortKey {
+                let $text = self;
+                SortKey::from($shown)
+            }
+
+            fn read(_: Range, typed: &str) -> Result<String> {
+                Ok(typed.to_owned())
+            }
+        }
+    )+};
+}
+texts! {
+    &str, text => *text;
+    &String, text => text.as_str();
+    String, text => text.as_str();
+    Option<&str>, text => text.unwrap_or_default();
+    Option<&String>, text => text.map_or("", String::as_str);
+    &Option<String>, text => text.as_deref().unwrap_or_default();
+    Option<String>, text => text.as_deref().unwrap_or_default();
+}
+
+impl Shows for Cell {
+    type Typed = String;
+
+    fn cell(self) -> Cell {
+        self
+    }
+
+    fn sort_key(&self) -> SortKey {
+        self.text().into()
+    }
+
+    fn read(_: Range, typed: &str) -> Result<String> {
+        Ok(typed.to_owned())
+    }
+}
+
+impl<N: Number> Shows for N {
+    type Typed = N;
+    const IS_NUMBER: bool = true;
+    const IS_NEEDED: bool = N::IS_NEEDED;
+
+    fn range() -> Range {
+        Range::of::<N>()
+    }
+
+    fn cell(self) -> Cell {
+        Cell::new(shown(self))
+    }
+
+    fn sort_key(&self) -> SortKey {
+        (*self).into()
+    }
+
+    fn read(range: Range, typed: &str) -> Result<N> {
+        range.read(typed)
+    }
+}

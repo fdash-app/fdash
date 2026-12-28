@@ -1,5 +1,5 @@
 // Builds the plugins in Rust into the cache of the repository, and from there into `plugins/<id>/dist/server.wasm`; with
-// --testing also the parts of two that only tests call:
+// --testing also the parts of two and the sample screens, which only tests call:
 //   node build-plugins.mjs [--fetch-clang] [--testing] [plugin...]
 // Needs cargo with the target wasm32-unknown-unknown, and clang for `renditions` only (clang.mjs); --fetch-clang fetches
 // a pinned one where none is installed. A component is made again only when something it is built from has changed.

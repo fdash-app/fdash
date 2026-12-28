@@ -171,7 +171,9 @@ names it with `FDASH_WORKER_ENTRY`.
 
 `pnpm test:rust-plugins [plugin...]` (`tooling/rust-plugins/check.mjs`) checks the built-in plugins in Rust: format,
 clippy and tests of their crates and of `packages/fdash-plugin-sdk`, then it builds them and the core and runs
-`tooling/rust-plugins/tests/**/*.component.ts`. Without names it checks all of them. It needs the Rust of `plugins/rust-toolchain.toml`, which rustup installs by itself, and
+`tooling/rust-plugins/tests/**/*.component.ts`. Without names it checks all of them. It also compiles the usual mistakes of an author of screens
+(`packages/fdash-plugin-sdk/mistakes/examples/`) and compares what the compiler says with the lines `//~` at the top of each. After a change that is wanted,
+`node tooling/rust-plugins/mistakes.mjs --update` writes them again; read them as an author would. It needs the Rust of `plugins/rust-toolchain.toml`, which rustup installs by itself, and
 for `renditions` clang 16 or newer (`apt install clang llvm` on Debian 13 and Ubuntu 24.04, or `node tooling/rust-plugins/build-plugins.mjs --fetch-clang`).
 `pnpm check` does not run it: run it after a change of a plugin in Rust, its SDK or the WebAssembly host. CI has the job
 "Plugins in Rust".

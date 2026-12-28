@@ -4,6 +4,8 @@
 resolver = "3"
 members = [
   "../packages/fdash-plugin-sdk",
+  "../packages/fdash-plugin-sdk/mistakes",
+  "../packages/fdash-plugin-sdk/samples",
   "../tooling/rust-plugins/parts",
   "archive-zip/format",
   "archive-zip/plugin",

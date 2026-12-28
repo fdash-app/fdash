@@ -1,0 +1,70 @@
+//! What an author writes: a type with the state of a screen, and what it shows.
+use std::rc::Rc;
+
+use serde::Serialize;
+
+use super::context::Cx;
+use super::error::{Error, Result};
+use super::ui::Area;
+use super::work::{Handled, Work};
+
+/// A screen that fdash draws. Its fields are the state. The README has an example.
+#[expect(
+    async_fn_in_trait,
+    reason = "a component has one thread, so nobody needs the futures to be Send"
+)]
+pub trait Screen: Sized + 'static {
+    /// Once for each opened screen; until it has ended fdash says that the screen loads.
+    async fn open(cx: Cx<Self>) -> Result<Self>;
+
+    /// What the screen shows now, from above. It only reads, and runs again after everything that happened.
+    fn view(&self, ui: &mut Area<Self>);
+
+    /// Shortcuts that belong to no element.
+    fn shortcuts(&self, _keys: &mut Shortcuts<Self>) {}
+
+    /// What `cx.saved_state()` answers when this tab is opened again, after a restart of the plugin or of fdash. JSON of at most 16 KiB.
+    fn saved_state(&self) -> impl Serialize {}
+
+    /// What `cx.remembered()` answers whenever the user opens this screen: how they like it, in an object of
+    /// [`State`](super::State)s, `&self.look`.
+    fn remember(&self) -> impl Serialize {}
+
+    /// Work that a handler answers: `Self::work(async move |cx| ...)`.
+    fn work<F>(run: impl FnOnce(Cx<Self>) -> F + 'static) -> Work<Self>
+    where
+        F: Future<Output = Result> + 'static,
+    {
+        Work::new(run)
+    }
+
+    /// What the user did does not count, and `reason` stands where they did it.
+    fn refuse(reason: impl Into<String>) -> Work<Self> {
+        Work::failed(Error::new(reason))
+    }
+
+    /// For the branch of a handler that has no work, where another one has.
+    fn nothing() -> Work<Self> {
+        Work::NOTHING
+    }
+
+    /// Puts the focus into a field, which may appear with the same change, and selects what is in it.
+    fn focus(field: impl Into<String>) -> Work<Self> {
+        let field = field.into();
+        Self::work(async move |cx| cx.focus(&field).await)
+    }
+}
+
+pub(crate) type Run<S> = Rc<dyn Fn(&mut S) -> Work<S>>;
+
+/// What keys do that belong to no element.
+pub struct Shortcuts<S>(pub(crate) Vec<(String, Run<S>)>);
+
+impl<S: 'static> Shortcuts<S> {
+    /// `name` is that of the shortcut in the manifest. An element with the same one goes before it, and while a dialog is open only its
+    /// elements have keys.
+    pub fn on<R: Handled<S>>(&mut self, name: &str, handler: impl Fn(&mut S) -> R + 'static) {
+        let run = move |state: &mut S| handler(state).into_work();
+        self.0.push((name.to_owned(), Rc::new(run)));
+    }
+}

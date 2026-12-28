@@ -1443,6 +1443,11 @@ expect(test.kv.get("name")).toBe("Grace");
 - `onCall` answers what the screen asks of fdash, such as `chooseFiles`; what it throws the screen gets as an error.
 - `openScreen(greeting, { state: test.state })` is the screen after a restart. No test waits for a clock: `pass(ms)`.
 
+### In Rust
+
+The crate `packages/fdash-plugin-sdk` has the same elements, calls and limits, and a test harness of its own. Its README has an example and a table of what is
+written differently, and `samples/` beside it has the samples of the TypeScript SDK.
+
 ### Looking at a screen
 
 Write down which screens to show with which data; a sample is what `openScreen` takes, so a test can use it too:

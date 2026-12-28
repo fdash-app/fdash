@@ -154,6 +154,8 @@ name = "fdash-plugin-sdk"
 version = "0.6.3"
 dependencies = [
  "base64",
+ "serde",
+ "serde_json",
  "sha2",
  "wit-bindgen",
 ]
@@ -173,6 +175,23 @@ dependencies = [
  "thumbhash",
  "zune-core",
  "zune-jpeg",
+]
+
+[[package]]
+name = "fdash-sample-screens"
+version = "0.0.0"
+dependencies = [
+ "fdash-plugin-sdk",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "fdash-screen-mistakes"
+version = "0.0.0"
+dependencies = [
+ "fdash-plugin-sdk",
+ "serde_json",
 ]
 
 [[package]]

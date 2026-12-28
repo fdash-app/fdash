@@ -1,0 +1,220 @@
+//! Which buttons are busy and what failed where.
+use serde_json::{Map, Value};
+
+use crate::screen::error::Error;
+
+/// Where a handler belongs: a button, a field, or something in a row. What fails stands there.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct Place {
+    pub id: String,
+    pub row: Option<String>,
+    /// The button of the row, or the column.
+    pub in_row: Option<String>,
+    /// A button is busy while its handler works.
+    pub is_button: bool,
+}
+
+#[derive(Default)]
+struct Run {
+    number: u64,
+    is_busy: bool,
+    error: Option<String>,
+    /// What identifies the element at the place, as it was drawn first with this state: for another one the state is over.
+    identity: Option<String>,
+    /// The value beside a refusal, as it was drawn first: with another one the refusal is over.
+    value: Option<String>,
+}
+
+/// So many lost texts are told at once; older ones than that nobody puts right any more.
+const MOST_LOST: usize = 10;
+
+#[derive(Default)]
+pub(crate) struct Runs {
+    /// Few at a time, so a list is enough.
+    runs: Vec<(Place, Run)>,
+    last: u64,
+    failure: Option<String>,
+    lost: Vec<String>,
+}
+
+impl Runs {
+    fn find(&mut self, id: &str, row: Option<&str>, in_row: Option<&str>) -> Option<&mut Run> {
+        let is_it = |place: &Place| {
+            place.id == id && place.row.as_deref() == row && place.in_row.as_deref() == in_row
+        };
+        let found = self.runs.iter_mut().find(|(place, _)| is_it(place));
+        found.map(|(_, run)| run)
+    }
+
+    fn remove(&mut self, id: &str, row: Option<&str>, in_row: Option<&str>) {
+        self.runs.retain(|(place, _)| {
+            place.id != id || place.row.as_deref() != row || place.in_row.as_deref() != in_row
+        });
+    }
+
+    /// What a button says of its handler. One at work is busy whatever it says meanwhile.
+    pub fn press_state(
+        &mut self,
+        identity: &str,
+        id: &str,
+        row: Option<&str>,
+        action: Option<&str>,
+    ) -> Map<String, Value> {
+        let mut says = Map::new();
+        let Some(run) = self.find(id, row, action) else {
+            return says;
+        };
+        if run.is_busy {
+            says.insert("busy".to_owned(), true.into());
+        } else if run.identity.get_or_insert_with(|| identity.to_owned()) == identity
+            && let Some(error) = &run.error
+        {
+            says.insert("error".to_owned(), error.as_str().into());
+        }
+        says
+    }
+
+    /// Why the last text typed into a field or a cell did not count.
+    pub fn refusal(
+        &mut self,
+        identity: &str,
+        value: &str,
+        id: &str,
+        row: Option<&str>,
+        column: Option<&str>,
+    ) -> Option<String> {
+        let run = self.find(id, row, column)?;
+        let error = run.error.clone()?;
+        let is_same = run.identity.get_or_insert_with(|| identity.to_owned()) == identity;
+        if is_same && run.value.get_or_insert_with(|| value.to_owned()) == value {
+            return Some(error);
+        }
+        self.remove(id, row, column);
+        None
+    }
+
+    /// Of a handler without a place, or whose place is gone: until the user does something else or puts it away. That a text was
+    /// lost stays until it is put away: the next step of the user came perhaps before they could see it.
+    pub fn failure(&self) -> Option<String> {
+        let all: Vec<_> = self.lost.iter().chain(&self.failure).cloned().collect();
+        (!all.is_empty()).then(|| all.join("\n"))
+    }
+
+    pub fn forget_failure(&mut self) {
+        self.failure = None;
+        self.lost.clear();
+    }
+
+    /// The user did something else.
+    pub fn go_on(&mut self) {
+        self.failure = None;
+    }
+
+    /// Forgets what belongs to elements that are gone, or others by now.
+    pub fn keep_only(&mut self, identity_of: impl Fn(&str) -> Option<String>) {
+        self.runs.retain(|(place, run)| {
+            let Some(now) = identity_of(&place.id) else {
+                return false;
+            };
+            let is_known = match &run.identity {
+                _ if run.is_busy => now.starts_with("button"),
+                identity => identity.as_ref().is_none_or(|identity| *identity == now),
+            };
+            place.row.is_some() || is_known
+        });
+    }
+
+    pub fn is_busy(&mut self, place: &Place) -> bool {
+        self.of(place).is_some_and(|run| run.is_busy)
+    }
+
+    fn of(&mut self, place: &Place) -> Option<&mut Run> {
+        self.find(&place.id, place.row.as_deref(), place.in_row.as_deref())
+    }
+
+    /// Says at a place that what the user did there did not count; above everything when there is no such place.
+    pub fn refuse(&mut self, place: Option<Place>, typed: &str) {
+        self.failure = None;
+        let error = Error::screen_changed(typed);
+        match place {
+            None => self.changed(&error),
+            Some(place) => {
+                let run = Run {
+                    error: Some(error.reason()),
+                    ..Run::default()
+                };
+                self.put(place, run);
+            }
+        }
+    }
+
+    fn put(&mut self, place: Place, run: Run) {
+        self.remove(&place.id, place.row.as_deref(), place.in_row.as_deref());
+        self.runs.push((place, run));
+    }
+
+    fn changed(&mut self, error: &Error) {
+        if !error.is_loss {
+            self.failure = Some(error.reason());
+            return;
+        }
+        self.lost.push(error.reason());
+        let old = self.lost.len().saturating_sub(MOST_LOST);
+        self.lost.drain(..old);
+    }
+
+    /// A handler begins at a place: what stood there is over. Answers its number.
+    pub fn begin(&mut self, place: Option<&Place>) -> u64 {
+        self.last += 1;
+        if let Some(place) = place {
+            let run = Run {
+                number: self.last,
+                ..Run::default()
+            };
+            self.put(place.clone(), run);
+        }
+        self.last
+    }
+
+    /// Of the handler that began last.
+    pub fn last_number(&self) -> u64 {
+        self.last
+    }
+
+    /// The handler goes on after it answered.
+    pub fn works(&mut self, place: &Place) {
+        if place.is_button
+            && let Some(run) = self.of(place)
+        {
+            run.is_busy = true;
+        }
+    }
+
+    /// The handler with this number is done.
+    pub fn end(&mut self, place: Option<&Place>, number: u64, failed: Option<&Error>) {
+        let known = place.and_then(|place| self.of(place));
+        let is_known = known.is_some();
+        let own = known.filter(|run| run.number == number);
+        match failed {
+            Some(error) if !error.is_change => match own {
+                Some(run) => {
+                    run.is_busy = false;
+                    run.error = Some(error.reason());
+                }
+                None if !is_known => self.failure = Some(error.reason()),
+                // The user has done the same again, and only that counts.
+                None => {}
+            },
+            _ => {
+                if own.is_some()
+                    && let Some(place) = place
+                {
+                    self.remove(&place.id, place.row.as_deref(), place.in_row.as_deref());
+                }
+                if let Some(error) = failed {
+                    self.changed(error);
+                }
+            }
+        }
+    }
+}
