@@ -4,6 +4,7 @@ import {
   findTab,
   frameJob,
   NOT_IN_PAGE,
+  type NotForgotten,
   pageData,
   type ScreenHost,
   type ScreenNews,
@@ -28,7 +29,7 @@ export interface ScreenShell {
   readonly pickFolder: (title: string | undefined) => Promise<VfsPathDto | null>;
   readonly closeTab: (tabId: string) => void;
   /** Something of a screen whose tab is closed. */
-  readonly tell: (news: ScreenNews) => void;
+  readonly tell: (news: ScreenNews | NotForgotten) => void;
 }
 
 /** What fdash does for the screen in a tab. `shell` answers with the shell as it is now. */

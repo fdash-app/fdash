@@ -37,7 +37,7 @@ export {
   type Sizes,
   sizesWith,
 } from "./movable-borders.ts";
-export type { ScreenNews, ScreenNotice } from "./notices.ts";
+export type { NotForgotten, ScreenNews, ScreenNotice } from "./notices.ts";
 export { OpenScreens, type ScreenPreview, type ScreenTab } from "./open-screens.ts";
 export { placeInBar } from "./place-in-bar.ts";
 export { detailsBorder, fitting, standBeside } from "./room.ts";

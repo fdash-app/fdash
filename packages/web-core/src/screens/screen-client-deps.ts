@@ -1,4 +1,5 @@
 import type { CoreClient } from "../ports/core-client.ts";
+import type { DeviceKind } from "../settings/device-kind.ts";
 import type { Schedule } from "./outbox.ts";
 import type { ScreenHost } from "./screen-host.ts";
 
@@ -19,6 +20,8 @@ export interface ScreenClientDeps {
   readonly host: ScreenHost;
   readonly schedule: Schedule;
   readonly newId: () => string;
+  /** What fdash runs on now: phones have values of their own. */
+  readonly device: () => DeviceKind;
 }
 
 /** Has the plugin open the screen with what is stored for it by now. */

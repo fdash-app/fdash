@@ -15,39 +15,61 @@ export interface AnyState {
   readonly set: (value: never) => void;
 }
 
+/** What fdash kept for a state, as long as nobody has changed it. */
+interface Kept {
+  readonly value: unknown;
+  readonly beginning: unknown;
+  /** Writes the state without changing what is kept. */
+  readonly show: (value: unknown) => void;
+  /** An element cannot show it, such as a choice that is not there (yet), so the state is at its beginning meanwhile. */
+  isHidden: boolean;
+}
+const restored = new WeakMap<AnyState, Kept>();
+
 /** A state that begins with a value: `state(true)`, `state<"all" | "late">("all")`. */
 export function state<T>(beginning: T): State<T> {
   let value = beginning;
-  return {
+  const made: State<T> = {
     get: () => value,
     set: (next) => {
       value = next;
+      restored.delete(made);
     },
   };
+  shows.set(made, (next) => {
+    value = next as T;
+  });
+  return made;
 }
-
-/** What a state had before fdash gave it what it kept, and what that was. */
-interface Restored {
-  readonly beginning: unknown;
-  readonly kept: unknown;
-}
-const restored = new WeakMap<AnyState, Restored>();
+const shows = new WeakMap<AnyState, Kept["show"]>();
 
 /** Gives a state the value that fdash kept for it. */
-export function restore(state: AnyState, kept: unknown): void {
-  restored.set(state, { beginning: state.get(), kept });
-  state.set(kept as never);
+export function restore(state: AnyState, value: unknown): void {
+  const show = shows.get(state);
+  if (show === undefined) {
+    // One that the author made themselves.
+    state.set(value as never);
+    return;
+  }
+  restored.set(state, { value, beginning: state.get(), show, isHidden: false });
+  show(value);
 }
 
-/** Whether the state may still have what fdash kept; not once an element could not show that. */
-export const isRestored = (state: AnyState): boolean => restored.has(state);
+/** What fdash has to keep of the state: a value that could not be shown stays until somebody changes the state. */
+export function toKeep(state: AnyState): unknown {
+  const kept = restored.get(state);
+  return kept?.isHidden === true ? kept.value : state.get();
+}
 
-/** An element cannot show what fdash kept for the state, such as a choice that is gone: it begins as the author has it. */
+/** Whether the state is at its beginning because an element could not show what was kept. */
+export const isHidden = (state: AnyState): boolean => restored.get(state)?.isHidden === true;
+
+/** Shows what fdash kept for the state where the element can, and the beginning where it cannot. */
 function putRight(state: AnyState, canShow: (value: unknown) => boolean): void {
-  const from = restored.get(state);
-  if (from === undefined || state.get() !== from.kept || canShow(from.kept)) return;
-  restored.delete(state);
-  state.set(from.beginning as never);
+  const kept = restored.get(state);
+  if (kept === undefined || kept.isHidden === !canShow(kept.value)) return;
+  kept.isHidden = !kept.isHidden;
+  kept.show(kept.isHidden ? kept.beginning : kept.value);
 }
 
 /** An element whose value the plugin gave: it needs to hear what the user makes of it. */

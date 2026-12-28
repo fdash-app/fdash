@@ -8,6 +8,13 @@ export interface Left {
   unstored(): readonly Unstored[];
 }
 
+/** What a screen leaves for the next version of its plugin. */
+export interface Ended {
+  readonly left: Left | undefined;
+  /** Ends when what it had to remember is stored, or could not be. */
+  readonly stored: Promise<void>;
+}
+
 /** Something typed cannot be sent yet. Before the first drawing (no `opening`) the session before still has what was typed. */
 export function isTypedAhead(
   opening:

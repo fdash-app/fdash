@@ -12,8 +12,8 @@ type KeepingCall = WithoutId<Extract<ScreenCall, { name: "saveState" | "remember
 
 interface KeepingDeps {
   readonly log: (level: "error", what: string, error: unknown) => void;
-  /** fdash did not take something, and `problem` says why. */
-  readonly onRefused: () => void;
+  /** fdash answered, and `problem` is another one now. */
+  readonly onProblem: () => void;
 }
 
 /** Hands on to fdash what it keeps for the screen, and knows why that does not work, as long as that is so. */
@@ -51,9 +51,9 @@ export class Keeping {
     return this.#keep(this.remembered, callOf, true);
   }
 
-  /** Whether an element could not show what was kept, since the last time. */
-  wentBack(): boolean {
-    const all = [this.saved.wentBack(), this.remembered.wentBack()];
+  /** Whether a state shows its beginning in place of what was kept since the last time, or what was kept again. */
+  haveMoved(): boolean {
+    const all = [this.saved.haveMoved(), this.remembered.haveMoved()];
     return all.includes(true);
   }
 
@@ -61,11 +61,16 @@ export class Keeping {
     const before = states.problem;
     const changed = states.changed();
     if (changed !== undefined)
-      this.#calls.call(callOf(changed), isAlongside).catch((error: unknown) => {
-        this.#tell(states, error);
-        states.refuse(changed, messageOf(error));
-        this.#deps.onRefused();
-      });
+      this.#calls.call(callOf(changed), isAlongside).then(
+        () => {
+          if (states.accept()) this.#deps.onProblem();
+        },
+        (error: unknown) => {
+          this.#tell(states, error);
+          states.refuse(changed, messageOf(error));
+          this.#deps.onProblem();
+        },
+      );
     if (states.problem !== undefined && before === undefined) this.#tell(states, new Error(states.problem));
     return states.problem !== before;
   }

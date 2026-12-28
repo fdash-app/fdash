@@ -1,6 +1,7 @@
 import type { JobDto } from "@fdash-app/contracts";
 import {
   allTabs,
+  deviceKind,
   type InputMode,
   type Keymap,
   type OpenDialogs,
@@ -32,7 +33,7 @@ export interface ScreensDeps {
   readonly preview: ShownPlan | null;
   readonly openDialogs: Pick<OpenDialogs, "set">;
   readonly shell: ScreenShell;
-  readonly platform: Pick<Platform, "newId" | "onLeaving" | "onWindowSignal">;
+  readonly platform: Pick<Platform, "newId" | "deviceScreen" | "onLeaving" | "onWindowSignal">;
   readonly input: InputMode;
   readonly splits: ScreenSplits;
   readonly keymap: Keymap;
@@ -59,6 +60,7 @@ export function useScreens(deps: ScreensDeps): ScreensView {
           host: tabScreenHost({ client, store, tabId, screen, shell: () => latest.current.shell }),
           schedule,
           newId: platform.newId,
+          device: () => deviceKind(platform.deviceScreen()),
         });
       }),
   );

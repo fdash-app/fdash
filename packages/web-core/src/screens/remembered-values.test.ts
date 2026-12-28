@@ -136,14 +136,13 @@ describe("what a screen remembers", () => {
   it("is written when another version of the plugin takes over", async () => {
     const bench = await started();
     bench.draw("s1", [remember(1, { wrap: true })], 2);
-    bench.client.endForNext();
-    await bench.settle();
+    await bench.client.endForNext().stored;
     expect(bench.remembered).toEqual([{ wrap: true }]);
   });
 
   it("can be what is wrong, so a screen that does not open begins anew without it", async () => {
     const bench = new Bench();
-    bench.isRemembering = true;
+    bench.isRemembering = "phone";
     bench.client.start();
     await bench.settle();
     bench.tell("s1", { ended: { error: { code: "PLUGIN_ERROR", message: "No such list" } } });
@@ -157,5 +156,51 @@ describe("what a screen remembers", () => {
     await bench.settle();
     expect(bench.remembered).toEqual([{}]);
     expect(bench.opened.at(-1)?.session).toBe("s3");
+    expect(bench.told).toEqual([]);
+  });
+
+  it("is not offered to be forgotten when only another kind of device has some", async () => {
+    const bench = new Bench();
+    bench.isRemembering = "computer";
+    bench.client.start();
+    await bench.settle();
+    bench.tell("s1", { ended: { error: { code: "PLUGIN_ERROR", message: "No such list" } } });
+    await bench.settle();
+    expect(bench.phase).toMatchObject({ kind: "ended", mayBeginAnew: false });
+  });
+
+  it("is told to be there still when it could not be forgotten", async () => {
+    const bench = new Bench();
+    bench.isRemembering = "phone";
+    bench.client.start();
+    await bench.settle();
+    bench.tell("s1", { ended: { error: { code: "PLUGIN_ERROR", message: "No such list" } } });
+    bench.onRemember = OFFLINE;
+    bench.client.retry(true);
+    await bench.settle();
+    expect(bench.told).toEqual([{ kind: "notForgotten", reason: "offline" }]);
+    expect(bench.opened).toHaveLength(2);
+  });
+
+  it("is stored before another version of the plugin opens, which waits only so long", async () => {
+    let store = (): void => undefined;
+    const stored = new Promise<void>((resolve) => {
+      store = resolve;
+    });
+    const next = new Bench();
+    next.client.start(undefined, { stored });
+    await next.settle();
+    expect(next.opened).toEqual([]);
+    store();
+    await next.settle();
+    expect(next.opened).toHaveLength(1);
+
+    const late = new Bench();
+    late.client.start(undefined, { stored: new Promise(() => undefined) });
+    await late.settle();
+    await late.pass(1_999);
+    expect(late.opened).toEqual([]);
+    await late.pass(1);
+    expect(late.opened).toHaveLength(1);
   });
 });

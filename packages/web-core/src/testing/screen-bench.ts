@@ -1,6 +1,6 @@
 import type { ErrorBody, ScreenMessage, ScreenUpdate, WsServerMessage } from "@fdash-app/contracts";
 import type { ClientResult, CoreSignal } from "../ports/core-client.ts";
-import type { ScreenNews } from "../screens/notices.ts";
+import type { NotForgotten, ScreenNews } from "../screens/notices.ts";
 import { ScreenClient } from "../screens/screen-client.ts";
 import type { ScreenClientDeps } from "../screens/screen-client-deps.ts";
 import type { ScreenHost } from "../screens/screen-host.ts";
@@ -33,9 +33,9 @@ export class Bench {
   readonly remembered: Readonly<Record<string, unknown>>[] = [];
   onRemember: ClientResult<undefined> = OK;
   /** The core has something that the screen remembers. */
-  isRemembering = false;
+  isRemembering: false | "computer" | "phone" = false;
   /** Told by fdash itself, after the tab was closed. */
-  readonly told: ScreenNews[] = [];
+  readonly told: (ScreenNews | NotForgotten)[] = [];
   /** Requests that go on without the page. */
   outlived = 0;
   #now = 0;
@@ -68,7 +68,9 @@ export class Bench {
       },
       listRemembered: async () => ({
         ok: true,
-        value: { items: this.isRemembering ? [{ screenId: "demo.one", device: "phone" }] : [] },
+        value: {
+          items: this.isRemembering === false ? [] : [{ screenId: "demo.one", device: this.isRemembering }],
+        },
       }),
       closePluginScreen: async ({ query }: { query: { session: string } }) => {
         this.closed.push(query.session);
@@ -89,7 +91,7 @@ export class Bench {
           this.state = state ?? undefined;
           return null;
         },
-        tell: (news: ScreenNews) => void this.told.push(news),
+        tell: (news: ScreenNews | NotForgotten) => void this.told.push(news),
         ...host,
       } as ScreenHost,
       schedule: (ms, run) => {
@@ -99,6 +101,7 @@ export class Bench {
           this.#timers = this.#timers.filter((each) => each !== timer);
         };
       },
+      device: () => "phone",
       newId: () => {
         ids += 1;
         return `s${ids}`;

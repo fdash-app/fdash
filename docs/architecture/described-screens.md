@@ -118,16 +118,16 @@ A `State` lives in the SDK alone: `bind` is `value` and a handler that writes th
 
 - `KeptStates` holds the states of `savedState` and of `remembered`: gives them what was kept, name by name, when it is alike to what they begin with, and finds what changed as JSON text.
   JSON has one empty value: an emptied state is kept as `null` and comes back as `undefined`, or as `null` when it begins with that. What JSON would lose (a `Set`) is an error.
-- A kept value never keeps a bound element from being drawn: when `bind` finds that the element cannot show it, the state goes back to its beginning (`putRight`) and the view runs once more.
+- A kept value never keeps a bound element from being drawn: when `bind` finds that the element cannot show it, the state is at its beginning meanwhile (`putRight`) and the view runs once more, at most. fdash is told the kept value all the same until somebody calls `set`, so a choice that comes late is taken again and nothing is lost that the user did not change.
 - **`savedState`** goes whole as the call `saveState` and stays with the tab. **`remembered`** goes as the call `remember` with the changed values and all `names` the screen has, in the same update as the answer to what
   the user did: a tab that closes waits for that answer and for nothing more.
-- `RememberedValues` (web-core) gathers these for half a second, writes them with `rememberOnScreen`, and answers the call when the core has them or refuses them; a refusal is said to the user, as "too large" of the SDK is. It writes at once when the tab closes, moves to another window or is
-  opened anew, and with a request that outlives the page when that goes. What comes after that (`end`) is not gathered any more. A core that is not reached is asked again. A known limit: a page that is loaded again
+- `RememberedValues` (web-core) gathers these for half a second, writes them with `rememberOnScreen`, and answers the call when the core has them or refuses them; a refusal is said to the user, as "too large" of the SDK is, until the core has taken a later change. It writes at once when the tab closes, moves to another window or is
+  opened anew (the new screen waits for that write for at most 2 seconds, so that it begins with it), and with a request that outlives the page when that goes. What comes after that (`end`) is not gathered any more. A core that is not reached is asked again. A known limit: a page that is loaded again
   before the plugin has answered the change does not remember it.
 - The core merges by name in one step (`PATCH .../remembered`), so with two windows the last change of each value wins, and drops what is not among `names`, so that values of an older version take no room for good. It gives them to the plugin in `opening.remembered`. What a page writes there itself is dropped.
 - "Reset the view" (`tab.resetScreen`) forgets them for this kind of device, puts moved borders back and opens the screen again with its `savedState`. The page of the plugin in the settings forgets them
   for all its screens on every device (`listRemembered`, `forgetRemembered`); a screen that is open shows that when it is opened next.
-- "Begin anew" on the page with an error is there when the screen has a `savedState` or remembers something, and forgets both.
+- "Begin anew" on the page with an error is there when the screen has a `savedState` or remembers something for this kind of device, and forgets both. When they cannot be forgotten, the user is told.
 
 ## Rules every user interface keeps
 

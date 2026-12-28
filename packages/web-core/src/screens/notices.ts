@@ -19,6 +19,12 @@ export type ScreenNews =
   /** Only the first `taken` of the pasted lines counted. */
   | { readonly kind: "pasteCut"; readonly taken: number; readonly lines: number };
 
+/** The user began the screen anew, and what it remembers could not be forgotten. */
+export interface NotForgotten {
+  readonly kind: "notForgotten";
+  readonly reason: string;
+}
+
 /** What was typed or pasted with a message that did not reach the plugin. */
 export function lostWith(message: ScreenMessage, { elements }: ScreenDescription): ScreenNews | undefined {
   // A number is the place of a border, which goes back where it was.

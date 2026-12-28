@@ -1470,12 +1470,12 @@ const look = remembered({ wrap: state(true), width: state(25) });
   each value under its name on the server, a splitter once the user lets go: together with what else changes within half a second, and at once when the tab closes. With two windows open the last change of each value wins, and a window that is open does not hear of the other.
   "Reset the view" in the menu of the tab, or "Reset" on the page of your plugin in the settings, takes the user back to how you begin.
 - Neither is for the data of the user, which belongs into `kv`, nor for what they choose in the settings of the plugin.
-- A value of another kind than the one you begin with, as from an older version, is left out. A choice that is gone by now, bound to a `select` or `filter`, goes back
-  to the one you begin with. Only what your view does with a value before that is yours to check: `lists[shown.get()] ?? lists.all`.
-- A name that you no longer have is passed over, and fdash drops its value from `remembered` at the next change.
-- A field that the user emptied stays empty: `state<number | undefined>(1965)` comes back as `undefined`, not as 1965.
+- A value of another kind than the one you begin with, as from an older version, is left out. A choice that the bound `select` or `filter` does not have, as its list
+  is not there yet or the choice is gone, is shown as the one you begin with. The kept one stays until the user or your code changes the state, and is shown once it is offered. Only what your view does with a value before that is yours to check: `lists[shown.get()] ?? lists.all`.
+- Name all your states each time: fdash drops the value of a name that `remembered` does not have at the next change, also of one that you left out only this time, under a condition.
+- A field that the user emptied stays empty: `state<number | undefined>(1965)` comes back as `undefined`, not as 1965. So does a `null`, unless the state begins with `null`.
 - They hold texts, numbers, booleans, arrays and plain objects. A `Set`, a `Map` or a `Date` is an error when the screen opens.
-- When the screen fails while it opens, "Begin anew" on the page with the error forgets both.
+- When the screen fails while it opens, "Begin anew" on the page with the error forgets both, `remembered` for this kind of device.
 
 Each holds at most 16 KiB, and the user is told when it is more; put more into `kv`. Keep the `jobId` of work that must not run twice there and go on with `followTask(jobId)`. Its status is `unknown` when fdash
 has forgotten it: look at what it did before you offer it again.

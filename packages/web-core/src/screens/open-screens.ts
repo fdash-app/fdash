@@ -1,7 +1,7 @@
 import type { ErrorBody, JobDto, ScreenMessage } from "@fdash-app/contracts";
 import { frameJobs } from "../plugins/frame-jobs.ts";
 import type { ScreenOption } from "../plugins/viewers.ts";
-import { type Left, leftOf } from "./carried.ts";
+import { type Ended, leftOf } from "./carried.ts";
 import type { HandedOver, HandOver } from "./leaving.ts";
 import type { MovedBorders } from "./movable-borders.ts";
 import { CLOSING_MS, type ScreenClient } from "./screen-client.ts";
@@ -59,13 +59,13 @@ export class OpenScreens {
    */
   keep(tabs: readonly ScreenTab[], openTabs: readonly string[] = []): void {
     const kept = new Map(this.#clients);
-    const left = new Map<string, Left | undefined>();
+    const ended = new Map<string, Ended>();
     for (const [tabId, { screen, client }] of this.#clients) {
       const now = tabs.find((tab) => tab.tabId === tabId)?.screen;
       if (now?.id === screen.id && now.pluginVersion === screen.pluginVersion) continue;
       kept.delete(tabId);
       if (now?.id === screen.id) {
-        left.set(tabId, client.endForNext());
+        ended.set(tabId, client.endForNext());
         continue;
       }
       client.close(openTabs.includes(tabId));
@@ -76,14 +76,15 @@ export class OpenScreens {
     for (const tab of tabs) {
       const received = this.#received.get(tab.tabId);
       const comesRunning = received?.screen !== undefined || received?.typed !== undefined;
-      const isWaitedFor = tab.isShown || comesRunning || left.get(tab.tabId) !== undefined;
+      const isWaitedFor = tab.isShown || comesRunning || ended.get(tab.tabId)?.left !== undefined;
       if (!isWaitedFor || kept.has(tab.tabId)) continue;
       const client = this.#open(tab);
       kept.set(tab.tabId, { screen: tab.screen, client });
       client.jobsChanged(frameJobs(this.#jobs, tab.screen.pluginId));
       if (received?.borders !== undefined) this.#borders.set(tab.tabId, received.borders);
-      const typed = received?.typed === undefined ? undefined : leftOf(received.typed);
-      client.start(received?.screen, left.get(tab.tabId) ?? typed);
+      const typed = received?.typed === undefined ? {} : { left: leftOf(received.typed) };
+      const before = ended.get(tab.tabId);
+      client.start(received?.screen, before?.left === undefined ? { ...before, ...typed } : before);
       this.#received.delete(tab.tabId);
     }
     this.#shown = new Set(tabs.filter(({ isShown }) => isShown).map(({ tabId }) => tabId));

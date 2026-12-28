@@ -191,10 +191,40 @@ describe("remembered", () => {
     expect(test.element("select", "Size").value).toBe("small");
     expect(test.element("filter", "Show").value).toBe("all");
     expect(test.element("splitter").value).toBe(25);
-    // Not only for this time.
-    expect(test.remembered).toEqual({ name: null, size: "small", show: "all", width: 25 });
+    // Nobody chose that, so what was kept stays until somebody changes it.
+    expect(test.calls).toEqual([]);
+    await test.moveSplitter(40);
+    expect(test.remembered).toEqual({ name: 5, size: "huge", show: "early", width: 40 });
     // What the plugin itself sets wrongly is its error.
     expect(drawn.slice(0, 2)).toEqual(["huge", "small"]);
+  });
+
+  it("comes back when a choice that came late is there", async () => {
+    const definition = screen(({ remembered }) => {
+      const { list } = remembered({ list: state("all") });
+      const lists: Record<string, string> = { all: "All" };
+      return () => [
+        ui.text(`Shows ${list.get()}`),
+        ui.select("List", lists).bind(list),
+        ui.button("Load", () => {
+          lists.mine = "Mine";
+        }),
+        ui.button("All", () => list.set("all")),
+      ];
+    });
+    const test = await openScreen(definition, { remembered: { list: "mine" } });
+    expect(test.texts).toContain("Shows all");
+    expect(test.remembered).toEqual({ list: "mine" });
+    await test.press("Load");
+    expect(test.texts).toContain("Shows mine");
+    expect(test.element("select", "List").value).toBe("mine");
+    expect(test.remembered).toEqual({ list: "mine" });
+
+    const other = await openScreen(definition, { remembered: { list: "mine" } });
+    await other.press("All");
+    expect(other.remembered).toEqual({ list: "all" });
+    await other.press("Load");
+    expect(other.texts).toContain("Shows all");
   });
 
   it("keeps an emptied value empty", async () => {
@@ -252,6 +282,7 @@ describe("remembered", () => {
 
   it("sends what was refused again with the next change of another value", async () => {
     const asked: unknown[] = [];
+    let whileAsked: string | undefined;
     const definition = screen(({ remembered }) => {
       const { wrap, size } = remembered({ wrap: state(false), size: state(14) });
       return () => [
@@ -264,12 +295,16 @@ describe("remembered", () => {
         if (call.name !== "remember") return undefined;
         asked.push(call.values);
         if (asked.length === 1) throw new Error("There is no room");
+        whileAsked = test.element("banner").text;
         return undefined;
       },
     });
     await test.press("Wrap");
     await test.press("Bigger");
     expect(asked).toEqual([{ wrap: true }, { wrap: true, size: 15 }]);
+    // The reason stood until fdash took it: it does not go and come with each try.
+    expect(whileAsked).toBe("There is no room");
+    expect(() => test.element("banner")).toThrow();
     expect(test.remembered).toEqual({ wrap: true, size: 15 });
   });
 

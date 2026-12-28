@@ -106,6 +106,7 @@ function start(definition: ScreenDefinition, sample: OpenScreenOptions, turn: nu
       const timer = setTimeout(run, ms);
       return () => clearTimeout(timer);
     },
+    device: () => "computer",
     newId: () => {
       sessions += 1;
       return `${turn} ${sessions}`;

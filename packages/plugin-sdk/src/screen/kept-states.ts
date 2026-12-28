@@ -1,5 +1,5 @@
 import { checkJson, type JsonValue } from "@fdash-app/contracts";
-import { type AnyState, isRestored, restore } from "./state.ts";
+import { type AnyState, isHidden, restore, toKeep } from "./state.ts";
 
 type Values = Readonly<Record<string, JsonValue>>;
 type Texts = ReadonlyMap<string, string>;
@@ -20,12 +20,16 @@ export class KeptStates {
   readonly #before: Readonly<Record<string, unknown>>;
   readonly #maxBytes: number;
   #states: Readonly<Record<string, AnyState>> | undefined;
-  readonly #restored = new Set<AnyState>();
+  /** Those at their beginning, as an element cannot show what was kept. */
+  #hidden: readonly AnyState[] = [];
   /** What fdash has, as JSON text. */
   #told: Texts = new Map();
   /** All of them as they were when fdash did not take them: it is asked again once they are others. */
   #refused: Texts | undefined;
-  #problem: string | undefined;
+  /** Why they cannot be sent as they are now. */
+  #unfit: string | undefined;
+  /** Why fdash did not take them. It stands until fdash took them, or it would blink with each change. */
+  #refusal: string | undefined;
 
   constructor(name: string, before: unknown, maxBytes: number) {
     this.name = name;
@@ -35,7 +39,7 @@ export class KeptStates {
 
   /** Why fdash does not have them as they are now. */
   get problem(): string | undefined {
-    return this.#problem;
+    return this.#unfit ?? this.#refusal;
   }
 
   /** Gives the states what was kept. One whose value has another kind by now keeps the one it begins with. */
@@ -51,45 +55,48 @@ export class KeptStates {
       // JSON has one empty value, and an emptied field is `undefined`.
       if (kept === null) restore(state, beginning === null ? null : undefined);
       else if (isAlike(kept, beginning)) restore(state, kept);
-      if (isRestored(state)) this.#restored.add(state);
     }
     this.#states = states;
     this.#told = this.#texts();
     return states;
   }
 
-  /** Whether an element could not show what was kept, since the last time: the state begins as the author has it. */
-  wentBack(): boolean {
-    const back = [...this.#restored].filter((state) => !isRestored(state));
-    for (const state of back) this.#restored.delete(state);
-    return back.length > 0;
+  /** Whether other states than the last time are at their beginning, as an element cannot show what was kept. */
+  haveMoved(): boolean {
+    const before = this.#hidden;
+    this.#hidden = Object.values(this.#states ?? {}).filter(isHidden);
+    return before.length !== this.#hidden.length || before.some((state) => !this.#hidden.includes(state));
   }
 
   /** What fdash has to be told now; `undefined` when it has all, or does not take it (`problem`). */
   changed(): Changed | undefined {
     const bad = Object.entries(this.#states ?? {}).flatMap(([name, state]) => {
-      const problem = notJson(state.get());
+      const problem = notJson(toKeep(state));
       return problem === undefined ? [] : [this.#cannotKeep(name, problem)];
     });
-    if (bad[0] !== undefined) {
-      this.#problem = bad[0];
-      return undefined;
-    }
+    this.#unfit = bad[0];
+    if (this.#unfit !== undefined) return undefined;
     const texts = this.#texts();
     if (this.#refused !== undefined && isSame(texts, this.#refused)) return undefined;
-    this.#refused = undefined;
-    this.#problem = undefined;
     const names = [...texts.keys()].filter((name) => texts.get(name) !== this.#told.get(name));
     if (names.length === 0) return undefined;
+    this.#refused = undefined;
     const all = Object.fromEntries([...texts].map(([name, text]) => [name, JSON.parse(text)]));
     const checked = checkJson(all, { maxBytes: this.#maxBytes, name: `The ${this.name} of a screen` });
     if (!checked.ok) {
-      this.#problem = checked.problem;
+      this.#unfit = checked.problem;
       return undefined;
     }
     this.#told = texts;
     const values = checked.value as Values;
     return { all: values, changes: Object.fromEntries(names.map((name) => [name, values[name] ?? null])) };
+  }
+
+  /** fdash took what `changed` answered. Answers whether `problem` is another one now. */
+  accept(): boolean {
+    const hadRefusal = this.#refusal !== undefined;
+    this.#refusal = undefined;
+    return hadRefusal;
   }
 
   /** fdash did not take what `changed` answered. */
@@ -99,12 +106,12 @@ export class KeptStates {
       if (told.get(name) === JSON.stringify(value)) told.delete(name);
     this.#told = told;
     this.#refused = new Map(Object.entries(all).map(([name, value]) => [name, JSON.stringify(value)]));
-    this.#problem = problem;
+    this.#refusal = problem;
   }
 
   #texts(): Texts {
     const states = Object.entries(this.#states ?? {});
-    return new Map(states.map(([name, state]) => [name, JSON.stringify(state.get()) ?? "null"]));
+    return new Map(states.map(([name, state]) => [name, JSON.stringify(toKeep(state)) ?? "null"]));
   }
 
   #cannotKeep(name: string, what: string): string {

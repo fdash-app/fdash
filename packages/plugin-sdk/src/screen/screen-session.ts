@@ -62,7 +62,7 @@ export class ScreenSession {
     this.#timers = new Timers(host.timer);
     this.#keeping = new Keeping(opening, this.#calls, {
       log: (...line) => this.#log(...line),
-      onRefused: () => this.redrawSoon(),
+      onProblem: () => this.redrawSoon(),
     });
     this.#runs = new HandlerRuns(
       () => this.redrawSoon(),
@@ -272,8 +272,8 @@ export class ScreenSession {
 
   #parts(view: View): ReturnType<View> {
     const parts = view();
-    // What stands before an element that could not show a kept value may have used that value.
-    return this.#keeping.wentBack() ? view() : parts;
+    // What stands before an element that cannot show a kept value, or can again, has used the other one.
+    return this.#keeping.haveMoved() ? view() : parts;
   }
 
   #draw(): void {

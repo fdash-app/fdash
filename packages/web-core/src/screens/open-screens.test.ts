@@ -23,11 +23,12 @@ function opened() {
       sendLast: () => say("last"),
       comeBack: () => say("back"),
       seenChanged: (isSeen: boolean) => void seen.set(tabId, isSeen),
-      start: (_carried: unknown, left: unknown) => say(left === undefined ? "start" : "go on"),
+      start: (_carried: unknown, before: { left?: unknown }) =>
+        say(before.left === undefined ? "start" : "go on"),
       close: (isGone: boolean) => say(isGone ? "gone" : "close"),
       endForNext: () => {
         say("end");
-        return tabId === "typed" ? {} : undefined;
+        return { left: tabId === "typed" ? {} : undefined, stored: Promise.resolve() };
       },
       jobsChanged: () => undefined,
       say: ({ planId, state }: { planId: string; state: string }) => say(`${planId} ${state}`),

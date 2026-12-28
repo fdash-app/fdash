@@ -1,5 +1,6 @@
 import type { ErrorBody, ScreenCall } from "@fdash-app/contracts";
 import type { ClientResult, CoreClient } from "../ports/core-client.ts";
+import type { DeviceKind } from "../settings/device-kind.ts";
 import { errorBody } from "./last-words.ts";
 import type { Schedule } from "./outbox.ts";
 
@@ -7,12 +8,15 @@ import type { Schedule } from "./outbox.ts";
 const GATHER_MS = 500;
 /** When the core was not reached. */
 const AGAIN_MS = 2_000;
+/** So long another version of a plugin waits for what the one before it had to remember. */
+const HANDING_ON_MS = 2_000;
 
 interface RememberedDeps {
   readonly client: Pick<CoreClient, "rememberOnScreen" | "forgetOnScreen" | "listRemembered">;
   readonly pluginId: string;
   readonly screenId: string;
   readonly schedule: Schedule;
+  readonly device: () => DeviceKind;
 }
 
 type Remember = Pick<Extract<ScreenCall, { name: "remember" }>, "values" | "names">;
@@ -36,6 +40,8 @@ export class RememberedValues {
   #running: Promise<void> | undefined;
   #cancelTimer: (() => void) | undefined;
   #isEnding = false;
+  /** What the version of the plugin before this one had to remember is on its way to the core. */
+  #before: Promise<void> | undefined;
 
   constructor(deps: RememberedDeps) {
     this.#deps = deps;
@@ -69,6 +75,24 @@ export class RememberedValues {
     await this.#running;
   }
 
+  /** `stored` ends when the core has what the version of the plugin before this one had to remember. */
+  goAfter(stored: Promise<void> | undefined): void {
+    this.#before = stored;
+  }
+
+  /** The core can give the screen what it remembers. One that does not answer must not hold up the new version. */
+  async ready(): Promise<void> {
+    await this.flush();
+    if (this.#before === undefined) return;
+    let cancel = (): void => undefined;
+    const enough = new Promise<void>((resolve) => {
+      cancel = this.#deps.schedule(HANDING_ON_MS, resolve);
+    });
+    await Promise.race([this.#before, enough]);
+    cancel();
+    this.#before = undefined;
+  }
+
   /** The page goes away now, and with it perhaps the request on its way: all goes once more, with a request that stays. */
   sendLast(): void {
     const batch = joined(this.#sent, this.#takeWaiting());
@@ -85,11 +109,12 @@ export class RememberedValues {
     return forgotten.ok ? null : errorBody(forgotten.error);
   }
 
-  /** Whether the core has some for this screen, on any kind of device. */
+  /** Whether the core has some for this screen that `forget` takes. */
   async isAny(): Promise<boolean> {
-    const { client, pluginId, screenId } = this.#deps;
+    const { client, pluginId, screenId, device } = this.#deps;
+    const own = device();
     const listed = await client.listRemembered({ params: { id: pluginId } });
-    return listed.ok && listed.value.items.some((item) => item.screenId === screenId);
+    return listed.ok && listed.value.items.some((item) => item.screenId === screenId && item.device === own);
   }
 
   #heard(batch: Batch, written: ClientResult<null>): void {

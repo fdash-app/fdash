@@ -1,7 +1,7 @@
 import type { CarriedScreen, ErrorBody, FrameJob, WsServerMessage } from "@fdash-app/contracts";
 import type { CoreSignal } from "../ports/core-client.ts";
 import { Attempts } from "./attempts.ts";
-import { isTypedAhead, type Left, leftOf } from "./carried.ts";
+import { type Ended, isTypedAhead, type Left, leftOf } from "./carried.ts";
 import { errorBody, LastWords, typedOf } from "./last-words.ts";
 import { type Cut, type HandedOver, type HandOver, Leaving } from "./leaving.ts";
 import { isOpeningSettled, newOpening, type Opening, stopOpening, takeCalls, takeUpdate } from "./opening.ts";
@@ -97,9 +97,10 @@ export class ScreenClient {
     this.#now?.outbox.sayAlive();
   }
 
-  /** `carried`: goes on with the session that another window handed over; `left`: with what `endForNext` answered. */
-  start(carried?: CarriedScreen, left?: Left): void {
-    this.#left = left;
+  /** `carried`: goes on with the session that another window handed over; `before`: with what `endForNext` answered. */
+  start(carried?: CarriedScreen, before: Partial<Ended> = {}): void {
+    this.#left = before.left;
+    this.#remembered.goAfter(before.stored);
     this.#unsubscribe = this.#deps.client.subscribe((signal) => this.#hear(signal));
     if (carried === undefined) void this.#open();
     else this.#goOnWith(carried);
@@ -130,11 +131,11 @@ export class ScreenClient {
   }
 
   /** Another version of the plugin is there: ends the session and answers what the next one has to go on with. */
-  endForNext(): Left | undefined {
+  endForNext(): Ended {
     const carried = this.#takeBack();
-    void this.#remembered.end();
+    const stored = this.#remembered.end();
     this.release();
-    return carried === undefined ? this.#left : leftOf(carried);
+    return { left: carried === undefined ? this.#left : leftOf(carried), stored };
   }
 
   /** Ends the session once the plugin has answered what the user did in it, or will not. `isGone`: the tab stays without it. */
@@ -156,7 +157,13 @@ export class ScreenClient {
   retry(isAnew: boolean): void {
     if (isAnew) this.#deps.host.saveState(null);
     this.#attempts.reset();
-    void (isAnew ? this.resetRemembered() : this.#open());
+    if (isAnew) void this.#beginAnew();
+    else void this.#open();
+  }
+
+  async #beginAnew(): Promise<void> {
+    const problem = await this.resetRemembered();
+    if (problem !== null) this.#deps.host.tell({ kind: "notForgotten", reason: problem.message });
   }
 
   /** The screen begins as its plugin made it, with what it saved for this tab. Answers why it goes on as it was remembered. */
@@ -259,7 +266,7 @@ export class ScreenClient {
     this.#now = opening;
     this.#snapshots.enter({ kind: "opening" });
     // The core gives them to the plugin with the opening.
-    await this.#remembered.flush();
+    await this.#remembered.ready();
     if (this.#now !== opening) return;
     const opened = await openInCore(this.#deps, opening.id);
     if (this.#now !== opening) return;
@@ -377,15 +384,8 @@ export class ScreenClient {
       return;
     }
     this.#leave();
-    const ended = {
-      kind: "ended",
-      error,
-      mayBeginAnew: this.#deps.host.opening().state !== undefined,
-    } as const;
-    this.#snapshots.enter(ended);
-    void this.#remembered.isAny().then((isAny) => {
-      if (isAny && this.snapshot().phase === ended) this.#snapshots.enter({ ...ended, mayBeginAnew: true });
-    });
+    const hasState = this.#deps.host.opening().state !== undefined;
+    this.#snapshots.end(error, hasState, this.#remembered.isAny());
     this.#goOnIfSettled();
   }
 }
