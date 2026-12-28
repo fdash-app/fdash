@@ -3,7 +3,7 @@ import type { PluginModule, ScreenElement, ScreenMessage, ScreenUpdate } from "@
 import { afterAll, describe, expect, it } from "vitest";
 import { componentPlugin } from "./component-plugin.ts";
 import { endProcesses } from "./server-process.ts";
-import { caller } from "./support/fake-host.ts";
+import { caller, fakeHost } from "./support/fake-host.ts";
 
 /**
  * The sample screens of the SDK for Rust as a built component, in the core's executable. Every step of the shared sessions is
@@ -24,7 +24,7 @@ const sessionOf = (name: string) =>
   JSON.parse(readFileSync(new URL(`${name}.json`, SESSIONS), "utf8")) as Session;
 
 /** An opened screen and what it told so far. */
-function open(name: string, { opening, kv = {} }: Pick<Session, "opening" | "kv">) {
+function open(name: string, { opening, kv = {} }: Pick<Session, "opening" | "kv">, files = fakeHost()) {
   const stored = new Map(Object.entries(kv));
   const elements = new Map<string, ScreenElement>();
   const queue: object[] = [];
@@ -34,6 +34,7 @@ function open(name: string, { opening, kv = {} }: Pick<Session, "opening" | "kv"
   let heard = () => undefined;
   let told = () => undefined;
   const host = {
+    ...files.host,
     log: { write: () => undefined },
     kv: {
       get: async (_call: number, _scope: string, key: string) => stored.get(key) ?? null,
@@ -120,6 +121,29 @@ describe("the sample screens in Rust", { timeout: 60_000 }, () => {
     screen.say({ type: "press", id: screen.find("Save").id } as never);
     await screen.until(() => (screen.stored.get("name") === "Grace" ? true : undefined));
     await screen.until(() => ("busy" in screen.find("Save") ? undefined : true));
+    screen.close();
+    await screen.ended;
+  });
+
+  it("reads the end of a file, and says when it cannot", async () => {
+    const files = fakeHost({ "a.log": Buffer.from("x".repeat(3000) + "first") });
+    const path = { rootId: "media", segments: ["a.log"] };
+    const marked = [{ path, displayName: "a.log", kind: "file" }];
+    const screen = open("file-end", { opening: { locale: "en", files: marked } }, files);
+    const shown = (end: string) =>
+      screen.until(() =>
+        [...screen.elements.values()].find((one) => one.type === "text" && one.text.endsWith(end)),
+      );
+    expect(await shown("first")).toMatchObject({ text: `${"x".repeat(1995)}first` });
+    files.tree.set("text:a.log", Buffer.from("second"));
+    screen.say({ type: "press", id: screen.find("Read again").id } as never);
+    expect(await shown("second")).toMatchObject({ text: "second" });
+    files.tree.clear();
+    screen.say({ type: "press", id: screen.find("Read again").id } as never);
+    await screen.until(() => {
+      const button = screen.find("Read again");
+      return "error" in button && button.error === "Not found" ? true : undefined;
+    });
     screen.close();
     await screen.ended;
   });

@@ -12,10 +12,12 @@ use super::calls::Calls;
 use super::jobs::Jobs;
 use super::kept::Kept;
 use super::timers::{Due, Timers};
+use crate::OpenFile;
 use crate::log::LogLevel;
 use crate::screen::error::{Error, Result};
 use crate::screen::file::File;
 use crate::screen::work::LocalFuture;
+use crate::types::VfsPath;
 
 /// What a session needs of the process it runs in. Each call begins at once; what it answers comes later.
 pub(crate) trait Host {
@@ -25,6 +27,7 @@ pub(crate) trait Host {
     fn list(&self, prefix: Option<&str>) -> LocalFuture<Result<Vec<String>>>;
     fn settings(&self) -> LocalFuture<Result<Value>>;
     fn save_settings(&self, values: Value) -> LocalFuture<Result<Value>>;
+    fn open_file(&self, path: VfsPath) -> LocalFuture<Result<OpenFile>>;
     fn log(&self, level: LogLevel, text: &str);
     fn update(&self, update: Value);
 }

@@ -36,7 +36,7 @@ fdash_plugin_sdk::export!(Hello: commands);
 
 - The interfaces are those of `packages/contracts/wit`; `docs/plugins.md` describes them, the manifest and the limits.
 - `OpenFile` is the one way to read a file: `OpenFile::at` in a task or an operation, `of_mount` for an archive,
-  `of_rendition` for a rendition.
+  `of_rendition` for a rendition, and `cx.open_file(&path).await` in a screen.
 - `files`, `outputs`, `Incoming` and `Outgoing` are the streams; dropped before its end, an outgoing one
   fails for its reader.
 - `offered("log")` tells whether fdash has a capability that the plugin only uses (`Plugin::USES`).
@@ -298,7 +298,8 @@ border to a `State` to keep it.
 | `required`, `integer` of a number field                                       | The type: `u32`, `Option<f64>`                               | It says the same                                                                    |
 | Options of a select are objects                                               | Pairs `(value, "Label")`, or `Choice`                        | Shorter                                                                             |
 | `onCollapse` at each group and at the rows                                    | One at the table, with the key                               | Groups borrow from the state, handlers do not                                       |
-| `showFile(path, { open: true })`, `openSettings(property)`, `kv.list(prefix)` | `open_file`, `open_setting`, `list_from`                     | No optional arguments                                                               |
+| `showFile(path, { open: true })`, `openSettings(property)`, `kv.list(prefix)` | `open_in_viewer`, `open_setting`, `list_from`                | No optional arguments                                                               |
+| `onChange`, `problem` and `close` of an opened file                           | Not there yet: open the file again to see how it is now      | It comes later                                                                      |
 | Sorting by `Intl.Collator`                                                    | An order of its own: letters without case, digits as numbers | A component has no tables of languages; accented letters stand at their base letter |
 | A handler or a view that throws leaves the screen as it was                   | A panic ends the plugin's process, with all its screens      | A component cannot catch a panic; answer `Self::refuse(...)` or an error            |
 | `kind: "number"` at a column, whose cells with more have a `text`             | `Cell::number(stars).info("of 10")`                          | The type says that the column is one of numbers                                     |
@@ -322,7 +323,7 @@ fn stores_the_name() {
 }
 ```
 
-Things are found by what the user reads, and what is not there ends the test with what is. No test waits: `.pass(1000)` lets a second go by.
+Things are found by what the user reads, and what is not there ends the test with what is. No test waits: `.pass(1000)` lets a second go by. The harness has no files to read yet: `cx.open_file` fails in it.
 
 ## Building
 

@@ -17,7 +17,7 @@ fn plans_and_settings_are_told_and_paths_go_on_as_they_came() {
         let path = path.clone();
         ui.button("Show").on_press(move |_| {
             let path = path.clone();
-            Page::work(async move |cx| cx.open_file(&path).await)
+            Page::work(async move |cx| cx.open_in_viewer(&path).await)
         });
     });
     screen.plan("p", PlanState::Closed);

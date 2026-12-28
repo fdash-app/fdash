@@ -555,7 +555,7 @@ gets a path of the operating system.
 | a task, an operation     | `t.files.open(path, entry)`, `op.files.open(path, entry)` | `OpenFile::at(call, path, &entry)` |
 | an archive of a provider | `source` of `open`, until the mount closes                | `OpenFile::of_mount`               |
 | a rendition              | `source`, while the handler runs                          | `OpenFile::of_rendition`           |
-| a described screen       | `await openFile(path)`, until you or the screen close it  | later, with screens in Rust        |
+| a described screen       | `await openFile(path)`, until you or the screen close it  | `cx.open_file(&path)`              |
 
 It has `name`, `size` and two ways to its bytes:
 

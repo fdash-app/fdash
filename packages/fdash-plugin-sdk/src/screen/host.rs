@@ -3,8 +3,8 @@ use serde_json::Value;
 
 use crate::kv::{self, KvScope};
 use crate::log::{self, LogLevel};
-use crate::types::CallId;
-use crate::{settings, ui};
+use crate::types::{CallId, VfsPath};
+use crate::{OpenFile, files, settings, ui};
 
 use super::error::Result;
 use super::session::Host;
@@ -49,6 +49,14 @@ impl Host for Fdash {
         Box::pin(async move {
             let now = settings::set(call, values.to_string()).await?;
             Ok(serde_json::from_str(&now)?)
+        })
+    }
+
+    fn open_file(&self, path: VfsPath) -> LocalFuture<Result<OpenFile>> {
+        let call = self.0;
+        Box::pin(async move {
+            let entry = files::stat(call, path.clone()).await?;
+            Ok(OpenFile::at(call, path, &entry)?)
         })
     }
 

@@ -7,10 +7,12 @@ use std::task::Poll;
 
 use serde_json::{Map, Value};
 
+use crate::OpenFile;
 use crate::log::LogLevel;
-use crate::screen::error::Result;
+use crate::screen::error::{Error, Result};
 use crate::screen::session::Host;
 use crate::screen::work::LocalFuture;
+use crate::types::VfsPath;
 
 #[derive(Default)]
 pub(crate) struct Memory {
@@ -93,6 +95,13 @@ impl Host for TestHost {
                 }
             }
             memory.settings.clone().into()
+        })
+    }
+
+    fn open_file(&self, _path: VfsPath) -> LocalFuture<Result<OpenFile>> {
+        Box::pin(async {
+            turn().await;
+            Err(Error::new("The test harness has no files to read yet"))
         })
     }
 

@@ -1,6 +1,7 @@
 //! The samples as a plugin: one component with all their screens.
 mod contacts;
 mod duplicates;
+mod file_end;
 mod greeting;
 mod hard_cases;
 mod importer;
@@ -17,7 +18,7 @@ use fdash_plugin_sdk::{Plugin, failure};
 struct Samples;
 
 impl Plugin for Samples {
-    const REQUIRES: &'static [&'static str] = &["screens", "kv.user"];
+    const REQUIRES: &'static [&'static str] = &["screens", "kv.user", "files.read"];
 }
 
 impl Screens for Samples {
@@ -25,6 +26,7 @@ impl Screens for Samples {
         match request.screen_id.as_str() {
             "sample-screens.contacts" => run::<contacts::Contacts>(call, request).await,
             "sample-screens.duplicates" => run::<duplicates::Duplicates>(call, request).await,
+            "sample-screens.file-end" => run::<file_end::FileEnd>(call, request).await,
             "sample-screens.greeting" => run::<greeting::Greeting>(call, request).await,
             "sample-screens.hard-cases" => run::<hard_cases::HardCases>(call, request).await,
             "sample-screens.importer" => run::<importer::Importer>(call, request).await,

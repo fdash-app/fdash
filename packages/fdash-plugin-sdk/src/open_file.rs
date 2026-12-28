@@ -17,7 +17,7 @@ pub struct OpenFile {
 }
 
 impl OpenFile {
-    /// The file at `path` in a task or an operation, of which `files::stat` or a listing told `entry`. An archive may
+    /// The file at `path` in a task, an operation or an open screen, of which `files::stat` or a listing told `entry`. An archive may
     /// not tell the size of a file in it: `size` is `None` then, and `stream` gives all its bytes.
     pub fn at(call: u32, path: VfsPath, entry: &Entry) -> Result<Self, PluginError> {
         if entry.kind == EntryKind::Directory {

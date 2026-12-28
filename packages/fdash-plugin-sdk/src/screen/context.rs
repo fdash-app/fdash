@@ -14,6 +14,7 @@ use super::session::{
     drawn_after,
 };
 use super::work::{Handled, Work};
+use crate::OpenFile;
 use crate::log::LogLevel;
 
 /// In `open` and in work. A clone is the same screen. The state is only borrowed inside `update`, never while something is awaited, as
@@ -179,8 +180,13 @@ impl<S: Screen> Cx<S> {
         self.ask("showFile", says([("path", path.to_core())])).await
     }
 
+    /// Opens a file for reading, as it is now. It needs the capability `files.read` and `permissions.fs` in the manifest.
+    pub async fn open_file(&self, path: &FilePath) -> Result<OpenFile> {
+        opened(&self.shared, path).await
+    }
+
     /// Opens a file in its viewer.
-    pub async fn open_file(&self, path: &FilePath) -> Result {
+    pub async fn open_in_viewer(&self, path: &FilePath) -> Result {
         let asked = says([("path", path.to_core()), ("open", json!(true))]);
         self.ask("showFile", asked).await
     }
@@ -270,6 +276,11 @@ impl<S: Screen> Cx<S> {
         let host = Rc::clone(&self.shared.borrow().host);
         host.log(level, text);
     }
+}
+
+async fn opened(shared: &SharedCell, path: &FilePath) -> Result<OpenFile> {
+    let answer = shared.borrow().host.open_file(path.clone().into());
+    drawn_after(shared, answer).await
 }
 
 /// What `cx.after` runs later.
