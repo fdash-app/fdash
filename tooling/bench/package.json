@@ -29,6 +29,7 @@
   },
   "dependencies": {
     "@fdash-app/contracts": "workspace:*",
+    "@fdash-app/dev": "workspace:*",
     "wasm-vips": "0.0.20",
     "zod": "4.6.7"
   }

@@ -1,8 +1,9 @@
 import { spawn } from "node:child_process";
 import { once } from "node:events";
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp } from "node:fs/promises";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { removePath } from "@fdash-app/dev/remove-path";
 import { describe, expect, it } from "vitest";
 
 const here = fileURLToPath(new URL(".", import.meta.url));
@@ -47,7 +48,7 @@ describe.skipIf(process.platform === "win32")("a core whose starter ends", () =>
       await expect.poll(() => isAlive(core), { timeout: 5_000 }).toBe(false);
     } finally {
       starter.kill("SIGKILL");
-      await rm(folder, { recursive: true, force: true });
+      await removePath(folder);
     }
   });
 });

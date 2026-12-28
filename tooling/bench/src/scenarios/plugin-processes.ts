@@ -1,6 +1,6 @@
 import { mkdir, utimes, writeFile } from "node:fs/promises";
 import { crc32, deflateSync } from "node:zlib";
-import { removePath } from "../fixtures.ts";
+import { removePath } from "@fdash-app/dev/remove-path";
 import {
   endPluginProcess,
   makeThumbnails,

@@ -1,6 +1,6 @@
 import { readdir, utimes } from "node:fs/promises";
 import { join } from "node:path";
-import { removePath } from "../fixtures.ts";
+import { removePath } from "@fdash-app/dev/remove-path";
 import { writePhotos } from "../photos.ts";
 import { makeThumbnails, missingPlugin, RENDITIONS_PLUGIN, THUMBNAIL_EDGE } from "../plugin-calls.ts";
 import { type BenchContext, diskPath, FIXTURES, type Scenario, vfsPath } from "../scenario.ts";

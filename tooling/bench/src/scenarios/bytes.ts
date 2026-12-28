@@ -1,7 +1,8 @@
 import { mkdir } from "node:fs/promises";
 import { formatPathText, formatSegmentText, UploadFileResponseSchema } from "@fdash-app/contracts";
+import { removePath } from "@fdash-app/dev/remove-path";
 import { expectContent, fileDigest, patternDigest } from "../disk-checks.ts";
-import { removePath, writeBigFile } from "../fixtures.ts";
+import { writeBigFile } from "../fixtures.ts";
 import { streamDownload, streamUpload } from "../http-stream.ts";
 import { missingPlugin } from "../plugin-calls.ts";
 import { type BenchContext, diskPath, FIXTURES, type Scenario, vfsPath } from "../scenario.ts";

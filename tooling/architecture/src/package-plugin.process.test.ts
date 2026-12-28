@@ -1,7 +1,8 @@
 import { execFile } from "node:child_process";
-import { cp, mkdir, mkdtemp, readdir, readFile, rm, symlink, unlink, writeFile } from "node:fs/promises";
+import { cp, mkdir, mkdtemp, readdir, readFile, symlink, unlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { removePath } from "@fdash-app/dev/remove-path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 const repo = fileURLToPath(new URL("../../../", import.meta.url));
@@ -9,7 +10,7 @@ const template = join(repo, "templates/plugin");
 
 /** The template's package script in a copy of the template, with the SDK's sources. */
 // Each case starts a process, which takes seconds on a machine that is busy.
-describe("the template's package script", { timeout: 60_000 }, () => {
+describe("the template's package script", () => {
   let folder: string;
   let sdk: string;
   let manifest: Record<string, unknown>;
@@ -29,7 +30,7 @@ describe("the template's package script", { timeout: 60_000 }, () => {
   afterEach(async () => {
     // Before the folder, so that nothing can follow it into the sources.
     await unlink(sdk);
-    await rm(folder, { recursive: true });
+    await removePath(folder);
   });
 
   async function pack(content: object) {

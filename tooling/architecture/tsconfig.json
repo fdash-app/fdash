@@ -12,6 +12,9 @@
     },
     {
       "path": "../../packages/web-core"
+    },
+    {
+      "path": "../dev"
     }
   ]
 }

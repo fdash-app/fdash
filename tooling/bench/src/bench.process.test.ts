@@ -1,7 +1,8 @@
-import { existsSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { copyFile, mkdir } from "node:fs/promises";
 import { basename, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { removePath } from "@fdash-app/dev/remove-path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { buildDebug, debugExecutable } from "../../rust/cargo.mjs";
 import { runBench } from "./bench.ts";
@@ -42,7 +43,7 @@ async function buildCore(): Promise<void> {
  */
 describe("core benchmark smoke run", () => {
   beforeAll(buildCore, 900_000);
-  afterAll(() => rmSync(WORK, { recursive: true, force: true }));
+  afterAll(() => removePath(WORK));
 
   it("runs every scenario against the shipped bundle and writes a result that compares", async () => {
     const command = parseCommand(

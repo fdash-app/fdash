@@ -1,5 +1,5 @@
-import { rmSync } from "node:fs";
 import { join, sep } from "node:path";
+import { removePath } from "@fdash-app/dev/remove-path";
 import { afterAll, describe, expect, it } from "vitest";
 import { bundleRuntime, PLUGIN_HOST_ENTRY } from "../../docker/bundle-runtime.mjs";
 
@@ -20,9 +20,9 @@ function packageName(folder: string): string {
 
 /** Bundles the output of `tsc -b` exactly as it ships (docs/architecture.md "Runtime bundles"). */
 describe("the runtime bundle of the plugin host", () => {
-  afterAll(() => rmSync(target, { recursive: true, force: true }));
+  afterAll(() => removePath(target));
 
-  it("holds only the npm packages it uses", { timeout: 60_000 }, async () => {
+  it("holds only the npm packages it uses", async () => {
     const folders = await bundleRuntime({ repo, target, entries: [PLUGIN_HOST_ENTRY] });
     expect([...folders].map(packageName).sort()).toEqual(ALLOWED);
   });

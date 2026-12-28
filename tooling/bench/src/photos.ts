@@ -1,6 +1,6 @@
 import { mkdir, readdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { removePath } from "./fixtures.ts";
+import { removePath } from "@fdash-app/dev/remove-path";
 import { loadVips } from "./vips.ts";
 
 /**

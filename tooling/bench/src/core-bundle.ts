@@ -1,8 +1,8 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import { removePath } from "@fdash-app/dev/remove-path";
 import { bundleRuntime, PLUGIN_HOST_ENTRY } from "../../docker/bundle-runtime.mjs";
 import { stageBuiltinPlugins } from "../../docker/stage-plugins.mjs";
-import { removePath } from "./fixtures.ts";
 
 /**
  * Builds what the core needs besides its executable, as it ships, into `target`: the bundled plugin

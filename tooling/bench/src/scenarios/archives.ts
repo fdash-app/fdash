@@ -1,9 +1,10 @@
 import { mkdir, readdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { formatPathText, type VfsPathDto } from "@fdash-app/contracts";
+import { removePath } from "@fdash-app/dev/remove-path";
 import { listingAnswer } from "../answers.ts";
 import { expectSameFolder, fileDigest, patternDigest } from "../disk-checks.ts";
-import { removePath, writeBigFile } from "../fixtures.ts";
+import { writeBigFile } from "../fixtures.ts";
 import { endPluginProcess, missingPlugin, pluginCommand, runPluginPlan, runToEnd } from "../plugin-calls.ts";
 import { type BenchContext, diskPath, FIXTURES, type Scenario, vfsPath } from "../scenario.ts";
 import { mibPerSecond } from "../stats.ts";

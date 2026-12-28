@@ -1,6 +1,7 @@
 import { mkdir } from "node:fs/promises";
+import { removePath } from "@fdash-app/dev/remove-path";
 import { expectGone, expectSameFile, expectSameFolder } from "../disk-checks.ts";
-import { copyFolder, removePath, writeBigFile, writeFolder } from "../fixtures.ts";
+import { copyFolder, writeBigFile, writeFolder } from "../fixtures.ts";
 import { type BenchContext, diskPath, FIXTURES, runPlanJob, type Scenario, vfsPath } from "../scenario.ts";
 import { mibPerSecond } from "../stats.ts";
 

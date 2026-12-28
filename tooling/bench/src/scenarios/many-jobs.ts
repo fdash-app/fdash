@@ -1,6 +1,7 @@
 import { mkdir } from "node:fs/promises";
+import { removePath } from "@fdash-app/dev/remove-path";
 import { expectSameFolder } from "../disk-checks.ts";
-import { removePath, writeFolder } from "../fixtures.ts";
+import { writeFolder } from "../fixtures.ts";
 import { diskPath, FIXTURES, type Scenario, vfsPath } from "../scenario.ts";
 
 /** Requests in flight while the jobs are submitted (a busy client, not a flood). */

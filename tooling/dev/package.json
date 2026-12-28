@@ -6,6 +6,11 @@
   "description": "Runs fdash from the repository: `pnpm dev`, the supervisor of its server, and how each core is started.",
   "type": "module",
   "exports": {
+    "./remove-path": {
+      "@fdash-app/source": "./src/remove-path.ts",
+      "types": "./dist/remove-path.d.ts",
+      "default": "./dist/remove-path.js"
+    },
     "./repository-core": {
       "@fdash-app/source": "./src/repository-core.ts",
       "types": "./dist/repository-core.d.ts",

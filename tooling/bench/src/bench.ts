@@ -1,11 +1,12 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import { removePath } from "@fdash-app/dev/remove-path";
 import { buildRelease } from "../../rust/build-release.mjs";
 import { ApiClient } from "./api-client.ts";
 import { stageCoreBundle } from "./core-bundle.ts";
 import { type BenchRoot, launch } from "./core-target.ts";
 import { EventStream } from "./event-stream.ts";
-import { dataPattern, ensureFreeSpace, freeBytes, removePath } from "./fixtures.ts";
+import { dataPattern, ensureFreeSpace, freeBytes } from "./fixtures.ts";
 import { currentLoad, describeMachine, gitCommit } from "./machine.ts";
 import type { BenchOptions, Sizes } from "./options.ts";
 import { pluginForms } from "./plugin-forms.ts";

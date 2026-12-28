@@ -62,11 +62,6 @@ export async function copyFolder(from: string, to: string): Promise<void> {
   await cp(from, to, { recursive: true });
 }
 
-/** On Windows a worker or plugin host ends a moment after its server, and keeps the folder it runs in until then. */
-export async function removePath(path: string): Promise<void> {
-  await rm(path, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
-}
-
 /** Free bytes on the filesystem holding `dir`. */
 export async function freeBytes(dir: string): Promise<number> {
   await mkdir(dir, { recursive: true });

@@ -1,11 +1,12 @@
 import { type ChildProcess, spawn } from "node:child_process";
 import { once } from "node:events";
-import { mkdir, mkdtemp, readdir, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { ExecutableCopies } from "./executable-copies.ts";
+import { removePath } from "./remove-path.ts";
 
 const SUPERVISE = fileURLToPath(new URL("./supervise.ts", import.meta.url));
 const TEMP = fileURLToPath(new URL("../../../.test-tmp/", import.meta.url));
@@ -78,7 +79,7 @@ describe("supervise", () => {
     const first = await nextServer(lines);
     expect(await nextServer(lines)).not.toBe(first);
     expect(await ended).toEqual([3, null]);
-    await rm(folder, { recursive: true });
+    await removePath(folder);
   });
 });
 
@@ -92,7 +93,7 @@ describe("ExecutableCopies", () => {
   beforeEach(async () => {
     folder = await mkdtemp(join(await tempFolder(), "copies-"));
   });
-  afterEach(() => rm(folder, { recursive: true }));
+  afterEach(() => removePath(folder));
 
   it("keeps the running copy beside the new one and removes older ones", async () => {
     const executable = join(folder, "built");
