@@ -174,6 +174,27 @@ describe("opening a file by its name", () => {
     expect([it.views(), it.active()]).toEqual([["v1 text"], "a"]);
   });
 
+  it("asks nothing over the list when the user went back to it", async () => {
+    const opened = app();
+    opened.open();
+    opened.dispatch({ type: "activateTab", tabId: "a" });
+    await opened.tell(undefined);
+    expect([opened.views(), opened.active(), opened.asked()]).toEqual([[], "a", 0]);
+
+    const before = app((context) => void openViewer(context, FILE));
+    before.open();
+    before.dispatch({ type: "activateTab", tabId: "a" });
+    await before.tell(undefined);
+    expect([before.views(), before.active(), before.asked()]).toEqual([["v1 text"], "a", 0]);
+  });
+
+  it("asks about a file that was open before while the user looks at it", async () => {
+    const it = app((context) => void openViewer(context, FILE));
+    it.open();
+    await it.tell(undefined);
+    expect([it.views(), it.asked()]).toEqual([["v1 text"], 1]);
+  });
+
   it("does nothing more when the user closed the tab or chose a viewer meanwhile", async () => {
     const closed = app();
     closed.open();

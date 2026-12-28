@@ -12,7 +12,7 @@ import { openViewer, showsIn, switchViewer, viewerTabOf } from "./viewer-tabs.ts
 export interface ToldByContent {
   /** The viewer its content tells, `undefined` for none. It never fails. */
   readonly told: Promise<string | undefined>;
-  /** No viewer opens what the content is: the user is asked. */
+  /** No viewer opens what the content is: the user is asked, unless they left the tab meanwhile. */
   readonly ask: () => void;
 }
 
@@ -69,19 +69,15 @@ export class OpenedByName {
       const context = this.#context();
       const tab = findTab(context.workspace, tabId);
       this.#asked.delete(tabId);
-      // Not when the user closed the tab meanwhile or chose a viewer there.
+      // Not when the user closed the tab meanwhile or chose a viewer there. One who only left it stays where they are.
       if (tab === undefined || !showsIn(tab, file) || isSureTab(tab) !== wasSure) return;
       if (viewerId === file.viewerId) switchViewer(context, tabId, viewerId);
       else if (!wasSure) this.#correct(tabId, file, viewerId, ask);
+      else if (activeTab(context.workspace).id !== tabId) return;
       else if (viewerId === undefined) ask();
-      else this.#openBesideIt(tabId, { ...file, viewerId });
+      // The tab was open before and stays as it is.
+      else openViewer(context, { ...file, viewerId });
     });
-  }
-
-  /** The tab was open before and stays as it is. A user who left it meanwhile stays where they are. */
-  #openBesideIt(tabId: string, file: NamedFile): void {
-    const context = this.#context();
-    if (activeTab(context.workspace).id === tabId) openViewer(context, file);
   }
 
   /** The tab shows the file in the right viewer, unless another tab does or there is none. */
@@ -98,8 +94,9 @@ export class OpenedByName {
     if (findTab(this.#context().workspace, tabId) !== undefined)
       switchViewer(this.#context(), tabId, viewerId ?? file.viewerId);
     // A user who went on meanwhile stays where they are.
+    if (!isActive) return;
     if (viewerId === undefined) ask();
-    else if (isActive) openViewer(this.#context(), { ...file, viewerId });
+    else openViewer(this.#context(), { ...file, viewerId });
   }
 
   #isSure(tabId: string): boolean {
