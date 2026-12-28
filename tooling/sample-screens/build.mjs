@@ -1,9 +1,10 @@
 // Builds the plugin of the described screens into a folder: `node tooling/sample-screens/build.mjs <folder>`.
-import { mkdir, writeFile } from "node:fs/promises";
+import { copyFile, mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { rolldown } from "rolldown";
 import { SHORTCUTS } from "../../packages/plugin-sdk/src/screen/samples/shortcuts-in-manifest.ts";
+import { componentFile } from "../rust-plugins/plugins.mjs";
 
 const SCREENS = {
   library: "Library",
@@ -22,12 +23,28 @@ const SCREENS = {
   shortcuts: "Shortcuts",
 };
 
-/** The screen of the viewers, which opens with a file and has no command. */
-const FACTS = "sample-screens.facts";
 const FACTS_KEYS = [
   { id: "previous", title: "Previous file", keys: ["PageUp"] },
   { id: "next", title: "Next file", keys: ["PageDown"] },
 ];
+
+/** The viewers of the files with this ending and their screen, which opens with a file and has no command. */
+function factsOf(plugin, ending) {
+  const extensions = [`.${ending}`];
+  const screen = `${plugin}.facts`;
+  return {
+    screen: { id: screen, title: "Facts", shortcuts: FACTS_KEYS },
+    // Without a type of its own such a file is a text by its content, which another viewer opens.
+    fileTypes: [{ id: ending, title: "Facts", icon: "assets/facts.svg", extensions }],
+    // The second one says nothing of what it reads, and works the same.
+    viewers: [
+      { id: `${plugin}.facts-viewer`, title: "Facts", screen, reads: "text", extensions },
+      { id: `${plugin}.plain-facts-viewer`, title: "Plain facts", screen, extensions },
+    ],
+  };
+}
+
+const { screen: FACTS, ...OF_FACTS } = factsOf("sample-screens", "facts");
 
 /** `when`: where the menu offers its commands; without it everywhere. */
 const manifestOf = (when) => ({
@@ -52,26 +69,9 @@ const manifestOf = (when) => ({
         title,
         ...(id === "shortcuts" ? { shortcuts: SHORTCUTS } : {}),
       })),
-      { id: FACTS, title: "Facts", shortcuts: FACTS_KEYS },
+      FACTS,
     ],
-    // Without a type of its own such a file is a text by its content, which another viewer opens.
-    fileTypes: [{ id: "facts", title: "Facts", icon: "assets/facts.svg", extensions: [".facts"] }],
-    // The second one says nothing of what it reads, and works the same.
-    viewers: [
-      {
-        id: "sample-screens.facts-viewer",
-        title: "Facts",
-        screen: FACTS,
-        reads: "text",
-        extensions: [".facts"],
-      },
-      {
-        id: "sample-screens.plain-facts-viewer",
-        title: "Plain facts",
-        screen: FACTS,
-        extensions: [".facts"],
-      },
-    ],
+    ...OF_FACTS,
     settings: {
       type: "object",
       properties: {
@@ -100,6 +100,23 @@ export async function buildScreensPlugin(folder, when) {
   await writeFile(join(folder, "assets", "facts.svg"), FACTS_ICON);
   await writeFile(join(folder, "assets", "logo.svg"), logo("#1a1a1a"));
   await writeFile(join(folder, "assets", "logo-dark.svg"), logo("#f2f2f2"));
+}
+
+/** The viewers "Facts" of the samples in Rust, which `build-plugins.mjs sample-screens` built, as a plugin for `.rsfacts` files. */
+export async function buildRustViewerPlugin(folder) {
+  const id = "sample-screens-rust";
+  const { screen, ...contributed } = factsOf(id, "rsfacts");
+  const manifest = {
+    ...{ id, name: "Sample screens in Rust", version: "1.0.0", api: "^0.6.3" },
+    entry: { server: "server.wasm", runtime: "wasm" },
+    capabilities: { requires: ["screens"], uses: [] },
+    permissions: { fs: "read", network: [] },
+    contributes: { screens: [screen], ...contributed },
+  };
+  await mkdir(join(folder, "assets"), { recursive: true });
+  await copyFile(componentFile("sample-screens"), join(folder, "server.wasm"));
+  await writeFile(join(folder, "manifest.json"), JSON.stringify(manifest, null, 2));
+  await writeFile(join(folder, "assets", "facts.svg"), FACTS_ICON);
 }
 
 const [folder] = process.argv.slice(2);

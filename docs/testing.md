@@ -463,6 +463,7 @@ A screen that a plugin describes (ADR-0050, [Described screens](architecture/des
 | `e2e/desktop-screen-viewer.spec.ts`, `mobile-...`                         | A viewer with a screen behaves as one with a page; its plugin ends, the connection is lost, the file is gone                                                   |
 
 `tooling/sample-screens` holds the screens to look at a change with; `pnpm preview:screens tooling/sample-screens/src/samples.preview.ts` shows them without a core.
+The viewer "Facts" is there with both SDKs: `e2e/desktop-screen-viewer.spec.ts` runs each of its tests with the sample in TypeScript and with the one in Rust, which is built with the core.
 A rule that every user interface has to keep gets a case in `user-interface/` or `decisions/`, not only a test in TypeScript.
 
 ## Plugin contract tests

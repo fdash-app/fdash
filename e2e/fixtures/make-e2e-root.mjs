@@ -2,7 +2,7 @@
 // every run starts the same. Run by the Playwright web server command before the server starts.
 import { mkdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { join, resolve, sep } from "node:path";
-import { buildScreensPlugin } from "../../tooling/sample-screens/build.mjs";
+import { buildRustViewerPlugin, buildScreensPlugin } from "../../tooling/sample-screens/build.mjs";
 import { writePageApiPlugin } from "./page-api-plugin.ts";
 import { COLON_NAME, RAW_NAME } from "./special-names.ts";
 import { writeTagPlugin } from "./tag-plugin.ts";
@@ -412,6 +412,8 @@ await buildScreensPlugin(
   join(config, "plugins", "sample-screens", "1.0.0"),
   "targetExtensions in ['.screens']",
 );
+// Its viewer again, written with the SDK for Rust.
+await buildRustViewerPlugin(join(config, "plugins", "sample-screens-rust", "1.0.0"));
 
 // An installed plugin that proposes edits of the invented songs a test writes (`<config>/plugins/e2e-tags/1.0.0`).
 writeTagPlugin(config);
