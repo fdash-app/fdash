@@ -166,7 +166,7 @@ probe!(CreateTextUrl, |it, owner| Seen::of(
 probe!(ReadTextLines, |it, owner| {
     let token = text_token(owner);
     Seen::of(
-        it.execute(&token, TextEncoding::Utf8, TextAt::Line(2))
+        it.execute(ScanOf::Token(&token), TextEncoding::Utf8, TextAt::Line(2))
             .await,
     )
 });
@@ -180,7 +180,10 @@ probe!(ReadTextMatches, |it, owner| {
         limit: None,
     };
     let token = text_token(owner);
-    Seen::of(it.execute(&token, TextEncoding::Utf8, query).await)
+    Seen::of(
+        it.execute(ScanOf::Token(&token), TextEncoding::Utf8, query)
+            .await,
+    )
 });
 
 fn text_token(owner: &UserIdentity) -> String {

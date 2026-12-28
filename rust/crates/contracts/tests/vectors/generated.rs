@@ -220,10 +220,12 @@ pub(crate) const SCHEMAS: &[(&str, &Schema, Normalize)] = &[
     ("TextBarViewSchema", &TEXT_BAR_VIEW_SCHEMA, rewrite::<TextBarViewDto>),
     ("TextBlockSchema", &TEXT_BLOCK_SCHEMA, rewrite::<TextBlockDto>),
     ("TextByteRangeSchema", &TEXT_BYTE_RANGE_SCHEMA, rewrite::<TextByteRange>),
+    ("TextDirectionSchema", &TEXT_DIRECTION_SCHEMA, rewrite::<TextDirection>),
     ("TextEncodingSchema", &TEXT_ENCODING_SCHEMA, rewrite::<TextEncodingDto>),
     ("TextFrameSchema", &TEXT_FRAME_SCHEMA, rewrite::<TextFrameDto>),
     ("TextKeyDoneSchema", &TEXT_KEY_DONE_SCHEMA, rewrite::<TextKeyDoneDto>),
     ("TextLinesItemSchema", &TEXT_LINES_ITEM_SCHEMA, rewrite::<TextLinesItem>),
+    ("TextMatchCaseSchema", &TEXT_MATCH_CASE_SCHEMA, rewrite::<TextMatchCase>),
     ("TextMatchSchema", &TEXT_MATCH_SCHEMA, rewrite::<TextMatch>),
     ("TextMatchesItemSchema", &TEXT_MATCHES_ITEM_SCHEMA, rewrite::<TextMatchesItem>),
     ("TextMatchesSchema", &TEXT_MATCHES_SCHEMA, rewrite::<TextMatches>),
@@ -437,6 +439,8 @@ pub(crate) const SCHEMAS: &[(&str, &Schema, Normalize)] = &[
     ("route.RenditionContentQuery", &RENDITION_CONTENT_QUERY, rewrite::<RenditionContentQuery>),
     ("route.TextLinesQuery", &TEXT_LINES_QUERY, rewrite::<TextLinesQuery>),
     ("route.TextMatchesQuery", &TEXT_MATCHES_QUERY, rewrite::<TextMatchesQuery>),
+    ("route.FileLinesQuery", &FILE_LINES_QUERY, rewrite::<FileLinesQuery>),
+    ("route.FileMatchesQuery", &FILE_MATCHES_QUERY, rewrite::<FileMatchesQuery>),
 ];
 
 /// Patterns that are exported on their own, so perhaps in no schema.

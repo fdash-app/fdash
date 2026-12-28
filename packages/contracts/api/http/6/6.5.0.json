@@ -86,6 +86,8 @@
       "GET /plugins/:id/text-url": "a question, answers JSON",
       "GET /fs/text/lines": "a question, answers JSON lines, identity none",
       "GET /fs/text/matches": "a question, answers JSON lines, identity none",
+      "GET /fs/lines": "a question, answers JSON lines",
+      "GET /fs/matches": "a question, answers JSON lines",
       "GET /system/restart": "a question, answers JSON",
       "POST /system/restart": "a change, answers JSON",
       "DELETE /system/restart": "a change, answers JSON",
@@ -217,6 +219,10 @@
           "disposition": {
             "type": "string",
             "enum": ["inline", "attachment"]
+          },
+          "plugin": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
           }
         },
         "required": ["path"]
@@ -600,8 +606,7 @@
             "pattern": "^[^\\r\\n]+$"
           },
           "matchCase": {
-            "type": "string",
-            "enum": ["true", "false"]
+            "$ref": "#/types/TextMatchCase"
           },
           "from": {
             "type": "string",
@@ -612,8 +617,7 @@
             "pattern": "^(?:0|[1-9][0-9]{0,14})$"
           },
           "direction": {
-            "type": "string",
-            "enum": ["forward", "back"]
+            "$ref": "#/types/TextDirection"
           },
           "limit": {
             "type": "string",
@@ -621,6 +625,70 @@
           }
         },
         "required": ["token", "encoding", "query", "limit"]
+      },
+      "GET /fs/lines, query": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "$ref": "#/types/VfsPathText"
+          },
+          "plugin": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+          },
+          "encoding": {
+            "$ref": "#/types/TextEncoding"
+          },
+          "byte": {
+            "type": "string",
+            "pattern": "^(?:0|[1-9][0-9]{0,14})$"
+          },
+          "line": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,14}$"
+          }
+        },
+        "required": ["path", "plugin", "encoding"]
+      },
+      "GET /fs/matches, query": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "$ref": "#/types/VfsPathText"
+          },
+          "plugin": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+          },
+          "encoding": {
+            "$ref": "#/types/TextEncoding"
+          },
+          "query": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1000,
+            "pattern": "^[^\\r\\n]+$"
+          },
+          "matchCase": {
+            "$ref": "#/types/TextMatchCase"
+          },
+          "from": {
+            "type": "string",
+            "pattern": "^(?:0|[1-9][0-9]{0,14})$"
+          },
+          "to": {
+            "type": "string",
+            "pattern": "^(?:0|[1-9][0-9]{0,14})$"
+          },
+          "direction": {
+            "$ref": "#/types/TextDirection"
+          },
+          "limit": {
+            "type": "string",
+            "pattern": "^(?:0|[1-9][0-9]{0,4})$"
+          }
+        },
+        "required": ["path", "plugin", "encoding", "query", "limit"]
       },
       "POST /system/restart, body": {
         "$ref": "#/types/RestartRequest"
@@ -919,6 +987,12 @@
         "$ref": "#/types/TextLinesItem"
       },
       "GET /fs/text/matches, each line of the answer": {
+        "$ref": "#/types/TextMatchesItem"
+      },
+      "GET /fs/lines, each line of the answer": {
+        "$ref": "#/types/TextLinesItem"
+      },
+      "GET /fs/matches, each line of the answer": {
         "$ref": "#/types/TextMatchesItem"
       },
       "GET /system/restart, answer": {
@@ -5937,6 +6011,14 @@
             "required": ["type", "error"]
           }
         ]
+      },
+      "TextMatchCase": {
+        "type": "string",
+        "enum": ["true", "false"]
+      },
+      "TextDirection": {
+        "type": "string",
+        "enum": ["forward", "back"]
       },
       "TextMatchesItem": {
         "oneOf": [

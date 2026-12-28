@@ -47,7 +47,7 @@ impl fmt::Debug for FileContent {
 use_case! {
     /// Content of a file for download or a viewer, whole or one byte range. The range is checked
     /// against the size first, so the transport can answer 416 without opening the file. A symlink is
-    /// followed only to a target inside its root.
+    /// followed only to a target inside its root. Read for a plugin, the plugin has to be allowed to read files too.
     ReadContent
 }
 
@@ -56,8 +56,12 @@ impl ReadContent {
         &self,
         identity: &UserIdentity,
         path: &VfsPath,
+        plugin_id: Option<&str>,
         range: ChooseRange<'_>,
     ) -> Result<FileContent, DomainError> {
+        if let Some(plugin_id) = plugin_id {
+            self.deps.check_reads_for(identity, plugin_id).await?;
+        }
         let ReadableFile {
             provider,
             mut entry,

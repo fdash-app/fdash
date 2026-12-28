@@ -50,7 +50,7 @@ fn read(
     let content = test
         .use_cases
         .read_content
-        .execute(&test.owner, &path, &range);
+        .execute(&test.owner, &path, None, &range);
     test.run(content)
 }
 

@@ -110,7 +110,7 @@ pub use start_draft::StartDraft;
 pub use stat_entry::StatEntry;
 pub use submit_plan::SubmitPlan;
 pub use text_scans::{
-    CreateTextUrl, ReadTextLines, ReadTextMatches, TextFinding, TextLineFound, TextQuery,
+    CreateTextUrl, ReadTextLines, ReadTextMatches, ScanOf, TextFinding, TextLineFound, TextQuery,
 };
 pub use update_settings::UpdateSettings;
 pub use upload_file::{UploadConflict, UploadFile, UploadRequest};

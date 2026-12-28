@@ -122,3 +122,11 @@ quiet machine (docs/benchmarks, 2026-12-24) and 11.5 ms on this one. So one proc
 - The worker protocol gets a new version, and conformance cases cover killed scans, closed readers, bad disks and mounts.
 - In the desktop app closing the answer reaches the core as `scheme.cancel` over the core link, which drops the request
   as a closed connection does.
+
+## Amendment 2026-12-28: the user's own way to the scans
+
+What fdash draws for a plugin (the text element of described screens) runs in the app, with the user's own requests, so it needs no token.
+`GET /fs/lines` and `GET /fs/matches` (HTTP API 6.5.0) take `path` and `plugin` in place of the token and are otherwise the routes of 2;
+`GET /fs/content` takes `plugin` as well. At each of them the caller's access is asked, and the plugin has to be enabled and to have
+`permissions.fs: "read"`. Taking either a token or a path at one address was rejected: the routes with a token have no caller, allow any origin
+and are meant to pass a login proxy, so a path there would open every file to everybody.

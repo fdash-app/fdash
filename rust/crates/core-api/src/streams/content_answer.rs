@@ -66,13 +66,13 @@ pub(super) async fn content(api: &Context, request: StreamRequest) -> StreamResp
     let asked = async {
         let (mut input, _) = request.prepared(api).await?;
         let query: ContentQuery = input.query()?;
-        Ok::<_, DomainError>((input, path_from_query(&query.path)?, query.disposition))
+        Ok::<_, DomainError>((input, path_from_query(&query.path)?, query))
     };
-    let (input, path, disposition): (Input, _, _) = match asked.await {
+    let (input, path, query): (Input, _, _) = match asked.await {
         Ok(asked) => asked,
         Err(error) => return failed(api, &error),
     };
-    let disposition = match disposition {
+    let disposition = match query.disposition {
         Some(ContentQueryDisposition::Inline) => Disposition::Inline,
         Some(ContentQueryDisposition::Attachment) | None => Disposition::Attachment,
     };
@@ -80,7 +80,9 @@ pub(super) async fn content(api: &Context, request: StreamRequest) -> StreamResp
     let read = async {
         let files = &api.use_cases.read_content;
         let choose = |size| options.choose(size);
-        files.execute(input.caller()?, &path, &choose).await
+        let plugin_id = query.plugin.as_deref();
+        let caller = input.caller()?;
+        files.execute(caller, &path, plugin_id, &choose).await
     };
     let content = read.await;
     answer_content(api, &options, content).await

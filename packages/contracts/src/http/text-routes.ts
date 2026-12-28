@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { VfsPathTextSchema } from "../common.ts";
 import {
   CapabilityQuery,
   PluginFileUrlQuery,
@@ -8,8 +9,10 @@ import {
 import type { RouteContract } from "./route.ts";
 import {
   TEXT_QUERY_MAX_LENGTH,
+  TextDirectionSchema,
   TextEncodingSchema,
   TextLinesItemSchema,
+  TextMatchCaseSchema,
   TextMatchesItemSchema,
 } from "./text-scans.ts";
 
@@ -17,6 +20,30 @@ import {
 const ByteTextSchema = z.string().regex(/^(?:0|[1-9][0-9]{0,14})$/);
 /** The number of a line in a query; the first one is 1. */
 const LineTextSchema = z.string().regex(/^[1-9][0-9]{0,14}$/);
+
+/** Which line is asked for: exactly one of the two. */
+const LINE_QUESTION = {
+  encoding: TextEncodingSchema,
+  byte: ByteTextSchema.optional(),
+  line: LineTextSchema.optional(),
+};
+/** What is searched for, and where. */
+const MATCHES_QUESTION = {
+  encoding: TextEncodingSchema,
+  query: z
+    .string()
+    .min(1)
+    .max(TEXT_QUERY_MAX_LENGTH)
+    .regex(/^[^\r\n]+$/),
+  matchCase: TextMatchCaseSchema.optional(),
+  from: ByteTextSchema.optional(),
+  to: ByteTextSchema.optional(),
+  direction: TextDirectionSchema.optional(),
+  /** At most `TEXT_MATCHES_MAX`. */
+  limit: z.string().regex(/^(?:0|[1-9][0-9]{0,4})$/),
+};
+/** The file at `path`, read by the user for the plugin `plugin`. */
+const FILE_FOR_PLUGIN = { path: VfsPathTextSchema, plugin: PluginIdParams.shape.id };
 
 /** Search and line numbers of large text files, for a page that shows a part of one (ADR-0051, API 6.3.0). */
 export const textRoutes = {
@@ -42,11 +69,7 @@ export const textRoutes = {
   textLines: {
     method: "GET",
     path: "/fs/text/lines",
-    query: CapabilityQuery.extend({
-      encoding: TextEncodingSchema,
-      byte: ByteTextSchema.optional(),
-      line: LineTextSchema.optional(),
-    }),
+    query: CapabilityQuery.extend(LINE_QUESTION),
     response: null,
     items: TextLinesItemSchema,
     mutating: false,
@@ -63,24 +86,35 @@ export const textRoutes = {
   textMatches: {
     method: "GET",
     path: "/fs/text/matches",
-    query: CapabilityQuery.extend({
-      encoding: TextEncodingSchema,
-      query: z
-        .string()
-        .min(1)
-        .max(TEXT_QUERY_MAX_LENGTH)
-        .regex(/^[^\r\n]+$/),
-      matchCase: z.enum(["true", "false"]).optional(),
-      from: ByteTextSchema.optional(),
-      to: ByteTextSchema.optional(),
-      direction: z.enum(["forward", "back"]).optional(),
-      /** At most `TEXT_MATCHES_MAX`. */
-      limit: z.string().regex(/^(?:0|[1-9][0-9]{0,4})$/),
-    }),
+    query: CapabilityQuery.extend(MATCHES_QUESTION),
     response: null,
     items: TextMatchesItemSchema,
     mutating: false,
     streaming: "response",
     identity: "none",
+  },
+  /**
+   * `textLines` for what fdash itself draws for a plugin: the file is named by its path and read as the caller, so no
+   * token is needed. The plugin has to be enabled and to have `permissions.fs: "read"`, now and while the scan runs. An
+   * address of its own, because the ones above answer without a caller and to any origin.
+   */
+  fileLines: {
+    method: "GET",
+    path: "/fs/lines",
+    query: z.object({ ...FILE_FOR_PLUGIN, ...LINE_QUESTION }),
+    response: null,
+    items: TextLinesItemSchema,
+    mutating: false,
+    streaming: "response",
+  },
+  /** `textMatches`, asked as `fileLines`. */
+  fileMatches: {
+    method: "GET",
+    path: "/fs/matches",
+    query: z.object({ ...FILE_FOR_PLUGIN, ...MATCHES_QUESTION }),
+    response: null,
+    items: TextMatchesItemSchema,
+    mutating: false,
+    streaming: "response",
   },
 } as const satisfies Record<string, RouteContract>;

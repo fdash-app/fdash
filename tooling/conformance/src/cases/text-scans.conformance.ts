@@ -1,11 +1,11 @@
-import { appendFile, rm, symlink, writeFile } from "node:fs/promises";
+import { appendFile, cp, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { encodeQuery, formatPathText, routes, TextLinesItemSchema } from "@fdash-app/contracts";
 import { describe, expect, it } from "vitest";
 import { useTestedCore } from "../harness/core.ts";
 import { processesWith } from "../harness/processes.ts";
 import { change, inMedia, refusal } from "../harness/requests.ts";
-import { askLines, askMatches, lineOf, matchesOf, textToken } from "../harness/text-scans.ts";
+import { askFile, askLines, askMatches, lineOf, matchesOf, textToken } from "../harness/text-scans.ts";
 
 /** Some of them, so that a file has several steps of the index (64 KiB). */
 const ROW = "a line of the log\n";
@@ -15,11 +15,19 @@ const ROWS = 20_000;
 describe("the lines of a large text", { timeout: 60_000 }, () => {
   const core = useTestedCore({
     plugins: true,
-    async prepare({ media }) {
+    async prepare({ media, plugins }) {
       await writeFile(join(media, "big.log"), ROW.repeat(ROWS));
       await writeFile(join(media, "a.txt"), "one\r\ntwo\n\nfour");
       await writeFile(join(media, "wide.txt"), Buffer.from("\ufeffone\ntwo\n", "utf16le"));
       await writeFile(join(media, "a.arc"), JSON.stringify({ "in.txt": "x\ny\nz", "odd.txt": "a Č&=?% #" }));
+      // The plugin of the pages once more, without the permission to read files.
+      await cp(join(plugins, "pages"), join(plugins, "blind"), { recursive: true });
+      const manifest = await readFile(join(plugins, "pages/manifest.json"), "utf8");
+      const blind = manifest
+        .replace('"id": "pages"', '"id": "blind"')
+        .replaceAll('"pages.', '"blind.')
+        .replace('"fs": "read"', '"fs": "none"');
+      await writeFile(join(plugins, "blind/manifest.json"), blind);
     },
   });
   const line = async (path: string, question: Record<string, string>) =>
@@ -180,6 +188,43 @@ describe("the lines of a large text", { timeout: 60_000 }, () => {
     expect((await change(core(), "POST", "/plugins/pages/disable")).status).toBe(200);
     await refusal(await askLines(core(), token, { line: "1" }), 403, "PERMISSION_DENIED");
     expect((await change(core(), "POST", "/plugins/pages/enable")).status).toBe(200);
+  });
+
+  it("are found for the user by the path of the file, for a plugin that may read files", async () => {
+    const asked = { path: "/media/a.txt", plugin: "pages" };
+    const found = await askFile(core(), "lines", { ...asked, line: "2" });
+    // The answer is the user's, so no other origin reads it.
+    expect(found.headers.get("access-control-allow-origin")).toBeNull();
+    expect(found.headers.get("cross-origin-resource-policy")).toBe("same-origin");
+    expect(await lineOf(found)).toEqual({ line: 2, byte: 5, lines: 4, size: 14 });
+    const o = { ...asked, query: "o", limit: "1", direction: "back" };
+    expect((await matchesOf(await askFile(core(), "matches", o))).matches).toEqual([[11, 1]]);
+    const content = await core().request(`/fs/content${encodeQuery(asked)}`, {
+      headers: { range: "bytes=5-7" },
+    });
+    expect([content.status, await content.text()]).toEqual([206, "two"]);
+  });
+
+  it("are not found by a path for a plugin that may not read files, is disabled or is unknown", async () => {
+    const ask = (plugin: string, path = "/media/a.txt") => [
+      core().request(`/fs/content${encodeQuery({ path, plugin })}`),
+      askFile(core(), "lines", { path, plugin, line: "1" }),
+      askFile(core(), "matches", { path, plugin, query: "o", limit: "0" }),
+    ];
+    for (const refused of ask("blind")) await refusal(await refused, 403, "PERMISSION_DENIED");
+    for (const refused of ask("pages", "/media/none.txt")) await refusal(await refused, 404, "NOT_FOUND");
+    for (const refused of ask("nobody")) expect((await refused).ok).toBe(false);
+    expect((await change(core(), "POST", "/plugins/pages/disable")).status).toBe(200);
+    for (const refused of ask("pages")) expect((await refused).ok).toBe(false);
+    expect((await change(core(), "POST", "/plugins/pages/enable")).status).toBe(200);
+    // A path does not do the work of a token, nor a token that of a path.
+    const [path, plugin] = ["/media/a.txt", "pages"];
+    const byPath = await core().request(
+      `/fs/text/lines${encodeQuery({ path, plugin, encoding: "utf-8", line: "1" })}`,
+    );
+    await refusal(byPath, 400, "VALIDATION_ERROR");
+    const token = await textToken(core(), path);
+    await refusal(await askFile(core(), "lines", { token, line: "1" }), 400, "VALIDATION_ERROR");
   });
 
   it.each([{}, { line: "1", byte: "1" }, { line: "0" }, { byte: "-1" }, { line: "1", encoding: "latin2" }])(

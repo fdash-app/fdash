@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { ProviderIdSchema, VfsPathSchema, VfsPathTextSchema } from "../common.ts";
 import { DirectoryListingSchema, EntrySchema, ListingCursorSchema, RootSchema } from "../entries.ts";
+import { PluginIdParams } from "../plugins/plugin-dto.ts";
 import { ListingItemSchema, ListingTagSchema } from "./listing-parts.ts";
 import type { RouteContract } from "./route.ts";
 
@@ -114,13 +115,17 @@ export const fileRoutes = {
     response: z.object({ path: VfsPathSchema }),
     mutating: false,
   },
-  /** Streams file content; the response is raw bytes, not JSON. Supports `Range`. */
+  /**
+   * Streams file content; the response is raw bytes, not JSON. Supports `Range`. With `plugin` it is read for what
+   * fdash draws for that plugin, which has to be enabled and to have `permissions.fs: "read"` at each read.
+   */
   content: {
     method: "GET",
     path: "/fs/content",
     query: z.object({
       path: VfsPathTextSchema,
       disposition: z.enum(["inline", "attachment"]).optional(),
+      plugin: PluginIdParams.shape.id.optional(),
     }),
     response: null,
     mutating: false,

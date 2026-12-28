@@ -89,6 +89,8 @@ impl ReadContentByCapability {
         let capability = FileCapability::check(&self.deps, token, CapabilityKind::Content).await?;
         let identity = capability.identity();
         let content = &self.content;
-        content.execute(&identity, &capability.path, range).await
+        content
+            .execute(&identity, &capability.path, None, range)
+            .await
     }
 }

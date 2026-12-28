@@ -11,6 +11,15 @@ pub const TEXT_QUERY_MAX_LENGTH: u64 = 1_000;
 pub const TEXT_ROUTES_PATH: &str = "/fs/text";
 
 wire_values!(
+/// `TextDirectionSchema`.
+TextDirection = TEXT_DIRECTION_SCHEMA {
+    Forward = "forward",
+    Back = "back",
+});
+
+pub static TEXT_DIRECTION_SCHEMA: Schema = Schema::Values(&[Literal::Text("forward"), Literal::Text("back")]);
+
+wire_values!(
 /// `TextEncodingSchema`.
 TextEncodingDto = TEXT_ENCODING_SCHEMA {
     Utf8 = "utf-8",
@@ -114,6 +123,15 @@ pub static TEXT_LINES_ITEM_ERROR_SCHEMA: Schema = Schema::Object { others: Other
     Field { name: "type", required: true, schema: &Schema::Values(&[Literal::Text("error")]) },
     Field { name: "error", required: true, schema: &common::ERROR_BODY_SCHEMA },
 ] };
+
+wire_values!(
+/// `TextMatchCaseSchema`.
+TextMatchCase = TEXT_MATCH_CASE_SCHEMA {
+    True = "true",
+    False = "false",
+});
+
+pub static TEXT_MATCH_CASE_SCHEMA: Schema = Schema::Values(&[Literal::Text("true"), Literal::Text("false")]);
 
 /// `TextMatchesItemSchema`.
 #[derive(Debug, Clone, PartialEq)]

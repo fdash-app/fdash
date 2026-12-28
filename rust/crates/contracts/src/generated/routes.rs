@@ -86,6 +86,8 @@ RouteName {
     PluginTextUrl = "pluginTextUrl",
     TextLines = "textLines",
     TextMatches = "textMatches",
+    FileLines = "fileLines",
+    FileMatches = "fileMatches",
     GetRestartState = "getRestartState",
     RequestRestart = "requestRestart",
     CancelRestart = "cancelRestart",
@@ -1172,6 +1174,34 @@ pub static ROUTES: &[Route] = &[
         body_limit_bytes: None,
     },
     Route {
+        name: RouteName::FileLines,
+        method: HttpMethod::Get,
+        path: "/fs/lines",
+        params: None,
+        query: Some(&FILE_LINES_QUERY),
+        body: None,
+        response: None,
+        streaming: Some(Streaming::Response),
+        mutating: false,
+        needs_identity: true,
+        revision: None,
+        body_limit_bytes: None,
+    },
+    Route {
+        name: RouteName::FileMatches,
+        method: HttpMethod::Get,
+        path: "/fs/matches",
+        params: None,
+        query: Some(&FILE_MATCHES_QUERY),
+        body: None,
+        response: None,
+        streaming: Some(Streaming::Response),
+        mutating: false,
+        needs_identity: true,
+        revision: None,
+        body_limit_bytes: None,
+    },
+    Route {
         name: RouteName::GetRestartState,
         method: HttpMethod::Get,
         path: "/system/restart",
@@ -1461,16 +1491,19 @@ pub static PARSE_PATH_RESPONSE: Schema = Schema::Object { others: OtherFields::D
 pub struct ContentQuery {
     pub path: common::VfsPathText,
     pub disposition: Option<ContentQueryDisposition>,
+    pub plugin: Option<String>,
 }
 
 wire_object!(ContentQuery = CONTENT_QUERY, [], {
     required path "path",
     optional disposition "disposition",
+    optional plugin "plugin",
 });
 
 pub static CONTENT_QUERY: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
     Field { name: "path", required: true, schema: &common::VFS_PATH_TEXT_SCHEMA },
     Field { name: "disposition", required: false, schema: &CONTENT_QUERY_DISPOSITION_SCHEMA },
+    Field { name: "plugin", required: false, schema: &Schema::Text { format: None, checks: &[TextCheck::Pattern { pattern: &PATTERN_2, message: None }] } },
 ] };
 
 wire_values!(
@@ -1521,7 +1554,7 @@ wire_object!(ListJobsQuery = LIST_JOBS_QUERY, [], {
 });
 
 pub static LIST_JOBS_QUERY: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
-    Field { name: "status", required: false, schema: &Schema::Text { format: None, checks: &[TextCheck::Pattern { pattern: &PATTERN_2, message: None }] } },
+    Field { name: "status", required: false, schema: &Schema::Text { format: None, checks: &[TextCheck::Pattern { pattern: &PATTERN_3, message: None }] } },
 ] };
 
 /// `ListJobsResponse`.
@@ -1552,7 +1585,7 @@ wire_object!(SendUploadFileParams = SEND_UPLOAD_FILE_PARAMS, [], {
 
 pub static SEND_UPLOAD_FILE_PARAMS: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
     Field { name: "id", required: true, schema: &common::ID_SCHEMA },
-    Field { name: "index", required: true, schema: &Schema::Text { format: None, checks: &[TextCheck::Pattern { pattern: &PATTERN_3, message: None }] } },
+    Field { name: "index", required: true, schema: &Schema::Text { format: None, checks: &[TextCheck::Pattern { pattern: &PATTERN_4, message: None }] } },
 ] };
 
 /// `FileHintsBody`.
@@ -1642,10 +1675,10 @@ wire_object!(TextLinesQuery = TEXT_LINES_QUERY, [], {
 });
 
 pub static TEXT_LINES_QUERY: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
-    Field { name: "token", required: true, schema: &Schema::Text { format: None, checks: &[TextCheck::Pattern { pattern: &PATTERN_4, message: None }, TextCheck::Length(LengthCheck { bound: Bound::Max, limit: 65_536, message: None })] } },
+    Field { name: "token", required: true, schema: &Schema::Text { format: None, checks: &[TextCheck::Pattern { pattern: &PATTERN_5, message: None }, TextCheck::Length(LengthCheck { bound: Bound::Max, limit: 65_536, message: None })] } },
     Field { name: "encoding", required: true, schema: &text_scans::TEXT_ENCODING_SCHEMA },
-    Field { name: "byte", required: false, schema: &Schema::Text { format: None, checks: &[TextCheck::Pattern { pattern: &PATTERN_5, message: None }] } },
-    Field { name: "line", required: false, schema: &Schema::Text { format: None, checks: &[TextCheck::Pattern { pattern: &PATTERN_6, message: None }] } },
+    Field { name: "byte", required: false, schema: &Schema::Text { format: None, checks: &[TextCheck::Pattern { pattern: &PATTERN_6, message: None }] } },
+    Field { name: "line", required: false, schema: &Schema::Text { format: None, checks: &[TextCheck::Pattern { pattern: &PATTERN_7, message: None }] } },
 ] };
 
 /// `TextMatchesQuery`.
@@ -1654,10 +1687,10 @@ pub struct TextMatchesQuery {
     pub token: String,
     pub encoding: text_scans::TextEncodingDto,
     pub query: WireText,
-    pub match_case: Option<TextMatchesQueryMatchCase>,
+    pub match_case: Option<text_scans::TextMatchCase>,
     pub from: Option<String>,
     pub to: Option<String>,
-    pub direction: Option<TextMatchesQueryDirection>,
+    pub direction: Option<text_scans::TextDirection>,
     pub limit: String,
 }
 
@@ -1673,37 +1706,86 @@ wire_object!(TextMatchesQuery = TEXT_MATCHES_QUERY, [], {
 });
 
 pub static TEXT_MATCHES_QUERY: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
-    Field { name: "token", required: true, schema: &Schema::Text { format: None, checks: &[TextCheck::Pattern { pattern: &PATTERN_4, message: None }, TextCheck::Length(LengthCheck { bound: Bound::Max, limit: 65_536, message: None })] } },
+    Field { name: "token", required: true, schema: &Schema::Text { format: None, checks: &[TextCheck::Pattern { pattern: &PATTERN_5, message: None }, TextCheck::Length(LengthCheck { bound: Bound::Max, limit: 65_536, message: None })] } },
     Field { name: "encoding", required: true, schema: &text_scans::TEXT_ENCODING_SCHEMA },
-    Field { name: "query", required: true, schema: &Schema::Text { format: None, checks: &[TextCheck::Length(LengthCheck { bound: Bound::Min, limit: 1, message: None }), TextCheck::Length(LengthCheck { bound: Bound::Max, limit: 1_000, message: None }), TextCheck::Pattern { pattern: &PATTERN_7, message: None }] } },
-    Field { name: "matchCase", required: false, schema: &TEXT_MATCHES_QUERY_MATCH_CASE_SCHEMA },
-    Field { name: "from", required: false, schema: &Schema::Text { format: None, checks: &[TextCheck::Pattern { pattern: &PATTERN_5, message: None }] } },
-    Field { name: "to", required: false, schema: &Schema::Text { format: None, checks: &[TextCheck::Pattern { pattern: &PATTERN_5, message: None }] } },
-    Field { name: "direction", required: false, schema: &TEXT_MATCHES_QUERY_DIRECTION_SCHEMA },
-    Field { name: "limit", required: true, schema: &Schema::Text { format: None, checks: &[TextCheck::Pattern { pattern: &PATTERN_8, message: None }] } },
+    Field { name: "query", required: true, schema: &Schema::Text { format: None, checks: &[TextCheck::Length(LengthCheck { bound: Bound::Min, limit: 1, message: None }), TextCheck::Length(LengthCheck { bound: Bound::Max, limit: 1_000, message: None }), TextCheck::Pattern { pattern: &PATTERN_8, message: None }] } },
+    Field { name: "matchCase", required: false, schema: &text_scans::TEXT_MATCH_CASE_SCHEMA },
+    Field { name: "from", required: false, schema: &Schema::Text { format: None, checks: &[TextCheck::Pattern { pattern: &PATTERN_6, message: None }] } },
+    Field { name: "to", required: false, schema: &Schema::Text { format: None, checks: &[TextCheck::Pattern { pattern: &PATTERN_6, message: None }] } },
+    Field { name: "direction", required: false, schema: &text_scans::TEXT_DIRECTION_SCHEMA },
+    Field { name: "limit", required: true, schema: &Schema::Text { format: None, checks: &[TextCheck::Pattern { pattern: &PATTERN_9, message: None }] } },
 ] };
 
-wire_values!(
-TextMatchesQueryMatchCase = TEXT_MATCHES_QUERY_MATCH_CASE_SCHEMA {
-    True = "true",
-    False = "false",
+/// `FileLinesQuery`.
+#[derive(Debug, Clone, PartialEq)]
+pub struct FileLinesQuery {
+    pub path: common::VfsPathText,
+    pub plugin: String,
+    pub encoding: text_scans::TextEncodingDto,
+    pub byte: Option<String>,
+    pub line: Option<String>,
+}
+
+wire_object!(FileLinesQuery = FILE_LINES_QUERY, [], {
+    required path "path",
+    required plugin "plugin",
+    required encoding "encoding",
+    optional byte "byte",
+    optional line "line",
 });
 
-pub static TEXT_MATCHES_QUERY_MATCH_CASE_SCHEMA: Schema = Schema::Values(&[Literal::Text("true"), Literal::Text("false")]);
+pub static FILE_LINES_QUERY: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
+    Field { name: "path", required: true, schema: &common::VFS_PATH_TEXT_SCHEMA },
+    Field { name: "plugin", required: true, schema: &Schema::Text { format: None, checks: &[TextCheck::Pattern { pattern: &PATTERN_2, message: None }] } },
+    Field { name: "encoding", required: true, schema: &text_scans::TEXT_ENCODING_SCHEMA },
+    Field { name: "byte", required: false, schema: &Schema::Text { format: None, checks: &[TextCheck::Pattern { pattern: &PATTERN_6, message: None }] } },
+    Field { name: "line", required: false, schema: &Schema::Text { format: None, checks: &[TextCheck::Pattern { pattern: &PATTERN_7, message: None }] } },
+] };
 
-wire_values!(
-TextMatchesQueryDirection = TEXT_MATCHES_QUERY_DIRECTION_SCHEMA {
-    Forward = "forward",
-    Back = "back",
+/// `FileMatchesQuery`.
+#[derive(Debug, Clone, PartialEq)]
+pub struct FileMatchesQuery {
+    pub path: common::VfsPathText,
+    pub plugin: String,
+    pub encoding: text_scans::TextEncodingDto,
+    pub query: WireText,
+    pub match_case: Option<text_scans::TextMatchCase>,
+    pub from: Option<String>,
+    pub to: Option<String>,
+    pub direction: Option<text_scans::TextDirection>,
+    pub limit: String,
+}
+
+wire_object!(FileMatchesQuery = FILE_MATCHES_QUERY, [], {
+    required path "path",
+    required plugin "plugin",
+    required encoding "encoding",
+    required query "query",
+    optional match_case "matchCase",
+    optional from "from",
+    optional to "to",
+    optional direction "direction",
+    required limit "limit",
 });
 
-pub static TEXT_MATCHES_QUERY_DIRECTION_SCHEMA: Schema = Schema::Values(&[Literal::Text("forward"), Literal::Text("back")]);
+pub static FILE_MATCHES_QUERY: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
+    Field { name: "path", required: true, schema: &common::VFS_PATH_TEXT_SCHEMA },
+    Field { name: "plugin", required: true, schema: &Schema::Text { format: None, checks: &[TextCheck::Pattern { pattern: &PATTERN_2, message: None }] } },
+    Field { name: "encoding", required: true, schema: &text_scans::TEXT_ENCODING_SCHEMA },
+    Field { name: "query", required: true, schema: &Schema::Text { format: None, checks: &[TextCheck::Length(LengthCheck { bound: Bound::Min, limit: 1, message: None }), TextCheck::Length(LengthCheck { bound: Bound::Max, limit: 1_000, message: None }), TextCheck::Pattern { pattern: &PATTERN_8, message: None }] } },
+    Field { name: "matchCase", required: false, schema: &text_scans::TEXT_MATCH_CASE_SCHEMA },
+    Field { name: "from", required: false, schema: &Schema::Text { format: None, checks: &[TextCheck::Pattern { pattern: &PATTERN_6, message: None }] } },
+    Field { name: "to", required: false, schema: &Schema::Text { format: None, checks: &[TextCheck::Pattern { pattern: &PATTERN_6, message: None }] } },
+    Field { name: "direction", required: false, schema: &text_scans::TEXT_DIRECTION_SCHEMA },
+    Field { name: "limit", required: true, schema: &Schema::Text { format: None, checks: &[TextCheck::Pattern { pattern: &PATTERN_9, message: None }] } },
+] };
 
 static PATTERN_1: Pattern = Pattern::new("^[1-9][0-9]{0,5}$");
-static PATTERN_2: Pattern = Pattern::new("^(?:draft|queued|running|waitingInput|cancelling|succeeded|failed|cancelled|interrupted)(?:,(?:draft|queued|running|waitingInput|cancelling|succeeded|failed|cancelled|interrupted))*$");
-static PATTERN_3: Pattern = Pattern::new("^(0|[1-9][0-9]{0,8})$");
-static PATTERN_4: Pattern = Pattern::new(r"^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$");
-static PATTERN_5: Pattern = Pattern::new("^(?:0|[1-9][0-9]{0,14})$");
-static PATTERN_6: Pattern = Pattern::new("^[1-9][0-9]{0,14}$");
-static PATTERN_7: Pattern = Pattern::new(r"^[^\r\n]+$");
-static PATTERN_8: Pattern = Pattern::new("^(?:0|[1-9][0-9]{0,4})$");
+static PATTERN_2: Pattern = Pattern::new("^[a-z0-9][a-z0-9-]{0,63}$");
+static PATTERN_3: Pattern = Pattern::new("^(?:draft|queued|running|waitingInput|cancelling|succeeded|failed|cancelled|interrupted)(?:,(?:draft|queued|running|waitingInput|cancelling|succeeded|failed|cancelled|interrupted))*$");
+static PATTERN_4: Pattern = Pattern::new("^(0|[1-9][0-9]{0,8})$");
+static PATTERN_5: Pattern = Pattern::new(r"^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$");
+static PATTERN_6: Pattern = Pattern::new("^(?:0|[1-9][0-9]{0,14})$");
+static PATTERN_7: Pattern = Pattern::new("^[1-9][0-9]{0,14}$");
+static PATTERN_8: Pattern = Pattern::new(r"^[^\r\n]+$");
+static PATTERN_9: Pattern = Pattern::new("^(?:0|[1-9][0-9]{0,4})$");

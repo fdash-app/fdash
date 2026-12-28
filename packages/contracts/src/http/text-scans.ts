@@ -7,6 +7,11 @@ import { ErrorBodySchema } from "../common.ts";
  */
 export const TextEncodingSchema = z.enum(["utf-8", "windows-1252", "utf-16le", "utf-16be"]);
 
+/** Which matches come first: those after the beginning, or those before the end. */
+export const TextDirectionSchema = z.enum(["forward", "back"]);
+/** Whether case counts, in a query. */
+export const TextMatchCaseSchema = z.enum(["true", "false"]);
+
 /** All scans that may run wait: this one starts when one of them has ended. */
 const WaitingSchema = z.object({ type: z.literal("waiting") });
 /** How much of what has to be read was read, in bytes; at most four a second. */

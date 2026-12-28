@@ -58,9 +58,7 @@ impl FileCapability {
         path: &VfsPath,
         kind: CapabilityKind,
     ) -> Result<FileUrlGrant, DomainError> {
-        deps.check_plugin(identity, AccessAction::Read, plugin_id)
-            .await?;
-        deps.check_reads_files(plugin_id).await?;
+        deps.check_reads_for(identity, plugin_id).await?;
         let provider = deps.readable_provider(identity, path).await?;
         let found = provider.stat(path).await?.kind;
         if !matches!(found, EntryKind::File | EntryKind::Symlink) {
@@ -132,8 +130,19 @@ impl FileCapability {
 }
 
 impl UseCaseDeps {
+    /// Whether the caller may use the plugin, and the plugin is enabled and may read files.
+    pub(super) async fn check_reads_for(
+        &self,
+        identity: &UserIdentity,
+        plugin_id: &str,
+    ) -> Result<(), DomainError> {
+        self.check_plugin(identity, AccessAction::Read, plugin_id)
+            .await?;
+        self.check_reads_files(plugin_id).await
+    }
+
     /// Whether the plugin is enabled and its manifest lets it read files.
-    pub(super) async fn check_reads_files(&self, plugin_id: &str) -> Result<(), DomainError> {
+    async fn check_reads_files(&self, plugin_id: &str) -> Result<(), DomainError> {
         if self.plugins.pages(plugin_id).await?.reads_files {
             return Ok(());
         }

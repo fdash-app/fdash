@@ -233,6 +233,12 @@ pub(crate) fn probe(name: RouteName) -> Probe {
             );
             probe.query(&query.replace('}', r#","encoding":"utf-8","query":"a","limit":"0"}"#))
         }
+        RouteName::FileLines => probe.query(&format!(
+            r#"{{"path":"{FILE}","plugin":"{PLUGIN}","encoding":"utf-8","line":"1"}}"#
+        )),
+        RouteName::FileMatches => probe.query(&format!(
+            r#"{{"path":"{FILE}","plugin":"{PLUGIN}","encoding":"utf-8","query":"a","limit":"0"}}"#
+        )),
         RouteName::FileHints => {
             probe.body(r#"{"items":[{"path":{file},"probe":true,"rendition":true}],"edge":128}"#)
         }

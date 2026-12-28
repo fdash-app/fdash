@@ -6,7 +6,7 @@ use async_trait::async_trait;
 use fdash_domain::{DomainError, Entry, UserIdentity, VfsPath};
 
 use super::UseCaseDeps;
-use crate::ports::{AccessAction, ByteRange, ByteSource, ReadOptions, VfsProvider};
+use crate::ports::{ByteRange, ByteSource, ReadOptions, VfsProvider};
 use crate::screens::ScreenFiles;
 
 /// A screen stays open for hours, so what was allowed when it was opened is asked again at each use.
@@ -24,9 +24,7 @@ impl FilesForScreen {
         max_age_ms: i64,
     ) -> Result<(Arc<dyn VfsProvider>, Entry), DomainError> {
         let (deps, identity) = (&self.deps, &self.identity);
-        let action = AccessAction::Read;
-        deps.check_plugin(identity, action, &self.plugin_id).await?;
-        deps.check_reads_files(&self.plugin_id).await?;
+        deps.check_reads_for(identity, &self.plugin_id).await?;
         let looks = Some((deps.screens.looks(), max_age_ms));
         deps.followed_file(identity, path, looks).await
     }

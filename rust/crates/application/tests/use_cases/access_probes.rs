@@ -95,7 +95,10 @@ probe!(StatEntry, |it, owner| Seen::of(
     it.execute(owner, &test_path(FILE)).await
 ));
 probe!(ReadContent, |it, owner| {
-    Seen::of(it.execute(owner, &test_path(FILE), &|_| Ok(None)).await)
+    Seen::of(
+        it.execute(owner, &test_path(FILE), None, &|_| Ok(None))
+            .await,
+    )
 });
 probe!(GetSettings, |it, owner| Seen::of(it.execute(owner).await));
 probe!(UpdateSettings, |it, owner| {

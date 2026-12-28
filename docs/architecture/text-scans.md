@@ -8,6 +8,9 @@ numbers, never text; the page reads the text it shows with ranges of the content
 - **The page's way.** `page.text(path)` (`plugin-sdk/src/page-text.ts`) gets a URL with the frame call `text.url` (capability `frame.text`) and
   keeps it by the rule of `fileAccess`. `GET /plugins/:id/text-url` (`CreateTextUrl`) signs a token of a kind of its own
   (`k: "text"`, `use_cases/file_capability.rs`), so it reads no content and a token for the content starts no scan.
+- **The user's way.** What fdash itself draws for a plugin asks `GET /fs/lines` and `GET /fs/matches`: the same questions and answers with
+  `path` and `plugin` in place of the token, and `GET /fs/content` takes `plugin` too. They have addresses of their own because the routes with a
+  token answer without a caller, to any origin and past the login of a proxy: a path there would open every file to everybody. The use cases are the same (`ScanOf`).
 - **The answer** of `GET /fs/text/lines` and `GET /fs/text/matches` is a stream of JSON lines (`contracts/src/http/text-scans.ts`: `waiting`, `progress`, what was
   found, `end` or `error`). A failure before the first of them is a normal error body. Closing the answer ends the scan, over HTTP and over the core link.
   `core-api/src/streams/text_scans.rs` writes it and `fdash-application`'s `text_scans/scan_news.rs` feeds it: the scan runs in the
@@ -29,4 +32,4 @@ numbers, never text; the page reads the text it shows with ranges of the content
   anew once; one whose file was changed meanwhile says `sourceChanged`, which the page hears.
 - **Files in archives** are opened by their plugin in a sandbox of the scan's process, as in a job (ADR-0013). The index then belongs to the outermost archive too.
 - **Access.** Both use cases ask `AccessPolicy` for the path and a link's target; the plugin has to be enabled and to have `permissions.fs`, at the
-  URL, at each use and while a scan runs.
+  URL, at each use and while a scan runs (`check_reads_for`).

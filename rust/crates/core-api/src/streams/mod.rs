@@ -44,6 +44,8 @@ pub(crate) fn is_stream_route(name: RouteName) -> bool {
             | RouteName::ListDirectoryParts
             | RouteName::TextLines
             | RouteName::TextMatches
+            | RouteName::FileLines
+            | RouteName::FileMatches
             | RouteName::DownloadJob
             | RouteName::Upload
             | RouteName::SendUploadFile
@@ -62,6 +64,8 @@ pub(crate) async fn respond(api: &Arc<Context>, request: StreamRequest) -> Strea
         RouteName::ListDirectoryParts => listing_parts::listing_parts(api, request).boxed(),
         RouteName::TextLines => text_scans::text_lines(api, request).boxed(),
         RouteName::TextMatches => text_scans::text_matches(api, request).boxed(),
+        RouteName::FileLines => text_scans::file_lines(api, request).boxed(),
+        RouteName::FileMatches => text_scans::file_matches(api, request).boxed(),
         RouteName::DownloadJob => downloads::download(api, request).boxed(),
         RouteName::Upload => uploads::upload(api, request).boxed(),
         RouteName::SendUploadFile => uploads::upload_job_file(api, request).boxed(),

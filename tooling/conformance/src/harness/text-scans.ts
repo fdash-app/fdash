@@ -25,6 +25,11 @@ export function askLines(core: TestedCore, token: string, question: LineQuestion
   return core.request(`/fs/text/lines${query}`, init);
 }
 
+/** Asks `GET /fs/lines` or `GET /fs/matches`, the user's own way: a file by its path, for a plugin. */
+export function askFile(core: TestedCore, scan: "lines" | "matches", question: LineQuestion) {
+  return core.request(`/fs/${scan}${encodeQuery({ encoding: "utf-8", ...question })}`);
+}
+
 /** What an answer says at its end: its line and the size of the file, or its error. */
 export async function lineOf(response: Response) {
   const text = await response.text();

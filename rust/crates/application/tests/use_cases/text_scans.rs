@@ -7,7 +7,7 @@ use fdash_application::ports::{TextEncoding, TextMatch, TextScanTask, WantedMatc
 use fdash_application::testing::{FixedAccessPolicy, TestCore, test_path as p};
 use fdash_application::text_scans::{FoundLine, ScanNews, TextAt};
 use fdash_application::use_cases::{
-    FILE_URL_SECONDS, FileUrlGrant, TextFinding, TextLineFound, TextQuery,
+    FILE_URL_SECONDS, FileUrlGrant, ScanOf, TextFinding, TextLineFound, TextQuery,
 };
 use fdash_domain::{DomainError, DomainErrorCode};
 use futures_util::StreamExt as _;
@@ -36,9 +36,23 @@ impl PluginCore {
     }
 
     fn line(&self, token: &str, at: TextAt) -> Result<TextLineFound, DomainError> {
+        self.line_of(ScanOf::Token(token), at)
+    }
+
+    /// The same, of a file by its path.
+    fn line_for(&self, plugin_id: &str, path: &str) -> Result<TextLineFound, DomainError> {
+        let of = ScanOf::File {
+            identity: &self.owner,
+            plugin_id,
+            path: &p(path),
+        };
+        self.line_of(of, TextAt::Line(3))
+    }
+
+    fn line_of(&self, of: ScanOf<'_>, at: TextAt) -> Result<TextLineFound, DomainError> {
         let read = &self.use_cases.read_text_lines;
         self.run(async {
-            let news = read.execute(token, TextEncoding::Utf8, at).await?;
+            let news = read.execute(of, TextEncoding::Utf8, at).await?;
             let news: Vec<_> = news.collect().await;
             match news.into_iter().last().unwrap()? {
                 ScanNews::Found(found) => Ok(found),
@@ -100,6 +114,28 @@ fn a_disabled_plugin_starts_no_scan() {
     assert!(test.core.text_scanner.requests.all().is_empty());
 }
 
+#[test]
+fn reads_and_scans_a_file_by_its_path_for_a_plugin_that_may_read_files() {
+    let test = setup();
+    let path = "/media/docs/a.txt";
+    let read = |plugin_id| {
+        let read = &test.use_cases.read_content;
+        test.run(read.execute(&test.owner, &p(path), Some(plugin_id), &|_| Ok(None)))
+    };
+    assert_eq!(test.line_for("text", path).unwrap().line.byte, 8);
+    assert_eq!(read("text").unwrap().size, 13);
+    assert_eq!(code(&test.line_for("blind", path)), REFUSED);
+    assert_eq!(code(&read("blind")), REFUSED);
+    let missing = test.line_for("text", "/media/docs/none.txt");
+    assert_eq!(code(&missing), Some(DomainErrorCode::NotFound));
+
+    test.disable("text");
+    let scans = test.core.text_scanner.requests.all().len();
+    assert!(test.line_for("text", path).is_err());
+    assert!(read("text").is_err());
+    assert_eq!(test.core.text_scanner.requests.all().len(), scans);
+}
+
 fn query(text: &str) -> TextQuery {
     TextQuery {
         query: text.to_owned(),
@@ -117,7 +153,8 @@ impl PluginCore {
         let token = self.text_url("text", "/media/docs/a.txt").unwrap().token;
         let read = &self.use_cases.read_text_matches;
         self.run(async {
-            let news = read.execute(&token, TextEncoding::Utf8, query).await;
+            let of = ScanOf::Token(&token);
+            let news = read.execute(of, TextEncoding::Utf8, query).await;
             let news: Vec<_> = news.unwrap().collect().await;
             news.into_iter()
                 .filter_map(|news| match news.unwrap() {

@@ -1,4 +1,4 @@
-//! Line numbers of a text file for a plugin page that shows a part of it (ADR-0051).
+//! Line numbers of a text file for a plugin that shows a part of it (ADR-0051).
 
 use std::num::NonZeroU64;
 use std::sync::Arc;
@@ -33,8 +33,21 @@ impl CreateTextUrl {
     }
 }
 
-/// The line that holds a byte, or the start of a line of a number, by capability. The token is checked as
-/// `ReadContentByCapability` checks one, and the scan ends when its plugin may no longer read files.
+/// Which file a scan reads, and by what right.
+#[derive(Debug, Clone, Copy)]
+pub enum ScanOf<'a> {
+    /// That of a token, which is checked as `ReadContentByCapability` checks one.
+    Token(&'a str),
+    /// One the caller may read, for a plugin that may read files.
+    File {
+        identity: &'a UserIdentity,
+        plugin_id: &'a str,
+        path: &'a VfsPath,
+    },
+}
+
+/// The line that holds a byte, or the start of a line of a number. The scan ends when its plugin may no longer read
+/// files.
 #[derive(Debug, Clone)]
 pub struct ReadTextLines {
     deps: Arc<UseCaseDeps>,
@@ -58,11 +71,11 @@ impl ReadTextLines {
 
     pub async fn execute(
         &self,
-        token: &str,
+        of: ScanOf<'_>,
         encoding: TextEncoding,
         at: TextAt,
     ) -> Result<ScanNewsStream<TextLineFound>, DomainError> {
-        let (subject, plugin_id) = subject_of(&self.deps, token, encoding).await?;
+        let (subject, plugin_id) = subject_of(&self.deps, of, encoding).await?;
         let (deps, scans) = (Arc::clone(&self.deps), Arc::clone(&self.scans));
         Ok(told_in_background(&*self.deps.tasks, |news| {
             async move {
@@ -81,7 +94,7 @@ impl ReadTextLines {
     }
 }
 
-/// The matches of a text in the file, by capability, with the checks and the end of [`ReadTextLines`].
+/// The matches of a text in the file, with the checks and the end of [`ReadTextLines`].
 #[derive(Debug, Clone)]
 pub struct ReadTextMatches {
     deps: Arc<UseCaseDeps>,
@@ -134,11 +147,11 @@ impl ReadTextMatches {
 
     pub async fn execute(
         &self,
-        token: &str,
+        of: ScanOf<'_>,
         encoding: TextEncoding,
         query: TextQuery,
     ) -> Result<ScanNewsStream<TextFinding>, DomainError> {
-        let (subject, plugin_id) = subject_of(&self.deps, token, encoding).await?;
+        let (subject, plugin_id) = subject_of(&self.deps, of, encoding).await?;
         let (deps, scans) = (Arc::clone(&self.deps), Arc::clone(&self.scans));
         Ok(told_in_background(&*self.deps.tasks, |news| {
             async move {
@@ -204,15 +217,28 @@ fn part_bytes(size: u64) -> u64 {
     bytes
 }
 
-/// The file a token grants scans of, as it is now, and the plugin the token was given to.
+/// The file as it is now, and the plugin it is read for.
 async fn subject_of(
     deps: &UseCaseDeps,
-    token: &str,
+    of: ScanOf<'_>,
     encoding: TextEncoding,
 ) -> Result<(ScanSubject, String), DomainError> {
-    let capability = FileCapability::check(deps, token, CapabilityKind::Text).await?;
-    let identity = capability.identity();
-    let file = deps.readable_file(&identity, &capability.path).await?;
+    let (identity, path, plugin_id) = match of {
+        ScanOf::Token(token) => {
+            let capability = FileCapability::check(deps, token, CapabilityKind::Text).await?;
+            let identity = capability.identity();
+            (identity, capability.path, capability.plugin_id)
+        }
+        ScanOf::File {
+            identity,
+            plugin_id,
+            path,
+        } => {
+            deps.check_reads_for(identity, plugin_id).await?;
+            (identity.clone(), path.clone(), plugin_id.to_owned())
+        }
+    };
+    let file = deps.readable_file(&identity, &path).await?;
     let path = &file.entry.path;
     let archive = match mount_chain(path).first() {
         Some(outermost) => {
@@ -229,7 +255,7 @@ async fn subject_of(
         encoding,
         plugins,
     };
-    Ok((subject, capability.plugin_id))
+    Ok((subject, plugin_id))
 }
 
 fn scanned(entry: Entry) -> ScannedFile {
