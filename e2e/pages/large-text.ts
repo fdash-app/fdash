@@ -41,6 +41,16 @@ export class LargeText {
     return this.#screen.getByRole("document", { name: this.#fileName, exact: true });
   }
 
+  /** Of a described screen: the field "Find", beside a button of that name. */
+  get findField(): Locator {
+    return (this.#screen ?? this.#frame).getByRole("textbox", { name: "Find", exact: true });
+  }
+
+  /** Of a described screen: where the user is, which fdash says itself. */
+  async expectPlace(place: RegExp): Promise<void> {
+    await expect((this.#screen ?? this.#frame).getByTestId("text-place")).toHaveText(place);
+  }
+
   get bar(): Locator {
     return (this.#screen ?? this.#frame).getByRole("scrollbar", { name: "Place in the file", exact: true });
   }

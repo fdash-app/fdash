@@ -1,4 +1,10 @@
-import type { ErrorBody, ScreenTextAct, ScreenTextLine, ScreenTextNews } from "@fdash-app/contracts";
+import type {
+  ErrorBody,
+  ScreenElementOf,
+  ScreenTextAct,
+  ScreenTextLine,
+  ScreenTextNews,
+} from "@fdash-app/contracts";
 import type { ScreenDescription } from "./description.ts";
 import { Latest } from "./latest.ts";
 import type { Unnumbered } from "./outbox.ts";
@@ -12,8 +18,14 @@ export interface TextNews {
 /** What came of an act: `null`, or the line that was gone to. */
 export type TextAnswer = { readonly result: ScreenTextLine | null } | { readonly error: ErrorBody };
 
-/** Does something with the text it draws; only going to a line has an answer of its own, once it is there. */
-export type TextHand = (act: ScreenTextAct) => Promise<TextAnswer> | undefined;
+/**
+ * Does something with the text it draws; only going to a line has an answer of its own, once it is there. `element`: what the plugin
+ * said of the view together with the act, which is perhaps not drawn yet.
+ */
+export type TextHand = (
+  act: ScreenTextAct,
+  element: ScreenElementOf<"textView">,
+) => Promise<TextAnswer> | undefined;
 
 interface Waiting {
   readonly act: ScreenTextAct;
@@ -59,9 +71,12 @@ export class ScreenTexts {
   /** Somebody draws the view now, until what this answers is called: takes what the plugin did with it before. */
   drawn(view: number, hand: TextHand): () => void {
     this.#hands.set(view, hand);
-    const waiting = this.#waiting.get(view) ?? [];
-    this.#waiting.delete(view);
-    for (const { act, answer } of waiting) void (hand(act) ?? Promise.resolve(DONE)).then(answer);
+    const element = this.#elementOf(view);
+    if (element !== undefined) {
+      const waiting = this.#waiting.get(view) ?? [];
+      this.#waiting.delete(view);
+      for (const { act, answer } of waiting) void (hand(act, element) ?? Promise.resolve(DONE)).then(answer);
+    }
     return () => {
       if (this.#hands.get(view) === hand) this.#hands.delete(view);
     };
@@ -69,11 +84,10 @@ export class ScreenTexts {
 
   /** Does something with a view of the screen, or keeps it until the view is drawn. */
   act(view: number, act: ScreenTextAct): Promise<TextAnswer> {
-    const elements = [...this.#elements.values()];
-    if (!elements.some((element) => element.type === "textView" && element.view === view))
-      return refused("NOT_FOUND", "The screen does not show this view of a text");
+    const element = this.#elementOf(view);
+    if (element === undefined) return refused("NOT_FOUND", "The screen does not show this view of a text");
     const hand = this.#hands.get(view);
-    if (hand !== undefined) return hand(act) ?? Promise.resolve(DONE);
+    if (hand !== undefined) return hand(act, element) ?? Promise.resolve(DONE);
     const waiting = this.#waiting.get(view) ?? [];
     if (waiting.length >= MOST_WAITING) {
       const message = `${String(MOST_WAITING)} acts wait already for this text to be drawn`;
@@ -86,6 +100,12 @@ export class ScreenTexts {
       });
     waiting.push({ act, answer: () => undefined });
     return Promise.resolve(DONE);
+  }
+
+  #elementOf(view: number): ScreenElementOf<"textView"> | undefined {
+    for (const element of this.#elements.values())
+      if (element.type === "textView" && element.view === view) return element;
+    return undefined;
   }
 
   #send(key: string, news: TextNews): void {

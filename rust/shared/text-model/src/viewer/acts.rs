@@ -96,6 +96,7 @@ impl TextViewer {
             self.follow.stop();
             self.at().pause(false);
         } else {
+            self.at().leave_line();
             self.follow.start(self.now);
             self.at().show_end();
         }

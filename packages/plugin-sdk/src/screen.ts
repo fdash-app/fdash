@@ -2,7 +2,13 @@
  * Screens that fdash draws from a description (ADR-0050), so that they need no web page. A plugin's server entry gives
  * them to `definePlugin({ screens })`; their code runs there.
  */
-export type { FrameJob, ScreenTextRange, ScreenTextSearch } from "@fdash-app/contracts";
+export type {
+  FrameJob,
+  ScreenTextCounting,
+  ScreenTextLine,
+  ScreenTextRange,
+  ScreenTextSearch,
+} from "@fdash-app/contracts";
 export type {
   AreaOptions,
   BarPart,

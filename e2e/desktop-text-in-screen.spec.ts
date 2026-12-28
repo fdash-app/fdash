@@ -66,7 +66,7 @@ test("a search of a large file waits for Enter, counts, and selects the last mat
   await log.button("Find").click();
   await expect(log.field("Text")).toBeFocused();
   await log.field("Text").fill("Line 14999");
-  await log.expectText("Search: waiting");
+  // At once: the search is for what was typed, though both reach the page in one update.
   await log.field("Text").press("Enter");
   await log.expectText("1 of 10");
   await text.expectLineSeen(149_990);
@@ -87,7 +87,7 @@ test("a small text of the plugin's own is searched as it is typed, and becomes a
   const text = new LargeText(page, "Notes", reader.root);
   await expect(text.text).toContainText("Call the dentist");
   await reader.button("Find").click();
-  const find = reader.textField("Find");
+  const find = text.findField;
   await find.fill("tea");
   await reader.expectText("1 of 2");
   await text.expectMarked({ current: ["tea"], found: ["Tea"] });
@@ -96,9 +96,7 @@ test("a small text of the plugin's own is searched as it is typed, and becomes a
   await reader.button("Match case").click();
   await reader.expectText("1 of 1");
   await reader.chooseRare("Shorter");
-  // Another text is searched once somebody asks, as a changed file is.
-  await reader.expectText("waiting");
-  await reader.button("Next").click();
+  // The match was in view, so the other text is searched by itself.
   await reader.expectText("notFound");
   await expect(text.text).toHaveText("Tea");
 });
@@ -137,7 +135,7 @@ test("while the plugin does not answer, the text scrolls, is selected and copied
   const held = await new CoreTraffic(page).holdRequests(TO_PLUGIN);
   await log.pressKeys("End");
   await text.expectLastRow(hugeLine(HUGE_LINES));
-  await log.expectPlace(/^100 %/);
+  await text.expectPlace(/^100 %/);
   await held.expectHeld();
   await log.pressKeys("Control+Home");
   await text.expectFirstLine(1);

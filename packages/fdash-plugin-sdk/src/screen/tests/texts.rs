@@ -39,6 +39,7 @@ impl Screen for Log {
         ui.text(format!("{place:?} {problem:?}"));
         let (search, selection) = (self.view.search(), self.view.selection());
         ui.text(format!("{search:?} {selection:?}"));
+        ui.text(format!("{:?}", self.view.counting()));
         ui.text(self.said.clone());
         ui.button("Close").on_press(|this| this.file.close());
         ui.button("Go").on_press(Self::go);
@@ -118,6 +119,16 @@ fn it_tells_what_fdash_finds_out() {
 }
 
 #[test]
+fn it_tells_how_far_the_counting_of_lines_is() {
+    let mut screen = log();
+    says(&screen, "None");
+    screen.see_text("Log", json!({ "place": 4, "counting": {} }));
+    says(&screen, "Some(TextCounting { percent: None })");
+    screen.see_text("Log", json!({ "place": 4, "counting": { "percent": 40 } }));
+    says(&screen, "Some(TextCounting { percent: Some(40) })");
+}
+
+#[test]
 fn work_waits_until_the_view_is_at_the_line() {
     let mut screen = log();
     screen.press("Go");
@@ -130,7 +141,7 @@ fn work_waits_until_the_view_is_at_the_line() {
             Some(json!({ "do": "goToLine", "line": 7 }))
         ]
     );
-    says(&screen, "TextLine { line: 7, lines: 7 }");
+    says(&screen, "TextLine { line: 7, lines: Some(7) }");
 }
 
 #[test]
@@ -189,7 +200,6 @@ fn a_mistake_leaves_the_screen_as_it_was_and_says_what_it_is() {
         ("twice", "A view of a text stands in one place"),
         ("drawn", "Make a view of a text in `open`"),
         ("place", "Make a view of a text in `open`"),
-        ("large", "A text of the plugin's own has at most 256 KiB"),
     ] {
         let mut screen = open_screen::<Mistakes>(Options::default());
         screen.press(button);
@@ -199,6 +209,11 @@ fn a_mistake_leaves_the_screen_as_it_was_and_says_what_it_is() {
         assert_eq!(source, json!({ "from": "own", "text": "one\r\ntwo" }));
     }
     let mut screen = open_screen::<Mistakes>(Options::default());
+    screen.press("large");
+    let why = "A text of the plugin's own has at most 256 KiB";
+    assert_eq!(screen.element("button", "large")["error"], why);
+    let source = screen.element("textView", "Own")["source"].clone();
+    assert_eq!(source, json!({ "from": "own", "text": "one\r\ntwo" }));
     screen.press("full");
     assert_eq!(
         screen.element("textView", "Own")["source"]["text"]
@@ -215,7 +230,7 @@ fn an_own_text_is_read_by_lines_as_a_file_is() {
     let read = async {
         let mut lines = text.lines();
         let first = lines.next().await.unwrap().unwrap();
-        text.set("é");
+        text.set("é").await.unwrap();
         (first.text, lines.next().await.unwrap().unwrap().text)
     };
     let mut waker = std::task::Context::from_waker(std::task::Waker::noop());

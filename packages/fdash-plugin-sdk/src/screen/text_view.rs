@@ -42,13 +42,49 @@ impl ShownFile for OpenScreenFile {
 impl ShownFile for OwnText {
     fn source(&self) -> Result<Value, String> {
         let text = self.get();
-        match text.len() > OWN_TEXT_BYTES {
-            true => Err(format!(
-                "A text of the plugin's own has at most {} KiB",
-                OWN_TEXT_BYTES / 1024
-            )),
-            false => Ok(json!({ "from": "own", "text": &*text })),
-        }
+        check_own(&text)?;
+        Ok(json!({ "from": "own", "text": &*text }))
+    }
+}
+
+fn check_own(text: &str) -> Result<(), String> {
+    match text.len() > OWN_TEXT_BYTES {
+        true => Err(format!(
+            "A text of the plugin's own has at most {} KiB",
+            OWN_TEXT_BYTES / 1024
+        )),
+        false => Ok(()),
+    }
+}
+
+impl Text<OwnText> {
+    /// Puts another text in its place, at most 256 KiB. A longer one is refused, and the one before stays.
+    pub fn set(&self, text: impl Into<Rc<str>>) -> TextSet {
+        let text = text.into();
+        TextSet(
+            check_own(&text)
+                .map(|()| self.replace(text))
+                .map_err(Error::new),
+        )
+    }
+}
+
+/// Whether an own text was replaced: a handler answers it, so that the reason stands at its element, or work has `.await?` after it.
+#[must_use = "a text that is too long was not taken: answer it from the handler, or write `.await?` after it in work"]
+pub struct TextSet(Result);
+
+impl IntoFuture for TextSet {
+    type Output = Result;
+    type IntoFuture = std::future::Ready<Result>;
+
+    fn into_future(self) -> Self::IntoFuture {
+        std::future::ready(self.0)
+    }
+}
+
+impl<S: 'static> Handled<S> for TextSet {
+    fn into_work(self) -> Work<S> {
+        self.0.map_or_else(Work::failed, |()| Work::NOTHING)
     }
 }
 
@@ -107,7 +143,7 @@ pub enum TextSearch {
 impl TextSearch {
     fn told(search: &Value) -> Option<Self> {
         let number = |name: &str| search.get(name).and_then(Value::as_u64);
-        let percent = number("percent").and_then(|percent| percent.try_into().ok());
+        let percent = percent_of(search);
         Some(match text(search, "state") {
             "waiting" => Self::Waiting,
             "searching" => Self::Searching { percent },
@@ -126,11 +162,21 @@ impl TextSearch {
     }
 }
 
-/// The line that was gone to, and how many the text has as far as they were counted.
+/// How far the counting of the lines is on the way to one, in percent, once that is known.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct TextCounting {
+    pub percent: Option<u8>,
+}
+
+/// The line that was gone to. `lines`: how many the text has, once all were counted, which is always so at the last one.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct TextLine {
     pub line: u64,
-    pub lines: u64,
+    pub lines: Option<u64>,
+}
+
+fn percent_of(told: &Value) -> Option<u8> {
+    told.get("percent")?.as_u64()?.try_into().ok()
 }
 
 /// A view of a text, for `ui.text_view(&view)`. fdash scrolls, searches and follows the text by itself; the screen is drawn again when
@@ -196,6 +242,13 @@ impl TextView {
         TextSearch::told(self.0.news.borrow().get("search")?)
     }
 
+    /// While the lines before the one of [`go_to_line`](Self::go_to_line) are counted and that takes long: how far it is.
+    pub fn counting(&self) -> Option<TextCounting> {
+        let news = self.0.news.borrow();
+        let percent = percent_of(news.get("counting")?);
+        Some(TextCounting { percent })
+    }
+
     /// Why the text cannot be read now; what is loaded stays.
     pub fn problem(&self) -> Option<String> {
         self.0.problem.borrow().clone()
@@ -214,7 +267,7 @@ impl TextView {
         self.act(json!({ "do": "findPrevious" }))
     }
 
-    /// Ends what is searched or counted; what was found stays.
+    /// Ends what is searched or counted, also the way to a line; what was found stays.
     pub fn stop_search(&self) -> TextAct {
         self.act(json!({ "do": "stopSearch" }))
     }
@@ -240,8 +293,8 @@ impl TextView {
     }
 
     /// Goes to a line by its number; the first one is 1, and past the end it is the last one. It answers where that was once the view is
-    /// there, and fails with the code `CANCELLED` when something else moved the view first. `open` must not wait for it: the view is drawn
-    /// after it.
+    /// there, and fails with the code `CANCELLED` when the user or the plugin went elsewhere first, and with `IO_ERROR` when the line cannot
+    /// be read. `open` must not wait for it: the view is drawn after it.
     pub fn go_to_line(&self, line: u64) -> LineAct {
         LineAct(self.numbered(
             "A line",
@@ -372,10 +425,9 @@ impl Arrival {
     pub fn answer(&self, answer: Result<Value>) {
         let line = answer.and_then(|answer| {
             let number = |name: &str| answer.get(name).and_then(Value::as_u64);
-            match (number("line"), number("lines")) {
-                (Some(line), Some(lines)) => Ok(TextLine { line, lines }),
-                _ => Err(Error::new("fdash did not say which line it is")),
-            }
+            let lines = number("lines");
+            let line = number("line").map(|line| TextLine { line, lines });
+            line.ok_or_else(|| Error::new("fdash did not say which line it is"))
         });
         self.line.replace(Some(line));
         if let Some(waker) = self.waker.take() {

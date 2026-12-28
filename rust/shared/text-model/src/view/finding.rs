@@ -55,6 +55,7 @@ impl OpenView<'_> {
 
     /// Goes to the next match, or the previous one; the first time from what is seen, and around the ends of the text.
     pub fn find(&mut self, back: bool) {
+        self.leave_line();
         let (top, bottom) = self.view.loaded.seen;
         let last = self.view.search.last();
         let last = last.filter(|found| (top..bottom).contains(&found.byte));
@@ -66,6 +67,7 @@ impl OpenView<'_> {
 
     /// Goes to the match with this number, the first is 1; to the last one when there are fewer.
     pub fn find_nth(&mut self, number: u64) {
+        self.leave_line();
         self.view
             .search
             .find_nth(number, &mut Searched::of(self.reader));

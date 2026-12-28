@@ -7,6 +7,7 @@ mod element;
 mod find_bar;
 mod follow;
 mod line_bar;
+mod long;
 mod options;
 mod said;
 mod show;
@@ -124,6 +125,7 @@ impl TextViewer {
     /// Does all that can be done now, and says what to ask for the rest.
     pub fn settle(&mut self, now: u64) -> Vec<TextAsk> {
         self.now = now;
+        self.search_again();
         if self.find_bar.is_due(now) {
             self.find(false);
         }
@@ -161,7 +163,8 @@ impl TextViewer {
     pub fn next_wake(&self) -> Option<u64> {
         let is_followed = self.view().is_quiet() && !self.view().is_ending();
         let follow = self.follow.due().filter(|_| is_followed);
-        let own = [follow, self.find_bar.due()].into_iter().flatten();
+        let own = [follow, self.find_bar.due(), self.element.counting.due()];
+        let own = own.into_iter().flatten();
         own.chain(self.text.next_wake()).min()
     }
 

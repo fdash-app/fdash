@@ -7,10 +7,11 @@ use crate::view::LineState;
 
 impl TextViewer {
     pub fn ranged(&mut self, id: u64, answer: Result<RangeAnswer, String>) {
+        let is_searched = self.is_searched();
         let news = self.text.ranged(id, answer);
         match news {
             News::Refreshed => self.refreshed(),
-            News::Replaced => self.replaced(),
+            News::Replaced => self.replaced(is_searched),
             News::NotRead(why) if self.follow.is_asking() => {
                 let is_over = self.follow.missed();
                 self.at().pause(!is_over);
@@ -25,8 +26,9 @@ impl TextViewer {
 
     /// The text from memory is another one now.
     pub fn replace(&mut self) {
+        let is_searched = self.is_searched();
         self.text.replace();
-        self.replaced();
+        self.replaced(is_searched);
     }
 
     fn refreshed(&mut self) {
@@ -40,9 +42,10 @@ impl TextViewer {
         }
     }
 
-    /// The file is another one. Who follows it sees its end.
-    fn replaced(&mut self) {
+    /// The file is another one. Who follows it sees its end. `is_searched`: something was looked for in the one before.
+    fn replaced(&mut self, is_searched: bool) {
         self.line_bar.end();
+        self.element.searches_again |= is_searched && !self.follow.is_on();
         if self.follow.is_on() {
             self.follow.anew();
             self.at().reopen_at_end();

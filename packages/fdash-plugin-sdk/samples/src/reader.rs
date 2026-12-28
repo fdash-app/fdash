@@ -117,7 +117,10 @@ impl Reader {
         let view = self.view.clone();
         Self::work(async move |cx| {
             let there = view.go_to_line(3).await?;
-            cx.update(|this| this.said = format!("Line {} of {}", there.line, there.lines));
+            let lines = there
+                .lines
+                .map_or("?".to_owned(), |lines| lines.to_string());
+            cx.update(|this| this.said = format!("Line {} of {lines}", there.line));
             Ok(())
         })
     }

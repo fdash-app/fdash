@@ -204,6 +204,7 @@ pub(crate) const SCHEMAS: &[(&str, &Schema, Normalize)] = &[
     ("ScreenRowSchema", &SCREEN_ROW_SCHEMA, rewrite::<ScreenRow>),
     ("ScreenSortSchema", &SCREEN_SORT_SCHEMA, rewrite::<ScreenSort>),
     ("ScreenTextActSchema", &SCREEN_TEXT_ACT_SCHEMA, rewrite::<ScreenTextAct>),
+    ("ScreenTextCountingSchema", &SCREEN_TEXT_COUNTING_SCHEMA, rewrite::<ScreenTextCounting>),
     ("ScreenTextLineSchema", &SCREEN_TEXT_LINE_SCHEMA, rewrite::<ScreenTextLine>),
     ("ScreenTextNewsSchema", &SCREEN_TEXT_NEWS_SCHEMA, rewrite::<ScreenTextNews>),
     ("ScreenTextRangeSchema", &SCREEN_TEXT_RANGE_SCHEMA, rewrite::<ScreenTextRange>),

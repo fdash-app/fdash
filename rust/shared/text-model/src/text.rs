@@ -156,7 +156,12 @@ impl Text {
 
     /// Takes the answer to a scan; `false` when nobody waits for it, or when it failed and is asked once more.
     pub fn scanned(&mut self, scan: u64, answer: Result<ScanAnswer, CoreFailure>) -> bool {
+        let is_changed = answer.as_ref().is_err_and(CoreFailure::is_changed);
         let answer = self.reader.scanned(scan, answer);
+        if is_changed && answer.is_some() {
+            // Whoever sees the text of the file before has to hear that it is another one.
+            self.reader.refresh();
+        }
         if let Some(answer) = &answer {
             self.hand_on(scan, answer);
         }

@@ -1,21 +1,19 @@
 //! What is typed to be found, when it is searched, and what is said meanwhile.
 
+use super::long::Long;
 use super::said::{Said, SaidKey, count, failed, said, said_with, scanning};
 use crate::reader::Query;
 use crate::view::{MatchCount, SearchState};
 
 /// How long after the last letter a small file is searched; a large one waits for Enter.
 const TYPED_MS: u64 = 200;
-/// How long a search may take until it is said that it goes on, with a way to stop it.
-const LONG_MS: u64 = 300;
 
 #[derive(Debug, Default)]
 pub(crate) struct FindBar {
     pub text: String,
     pub match_case: bool,
     typed: Option<u64>,
-    long: Option<u64>,
-    is_long: bool,
+    long: Long,
     /// Something is typed that a large file is not searched for by itself.
     waits_for_enter: bool,
 }
@@ -57,23 +55,16 @@ impl FindBar {
 
     /// To be called after everything that may start or end a search.
     pub(crate) fn look(&mut self, is_searching: bool, now: u64) {
-        if !is_searching {
-            self.long = None;
-            self.is_long = false;
-        } else if !self.is_long {
-            let due = *self.long.get_or_insert(now + LONG_MS);
-            self.is_long = now >= due;
-        }
+        self.long.look(is_searching, now);
     }
 
     pub(crate) fn due(&self) -> Option<u64> {
-        let long = self.long.filter(|_| !self.is_long);
-        self.typed.into_iter().chain(long).min()
+        self.typed.into_iter().chain(self.long.due()).min()
     }
 
     /// Whether a search takes long enough for a way to stop it.
     pub(crate) fn is_long(&self) -> bool {
-        self.is_long
+        self.long.is_long()
     }
 
     pub(crate) fn outcome(&self, state: &SearchState) -> Option<Said> {
@@ -81,7 +72,7 @@ impl FindBar {
             return Some(said(SaidKey::PressEnter));
         }
         match state {
-            SearchState::Unknown => self.is_long.then(|| said(SaidKey::Searching)),
+            SearchState::Unknown => self.is_long().then(|| said(SaidKey::Searching)),
             SearchState::Searching(progress) => Some(scanning(
                 *progress,
                 SaidKey::Searching,

@@ -43,7 +43,7 @@ impl LineBar {
                 SaidKey::CountingLinesAt,
             )),
             LineState::Found { lines, .. } => {
-                Some(said_with(SaidKey::Lines, [("lines", count(*lines))]))
+                lines.map(|lines| said_with(SaidKey::Lines, [("lines", count(lines))]))
             }
             LineState::Stopped => Some(said(SaidKey::Stopped)),
             LineState::Failed(why) => Some(failed(SaidKey::CountFailed, why)),

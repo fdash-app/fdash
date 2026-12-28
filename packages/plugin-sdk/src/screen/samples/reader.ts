@@ -26,7 +26,7 @@ export const reader = screen(({ focus, remembered }) => {
       }),
       ui.button("Line 3", async () => {
         const { line, lines } = await view.goToLine(3);
-        said = `Line ${line} of ${lines}`;
+        said = `Line ${line} of ${lines ?? "?"}`;
       }),
       ui.button("End", view.goToEnd),
       ui.button("First word", () => view.select({ from: 0, to: 4 })),

@@ -146,11 +146,6 @@ export class DescribedScreen {
     return this.root.getByLabel(name, { exact: true });
   }
 
-  /** A field for text, where a button has the same name. */
-  textField(name: string): Locator {
-    return this.root.getByRole("textbox", { name, exact: true });
-  }
-
   table(name: string): Locator {
     return this.root
       .getByRole("treegrid", { name, exact: true })
@@ -243,11 +238,6 @@ export class DescribedScreen {
   /** The screen says so once its plugin runs again: fdash waits up to 5 seconds before it starts one that ended twice within minutes. */
   async expectAgain(text: string): Promise<void> {
     await expect(this.root).toContainText(text, { timeout: JOB_TIMEOUT });
-  }
-
-  /** Where the user is in a text of the screen, which fdash says itself. */
-  async expectPlace(place: RegExp): Promise<void> {
-    await expect(this.root.getByTestId("text-place")).toHaveText(place);
   }
 
   /** The screen says so of a job once that has ended. */

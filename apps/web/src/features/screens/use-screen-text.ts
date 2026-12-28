@@ -22,10 +22,29 @@ const toldOf = ({ search, follow }: Element): readonly TextToldDto[] => [
   { tell: "follow", isOn: follow === true },
 ];
 
-async function goToLine(session: TextSession, line: number): Promise<TextAnswer> {
+const ownOf = ({ source }: Element) => (source.from === "own" ? source.text : undefined);
+const saidOf = (element: Element) => JSON.stringify([optionsOf(element), toldOf(element)]);
+
+/** Tells a text everything the plugin says of the view, when that is another thing than before. */
+function tellerOf(session: TextSession): (element: Element) => void {
+  let last: string | undefined;
+  return (element) => {
+    const own = ownOf(element);
+    if (own !== undefined) session.setText(own);
+    const said = saidOf(element);
+    if (said === last) return;
+    last = said;
+    session.tell({ tell: "options", options: optionsOf(element) });
+    for (const told of toldOf(element)) session.tell(told);
+  };
+}
+
+async function goToLine(session: TextSession, line: number, say: () => Say): Promise<TextAnswer> {
   const arrival = await session.goToLine(line);
   if (arrival.came === "there") return { result: arrival.at };
-  const { reason } = arrival;
+  const { note } = session.view().frame;
+  // It is known where the line is, but what stands there cannot be read.
+  const reason = arrival.reason ?? (note?.isFailure === true ? say()(note.said) : undefined);
   if (reason !== undefined) return { error: { code: "IO_ERROR", message: reason } };
   return { error: { code: "CANCELLED", message: "The view went elsewhere" } };
 }
@@ -96,19 +115,12 @@ export function useScreenText(options: {
   }, [load, client, tabId, pluginId, view, key]);
 
   const session = opened?.text.session;
-  // Before what the plugin does with it, which may build on this.
-  const said = JSON.stringify([optionsOf(element), toldOf(element)]);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: `said` stands for what is read of the element.
+  const tellAll = useMemo(() => session && tellerOf(session), [session]);
+  const [said, own] = [saidOf(element), ownOf(element)];
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `said` and `own` stand for what is read of the element.
   useEffect(() => {
-    if (session === undefined) return;
-    const { element } = latest.current;
-    session.tell({ tell: "options", options: optionsOf(element) });
-    for (const told of toldOf(element)) session.tell(told);
-  }, [session, said]);
-  const own = source.from === "own" ? source.text : undefined;
-  useEffect(() => {
-    if (own !== undefined) session?.setText(own);
-  }, [session, own]);
+    tellAll?.(latest.current.element);
+  }, [tellAll, said, own]);
 
   const texts = plugin?.texts;
   useEffect(() => {
@@ -123,8 +135,10 @@ export function useScreenText(options: {
       texts.tell(view, told);
     };
     const unsubscribe = session.subscribe(tell);
-    const undrawn = texts.drawn(view, (act) => {
-      if (act.do === "goToLine") return goToLine(session, act.line);
+    const undrawn = texts.drawn(view, (act, element) => {
+      // The act may come in the same update, and before that is drawn.
+      tellAll?.(element);
+      if (act.do === "goToLine") return goToLine(session, act.line, () => latest.current.say);
       session.tell({ tell: "act", act });
       return undefined;
     });
@@ -133,7 +147,7 @@ export function useScreenText(options: {
       unsubscribe();
       undrawn();
     };
-  }, [session, texts, view]);
+  }, [session, tellAll, texts, view]);
 
   const why = failed === undefined ? undefined : strings.broke(failed);
   useEffect(() => {

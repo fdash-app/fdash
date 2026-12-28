@@ -1,5 +1,6 @@
 import type {
   ScreenTextAct,
+  ScreenTextCounting,
   ScreenTextLine,
   ScreenTextNews,
   ScreenTextRange,
@@ -20,12 +21,14 @@ export interface TextView {
   readonly selection: ScreenTextRange | undefined;
   /** How the search goes, while the element has a `search`. */
   readonly search: ScreenTextSearch | undefined;
+  /** While the lines before the one of `goToLine` are counted and that takes long: how far it is in percent, once that is known. */
+  readonly counting: ScreenTextCounting | undefined;
   /** Why the text cannot be read now; what is loaded stays. */
   readonly problem: string | undefined;
   /** Goes to the next match, from the end back to the first one. */
   readonly findNext: () => void;
   readonly findPrevious: () => void;
-  /** Ends what is searched or counted; what was found stays. */
+  /** Ends what is searched or counted, also the way to a line; what was found stays. */
   readonly stopSearch: () => void;
   /** Goes to a match by its number; the first one is 1, and a larger number than there are is the last one. */
   readonly findMatch: (number: number) => void;
@@ -33,8 +36,9 @@ export interface TextView {
   readonly goTo: (byte: number) => void;
   /**
    * Goes to a line by its number; the first one is 1, and past the end it is the last one. It answers where that was once the view is
-   * there, and rejects with the code `CANCELLED` when something else moved the view first. `open` must not wait for it: the view is
-   * drawn after it.
+   * there, with `lines`, how many the text has, once all were counted, which is always so at the last one. It rejects with the code
+   * `CANCELLED` when the user or the plugin went elsewhere first, and with `IO_ERROR` when the line cannot be read. `open` must not
+   * wait for it: the view is drawn after it.
    */
   readonly goToLine: (line: number) => Promise<ScreenTextLine>;
   readonly goToEnd: () => void;
@@ -112,6 +116,9 @@ export function textView(text: Text): TextView {
     },
     get search() {
       return news?.search;
+    },
+    get counting() {
+      return news?.counting;
     },
     get problem() {
       return problem;

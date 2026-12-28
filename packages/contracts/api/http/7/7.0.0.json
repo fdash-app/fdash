@@ -5617,6 +5617,9 @@
           "search": {
             "$ref": "#/types/ScreenTextSearch"
           },
+          "counting": {
+            "$ref": "#/types/ScreenTextCounting"
+          },
           "size": {
             "type": "integer",
             "minimum": 0,
@@ -5742,6 +5745,16 @@
             "required": ["state", "reason"]
           }
         ]
+      },
+      "ScreenTextCounting": {
+        "type": "object",
+        "properties": {
+          "percent": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          }
+        }
       },
       "TextEncoding": {
         "type": "string",

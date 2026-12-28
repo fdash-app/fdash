@@ -21,6 +21,7 @@ async function shown(options: { readonly follow?: State<boolean> } = {}) {
       ui.textView(view, { label: "Log", key: "log", ...options }),
       ui.text(`${text.encoding} ${text.size} ${text.isBinary} ${text.hasBroken} ${text.isSmall}`),
       ui.text(`${view.place} ${view.problem}`),
+      ui.text(`${view.counting?.percent} %`),
       ui.button("Close", () => file?.close()),
       ui.button("Go", async () => {
         await focus("log");
@@ -67,6 +68,12 @@ describe("a view of a file", () => {
     const { view } = test.element("textPlace");
     expect(test.element("textView", "B").view).toBe(view);
     expect(test.element("textView", "A").view).not.toBe(view);
+  });
+
+  it("tells how far the counting of lines is", async () => {
+    const test = await shown();
+    await test.seeText({ place: 0, counting: { percent: 40 } });
+    expect(test.texts).toContain("40 %");
   });
 
   it("takes the focus by its key, and answers when a line is there", async () => {

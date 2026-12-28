@@ -1568,9 +1568,10 @@ return () => [
 - `wrap`, `lineNumbers`, `follow`, and `text` and `matchCase` of `search` take a value or a `State`. The element only reads the state.
 - **What you do with it**: `findNext()`, `findPrevious()`, `stopSearch()`, `findMatch(number)`, `goTo(byte)`, `goToLine(line)`, `goToEnd()` and
   `select({ from, to })` or `select(null)`. What you do before the view is on the screen waits until it is.
-- `goToLine` answers `{ line, lines }` once the view is there. A text with fewer lines goes to its last one, and `lines` is how many it has; else `lines` is how many were counted so far. It rejects with `CANCELLED` when something else moved the
-  view first. Do not wait for it before you give the first view, as it is drawn after that.
-- **How it is**: `view.place` (the first byte in view), `view.line` (the line at the top, with `lineNumbers`), `view.selection`, `view.search` and `view.problem`. The screen is
+- `goToLine` answers `{ line, lines }` once the view is there. A text with fewer lines goes to its last one. `lines` is how many it has, once fdash has counted all of them, which is always so at the last one; else it is absent.
+  It rejects with `CANCELLED` when you or the user went elsewhere first (another act, a key, the wheel, `stopSearch`), and with `IO_ERROR` when the line cannot be read. While lines are counted for more than 0.3 s, `view.counting` is
+  there, with its `percent` once that is known. Do not wait for it before you give the first view, as it is drawn after that.
+- **How it is**: `view.place` (the first byte in view), `view.line` (the line at the top, with `lineNumbers`), `view.selection`, `view.search`, `view.counting` and `view.problem`. The screen is
   drawn again when one of them changes, a moment after the user stops scrolling.
 - `ui.textPlace(view)` says where the user is, as fdash's own viewer does: "40 %, 12 MB", or the line at the top with `lineNumbers`. It keeps up with the scrolling without your
   plugin, so take it for a status line instead of `view.place`, which comes later. It is empty while the view is not on the screen, and may stand in several places.
@@ -1578,10 +1579,10 @@ return () => [
 - Places are bytes of the file, not letters. A selection goes from its first byte up to but not including `to`.
 - **A search** of a small text (`isSmall`) goes to the next match while the user types. A large one says `waiting` until `findNext` or another act asks for a match, so give the field
   `onSubmit`. `view.search.state` is `waiting`, `searching` (`percent`), `found` (`number` of `count`, once they are known), `notFound`, `stopped` or `failed` (`reason`). A search that
-  takes less than 0.3 s is never told as `searching`. Leave `search` out when your row for it is closed: the match stays selected.
+  takes less than 0.3 s is never told as `searching`. When a small text is replaced while its match is in view, or when nothing was found, it is searched again by itself. Leave `search` out when your row for it is closed: the match stays selected.
 - **`follow`** begins at the end and stays there while the file grows, unless the user scrolls up; back at the end it goes on. fdash looks once a second while the text is seen. You need no
   `onChange` for it.
-- A text of your own is changed with `text.set("...")` and has at most 256 KiB; the place stays as far as the new text goes.
+- A text of your own is changed with `text.set("...")` and has at most 256 KiB; the place stays as far as the new text goes. A longer one is refused with an error, and the text stays as it was.
 - After `file.close()` what is loaded stays, and what is not says that the plugin closed the file.
 - Scrolling, selecting, copying and following need nothing of your plugin, so they go on while it is busy or gone. `focus(key)` takes the `key` of a text, too.
 - In Rust it is the same with `text_view(&text)` and `ui.text_view(label, &view)`; a handler answers what it does with the view.

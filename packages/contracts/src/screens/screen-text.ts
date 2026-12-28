@@ -64,7 +64,7 @@ export const screenTextPlaceElement = z.object({
 export const ScreenTextActSchema = z.discriminatedUnion("do", [
   z.object({ do: z.literal("findNext") }),
   z.object({ do: z.literal("findPrevious") }),
-  /** What is searched or counted ends; what was found stays. */
+  /** What is searched or counted ends, also the lines on the way to one; what was found stays. */
   z.object({ do: z.literal("stopSearch") }),
   /** The first match is 1; the last one for a larger number. */
   z.object({ do: z.literal("findMatch"), number: z.int().positive() }),
@@ -76,8 +76,11 @@ export const ScreenTextActSchema = z.discriminatedUnion("do", [
   z.object({ do: z.literal("select"), range: ScreenTextRangeSchema.nullable() }),
 ]);
 
-/** The line that was gone to, and how many the text has as far as they were counted. */
-export const ScreenTextLineSchema = z.object({ line: z.int().positive(), lines: z.int().nonnegative() });
+/** The line that was gone to. `lines`: how many the text has, once all of them were counted, which is always so at the last one. */
+export const ScreenTextLineSchema = z.object({
+  line: z.int().positive(),
+  lines: z.int().nonnegative().optional(),
+});
 
 /** How the search of a view goes. */
 export const ScreenTextSearchSchema = z.discriminatedUnion("state", [
@@ -98,6 +101,9 @@ export const ScreenTextSearchSchema = z.discriminatedUnion("state", [
   z.object({ state: z.literal("failed"), reason: z.string() }),
 ]);
 
+/** Told while the lines before one that is gone to are counted, when that takes long. */
+export const ScreenTextCountingSchema = z.object({ percent: Percent });
+
 /** How a view is now, once something of its text is seen. */
 export const ScreenTextNewsSchema = z.object({
   /** The first byte in view, once the text stands still. */
@@ -106,7 +112,8 @@ export const ScreenTextNewsSchema = z.object({
   line: z.int().positive().optional(),
   selection: ScreenTextRangeSchema.optional(),
   search: ScreenTextSearchSchema.optional(),
-  /** The size of the text in bytes. */
+  counting: ScreenTextCountingSchema.optional(),
+  /** The size of the text in bytes; of the one that is shown when the file is another one now. */
   size: byte,
   encoding: TextEncodingSchema,
   /** It looks like no text at all. */
@@ -122,4 +129,5 @@ export type ScreenTextSource = z.infer<typeof ScreenTextSourceSchema>;
 export type ScreenTextAct = z.infer<typeof ScreenTextActSchema>;
 export type ScreenTextLine = z.infer<typeof ScreenTextLineSchema>;
 export type ScreenTextSearch = z.infer<typeof ScreenTextSearchSchema>;
+export type ScreenTextCounting = z.infer<typeof ScreenTextCountingSchema>;
 export type ScreenTextNews = z.infer<typeof ScreenTextNewsSchema>;

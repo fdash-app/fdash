@@ -28,7 +28,7 @@ export const log = screen(async ({ files, savedState, openFile, focus }) => {
       ui.button("Go", async () => {
         const wanted = line.get() ?? 1;
         const there = await view.goToLine(wanted);
-        said = there.line < wanted ? `The file has ${there.lines} lines` : `At line ${there.line}`;
+        said = there.line < wanted ? `The file has ${there.line} lines` : `At line ${there.line}`;
       }),
       ui.button("Find", () => {
         isSearching = !isSearching;

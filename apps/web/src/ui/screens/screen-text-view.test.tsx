@@ -129,7 +129,17 @@ function show(first: ScreenElementOf<"textView"> = LOG) {
     if (last === undefined) throw new Error("No logic was started");
     return last;
   };
-  return { said, session, logics, logic, update: (element: typeof LOG) => act(() => update(element)) };
+  return {
+    said,
+    session,
+    logics,
+    logic,
+    update: (element: typeof LOG, then: () => unknown = () => undefined) =>
+      act(() => {
+        update(element);
+        then();
+      }),
+  };
 }
 
 const text = (): HTMLElement => screen.getByRole("document", { name: "Log" });
@@ -160,6 +170,18 @@ describe("the text of a described screen", () => {
       { tell: "options", options: { wordWrap: false, lineNumbers: true } },
       { tell: "search", text: "two", matchCase: true },
       { tell: "follow", isOn: false },
+      { tell: "act", act: { do: "findNext" } },
+    ]);
+  });
+
+  it("does what came with a change only once the text knows of that, though it is not drawn yet", async () => {
+    const { logic, session, update } = show();
+    const { told } = await logic();
+    told.length = 0;
+    update({ ...LOG, search: { text: "two" } }, () => session.texts.act(1, { do: "findNext" }));
+    const kinds = told.filter(({ tell }) => tell === "search" || tell === "act");
+    expect(kinds.slice(0, 2)).toEqual([
+      { tell: "search", text: "two", matchCase: false },
       { tell: "act", act: { do: "findNext" } },
     ]);
   });
@@ -202,6 +224,20 @@ describe("the text of a described screen", () => {
     fireEvent.click(screen.getByRole("button", { name: "Retry" }));
     expect(shown.told).toContainEqual({ tell: "tool", tool: "retry" });
     expect(text().ownerDocument.activeElement).toBe(text());
+  });
+
+  it("answers why a line was not reached: somebody went elsewhere, or it cannot be read", async () => {
+    const { logic, session } = show();
+    const shown = await logic();
+    const goThere = () => act(async () => session.texts.act(1, { do: "goToLine", line: 5 }));
+    shown.view = { ...EMPTY_VIEW, arrival: { came: "nowhere" } };
+    expect(await goThere()).toMatchObject({ error: { code: "CANCELLED" } });
+    const note = { said: { key: "readFailed", values: {} }, isFailure: true } as const;
+    shown.view = { ...EMPTY_VIEW, arrival: { came: "nowhere" }, frame: { ...EMPTY_VIEW.frame, note } };
+    const failed = await goThere();
+    expect(failed).toMatchObject({ error: { code: "IO_ERROR" } });
+    const status = screen.getAllByRole("status").find((element) => element.textContent !== "");
+    expect(failed).toMatchObject({ error: { message: status?.textContent } });
   });
 
   it("says that the logic failed, and Retry begins with a new one", async () => {

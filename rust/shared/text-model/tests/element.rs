@@ -6,11 +6,14 @@ mod support;
 
 use fdash_contracts::{
     ScreenTextAct, ScreenTextActFindMatch, ScreenTextActGoTo, ScreenTextActGoToLine,
-    ScreenTextActSelect, ScreenTextNews, ScreenTextRange, ScreenTextSearch, ScreenTextSearchFailed,
-    ScreenTextSearchFound, TextArrivalDto,
+    ScreenTextActSelect, ScreenTextCounting, ScreenTextNews, ScreenTextRange, ScreenTextSearch,
+    ScreenTextSearchFailed, ScreenTextSearchFound, TextArrivalDto,
 };
-use fdash_text_model::{CoreFailure, KeyDone, TextAct, TextOptions, TextTool, TextViewer};
-use support::{Content, LINE_BYTES, Reader, TestFile, numbered};
+use fdash_text_model::{
+    CoreFailure, FoundLine, KeyDone, ScanAnswer, ScanProgress, TextAct, TextOptions, TextTool,
+    TextViewer,
+};
+use support::{Content, LINE_BYTES, Reader, TestFile, numbered, written};
 
 const SECOND: u64 = 1000;
 /// More lines than are loaded whole.
@@ -68,8 +71,11 @@ fn last(reader: &Reader) -> String {
     reader.seen().pop().unwrap() + "\n"
 }
 
+type Arrived = Result<(u64, Option<u64>), Option<String>>;
+type Goes<'a> = (&'a str, &'a dyn Fn(&mut Reader));
+
 /// The line that was gone to and how many there are; why it did not get there; nothing while it is on its way.
-fn arrival(reader: &mut Reader) -> Option<Result<(u64, u64), Option<String>>> {
+fn arrival(reader: &mut Reader) -> Option<Arrived> {
     Some(match reader.text.take_arrival()? {
         TextArrivalDto::There(there) => Ok((there.at.line, there.at.lines)),
         TextArrivalDto::Nowhere(nowhere) => {
@@ -211,11 +217,11 @@ fn it_says_once_when_it_is_at_a_line() {
     go_to_line(&mut reader, 5000);
     assert_eq!(arrival(&mut reader), None);
     reader.release();
-    assert_eq!(arrival(&mut reader), Some(Ok((5000, LARGE))));
+    assert_eq!(arrival(&mut reader), Some(Ok((5000, Some(LARGE)))));
     assert_eq!(first(&reader), numbered(5000));
     assert_eq!(arrival(&mut reader), None);
     go_to_line(&mut reader, LARGE + 5);
-    assert_eq!(arrival(&mut reader), Some(Ok((LARGE, LARGE))));
+    assert_eq!(arrival(&mut reader), Some(Ok((LARGE, Some(LARGE)))));
 }
 
 #[test]
@@ -230,6 +236,223 @@ fn it_says_that_it_did_not_get_to_a_line() {
     reader.file.write(Content::Lines(10));
     reader.key("End");
     assert_eq!(arrival(&mut reader), Some(Err(None)));
+}
+
+#[test]
+fn it_tells_how_many_lines_there_are_only_when_all_were_counted() {
+    let mut reader = Reader::of(TestFile::numbered(LARGE));
+    reader.holds_scans = true;
+    go_to_line(&mut reader, 5000);
+    let (scan, _) = reader.held.pop().unwrap();
+    let found = FoundLine {
+        line: 5000,
+        byte: 4999 * LINE_BYTES,
+        lines: None,
+    };
+    reader.text.scanned(scan, Ok(ScanAnswer::Line(found)));
+    reader.settle();
+    assert_eq!(arrival(&mut reader), Some(Ok((5000, None))));
+}
+
+#[test]
+fn whoever_goes_elsewhere_while_lines_are_counted_stays_there() {
+    let line = 70_000;
+    let go_to = |byte| ScreenTextAct::GoTo(ScreenTextActGoTo { byte });
+    let elsewhere: [Goes<'_>; 10] = [
+        ("goTo", &|reader| act(reader, &go_to(9 * LINE_BYTES))),
+        ("goToEnd", &|reader| act(reader, &ScreenTextAct::GoToEnd)),
+        ("findNext", &|reader| {
+            look_for(reader, "none");
+            act(reader, &ScreenTextAct::FindNext);
+        }),
+        ("findMatch", &|reader| {
+            let first = ScreenTextActFindMatch { number: 1 };
+            act(reader, &ScreenTextAct::FindMatch(first));
+        }),
+        ("stopSearch", &|reader| {
+            act(reader, &ScreenTextAct::StopSearch);
+        }),
+        ("follow", &|reader| {
+            reader.text.set_follow(true);
+            reader.settle();
+        }),
+        ("End", &|reader| {
+            reader.key("End");
+        }),
+        ("PageDown", &|reader| {
+            reader.key("PageDown");
+        }),
+        ("the wheel", &|reader| reader.scroll(3)),
+        ("the bar", &|reader| {
+            reader.text.act(TextAct::BarHeld(Some(0.5)));
+            reader.settle();
+            reader.text.act(TextAct::BarHeld(None));
+            reader.settle();
+        }),
+    ];
+    for (what, go) in elsewhere {
+        let mut reader = Reader::of(TestFile::numbered(LARGE));
+        reader.holds_scans = true;
+        go_to_line(&mut reader, line);
+        go(&mut reader);
+        assert_eq!(arrival(&mut reader), Some(Err(None)), "{what}");
+        let seen = reader.seen();
+        reader.release();
+        reader.wait(SECOND);
+        assert_eq!(reader.seen(), seen, "{what}");
+    }
+}
+
+#[test]
+fn whoever_goes_elsewhere_while_the_line_is_read_stays_there_too() {
+    let mut reader = Reader::of(TestFile::numbered(LARGE));
+    reader.holds_scans = true;
+    go_to_line(&mut reader, 70_000);
+    let (scan, ask) = reader.held.pop().unwrap();
+    let found = reader.file.scan(&ask);
+    reader.text.scanned(scan, Ok(found));
+    act(&mut reader, &ScreenTextAct::GoToEnd);
+    assert_eq!(arrival(&mut reader), Some(Err(None)));
+    assert_eq!(last(&reader), numbered(LARGE));
+}
+
+#[test]
+fn a_followed_text_that_grows_while_lines_are_counted_still_goes_to_the_line() {
+    let mut reader = Reader::of(TestFile::numbered(LARGE));
+    reader.text.set_follow(true);
+    reader.settle();
+    reader.holds_scans = true;
+    go_to_line(&mut reader, 70_000);
+    reader.file.write(Content::Lines(LARGE + 10));
+    reader.wait(2 * SECOND);
+    assert_eq!(last(&reader), numbered(LARGE + 10));
+    assert_eq!(arrival(&mut reader), None);
+    reader.release();
+    assert_eq!(arrival(&mut reader), Some(Ok((70_000, Some(LARGE + 10)))));
+    assert_eq!(first(&reader), numbered(70_000));
+}
+
+#[test]
+fn counting_lines_that_takes_long_is_told() {
+    let mut reader = Reader::of(TestFile::numbered(LARGE));
+    reader.holds_scans = true;
+    go_to_line(&mut reader, 70_000);
+    let scan = reader.held.first().unwrap().0;
+    let told = ScanProgress::Read { read: 1, of: 4 };
+    reader.text.progressed(scan, told);
+    reader.settle();
+    assert_eq!(news(&reader).counting, None);
+    reader.wait(SECOND);
+    let percent = Some(25);
+    assert_eq!(news(&reader).counting, Some(ScreenTextCounting { percent }));
+    reader.release();
+    assert_eq!(news(&reader).counting, None);
+}
+
+#[test]
+fn it_is_not_at_a_line_whose_bytes_cannot_be_read() {
+    let mut reader = Reader::of(TestFile::numbered(LARGE));
+    reader.holds_scans = true;
+    go_to_line(&mut reader, 70_000);
+    reader.broken = Some("The disk is gone".to_owned());
+    reader.release();
+    assert_eq!(arrival(&mut reader), Some(Err(None)));
+    assert!(reader.is_failed());
+    assert_eq!(first(&reader), numbered(1));
+}
+
+#[test]
+fn a_small_text_that_became_another_one_is_searched_again() {
+    let mut reader = small();
+    look_for(&mut reader, "needle");
+    reader.wait(SECOND);
+    assert_eq!(search(&reader), Some(found(1, 3)));
+    let replace = |reader: &mut Reader, text: &str| {
+        reader.file.write(Content::Bytes(text.into()));
+        reader.text.replace();
+        reader.settle();
+        reader.wait(SECOND);
+    };
+    replace(&mut reader, "nothing\n");
+    assert_eq!(search(&reader), Some(ScreenTextSearch::NotFound));
+    let many = "line\n".repeat(1000);
+    replace(&mut reader, &format!("needle\n{many}"));
+    assert_eq!(search(&reader), Some(found(1, 1)));
+    // Who went on from the match is not taken back to one.
+    reader.scroll(500);
+    let seen = reader.seen();
+    replace(&mut reader, &format!("needle\n{many}needle\n"));
+    assert_eq!(search(&reader), Some(ScreenTextSearch::Waiting));
+    assert_eq!(reader.seen(), seen);
+}
+
+#[test]
+fn a_file_that_became_another_one_keeps_its_size_until_that_is_shown() {
+    let mut reader = Reader::of(TestFile::numbered(LARGE));
+    reader.file.write(Content::Lines(10));
+    reader.key("End");
+    assert_eq!(reader.note(), "changed");
+    assert_eq!(news(&reader).size, LARGE * LINE_BYTES);
+    reader.press(TextTool::Retry);
+    assert_eq!(news(&reader).size, 10 * LINE_BYTES);
+}
+
+#[test]
+fn a_file_that_becomes_another_one_while_it_is_searched_says_so() {
+    let mut reader = Reader::of(TestFile::numbered(LARGE));
+    look_for(&mut reader, "none");
+    let changed = CoreFailure {
+        code: "CONFLICT".to_owned(),
+        message: "It was changed".to_owned(),
+        reason: "sourceChanged".to_owned(),
+    };
+    reader.scan_failures = vec![changed.clone(), changed];
+    reader.file.write(Content::Lines(10));
+    act(&mut reader, &ScreenTextAct::FindNext);
+    assert_eq!(reader.note(), "changed");
+}
+
+#[test]
+fn it_says_the_part_of_the_way_only_of_a_text_that_is_not_seen_whole() {
+    let place = |reader: &Reader| -> Vec<String> {
+        reader.text.frame().place.iter().map(written).collect()
+    };
+    let options = TextOptions {
+        word_wrap: false,
+        line_numbers: true,
+    };
+    let mut reader = small();
+    assert_eq!(place(&reader), [] as [String; 0]);
+    reader.text.set_options(options);
+    reader.settle();
+    assert_eq!(place(&reader), ["line 1"]);
+    let mut reader = Reader::of(TestFile::numbered(LARGE));
+    assert_eq!(place(&reader), ["position 0 0 B"]);
+    reader.text.set_options(options);
+    reader.holds_scans = true;
+    act(&mut reader, &ScreenTextAct::GoToEnd);
+    reader.wait(SECOND);
+    let end = LARGE * LINE_BYTES;
+    assert_eq!(
+        place(&reader),
+        [format!("position 100 {end} B"), "countingLines".to_owned()]
+    );
+}
+
+#[test]
+fn a_range_that_is_no_range_of_the_text_is_made_one() {
+    let mut reader = small();
+    let mut select = |from, to| {
+        let range = Some(ScreenTextRange { from, to });
+        act(
+            &mut reader,
+            &ScreenTextAct::Select(ScreenTextActSelect { range }),
+        );
+        news(&reader).selection
+    };
+    assert_eq!(select(9, 5), Some(ScreenTextRange { from: 5, to: 9 }));
+    assert_eq!(select(5, 900), Some(ScreenTextRange { from: 5, to: 40 }));
+    assert_eq!(select(700, 900), None);
 }
 
 #[test]

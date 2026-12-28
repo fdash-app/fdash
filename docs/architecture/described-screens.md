@@ -132,9 +132,9 @@ The element `textView` shows a file or a text of the plugin, by the logic of the
 
 - **A view is known by a number**, not by its element: the place of a text, its news and what is done with it stay when the element moves, vanishes and comes back. An SDK gives the numbers in the order in which the
   views are drawn first, so a screen that is opened again has the same ones, and the tab finds the place it kept (`keepTextPlace`, at most 20).
-- **News** (message `textView`): place, line, selection, search, size and encoding, once something of the text is seen, and why nothing more is read. `ScreenTexts` of web-core sends the latest only, and not before the plugin
+- **News** (message `textView`): place, line, selection, search, counting of lines, size and encoding, once something of the text is seen, and why nothing more is read. `ScreenTexts` of web-core sends the latest only, and not before the plugin
   answered those before (`Latest`). A place is told once the text stands still.
-- **Acts** (call `textView`): find, go, select. The options of the update hold before them. One that comes before the text is drawn waits in `ScreenTexts`, as the module loads with the first text. Only `goToLine` answers late: where it came to, or `CANCELLED`.
+- **Acts** (call `textView`): find, go, select. The options of the update hold before them: the page tells them to the module as it hands over the act (`use-screen-text.ts`), not once React has drawn them. One that comes before the text is drawn waits in `ScreenTexts`, as the module loads with the first text. Only `goToLine` answers late: where it came to, `CANCELLED` when the user or the plugin went elsewhere first, or `IO_ERROR`.
 - **Where the user is** (element `textPlace`) names a view and says nothing else: the page fills it from the text that is drawn (`ShownTexts` of apps/web), so it runs along with the scrolling and stands anywhere, also twice.
 - **Nothing of it waits for the plugin.** Scrolling, selecting, searching on and following are done by the page, so nothing is dimmed when the plugin is busy or gone; only the news wait.
 - **Follow** is the viewer's: the page asks for more once a second while the end is seen. The core watches no file for it.

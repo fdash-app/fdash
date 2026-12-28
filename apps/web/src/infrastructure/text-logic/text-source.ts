@@ -3,7 +3,13 @@
  * means is the logic's business; here its bytes are only handed on.
  */
 
-import { formatPathText, type TextAskDto, type TextToldDto, type VfsPathDto } from "@fdash-app/contracts";
+import {
+  formatPathText,
+  routes,
+  type TextAskDto,
+  type TextToldDto,
+  type VfsPathDto,
+} from "@fdash-app/contracts";
 import type { CoreClient } from "@fdash-app/web-core";
 
 const PART_TIMEOUT_MS = 30_000;
@@ -51,6 +57,12 @@ export const viewerRights = (client: CoreClient, pluginId: string, path: VfsPath
   asked: (ask) => ask,
 });
 
+/** The scans of a file ask for a token, those for a plugin do not. */
+const WITHOUT_TOKEN: Readonly<Record<string, string>> = {
+  [routes.textLines.path]: routes.fileLines.path,
+  [routes.textMatches.path]: routes.fileMatches.path,
+};
+
 /** Reads what fdash draws for a screen of a plugin, which needs the right to read at each request, and no token. */
 export const screenRights = (
   pluginId: string,
@@ -63,7 +75,7 @@ export const screenRights = (
     const why = refusal();
     if (why !== undefined) throw new Error(why);
     const file = { ...query, path: formatPathText(path), plugin: pluginId };
-    return { path: address.replace("/fs/text/", "/fs/"), query: file };
+    return { path: WITHOUT_TOKEN[address] ?? address, query: file };
   },
 });
 

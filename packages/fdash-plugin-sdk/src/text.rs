@@ -132,9 +132,8 @@ pub struct Text<File = OpenFile> {
 }
 
 impl Text<OwnText> {
-    /// Puts another text in its place, at most 256 KiB.
-    pub fn set(&self, text: impl Into<Rc<str>>) {
-        self.file.0.replace(text.into());
+    pub(crate) fn replace(&self, text: Rc<str>) {
+        self.file.0.replace(text);
         // What a view told holds no more.
         self.found.set(Found {
             encoding: self.found.get().encoding,

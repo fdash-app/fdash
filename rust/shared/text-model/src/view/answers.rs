@@ -9,7 +9,9 @@ impl TextView {
     /// What waits for the bytes is given up. While it is paused that is no failure, and that the file is another one
     /// stays the failure: what is shown is of the old one.
     pub(crate) fn not_read(&mut self, why: &WhyNotRead) {
-        self.wanted = None;
+        if self.wanted.take().is_some() {
+            self.line_search.missed();
+        }
         self.copying.end();
         if !self.is_paused && self.failure != Some(ViewFailure::Changed) {
             self.failure = Some(ViewFailure::NotRead(why.clone()));
@@ -125,7 +127,7 @@ impl OpenView<'_> {
                 self.view.numbers.answered(found, &mut self.view.loaded);
             }
             ScanAnswer::Line(found) if self.view.line_search.owns(scan) => {
-                self.go_to(found.byte);
+                self.move_to(found.byte);
                 self.view.numbers.learn(found);
                 self.view.line_search.answered(found);
             }

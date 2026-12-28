@@ -201,7 +201,11 @@ impl TextView {
 
     /// What the drawing has to bring into view, said once.
     pub fn take_show(&mut self) -> Option<Show> {
-        self.loaded.show.take()
+        let show = self.loaded.show.take();
+        if show.is_some() {
+            self.line_search.moved();
+        }
+        show
     }
 }
 

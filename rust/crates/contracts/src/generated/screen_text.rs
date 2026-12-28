@@ -123,21 +123,35 @@ pub static SCREEN_TEXT_ACT_SELECT_SCHEMA: Schema = Schema::Object { others: Othe
     Field { name: "range", required: true, schema: &Schema::Nullable(&SCREEN_TEXT_RANGE_SCHEMA) },
 ] };
 
+/// `ScreenTextCountingSchema`.
+#[derive(Debug, Clone, PartialEq)]
+pub struct ScreenTextCounting {
+    pub percent: Option<u64>,
+}
+
+wire_object!(ScreenTextCounting = SCREEN_TEXT_COUNTING_SCHEMA, [], {
+    optional percent "percent",
+});
+
+pub static SCREEN_TEXT_COUNTING_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
+    Field { name: "percent", required: false, schema: &Schema::Number { whole: true, checks: &[NumberCheck { bound: Bound::Min, limit: 0.0, inclusive: true }, NumberCheck { bound: Bound::Max, limit: 100.0, inclusive: true }] } },
+] };
+
 /// `ScreenTextLineSchema`.
 #[derive(Debug, Clone, PartialEq)]
 pub struct ScreenTextLine {
     pub line: u64,
-    pub lines: u64,
+    pub lines: Option<u64>,
 }
 
 wire_object!(ScreenTextLine = SCREEN_TEXT_LINE_SCHEMA, [], {
     required line "line",
-    required lines "lines",
+    optional lines "lines",
 });
 
 pub static SCREEN_TEXT_LINE_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
     Field { name: "line", required: true, schema: &Schema::Number { whole: true, checks: &[NumberCheck { bound: Bound::Min, limit: 0.0, inclusive: false }] } },
-    Field { name: "lines", required: true, schema: &Schema::Number { whole: true, checks: &[NumberCheck { bound: Bound::Min, limit: 0.0, inclusive: true }] } },
+    Field { name: "lines", required: false, schema: &Schema::Number { whole: true, checks: &[NumberCheck { bound: Bound::Min, limit: 0.0, inclusive: true }] } },
 ] };
 
 /// `ScreenTextNewsSchema`.
@@ -147,6 +161,7 @@ pub struct ScreenTextNews {
     pub line: Option<u64>,
     pub selection: Option<ScreenTextRange>,
     pub search: Option<ScreenTextSearch>,
+    pub counting: Option<ScreenTextCounting>,
     pub size: u64,
     pub encoding: text_scans::TextEncodingDto,
     pub is_binary: bool,
@@ -159,6 +174,7 @@ wire_object!(ScreenTextNews = SCREEN_TEXT_NEWS_SCHEMA, [], {
     optional line "line",
     optional selection "selection",
     optional search "search",
+    optional counting "counting",
     required size "size",
     required encoding "encoding",
     flag is_binary "isBinary" (Literal::Bool(true)),
@@ -171,6 +187,7 @@ pub static SCREEN_TEXT_NEWS_SCHEMA: Schema = Schema::Object { others: OtherField
     Field { name: "line", required: false, schema: &Schema::Number { whole: true, checks: &[NumberCheck { bound: Bound::Min, limit: 0.0, inclusive: false }] } },
     Field { name: "selection", required: false, schema: &SCREEN_TEXT_RANGE_SCHEMA },
     Field { name: "search", required: false, schema: &SCREEN_TEXT_SEARCH_SCHEMA },
+    Field { name: "counting", required: false, schema: &SCREEN_TEXT_COUNTING_SCHEMA },
     Field { name: "size", required: true, schema: &Schema::Number { whole: true, checks: &[NumberCheck { bound: Bound::Min, limit: 0.0, inclusive: true }] } },
     Field { name: "encoding", required: true, schema: &text_scans::TEXT_ENCODING_SCHEMA },
     Field { name: "isBinary", required: false, schema: &Schema::Values(&[Literal::Bool(true)]) },
