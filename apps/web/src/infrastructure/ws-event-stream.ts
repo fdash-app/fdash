@@ -37,11 +37,14 @@ export interface BrowserEventStreamOptions {
   readonly setTimer?: (run: () => void, ms: number) => unknown;
   readonly clearTimer?: (timer: unknown) => void;
   readonly random?: () => number;
+  /** Calls `wake` when waiting longer is pointless (`onWakeUp`); returns how to stop that. */
+  readonly onWakeUp: (wake: () => void) => () => void;
 }
 
 /**
  * `WS /api/v1/events` in the browser (C4, ADR-0015): connects while anyone listens, sends `hello`
- * with the position to resume from, reads frames with `readFrame` and reconnects with backoff.
+ * with the position to resume from, reads frames with `readFrame` and reconnects with backoff, which
+ * a wake up cuts short.
  * Every reconnect ends in a `resync` signal (the server has no replay in v1), so listeners reload
  * their state over HTTP.
  */
@@ -55,6 +58,7 @@ export class BrowserEventStream implements EventStream {
   #timer: unknown;
   #mountsInUse: readonly VfsPathDto[] = [];
   #ready = false;
+  #stopWakeUp: (() => void) | undefined;
 
   constructor(options: BrowserEventStreamOptions) {
     this.#options = options;
@@ -71,7 +75,10 @@ export class BrowserEventStream implements EventStream {
 
   subscribe(listener: (signal: CoreSignal) => void): () => void {
     this.#listeners.add(listener);
-    if (this.#listeners.size === 1) this.#connect();
+    if (this.#listeners.size === 1) {
+      this.#stopWakeUp = this.#options.onWakeUp(() => this.#wake());
+      this.#connect();
+    }
     return () => {
       this.#listeners.delete(listener);
       if (this.#listeners.size === 0) this.#disconnect();
@@ -133,17 +140,30 @@ export class BrowserEventStream implements EventStream {
     }, delay);
   }
 
+  /** Tries at once while waiting for the next attempt; a connection, made or under way, is left alone. */
+  #wake(): void {
+    if (this.#timer === undefined) return;
+    this.#clearTimer();
+    this.#attempt = 0;
+    this.#connect();
+  }
+
+  #clearTimer(): void {
+    if (this.#timer === undefined) return;
+    (this.#options.clearTimer ?? ((timer) => clearTimeout(timer as ReturnType<typeof setTimeout>)))(
+      this.#timer,
+    );
+    this.#timer = undefined;
+  }
+
   #disconnect(): void {
+    this.#stopWakeUp?.();
+    this.#stopWakeUp = undefined;
     const socket = this.#socket;
     this.#socket = undefined;
     this.#ready = false;
     socket?.close();
-    if (this.#timer !== undefined) {
-      (this.#options.clearTimer ?? ((timer) => clearTimeout(timer as ReturnType<typeof setTimeout>)))(
-        this.#timer,
-      );
-      this.#timer = undefined;
-    }
+    this.#clearTimer();
   }
 
   #emit(signal: CoreSignal): void {

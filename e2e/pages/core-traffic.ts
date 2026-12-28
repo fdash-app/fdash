@@ -6,6 +6,10 @@ export interface LiveEvents {
   readonly drop: () => Promise<void>;
   readonly restore: () => void;
   readonly expectReconnectAttempt: () => Promise<void>;
+  /** Moves the page's clock until the page waits 15 s or more before it tries to connect again. */
+  readonly waitLong: () => Promise<void>;
+  /** The page connected once more after `drop`, within the usual time of an expectation. */
+  readonly expectConnectedAgain: () => Promise<void>;
 }
 
 /** Requests to the core held by a test (see `FdashApp.holdRequests`). */
@@ -40,6 +44,7 @@ export class CoreTraffic {
     let held = false;
     let dropped = false;
     let refused = 0;
+    let again = 0;
     const open = new Set<WebSocketRoute>();
     await this.#page.routeWebSocket(/\/api\/v1\/events$/, (socket) => {
       if (dropped) {
@@ -48,6 +53,7 @@ export class CoreTraffic {
         return;
       }
       open.add(socket);
+      again += 1;
       const server = socket.connectToServer();
       socket.onMessage((message) => server.send(message));
       server.onMessage((message) => {
@@ -69,6 +75,7 @@ export class CoreTraffic {
       drop: async () => {
         dropped = true;
         refused = 0;
+        again = 0;
         for (const socket of [...open]) await socket.close({ code: 1011, reason: "dropped by test" });
       },
       restore: () => {
@@ -76,6 +83,17 @@ export class CoreTraffic {
       },
       expectReconnectAttempt: async () => {
         await expect.poll(() => refused, { timeout: 10_000 }).toBeGreaterThan(0);
+      },
+      // The delay doubles from half a second with each attempt: after the sixth refusal it is 30 s, less up to half.
+      waitLong: async () => {
+        const attempts = async () => {
+          await this.#page.clock.runFor(1000);
+          return refused;
+        };
+        await expect.poll(attempts, { intervals: [100], timeout: 30_000 }).toBeGreaterThanOrEqual(6);
+      },
+      expectConnectedAgain: async () => {
+        await expect.poll(() => again).toBeGreaterThan(0);
       },
     };
   }

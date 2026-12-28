@@ -1,30 +1,14 @@
 import type { WindowSignal } from "@fdash-app/web-core";
 import { describe, expect, it } from "vitest";
-import { onWindowSignal, type SignalWindow } from "./window-signals.ts";
+import { fakeSignalWindow } from "../test-support/fake-signal-window.ts";
+import { onWakeUp, onWindowSignal } from "./window-signals.ts";
 
-/** A window whose focus and visibility the test sets, with its events. */
-function fakeWindow(start: { focused?: boolean; visibility?: DocumentVisibilityState } = {}) {
-  const target = new EventTarget();
-  const page = Object.assign(new EventTarget(), {
-    focused: start.focused ?? true,
-    visibilityState: start.visibility ?? "visible",
-    hasFocus: () => page.focused,
-  });
-  const view = Object.assign(target, { document: page }) as unknown as SignalWindow;
+/** `onWindowSignal` on a window the test drives, with what it reported. */
+function fakeWindow(start: Parameters<typeof fakeSignalWindow>[0] = {}) {
+  const window = fakeSignalWindow(start);
   const signals: WindowSignal[] = [];
-  const stop = onWindowSignal((signal) => signals.push(signal), view);
-  return {
-    signals,
-    stop,
-    send(type: "blur" | "focus", focused: boolean) {
-      page.focused = focused;
-      target.dispatchEvent(new Event(type));
-    },
-    show(visibility: DocumentVisibilityState) {
-      page.visibilityState = visibility;
-      page.dispatchEvent(new Event("visibilitychange"));
-    },
-  };
+  const stop = onWindowSignal((signal) => signals.push(signal), window.view);
+  return { ...window, signals, stop };
 }
 
 describe("onWindowSignal", () => {
@@ -51,5 +35,28 @@ describe("onWindowSignal", () => {
   it("reports at once a page that starts hidden and without the focus", () => {
     expect(fakeWindow({ focused: false, visibility: "hidden" }).signals).toEqual(["blurred", "hidden"]);
     expect(fakeWindow().signals).toEqual([]);
+  });
+});
+
+describe("onWakeUp", () => {
+  it("reports the network coming back and the page being shown, nothing else, until stopped", () => {
+    const { view, send, show, online } = fakeSignalWindow({ focused: false, visibility: "hidden" });
+    let woken = 0;
+    const stop = onWakeUp(() => {
+      woken += 1;
+    }, view);
+    send("focus", true);
+    send("blur", false);
+    expect(woken).toBe(0);
+    online();
+    expect(woken).toBe(1);
+    show("visible");
+    expect(woken).toBe(2);
+    show("hidden");
+    expect(woken).toBe(2);
+    stop();
+    online();
+    show("visible");
+    expect(woken).toBe(2);
   });
 });

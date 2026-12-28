@@ -3,6 +3,7 @@ import type { CoreClient } from "@fdash-app/web-core";
 import { createHttpCoreClient } from "../http-core-client.ts";
 import { HttpRouteTransport } from "../http-route-transport.ts";
 import { randomUuid } from "../random-uuid.ts";
+import { onWakeUp } from "../window-signals.ts";
 import { BrowserEventStream } from "../ws-event-stream.ts";
 import { CHANNEL_MESSAGE, type DesktopBridge } from "./desktop-bridge.ts";
 import { DesktopChannel, portLike } from "./desktop-channel.ts";
@@ -28,6 +29,7 @@ export function desktopCoreClient(bridge: DesktopBridge, device: () => SettingsS
   let connections = 0;
   const events = new BrowserEventStream({
     url: "desktop:events",
+    onWakeUp: (wake) => onWakeUp(wake),
     createSocket: () => {
       connections += 1;
       return portEventSocket(channel, `${randomUuid()}-${connections}`);

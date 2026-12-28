@@ -20,6 +20,7 @@ break things, which "Breaking changes" then names first; a new patch version (0.
 
 ### Changed
 
+- After a lost connection, fdash connects again as soon as your device says that the network is back, or you come back to the page (on a phone, say). Until now it first waited out its pause, up to half a minute.
 - The bars and lines around the files have even heights now. With a mouse the path, the column titles, the status line and the function keys are a little lower, the tabs and the tools of a viewer a little higher; about half a file more fits on the screen. On a phone the path row is lower, and the line with the count and Jobs is higher and easier to tap.
 - Files open faster, texts on a phone and over a slow network most of all: the tab is there as soon as you tap, the file is read while fdash still finds out what it is, and a long text shows its first lines before the rest is laid out. A file whose content is not what its name says still opens in the right viewer, and you never see it in the wrong one.
 - When a plugin crashes or the connection is lost, what it shows in fdash stays as it was: it is no longer faded, you can still scroll, type, also into the cells of a table, and close a dialog, and the plugin gets what you typed when it is back. Files dropped on it meanwhile are refused. If it cannot go on, the reason and "Retry" stand below it, not in its place.

@@ -5,6 +5,7 @@ import { desktopCoreClient } from "./desktop/desktop-core-client.ts";
 import { desktopPlatform } from "./desktop/desktop-platform.ts";
 import { createHttpCoreClient } from "./http-core-client.ts";
 import { registerServiceWorker } from "./service-worker-registration.ts";
+import { onWakeUp } from "./window-signals.ts";
 import { BrowserEventStream, eventsUrl } from "./ws-event-stream.ts";
 
 /** The core client and the platform services of the environment the page runs in. */
@@ -29,6 +30,9 @@ export function appEnvironment(): AppEnvironment {
   registerServiceWorker();
   /** Where the core's API lives: the page's own origin (HTTP and WebSocket alike). */
   const baseUrl = "";
-  const events = new BrowserEventStream({ url: eventsUrl(window.location.href, baseUrl) });
+  const events = new BrowserEventStream({
+    url: eventsUrl(window.location.href, baseUrl),
+    onWakeUp: (wake) => onWakeUp(wake),
+  });
   return { client: createHttpCoreClient({ baseUrl, events, device }), platform: browserPlatform };
 }

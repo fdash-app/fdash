@@ -1,6 +1,8 @@
 import { API_VERSION } from "@fdash-app/contracts";
 import type { CoreSignal } from "@fdash-app/web-core";
 import { describe, expect, it } from "vitest";
+import { fakeSignalWindow } from "../test-support/fake-signal-window.ts";
+import { onWakeUp } from "./window-signals.ts";
 import { BrowserEventStream, eventsUrl, type SocketLike } from "./ws-event-stream.ts";
 
 class FakeSocket implements SocketLike {
@@ -34,6 +36,9 @@ const welcome = (startId: string) => ({
 function setup() {
   const sockets: FakeSocket[] = [];
   const timers: { run: () => void; ms: number }[] = [];
+  const cleared: unknown[] = [];
+  const window = fakeSignalWindow();
+  let watching = 0;
   const stream = new BrowserEventStream({
     url: "ws://fdash/api/v1/events",
     createSocket: () => {
@@ -42,8 +47,16 @@ function setup() {
       return socket;
     },
     setTimer: (run, ms) => timers.push({ run, ms }),
-    clearTimer: () => undefined,
+    clearTimer: (timer) => cleared.push(timer),
     random: () => 1,
+    onWakeUp: (wake) => {
+      const stop = onWakeUp(wake, window.view);
+      watching += 1;
+      return () => {
+        watching -= 1;
+        stop();
+      };
+    },
   });
   const signals: string[] = [];
   const record = (signal: CoreSignal) =>
@@ -54,7 +67,7 @@ function setup() {
           ? `connected ${String(signal.connected)}`
           : signal.type,
     );
-  return { stream, sockets, timers, signals, record };
+  return { stream, sockets, timers, cleared, window, watching: () => watching, signals, record };
 }
 
 describe("BrowserEventStream", () => {
@@ -92,6 +105,76 @@ describe("BrowserEventStream", () => {
     stop();
     timers[1]?.run();
     expect(sockets).toHaveLength(2);
+  });
+});
+
+describe("BrowserEventStream woken up", () => {
+  /** A stream that lost its connection and several attempts since, so it waits for 4 s. */
+  function waiting() {
+    const context = setup();
+    const stop = context.stream.subscribe(context.record);
+    for (let lost = 0; lost < 4; lost += 1) {
+      context.sockets.at(-1)?.onclose?.();
+      if (lost < 3) context.timers.at(-1)?.run();
+    }
+    expect(context.timers.at(-1)?.ms).toBe(4000);
+    return { ...context, stop };
+  }
+
+  it("tries at once when the network is back, and the delays begin anew", () => {
+    const { sockets, timers, cleared, window } = waiting();
+    window.online();
+    expect(sockets).toHaveLength(5);
+    expect(cleared).toEqual([timers.length]);
+    sockets[4]?.onclose?.();
+    expect(timers.at(-1)?.ms).toBe(500);
+  });
+
+  it("tries at once when the page is shown again, not when it is hidden", () => {
+    const { sockets, window } = waiting();
+    window.show("hidden");
+    expect(sockets).toHaveLength(4);
+    window.show("visible");
+    expect(sockets).toHaveLength(5);
+  });
+
+  it("makes one attempt of many events, and none beside one under way", () => {
+    const { sockets, timers, window } = waiting();
+    const before = timers.length;
+    window.online();
+    window.show("visible");
+    window.online();
+    expect(sockets).toHaveLength(5);
+    sockets[4]?.onopen?.();
+    window.online();
+    expect(sockets).toHaveLength(5);
+    expect(sockets[4]?.closed).toBe(false);
+    expect(timers).toHaveLength(before);
+  });
+
+  it("leaves a connection that stands alone", () => {
+    const { sockets, window } = waiting();
+    window.online();
+    const socket = sockets[4] as FakeSocket;
+    socket.onopen?.();
+    socket.receive(welcome("s1"));
+    window.online();
+    window.show("visible");
+    expect(sockets).toHaveLength(5);
+    expect(socket.closed).toBe(false);
+  });
+
+  it("stops listening when the stream is closed, and listens once when it is opened again", () => {
+    const { stream, sockets, window, watching, record, stop } = waiting();
+    expect(watching()).toBe(1);
+    stop();
+    expect(watching()).toBe(0);
+    window.online();
+    window.show("visible");
+    expect(sockets).toHaveLength(4);
+    stream.subscribe(record);
+    stream.subscribe(() => undefined);
+    expect(watching()).toBe(1);
   });
 });
 
