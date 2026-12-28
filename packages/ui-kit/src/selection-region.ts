@@ -221,10 +221,11 @@ export function useSelectionRegion(root: HTMLElement | null): void {
           : endsOf(selection.getRangeAt(0));
       const ours = setHere.get(page);
       setHere.delete(page);
-      // It was looked at before the browser told of it.
-      if (isAt(now, ends)) return;
       const [before, isNew] = [ends, isBegun || !isSelected];
-      [ends, isSelected, isBegun] = [now, selection?.isCollapsed === false, false];
+      isBegun = false;
+      // It was looked at before the browser told of it, or a tap only shows its handles again.
+      if (isAt(now, before)) return;
+      [ends, isSelected] = [now, selection?.isCollapsed === false];
       if (isNew || now === undefined) lostEnds.delete(page);
       if (selection === null || current === null || now === undefined) {
         open();

@@ -196,3 +196,11 @@ it("a lost end is known before the browser tells of the change", () => {
   vi.advanceTimersByTime(1000);
   expect(ends()).toEqual([3, 40]);
 });
+
+it("a tap on what is selected, which only shows the handles again, begins nothing", () => {
+  const { text, page, drag } = marked();
+  fireEvent(text, new Event("selectstart", { bubbles: true }));
+  fireEvent(page, new Event("selectionchange"));
+  drag(0, 3);
+  expect(isEndLost(page)).toBe(true);
+});
