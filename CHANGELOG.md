@@ -23,6 +23,7 @@ break things, which "Breaking changes" then names first; a new patch version (0.
 - The bars and lines around the files have even heights now. With a mouse the path, the column titles, the status line and the function keys are a little lower, the tabs and the tools of a viewer a little higher; about half a file more fits on the screen. On a phone the path row is lower, and the line with the count and Jobs is higher and easier to tap.
 - For plugin authors: the `header` of a page with `fdash-page.css` is 1 px higher than before: as high as fdash's own bars, except in the comfortable density, where those are higher.
 - For plugin authors: in a described screen Ctrl+Shift+Enter no longer means `done`, and Ctrl+Z on a disabled button with `undo` does nothing, where it took back the last job of fdash.
+- Files open faster, texts on a phone and over a slow network most of all: the tab is there as soon as you tap, the file is read while fdash still finds out what it is, and a long text shows its first lines before the rest is laid out. A file whose content is not what its name says still opens in the right viewer, and you never see it in the wrong one.
 
 ### Fixed
 
@@ -53,7 +54,6 @@ break things, which "Breaking changes" then names first; a new patch version (0.
 - fdash itself, viewers and other pages of plugins open faster over a slow network: their code is sent compressed, to about 40 % of its size.
 - For plugin authors: the test harness and `npm run package` now refuse a manifest that fdash would refuse, such as an id without the plugin's prefix, a command that opens a page nobody declares, a missing capability, one that fdash does not offer or a broken `when` clause. Until now such a plugin passed its tests and failed when you installed it.
 - The text viewer opens texts of about a megabyte faster, on a phone most of all, and is a part of fdash itself now instead of a page of its plugin. Its file types, its settings and the switch that turns it off stay where they were.
-- Files open faster, texts on a phone and over a slow network most of all: the tab is there as soon as you tap, the file is read while fdash still finds out what it is, and a long text shows its first lines before the rest is laid out. A file whose content is not what its name says still opens in the right viewer, and you never see it in the wrong one.
 - "Select all" in the text viewer takes the whole file, not only the part that is loaded.
 - More than 2 MiB cannot be copied at once from the text viewer, and it says so. Before, it copied the part that was loaded.
 - The text viewer writes the size of a file as the file list does (566 KiB, not 566.4 KiB).
