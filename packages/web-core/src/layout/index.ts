@@ -6,7 +6,6 @@ export {
   encodeDeviceState,
   hasOldSettings,
   type StoredDeviceState,
-  withScreenSplit,
 } from "./device-state.ts";
 export {
   DEFAULT_INPUT,

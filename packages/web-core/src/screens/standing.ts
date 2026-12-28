@@ -1,7 +1,6 @@
 import { SCREEN_ROOT, type ScreenElement } from "@fdash-app/contracts";
 import { childrenOf, type ScreenDescription } from "./description.ts";
 import { bordersAmong, type MovedBorders, type Sizes, sizesWith } from "./movable-borders.ts";
-import { detailsBorder, standBeside } from "./room.ts";
 import { rowRoom } from "./row-room.ts";
 
 /** The room a screen is drawn in. */
@@ -10,8 +9,6 @@ export interface ScreenRoom {
   readonly rem: number;
   /** The unit in rem. */
   readonly unit: number;
-  /** Where the user put the border to the details of a `split`, in percent. */
-  readonly moved?: number | undefined;
   /** Where the user put the splitters, by their ids. */
   readonly borders?: MovedBorders;
 }
@@ -104,17 +101,7 @@ class Placing {
   #place(element: ScreenElement, width: number): void {
     this.#elements.set(element.id, element);
     if (element.type === "row") this.#row(element, width);
-    else if (element.type === "split") {
-      const { rem, unit, moved } = this.#room;
-      const isBeside = standBeside(rem) && (element.details ?? element.empty) !== undefined;
-      const left = isBeside ? detailsBorder(rem, element.share, moved).ratio / 100 : 1;
-      const main = this.#children(element.main, (rem * left) / unit);
-      const { details } = element;
-      const inDetails = this.#children(details?.children ?? [], (rem * (isBeside ? 1 - left : 1)) / unit);
-      this.#leaves(details?.actions ?? []);
-      const own = details === undefined ? {} : { details: { ...details, children: inDetails } };
-      this.#elements.set(element.id, { ...element, main, ...own });
-    } else if ("children" in element && element.children !== undefined) {
+    else if ("children" in element && element.children !== undefined) {
       const inside = element.type === "dialog" ? Math.min(this.#tab, DIALOG_UNITS) : width;
       this.#leaves(childrenOf(element).filter((id) => !element.children?.includes(id)));
       const children = this.#children(element.children, inside);

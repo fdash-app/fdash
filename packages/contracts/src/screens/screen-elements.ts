@@ -81,8 +81,6 @@ const button = {
   busy: Off,
   /** Its last press failed; shown at the button until the next one. */
   error: Text.optional(),
-  /** What plugins made for API 0.6.2 say for `inBar: "never"`. */
-  rare: Off,
 };
 
 export const ScreenCellSchema = z.object({
@@ -170,36 +168,6 @@ export const ScreenElementSchema = z.discriminatedUnion("type", [
     /** Absent: always open. `auto`: open where there is room for it. */
     collapsed: z.enum(["yes", "no", "auto"]).optional(),
   }),
-  /**
-   * What the screen is about, and the details of what was chosen in it. fdash decides by the width of the tab: beside each
-   * other, each scrolling by itself; or `details` over `main` while it is `open`, with its title and a way back (`dismiss`), which
-   * uncovers `main` at once.
-   */
-  z.object({
-    type: z.literal("split"),
-    id: ScreenElementIdSchema,
-    main: Ids,
-    /** Absent: nothing is chosen. */
-    details: z
-      .object({
-        /** Names the record or records they are of: another one is never called the same in one session. */
-        record: ScreenElementIdSchema,
-        title: Label,
-        children: Ids,
-        /** Buttons at the title. */
-        actions: Ids.optional(),
-        open: z.literal(true).optional(),
-      })
-      .optional(),
-    /** Stands where the details would be while there are none; without it `main` gets the room. */
-    empty: Text.optional(),
-    /** How much of the width the details want; half of it without. */
-    share: z.enum(["less", "more"]).optional(),
-  }),
-  /** The bar at the end of the screen, always in sight; a direct child of the screen, at most one. */
-  z.object({ type: z.literal("footer"), id: ScreenElementIdSchema, children: Ids }),
-  /** One bar of texts, fields and buttons. What does not fit goes into a menu; a primary button never does. */
-  z.object({ type: z.literal("toolbar"), id: ScreenElementIdSchema, children: Ids }),
   /** In front of the screen as long as it is described. */
   z.object({
     type: z.literal("dialog"),
@@ -280,8 +248,6 @@ export const ScreenElementSchema = z.discriminatedUnion("type", [
     repeats: z.literal(true).optional(),
     /** The keys of this name put the focus into it from anywhere in the screen and select its text. */
     shortcut: ShortcutName.optional(),
-    /** It gets the focus when it appears. */
-    autoFocus: z.literal(true).optional(),
     /** `snippets` write into it, each between these two texts. */
     snippets: z.object({ before: Label, after: Label }).optional(),
   }),

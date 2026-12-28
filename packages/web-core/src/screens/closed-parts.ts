@@ -13,7 +13,7 @@ export interface ClosedPart {
 /** What a `dismiss` of this element closes. */
 export function closedBy(screen: ScreenDescription, id: string): ClosedPart | undefined {
   if (dialogOrPanel(screen, id) !== undefined) return { kind: "dialogs", id };
-  const record = elementOf(screen, id, "split")?.details?.record ?? elementOf(screen, id, "details")?.record;
+  const record = elementOf(screen, id, "details")?.record;
   return record === undefined ? undefined : { kind: "records", id: record };
 }
 
@@ -62,10 +62,9 @@ export class ClosedParts {
   answered(screen: ScreenDescription, pressed: number, answers: number): void {
     if (this.#isEmpty) return;
     const covering = new Set(
-      [...screen.elements.values()].flatMap((one) => {
-        const details = one.type === "split" ? one.details : one.type === "details" ? one : undefined;
-        return details?.open === true ? [details.record] : [];
-      }),
+      [...screen.elements.values()].flatMap((one) =>
+        one.type === "details" && one.open === true ? [one.record] : [],
+      ),
     );
     const isAskedAgain = (n: number) => pressed > n && answers >= pressed;
     const { dialogs, records } = this.#closed;
@@ -87,14 +86,9 @@ export class ClosedParts {
 
 /** The details stay described: they stand beside the list as soon as there is room. */
 function uncovered(element: ScreenElement, records: Closed): ScreenElement {
-  if (element.type === "details" && records.has(element.record)) {
-    const { open: _, ...details } = element;
-    return details;
-  }
-  if (element.type !== "split" || element.details === undefined || !records.has(element.details.record))
-    return element;
-  const { open: _, ...details } = element.details;
-  return { ...element, details };
+  if (element.type !== "details" || !records.has(element.record)) return element;
+  const { open: _, ...details } = element;
+  return details;
 }
 
 /** A panel may stand in any part, a dialog in the screen itself. */

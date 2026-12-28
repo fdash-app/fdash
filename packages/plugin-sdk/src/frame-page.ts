@@ -314,7 +314,7 @@ export function connect(view: FrameWindow): Promise<FramePage> {
   }
 }
 
-/** What an fdash before plugin API 0.6.1 does not say: a computer, and a page in sight. */
+/** What an fdash may leave out: a computer, and a page in sight. */
 function situationOf({ device = "computer", shown = true }: Pick<Init, "device" | "shown">) {
   return { device, shown };
 }

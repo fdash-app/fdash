@@ -9,20 +9,12 @@ import type {
 } from "@fdash-app/web-core";
 import { createContext, useContext, useSyncExternalStore } from "react";
 
-/** The borders to the details that the user moved on this device, by `Drawing.screenKey`. */
-export interface ScreenSplits {
-  readonly shares: Readonly<Record<string, number>>;
-  /** `undefined`: back to where the plugin wants it. */
-  readonly onMoved: (screen: string, share: number | undefined) => void;
-}
-
 /** The described screens of plugins in this window (ADR-0050), for the tabs that show them. */
 export interface ScreensView {
   readonly screenOf: (tab: TabState) => ScreenOption | undefined;
   readonly open: OpenScreens;
   /** What tables are worked in with. */
   readonly input: InputMode;
-  readonly splits: ScreenSplits;
   /** With the shortcuts of the screens. */
   readonly keymap: Keymap;
 }
@@ -41,12 +33,6 @@ export function useScreenInput(): InputMode {
   const view = useContext(ScreensContext);
   if (view === null) throw new Error("useScreenInput must be used inside ScreensProvider");
   return view.input;
-}
-
-export function useScreenSplits(): ScreenSplits {
-  const view = useContext(ScreensContext);
-  if (view === null) throw new Error("useScreenSplits must be used inside ScreensProvider");
-  return view.splits;
 }
 
 export function useScreenKeymap(): Keymap {

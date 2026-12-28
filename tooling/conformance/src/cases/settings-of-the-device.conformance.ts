@@ -24,7 +24,7 @@ export default {
     const size = async (call) => String((await host.settings.get(call.id)).size ?? "none");
     return {
       lifecycle: {
-        hello: () => ({ apiVersion: "0.6.1", requires: [], uses: ["screens"] }),
+        hello: () => ({ apiVersion: "0.7.0", requires: [], uses: ["screens"] }),
         activate() {},
         deactivate() {},
       },
@@ -73,7 +73,7 @@ async function addTeller({ plugins }: CoreFolders, properties: object = SETTINGS
   await mkdir(folder, { recursive: true });
   const command = (id: string) => ({ id: `teller.${id}`, title: id, placements: ["palette"] });
   const manifest = {
-    ...{ id: "teller", name: "Teller", version: "1.0.0", api: "^0.6.1", entry: { server: "server.js" } },
+    ...{ id: "teller", name: "Teller", version: "1.0.0", api: "^0.7.0", entry: { server: "server.js" } },
     capabilities: { uses: ["screens"] },
     contributes: {
       commands: ["say", "form", "task"].map(command),

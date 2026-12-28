@@ -38,8 +38,6 @@ export const needsPlugin = ({ act, confirm }: Pick<Press["button"], "act" | "con
 /** What the drawn parts of one screen share. */
 export interface Drawing {
   readonly tabId: string;
-  /** The screen whatever tab it is in, and its plugin. */
-  readonly screenKey: string;
   readonly pluginId: string;
   /** The name of the plugin. */
   readonly plugin: string;

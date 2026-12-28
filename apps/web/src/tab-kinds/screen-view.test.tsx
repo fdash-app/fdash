@@ -95,7 +95,6 @@ function show({ byName, focusToken = 0 }: { readonly byName?: true; readonly foc
     screenOf: () => SCREEN,
     open,
     input: "fine" as const,
-    splits: { shares: {}, onMoved: () => undefined },
     keymap: buildKeymap({ "panel.focusOther": ["Tab"] }),
   };
   const viewers = {

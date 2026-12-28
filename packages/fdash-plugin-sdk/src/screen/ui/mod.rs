@@ -16,7 +16,7 @@ mod parts;
 mod text_view;
 mod words;
 
-pub use arrange::{Barred, Closable, Details, NewDetails, NewPanel, Placed, Section, Split};
+pub use arrange::{Barred, Closable, Details, NewDetails, NewPanel, Placed, Section};
 pub(crate) use button::OfRow;
 pub use button::{Button, NewButton, NewRowButton, RowButton, RowButtons};
 pub use choice::Choice;

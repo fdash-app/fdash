@@ -6,7 +6,7 @@ const MANIFEST = {
   id: "e2e-api",
   name: "E2E page API",
   version: "1.0.0",
-  api: "^0.6.0",
+  api: "^0.7.0",
   entry: { server: "server.js" },
   capabilities: {
     requires: ["frame.v2", "frame.tab"],
@@ -52,7 +52,7 @@ const SERVER = `export default {
   create(host) {
     return {
       lifecycle: {
-        hello: () => ({ apiVersion: "0.6.0", requires: ["tasks", "commands"], uses: [] }),
+        hello: () => ({ apiVersion: "0.7.0", requires: ["tasks", "commands"], uses: [] }),
         activate() {},
         deactivate() {},
       },

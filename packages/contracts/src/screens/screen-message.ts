@@ -57,7 +57,7 @@ export const ScreenAroundSchema = z.object({
 
 /** What a screen is opened with. */
 export const ScreenOpeningSchema = z.object({
-  /** Of a viewer's screen alone, and there always (plugin API 0.6.3). */
+  /** Of a viewer's screen alone, and there always. */
   file: ScreenViewedFileSchema.optional(),
   /** Of a viewer's screen, when fdash has the list the user came from; later ones are told by the message `around`. */
   around: ScreenAroundSchema.optional(),

@@ -51,7 +51,7 @@ export interface ScreenContext {
   /**
    * How the user likes the screen, in every tab and after a week: `remembered({ wrap: state(true) })`, once for a screen. fdash stores
    * each value under its name after it changed, for the user, and for computers and phones apart; "Reset" of the user takes them back to
-   * how they begin. It is no place for the user's data, which belongs into `kv`. JSON of at most 16 KiB (plugin API 0.6.3).
+   * how they begin. It is no place for the user's data, which belongs into `kv`. JSON of at most 16 KiB.
    *
    * A value that has another kind than before, as in a new version of the plugin, keeps the one it begins with. Of a text only that it
    * is one is known: check yourself whether a choice is still offered.
@@ -61,7 +61,7 @@ export interface ScreenContext {
   /** The plugin's settings, secrets included; a field that was never saved has the default of the manifest. */
   settings(): Promise<JsonValue>;
   /**
-   * Changes the named settings of the plugin and answers all of them, as {@link settings} does (plugin API 0.6.3). On a
+   * Changes the named settings of the plugin and answers all of them, as {@link settings} does. On a
    * phone the values are for phones, elsewhere for every device where the user set no other. One that holds already is
    * not saved. Rejects with the code `invalidInput` for a field that is not in `contributes.settings`, is secret or does
    * not take the value; nothing changes then. Every open screen and page of the plugin hears of a change, this one too.
@@ -93,7 +93,7 @@ export interface ScreenContext {
   chooseFiles(title?: string): Promise<readonly ScreenItem[]>;
   /**
    * Opens a file to read it, and to hear when it changes: `const log = await openFile(files[0].path); log.onChange(...)`
-   * (plugin API 0.6.3). The plugin needs `"fs": "read"`, and rejects with the code `notFound` when there is no such file.
+   *. The plugin needs `"fs": "read"`, and rejects with the code `notFound` when there is no such file.
    */
   openFile(path: ScreenItem["path"]): Promise<OpenScreenFile>;
   /**

@@ -79,7 +79,5 @@ export class AuthorAdvice {
 /** What all details are of. */
 const recordsOf = (drawing: Description | undefined): string =>
   JSON.stringify(
-    [...(drawing?.elements.values() ?? [])].flatMap((one) =>
-      one.type === "split" ? [one.details?.record ?? null] : one.type === "details" ? [one.record] : [],
-    ),
+    [...(drawing?.elements.values() ?? [])].flatMap((one) => (one.type === "details" ? [one.record] : [])),
   );

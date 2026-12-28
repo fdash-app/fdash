@@ -86,6 +86,8 @@ version of its own. The version of fdash plays no part: every change that affect
   whether to open them; `plugin-versions.conformance.ts` fails until its components run or its folder is gone.
 - **Capabilities** stay for what a host may lack or switch off.
 
+Since 2026-12-28 the list is 0.7.0 alone: the line 0.6 went with the old ways of described screens and of reading files.
+
 This replaces "SDK major version" above, and the last consequence: a plugin built for a newer version does not run on an
 older host.
 

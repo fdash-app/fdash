@@ -17,7 +17,7 @@ export interface NumberedLine {
   readonly text: string;
 }
 
-/** The text of a file. fdash finds out its encoding, unless one is given, and decodes it (plugin API 0.6.3). */
+/** The text of a file. fdash finds out its encoding, unless one is given, and decodes it. */
 export interface Text {
   /**
    * How the bytes of the file are read; absent until the first line was asked for, or a view (`textView`) shows the text. A file over

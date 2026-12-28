@@ -10,7 +10,7 @@ import { CSRF, change, refusal } from "../harness/requests.ts";
 const SERVER = (says: string) => `export default {
   create: () => ({
     lifecycle: {
-      hello: () => ({ apiVersion: "0.6.0", requires: [], uses: [] }),
+      hello: () => ({ apiVersion: "0.7.0", requires: [], uses: [] }),
       activate() {},
       deactivate() {},
     },
@@ -21,7 +21,7 @@ const SERVER = (says: string) => `export default {
 
 async function writePackage(path: string, version: string): Promise<void> {
   const manifest = {
-    ...{ id: "small", name: "Small", version, api: "^0.6.0", entry: { server: "server.js" } },
+    ...{ id: "small", name: "Small", version, api: "^0.7.0", entry: { server: "server.js" } },
     contributes: { commands: [{ id: "small.say", title: "Say", placements: ["palette"] }] },
   };
   const files = { "manifest.json": JSON.stringify(manifest), "server.js": SERVER(`version ${version}`) };

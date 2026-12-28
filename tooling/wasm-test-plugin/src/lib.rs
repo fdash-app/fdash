@@ -10,11 +10,11 @@ wit_bindgen::generate!({
         package fdash:test-plugin;
 
         world test-plugin {
-            include fdash:plugin/base@0.6.3;
-            export fdash:plugin/commands@0.6.3;
-            export fdash:plugin/tasks@0.6.3;
-            export fdash:plugin/operations@0.6.3;
-            export fdash:plugin/screens@0.6.3;
+            include fdash:plugin/base@0.7.0;
+            export fdash:plugin/commands@0.7.0;
+            export fdash:plugin/tasks@0.7.0;
+            export fdash:plugin/operations@0.7.0;
+            export fdash:plugin/screens@0.7.0;
         }
     "#,
     path: "../../packages/contracts/wit",
@@ -39,7 +39,7 @@ use fdash::plugin::types::{
 };
 use fdash::plugin::log::{self, LogLevel};
 use fdash::plugin::http::{self, HttpRequest};
-use fdash::plugin::{bytes, files, outputs, screen, settings, source};
+use fdash::plugin::{bytes, files, outputs, screen, settings};
 use serde_json::{Value, json};
 use sha2::{Digest as _, Sha256};
 use std::cell::Cell;
@@ -67,7 +67,7 @@ fn hog() -> ! {
 
 // Imports called without waiting for them, which the bindings do not offer: the memory they share is the plugin's,
 // but the host has a copy for each call.
-#[link(wasm_import_module = "fdash:plugin/bytes@0.6.3")]
+#[link(wasm_import_module = "fdash:plugin/bytes@0.7.0")]
 unsafe extern "C" {
     #[link_name = "[async-lower]open"]
     fn begin_open(call: u32, result: *mut u8) -> i32;
@@ -100,7 +100,7 @@ fn pile_reads() -> ! {
     hang()
 }
 
-#[link(wasm_import_module = "fdash:plugin/kv@0.6.3")]
+#[link(wasm_import_module = "fdash:plugin/kv@0.7.0")]
 unsafe extern "C" {
     #[link_name = "[async-lower]get"]
     fn begin_get(call: u32, scope: u32, key: *const u8, length: usize, result: *mut u8) -> i32;
@@ -248,7 +248,7 @@ fn report(title: Option<&str>, columns: &[(&str, &str, ColumnKind)], rows: Value
 
 impl lifecycle::Guest for Plugin {
     async fn hello(_hello: HostHello) -> Result<HelloReply, PluginError> {
-        Ok(HelloReply { api_version: "0.6.3".into(), requires: vec![], uses: vec![] })
+        Ok(HelloReply { api_version: "0.7.0".into(), requires: vec![], uses: vec![] })
     }
 
     async fn activate(_activation: Activation) -> Result<(), PluginError> {
@@ -584,16 +584,10 @@ async fn functions(call: &CallInfo, selection: &[VfsPath], url: &str) -> Result<
     let listing = files::list_dir(call.id, folder.clone(), None).await;
     tell("files.listDir", told(listing, |listing| listing.entries.len().to_string()));
 
-    // Components built before API 0.6.3 read with this and `source.read`.
-    let read = files::read(call.id, file.clone(), Some(1), Some(3)).await?;
-    tell("files.read", "a stream".into());
+    let read = files::read_file(call.id, FileRef::Path(file.clone()), Some(1), Some(3)).await?;
+    tell("files.readFile", "a stream".into());
     tell("bytes.read", told(bytes::read(read, 2).await, |piece| String::from_utf8_lossy(&piece).into_owned()));
     bytes::cancel(read);
-    let read_file = files::read_file(call.id, FileRef::Path(file.clone()), Some(1), Some(3)).await;
-    tell("files.readFile", told(read_file, |stream| {
-        bytes::cancel(stream);
-        "a stream".into()
-    }));
     let read_text = files::read_text(call.id, FileRef::Path(file.clone()), None).await;
     tell("files.readText", told(read_text, |text| {
         bytes::cancel(text.utf8);
@@ -643,7 +637,6 @@ async fn functions(call: &CallInfo, selection: &[VfsPath], url: &str) -> Result<
     tell("screen.next", told(screen::next(call.id, Some(1)).await, |said| said.len().to_string()));
     screen::update(call.id, "{}");
     tell("screen.update", "told".into());
-    tell("source.read", told(source::read(call.id, 1, 0, 1).await, |_| "a stream".into()));
     let columns = [("function", "Function", ColumnKind::Text), ("answer", "Answer", ColumnKind::Text)];
     Ok(report(None, &columns, Value::Array(rows)))
 }

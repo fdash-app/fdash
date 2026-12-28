@@ -34,9 +34,9 @@ export const PLUGIN_CAPABILITIES = [
   "operation.download",
   // Tasks reach the hosts of the manifest's `permissions.network` over `http.fetch` (brief 8.8).
   "http.fetch",
-  // plugin API 0.4 (OQ-12): a viewer page reports the file it shows (frame call `viewer.showing`).
+  // OQ-12: a viewer page reports the file it shows (frame call `viewer.showing`).
   "frame.viewer.showing",
-  // plugin API 0.5 (API 5.1.0): a command may answer `open-form`; the answer runs its `submit-command`.
+  // API 5.1.0: a command may answer `open-form`; the answer runs its `submit-command`.
   "forms",
   // Frame protocol 2 (M5-7): pages bound to their first document by a per-page token.
   "frame.v2",
@@ -47,25 +47,25 @@ export const PLUGIN_CAPABILITIES = [
   "frame.renditions",
   // A page reads its plugin's settings (frame call `settings.get`, m6 item 18 follow-up).
   "frame.settings",
-  // plugin API 0.6 (ADR-0038): a viewer page saves where the user is (frame call `state.save`, `init.state`).
+  // ADR-0038: a viewer page saves where the user is (frame call `state.save`, `init.state`).
   "frame.state",
-  // plugin API 0.6 (ADR-0038): `contributes.pages`, pages in tabs of their own (slot `tab`, `init.files`).
+  // ADR-0038: `contributes.pages`, pages in tabs of their own (slot `tab`, `init.files`).
   "frame.tab",
-  // plugin API 0.6 (ADR-0038): files dragged from a list and dropped on a page in a tab (message `files.dropped`).
+  // ADR-0038: files dragged from a list and dropped on a page in a tab (message `files.dropped`).
   "frame.drop",
-  // plugin API 0.6 (ADR-0045): a page runs tasks of its plugin and hears of its jobs (`task.start`, `job.changed`).
+  // ADR-0045: a page runs tasks of its plugin and hears of its jobs (`task.start`, `job.changed`).
   "frame.tasks",
-  // plugin API 0.6 (ADR-0046): a page reads and writes what its plugin stored for the user (`kv.get`, `kv.set`, ...).
+  // ADR-0046: a page reads and writes what its plugin stored for the user (`kv.get`, `kv.set`, ...).
   "frame.kv",
-  // plugin API 0.6.1 (ADR-0050): screens fdash draws from a description (`screens` export, `screen` import).
+  // ADR-0050: screens fdash draws from a description (`screens` export, `screen` import).
   "screens",
-  // plugin API 0.6.1 (ADR-0052): a page changes its plugin's settings (frame call `settings.set`).
+  // ADR-0052: a page changes its plugin's settings (frame call `settings.set`).
   "frame.settings.set",
-  // plugin API 0.6.1 (ADR-0049): a plan may change an existing file (operation `edit-file`).
+  // ADR-0049: a plan may change an existing file (operation `edit-file`).
   "plan.edit",
-  // plugin API 0.6.1 (ADR-0051): fdash finds lines and searches in a text file for a page (frame call `text.url`).
+  // ADR-0051: fdash finds lines and searches in a text file for a page (frame call `text.url`).
   "frame.text",
-  // plugin API 0.6.2: a viewer page asks for the files before and after the one it shows (frame call `viewer.neighbours`).
+  // A viewer page asks for the files before and after the one it shows (frame call `viewer.neighbours`).
   "frame.viewer.neighbours",
 ] as const;
 

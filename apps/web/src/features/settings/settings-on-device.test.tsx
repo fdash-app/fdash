@@ -205,7 +205,7 @@ describe("the copy for the first paint", () => {
 
 describe("the settings the browser kept itself", () => {
   const old = { schemaVersion: 9, layout: "dual", density: "comfortable", split: 30, lastTouchDrop: "move" };
-  const KEPT_STATE = { schemaVersion: 10, split: 30, lastTouchDrop: "move", screenSplits: {} };
+  const KEPT_STATE = { schemaVersion: 10, split: 30, lastTouchDrop: "move" };
 
   it("go to the server once, for this kind of device; the state stays", async () => {
     const { client, sent } = core(stored(1, { sets: { phone: { density: "compact" } } }));

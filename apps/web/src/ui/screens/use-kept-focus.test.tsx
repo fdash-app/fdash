@@ -45,7 +45,7 @@ it("keeps the focus when what has it is disabled or goes away", () => {
 
 it("stays in the panel whose button goes away, which Escape closes from there", () => {
   const panel = (isBusy: boolean) => (
-    <ClosablePanel label="Find" closeLabel="Close" onClose={() => undefined} takesFocusFrom={() => false}>
+    <ClosablePanel label="Find" closeLabel="Close" onClose={() => undefined}>
       <input aria-label="Text" />
       {isBusy ? <input type="submit" value="Stop" /> : null}
     </ClosablePanel>

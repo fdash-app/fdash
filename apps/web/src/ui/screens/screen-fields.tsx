@@ -7,13 +7,12 @@ import {
   type DescribedControl,
   DescribedField,
   FilterBar,
-  focusIsFree,
   Input,
   Select,
   TextArea,
 } from "@fdash-app/ui-kit";
 import { buttonOfEnter, elementOf } from "@fdash-app/web-core";
-import { type KeyboardEvent, useCallback, useEffect, useRef } from "react";
+import { type KeyboardEvent, useCallback, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { draftProblemText } from "../../features/screens/draft-problem.ts";
 import { type Drawn, useDrawing } from "./drawing.ts";
@@ -57,11 +56,6 @@ export function ScreenTextField({ element, isBare = false }: Drawn<ScreenElement
     },
     [id, isTarget, snippets],
   );
-  const { autoFocus } = element;
-  useEffect(() => {
-    const field = control.current;
-    if (autoFocus === true && field !== null && focusIsFree(field)) field.focus({ preventScroll: true });
-  }, [autoFocus]);
   useAskedFocus(id, control);
   const onKeyDown = (event: KeyboardEvent) => {
     if (event.key !== "Enter" || event.nativeEvent.isComposing) return;
@@ -98,7 +92,6 @@ export function ScreenTextField({ element, isBare = false }: Drawn<ScreenElement
     ...(placeholder === undefined ? {} : { placeholder }),
     ...(element.maxLength === undefined ? {} : { maxLength: element.maxLength }),
     ...(element.required === true ? { "aria-required": true } : {}),
-    ...(autoFocus === true ? { "data-autofocus": "" } : {}),
     ...(kind === undefined
       ? {}
       : { spellCheck: false, autoComplete: "off", autoCapitalize: "off", autoCorrect: "off" }),

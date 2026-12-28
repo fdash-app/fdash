@@ -1,4 +1,4 @@
-package fdash:plugin@0.6.3;
+package fdash:plugin@0.7.0;
 
 // Interfaces a plugin implements (exports of the plugin). Only `lifecycle` is required; a plugin
 // exports the others it contributes in its manifest (ADR-0020 capabilities). Every one is
@@ -104,7 +104,7 @@ interface commands {
     /// Always previewed before it runs.
     submit-plan(plan),
     open-path(vfs-path),
-    /// A job that waits for Start (API 0.2; the plugin requires or uses `jobs.drafts`).
+    /// A job that waits for Start (the plugin requires or uses `jobs.drafts`).
     create-draft(plan-template),
   }
 
@@ -183,7 +183,7 @@ interface operations {
   enum output-kind {
     file,
     directory,
-    /// The operation packs its inputs into one file the core streams to a browser (API 0.3, the
+    /// The operation packs its inputs into one file the core streams to a browser (the
     /// manifest's `download` role, capability `operation.download`, ADR-0033). `outputs` holds one
     /// path that is only the file name: `root-id` empty, no mount steps, the name as its one
     /// segment. The plugin writes it with `outputs.begin` like a file output; `outputs.mkdir` fails.
@@ -256,7 +256,7 @@ interface renditions {
   render: async func(call: call-info, request: rendition-request) -> result<rendition, plugin-error>;
 }
 
-/// Screens fdash draws from a description (manifest `contributes.screens`, API 0.6.1, capability
+/// Screens fdash draws from a description (manifest `contributes.screens`, capability
 /// `screens`, ADR-0050). One call is one opened screen: it runs as long as the screen is open, takes what
 /// happened with `screen.next` and tells what changed with `screen.update`.
 interface screens {

@@ -79,8 +79,6 @@ describe("plugin runtime methods", () => {
       ]),
     );
     expect(Object.keys(rt.HOST_METHODS)).toEqual(expect.arrayContaining(["outputs.begin", "http.fetch"]));
-    // For components built before API 0.6.3; they go with 0.6.
-    expect(Object.keys(rt.HOST_METHODS)).toEqual(expect.arrayContaining(["files.read", "source.read"]));
   });
 
   it("never carry the local bytes interface as messages", () => {

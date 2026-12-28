@@ -163,12 +163,6 @@ export function fakeHost(setup: FakeHostSetup, record: FakeHostRecord): Host {
         throw pluginError("unsupported", "Settings are saved by an open screen; test it with `openScreen`");
       },
     },
-    source: {
-      read: async (_call, mount, offset, length) => {
-        log("source.read", [mount, offset, length]);
-        return read({ tag: "given", val: mount }, offset, length);
-      },
-    },
     files: {
       stat: async (_call, path) => {
         log("files.stat", [path]);
@@ -182,10 +176,6 @@ export function fakeHost(setup: FakeHostSetup, record: FakeHostRecord): Host {
       },
       changes: async () => {
         throw pluginError("unsupported", "Files are watched by an open screen; test it with `openScreen`");
-      },
-      read: async (_call, path, offset, length) => {
-        log("files.read", [path, offset, length]);
-        return read({ tag: "path", val: path }, offset, length);
       },
       readFile: async (_call, file, offset, length) => {
         log("files.readFile", [file, offset, length]);

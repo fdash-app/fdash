@@ -1,4 +1,4 @@
-package fdash:plugin@0.6.3;
+package fdash:plugin@0.7.0;
 
 // The plugin runtime interface of fdash (ADR-0023). This package is the one definition of what
 // plugin server code can call and must implement. TypeScript types and the zod schemas of the
@@ -200,7 +200,7 @@ interface types {
     after: option<string>,
   }
 
-  /// The new content of an existing file, told as what the whole file is afterwards (API 0.6.1, capability
+  /// The new content of an existing file, told as what the whole file is afterwards (capability
   /// `plan.edit`, ADR-0049). The core makes it safely; the old file stays until the new one is complete.
   record edit-file-op {
     path: vfs-path,
@@ -229,7 +229,7 @@ interface types {
     delete(delete-op),
     write-file(write-file-op),
     plugin-operation(plugin-operation-op),
-    /// API 0.6.1, capability `plan.edit`.
+    /// Capability `plan.edit`.
     edit-file(edit-file-op),
   }
 
@@ -248,7 +248,7 @@ interface types {
     declared-outputs: list<target-path>,
   }
 
-  /// A job that waits for Start (API 0.2, capability `jobs.drafts`, ADR-0027): the core keeps it
+  /// A job that waits for Start (capability `jobs.drafts`, ADR-0027): the core keeps it
   /// as a not-started job; Start runs it as a plan into the folder shown then, without a preview,
   /// with `conflict-policy`. `title` is the job's label and the plan's title.
   record plan-template {

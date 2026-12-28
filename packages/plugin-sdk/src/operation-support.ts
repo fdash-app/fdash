@@ -2,7 +2,7 @@ import type { PluginModule, pluginRuntime } from "@fdash-app/contracts";
 import type { CallContext, TaskFiles } from "./call-context.ts";
 import { openFile, readsOf } from "./open-file.ts";
 import { pluginError } from "./plugin-error.ts";
-import { pumpOut, readIn } from "./streams.ts";
+import { pumpOut } from "./streams.ts";
 
 type Host = Parameters<PluginModule["create"]>[0];
 type VfsPath = pluginRuntime.VfsPath;
@@ -101,10 +101,6 @@ export function filesOf(host: Host, call: number): TaskFiles {
         name,
         size,
       });
-    },
-    async *read(path, range = {}) {
-      const file = { tag: "path", val: path } as const;
-      yield* readIn(host, await host.files.readFile(call, file, range.offset, range.length));
     },
   };
 }

@@ -11,19 +11,22 @@ The version of the crate counts its own changes. Each section names the version 
 
 ## Unreleased
 
-Made for plugin API 0.6.3.
+Made for plugin API 0.7.0.
 
-A plugin that is built already works as before. The breaking changes are for those who build with this crate.
+fdash runs only plugins made for plugin API 0.7: build yours with this crate and set `api` in its manifest to `^0.7.0`. Until the user updates it, fdash refuses it with the reason and keeps its data, its settings and its jobs that wait.
 
 ### Breaking changes
 
 - `OpenFile` is the one way to read a file: `OpenFile::at` in a task or an operation, `of_mount` for an archive and `of_rendition` for a rendition. The module `source`, `edits::HostFile` and `files::read` are gone.
+- The interface `source` and the function `read` of `files` are gone from the WIT; `read-file` reads both. This is for components that use the WIT without the crate.
 - `size` of a `FileReader` answers an `Option`, as an archive does not always tell it, and `read` answers fewer bytes at the end of the file, where it failed before.
 
 ### Added
 
 - Screens that fdash draws: the module `screen` with the same elements, tables, tasks, files and dialogs as the SDK in TypeScript, and the interface `screens`. What is written differently is in the README.
 - `State` holds a value that an element changes by itself with `.bind(&self.name)`. A double click on a border that is bound to one puts it back to what the state began with.
+- A screen is arranged with `row`, `column`, `bar`, `line`, `panel` and `details`. Details stand beside the rest where both have 12 units of room, so from about 33 rem with a mouse, and cover the whole screen where they do not; `.at_least(...)` of the parts asks for more. A column with `.hides()` in the row, while there are no details, says what to choose where there is room for it.
+- A border can be moved with a `splitter`, and stays where the user put it as long as the tab is open. To keep it for good, bind it to a State that `fn remember` answers.
 - `fn remember` answers what fdash keeps for the user on the server, for computers and phones apart, until the user takes "Reset the view"; `cx.remembered()` reads it.
 - `fn saved_state` answers what the tab keeps for the next time the screen opens, `None` for nothing; `cx.saved_state()` reads it. If a screen reads it but has no `fn saved_state`, the log says so when the screen opens for the first time, and what was saved stays.
 - Shortcuts of screens, viewers and pages, named in the manifest: `.shortcut(name)` at a button or a checkbox, and `fn shortcuts` for keys that belong to no element. The user can change the keys in the settings. Two shortcuts of one screen, viewer or page with the same first key are refused.

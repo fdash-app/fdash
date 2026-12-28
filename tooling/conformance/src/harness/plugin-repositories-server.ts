@@ -60,7 +60,7 @@ export class PluginRepository {
     const path = `/${sha256(bytes)}.fdplug`;
     this.serve(path, bytes);
     const file = { url: this.link(path), size: bytes.length, sha256: sha256(bytes) };
-    return { version, api: "^0.6.0", package: file, ...other };
+    return { version, api: "^0.7.0", package: file, ...other };
   }
 }
 

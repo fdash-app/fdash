@@ -4,7 +4,7 @@ use serde_json::Value;
 use super::parts::{Spot, SpotOf};
 use super::words::{Collapsed, number};
 use super::{Buttons, buttons_of};
-use crate::screen::wire::{flag, object};
+use crate::screen::wire::flag;
 use crate::screen::work::Handled;
 
 /// A row or a column while it is said how much room it takes.
@@ -152,38 +152,6 @@ impl<S: 'static> Section<S> {
     /// The user can fold it, and it begins like this.
     pub fn collapsed(self, begins: Collapsed) -> Self {
         self.0.set("collapsed", begins);
-        self
-    }
-}
-
-/// A list and the details of what was chosen in it: a row with details does the same, and more.
-#[doc(hidden)]
-pub struct Split<S>(pub(crate) SpotOf<S>);
-
-impl<S: 'static> Split<S> {
-    pub fn empty(self, text: impl Into<String>) -> Self {
-        self.0.set("empty", text.into());
-        self
-    }
-
-    pub fn details<R: Handled<S>>(
-        self,
-        title: impl Into<String>,
-        about: impl Into<super::About>,
-        is_open: bool,
-        parts: impl FnOnce(&mut super::Area<S>),
-        on_close: impl Fn(&mut S) -> R + 'static,
-    ) -> Self {
-        let record = super::record_of(&self.0, &about.into());
-        let children = super::inside_of(&self.0, &record, parts);
-        let details = object(vec![
-            ("record", record.into()),
-            ("title", title.into().into()),
-            ("children", children.into()),
-            ("open", flag(is_open)),
-        ]);
-        self.0.set("details", details);
-        self.0.hear("dismiss", on_close);
         self
     }
 }

@@ -50,7 +50,7 @@ export interface TextFieldOptions extends FieldOptions, ShortcutOptions {
 export interface RepeatedFieldOptions extends Omit<TextFieldOptions, "onSubmit" | "repeats"> {
   readonly onSubmit: () => Handled;
   /**
-   * While the user holds Enter down `onSubmit` runs again and again (plugin API 0.6.3), each time once it is done: for steps, such as
+   * While the user holds Enter down `onSubmit` runs again and again, each time once it is done: for steps, such as
    * from match to match. Without it a held Enter counts once.
    */
   readonly repeats: boolean | undefined;

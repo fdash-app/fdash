@@ -64,7 +64,6 @@ export class Description implements Describer {
   #arrangements: Arrangements | undefined;
   /** What is described stands in the other arrangement too, and was described for that. */
   #isAgain = false;
-  #hasFooter = false;
 
   /** `shortcuts`: what keys do that belong to no element. */
   constructor(parts: Parts, known: Known, shortcuts: Readonly<Record<string, ShortcutHandler>> = {}) {
@@ -150,7 +149,6 @@ export class Description implements Describer {
       throw new Error(`The parts of a screen lie at most ${SCREEN_LIMITS.depth} levels deep`);
     const ids: string[] = [];
     const place = (part: Part, name: string) => {
-      if (part.type === "footer") this.#takeFooter(id);
       const isNamed = part.key !== undefined && !part[isPlaced];
       const own = id === "" ? name : `${id}.${name}`;
       const place = this.#arrangements?.place(part, isNamed ? part.key : undefined, own);
@@ -172,12 +170,6 @@ export class Description implements Describer {
     }
     this.#depth -= 1;
     return ids;
-  }
-
-  #takeFooter(inside: string): void {
-    if (inside !== "") throw new Error("A footer stands in the screen itself, not inside another part");
-    if (this.#hasFooter) throw new Error("A screen has one footer");
-    this.#hasFooter = true;
   }
 
   listen<T extends ScreenMessageType>(id: string, type: T, listener: Listener<T>): void {

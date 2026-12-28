@@ -61,7 +61,7 @@ fn the_plugin_host_answers_and_streams_bytes_both_ways() {
         assert!(opened.get("result").is_some(), "{opened:?}");
 
         host.send(&call(3, "vfs.read", r#""mount":7,"path":[]"#));
-        let source = host.message("method", "source.read").await;
+        let source = host.message("method", "files.readFile").await;
         let mut outgoing = host.started.process.open_stream();
         host.send(&format!(
             r#"{{"jsonrpc":"2.0","id":{},"result":{}}}"#,

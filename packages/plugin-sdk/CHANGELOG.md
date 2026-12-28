@@ -11,9 +11,11 @@ The version of the SDK counts its own changes. Each section names the version of
 
 ## Unreleased
 
-Made for plugin API 0.6.3.
+Made for plugin API 0.7.0.
 
-A plugin that is built already works as before, but for one key: Ctrl+Enter in a one-line text field with `onSubmit` presses the button with `shortcut: "done"` where the screen has one, and no longer submits the field. Without such a button it submits as before. The breaking changes are for those who build with this SDK.
+fdash runs only plugins made for plugin API 0.7: build yours with this SDK and set `api` in its manifest to `^0.7.0`. Until the user updates it, fdash refuses it with the reason and keeps its data, its settings and its jobs that wait.
+
+One key works differently: Ctrl+Enter in a one-line text field with `onSubmit` presses the button with `shortcut: "done"` where the screen has one, and no longer submits the field. Without such a button it submits as before.
 
 ### Breaking changes
 
@@ -21,6 +23,12 @@ A plugin that is built already works as before, but for one key: Ctrl+Enter in a
 - `savedState` takes states: `savedState({ step: state("source") })`.
 - `autoFocus` of a text field is gone. Give the field a `key` and call `focus(key)`.
 - `rare: true` at a button is `inBar: "never"` now.
+- `ui.toolbar`, `ui.footer` and `ui.split` are gone. A toolbar is a `ui.bar`, a footer a `ui.bar` or a `ui.line` at the end of the screen, and a split a `ui.row` with `ui.details(title, parts, onClose, { of, open })` in it.
+- What `split` did by itself you say now: `ui.column([ui.text("Choose a book")], { hides: true })` in the row, while there are no details, stands where `empty` stood, and `shares` of the parts replaces `share: "less"` and `"more"`.
+- Details stand beside the rest where both have 12 units of room, so from about 33 rem with a mouse, and cover the whole screen where they do not; `split` needed 64 rem and covered only its own part. `atLeast` of the parts asks for more.
+- A border can be moved only with a `ui.splitter`, and stays where the user put it as long as the tab is open. To keep it for good, bind it to a state of `remembered`; the border of a `split` was kept in the browser, and those places are lost.
+- `t.files.read(path, range)` is gone: `t.files.open(path, entry).stream(range)`, with the `entry` that `stat` or `list` told.
+- The host functions `files.read` and `source.read` are gone from the plugin API; the SDK reads with `files.readFile`. This is for plugins that call the API without the SDK.
 - `fileReader` is gone, as an opened file does its work: `t.files.open(path, entry)`. `GivenFile` replaces the types `VfsSource` and `RenditionSource`.
 - `read` of a `FileReader` answers fewer bytes at the end of the file, where it failed before, and its `size` may be absent, as an archive does not always tell it.
 - In a described screen `undo`, `redo` and `done` mean exactly their keys: Ctrl+Shift+Enter is no longer `done`, Ctrl+Shift+Y no longer `redo` (Ctrl+Shift+Z still is), and none of them comes with Alt held. Ctrl+Z on a disabled button with `undo` does nothing, where it took back the last job of fdash.
@@ -50,8 +58,7 @@ A plugin that is built already works as before, but for one key: Ctrl+Enter in a
 
 - `ctx.settings()`, and `s.settings()` in a screen, answer the defaults of the manifest for settings that nobody changed, where the field was missing before. A stored value that the manifest does not allow any more is left out.
 - A filter without any choice is refused with an error that names it. Until now the screen ended without saying which one it was.
-- A shortcut, or an Enter in a field, does nothing while details lie over the button it is for, as it does under a dialog. It pressed a button that nobody saw. In a narrow tab the details of a split count, too.
-- What is not drawn, in a folded section or in closed details of a narrow tab, is passed over: shortcuts, Enter in a field, `done` and the digits of cards take another element that shows, and a shortcut your handler of that name.
+- A shortcut, or an Enter in a field, does nothing while details lie over the button it is for, as it does under a dialog. It pressed a button that nobody saw.
+- What is not drawn, in a folded section or in details that are left out, is passed over: shortcuts, Enter in a field, `done` and the digits of cards take another element that shows, and a shortcut your handler of that name.
 - The Enter of the keypad counts as Enter for shortcuts, unless one has `NumpadEnter` itself, and a shortcut on Ctrl+Enter that the screen or page does not have now no longer hides `done`.
-- `t.files.read` still works, until plugin API 0.7: use `t.files.open(path, entry).stream(range)`.
 - The `header` of a page with `fdash-page.css` is 1 px higher: as high as fdash's own bars, except in the comfortable density, where those are higher.

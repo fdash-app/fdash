@@ -5,7 +5,7 @@ import { join, resolve } from "node:path";
 const KEPT = resolve(import.meta.dirname, "../../packages/contracts/api/plugin");
 
 interface ReleasedScreens {
-  /** Of the plugin API, such as `0.6.2`. */
+  /** Of the plugin API, such as `0.7.0`. */
   readonly version: string;
   /** The file in `work/screens` whose menu offers them, and them alone. */
   readonly file: string;
@@ -26,7 +26,7 @@ export const RELEASED_SCREENS: readonly ReleasedScreens[] = readdirSync(KEPT, { 
 /** The samples of both first releases that the specs use. */
 const SCREENS = { library: "Library", greeting: "Greeting", importer: "Importer" };
 
-/** Installs them as plugins (`<config>/plugins/screens-0-6-2/1.0.0`). */
+/** Installs them as plugins (`<config>/plugins/screens-0-7-0/1.0.0`). */
 export function writeReleasedScreens(config: string): void {
   for (const { id, version, code } of RELEASED_SCREENS) {
     const folder = join(config, "plugins", id, "1.0.0");

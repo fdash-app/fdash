@@ -149,7 +149,6 @@ fn records_of(drawing: Option<&Drawing>) -> Value {
     for (id, element) in drawing.into_iter().flat_map(Drawing::elements) {
         let record = match text(element, "type") {
             "details" => element.get("record"),
-            "split" => element.get("details").and_then(|of| of.get("record")),
             _ => continue,
         };
         all.insert(id.to_owned(), record.cloned().unwrap_or_default());

@@ -155,7 +155,7 @@ describe("the settings of a screen", () => {
     id: "demo",
     name: "Demo",
     version: "1.0.0",
-    api: "^0.6.3",
+    api: "^0.7.0",
     entry: { server: "server.js" },
     capabilities: { requires: ["screens"], uses: ["tasks", "kv.global"] },
     contributes: {

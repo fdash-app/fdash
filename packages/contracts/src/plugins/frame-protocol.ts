@@ -132,7 +132,7 @@ export const FRAME_RPC = {
     result: z.strictObject({ url: z.string().min(1), expiresInSeconds: z.int().positive().max(3600) }),
   },
   /**
-   * A capability URL for asking about the text of one file without reading it (plugin API 0.6.1, capability
+   * A capability URL for asking about the text of one file without reading it (capability
    * `frame.text`, ADR-0051): the SDK's `page.text` makes the addresses of the questions from it. Valid like
    * that of `file.url`, with the same rules.
    */
@@ -158,13 +158,13 @@ export const FRAME_RPC = {
     result: z.null(),
   },
   /**
-   * A viewer reports the file it shows now (OQ-12, plugin API 0.4, capability `frame.viewer.showing`):
+   * A viewer reports the file it shows now (OQ-12, capability `frame.viewer.showing`):
    * a file of the folder the viewer was opened in. fdash names the viewer after it and puts the
    * panel's cursor on it; any other path is refused (`PERMISSION_DENIED`).
    */
   "viewer.showing": { params: z.strictObject({ path: VfsPathSchema }), result: z.null() },
   /**
-   * The files around `path`, a file of the folder the viewer was opened in (plugin API 0.6.2, capability
+   * The files around `path`, a file of the folder the viewer was opened in (capability
    * `frame.viewer.neighbours`): those the viewer opens by their names, in the order, and with the hidden files and the
    * filter, of the list it was opened from; without that list, as a new tab would show the folder. `path` itself always
    * counts, also when it was deleted since the viewer asked about it. `NOT_FOUND` when the folder does not have it. Needs `permissions.fs: "read"`. A page that asked
@@ -192,7 +192,7 @@ export const FRAME_RPC = {
    */
   "settings.get": { params: z.strictObject({}), result: FormValuesSchema },
   /**
-   * Changes settings of the page's own plugin (plugin API 0.6.1, capability `frame.settings.set`, ADR-0052):
+   * Changes settings of the page's own plugin (capability `frame.settings.set`, ADR-0052):
    * only the named fields, declared ones that are not secret; anything else is `VALIDATION_ERROR` and changes
    * nothing. On a phone the values are for the phone, elsewhere for everywhere (ADR-0053). Answers all values,
    * as `settings.get` does.
@@ -267,14 +267,14 @@ export const FRAME_CALL_CAPABILITIES = {
   "kv.list": "frame.kv",
 } as const satisfies Partial<Record<FrameRpcMethod, string>>;
 
-/** What a page cannot find out by itself (plugin API 0.6.1); absent from older hosts. */
+/** What a page cannot find out by itself; absent from older hosts. */
 const PAGE_SITUATION = {
   /** `phone` (ADR-0053); treat anything else as a computer: other kinds may come. */
   device: z.string().min(1).optional(),
   /** Whether the page is on the screen, not behind another tab (ADR-0052). */
   shown: z.boolean().optional(),
   /**
-   * The keys that the shortcuts of the page's manifest have now (plugin API 0.6.3), all of them, also those without a key. The SDK
+   * The keys that the shortcuts of the page's manifest have now, all of them, also those without a key. The SDK
    * finds which one was pressed; the page hears its name. Absent when the manifest names none.
    */
   shortcuts: ShortcutKeysSchema.optional(),
@@ -327,8 +327,8 @@ export const HostToFrameSchema = z.discriminatedUnion("type", [
     rendition: FrameRenditionSchema.optional(),
     /**
      * Capabilities of the frame calls this host answers beyond protocol 1's first set
-     * (`FRAME_CALL_CAPABILITIES`); absent from hosts before plugin API 0.4. Plain strings, so a page
-     * built for an older plugin API accepts names it does not know.
+     * (`FRAME_CALL_CAPABILITIES`). Plain strings, so a page
+     * built for an older version accepts names it does not know.
      */
     capabilities: z.array(z.string().min(1)).optional(),
     ...PAGE_SITUATION,

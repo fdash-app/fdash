@@ -6,7 +6,7 @@ import { useTranslation } from "react-i18next";
 import { type Drawn, needsPlugin, type Press, useDrawing } from "./drawing.ts";
 import { PartMark } from "./focus-keeper.tsx";
 
-/** Buttons at a title or at the end of a footer. */
+/** Buttons at a title. */
 export function ScreenButtons({ ids }: { readonly ids: readonly string[] }) {
   const { view } = useDrawing();
   return ids

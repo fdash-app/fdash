@@ -67,7 +67,7 @@ export interface PressState {
   readonly error?: string;
 }
 
-/** Stands between the id of a split or of details and the key of its details in the ids of what is in them. */
+/** Stands between the id of details and the key of its details in the ids of what is in them. */
 export const DETAILS = ".details";
 
 /** Not exported by the package: what a part is inside is no business of a plugin. */
@@ -108,7 +108,7 @@ export interface ShortcutOptions {
   /**
    * The name of a shortcut: its keys do what the element does, from anywhere in the screen, and nothing while it is disabled. One
    * that the manifest names under `contributes.screens[].shortcuts`, or one of fdash's own: `undo` and `redo` as everywhere on the
-   * system (in a field they are the field's), and `done`, which is Ctrl+Enter. At a text or a number field (plugin API 0.6.3) they put
+   * system (in a field they are the field's), and `done`, which is Ctrl+Enter. At a text or a number field they put
    * the focus into it and select its text, at once and also while the plugin is busy or away, and a folded section around it opens.
    */
   readonly shortcut?: string | undefined;

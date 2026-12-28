@@ -6,7 +6,7 @@ use crate::screen::drawing::text;
 const TEXTS: [&str; 9] = [
     "label", "title", "subtitle", "name", "text", "value", "was", "info", "error",
 ];
-const HOLD_TEXTS: [&str; 6] = ["columns", "options", "items", "facts", "details", "empty"];
+const HOLD_TEXTS: [&str; 5] = ["columns", "options", "items", "facts", "empty"];
 
 pub(super) fn texts_of(value: &Value) -> Vec<String> {
     match value {

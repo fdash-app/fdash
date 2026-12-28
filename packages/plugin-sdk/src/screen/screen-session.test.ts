@@ -338,13 +338,6 @@ describe("the types", () => {
   });
 });
 
-it("a footer stands once and in the screen itself", async () => {
-  const twice = screen(() => () => [ui.footer([]), ui.footer([])]);
-  await expect(new TestSession(twice, {}, {}).session.failed).rejects.toThrow("A screen has one footer");
-  const inside = screen(() => () => [ui.section("Part", [ui.footer([])])]);
-  await expect(new TestSession(inside, {}, {}).session.failed).rejects.toThrow("in the screen itself");
-});
-
 it("tells of plans and settings, and hands paths on as they came", async () => {
   const heard: string[] = [];
   const path = {

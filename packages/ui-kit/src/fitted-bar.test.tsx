@@ -86,38 +86,39 @@ describe("FittedBar", () => {
 });
 
 describe("ClosablePanel", () => {
-  const draw = (isOpen: boolean, takesFocus = true, onClose = vi.fn()) => (
+  const draw = (isOpen: boolean, onClose = vi.fn()) => (
     <>
       <button type="button">Find</button>
       {isOpen ? (
-        <ClosablePanel label="Search" closeLabel="Close" onClose={onClose} takesFocusFrom={() => takesFocus}>
-          <input aria-label="Words" data-autofocus="" />
+        <ClosablePanel label="Search" closeLabel="Close" onClose={onClose}>
+          <input aria-label="Words" />
         </ClosablePanel>
       ) : null}
     </>
   );
 
-  it("takes the focus from what opened it, and gives it back", () => {
+  it("gives the focus back to what opened it", () => {
     const { rerender } = render(draw(false));
     const opener = screen.getByRole("button", { name: "Find" });
     opener.focus();
     rerender(draw(true));
-    expect(screen.getByRole("textbox", { name: "Words" }).matches(":focus")).toBe(true);
+    expect(opener.matches(":focus")).toBe(true);
+    screen.getByRole("textbox", { name: "Words" }).focus();
     rerender(draw(false));
     expect(opener.matches(":focus")).toBe(true);
   });
 
-  it("leaves the focus where the user is otherwise", () => {
-    const { rerender } = render(draw(false));
-    const opener = screen.getByRole("button", { name: "Find" });
-    opener.focus();
-    rerender(draw(true, false));
-    expect(opener.matches(":focus")).toBe(true);
+  it("leaves the focus where the user went meanwhile", () => {
+    const { rerender } = render(draw(true));
+    const other = screen.getByRole("button", { name: "Find" });
+    other.focus();
+    rerender(draw(false));
+    expect(other.matches(":focus")).toBe(true);
   });
 
   it("closes with its button and with Escape", () => {
     const onClose = vi.fn();
-    render(draw(true, true, onClose));
+    render(draw(true, onClose));
     fireEvent.click(screen.getByRole("button", { name: "Close" }));
     fireEvent.keyDown(screen.getByRole("textbox", { name: "Words" }), { key: "Escape" });
     expect(onClose).toHaveBeenCalledTimes(2);

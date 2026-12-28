@@ -1,7 +1,7 @@
 import { SCREEN_ROOT, type ScreenElement, type ScreenElementOf } from "@fdash-app/contracts";
-import { areaOf, arranged, isCovered } from "./arrangement.ts";
+import { areaOf, arranged } from "./arrangement.ts";
 import { childrenOf, elementOf, type ScreenDescription } from "./description.ts";
-import { standBeside } from "./room.ts";
+import { opensSections } from "./room.ts";
 import type { ScreenView } from "./screen-view.ts";
 
 /** What decides which parts of a screen are drawn. */
@@ -13,13 +13,13 @@ export interface FrontRoom {
 }
 
 /**
- * What keys may act on. An element that is not drawn (in a folded section, in closed details of a narrow tab, in `empty` of a table with rows) is in neither set, so a key
+ * What keys may act on. An element that is not drawn (in a folded section, in `empty` of a table with rows) is in neither set, so a key
  * passes it over; one that is covered keeps its keys and does nothing.
  */
 export interface ScreenFront {
   /** The elements that are drawn and not covered, in the order they are read. */
   readonly ids: ReadonlySet<string>;
-  /** Those that something lies over: a dialog, or details. The footer counts too, which goes as its buttons mean what is covered. */
+  /** Those that something lies over: a dialog, or details. */
   readonly covered: ReadonlySet<string>;
   /** Those that would be in front if the sections around them were not folded. */
   readonly foldedAway: ReadonlySet<string>;
@@ -46,22 +46,16 @@ export function frontOf(screen: ScreenDescription, room: FrontRoom): ScreenFront
     }
   };
   add(root, all, (element) => drawnIn(element, room));
-  // In a narrow tab open details lie over what they belong to, and the footer of the screen goes.
-  const isFooterAway = over === undefined && isCovered(screen, room.widthInRem);
-  const inFront = root.filter((id) => !isFooterAway || elementOf(screen, id, "footer") === undefined);
   const frontWith = (opens: boolean) => {
     const found = new Set<string>();
-    add(over === undefined ? inFront : [over], found, (element) => {
+    add(over === undefined ? root : [over], found, (element) => {
       if (opens && element.type === "section") return childrenOf(element);
-      const isUnderDetails = element.type === "split" && !standBeside(room.widthInRem);
-      return isUnderDetails && element.details?.open === true
-        ? childrenOf({ ...element, main: [] })
-        : drawnIn(element, room);
+      return drawnIn(element, room);
     });
     return found;
   };
   const ids = frontWith(false);
-  const [details, end] = [inDetails(screen, root), endOf(screen, root)];
+  const [details, end] = [inDetails(screen, root), areaOf(screen, root, "screen").bottom];
   const first = (find: typeof primaryIn, places: readonly Ids[]) =>
     (dialog === undefined ? places : [[dialog]])
       .map((place) => find(screen, place, ids))
@@ -79,9 +73,7 @@ export function frontOf(screen: ScreenDescription, room: FrontRoom): ScreenFront
 function drawnIn(element: ScreenElement, room: FrontRoom): Ids {
   if (element.type === "section" && isFolded(element, room)) return element.actions ?? [];
   if (element.type === "table") return element.rowCount === 0 ? childrenOf(element) : (element.menu ?? []);
-  const showsMain =
-    !standBeside(room.widthInRem) && element.type === "split" && element.details?.open !== true;
-  return showsMain ? element.main : childrenOf(element);
+  return childrenOf(element);
 }
 
 /** The panel that Escape closes when nothing else takes it: the last one in front, as the others stand before it. */
@@ -94,13 +86,7 @@ export const isFolded = (
   { widthInRem, folded }: FrontRoom,
 ): boolean =>
   collapsed !== undefined &&
-  (folded.get(id) ?? (collapsed === "yes" || (collapsed === "auto" && !standBeside(widthInRem))));
-
-/** The footer and the bars at the end of the screen. */
-const endOf = (screen: ScreenDescription, ids: Ids): Ids => [
-  ...ids.filter((id) => elementOf(screen, id, "footer") !== undefined),
-  ...areaOf(screen, ids, "screen").bottom,
-];
+  (folded.get(id) ?? (collapsed === "yes" || (collapsed === "auto" && !opensSections(widthInRem))));
 
 /** What is in the details: those over the screen, else those beside something. */
 function inDetails(screen: ScreenDescription, ids: Ids): Ids {
@@ -108,7 +94,6 @@ function inDetails(screen: ScreenDescription, ids: Ids): Ids {
   if (over !== undefined) return [over];
   for (const id of ids) {
     const element = screen.elements.get(id);
-    if (element?.type === "split") return element.details?.children ?? [];
     if (element?.type !== "row" && element?.type !== "column") continue;
     const inside = inDetails(screen, element.children);
     if (inside.length > 0) return inside;

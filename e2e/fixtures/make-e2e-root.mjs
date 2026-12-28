@@ -60,7 +60,7 @@ writeFileSync(
     id: "e2e-demo",
     name: "E2E demo",
     version: "1.0.0",
-    api: "^0.6.0",
+    api: "^0.7.0",
     entry: { server: "server.js" },
     permissions: { fs: "read", network: [] },
     activation: [
@@ -120,7 +120,7 @@ export default {
   create(host, runtime) {
     return {
       lifecycle: {
-        hello: () => ({ apiVersion: "0.6.0", requires: ["commands", "tasks", "settings.read", "files.read"], uses: ["forms", "columns"] }),
+        hello: () => ({ apiVersion: "0.7.0", requires: ["commands", "tasks", "settings.read", "files.read"], uses: ["forms", "columns"] }),
         activate() {},
         deactivate() {},
       },
@@ -215,7 +215,7 @@ writeFileSync(
     id: "e2e-logs",
     name: "E2E logs",
     version: "1.0.0",
-    api: "^0.6.0",
+    api: "^0.7.0",
     capabilities: { requires: ["frame.v2"], uses: [] },
     permissions: { fs: "read", network: [] },
     contributes: {
@@ -273,7 +273,7 @@ writeFileSync(
     id: "e2e-board",
     name: "E2E board",
     version: "1.0.0",
-    api: "^0.6.0",
+    api: "^0.7.0",
     entry: { server: "server.js" },
     capabilities: { requires: ["frame.v2", "frame.tab"], uses: ["frame.state", "frame.drop", "frame.tasks"] },
     permissions: { fs: "read", network: [] },
@@ -297,7 +297,7 @@ writeFileSync(
   create() {
     return {
       lifecycle: {
-        hello: () => ({ apiVersion: "0.6.0", requires: ["tasks", "commands"], uses: ["forms"] }),
+        hello: () => ({ apiVersion: "0.7.0", requires: ["tasks", "commands"], uses: ["forms"] }),
         activate() {},
         deactivate() {},
       },

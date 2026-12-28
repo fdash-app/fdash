@@ -114,7 +114,7 @@ export interface EditChange {
 }
 
 /**
- * The new content of an existing file, told as what the whole file is afterwards (API 0.6.1, capability
+ * The new content of an existing file, told as what the whole file is afterwards (capability
  * `plan.edit`, ADR-0049). The core makes it safely; the old file stays until the new one is complete.
  */
 export interface EditFileOp {
@@ -146,7 +146,7 @@ export type Operation =
   | { tag: "delete"; val: DeleteOp }
   | { tag: "writeFile"; val: WriteFileOp }
   | { tag: "pluginOperation"; val: PluginOperationOp }
-  /** API 0.6.1, capability `plan.edit`. */
+  /** Capability `plan.edit`. */
   | { tag: "editFile"; val: EditFileOp };
 
 /** A plan proposed by a plugin. The core validates it and always shows the preview. */

@@ -1,6 +1,5 @@
 // A download format: the bytes of every file of the inputs one after another, folders walked depth first
 // and by name. A file named `__fail` makes it fail once the bytes before it are written.
-// It reads as components built before API 0.6.3 do (`files.read`).
 
 // biome-ignore lint/style/noDefaultExport: the plugin host loads the default export.
 export default {
@@ -22,7 +21,7 @@ export default {
       return found;
     };
     const copy = async (call, path, out) => {
-      const input = await host.files.read(call.id, path);
+      const input = await host.files.readFile(call.id, { tag: "path", val: path });
       for (;;) {
         const chunk = await host.bytes.read(input, 1_048_576);
         if (chunk.length === 0) return;
@@ -33,7 +32,7 @@ export default {
     return {
       lifecycle: {
         hello: () => ({
-          apiVersion: "0.6.0",
+          apiVersion: "0.7.0",
           requires: ["operation.streams", "files.read"],
           uses: ["operation.download"],
         }),

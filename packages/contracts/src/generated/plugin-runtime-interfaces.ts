@@ -72,28 +72,14 @@ export interface HostKv {
  * Requests fail with a `PluginError` (a rejected promise, or an error thrown by a plugin).
  */
 export interface HostSettings {
-  /**
-   * The values that hold on the device the call comes from. A field that was never saved has its default since API
-   * 0.6.3; before, it was absent.
-   */
+  /** The values that hold on the device the call comes from. A field that was never saved has its default. */
   get(call: CallId): Promise<JsonValue>;
   /**
-   * Changes the fields named in `values` for that device and answers all, as `get` does (API 0.6.3, only for the
+   * Changes the fields named in `values` for that device and answers all, as `get` does (only for the
    * running call of a screen). An undeclared or secret field, or a value that a field does not take, is
    * `invalid-input` and changes nothing.
    */
   set(call: CallId, values: JsonValue): Promise<JsonValue>;
-}
-
-/**
- * Only for components built before API 0.6.3; `files.read-file` with a `given` file does the same.
- *
- * Host interface `source` (a plugin import).
- * Requests fail with a `PluginError` (a rejected promise, or an error thrown by a plugin).
- */
-export interface HostSource {
-  /** Up to `length` bytes from `offset` on a new stream; fewer only at the end of the file. */
-  read(call: CallId, mount: MountId, offset: number, length: number): Promise<StreamId>;
 }
 
 /**
@@ -109,24 +95,22 @@ export interface HostFiles {
   listDir(call: CallId, path: VfsPath, cursor?: string): Promise<Listing>;
   /**
    * The file's bytes from `offset` (default 0), at most `length` (default: to the end) on a new stream; fewer only at
-   * the end of the file (API 0.6.3).
+   * the end of the file.
    */
   readFile(call: CallId, file: FileRef, offset?: number, length?: number): Promise<StreamId>;
   /**
    * The text of a file, whatever its encoding is, as the text viewer finds it out: a byte order mark decides and is
    * left out, bytes that are no text are U+FFFD. An `encoding` that is given holds instead, whatever the file says of
-   * itself (API 0.6.3).
+   * itself.
    */
   readText(call: CallId, file: FileRef, encoding?: TextEncoding): Promise<TextBytes>;
   /**
    * Waits until one of these files is another than it was told last, and answers those; one that was not in the call
-   * before is told at once (API 0.6.3, only for the running call of a screen). One at a time for each call: a new one
+   * before is told at once (only for the running call of a screen). One at a time for each call: a new one
    * ends the one before, which answers none, and with no paths nothing is watched any more. fdash looks only while
    * the user sees the screen. Fails with `cancelled` once the screen is closed.
    */
   changes(call: CallId, paths: VfsPath[]): Promise<FileChange[]>;
-  /** Only for components built before API 0.6.3: `read-file` of a path. */
-  read(call: CallId, path: VfsPath, offset?: number, length?: number): Promise<StreamId>;
 }
 
 /**
@@ -192,7 +176,7 @@ export interface HostBytes {
 }
 
 /**
- * What a running `screens.run` and its user interface tell each other (API 0.6.1, plugin host only). The messages
+ * What a running `screens.run` and its user interface tell each other (plugin host only). The messages
  * and updates are `ScreenMessage` and `ScreenUpdate` of the contracts.
  *
  * Host interface `screen` (a plugin import).
@@ -308,7 +292,7 @@ export interface GuestRenditions {
 }
 
 /**
- * Screens fdash draws from a description (manifest `contributes.screens`, API 0.6.1, capability
+ * Screens fdash draws from a description (manifest `contributes.screens`, capability
  * `screens`, ADR-0050). One call is one opened screen: it runs as long as the screen is open, takes what
  * happened with `screen.next` and tells what changed with `screen.update`.
  *
@@ -325,7 +309,6 @@ export interface PluginHostImports {
   log: HostLog;
   kv: HostKv;
   settings: HostSettings;
-  source: HostSource;
   files: HostFiles;
   outputs: HostOutputs;
   job: HostJob;

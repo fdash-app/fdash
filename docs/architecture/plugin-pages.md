@@ -43,7 +43,7 @@ Server side (brief 8.7, 14.1 item 6):
   check belongs to fdash for good: no rule of a proxy can replace it.
 - `GET /plugins` lists each plugin's `viewers` and `fileTypes` (icons sanitised by the discovery
   with the command icon sanitiser, ADR-0026). The host offers capabilities `frame.v2`,
-  `frame.viewer.showing` (plugin API 0.4, OQ-12) and `frame.viewer.neighbours` (0.6.2) among others; `frame.v1` (frame protocol 1) is withdrawn (M5-7).
+  `frame.viewer.showing` (OQ-12) and `frame.viewer.neighbours` among others; `frame.v1` (frame protocol 1) is withdrawn (M5-7).
 
 Web side:
 
@@ -210,7 +210,7 @@ Web side:
   without a call on an older fdash), `FrameHost` takes it only from a viewer and only for a file of
   the folder the viewer was opened in, and web-core `followShownFile` changes the file of the viewer's tab (its
   name and the frame's follow, the page stays loaded) and puts the cursor of the tab it came from on it when that tab lists it, so closing the viewer leaves the cursor there.
-- Which file comes next is fdash's answer, not the page's: the frame call `viewer.neighbours` (plugin API 0.6.2, capability
+- Which file comes next is fdash's answer, not the page's: the frame call `viewer.neighbours` (capability
   `frame.viewer.neighbours`) names the files around one, the first, the last, its place and the count, never the whole folder.
   The rule is web-core only. `steppedList` (`tab-kinds/`) says whose list counts: that of the tab the viewer came from
   while it shows the file's folder, with its sort, hidden files and narrowing; else the folder as a new tab would show it.

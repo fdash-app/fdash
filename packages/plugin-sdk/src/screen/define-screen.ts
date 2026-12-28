@@ -32,7 +32,7 @@ export const screen = (open: Definition<"screen", ScreenContext>["open"]): Scree
 });
 
 /**
- * The screen of a viewer (plugin API 0.6.3), which shows a file. The manifest names it as the `screen` of one of its `viewers`.
+ * The screen of a viewer, which shows a file. The manifest names it as the `screen` of one of its `viewers`.
  *
  * ```ts
  * export const notes = viewerScreen(async ({ file, viewer }) => {

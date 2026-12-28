@@ -15,7 +15,6 @@ import {
   KvScopeSchema,
   ListingSchema,
   LogLevelSchema,
-  MountIdSchema,
   OutputDecisionSchema,
   ProgressUpdateSchema,
   QuestionSchema,
@@ -85,16 +84,6 @@ export const SettingsSetParamsSchema = z.object({
 /** Result of `settings.set` when it succeeds. */
 export const SettingsSetResultSchema = JsonValueSchema;
 
-/** Named parameters of `source.read`. */
-export const SourceReadParamsSchema = z.object({
-  call: CallIdSchema,
-  mount: MountIdSchema,
-  offset: z.int().min(0),
-  length: z.int().min(0),
-});
-/** Result of `source.read` when it succeeds. */
-export const SourceReadResultSchema = StreamIdSchema;
-
 /** Named parameters of `files.stat`. */
 export const FilesStatParamsSchema = z.object({
   call: CallIdSchema,
@@ -138,16 +127,6 @@ export const FilesChangesParamsSchema = z.object({
 });
 /** Result of `files.changes` when it succeeds. */
 export const FilesChangesResultSchema = z.array(FileChangeSchema);
-
-/** Named parameters of `files.read`. */
-export const FilesReadParamsSchema = z.object({
-  call: CallIdSchema,
-  path: VfsPathSchema,
-  offset: z.int().min(0).optional(),
-  length: z.int().min(0).optional(),
-});
-/** Result of `files.read` when it succeeds. */
-export const FilesReadResultSchema = StreamIdSchema;
 
 /** Named parameters of `outputs.mkdir`. */
 export const OutputsMkdirParamsSchema = z.object({
@@ -242,10 +221,7 @@ export const HOST_METHODS = {
     paramsSchema: KvListParamsSchema,
     resultSchema: KvListResultSchema,
   },
-  /**
-   * The values that hold on the device the call comes from. A field that was never saved has its default since API
-   * 0.6.3; before, it was absent.
-   */
+  /** The values that hold on the device the call comes from. A field that was never saved has its default. */
   "settings.get": {
     interface: "settings",
     func: "get",
@@ -254,7 +230,7 @@ export const HOST_METHODS = {
     resultSchema: SettingsGetResultSchema,
   },
   /**
-   * Changes the fields named in `values` for that device and answers all, as `get` does (API 0.6.3, only for the
+   * Changes the fields named in `values` for that device and answers all, as `get` does (only for the
    * running call of a screen). An undeclared or secret field, or a value that a field does not take, is
    * `invalid-input` and changes nothing.
    */
@@ -264,14 +240,6 @@ export const HOST_METHODS = {
     params: ["call", "values"],
     paramsSchema: SettingsSetParamsSchema,
     resultSchema: SettingsSetResultSchema,
-  },
-  /** Up to `length` bytes from `offset` on a new stream; fewer only at the end of the file. */
-  "source.read": {
-    interface: "source",
-    func: "read",
-    params: ["call", "mount", "offset", "length"],
-    paramsSchema: SourceReadParamsSchema,
-    resultSchema: SourceReadResultSchema,
   },
   "files.stat": {
     interface: "files",
@@ -289,7 +257,7 @@ export const HOST_METHODS = {
   },
   /**
    * The file's bytes from `offset` (default 0), at most `length` (default: to the end) on a new stream; fewer only at
-   * the end of the file (API 0.6.3).
+   * the end of the file.
    */
   "files.readFile": {
     interface: "files",
@@ -301,7 +269,7 @@ export const HOST_METHODS = {
   /**
    * The text of a file, whatever its encoding is, as the text viewer finds it out: a byte order mark decides and is
    * left out, bytes that are no text are U+FFFD. An `encoding` that is given holds instead, whatever the file says of
-   * itself (API 0.6.3).
+   * itself.
    */
   "files.readText": {
     interface: "files",
@@ -312,7 +280,7 @@ export const HOST_METHODS = {
   },
   /**
    * Waits until one of these files is another than it was told last, and answers those; one that was not in the call
-   * before is told at once (API 0.6.3, only for the running call of a screen). One at a time for each call: a new one
+   * before is told at once (only for the running call of a screen). One at a time for each call: a new one
    * ends the one before, which answers none, and with no paths nothing is watched any more. fdash looks only while
    * the user sees the screen. Fails with `cancelled` once the screen is closed.
    */
@@ -322,14 +290,6 @@ export const HOST_METHODS = {
     params: ["call", "paths"],
     paramsSchema: FilesChangesParamsSchema,
     resultSchema: FilesChangesResultSchema,
-  },
-  /** Only for components built before API 0.6.3: `read-file` of a path. */
-  "files.read": {
-    interface: "files",
-    func: "read",
-    params: ["call", "path", "offset", "length"],
-    paramsSchema: FilesReadParamsSchema,
-    resultSchema: FilesReadResultSchema,
   },
   /** Creates a directory below a directory output. */
   "outputs.mkdir": {

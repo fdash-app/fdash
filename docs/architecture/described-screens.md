@@ -54,7 +54,7 @@ session. A change, in whatever window, reaches the screen as the message `settin
 ### Files of a screen
 
 The code of a screen reads files with `files.stat`, `files.readFile` and `files.readText` and hears of changes with `files.changes`, all in the running call of `screens.run`
-(plugin API 0.6.3). There are no handles in the core: "opened" is an object of the SDK (`screen/open-files.ts`), and what the core keeps ends with the session.
+There are no handles in the core: "opened" is an object of the SDK (`screen/open-files.ts`), and what the core keeps ends with the session.
 
 - **Asked at each use.** `FilesForScreen` (`use_cases/plugin_screen_files.rs`) asks the capability, the permission and `AccessPolicy` for the plugin and for the user who opened
   the screen, at each read and each look. A list of a folder is refused: a screen may read files, tasks go through folders.
@@ -79,7 +79,7 @@ The code of a screen reads files with `files.stat`, `files.readFile` and `files.
 
 ### The screen of a viewer
 
-A viewer of the manifest names a `page` or a `screen` (plugin API 0.6.3, HTTP API 7.0). A tab of the kind `viewer` shows either, and nothing asks which viewer it is
+A viewer of the manifest names a `page` or a `screen` (HTTP API 7.0). A tab of the kind `viewer` shows either, and nothing asks which viewer it is
 (`tooling/architecture/src/builtin-names.test.ts` finds the id of a built-in plugin in a source of the apps, the packages or the core).
 
 - **One place says which screen a tab has:** web-core `tab-kinds/tab-screen.ts` (`tabScreen`, `screenOpening`), for viewers and for pages in tabs. `OpenScreens`,
@@ -156,8 +156,7 @@ A press goes: the part with the focus (a table, a menu, a field that types) → 
 check box, go into a text field (`ScreenSession.goTo`, in the user interface alone, so also while the plugin is away), tell the plugin (message `shortcut`, only for the names that `root` lists), or nothing. The plugin never sees a key. A name of the manifest keeps its keys from fdash also while it does
 nothing. `KEPT_CHORDS` are refused in the manifest and in the settings, and left out when they are stored.
 
-What is in front is said in one place, web-core `frontOf`: the open dialog, else the details over the screen, else the screen, of which a narrow tab shows either the details of a split or what they
-belong to. Shortcuts, Enter in a field, the main button and the digits of cards choose only there. What is not drawn, in closed details or a folded section, is passed over (but a folded section opens for the shortcut of a text field in it); what is covered does nothing: a name
+What is in front is said in one place, web-core `frontOf`: the open dialog, else the details over the screen, else the screen. Shortcuts, Enter in a field, the main button and the digits of cards choose only there. What is not drawn, in a folded section or in details that are left out, is passed over (but a folded section opens for the shortcut of a text field in it); what is covered does nothing: a name
 whose element is covered keeps its keys (but for an Enter in a field, which is the field's then), and an Enter goes no further than a main button that is covered. What the plugin does itself goes on under
 details, not under a dialog. `user-interface/in-front.json` and `covered-shortcuts.json` have the cases.
 
@@ -167,7 +166,7 @@ The call `focus` finds a field or a text by the `key` of its author (`focus.ts`;
 what the user does before that ends the wish, and so does a drawing without the field. Who went into a text field after the last step they took elsewhere, or typed in one, keeps the focus,
 unless the call comes with the first answer to what was typed.
 
-This is the one way to the focus. `autoFocus` of a field stays in the contract for plugins made for API 0.6.2, and no SDK writes it.
+This is the one way to the focus.
 
 A drawing that disables or removes the element with the focus leaves it to nobody, and keys go to fdash then. `useKeptFocus` puts it on the dialog it was in, else on the place around the
 screen, after a closed dialog had its turn to give it back. `aria-keyshortcuts` everywhere comes from `ariaKeys` of ui-kit.
@@ -225,7 +224,7 @@ These are in the shared cases. Reading them is the quickest way to begin another
   The SDK ends at the step what was refused or failed at elements; a reason that the user had not seen yet, by the highest `seen` of what they did, or that comes later stands above the screen.
 - **An update never moves** the cursor, the scroll position or the focus; only the call `focus` does the last. The cursor of a table follows the key of its row. `table.cursor` counts
   only when it becomes another one. When its row goes and another one comes under the cursor, the plugin hears of that one.
-- **One main button at a time**: that of the open dialog, else of the details, else of the footer, else of the rest (`frontOf`, so one that shows), and that of bars at the end of the screen counts as the footer's. Others with
+- **One main button at a time**: that of the open dialog, else of the details, else of the bars at the end of the screen, else of the rest (`frontOf`, so one that shows). Others with
   `style: "primary"` are drawn as usual ones.
 - **An author may arrange the screen** (ADR-0060): `row`, `column`, `bar`, `line`, `panel`, `details`, `spacer`, `splitter`, `byRoom`. `standing.ts` is the one function that decides by the
   room: it takes the description and the width in units and answers the parts that stand, with their widths. In a row without room those with `littleRoom: "hide"` go,
@@ -241,14 +240,14 @@ These are in the shared cases. Reading them is the quickest way to begin another
   (web: `FocusKeeper`). The browser's own undo of a field begins anew there. A known limit: where the window itself goes from two panels to one, the whole layout is another one, and the focus and the caret are lost;
   what was typed stays.
 - **Details in a row that lacks room cover the whole screen**, however deep the row is, and what they cover is out of reach.
-- **Bars and grids come from the order**: buttons that follow each other are a bar, fields that follow each other a grid (`blocksOf`).
+- **Bars and grids come from the order**: buttons that follow each other are a bar, fields that follow each other a grid (`blocksOf`). This is a rule for loose parts; who wants it otherwise writes a `bar`, a `line` or a `row`.
 - **What keys do** is `tableStep`, `shortcutOf` with `shortcutAct`, `frontOf` and `buttonOfEnter`; a key for a row that is not known, as it is scrolled far away, shows it first (`show`), and the next press acts; clicks are `rowClick`: where rows are selected as in a file list
   a plain click selects its row and nothing else, whatever the device setting "Mouse selection" says, and a tap leaves what was ticked. A drawing asks and does what the answer says. In a table `TableHands` does it: where a range begins, which cell is edited, paste and
   fill. An edited cell stays with its row, by the row's key.
 - **Escape** goes to the innermost: an open editor, a selection of rows, the dialog, the panel (`panelInFront`), then the details that cover the list. Held on, it closes nothing else. The details take
   the focus when they cover the list and give it back. The browser's Back, a phone's own, does the same as their button (`DetailsPane`, `takesBack`).
-- **The width that decides is the tab's**, not the window's, in rem, and only `room.ts` decides by it: from 64 the details stand beside the
-  list, below 34 columns go to a second line and quiet texts of a footer are left out. `tableRoom` (`table-room.ts`) gives each column a least width by
+- **The width that decides is the tab's**, not the window's, in rem, and only `room.ts` decides by it: from 64 a section with
+  `collapsed: "auto"` begins open, below 34 columns go to a second line. Whether details stand beside the rest is a question of units (`standing.ts`). `tableRoom` (`table-room.ts`) gives each column a least width by
   its kind and says which go when these do not fit, in any width: those marked `hide`, those marked `below`, then the others, of each the last one
   first; the first column stays. A drawing takes what is missing from the `fit` columns before that. `decisions/columns.json` has the cases. An author writes no condition on the width, only the two branches of a `byRoom`.
 - **Pictures** are names: a file in the plugin's `assets/`, or a `data:` URL that a task stored in `kv`, of pixels only and never SVG (`stored-picture.ts`). They are never recoloured; `dark` names another
@@ -259,17 +258,16 @@ heading is as high as the other rows, because lists with one height for all are 
 
 ## Shared cases
 
-| Folder in `packages/contracts/screens/` | What it proves                                                                                                                                                                                         | Run by                                                    |
-| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------- |
-| `sessions/`                             | An SDK: the sample screens (`plugin-sdk/src/screen/samples/`) answer these messages with exactly these updates                                                                                         | `samples.test.ts`; in Rust `src/screen/tests/sessions.rs` |
-| `user-interface/`                       | An interpreter: after these updates and this input it says these messages and shows these values, cursors and buttons                                                                                  | `tooling/architecture/src/screen-vectors.test.ts`         |
-| `decisions/`                            | Questions with one answer: keys in a table, clicks, shortcuts, what is pasted, which buttons fit, where the border to the details stands, how a row with its splitters and a `byRoom` stand in a width | The same                                                  |
+| Folder in `packages/contracts/screens/` | What it proves                                                                                                                                                 | Run by                                                    |
+| --------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
+| `sessions/`                             | An SDK: the sample screens (`plugin-sdk/src/screen/samples/`) answer these messages with exactly these updates                                                 | `samples.test.ts`; in Rust `src/screen/tests/sessions.rs` |
+| `user-interface/`                       | An interpreter: after these updates and this input it says these messages and shows these values, cursors and buttons                                          | `tooling/architecture/src/screen-vectors.test.ts`         |
+| `decisions/`                            | Questions with one answer: keys in a table, clicks, shortcuts, what is pasted, which buttons fit, how a row with its splitters and a `byRoom` stand in a width | The same                                                  |
 
 `sessions/` are also ready screens to draw: every update in them is a real one. After a change on purpose `vitest -u` writes them
 again; read the difference, as it is what plugins will see.
 
 The widths in `user-interface/` are in rem, with a unit of 1.375 rem (the one for a mouse): the test lets the screen stand in the width (`standing`) and asks then what is in front, as the drawing does.
-`old-parts.json` has what `split` and `footer` do and goes with them.
 
 ## The SDK in Rust
 
@@ -314,7 +312,7 @@ are the plugin's own rows. With 10,000 rows in groups: heap 2.6 and 2.3 MB, of w
 - `ui/screens/screen-drawing.tsx` draws the blocks, one file for each kind of part. A component gets the element and calls
   `session()`; it holds no state of the screen. `use-table-hands.ts` is all that ties a table to web-core.
 - Bars and grids get their React keys from `BlockKeys`, so a field that appears does not take the focus from the one after it.
-- `ui-kit` got `RecordTable`, `CardList`, `DetailsPane`, `Notice`, `OverflowBar`, `FittedBar`, `SmallLine`, `ClosablePanel`, `Picture`, which know nothing of plugins.
+- `ui-kit` got `RecordTable`, `CardList`, `DetailsPane`, `Notice`, `FittedBar`, `SmallLine`, `ClosablePanel`, `Picture`, which know nothing of plugins.
 
 `tooling/sample-screens` is a plugin with these screens and a larger one, "Library", which has every element; "Backup" ends in a plan and a job. Use it to look at a change.
 

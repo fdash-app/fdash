@@ -1,11 +1,4 @@
-import {
-  findTab,
-  PANEL_FULL,
-  type Platform,
-  showFileFrom,
-  type TabState,
-  viewedName,
-} from "@fdash-app/web-core";
+import { PANEL_FULL, type Platform, showFileFrom, type TabState, viewedName } from "@fdash-app/web-core";
 import type { FrameDesk } from "../frames/frame-desk.ts";
 import { type StartPageTask, usePageTasks } from "../plugins/use-page-tasks.ts";
 import { usePlanAnswered } from "../plugins/use-plan-answered.ts";
@@ -14,7 +7,6 @@ import { useTabCarrier } from "../windows/use-tab-carrier.ts";
 import { newsText } from "./news-text.ts";
 import type { ScreensView } from "./screens-context.ts";
 import type { ScreenShell } from "./tab-screen-host.ts";
-import { useKeptSplits } from "./use-kept-splits.ts";
 import { type ScreensDeps, useScreens } from "./use-screens.ts";
 
 export interface ShellScreensDeps {
@@ -67,7 +59,6 @@ export function useShellScreens(deps: ShellScreensDeps): {
     openDialogs,
     platform,
     input: shellState.shape.input,
-    splits: useKeptSplits(shellState.shape),
     keymap: shellState.keymap,
     shell: screenShell({ shellState, startTask, isAttended }),
   });
@@ -75,9 +66,6 @@ export function useShellScreens(deps: ShellScreensDeps): {
     const reset = screens.open.resetOf(tabId);
     if (reset === undefined) return undefined;
     return () => {
-      const tab = findTab(store.getState(), tabId);
-      const screen = tab === undefined ? undefined : screens.screenOf(tab);
-      if (screen !== undefined) screens.splits.onMoved(`${screen.pluginId}/${screen.id}`, undefined);
       void reset().then((problem) => {
         if (problem !== null)
           shellState.notices.setNotice(

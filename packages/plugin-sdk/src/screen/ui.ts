@@ -5,7 +5,6 @@ import { checkbox, numberField, select, textField } from "./fields.ts";
 import { filter } from "./filter.ts";
 import { ScreenChangedError } from "./handler-runs.ts";
 import {
-  DETAILS,
   describe,
   type Handled,
   isPlaced,
@@ -56,32 +55,6 @@ export interface Card {
   readonly onOpen: () => Handled;
 }
 
-export interface Details {
-  /**
-   * What the details are about: the `rowKey` of the row, or of all rows they are for together. With another key the parts are
-   * new ones, so nothing typed for one record can get into another. Nothing that is edited there belongs into it, such as a name.
-   */
-  readonly key: string | number | readonly (string | number)[];
-  readonly title: string;
-  readonly parts: Parts;
-  /** Small buttons at the title, such as "Previous" and "Next". They keep the focus when the details become others. */
-  readonly actions?: Parts<Part<"button">> | undefined;
-  /**
-   * Where there is no room for both, the details cover the rest of the screen. `false` leaves them out there, so a screen that shows
-   * the details of the row under the cursor sets it to `true` only when the user opens a row.
-   */
-  readonly open?: boolean | undefined;
-  /** The user goes back to the rest of the screen. */
-  readonly onClose: () => Handled;
-}
-
-export interface SplitOptions extends PartOptions {
-  /** Stands where the details would be while there are none; without it the rest gets the room. */
-  readonly empty?: string | undefined;
-  /** How much of the width the details want; half of it without. */
-  readonly share?: "less" | "more" | undefined;
-}
-
 export interface Fact {
   readonly name: string;
   readonly value: string;
@@ -98,12 +71,6 @@ export interface Snippet {
   readonly label?: string | undefined;
   readonly info?: string | undefined;
 }
-
-/** What may stand in a toolbar. */
-export type ToolbarPart = Part<"button" | "filter" | "textField" | "select" | "checkbox" | "text" | "link">;
-
-/** What may stand in a footer. */
-export type FooterPart = Part<"button" | "text" | "progress" | "checkbox">;
 
 type Disabled = PartOptions & { readonly disabled?: boolean | undefined };
 
@@ -161,50 +128,6 @@ export const ui = {
       };
       to.add({ type: "section", id, title, children, ...defined(own) });
     },
-  }),
-
-  /** A bar of buttons and fields. What does not fit goes into a menu; the primary button always shows. */
-  toolbar: (parts: Parts<ToolbarPart>, options: PartOptions = {}): Part<"toolbar"> => ({
-    type: "toolbar",
-    ...keyed(options),
-    [describe]: (id, to) => to.add({ type: "toolbar", id, children: to.children(id, parts) }),
-  }),
-
-  /**
-   * A list and the details of what was chosen in it. fdash shows them beside each other, or the details over the list where there
-   * is little room; the plugin has nothing to do with that.
-   */
-  split: (
-    main: Parts,
-    details: Details | false | null | undefined,
-    options: SplitOptions = {},
-  ): Part<"split"> => ({
-    type: "split",
-    ...keyed(options),
-    [describe]: (id, to) => {
-      const { empty, share } = options;
-      const own = { main: to.children(`${id}.main`, main), ...defined({ empty, share }) };
-      if (!details) {
-        to.add({ type: "split", id, ...own });
-        return;
-      }
-      const { key, title, parts, actions, open = true, onClose } = details;
-      const about = to.nameOf(key);
-      const children = to.children(`${id}${DETAILS}${about}`, parts);
-      const more = {
-        actions: actions && to.children(`${id}.actions`, actions, about),
-        open: flag(open),
-      };
-      to.add({ type: "split", id, ...own, details: { record: about, title, children, ...defined(more) } });
-      to.listen(id, "dismiss", onClose);
-    },
-  }),
-
-  /** The bar at the end of the screen, which stays in sight: how far one is, and the main button. Once, not inside another part. */
-  footer: (parts: Parts<FooterPart>, options: PartOptions = {}): Part<"footer"> => ({
-    type: "footer",
-    ...keyed(options),
-    [describe]: (id, to) => to.add({ type: "footer", id, children: to.children(id, parts) }),
   }),
 
   /** Stands in front of the screen as long as the view has it, so `onClose` has to take it away. */

@@ -52,8 +52,6 @@ export const EVERY_FUNCTION: Readonly<Record<string, string>> = {
   "files.listDir": "1",
   "files.readFile": "a stream",
   "files.readText": "utf8",
-  // How components built before API 0.6.3 read, as `source.read`.
-  "files.read": "a stream",
   "bytes.read": "el",
   "bytes.cancel": "told",
   "bytes.open": "a stream",
@@ -64,7 +62,6 @@ export const EVERY_FUNCTION: Readonly<Record<string, string>> = {
   // A task has no output folder and no mount; `builtin-archive-zip` uses them with success.
   "outputs.mkdir": "unsupported",
   "outputs.begin": "unsupported",
-  "source.read": "notFound",
   // A task has no opened screen, so it is as if it were closed; a screen of the same plugin uses them with success (`plugin-screens`).
   "screen.next": "cancelled",
   "screen.update": "told",

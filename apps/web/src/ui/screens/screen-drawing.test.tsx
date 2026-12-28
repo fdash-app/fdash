@@ -95,8 +95,7 @@ function showOn(input: InputMode, ...elements: ScreenElement[]) {
   };
   update(elements);
   const open = new OpenScreens(() => client);
-  const splits = { shares: {}, onMoved: () => undefined };
-  const context = { screenOf: () => SCREEN, open, input, splits, keymap: KEYMAP };
+  const context = { screenOf: () => SCREEN, open, input, keymap: KEYMAP };
   const subscribe = (draw: () => void) => {
     drawn.add(draw);
     return () => drawn.delete(draw);

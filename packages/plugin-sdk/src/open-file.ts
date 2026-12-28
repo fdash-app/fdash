@@ -13,7 +13,7 @@ export interface FileReader {
 }
 
 /**
- * A file that plugin code reads, the same in tasks, operations, archives and renditions (plugin API 0.6.3). fdash
+ * A file that plugin code reads, the same in tasks, operations, archives and renditions. fdash
  * reads it; the plugin never gets an OS path.
  */
 export interface OpenFile extends FileReader {

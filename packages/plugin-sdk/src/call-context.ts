@@ -21,7 +21,7 @@ export interface CallContext {
   readonly kv: CallKv;
   /**
    * The plugin's settings (manifest `contributes.settings`) that hold on the device the call comes from, secrets
-   * included. Since plugin API 0.6.3 a field that was never saved has the default of the manifest.
+   * included. A field that was never saved has the default of the manifest.
    */
   settings(): Promise<JsonValue>;
   /**
@@ -44,12 +44,4 @@ export interface TaskFiles {
     path: VfsPath,
     entry: Entry,
   ): OpenFile & { readonly size: Entry["size"] };
-  /**
-   * The file's bytes as chunks, optionally from `offset` and at most `length`.
-   * @deprecated Goes in plugin API 0.7: `open(path, entry).stream(range)`.
-   */
-  read(
-    path: VfsPath,
-    range?: { readonly offset?: number; readonly length?: number },
-  ): AsyncIterable<Uint8Array>;
 }

@@ -46,6 +46,6 @@ export type {
 } from "./screen/table-options.ts";
 export { type TextView, textView } from "./screen/text-view.ts";
 export type { TextViewOptions } from "./screen/text-view-part.ts";
-export { type Card, type Details, type Fact, type Snippet, ui } from "./screen/ui.ts";
+export { type Card, type Fact, type Snippet, ui } from "./screen/ui.ts";
 export type { Around, FileSteps, Neighbour, ViewerScreenContext } from "./screen/viewer-screen.ts";
 export { fileKey } from "./task-path.ts";

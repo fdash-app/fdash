@@ -7,7 +7,7 @@ const manifest = {
   id: "demo",
   name: "Demo",
   version: "1.0.0",
-  api: "^0.6.3",
+  api: "^0.7.0",
   capabilities: { requires: ["commands", "tasks"], uses: ["kv.user"] },
   permissions: { fs: "read", network: ["api.example.org"] },
   contributes: {
@@ -131,7 +131,7 @@ describe("plugin test harness", () => {
   it("runs the handshake and refuses a plugin whose required capability is not offered", async () => {
     const harness = createPluginHarness(plugin, { manifest });
     expect(await harness.hello("task")).toEqual({
-      apiVersion: "0.6.3",
+      apiVersion: "0.7.0",
       requires: ["commands", "tasks"],
       uses: ["kv.user"],
     });
@@ -146,7 +146,7 @@ describe("plugin test harness", () => {
   });
 
   it("refuses an API range that does not begin at the version of the SDK", () => {
-    for (const api of ["^0.5.0", "^0.6.0", "^0.6.4"])
+    for (const api of ["^0.6.0", "^0.8.0", "^0.7.1"])
       expect(() => createPluginHarness(plugin, { manifest: { ...manifest, api } })).toThrow(
         "The manifest does not fit this SDK",
       );
@@ -168,7 +168,7 @@ describe("plugin test harness", () => {
     });
   });
 
-  it("opens a form whose answer comes back to the command it names (plugin API 0.5)", async () => {
+  it("opens a form whose answer comes back to the command it names", async () => {
     const harness = createPluginHarness(plugin, { manifest });
     expect(await harness.command("demo.ask")).toMatchObject({
       tag: "openForm",
@@ -179,7 +179,7 @@ describe("plugin test harness", () => {
     );
   });
 
-  it("computes a column's values for the entries, in order (plugin API 0.5)", async () => {
+  it("computes a column's values for the entries, in order", async () => {
     const harness = createPluginHarness(plugin, { manifest });
     const entry = (kind: "file" | "directory", size?: number) => ({
       path: harness.path("a"),
@@ -346,7 +346,6 @@ describe("plugin test harness", () => {
           const file = t.files.open(path, await t.files.stat(path));
           for (const offset of [0, 3, 5, 50]) {
             await count(file.stream({ offset, length: 99 }));
-            await count(t.files.read(path, { offset, length: 99 }));
             sizes.push((await file.read(offset, 99)).length);
           }
           return {};
@@ -370,7 +369,7 @@ describe("plugin test harness", () => {
     const harness = createPluginHarness(reads, { files: { "a.txt": "hello" } });
     await harness.task("ends", null);
     await harness.mount("ends", utf8Bytes("hello"));
-    expect(sizes).toEqual([5, 5, 5, 2, 2, 2, 0, 0, 0, 0, 0, 0, 5, 2, 0, 0]);
+    expect(sizes).toEqual([5, 5, 2, 2, 0, 0, 0, 0, 5, 2, 0, 0]);
   });
 
   it("opens a file of which an archive told no size", async () => {

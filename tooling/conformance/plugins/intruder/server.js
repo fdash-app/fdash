@@ -64,7 +64,7 @@ export default {
     };
     return {
       lifecycle: {
-        hello: () => ({ apiVersion: "0.6.0", requires: [], uses: [] }),
+        hello: () => ({ apiVersion: "0.7.0", requires: [], uses: [] }),
         activate: () => undefined,
         deactivate: () => undefined,
       },

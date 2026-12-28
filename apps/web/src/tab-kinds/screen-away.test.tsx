@@ -65,7 +65,6 @@ async function show(...elements: ScreenElement[]) {
     screenOf: () => SCREEN,
     open,
     input: "fine" as const,
-    splits: { shares: {}, onMoved: () => undefined },
     keymap: buildKeymap({}),
   };
   const zones = new DropZones();

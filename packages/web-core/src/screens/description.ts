@@ -95,16 +95,12 @@ export function childrenOf(element: ScreenElement): readonly string[] {
   switch (element.type) {
     case "section":
       return [...(element.actions ?? []), ...element.children];
-    case "split":
-      return [...element.main, ...(element.details?.actions ?? []), ...(element.details?.children ?? [])];
     case "table":
       return [
         ...(element.menu ?? []),
         ...(typeof element.empty === "object" ? (element.empty.children ?? []) : []),
       ];
     case "screen":
-    case "footer":
-    case "toolbar":
     case "dialog":
     case "row":
     case "column":

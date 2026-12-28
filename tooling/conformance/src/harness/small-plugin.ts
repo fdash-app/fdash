@@ -13,7 +13,7 @@ export interface SmallPlugin {
 const SERVER = (says: string) => `export default {
   create: () => ({
     lifecycle: {
-      hello: () => ({ apiVersion: "0.6.0", requires: [], uses: [] }),
+      hello: () => ({ apiVersion: "0.7.0", requires: [], uses: [] }),
       activate() {},
       deactivate() {},
     },
@@ -24,7 +24,7 @@ const SERVER = (says: string) => `export default {
 
 /** The package of a small plugin; `folder` holds it while it is made. */
 export async function smallPackage(folder: string, plugin: SmallPlugin): Promise<Buffer<ArrayBuffer>> {
-  const { id, version, api = "^0.6.0", network = [] } = plugin;
+  const { id, version, api = "^0.7.0", network = [] } = plugin;
   const manifest = {
     ...{ id, name: `Plugin ${id}`, version, api, entry: { server: "server.js" } },
     permissions: { fs: "none", network },

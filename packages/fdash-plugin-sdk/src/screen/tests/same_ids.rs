@@ -4,9 +4,9 @@ use std::collections::HashMap;
 use serde_json::{Map, Value};
 
 /// Where the ids of other elements stand in an element.
-const HOLD_IDS: [&str; 6] = ["children", "actions", "menu", "main", "wide", "narrow"];
+const HOLD_IDS: [&str; 5] = ["children", "actions", "menu", "wide", "narrow"];
 /// Objects in an element that hold ids too.
-const HOLD_MORE: [&str; 2] = ["details", "empty"];
+const HOLD_MORE: [&str; 1] = ["empty"];
 
 #[derive(Default)]
 pub struct Screen(HashMap<String, Value>);

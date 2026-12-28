@@ -14,7 +14,7 @@ import { change, inMedia, refusal } from "../harness/requests.ts";
 const SERVER = `export default {
   create: () => ({
     lifecycle: {
-      hello: () => ({ apiVersion: "0.6.1", requires: [], uses: [] }),
+      hello: () => ({ apiVersion: "0.7.0", requires: [], uses: [] }),
       activate() {},
       deactivate() {},
     },
@@ -31,7 +31,7 @@ async function addNamer({ plugins }: CoreFolders): Promise<void> {
     key: { type: "string", secret: true },
   };
   const manifest = {
-    ...{ id: "namer", name: "Namer", version: "1.0.0", api: "^0.6.1", entry: { server: "server.js" } },
+    ...{ id: "namer", name: "Namer", version: "1.0.0", api: "^0.7.0", entry: { server: "server.js" } },
     contributes: { settings: { type: "object", properties } },
   };
   await writeFile(join(plugins, "namer/manifest.json"), JSON.stringify(manifest));

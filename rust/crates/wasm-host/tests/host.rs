@@ -427,7 +427,7 @@ fn a_file_that_cannot_run_here_is_named_in_the_answer() {
 /// kind of call: one with JSON, one that waits for the core and a stream, which is linked in a way of its own.
 #[test]
 fn a_component_built_for_an_older_patch_version_runs() {
-    let core = Core::ready_on("0.6.7");
+    let core = Core::ready_on("0.7.7");
     let echo = core.answer("commands.invoke", &command("echo"));
     assert!(echo.contains("selected 1"), "{echo}");
     core.call("tasks.run", &task("kv", ""));
@@ -448,13 +448,13 @@ fn a_component_built_for_an_older_patch_version_runs() {
 
 #[test]
 fn a_component_built_for_a_newer_patch_or_another_line_is_refused() {
-    let newer = compiled(test_plugin_for("0.6.4"));
-    let older_line = compiled(test_plugin_for("0.5.0"));
-    let first_of_line = compiled(test_plugin_for("0.6.0"));
+    let newer = compiled(test_plugin_for("0.7.1"));
+    let older_line = compiled(test_plugin_for("0.6.0"));
+    let first_of_line = compiled(test_plugin_for("0.7.0"));
     for (api_version, compiled, name) in [
-        ("0.6.3", newer.as_slice(), "/kv@0.6.4"),
-        ("0.6.3", &older_line, "/kv@0.5.0"),
-        ("0.7.0", &first_of_line, "/kv@0.6.0"),
+        ("0.7.0", newer.as_slice(), "/kv@0.7.1"),
+        ("0.7.0", &older_line, "/kv@0.6.0"),
+        ("0.8.0", &first_of_line, "/kv@0.7.0"),
     ] {
         let core = Core::start_on(api_version, MEMORY, compiled, |link| Arc::new(link));
         let answer = core.answer("lifecycle.hello", &hello("test"));
@@ -466,7 +466,7 @@ fn a_component_built_for_a_newer_patch_or_another_line_is_refused() {
             "{answer}"
         );
     }
-    let core = Core::start_on("0.6.4", MEMORY, &newer, |link| Arc::new(link));
+    let core = Core::start_on("0.7.1", MEMORY, &newer, |link| Arc::new(link));
     let answer = core.answer("lifecycle.hello", &hello("test"));
     assert!(answer.contains("apiVersion"), "{answer}");
 }

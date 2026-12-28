@@ -109,7 +109,7 @@ export interface TemplateOperation {
 }
 
 /**
- * A job that waits for Start (API 0.2, capability `jobs.drafts`, ADR-0027): the core keeps it
+ * A job that waits for Start (capability `jobs.drafts`, ADR-0027): the core keeps it
  * as a not-started job; Start runs it as a plan into the folder shown then, without a preview,
  * with `conflict-policy`. `title` is the job's label and the plan's title.
  */
@@ -308,7 +308,7 @@ export type Action =
   /** Always previewed before it runs. */
   | { tag: "submitPlan"; val: Plan }
   | { tag: "openPath"; val: VfsPath }
-  /** A job that waits for Start (API 0.2; the plugin requires or uses `jobs.drafts`). */
+  /** A job that waits for Start (the plugin requires or uses `jobs.drafts`). */
   | { tag: "createDraft"; val: PlanTemplate };
 
 export interface ColumnEntry {
@@ -345,7 +345,7 @@ export interface MountInfo {
 /**
  * From the manifest's `output` of the operation.
  *
- * - `download`: The operation packs its inputs into one file the core streams to a browser (API 0.3, the manifest's `download` role, capability `operation.download`, ADR-0033). `outputs` holds one path that is only the file name: `root-id` empty, no mount steps, the name as its one segment. The plugin writes it with `outputs.begin` like a file output; `outputs.mkdir` fails.
+ * - `download`: The operation packs its inputs into one file the core streams to a browser (the manifest's `download` role, capability `operation.download`, ADR-0033). `outputs` holds one path that is only the file name: `root-id` empty, no mount steps, the name as its one segment. The plugin writes it with `outputs.begin` like a file output; `outputs.mkdir` fails.
  */
 export type OutputKind = "file" | "directory" | "download";
 

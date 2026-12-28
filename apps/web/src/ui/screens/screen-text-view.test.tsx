@@ -169,7 +169,6 @@ function show(first: ScreenElementOf<"textView"> = LOG, isAhead = false) {
     screenOf: () => SCREEN,
     open: new OpenScreens(() => client),
     input: "fine",
-    splits: { shares: {}, onMoved: () => undefined },
     keymap: buildKeymap({}),
   } as const;
   const subscribe = (draw: () => void) => {

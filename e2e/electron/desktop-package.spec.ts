@@ -31,7 +31,7 @@ const EXTERNAL = {
     id: "e2e-node",
     name: "E2E Node",
     version: "1.0.0",
-    api: "^0.6.0",
+    api: "^0.7.0",
     entry: { server: "server.js" },
     capabilities: { requires: ["commands"], uses: [] },
     activation: ["onCommand:e2e-node.greet"],
@@ -43,7 +43,7 @@ const EXTERNAL = {
   "server.js": `export default {
   create: () => ({
     lifecycle: {
-      hello: () => ({ apiVersion: "0.6.0", requires: ["commands"], uses: [] }),
+      hello: () => ({ apiVersion: "0.7.0", requires: ["commands"], uses: [] }),
       activate: () => undefined,
       deactivate: () => undefined,
     },

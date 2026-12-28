@@ -62,7 +62,7 @@ export const arrangementElements = [
   z.object({
     type: z.literal("details"),
     id: ScreenElementIdSchema,
-    /** Names the record or records they are of, as in a `split`. */
+    /** Names the record or records they are of. */
     record: ScreenElementIdSchema,
     title: Title,
     children: Ids,

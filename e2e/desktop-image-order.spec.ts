@@ -9,8 +9,7 @@ import { ImageViewerPage } from "./pages/image-viewer.ts";
 import { WindowFocus } from "./pages/window-focus.ts";
 
 /**
- * Next and Previous in the image viewer go through the images as the list it was opened from shows them (plugin API
- * 0.6.2, `viewer.neighbours`): in its order and with its hidden files. The filter's case is in `desktop-filter.spec.ts`.
+ * Next and Previous in the image viewer go through the images as the list it was opened from shows them (`viewer.neighbours`): in its order and with its hidden files. The filter's case is in `desktop-filter.spec.ts`.
  */
 
 /** The images in `/work/order`, `name` open in the viewer beside the list. */

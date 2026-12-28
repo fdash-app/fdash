@@ -14,13 +14,11 @@ pub static HOST_METHODS: &[RuntimeMethod] = &[
     RuntimeMethod { name: "kv.list", params: &KV_LIST_PARAMS_SCHEMA, result: Some(&KV_LIST_RESULT_SCHEMA) },
     RuntimeMethod { name: "settings.get", params: &SETTINGS_GET_PARAMS_SCHEMA, result: Some(&plugin_runtime_plan_schemas::JSON_VALUE_SCHEMA) },
     RuntimeMethod { name: "settings.set", params: &SETTINGS_SET_PARAMS_SCHEMA, result: Some(&plugin_runtime_plan_schemas::JSON_VALUE_SCHEMA) },
-    RuntimeMethod { name: "source.read", params: &SOURCE_READ_PARAMS_SCHEMA, result: Some(&FILES_READ_FILE_RESULT_SCHEMA) },
     RuntimeMethod { name: "files.stat", params: &FILES_STAT_PARAMS_SCHEMA, result: Some(&plugin_runtime_schemas::ENTRY_SCHEMA) },
     RuntimeMethod { name: "files.listDir", params: &FILES_LIST_DIR_PARAMS_SCHEMA, result: Some(&FILES_LIST_DIR_RESULT_SCHEMA) },
     RuntimeMethod { name: "files.readFile", params: &FILES_READ_FILE_PARAMS_SCHEMA, result: Some(&FILES_READ_FILE_RESULT_SCHEMA) },
     RuntimeMethod { name: "files.readText", params: &FILES_READ_TEXT_PARAMS_SCHEMA, result: Some(&FILES_READ_TEXT_RESULT_SCHEMA) },
     RuntimeMethod { name: "files.changes", params: &FILES_CHANGES_PARAMS_SCHEMA, result: Some(&FILES_CHANGES_RESULT_SCHEMA) },
-    RuntimeMethod { name: "files.read", params: &FILES_READ_PARAMS_SCHEMA, result: Some(&FILES_READ_FILE_RESULT_SCHEMA) },
     RuntimeMethod { name: "outputs.mkdir", params: &OUTPUTS_MKDIR_PARAMS_SCHEMA, result: Some(&OUTPUTS_MKDIR_RESULT_SCHEMA) },
     RuntimeMethod { name: "outputs.begin", params: &OUTPUTS_BEGIN_PARAMS_SCHEMA, result: Some(&plugin_runtime_schemas::OUTPUT_DECISION_SCHEMA) },
     RuntimeMethod { name: "job.progress", params: &JOB_PROGRESS_PARAMS_SCHEMA, result: None },
@@ -116,29 +114,6 @@ pub static FILES_READ_FILE_PARAMS_SCHEMA: Schema = Schema::Object { others: Othe
 pub type FilesReadFileResult = u64;
 
 pub static FILES_READ_FILE_RESULT_SCHEMA: Schema = Schema::Number { whole: true, checks: &[NumberCheck { bound: Bound::Min, limit: 0.0, inclusive: true }, NumberCheck { bound: Bound::Max, limit: 4_294_967_295.0, inclusive: true }] };
-
-/// `FilesReadParamsSchema`.
-#[derive(Debug, Clone, PartialEq)]
-pub struct FilesReadParams {
-    pub call: plugin_runtime_schemas::CallId,
-    pub path: plugin_runtime_plan_schemas::VfsPath,
-    pub offset: Option<u64>,
-    pub length: Option<u64>,
-}
-
-wire_object!(FilesReadParams = FILES_READ_PARAMS_SCHEMA, [], {
-    required call "call",
-    required path "path",
-    optional offset "offset",
-    optional length "length",
-});
-
-pub static FILES_READ_PARAMS_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
-    Field { name: "call", required: true, schema: &plugin_runtime_schemas::CALL_ID_SCHEMA },
-    Field { name: "path", required: true, schema: &plugin_runtime_plan_schemas::VFS_PATH_SCHEMA },
-    Field { name: "offset", required: false, schema: &Schema::Number { whole: true, checks: &[NumberCheck { bound: Bound::Min, limit: 0.0, inclusive: true }] } },
-    Field { name: "length", required: false, schema: &Schema::Number { whole: true, checks: &[NumberCheck { bound: Bound::Min, limit: 0.0, inclusive: true }] } },
-] };
 
 /// `FilesReadTextParamsSchema`.
 #[derive(Debug, Clone, PartialEq)]
@@ -503,34 +478,6 @@ pub static SETTINGS_SET_PARAMS_SCHEMA: Schema = Schema::Object { others: OtherFi
     Field { name: "values", required: true, schema: &plugin_runtime_plan_schemas::JSON_VALUE_SCHEMA },
 ] };
 
-/// `SourceReadParamsSchema`.
-#[derive(Debug, Clone, PartialEq)]
-pub struct SourceReadParams {
-    pub call: plugin_runtime_schemas::CallId,
-    pub mount: plugin_runtime_schemas::MountId,
-    pub offset: u64,
-    pub length: u64,
-}
-
-wire_object!(SourceReadParams = SOURCE_READ_PARAMS_SCHEMA, [], {
-    required call "call",
-    required mount "mount",
-    required offset "offset",
-    required length "length",
-});
-
-pub static SOURCE_READ_PARAMS_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
-    Field { name: "call", required: true, schema: &plugin_runtime_schemas::CALL_ID_SCHEMA },
-    Field { name: "mount", required: true, schema: &plugin_runtime_schemas::MOUNT_ID_SCHEMA },
-    Field { name: "offset", required: true, schema: &Schema::Number { whole: true, checks: &[NumberCheck { bound: Bound::Min, limit: 0.0, inclusive: true }] } },
-    Field { name: "length", required: true, schema: &Schema::Number { whole: true, checks: &[NumberCheck { bound: Bound::Min, limit: 0.0, inclusive: true }] } },
-] };
-
-/// `FilesReadResultSchema`.
-pub type FilesReadResult = FilesReadFileResult;
-
-pub static FILES_READ_RESULT_SCHEMA: &Schema = &FILES_READ_FILE_RESULT_SCHEMA;
-
 /// `FilesStatResultSchema`.
 pub type FilesStatResult = plugin_runtime_schemas::Entry;
 
@@ -555,8 +502,3 @@ pub static SETTINGS_GET_RESULT_SCHEMA: &Schema = &plugin_runtime_plan_schemas::J
 pub type SettingsSetResult = plugin_runtime_plan_schemas::JsonValue;
 
 pub static SETTINGS_SET_RESULT_SCHEMA: &Schema = &plugin_runtime_plan_schemas::JSON_VALUE_SCHEMA;
-
-/// `SourceReadResultSchema`.
-pub type SourceReadResult = FilesReadFileResult;
-
-pub static SOURCE_READ_RESULT_SCHEMA: &Schema = &FILES_READ_FILE_RESULT_SCHEMA;

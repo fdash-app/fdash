@@ -22,7 +22,7 @@ interface PressedOnce {
 
 interface PressedAgain {
   /**
-   * While the user holds the key down the button is pressed again and again (plugin API 0.6.3), each time once the handler is done:
+   * While the user holds the key down the button is pressed again and again, each time once the handler is done:
    * for steps through files or records. Without it a held key counts once. Not with `confirm` or `danger`, and not for a button
    * in a row, where it means nothing.
    */

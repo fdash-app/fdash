@@ -10,7 +10,7 @@ import { PLUGIN_API_VERSION } from "../generated/plugin-runtime-methods.ts";
 
 /**
  * The versions of the plugin API this fdash implements, newest first (`hello.apiVersions`). An older line
- * (`0.5.0` beside `0.6.0`) may stand here only while JavaScript plugins made for it run unchanged; the core
+ * (`0.6.0` beside `0.7.0`) may stand here only while JavaScript plugins made for it run unchanged; the core
  * runs a WebAssembly plugin of the newest line only, by its own rule (ADR-0020).
  */
 export const PLUGIN_API_VERSIONS = [PLUGIN_API_VERSION] as const;

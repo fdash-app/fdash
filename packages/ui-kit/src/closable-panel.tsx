@@ -10,22 +10,16 @@ export interface ClosablePanelProps {
   readonly label: string;
   readonly closeLabel: string;
   readonly onClose: () => void;
-  /** Whether its field marked `data-autofocus` may take the focus from what has it as the panel opens. */
-  readonly takesFocusFrom: (opener: Element) => boolean;
   readonly children: ReactNode;
 }
 
 /** Controls for one thing, such as a search, that close with a button or Escape and give the focus back to what opened them. */
-export function ClosablePanel({ label, closeLabel, onClose, takesFocusFrom, children }: ClosablePanelProps) {
+export function ClosablePanel({ label, closeLabel, onClose, children }: ClosablePanelProps) {
   const panel = useRef<HTMLElement>(null);
   const opener = useRef<Element | null>(null);
   // Before the effect of a field in the panel that takes the focus.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: it is asked once, as the panel opens.
   useLayoutEffect(() => {
-    const element = panel.current;
-    opener.current = element?.ownerDocument.activeElement ?? null;
-    if (opener.current !== null && takesFocusFrom(opener.current))
-      element?.querySelector<HTMLElement>("[data-autofocus]")?.focus({ preventScroll: true });
+    opener.current = panel.current?.ownerDocument.activeElement ?? null;
   }, []);
   useEffect(() => {
     const element = panel.current;

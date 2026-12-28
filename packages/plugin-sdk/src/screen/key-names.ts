@@ -3,7 +3,7 @@ const LONGEST = 200;
 /** One that was forgotten is another one when it comes back, so what was typed for it before is refused, never misplaced. */
 const MOST_KNOWN = 50;
 
-/** Names what the details of a split are about, for the ids of what stands in them: another key is always another name. */
+/** Names what details are about, for the ids of what stands in them: another key is always another name. */
 export class KeyNames {
   readonly #known = new Map<string, number>();
   #last = 0;

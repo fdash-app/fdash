@@ -84,9 +84,8 @@ export function DrawnBlocks({
   });
 }
 
-/** Whether it is one control or a line of them, and no area with parts of its own. */
-const isControl = (element: ScreenElement | undefined) =>
-  element?.type === "toolbar" || (element !== undefined && !("children" in element));
+/** Whether it is one control, and no part with others inside. */
+const isControl = (element: ScreenElement | undefined) => element !== undefined && !("children" in element);
 
 /** How much of the height a part takes: its shares of what is left, at least its units, or what is in it. */
 function heightOf(

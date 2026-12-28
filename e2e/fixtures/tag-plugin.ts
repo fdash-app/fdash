@@ -80,7 +80,7 @@ const MANIFEST = {
   id: "e2e-tags",
   name: "E2E tags",
   version: "1.0.0",
-  api: "^0.6.1",
+  api: "^0.7.0",
   entry: { server: "server.js" },
   activation: ["onCommand:e2e-tags.tag", "onCommand:e2e-tags.many"],
   contributes: {
@@ -106,7 +106,7 @@ export default {
   create() {
     return {
       lifecycle: {
-        hello: () => ({ apiVersion: "0.6.1", requires: ["commands", "plan.edit"], uses: [] }),
+        hello: () => ({ apiVersion: "0.7.0", requires: ["commands", "plan.edit"], uses: [] }),
         activate() {},
         deactivate() {},
       },

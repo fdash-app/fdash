@@ -12,7 +12,7 @@ export interface DetailsPlaces {
   readonly recordOf: ReadonlyMap<string, string>;
 }
 
-/** Another record has other ids, but the same fields: a place is the type and the label, inside the same sections of one split. */
+/** Another record has other ids, but the same fields: a place is the type and the label, inside the same sections of one element. */
 export function detailsPlaces({ elements }: Elements): DetailsPlaces {
   const known = PLACES.get(elements);
   if (known !== undefined) return known;
@@ -33,10 +33,8 @@ export function detailsPlaces({ elements }: Elements): DetailsPlaces {
     for (const child of childrenOf(element)) take(within, record, child);
   };
   for (const element of elements.values()) {
-    const details =
-      element.type === "split" ? element.details : element.type === "details" ? element : undefined;
-    if (details === undefined || placeOf.has(element.id)) continue;
-    for (const id of details.children) take([element.id], details.record, id);
+    if (element.type !== "details" || placeOf.has(element.id)) continue;
+    for (const id of element.children) take([element.id], element.record, id);
   }
   const places = { placeOf, idAt, recordOf };
   PLACES.set(elements, places);
@@ -59,7 +57,6 @@ const STAY: ReadonlySet<ScreenElementType> = new Set([
   "select",
   "filter",
   "section",
-  "toolbar",
   "row",
   "column",
   "bar",

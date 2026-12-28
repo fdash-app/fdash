@@ -6,11 +6,10 @@ import { DescribedScreen } from "./pages/described-screen.ts";
 import { FdashApp } from "./pages/fdash-app.ts";
 import { ScreenDialogs } from "./pages/screen-dialogs.ts";
 
-/** The screens of plugins as the SDK of each released version built them: whoever does not build again loses nothing (ADR-0048). */
+/** The screens of plugins as the SDK of each released version built them: whoever does not build again loses nothing (ADR-0048).
+ * None are kept until a release has the first version of a line; `kept-screens.test.ts` fails when one is missing after that. */
 const TRACKS = "Tracks";
 test.use({ viewport: { width: 2400, height: 900 } });
-
-test("some are kept", () => expect(RELEASED_SCREENS).not.toEqual([]));
 
 for (const { version, file } of RELEASED_SCREENS)
   test.describe(`a plugin built for the plugin API ${version}`, () => {
@@ -80,7 +79,6 @@ for (const { version, file } of RELEASED_SCREENS)
       await dialogs.answer("Forget the title of Track 0?", "Forget the title");
       await library.expectText("1 changed");
       await library.button("Rename the album").click();
-      // `autoFocus`, which newer versions of the SDK do not have any more.
       await expect(dialogs.field("Rename the album", "Name")).toBeFocused();
       await page.keyboard.press("Control+Enter");
       await expect(dialogs.dialog("Rename the album")).toBeHidden();

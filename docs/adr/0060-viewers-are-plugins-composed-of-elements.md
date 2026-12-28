@@ -30,6 +30,7 @@ The notation, the layout and the handles below were tried in a spike on a local 
      A plugin may keep the place itself, as the `value` of the splitter: it hears of a new one once at the end, and what it describes holds. One border has one owner, never both.
    - Parts of a row that lack room (`at_least`, 12 units without it) stand under each other. `hides` leaves one out, `details` lie over the rest.
      One function decides this for every user interface. The author names no widths of screens.
+   - Loose parts stay simple: buttons and links that follow each other make a bar, fields that follow each other a grid. It is a rule of its own, not a rest of the older elements.
    - In a bar that is too narrow the last buttons go into a menu "..." first, which stands where they were and keeps their order. One option of the item says otherwise (`inBar`): `always` in sight, or `never`, so always in the menu; the
      main button is held by itself. In the menu a switch has a tick. (Groups that go as a whole are not built.)
    - An author may write another arrangement for little room. fdash picks by the room there really is (24 units), not by the device, and does not ask the plugin.
@@ -94,7 +95,7 @@ The notation, the layout and the handles below were tried in a spike on a local 
 
 | ADR  | Change                                                                                                                                            |
 | ---- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 0050 | Holds. `row`, `column`, `line`, `bar`, `panel`, `details` replace `split`, `toolbar`, `footer`. "Viewers stay pages" no longer holds              |
+| 0050 | Holds. `row`, `column`, `line`, `bar`, `panel`, `details` replaced `split`, `toolbar`, `footer`. "Viewers stay pages" no longer holds             |
 | 0051 | Holds. The scans serve the text and its view. The routes and `page.text` stay for pages                                                           |
 | 0058 | The logic of reading and drawing holds. Point 6 (the plugin as a declaration) goes. The find row, the line row and following move into the plugin |
 | 0059 | Holds for pages: PDF, SVG and those of other plugins. Images need no page loaded ahead once their viewer is a screen                              |

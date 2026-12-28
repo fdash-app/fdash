@@ -1,4 +1,4 @@
-package fdash:plugin@0.6.3;
+package fdash:plugin@0.7.0;
 
 // Interfaces the host offers a plugin (imports of the plugin). A context that does not offer one
 // (for example `http` outside a task) answers its requests with `unsupported`.
@@ -39,21 +39,12 @@ interface kv {
 interface settings {
   use types.{call-id, json, plugin-error};
 
-  /// The values that hold on the device the call comes from. A field that was never saved has its default since API
-  /// 0.6.3; before, it was absent.
+  /// The values that hold on the device the call comes from. A field that was never saved has its default.
   get: async func(call: call-id) -> result<json, plugin-error>;
-  /// Changes the fields named in `values` for that device and answers all, as `get` does (API 0.6.3, only for the
+  /// Changes the fields named in `values` for that device and answers all, as `get` does (only for the
   /// running call of a screen). An undeclared or secret field, or a value that a field does not take, is
   /// `invalid-input` and changes nothing.
   set: async func(call: call-id, values: json) -> result<json, plugin-error>;
-}
-
-/// Only for components built before API 0.6.3; `files.read-file` with a `given` file does the same.
-interface source {
-  use types.{call-id, mount-id, plugin-error, stream-id};
-
-  /// Up to `length` bytes from `offset` on a new stream; fewer only at the end of the file.
-  read: async func(call: call-id, mount: mount-id, offset: u64, length: u64) -> result<stream-id, plugin-error>;
 }
 
 /// Read-only files: anything the plugin's `fs` permission allows in a task and in an open screen (there `stat`,
@@ -100,19 +91,17 @@ interface files {
   stat: async func(call: call-id, path: vfs-path) -> result<entry, plugin-error>;
   list-dir: async func(call: call-id, path: vfs-path, cursor: option<string>) -> result<listing, plugin-error>;
   /// The file's bytes from `offset` (default 0), at most `length` (default: to the end) on a new stream; fewer only at
-  /// the end of the file (API 0.6.3).
+  /// the end of the file.
   read-file: async func(call: call-id, file: file-ref, offset: option<u64>, length: option<u64>) -> result<stream-id, plugin-error>;
   /// The text of a file, whatever its encoding is, as the text viewer finds it out: a byte order mark decides and is
   /// left out, bytes that are no text are U+FFFD. An `encoding` that is given holds instead, whatever the file says of
-  /// itself (API 0.6.3).
+  /// itself.
   read-text: async func(call: call-id, file: file-ref, encoding: option<text-encoding>) -> result<text-bytes, plugin-error>;
   /// Waits until one of these files is another than it was told last, and answers those; one that was not in the call
-  /// before is told at once (API 0.6.3, only for the running call of a screen). One at a time for each call: a new one
+  /// before is told at once (only for the running call of a screen). One at a time for each call: a new one
   /// ends the one before, which answers none, and with no paths nothing is watched any more. fdash looks only while
   /// the user sees the screen. Fails with `cancelled` once the screen is closed.
   changes: async func(call: call-id, paths: list<vfs-path>) -> result<list<file-change>, plugin-error>;
-  /// Only for components built before API 0.6.3: `read-file` of a path.
-  read: async func(call: call-id, path: vfs-path, offset: option<u64>, length: option<u64>) -> result<stream-id, plugin-error>;
 }
 
 /// Writing the declared outputs of a plugin operation (plan jobs only).
@@ -227,7 +216,7 @@ interface bytes {
   abort: func(%stream: stream-id);
 }
 
-/// What a running `screens.run` and its user interface tell each other (API 0.6.1, plugin host only). The messages
+/// What a running `screens.run` and its user interface tell each other (plugin host only). The messages
 /// and updates are `ScreenMessage` and `ScreenUpdate` of the contracts.
 interface screen {
   use types.{call-id, json, plugin-error};

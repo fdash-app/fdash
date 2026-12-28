@@ -1,6 +1,5 @@
 // Renditions of `.dot` files: the "image" is the text of the file and the longest edge asked for. A file
-// that says `broken` cannot be drawn, one that says `crash` ends the plugin's process. It reads as
-// components built before API 0.6.3 do (`source.read`).
+// that says `broken` cannot be drawn, one that says `crash` ends the plugin's process.
 
 // biome-ignore lint/style/noDefaultExport: the plugin host loads the default export.
 export default {
@@ -15,13 +14,15 @@ export default {
     };
     return {
       lifecycle: {
-        hello: () => ({ apiVersion: "0.6.0", requires: ["renditions"], uses: [] }),
+        hello: () => ({ apiVersion: "0.7.0", requires: ["renditions"], uses: [] }),
         activate: () => undefined,
         deactivate: () => undefined,
       },
       renditions: {
         async render(call, { maxEdge, source, sourceSize }) {
-          const dot = await readText(await host.source.read(call.id, source, 0, sourceSize));
+          const dot = await readText(
+            await host.files.readFile(call.id, { tag: "given", val: source }, 0, sourceSize),
+          );
           if (dot === "broken") throw Object.assign(new Error("not a dot"), { code: "invalidInput" });
           if (dot === "crash") process.exit(3);
           const stream = await host.bytes.open(call.id);

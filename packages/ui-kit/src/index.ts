@@ -120,7 +120,6 @@ export { Menu, type MenuAnchor, type MenuItem, type MenuProps, pointAnchor } fro
 export { MENU_BOUNDARY_MARK } from "./menu-boundary.tsx";
 export { Modal, type ModalProps } from "./modal.tsx";
 export { Notice, type NoticeProps } from "./notice.tsx";
-export { OverflowBar, type OverflowBarItem, type OverflowBarProps } from "./overflow-bar.tsx";
 export { PathBar, type PathBarProps, type PathCrumb } from "./path-bar.tsx";
 export { Picture, type PictureProps, type PictureShape, type PictureSource } from "./picture.tsx";
 export { type FrameRect, PluginFrame, type PluginFrameProps } from "./plugin-frame.tsx";

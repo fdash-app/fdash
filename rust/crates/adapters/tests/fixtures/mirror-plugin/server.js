@@ -40,7 +40,12 @@ export default {
         stat: (_call, mount) => ({ name, kind: "file", size: sizes.get(mount) }),
         listDir: () => ({ entries: [] }),
         async read(call, mount) {
-          const source = await host.source.read(call.id, mount, 0, sizes.get(mount));
+          const source = await host.files.readFile(
+            call.id,
+            { tag: "given", val: mount },
+            0,
+            sizes.get(mount),
+          );
           const output = await host.bytes.open(call.id);
           void (async () => {
             for (;;) {

@@ -1,7 +1,7 @@
 //! What stands only in the screen itself, in a column or in what has parts below each other.
 use std::panic::Location;
 
-use super::arrange::{Barred, Closable, NewPanel, Split};
+use super::arrange::{Barred, Closable, NewPanel};
 use super::content::{Banner, Snippet, Snippets};
 use super::parts::SpotOf;
 use super::{Area, Bar, Line};
@@ -104,28 +104,5 @@ impl<S: 'static> Area<S> {
         let before = self.0.step.replace(name.to_owned());
         parts(self);
         self.0.step = before;
-    }
-
-    #[doc(hidden)]
-    #[track_caller]
-    pub fn toolbar(&mut self, parts: impl FnOnce(&mut Bar<S>)) {
-        self.bar_of("toolbar", Location::caller(), parts);
-    }
-
-    #[doc(hidden)]
-    #[track_caller]
-    pub fn footer(&mut self, parts: impl FnOnce(&mut Bar<S>)) {
-        self.bar_of("footer", Location::caller(), parts);
-    }
-
-    #[doc(hidden)]
-    #[track_caller]
-    pub fn split(&mut self, main: impl FnOnce(&mut Self)) -> Split<S> {
-        let mut spot = self.0.spot(Location::caller());
-        let mut inside = Self(spot.parts(".main"));
-        main(&mut inside);
-        let main = spot.ids_of(inside.0);
-        spot.add("split", vec![("main", main.into())]);
-        Split(spot)
     }
 }

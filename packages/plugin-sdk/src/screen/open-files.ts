@@ -15,7 +15,7 @@ import type { Handled } from "./part.ts";
 type VfsPath = pluginRuntime.VfsPath;
 
 /**
- * A file that a screen has open (plugin API 0.6.3). `size`, `modifiedAt` and `problem` say what fdash told last: how it was
+ * A file that a screen has open. `size`, `modifiedAt` and `problem` say what fdash told last: how it was
  * when it was opened, and with a listener how it is now. `read` and `stream` always read the file as it is then.
  */
 export interface OpenScreenFile extends OpenFile {

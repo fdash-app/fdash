@@ -13,12 +13,9 @@ import {
   buttonOfEnter,
   cellKey,
   type DraftValue,
-  detailsBorder,
   fitting,
-  footerParts,
   frontOf,
   type InputMode,
-  isCovered,
   pastedCells,
   rowClick,
   type ScreenCellPlace,
@@ -96,7 +93,6 @@ interface Step {
   >;
   /** By the width of the tab in rem. */
   readonly covered?: Readonly<Record<string, boolean>>;
-  readonly footer?: Readonly<Record<string, { id: string; texts: string[]; buttons: string[] }>>;
   /** The cards that digits choose from. */
   readonly numbered?: string | null;
   /** What the keys of a shortcut do; `null`: they are not the screen's. */
@@ -230,9 +226,7 @@ function check(step: Step, { view, askedFocus }: ScreenSession, said: readonly S
     if ("primary" in keys) expect(front.primary ?? null, `${what}: main at ${width}`).toBe(keys.primary);
   }
   for (const [width, covered] of Object.entries(step.covered ?? {}))
-    expect(isCovered(at(width).stands, Number(width)), `${what}: covered at ${width}`).toBe(covered);
-  for (const [width, { id, ...parts }] of Object.entries(step.footer ?? {}))
-    expect(footerParts(screen, id, Number(width)), what).toMatchObject(parts);
+    expect(arranged(at(width).stands).covering.length > 0, `${what}: covered at ${width}`).toBe(covered);
   for (const [width, shortcuts] of Object.entries({ [WIDE]: step.shortcuts ?? {}, ...step.shortcutsIn }))
     for (const [name, does] of Object.entries(shortcuts)) {
       const { stands, front } = at(width);
@@ -404,7 +398,6 @@ describe("how a screen stands in its room", () => {
       what: string;
       elements: ScreenElement[];
       width: number;
-      moved?: number;
       /** Where the user put the splitters. */
       borders?: Record<string, number>;
       rows: Record<string, { widths: Record<string, number>; borders?: unknown[] }>;
@@ -414,56 +407,33 @@ describe("how a screen stands in its room", () => {
     }[];
   }>("standing.json");
   const rounded = (number: number) => Math.round(number * 10) / 10;
-  test.each(cases)(
-    "$what",
-    ({ elements, width, moved, borders, rows, children = {}, types = {}, covering }) => {
-      const described = {
-        version: 1,
-        elements: new Map(elements.map((one) => [one.id, one])),
-        rows: new Map(),
-      };
-      const stands = standing(described, {
-        rem: width,
-        unit: 1,
-        moved,
-        ...(borders === undefined ? {} : { borders }),
-      });
-      const drawn = [...stands.rows].map(([id, { parts, sizes, borders: movable }]) => {
-        const widths = Object.fromEntries(parts.map((part) => [part.id, rounded(sizes.get(part.id) ?? 0)]));
-        const all = movable.map(({ id: name, at, ratio, min, max }) => ({
-          id: name,
-          at,
-          ratio: rounded(ratio),
-          min: rounded(min),
-          max: rounded(max),
-        }));
-        return [id, { widths, ...(all.length === 0 ? {} : { borders: all }) }];
-      });
-      expect(Object.fromEntries(drawn)).toEqual(rows);
-      for (const [id, inside] of Object.entries(children))
-        expect(stands.screen.elements.get(id), id).toMatchObject({ children: inside });
-      for (const [id, type] of Object.entries(types))
-        expect(stands.screen.elements.get(id)?.type, id).toBe(type);
-      if (covering !== undefined) expect(arranged(stands.screen).covering).toEqual(covering);
-    },
-  );
-});
-
-test("where the border to the details stands", () => {
-  const { cases } = decisions<{
-    cases: {
-      what: string;
-      width: number;
-      share?: "less" | "more";
-      moved?: number;
-      ratio: number;
-      min: number;
-      max: number;
-    }[];
-  }>("border.json");
-  const rounded = (percent: number) => Math.round(percent * 10) / 10;
-  for (const { what, width, share, moved, ...expected } of cases) {
-    const { ratio, min, max } = detailsBorder(width, share, moved);
-    expect({ ratio: rounded(ratio), min: rounded(min), max: rounded(max) }, what).toEqual(expected);
-  }
+  test.each(cases)("$what", ({ elements, width, borders, rows, children = {}, types = {}, covering }) => {
+    const described = {
+      version: 1,
+      elements: new Map(elements.map((one) => [one.id, one])),
+      rows: new Map(),
+    };
+    const stands = standing(described, {
+      rem: width,
+      unit: 1,
+      ...(borders === undefined ? {} : { borders }),
+    });
+    const drawn = [...stands.rows].map(([id, { parts, sizes, borders: movable }]) => {
+      const widths = Object.fromEntries(parts.map((part) => [part.id, rounded(sizes.get(part.id) ?? 0)]));
+      const all = movable.map(({ id: name, at, ratio, min, max }) => ({
+        id: name,
+        at,
+        ratio: rounded(ratio),
+        min: rounded(min),
+        max: rounded(max),
+      }));
+      return [id, { widths, ...(all.length === 0 ? {} : { borders: all }) }];
+    });
+    expect(Object.fromEntries(drawn)).toEqual(rows);
+    for (const [id, inside] of Object.entries(children))
+      expect(stands.screen.elements.get(id), id).toMatchObject({ children: inside });
+    for (const [id, type] of Object.entries(types))
+      expect(stands.screen.elements.get(id)?.type, id).toBe(type);
+    if (covering !== undefined) expect(arranged(stands.screen).covering).toEqual(covering);
+  });
 });

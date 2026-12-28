@@ -1,11 +1,11 @@
 //! The methods of the plugin runtime interface (ADR-0023) as types, checked with the generated schemas.
 
 use fdash_contracts::plugin_runtime::{
-    self as runtime, FileRef, FileRefGiven, FileRefPath, FilesChangesParams, FilesListDirParams,
-    FilesReadFileParams, FilesReadParams, FilesReadTextParams, FilesStatParams, GUEST_METHODS,
-    HOST_METHODS, HttpFetchParams, JobAskParams, JobProgressParams, KvDeleteParams, KvGetParams,
-    KvListParams, KvSetParams, LogWriteParams, OutputsBeginParams, OutputsMkdirParams,
-    ScreenNextParams, ScreenUpdateParams, SettingsGetParams, SettingsSetParams, SourceReadParams,
+    self as runtime, FilesChangesParams, FilesListDirParams, FilesReadFileParams,
+    FilesReadTextParams, FilesStatParams, GUEST_METHODS, HOST_METHODS, HttpFetchParams,
+    JobAskParams, JobProgressParams, KvDeleteParams, KvGetParams, KvListParams, KvSetParams,
+    LogWriteParams, OutputsBeginParams, OutputsMkdirParams, ScreenNextParams, ScreenUpdateParams,
+    SettingsGetParams, SettingsSetParams,
 };
 use fdash_contracts::{Contract as _, RuntimeMethod, Wire};
 use fdash_json::Json;
@@ -54,13 +54,11 @@ host_calls! {
     "kv.list" => KvList(KvListParams),
     "settings.get" => SettingsGet(SettingsGetParams),
     "settings.set" => SettingsSet(SettingsSetParams),
-    "source.read" => SourceRead(SourceReadParams),
     "files.stat" => FilesStat(FilesStatParams),
     "files.listDir" => FilesListDir(FilesListDirParams),
     "files.readFile" => FilesReadFile(FilesReadFileParams),
     "files.readText" => FilesReadText(FilesReadTextParams),
     "files.changes" => FilesChanges(FilesChangesParams),
-    "files.read" => FilesRead(FilesReadParams),
     "outputs.mkdir" => OutputsMkdir(OutputsMkdirParams),
     "outputs.begin" => OutputsBegin(OutputsBeginParams),
     "job.progress" => JobProgress(JobProgressParams),
@@ -77,26 +75,7 @@ impl HostCall {
         if known.result.is_some() != wants_answer {
             return Err(BadCall::WrongKind);
         }
-        Self::read(method, params).map(Self::in_one_way)
-    }
-
-    /// What a component built before API 0.6.3 reads with is the call that replaced it.
-    fn in_one_way(self) -> Self {
-        Self::FilesReadFile(match self {
-            Self::SourceRead(read) => FilesReadFileParams {
-                call: read.call,
-                file: FileRef::Given(FileRefGiven { val: read.mount }),
-                offset: Some(read.offset),
-                length: Some(read.length),
-            },
-            Self::FilesRead(read) => FilesReadFileParams {
-                call: read.call,
-                file: FileRef::Path(FileRefPath { val: read.path }),
-                offset: read.offset,
-                length: read.length,
-            },
-            other => return other,
-        })
+        Self::read(method, params)
     }
 
     /// The guest call it acts for; a log line belongs to none.
@@ -109,13 +88,11 @@ impl HostCall {
             Self::KvList(params) => params.call,
             Self::SettingsGet(params) => params.call,
             Self::SettingsSet(params) => params.call,
-            Self::SourceRead(params) => params.call,
             Self::FilesStat(params) => params.call,
             Self::FilesListDir(params) => params.call,
             Self::FilesReadFile(params) => params.call,
             Self::FilesReadText(params) => params.call,
             Self::FilesChanges(params) => params.call,
-            Self::FilesRead(params) => params.call,
             Self::OutputsMkdir(params) => params.call,
             Self::OutputsBegin(params) => params.call,
             Self::JobProgress(params) => params.call,
@@ -179,34 +156,6 @@ mod tests {
             let read = HostCall::read(method.name, Json::Null);
             assert_eq!(read, Err(BadCall::InvalidParams), "{}", method.name);
         }
-    }
-
-    #[test]
-    fn what_older_components_read_with_is_the_call_that_replaced_it() {
-        let parse = |method, params: &str| {
-            HostCall::parse(method, Json::parse(params).unwrap(), true).unwrap()
-        };
-        let path = r#"{"rootId":"media","mounts":[],"segments":[{"tag":"text","val":"a"}]}"#;
-        let file = format!(r#""file":{{"tag":"path","val":{path}}}"#);
-        for range in ["", r#","offset":3"#, r#","offset":3,"length":4"#] {
-            assert_eq!(
-                parse(
-                    "files.read",
-                    &format!(r#"{{"call":1,"path":{path}{range}}}"#)
-                ),
-                parse("files.readFile", &format!(r#"{{"call":1,{file}{range}}}"#)),
-            );
-        }
-        assert_eq!(
-            parse(
-                "source.read",
-                r#"{"call":1,"mount":7,"offset":3,"length":4}"#
-            ),
-            parse(
-                "files.readFile",
-                r#"{"call":1,"file":{"tag":"given","val":7},"offset":3,"length":4}"#
-            ),
-        );
     }
 
     #[test]

@@ -16,7 +16,6 @@ import type { ShownPlan } from "../plugins/use-plan-preview.ts";
 import { usePluginList } from "../plugins/use-plugin-list.ts";
 import { newsText } from "../screens/news-text.ts";
 import type { ScreensView } from "../screens/screens-context.ts";
-import { useKeptSplits } from "../screens/use-kept-splits.ts";
 import { useScreens } from "../screens/use-screens.ts";
 import type { PostMessage } from "../shell/use-status-messages.ts";
 import type { ListLooks } from "../viewers/use-neighbours.ts";
@@ -63,7 +62,6 @@ export function useDetachedScreen(deps: DetachedScreenDeps): ScreensView {
     openDialogs: deps.openDialogs,
     platform,
     input: shape.input,
-    splits: useKeptSplits(shape),
     keymap: deps.keymap,
     shell: {
       locale: i18n.language,

@@ -1,7 +1,7 @@
 import { Component, createRef, type ReactNode } from "react";
 
 /** Marks the element of a screen that a control belongs to, so that it is found when it is drawn in another place. */
-export const PART = "data-screen-part";
+const PART = "data-screen-part";
 
 /** The controls of one element of a screen; it adds no box. */
 export function PartMark({ id, children }: { readonly id: string; readonly children: ReactNode }) {

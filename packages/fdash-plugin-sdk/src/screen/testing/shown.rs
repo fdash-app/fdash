@@ -64,16 +64,11 @@ impl Shown {
         let Some(element) = self.elements.get(id) else {
             return vec![];
         };
-        let nothing = Value::Null;
-        let within = |name: &str| element.get(name).unwrap_or(&nothing);
-        let (details, empty) = (within("details"), within("empty"));
+        let empty = element.get("empty").unwrap_or(&Value::Null);
         let ids: Vec<&Value> = match (text(element, "type"), self.room) {
             ("byRoom", Room::Wide) => list(element, "wide").collect(),
             ("byRoom", Room::Narrow) => list(element, "narrow").collect(),
-            _ => list(element, "main")
-                .chain(list(details, "actions"))
-                .chain(list(details, "children"))
-                .chain(list(element, "actions"))
+            _ => list(element, "actions")
                 .chain(list(element, "children"))
                 .chain(list(element, "menu"))
                 .chain(list(empty, "children"))
@@ -245,17 +240,10 @@ impl Shown {
     /// What closes: what has this title, else what is in front.
     #[track_caller]
     pub fn in_front(&self, title: &str) -> &str {
-        let title_of = |one: &Value| match one.get("details") {
-            Some(details) => text(details, "title").to_owned(),
-            None => name_of(one).to_owned(),
-        };
         let all = self.all();
-        for kinds in [["dialog", ""], ["details", "split"], ["panel", ""]] {
+        for kind in ["dialog", "details", "panel"] {
             let found = all.iter().rfind(|one| {
-                let kind = text(one, "type");
-                let is_open = kind != "split" || one.get("details").is_some();
-                let is_it = title.is_empty() || title_of(one) == title;
-                kinds.contains(&kind) && is_open && is_it
+                text(one, "type") == kind && (title.is_empty() || name_of(one) == title)
             });
             if let Some(found) = found {
                 return text(found, "id");

@@ -1,17 +1,15 @@
 import type { ScreenElement, ScreenElementOf } from "@fdash-app/contracts";
-import { ClosablePanel, cn, FoldSection, OverflowBar, type OverflowBarItem } from "@fdash-app/ui-kit";
-import { areaOf, blocksOf, drawnName, elementOf, fitting, isFolded, placeInBar } from "@fdash-app/web-core";
+import { ClosablePanel, cn, FoldSection } from "@fdash-app/ui-kit";
+import { areaOf, blocksOf, drawnName, isFolded } from "@fdash-app/web-core";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { buttonInMenu } from "./button-in-menu.ts";
 import { type Drawn, useDrawing } from "./drawing.ts";
-import { PART, PartMark } from "./focus-keeper.tsx";
+import { PartMark } from "./focus-keeper.tsx";
 import { ScreenBar, ScreenLine } from "./screen-bar.tsx";
 import { type BlocksProps, DrawnBlocks, type PartPlace } from "./screen-blocks.tsx";
 import { ScreenButton, ScreenButtons, ScreenLink } from "./screen-buttons.tsx";
 import { ScreenCheckbox, ScreenFilter, ScreenSelect, ScreenTextField } from "./screen-fields.tsx";
 import { ScreenRow } from "./screen-row.tsx";
-import { ScreenSplit } from "./screen-split.tsx";
 import { ScreenTable } from "./screen-table.tsx";
 import { ScreenTextPlace } from "./screen-text-place.tsx";
 import { ScreenTextView } from "./screen-text-view.tsx";
@@ -35,8 +33,6 @@ function Part({
   switch (element.type) {
     case "section":
       return <ScreenSection element={element} />;
-    case "split":
-      return <ScreenSplit element={element} column={(ids) => <Area ids={ids} place="screen" />} />;
     case "row":
       return (
         <ScreenRow
@@ -54,8 +50,6 @@ function Part({
       return <ScreenLine element={element} />;
     case "panel":
       return <ScreenPanel element={element} />;
-    case "toolbar":
-      return <ScreenToolbar element={element} />;
     case "text":
       return <ScreenText element={element} />;
     case "banner":
@@ -93,10 +87,9 @@ function Part({
     case "splitter":
     // web-core puts one of its arrangements in its place.
     case "byRoom":
-    // Their places are of their own: the whole screen, its end, in front of it.
+    // Their places are of their own: the whole screen, over it, in front of it.
     case "details":
     case "screen":
-    case "footer":
     case "dialog":
       return null;
   }
@@ -169,17 +162,12 @@ function Flow({ ids, isTight = false }: { readonly ids: readonly string[]; reado
 
 function ScreenPanel({ element: { id, label, children } }: Drawn<ScreenElementOf<"panel">>) {
   const { t } = useTranslation();
-  const { view, dismiss, isActive } = useDrawing();
+  const { view, dismiss } = useDrawing();
   const isFlush = children.every((one) =>
     ["bar", "line"].includes(view.screen.elements.get(one)?.type ?? "bar"),
   );
   return (
-    <ClosablePanel
-      label={label}
-      closeLabel={t("screens.closePanel", { label })}
-      onClose={() => dismiss(id)}
-      takesFocusFrom={(opener) => isActive && opener.closest(`[${PART}]`) !== null}
-    >
+    <ClosablePanel label={label} closeLabel={t("screens.closePanel", { label })} onClose={() => dismiss(id)}>
       <div className={cn("min-w-0 bg-surface", !isFlush && "px-3 py-2")}>
         <Flow ids={children} isTight={isFlush} />
       </div>
@@ -202,31 +190,5 @@ function ScreenSection({ element }: Drawn<ScreenElementOf<"section">>) {
         <Blocks blocks={blocksOf(view.screen, element.children, "flow")} />
       </div>
     </FoldSection>
-  );
-}
-
-function ScreenToolbar({ element }: Drawn<ScreenElementOf<"toolbar">>) {
-  const { t } = useTranslation();
-  const drawing = useDrawing();
-  const { view, front, press } = drawing;
-  const items = element.children.flatMap((id): readonly OverflowBarItem[] => {
-    const child = view.screen.elements.get(id);
-    if (child === undefined) return [];
-    const item = { id, content: <Part element={child} />, grows: child.type === "textField" };
-    const place = placeInBar(child);
-    if (child.type !== "button" || id === front.primary || place === "always") return [item];
-    return [{ ...item, menu: buttonInMenu(child, drawing), rare: place === "never" }];
-  });
-  return (
-    <OverflowBar
-      label={t("screens.tools")}
-      menuLabel={t("screens.more")}
-      items={items}
-      fits={fitting}
-      onMenuSelect={(id) => {
-        const button = elementOf(view.screen, id, "button");
-        if (button !== undefined) press({ id, button });
-      }}
-    />
   );
 }

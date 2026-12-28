@@ -231,7 +231,7 @@ const PageSchema = pluginFile("html", ".html");
 
 /**
  * A viewer (F3) opens the file types it names (OQ-7), plus files matched by extension or MIME type. It shows them in a
- * `page`, or since plugin API 0.6.3 in a `screen` of the plugin (ADR-0060), never both (`manifest-rules.ts`).
+ * `page`, or in a `screen` of the plugin (ADR-0060), never both (`manifest-rules.ts`).
  */
 const ViewerContributionSchema = z.strictObject({
   id: QualifiedIdSchema,
@@ -246,7 +246,7 @@ const ViewerContributionSchema = z.strictObject({
   mimeTypes: z.array(MimeTypeSchema).default([]),
   /** Whether its page works on a phone; needed with `page`. A screen always does. */
   mobile: z.boolean().optional(),
-  /** Keys that work while its page has the focus (plugin API 0.6.3). */
+  /** Keys that work while its page has the focus. */
   shortcuts: ShortcutListSchema.optional(),
 });
 
@@ -256,7 +256,7 @@ const PageContributionSchema = z.strictObject({
   title: z.string().min(1),
   page: PageSchema,
   mobile: z.boolean(),
-  /** Keys that work while the page has the focus (plugin API 0.6.3). */
+  /** Keys that work while the page has the focus. */
   shortcuts: ShortcutListSchema.optional(),
 });
 
@@ -267,7 +267,7 @@ const PageContributionSchema = z.strictObject({
 const ScreenContributionSchema = z.strictObject({
   id: QualifiedIdSchema,
   title: z.string().min(1),
-  /** Keys that work anywhere in the screen (plugin API 0.6.3). Optional, not empty by default, as `screens` is. */
+  /** Keys that work anywhere in the screen. Optional, not empty by default, as `screens` is. */
   shortcuts: ShortcutListSchema.optional(),
 });
 
@@ -283,7 +283,6 @@ export const ContributionsSchema = z
     operations: z.array(OperationContributionSchema).default([]),
     viewers: z.array(ViewerContributionSchema).default([]),
     pages: z.array(PageContributionSchema).default([]),
-    // Optional, not empty by default, so that manifests of 0.6.0 read the same.
     screens: z.array(ScreenContributionSchema).optional(),
     renditions: z.array(RenditionContributionSchema).default([]),
     /** The plugin's settings, edited by the owner (secret string fields are write-only). */

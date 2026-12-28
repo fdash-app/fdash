@@ -22,7 +22,7 @@ import type { ShownPlan } from "../plugins/use-plan-preview.ts";
 import { schedule } from "../schedule.ts";
 import type { ListLooks } from "../viewers/use-neighbours.ts";
 import type { WorkspaceStore } from "../workspace/workspace-store.ts";
-import type { ScreenSplits, ScreensView } from "./screens-context.ts";
+import type { ScreensView } from "./screens-context.ts";
 import { type ScreenShell, tabScreenHost } from "./tab-screen-host.ts";
 import { type TellFilesAround, useFilesAround } from "./use-files-around.ts";
 
@@ -43,7 +43,6 @@ export interface ScreensDeps {
   readonly shell: ScreenShell;
   readonly platform: Pick<Platform, "newId" | "deviceScreen" | "onLeaving" | "onWindowSignal">;
   readonly input: InputMode;
-  readonly splits: ScreenSplits;
   readonly keymap: Keymap;
 }
 
@@ -52,7 +51,7 @@ export interface ScreensDeps {
  * ask of it is done by the shell as it is then.
  */
 export function useScreens(deps: ScreensDeps): ScreensView {
-  const { store, workspace, shown, jobs, preview, openDialogs, input, splits, keymap } = deps;
+  const { store, workspace, shown, jobs, preview, openDialogs, input, keymap } = deps;
   const { locale } = deps.shell;
   const { viewerOf, screenOf: screenOfPage } = deps.offered;
   const screenOf = useCallback(
@@ -136,5 +135,5 @@ export function useScreens(deps: ScreensDeps): ScreensView {
     open.previewChanged(preview === null ? null : { planId: preview.plan.id, isAgreed });
     openDialogs.set("preview", preview !== null);
   }, [open, preview, isStarted, openDialogs]);
-  return useMemo(() => ({ screenOf, open, input, splits, keymap }), [screenOf, open, input, splits, keymap]);
+  return useMemo(() => ({ screenOf, open, input, keymap }), [screenOf, open, input, keymap]);
 }

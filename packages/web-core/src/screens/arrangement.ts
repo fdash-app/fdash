@@ -1,7 +1,6 @@
 import type { ScreenElement } from "@fdash-app/contracts";
 import { elementOf, type ScreenDescription } from "./description.ts";
 import { type BorderPlace, bordersAmong } from "./movable-borders.ts";
-import { showsNotes, standBeside } from "./room.ts";
 import { type SizedPart, sizeOf } from "./row-room.ts";
 
 /**
@@ -27,14 +26,14 @@ const RUN_OF: Partial<Record<ScreenElement["type"], "buttons" | "fields">> = {
 };
 
 /**
- * Where a list of parts stands. `screen`: the screen itself or a side of its split, where a table takes the height that is left when
+ * Where a list of parts stands. `screen`: the screen itself, where a table takes the height that is left when
  * nothing comes after it, and is as high as its rows otherwise. `area`: a part with a height of its own, where a table always takes
  * what is left. `flow`: among others, where everything is as high as what is in it.
  */
 export type BlocksPlace = "screen" | "area" | "flow";
 
 /** `details` of the screen itself lie over it. */
-const ELSEWHERE: ReadonlySet<ScreenElement["type"]> = new Set(["footer", "dialog", "details"]);
+const ELSEWHERE: ReadonlySet<ScreenElement["type"]> = new Set(["dialog", "details"]);
 
 export function blocksOf(
   screen: ScreenDescription,
@@ -42,7 +41,7 @@ export function blocksOf(
   place: BlocksPlace,
 ): readonly Block[] {
   const blocks: Block[] = [];
-  const last = ids.findLast((id) => !ELSEWHERE.has(screen.elements.get(id)?.type ?? "footer"));
+  const last = ids.findLast((id) => !ELSEWHERE.has(screen.elements.get(id)?.type ?? "dialog"));
   const isFilling = (id: string) => {
     if (place === "flow") return false;
     return place === "screen" && elementOf(screen, id, "table") !== undefined
@@ -112,7 +111,6 @@ export function fills(screen: ScreenDescription, id: string): boolean {
 const FILLING: ReadonlySet<ScreenElement["type"]> = new Set([
   "table",
   "textView",
-  "split",
   "details",
   "spacer",
   "splitter",
@@ -133,8 +131,8 @@ const IN_SIGHT: ReadonlySet<ScreenElement["type"]> = new Set(["bar", "line", "pa
 /** Bars, lines and panels at the two ends stay in sight, and so do the banners above such a bar. */
 export function areaOf(screen: ScreenDescription, all: readonly string[], place: "screen" | "area"): Area {
   const typeOf = (id: string) => screen.elements.get(id)?.type;
-  const ids = all.filter((id) => !ELSEWHERE.has(typeOf(id) ?? "footer"));
-  const stays = (id: string) => IN_SIGHT.has(typeOf(id) ?? "footer");
+  const ids = all.filter((id) => !ELSEWHERE.has(typeOf(id) ?? "dialog"));
+  const stays = (id: string) => IN_SIGHT.has(typeOf(id) ?? "dialog");
   const firstOther = ids.findIndex((id) => !stays(id) && typeOf(id) !== "banner");
   const leading = firstOther === -1 ? ids : ids.slice(0, firstOther);
   const top = leading.slice(0, leading.findLastIndex(stays) + 1);
@@ -150,7 +148,6 @@ export const idsOfBlocks = (blocks: readonly Block[]): readonly string[] =>
 const isLong = (element: ScreenElement) => element.type === "textField" && element.multiline === true;
 
 export interface ArrangedScreen extends Area {
-  readonly footer: string | undefined;
   /** The dialog in front of everything: the last one described. */
   readonly dialog: string | undefined;
   /** The details that lie over the screen, the last one in front. */
@@ -159,39 +156,9 @@ export interface ArrangedScreen extends Area {
 
 export function arranged(screen: ScreenDescription): ArrangedScreen {
   const ids = elementOf(screen, "root", "screen")?.children ?? [];
-  const last = (type: "footer" | "dialog") => ids.findLast((id) => screen.elements.get(id)?.type === type);
   return {
     ...areaOf(screen, ids, "screen"),
-    footer: last("footer"),
-    dialog: last("dialog"),
+    dialog: ids.findLast((id) => screen.elements.get(id)?.type === "dialog"),
     covering: ids.filter((id) => screen.elements.get(id)?.type === "details"),
-  };
-}
-
-/** The details lie over the rest of the screen: its footer is not shown either, as its buttons mean what is covered. */
-export function isCovered(screen: ScreenDescription, widthInRem: number): boolean {
-  const ids = elementOf(screen, "root", "screen")?.children ?? [];
-  return (
-    ids.some((id) => screen.elements.get(id)?.type === "details") ||
-    (!standBeside(widthInRem) && ids.some((id) => elementOf(screen, id, "split")?.details?.open === true))
-  );
-}
-
-/** The texts and the buttons of a footer; the quiet texts are left out in a narrow tab. */
-export function footerParts(
-  screen: ScreenDescription,
-  footer: string,
-  widthInRem: number,
-): { readonly texts: readonly string[]; readonly buttons: readonly string[]; readonly isNarrow: boolean } {
-  const parts = (elementOf(screen, footer, "footer")?.children ?? []).flatMap(
-    (id) => screen.elements.get(id) ?? [],
-  );
-  const isNote = (part: ScreenElement) => part.type === "text" && part.style === "quiet";
-  const isNarrow = !showsNotes(widthInRem);
-  const texts = parts.filter((part) => part.type !== "button" && !(isNarrow && isNote(part)));
-  return {
-    texts: texts.map(({ id }) => id),
-    buttons: parts.filter(({ type }) => type === "button").map(({ id }) => id),
-    isNarrow,
   };
 }

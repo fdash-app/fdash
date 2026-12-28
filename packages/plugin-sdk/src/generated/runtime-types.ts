@@ -47,7 +47,6 @@ export type HostLog = pluginRuntime.HostLog;
 export type HostOutputs = pluginRuntime.HostOutputs;
 export type HostScreen = pluginRuntime.HostScreen;
 export type HostSettings = pluginRuntime.HostSettings;
-export type HostSource = pluginRuntime.HostSource;
 export type HttpHeader = pluginRuntime.HttpHeader;
 export type HttpRequest = pluginRuntime.HttpRequest;
 export type HttpResponse = pluginRuntime.HttpResponse;

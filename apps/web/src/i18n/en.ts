@@ -382,7 +382,6 @@ export const EN = {
     more: "More",
     border: "Border between the parts",
     closePanel: "Close “{{label}}”",
-    split: "Width of the details",
     tools: "Tools",
     pressFailed: "It did not work: {{message}}",
     progress: "{{done}} of {{total}}",

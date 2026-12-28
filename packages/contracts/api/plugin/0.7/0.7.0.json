@@ -1,5 +1,5 @@
 {
-  "version": "0.6.3",
+  "version": "0.7.0",
   "released": null,
   "shape": {
     "facts": {
@@ -13,15 +13,12 @@
       "wit settings": "a plugin's import",
       "wit settings.get": "async func(call)",
       "wit settings.set": "async func(call, values)",
-      "wit source": "a plugin's import",
-      "wit source.read": "async func(call, mount, offset, length)",
       "wit files": "a plugin's import",
       "wit files.stat": "async func(call, path)",
       "wit files.list-dir": "async func(call, path, cursor)",
       "wit files.read-file": "async func(call, file, offset, length)",
       "wit files.read-text": "async func(call, file, encoding)",
       "wit files.changes": "async func(call, paths)",
-      "wit files.read": "async func(call, path, offset, length)",
       "wit outputs": "a plugin's import",
       "wit outputs.mkdir": "async func(call, path)",
       "wit outputs.begin": "async func(call, path, stream, mtime-ms)",
@@ -291,26 +288,6 @@
         },
         "required": ["call", "values"]
       },
-      "wit source.read, parameters": {
-        "type": "object",
-        "properties": {
-          "call": {
-            "type": "u32",
-            "alias": "call-id"
-          },
-          "mount": {
-            "type": "u32",
-            "alias": "mount-id"
-          },
-          "offset": {
-            "type": "u64"
-          },
-          "length": {
-            "type": "u64"
-          }
-        },
-        "required": ["call", "mount", "offset", "length"]
-      },
       "wit files.stat, parameters": {
         "type": "object",
         "properties": {
@@ -390,25 +367,6 @@
           }
         },
         "required": ["call", "paths"]
-      },
-      "wit files.read, parameters": {
-        "type": "object",
-        "properties": {
-          "call": {
-            "type": "u32",
-            "alias": "call-id"
-          },
-          "path": {
-            "$ref": "#/types/wit vfs-path"
-          },
-          "offset": {
-            "type": "u64"
-          },
-          "length": {
-            "type": "u64"
-          }
-        },
-        "required": ["call", "path"]
       },
       "wit outputs.mkdir, parameters": {
         "type": "object",
@@ -804,10 +762,6 @@
       "wit settings.set, answer": {
         "type": "json"
       },
-      "wit source.read, answer": {
-        "type": "u32",
-        "alias": "stream-id"
-      },
       "wit files.stat, answer": {
         "$ref": "#/types/wit entry"
       },
@@ -826,10 +780,6 @@
         "items": {
           "$ref": "#/types/wit file-change"
         }
-      },
-      "wit files.read, answer": {
-        "type": "u32",
-        "alias": "stream-id"
       },
       "wit outputs.begin, answer": {
         "$ref": "#/types/wit output-decision"
@@ -4005,105 +3955,6 @@
             "properties": {
               "type": {
                 "type": "string",
-                "const": "split"
-              },
-              "id": {
-                "$ref": "#/types/ScreenElementId"
-              },
-              "main": {
-                "maxItems": 1000,
-                "type": "array",
-                "items": {
-                  "$ref": "#/types/ScreenElementId"
-                }
-              },
-              "details": {
-                "type": "object",
-                "properties": {
-                  "record": {
-                    "$ref": "#/types/ScreenElementId"
-                  },
-                  "title": {
-                    "type": "string",
-                    "maxLength": 1000
-                  },
-                  "children": {
-                    "maxItems": 1000,
-                    "type": "array",
-                    "items": {
-                      "$ref": "#/types/ScreenElementId"
-                    }
-                  },
-                  "actions": {
-                    "maxItems": 1000,
-                    "type": "array",
-                    "items": {
-                      "$ref": "#/types/ScreenElementId"
-                    }
-                  },
-                  "open": {
-                    "type": "boolean",
-                    "const": true
-                  }
-                },
-                "required": ["record", "title", "children"]
-              },
-              "empty": {
-                "type": "string",
-                "maxLength": 20000
-              },
-              "share": {
-                "type": "string",
-                "enum": ["less", "more"]
-              }
-            },
-            "required": ["type", "id", "main"]
-          },
-          {
-            "type": "object",
-            "properties": {
-              "type": {
-                "type": "string",
-                "const": "footer"
-              },
-              "id": {
-                "$ref": "#/types/ScreenElementId"
-              },
-              "children": {
-                "maxItems": 1000,
-                "type": "array",
-                "items": {
-                  "$ref": "#/types/ScreenElementId"
-                }
-              }
-            },
-            "required": ["type", "id", "children"]
-          },
-          {
-            "type": "object",
-            "properties": {
-              "type": {
-                "type": "string",
-                "const": "toolbar"
-              },
-              "id": {
-                "$ref": "#/types/ScreenElementId"
-              },
-              "children": {
-                "maxItems": 1000,
-                "type": "array",
-                "items": {
-                  "$ref": "#/types/ScreenElementId"
-                }
-              }
-            },
-            "required": ["type", "id", "children"]
-          },
-          {
-            "type": "object",
-            "properties": {
-              "type": {
-                "type": "string",
                 "const": "dialog"
               },
               "id": {
@@ -4246,10 +4097,6 @@
                 "type": "string",
                 "maxLength": 20000
               },
-              "rare": {
-                "type": "boolean",
-                "const": true
-              },
               "inBar": {
                 "type": "string",
                 "enum": ["always", "never"]
@@ -4385,10 +4232,6 @@
               "shortcut": {
                 "type": "string",
                 "pattern": "^[A-Za-z][A-Za-z0-9]{0,63}$"
-              },
-              "autoFocus": {
-                "type": "boolean",
-                "const": true
               },
               "snippets": {
                 "type": "object",
@@ -5480,10 +5323,6 @@
                 "error": {
                   "type": "string",
                   "maxLength": 20000
-                },
-                "rare": {
-                  "type": "boolean",
-                  "const": true
                 }
               },
               "required": ["id", "label"]

@@ -67,14 +67,14 @@ export class RepositoryServer {
   }
 
   #entry({ version, network = [], entry = {} }: ClockVersion): object {
-    const manifest = { ...CLOCK, version, api: "^0.6.0", permissions: { fs: "none", network } };
+    const manifest = { ...CLOCK, version, api: "^0.7.0", permissions: { fs: "none", network } };
     const bytes = zipBytes({ "manifest.json": JSON.stringify(manifest) });
     const path = `/${CLOCK.id}-${version}.fdplug`;
     this.#files.set(path, bytes);
     const sha256 = createHash("sha256").update(bytes).digest("hex");
     return {
       version,
-      api: "^0.6.0",
+      api: "^0.7.0",
       package: { url: INDEX.origin + path, size: bytes.length, sha256 },
       ...entry,
     };

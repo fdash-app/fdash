@@ -49,7 +49,7 @@ export default {
     return {
       lifecycle: {
         hello: () => ({
-          apiVersion: "0.6.3",
+          apiVersion: "0.7.0",
           requires: ["commands", "vfs.provider", "operation.streams"],
           uses: [],
         }),

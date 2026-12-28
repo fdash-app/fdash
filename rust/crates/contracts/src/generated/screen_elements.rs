@@ -121,9 +121,6 @@ pub static SCREEN_COLUMN_NARROW_SCHEMA: Schema = Schema::Values(&[Literal::Text(
 pub enum ScreenElement {
     Screen(ScreenElementScreen),
     Section(ScreenElementSection),
-    Split(ScreenElementSplit),
-    Footer(ScreenElementFooter),
-    Toolbar(ScreenElementToolbar),
     Dialog(ScreenElementDialog),
     Text(ScreenElementText),
     Banner(ScreenElementBanner),
@@ -152,14 +149,11 @@ pub enum ScreenElement {
     ByRoom(ScreenElementByRoom),
 }
 
-wire_tagged!(ScreenElement = SCREEN_ELEMENT_SCHEMA, "type", [], [Screen: [Literal::Text("screen")], Section: [Literal::Text("section")], Split: [Literal::Text("split")], Footer: [Literal::Text("footer")], Toolbar: [Literal::Text("toolbar")], Dialog: [Literal::Text("dialog")], Text: [Literal::Text("text")], Banner: [Literal::Text("banner")], Progress: [Literal::Text("progress")], Button: [Literal::Text("button")], Link: [Literal::Text("link")], TextField: [Literal::Text("textField")], Checkbox: [Literal::Text("checkbox")], Select: [Literal::Text("select")], Filter: [Literal::Text("filter")], Table: [Literal::Text("table")], Cards: [Literal::Text("cards")], Facts: [Literal::Text("facts")], Image: [Literal::Text("image")], Snippets: [Literal::Text("snippets")], TextView: [Literal::Text("textView")], TextPlace: [Literal::Text("textPlace")], Row: [Literal::Text("row")], Column: [Literal::Text("column")], Line: [Literal::Text("line")], Bar: [Literal::Text("bar")], Panel: [Literal::Text("panel")], Details: [Literal::Text("details")], Spacer: [Literal::Text("spacer")], Splitter: [Literal::Text("splitter")], ByRoom: [Literal::Text("byRoom")]]);
+wire_tagged!(ScreenElement = SCREEN_ELEMENT_SCHEMA, "type", [], [Screen: [Literal::Text("screen")], Section: [Literal::Text("section")], Dialog: [Literal::Text("dialog")], Text: [Literal::Text("text")], Banner: [Literal::Text("banner")], Progress: [Literal::Text("progress")], Button: [Literal::Text("button")], Link: [Literal::Text("link")], TextField: [Literal::Text("textField")], Checkbox: [Literal::Text("checkbox")], Select: [Literal::Text("select")], Filter: [Literal::Text("filter")], Table: [Literal::Text("table")], Cards: [Literal::Text("cards")], Facts: [Literal::Text("facts")], Image: [Literal::Text("image")], Snippets: [Literal::Text("snippets")], TextView: [Literal::Text("textView")], TextPlace: [Literal::Text("textPlace")], Row: [Literal::Text("row")], Column: [Literal::Text("column")], Line: [Literal::Text("line")], Bar: [Literal::Text("bar")], Panel: [Literal::Text("panel")], Details: [Literal::Text("details")], Spacer: [Literal::Text("spacer")], Splitter: [Literal::Text("splitter")], ByRoom: [Literal::Text("byRoom")]]);
 
 pub static SCREEN_ELEMENT_SCHEMA: Schema = Schema::Tagged { tag: "type", options: &[
     TaggedOption { values: &[Literal::Text("screen")], schema: &SCREEN_ELEMENT_SCREEN_SCHEMA },
     TaggedOption { values: &[Literal::Text("section")], schema: &SCREEN_ELEMENT_SECTION_SCHEMA },
-    TaggedOption { values: &[Literal::Text("split")], schema: &SCREEN_ELEMENT_SPLIT_SCHEMA },
-    TaggedOption { values: &[Literal::Text("footer")], schema: &SCREEN_ELEMENT_FOOTER_SCHEMA },
-    TaggedOption { values: &[Literal::Text("toolbar")], schema: &SCREEN_ELEMENT_TOOLBAR_SCHEMA },
     TaggedOption { values: &[Literal::Text("dialog")], schema: &SCREEN_ELEMENT_DIALOG_SCHEMA },
     TaggedOption { values: &[Literal::Text("text")], schema: &SCREEN_ELEMENT_TEXT_SCHEMA },
     TaggedOption { values: &[Literal::Text("banner")], schema: &SCREEN_ELEMENT_BANNER_SCHEMA },
@@ -245,99 +239,6 @@ ScreenElementSectionCollapsed = SCREEN_ELEMENT_SECTION_COLLAPSED_SCHEMA {
 });
 
 pub static SCREEN_ELEMENT_SECTION_COLLAPSED_SCHEMA: Schema = Schema::Values(&[Literal::Text("yes"), Literal::Text("no"), Literal::Text("auto")]);
-
-#[derive(Debug, Clone, PartialEq)]
-pub struct ScreenElementSplit {
-    pub id: screen_element_id::ScreenElementId,
-    pub main: Vec<screen_element_id::ScreenElementId>,
-    pub details: Option<ScreenElementSplitDetails>,
-    pub empty: Option<WireText>,
-    pub share: Option<ScreenElementSplitShare>,
-}
-
-wire_object!(ScreenElementSplit = SCREEN_ELEMENT_SPLIT_SCHEMA, ["type" = Literal::Text("split")], {
-    required id "id",
-    required main "main",
-    optional details "details",
-    optional empty "empty",
-    optional share "share",
-});
-
-pub static SCREEN_ELEMENT_SPLIT_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
-    Field { name: "type", required: true, schema: &Schema::Values(&[Literal::Text("split")]) },
-    Field { name: "id", required: true, schema: &screen_element_id::SCREEN_ELEMENT_ID_SCHEMA },
-    Field { name: "main", required: true, schema: &Schema::List { item: &screen_element_id::SCREEN_ELEMENT_ID_SCHEMA, checks: &[LengthCheck { bound: Bound::Max, limit: 1_000, message: None }] } },
-    Field { name: "details", required: false, schema: &SCREEN_ELEMENT_SPLIT_DETAILS_SCHEMA },
-    Field { name: "empty", required: false, schema: &Schema::Text { format: None, checks: &[TextCheck::Length(LengthCheck { bound: Bound::Max, limit: 20_000, message: None })] } },
-    Field { name: "share", required: false, schema: &SCREEN_ELEMENT_SPLIT_SHARE_SCHEMA },
-] };
-
-#[derive(Debug, Clone, PartialEq)]
-pub struct ScreenElementSplitDetails {
-    pub record: screen_element_id::ScreenElementId,
-    pub title: WireText,
-    pub children: Vec<screen_element_id::ScreenElementId>,
-    pub actions: Option<Vec<screen_element_id::ScreenElementId>>,
-    pub open: bool,
-}
-
-wire_object!(ScreenElementSplitDetails = SCREEN_ELEMENT_SPLIT_DETAILS_SCHEMA, [], {
-    required record "record",
-    required title "title",
-    required children "children",
-    optional actions "actions",
-    flag open "open" (Literal::Bool(true)),
-});
-
-pub static SCREEN_ELEMENT_SPLIT_DETAILS_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
-    Field { name: "record", required: true, schema: &screen_element_id::SCREEN_ELEMENT_ID_SCHEMA },
-    Field { name: "title", required: true, schema: &Schema::Text { format: None, checks: &[TextCheck::Length(LengthCheck { bound: Bound::Max, limit: 1_000, message: None })] } },
-    Field { name: "children", required: true, schema: &Schema::List { item: &screen_element_id::SCREEN_ELEMENT_ID_SCHEMA, checks: &[LengthCheck { bound: Bound::Max, limit: 1_000, message: None }] } },
-    Field { name: "actions", required: false, schema: &Schema::List { item: &screen_element_id::SCREEN_ELEMENT_ID_SCHEMA, checks: &[LengthCheck { bound: Bound::Max, limit: 1_000, message: None }] } },
-    Field { name: "open", required: false, schema: &Schema::Values(&[Literal::Bool(true)]) },
-] };
-
-wire_values!(
-ScreenElementSplitShare = SCREEN_ELEMENT_SPLIT_SHARE_SCHEMA {
-    Less = "less",
-    More = "more",
-});
-
-pub static SCREEN_ELEMENT_SPLIT_SHARE_SCHEMA: Schema = Schema::Values(&[Literal::Text("less"), Literal::Text("more")]);
-
-#[derive(Debug, Clone, PartialEq)]
-pub struct ScreenElementFooter {
-    pub id: screen_element_id::ScreenElementId,
-    pub children: Vec<screen_element_id::ScreenElementId>,
-}
-
-wire_object!(ScreenElementFooter = SCREEN_ELEMENT_FOOTER_SCHEMA, ["type" = Literal::Text("footer")], {
-    required id "id",
-    required children "children",
-});
-
-pub static SCREEN_ELEMENT_FOOTER_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
-    Field { name: "type", required: true, schema: &Schema::Values(&[Literal::Text("footer")]) },
-    Field { name: "id", required: true, schema: &screen_element_id::SCREEN_ELEMENT_ID_SCHEMA },
-    Field { name: "children", required: true, schema: &Schema::List { item: &screen_element_id::SCREEN_ELEMENT_ID_SCHEMA, checks: &[LengthCheck { bound: Bound::Max, limit: 1_000, message: None }] } },
-] };
-
-#[derive(Debug, Clone, PartialEq)]
-pub struct ScreenElementToolbar {
-    pub id: screen_element_id::ScreenElementId,
-    pub children: Vec<screen_element_id::ScreenElementId>,
-}
-
-wire_object!(ScreenElementToolbar = SCREEN_ELEMENT_TOOLBAR_SCHEMA, ["type" = Literal::Text("toolbar")], {
-    required id "id",
-    required children "children",
-});
-
-pub static SCREEN_ELEMENT_TOOLBAR_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
-    Field { name: "type", required: true, schema: &Schema::Values(&[Literal::Text("toolbar")]) },
-    Field { name: "id", required: true, schema: &screen_element_id::SCREEN_ELEMENT_ID_SCHEMA },
-    Field { name: "children", required: true, schema: &Schema::List { item: &screen_element_id::SCREEN_ELEMENT_ID_SCHEMA, checks: &[LengthCheck { bound: Bound::Max, limit: 1_000, message: None }] } },
-] };
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct ScreenElementDialog {
@@ -453,7 +354,6 @@ pub struct ScreenElementButton {
     pub confirm: Option<WireText>,
     pub busy: bool,
     pub error: Option<WireText>,
-    pub rare: bool,
     pub in_bar: Option<ScreenElementButtonInBar>,
     pub shortcut: Option<String>,
     pub act: Option<screen_text::ScreenKeyAct>,
@@ -469,7 +369,6 @@ wire_object!(ScreenElementButton = SCREEN_ELEMENT_BUTTON_SCHEMA, ["type" = Liter
     optional confirm "confirm",
     flag busy "busy" (Literal::Bool(true)),
     optional error "error",
-    flag rare "rare" (Literal::Bool(true)),
     optional in_bar "inBar",
     optional shortcut "shortcut",
     optional act "act",
@@ -486,7 +385,6 @@ pub static SCREEN_ELEMENT_BUTTON_SCHEMA: Schema = Schema::Object { others: Other
     Field { name: "confirm", required: false, schema: &Schema::Text { format: None, checks: &[TextCheck::Length(LengthCheck { bound: Bound::Max, limit: 1_000, message: None })] } },
     Field { name: "busy", required: false, schema: &Schema::Values(&[Literal::Bool(true)]) },
     Field { name: "error", required: false, schema: &Schema::Text { format: None, checks: &[TextCheck::Length(LengthCheck { bound: Bound::Max, limit: 20_000, message: None })] } },
-    Field { name: "rare", required: false, schema: &Schema::Values(&[Literal::Bool(true)]) },
     Field { name: "inBar", required: false, schema: &SCREEN_ELEMENT_BUTTON_IN_BAR_SCHEMA },
     Field { name: "shortcut", required: false, schema: &Schema::Text { format: None, checks: &[TextCheck::Pattern { pattern: &PATTERN_1, message: None }] } },
     Field { name: "act", required: false, schema: &screen_text::SCREEN_KEY_ACT_SCHEMA },
@@ -545,7 +443,6 @@ pub struct ScreenElementTextField {
     pub act: Option<screen_text::ScreenKeyAct>,
     pub repeats: bool,
     pub shortcut: Option<String>,
-    pub auto_focus: bool,
     pub snippets: Option<ScreenElementTextFieldSnippets>,
 }
 
@@ -572,7 +469,6 @@ wire_object!(ScreenElementTextField = SCREEN_ELEMENT_TEXT_FIELD_SCHEMA, ["type" 
     optional act "act",
     flag repeats "repeats" (Literal::Bool(true)),
     optional shortcut "shortcut",
-    flag auto_focus "autoFocus" (Literal::Bool(true)),
     optional snippets "snippets",
 });
 
@@ -600,7 +496,6 @@ pub static SCREEN_ELEMENT_TEXT_FIELD_SCHEMA: Schema = Schema::Object { others: O
     Field { name: "act", required: false, schema: &screen_text::SCREEN_KEY_ACT_SCHEMA },
     Field { name: "repeats", required: false, schema: &Schema::Values(&[Literal::Bool(true)]) },
     Field { name: "shortcut", required: false, schema: &Schema::Text { format: None, checks: &[TextCheck::Pattern { pattern: &PATTERN_1, message: None }] } },
-    Field { name: "autoFocus", required: false, schema: &Schema::Values(&[Literal::Bool(true)]) },
     Field { name: "snippets", required: false, schema: &SCREEN_ELEMENT_TEXT_FIELD_SNIPPETS_SCHEMA },
 ] };
 
@@ -1434,7 +1329,6 @@ pub struct ScreenRowActionsItem {
     pub confirm: Option<WireText>,
     pub busy: bool,
     pub error: Option<WireText>,
-    pub rare: bool,
 }
 
 wire_object!(ScreenRowActionsItem = SCREEN_ROW_ACTIONS_ITEM_SCHEMA, [], {
@@ -1446,7 +1340,6 @@ wire_object!(ScreenRowActionsItem = SCREEN_ROW_ACTIONS_ITEM_SCHEMA, [], {
     optional confirm "confirm",
     flag busy "busy" (Literal::Bool(true)),
     optional error "error",
-    flag rare "rare" (Literal::Bool(true)),
 });
 
 pub static SCREEN_ROW_ACTIONS_ITEM_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
@@ -1458,7 +1351,6 @@ pub static SCREEN_ROW_ACTIONS_ITEM_SCHEMA: Schema = Schema::Object { others: Oth
     Field { name: "confirm", required: false, schema: &Schema::Text { format: None, checks: &[TextCheck::Length(LengthCheck { bound: Bound::Max, limit: 1_000, message: None })] } },
     Field { name: "busy", required: false, schema: &Schema::Values(&[Literal::Bool(true)]) },
     Field { name: "error", required: false, schema: &Schema::Text { format: None, checks: &[TextCheck::Length(LengthCheck { bound: Bound::Max, limit: 20_000, message: None })] } },
-    Field { name: "rare", required: false, schema: &Schema::Values(&[Literal::Bool(true)]) },
 ] };
 
 /// `ScreenSortSchema`.

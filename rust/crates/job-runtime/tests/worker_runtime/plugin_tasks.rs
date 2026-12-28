@@ -320,17 +320,12 @@ fn a_task_stats_and_reads_files_of_its_roots() {
         let top = plugin.request("files.stat", &file(call, "media", &[], ""));
         assert_eq!(text(&top.unwrap(), &["name", "val"]), Some("media"));
         let range = r#","offset":6,"length":5"#;
-        // The second is how components built before API 0.6.3 read.
-        for (method, params) in [
-            ("files.readFile", read_file(call, "media", "a.txt", range)),
-            ("files.read", file(call, "media", &["a.txt"], range)),
-        ] {
-            let stream = plugin.request(method, &params);
-            assert_eq!(
-                plugin.read_stream(&stream.unwrap()).as_deref(),
-                Some("world")
-            );
-        }
+        let params = read_file(call, "media", "a.txt", range);
+        let stream = plugin.request("files.readFile", &params);
+        assert_eq!(
+            plugin.read_stream(&stream.unwrap()).as_deref(),
+            Some("world")
+        );
         // A task was given no file by number.
         let given = format!(r#"{{"call":{call},"file":{{"tag":"given","val":1}}}}"#);
         assert_eq!(

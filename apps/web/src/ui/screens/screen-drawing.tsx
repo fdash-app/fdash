@@ -12,7 +12,6 @@ import {
   arranged,
   elementOf,
   frontOf,
-  isCovered,
   panelInFront,
   repeatsHeld,
   type ShortcutAct,
@@ -32,12 +31,12 @@ import {
   useRef,
   useState,
 } from "react";
-import { useScreenKeymap, useScreenSplits } from "../../features/screens/screens-context.ts";
+import { useScreenKeymap } from "../../features/screens/screens-context.ts";
 import { useScreenPictures } from "../../features/screens/use-screen-pictures.ts";
 import { type Drawing, DrawingProvider, type Press } from "./drawing.ts";
 import { FocusKeeper } from "./focus-keeper.tsx";
 import { ConfirmPress } from "./screen-buttons.tsx";
-import { ScreenDialog, ScreenFooter } from "./screen-frame.tsx";
+import { ScreenDialog } from "./screen-frame.tsx";
 import { DroppedQuestion, ScreenNotices } from "./screen-notices.tsx";
 import { Area } from "./screen-parts.tsx";
 import { ScreenDetails } from "./screen-row.tsx";
@@ -76,7 +75,6 @@ export function ScreenDrawing(props: {
 }) {
   const { tabId, screen, client, isActive, isAway, words, width } = props;
   const keymap = useScreenKeymap();
-  const screenKey = `${screen.pluginId}/${screen.id}`;
   const probe = useRef<HTMLDivElement>(null);
   const unit = useUnitInRem(probe);
   const heldKey = useHeldKey(probe);
@@ -85,20 +83,18 @@ export function ScreenDrawing(props: {
   const focusOfUser = useFocusOfUser(typing, props.view);
   const described = props.view.screen;
   const { moved, splitterOf } = useSplitters(props.view, tabId, () => client.typing);
-  const ofSplit = useScreenSplits().shares[screenKey];
   // By what they say, as they are made anew each time.
   const borders = JSON.stringify(moved);
   const stands = useMemo(
-    () =>
-      standing(described, { rem: width, unit, moved: ofSplit, borders: JSON.parse(borders) as MovedBorders }),
-    [described, width, unit, ofSplit, borders],
+    () => standing(described, { rem: width, unit, borders: JSON.parse(borders) as MovedBorders }),
+    [described, width, unit, borders],
   );
   const view = { ...props.view, screen: stands.screen };
   const picture = useScreenPictures(screen);
   const [snippets] = useState(() => new SnippetFields());
   const [texts] = useState(() => new ShownTexts());
   const question = useQuestion(session);
-  const { footer, dialog, covering } = arranged(view.screen);
+  const { dialog, covering } = arranged(view.screen);
   const front = frontOf(view.screen, { widthInRem: width, folded: view.folded });
   const { numbered } = front;
   const place = { screen: view.screen, front, screenId: screen.id, keymap };
@@ -133,7 +129,6 @@ export function ScreenDrawing(props: {
   };
   const drawing: Drawing = {
     tabId,
-    screenKey,
     pluginId: screen.pluginId,
     plugin: screen.pluginName,
     view,
@@ -182,7 +177,6 @@ export function ScreenDrawing(props: {
     },
     keysOf: (shortcut) => shortcutKeys(shortcut, screen.id, keymap),
   };
-  const bar = isCovered(view.screen, width) ? undefined : elementOf(view.screen, footer ?? "", "footer");
   const does = (act: ShortcutAct, held: boolean) => {
     if (act.do === "tell" && (!held || (act.repeats === true && canFollow())))
       drawing.act({ type: "shortcut", id: "root", name: act.name, ...(held ? { held } : {}) });
@@ -255,7 +249,6 @@ export function ScreenDrawing(props: {
               {open === undefined ? dropped : null}
               <ScreenNotices />
             </Area>
-            {bar === undefined ? null : <ScreenFooter element={bar} />}
           </div>
           {covering.map((id) => {
             const element = elementOf(view.screen, id, "details");

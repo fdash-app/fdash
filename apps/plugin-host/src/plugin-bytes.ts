@@ -22,7 +22,7 @@ export type BytesFailure = (code: pluginRuntime.ErrorCode, message: string) => n
 
 /**
  * The WIT `bytes` interface inside the plugin process (`@local`, ADR-0023): incoming streams the
- * host announced by id in a result (`files.read`, `source.read`) are read chunk by chunk, outgoing
+ * host announced by id in a result (`files.readFile`, `http.fetch`) are read chunk by chunk, outgoing
  * streams are opened for a call and announced with `$/stream` at once, so the host reads while the
  * plugin writes. Bytes never travel in a JSON message (ADR-0014).
  */

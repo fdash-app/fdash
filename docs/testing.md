@@ -205,7 +205,7 @@ with its manifest.
 | `api/plugin/<line>/` | The plugin API (`PLUGIN_API_VERSION`): the WIT, the entry of a JavaScript plugin, the manifest, the messages and calls of pages with their limits, the updates, elements and messages of described screens with theirs, capabilities, the keys of when clauses, the theme names a page gets |
 | `api/http/<line>/`   | The HTTP and WebSocket API (`API_VERSION`): routes with their requests and answers, the error body with its codes, the messages of a client, the events with their versions, the values of the user data (`/me/data/:key`)                                                                  |
 
-A line is the versions compatible with each other (`0.6`, `6`) and has one file per version. A change of shape fails
+A line is the versions compatible with each other (`0.7`, `6`) and has one file per version. A change of shape fails
 the test with what changed, whether it is breaking or an addition, the version it needs and the command. Texts
 (comments, descriptions) are no part of the shape, and types may be renamed.
 
@@ -218,11 +218,11 @@ the test with what changed, whether it is breaking or an addition, the version i
   (`WS_PAYLOAD_VERSIONS`) rises is an addition, as an older client then loads its state again.
 - **Described screens** go through functions of the WIT and an event that call them JSON, so their schemas are parts of their
   own: `screen update` with the elements and calls, `screen opening`, each message, and the limits no schema has. Both SDKs
-  speak the same, so one shape stands for both. The files up to 0.6.2 do not have them.
+  speak the same, so one shape stands for both.
 - **Released versions.** `released` in a file names the first release that has the version; the update refuses to
   change it from then on, and compares with the last released file. `pnpm api:update --release <tag>` sets it before a
-  tag (docs/releasing.md) and keeps the WebAssembly test plugin beside the file (`0.6.0.wasm`), and the sample screens
-  as the SDK of that version built them (`0.6.1.js`, from the first version with described screens on).
+  tag (docs/releasing.md) and keeps the WebAssembly test plugin beside the file (`0.7.0.wasm`), and the sample screens
+  as the SDK of that version built them (`0.7.0.js`).
 - **Components of supported versions.** `plugin-versions.conformance.ts` runs every kept component, and for a version
   without a release the current one. After a change of the WIT or of the test plugin, build it again
   (`tooling/wasm-test-plugin/build.sh`) and commit `plugin.wasm` with `plugin.wasm.json`: `kept-components.test.ts` fails until then.
@@ -287,6 +287,7 @@ What the cases prove about real plugin processes:
 | `plugin-package`                                      | The template with the packed SDK, built as an author does, installed over the API, run and removed                                                                                                       |
 | `bundled-host`                                        | A JavaScript plugin in the shipped bundle of the plugin host, and a WebAssembly one beside it                                                                                                            |
 | `plugin-host-functions`                               | The store by prefix, the log, a file read only in part                                                                                                                                                   |
+| `plugin-of-an-older-api`                              | An installed plugin whose version of the plugin API this fdash does not have: why it does not run, its data and jobs, its update                                                                         |
 | `plugin-changes`                                      | A small package installed, replaced and removed, each at the restart, and each cancelled                                                                                                                 |
 | `plugin-repositories`, `plugin-repositories-failures` | A plugin repository on this machine: install, update, another version, data of another source; 404, nobody there, broken lists, a wrong size or checksum, a killed download                              |
 | `undo`                                                | The undo of a job: what goes back and what stays with its reason, a look right before each change, refusals, steps left out, one plan started twice, the undo of an undo                                 |

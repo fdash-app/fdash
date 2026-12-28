@@ -219,20 +219,15 @@ export class ShownScreen {
 
   /** What `dismiss` closes: what has this name, else what is in front. */
   inFront(name?: string): string {
-    const open = this.#inOrder.filter(
-      (one) =>
-        ["dialog", "details", "panel"].includes(one.type) ||
-        (one.type === "split" && one.details !== undefined),
-    );
-    const titleOf = (one: ScreenElement) => (one.type === "split" ? one.details?.title : nameOf(one));
+    const open = this.#inOrder.filter(({ type }) => ["dialog", "details", "panel"].includes(type));
     if (name !== undefined)
       return this.#only(
-        open.filter((one) => titleOf(one) === name),
+        open.filter((one) => nameOf(one) === name),
         `'${name}' to close`,
         (one) => open.includes(one),
       ).id;
-    const last = (...types: string[]) => open.findLast(({ type }) => types.includes(type));
-    const front = last("dialog") ?? last("details", "split") ?? last("panel");
+    const last = (kind: string) => open.findLast(({ type }) => type === kind);
+    const front = last("dialog") ?? last("details") ?? last("panel");
     if (front === undefined) throw new Error("No dialog, details or panel is open");
     return front.id;
   }

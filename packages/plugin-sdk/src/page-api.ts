@@ -74,18 +74,18 @@ export interface PageStore {
 /** A plugin page connected to fdash (brief 8.7). */
 export interface FramePage {
   readonly pluginId: string;
-  /** `viewer`: it shows {@link file}. `tab`: a page of `contributes.pages` in a tab of its own (plugin API 0.6). */
+  /** `viewer`: it shows {@link file}. `tab`: a page of `contributes.pages` in a tab of its own. */
   readonly slot: Init["slot"];
   readonly locale: string;
   /**
-   * The kind of device the page was started on (plugin API 0.6.1): `phone`, or `computer`, which is also what an
-   * older fdash gives. Treat a name you do not know as a computer. {@link settings} has the values for this
+   * The kind of device the page was started on: `phone`, or `computer`, also where fdash does not
+   * say it. Treat a name you do not know as a computer. {@link settings} has the values for this
    * device already. A change comes to {@link onContext}.
    */
   readonly device: string;
   /**
-   * Whether the page was on the screen when it started, not behind another tab (plugin API 0.6.1; always `true` on
-   * an older fdash). A page behind a tab cannot find it out by itself, so one that asks for something again and
+   * Whether the page was on the screen when it started, not behind another tab (`true` where fdash does not
+   * say). A page behind a tab cannot find it out by itself, so one that asks for something again and
    * again stops while {@link onContext} says `false`.
    */
   readonly shown: boolean;
@@ -99,13 +99,13 @@ export interface FramePage {
    */
   readonly files: readonly HandedFile[] | undefined;
   /**
-   * The page is in a window of its own (plugin API 0.6), where fdash refuses `openPath`, and commands that open a page or a
+   * The page is in a window of its own, where fdash refuses `openPath`, and commands that open a page or a
    * screen, with `UNSUPPORTED` and tells the user: hide what needs them. It never changes while the page lives.
    */
   readonly detached: boolean;
   /**
-   * Capabilities of the frame calls fdash answers beyond protocol 1's first set
-   * (`frame.viewer.showing`); empty on an fdash before plugin API 0.4.
+   * Capabilities of the frame calls fdash answers beyond protocol 1's first set, such as
+   * `frame.viewer.showing`.
    */
   readonly capabilities: readonly string[];
   /** Calls fdash; rejects with {@link FrameCallError} when fdash refuses. */
@@ -118,22 +118,22 @@ export interface FramePage {
    */
   fileUrl(path: FrameFile["path"]): Promise<Result<"file.url">>;
   /**
-   * Line numbers of a text file of any size (plugin API 0.6.1, capability `frame.text`, listed in the manifest's
+   * Line numbers of a text file of any size (capability `frame.text`, listed in the manifest's
    * `capabilities.uses`): fdash reads the file, the page holds only what it shows. Needs `permissions.fs: "read"`.
    * Keep the answer while the page shows the file. Its calls reject with {@link FrameCallError}: `UNSUPPORTED` on an
    * fdash that does not offer it.
    */
   text(path: FrameFile["path"]): PageText;
   /**
-   * Tells fdash the viewer shows another file of its folder now (plugin API 0.4, OQ-12): fdash names the
+   * Tells fdash the viewer shows another file of its folder now (OQ-12): fdash names the
    * viewer after it and puts the panel's cursor on it. Resolves to `false` without asking when
    * fdash does not offer it (capability `frame.viewer.showing`); rejects with
    * {@link FrameCallError} for a file outside the folder the viewer was opened in.
    */
   showing(path: FrameFile["path"]): Promise<boolean>;
   /**
-   * The files before and after `path`, a file of the viewer's folder, and the first and the last (plugin API 0.6.2,
-   * capability `frame.viewer.neighbours`, listed in the manifest's `capabilities.uses`): those this viewer opens, as the
+   * The files before and after `path`, a file of the viewer's folder, and the first and the last
+   * (capability `frame.viewer.neighbours`, listed in the manifest's `capabilities.uses`): those this viewer opens, as the
    * user sees them in the list it was opened from, with its order, its hidden files and its filter. `path` always
    * counts. Ask after each step and when {@link onNeighboursChanged} says so; no more than four files are told at once,
    * so a large folder costs no more than a small one. Resolves to `undefined` without asking when fdash does not offer
@@ -160,8 +160,8 @@ export interface FramePage {
    */
   settings(): Promise<Result<"settings.get"> | undefined>;
   /**
-   * Changes the named settings of the plugin and answers all of them, as {@link settings} does (plugin API 0.6.1,
-   * capability `frame.settings.set`, listed in the manifest's `capabilities.uses`). On a phone the values are for
+   * Changes the named settings of the plugin and answers all of them, as {@link settings} does
+   * (capability `frame.settings.set`, listed in the manifest's `capabilities.uses`). On a phone the values are for
    * phones, elsewhere for every device where the user set no other. The plugin's other open pages hear of it in
    * {@link onContext}, on every device. Rejects with {@link FrameCallError}: `VALIDATION_ERROR` for a field that is
    * not in `contributes.settings`, is secret or does not take the value (nothing changes then), `UNSUPPORTED` on an
@@ -184,8 +184,8 @@ export interface FramePage {
    */
   saveState(state: ViewState | (() => ViewState)): void;
   /**
-   * Starts a task of this plugin (`tasks` of its server code) as a job and answers the job's id (plugin API 0.6,
-   * capability `frame.tasks`, listed in the manifest's `capabilities.uses`). `input` is any JSON of at most
+   * Starts a task of this plugin (`tasks` of its server code) as a job and answers the job's id
+   * (capability `frame.tasks`, listed in the manifest's `capabilities.uses`). `input` is any JSON of at most
    * `TASK_INPUT_MAX_BYTES` (4 MiB); a path in it goes through `taskPath`. `title` is what the job is called on fdash's jobs bar (the plugin's name
    * without one). What becomes of it comes to {@link onJob}. A plan the task answers opens its preview at
    * once while the user is on this page; the task's result reaches the page only through the plugin's store.
@@ -205,7 +205,7 @@ export interface FramePage {
    */
   onJob(listener: (job: FrameJob) => void): void;
   /**
-   * What the plugin stored for the user, the scope `user` of `t.kv` (plugin API 0.6, capability `frame.kv`, listed in the
+   * What the plugin stored for the user, the scope `user` of `t.kv` (capability `frame.kv`, listed in the
    * manifest's `capabilities.uses`): how a page gets the results of a task, and keeps what is more than its
    * {@link state}. The keys and limits are those of `t.kv`. Two writers of one key do not hear of each other: the
    * last one wins. Rejects with {@link FrameCallError}: `UNSUPPORTED` on an fdash that does not offer it.
@@ -222,11 +222,11 @@ export interface FramePage {
    * Called with the whole context when a part of it changes while the page is open: the language, the
    * plugin's settings, the kind of device, whether the page is shown, or the keys of fdash and of the page's
    * shortcuts, which the SDK follows by itself. So it may be called
-   * with values the page has already. An fdash before plugin API 0.6 never calls it.
+   * with values the page has already.
    */
   onContext(listener: (context: FrameContext) => void): void;
   /**
-   * What the page does for a shortcut (plugin API 0.6.3): one that its viewer or page has in `shortcuts` of the manifest, or `undo`,
+   * What the page does for a shortcut: one that its viewer or page has in `shortcuts` of the manifest, or `undo`,
    * `redo` and `done` of fdash. fdash's settings give it its keys, and the SDK decides what was pressed: a field with the focus keeps
    * what it types, and nothing else hears the press then. Answer `false` to leave the press to the browser and to fdash, as when
    * there is nothing to do for it now; without a handler it is left to them, too. A held key calls it again and again. One handler for

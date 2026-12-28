@@ -5,8 +5,6 @@ import { BackEntryProvider } from "./back-entry.tsx";
 import { CardList } from "./card-list.tsx";
 import { DetailsPane } from "./details-pane.tsx";
 import { Notice } from "./notice.tsx";
-import { OverflowBar, type OverflowBarItem } from "./overflow-bar.tsx";
-import { UiRoot } from "./ui-root.tsx";
 
 afterEach(cleanup);
 
@@ -104,41 +102,5 @@ describe("Notice", () => {
     cleanup();
     render(<Notice tone="error" text="It did not work" />);
     expect(screen.getByRole("alert").textContent).toContain("It did not work");
-  });
-});
-
-describe("OverflowBar", () => {
-  const item = (id: string, more: Partial<OverflowBarItem> = {}): OverflowBarItem => ({
-    id,
-    content: <button type="button">{id}</button>,
-    menu: { label: id },
-    ...more,
-  });
-  const bar = (items: readonly OverflowBarItem[], shown: readonly number[], onMenuSelect = vi.fn()) =>
-    render(
-      <UiRoot theme="dark" input="fine">
-        <OverflowBar
-          label="Tools"
-          items={items}
-          menuLabel="More"
-          onMenuSelect={onMenuSelect}
-          fits={() => new Set(shown)}
-        />
-      </UiRoot>,
-    );
-
-  it("has no menu while everything fits", () => {
-    bar([item("Scan"), item("Clear")], [0, 1]);
-    expect(screen.getAllByRole("button").map(({ textContent }) => textContent)).toEqual(["Scan", "Clear"]);
-  });
-
-  it("puts what does not fit, and what is rare, into the menu", () => {
-    const onMenuSelect = vi.fn();
-    bar([item("Scan"), item("Clear"), item("About", { rare: true })], [0, 2], onMenuSelect);
-    expect(screen.queryByRole("button", { name: "Clear" })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "More" }));
-    expect(screen.getAllByRole("menuitem").map(({ textContent }) => textContent)).toEqual(["Clear", "About"]);
-    fireEvent.click(screen.getByRole("menuitem", { name: "Clear" }));
-    expect(onMenuSelect).toHaveBeenCalledExactlyOnceWith("Clear");
   });
 });
