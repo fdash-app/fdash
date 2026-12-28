@@ -18,7 +18,7 @@ import {
 } from "../../workspace/workspace-state.ts";
 import { copiedKind } from "../tab-questions.ts";
 import { PAGE_TAB_COMMANDS } from "./commands.ts";
-import { handFiles, openPage, pageData, savePageState } from "./index.ts";
+import { handFiles, keepTextPlace, openPage, pageData, savePageState, textPlaceIn } from "./index.ts";
 
 const docs: VfsPathDto = { rootId: "media", segments: ["Docs"] };
 const FILES = [
@@ -191,6 +191,27 @@ describe("a plugin's page in a tab", () => {
       files: null,
       state: { session: 1 },
     });
+  });
+
+  it("keeps where the user is in its texts, over a restart too, and forgets the oldest", () => {
+    const shell = app();
+    shell.open();
+    const other: VfsPathDto = { rootId: "media", segments: ["b.log"] };
+    const tab = () => findTab(shell.state, "p1");
+    for (let view = 1; view <= 21; view += 1)
+      keepTextPlace(shell.context(), "p1", { view, path: docs, byte: view * 10 });
+    keepTextPlace(shell.context(), "p1", { view: 3, path: docs, byte: 7 });
+    keepTextPlace(shell.context(), "a", { view: 3, path: docs, byte: 8 });
+    expect([1, 2, 3].map((view) => textPlaceIn(tab(), view, docs))).toEqual([0, 20, 7]);
+    expect([textPlaceIn(tab(), 3, other), textPlaceIn(tab(), 3, null)]).toEqual([0, 0]);
+
+    let next = 0;
+    const stored: unknown = JSON.parse(
+      JSON.stringify(encodeWorkspaceLayout(shell.state, DEFAULT_TAB_DEFAULTS)),
+    );
+    const restored = restoreWorkspace(stored, { panels: ["l", "r"], newTabId: () => `n${++next}` });
+    expect(textPlaceIn(restored?.workspace.panels[1].tabs[1], 3, docs)).toBe(7);
+    expect(copiedKind(activeTab(shell.state)).kindData).not.toHaveProperty("texts");
   });
 
   it("starts a copy without the state, which may name what one page alone writes to", () => {

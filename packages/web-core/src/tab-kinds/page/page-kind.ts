@@ -17,6 +17,23 @@ export interface PageFile {
   readonly kind: EntryDto["kind"];
 }
 
+/** Where a view of a text in a described screen was left. */
+export interface TextPlace {
+  readonly view: number;
+  /** The file; `null` for a text of the plugin's own. */
+  readonly path: VfsPathDto | null;
+  readonly byte: number;
+}
+
+function textPlaces(raw: unknown): readonly TextPlace[] {
+  if (!Array.isArray(raw)) return [];
+  return raw.filter(isRecord).flatMap(({ view, path, byte }) => {
+    const read = VfsPathSchema.nullable().safeParse(path);
+    const areNumbers = Number.isSafeInteger(view) && Number.isSafeInteger(byte);
+    return areNumbers && read.success ? [{ view: Number(view), path: read.data, byte: Number(byte) }] : [];
+  });
+}
+
 /** What the tab of a plugin's page knows. */
 export interface PageData {
   /** The page's id (`shelve.list`), without a version: an updated plugin opens it with its new page. */
@@ -34,16 +51,19 @@ export interface PageData {
   readonly opener: string | null;
   /** What the page saved to be where it was when it is loaded again; `null`: nothing. */
   readonly state: ViewState;
+  /** Where the user is in the texts of a described screen. */
+  readonly texts?: readonly TextPlace[];
 }
 
 const PAGE_CODEC: TabDataCodec<PageData> = {
   version: 1,
-  encode: ({ pageId, title, folder, opener, state }, placeOf) => ({
+  encode: ({ pageId, title, folder, opener, state, texts }, placeOf) => ({
     pageId,
     title,
     folder,
     opener: opener === null ? null : placeOf(opener),
     state,
+    ...(texts === undefined ? {} : { texts }),
   }),
   decode: (version, raw, { tabAt }) => {
     if (version !== PAGE_CODEC.version || !isRecord(raw)) return undefined;
@@ -51,6 +71,7 @@ const PAGE_CODEC: TabDataCodec<PageData> = {
     if (typeof raw.pageId !== "string" || typeof raw.title !== "string" || !folder.success) return undefined;
     const place = decodePlace(raw.opener);
     const state = checkViewState(raw.state);
+    const texts = textPlaces(raw.texts);
     return {
       pageId: raw.pageId,
       title: raw.title,
@@ -58,6 +79,7 @@ const PAGE_CODEC: TabDataCodec<PageData> = {
       files: null,
       opener: place === undefined ? null : (tabAt(place) ?? null),
       state: state.ok ? state.state : null,
+      ...(texts.length === 0 ? {} : { texts }),
     };
   },
 };
@@ -88,7 +110,7 @@ export const PAGE_KIND: TabKind<PageData> = {
   // Escape is the page's: it closes the page's own details and dialogs.
   keys: () => new Map(),
   // The state may name what only one page may write to (a session), so a copy starts without it.
-  copy: (data) => ({ ...data, state: null }),
+  copy: ({ texts: _, ...data }) => ({ ...data, state: null }),
 };
 
 export function withPage(data: PageData): KindTab {

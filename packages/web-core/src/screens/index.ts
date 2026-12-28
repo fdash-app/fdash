@@ -52,6 +52,7 @@ export type { ScreenClientDeps } from "./screen-client-deps.ts";
 export type { ScreenHost } from "./screen-host.ts";
 export type { ScreenPhase, ScreenSnapshot } from "./screen-phase.ts";
 export { ScreenSession } from "./screen-session.ts";
+export type { TextAnswer, TextHand, TextNews } from "./screen-texts.ts";
 export type { ScreenView } from "./screen-view.ts";
 export {
   repeatsHeld,

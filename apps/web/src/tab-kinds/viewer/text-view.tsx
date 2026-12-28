@@ -4,9 +4,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useOpenText } from "../../features/text-viewer/use-open-text.ts";
 import { useViewersView } from "../../features/viewers/viewers-context.ts";
+import { loadPart } from "../../ui/text-viewer/load-text-part.ts";
 import { HeaderTools } from "../header-tools.tsx";
 import type { PageViewPlace } from "../page-view.tsx";
-import { loadPart } from "./load-text-part.ts";
 import { TextPlace } from "./text-place.tsx";
 
 export interface TextViewProps extends PageViewPlace {

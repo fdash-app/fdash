@@ -74,6 +74,7 @@ The code of a screen reads files with `files.stat`, `files.readFile` and `files.
   A screen has at most 12 looks and reads on their way to a disk, those of files watched no more included, so it never takes all 16 threads that fdash has for the files of a root.
 - **It ends with the call.** `RunningCall` closes the link when the plugin ends its screen or its process ends, and what still looks, reads or waits stops with it.
 - **Limits.** 32 watched files (`SCREEN_LIMITS.watchedFiles`), 8 `files.stat`, `files.readFile` and `files.readText` at once for a screen; a further one waits 10 seconds and then fails.
+- **A text** (`textView`) is read by the page too, through the addresses for the file viewer with `plugin=<id>`, so the core asks for the plugin and the user at each part. See [Texts](#texts).
 - **Elements need nothing of their own.** One that shows a file names its path with size and time, and the page reads it at the signed addresses it has already.
 
 ### The screen of a viewer
@@ -125,6 +126,19 @@ visible, and the plugin sends the rows that changed in it. So a table with 10,00
 **What a plugin wants of fdash** comes with an update as `calls` (start a task, choose files, show a file, save the state, put the focus into a field, close), and its answer is the
 message `answer`. What server code has anyway (`kv`, `settings`, `fetch`) it calls itself.
 
+### Texts
+
+The element `textView` shows a file or a text of the plugin, by the logic of the [text viewer](text-viewer.md) (`viewer/element.rs`), one module for each view. It says what it is of (`source`), its options, and the number of its **view**.
+
+- **A view is known by a number**, not by its element: the place of a text, its news and what is done with it stay when the element moves, vanishes and comes back. An SDK gives the numbers in the order in which the
+  views are drawn first, so a screen that is opened again has the same ones, and the tab finds the place it kept (`keepTextPlace`, at most 20).
+- **News** (message `textView`): place, line, selection, search, size and encoding, once something of the text is seen, and why nothing more is read. `ScreenTexts` of web-core sends the latest only, and not before the plugin
+  answered those before (`Latest`). A place is told once the text stands still.
+- **Acts** (call `textView`): find, go, select. The options of the update hold before them. One that comes before the text is drawn waits in `ScreenTexts`, as the module loads with the first text. Only `goToLine` answers late: where it came to, or `CANCELLED`.
+- **Nothing of it waits for the plugin.** Scrolling, selecting, searching on and following are done by the page, so nothing is dimmed when the plugin is busy or gone; only the news wait.
+- **Follow** is the viewer's: the page asks for more once a second while the end is seen. The core watches no file for it.
+- `closed: true` of a source says that the plugin closed the file: the page keeps what it has and reads nothing more.
+
 ### Shortcuts
 
 The manifest names the shortcuts of a screen with their first keys (`contributes.screens[].shortcuts`, contracts `plugins/shortcuts.ts`; those of viewers and
@@ -144,7 +158,7 @@ details, not under a dialog. `user-interface/in-front.json` and `covered-shortcu
 
 A key that led into a field and is held still types nothing there (`HeldKey.isForShortcut`).
 
-The call `focus` finds a field by the `key` of its author (`focus.ts`; an SDK that waits for `open` holds it until the first drawing), after the update it came with. Each field asks `askedFocus` after it is drawn, which says yes once;
+The call `focus` finds a field or a text by the `key` of its author (`focus.ts`; an SDK that waits for `open` holds it until the first drawing), after the update it came with. Each field asks `askedFocus` after it is drawn, which says yes once;
 what the user does before that ends the wish, and so does a drawing without the field. Who went into a text field after the last step they took elsewhere, or typed in one, keeps the focus,
 unless the call comes with the first answer to what was typed.
 
@@ -258,7 +272,6 @@ for each shared id the one that always belongs to it.
 - `drawing/` holds one description and compares two; `ui/` is what an author writes with, `table/` the rows in windows, their order and their messages.
 - An element's id is the line and column that wrote it with eight digits for the file, and a count for each time the same line wrote one into the same container
   (`l12c9f3a07b1c2#2`), or its key.
-- What waits for step 7 of the [plan](../progress/viewers-as-plugins-plan.md): texts.
 - `saved_state` and `remember` answer a value of the author, whose fields are what is kept (`session/kept.rs`), compared as JSON with numbers as JavaScript writes them. A `State` that was read from what was kept
   knows its beginning (`kept_json.rs` marks each place in the beginning where one stands, `placed.rs` says while serde reads which place it is in) and is written as the kept value while an element cannot show that one, by the same rule as in TypeScript.
 - `session/open_files.rs` hears of changed files as `open-files.ts` does. Its questions to the host go on beside the handlers (`Shared::begun`, polled in the order in which they

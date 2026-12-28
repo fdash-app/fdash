@@ -46,6 +46,11 @@ impl FindBar {
         self.typed.take_if(|due| *due <= now).is_some()
     }
 
+    /// Whether what was typed is searched a little later.
+    pub(crate) fn is_waiting(&self) -> bool {
+        self.typed.is_some()
+    }
+
     pub(crate) fn end(&mut self) {
         self.typed = None;
     }

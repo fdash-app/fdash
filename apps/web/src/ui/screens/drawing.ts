@@ -34,6 +34,7 @@ export interface Drawing {
   readonly tabId: string;
   /** The screen whatever tab it is in, and its plugin. */
   readonly screenKey: string;
+  readonly pluginId: string;
   /** The name of the plugin. */
   readonly plugin: string;
   /** Its `screen` is the one that stands in the room of the tab (web-core `standing`). */

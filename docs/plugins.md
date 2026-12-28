@@ -1171,6 +1171,7 @@ wrap.set(false); // in a handler, as any other change
 | `button`                                                  | `style: "primary"` for the main one, `"danger"`, `confirm` for a question first, `inBar` for [its place in a bar](#arranging-a-screen), `shortcut` for its keys ([Shortcuts](#shortcuts)) |
 | `textField`, `numberField`, `checkbox`, `select`          | Fields. `multiline`, `suggestions`, `mixed` for several values, `onSubmit` for [Enter](#shortcuts)                                                                                        |
 | `snippets`                                                | Texts that go into a field at its cursor, such as `{artist}` of a template                                                                                                                |
+| `textView`                                                | A text of any size to scroll, search and follow ([Texts in a screen](#texts-in-a-screen), plugin API 0.6.3)                                                                               |
 | `filter`                                                  | Up to seven choices that all show, each with a count                                                                                                                                      |
 | `table`                                                   | Rows and columns; measured with 100,000 rows, more may be slow                                                                                                                            |
 | `cards`                                                   | Things to choose from with a picture and more to say; the keys 1 to 9 choose                                                                                                              |
@@ -1540,6 +1541,48 @@ ui.textField("Find", { onSubmit: () => goTo(nextMatch), repeats: true }).bind(wa
 Say it for steps through files, records or pages, which do no harm when there are ten of them. Leave it out where each press changes something, such as "Mark and go on". A
 button with `confirm` or the style `danger` cannot have it: the types and `ui.button` refuse it. In tests `view.shortcut("next", { held: 5 })` and `view.submit("Find", { held: 5 })` hold a key.
 
+### Texts in a screen
+
+`ui.textView` shows a text of any size (plugin API 0.6.3): a file that the screen opened, or a text of your own. The user scrolls it, selects and copies.
+fdash reads, decodes, searches and follows it by itself, and holds only what is around the place in view.
+
+```ts
+const file = await openFile(item.path);
+const text = openText(file); // or openText("A text of your own")
+const view = textView(text);
+const follow = state(true);
+const find = state("");
+
+return () => [
+  ui.bar([
+    ui.checkbox("Follow").bind(follow),
+    ui.textField("Find", { onSubmit: view.findNext }).bind(find),
+    ui.button("Next match", view.findNext),
+  ]),
+  ui.textView(view, { label: item.displayName, wrap: true, follow, search: { text: find } }),
+];
+```
+
+- Make the view once, beside the states. Several views may show one text, each at its own place; one view stands in one place of the screen.
+- `wrap`, `lineNumbers`, `follow`, and `text` and `matchCase` of `search` take a value or a `State`. The element only reads the state.
+- **What you do with it**: `findNext()`, `findPrevious()`, `stopSearch()`, `findMatch(number)`, `goTo(byte)`, `goToLine(line)`, `goToEnd()` and
+  `select({ from, to })` or `select(null)`. What you do before the view is on the screen waits until it is.
+- `goToLine` answers `{ line, lines }` once the view is there: the last line when the text has fewer. It rejects with `CANCELLED` when something else moved the
+  view first. Do not wait for it before you give the first view, as it is drawn after that.
+- **How it is**: `view.place` (the first byte in view), `view.line` (the line at the top, with `lineNumbers`), `view.selection`, `view.search` and `view.problem`. The screen is
+  drawn again when one of them changes, a moment after the user stops scrolling.
+- **How the text is**: `text.size`, `text.encoding`, `text.isBinary`, `text.hasBroken` (bytes that are no text) and `text.isSmall`, once a view shows it.
+- Places are bytes of the file, not letters. A selection goes from its first byte up to but not including `to`.
+- **A search** of a small text (`isSmall`) goes to the next match while the user types. A large one says `waiting` until `findNext` or another act asks for a match, so give the field
+  `onSubmit`. `view.search.state` is `waiting`, `searching` (`percent`), `found` (`number` of `count`, once they are known), `notFound`, `stopped` or `failed` (`reason`). A search that
+  takes less than 0.3 s is never told as `searching`. Leave `search` out when your row for it is closed: the match stays selected.
+- **`follow`** begins at the end and stays there while the file grows, unless the user scrolls up; back at the end it goes on. fdash looks once a second while the text is seen. You need no
+  `onChange` for it.
+- A text of your own is changed with `text.set("...")` and has at most 256 KiB; the place stays as far as the new text goes.
+- After `file.close()` what is loaded stays, and what is not says that the plugin closed the file.
+- Scrolling, selecting, copying and following need nothing of your plugin, so they go on while it is busy or gone. `focus(key)` takes the `key` of a text, too.
+- fdash keeps the place in each text with the tab: it is there again after the page was loaded again. Save what your screen opened: `savedState`.
+
 ### Limits
 
 | What                                                                               | At most                    |
@@ -1553,6 +1596,7 @@ button with `confirm` or the style `danger` cannot have it: the types and `ui.bu
 | Letters of a label, a title or a cell; of a field or a long text; of a key         | 1,000; 20,000; 8,000       |
 | `savedState`; `remembered` of a screen, for each kind of device                    | 16 KiB; 16 KiB             |
 | Files that `viewer.around()` knows on each side                                    | 50                         |
+| A text of your own in `ui.textView`                                                | 256 KiB in UTF-8           |
 | Files with a listener; opened or read at once (more wait up to 10 s, then fail)    | 32; 8                      |
 
 Only the rows in view are sent, so a long table is no matter; a long list of texts is, and so is a task that gets thousands of paths. Let the task find them itself, or

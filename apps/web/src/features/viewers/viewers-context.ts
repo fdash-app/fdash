@@ -4,8 +4,11 @@ import {
   type Command,
   type CommandRegistry,
   findTab,
+  keepTextPlace,
   type PageOption,
   saveViewState,
+  type TextPlace,
+  textPlaceIn,
   type ViewerOption,
   workspaceReducer,
 } from "@fdash-app/web-core";
@@ -34,6 +37,9 @@ export interface ViewersView {
   readonly onTabs: (listener: () => void) => () => void;
   /** Keeps where the user is in a file that fdash shows itself. */
   readonly keepPlace: (tabId: string, viewerId: string, path: VfsPathDto, state: ViewState) => void;
+  /** The byte where a text of a described screen was left, and keeping it. */
+  readonly textPlace: (tabId: string, view: number, path: VfsPathDto | null) => number;
+  readonly keepTextPlace: (tabId: string, place: TextPlace) => void;
 }
 
 const ViewersContext = createContext<ViewersView | null>(null);
@@ -60,10 +66,15 @@ export function viewersViewOf(
 }
 
 /** What a tab keeps and whether it is there. */
-export function tabsOf(store: WorkspaceStore): Pick<ViewersView, "keepPlace" | "hasTab" | "onTabs"> {
+export function tabsOf(
+  store: WorkspaceStore,
+): Pick<ViewersView, "keepPlace" | "textPlace" | "keepTextPlace" | "hasTab" | "onTabs"> {
   return {
     hasTab: (tabId) => findTab(store.getState(), tabId) !== undefined,
     onTabs: store.subscribe,
+    textPlace: (tabId, view, path) => textPlaceIn(findTab(store.getState(), tabId), view, path),
+    keepTextPlace: (tabId, place) =>
+      keepTextPlace({ workspace: store.getState(), dispatch: store.dispatch }, tabId, place),
     keepPlace: (tabId, viewerId, path, state) =>
       saveViewState({ workspace: store.getState(), dispatch: store.dispatch }, tabId, {
         viewerId,

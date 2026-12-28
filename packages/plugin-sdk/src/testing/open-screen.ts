@@ -6,6 +6,7 @@ import {
   type ScreenElement,
   type ScreenElementOf,
   type ScreenRow,
+  type ScreenTextNews,
 } from "@fdash-app/contracts";
 import type { ScreenDefinition } from "../screen/define-screen.ts";
 import type { PlanState, ScreenItem } from "../screen/screen.ts";
@@ -97,6 +98,14 @@ export interface OpenedScreen {
   dismiss(title?: string): Promise<void>;
   /** Moves a border with `onChange`; `label` where there are several. */
   moveSplitter(value: number, label?: string): Promise<void>;
+  /**
+   * The user reads a text of `ui.textView`: how its view is now, as fdash tells it. What is left out is as at the beginning of an empty
+   * text; `problem` says why it cannot be read. `goToLine` finds every line, unless `onCall` answers it.
+   */
+  seeText(
+    news: Partial<ScreenTextNews> & { readonly problem?: string },
+    options?: { readonly label?: string },
+  ): Promise<void>;
   drop(files: readonly ScreenItem[]): Promise<void>;
   /** What became of a plan that a task proposed. */
   plan(planId: string, state: PlanState): Promise<void>;
@@ -253,6 +262,13 @@ export async function openScreen(
       say({ type: "collapse", ...shown().row(row, table), collapsed }),
     dismiss: (title) => say({ type: "dismiss", id: shown().inFront(title) }),
     moveSplitter: (value, label) => say({ type: "change", id: shown().splitter(label), value }),
+    seeText: ({ problem, ...news }, { label } = {}) =>
+      say({
+        type: "textView",
+        view: shown().element("textView", label).view,
+        news: { place: 0, size: 0, encoding: "utf-8", ...news },
+        ...(problem === undefined ? {} : { problem }),
+      }),
     drop: (dropped) => say({ type: "files", files: dropped.map(screenFile) }),
     plan: (planId, state) => say({ type: "plan", planId, state }),
     job: (job) => say({ type: "job", job }),

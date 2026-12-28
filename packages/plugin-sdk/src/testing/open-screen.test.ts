@@ -139,7 +139,7 @@ describe("openScreen", () => {
     const test = await openScreen(lost);
     await test.press("Go");
     expect(test.element("button", "Go")).toMatchObject({
-      error: "The screen has no field with the key 'nowhere', but nothing of the kind",
+      error: "The screen has no field or text with the key 'nowhere', but nothing of the kind",
     });
   });
 

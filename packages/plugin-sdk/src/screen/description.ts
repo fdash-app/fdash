@@ -20,12 +20,14 @@ import {
   type Parts,
   type ShortcutHandler,
 } from "./part.ts";
+import type { TextView } from "./text-view.ts";
 
 /** What outlives the single drawing: how presses go, and what the user interface wants of tables. */
 export interface Known
   extends Pick<Describer, "pressState" | "refusal" | "window" | "sort" | "sorter" | "nameOf" | "isClosing"> {
   /** What stands above everything: until it is over, or until the user puts it away. */
   readonly banners: readonly TopBanner[];
+  readonly numberOf: (view: TextView) => number;
 }
 
 /** A button, or with `action` those of the rows of a table. */
@@ -46,6 +48,8 @@ type RowsInView = { readonly from: number; readonly rows: readonly ScreenRow[] }
 export class Description implements Describer {
   readonly elements = new Map<string, ScreenElement>();
   readonly tables = new Map<string, RowsInView>();
+  /** The views of texts, by the elements that show them. */
+  readonly views = new Map<TextView, string>();
   readonly #listeners = new Map<string, Listener>();
   readonly #known: Known;
   /** The keys that the author gave, by the ids of their parts. */
@@ -96,6 +100,7 @@ export class Description implements Describer {
     for (const id of drawing.#ofUser) same.#ofUser.add(id);
     same.elements.set(SCREEN_ROOT, { ...root, children: [...top, ...below] });
     for (const [table, rows] of drawing.tables) same.tables.set(table, rows);
+    for (const [view, id] of drawing.views) same.views.set(view, id);
     for (const [key, listener] of drawing.#listeners) same.#listeners.set(key, listener);
     return same;
   }
@@ -105,9 +110,18 @@ export class Description implements Describer {
     if (known === undefined && this.elements.size >= SCREEN_LIMITS.elements)
       throw new Error(`A screen has at most ${SCREEN_LIMITS.elements} elements; show many things in a table`);
     const key = this.#named.get(element.id);
-    const now = key !== undefined && isField(element) ? { ...element, keyed: true as const, key } : element;
+    const now = key === undefined ? element : withKey(element, key);
     if (known !== undefined && JSON.stringify(known) !== JSON.stringify(now)) throw notAlike(now);
     this.elements.set(element.id, now);
+  }
+
+  view(view: TextView, id: string): number {
+    if ((this.views.get(view) ?? id) !== id)
+      throw new Error(
+        "A view of a text stands in one place; `textView(text)` makes another one of the same text",
+      );
+    this.views.set(view, id);
+    return this.#known.numberOf(view);
   }
 
   nameOf(keys: string | number | readonly (string | number)[]): string {
@@ -264,6 +278,12 @@ export class Description implements Describer {
       return id;
     });
   }
+}
+
+/** The element with the key by which `focus` finds it. */
+function withKey(element: ScreenElement, key: string): ScreenElement {
+  if (element.type === "textView") return { ...element, key };
+  return isField(element) ? { ...element, keyed: true, key } : element;
 }
 
 function notAlike(element: ScreenElement): Error {

@@ -1,0 +1,164 @@
+import type { ScreenElementOf, TextToldDto } from "@fdash-app/contracts";
+import type { ScreenSession, TextAnswer, TextNews } from "@fdash-app/web-core";
+import { useEffect, useMemo, useRef, useState } from "react";
+import type { TextAnswers } from "../../infrastructure/text-logic/text-source.ts";
+import type { loadPart } from "../../ui/text-viewer/load-text-part.ts";
+import type { Say } from "../../ui/text-viewer/said.ts";
+import { useCoreClient } from "../core-client-context.tsx";
+import type { OpenText } from "../text-viewer/open-texts.ts";
+import type { TextSession, TextSessionOwner } from "../text-viewer/text-session.ts";
+import { useViewersView } from "../viewers/viewers-context.ts";
+
+type Element = ScreenElementOf<"textView">;
+
+const optionsOf = ({ wrap, lineNumbers }: Element) => ({
+  wordWrap: wrap === true,
+  lineNumbers: lineNumbers === true,
+});
+
+/** What the plugin says of the view, which does nothing where it says the same as before. */
+const toldOf = ({ search, follow }: Element): readonly TextToldDto[] => [
+  { tell: "search", text: search?.text ?? null, matchCase: search?.matchCase === true },
+  { tell: "follow", isOn: follow === true },
+];
+
+async function goToLine(session: TextSession, line: number): Promise<TextAnswer> {
+  const arrival = await session.goToLine(line);
+  if (arrival.came === "there") return { result: arrival.at };
+  const { reason } = arrival;
+  if (reason !== undefined) return { error: { code: "IO_ERROR", message: reason } };
+  return { error: { code: "CANCELLED", message: "The view went elsewhere" } };
+}
+
+/** The text that an element of a described screen shows, from the core or from the plugin, and what the plugin hears of it. */
+export function useScreenText(options: {
+  readonly load: typeof loadPart;
+  readonly element: Element;
+  readonly tabId: string;
+  readonly pluginId: string;
+  /** The session that hears of it; `undefined` while the plugin hears nothing. */
+  readonly plugin: ScreenSession | undefined;
+  readonly say: Say;
+  readonly strings: { readonly closed: string; readonly broke: (why: string) => string };
+}) {
+  const { load, element, tabId, pluginId, plugin, strings } = options;
+  const { view, source } = element;
+  const client = useCoreClient();
+  const tabs = useViewersView();
+  const [opened, setOpened] = useState<{
+    readonly text: OpenText;
+    readonly code: Awaited<ReturnType<typeof loadPart>>;
+  }>();
+  const [failed, setFailed] = useState<string>();
+  const [round, setRound] = useState(0);
+  const latest = useRef({ ...options, tabs });
+  latest.current = { ...options, tabs };
+  const path = source.from === "file" ? source.path : null;
+  const key = JSON.stringify([pluginId, path, round]);
+
+  useEffect(() => {
+    const { element, tabs } = latest.current;
+    const { source } = element;
+    let isGone = false;
+    const path = source.from === "file" ? source.path : null;
+    const open = async () => {
+      const code = await load();
+      if (isGone) return;
+      const refusal = () => {
+        const { element, strings } = latest.current;
+        return element.source.from === "file" && element.source.closed === true ? strings.closed : undefined;
+      };
+      const reads = (answers: TextAnswers) =>
+        source.from === "own"
+          ? new code.OwnTextSource({ text: source.text, ...answers })
+          : new code.TextSource({
+              client,
+              rights: code.screenRights(pluginId, source.path, refusal),
+              ...answers,
+            });
+      const file = {
+        path,
+        source: reads,
+        byte: tabs.textPlace(tabId, view, path),
+        hasPanels: false,
+        options: optionsOf(element),
+        first: toldOf(element),
+      };
+      const text = await code.openText({ tabId, view }, key, file, tabs, () => !isGone);
+      if (text !== undefined && !isGone) setOpened({ text, code });
+    };
+    open().catch((reason: unknown) => isGone || setFailed(String(reason)));
+    return () => {
+      isGone = true;
+      setOpened(undefined);
+      setFailed(undefined);
+    };
+  }, [load, client, tabId, pluginId, view, key]);
+
+  const session = opened?.text.session;
+  // Before what the plugin does with it, which may build on this.
+  const said = JSON.stringify([optionsOf(element), toldOf(element)]);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `said` stands for what is read of the element.
+  useEffect(() => {
+    if (session === undefined) return;
+    const { element } = latest.current;
+    session.tell({ tell: "options", options: optionsOf(element) });
+    for (const told of toldOf(element)) session.tell(told);
+  }, [session, said]);
+  const own = source.from === "own" ? source.text : undefined;
+  useEffect(() => {
+    if (own !== undefined) session?.setText(own);
+  }, [session, own]);
+
+  const texts = plugin?.texts;
+  useEffect(() => {
+    if (session === undefined || texts === undefined) return undefined;
+    const tell = () => {
+      const { news, frame } = session.view();
+      const { note } = frame;
+      const told: TextNews = {
+        ...(news === null ? {} : { news }),
+        ...(note?.isFailure === true ? { problem: latest.current.say(note.said) } : {}),
+      };
+      texts.tell(view, told);
+    };
+    const unsubscribe = session.subscribe(tell);
+    const undrawn = texts.drawn(view, (act) => {
+      if (act.do === "goToLine") return goToLine(session, act.line);
+      session.tell({ tell: "act", act });
+      return undefined;
+    });
+    tell();
+    return () => {
+      unsubscribe();
+      undrawn();
+    };
+  }, [session, texts, view]);
+
+  const why = failed === undefined ? undefined : strings.broke(failed);
+  useEffect(() => {
+    if (why !== undefined) texts?.tell(view, { problem: why });
+  }, [texts, view, why]);
+
+  const owner = useMemo<TextSessionOwner>(
+    () => ({
+      onToggle: () => undefined,
+      onPlace: (byte) => {
+        const { element, tabs } = latest.current;
+        const { source, view } = element;
+        tabs.keepTextPlace(tabId, { view, path: source.from === "file" ? source.path : null, byte });
+      },
+      onBroken: (error) => {
+        reportError(error);
+        setOpened(undefined);
+        setFailed(String(error));
+      },
+    }),
+    [tabId],
+  );
+  return {
+    opened,
+    owner,
+    failure: why === undefined ? undefined : { why, retry: () => setRound((round) => round + 1) },
+  };
+}

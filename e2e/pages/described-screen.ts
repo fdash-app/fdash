@@ -146,6 +146,11 @@ export class DescribedScreen {
     return this.root.getByLabel(name, { exact: true });
   }
 
+  /** A field for text, where a button has the same name. */
+  textField(name: string): Locator {
+    return this.root.getByRole("textbox", { name, exact: true });
+  }
+
   table(name: string): Locator {
     return this.root
       .getByRole("treegrid", { name, exact: true })

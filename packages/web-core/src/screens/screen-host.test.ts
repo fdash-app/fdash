@@ -1,6 +1,7 @@
 import type { ScreenCall, ScreenOpening, VfsPathDto } from "@fdash-app/contracts";
 import { describe, expect, it } from "vitest";
 import { answerTo, type ScreenHost } from "./screen-host.ts";
+import { ScreenTexts } from "./screen-texts.ts";
 
 const pathOf = (...segments: string[]): VfsPathDto => ({ rootId: "media", segments });
 
@@ -17,10 +18,9 @@ function screenOf(opening: Partial<ScreenOpening>, isRight?: Promise<boolean>) {
     showing: (path) => void done.push(path.segments.at(-1)),
     tellAround: () => void done.push("around"),
   };
+  const screen = { focus: () => true, texts: new ScreenTexts(() => 1) };
   const ask = (call: ScreenCall) =>
-    answerTo(call, host as ScreenHost, { focus: () => true }, { add: () => Promise.resolve(null) }, () =>
-      Promise.resolve(),
-    );
+    answerTo(call, host as ScreenHost, screen, { add: () => Promise.resolve(null) }, () => Promise.resolve());
   return { done, ask };
 }
 

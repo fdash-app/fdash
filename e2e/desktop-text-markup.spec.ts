@@ -1,7 +1,8 @@
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "./fixtures/test.ts";
-import { WORK_ROOT, writeViewerFiles } from "./fixtures/work-root.ts";
+import { WORK_ROOT, writeForScreen, writeViewerFiles } from "./fixtures/work-root.ts";
+import { DescribedScreen } from "./pages/described-screen.ts";
 import { DetachedWindow } from "./pages/detached-window.ts";
 import { FdashApp } from "./pages/fdash-app.ts";
 import { LargeText } from "./pages/large-text.ts";
@@ -86,4 +87,28 @@ test("markup, scripts and control characters of a file are only characters, copi
   await traces.expectNone(window.page);
   await traces.expectNoElementOf(moved, shown);
   await traces.expectNone();
+});
+
+test("so it is in the screen of a plugin, and its name is only the name of the text", async ({
+  page,
+  csp,
+}) => {
+  const file = FILE.replace(/html$/, "screens");
+  const traces = await MarkupTraces.watch(page, WORD, file);
+  const app = new FdashApp(page);
+  writeForScreen(file, `${[...LINES, CONTROLS].join("\n")}\n`);
+  await app.open();
+  const log = new DescribedScreen(page, "Log");
+  await log.openFromList(app, file);
+  const text = new LargeText(page, file, log.root);
+  const shown = `${[...LINES, SHOWN].join("\n")}\n`;
+  await expect
+    .poll(() => text.text.evaluate((element: { textContent: string }) => element.textContent.trim()))
+    .toBe(shown.trim());
+  await expect(text.text).toBeFocused();
+  await log.pressKeys("Control+a");
+  expect(await text.copied()).toBe(shown);
+  await traces.expectNone();
+  await traces.expectNoElementOf(text.text, shown);
+  await csp.expectNone();
 });

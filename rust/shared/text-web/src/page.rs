@@ -21,6 +21,7 @@ pub(crate) enum Question {
 #[derive(Debug)]
 pub(crate) struct Page {
     pub text: TextViewer,
+    has_panels: bool,
     path: String,
     /// With the answer while it comes.
     asked: HashMap<u64, (Question, Option<Reading>)>,
@@ -45,6 +46,7 @@ impl Page {
                 Some(_) => TextViewer::new(open.byte, options_of(&open.options), now),
                 None => TextViewer::own(open.byte, options_of(&open.options), now),
             },
+            has_panels: open.has_panels,
             path: open.path.as_ref().map_or_else(String::new, text_of),
             asked: HashMap::new(),
             last_id: 0,
@@ -59,6 +61,12 @@ impl Page {
             TextToldDto::Open(_) => {}
             TextToldDto::Replaced => self.text.replace(),
             TextToldDto::Options(told) => self.text.set_options(options_of(&told.options)),
+            TextToldDto::Search(told) => {
+                let text = told.text.as_ref().map(text_of);
+                self.text.search_for(text.as_deref(), told.match_case);
+            }
+            TextToldDto::Follow(told) => self.text.set_follow(told.is_on),
+            TextToldDto::Act(told) => self.text.do_act(&told.act),
             TextToldDto::Seen(told) => {
                 if let Some((from, to)) = self.bytes_of(&told.span) {
                     self.text.act(TextAct::Seen(from, to));
@@ -73,7 +81,12 @@ impl Page {
             TextToldDto::Tool(told) => self.text.act(TextAct::Tool(told.tool)),
             TextToldDto::Edited(told) => self.text.edited(text_of(&told.text)),
             TextToldDto::Key(told) => {
-                let done = self.text.key(&text_of(&told.chord), told.in_field);
+                let chord = text_of(&told.chord);
+                let done = if self.has_panels {
+                    self.text.key(&chord, told.in_field)
+                } else {
+                    self.text.move_key(&chord)
+                };
                 return match done {
                     KeyDone::NotMine => TextKeyDoneDto::NotMine,
                     KeyDone::Done => TextKeyDoneDto::Done,

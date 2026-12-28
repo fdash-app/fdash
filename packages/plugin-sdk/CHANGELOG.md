@@ -40,8 +40,9 @@ A plugin that is built already works as before, but for one key: Ctrl+Enter in a
 - One way to read files: `t.files.open(path, entry)` in tasks and operations, and the `source` of a provider or a rendition, have `name`, `size`, `read(offset, length)` for a part and `stream(range)` for all of it. When the type of `entry` has a size for certain, that of the file has it too.
 - `openFile(path)` in a described screen, with `size`, `modifiedAt`, `read`, `stream` and `onChange(listener)`, which hears that the file grew, was replaced, vanished or came back. fdash looks at the file only while the user sees the screen.
 - `openText(file)` gives the text of an opened file, whatever its encoding is: `for await (const { number, text } of openText(file).lines())`, and `encoding`. fdash decodes it, as the text viewer does.
+- `ui.textView(view, { label })` shows a text of any size in a screen: a file it opened, or a text of your own from `openText("...")`. `textView(text)` makes the view, which says the place, the selection and how the search goes, and has `findNext`, `goToLine`, `select` and the like. `wrap`, `lineNumbers`, `follow` and `search` take a value or a state. fdash scrolls, searches and follows the text itself, also while the plugin is busy.
 - `s.saveSettings({ ... })` in a described screen saves settings of its plugin, for the device it is open on. Secrets stay the user's.
-- The test harness: `openScreen` has `shortcut`, `moveSplitter`, `changeFile`, `remembered` and `settings`, and its option `room` chooses the arrangement of `ui.byRoom`. With your manifest the harness gives the settings their defaults and refuses those it does not declare.
+- The test harness: `openScreen` has `shortcut`, `moveSplitter`, `changeFile`, `remembered` and `settings`, `seeText` says how a view of a text is, and its option `room` chooses the arrangement of `ui.byRoom`. With your manifest the harness gives the settings their defaults and refuses those it does not declare.
 
 ### Changed
 

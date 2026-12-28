@@ -15,50 +15,62 @@ export interface OpenText {
   readonly session: TextSession;
 }
 
-/** The one used last is the last one. */
-const texts = new Map<string, OpenText>();
+/** Where a text is: a tab shows one, or a described screen in it several. */
+export interface TextSlot {
+  readonly tabId: string;
+  /** Which of the texts of a screen it is. */
+  readonly view?: number;
+}
+
+interface Kept extends OpenText {
+  readonly tabId: string;
+}
+
+/** By their slots; the one used last is the last one. */
+const texts = new Map<string, Kept>();
 let unwatch: (() => void) | undefined;
 
-function close(tabId: string): void {
-  texts.get(tabId)?.session.end();
-  texts.delete(tabId);
+function close(slot: string): void {
+  texts.get(slot)?.session.end();
+  texts.delete(slot);
 }
 
 /** A text ends with its tab, and its memory goes with it. */
 function watch({ hasTab, onTabs }: Pick<ViewersView, "hasTab" | "onTabs">): void {
   unwatch?.();
   unwatch = onTabs(() => {
-    for (const tabId of texts.keys()) if (!hasTab(tabId)) close(tabId);
+    for (const [slot, { tabId }] of texts) if (!hasTab(tabId)) close(slot);
   });
 }
 
 /**
- * Opens the text of a tab, or takes it up again, to be drawn in the document. Nothing comes of it when nobody waits for it
+ * Opens a text of a tab, or takes it up again, to be drawn in the document. Nothing comes of it when nobody waits for it
  * any more: the tab was closed meanwhile, or shows another file.
  */
 export async function openText(
-  tabId: string,
+  { tabId, view }: TextSlot,
   key: string,
   options: TextSessionOptions,
   tabs: Pick<ViewersView, "hasTab" | "onTabs">,
   isAwaited: () => boolean,
 ): Promise<OpenText | undefined> {
-  const kept = texts.get(tabId);
+  const slot = JSON.stringify([tabId, view]);
+  const kept = texts.get(slot);
   if (kept?.key === key && !kept.session.isEnded) {
-    texts.delete(tabId);
-    texts.set(tabId, kept);
+    texts.delete(slot);
+    texts.set(slot, kept);
     return kept;
   }
   const logic = await TextLogic.start();
   if (!isAwaited()) return undefined;
   const session = new TextSession(logic, options);
-  const text = { key, session, drawing: new TextDrawing(session) };
-  close(tabId);
-  texts.set(tabId, text);
+  const text = { key, tabId, session, drawing: new TextDrawing(session) };
+  close(slot);
+  texts.set(slot, text);
   watch(tabs);
   for (const [other, { drawing }] of texts) {
     if (texts.size <= MOST) break;
-    if (other !== tabId && !drawing.isShown) close(other);
+    if (other !== slot && !drawing.isShown) close(other);
   }
   return text;
 }

@@ -108,6 +108,7 @@ export function ScreenDrawing(props: {
   const drawing: Drawing = {
     tabId,
     screenKey,
+    pluginId: screen.pluginId,
     plugin: screen.pluginName,
     view,
     rows: stands.rows,

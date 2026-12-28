@@ -46,6 +46,8 @@ impl Follow {
     pub(crate) fn start(&mut self, now: u64) {
         *self = Self {
             is_on: true,
+            // Who goes elsewhere before the end was shown is not at the end.
+            shown: u64::MAX,
             due: Some(now),
             ..Self::default()
         };

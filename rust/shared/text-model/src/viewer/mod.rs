@@ -3,6 +3,7 @@
 
 mod acts;
 mod answers;
+mod element;
 mod find_bar;
 mod follow;
 mod line_bar;
@@ -18,6 +19,7 @@ pub use said::{Said, SaidKey, SaidValue};
 use crate::reader::{RangeAsk, ReaderAsk, ScanAsk, TextEncoding, TextMatch};
 use crate::text::{Text, ViewKey};
 use crate::view::{Copied, LoadedBlock, OpenView, Show, Spot, TextView};
+use element::Element;
 use find_bar::FindBar;
 use follow::Follow;
 use line_bar::LineBar;
@@ -56,6 +58,8 @@ pub struct TextViewer {
     options: TextOptions,
     /// Something is said until something else is.
     news: Option<SaidKey>,
+    /// What a plugin asked for and is told of the text, when it is one of a described screen.
+    element: Element,
     asks: Vec<TextAsk>,
     now: u64,
 }
@@ -83,6 +87,7 @@ impl TextViewer {
             panel: None,
             options,
             news: None,
+            element: Element::default(),
             asks: Vec::new(),
             now,
         }
@@ -129,6 +134,7 @@ impl TextViewer {
         self.text.settle(now);
         self.go_on_following();
         self.find_bar.look(self.view().is_searching(), now);
+        self.look_for_news();
         let mut asks = std::mem::take(&mut self.asks);
         asks.extend(self.at().take_copied().map(TextAsk::Copy));
         asks.extend(self.text.asks(now).into_iter().map(TextAsk::from));

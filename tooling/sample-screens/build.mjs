@@ -21,6 +21,8 @@ const SCREENS = {
   shelf: "Shelf",
   "full-bar": "Full bar",
   shortcuts: "Shortcuts",
+  reader: "Reader",
+  log: "Log",
 };
 
 const FACTS_KEYS = [

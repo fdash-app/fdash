@@ -1,0 +1,149 @@
+import type { ScreenElementOf } from "@fdash-app/contracts";
+import { describe, expect, it } from "vitest";
+import { type OpenScreenFile, type State, screen, state, textView, ui } from "../screen.ts";
+import { definePlugin, openText } from "../server.ts";
+import { createPluginHarness } from "../testing/harness.ts";
+import { type OpenedScreen, openScreen } from "../testing/open-screen.ts";
+import { TestSession } from "../testing/test-session.ts";
+
+const harness = () =>
+  createPluginHarness(definePlugin({}), { files: { "log.txt": "one\ntwo\n", "other.txt": "" } });
+
+/** A screen that shows the file `log.txt`. */
+async function shown(options: { readonly follow?: State<boolean> } = {}) {
+  const around = harness();
+  let file: OpenScreenFile | undefined;
+  const log = screen(async ({ openFile, focus }) => {
+    file = await openFile(around.path("log.txt"));
+    const text = openText(file);
+    const view = textView(text);
+    return () => [
+      ui.textView(view, { label: "Log", key: "log", ...options }),
+      ui.text(`${text.encoding} ${text.size} ${text.isBinary} ${text.hasBroken} ${text.isSmall}`),
+      ui.text(`${view.place} ${view.problem}`),
+      ui.button("Close", () => file?.close()),
+      ui.button("Go", async () => {
+        await focus("log");
+        await view.goToLine(7);
+      }),
+    ];
+  });
+  return openScreen(log, { harness: around });
+}
+
+const elementOf = (test: OpenedScreen): ScreenElementOf<"textView"> => test.element("textView");
+
+describe("a view of a file", () => {
+  it("names the file, which the user interface reads by itself, until the plugin closes it", async () => {
+    const test = await shown({ follow: state(true) });
+    expect(elementOf(test)).toMatchObject({ view: 1, key: "log", follow: true });
+    const source = { from: "file", path: { rootId: "test", segments: ["log.txt"] } };
+    expect(elementOf(test).source).toEqual(source);
+    await test.press("Close");
+    expect(elementOf(test).source).toEqual({ ...source, closed: true });
+  });
+
+  it("tells what it finds out about the text, and why it cannot be read", async () => {
+    const test = await shown();
+    expect(test.texts).toContain("undefined 8 false false false");
+    expect(test.texts).toContain("undefined undefined");
+    await test.seeText({ place: 4, size: 12, encoding: "windows-1252", hasBroken: true, isSmall: true });
+    expect(test.texts).toContain("windows-1252 12 false true true");
+    await test.seeText({ place: 4, isBinary: true, problem: "Gone" });
+    expect(test.texts).toContain("utf-8 0 true false false");
+    expect(test.texts).toContain("4 Gone");
+  });
+
+  it("takes the focus by its key, and answers when a line is there", async () => {
+    const test = await shown();
+    await test.press("Go");
+    expect(test.calls).toMatchObject([
+      { name: "focus", field: "log" },
+      { name: "textView", view: 1, act: { do: "goToLine", line: 7 } },
+    ]);
+    expect(test.element("button", "Go")).not.toHaveProperty("busy");
+  });
+
+  it("shows a state that has nothing a view can show as it begins", async () => {
+    const wraps = screen(({ remembered }) => {
+      const { wrap } = remembered({ wrap: state(true) });
+      const view = textView(openText("a"));
+      return () => [ui.textView(view, { label: "A", wrap }), ui.text(String(wrap.get()))];
+    });
+    const test = await openScreen(wraps, { remembered: { wrap: false } });
+    expect(elementOf(test)).not.toHaveProperty("wrap");
+    expect(test.texts).toContain("false");
+  });
+});
+
+describe("an own text", () => {
+  it("is read by lines as a file is, and becomes another", async () => {
+    const text = openText("one\r\ntwo\n");
+    const lines = async () => {
+      const all: string[] = [];
+      for await (const line of text.lines()) all.push(line.text);
+      return all;
+    };
+    expect(await lines()).toEqual(["one", "two"]);
+    text.set("é");
+    expect(await lines()).toEqual(["é"]);
+    expect([text.size, text.encoding]).toEqual([2, "utf-8"]);
+  });
+
+  it("has a limit", () => {
+    expect(() => openText("é".repeat(128 * 1024))).not.toThrow();
+    expect(() => openText("é".repeat(128 * 1024 + 1))).toThrow("at most 256 KiB");
+    expect(() => openText("").set("a".repeat(256 * 1024 + 1))).toThrow(RangeError);
+  });
+});
+
+describe("mistakes of the author", () => {
+  const failure = async (view: () => ReturnType<typeof ui.textView>[]) =>
+    new TestSession(
+      screen(() => view),
+      {},
+      {},
+    ).session.failed.catch((error: unknown) => String(error));
+
+  it("one view in two places", async () => {
+    const view = textView(openText("a"));
+    const twice = () => [ui.textView(view, { label: "A" }), ui.textView(view, { label: "B" })];
+    expect(await failure(twice)).toContain("A view of a text stands in one place");
+  });
+
+  it("a view made while the screen is drawn, which would be another one each time", async () => {
+    const each = () => [ui.textView(textView(openText("a")), { label: "A" })];
+    expect(await failure(each)).toContain("Make a view of a text where the states are made");
+  });
+
+  it("numbers that are none of a place, before fdash sees them", async () => {
+    const view = textView(openText("a"));
+    expect(() => view.goTo(-1)).toThrow("A byte is a whole number from 0 on, not -1");
+    expect(() => view.findMatch(0.5)).toThrow(RangeError);
+    expect(() => view.select({ from: 0, to: Number.NaN })).toThrow(RangeError);
+    await expect(view.goToLine(0)).rejects.toThrow("A line is a whole number from 1 on, not 0");
+  });
+
+  it("the text of a file that only a task has", async () => {
+    let told: unknown;
+    const task = createPluginHarness(
+      definePlugin({
+        tasks: {
+          async read(_input, t) {
+            const path = task.path("a.txt");
+            const text = openText(t.files.open(path, await t.files.stat(path)));
+            try {
+              textView(text);
+            } catch (error) {
+              told = error;
+            }
+            return {};
+          },
+        },
+      }),
+      { files: { "a.txt": "a" } },
+    );
+    await task.task("read", null);
+    expect(told).toMatchObject({ code: "invalidInput" });
+  });
+});

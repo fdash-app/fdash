@@ -11,6 +11,7 @@ import { SHORTCUT_NAME_PATTERN } from "../plugins/shortcuts.ts";
 import { arrangementElements, InBar } from "./screen-arrangement.ts";
 import { ScreenElementIdSchema } from "./screen-element-id.ts";
 import { SCREEN_LIMITS } from "./screen-limits.ts";
+import { screenTextElement } from "./screen-text.ts";
 
 export { ScreenElementIdSchema } from "./screen-element-id.ts";
 
@@ -396,6 +397,7 @@ export const ScreenElementSchema = z.discriminatedUnion("type", [
       .max(SCREEN_LIMITS.items),
     disabled: Off,
   }),
+  screenTextElement,
   ...arrangementElements,
 ]);
 

@@ -4,6 +4,7 @@ import { contacts } from "../../../packages/plugin-sdk/src/screen/samples/contac
 import { duplicates } from "../../../packages/plugin-sdk/src/screen/samples/duplicates.ts";
 import { greeting } from "../../../packages/plugin-sdk/src/screen/samples/greeting.ts";
 import { hardCases } from "../../../packages/plugin-sdk/src/screen/samples/hard-cases.ts";
+import { reader } from "../../../packages/plugin-sdk/src/screen/samples/reader.ts";
 import { shelf } from "../../../packages/plugin-sdk/src/screen/samples/shelf.ts";
 import { shortcuts } from "../../../packages/plugin-sdk/src/screen/samples/shortcuts.ts";
 import { SHORTCUTS } from "../../../packages/plugin-sdk/src/screen/samples/shortcuts-in-manifest.ts";
@@ -56,5 +57,6 @@ export const previews = {
       },
     },
   },
+  Reader: { screen: reader, samples: { notes: {} } },
   "Hard cases": { screen: hardCases, samples: { plain: {} } },
 } satisfies ScreenPreviews;

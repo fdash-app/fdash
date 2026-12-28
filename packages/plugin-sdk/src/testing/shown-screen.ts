@@ -143,15 +143,16 @@ export class ShownScreen {
     return used.filter((name) => name !== undefined).filter((name) => !known.includes(name));
   }
 
-  /** Throws when `focus` finds no field with the key. */
+  /** Throws when `focus` finds no field or text with the key. */
   focus(key: string): void {
-    const canHave = (one: ScreenElement) => one.type !== "filter" && FIELDS.has(one.type);
+    const canHave = (one: ScreenElement) =>
+      one.type === "textView" || (one.type !== "filter" && FIELDS.has(one.type));
     const found = this.#inOrder.some(
       (one) => canHave(one) && fieldKey(one) === key && !("disabled" in one && one.disabled === true),
     );
     if (!found)
       throw new Error(
-        `The screen has no field with the key '${key}', but ${list(this.#inOrder.flatMap((one) => (canHave(one) ? (fieldKey(one) ?? []) : [])))}`,
+        `The screen has no field or text with the key '${key}', but ${list(this.#inOrder.flatMap((one) => (canHave(one) ? (fieldKey(one) ?? []) : [])))}`,
       );
   }
 
@@ -319,5 +320,6 @@ function textsOf(value: unknown): string[] {
   return [...texts.map(([, one]) => String(one)), ...inside.flatMap(([, one]) => textsOf(one))];
 }
 
-/** What `focus` calls a field. */
-const fieldKey = (element: ScreenElement) => ("keyed" in element ? element.key : undefined);
+/** What `focus` calls a field or a text. */
+const fieldKey = (element: ScreenElement) =>
+  element.type === "textView" || "keyed" in element ? element.key : undefined;

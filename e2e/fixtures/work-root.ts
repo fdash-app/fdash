@@ -170,6 +170,18 @@ export function writeScreensFile(name = "sample.screens"): void {
   writeFileSync(join(WORK_ROOT, "screens", name), "");
 }
 
+/** Writes a file of `work/screens`, for a sample screen to read, anew or at its end; `undefined` removes it. */
+export function writeForScreen(
+  name: string,
+  content: string | Uint8Array | undefined,
+  how: "anew" | "append" = "anew",
+): void {
+  const path = join(WORK_ROOT, "screens", name);
+  mkdirSync(join(WORK_ROOT, "screens"), { recursive: true });
+  if (content === undefined) rmSync(path);
+  else writeFileSync(path, content, { flag: how === "append" ? "a" : "w" });
+}
+
 /** How many lines `writeHugeText` writes, and how many bytes each has. */
 export const HUGE_LINES = 150_000;
 export const HUGE_LINE_BYTES = 27;

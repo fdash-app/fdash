@@ -49,7 +49,7 @@ class Opened {
   constructor(content: string) {
     this.#content = new TextEncoder().encode(content);
     const options = { wordWrap: true, lineNumbers: true };
-    this.logic.tell({ tell: "open", path: "~work/a b.txt", byte: 0, options });
+    this.logic.tell({ tell: "open", path: "~work/a b.txt", byte: 0, hasPanels: true, options });
     this.view = this.settle();
   }
 
@@ -209,7 +209,7 @@ describe("the text logic as the web app calls it", () => {
   function openedOwn(text: string) {
     const logic = start();
     const options = { wordWrap: true, lineNumbers: true };
-    logic.tell({ tell: "open", path: null, byte: 0, options });
+    logic.tell({ tell: "open", path: null, byte: 0, hasPanels: true, options });
     const source = new OwnTextSource({
       text,
       tell: (told) => logic.tell(told),
@@ -264,6 +264,25 @@ describe("the text logic as the web app calls it", () => {
       expect(await shown()).toBe("two\u0002");
     },
   );
+
+  it("does what a plugin says of a text in its screen, and tells how the view is", async () => {
+    const { logic, settle } = openedOwn("tea\nmilk\nTea\n");
+    const [block = { id: -1 }] = (await settle()).blocks;
+    const at = (line: number) => ({ block: block.id, line, unit: 0 });
+    logic.tell({ tell: "seen", span: { from: at(0), to: at(2) } });
+    expect((await settle()).news).toMatchObject({ place: 0, size: 13, encoding: "utf-8", isSmall: true });
+    logic.tell({ tell: "search", text: "tea", matchCase: false });
+    logic.tell({ tell: "act", act: { do: "findNext" } });
+    await settle();
+    logic.tell({ tell: "act", act: { do: "findNext" } });
+    expect((await settle()).news?.search).toEqual({ state: "found", number: 2, count: 2 });
+    logic.tell({ tell: "act", act: { do: "select", range: { from: 4, to: 8 } } });
+    logic.tell({ tell: "follow", isOn: true });
+    logic.tell({ tell: "act", act: { do: "goToLine", line: 9 } });
+    const { news, arrival } = await settle();
+    expect(news?.selection).toEqual({ from: 4, to: 8 });
+    expect(arrival).toEqual({ came: "there", at: { line: 3, lines: 3 } });
+  });
 
   it("takes a text in memory for text whatever is in it", async () => {
     const { settle, shown } = openedOwn("a\0b\u0001\u0002");

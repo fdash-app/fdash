@@ -10,6 +10,7 @@ import { detailsPlaces } from "./field-places.ts";
 import { AskedFocus } from "./focus.ts";
 import { lostWith, Notices, notStored, type ScreenNews } from "./notices.ts";
 import type { Unnumbered } from "./outbox.ts";
+import { ScreenTexts } from "./screen-texts.ts";
 import { NOTHING_SHOWN, type ScreenView } from "./screen-view.ts";
 import { SessionBefore } from "./session-before.ts";
 import { ShownFile } from "./shown-file.ts";
@@ -53,6 +54,8 @@ export class ScreenSession {
   readonly #waiting = new UntilAnswered(this.shownFile);
   /** Where a drawing asks whether a field gets the focus. */
   readonly askedFocus = new AskedFocus();
+  /** Where a drawing of a text says how it is, and hears what to do. */
+  readonly texts = new ScreenTexts((message) => this.#say(message));
   #isRepeating = false;
 
   /** `say` sends a message and answers its number. `carried`: the session as the window left it that had it before. */
@@ -125,6 +128,7 @@ export class ScreenSession {
       unasked: unaskedDialogs(this.#view.unasked, before, screen, isAnswer),
     };
     this.#texts.answered(answers, before, this.#view.screen);
+    this.texts.answered(answers, screen);
     this.#cameAlong.keepOnly(screen.elements);
     // The cursors come after what was typed before them.
     this.#tables.answered(this.#view.screen, answers);

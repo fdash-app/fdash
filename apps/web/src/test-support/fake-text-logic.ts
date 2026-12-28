@@ -19,6 +19,8 @@ export const EMPTY_VIEW: TextViewDto = {
     numberColumns: 0,
     bar: null,
   },
+  news: null,
+  arrival: null,
   selected: null,
   current: null,
   found: [],
@@ -65,7 +67,7 @@ export class FakeTextLogic {
     this.#checked();
     const { view } = this;
     // What is asked and shown is said once.
-    this.view = { ...view, asks: [], show: null };
+    this.view = { ...view, asks: [], show: null, arrival: null };
     return { view, now: this.now };
   }
 

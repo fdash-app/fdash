@@ -108,6 +108,8 @@ function show({ byName, focusToken = 0 }: { readonly byName?: true; readonly foc
     hasTab: () => true,
     onTabs: () => () => undefined,
     keepPlace: () => undefined,
+    textPlace: () => 0,
+    keepTextPlace: () => undefined,
   };
   const onKeyDown = vi.fn();
   const drawing = (of: TabState) => (

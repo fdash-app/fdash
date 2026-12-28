@@ -54,6 +54,7 @@ const refusedOr = (error: Refusal): CallAnswer => (error === null ? DONE : { err
 const WAITS: Readonly<Record<ScreenCall["name"], boolean>> = {
   around: false,
   followTask: false,
+  textView: false,
   startTask: true,
   cancelTask: true,
   saveState: true,
@@ -75,7 +76,7 @@ const errorOf = (failed: Extract<ClientResult<unknown>, { ok: false }>["error"])
 export async function answerTo(
   call: ScreenCall,
   host: ScreenHost,
-  screen: Pick<ScreenSession, "focus">,
+  screen: Pick<ScreenSession, "focus" | "texts">,
   remembered: Pick<RememberedValues, "add">,
   wait: (ms: number) => Promise<void>,
 ): Promise<CallAnswer> {
@@ -116,7 +117,7 @@ export async function answerTo(
     case "focus": {
       // Who went on to something else is not taken back.
       if (!host.isAttended() || screen.focus(call.field)) return DONE;
-      const message = `The screen has no field with the key '${call.field}' to use`;
+      const message = `The screen has no field or text with the key '${call.field}' to use`;
       return { error: { code: "NOT_FOUND", message } };
     }
     case "around":
@@ -132,6 +133,8 @@ export async function answerTo(
       }
       return DONE;
     }
+    case "textView":
+      return screen.texts.act(call.view, call.act);
     case "close":
       host.close();
       return DONE;

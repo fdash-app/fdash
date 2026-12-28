@@ -15,6 +15,7 @@ import { duplicates } from "./samples/duplicates.ts";
 import { greeting } from "./samples/greeting.ts";
 import { hardCases } from "./samples/hard-cases.ts";
 import { importer } from "./samples/importer.ts";
+import { reader } from "./samples/reader.ts";
 import { remarks } from "./samples/remarks.ts";
 import { rename } from "./samples/rename.ts";
 import { shelf } from "./samples/shelf.ts";
@@ -56,6 +57,7 @@ describe.each([
   ["shortcuts", shortcuts],
   ["shelf", shelf],
   ["remarks", remarks],
+  ["reader", reader],
 ])("the session '%s'", (name, definition) => {
   it("answers the messages with the updates written down", async () => {
     const file = await read(name);

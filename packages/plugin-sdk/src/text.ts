@@ -1,7 +1,14 @@
-import type { pluginRuntime } from "@fdash-app/contracts";
-import { type OpenFile, textBytesOf } from "./open-file.ts";
+import {
+  type pluginRuntime,
+  SCREEN_LIMITS,
+  type ScreenTextNews,
+  type ScreenTextSource,
+  utf8Length,
+} from "@fdash-app/contracts";
+import { type OpenFile, type ReadText, sourceOf, textBytesOf } from "./open-file.ts";
+import { pluginError } from "./plugin-error.ts";
 import type { TextEncoding } from "./text-scans.ts";
-import { concatBytes, utf8Text } from "./utf8.ts";
+import { concatBytes, utf8Bytes, utf8Text } from "./utf8.ts";
 
 /** A line of a text, without its line break (`\n` or `\r\n`). */
 export interface NumberedLine {
@@ -13,17 +20,45 @@ export interface NumberedLine {
 /** The text of a file. fdash finds out its encoding and decodes it, as the text viewer does (plugin API 0.6.3). */
 export interface Text {
   /**
-   * How the bytes of the file are read; absent until the first line was asked for. A file over 2 MiB that has only ASCII up to
-   * there is `utf-8`, also when letters of Windows-1252 come later. They are read right.
+   * How the bytes of the file are read; absent until the first line was asked for, or a view (`textView`) shows the text. A file over
+   * 2 MiB that has only ASCII up to there is `utf-8`, also when letters of Windows-1252 come later. They are read right.
    */
   readonly encoding: TextEncoding | undefined;
   /** The size of the file in bytes, when it is known. */
   readonly size: number | undefined;
+  /** Only a view finds it out, as the three below: it looks like no text at all. */
+  readonly isBinary: boolean;
+  /** Some of the bytes near what the view shows are no text in this encoding. */
+  readonly hasBroken: boolean;
+  /** The view has loaded all of it, so what is typed is searched by itself. */
+  readonly isSmall: boolean;
   /**
    * The lines one after another, for a file however large; one line has to fit into memory. Bytes that are no text are
    * U+FFFD. A line break at the end of the file begins no further line. Each call reads the file anew.
    */
   lines(): AsyncIterable<NumberedLine>;
+}
+
+/** A text that the plugin made itself, to show it in a view. */
+export interface OwnText extends Text {
+  /** Puts another text in its place, at most 256 KiB. */
+  readonly set: (text: string) => void;
+}
+
+/** What a view has of its text. */
+export interface ShownText {
+  readonly source: () => ScreenTextSource;
+  /** What a view found out about it. */
+  readonly hear: (news: ScreenTextNews) => void;
+}
+const shown = new WeakMap<Text, ShownText>();
+export function shownText(text: Text): ShownText {
+  const found = shown.get(text);
+  if (found !== undefined) return found;
+  throw pluginError(
+    "invalidInput",
+    "textView takes the text of a file that the screen opened, or an own text",
+  );
 }
 
 const ENCODINGS: Readonly<Record<pluginRuntime.TextEncoding, TextEncoding>> = {
@@ -35,32 +70,101 @@ const ENCODINGS: Readonly<Record<pluginRuntime.TextEncoding, TextEncoding>> = {
 const LINE_FEED = 0x0a;
 const CARRIAGE_RETURN = 0x0d;
 
-/** The text of a file that fdash opened, in a task, an operation, an archive, a rendition or an open screen. It asks fdash nothing yet. */
-export function openText(file: OpenFile): Text {
+/**
+ * The text of a file that fdash opened, in a task, an operation, an archive, a rendition or an open screen. It asks fdash nothing yet.
+ * Or a text of the plugin's own, at most 256 KiB, for a view.
+ */
+export function openText(file: OpenFile): Text;
+export function openText(text: string): OwnText;
+export function openText(from: OpenFile | string): Text | OwnText {
+  if (typeof from === "string") return ownText(from);
+  return textFrom({ size: (told) => told ?? from.size, read: () => textBytesOf(from) }, sourceOf(from)).text;
+}
+
+function ownText(beginning: string): OwnText {
+  let value = checked(beginning);
+  const { text, forget } = textFrom(
+    {
+      size: () => utf8Length(value),
+      read: async () => ({ encoding: "utf8", utf8: once(utf8Bytes(value)) }),
+    },
+    () => ({ from: "own", text: value }),
+  );
+  return Object.assign(text, {
+    set: (next: string) => {
+      value = checked(next);
+      forget();
+    },
+  });
+}
+
+function checked(text: string): string {
+  if (utf8Length(text) <= SCREEN_LIMITS.ownTextBytes) return text;
+  throw new RangeError(`A text of the plugin's own has at most ${SCREEN_LIMITS.ownTextBytes / 1024} KiB`);
+}
+
+async function* once(bytes: Uint8Array): AsyncIterable<Uint8Array> {
+  yield bytes;
+}
+
+/** Where the bytes of a text are from. */
+interface Origin {
+  /** `told`: the size that a view told last. */
+  readonly size: (told: number | undefined) => number | undefined;
+  readonly read: () => Promise<ReadText>;
+}
+
+function textFrom(origin: Origin, source: ShownText["source"] | undefined) {
+  let news: ScreenTextNews | undefined;
   let encoding: TextEncoding | undefined;
-  return {
+  const text: Text = {
     get encoding() {
       return encoding;
     },
-    size: file.size,
+    get size() {
+      return origin.size(news?.size);
+    },
+    get isBinary() {
+      return news?.isBinary === true;
+    },
+    get hasBroken() {
+      return news?.hasBroken === true;
+    },
+    get isSmall() {
+      return news?.isSmall === true;
+    },
     async *lines() {
-      const read = await textBytesOf(file);
+      const read = await origin.read();
       encoding = ENCODINGS[read.encoding];
-      let number = 0;
-      let begun: Uint8Array[] = [];
-      for await (const chunk of read.utf8) {
-        let from = 0;
-        for (let at = chunk.indexOf(LINE_FEED); at >= 0; at = chunk.indexOf(LINE_FEED, from)) {
-          number += 1;
-          yield { number, text: lineOf([...begun, chunk.subarray(from, at)]) };
-          begun = [];
-          from = at + 1;
-        }
-        if (from < chunk.length) begun.push(chunk.subarray(from));
-      }
-      if (begun.length > 0) yield { number: number + 1, text: utf8Text(concatBytes(begun)) };
+      yield* linesOf(read.utf8);
     },
   };
+  const hear = (now: ScreenTextNews) => {
+    news = now;
+    encoding = now.encoding;
+  };
+  if (source !== undefined) shown.set(text, { source, hear });
+  /** What a view told of it holds no more. */
+  const forget = () => {
+    news = undefined;
+  };
+  return { text, forget };
+}
+
+async function* linesOf(utf8: AsyncIterable<Uint8Array>): AsyncIterable<NumberedLine> {
+  let number = 0;
+  let begun: Uint8Array[] = [];
+  for await (const chunk of utf8) {
+    let from = 0;
+    for (let at = chunk.indexOf(LINE_FEED); at >= 0; at = chunk.indexOf(LINE_FEED, from)) {
+      number += 1;
+      yield { number, text: lineOf([...begun, chunk.subarray(from, at)]) };
+      begun = [];
+      from = at + 1;
+    }
+    if (from < chunk.length) begun.push(chunk.subarray(from));
+  }
+  if (begun.length > 0) yield { number: number + 1, text: utf8Text(concatBytes(begun)) };
 }
 
 /** The line of these bytes, which a line feed follows. */

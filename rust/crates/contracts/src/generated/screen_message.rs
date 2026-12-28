@@ -3,7 +3,7 @@
 
 use crate::schema::{Bound, Field, LengthCheck, Literal, NumberCheck, OtherFields, Pattern, Schema, TaggedOption, TextCheck};
 use fdash_json::{Json, Record, WireText};
-use super::{common, frame_protocol, plugin_runtime_schemas, screen_element_id};
+use super::{common, frame_protocol, plugin_runtime_schemas, screen_element_id, screen_text};
 
 /// `ScreenAroundSchema`.
 #[derive(Debug, Clone, PartialEq)]
@@ -80,6 +80,7 @@ pub enum ScreenMessage {
     Sort(ScreenMessageSort),
     Edit(ScreenMessageEdit),
     Paste(ScreenMessagePaste),
+    TextView(ScreenMessageTextView),
     Answer(ScreenMessageAnswer),
     Job(ScreenMessageJob),
     Plan(ScreenMessagePlan),
@@ -90,7 +91,7 @@ pub enum ScreenMessage {
     Repeat(ScreenMessageRepeat),
 }
 
-wire_tagged!(ScreenMessage = SCREEN_MESSAGE_SCHEMA, "type", [], [Change: [Literal::Text("change")], Submit: [Literal::Text("submit")], Press: [Literal::Text("press")], Shortcut: [Literal::Text("shortcut")], Dismiss: [Literal::Text("dismiss")], Rows: [Literal::Text("rows")], Select: [Literal::Text("select")], Collapse: [Literal::Text("collapse")], Open: [Literal::Text("open")], Cursor: [Literal::Text("cursor")], Sort: [Literal::Text("sort")], Edit: [Literal::Text("edit")], Paste: [Literal::Text("paste")], Answer: [Literal::Text("answer")], Job: [Literal::Text("job")], Plan: [Literal::Text("plan")], Settings: [Literal::Text("settings")], Files: [Literal::Text("files")], Locale: [Literal::Text("locale")], Around: [Literal::Text("around")], Repeat: [Literal::Text("repeat")]]);
+wire_tagged!(ScreenMessage = SCREEN_MESSAGE_SCHEMA, "type", [], [Change: [Literal::Text("change")], Submit: [Literal::Text("submit")], Press: [Literal::Text("press")], Shortcut: [Literal::Text("shortcut")], Dismiss: [Literal::Text("dismiss")], Rows: [Literal::Text("rows")], Select: [Literal::Text("select")], Collapse: [Literal::Text("collapse")], Open: [Literal::Text("open")], Cursor: [Literal::Text("cursor")], Sort: [Literal::Text("sort")], Edit: [Literal::Text("edit")], Paste: [Literal::Text("paste")], TextView: [Literal::Text("textView")], Answer: [Literal::Text("answer")], Job: [Literal::Text("job")], Plan: [Literal::Text("plan")], Settings: [Literal::Text("settings")], Files: [Literal::Text("files")], Locale: [Literal::Text("locale")], Around: [Literal::Text("around")], Repeat: [Literal::Text("repeat")]]);
 
 pub static SCREEN_MESSAGE_SCHEMA: Schema = Schema::Tagged { tag: "type", options: &[
     TaggedOption { values: &[Literal::Text("change")], schema: &SCREEN_MESSAGE_CHANGE_SCHEMA },
@@ -106,6 +107,7 @@ pub static SCREEN_MESSAGE_SCHEMA: Schema = Schema::Tagged { tag: "type", options
     TaggedOption { values: &[Literal::Text("sort")], schema: &SCREEN_MESSAGE_SORT_SCHEMA },
     TaggedOption { values: &[Literal::Text("edit")], schema: &SCREEN_MESSAGE_EDIT_SCHEMA },
     TaggedOption { values: &[Literal::Text("paste")], schema: &SCREEN_MESSAGE_PASTE_SCHEMA },
+    TaggedOption { values: &[Literal::Text("textView")], schema: &SCREEN_MESSAGE_TEXT_VIEW_SCHEMA },
     TaggedOption { values: &[Literal::Text("answer")], schema: &SCREEN_MESSAGE_ANSWER_SCHEMA },
     TaggedOption { values: &[Literal::Text("job")], schema: &SCREEN_MESSAGE_JOB_SCHEMA },
     TaggedOption { values: &[Literal::Text("plan")], schema: &SCREEN_MESSAGE_PLAN_SCHEMA },
@@ -464,6 +466,29 @@ pub static SCREEN_MESSAGE_PASTE_SCHEMA: Schema = Schema::Object { others: OtherF
     Field { name: "columns", required: true, schema: &Schema::List { item: &Schema::Text { format: None, checks: &[TextCheck::Length(LengthCheck { bound: Bound::Max, limit: 8_000, message: None })] }, checks: &[LengthCheck { bound: Bound::Min, limit: 1, message: None }, LengthCheck { bound: Bound::Max, limit: 24, message: None }] } },
     Field { name: "lines", required: true, schema: &Schema::List { item: &Schema::List { item: &Schema::Text { format: None, checks: &[TextCheck::Length(LengthCheck { bound: Bound::Max, limit: 1_000, message: None })] }, checks: &[LengthCheck { bound: Bound::Max, limit: 24, message: None }] }, checks: &[LengthCheck { bound: Bound::Min, limit: 1, message: None }, LengthCheck { bound: Bound::Max, limit: 2_000, message: None }] } },
     Field { name: "everySelected", required: false, schema: &Schema::Values(&[Literal::Bool(true)]) },
+] };
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ScreenMessageTextView {
+    pub n: u64,
+    pub view: u64,
+    pub news: Option<screen_text::ScreenTextNews>,
+    pub problem: Option<WireText>,
+}
+
+wire_object!(ScreenMessageTextView = SCREEN_MESSAGE_TEXT_VIEW_SCHEMA, ["type" = Literal::Text("textView")], {
+    required n "n",
+    required view "view",
+    optional news "news",
+    optional problem "problem",
+});
+
+pub static SCREEN_MESSAGE_TEXT_VIEW_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
+    Field { name: "type", required: true, schema: &Schema::Values(&[Literal::Text("textView")]) },
+    Field { name: "n", required: true, schema: &Schema::Number { whole: true, checks: &[NumberCheck { bound: Bound::Min, limit: 0.0, inclusive: false }] } },
+    Field { name: "view", required: true, schema: &Schema::Number { whole: true, checks: &[NumberCheck { bound: Bound::Min, limit: 0.0, inclusive: false }] } },
+    Field { name: "news", required: false, schema: &screen_text::SCREEN_TEXT_NEWS_SCHEMA },
+    Field { name: "problem", required: false, schema: &Schema::Text { format: None, checks: &[] } },
 ] };
 
 #[derive(Debug, Clone, PartialEq)]

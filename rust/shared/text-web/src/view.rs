@@ -16,6 +16,7 @@ impl Page {
             .filter_map(|ask| self.ask_of(ask))
             .collect();
         let show = self.text.take_show();
+        let arrival = self.text.take_arrival();
         let text = &self.text;
         let blocks = text.blocks().map(|block| TextBlockDto {
             id: block.id,
@@ -33,6 +34,8 @@ impl Page {
             show: show.map(|show| self::show(text, show)),
             word_wrap: text.options().word_wrap,
             frame: text.frame(),
+            news: text.news(),
+            arrival,
             selected: text.selected().and_then(|(from, to)| span(text, from, to)),
             current: current.and_then(span_of),
             found: others.filter_map(|found| span_of(*found)).collect(),

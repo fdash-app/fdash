@@ -3,7 +3,7 @@
 
 use crate::schema::{Bound, Field, LengthCheck, Literal, NumberCheck, OtherFields, Pattern, Schema, TaggedOption, TextCheck};
 use fdash_json::WireText;
-use super::screen_element_id;
+use super::{screen_element_id, screen_text};
 
 pub const SCREEN_ROOT: &str = "root";
 
@@ -139,6 +139,7 @@ pub enum ScreenElement {
     Facts(ScreenElementFacts),
     Image(ScreenElementImage),
     Snippets(ScreenElementSnippets),
+    TextView(screen_text::ScreenTextElement),
     Row(ScreenElementRow),
     Column(ScreenElementColumn),
     Line(ScreenElementLine),
@@ -150,7 +151,7 @@ pub enum ScreenElement {
     ByRoom(ScreenElementByRoom),
 }
 
-wire_tagged!(ScreenElement = SCREEN_ELEMENT_SCHEMA, "type", [], [Screen: [Literal::Text("screen")], Section: [Literal::Text("section")], Split: [Literal::Text("split")], Footer: [Literal::Text("footer")], Toolbar: [Literal::Text("toolbar")], Dialog: [Literal::Text("dialog")], Text: [Literal::Text("text")], Banner: [Literal::Text("banner")], Progress: [Literal::Text("progress")], Button: [Literal::Text("button")], Link: [Literal::Text("link")], TextField: [Literal::Text("textField")], Checkbox: [Literal::Text("checkbox")], Select: [Literal::Text("select")], Filter: [Literal::Text("filter")], Table: [Literal::Text("table")], Cards: [Literal::Text("cards")], Facts: [Literal::Text("facts")], Image: [Literal::Text("image")], Snippets: [Literal::Text("snippets")], Row: [Literal::Text("row")], Column: [Literal::Text("column")], Line: [Literal::Text("line")], Bar: [Literal::Text("bar")], Panel: [Literal::Text("panel")], Details: [Literal::Text("details")], Spacer: [Literal::Text("spacer")], Splitter: [Literal::Text("splitter")], ByRoom: [Literal::Text("byRoom")]]);
+wire_tagged!(ScreenElement = SCREEN_ELEMENT_SCHEMA, "type", [], [Screen: [Literal::Text("screen")], Section: [Literal::Text("section")], Split: [Literal::Text("split")], Footer: [Literal::Text("footer")], Toolbar: [Literal::Text("toolbar")], Dialog: [Literal::Text("dialog")], Text: [Literal::Text("text")], Banner: [Literal::Text("banner")], Progress: [Literal::Text("progress")], Button: [Literal::Text("button")], Link: [Literal::Text("link")], TextField: [Literal::Text("textField")], Checkbox: [Literal::Text("checkbox")], Select: [Literal::Text("select")], Filter: [Literal::Text("filter")], Table: [Literal::Text("table")], Cards: [Literal::Text("cards")], Facts: [Literal::Text("facts")], Image: [Literal::Text("image")], Snippets: [Literal::Text("snippets")], TextView: [Literal::Text("textView")], Row: [Literal::Text("row")], Column: [Literal::Text("column")], Line: [Literal::Text("line")], Bar: [Literal::Text("bar")], Panel: [Literal::Text("panel")], Details: [Literal::Text("details")], Spacer: [Literal::Text("spacer")], Splitter: [Literal::Text("splitter")], ByRoom: [Literal::Text("byRoom")]]);
 
 pub static SCREEN_ELEMENT_SCHEMA: Schema = Schema::Tagged { tag: "type", options: &[
     TaggedOption { values: &[Literal::Text("screen")], schema: &SCREEN_ELEMENT_SCREEN_SCHEMA },
@@ -173,6 +174,7 @@ pub static SCREEN_ELEMENT_SCHEMA: Schema = Schema::Tagged { tag: "type", options
     TaggedOption { values: &[Literal::Text("facts")], schema: &SCREEN_ELEMENT_FACTS_SCHEMA },
     TaggedOption { values: &[Literal::Text("image")], schema: &SCREEN_ELEMENT_IMAGE_SCHEMA },
     TaggedOption { values: &[Literal::Text("snippets")], schema: &SCREEN_ELEMENT_SNIPPETS_SCHEMA },
+    TaggedOption { values: &[Literal::Text("textView")], schema: &screen_text::SCREEN_TEXT_ELEMENT },
     TaggedOption { values: &[Literal::Text("row")], schema: &SCREEN_ELEMENT_ROW_SCHEMA },
     TaggedOption { values: &[Literal::Text("column")], schema: &SCREEN_ELEMENT_COLUMN_SCHEMA },
     TaggedOption { values: &[Literal::Text("line")], schema: &SCREEN_ELEMENT_LINE_SCHEMA },

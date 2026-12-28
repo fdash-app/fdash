@@ -3,9 +3,9 @@ import { arranged } from "./arrangement.ts";
 import { childrenOf, type ScreenDescription } from "./description.ts";
 import type { ScreenView } from "./screen-view.ts";
 
-const TAKE_FOCUS: ReadonlySet<string> = new Set(["textField", "checkbox", "select"]);
+const TAKE_FOCUS: ReadonlySet<string> = new Set(["textField", "checkbox", "select", "textView"]);
 
-/** The field that a plugin wants the focus in. It is given once, by who draws that field; what the user does before that ends it. */
+/** The field or text that a plugin wants the focus in. It is given once, by who draws that field; what the user does before that ends it. */
 export class AskedFocus {
   #field: string | undefined;
   /** The user went into a text field, or typed in it, after everything else they did. */

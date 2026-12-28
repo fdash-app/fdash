@@ -1,4 +1,4 @@
-import type { PluginModule, pluginRuntime } from "@fdash-app/contracts";
+import type { PluginModule, pluginRuntime, ScreenTextSource } from "@fdash-app/contracts";
 import { pluginError } from "./plugin-error.ts";
 import { readIn } from "./streams.ts";
 
@@ -40,6 +40,7 @@ export interface FileReads {
 }
 
 const TEXTS = new WeakMap<OpenFile, FileReads["text"]>();
+const SOURCES = new WeakMap<OpenFile, () => ScreenTextSource>();
 
 export async function textBytesOf(file: OpenFile): Promise<ReadText> {
   const text = TEXTS.get(file);
@@ -47,9 +48,17 @@ export async function textBytesOf(file: OpenFile): Promise<ReadText> {
   return text();
 }
 
-/** `file`, which `openText` takes with this way to its text. */
-export function withText<File extends OpenFile>(file: File, text: FileReads["text"]): File {
+/** How the user interface reads the file by itself; only files of screens have that. */
+export const sourceOf = (file: OpenFile) => SOURCES.get(file);
+
+/** `file`, which `openText` takes with this way to its text, and `textView` when there is a `source`. */
+export function withText<File extends OpenFile>(
+  file: File,
+  text: FileReads["text"],
+  source?: () => ScreenTextSource,
+): File {
   TEXTS.set(file, text);
+  if (source !== undefined) SOURCES.set(file, source);
   return file;
 }
 

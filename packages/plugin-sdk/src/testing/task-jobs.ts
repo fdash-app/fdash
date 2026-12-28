@@ -25,6 +25,8 @@ export class TaskJobs {
         return {};
       case "followTask":
         throw new Error("fdash does not know this task any more");
+      case "textView":
+        return call.act.do === "goToLine" ? { line: call.act.line, lines: call.act.line } : null;
       case "around":
       case "close":
       case "focus":

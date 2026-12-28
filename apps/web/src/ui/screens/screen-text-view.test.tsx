@@ -1,0 +1,200 @@
+// @vitest-environment happy-dom
+import type { ScreenElement, ScreenElementOf, ScreenMessage, ScreenTextNews } from "@fdash-app/contracts";
+import {
+  buildKeymap,
+  OpenScreens,
+  type ScreenClient,
+  type ScreenOption,
+  ScreenSession,
+  type ScreenView,
+} from "@fdash-app/web-core";
+import { act, cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
+import { useSyncExternalStore } from "react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { ScreensProvider } from "../../features/screens/screens-context.ts";
+import { ViewersProvider, type ViewersView } from "../../features/viewers/viewers-context.ts";
+import { EMPTY_VIEW, FakeTextLogic } from "../../test-support/fake-text-logic.ts";
+import { renderWithApp } from "../../test-support/render.tsx";
+import { ScreenDrawing } from "./screen-drawing.tsx";
+
+/** Closes the tab, whose texts would be kept for the next test. */
+let closeTab: () => void = () => undefined;
+afterEach(() => {
+  cleanup();
+  closeTab();
+  vi.restoreAllMocks();
+});
+
+const SCREEN = { id: "log", pluginId: "logs", pluginName: "Logs", pluginVersion: "1" } as ScreenOption;
+const PATH = { rootId: "media", segments: ["a.log"] };
+const NEWS: ScreenTextNews = {
+  place: 4,
+  size: 9,
+  encoding: "utf-8",
+  isSmall: true,
+};
+const LOG: ScreenElementOf<"textView"> = {
+  type: "textView",
+  id: "log",
+  label: "Log",
+  view: 1,
+  source: { from: "file", path: PATH },
+};
+
+function Drawn(props: {
+  readonly client: ScreenClient;
+  readonly subscribe: (draw: () => void) => () => void;
+  readonly view: () => ScreenView;
+}) {
+  const view = useSyncExternalStore(props.subscribe, props.view);
+  return (
+    <ScreenDrawing
+      tabId="1"
+      screen={SCREEN}
+      client={props.client}
+      view={view}
+      isActive
+      isAway={false}
+      words={null}
+      width={60}
+    />
+  );
+}
+
+function show(first: ScreenElementOf<"textView"> = LOG) {
+  const logics = FakeTextLogic.install();
+  const said: ScreenMessage[] = [];
+  const drawn = new Set<() => void>();
+  const session = new ScreenSession(
+    (message) => said.push({ ...message, n: said.length + 1 }),
+    () => {
+      for (const draw of drawn) draw();
+    },
+  );
+  const client = { session, typing: session, notDrawn: vi.fn() } as unknown as ScreenClient;
+  let version = 0;
+  const update = (element: ScreenElementOf<"textView">) => {
+    version += 1;
+    const root: ScreenElement = { type: "screen", id: "root", children: [element.id] };
+    const whole = version === 1 ? ({ whole: true } as const) : {};
+    session.update({ version, answers: said.length, ...whole, elements: [root, element] });
+  };
+  update(first);
+  const gone = new Set<() => void>();
+  let isOpen = true;
+  const kept: unknown[] = [];
+  const viewers: ViewersView = {
+    loaded: true,
+    viewerOf: () => undefined,
+    pageOf: () => undefined,
+    run: () => undefined,
+    commandOn: () => undefined,
+    formats: { size: String, count: String },
+    hasTab: () => isOpen,
+    onTabs: (listener) => {
+      gone.add(listener);
+      return () => gone.delete(listener);
+    },
+    keepPlace: () => undefined,
+    textPlace: () => 7,
+    keepTextPlace: (_, place) => kept.push(place),
+  };
+  closeTab = () => {
+    isOpen = false;
+    for (const listener of gone) listener();
+  };
+  const context = {
+    screenOf: () => SCREEN,
+    open: new OpenScreens(() => client),
+    input: "fine",
+    splits: { shares: {}, onMoved: () => undefined },
+    keymap: buildKeymap({}),
+  } as const;
+  const subscribe = (draw: () => void) => {
+    drawn.add(draw);
+    return () => drawn.delete(draw);
+  };
+  renderWithApp(
+    <ViewersProvider value={viewers}>
+      <ScreensProvider value={context}>
+        <Drawn client={client} subscribe={subscribe} view={() => session.view} />
+      </ScreensProvider>
+    </ViewersProvider>,
+  );
+  const logic = async () => {
+    await waitFor(() => expect(text().textContent).toBe("one\ntwo"));
+    const last = logics.at(-1);
+    if (last === undefined) throw new Error("No logic was started");
+    return last;
+  };
+  return { said, session, logics, logic, update: (element: typeof LOG) => act(() => update(element)) };
+}
+
+const text = (): HTMLElement => screen.getByRole("document", { name: "Log" });
+
+describe("the text of a described screen", () => {
+  it("opens where it was left, with what the plugin says of it, and without panels", async () => {
+    const { logic } = show({ ...LOG, wrap: true, follow: true, search: { text: "two" } });
+    expect((await logic()).told.slice(0, 3)).toEqual([
+      {
+        tell: "open",
+        path: "/media/a.log",
+        byte: 7,
+        hasPanels: false,
+        options: { wordWrap: true, lineNumbers: false },
+      },
+      { tell: "search", text: "two", matchCase: false },
+      { tell: "follow", isOn: true },
+    ]);
+  });
+
+  it("tells the text what changed before it does what the plugin wants", async () => {
+    const { logic, session, update } = show();
+    const { told } = await logic();
+    told.length = 0;
+    update({ ...LOG, lineNumbers: true, search: { text: "two", matchCase: true } });
+    await act(() => session.texts.act(1, { do: "findNext" }));
+    expect(told.filter(({ tell }) => tell !== "seen")).toEqual([
+      { tell: "options", options: { wordWrap: false, lineNumbers: true } },
+      { tell: "search", text: "two", matchCase: true },
+      { tell: "follow", isOn: false },
+      { tell: "act", act: { do: "findNext" } },
+    ]);
+  });
+
+  it("does what the plugin wanted before the text was there, and tells it how the view is", async () => {
+    const { logic, session, said } = show();
+    const answer = session.texts.act(1, { do: "goTo", byte: 4 });
+    const text = await logic();
+    expect(await answer).toEqual({ result: null });
+    expect(text.told).toContainEqual({ tell: "act", act: { do: "goTo", byte: 4 } });
+    text.view = { ...EMPTY_VIEW, news: NEWS };
+    await act(() => session.texts.act(1, { do: "goToEnd" }));
+    expect(said).toContainEqual({ type: "textView", n: 1, view: 1, news: NEWS });
+  });
+
+  it("says why nothing more of the text is read, and tells the plugin", async () => {
+    const { logic, session, said } = show();
+    const shown = await logic();
+    const note = { said: { key: "readFailed", values: {} }, isFailure: true } as const;
+    shown.view = { ...EMPTY_VIEW, frame: { ...EMPTY_VIEW.frame, note } };
+    await act(() => session.texts.act(1, { do: "goToEnd" }));
+    const status = screen.getAllByRole("status").find((element) => element.textContent !== "");
+    const problem = status?.textContent;
+    expect(problem).toBeTruthy();
+    expect(said).toContainEqual({ type: "textView", n: 1, view: 1, problem });
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    expect(shown.told).toContainEqual({ tell: "tool", tool: "retry" });
+    expect(text().ownerDocument.activeElement).toBe(text());
+  });
+
+  it("says that the logic failed, and Retry begins with a new one", async () => {
+    vi.stubGlobal("reportError", vi.fn());
+    const { logic, logics, session } = show();
+    (await logic()).isBroken = true;
+    await act(() => session.texts.act(1, { do: "goToEnd" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Retry" }));
+    await logic();
+    expect(logics).toHaveLength(2);
+  });
+});
