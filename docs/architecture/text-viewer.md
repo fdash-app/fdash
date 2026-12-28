@@ -20,16 +20,17 @@ loaded is a fault of `text-model`, testable without a page; a wrong row, a jump 
 **The content is only characters.** `text-lines.ts` puts the lines into the document as text nodes, the one place that does. Never give the content of a file to anything that
 reads markup, an attribute, an address or a title: it is in the app's own document. `desktop-text-markup.spec.ts` guards it.
 
-The logic (`rust/shared/text-model/src/`) has three layers. A layer uses only those before it, and says what is so; words come from the last one alone:
+The logic (`rust/shared/text-model/src/`) has four layers. A layer uses only those before it, and says what is so; words come from the last one alone:
 
-| Folder    | What it holds                                                                                                                                 |
-| --------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| `reader/` | `TextReader`: the bytes, the encoding, blocks and lines, and the questions to the core. It does not know who looks at the text                |
-| `view/`   | `TextView`: one look at a text, given the reader with each call. What is loaded and seen, places, line numbers, search, matches and selection |
-| `viewer/` | `TextViewer`: today's viewer with one reader and one view. The rows "Find" and "Go to line", keys, buttons, following a file and all it says  |
+| Folder    | What it holds                                                                                                                           |
+| --------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `reader/` | `TextReader`: the bytes, the encoding, blocks and lines, and the questions to the core. It does not know who looks at the text          |
+| `view/`   | `TextView`: one look at a text. What is loaded and seen, places, line numbers, search, matches and selection                            |
+| `text.rs` | `Text`: one text, its reader and all its views. The one way from outside to a reader or a view                                          |
+| `viewer/` | `TextViewer`: today's viewer, a `Text` with one view. The rows "Find" and "Go to line", keys, buttons, following a file and all it says |
 
-- **Several views of one text** (`view/answers.rs`): who holds a reader and its views hands each answer to the reader, and what comes of it to every view: `told` for bytes, `scanned` for scans, of which each view
-  takes only its own. A view that nobody needs any more is given to `close`, which cancels what it asked.
+- **Several views of one text** (`text.rs`): `Text::open` answers the key of a new view; `view` reads it and `at` acts on it. `Text` hands each answer of the core to every view itself.
+  `close` takes the key and cancels what that view asked. `end` takes the text and says which scans the core has to end: the model does no I/O, so whoever carries its questions ends them.
 - **Two ways, one code.** A file of at most 2 MiB and 20,000 lines is loaded whole and the browser scrolls it with its own bar. Of a larger one only the text around what is
   seen is loaded (`view/loader.rs`).
 - **Reading** (`reader/bytes.rs`, `parts.rs`): parts of 256 KiB, at most 4 MiB kept, and those beyond it that a view still waits for. Each answer has the size and the time of the file (`Content-Range`, `Last-Modified`), those of the file that was opened for it.

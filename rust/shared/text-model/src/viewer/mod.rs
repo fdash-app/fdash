@@ -1,5 +1,5 @@
 //! Today's viewer of a text: the panels "Find" and "Go to line", keys and buttons, following a file, and all that is
-//! said. It holds one reader and one view of it. The other two layers need nothing of it.
+//! said. It holds a text with one view. The other layers need nothing of it.
 
 mod acts;
 mod answers;
@@ -15,8 +15,9 @@ pub use line_bar::typed_line;
 pub use options::{TextOption, TextOptions};
 pub use said::{Said, SaidKey, SaidValue};
 
-use crate::reader::{RangeAsk, ReaderAsk, ScanAsk, TextEncoding, TextMatch, TextReader};
-use crate::view::{Copied, LoadedBlock, Show, Spot, TextView};
+use crate::reader::{RangeAsk, ReaderAsk, ScanAsk, TextEncoding, TextMatch};
+use crate::text::{Text, ViewKey};
+use crate::view::{Copied, LoadedBlock, OpenView, Show, Spot, TextView};
 use find_bar::FindBar;
 use follow::Follow;
 use line_bar::LineBar;
@@ -46,8 +47,8 @@ impl From<ReaderAsk> for TextAsk {
 
 #[derive(Debug)]
 pub struct TextViewer {
-    reader: TextReader,
-    view: TextView,
+    text: Text,
+    key: ViewKey,
     follow: Follow,
     find_bar: FindBar,
     line_bar: LineBar,
@@ -62,12 +63,12 @@ pub struct TextViewer {
 impl TextViewer {
     /// Shows the text from the byte `place` on.
     pub fn new(place: u64, options: TextOptions, now: u64) -> Self {
-        let mut reader = TextReader::new();
-        let mut view = TextView::new(place, now);
-        view.set_line_numbers(options.line_numbers, &mut reader);
+        let mut text = Text::new();
+        let key = text.open(place, now);
+        text.at(&key).set_line_numbers(options.line_numbers);
         Self {
-            reader,
-            view,
+            text,
+            key,
             follow: Follow::default(),
             find_bar: FindBar::default(),
             line_bar: LineBar::default(),
@@ -79,14 +80,21 @@ impl TextViewer {
         }
     }
 
+    fn view(&self) -> &TextView {
+        self.text.view(&self.key)
+    }
+
+    fn at(&mut self) -> OpenView<'_> {
+        self.text.at(&self.key)
+    }
+
     /// It is `now`: what is done next counts its time from here, not from when it last settled.
     pub fn pass(&mut self, now: u64) {
         self.now = now;
     }
 
     pub fn set_options(&mut self, options: TextOptions) {
-        self.view
-            .set_line_numbers(options.line_numbers, &mut self.reader);
+        self.at().set_line_numbers(options.line_numbers);
         self.options = options;
     }
 
@@ -96,8 +104,7 @@ impl TextViewer {
 
     /// The text goes out of sight: its place is kept at once, and what can be read again is let go.
     pub fn rest(&mut self) {
-        self.view.rest();
-        self.reader.rest();
+        self.text.rest();
         self.follow.rest();
     }
 
@@ -107,113 +114,113 @@ impl TextViewer {
         if self.find_bar.is_due(now) {
             self.find(false);
         }
-        if self.view.is_going() {
+        if self.view().is_going() {
             // Who follows a file that is away for a moment, and goes elsewhere, waits for that place.
-            self.view.pause(false);
+            self.at().pause(false);
         }
-        self.view.settle(&mut self.reader, now);
+        self.text.settle(now);
         self.go_on_following();
-        self.find_bar.look(self.view.is_searching(), now);
+        self.find_bar.look(self.view().is_searching(), now);
         let mut asks = std::mem::take(&mut self.asks);
-        asks.extend(self.view.take_copied().map(TextAsk::Copy));
-        asks.extend(self.reader.asks(now).into_iter().map(TextAsk::from));
+        asks.extend(self.at().take_copied().map(TextAsk::Copy));
+        asks.extend(self.text.asks(now).into_iter().map(TextAsk::from));
         asks
     }
 
     fn go_on_following(&mut self) {
-        if let Some(end) = self.view.take_reached() {
+        if let Some(end) = self.at().take_reached() {
             self.follow.reached(end);
         }
-        if !self.follow.is_on() || !self.view.is_quiet() || self.view.is_ending() {
+        if !self.follow.is_on() || !self.view().is_quiet() || self.view().is_ending() {
             return;
         }
-        let is_at_end = self.view.is_at(self.follow.shown());
+        let is_at_end = self.view().is_at(self.follow.shown());
         if !is_at_end {
-            self.view.pause(false);
+            self.at().pause(false);
         }
         if self.follow.asks(self.now, is_at_end) {
-            self.reader.refresh();
+            self.text.refresh();
         }
     }
 
     /// When [`Self::settle`] has something to do without an answer or an act of the user.
     pub fn next_wake(&self) -> Option<u64> {
-        let is_followed = self.view.is_quiet() && !self.view.is_ending();
+        let is_followed = self.view().is_quiet() && !self.view().is_ending();
         let follow = self.follow.due().filter(|_| is_followed);
         let own = [follow, self.find_bar.due()].into_iter().flatten();
-        own.chain(self.view.next_wake()).min()
+        own.chain(self.text.next_wake()).min()
     }
 
     /// The byte at the top, once the text stood still there.
     pub fn place(&self) -> u64 {
-        self.view.place()
+        self.view().place()
     }
 
     /// The bytes that are seen, as the drawing said last.
     pub fn seen(&self) -> (u64, u64) {
-        self.view.seen()
+        self.view().seen()
     }
 
     /// Whether the file is small enough to be loaded whole, so the drawing knows how high it is.
     pub fn is_whole(&self) -> bool {
-        self.reader.is_small()
+        self.text.is_small()
     }
 
     /// Whether the first loaded line is the first of the file.
     pub fn has_beginning(&self) -> bool {
-        self.view.has_beginning(&self.reader)
+        self.text.has_beginning(&self.key)
     }
 
     /// What the drawing has to bring into view, said once.
     pub fn take_show(&mut self) -> Option<Show> {
-        self.view.take_show()
+        self.at().take_show()
     }
 
     pub fn blocks(&self) -> impl Iterator<Item = &LoadedBlock> {
-        self.view.blocks()
+        self.view().blocks()
     }
 
     /// How many lines of the file begin before a block, when numbers are shown and it is known.
     pub fn lines_before(&self, block: &LoadedBlock) -> Option<u64> {
-        self.view.lines_before(block)
+        self.view().lines_before(block)
     }
 
     /// How many columns the numbers take; 0 without them.
     pub fn number_columns(&self) -> usize {
-        self.view.number_columns()
+        self.view().number_columns()
     }
 
     pub fn encoding(&self) -> TextEncoding {
-        self.view.encoding()
+        self.view().encoding()
     }
 
     /// The lines of a block, for a drawing that has another text of it.
     pub fn lines_of(&self, id: u64) -> Option<String> {
-        self.view.lines_of(id)
+        self.view().lines_of(id)
     }
 
     /// The block with a byte and where it is there; the end of the loaded text for one behind it.
     pub fn spot_of(&self, byte: u64) -> Option<(u64, Spot)> {
-        self.view.spot_of(byte)
+        self.view().spot_of(byte)
     }
 
     pub fn byte_of(&self, block: u64, spot: Spot) -> Option<u64> {
-        self.view.byte_of(block, spot)
+        self.view().byte_of(block, spot)
     }
 
     /// The selected bytes.
     pub fn selected(&self) -> Option<(u64, u64)> {
-        self.view.selected()
+        self.view().selected()
     }
 
     /// The match gone to, and those near the view.
     pub fn marked(&self) -> (Option<TextMatch>, &[TextMatch]) {
-        self.view.marked()
+        self.view().marked()
     }
 
     /// The selected text for a drawing that copies at once; a failure is said beside the status.
     pub fn copied(&mut self) -> Option<String> {
-        match self.view.copied(&mut self.reader) {
+        match self.at().copied() {
             Copied::Nothing => {}
             Copied::Text(text) => return Some(text),
             Copied::TooMuch => self.tell(SaidKey::TooMuchToCopy),
@@ -225,7 +232,7 @@ impl TextViewer {
 
     /// Asks for what is selected to be copied.
     pub fn copy(&mut self) {
-        if !self.view.copy() {
+        if !self.at().copy() {
             self.tell(SaidKey::TooMuchToCopy);
         }
     }

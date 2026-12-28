@@ -42,19 +42,19 @@ pub enum TextAct {
 impl TextViewer {
     pub fn act(&mut self, act: TextAct) {
         match act {
-            TextAct::Seen(top, bottom) => self.view.see(top, bottom),
-            TextAct::Touched(is_touched) => self.view.touch(is_touched),
+            TextAct::Seen(top, bottom) => self.at().see(top, bottom),
+            TextAct::Touched(is_touched) => self.at().touch(is_touched),
             TextAct::Selected(range) => {
                 self.news = None;
-                self.view.select(range);
+                self.at().select(range);
             }
-            TextAct::BarHeld(position) => self.view.hold_bar(position, &self.reader),
+            TextAct::BarHeld(position) => self.at().hold_bar(position),
             TextAct::Tool(tool) => self.press_tool(tool),
         }
     }
 
     fn scroll(&mut self, by: Scroll) -> KeyDone {
-        self.view.scroll();
+        self.at().scroll();
         KeyDone::Scroll(by)
     }
 
@@ -65,15 +65,15 @@ impl TextViewer {
             TextTool::Numbers => self.toggle(TextOption::LineNumbers),
             TextTool::Wrap => self.toggle(TextOption::WordWrap),
             TextTool::Follow => self.toggle_follow(),
-            TextTool::Retry => self.view.retry(),
+            TextTool::Retry => self.at().retry(),
             TextTool::Previous => self.find(true),
             TextTool::Next => self.find(false),
             TextTool::MatchCase => self.toggle_case(),
             TextTool::Stop if self.panel == Some(Panel::Line) => {
                 self.line_bar.end();
-                self.view.stop_line(&mut self.reader);
+                self.at().stop_line();
             }
-            TextTool::Stop => self.view.stop_search(&mut self.reader),
+            TextTool::Stop => self.at().stop_search(),
             TextTool::Go => self.find_line(),
             TextTool::Close => self.close_panel(),
         }
@@ -91,27 +91,27 @@ impl TextViewer {
     fn toggle_follow(&mut self) {
         if self.follow.is_on() {
             self.follow.stop();
-            self.view.pause(false);
+            self.at().pause(false);
         } else {
             self.follow.start(self.now);
-            self.view.show_end(&self.reader);
+            self.at().show_end();
         }
     }
 
     /// Looks for what is typed: what was found of another text is forgotten.
     fn look_for(&mut self) {
         let query = self.find_bar.take_query();
-        self.view.look_for(query, &mut self.reader);
+        self.at().look_for(query);
     }
 
     pub(super) fn find(&mut self, back: bool) {
         self.look_for();
-        self.view.find(back, &mut self.reader);
+        self.at().find(back);
     }
 
     fn toggle_case(&mut self) {
         self.find_bar.match_case = !self.find_bar.match_case;
-        let is_searched = !self.view.query().text.is_empty() || self.reader.is_small();
+        let is_searched = !self.view().query().text.is_empty() || self.text.is_small();
         self.look_for();
         if is_searched {
             self.find(false);
@@ -139,8 +139,8 @@ impl TextViewer {
             Some(Panel::Find) => {
                 self.find_bar.end();
                 // Selected, so it can be copied and is still seen.
-                self.view.select_found();
-                self.view.end_search(&mut self.reader);
+                self.at().select_found();
+                self.at().end_search();
             }
             Some(Panel::Line) => self.end_line(),
             None => {}
@@ -150,13 +150,13 @@ impl TextViewer {
     fn find_line(&mut self) {
         self.end_line();
         if let Some(line) = self.line_bar.line() {
-            self.view.go_to_line(line, &mut self.reader);
+            self.at().go_to_line(line);
         }
     }
 
     pub(super) fn end_line(&mut self) {
         self.line_bar.end();
-        self.view.forget_line(&mut self.reader);
+        self.at().forget_line();
     }
 
     /// The open panel, and the text of its field.
@@ -174,7 +174,7 @@ impl TextViewer {
             Some(Panel::Find) => {
                 self.find_bar.edited(&text);
                 self.look_for();
-                self.find_bar.wait(self.reader.is_small(), self.now);
+                self.find_bar.wait(self.text.is_small(), self.now);
             }
             Some(Panel::Line) => self.line_bar.text = text,
             None => {}
@@ -193,8 +193,8 @@ impl TextViewer {
             "Alt+O" => self.toggle_follow(),
             "Ctrl+G" => return self.open_panel(Panel::Line),
             "Ctrl+A" => self.act(TextAct::Selected(Some((
-                self.reader.start(),
-                self.reader.end(),
+                self.text.start(),
+                self.text.end_of_file(),
             )))),
             "ArrowUp" => return self.scroll(Scroll::Rows(-1)),
             "ArrowDown" => return self.scroll(Scroll::Rows(1)),
@@ -202,8 +202,11 @@ impl TextViewer {
             "PageDown" | "Space" => return self.scroll(Scroll::Pages(1)),
             "ArrowLeft" => return self.scroll(Scroll::Columns(-4)),
             "ArrowRight" => return self.scroll(Scroll::Columns(4)),
-            "Home" | "Ctrl+Home" => self.view.go_to(self.reader.start(), &mut self.reader),
-            "End" | "Ctrl+End" => self.view.go_to_end(&mut self.reader),
+            "Home" | "Ctrl+Home" => {
+                let start = self.text.start();
+                self.at().go_to(start);
+            }
+            "End" | "Ctrl+End" => self.at().go_to_end(),
             _ => return KeyDone::NotMine,
         }
         KeyDone::Done

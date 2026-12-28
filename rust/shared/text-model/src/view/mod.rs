@@ -1,6 +1,6 @@
 //! One look at a text: which part of it is loaded and seen, where it stands, its line numbers, what is searched and
 //! selected in it. It says what is so, not in words, and knows no keys, panels or buttons. Places are bytes of the file.
-//! The [`TextReader`] is given to it with each call, so that more views can look at one text.
+//! What it does with the text goes through [`OpenView`], which has the reader beside it.
 
 mod answers;
 mod finding;
@@ -22,6 +22,8 @@ pub use places::{Copied, Spot, lines_of};
 pub(crate) use positions::target_of;
 pub use search::{MatchCount, SearchState};
 pub(crate) use selection::MOST_COPIED;
+
+use std::ops::{Deref, DerefMut};
 
 use crate::reader::{TextEncoding, TextReader, WhyNotRead};
 use line_search::LineSearch;
@@ -71,9 +73,30 @@ pub struct TextView {
     kept: u64,
 }
 
+/// A view of a [`crate::Text`] with the reader of that text, for all that needs both.
+#[derive(Debug)]
+pub struct OpenView<'a> {
+    pub(crate) view: &'a mut TextView,
+    pub(crate) reader: &'a mut TextReader,
+}
+
+impl Deref for OpenView<'_> {
+    type Target = TextView;
+
+    fn deref(&self) -> &TextView {
+        self.view
+    }
+}
+
+impl DerefMut for OpenView<'_> {
+    fn deref_mut(&mut self) -> &mut TextView {
+        self.view
+    }
+}
+
 impl TextView {
     /// Shows the text from the byte `place` on.
-    pub fn new(place: u64, now: u64) -> Self {
+    pub(crate) fn new(place: u64, now: u64) -> Self {
         let mut view = Self {
             loaded: Loaded::default(),
             loader: Loader::default(),
@@ -99,31 +122,6 @@ impl TextView {
         view
     }
 
-    /// Does all that can be done now; what is missing for the rest is wished of the reader.
-    pub fn settle(&mut self, reader: &mut TextReader, now: u64) {
-        self.now = now;
-        self.has_more = false;
-        if self.failure.is_none() && !self.is_paused {
-            let work = self.loader.work(&mut reader.file, &mut self.loaded);
-            self.has_more = work == Work::More;
-            if !self.loader.is_going() {
-                self.is_shown = true;
-                self.tries = TRIES;
-            }
-        }
-        if self.is_shown {
-            let (start, end) = (reader.start(), reader.end());
-            self.numbers
-                .look(&mut self.loaded, start, end, now, &mut reader.scans);
-            self.marks
-                .look(&self.search, &self.loaded, end, &mut reader.scans);
-        }
-        if self.failure.is_none() {
-            self.copying.go_on(&mut reader.file);
-        }
-        self.keep_place();
-    }
-
     fn keep_place(&mut self) {
         if !self.is_shown || self.loader.is_going() {
             return;
@@ -137,7 +135,7 @@ impl TextView {
         }
     }
 
-    /// When [`Self::settle`] has something to do without an answer or an act of the user.
+    /// When [`crate::Text::settle`] has something to do without an answer or an act of the user.
     pub fn next_wake(&self) -> Option<u64> {
         let more = self.has_more.then_some(self.now);
         let number = self.numbers.due().filter(|_| self.is_shown);
@@ -191,12 +189,6 @@ impl TextView {
         self.loaded.encoding()
     }
 
-    pub fn set_line_numbers(&mut self, is_on: bool, reader: &mut TextReader) {
-        if self.numbers.is_on != is_on {
-            self.numbers.switch(is_on, &mut reader.scans);
-        }
-    }
-
     /// The number of the line at the top, or how far counting is; nothing while the numbers are off.
     pub fn top_line(&self) -> Option<TopLine> {
         self.numbers.top(&self.loaded)
@@ -210,5 +202,50 @@ impl TextView {
     /// What the drawing has to bring into view, said once.
     pub fn take_show(&mut self) -> Option<Show> {
         self.loaded.show.take()
+    }
+}
+
+impl OpenView<'_> {
+    /// Does all that can be done now; what is missing for the rest is wished of the reader.
+    pub(crate) fn settle(&mut self, now: u64) {
+        self.view.now = now;
+        self.view.has_more = false;
+        if self.view.failure.is_none() && !self.view.is_paused {
+            let work = self
+                .view
+                .loader
+                .work(&mut self.reader.file, &mut self.view.loaded);
+            self.view.has_more = work == Work::More;
+            if !self.view.loader.is_going() {
+                self.view.is_shown = true;
+                self.view.tries = TRIES;
+            }
+        }
+        if self.view.is_shown {
+            let (start, end) = (self.reader.start(), self.reader.end());
+            self.view.numbers.look(
+                &mut self.view.loaded,
+                start,
+                end,
+                now,
+                &mut self.reader.scans,
+            );
+            self.view.marks.look(
+                &self.view.search,
+                &self.view.loaded,
+                end,
+                &mut self.reader.scans,
+            );
+        }
+        if self.view.failure.is_none() {
+            self.view.copying.go_on(&mut self.reader.file);
+        }
+        self.view.keep_place();
+    }
+
+    pub fn set_line_numbers(&mut self, is_on: bool) {
+        if self.view.numbers.is_on != is_on {
+            self.view.numbers.switch(is_on, &mut self.reader.scans);
+        }
     }
 }

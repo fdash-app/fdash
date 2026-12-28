@@ -22,8 +22,7 @@ pub struct RangeAsk {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Missing;
 
-/// What an answer told of the file, for every view of it ([`crate::TextView::told`]).
-#[must_use = "every view of the file has to be told"]
+/// What an answer told of the file, for every view of it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum News {
     Nothing,

@@ -1,8 +1,8 @@
 //! The loaded text for a drawing that holds it as lines of its own (a web page): what is loaded, and where a byte is in it.
 
-use super::TextView;
 use super::loaded::LoadedBlock;
 use super::selection::{MOST_COPIED, copied};
+use super::{OpenView, TextView};
 use crate::reader::{
     Block, TextEncoding, TextMatch, TextReader, break_length, index, steps, text_of,
 };
@@ -90,7 +90,7 @@ impl TextView {
     }
 
     /// Whether the first loaded line is the first of the text.
-    pub fn has_beginning(&self, reader: &TextReader) -> bool {
+    pub(crate) fn has_beginning(&self, reader: &TextReader) -> bool {
         self.loaded.from() <= reader.start()
     }
 
@@ -146,19 +146,6 @@ impl TextView {
         (self.found(), found.get(first..last).unwrap_or_default())
     }
 
-    /// The selected text for a drawing that copies at once.
-    pub fn copied(&self, reader: &mut TextReader) -> Copied {
-        let Some((from, to)) = self.selection.range() else {
-            return Copied::Nothing;
-        };
-        if to - from > MOST_COPIED {
-            return Copied::TooMuch;
-        }
-        let shown = self.copied_from_blocks(from, to);
-        let text = shown.or_else(|| copied(&mut reader.file, from, to).ok());
-        text.map_or(Copied::NotYet, Copied::Text)
-    }
-
     /// Has what is selected read, for [`Self::take_copied`]; `false` when it is too much.
     pub fn copy(&mut self) -> bool {
         let range = self.selection.range();
@@ -191,5 +178,20 @@ impl TextView {
             }
         }
         Some(text)
+    }
+}
+
+impl OpenView<'_> {
+    /// The selected text for a drawing that copies at once.
+    pub fn copied(&mut self) -> Copied {
+        let Some((from, to)) = self.view.selection.range() else {
+            return Copied::Nothing;
+        };
+        if to - from > MOST_COPIED {
+            return Copied::TooMuch;
+        }
+        let shown = self.view.copied_from_blocks(from, to);
+        let text = shown.or_else(|| copied(&mut self.reader.file, from, to).ok());
+        text.map_or(Copied::NotYet, Copied::Text)
     }
 }

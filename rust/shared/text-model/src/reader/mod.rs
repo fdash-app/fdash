@@ -43,51 +43,51 @@ pub enum ReaderAsk {
 pub type Scanned = Result<ScanAnswer, String>;
 
 #[derive(Debug, Default)]
-pub struct TextReader {
+pub(crate) struct TextReader {
     pub(crate) file: TextFile,
     pub(crate) scans: Scans,
 }
 
 impl TextReader {
-    pub fn new() -> Self {
+    pub(crate) fn new() -> Self {
         Self::default()
     }
 
-    pub fn encoding(&self) -> TextEncoding {
+    pub(crate) fn encoding(&self) -> TextEncoding {
         self.file.encoding
     }
 
-    pub fn is_binary(&self) -> bool {
+    pub(crate) fn is_binary(&self) -> bool {
         self.file.is_binary
     }
 
     /// Where the text begins, behind a byte order mark.
-    pub fn start(&self) -> u64 {
+    pub(crate) fn start(&self) -> u64 {
         self.file.start
     }
 
     /// The size of the file as far as it is known.
-    pub fn end(&self) -> u64 {
+    pub(crate) fn end(&self) -> u64 {
         self.file.end()
     }
 
     /// Whether it is small enough to be loaded whole.
-    pub fn is_small(&self) -> bool {
+    pub(crate) fn is_small(&self) -> bool {
         self.file.is_small()
     }
 
     /// Asks how large the file is now; the answer is [`News::Refreshed`].
-    pub fn refresh(&mut self) {
+    pub(crate) fn refresh(&mut self) {
         self.file.bytes.refresh();
     }
 
     /// Nobody sees the text: what can be read again is let go.
-    pub fn rest(&mut self) {
+    pub(crate) fn rest(&mut self) {
         self.file.bytes.rest();
     }
 
     /// What was wished since the last call.
-    pub fn asks(&mut self, now: u64) -> Vec<ReaderAsk> {
+    pub(crate) fn asks(&mut self, now: u64) -> Vec<ReaderAsk> {
         let ranges = self.file.bytes.asks().into_iter().map(ReaderAsk::Range);
         let (encoding, is_known) = (self.file.encoding, !self.file.is_begun());
         ranges
@@ -96,7 +96,8 @@ impl TextReader {
     }
 
     /// Takes bytes, or why they did not come. What that tells of the file has to be told to every view of it.
-    pub fn ranged(&mut self, id: u64, answer: Result<RangeAnswer, String>) -> News {
+    #[must_use = "every view of the text has to be told"]
+    pub(crate) fn ranged(&mut self, id: u64, answer: Result<RangeAnswer, String>) -> News {
         match answer {
             Ok(answer) => self.file.take(id, answer),
             Err(why) if self.file.bytes.failed(id) => News::NotRead(WhyNotRead::Failed(why)),
@@ -105,19 +106,19 @@ impl TextReader {
     }
 
     /// The token of the scans with its life in seconds.
-    pub fn token(&mut self, token: String, seconds: u64, now: u64) {
+    pub(crate) fn token(&mut self, token: String, seconds: u64, now: u64) {
         self.scans.token(token, seconds, now);
     }
 
     /// There is no token: the scans that have failed with it, for the views.
-    pub fn no_token(&mut self) -> Vec<u64> {
+    pub(crate) fn no_token(&mut self) -> Vec<u64> {
         self.scans.no_token()
     }
 
     /// Takes the answer to a scan, for the views; nothing when nobody waits for it, or when it failed and is asked once
     /// more.
     #[must_use = "the views wait for it"]
-    pub fn scanned(
+    pub(crate) fn scanned(
         &mut self,
         scan: u64,
         answer: Result<ScanAnswer, CoreFailure>,

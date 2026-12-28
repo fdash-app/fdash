@@ -7,14 +7,18 @@ use crate::view::LineState;
 
 impl TextViewer {
     pub fn ranged(&mut self, id: u64, answer: Result<RangeAnswer, String>) {
-        let news = self.reader.ranged(id, answer);
-        if matches!(news, News::NotRead(_)) && self.follow.is_asking() {
-            self.view.pause(!self.follow.missed());
-        }
-        self.view.told(&news, &mut self.reader);
+        let news = self.text.ranged(id, answer);
         match news {
             News::Refreshed => self.refreshed(),
             News::Replaced => self.replaced(),
+            News::NotRead(why) if self.follow.is_asking() => {
+                let is_over = self.follow.missed();
+                self.at().pause(!is_over);
+                if is_over {
+                    // While it was paused this was no failure of the view.
+                    self.at().not_read(&why);
+                }
+            }
             News::Nothing | News::NotRead(_) => {}
         }
     }
@@ -22,10 +26,10 @@ impl TextViewer {
     fn refreshed(&mut self) {
         if self.follow.is_asking() {
             self.follow.answered();
-            self.view.pause(false);
+            self.at().pause(false);
             // The reader may have scrolled up meanwhile.
-            if self.view.is_at(self.follow.shown()) {
-                self.view.show_end(&self.reader);
+            if self.view().is_at(self.follow.shown()) {
+                self.at().show_end();
             }
         }
     }
@@ -35,35 +39,26 @@ impl TextViewer {
         self.line_bar.end();
         if self.follow.is_on() {
             self.follow.anew();
-            self.view.reopen_at_end();
+            self.at().reopen_at_end();
         }
     }
 
     /// The token of the scans with its life in seconds.
     pub fn token(&mut self, answer: Result<(String, u64), String>) {
-        match answer {
-            Ok((token, seconds)) => self.reader.token(token, seconds, self.now),
-            Err(message) => {
-                for scan in self.reader.no_token() {
-                    self.view
-                        .scanned(scan, Err(message.clone()), &mut self.reader);
-                }
-            }
-        }
+        self.text.token(answer, self.now);
     }
 
     pub fn progressed(&mut self, scan: u64, progress: ScanProgress) {
-        self.view.progressed(scan, progress, &self.reader);
+        self.text.progressed(scan, progress);
     }
 
     pub fn scanned(&mut self, scan: u64, answer: Result<ScanAnswer, CoreFailure>) {
-        let Some(answer) = self.reader.scanned(scan, answer) else {
+        let was_counting = matches!(self.view().line_state(), LineState::Counting(_));
+        if !self.text.scanned(scan, answer) {
             return;
-        };
-        let was_counting = matches!(self.view.line_state(), LineState::Counting(_));
-        self.view.scanned(scan, answer, &mut self.reader);
+        }
         let is_there = matches!(
-            self.view.line_state(),
+            self.view().line_state(),
             LineState::Found {
                 is_wanted: true,
                 ..

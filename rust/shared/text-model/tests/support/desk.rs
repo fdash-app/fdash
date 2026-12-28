@@ -1,8 +1,8 @@
 //! Views of one text without a viewer around them.
 
 use fdash_text_model::{
-    CoreFailure, MatchCount, Query, RangeAnswer, ReaderAsk, ScanAsk, ScanProgress, ScanQuestion,
-    SearchState, TextReader, TextView,
+    CoreFailure, MatchCount, OpenView, Query, ReaderAsk, ScanAsk, ScanProgress, ScanQuestion,
+    SearchState, Text, TextView, ViewKey,
 };
 
 use super::TestFile;
@@ -12,8 +12,8 @@ pub(crate) const HALF: ScanProgress = ScanProgress::Read { read: 1, of: 2 };
 /// Views of one text, and its core. What a view shows is the row it was told to bring into view.
 pub(crate) struct Desk {
     pub(crate) file: TestFile,
-    pub(crate) reader: TextReader,
-    pub(crate) views: Vec<TextView>,
+    pub(crate) text: Text,
+    pub(crate) keys: Vec<ViewKey>,
     /// Scans are not answered but kept here.
     pub(crate) held: Option<Vec<(u64, ScanAsk)>>,
     pub(crate) asked: Vec<ScanQuestion>,
@@ -23,40 +23,58 @@ pub(crate) struct Desk {
 
 impl Desk {
     pub(crate) fn of(file: TestFile, places: &[u64]) -> Self {
+        let mut text = Text::new();
+        let keys = places.iter().map(|place| text.open(*place, 0)).collect();
         let mut desk = Self {
             file,
-            reader: TextReader::new(),
-            views: places
-                .iter()
-                .map(|place| TextView::new(*place, 0))
-                .collect(),
+            text,
+            keys,
             held: None,
             asked: Vec::new(),
             cancelled: Vec::new(),
             broken: None,
         };
         desk.settle();
-        for (view, place) in desk.views.iter_mut().zip(places) {
-            view.see(*place, place + 4);
+        for (key, place) in desk.keys.iter().zip(places) {
+            desk.text.at(key).see(*place, place + 4);
         }
         desk
     }
 
+    pub(crate) fn view(&self, index: usize) -> &TextView {
+        self.text.view(&self.keys[index])
+    }
+
+    pub(crate) fn at(&mut self, index: usize) -> OpenView<'_> {
+        self.text.at(&self.keys[index])
+    }
+
+    pub(crate) fn views(&self) -> impl Iterator<Item = &TextView> {
+        self.keys.iter().map(|key| self.text.view(key))
+    }
+
+    pub(crate) fn each(&mut self, mut act: impl FnMut(OpenView<'_>)) {
+        for key in &self.keys {
+            act(self.text.at(key));
+        }
+    }
+
     pub(crate) fn settle(&mut self) {
         for _ in 0..1_000 {
-            for view in &mut self.views {
-                view.settle(&mut self.reader, 0);
+            self.text.settle(0);
+            let end = self.text.end_of_file();
+            self.each(|mut view| {
                 if let Some(show) = view.take_show() {
-                    let byte = show.target.byte.min(self.reader.end());
+                    let byte = show.target.byte.min(end);
                     view.see(byte, byte + 4);
                 }
-            }
-            let asks = self.reader.asks(0);
+            });
+            let asks = self.text.asks(0);
             let is_done = asks.is_empty();
             for ask in asks {
                 self.answer(ask);
             }
-            if is_done && self.views.iter().all(TextView::is_quiet) {
+            if is_done && self.views().all(TextView::is_quiet) {
                 return;
             }
         }
@@ -66,7 +84,7 @@ impl Desk {
     /// Answers what is asked, though no view goes on by itself.
     pub(crate) fn settle_asked(&mut self) {
         loop {
-            let asks = self.reader.asks(0);
+            let asks = self.text.asks(0);
             if asks.is_empty() {
                 return;
             }
@@ -80,9 +98,9 @@ impl Desk {
         match ask {
             ReaderAsk::Range(ask) => {
                 let answer = self.file.read(ask.from, ask.to);
-                self.range(ask.id, Ok(answer));
+                self.text.ranged(ask.id, Ok(answer));
             }
-            ReaderAsk::Token => self.reader.token("token".to_owned(), 3600, 0),
+            ReaderAsk::Token => self.text.token(Ok(("token".to_owned(), 3600)), 0),
             ReaderAsk::Scan(id, ask) => {
                 self.asked.push(ask.question.clone());
                 match &mut self.held {
@@ -91,14 +109,6 @@ impl Desk {
                 }
             }
             ReaderAsk::CancelScan(id) => self.cancelled.push(id),
-        }
-    }
-
-    /// Hands on an answer, and what it tells of the file to every view.
-    pub(crate) fn range(&mut self, id: u64, answer: Result<RangeAnswer, String>) {
-        let news = self.reader.ranged(id, answer);
-        for view in &mut self.views {
-            view.told(&news, &mut self.reader);
         }
     }
 
@@ -111,12 +121,7 @@ impl Desk {
             }),
             None => Ok(self.file.scan(ask)),
         };
-        let Some(answer) = self.reader.scanned(id, answer) else {
-            return;
-        };
-        for view in &mut self.views {
-            view.scanned(id, answer.clone(), &mut self.reader);
-        }
+        self.text.scanned(id, answer);
     }
 
     /// Answers the first of what is held.
@@ -134,9 +139,7 @@ impl Desk {
     /// Says how far the first of what is held is.
     pub(crate) fn progress(&mut self) {
         let id = self.held.as_ref().unwrap()[0].0;
-        for view in &mut self.views {
-            view.progressed(id, HALF, &self.reader);
-        }
+        self.text.progressed(id, HALF);
     }
 
     pub(crate) fn look_for(&mut self, text: &str, match_case: bool) {
@@ -144,30 +147,30 @@ impl Desk {
             text: text.to_owned(),
             match_case,
         };
-        self.views[0].look_for(query, &mut self.reader);
+        self.at(0).look_for(query);
     }
 
     pub(crate) fn find(&mut self, back: bool) {
-        self.views[0].find(back, &mut self.reader);
+        self.at(0).find(back);
         self.settle();
     }
 
     pub(crate) fn find_nth(&mut self, number: u64) {
-        self.views[0].find_nth(number, &mut self.reader);
+        self.at(0).find_nth(number);
         self.settle();
     }
 
     pub(crate) fn stop(&mut self) {
-        self.views[0].stop_search(&mut self.reader);
+        self.at(0).stop_search();
         self.settle();
     }
 
     pub(crate) fn found(&self) -> Option<u64> {
-        self.views[0].found().map(|found| found.byte)
+        self.view(0).found().map(|found| found.byte)
     }
 
     pub(crate) fn state(&self) -> &SearchState {
-        self.views[0].search_state()
+        self.view(0).search_state()
     }
 
     /// The byte of the match gone to, its number and how many there are.

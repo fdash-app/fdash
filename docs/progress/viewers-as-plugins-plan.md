@@ -151,7 +151,7 @@ that wrap and numbers need no round trip, only if the delay is felt (ADR-0060 "A
   Enter in a field and Escape stay with the page. A page's own shortcut goes before fdash's keys, and the settings say what it covers.
 - **4:** whether a range that ends after the file is an error (edits want that) or shorter (archives and renditions expect that). The plan takes shorter, and edits check it.
 - **5:** a listener asks for size and time about once a second. It must not wake a disk that sleeps, nor keep one awake.
-- **7:** plugins get one type that holds the reader and its views, hands the answers on itself and ends the scans when it is dropped; `TextFile` and `FileBytes` are not public there.
+- **7:** one type, `Text` of `text-model`, holds the reader and its views, hands the answers on itself and says at its end which scans to end; today's viewer is on it. `TextFile` and `FileBytes` are not public for plugins.
 - **11:** an encoding chosen by hand is set in `Decoding` (`reader/file.rs`), which the views already take over; the loaded blocks have to be cut anew and `has_broken` worked out again.
 - **7 and 11:** the plugin, the search and the page have to read a file with the same encoding. The core says which; the page decides itself only for a mark or
   valid UTF-8, by the same rule over the same first piece of the file. When a later piece proves it wrong, the core's answer holds for all.

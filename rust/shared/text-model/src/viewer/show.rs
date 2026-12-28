@@ -46,11 +46,14 @@ impl TextViewer {
     }
 
     fn status(&self) -> Said {
-        if self.view.is_shown() {
-            let encoding = text(self.reader.encoding().name());
-            let values = [("size", size(self.reader.end())), ("encoding", encoding)];
+        if self.view().is_shown() {
+            let encoding = text(self.text.encoding().name());
+            let values = [
+                ("size", size(self.text.end_of_file())),
+                ("encoding", encoding),
+            ];
             said_with(SaidKey::Status, values)
-        } else if self.view.failure().is_some() {
+        } else if self.view().failure().is_some() {
             said(SaidKey::NotRead)
         } else {
             said(SaidKey::Reading)
@@ -58,7 +61,7 @@ impl TextViewer {
     }
 
     fn name_of(&self, position: f64) -> Said {
-        let (byte, _) = target_of(position, self.reader.start(), self.reader.end());
+        let (byte, _) = target_of(position, self.text.start(), self.text.end_of_file());
         #[expect(
             clippy::cast_possible_truncation,
             clippy::cast_sign_loss,
@@ -70,17 +73,18 @@ impl TextViewer {
     }
 
     fn place_said(&self) -> Vec<Said> {
-        if !self.view.is_shown() {
+        if !self.view().is_shown() {
             return Vec::new();
         }
-        let place =
-            (!self.reader.is_small()).then(|| self.name_of(self.view.position(&self.reader)));
-        let parts = place.into_iter().chain(self.view.top_line().map(numbered));
+        let place = (!self.text.is_small()).then(|| self.name_of(self.text.position(&self.key)));
+        let parts = place
+            .into_iter()
+            .chain(self.view().top_line().map(numbered));
         parts.collect()
     }
 
     fn note(&self) -> Option<TextNoteViewDto> {
-        let failure = self.view.failure().map(|failure| match failure {
+        let failure = self.view().failure().map(|failure| match failure {
             ViewFailure::Changed => said(SaidKey::Changed),
             ViewFailure::NotRead(WhyNotRead::Failed(why)) => failed(SaidKey::ReadFailed, why),
             ViewFailure::NotRead(WhyNotRead::TooShort) => said(SaidKey::ReadTooShort),
@@ -94,14 +98,14 @@ impl TextViewer {
 
     /// What is to be known of the way the text is shown.
     fn remark(&self) -> Option<SaidKey> {
-        if !self.view.is_shown() {
+        if !self.view().is_shown() {
             None
-        } else if self.reader.is_binary() {
+        } else if self.text.is_binary() {
             Some(SaidKey::Binary)
-        } else if self.reader.encoding() == TextEncoding::Windows1252 {
+        } else if self.text.encoding() == TextEncoding::Windows1252 {
             Some(SaidKey::Windows1252)
         } else {
-            self.view.has_broken().then_some(SaidKey::Broken)
+            self.view().has_broken().then_some(SaidKey::Broken)
         }
     }
 
@@ -126,12 +130,12 @@ impl TextViewer {
                     tool(TextTool::Next, Some("Enter"), false),
                     tool(TextTool::MatchCase, Some("Alt+C"), match_case),
                 ];
-                let outcome = self.find_bar.outcome(self.view.search_state());
+                let outcome = self.find_bar.outcome(self.view().search_state());
                 (tools, outcome, self.find_bar.is_long())
             }
             Panel::Line => {
                 let tools = vec![tool(TextTool::Go, Some("Enter"), false)];
-                let state = self.view.line_state();
+                let state = self.view().line_state();
                 let is_busy = matches!(state, LineState::Counting(_));
                 (tools, self.line_bar.outcome(state), is_busy)
             }
@@ -147,10 +151,10 @@ impl TextViewer {
     }
 
     fn bar(&self) -> Option<TextBarViewDto> {
-        let is_large = self.view.is_shown() && !self.reader.is_small();
-        let held = self.view.held();
+        let is_large = self.view().is_shown() && !self.text.is_small();
+        let held = self.view().held();
         is_large.then(|| TextBarViewDto {
-            position: held.unwrap_or_else(|| self.view.position(&self.reader)),
+            position: held.unwrap_or_else(|| self.text.position(&self.key)),
             label: held.map(|position| self.name_of(position)),
         })
     }
