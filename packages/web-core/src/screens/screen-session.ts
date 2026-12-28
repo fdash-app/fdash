@@ -8,7 +8,7 @@ import type { DraftValue, ScreenCellPlace } from "./drafts.ts";
 import { EnteredField } from "./entered-field.ts";
 import { detailsPlaces } from "./field-places.ts";
 import { AskedFocus } from "./focus.ts";
-import { lostWith, notStored, type ScreenNews, withNews } from "./notices.ts";
+import { lostWith, Notices, notStored, type ScreenNews } from "./notices.ts";
 import type { Unnumbered } from "./outbox.ts";
 import { NOTHING_SHOWN, type ScreenView } from "./screen-view.ts";
 import { SessionBefore } from "./session-before.ts";
@@ -42,7 +42,7 @@ export class ScreenSession {
   #answers = 0;
   #pressed: number;
   #steppedAt = 0;
-  #notices = 0;
+  readonly #notices = new Notices();
   readonly #texts: TypedTexts;
   readonly shownFile = new ShownFile();
   readonly #ahead = new StepsAhead(this.shownFile);
@@ -50,7 +50,7 @@ export class ScreenSession {
   #goneTo: GoneTo;
   readonly #before: SessionBefore;
   readonly #tables: TablesTold;
-  readonly #waiting = new UntilAnswered();
+  readonly #waiting = new UntilAnswered(this.shownFile);
   /** Where a drawing asks whether a field gets the focus. */
   readonly askedFocus = new AskedFocus();
   #isRepeating = false;
@@ -62,17 +62,15 @@ export class ScreenSession {
     this.#closed = new ClosedParts(closed);
     this.#view = { ...NOTHING_SHOWN, folded: new Map(folded.map(({ id, isFolded }) => [id, isFolded])) };
     this.#say = (message) => {
+      // What the plugin does next may take the border away, or build on its place.
+      this.#waiting.sayHeld(this.#say);
       this.#said = say(message);
       return this.#said;
     };
     this.#onChange = onChange;
-    this.#texts = new TypedTexts(this.#say, this.shownFile, (news) => this.#note(news));
+    this.#texts = new TypedTexts(this.#say, this.shownFile, (news) => this.#notices.note(news));
     this.#tables = new TablesTold({ step: (message) => this.#sayStep(message), rows: this.#say }, tables);
-    this.#before = new SessionBefore(this.#texts, this.#waiting, {
-      note: (news) => this.#note(news),
-      drop: (n) => this.#drop(n),
-      step: (message) => this.#sayStep(message),
-    });
+    this.#before = new SessionBefore(this.#texts, this.#waiting, this.#notices, (one) => this.#sayStep(one));
   }
 
   get view(): ScreenView {
@@ -81,7 +79,8 @@ export class ScreenSession {
 
   /** The plugin has answered everything, and nothing waits to be said. */
   get isSettled(): boolean {
-    return this.#ahead.isEmpty && !this.#texts.isBusy && this.#answers >= this.#said;
+    const isKept = this.isAhead || this.#texts.isBusy || this.#waiting.isHolding;
+    return !isKept && this.#answers >= this.#said;
   }
 
   /** Something the user typed waits for its record, so it cannot be sent yet. */
@@ -140,8 +139,7 @@ export class ScreenSession {
 
   /** Takes over what was typed in the session before this one, whose plugin did not answer it. Comes before the first update. */
   goOnFrom(before: Left): void {
-    this.#notices = before.view.notices.at(-1)?.n ?? 0;
-    this.#view = { ...this.#view, notices: before.view.notices };
+    this.#notices.goOnFrom(before.view.notices);
     this.#before.take(before);
   }
 
@@ -159,15 +157,29 @@ export class ScreenSession {
     return { session, said, pressed: this.#pressed, closed, tables, ...carriedView(this) };
   }
 
+  /** A key moved a border whose place the plugin keeps. It hears of it with whatever is said next, or with `bordersStand`. */
+  moveBorder(id: string, place: number): void {
+    this.#before.isOver();
+    this.askedFocus.acted();
+    this.#waiting.hold(id, place, this.#view.screen.version);
+    this.#changed();
+  }
+
+  /** The user moves no border any more. */
+  bordersStand(): void {
+    this.#waiting.sayHeld(this.#say);
+  }
+
   /** Says what is kept back, as no answer can be waited for any more. */
   flush(): void {
+    this.bordersStand();
     this.#texts.sendHeld();
   }
 
   /** Tells the user something above the screen. */
   tell(news: ScreenNews): void {
-    this.#note(news);
-    this.#onChange();
+    this.#notices.note(news);
+    this.#changed();
   }
 
   /** fdash did not take a message to the plugin: what was typed or pasted with it is told as lost. */
@@ -180,8 +192,8 @@ export class ScreenSession {
 
   /** The user has read a notice. */
   forget(n: number): void {
-    this.#drop(n);
-    this.#onChange();
+    this.#notices.drop(n);
+    this.#changed();
   }
 
   /** The user changed a field. `at`: where in its text, as far as the user interface knows it. */
@@ -225,7 +237,7 @@ export class ScreenSession {
       row === undefined ? elsewhere : { table: id, row, cursor: this.#tables.views.get(id)?.cursor.row };
     const closes = type === "dismiss" ? closedBy(screen, id) : undefined;
     if (closes !== undefined) this.#close(closes, Number.POSITIVE_INFINITY);
-    const waiting = this.#waiting.add(action);
+    const waiting = this.#waiting.add(action, began);
     this.#step(entered !== undefined, () => {
       const field = entered?.arrived(this.#view.screen);
       const said = field === undefined ? action : ({ type: "submit", id: field } as const);
@@ -278,12 +290,12 @@ export class ScreenSession {
     this.#onChange();
   }
 
-  /** Draws the texts and the borders as they are now. */
+  /** Draws the texts, the borders and the notices as they are now. */
   #changed(): void {
-    const { places } = this.#waiting;
-    const now = { drafts: this.#ahead.over(this.#texts.drafts, this.#view.screen), places };
-    if (now.drafts !== this.#view.drafts || now.places !== this.#view.places)
-      this.#view = { ...this.#view, ...now };
+    const [before, { places }, { all: notices }] = [this.#view, this.#waiting, this.#notices];
+    const drafts = this.#ahead.over(this.#texts.drafts, before.screen);
+    if (drafts !== before.drafts || places !== before.places || notices !== before.notices)
+      this.#view = { ...before, drafts, places, notices };
     this.#onChange();
   }
 
@@ -337,7 +349,7 @@ export class ScreenSession {
     if (next.kind === "step") next.run();
     else if (next.kind === "text") {
       if (isThereStill(next, this.#view.screen)) this.#typeNow(next);
-      else this.#note(notStored(next.element, String(next.value)));
+      else this.#notices.note(notStored(next.element, String(next.value)));
     } else {
       const { screen } = this.#view;
       const found = this.#ahead.placeOf(next, screen, this.#texts.drafts);
@@ -345,22 +357,12 @@ export class ScreenSession {
         this.#cameAlong.add(found.id, next, shownIn(screen, this.#texts.drafts, found.id));
         this.#texts.typeInField(screen, found.id, found.draft.value, found.draft);
       } else if (textOf(next) !== "")
-        this.#note({ kind: "notStored", label: next.label, text: textOf(next) });
+        this.#notices.note({ kind: "notStored", label: next.label, text: textOf(next) });
     }
   }
 
   #close(what: ClosedPart, n: number): void {
     this.#closed.close(what, n);
     this.#view = { ...this.#view, screen: this.#closed.hiddenIn(this.#described) };
-  }
-
-  #note(news: ScreenNews): number {
-    this.#notices += 1;
-    this.#view = { ...this.#view, notices: withNews(this.#view.notices, this.#notices, news) };
-    return this.#notices;
-  }
-
-  #drop(n: number): void {
-    this.#view = { ...this.#view, notices: this.#view.notices.filter((notice) => notice.n !== n) };
   }
 }

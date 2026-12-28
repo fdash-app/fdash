@@ -110,6 +110,20 @@ fn begins_as_the_author_has_it_where_an_element_cannot_show_it() {
 }
 
 #[test]
+fn a_border_says_what_its_state_began_with() {
+    // Kept, kept but nothing that a border can be, and never changed.
+    for kept in [json!({ "width": 60 }), json!({ "width": 200 }), json!({})] {
+        let mut books = opened(kept);
+        assert_eq!(books.element("splitter", "Width")["beginning"], 25);
+        for percent in [40.0, 70.0] {
+            books.move_splitter("Width", percent);
+            let border = books.element("splitter", "Width");
+            assert_eq!([&border["value"], &border["beginning"]], [percent, 25.0]);
+        }
+    }
+}
+
+#[test]
 fn a_choice_that_comes_late_is_taken_again() {
     let mut books = opened(json!({ "order": "author" }));
     assert!(books.texts().contains(&"By title at 25".to_owned()));

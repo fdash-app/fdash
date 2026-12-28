@@ -11,6 +11,8 @@ export interface BorderPlace {
   readonly at: number;
   /** Where the plugin wants it, which then keeps its place. */
   readonly value?: number | undefined;
+  /** Where the plugin wants it back when the user resets it. */
+  readonly beginning?: number | undefined;
 }
 
 /** Where a movable border stands, in percent of the two parts beside it. */
@@ -65,12 +67,11 @@ function withBorders(
 ): Sizes {
   const sizeAt = (at: number) => sizes.get(parts[at]?.id ?? "") ?? 0;
   const leastAt = (at: number) => Math.min(parts[at]?.least ?? 0, sizeAt(at));
-  const borders = places.map(({ id, at, value }): MovableBorder => {
+  const borders = places.map((place): MovableBorder => {
+    const { at } = place;
     const both = sizeAt(at - 1) + sizeAt(at);
     return {
-      id,
-      at,
-      value,
+      ...place,
       ratio: percent(sizeAt(at - 1), sizeAt(at)),
       min: percent(leastAt(at - 1), both - leastAt(at - 1)),
       max: percent(both - leastAt(at), leastAt(at)),
@@ -108,7 +109,7 @@ export function bordersAmong(
     if (element.type !== "splitter") return [];
     const at = placeOf(elements[index + 1]);
     const stands = at > 0 && placeOf(elements[index - 1]) === at - 1;
-    return stands ? [{ id: element.id, at, value: element.value }] : [];
+    return stands ? [{ id: element.id, at, value: element.value, beginning: element.beginning }] : [];
   });
 }
 

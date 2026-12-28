@@ -85,6 +85,8 @@ export const arrangementElements = [
     label: Title.optional(),
     /** What the part before it has of the two beside it, in percent; it counts in place of their own sizes. */
     value: z.number().min(1).max(99).optional(),
+    /** Where a double click puts one with a `value`, as a `change` like any other; without it that does nothing. */
+    beginning: z.number().min(1).max(99).optional(),
   }),
   /**
    * Two arrangements of one place. fdash draws `narrow` where that place has little room, else `wide`. An element may stand in both,

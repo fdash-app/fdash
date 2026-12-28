@@ -91,6 +91,12 @@ describe("bind", () => {
     field.bind(state<Size | "huge">("huge"));
     // @ts-expect-error The field could write one that the state does not take.
     field.bind(state<"small">("small"));
+    // A filter may offer only some of what the state can be, and shows nothing chosen where it lacks that one.
+    const topic = state<"all" | "late" | "early">("early");
+    ui.filter("Show", { all: "All", late: "Late" }).bind(topic);
+    ui.filter("Show", { all: "All", late: topic.get() === "all" ? undefined : "Late" }).bind(topic);
+    // @ts-expect-error The filter could write one that the state does not take.
+    ui.filter("Show", { all: "All", soon: "Soon" }).bind(topic);
     // @ts-expect-error Text into a number.
     ui.textField("Year").bind(state(1965));
     // @ts-expect-error Emptied, it has no number.
@@ -102,6 +108,59 @@ describe("bind", () => {
     ui.bar([ui.checkbox("Wrap").value(true)]);
     // Either the state has the value or the plugin decides about it.
     expectTypeOf(ui.checkbox("Wrap").bind(state(true))).not.toHaveProperty("value");
+  });
+});
+
+describe("a border", () => {
+  it("says what its state began with, whatever is remembered or set, and nothing where nobody knows", async () => {
+    let width = 40;
+    const definition = screen(({ remembered }) => {
+      const look = remembered({ width: state(25) });
+      const { get, set } = state(30);
+      const parts = [
+        ui.splitter({ label: "Bound" }).bind(look.width),
+        ui
+          .splitter({ label: "Heard" })
+          .bind(look.width)
+          .onChange(() => undefined),
+        ui.splitter({ label: "Own" }).bind({ get, set }),
+        ui
+          .splitter({ label: "Decided" })
+          .value(width)
+          .onChange((next) => {
+            width = next;
+          }),
+      ];
+      return () => [
+        ...parts.map((part) => ui.row([ui.column([]), part, ui.column([])])),
+        ui.button("Wide", () => look.width.set(70)),
+      ];
+    });
+    const test = await openScreen(definition, { remembered: { width: 60 } });
+    const beginnings = () =>
+      ["Bound", "Heard", "Own", "Decided"].map((label) => test.element("splitter", label).beginning);
+    expect(beginnings()).toEqual([25, 25, undefined, undefined]);
+    await test.press("Wide");
+    expect(beginnings()).toEqual([25, 25, undefined, undefined]);
+  });
+});
+
+describe("a filter", () => {
+  it("offers only the choices that are there now", async () => {
+    let hasLate = false;
+    const topic = state<"all" | "late">("late");
+    const test = await openScreen(
+      screen(() => () => [
+        ui.filter("Show", { all: "All", late: hasLate ? "Late" : undefined }).bind(topic),
+        ui.button("Load", () => {
+          hasLate = true;
+        }),
+      ]),
+    );
+    const options = () => test.element("filter", "Show").options.map(({ key }) => key);
+    expect([options(), test.element("filter", "Show").value]).toEqual([["all"], "late"]);
+    await test.press("Load");
+    expect(options()).toEqual(["all", "late"]);
   });
 });
 

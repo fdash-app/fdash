@@ -1244,12 +1244,14 @@ pub struct ScreenElementSplitter {
     pub id: screen_element_id::ScreenElementId,
     pub label: Option<WireText>,
     pub value: Option<f64>,
+    pub beginning: Option<f64>,
 }
 
 wire_object!(ScreenElementSplitter = SCREEN_ELEMENT_SPLITTER_SCHEMA, ["type" = Literal::Text("splitter")], {
     required id "id",
     optional label "label",
     optional value "value",
+    optional beginning "beginning",
 });
 
 pub static SCREEN_ELEMENT_SPLITTER_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
@@ -1257,6 +1259,7 @@ pub static SCREEN_ELEMENT_SPLITTER_SCHEMA: Schema = Schema::Object { others: Oth
     Field { name: "id", required: true, schema: &screen_element_id::SCREEN_ELEMENT_ID_SCHEMA },
     Field { name: "label", required: false, schema: &Schema::Text { format: None, checks: &[TextCheck::Length(LengthCheck { bound: Bound::Max, limit: 1_000, message: None })] } },
     Field { name: "value", required: false, schema: &Schema::Number { whole: false, checks: &[NumberCheck { bound: Bound::Min, limit: 1.0, inclusive: true }, NumberCheck { bound: Bound::Max, limit: 99.0, inclusive: true }] } },
+    Field { name: "beginning", required: false, schema: &Schema::Number { whole: false, checks: &[NumberCheck { bound: Bound::Min, limit: 1.0, inclusive: true }, NumberCheck { bound: Bound::Max, limit: 99.0, inclusive: true }] } },
 ] };
 
 #[derive(Debug, Clone, PartialEq)]

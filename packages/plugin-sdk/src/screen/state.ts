@@ -42,23 +42,30 @@ export function state<T>(beginning: T): State<T> {
       restored.delete(made);
     },
   };
-  shows.set(made, (next) => {
-    value = next as T;
+  own.set(made, {
+    beginning,
+    show: (next) => {
+      value = next as T;
+    },
   });
   return made;
 }
-const shows = new WeakMap<AnyState, Kept["show"]>();
+/** What an author who made a state themselves does not have. */
+const own = new WeakMap<AnyState, Pick<Kept, "beginning" | "show">>();
+
+/** The value the author gave the state, whatever it has now. */
+const beginningOf = (state: AnyState): unknown => own.get(state)?.beginning;
 
 /** Gives a state the value that fdash kept for it. */
 export function restore(state: AnyState, value: unknown): void {
-  const show = shows.get(state);
-  if (show === undefined) {
+  const made = own.get(state);
+  if (made === undefined) {
     // One that the author made themselves.
     state.set(value as never);
     return;
   }
-  restored.set(state, { value, beginning: state.get(), show, isHidden: false });
-  show(value);
+  restored.set(state, { ...made, value, isHidden: false });
+  made.show(value);
 }
 
 /** What fdash has to keep of the state: a value that could not be shown stays until somebody changes the state. */
@@ -86,31 +93,35 @@ export interface Valued<P extends Part, Given> {
 
 /**
  * An element that has a value, before it has one. It is a part of the screen after `bind(state)`, or after `value(...)` with
- * `onChange(...)`. `Shown`: what it can show, `Given`: what the user can make of it.
+ * `onChange(...)`. `Shown`: what it can show, `Given`: what the user can make of it, `Held`: what a state may hold that it is bound to.
  */
-export interface NeedsValue<P extends Part, Given, Shown = Given> {
+export interface NeedsValue<P extends Part, Given, Shown = Given, Held = Shown> {
   /**
    * The usual way: the element shows what the state has, and the user changes it. `onChange` after it is for what happens besides, and
    * runs once the state has the new value.
    */
-  readonly bind: (state: State<Given> | State<Shown>) => P & Valued<P, Given>;
+  readonly bind: (state: {
+    readonly get: () => Held;
+    readonly set: (value: Given) => void;
+  }) => P & Valued<P, Given>;
   /** For a value that the plugin decides about: one that is computed, asked about first, or put right before it counts. */
   readonly value: (shown: Shown) => Valued<P, Given>;
 }
 
 /**
  * Makes an element that takes its value by `bind` or by `value`. `make` knows only the second. `canShow`: whether a value that an
- * older version of the plugin left can stand in it.
+ * older version of the plugin left can stand in it. `beginning`: what the author gave the state, when it is bound to one that they
+ * did not make themselves.
  */
-export function needsValue<P extends Part, Given extends Shown, Shown = Given>(
-  make: (shown: Shown, onChange: (value: Given) => Handled) => P,
+export function needsValue<P extends Part, Given extends Shown, Shown extends Held = Given, Held = Shown>(
+  make: (shown: Held, onChange: (value: Given) => Handled, beginning?: unknown) => P,
   canShow: (value: unknown) => boolean,
-): NeedsValue<P, Given, Shown> {
+): NeedsValue<P, Given, Shown, Held> {
   return {
     bind: (state) => {
       putRight(state, canShow);
-      // Both kinds of state take what the user can give.
-      const set: (value: Given) => void = state.set;
+      const { set } = state;
+      const beginning = beginningOf(state);
       const marked = (part: P): P =>
         ofUser.has(state)
           ? {
@@ -121,13 +132,17 @@ export function needsValue<P extends Part, Given extends Shown, Shown = Given>(
               },
             }
           : part;
-      const bound = marked(make(state.get(), set));
+      const bound = marked(make(state.get(), set, beginning));
       const onChange = (handler: (value: Given) => Handled) =>
         marked(
-          make(state.get(), (value) => {
-            set(value);
-            return handler(value);
-          }),
+          make(
+            state.get(),
+            (value) => {
+              set(value);
+              return handler(value);
+            },
+            beginning,
+          ),
         );
       return { ...bound, onChange };
     },

@@ -56,6 +56,9 @@ export function typedOf(left: Left | undefined): HandedOver {
   return typed.texts.length + typed.notices.length === 0 ? {} : { typed };
 }
 
+/** What a plugin did wrong, as a server would say it. */
+export const pluginError = (message: string): ErrorBody => ({ code: "PLUGIN_ERROR", message });
+
 /** Why a screen could not be opened, as the core says it. */
 export const errorBody = (error: CoreClientError): ErrorBody =>
   error.kind === "api"

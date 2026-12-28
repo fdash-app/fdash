@@ -121,28 +121,36 @@ export interface SplitterOptions extends PartOptions {
  *
  * With `bind`, or `value` and `onChange`, the plugin keeps the place instead: what the part before the border has of the two beside it, in
  * percent, 1 to 99. It counts in place of the sizes of the two parts, and changes once, when the user lets go. Then fdash can remember
- * it, and the plugin can offer some of its own, or go back.
+ * it, and the plugin can offer some of its own. A double click puts a bound one back to what its state began with.
  */
 export const splitter = (
   options: SplitterOptions = {},
 ): Part<"splitter"> & NeedsValue<Part<"splitter">, number> => ({
   ...border(options),
-  ...needsValue<Part<"splitter">, number>((value, onChange) => border(options, value, onChange), isShare),
+  ...needsValue<Part<"splitter">, number>(
+    (value, onChange, beginning) => border(options, value, onChange, beginning),
+    isShare,
+  ),
 });
 
-const isShare = (value: unknown) => typeof value === "number" && value >= 1 && value <= 99;
+const isShare = (value: unknown): value is number => typeof value === "number" && value >= 1 && value <= 99;
 
 const border = (
   { label, ...options }: SplitterOptions,
   value?: number,
   onChange?: (value: number) => Handled,
+  beginning?: unknown,
 ): Part<"splitter"> => ({
   type: "splitter",
   ...keyed(options),
   [describe]: (id, to) => {
     if (value !== undefined && !isShare(value))
       throw new Error(`The value of a splitter is a percentage from 1 to 99, not ${value}`);
-    to.add({ type: "splitter", id, ...defined({ label, value }) });
+    to.add({
+      type: "splitter",
+      id,
+      ...defined({ label, value, beginning: isShare(beginning) ? beginning : undefined }),
+    });
     if (onChange !== undefined)
       to.listen(id, "change", ({ value: place }) =>
         typeof place === "number" ? onChange(place) : undefined,

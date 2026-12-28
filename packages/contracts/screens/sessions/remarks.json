@@ -136,7 +136,8 @@
             {
               "type": "splitter",
               "id": "4.1",
-              "value": 50
+              "value": 50,
+              "beginning": 50
             },
             {
               "type": "table",
@@ -935,12 +936,17 @@
           "row": "1",
           "column": "Mark",
           "value": "of c"
+        },
+        {
+          "type": "change",
+          "id": "4.1",
+          "value": 30
         }
       ],
       "updates": [
         {
           "version": 20,
-          "answers": 29,
+          "answers": 30,
           "elements": [
             {
               "type": "text",
@@ -969,6 +975,12 @@
                   "label": "Blue"
                 }
               ]
+            },
+            {
+              "type": "splitter",
+              "id": "4.1",
+              "value": 30,
+              "beginning": 50
             },
             {
               "type": "button",
@@ -1015,7 +1027,7 @@
       "updates": [
         {
           "version": 21,
-          "answers": 30,
+          "answers": 31,
           "elements": [
             {
               "type": "text",
@@ -1037,7 +1049,7 @@
       "updates": [
         {
           "version": 22,
-          "answers": 31,
+          "answers": 32,
           "elements": [
             {
               "type": "text",
@@ -1060,13 +1072,13 @@
         },
         {
           "version": 23,
-          "answers": 31,
+          "answers": 32,
           "calls": [
             {
               "name": "saveState",
               "state": {
                 "remark": "",
-                "share": 50,
+                "share": 30,
                 "colour": "blue"
               },
               "id": 12
@@ -1091,7 +1103,7 @@
       "updates": [
         {
           "version": 24,
-          "answers": 33,
+          "answers": 34,
           "elements": [
             {
               "type": "button",
@@ -1116,7 +1128,7 @@
         },
         {
           "version": 25,
-          "answers": 33,
+          "answers": 34,
           "elements": [
             {
               "type": "text",
@@ -1145,6 +1157,12 @@
                   "label": "Blue"
                 }
               ]
+            },
+            {
+              "type": "splitter",
+              "id": "4.1",
+              "value": 50,
+              "beginning": 50
             },
             {
               "type": "button",
@@ -1205,7 +1223,7 @@
       "updates": [
         {
           "version": 26,
-          "answers": 35,
+          "answers": 36,
           "elements": [
             {
               "type": "text",

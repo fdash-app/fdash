@@ -64,10 +64,14 @@ impl<S: 'static> Splitter<S> {
     }
 
     /// What the part before the border has of the two beside it, in percent, 1 to 99. It counts in place of their sizes, and changes
-    /// once, when the user lets go.
+    /// once, when the user lets go. A double click puts it back to what the state began with.
     pub fn bind(self, state: &State<f64>) -> Field<S, Border, Bound> {
         self.0.put_right(state);
         self.check(*state.borrow());
+        let beginning = state.beginning();
+        if Border(()).can_show(&beginning) {
+            self.0.spot.set("beginning", number(beginning));
+        }
         self.0.bind(state)
     }
 

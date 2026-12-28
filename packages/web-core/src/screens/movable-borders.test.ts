@@ -78,7 +78,7 @@ describe("a splitter in a column", () => {
       ["a", 6],
       ["b", 6],
     ]);
-    expect(borders).toEqual([{ id: "s", at: 1, value: undefined }]);
+    expect(borders).toEqual([{ id: "s", at: 1, value: undefined, beginning: undefined }]);
   });
 
   it("makes the column around it take the height that is left, but not a row", () => {

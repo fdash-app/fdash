@@ -44,8 +44,26 @@ export const notStored = (element: ScreenElement | undefined, text: string): Scr
 /** The newest are what the user can still act on. */
 const MOST = 10;
 
-export const withNews = (
-  notices: readonly ScreenNotice[],
-  n: number,
-  news: ScreenNews,
-): readonly ScreenNotice[] => [...notices, { ...news, n }].slice(-MOST);
+/** What stands above the screen until the user has read it. */
+export class Notices {
+  #last = 0;
+  /** Another object once one comes or goes. */
+  all: readonly ScreenNotice[] = [];
+
+  /** Those of the session before stay, and the next ones are counted on. */
+  goOnFrom(before: readonly ScreenNotice[]): void {
+    this.#last = before.at(-1)?.n ?? 0;
+    this.all = before;
+  }
+
+  /** Answers its number. */
+  note(news: ScreenNews): number {
+    this.#last += 1;
+    this.all = [...this.all, { ...news, n: this.#last }].slice(-MOST);
+    return this.#last;
+  }
+
+  drop(n: number): void {
+    this.all = this.all.filter((notice) => notice.n !== n);
+  }
+}

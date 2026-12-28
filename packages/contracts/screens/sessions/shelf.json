@@ -182,7 +182,8 @@
               "type": "splitter",
               "id": "2.1",
               "label": "Width of the shelves",
-              "value": 30
+              "value": 30,
+              "beginning": 25
             },
             {
               "type": "table",
@@ -687,7 +688,8 @@
               "type": "splitter",
               "id": "2.1",
               "label": "Width of the shelves",
-              "value": 25
+              "value": 25,
+              "beginning": 25
             }
           ],
           "calls": [
@@ -701,6 +703,114 @@
                 "shelvesWidth"
               ],
               "id": 3
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "what": "fdash has stored that too",
+      "messages": [
+        {
+          "type": "answer",
+          "call": 3,
+          "result": null
+        }
+      ],
+      "updates": [
+        {
+          "version": 10,
+          "answers": 10
+        }
+      ]
+    },
+    {
+      "what": "the user moves the border, and what it began with stays",
+      "messages": [
+        {
+          "type": "change",
+          "id": "2.1",
+          "value": 40
+        }
+      ],
+      "updates": [
+        {
+          "version": 11,
+          "answers": 11,
+          "elements": [
+            {
+              "type": "splitter",
+              "id": "2.1",
+              "label": "Width of the shelves",
+              "value": 40,
+              "beginning": 25
+            }
+          ],
+          "calls": [
+            {
+              "name": "remember",
+              "values": {
+                "shelvesWidth": 40
+              },
+              "names": [
+                "isLarge",
+                "shelvesWidth"
+              ],
+              "id": 4
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "what": "and stored",
+      "messages": [
+        {
+          "type": "answer",
+          "call": 4,
+          "result": null
+        }
+      ],
+      "updates": [
+        {
+          "version": 12,
+          "answers": 12
+        }
+      ]
+    },
+    {
+      "what": "a double click on the border: fdash says its beginning as any other place",
+      "messages": [
+        {
+          "type": "change",
+          "id": "2.1",
+          "value": 25
+        }
+      ],
+      "updates": [
+        {
+          "version": 13,
+          "answers": 13,
+          "elements": [
+            {
+              "type": "splitter",
+              "id": "2.1",
+              "label": "Width of the shelves",
+              "value": 25,
+              "beginning": 25
+            }
+          ],
+          "calls": [
+            {
+              "name": "remember",
+              "values": {
+                "shelvesWidth": 25
+              },
+              "names": [
+                "isLarge",
+                "shelvesWidth"
+              ],
+              "id": 5
             }
           ]
         }

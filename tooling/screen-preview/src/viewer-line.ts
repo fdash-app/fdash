@@ -123,6 +123,22 @@ export class ViewerLine {
     this.#user.cursorTo(this.#element(table).id, at);
   }
 
+  /** A key moves a border, which the plugin hears of once with the next thing it hears, or as no other key follows. */
+  moveBorder(label: string, place: number): void {
+    this.#user.moveBorder(this.#element(label).id, place);
+  }
+
+  keysEnd(): void {
+    this.#user.bordersStand();
+  }
+
+  /** Where a border stands. */
+  borderAt(label: string): number | undefined {
+    const element = this.#element(label);
+    const own = element.type === "splitter" ? element.value : undefined;
+    return this.#user.view.places.get(element.id) ?? own;
+  }
+
   /** Chooses a card. */
   choose(cards: string, row: string): void {
     this.#user.act({ type: "open", id: this.#element(cards).id, row });

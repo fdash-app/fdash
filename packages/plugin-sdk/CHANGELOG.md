@@ -27,15 +27,15 @@ A plugin that is built already works as before. The breaking changes are for tho
 
 ### Added
 
-- States: `state(...)` holds a value that an element changes by itself with `.bind(state)`; `get()` reads it and `set(value)` changes it.
+- States: `state(...)` holds a value that an element changes by itself with `.bind(state)`; `get()` reads it and `set(value)` changes it. A filter may offer only some of what its state can be, and a choice that is `undefined` is left out.
 - `remembered({ ... })` names the states that fdash keeps for the user on the server, for computers and phones apart, until the user takes "Reset the view".
 - Shortcuts of screens: `contributes.screens[].shortcuts` in the manifest, `shortcut` at a button or a check box, and `shortcuts` beside the view for keys that belong to no element. The user can change the keys in the settings. Two shortcuts of one screen, viewer or page with the same first key are refused.
 - A viewer may be a described screen instead of a web page: `contributes.viewers[].screen` in the manifest and `viewerScreen` in the SDK. It gets its file and the files around it in the list of the user, and shows another one with `viewer.show`. `page` and `mobile` are not needed then. What the user did to the file before without having seen the next one is refused and told, except in elements bound to a state of `remembered` and with buttons that may only step.
 - `repeats: true` at a button or a shortcut of a described screen lets a held key press it again and again. Without it a held key counts once.
 - Shortcuts of viewers and pages, named in the manifest too: `page.onShortcut(name, handler)` says what they do, and `showShortcut` shows their keys at a button.
 - `focus(key)` puts the focus into a field of a screen, unless the user is typing in another one.
-- A described screen can be arranged: `ui.row`, `ui.column`, `ui.bar`, `ui.line`, `ui.panel`, `ui.details` and `ui.spacer`, with sizes in units. A bar puts what does not fit into a menu; `inBar` of an item says that it stays in sight (`"always"`) or stands in the menu (`"never"`). `ui.byRoom` gives another arrangement for little room, and `ui.splitter` lets the user move a border.
-- One way to read files: `t.files.open(path, entry)` in tasks and operations, and the `source` of a provider or a rendition, have `name`, `size`, `read(offset, length)` for a part and `stream(range)` for all of it.
+- A described screen can be arranged: `ui.row`, `ui.column`, `ui.bar`, `ui.line`, `ui.panel`, `ui.details` and `ui.spacer`, with sizes in units. A bar puts what does not fit into a menu; `inBar` of an item says that it stays in sight (`"always"`) or stands in the menu (`"never"`). `ui.byRoom` gives another arrangement for little room, and `ui.splitter` lets the user move a border; a double click puts it back to where it began, also when it is bound to a state.
+- One way to read files: `t.files.open(path, entry)` in tasks and operations, and the `source` of a provider or a rendition, have `name`, `size`, `read(offset, length)` for a part and `stream(range)` for all of it. When the type of `entry` has a size for certain, that of the file has it too.
 - `openFile(path)` in a described screen, with `size`, `modifiedAt`, `read`, `stream` and `onChange(listener)`, which hears that the file grew, was replaced, vanished or came back. fdash looks at the file only while the user sees the screen.
 - `openText(file)` gives the text of an opened file, whatever its encoding is: `for await (const { number, text } of openText(file).lines())`, and `encoding`. fdash decodes it, as the text viewer does.
 - `s.saveSettings({ ... })` in a described screen saves settings of its plugin, for the device it is open on. Secrets stay the user's.

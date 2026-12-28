@@ -628,6 +628,49 @@ describe("a described screen", () => {
     expect(border().getAttribute("aria-valuenow")).toBe("33");
   });
 
+  it.each([
+    ["a double click", () => void fireEvent.doubleClick(border())],
+    ["Enter", () => void fireEvent.keyDown(border(), { key: "Enter" })],
+  ])("puts a border that a plugin keeps back to its beginning with %s, once", (_, reset) => {
+    const splitter = { type: "splitter", id: "border", value: 70, beginning: 40 } as const;
+    const { said, moved } = show(...two("row", 70).slice(0, 3), splitter, root("area"));
+    reset();
+    reset();
+    expect(border().getAttribute("aria-valuenow")).toBe("40");
+    expect(said).toMatchObject([{ type: "change", id: "border", value: 40 }]);
+    expect(moved()).toEqual({});
+  });
+
+  it("tells where keys put a border before what is done next, which may take the border away", () => {
+    const go: ScreenElement = { type: "button", id: "go", label: "Other look" };
+    const { said, update } = show(...two("row", 50), go, root("area", "go"));
+    vi.useFakeTimers();
+    fireEvent.keyDown(border(), { key: "ArrowRight" });
+    fireEvent.keyDown(border(), { key: "ArrowRight" });
+    fireEvent.click(screen.getByRole("button", { name: "Other look" }));
+    expect(said).toMatchObject([
+      { type: "change", id: "border", value: 60, seen: 1 },
+      { type: "press", id: "go" },
+    ]);
+    update([{ type: "row", id: "area", children: ["a", "b"], shares: 1 }]);
+    act(() => void vi.runAllTimers());
+    vi.useRealTimers();
+    expect(said).toHaveLength(2);
+  });
+
+  it("draws a small text without a space before it, with a sign of its tone or not", () => {
+    show(
+      { type: "bar", id: "bar", children: ["plain", "tone"] },
+      { type: "line", id: "line", children: ["low"] },
+      { type: "text", id: "plain", text: "2 of 4 read", style: "status" },
+      { type: "text", id: "tone", text: "1 is late", style: "status", tone: "warning" },
+      { type: "text", id: "low", text: "Nothing changed", style: "status" },
+      root("bar", "line"),
+    );
+    const texts = screen.getAllByRole("status").map(({ textContent }) => textContent);
+    expect(texts).toEqual(["2 of 4 read", "1 is late", "Nothing changed"]);
+  });
+
   it("shows the keys of a shortcut in a bar and in its menu", () => {
     show(
       { type: "bar", id: "bar", children: ["wrap", "next"] },

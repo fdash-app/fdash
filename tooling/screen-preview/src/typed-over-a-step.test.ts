@@ -230,4 +230,46 @@ describe("what the user does while a viewer goes to the next file", () => {
     expect(done).toEqual([]);
     expect(line.told).toContain("Remark: of a");
   });
+
+  it("moves no border of it that keys began to move in the file before, but one that is the user's", async () => {
+    const definition = viewerScreen(({ file, viewer, savedState, remembered }) => {
+      const { ofFile } = savedState({ ofFile: state(50) });
+      const { ofUser } = remembered({ ofUser: state(50) });
+      let shown = file;
+      return () => {
+        const { next } = viewer.around();
+        return [
+          ui.button("Next", async () => {
+            if (next !== undefined) shown = await viewer.show(next);
+          }),
+          ui.text(shown.displayName),
+          ui.row([ui.column([]), ui.splitter({ label: "Of the file" }).bind(ofFile), ui.column([])]),
+          ui.row([
+            ui.column([]),
+            ui
+              .splitter({ label: "Of the user" })
+              .bind(ofUser)
+              .onChange(() => undefined),
+            ui.column([]),
+          ]),
+        ];
+      };
+    });
+    const line = await ViewerLine.open(definition);
+    const borders = ["Of the file", "Of the user"];
+    line.press("Next");
+    await line.work();
+    for (const border of borders) line.moveBorder(border, 55);
+    await line.seeOne();
+    await line.seeOne();
+    for (const border of borders) line.moveBorder(border, 60);
+    line.keysEnd();
+    await line.see();
+    expect(borders.map((border) => line.borderAt(border))).toEqual([50, 60]);
+    expect(line.told).toContain("did not count");
+    line.moveBorder("Of the file", 65);
+    line.keysEnd();
+    await line.see();
+    expect(line.borderAt("Of the file")).toBe(65);
+  });
 });
