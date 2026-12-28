@@ -319,6 +319,31 @@ fn a_state_is_written_as_it_is_everywhere_else() {
     assert_eq!(copies.remembered(), kept);
 }
 
+#[test]
+fn a_saved_state_may_be_put_together_by_the_author() {
+    #[derive(Default, Serialize, Deserialize)]
+    struct Saved {
+        order: State<String>,
+    }
+    struct Sorted(Saved);
+    impl Screen for Sorted {
+        async fn open(cx: Cx<Self>) -> Result<Self> {
+            Ok(Self(cx.saved_state()))
+        }
+        fn saved_state(&self) -> impl Serialize {
+            json!({ "order": self.0.order })
+        }
+        fn view(&self, ui: &mut Area<Self>) {
+            ui.select("Order", [("title", "Title")]).bind(&self.0.order);
+        }
+    }
+    // The list does not offer it yet.
+    let saved = json!({ "order": "author" });
+    let mut sorted = open_screen::<Sorted>(Options::default().state(Some(saved.clone())));
+    sorted.pass(1000);
+    assert_eq!(sorted.state(), Some(saved));
+}
+
 /// Keeps an open row for the tab, if one is open.
 struct Rows {
     row: Option<State<String>>,

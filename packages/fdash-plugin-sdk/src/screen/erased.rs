@@ -40,11 +40,14 @@ impl<S: Screen> AnyScreen for S {
     }
 
     fn saved(&self) -> Result<Option<Value>> {
-        let state = self.saved_state();
-        // That of `Screen` answers `()`, which takes no room, unlike a `None` of the author.
-        let is_missing = size_of_val(&state) == 0;
-        let now = keeping(|| serde_json::to_value(&state))?;
-        Ok((!is_missing || !now.is_null()).then_some(now))
+        // With the call: the author may write the states to JSON in it.
+        keeping(|| {
+            let state = self.saved_state();
+            // That of `Screen` answers `()`, which takes no room, unlike a `None` of the author.
+            let is_missing = size_of_val(&state) == 0;
+            let now = serde_json::to_value(&state)?;
+            Ok((!is_missing || !now.is_null()).then_some(now))
+        })
     }
 
     fn liked(&self) -> Result<Value> {
