@@ -250,6 +250,29 @@ describe("remembered", () => {
     expect(() => test.element("banner")).toThrow();
   });
 
+  it("sends what was refused again with the next change of another value", async () => {
+    const asked: unknown[] = [];
+    const definition = screen(({ remembered }) => {
+      const { wrap, size } = remembered({ wrap: state(false), size: state(14) });
+      return () => [
+        ui.button("Wrap", () => wrap.set(true)),
+        ui.button("Bigger", () => size.set(size.get() + 1)),
+      ];
+    });
+    const test = await openScreen(definition, {
+      onCall: (call) => {
+        if (call.name !== "remember") return undefined;
+        asked.push(call.values);
+        if (asked.length === 1) throw new Error("There is no room");
+        return undefined;
+      },
+    });
+    await test.press("Wrap");
+    await test.press("Bigger");
+    expect(asked).toEqual([{ wrap: true }, { wrap: true, size: 15 }]);
+    expect(test.remembered).toEqual({ wrap: true, size: 15 });
+  });
+
   it("is there once", async () => {
     const twice = screen(({ remembered }) => {
       remembered({ a: state(1) });
