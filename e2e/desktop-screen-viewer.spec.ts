@@ -306,7 +306,7 @@ for (const { language, plugin, ending } of FACTS_SAMPLES) {
         await facts.expectSaved("Kept");
         await facts.expectText("Opened before: 0");
         await facts.button("End the plugin").click();
-        await facts.expectText("Opened before: 1");
+        await facts.expectAgain("Opened before: 1");
         await expect(facts.field("Note")).toHaveValue("Kept");
         await facts.button("Next").click();
         const next = new DescribedScreen(page, B);
@@ -328,7 +328,7 @@ for (const { language, plugin, ending } of FACTS_SAMPLES) {
         await facts.field("Note").fill("Typed meanwhile");
         await opening.restore();
         await facts.button("Retry").click();
-        await facts.expectText("Opened before: 1");
+        await facts.expectAgain("Opened before: 1");
         await expect(facts.root).not.toContainText("This screen cannot go on.");
         await expect(facts.field("Note")).toHaveValue("Typed meanwhile");
         await facts.expectSaved("Typed meanwhile");

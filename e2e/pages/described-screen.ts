@@ -234,6 +234,11 @@ export class DescribedScreen {
     await expect(this.root).toContainText(text);
   }
 
+  /** The screen says so once its plugin runs again: fdash waits up to 5 seconds before it starts one that ended twice within minutes. */
+  async expectAgain(text: string): Promise<void> {
+    await expect(this.root).toContainText(text, { timeout: JOB_TIMEOUT });
+  }
+
   /** The screen says so of a job once that has ended. */
   async expectOutcome(text: string): Promise<void> {
     await expect(this.root).toContainText(text, { timeout: JOB_TIMEOUT });
