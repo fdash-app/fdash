@@ -77,10 +77,13 @@ export const FIXTURES = {
   smallFiles: "small-files",
   bigCopy: "big-copy.bin",
   bigRead: "big-read.bin",
+  /** Its ending says that it is compressed already. */
+  bigFilm: "big-film.mp4",
   jobSources: "job-sources",
   photos: "photos",
   tiny: "tiny.png",
   listedZip: "listed.zip",
+  farZip: "far.zip",
   packSource: "pack-source",
   packedZip: "packed.zip",
   unpacked: "packed",
