@@ -74,6 +74,8 @@ impl FoundMarks {
         let known = self.known.as_ref();
         let near = known.filter(|known| (known.from..=known.to).contains(&from));
         let (from, goes_on) = match near {
+            // One answer did not hold all from there up to the view, and would not when asked again.
+            None if known.is_some_and(|known| known.from == least) => (from, false),
             None => (least, false),
             Some(known) if known.to < to && known.matches.len() < MOST_MARKS => (known.to, true),
             Some(_) => return,

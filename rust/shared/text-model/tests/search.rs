@@ -2,7 +2,7 @@
 
 mod support;
 
-use fdash_text_model::{CoreFailure, ScanProgress, ScanQuestion, TextTool};
+use fdash_text_model::{CoreFailure, ScanProgress, ScanQuestion, TextMatch, TextTool};
 use support::{Content, Reader, TestFile};
 
 /// Eight lines, of which one is seen: "one" is at 0, 8, 16 and 28.
@@ -155,4 +155,28 @@ fn nothing_is_shown_of_a_search_that_was_closed() {
     assert_eq!(reader.cancelled.len(), 1);
     reader.key("Ctrl+F");
     assert_eq!(reader.outcome(), "");
+}
+
+#[test]
+fn more_matches_over_the_view_than_an_answer_holds_are_not_asked_for_again_and_again() {
+    let line = format!("{}\n", "x".repeat(99));
+    let mut file = TestFile::of(line.repeat(1000));
+    file.part_bytes = 10_000;
+    // Over the 40 lines that are seen, 160 are asked for, with 15,840 matches.
+    let mut reader = Reader::at(file, 50_000, 40);
+    reader.key("Ctrl+F");
+    typed(&mut reader, "x");
+    let seen_marks = |reader: &Reader| {
+        let (top, bottom) = reader.text.seen();
+        let marks = reader.text.marked().1.iter();
+        let is_seen = |found: &&TextMatch| (top..bottom).contains(&found.byte);
+        marks.filter(is_seen).count()
+    };
+    assert_eq!(seen_marks(&reader), 40 * 99);
+    for rows in [3, -100, 400] {
+        let asked = reader.scans.len();
+        reader.scroll(rows);
+        assert_eq!(seen_marks(&reader), 40 * 99);
+        assert!(reader.scans.len() <= asked + 4, "{rows}");
+    }
 }
