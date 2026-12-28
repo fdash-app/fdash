@@ -1,7 +1,20 @@
 import { Button, Notice } from "@fdash-app/ui-kit";
 import { useTranslation } from "react-i18next";
 import { newsText } from "../../features/screens/news-text.ts";
-import { useDrawing } from "./drawing.ts";
+import { type Press, useDrawing } from "./drawing.ts";
+
+/** A question before a press went, as what it was about did, and nothing was done. */
+export function DroppedQuestion({ press, onClose }: { readonly press: Press; readonly onClose: () => void }) {
+  const { t } = useTranslation();
+  const { label, name = label } = press.button;
+  return (
+    <Notice
+      tone="error"
+      text={t("screens.questionDropped", { label: name })}
+      actions={<Button onClick={onClose}>{t("screens.close")}</Button>}
+    />
+  );
+}
 
 /** What fdash itself has to tell about the screen, until the user puts it away. */
 export function ScreenNotices() {

@@ -16,6 +16,7 @@ export {
   isPressable,
   numberedCards,
 } from "./arrangement.ts";
+export { type AskedPress, isAskedStill } from "./asked-press.ts";
 export { BlockKeys } from "./block-keys.ts";
 export type { CellEditor } from "./cell-edit.ts";
 export { childrenOf, elementOf, type ScreenDescription } from "./description.ts";

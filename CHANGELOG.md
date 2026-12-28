@@ -45,6 +45,7 @@ break things, which "Breaking changes" then names first; a new patch version (0.
 - The text viewer no longer keeps the browser busy when a large log that you follow with line numbers is emptied.
 - In the screen of a plugin, when all text of a field in the details is selected and the details change to another row at that moment, the text stays selected, so what you type replaces it.
 - Deployment example: viewers and pages of plugins can show pictures made by fdash, search a text and number its lines behind Authelia, too. If you use the example, add the two new lines under `policy: bypass` in `deploy/authelia/configuration.yml` to your own configuration. Each such request needs a token that fdash signed; everything else still needs the login.
+- When the screen of a plugin changes while it asks you something before a button, such as "Delete a?", your answer no longer goes to what took the place of that button. The question closes and fdash says that nothing was done.
 
 ## 0.13.0 - 2026-12-27
 

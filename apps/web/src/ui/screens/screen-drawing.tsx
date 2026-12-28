@@ -28,13 +28,14 @@ import { type Drawing, DrawingProvider, type Press } from "./drawing.ts";
 import { FocusKeeper } from "./focus-keeper.tsx";
 import { ConfirmPress } from "./screen-buttons.tsx";
 import { ScreenDialog, ScreenFooter } from "./screen-frame.tsx";
-import { ScreenNotices } from "./screen-notices.tsx";
+import { DroppedQuestion, ScreenNotices } from "./screen-notices.tsx";
 import { Area } from "./screen-parts.tsx";
 import { ScreenDetails } from "./screen-row.tsx";
 import { shownValue } from "./shown-value.ts";
 import { SnippetFields } from "./snippet-fields.ts";
 import { useFocusOfUser } from "./use-asked-focus.ts";
 import { useHeldKey } from "./use-held-key.ts";
+import { useQuestion } from "./use-question.ts";
 import { useSplitters } from "./use-splitters.ts";
 
 const isTyping = (target: EventTarget) =>
@@ -80,19 +81,23 @@ export function ScreenDrawing(props: {
   const view = { ...props.view, screen: stands.screen };
   const picture = useScreenPictures(screen);
   const [snippets] = useState(() => new SnippetFields());
-  const [asked, setAsked] = useState<Press | null>(null);
+  const question = useQuestion(session);
   const { footer, dialog, covering, primary } = arranged(view.screen);
   const numbered = numberedCards(view.screen);
   /** The plugin has answered everything: a held key gets no further ahead of it than one step. */
   const canFollow = () => session()?.isSettled === true;
-  const say = ({ id, row, action, held }: Press) =>
-    session()?.act({
-      type: "press",
-      id,
-      ...(row === undefined ? {} : { row }),
-      ...(action === undefined ? {} : { action }),
-      ...(held === true ? { held } : {}),
-    });
+  /** `seen`: the drawing the user pressed it in, when that is not the last one. */
+  const say = ({ id, row, action, held }: Press, seen?: number) =>
+    session()?.act(
+      {
+        type: "press",
+        id,
+        ...(row === undefined ? {} : { row }),
+        ...(action === undefined ? {} : { action }),
+        ...(held === true ? { held } : {}),
+      },
+      seen,
+    );
   const drawing: Drawing = {
     tabId,
     screenKey,
@@ -123,7 +128,7 @@ export function ScreenDrawing(props: {
       if (press.held === true) {
         if (repeatsHeld(press.button) && canFollow()) say(press);
       } else if (press.button.confirm === undefined) say(press);
-      else setAsked(press);
+      else question.ask(press);
     },
     keysOf: (shortcut) => shortcutKeys(shortcut, screen.id, keymap),
   };
@@ -139,7 +144,8 @@ export function ScreenDrawing(props: {
   };
   const onKeyDown = (event: KeyboardEvent) => {
     const { nativeEvent, target } = event;
-    if (event.defaultPrevented || nativeEvent.isComposing || asked !== null || isInMenu(target)) return;
+    if (event.defaultPrevented || nativeEvent.isComposing || question.asked !== null || isInMenu(target))
+      return;
     const shortcut = shortcutOf(nativeEvent, isTyping(target), screen.id, keymap);
     const act = shortcut === undefined ? undefined : shortcutAct(view.screen, shortcut);
     if (act !== undefined) {
@@ -169,6 +175,9 @@ export function ScreenDrawing(props: {
         <FocusKeeper arrangement={stands.arrangement}>
           <div className="contents" inert={covering.length > 0}>
             <Area ids={elementOf(view.screen, "root", "screen")?.children ?? []} place="screen" name="/main">
+              {question.dropped === null ? null : (
+                <DroppedQuestion press={question.dropped} onClose={question.forgetDropped} />
+              )}
               <ScreenNotices />
             </Area>
             {bar === undefined ? null : <ScreenFooter element={bar} />}
@@ -183,15 +192,14 @@ export function ScreenDrawing(props: {
           })}
         </FocusKeeper>
         {front === undefined ? null : <ScreenDialog key={front.id} element={front} />}
-        {asked === null ? null : (
+        {question.asked === null ? null : (
           <ConfirmPress
-            press={asked}
-            onClose={() => setAsked(null)}
+            press={question.asked}
+            onClose={question.close}
             onConfirm={() => {
               // The question stays, as the answer would reach nobody.
-              if (isAway) return;
-              setAsked(null);
-              say(asked);
+              const confirmed = isAway ? undefined : question.confirm();
+              if (confirmed !== undefined) say(confirmed.press, confirmed.seen);
             }}
           />
         )}

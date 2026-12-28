@@ -10,7 +10,7 @@ import {
   type ScreenView,
   shortcutId,
 } from "@fdash-app/web-core";
-import { act, cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { useSyncExternalStore } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ScreensProvider } from "../../features/screens/screens-context.ts";
@@ -215,6 +215,72 @@ describe("a described screen", () => {
     update([DIALOG, YES, root("sure")]);
     const button = screen.getByRole("button", { name: "Yes" });
     expect(button.ownerDocument.activeElement).not.toBe(button);
+  });
+
+  describe("a question before a press", () => {
+    const button = (id: string, what: string): ScreenElement => ({
+      ...{ type: "button", id, label: `Delete ${what}`, confirm: `Delete ${what} for ever?` },
+    });
+    const ask = (name: string) => {
+      fireEvent.click(screen.getByRole("button", { name }));
+      return within(screen.getByRole("alertdialog", { name }));
+    };
+
+    it("is closed when its button became another one, and says so", () => {
+      const { said, update } = show(button("0", "a"), root("0"));
+      ask("Delete a");
+      update([button("0", "b")]);
+      expect(screen.queryByRole("alertdialog")).toBeNull();
+      expect(screen.getByRole("alert").textContent).toContain("“Delete a” was not done");
+      expect(said).toEqual([]);
+      // The next question is another matter.
+      ask("Delete b");
+      expect(screen.queryByRole("alert")).toBeNull();
+    });
+
+    it("is closed when its button went or is off", () => {
+      const { update, session } = show(button("0", "a"), root("0"));
+      ask("Delete a");
+      update([{ ...button("0", "a"), disabled: true } as ScreenElement]);
+      expect(screen.queryByRole("alertdialog")).toBeNull();
+      update([button("0", "a")]);
+      ask("Delete a");
+      act(() => void session.update({ version: 4, answers: 0, removed: ["0"], elements: [root()] }));
+      expect(screen.queryByRole("alertdialog")).toBeNull();
+    });
+
+    it("is answered for the drawing it was asked in, though the rest is drawn anew", () => {
+      const { said, update } = show(button("0", "a"), field("Title"), root("0", "Title"));
+      const question = ask("Delete a");
+      update([field("Title", "News")]);
+      fireEvent.click(question.getByRole("button", { name: "Delete a" }));
+      expect(said).toMatchObject([{ type: "press", id: "0", seen: 1 }]);
+    });
+
+    it("is closed when its row went, and answered when that only moved", () => {
+      const row = (key: string): ScreenRow => ({
+        key,
+        cells: [key],
+        actions: [{ id: "0", label: "Delete", confirm: `Delete ${key}?` }],
+      });
+      const drawn = show(SONGS, root("songs"));
+      drawn.update([], [row("a"), row("b")]);
+      const askOf = (index: number) => {
+        const button = screen.getAllByRole("button", { name: "Actions" })[index];
+        fireEvent.click(button ?? expect.fail("no such row"));
+        fireEvent.click(screen.getByRole("menuitem", { name: "Delete" }));
+        return within(screen.getByRole("alertdialog", { name: "Delete" }));
+      };
+      const question = askOf(0);
+      drawn.update([], [row("b"), row("a")]);
+      fireEvent.click(question.getByRole("button", { name: "Delete" }));
+      const presses = () => drawn.said.filter(({ type }) => type === "press");
+      expect(presses()).toMatchObject([{ id: "songs", row: "a", action: "0", seen: 2 }]);
+      askOf(1);
+      drawn.update([], [row("b"), row("c")]);
+      expect(screen.queryByRole("alertdialog")).toBeNull();
+      expect(presses()).toHaveLength(1);
+    });
   });
 
   it("tells what fdash could not store until the user has read it", async () => {

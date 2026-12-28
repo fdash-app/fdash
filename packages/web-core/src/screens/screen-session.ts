@@ -216,8 +216,8 @@ export class ScreenSession {
     this.#changed();
   }
 
-  /** Everything else the user does. What was typed before goes first, as the plugin may build on it. */
-  act(action: UserAction): void {
+  /** Everything else the user does. What was typed before goes first, as the plugin may build on it. `seen`: the drawing they did it in. */
+  act(action: UserAction, seen = this.#view.screen.version): void {
     const { screen } = this.#view;
     const { type, id } = action;
     this.#before.isOver();
@@ -236,7 +236,7 @@ export class ScreenSession {
     this.#step(entered !== undefined, () => {
       const field = entered?.arrived(this.#view.screen);
       const said = field === undefined ? action : ({ type: "submit", id: field } as const);
-      const { version } = field === undefined ? screen : this.#view.screen;
+      const version = field === undefined ? seen : this.#view.screen.version;
       const n = this.#sayStep({ ...said, seen: version });
       if (type === "press" || type === "open" || type === "submit") this.#pressed = n;
       waiting?.(n);

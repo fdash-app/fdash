@@ -1178,6 +1178,9 @@ wrap.set(false); // in a handler, as any other change
 | `row`, `column`, `bar`, `line`, `panel`, `details`        | Where parts stand ([Arranging a screen](#arranging-a-screen), plugin API 0.6.3); `spacer` and `splitter` between them, `byRoom` for another arrangement                                   |
 | `toolbar`, `footer`, `section`, `split`, `step`, `dialog` | How parts belong together                                                                                                                                                                 |
 
+Write into `confirm` what the button is about (`Delete ${name}?`). The question closes when the label or the question of its button changes, or the button is
+off or gone, and then nothing is pressed. fdash cannot see that the same question is about something else by now.
+
 You need not say where something stands: fdash makes bars of buttons and grids of fields from their order, and a `split` shows details beside the
 list, or over it where there is no room. When that is not enough, arrange the screen yourself.
 
