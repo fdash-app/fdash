@@ -37,9 +37,10 @@ const LINE_OF_ITEMS =
   "flex min-w-0 shrink-1 basis-(--taken) in-data-measuring:max-w-(--whole) in-data-measuring:grow-1000000000 in-data-measuring:basis-(--least) items-center justify-(--menu-justify) gap-x-2 gap-y-[calc(2*var(--fd-bar-pad-y))] [flex-wrap:var(--menu-wrap,wrap)] coarse:gap-x-[max(--spacing(2),calc(var(--fd-hit-area)-var(--fd-control-height)))]";
 
 /**
- * Actions in one line that decides which of them are seen in the room it is given; the others stand behind three dots at its end. It may
- * stand in any row: it takes its room before the texts there, so those are cut first, down to their least width, and never
- * more than what is seen of it. When even those that are always seen do not fit, they take a second line.
+ * Actions in one line that decides which of them are seen in the room it is given; the others stand behind three dots at its end. It
+ * stands in a `ControlBar`, whose room it measures; anywhere else it knows no room but its own and may hide too much. It takes
+ * its room before the texts in the bar, so those are cut first, down to their least width, and never more than what is seen
+ * of it. When even those that are always seen do not fit, they take a second line.
  */
 export function FittedMenu({ label, moreLabel, items, onMenuSelect, fits }: FittedMenuProps) {
   const line = useRef<HTMLDivElement>(null);

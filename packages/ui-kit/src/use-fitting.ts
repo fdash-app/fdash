@@ -42,6 +42,7 @@ function roomOf(menu: HTMLElement): number {
   return width;
 }
 
+/** Without a `ControlBar` around it the menu knows only its own width. */
 const barOf = (menu: HTMLElement) => menu.closest<HTMLElement>(`[${CONTROL_BAR}]`) ?? menu;
 
 /** The width of the dots until they were seen. */
@@ -128,11 +129,12 @@ export function useFitting(
     };
     return () => observer.disconnect();
   }, []);
-  // After every drawing, as something may have come into the bar.
+  // After every drawing, as something may have come into the bar. The items too: the bar does not change when a font that
+  // came late makes a label wider.
   useLayoutEffect(() => {
     if (line.current === null) return;
     const bar = barOf(line.current);
-    for (const element of [bar, ...bar.children]) watch.current?.(element);
+    for (const element of [bar, ...bar.children, ...line.current.children]) watch.current?.(element);
   });
   return fitted;
 }
