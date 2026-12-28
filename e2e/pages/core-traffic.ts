@@ -34,6 +34,12 @@ export class CoreTraffic {
     this.#page = page;
   }
 
+  /** A plugin tells the page to remember something of its screen (call before {@link open}; it routes nothing). */
+  async askedToRemember(): Promise<void> {
+    const events = await this.#page.waitForEvent("websocket", (socket) => socket.url().includes("/api/"));
+    await events.waitForEvent("framereceived", ({ payload }) => payload.includes('"name":"remember"'));
+  }
+
   /**
    * Routes the live event WebSocket through the test (call before {@link open}). `hold` stops
    * passing the core's events to the page (the page misses them, the connection stays up);

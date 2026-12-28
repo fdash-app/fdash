@@ -1,4 +1,5 @@
 import {
+  bindingsOf,
   type KeyInput,
   OWN_SHORTCUTS,
   ownShortcutKeys,
@@ -49,10 +50,16 @@ export function shortcutOfEnter(
 }
 
 const namesOf = (press: KeyInput, isTyping: boolean, { screenId, keymap }: ShortcutPlace) =>
-  pressedShortcuts(press, isTyping, (chord) => {
-    const id = keymap.shortcutFor(screenId, chord);
-    return id === undefined ? undefined : shortcutName(id);
-  });
+  pressedShortcuts(press, isTyping, (chord) => nameIn(screenId, keymap, chord));
+
+function nameIn(screenId: string, keymap: ShortcutPlace["keymap"], chord: string): string | undefined {
+  const id = keymap.shortcutFor(screenId, chord);
+  return id === undefined ? undefined : shortcutName(id);
+}
+
+/** Whether the plugin gave a press to this screen, which may not be drawn yet. Not of fdash's own ones: those may be for the rest of fdash. */
+export const isShortcutOf = (press: KeyInput, screenId: string, keymap: ShortcutPlace["keymap"]): boolean =>
+  bindingsOf(press).some((chord) => nameIn(screenId, keymap, chord) !== undefined);
 
 /** Whether an element in front, or the plugin itself, has it. */
 const hasShortcut = (place: ShortcutPlace, name: string): boolean =>

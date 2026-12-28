@@ -34,6 +34,7 @@ import { awayWords, EndedScreen, useAway } from "../ui/screens/screen-away.tsx";
 import { ROW_OF_CONTROLS } from "../ui/screens/screen-blocks.tsx";
 import { ScreenBoundary } from "../ui/screens/screen-boundary.tsx";
 import { ScreenDrawing } from "../ui/screens/screen-drawing.tsx";
+import { useEarlyKey } from "../ui/screens/use-early-key.ts";
 import { useKeptFocus } from "../ui/screens/use-kept-focus.ts";
 import { usePlaceOfUser } from "../ui/screens/use-place-of-user.ts";
 import { HeaderTools } from "./header-tools.tsx";
@@ -71,7 +72,8 @@ export function ScreenTab(props: ScreenTabProps) {
   const { phase, view } = isSure ? snapshot : NOT_STARTED;
   const hasHeader = view !== undefined && arranged(view.screen).header !== undefined;
   const away = useAway(phase, isReached);
-  const { chordsOf } = useScreenKeymap();
+  const keymap = useScreenKeymap();
+  const { chordsOf } = keymap;
   const hasOther = useViewersView().commandOn(tab.id, "panel.focusOther") !== undefined;
   usePlaceOfUser(tab.id, place);
   const keptFocus = useKeptFocus(place);
@@ -83,6 +85,11 @@ export function ScreenTab(props: ScreenTabProps) {
     onRefused: away.sayNow,
   });
   useFocusToken({ place, focusToken, active, isDrawn: view !== undefined });
+  const isDrawn = view !== undefined && width !== undefined;
+  const takeEarly = useEarlyKey({
+    ...{ place, screen, keymap },
+    state: isDrawn ? "drawn" : phase.kind === "ended" ? "ended" : "opening",
+  });
   return (
     <ViewerFrame
       form={form}
@@ -106,6 +113,11 @@ export function ScreenTab(props: ScreenTabProps) {
         // Tab goes through the controls of the screen, as in any form. In a viewer it leads to the other panel, but not out of a
         // dialog or a row with a field.
         onKeyDown={(event) => {
+          if (takeEarly(event)) {
+            event.preventDefault();
+            event.stopPropagation();
+            return;
+          }
           if (event.target === event.currentTarget) keys.current?.(event);
           if (event.key !== "Tab") return;
           const isInViewer = tabKeys(tab, chordsOf).has("Tab");

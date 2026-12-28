@@ -42,6 +42,20 @@ test("keys do what their elements do, or what the screen does itself, and a fiel
   await screen.expectText("Page 3 of 3");
 });
 
+test("a shortcut pressed before the screen is drawn is done once it is", async ({ page }) => {
+  const app = new FdashApp(page);
+  const screen = new DescribedScreen(page, "Shortcuts");
+  await app.open();
+  const opening = await app.traffic.holdRequests("/plugins/sample-screens/screens/sample-screens.shortcuts");
+  await screen.openFromList(app);
+  await opening.expectHeld();
+  await screen.pressKeys("Control+f");
+  await opening.release();
+  await expect(screen.field("Find")).toBeFocused();
+  await screen.pressKeys("o");
+  await expect(screen.field("Find")).toHaveValue("o");
+});
+
 test("the keys of a field put the focus into it while the plugin hears nothing, so the next letter is the field's", async ({
   page,
 }) => {

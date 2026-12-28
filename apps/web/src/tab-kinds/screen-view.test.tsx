@@ -10,6 +10,7 @@ import {
   type ScreenPhase,
   ScreenSession,
   type ScreenSnapshot,
+  shortcutId,
   switchViewer,
   type TabState,
   type ViewerOption,
@@ -47,7 +48,7 @@ const WORD: ScreenElement = { type: "textField", id: "word", label: "Word", valu
 const ELEMENTS: readonly ScreenElement[] = [
   { type: "screen", id: "root", children: ["next", "find", "row"] },
   { type: "button", id: "next", label: "Next" },
-  { type: "textField", id: "find", label: "Find", value: "" },
+  { type: "textField", id: "find", label: "Find", value: "", shortcut: "find" },
   { type: "bar", id: "row", children: ["word", "go"] },
   WORD,
   { type: "button", id: "go", label: "Go" },
@@ -104,7 +105,7 @@ function show({
     screenOf: () => SCREEN,
     open,
     input: "fine" as const,
-    keymap: buildKeymap({ "panel.focusOther": ["Tab"] }),
+    keymap: buildKeymap({ "panel.focusOther": ["Tab"], [shortcutId(SCREEN.id, "find")]: ["Ctrl+F"] }),
   };
   const viewers = {
     loaded: true,
@@ -261,6 +262,50 @@ describe("a viewer whose plugin describes a screen", () => {
     expect(place.ownerDocument.activeElement).toBe(place);
     drawn();
     expect(place.ownerDocument.activeElement).toBe(screen.getByRole("button", { name: "Next" }));
+  });
+
+  describe("a shortcut pressed before the screen is drawn", () => {
+    const press = (key: string, more = {}) =>
+      fireEvent.keyDown(screen.getByRole("group", { name: "a.txt" }), {
+        ...{ key, code: `Key${key.toUpperCase()}`, ctrlKey: true },
+        ...more,
+      });
+
+    it("is done once it is, and fdash and the browser do not get it", () => {
+      const { drawn, look, onKeyDown } = show({ focusToken: 1 });
+      expect(press("f")).toBe(false);
+      expect(onKeyDown).not.toHaveBeenCalled();
+      drawn();
+      look();
+      expect(screen.getByRole("textbox", { name: "Find" }).matches(":focus")).toBe(true);
+    });
+
+    it("is not one that is held since before, nor a key of fdash", () => {
+      const { drawn, onKeyDown } = show({ focusToken: 1 });
+      press("f", { repeat: true });
+      expect(press("k")).toBe(true);
+      expect(onKeyDown).toHaveBeenCalledOnce();
+      drawn();
+      expect(screen.getByRole("button", { name: "Next" }).matches(":focus")).toBe(true);
+    });
+
+    it("is forgotten when the user went elsewhere meanwhile", () => {
+      const { drawn } = show({ focusToken: 1 });
+      press("f");
+      const other = screen.getByRole("button", { name: "Move to a new window" });
+      other.focus();
+      drawn();
+      expect(screen.getByRole("textbox", { name: "Find" }).matches(":focus")).toBe(false);
+    });
+
+    it("is forgotten when the screen could not open", () => {
+      const { drawn, be } = show({ focusToken: 1 });
+      press("f");
+      be({ phase: { kind: "ended", error: undefined, mayBeginAnew: false } });
+      be({ phase: { kind: "opening" } });
+      drawn();
+      expect(screen.getByRole("textbox", { name: "Find" }).matches(":focus")).toBe(false);
+    });
   });
 
   it("shows nothing of a file whose content is still asked for", () => {

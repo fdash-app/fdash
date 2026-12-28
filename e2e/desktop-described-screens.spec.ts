@@ -200,6 +200,7 @@ test("a screen comes back at its step after the page was loaded again", async ({
 test("the border to the details stays where it was put", async ({ page }) => {
   const app = new FdashApp(page);
   const library = new DescribedScreen(page, "Library");
+  const asked = app.traffic.askedToRemember();
   await app.open();
   await library.openFromList(app);
   await library.cell(TRACKS, "Track 0").click();
@@ -207,6 +208,8 @@ test("the border to the details stays where it was put", async ({ page }) => {
   await library.dragBorder(-120);
   const moved = (await library.border.getAttribute("aria-valuenow")) ?? "";
   expect(Number(moved)).toBeLessThan(67);
+  // The plugin says what to remember, so the page has to hear its answer. It need not have stored it.
+  await asked;
   await page.reload();
   await library.expectBorder(moved);
   await library.border.press("ArrowRight");

@@ -53,6 +53,7 @@ export { ScreenSession } from "./screen-session.ts";
 export type { ByKey, TextAnswer, TextHand, TextNews } from "./screen-texts.ts";
 export type { ScreenView } from "./screen-view.ts";
 export {
+  isShortcutOf,
   repeatsHeld,
   type ShortcutAct,
   type ShortcutPlace,
