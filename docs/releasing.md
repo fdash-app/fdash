@@ -29,7 +29,7 @@ Vite; nothing is obfuscated.
 ## Branches
 
 Development happens on `dev`. A release goes through `main`: when `dev` is ready and its CI is green, `main` moves forward to
-that commit, and the tags are set on `main`. Nothing is committed to `main` directly, so it never holds anything that `dev`
+that commit, and the tags are pushed with it. Nothing is committed to `main` directly, so it never holds anything that `dev`
 does not, and it always shows the README and the changelog of the last release.
 
 ```sh
@@ -146,9 +146,8 @@ publish.
 
 ## Releasing a server version
 
-1. Finish the steps 2 to 4 on `dev` and wait until the CI run of the commit is green (a tag push
-   does not run `ci.yml`). Also run `pnpm check:module-removal --all` there: it proves that every feature module can still be
-   removed, takes about an hour and is not part of CI.
+1. Finish the steps 2 to 4 on `dev` and wait until the CI run of the commit is green. Also run
+   `pnpm check:module-removal --all` there: it proves that every feature module can still be removed, takes about an hour and is not part of CI.
 2. Update the README where it describes the state of the project (it becomes the Docker Hub
    overview).
 3. Run `pnpm release:prepare v0.9.0`. It turns "Unreleased" of `CHANGELOG.md` into the section of the version with
@@ -162,16 +161,16 @@ publish.
    changelog or with lines left under "Unreleased", one without the mark, and one when a file that
    an earlier release marked is gone or marked anew. To take a mark back, see "Taking a mark back".
 4. Preview the notes if you like: `pnpm release:notes v0.9.0`.
-5. Move `main` to the commit ([Branches](#branches)) and wait until its CI run is green: on `main` everything runs and is
-   built from nothing, also what the run on `dev` left out (docs/testing.md "CI"). Then tag it and push the tag:
+5. Tag the commit and push `main` ([Branches](#branches)) together with the tag, and with that of the desktop app when it is released too:
 
    ```sh
    git fetch origin
-   git push origin origin/dev:main
-   gh run watch "$(gh run list --workflow ci.yml --branch main --limit 1 --json databaseId --jq '.[0].databaseId')" --exit-status
-   git tag -a v0.9.0 -m "fdash 0.9.0" origin/main
-   git push origin v0.9.0
+   git tag -a v0.9.0 -m "fdash 0.9.0" origin/dev
+   git push --atomic origin origin/dev:main v0.9.0   # both or nothing
    ```
+
+   The CI of `main`, where everything runs and is built from nothing, also what the run on `dev` left out (docs/testing.md "CI"), and the
+   build of the tag run side by side. Nothing is published before that CI is green ([CI of main](#ci-of-main)).
 
 6. The **Release** workflow builds the image for amd64 and arm64, runs `tooling/docker/check-image.sh` on both
    (size budget, licence texts, hardened start, jobs, a plugin, PUID/PGID, `--user`, clean stop; the image's
@@ -181,9 +180,26 @@ publish.
    and tag again.
 7. Review the draft on GitHub (Releases). Its notes are the section of the version in `CHANGELOG.md`,
    then the API version and the image names.
-8. **Publish** the release. That starts the `publish-image` job: it checks the tag against
-   `package.json` again, builds and checks amd64 and arm64 again, publishes them in both registries with the
+8. When the CI run of the commit on `main` is green, **publish** the release. That checks the tag against
+   `package.json` again, builds and checks amd64 and arm64 again, asks for that CI run, publishes them in both registries with the
    tags above and syncs the Docker Hub overview. When one platform fails, no tag appears: run the failed jobs again.
+
+### CI of main
+
+The jobs `publish-image` and `desktop-draft` ask GitHub for the newest run of `ci.yml` that a push to `main` started for exactly the
+tagged commit (`tooling/release/src/main-ci.ts`). Without one that passed they end before anything is published or drafted, and say
+why. Runs of `dev`, of a pull request or started by hand do not count, and no answer of GitHub is a no.
+
+| CI of `main`        | What to do                                                                                                   |
+| ------------------- | ------------------------------------------------------------------------------------------------------------ |
+| still runs          | wait until it is green, then "Re-run failed jobs" in the run of **Release**; what was built stays            |
+| cancelled, a hiccup | "Re-run failed jobs" in the CI run, then the same in the run of **Release**                                  |
+| really failed       | do not publish: delete the tag (and the draft), fix on `dev`, and begin again with step 5 for the new commit |
+
+The jobs refuse and do not wait: one that waits holds a runner that CI needs, and running it again takes a minute. GitHub shows
+a published release at once, also when its image is refused, so look at the CI run before step 8.
+
+Pushing `main` again before its run has ended cancels that run (`concurrency` in `ci.yml`).
 
 ### Taking a mark back
 
@@ -235,8 +251,9 @@ The desktop app (`apps/desktop`, ADR-0006) has its own version, set in one place
    `apps/desktop/package.json`. When a version of the plugin API or the HTTP API is in no release yet, the
    desktop release is the first with it: run `pnpm api:update --release desktop-v0.1.0`, which writes nothing otherwise.
    Commit, push, wait for CI.
-2. Move `main` to the commit ([Branches](#branches)) and wait until its CI run is green, as for the server. Then tag it and push
-   the tag: `git tag -a desktop-v0.1.0 -m "fdash desktop 0.1.0" origin/main && git push origin desktop-v0.1.0`.
+2. Tag the commit and push `main` ([Branches](#branches)) together with the tag, as for the server:
+   `git tag -a desktop-v0.1.0 -m "fdash desktop 0.1.0" origin/dev && git push --atomic origin origin/dev:main desktop-v0.1.0`.
+   For a release of both lines, name both tags in one push.
 3. The workflow's `desktop-build` job checks the tag and builds on two runners, unsigned:
    Linux (AppImage and deb) and Windows (NSIS, **experimental**: for a tag `continue-on-error`,
    a failed Windows build is left out of the draft). Each build installs the workspace and runs
@@ -244,7 +261,8 @@ The desktop app (`apps/desktop`, ADR-0006) has its own version, set in one place
    (`tooling/desktop/stage-desktop.mjs`, as the Docker image does) and runs electron-builder (`apps/desktop/electron-builder.config.cjs`,
    app id `io.github.fdash-app.fdash`). Then it tests the unpacked app: plugins cannot leave their sandbox on the Node
    it brings, and the desktop end-to-end tests pass.
-4. `desktop-draft` creates a **draft pre-release** "fdash desktop <version> (preview)" with the
+4. `desktop-draft` asks for the CI of `main` ([CI of main](#ci-of-main)), because nothing runs when the owner publishes. When it is still running,
+   run the failed job again once it is green; the built files are kept for 7 days. Then it creates a **draft pre-release** "fdash desktop <version> (preview)" with the
    files and the notes: the section of its changelog and the embedded core version
    (`pnpm release:notes desktop-v<version>` previews them).
 5. The owner downloads the files, tries them, reads the notes and publishes. Nothing else happens

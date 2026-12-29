@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { CHANGELOG_FILES, releaseChangelog, releaseSectionProblem, versionSection } from "./changelog.ts";
 import { changedComponentProblems, lastReleases, lostFingerprintProblems } from "./lost-fingerprints.ts";
+import { mainCiPath, mainCiProblem, parseRuns } from "./main-ci.ts";
 import { prepareSdk } from "./prepare-sdk.ts";
 import { renderReleaseNotes } from "./release-notes.ts";
 import {
@@ -85,6 +86,29 @@ async function prepareSdkVersion(name: string, version: string | undefined): Pro
   }
 }
 
+function variable(name: string): string {
+  return process.env[name] || fail(`${name} is not set: this command runs in the workflow release.yml`);
+}
+
+/** Fails unless the CI of `main` passed for the commit. No answer of GitHub is no yes. */
+async function checkMainCi(commit: string): Promise<void> {
+  const url = `${variable("GITHUB_API_URL")}/repos/${variable("GITHUB_REPOSITORY")}${mainCiPath(commit)}`;
+  let problem: string | undefined;
+  try {
+    const response = await fetch(url, {
+      headers: { authorization: `Bearer ${variable("GH_TOKEN")}`, accept: "application/vnd.github+json" },
+      signal: AbortSignal.timeout(20_000),
+    });
+    if (!response.ok) throw new Error(`GitHub answered ${response.status}`);
+    problem = mainCiProblem(commit, parseRuns(await response.json()));
+  } catch (error) {
+    problem = `Nobody knows whether the CI of main passed for ${commit}: ${String(error)}. Run the failed jobs of this run again.`;
+  }
+  // Also at the top of the run's page.
+  if (problem !== undefined) fail(`::error::${problem}`);
+  console.log(`The CI of main passed for ${commit}`);
+}
+
 /**
  * Release tooling for `.github/workflows/release.yml` (docs/releasing.md). Plain Node with no
  * dependencies, so the workflow runs it without installing the workspace:
@@ -95,6 +119,7 @@ async function prepareSdkVersion(name: string, version: string | undefined): Pro
  * - `check-tag <tag>`: fails unless `<tag>` is `v<version>` of the root `package.json` or
  *   `desktop-v<version>` of `apps/desktop/package.json` and the changelog has its section, the versions of both APIs are marked as released, and the
  *   fingerprints that the last releases marked and the components they kept are still there and the same (as far as the clone has their tags);
+ * - `check-ci <commit>`: fails unless the CI of `main` passed for this commit (`main-ci.ts`); asks GitHub;
  * - `notes <tag> --image <name> ...`: prints the draft release notes for `<tag>`, also before the tag exists;
  * - `check-stage <folder> --core-version <version>`: fails unless a staged runtime tree holds the
  *   licence texts, a web bundle built as `<version>` (`staged-tree.ts`), the core's executable and the
@@ -110,11 +135,11 @@ const { positionals, values } = parseArgs({
 });
 const [command, tag, sdkVersion] = positionals;
 
-const COMMANDS = ["prepare", "prepare-sdk", "check-tag", "notes", "check-stage"];
+const COMMANDS = ["prepare", "prepare-sdk", "check-tag", "check-ci", "notes", "check-stage"];
 
 if (tag === undefined || command === undefined || !COMMANDS.includes(command)) {
   console.error(
-    "Usage: cli.ts prepare <tag> | prepare-sdk <name> <version> | check-tag <tag> | notes <tag> [--image <name>]... | check-stage <folder> --core-version <version>",
+    "Usage: cli.ts prepare <tag> | prepare-sdk <name> <version> | check-tag <tag> | check-ci <commit> | notes <tag> [--image <name>]... | check-stage <folder> --core-version <version>",
   );
   process.exit(2);
 }
@@ -144,6 +169,8 @@ if (command === "check-stage") {
   await prepare(parsedTag(tag));
 } else if (command === "prepare-sdk") {
   await prepareSdkVersion(tag, sdkVersion);
+} else if (command === "check-ci") {
+  await checkMainCi(tag);
 } else if (command === "check-tag") {
   const { line, version } = parsedTag(tag);
   const changelog = CHANGELOG_FILES[line];
