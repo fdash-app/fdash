@@ -53,6 +53,9 @@ Windows"; never to hide a failure.
 | rust-plugins | `pnpm test:rust-plugins`: plugins in Rust in the core (see below)      | Rust for WebAssembly, clang |
 | image        | `tooling/docker/check-image.sh <image>`: the built Docker image        | Docker, an image            |
 
+`tsc -b` builds and checks everything. What the suites start is made by `pnpm build:processes` alone, in a quarter of the time: the plugin host, the desktop
+app's main process, the SDK and the helpers of the tooling. The jobs of CI use that one, because the job `types` checks all types in every run.
+
 The `unit`, `repository`, `web` and `node` suites run without per-file isolation (`isolate: false`): the files
 of one Vitest worker share modules and the simulated DOM, which saves most of the import and DOM
 setup time. A test file must therefore leave nothing behind: mocks, stubbed globals and environment
