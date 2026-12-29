@@ -7,14 +7,15 @@
 //   dependencies (electron-builder collects none);
 // - `<out>/node`: the Node that runs plugins in JavaScript (stage-node.mjs), shipped as `resources/node`.
 //
-// It makes the release build of the core (tooling/rust/stage-core.mjs) and the licence texts of the plugins in Rust
-// (tooling/rust-plugins/licence-texts.mjs) first.
+// It makes the release build of the core and the licence texts of what is in Rust first (tooling/rust/release-licences.mjs,
+// stage-core.mjs, tooling/rust-plugins/licence-texts.mjs), or takes those of another job (FDASH_BUILT).
 //
 // Usage: node tooling/desktop/stage-desktop.mjs <out folder>
 import { execFileSync } from "node:child_process";
 import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { emptyOutputFolder } from "../release/src/output-folder.ts";
+import { makeLicences } from "../rust/release-licences.mjs";
 import { stageRustCore } from "../rust/stage-core.mjs";
 import { writeLicenceTexts } from "../rust-plugins/licence-texts.mjs";
 import { stageNode } from "./stage-node.mjs";
@@ -29,6 +30,7 @@ const desktop = JSON.parse(readFileSync("apps/desktop/package.json", "utf8"));
 // the web bundle must have been built as it (`VITE_FDASH_BUILD`); the staging check fails otherwise.
 const coreVersion = JSON.parse(readFileSync("package.json", "utf8")).version;
 
+makeLicences(resolve("."));
 const rustCore = await stageRustCore(resolve("."));
 writeLicenceTexts();
 const out = await emptyOutputFolder(target, resolve("."));

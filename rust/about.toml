@@ -1,5 +1,5 @@
 # The licence texts of the crates in the executable (`cargo about generate`, Dockerfile stage
-# `rust-build`), next to it as THIRD-PARTY-LICENSES-RUST.md. A crate under another licence fails the
+# `licences-build`), next to it as THIRD-PARTY-LICENSES-RUST.md. A crate under another licence fails the
 # build. The list is that of deny.toml, compared by tooling/release/src/rust-licences.test.ts.
 accepted = [
   "Apache-2.0",

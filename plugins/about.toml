@@ -1,4 +1,4 @@
-# The licence texts of the crates in a plugin (tooling/rust-plugins/licence-texts.mjs), shipped with it as
+# The licence texts of the crates in a plugin (tooling/rust/release-licences.mjs), shipped with it as
 # dist/licenses/rust-crates.md. A crate under another licence fails the build. The list is that of deny.toml,
 # compared by tooling/release/src/rust-licences.test.ts.
 accepted = [

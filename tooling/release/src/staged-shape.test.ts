@@ -126,4 +126,11 @@ describe("shape of a staged runtime", () => {
     // Its absence is another check's problem.
     expect(await executableProblems(root, "win32", 0)).toEqual([]);
   });
+
+  it("refuses a core that needs a newer glibc than the desktop app promises", async () => {
+    await writeFile(join(root, "fdash-server"), "\0GLIBC_2.34\0GLIBC_2.39\0");
+    expect(await executableProblems(root, "linux")).toEqual([
+      "fdash-server needs glibc 2.39, newer than the promised 2.34",
+    ]);
+  });
 });

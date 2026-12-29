@@ -226,8 +226,8 @@ tooling/docker/check-image.sh fdash:arm64
 `pnpm build:rust` builds the same executable for this machine, on Windows with the C runtime linked in,
 into `rust/target/ship/release`. The licence texts of its crates come from `cargo-about` 0.9.3 with
 `rust/about.toml`; the image build and the packaging of the desktop app run it. They also build the plugins in Rust
-(Dockerfile stage `plugins-build`) and put the licence texts of their crates into `plugins/<id>/dist/licenses/rust-crates.md`
-(`tooling/rust-plugins/licence-texts.mjs` with `plugins/about.toml`).
+and put the licence texts of their crates into `plugins/<id>/dist/licenses/rust-crates.md`
+(`tooling/rust/release-licences.mjs` with `plugins/about.toml`, `tooling/rust-plugins/licence-texts.mjs`).
 
 ## Verifying the published image
 
@@ -299,7 +299,7 @@ images keep it. To read a stack trace of a released app, build the map again fro
 release when the script beside it has the same name (`index-<hash>.js`) as in the app's `resources/core/apps/web/dist/assets`.
 
 The Linux files need glibc 2.34 or newer (Ubuntu 22.04, Debian 12, RHEL 9): the core is linked on Ubuntu 24.04, and Electron
-itself needs 2.25. So the runner of the workflow is `ubuntu-24.04`, not `ubuntu-latest`.
+itself needs 2.25. The staging refuses a core that asks for a newer one (`tooling/release/src/glibc.ts`). So the runner of the workflow is `ubuntu-24.04`, not `ubuntu-latest`.
 
 ### Sizes
 

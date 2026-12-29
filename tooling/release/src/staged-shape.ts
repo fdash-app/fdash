@@ -1,5 +1,6 @@
 import { lstat, readdir, readFile } from "node:fs/promises";
 import { join, relative, sep } from "node:path";
+import { glibcProblem } from "./glibc.ts";
 
 /**
  * The shape of a staged runtime: a few hundred plain files, no `node_modules` and no link
@@ -111,18 +112,20 @@ export async function entryProblems(root: string, platform: NodeJS.Platform): Pr
   return problems;
 }
 
-/** Whether the core's executable keeps its budget; one that is missing is the problem of `entryProblems`. */
+/** Whether the core's executable keeps its budget and starts on every promised Linux; one that is missing is the problem of `entryProblems`. */
 export async function executableProblems(
   root: string,
   platform: NodeJS.Platform,
   maxBytes = MAX_EXECUTABLE_BYTES,
 ): Promise<readonly string[]> {
   const executable = executableName(platform);
-  const size = await lstat(join(root, executable)).then(
-    (stats) => stats.size,
-    () => 0,
-  );
-  return size > maxBytes ? [`${executable} has ${megabytes(size)}, over ${megabytes(maxBytes)}`] : [];
+  const bytes = await readFile(join(root, executable)).catch(() => Buffer.alloc(0));
+  const problems: string[] = [];
+  if (bytes.length > maxBytes)
+    problems.push(`${executable} has ${megabytes(bytes.length)}, over ${megabytes(maxBytes)}`);
+  const glibc = platform === "linux" ? glibcProblem(executable, bytes) : undefined;
+  if (glibc !== undefined) problems.push(glibc);
+  return problems;
 }
 
 export function megabytes(bytes: number): string {

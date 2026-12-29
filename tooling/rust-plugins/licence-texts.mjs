@@ -1,11 +1,12 @@
-// The licence texts of every plugin that ships in Rust, in `plugins/<id>/dist/licenses`: of its crates
-// (`rust-crates.md`) and those of its folder `licenses`, for what is no crate or ships no text.
-// Only what ships needs them, so the builds of the image (Dockerfile stage `plugins-build`) and of the desktop
-// app (tooling/desktop/stage-desktop.mjs) call this, not the build of the plugins.
-import { cpSync, existsSync, mkdirSync, rmSync } from "node:fs";
+// Puts the licence texts of every plugin that ships in Rust into `plugins/<id>/dist/licenses`: of its crates
+// (`rust-crates.md`, made by tooling/rust/release-licences.mjs before) and those of its folder `licenses`, for what is no
+// crate or ships no text.
+// Only what ships needs them, so the builds of the image (Dockerfile) and of the desktop app
+// (tooling/desktop/stage-desktop.mjs) call this, not the build of the plugins.
+import { copyFileSync, cpSync, existsSync, mkdirSync, rmSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { cargoAbout } from "../rust/cargo-about.mjs";
+import { pluginLicences } from "../rust/release-licences.mjs";
 import { PLUGINS, repo, workspace } from "./plugins.mjs";
 
 export function writeLicenceTexts() {
@@ -15,7 +16,7 @@ export function writeLicenceTexts() {
     mkdirSync(folder, { recursive: true });
     const own = join(workspace, id, "licenses");
     if (existsSync(own)) cpSync(own, folder, { recursive: true });
-    cargoAbout(repo, "plugins", `${PLUGINS[id].folder}/Cargo.toml`, join(folder, "rust-crates.md"));
+    copyFileSync(pluginLicences(repo, id), join(folder, "rust-crates.md"));
   }
 }
 
