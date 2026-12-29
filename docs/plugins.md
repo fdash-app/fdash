@@ -3,7 +3,7 @@
 A plugin adds commands, file types, viewers, archive formats and long-running tasks to fdash
 without changing fdash. It is a folder with a `manifest.json`, optional server code (one ES module
 built with `@fdash-app/plugin-sdk`, or a WebAssembly component) and optional HTML pages. This guide goes from an empty folder to an
-installed plugin and then describes every part. It matches plugin API 0.7.1.
+installed plugin and then describes every part. It matches plugin API 0.7.2.
 
 Plugins run in their own processes and never change files themselves: they return plans that fdash
 previews, checks and runs. Process isolation is not a security sandbox, so fdash installs only
@@ -152,6 +152,7 @@ default; arrays default to empty.
 | `contributes.commands`                             |          | Commands in menus, the palette and the action bar.                                                                                                                                                                                                 |
 | `contributes.commands[].id`                        | yes      | `<plugin id>.<name>` (`word-count.count`).                                                                                                                                                                                                         |
 | `contributes.commands[].title`                     | yes      | Menu text.                                                                                                                                                                                                                                         |
+| `contributes.commands[].shortTitle`                |          | Title inside the category's submenu, where the category's name says the rest ("New", then "Text file"). Everywhere else, and while a variant gives a title, the whole title shows. Since plugin API 0.7.2.                                         |
 | `contributes.commands[].placements`                | yes      | At least one of `contextMenu`, `toolbar`, `actionDialog`, `palette`. On phones plugin commands are under More.                                                                                                                                     |
 | `contributes.commands[].when`                      |          | When clause: where the command shows ([When clauses](#when-clauses)).                                                                                                                                                                              |
 | `contributes.commands[].icon`                      |          | SVG icon in the plugin folder (`icons/count.svg`), sanitised when the plugin loads, drawn in the colour of the text.                                                                                                                               |
@@ -160,7 +161,7 @@ default; arrays default to empty.
 | `contributes.commands[].variants[].title`          |          | Title while it holds.                                                                                                                                                                                                                              |
 | `contributes.commands[].variants[].icon`           |          | Icon while it holds.                                                                                                                                                                                                                               |
 | `contributes.commands[].keys`                      |          | Recommended key chords in canonical form (`Ctrl+Alt+F5`: Ctrl, Alt, Shift, Meta, then the key). A letter is the key labelled with it on the user's keyboard. Taken only when free; the user can remap them.                                        |
-| `contributes.commands[].category`                  |          | Menu category id shared between plugins (`archive`, `checksum` or your own); commands of a category share a submenu.                                                                                                                               |
+| `contributes.commands[].category`                  |          | Menu category id shared between plugins (`archive`, `checksum`, `new` or your own); commands of a category share a submenu.                                                                                                                        |
 | `contributes.commands[].page`                      |          | Id of one of the plugin's `pages`: the command opens it in a tab, and the server code is not asked.                                                                                                                                                |
 | `contributes.categories`                           |          | Titles and icons of your own categories.                                                                                                                                                                                                           |
 | `contributes.categories[].id`                      | yes      | Category id (same rule as a plugin id, not prefixed).                                                                                                                                                                                              |
@@ -1841,7 +1842,7 @@ with the same handshake, capabilities, calls, limits and crash handling as a Jav
 the rest of fdash cannot tell them apart. Pages stay HTML and JavaScript. fdash's own plugins with server code are
 such components (`plugins/`); the example in JavaScript is `templates/plugin`.
 
-**The interface** is the WIT package `fdash:plugin@0.7.1` in `packages/contracts/wit` of the fdash
+**The interface** is the WIT package `fdash:plugin@0.7.2` in `packages/contracts/wit` of the fdash
 repository, the same definition the SDK's TypeScript types are generated from. A component imports
 any of the host interfaces of the world `base` (`log`, `kv`, `settings`, `files`,
 `outputs`, `job`, `http`, `bytes`, `screen`), exports `lifecycle` and the guest interfaces it contributes:
@@ -1850,9 +1851,9 @@ any of the host interfaces of the world `base` (`log`, `kv`, `settings`, `files`
 package acme:word-count;
 
 world plugin {
-  include fdash:plugin/base@0.7.1;
-  export fdash:plugin/commands@0.7.1;
-  export fdash:plugin/tasks@0.7.1;
+  include fdash:plugin/base@0.7.2;
+  export fdash:plugin/commands@0.7.2;
+  export fdash:plugin/tasks@0.7.2;
 }
 ```
 
@@ -1990,11 +1991,11 @@ is installed already.
   package's name carries it); the template's `package.json` has none, and fdash's built-in plugins
   are checked to have none (`plugin-pages.test.ts`).
 - **The plugin API** is what fdash guarantees to plugins: the server interface (`fdash:plugin`), the messages of
-  pages, the manifest's meaning. It has one version (`PLUGIN_API_VERSION`, 0.7.1) and is experimental
+  pages, the manifest's meaning. It has one version (`PLUGIN_API_VERSION`, 0.7.2) and is experimental
   (`PLUGIN_API_STABILITY`) until 1.0. The version of fdash says nothing about plugins: a change they can notice
   always raises the version of the API.
 - **`api` in the manifest** is the range of API versions your plugin works with. fdash refuses a plugin whose range
-  contains none of the versions it implements (`PLUGIN_API_VERSIONS`: 0.7.1), at install and at start. The range
+  contains none of the versions it implements (`PLUGIN_API_VERSIONS`: 0.7.2), at install and at start. The range
   starts at the API version your SDK names: `^0.7.0`, or `^0.7.1` with an SDK made for 0.7.1. The harness and the
   package script refuse another start and a pre-release, which the API never has. A plugin with pages only is protected by its range alone, as it has no server
   code that could report a version.

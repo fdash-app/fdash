@@ -27,9 +27,16 @@ export interface Command<Context> {
    * title and icon (`commandLook`); the id, keys and behaviour stay.
    */
   readonly variants?: readonly CommandVariant[];
+  /** i18next key of its title inside its category's submenu, where the category's name says the rest. */
+  readonly shortTitleKey?: string;
+  /** A short title shown as it is (a plugin's command). */
+  readonly shortTitle?: string;
+  /** The category it names: a plugin's command in its manifest, a command of fdash here. */
+  readonly category?: string;
   /**
-   * The group whose submenu lists it in menus (a plugin's command, assigned by a module); flat
-   * lists of every command show "Group › Title".
+   * The group of that category, whose submenu lists it in menus (assigned by a module,
+   * `inCategories`); flat lists of every command show "Group › Title", or the title alone of a command
+   * with a short title, as that one is whole.
    */
   readonly group?: CommandGroup;
   /**

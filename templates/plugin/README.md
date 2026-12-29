@@ -31,7 +31,7 @@ versioning) is `docs/plugins.md` in the fdash repository.
 A command can name a `category` in its manifest entry (`"category": "archive"`): commands of every
 plugin with the same category are listed together in one submenu of the file menu and More, and
 flat as "Category › Title" on the keyboard shortcuts page (owner decision 2026-12-21). Use one of
-fdash's well-known categories (`archive`, `checksum`) where it fits; they have translated titles
+fdash's well-known categories (`archive`, `checksum`, `new`) where it fits; they have translated titles
 and icons. For your own category, declare its title and an optional SVG icon:
 
 ```json

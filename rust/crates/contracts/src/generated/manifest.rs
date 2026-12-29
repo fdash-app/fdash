@@ -178,6 +178,7 @@ pub static PLUGIN_MANIFEST_CONTRIBUTES_SCHEMA: Schema = Schema::Object { others:
 pub struct PluginManifestContributesCommandsItem {
     pub id: String,
     pub title: WireText,
+    pub short_title: Option<WireText>,
     pub placements: Vec<PluginManifestContributesCommandsItemPlacementsItem>,
     pub when: Option<WireText>,
     pub icon: Option<WireText>,
@@ -190,6 +191,7 @@ pub struct PluginManifestContributesCommandsItem {
 wire_object!(PluginManifestContributesCommandsItem = PLUGIN_MANIFEST_CONTRIBUTES_COMMANDS_ITEM_SCHEMA, [], {
     required id "id",
     required title "title",
+    optional short_title "shortTitle",
     required placements "placements",
     optional when "when",
     optional icon "icon",
@@ -202,6 +204,7 @@ wire_object!(PluginManifestContributesCommandsItem = PLUGIN_MANIFEST_CONTRIBUTES
 pub static PLUGIN_MANIFEST_CONTRIBUTES_COMMANDS_ITEM_SCHEMA: Schema = Schema::Object { others: OtherFields::Refused, fields: &[
     Field { name: "id", required: true, schema: &Schema::Text { format: None, checks: &[TextCheck::Pattern { pattern: &PATTERN_7, message: None }] } },
     Field { name: "title", required: true, schema: &Schema::Text { format: None, checks: &[TextCheck::Length(LengthCheck { bound: Bound::Min, limit: 1, message: None })] } },
+    Field { name: "shortTitle", required: false, schema: &Schema::Text { format: None, checks: &[TextCheck::Length(LengthCheck { bound: Bound::Min, limit: 1, message: None })] } },
     Field { name: "placements", required: true, schema: &Schema::List { item: &PLUGIN_MANIFEST_CONTRIBUTES_COMMANDS_ITEM_PLACEMENTS_ITEM_SCHEMA, checks: &[LengthCheck { bound: Bound::Min, limit: 1, message: None }] } },
     Field { name: "when", required: false, schema: &Schema::Text { format: None, checks: &[] } },
     Field { name: "icon", required: false, schema: &Schema::Text { format: None, checks: &[TextCheck::Pattern { pattern: &PATTERN_8, message: Some("Relative SVG icon path expected") }] } },

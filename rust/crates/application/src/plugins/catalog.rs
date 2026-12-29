@@ -238,6 +238,7 @@ fn command(command: &ManifestCommand) -> PluginCommandDeclaration {
     PluginCommandDeclaration {
         id: command.id.clone(),
         title: command.title.clone(),
+        short_title: command.short_title.clone(),
         placements: placements
             .filter(|placement| command.placements.contains(placement))
             .collect(),

@@ -26,7 +26,7 @@ describe("the type-to-filter module", () => {
       actionBar: [],
       menus: [],
       jobActions: [],
-      pluginCommandGroups: [],
+      commandGroups: [],
       drawerSwipes: [],
       settings: [],
       webManifest: {},

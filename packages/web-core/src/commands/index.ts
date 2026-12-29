@@ -4,6 +4,7 @@ export {
   type ActionBarItem,
   type ActionBarMenu,
   actionBar,
+  barMenu,
   MENU_OPENING_COMMANDS,
   SELECTION_MENU_COMMAND_IDS,
   SORT_COMMAND_IDS,
@@ -38,6 +39,7 @@ export { groupedTitle } from "./grouped-title.ts";
 export { type InlineRename, renameUi } from "./inline-rename.ts";
 export {
   actionBarItems,
+  barCategory,
   type CommandMenuKind,
   FILE_MENU_COMMAND_IDS,
   type MenuCommandEntry,

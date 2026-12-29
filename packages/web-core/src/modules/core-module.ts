@@ -11,7 +11,7 @@
  */
 import type { JobDto, PluginDto } from "@fdash-app/contracts";
 import type { BrowseContext } from "../commands/browse-context.ts";
-import type { CommandGroup } from "../commands/command-group.ts";
+import type { CategoryGroups } from "../commands/command-group.ts";
 import type { CommandIcon } from "../commands/command-icons.ts";
 import type { Command } from "../commands/command-registry.ts";
 import type { MenuPart, MenuPlace } from "../commands/menu-layout.ts";
@@ -71,10 +71,10 @@ export interface JobActionContribution {
 }
 
 /**
- * Groups for the enabled plugins' commands, by the command id a plugin declares
- * (`checksum.sha256`): menus list a group of two or more as a submenu, flat lists prefix the title.
+ * The groups of command categories, with what the enabled plugins declare of them: menus list a group of
+ * two or more commands as a submenu, flat lists prefix the title.
  */
-export type PluginCommandGroups = (plugins: readonly PluginDto[]) => ReadonlyMap<string, CommandGroup>;
+export type CommandGroups = (plugins: readonly PluginDto[]) => CategoryGroups;
 
 /**
  * Whether a swipe to the right on the single layout's pager, as it begins on page `current`, pulls
@@ -109,7 +109,7 @@ export interface CoreModule {
   readonly actionBar?: readonly ActionBarContribution[];
   readonly menus?: readonly MenuContribution[];
   readonly jobActions?: readonly JobActionContribution[];
-  readonly pluginCommandGroups?: PluginCommandGroups;
+  readonly commandGroups?: CommandGroups;
   readonly drawerSwipe?: DrawerSwipe;
   /** The module's settings (shown among the app's). */
   readonly settings?: readonly ModuleSetting[];

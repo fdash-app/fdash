@@ -89,23 +89,31 @@ Part of the [architecture overview](../architecture.md).
   the function-key bar from it. A plugin command's `iconSvg` (sanitised at discovery by
   `fdash-adapters` `plugins/svg_icon.rs`, carried by `GET /plugins`) and its plugin badge are
   drawn by ui-kit `Glyph` (a CSS mask from a `data:` URL, never inline markup).
-- **Command categories** (owner decision 2026-12-21). A command may name a shared `category` and a
-  plugin may declare categories (`contributes.categories`, `{ id, title, icon? }`); both optional.
-  One rule resolves them, `resolveCommandCategories` in `contracts/src/plugins/command-categories.ts`
-  (well-known ids `WELL_KNOWN_COMMAND_CATEGORIES` win, then the first declaration by plugin id,
-  else a title made from the id): the discovery logs its warnings (clashes, undeclared ids) and
-  `GET /plugins` carries `category` and `categories` (icons sanitised like command icons). The web
-  side is the feature module `command-categories` ([Features are modules](modules.md)): web-core
-  `modules/command-categories/` holds `well-known.ts` (titles and icons of the well-known ids) and
-  `command-category.ts` (`pluginCategories`; `categoryGroups`, the module's `pluginCommandGroups`),
-  apps/web `modules/command-categories/` the well-known titles. The core offers generic command
-  groups: `CommandGroup { id, look }`, a module contribution `pluginCommandGroups` (groups by the
-  command id a plugin declares; `pluginCommands` puts `Command.group` on each plugin command, the
-  first module's group winning), `groupEntries` (`commands/group-entries.ts`, called once in
-  `menuEntries`: the core's commands, then the plugins' entries after `separatorBefore`, sorted by
-  title; a group with two or more commands is a `MenuSubmenuEntry` with `children`, one with a
-  single command shows it inline) and `groupedTitle` ("Group › Title" on the shortcuts page).
-  Without the module no command has a group and menus list plugin commands flat, sorted by title.
+- **Command categories** (owner decision 2026-12-21; ADR-0061 decision 5). A command may name a shared
+  `category`, a plugin's in its manifest and fdash's own in web-core (`folder.create` names `new`), and a
+  plugin may declare categories (`contributes.categories`, `{ id, title, icon? }`); all optional. A command
+  may have a `shortTitle` for inside the submenu of its category (`shortLook`); a title that a variant
+  gives is shown as it is. One rule resolves the categories, `resolveCommandCategories` in
+  `contracts/src/plugins/command-categories.ts` (well-known ids `WELL_KNOWN_COMMAND_CATEGORIES` win, then
+  the first declaration by plugin id, else a title made from the id): the discovery logs its warnings
+  (clashes, undeclared ids) and `GET /plugins` carries `category`, `shortTitle` and `categories` (icons
+  sanitised like command icons). The web side is the feature module `command-categories`
+  ([Features are modules](modules.md)): web-core `modules/command-categories/` holds `well-known.ts` (titles
+  and icons of the well-known ids) and `command-category.ts` (`pluginCategories`; `categoryGroups`, the
+  module's `commandGroups`), apps/web `modules/command-categories/` the well-known titles. The core offers
+  generic command groups: `CommandGroup { id, look }`, a module contribution `commandGroups` (the group of
+  a category), `inCategories` (puts `Command.group` on every command that names a category, fdash's in
+  `CORE_COMMANDS` and the plugins' in `pluginCommands`; the first module's group wins), `groupEntries`
+  (`commands/group-entries.ts`) and `groupedTitle` ("Group › Title" on the shortcuts page, the title alone
+  for a command with a short title). In a menu a group with two or more listed commands is a
+  `MenuSubmenuEntry` with `children`, one with a single command shows it as itself. A group that a command
+  of the core's part names stands at that command's place, with the plugins' commands of it; any other
+  stands among the plugins' entries after `separatorBefore`, sorted by title. On the phone's action bar a
+  category stands at the place of fdash's command of it once it has two or more (`barCategories`,
+  `commands/bar-categories.ts`): the button has the category's title and opens its list (the menu
+  `group:<id>`). A plugin command the user put on the bar stays at its own place and is not among them, as
+  in More. Stored action bar lists hold command ids only, so they stay as they are. Without the module no
+  command has a group: menus list plugin commands flat, sorted by title, and fdash's as ever.
   ui-kit `Menu` draws a `MenuItem` with
   `children` as a submenu: a Radix popover flyout beside the item on fine input
   (`menu-submenu.tsx`: hover, Right Arrow or Enter opens it, Left Arrow or Escape closes it), a

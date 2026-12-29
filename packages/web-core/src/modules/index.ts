@@ -7,13 +7,13 @@ export * from "./clear-finished/index.ts";
 export * from "./command-categories/index.ts";
 export type {
   ActionBarContribution,
+  CommandGroups,
   CoreModule,
   DrawerSwipe,
   JobActionContribution,
   MenuContribution,
   ModuleEntry,
   ModuleSetting,
-  PluginCommandGroups,
   WebManifestMembers,
 } from "./core-module.ts";
 export * from "./edge-swipe/index.ts";

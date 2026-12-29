@@ -1,10 +1,19 @@
-import { type PluginDto, resolveCommandCategories } from "@fdash-app/contracts";
-import type { CommandGroup } from "../../commands/command-group.ts";
+import {
+  isWellKnownCategory,
+  type PluginDto,
+  resolveCommandCategories,
+  type WellKnownCommandCategory,
+} from "@fdash-app/contracts";
+import type { CategoryGroups, CommandGroup } from "../../commands/command-group.ts";
 import type { CommandLook } from "../../commands/command-look.ts";
 import { WELL_KNOWN_CATEGORY_LOOKS } from "./well-known.ts";
 
 /** The icon of a category nobody gave one. */
 const GENERIC_CATEGORY_ICON = "category";
+
+function wellKnownLook(id: WellKnownCommandCategory): CommandLook {
+  return { ...WELL_KNOWN_CATEGORY_LOOKS[id], fromPlugin: false };
+}
 
 /**
  * The categories of the given plugins' commands, by category id (contracts
@@ -23,7 +32,7 @@ export function pluginCategories(plugins: readonly PluginDto[]): ReadonlyMap<str
   for (const [id, category] of resolved.byId) {
     const look: CommandLook =
       category.kind === "wellKnown"
-        ? { ...WELL_KNOWN_CATEGORY_LOOKS[category.id], fromPlugin: false }
+        ? wellKnownLook(category.id)
         : category.kind === "declared"
           ? {
               titleKey: id,
@@ -41,17 +50,11 @@ export function pluginCategories(plugins: readonly PluginDto[]): ReadonlyMap<str
 }
 
 /**
- * The module's `pluginCommandGroups`: each plugin command that names a category is in that
- * category's group, by the command id its plugin declares.
+ * The module's `commandGroups`: the group of each category, what plugins declare of it, and every
+ * well-known one, as a command of fdash names one without any plugin.
  */
-export function categoryGroups(plugins: readonly PluginDto[]): ReadonlyMap<string, CommandGroup> {
+export function categoryGroups(plugins: readonly PluginDto[]): CategoryGroups {
   const categories = pluginCategories(plugins);
-  const groups = new Map<string, CommandGroup>();
-  for (const plugin of plugins) {
-    for (const command of plugin.commands) {
-      const group = command.category === undefined ? undefined : categories.get(command.category);
-      if (group !== undefined) groups.set(command.id, group);
-    }
-  }
-  return groups;
+  return (id) =>
+    categories.get(id) ?? (isWellKnownCategory(id) ? { id, look: wellKnownLook(id) } : undefined);
 }

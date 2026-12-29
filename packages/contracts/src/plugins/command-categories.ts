@@ -10,7 +10,7 @@
  */
 
 /** Categories fdash ships titles and icons for; their look lives in web-core (`command-categories`). */
-export const WELL_KNOWN_COMMAND_CATEGORIES = ["archive", "checksum"] as const;
+export const WELL_KNOWN_COMMAND_CATEGORIES = ["archive", "checksum", "new"] as const;
 
 export type WellKnownCommandCategory = (typeof WELL_KNOWN_COMMAND_CATEGORIES)[number];
 

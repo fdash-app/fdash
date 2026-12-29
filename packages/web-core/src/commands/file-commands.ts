@@ -138,6 +138,8 @@ export const FILE_COMMANDS: readonly FileCommand[] = [
   {
     id: "folder.create",
     titleKey: "commands.folder.create",
+    shortTitleKey: "commands.folder.createShort",
+    category: "new",
     icon: "newFolder",
     isEnabled: writableHere,
     run: (context) => {

@@ -971,7 +971,7 @@ export const EN = {
       move: "Move",
       delete: "Delete",
     },
-    folder: { create: "New folder" },
+    folder: { create: "New folder", createShort: "Folder" },
     file: { upload: "Upload" },
     viewer: {
       switch: "Open with another viewer",

@@ -23,7 +23,7 @@ import type { RunExtra } from "../features/shell/use-shell-context.ts";
 import type { useShellDialogActions } from "../features/shell/use-shell-dialog-actions.ts";
 import type { Modules } from "../modules/index.ts";
 import { AboutDialog } from "./about-dialog.tsx";
-import { type AppContext, menuItems, type ShellMenu } from "./app-shell-parts.ts";
+import { type AppContext, menuItems, menuState, menuTitle, type ShellMenu } from "./app-shell-parts.ts";
 import { iconOf } from "./command-icon.ts";
 import { DraftChoiceDialog } from "./draft-choice-dialog.tsx";
 import { FileDialogs } from "./file-action-dialog.tsx";
@@ -123,7 +123,7 @@ export function ShellDialogs(props: ShellDialogsProps) {
                     rootsLabel: t("panel.roots"),
                   }),
                 })
-              : t(`menus.${menu.kind}`)
+              : menuTitle(t, menu.kind, menuState(props.registry, context, hasDraft, props.actionBar))
           }
           items={menuItems(
             t,

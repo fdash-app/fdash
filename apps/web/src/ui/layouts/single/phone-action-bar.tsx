@@ -1,5 +1,5 @@
 import { ActionBar, type MenuAnchor } from "@fdash-app/ui-kit";
-import { MENU_OPENING_COMMANDS } from "@fdash-app/web-core";
+import { type ActionBarMenu, barMenu } from "@fdash-app/web-core";
 import { useTranslation } from "react-i18next";
 import { actionBarButtons } from "../../action-bar-buttons.ts";
 import type { BarModel } from "../layout-props.ts";
@@ -13,16 +13,15 @@ import type { BarModel } from "../layout-props.ts";
 export function PhoneActionBar(props: BarModel) {
   const { registry, context, hasDraft, actionBar, selection, formats, run, onMenu } = props;
   const { t } = useTranslation();
-  const menu = (kind: "sort" | "more" | "selection", anchor: MenuAnchor) => onMenu({ kind, anchor });
+  const menu = (kind: ActionBarMenu, anchor: MenuAnchor) => onMenu({ kind, anchor });
   const mode = selection === null ? "browsing" : "selection";
   return (
     <ActionBar
       label={t("actionBar.label")}
       buttons={actionBarButtons(t, registry, context, hasDraft, actionBar)}
       onSelect={(key, anchor) => {
-        const opens = MENU_OPENING_COMMANDS[key];
-        if (key === "menu:more") menu("more", anchor);
-        else if (opens !== undefined) menu(opens, anchor);
+        const opens = barMenu(key);
+        if (opens !== undefined) menu(opens, anchor);
         else run(key);
       }}
       onSlotsChange={(slots) => actionBar.report(mode, slots)}

@@ -129,6 +129,8 @@ pub struct PluginPages {
 pub struct PluginCommandDeclaration {
     pub id: String,
     pub title: WireText,
+    /// Its title inside the submenu of its category.
+    pub short_title: Option<WireText>,
     pub placements: Vec<PluginCommandPlacement>,
     pub when: Option<String>,
     /// Recommended keys; the keymap applies them only when free.

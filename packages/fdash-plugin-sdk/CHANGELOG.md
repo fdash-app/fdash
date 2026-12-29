@@ -11,6 +11,13 @@ The version of the crate counts its own changes. Each section names the version 
 
 ## Unreleased
 
+Made for plugin API 0.7.2.
+
+### Added
+
+- A command of your manifest can have a `shortTitle`, shown inside the submenu of its category ("New" and then "Text file"); everywhere else the whole `title` shows.
+- The category `new` is one of fdash's own, for commands that make something new. "New folder" is in it.
+
 ## 0.7.1 - 2026-12-29
 
 Made for plugin API 0.7.1.

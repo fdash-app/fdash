@@ -11,13 +11,13 @@ import { CLEAR_FINISHED_MODULE } from "./clear-finished/index.ts";
 import { COMMAND_CATEGORIES_MODULE } from "./command-categories/index.ts";
 import type {
   ActionBarContribution,
+  CommandGroups,
   CoreModule,
   DrawerSwipe,
   JobActionContribution,
   MenuContribution,
   ModuleEntry,
   ModuleSetting,
-  PluginCommandGroups,
   WebManifestMembers,
 } from "./core-module.ts";
 import { EDGE_SWIPE_MODULE } from "./edge-swipe/index.ts";
@@ -57,7 +57,7 @@ export interface ComposedModules {
   readonly actionBar: readonly ActionBarContribution[];
   readonly menus: readonly MenuContribution[];
   readonly jobActions: readonly JobActionContribution[];
-  readonly pluginCommandGroups: readonly PluginCommandGroups[];
+  readonly commandGroups: readonly CommandGroups[];
   readonly drawerSwipes: readonly DrawerSwipe[];
   /** The modules' settings, with the module's id, in module order. */
   readonly settings: readonly (ModuleSetting & { readonly moduleId: string })[];
@@ -75,8 +75,8 @@ export function composeModules(registry: Readonly<Record<string, ModuleEntry>>):
     actionBar: enabled.flatMap((module) => module.actionBar ?? []),
     menus: enabled.flatMap((module) => module.menus ?? []),
     jobActions: enabled.flatMap((module) => module.jobActions ?? []),
-    pluginCommandGroups: enabled.flatMap((module) =>
-      module.pluginCommandGroups === undefined ? [] : [module.pluginCommandGroups],
+    commandGroups: enabled.flatMap((module) =>
+      module.commandGroups === undefined ? [] : [module.commandGroups],
     ),
     drawerSwipes: enabled.flatMap((module) => (module.drawerSwipe === undefined ? [] : [module.drawerSwipe])),
     settings: enabled.flatMap((module) =>

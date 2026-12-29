@@ -27,6 +27,8 @@ export interface CommandLook {
   readonly iconSvg?: string;
   /** The command comes from a plugin: its icon carries the plugin badge. */
   readonly fromPlugin: boolean;
+  /** The title inside the submenu of the command's category (`shortLook`); none: the same as outside. */
+  readonly short?: Pick<CommandLook, "titleKey" | "title">;
 }
 
 /** The parts of a command its look comes from. */
@@ -37,6 +39,8 @@ export interface LookSource {
   readonly iconSvg?: string;
   readonly fromPlugin?: boolean;
   readonly variants?: readonly CommandVariant[];
+  readonly shortTitleKey?: string;
+  readonly shortTitle?: string;
 }
 
 /**
@@ -75,7 +79,23 @@ export function commandLook(
     icon: chosen?.icon ?? command.icon ?? GENERIC_COMMAND_ICON,
     ...(iconSvg === undefined ? {} : { iconSvg }),
     fromPlugin: command.fromPlugin === true,
+    ...shortOf(command, chosen),
   };
+}
+
+/** A short title stands for the command's own title, not for one a variant gives. */
+function shortOf(command: LookSource, chosen: CommandVariant | undefined): Pick<CommandLook, "short"> {
+  if (chosen?.title !== undefined || chosen?.titleKey !== undefined) return {};
+  const { shortTitle, shortTitleKey } = command;
+  if (shortTitle !== undefined) return { short: { titleKey: command.titleKey, title: shortTitle } };
+  return shortTitleKey === undefined ? {} : { short: { titleKey: shortTitleKey } };
+}
+
+/** The look inside the submenu of the command's category: with its short title, if it has one. */
+export function shortLook({ short, ...look }: CommandLook): CommandLook {
+  if (short === undefined) return look;
+  const { title: _whole, ...rest } = look;
+  return { ...rest, ...short };
 }
 
 /** The title a look shows: its own `title`, else its `titleKey` translated. */

@@ -1,18 +1,20 @@
 import type { ActionBarButton } from "@fdash-app/ui-kit";
 import {
   actionBarItems,
+  barMenu,
   type CommandRegistry,
-  MENU_OPENING_COMMANDS,
+  lookTitle,
   menuCommandIds,
 } from "@fdash-app/web-core";
 import type { TFunction } from "i18next";
 import type { ActionBarState } from "../features/shell/use-action-bar.ts";
 import { type AppContext, menuState } from "./app-shell-parts.ts";
-import { commandView } from "./command-icon.ts";
+import { commandView, iconOf } from "./command-icon.ts";
 
 /**
  * The bottom action bar's buttons (brief 11.7 item 7): the icons that fit, then More (key
- * `menu:more`). A command that opens a menu (Sort) is marked, so it drops its menu down from itself.
+ * `menu:more`). A button that opens a menu (More, Sort, a category such as "New") is marked, so it drops
+ * its menu down from itself.
  */
 export function actionBarButtons(
   t: TFunction,
@@ -28,7 +30,16 @@ export function actionBarButtons(
         id: item.commandId,
         ...commandView(t, registry, item.commandId, context),
         enabled: item.enabled,
-        ...(MENU_OPENING_COMMANDS[item.commandId] === undefined ? {} : { menu: true }),
+        ...(barMenu(item.commandId) === undefined ? {} : { menu: true }),
+      };
+    }
+    if (item.kind === "group") {
+      return {
+        id: `menu:group:${item.group.id}`,
+        label: lookTitle(t, item.group.look),
+        icon: iconOf(item.group.look),
+        enabled: item.enabled,
+        menu: true,
       };
     }
     return {

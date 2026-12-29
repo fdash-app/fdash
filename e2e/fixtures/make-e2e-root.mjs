@@ -3,6 +3,7 @@
 import { mkdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { join, resolve, sep } from "node:path";
 import { buildRustViewerPlugin, buildScreensPlugin } from "../../tooling/sample-screens/build.mjs";
+import { writeNewCommandPlugin } from "./new-command-plugin.ts";
 import { writePageApiPlugin } from "./page-api-plugin.ts";
 import { writeReleasedScreens } from "./released-screens.ts";
 import { COLON_NAME, RAW_NAME } from "./special-names.ts";
@@ -421,3 +422,6 @@ writeReleasedScreens(config);
 
 // An installed plugin that proposes edits of the invented songs a test writes (`<config>/plugins/e2e-tags/1.0.0`).
 writeTagPlugin(config);
+
+// An installed plugin with a command in the category "New" (`<config>/plugins/e2e-new/1.0.0`).
+writeNewCommandPlugin(config);

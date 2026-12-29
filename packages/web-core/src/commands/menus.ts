@@ -13,10 +13,12 @@ import {
   SORT_COMMAND_IDS,
 } from "./action-bar.ts";
 import type { ActionBarMode, ActionBarOrder } from "./action-bar-order.ts";
+import type { BarCategory } from "./bar-categories.ts";
 import type { CommandGroup } from "./command-group.ts";
-import type { CommandLook } from "./command-look.ts";
+import { type CommandLook, shortLook } from "./command-look.ts";
 import { groupEntries } from "./group-entries.ts";
 import { listedLayout, type MenuLayout, partCommandIds, withPart } from "./menu-layout.ts";
+import { isPluginCommandId } from "./plugin-command-id.ts";
 import { PATH_MENU_COMMAND_IDS, TAB_MENU } from "./tab-commands.ts";
 
 /**
@@ -108,11 +110,21 @@ export function actionBarItems(state: MenuState): readonly ActionBarItem[] {
     order: state.actionBar.order,
     slots: state.actionBar.slots[state.selectionMode ? "selection" : "browsing"],
     isEnabled: state.isEnabled,
+    groupOf: state.groupOf,
+    pluginCommandIds: state.pluginCommandIds,
   });
 }
 
+/** The category a menu of the action bar lists (`group:<id>`), while the bar still holds it. */
+export function barCategory(menu: CommandMenuKind, state: MenuState): BarCategory | undefined {
+  if (!menu.startsWith("group:")) return undefined;
+  return actionBarItems(state).find((item) => item.kind === "group" && `group:${item.group.id}` === menu) as
+    | BarCategory
+    | undefined;
+}
+
 /** The menus whose commands do not depend on the action bar. */
-type FixedMenu = Exclude<CommandMenuKind, "more">;
+type FixedMenu = Exclude<CommandMenuKind, "more" | `group:${string}`>;
 
 /** A core menu with the entries the enabled modules add to it, each beside the command it names. */
 function withModuleMenuEntries(menu: FixedMenu, core: MenuLayout): MenuLayout {
@@ -140,7 +152,8 @@ const FIXED_MENUS: Readonly<Record<FixedMenu, MenuLayout>> = {
  * disabled).
  */
 export function menuCommandIds(menu: CommandMenuKind, state: MenuState): readonly string[] {
-  const { core, plugins } = menuParts(menu, state);
+  if (menu.startsWith("group:")) return barCategory(menu, state)?.commandIds ?? [];
+  const { core, plugins } = menuParts(menu as PlainMenu, state);
   return [...core.flat().flatMap(partCommandIds), ...plugins];
 }
 
@@ -156,15 +169,24 @@ export function menuAttention(menu: CommandMenuKind, state: MenuState): string |
     .find((attention) => attention !== undefined);
 }
 
+/** A menu that lists commands in groups; the other kind is the list of one category. */
+type PlainMenu = FixedMenu | "more";
+
 function menuParts(
-  menu: CommandMenuKind,
+  menu: PlainMenu,
   state: MenuState,
 ): { readonly core: MenuLayout; readonly plugins: readonly string[] } {
   const inBarList = state.actionBar.order[state.selectionMode ? "selection" : "browsing"];
+  // What a category button of the bar holds is in that button's list, not in More a second time.
+  const onBar = new Set(
+    menu === "more"
+      ? actionBarItems(state).flatMap((item) => (item.kind === "group" ? item.commandIds : []))
+      : [],
+  );
   const plugins =
     menu === "file" || menu === "more"
       ? (state.pluginCommandIds ?? []).filter(
-          (id) => state.isEnabled(id) && !(menu === "more" && inBarList.includes(id)),
+          (id) => state.isEnabled(id) && !(menu === "more" && (inBarList.includes(id) || onBar.has(id))),
         )
       : [];
   const layout: MenuLayout =
@@ -215,8 +237,9 @@ export type MenuEntry = MenuCommandEntry | MenuSubmenuEntry;
 /**
  * The items a menu shows: the core's (`menuCommandIds`), a separator between its groups and its
  * submenus with the short titles of their commands, then, after a separator, the plugins' entries,
- * sorted by title, a group with two or more commands as a submenu (`groupEntries`; modules assign
- * the groups). Each command with whether it can run now and the shortcut hint from the keymap
+ * sorted by title, a category with two or more commands as a submenu (`groupEntries`; modules make
+ * the groups). A category that a command of the core's part names stands at that command's place,
+ * with the plugins' commands of it. The list of one category (`group:<id>`) is that submenu's. Each command with whether it can run now and the shortcut hint from the keymap
  * (`chordsOf`, the first chord bound to the command).
  */
 export function menuEntries(
@@ -224,7 +247,6 @@ export function menuEntries(
   state: MenuState,
   chordsOf: (commandId: string) => readonly string[],
 ): readonly MenuEntry[] {
-  const { core, plugins } = menuParts(menu, state);
   const entry = (commandId: string): MenuCommandEntry => {
     const attention = state.attentionOf?.(commandId);
     return {
@@ -236,33 +258,63 @@ export function menuEntries(
       ...(attention === undefined ? {} : { attention }),
     };
   };
-  const grouped = groupEntries(
-    plugins.map((commandId) => ({ ...entry(commandId), group: state.groupOf?.(commandId) })),
-    state.titleOf ?? ((look) => look.title ?? look.titleKey),
-  ).map((part): MenuEntry => {
-    if (part.kind === "item") return withoutGroup(part.item);
-    return {
+  const titleOf = state.titleOf ?? ((look: CommandLook) => look.title ?? look.titleKey);
+  const grouped = (commandIds: readonly string[]) =>
+    groupEntries(
+      commandIds.map((commandId) => ({ ...entry(commandId), group: state.groupOf?.(commandId) })),
+      titleOf,
+    );
+  const inSubmenu = (item: MenuCommandEntry): MenuCommandEntry => ({
+    ...withoutGroup(item),
+    look: shortLook(item.look),
+  });
+  if (menu.startsWith("group:")) {
+    return grouped(menuCommandIds(menu, state)).flatMap((part) =>
+      part.kind === "item" ? [withoutGroup(part.item)] : part.items.map(inSubmenu),
+    );
+  }
+  const { core, plugins } = menuParts(menu as PlainMenu, state);
+  // The core's commands that name a category; a plugin's command in More's list is where the user put it.
+  const named = core
+    .flat()
+    .filter((part) => typeof part === "string")
+    .filter((id) => !isPluginCommandId(id) && state.groupOf?.(id) !== undefined);
+  /** What stands at the place of a core command of a category: the submenu, or nothing for a further one. */
+  const atCorePlace = new Map<string, readonly MenuEntry[]>();
+  const others: MenuEntry[] = [];
+  for (const part of grouped([...named, ...plugins])) {
+    if (part.kind === "item") {
+      if (!named.includes(part.item.commandId)) others.push(withoutGroup(part.item));
+      continue;
+    }
+    const submenu: MenuEntry = {
       kind: "submenu",
       id: part.group.id,
       look: part.group.look,
-      children: part.items.map(withoutGroup),
+      children: part.items.map(inSubmenu),
     };
-  });
+    const [first, ...further] = named.filter((id) => part.items.some((item) => item.commandId === id));
+    if (first === undefined) others.push(submenu);
+    else atCorePlace.set(first, [submenu]);
+    for (const id of further) atCorePlace.set(id, []);
+  }
   const own = core.map((group) =>
-    group.map((part): MenuEntry => {
-      if (typeof part === "string") return entry(part);
-      return {
-        kind: "submenu",
-        id: part.id,
-        look: { titleKey: part.titleKey, icon: part.icon, fromPlugin: false },
-        children: part.items.map(({ commandId, titleKey }) => {
-          const command = entry(commandId);
-          return { ...command, look: { ...command.look, titleKey } };
-        }),
-      };
+    group.flatMap((part): readonly MenuEntry[] => {
+      if (typeof part === "string") return atCorePlace.get(part) ?? [entry(part)];
+      return [
+        {
+          kind: "submenu",
+          id: part.id,
+          look: { titleKey: part.titleKey, icon: part.icon, fromPlugin: false },
+          children: part.items.map(({ commandId, titleKey }) => {
+            const command = entry(commandId);
+            return inSubmenu({ ...command, look: { ...command.look, short: { titleKey } } });
+          }),
+        },
+      ];
     }),
   );
-  return separated([...own, grouped]);
+  return separated([...own, others]);
 }
 
 /** The entries of the groups in one list, a separator before each group but the first; empty ones are left out. */

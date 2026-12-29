@@ -36,6 +36,8 @@ const PluginIconSvgSchema = z.string().min(1).max(8192);
 export const PluginCommandSchema = z.object({
   id: z.string().min(1),
   title: z.string().min(1),
+  /** Its title inside the submenu of its category; absent when it has none. */
+  shortTitle: z.string().min(1).optional(),
   placements: z.array(z.enum(["contextMenu", "toolbar", "actionDialog", "palette"])),
   when: z.string().optional(),
   keys: z.array(z.string()),

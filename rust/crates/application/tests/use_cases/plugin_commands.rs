@@ -34,6 +34,7 @@ fn setup(action: PluginAction, capabilities: &[&str]) -> PluginCore {
     manifest.contributes.commands = vec![ManifestCommand {
         id: COMMAND.to_owned(),
         title: "SHA-256".into(),
+        short_title: None,
         placements: vec![PluginCommandPlacement::Palette],
         when: None,
         keys: Vec::new(),

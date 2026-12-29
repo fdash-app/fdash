@@ -238,6 +238,7 @@ fn command(command: dto::PluginManifestContributesCommandsItem) -> ManifestComma
     ManifestCommand {
         id: command.id,
         title: command.title,
+        short_title: command.short_title,
         placements: each(command.placements, |placement| match placement {
             Placement::ContextMenu => PluginCommandPlacement::ContextMenu,
             Placement::Toolbar => PluginCommandPlacement::Toolbar,

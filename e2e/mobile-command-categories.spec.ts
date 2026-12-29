@@ -1,4 +1,4 @@
-import { mkdirSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "./fixtures/test.ts";
 import { WORK_ROOT } from "./fixtures/work-root.ts";
@@ -105,4 +105,31 @@ test("More drills into the Archive submenu; the back row and Back return before 
   await app.menus.expectClosed(ARCHIVE);
   await app.plugins.runPlan("Unpack the archive");
   await expect(app.single.row("one.txt")).toBeVisible();
+});
+
+test("the action bar has New in place of New folder once there are two, and opens their list", async ({
+  page,
+}) => {
+  writeFileSync(join(WORK_ROOT, "kept.txt"), "kept");
+  const app = new FdashApp(page);
+  await app.openSingle();
+  await app.single.goTo("/work");
+
+  // The plugin's command applies only with hidden files shown and a descending sort: alone, the button is New folder.
+  await app.single.expectActionShown("New folder", true);
+  await app.single.expectActionShown("New", false);
+  await app.single.action(MORE);
+  await app.menus.choose(MORE, "Show hidden files");
+  await app.single.action("Sort");
+  await app.menus.choose("Sort", "Sort by name");
+
+  await app.single.expectActionShown("New folder", false);
+  await app.single.action(MORE);
+  await app.menus.expectNoItem(MORE, "New note");
+  await app.menus.expectNoItem(MORE, "New");
+  await app.menus.close(MORE);
+  await app.single.action("New");
+  await app.menus.expectItems("New", ["Folder", "Note"]);
+  await app.menus.choose("New", "Folder");
+  await app.fileDialog.expectOpen("New folder");
 });

@@ -116,7 +116,7 @@ describe("the More menu", () => {
   it("moves the selection menu's commands out of the lists in selection mode", () => {
     const current = state([], { selectionMode: true, selectionCount: 2 });
     const items = actionBarItems(current);
-    expect(items.map((item) => (item.kind === "command" ? item.commandId : `menu:${item.menu}`))).toEqual([
+    expect(items.map((item) => (item.kind === "menu" ? `menu:${item.menu}` : item.commandId))).toEqual([
       "entry.delete",
       "clipboard.copy",
       "clipboard.cut",

@@ -104,6 +104,7 @@ fn command_to_dto(command: &PluginCommandDeclaration) -> PluginCommandDto {
     PluginCommandDto {
         id: command.id.as_str().into(),
         title: command.title.clone(),
+        short_title: command.short_title.clone(),
         placements: placements.map(placement_to_dto).collect(),
         when: text(command.when.as_ref()),
         keys: texts(&command.keys),

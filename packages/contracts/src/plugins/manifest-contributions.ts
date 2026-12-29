@@ -65,6 +65,11 @@ const CommandVariantSchema = z.strictObject({
 const CommandContributionSchema = z.strictObject({
   id: QualifiedIdSchema,
   title: z.string().min(1),
+  /**
+   * Its title inside the submenu of its category, where the category's name says the rest ("New" › "Text
+   * file"). Everywhere else, and while a variant gives a title, the whole title is shown.
+   */
+  shortTitle: z.string().min(1).optional(),
   placements: z.array(z.enum(["contextMenu", "toolbar", "actionDialog", "palette"])).min(1),
   /**
    * Where the command shows (ADR-0025): a when clause over context keys (`WHEN_CONTEXT_KEYS`). A
@@ -96,7 +101,7 @@ const CommandContributionSchema = z.strictObject({
 
 /**
  * A command category a plugin names (owner decision 2026-12-21): the title and icon of the submenu
- * its commands are listed in. A well-known category of fdash (`archive`, `checksum`) keeps its own
+ * its commands are listed in. A well-known category of fdash (`archive`, `checksum`, `new`) keeps its own
  * title and icon; between plugins declaring the same id, the first by plugin id wins.
  */
 const CategoryContributionSchema = z.strictObject({

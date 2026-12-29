@@ -11,4 +11,5 @@ export const WELL_KNOWN_CATEGORY_LOOKS: Readonly<
 > = {
   archive: { titleKey: "commandCategories.archive", icon: "archive" },
   checksum: { titleKey: "commandCategories.checksum", icon: "checksum" },
+  new: { titleKey: "commandCategories.new", icon: "add" },
 };

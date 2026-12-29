@@ -89,6 +89,8 @@ pub struct ManifestIcon {
 pub struct ManifestCommand {
     pub id: String,
     pub title: WireText,
+    /// Its title inside the submenu of its category.
+    pub short_title: Option<WireText>,
     pub placements: Vec<PluginCommandPlacement>,
     pub when: Option<String>,
     pub keys: Vec<String>,

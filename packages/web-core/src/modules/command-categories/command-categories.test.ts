@@ -238,7 +238,7 @@ describe("which declaration names a category", () => {
   });
 
   it("groups the commands while the module is on, and none without it", () => {
-    expect(ENABLED_MODULES.pluginCommandGroups).toContain(categoryGroups);
+    expect(ENABLED_MODULES.commandGroups).toContain(categoryGroups);
     expect(pluginCommands([ZIP, CHECKSUM], []).map((each) => each.group)).toEqual([
       undefined,
       undefined,

@@ -20,7 +20,7 @@ switched off or removed without touching the rest (AGENTS.md "Features are modul
   to where the core puts none (`applies(job, jobs)`; a window without the module's commands leaves the glyph out),
   `row` a text button on the job's row where no glyph of the row runs it already, `card` a button on the job's outcome
   card before the core's; read by `jobTile`, `JOB_ROW_EXTRA_COMMAND_IDS` and `JOB_CARD_COMMAND_IDS`; the core's own job actions use the same model,
-  `jobs/job-actions.ts`), groups of plugin commands (`pluginCommandGroups`, read
+  `jobs/job-actions.ts`), groups of command categories (`commandGroups`, read
   by `pluginCommands`; menus show a group as a submenu), a drawer swipe of the single layout's
   pager (`drawerSwipe`: whether a swipe to the right pulls in the places drawer instead of turning
   to the previous tab, read by `swipeOpensDrawer`), settings (`settings`: on/off choices with a
@@ -180,5 +180,5 @@ switched off or removed without touching the rest (AGENTS.md "Features are modul
   of the generated manifest, so without the module the phone no longer offers fdash as a share
   target and the worker receives nothing (see [PWA](pwa.md)).
 - Command categories (`command-categories`): assigns plugin commands to groups through
-  `pluginCommandGroups` (see [Command categories](plugin-commands.md)); its app half holds only the
+  `commandGroups` (see [Command categories](plugin-commands.md)); its app half holds only the
   well-known titles.

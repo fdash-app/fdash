@@ -1,9 +1,9 @@
 /**
- * Command categories (owner decision 2026-12-21): plugin commands that name a category in their
- * manifest are listed in its submenu (two or more of them; one shows inline), and flat lists of
- * every command show "Category › Title". The public API of the module; everything else in this
+ * Command categories (owner decision 2026-12-21): commands that name a category (a plugin's in its
+ * manifest, fdash's own) are listed in its submenu (two or more of them; one shows inline), and flat
+ * lists of every command show "Category › Title". The public API of the module; everything else in this
  * folder is internal (AGENTS.md "Features are modules"). The module only assigns groups
- * (`CoreModule.pluginCommandGroups`); the core lists groups as submenus (`groupEntries`). The
+ * (`CoreModule.commandGroups`); the core lists groups as submenus (`groupEntries`). The
  * manifest fields (`category`, `categories`) and their resolution (`resolveCommandCategories`)
  * are contracts and stay, so manifests keep loading without the module.
  *

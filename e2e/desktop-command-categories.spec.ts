@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "./fixtures/test.ts";
 import { WORK_ROOT } from "./fixtures/work-root.ts";
@@ -157,4 +157,38 @@ test("lists a plugin command of a category as 'Category › Title' with its reco
   await app.shortcuts.expectChords("Archive › Unpack here", ["Alt+F9"]);
   await app.shortcuts.search("SHA-256");
   await expect(app.shortcuts.row("Checksums › SHA-256 checksums")).toBeVisible();
+});
+
+test("New folder and a plugin's command share the submenu New, F7 still makes a folder", async ({ page }) => {
+  writeFileSync(join(WORK_ROOT, "kept.txt"), "kept");
+  const app = new FdashApp(page);
+  await app.open();
+  await app.left.goTo("/work");
+  const menuOnRow = async () => {
+    await app.mouse.holdRight(app.left.row("kept.txt"), app.menus.named(FILE_MENU));
+    await app.menus.expectOpen(FILE_MENU);
+  };
+
+  // The plugin's command applies only with hidden files shown and a descending sort: alone, New folder is as ever.
+  await menuOnRow();
+  await app.menus.expectItem(FILE_MENU, "New folder");
+  await app.menus.expectNoItem(FILE_MENU, "New");
+  await app.menus.close(FILE_MENU);
+
+  await app.press("Alt+h");
+  await app.left.sortBy("Name");
+  await app.left.expectSortedBy("Name", "desc");
+  await menuOnRow();
+  await app.menus.expectNoItem(FILE_MENU, "New folder");
+  await app.menus.openSubmenu(FILE_MENU, "New", "hover");
+  await app.menus.expectItems("New", ["Folder", "Note"]);
+  await app.menus.expectPluginBadge("New", "Note", true);
+  await app.menus.choose("New", "Folder");
+  await app.fileDialog.expectOpen("New folder");
+  await app.fileDialog.fillName("New folder", "Made");
+  await app.fileDialog.confirm("New folder");
+  await expect(app.left.row("Made")).toBeVisible();
+
+  await app.press("F7");
+  await app.fileDialog.expectOpen("New folder");
 });

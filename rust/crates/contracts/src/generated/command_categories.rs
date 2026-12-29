@@ -4,4 +4,5 @@
 pub const WELL_KNOWN_COMMAND_CATEGORIES: &[&str] = &[
     "archive",
     "checksum",
+    "new",
 ];

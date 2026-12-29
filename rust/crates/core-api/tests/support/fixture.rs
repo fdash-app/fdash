@@ -201,6 +201,7 @@ fn seed_plugin(core: &TestCore) {
     plugin.commands.push(PluginCommandDeclaration {
         id: COMMAND.into(),
         title: "SHA-256".into(),
+        short_title: None,
         placements: vec![PluginCommandPlacement::ContextMenu],
         when: None,
         keys: Vec::new(),

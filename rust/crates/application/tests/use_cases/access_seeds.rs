@@ -96,6 +96,7 @@ fn plugin() -> PluginManifestInfo {
         commands: vec![ManifestCommand {
             id: COMMAND.to_owned(),
             title: "SHA-256".into(),
+            short_title: None,
             placements: vec![PluginCommandPlacement::ContextMenu],
             when: None,
             keys: Vec::new(),

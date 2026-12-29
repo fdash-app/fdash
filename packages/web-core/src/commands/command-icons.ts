@@ -103,6 +103,7 @@ export const COMMAND_ICONS = [
   "command",
   // Command categories (submenus of plugin commands): fdash's well-known ones, and the generic one
   "archive",
+  "add",
   "checksum",
   "category",
 ] as const;

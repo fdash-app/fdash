@@ -85,7 +85,8 @@ decision 2026-12-21): its logo opens the app menu, the web-core command menu `ap
 (`MenuLayout`, `commands/menu-layout.ts`; the tab menu is `TAB_MENU`): `menuEntries` draws the separators between the
 groups, leaves out what is listed only while it can run or only on a tab that shows a folder, and shows a submenu left with one command as that command. In a
 submenu a command has a short title of the submenu's; its full one stays in the shortcut settings (owner decision 2026-12-28). A submenu
-in which nothing can run is disabled. A new layout is a new folder under `layouts/` and one
+in which nothing can run is disabled. A category of commands is such a submenu too, also on the phone's action bar
+([Command categories](plugin-commands.md)). A new layout is a new folder under `layouts/` and one
 entry in `LAYOUTS`. Layout-dependent behaviour (tab walking, transfer targets, back ending
 selection) is decided in web-core from the layout in the command context, not in components.
 Input type is decided once (web-core `decideInput`, typed `InputMode`; `DEFAULT_INPUT` where a

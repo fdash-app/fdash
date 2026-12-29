@@ -1,6 +1,7 @@
 import type { MenuAnchor, MenuItem } from "@fdash-app/ui-kit";
 import {
   activeFolder,
+  barCategory,
   type CommandMenuKind,
   type CommandRegistry,
   type CoreCommandContext,
@@ -8,6 +9,7 @@ import {
   type InputMode,
   inSelectionMode,
   type Keymap,
+  lookTitle,
   type MenuScope,
   type MenuState,
   menuAttention,
@@ -107,6 +109,12 @@ export function appMenuAttention(
 ): string | undefined {
   const key = menuAttention("app", menuState(registry, context, hasDraft, actionBar));
   return key === undefined ? undefined : t(key);
+}
+
+/** The heading of a menu of commands: the menu's own name, or that of the category it lists. */
+export function menuTitle(t: TFunction, menu: CommandMenuKind, state: MenuState): string {
+  const category = barCategory(menu, state);
+  return category === undefined ? t(`menus.${menu}`) : lookTitle(t, category.group.look);
 }
 
 /** The items of a menu of the app's window. */

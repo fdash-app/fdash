@@ -1,7 +1,7 @@
 import type { CommandGroup } from "./command-group.ts";
-import type { CommandLook } from "./command-look.ts";
+import { type CommandLook, shortLook } from "./command-look.ts";
 
-/** A menu item of a plugin command, with the group it is listed in, if any. */
+/** A menu item of a command, with the group it is listed in, if any. */
 export interface GroupableItem {
   readonly look: CommandLook;
   readonly group?: CommandGroup | undefined;
@@ -13,10 +13,10 @@ export type GroupedEntry<Item> =
   | { readonly kind: "group"; readonly group: CommandGroup; readonly items: readonly Item[] };
 
 /**
- * Groups the plugin items of a menu (owner decision 2026-12-21): a group with two or more items
+ * Groups the items of a menu (owner decision 2026-12-21): a group with two or more items
  * becomes a submenu; a group with one item shows that item at the group's place, not a one-item
  * submenu. Submenus and items are sorted by title (an inline item of a group by the group's
- * title), and so are the items of a submenu. `titleOf` gives the shown title of a look. Without
+ * title), and the items of a submenu by the short titles they have there. `titleOf` gives the shown title of a look. Without
  * groups the items are only sorted.
  */
 export function groupEntries<Item extends GroupableItem>(
@@ -38,7 +38,7 @@ export function groupEntries<Item extends GroupableItem>(
   }
   const grouped = [...groups.values()].map(({ group, items: members }) => {
     const sorted = members
-      .map((item) => ({ title: titleOf(item.look), item }))
+      .map((item) => ({ title: titleOf(shortLook(item.look)), item }))
       .sort(byTitle)
       .map(({ item }) => item);
     const [only] = sorted;

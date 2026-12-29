@@ -456,6 +456,7 @@ pub static PLUGIN_COMMAND_RESULT_FORM_FORM_SCHEMA: Schema = Schema::Object { oth
 pub struct PluginCommandDto {
     pub id: WireText,
     pub title: WireText,
+    pub short_title: Option<WireText>,
     pub placements: Vec<PluginCommandPlacementsItem>,
     pub when: Option<WireText>,
     pub keys: Vec<WireText>,
@@ -468,6 +469,7 @@ pub struct PluginCommandDto {
 wire_object!(PluginCommandDto = PLUGIN_COMMAND_SCHEMA, [], {
     required id "id",
     required title "title",
+    optional short_title "shortTitle",
     required placements "placements",
     optional when "when",
     required keys "keys",
@@ -480,6 +482,7 @@ wire_object!(PluginCommandDto = PLUGIN_COMMAND_SCHEMA, [], {
 pub static PLUGIN_COMMAND_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
     Field { name: "id", required: true, schema: &Schema::Text { format: None, checks: &[TextCheck::Length(LengthCheck { bound: Bound::Min, limit: 1, message: None })] } },
     Field { name: "title", required: true, schema: &Schema::Text { format: None, checks: &[TextCheck::Length(LengthCheck { bound: Bound::Min, limit: 1, message: None })] } },
+    Field { name: "shortTitle", required: false, schema: &Schema::Text { format: None, checks: &[TextCheck::Length(LengthCheck { bound: Bound::Min, limit: 1, message: None })] } },
     Field { name: "placements", required: true, schema: &Schema::List { item: &PLUGIN_COMMAND_PLACEMENTS_ITEM_SCHEMA, checks: &[] } },
     Field { name: "when", required: false, schema: &Schema::Text { format: None, checks: &[] } },
     Field { name: "keys", required: true, schema: &Schema::List { item: &Schema::Text { format: None, checks: &[] }, checks: &[] } },

@@ -49,6 +49,7 @@ fn requires_the_plugin_id_as_prefix_of_qualified_ids() {
         manifest.contributes.commands = vec![ManifestCommand {
             id: "other.pack".to_owned(),
             title: "Pack".into(),
+            short_title: None,
             placements: vec![PluginCommandPlacement::Palette],
             when: None,
             keys: Vec::new(),
@@ -197,6 +198,7 @@ fn takes_pages_with_their_capability_and_commands_that_open_them() {
             manifest.contributes.commands = vec![ManifestCommand {
                 id: "acme-zip.open".to_owned(),
                 title: "Organize".into(),
+                short_title: None,
                 placements: vec![PluginCommandPlacement::Palette],
                 when: None,
                 keys: Vec::new(),

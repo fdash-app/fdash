@@ -24,8 +24,8 @@ A real plugin targets its own world, the base world plus the guest interfaces it
 
 ```wit
 world acme-zip {
-  include fdash:plugin/base@0.7.1;
-  export fdash:plugin/vfs@0.7.1;
-  export fdash:plugin/operations@0.7.1;
+  include fdash:plugin/base@0.7.2;
+  export fdash:plugin/vfs@0.7.2;
+  export fdash:plugin/operations@0.7.2;
 }
 ```

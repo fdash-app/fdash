@@ -5,11 +5,13 @@
 import { CLIPBOARD_COMMANDS, type ClipboardContext } from "../clipboard/clipboard-commands.ts";
 import { JOB_COMMANDS, type JobsContext } from "../jobs/job-commands.ts";
 import { DISCARD_JOB_COMMAND, START_JOB_COMMAND } from "../jobs/start-job.ts";
+import { ENABLED_MODULES } from "../modules/registry.ts";
 import { VIEWER_COMMANDS, type ViewerCommandContext } from "../plugins/viewer-commands.ts";
 import { STATUS_COMMANDS, type StatusCommandContext } from "../status/status-commands.ts";
 import { PAGE_TAB_COMMANDS } from "../tab-kinds/page/commands.ts";
 import { VIEWER_TAB_COMMANDS } from "../tab-kinds/viewer/commands.ts";
 import { BROWSE_COMMANDS } from "./browse-commands.ts";
+import { inCategories } from "./command-group.ts";
 import type { Command } from "./command-registry.ts";
 import { FILE_COMMANDS } from "./file-commands.ts";
 import { SHELL_COMMANDS, type ShellCommandContext } from "./shell-commands.ts";
@@ -23,7 +25,7 @@ export type CoreCommandContext = JobsContext &
   StatusCommandContext &
   ViewerCommandContext;
 
-export const CORE_COMMANDS: readonly Command<CoreCommandContext>[] = [
+const COMMANDS: readonly Command<CoreCommandContext>[] = [
   ...BROWSE_COMMANDS,
   ...FILE_COMMANDS,
   ...JOB_COMMANDS,
@@ -37,3 +39,9 @@ export const CORE_COMMANDS: readonly Command<CoreCommandContext>[] = [
   ...VIEWER_TAB_COMMANDS,
   ...PAGE_TAB_COMMANDS,
 ];
+
+/** With the groups of the categories they name, the well-known ones, as fdash has no plugin's to declare one. */
+export const CORE_COMMANDS: readonly Command<CoreCommandContext>[] = inCategories(
+  COMMANDS,
+  ENABLED_MODULES.commandGroups.map((groups) => groups([])),
+);

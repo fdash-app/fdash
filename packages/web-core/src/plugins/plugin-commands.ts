@@ -9,14 +9,14 @@ import {
   type WhenExpression,
   type WhenResult,
 } from "@fdash-app/contracts";
-import type { CommandGroup } from "../commands/command-group.ts";
+import { inCategories } from "../commands/command-group.ts";
 import type { CommandVariant } from "../commands/command-look.ts";
 import type { Command } from "../commands/command-registry.ts";
 import { type ActionItem, actionItems } from "../commands/file-commands.ts";
 import { isPluginCommandId, pluginCommandId } from "../commands/plugin-command-id.ts";
 import { type WhenContextSource, whenLookup } from "../commands/when-context.ts";
 import { DEFAULT_INPUT } from "../layout/layout-policy.ts";
-import type { PluginCommandGroups } from "../modules/core-module.ts";
+import type { CommandGroups } from "../modules/core-module.ts";
 import { ENABLED_MODULES } from "../modules/registry.ts";
 import { type OpenPageContext, openPage } from "../tab-kinds/index.ts";
 import { activeTab, folderOf, listedFolder } from "../workspace/workspace-state.ts";
@@ -50,28 +50,26 @@ export interface PluginCommand extends Command<PluginCommandContext> {
  * (a variant whose clause does not parse is left out), enabled in a folder where the plugin's
  * `when` clause holds (ADR-0025; a clause that does not parse never holds, though the core already
  * refuses such a plugin). They act on the selection, else the cursor row, like the file commands.
- * Menus list a plugin command only while it is enabled (`menuCommandIds`), in its group's submenu
- * when a module puts it in one (`groupers`, the modules' `pluginCommandGroups`; the first wins).
+ * Menus list a plugin command only while it is enabled (`menuCommandIds`), in its category's submenu
+ * when a module makes a group of it (`groupers`, the modules' `commandGroups`; the first wins).
  * A command that names a page opens it in a tab with what it acts on (ADR-0038), without the core, and
  * is disabled where the page does not support the input.
  */
 export function pluginCommands(
   plugins: readonly PluginDto[],
-  groupers: readonly PluginCommandGroups[] = ENABLED_MODULES.pluginCommandGroups,
+  groupers: readonly CommandGroups[] = ENABLED_MODULES.commandGroups,
 ): readonly PluginCommand[] {
   const enabled = plugins.filter((plugin) => plugin.status === "enabled");
-  const groups = groupers.map((grouper) => grouper(enabled));
-  const groupOf = (commandId: string): CommandGroup | undefined =>
-    groups.map((byCommand) => byCommand.get(commandId)).find((group) => group !== undefined);
-  return enabled.flatMap((plugin) =>
+  const commands = enabled.flatMap((plugin) =>
     plugin.commands.map((command): PluginCommand => {
       const when = command.when === undefined ? null : parseWhen(command.when);
-      const group = groupOf(command.id);
       const page = ownPage(plugin, command.page);
       return {
         id: pluginCommandId(command.id),
         titleKey: command.id,
         title: command.title,
+        ...(command.shortTitle === undefined ? {} : { shortTitle: command.shortTitle }),
+        ...(command.category === undefined ? {} : { category: command.category }),
         fromPlugin: true,
         ...(command.iconSvg === undefined ? {} : { iconSvg: command.iconSvg }),
         variants: (command.variants ?? []).flatMap((variant): CommandVariant[] => {
@@ -86,7 +84,6 @@ export function pluginCommands(
           ];
         }),
         placements: command.placements,
-        ...(group === undefined ? {} : { group }),
         isEnabled: (context) =>
           (page === undefined
             ? context.invokePluginCommand !== undefined
@@ -105,6 +102,10 @@ export function pluginCommands(
         },
       };
     }),
+  );
+  return inCategories(
+    commands,
+    groupers.map((grouper) => grouper(enabled)),
   );
 }
 

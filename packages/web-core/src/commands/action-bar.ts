@@ -6,11 +6,13 @@
  */
 import { ENABLED_MODULES } from "../modules/registry.ts";
 import { type ActionBarMode, type ActionBarOrder, splitActionBar } from "./action-bar-order.ts";
+import { type BarCategory, barCategories } from "./bar-categories.ts";
+import type { CommandGroup } from "./command-group.ts";
 import { partCommandIds } from "./menu-layout.ts";
 import { isPluginCommandId } from "./plugin-command-id.ts";
 
 /** Menus the bar opens: sorting, the selection's options and the rest of the list ("More"). */
-export type ActionBarMenu = "sort" | "selection" | "more";
+export type ActionBarMenu = "sort" | "selection" | "more" | `group:${string}`;
 
 export type ActionBarItem =
   | {
@@ -25,7 +27,9 @@ export type ActionBarItem =
       readonly menu: "more";
       /** The menu's commands, in the order shown (those that can not run now too). */
       readonly commandIds: readonly string[];
-    };
+    }
+  /** A category with two or more commands, at the place of fdash's first command of it: opens their list. */
+  | (BarCategory & { readonly kind: "group"; readonly enabled: boolean });
 
 /** Commands of the "Sort" menu. */
 export const SORT_COMMAND_IDS: readonly string[] = [
@@ -55,6 +59,16 @@ export interface ActionBarInput {
   readonly slots: number;
   /** Whether a command can run now. */
   readonly isEnabled: (commandId: string) => boolean;
+  /** The group of a command's category, and the plugin commands menus list (`MenuState`). */
+  readonly groupOf?: ((commandId: string) => CommandGroup | undefined) | undefined;
+  readonly pluginCommandIds?: readonly string[] | undefined;
+}
+
+/** The menu a button of the bar opens, by its id (`menu:<menu>`, or a command's that opens one). */
+export function barMenu(buttonId: string): ActionBarMenu | undefined {
+  return buttonId.startsWith("menu:")
+    ? (buttonId.slice("menu:".length) as ActionBarMenu)
+    : MENU_OPENING_COMMANDS[buttonId];
 }
 
 /**
@@ -112,11 +126,21 @@ function actionBarList(input: Pick<ActionBarInput, "selectionMode" | "hasDraft" 
  * The bar's icons, then More: the first items of the mode's list that fit (`slots` less the one
  * More keeps), the rest in More in list order, so nothing shows twice. Items that cannot run now
  * stay in place, disabled. In selection mode Done and the selected count come first (the app
- * draws them).
+ * draws them). A command of fdash whose category has more to offer stands for the category
+ * (`barCategories`).
  */
 export function actionBar(input: ActionBarInput): readonly ActionBarItem[] {
-  const { bar, more } = splitActionBar(actionBarList(input).ids, input.slots);
+  const { mode, ids } = actionBarList(input);
+  const { categories, absorbed } = barCategories(ids, input.order[mode], input);
+  const { bar, more } = splitActionBar(
+    ids.filter((id) => !absorbed.has(id)),
+    input.slots,
+  );
   const shown = bar.map((commandId): ActionBarItem => {
+    const category = categories.get(commandId);
+    if (category !== undefined) {
+      return { kind: "group", ...category, enabled: category.commandIds.some(input.isEnabled) };
+    }
     const menu = MENU_OPENING_COMMANDS[commandId];
     return {
       kind: "command",

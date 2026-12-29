@@ -3,7 +3,7 @@ import { ENABLED_MODULES } from "../modules/registry.ts";
 import { type ActionBarItem, actionBar } from "./action-bar.ts";
 import { DEFAULT_ACTION_BAR_ORDER, reorderActionBar } from "./action-bar-order.ts";
 
-const label = (item: ActionBarItem) => (item.kind === "command" ? item.commandId : `menu:${item.menu}`);
+const label = (item: ActionBarItem) => (item.kind === "menu" ? `menu:${item.menu}` : item.commandId);
 const more = (bar: readonly ActionBarItem[]) => {
   const last = bar.at(-1);
   return last?.kind === "menu" ? last.commandIds : [];
