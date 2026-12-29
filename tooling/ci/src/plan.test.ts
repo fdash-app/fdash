@@ -1,11 +1,16 @@
 import { describe, expect, it } from "vitest";
 import type { TreeFile } from "./content-hash.ts";
-import { gatedJobs } from "./gated-jobs.ts";
+import { type BuildJob, gatedJobs, RUNNERS, type Runner } from "./gated-jobs.ts";
 import { isFull, makePlan, type Plan, planSummary, type RunEvent } from "./plan.ts";
-import { type CacheEntry, parseEntries, provesPass, recordKey } from "./records.ts";
+import { type CacheEntry, type Images, parseEntries, provesPass, recordKey } from "./records.ts";
 
 const DEV: RunEvent = { name: "push", ref: "refs/heads/dev" };
-const IMAGES = { Linux: "ubuntu24-1", Windows: "win25-1" };
+const IMAGES: Images = {
+  linux: "ubuntu24-1",
+  "linux-desktop": "ubuntu24-1",
+  "linux-arm64": "arm24-1",
+  windows: "win25-1",
+};
 const TREE: readonly TreeFile[] = [
   "package.json",
   "docs/testing.md",
@@ -17,6 +22,7 @@ const TREE: readonly TreeFile[] = [
   "packages/contracts/src/index.ts",
   "rust/Cargo.lock",
   "e2e/smoke.spec.ts",
+  "e2e/electron/desktop-app.spec.ts",
   "tooling/conformance/src/cli.ts",
 ].map((path) => ({ path, content: "1" }));
 
@@ -24,12 +30,14 @@ const changed = (path: string) => [...TREE.filter((file) => file.path !== path),
 const running = (plan: Plan) =>
   Object.entries(plan.jobs).flatMap(([id, entries]) => (entries.length > 0 ? [id] : []));
 const never = () => Promise.resolve(false);
+const runnerOf = (label: string) =>
+  (Object.keys(RUNNERS) as Runner[]).find((runner) => RUNNERS[runner] === label) ?? "linux";
 
 /** The records that a run of everything leaves. */
 async function recordsOf(tree: readonly TreeFile[], images = IMAGES): Promise<ReadonlySet<string>> {
   const { jobs } = await makePlan(tree, images, DEV, never);
   const entries = Object.values(jobs).flat();
-  return new Set(entries.map(({ pass, system }) => recordKey(pass, images[system])));
+  return new Set(entries.map(({ pass, runner }) => recordKey(pass, images[runnerOf(runner)])));
 }
 
 async function planAfter(tree: readonly TreeFile[], event = DEV, images = IMAGES): Promise<Plan> {
@@ -38,6 +46,10 @@ async function planAfter(tree: readonly TreeFile[], event = DEV, images = IMAGES
 }
 
 const EVERYTHING = gatedJobs.map(([id]) => id);
+const ALL_BUILDS: readonly BuildJob[] = [
+  ...(["core-linux", "core-windows"] as const),
+  ...(["release-linux-arm64", "release-linux-x64", "release-shared", "release-windows-x64"] as const),
+];
 /** What a change of the web app alone runs. */
 const WEB = ["startup", "e2e", "desktop"];
 
@@ -45,7 +57,8 @@ describe("the plan of a run", () => {
   it("runs everything where nothing passed before", async () => {
     const plan = await makePlan(TREE, IMAGES, DEV, never);
     expect(running(plan)).toEqual(EVERYTHING);
-    expect(plan).toMatchObject({ full: false, core: { Linux: true, Windows: true }, passed: {} });
+    expect(plan).toMatchObject({ full: false, passed: {}, leftToTags: [] });
+    expect(plan.builds).toEqual(ALL_BUILDS);
     const ids = Object.values(plan.jobs).flatMap((entries) => entries.map(({ id }) => id));
     expect(new Set(ids).size).toBe(ids.length);
   });
@@ -53,7 +66,7 @@ describe("the plan of a run", () => {
   it("runs nothing of it when only documents changed", async () => {
     const plan = await planAfter(changed("docs/testing.md"));
     expect(running(plan)).toEqual([]);
-    expect(plan.core).toEqual({ Linux: false, Windows: false });
+    expect(plan.builds).toEqual([]);
     expect(Object.keys(plan.passed)).toHaveLength(gatedJobs.flatMap(([, { parts }]) => parts).length);
   });
 
@@ -63,11 +76,12 @@ describe("the plan of a run", () => {
     ["apps/web/src/infrastructure/text-logic/text-logic.ts", ["conformance", ...WEB]],
     ["packages/ui-kit/src/button.tsx", WEB],
     ["packages/web-core/src/index.ts", WEB],
-    ["apps/web/vite.config.ts", [...WEB, "docker"]],
-    ["apps/web/a-new-folder/file.ts", [...WEB, "docker"]],
+    ["apps/web/vite.config.ts", [...WEB, "docker", "desktop-package"]],
+    ["apps/web/a-new-folder/file.ts", [...WEB, "docker", "desktop-package"]],
     ["e2e/smoke.spec.ts", ["e2e", "desktop"]],
-    ["tooling/conformance/src/cli.ts", ["conformance", "faults"]],
-    ["apps/desktop/src/main.ts", ["rust", "rust-timing", "conformance", "desktop"]],
+    ["e2e/electron/desktop-app.spec.ts", ["desktop", "desktop-package"]],
+    ["tooling/conformance/src/cli.ts", ["conformance", "faults", "desktop-package"]],
+    ["apps/desktop/src/main.ts", ["rust", "rust-timing", "conformance", "desktop", "desktop-package"]],
     ["rust/Cargo.lock", EVERYTHING],
     ["packages/contracts/src/index.ts", EVERYTHING],
     ["package.json", EVERYTHING],
@@ -106,10 +120,10 @@ describe("the plan of a run", () => {
   });
 
   it("runs again only the parts of a system whose image is new", async () => {
-    const plan = await planAfter(TREE, DEV, { ...IMAGES, Windows: "win25-2" });
-    const systems = Object.values(plan.jobs).flatMap((entries) => entries.map(({ system }) => system));
-    expect(new Set(systems)).toEqual(new Set(["Windows"]));
-    expect(plan.core).toEqual({ Linux: false, Windows: true });
+    const plan = await planAfter(TREE, DEV, { ...IMAGES, windows: "win25-2" });
+    const runners = Object.values(plan.jobs).flatMap((entries) => entries.map(({ runner }) => runner));
+    expect(new Set(runners)).toEqual(new Set(["windows-latest"]));
+    expect(plan.builds).toEqual(["core-windows", "release-shared", "release-windows-x64"]);
   });
 
   it("runs only the part that did not pass", async () => {
@@ -124,10 +138,17 @@ describe("the plan of a run", () => {
     expect(planSummary(plan)).toContain("| e2e (android-chromium 2/3) | runs |");
   });
 
+  it("builds what is released only for who takes it", async () => {
+    const plan = await planAfter(changed("apps/web/src/main.tsx"));
+    expect(plan.builds).toEqual(["core-linux", "core-windows", "release-linux-x64", "release-shared"]);
+  });
+
+  const LEFT = ["docker-arm64", "desktop-package-linux", "desktop-package-windows"];
   it.each([
-    { name: "push", ref: "refs/heads/main" },
-    { name: "workflow_dispatch", ref: "refs/heads/dev" },
-  ])("runs everything on $ref after $name, and asks for no record", async (event) => {
+    { name: "push", ref: "refs/heads/main", left: LEFT },
+    { name: "workflow_dispatch", ref: "refs/heads/main", left: [] },
+    { name: "workflow_dispatch", ref: "refs/heads/dev", left: [] },
+  ])("runs everything on $ref after $name but $left, and asks for no record", async ({ left, ...event }) => {
     const asked: string[] = [];
     const plan = await makePlan(TREE, IMAGES, event, (key) => {
       asked.push(key);
@@ -135,7 +156,10 @@ describe("the plan of a run", () => {
     });
     expect(asked).toEqual([]);
     expect(plan.full).toBe(true);
-    expect(running(plan)).toEqual(EVERYTHING);
+    expect(plan.leftToTags).toEqual(left);
+    const ran = Object.values(plan.jobs).flatMap((entries) => entries.map(({ id }) => id));
+    const parts = gatedJobs.flatMap(([, job]) => job.parts.map(({ id }) => id));
+    expect(ran).toEqual(parts.filter((id) => !left.includes(id)));
   });
 
   it("does not take a pull request or a branch named like main for main", () => {

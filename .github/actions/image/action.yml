@@ -1,5 +1,7 @@
 name: Image of the runner
-description: Names the image this job runs on, with its version. What passed or was built on another one does not count.
+description: >-
+  Names the image this job runs on, with its version. What passed or was built on another one does not count. An image that does
+  not tell them is named by its kernel, which is another one in every new image.
 outputs:
   id:
     description: <system>-<version of the image>
@@ -9,4 +11,4 @@ runs:
   steps:
     - id: image
       shell: bash
-      run: echo "id=${ImageOS:?}-${ImageVersion:?}" >> "$GITHUB_OUTPUT"
+      run: echo "id=${ImageOS:-$(uname -s)}-${ImageVersion:-$(uname -r)}" >> "$GITHUB_OUTPUT"

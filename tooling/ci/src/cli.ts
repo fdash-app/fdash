@@ -2,8 +2,9 @@ import { execFile } from "node:child_process";
 import { appendFile } from "node:fs/promises";
 import { promisify } from "node:util";
 import { parseTree } from "./content-hash.ts";
+import { RUNNERS } from "./gated-jobs.ts";
 import { makePlan, type Plan, planSummary } from "./plan.ts";
-import { parseEntries, provesPass } from "./records.ts";
+import { type Images, parseEntries, provesPass } from "./records.ts";
 import { type JobResults, verdictProblems } from "./verdict.ts";
 
 const USAGE =
@@ -31,12 +32,20 @@ async function hasPassed(key: string): Promise<boolean> {
   }
 }
 
+/** The image of each runner, from the job `images`. */
+function images(): Images {
+  const found = JSON.parse(variable("IMAGES")) as Partial<Images>;
+  for (const runner of Object.keys(RUNNERS) as (keyof Images)[])
+    if (!found[runner]) throw new Error(`Nobody told the image of ${runner}`);
+  return found as Images;
+}
+
 async function plan(): Promise<void> {
   // The commit and not the folder: this is what every job checks out.
   const listed = await promisify(execFile)("git", ["ls-tree", "-r", "-z", "HEAD"], { maxBuffer: 1 << 26 });
   const made = await makePlan(
     parseTree(listed.stdout),
-    { Linux: variable("LINUX_IMAGE"), Windows: variable("WINDOWS_IMAGE") },
+    images(),
     { name: variable("GITHUB_EVENT_NAME"), ref: variable("GITHUB_REF") },
     hasPassed,
   );

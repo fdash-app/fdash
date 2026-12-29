@@ -90,11 +90,12 @@ is the single required check. What a run does is decided in `tooling/ci`, with t
 
 **What runs.** The job `Plan` compares the content of the commit with what passed before:
 
-| Jobs                                                                                                                        | They run                                                                |
-| --------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| Format, lint, architecture, unused code, types, the suites `unit`, `web` and `node` on both systems, audits of all packages | always: they are quick, or an advisory appears without a change here    |
-| Rust, plugins in Rust, conformance and the `process` suite, killed jobs, timing, startup, end-to-end, desktop app, image    | unless the same part passed before with the same content (`GATED_JOBS`) |
-| Build the core (Linux, Windows)                                                                                             | when a job that uses the core runs on that system                       |
+| Jobs                                                                                                                                        | They run                                                                |
+| ------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| Format, lint, architecture, unused code, types, the suites `unit`, `web` and `node` on both systems, audits of all packages                 | always: they are quick, or an advisory appears without a change here    |
+| Rust, plugins in Rust, conformance and the `process` suite, killed jobs, timing, startup, end-to-end, desktop app, images, desktop packages | unless the same part passed before with the same content (`GATED_JOBS`) |
+| Build the core (Linux, Windows)                                                                                                             | when a job that uses the core runs on that system                       |
+| Files of a release, core as released (Linux x64 and arm64, Windows)                                                                         | when the startup, an image or a desktop package takes them              |
 
 "The same content" is a hash over **every file of the commit** except the areas that the job is known not to depend on
 (`areas.ts`: documents, the web app or only its sources, the browser tests, the desktop app, the conformance suite). So the toolchain, the lock files,
@@ -107,7 +108,11 @@ none of the other jobs of the core. `reads.test.ts` compares that list with what
 packages they are made from, how the web app is built, lock files, the toolchain, the workflow, and every path that nobody thought of. The sources of the
 web app and of the desktop app, and the conformance suite, leave it out: other jobs build and run them. What only the image could show of them (a
 source that imports a file outside of the build context, a build id that the web app does not report, too large a bundle) shows on `main`, where the image is
-always built, and in a release.
+always built, and in a release. The desktop packages leave the sources of the web app and the browser tests out in the same way, but not the tests of Electron, which
+run against the unpacked app.
+
+**What is released is compiled once** in a run (docs/releasing.md "Files of a release"): the startup measurement, the image and the desktop packages take
+the same executable, plugins and licence texts.
 
 **Records.** The last step of a job writes a record, an entry of GitHub's cache named `passed-<part>-<hash>-<image>`; it runs
 only when every step before it passed. A record of any branch of the repository counts on every other, because the name holds the content. One
@@ -115,11 +120,12 @@ of a pull request never does: its workflow could have been changed. When GitHub 
 deletes entries that nobody restored for seven days, and records are only listed, so each part runs again at least once a week.
 
 **Full runs.** On `main` and when started by hand (`gh workflow run ci.yml --ref dev`) no record counts and the core, the
-plugins and the image are built from nothing. Only tools and packages with a fixed version come from caches there (pnpm's store,
+plugins and the image are built from nothing. On `main` the arm64 image and the desktop packages are left to the tags, which build and
+check exactly these, also from nothing; a run started by hand has them. The plan lists them, and the verdict accepts it for no other part. Only tools and packages with a fixed version come from caches there (pnpm's store,
 Chromium, cargo-deny).
 
 **The verdict.** `verdict.ts` fails the run when a needed job failed, was cancelled or skipped, when a part was left out without a
-record, and for a job that `gated-jobs.ts` does not know. `workflow.test.ts` compares the workflow with these tables.
+record or left to the tags without being one of these, and for a job that `gated-jobs.ts` does not know. `workflow.test.ts` compares the workflow with these tables.
 
 **The core is built once** for each system (`tooling/conformance/src/build-core.ts`): the debug build, the worker with bad
 disks, the plugins in Rust and the text logic for the web app. The others take the files (`.github/actions/core`), and with `FDASH_BUILT=1` the scripts that
@@ -152,16 +158,18 @@ GitHub keeps 10 GB for the repository and deletes what was not used for the long
 | ----------------------------------------------- | -------------------------------------------------------- | ----------------------------------------------------- |
 | `crates-core`, `-lints`, `-tests` (each system) | 0.29, 0.15 and 0.34 GB (measured on Windows, 2026-12-25) | with `rust/Cargo.lock`, `Cargo.toml` or the toolchain |
 | `crates-timing` (Linux), `-release` (Windows)   | 0.33 GB (as above), not measured yet                     | the same                                              |
-| `core-<system>`, `release-core-Linux`           | about 0.03 GB each                                       | with every content of the core, and each image        |
+| `core-<system>`                                 | about 0.03 GB each                                       | with every content of the core, and each image        |
+| `release-core-<system>-<arch>`                  | about 0.01 GB each                                       | with every content of `rust/` or the Dockerfile       |
+| `release-shared`                                | about 0.002 GB                                           | with the sources of the modules or the Dockerfile     |
 | `modules-<system>`                              | about 0.005 GB                                           | with their sources or the toolchain                   |
-| BuildKit's layers of the image                  | about 1.2 GB, written by `dev` only                      | parts of it with every change of the image            |
 | pnpm's store, Chromium                          | 0.15 GB for each system, 0.12 GB                         | with their lock file or version                       |
 | `passed-*`                                      | under 1 kB                                               | with every pass                                       |
 
 Of cargo's folder only the crates of others are kept (`.github/actions/rust-save`). Ours would compile again anyway, because cargo goes by the times of
 files and a checkout makes all of them new, and with their test programs they made the former cache 3.2 GB, which took up to two minutes to
 unpack in every job. A lost entry costs time and never a wrong answer. `dev` and `main` together need about 5 GB for the crates at most, so the rest
-stays for the image and what is built from each content; of those the oldest go first.
+stays for what is built from each content; of those the oldest go first. The image has no cache of its layers: with the files of a release handed over,
+only the installation and the web build are left of it, about a minute.
 
 ## Rust workspace
 
@@ -285,7 +293,7 @@ runs every case.
 Node, or the oldest one allowed, which CI does too.
 
 `--packaged <resources folder>` takes `fdash-server` and the Node of a packaged desktop app
-(`apps/desktop/release/linux-unpacked/resources`), with the plugins of the suite. The dry runs of the release workflow run the
+(`apps/desktop/release/linux-unpacked/resources`), with the plugins of the suite. The desktop packages of CI and of a release run the
 intruder that way.
 
 Files or, after `--`, Vitest options may follow. A case file is named `*.conformance.ts`, so no other suite runs

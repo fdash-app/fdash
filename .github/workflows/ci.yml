@@ -1,7 +1,7 @@
 name: CI
 
 # What a run does is decided by the job `plan` (docs/testing.md "CI"): a part that passed before with the same content is
-# left out. The jobs `core-linux` and `core-windows` build the core once for all others. The job `ci` at the end is the
+# left out. The core is built once for all others: `core-*` for the tests, `release-*` as it ships. The job `ci` at the end is the
 # single required check. A job, or an entry of a matrix, is added in tooling/ci/src/gated-jobs.ts too.
 #
 # On `main`, and when started by hand, everything runs and is built from nothing.
@@ -27,23 +27,35 @@ env:
   CARGO_DENY_VERSION: 0.22.3
 
 jobs:
-  # What passed on an older image of the runner does not count, and only a Windows runner knows its image.
-  windows-image:
-    name: Image of the Windows runner
-    runs-on: windows-latest
+  # What passed on an older image of the runner does not count, and only a runner itself knows its image. The names are
+  # those of RUNNERS in tooling/ci/src/gated-jobs.ts.
+  images:
+    name: Image of the runner (${{ matrix.id }})
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 5
     permissions: {}
+    strategy:
+      matrix:
+        include:
+          - { id: linux, runner: ubuntu-latest }
+          - { id: linux-desktop, runner: ubuntu-24.04 }
+          - { id: linux-arm64, runner: ubuntu-24.04-arm }
+          - { id: windows, runner: windows-latest }
     outputs:
-      id: ${{ steps.image.outputs.id }}
+      # Each runner writes its own; the others leave it unset.
+      linux: ${{ steps.image.outputs.linux }}
+      linux-desktop: ${{ steps.image.outputs.linux-desktop }}
+      linux-arm64: ${{ steps.image.outputs.linux-arm64 }}
+      windows: ${{ steps.image.outputs.windows }}
     steps:
       # As in ./.github/actions/image, which would need a checkout.
       - id: image
         shell: bash
-        run: echo "id=${ImageOS:?}-${ImageVersion:?}" >> "$GITHUB_OUTPUT"
+        run: echo "${{ matrix.id }}=${ImageOS:-$(uname -s)}-${ImageVersion:-$(uname -r)}" >> "$GITHUB_OUTPUT"
 
   plan:
     name: Plan
-    needs: windows-image
+    needs: images
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -60,13 +72,10 @@ jobs:
         with:
           node-version-file: .node-version
           package-manager-cache: false
-      - id: image
-        uses: ./.github/actions/image
       - id: plan
         env:
           GH_TOKEN: ${{ github.token }}
-          LINUX_IMAGE: ${{ steps.image.outputs.id }}
-          WINDOWS_IMAGE: ${{ needs.windows-image.outputs.id }}
+          IMAGES: ${{ toJSON(needs.images.outputs) }}
         run: node tooling/ci/src/cli.ts plan
 
   # ---- In every run: quick, or with an answer that changes without a change of the content ----
@@ -154,12 +163,12 @@ jobs:
       - if: ${{ !cancelled() }}
         run: .test-tmp/cargo-deny/bin/cargo-deny --manifest-path plugins/Cargo.toml check
 
-  # ---- The core, built once for the jobs that need it ----
+  # ---- Built once for the jobs that need it ----
 
   core-linux:
     name: Build the core (Linux)
     needs: plan
-    if: fromJSON(needs.plan.outputs.plan).core.Linux
+    if: contains(fromJSON(needs.plan.outputs.plan).builds, 'core-linux')
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -174,7 +183,7 @@ jobs:
   core-windows:
     name: Build the core (Windows)
     needs: plan
-    if: fromJSON(needs.plan.outputs.plan).core.Windows
+    if: contains(fromJSON(needs.plan.outputs.plan).builds, 'core-windows')
     runs-on: windows-latest
     timeout-minutes: 30
     steps:
@@ -184,6 +193,68 @@ jobs:
       - uses: ./.github/actions/build-core
         with:
           content: ${{ fromJSON(needs.plan.outputs.plan).coreContent }}
+          fresh: ${{ fromJSON(needs.plan.outputs.plan).full }}
+
+  release-shared:
+    name: Files of a release (every platform)
+    # The plugins in Rust, the text logic and the licence texts, as the image and the desktop app ship them.
+    needs: plan
+    if: contains(fromJSON(needs.plan.outputs.plan).builds, 'release-shared')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/build-release-files
+        with:
+          what: shared
+          fresh: ${{ fromJSON(needs.plan.outputs.plan).full }}
+
+  release-linux-x64:
+    name: Core as released (Linux x64)
+    # In the Debian of the image. The desktop app takes the same file (docs/releasing.md "Files of a release").
+    needs: plan
+    if: contains(fromJSON(needs.plan.outputs.plan).builds, 'release-linux-x64')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/build-release-files
+        with:
+          what: core
+          fresh: ${{ fromJSON(needs.plan.outputs.plan).full }}
+
+  release-linux-arm64:
+    name: Core as released (Linux arm64)
+    needs: plan
+    if: contains(fromJSON(needs.plan.outputs.plan).builds, 'release-linux-arm64')
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/build-release-files
+        with:
+          what: core
+          fresh: ${{ fromJSON(needs.plan.outputs.plan).full }}
+
+  release-windows-x64:
+    name: Core as released (Windows x64)
+    needs: plan
+    if: contains(fromJSON(needs.plan.outputs.plan).builds, 'release-windows-x64')
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/build-release-files
+        with:
+          what: core
           fresh: ${{ fromJSON(needs.plan.outputs.plan).full }}
 
   # ---- Left out when they passed before with the same content ----
@@ -441,10 +512,10 @@ jobs:
   startup:
     name: Startup time (${{ matrix.name }})
     # The core is measured as it ships.
-    needs: plan
-    if: ${{ fromJSON(needs.plan.outputs.plan).jobs['startup'][0].id }}
+    needs: [plan, release-shared, release-linux-x64]
+    if: ${{ !failure() && !cancelled() && fromJSON(needs.plan.outputs.plan).jobs['startup'][0].id }}
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 30
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
@@ -455,42 +526,24 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/setup
       - uses: ./.github/actions/chromium
-      - id: image
-        uses: ./.github/actions/image
-      # Not for a pull request, as in ./.github/actions/build-core.
-      - id: release
-        if: ${{ !fromJSON(needs.plan.outputs.plan).full && github.event_name != 'pull_request' }}
-        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
-        with:
-          path: rust/target/ship/release/fdash-server
-          key: release-core-${{ runner.os }}-${{ fromJSON(needs.plan.outputs.plan).coreContent }}-${{ steps.image.outputs.id }}
-      # Always: the web build makes the text logic (tooling/rust/build-text-logic.mjs).
-      - uses: ./.github/actions/rust
-      - if: steps.release.outputs.cache-hit != 'true'
-        run: node tooling/rust/build-release.mjs
-      - if: steps.release.outputs.cache-hit != 'true' && github.event_name != 'pull_request'
-        uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
-        with:
-          path: rust/target/ship/release/fdash-server
-          key: release-core-${{ runner.os }}-${{ fromJSON(needs.plan.outputs.plan).coreContent }}-${{ steps.image.outputs.id }}
+      - uses: ./.github/actions/release-files
       - run: pnpm run build:processes
       - run: pnpm --filter @fdash-app/web build
       # Median of 5 cold starts to health, to the first 10,000-entry listing and to its first file
       # drawn in the web app, against budgets (docs/testing.md "Startup measurement"); the numbers
       # go to the job summary.
       - run: pnpm run measure:startup
-        env:
-          FDASH_BUILT: 1
       - uses: ./.github/actions/record-pass
         with:
           pass: ${{ matrix.pass }}
 
   docker:
     name: Docker image (${{ matrix.name }})
-    needs: plan
-    if: ${{ fromJSON(needs.plan.outputs.plan).jobs['docker'][0].id }}
+    # With the files that the jobs above made by the first stages of the same Dockerfile. A release builds the whole of it.
+    needs: [plan, release-shared, release-linux-x64, release-linux-arm64]
+    if: ${{ !failure() && !cancelled() && fromJSON(needs.plan.outputs.plan).jobs['docker'][0].id }}
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 25
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
@@ -499,22 +552,17 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .node-version
           package-manager-cache: false
-      - name: Build image
-        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6.19.2
+      - uses: ./.github/actions/release-files
         with:
-          context: .
-          load: true
-          tags: fdash:ci
-          build-args: FDASH_VERSION=${{ github.sha }}
-          no-cache: ${{ fromJSON(needs.plan.outputs.plan).full }}
-          cache-from: ${{ !fromJSON(needs.plan.outputs.plan).full && 'type=gha' || '' }}
-          # More than 1 GB, so only for the branch that is built often.
-          cache-to: ${{ github.event_name == 'push' && github.ref == 'refs/heads/dev' && 'type=gha,mode=max' || '' }}
+          into: .test-tmp/release
+      - name: Build image
+        run: >-
+          docker build --build-context release-files=.test-tmp/release --build-arg FDASH_VERSION="$GITHUB_SHA"
+          --tag fdash:ci .
       - name: Start without a config volume; server and web bundle report this build
         run: |
           mkdir -p "$RUNNER_TEMP/media"
@@ -535,13 +583,34 @@ jobs:
         with:
           pass: ${{ matrix.pass }}
 
+  desktop-package:
+    name: Desktop packages (${{ matrix.name }})
+    # Packaged and tested as for a tag; the packages are artifacts of the run, for whoever wants to try them.
+    needs: [plan, release-shared, release-linux-x64, release-windows-x64]
+    if: ${{ !failure() && !cancelled() && fromJSON(needs.plan.outputs.plan).jobs['desktop-package'][0].id }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.plan).jobs['desktop-package'] }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - uses: ./.github/actions/package-desktop
+      - uses: ./.github/actions/record-pass
+        with:
+          pass: ${{ matrix.pass }}
+
   # ---- The single required check ----
 
   ci:
     name: CI
     if: always()
     needs:
-      - windows-image
+      - images
       - plan
       - static
       - types
@@ -550,6 +619,10 @@ jobs:
       - crates
       - core-linux
       - core-windows
+      - release-shared
+      - release-linux-x64
+      - release-linux-arm64
+      - release-windows-x64
       - rust
       - rust-timing
       - rust-plugins
@@ -559,6 +632,7 @@ jobs:
       - desktop
       - startup
       - docker
+      - desktop-package
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

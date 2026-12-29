@@ -1,0 +1,37 @@
+name: Package the desktop app
+description: >-
+  The packages for the system of this runner, from the files of a release that other jobs of this run built
+  (./.github/actions/release-files), and the tests of the unpacked app. Needs the installed workspace. The packages become the
+  artifact `desktop-<system>`.
+runs:
+  using: composite
+  steps:
+    - uses: ./.github/actions/release-files
+    # One script for CI and local builds (docs/releasing.md "Desktop line"): `pnpm build` with
+    # VITE_FDASH_BUILD = the root version (the version the packaged core reports, so the app does not offer a reload on
+    # every start; the staging checks it), the runtime staged outside app.asar (tooling/desktop/stage-desktop.mjs),
+    # electron-builder (unsigned) and the size budgets.
+    - name: Build, stage and package (unsigned)
+      shell: bash
+      run: |
+        targets="--linux AppImage deb"
+        if [ "$RUNNER_OS" = Windows ]; then targets="--win nsis"; fi
+        node tooling/desktop/package-desktop.mjs $targets
+    # electron-builder leaves the unpacked app beside the packages: what it holds is what they install.
+    - name: The packaged app holds plugins on its own Node, and starts
+      shell: bash
+      run: |
+        app=apps/desktop/release/linux-unpacked start="xvfb-run -a" name=fdash-desktop
+        if [ "$RUNNER_OS" = Windows ]; then app=apps/desktop/release/win-unpacked start="" name=fdash.exe; fi
+        pnpm test:conformance --packaged "$app/resources" intruder
+        FDASH_DESKTOP_EXECUTABLE="$PWD/$app/$name" $start pnpm test:e2e:desktop
+    - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      with:
+        name: desktop-${{ runner.os }}
+        path: |
+          apps/desktop/release/fdash-desktop-*.AppImage
+          apps/desktop/release/fdash-desktop-*.deb
+          apps/desktop/release/fdash-desktop-*.exe
+        if-no-files-found: error
+        retention-days: 7
+        overwrite: true

@@ -163,8 +163,8 @@ touch input over CDP.
 - `pnpm test:e2e`: Playwright, Chromium desktop and Pixel 7 profiles, against the server started from
   source serving the built SPA.
 - `pnpm build`: `tsc -b` then Vite for the web app.
-- `Dockerfile`: multi-stage on `node:26-slim` (Debian, glibc). One stage builds the core in Rust
-  with the licence texts of its crates; the next installs the workspace, compiles the plugin host
+- `Dockerfile`: multi-stage on `node:26-slim` (Debian, glibc). The first stages build everything in Rust
+  with its licence texts (docs/releasing.md "Files of a release"); the next installs the workspace, compiles the plugin host
   (`tsc -b apps/plugin-host`), builds the web bundle and the built-in plugins, then stages the runtime files with
   `tooling/docker/stage-runtime.mjs` ("Runtime bundles" below). The staging copies the root `LICENSE` and `THIRD-PARTY-NOTICES.md`, the web bundle's
   `THIRD-PARTY-LICENSES.md` (Vite `build.license`), every plugin page's licence file and the
@@ -208,7 +208,7 @@ touch input over CDP.
   only on the `backend` network) and `deploy/verify.sh`, which builds the image and checks the stack
   end to end under a test domain.
 - CI (`.github/workflows/ci.yml`; docs/testing.md "CI"): `tooling/ci` decides what a run may leave out, because it passed before
-  with the same content, and whether the run passed. Check, audit, test suites, timing tests, startup measurement
+  with the same content, and whether the run passed. What is released is compiled once in a run. Check, audit, test suites, timing tests, startup measurement
   (`pnpm measure:startup`, docs/testing.md "Startup measurement"), e2e; Docker build, build id check
   and `tooling/docker/check-image.sh` (size budget, the licence texts in the image, hardened start with PUID/PGID and with `--user`,
   owner of written files, clean `docker stop`).

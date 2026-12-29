@@ -1,4 +1,4 @@
-import type { System } from "./gated-jobs.ts";
+import type { Runner } from "./gated-jobs.ts";
 
 /**
  * A record says that a part passed with some content on some image of the runner. It is an entry of the cache of
@@ -7,7 +7,7 @@ import type { System } from "./gated-jobs.ts";
 const PREFIX = "passed";
 
 /** The images of the runners in use, `<ImageOS>-<ImageVersion>`. */
-export type Images = Readonly<Record<System, string>>;
+export type Images = Readonly<Record<Runner, string>>;
 
 /** The name of a record without the image, which the job adds that writes it (`.github/actions/record-pass`). */
 export const recordName = (part: string, hash: string): string => `${PREFIX}-${part}-${hash}`;

@@ -20,7 +20,8 @@ export const AREAS = {
 
 export type Area = keyof typeof AREAS;
 
-const holds = (place: string, path: string) =>
+/** Whether a folder, with "/" at its end, or a file is or holds the path. */
+export const holds = (place: string, path: string): boolean =>
   place.endsWith("/") ? path.startsWith(place) : path === place;
 
 /** Whether the file belongs to one of `areas`. */

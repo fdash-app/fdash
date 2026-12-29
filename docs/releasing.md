@@ -117,12 +117,11 @@ runs `tooling/docker/check-image.sh` there. Nothing is compiled or checked under
 checked layers are pushed to GHCR by digest, without a tag; only when both platforms are there,
 `tooling/docker/publish-tags.sh` joins them under the tags and copies them to Docker Hub.
 
-A push to `dev`, or to a branch `ci/<name>`, that touches the core (`rust/`), the image or its check is a dry run:
-both platforms are built and checked as for a tag, and nothing is pushed.
+On `dev`, `ci/next` and pull requests the CI builds and checks both platforms when something changed that can break them (docs/testing.md "CI").
 
 The size budgets stand in `check-image.sh`, one per platform, for the unpacked size (the bytes of `docker export`). Docker's
 own figure is the compressed size on some versions. When a new base image exceeds one, set it anew from the
-size that the dry run prints for both platforms.
+size that the check prints for both platforms.
 
 Tags:
 
@@ -133,6 +132,36 @@ Tags:
 
 The Docker Hub overview is replaced by `README.md` (relative links pointing at GitHub) on every
 publish.
+
+## Files of a release
+
+What is compiled for a release is made by the first stages of the Dockerfile, once in a run for all that takes it:
+
+| Stage            | Files                                                                                                                        |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `release-core`   | the core's executable for the platform of the machine                                                                        |
+| `release-shared` | what is the same on every platform: the plugins in Rust, the text logic of the web app, all licence texts of what is in Rust |
+
+They lie in a tar at the places of the repository where the scripts look for them with `FDASH_BUILT=1`, so unpacking it is all it takes
+(`.github/actions/build-release-files` makes them, `.github/actions/release-files` takes them, from the same run only). The core for Windows is built
+on Windows (`pnpm build:rust`).
+
+- **CI**: the startup measurement, the image and the desktop packages take the same files.
+- **A desktop tag**: both packages take the same files.
+- **A server tag**: each platform is one build of the whole Dockerfile. Its core has no other user, and handed over files would leave a gap in the provenance.
+
+One executable serves the image and the desktop app on every supported Linux. It is linked on Debian 13 (glibc 2.41), but what it takes from glibc
+is all in 2.34; built on Debian 12 and on Ubuntu 24.04 it asks for the same. The staging refuses one that asks for more
+(`tooling/release/src/glibc.ts`). Should that happen, build the stage `rust-build` on an older Debian. On 2026-12-29 the file ran on Ubuntu 22.04, Debian 12 and AlmaLinux 9
+with every symbol resolved at the start. musl is no way out: it has neither `close_range` nor
+`posix_spawn_file_actions_addclosefrom_np`, with which the core keeps open files from its workers and plugins.
+
+To make the image from files that are there already:
+
+```sh
+docker build --target release-files --output type=local,dest=.test-tmp/release .
+docker build --build-context release-files=.test-tmp/release -t fdash:local .
+```
 
 ## One-time setup (owner)
 
@@ -254,10 +283,11 @@ The desktop app (`apps/desktop`, ADR-0006) has its own version, set in one place
 2. Tag the commit and push `main` ([Branches](#branches)) together with the tag, as for the server:
    `git tag -a desktop-v0.1.0 -m "fdash desktop 0.1.0" origin/dev && git push --atomic origin origin/dev:main desktop-v0.1.0`.
    For a release of both lines, name both tags in one push.
-3. The workflow's `desktop-build` job checks the tag and builds on two runners, unsigned:
+3. The workflow checks the tag, makes the [files of a release](#files-of-a-release) from nothing (`desktop-files`) and packages the app with them
+   on two runners (`desktop-build`), unsigned:
    Linux (AppImage and deb) and Windows (NSIS, **experimental**: for a tag `continue-on-error`,
-   a failed Windows build is left out of the draft). Each build installs the workspace and runs
-   `tooling/desktop/package-desktop.mjs`: it builds, stages the core and the bundled runtime
+   a failed Windows build is left out of the draft). Each installs the workspace and runs
+   `tooling/desktop/package-desktop.mjs`: it builds the web app, stages the core and the bundled runtime
    (`tooling/desktop/stage-desktop.mjs`, as the Docker image does) and runs electron-builder (`apps/desktop/electron-builder.config.cjs`,
    app id `io.github.fdash-app.fdash`). Then it tests the unpacked app: plugins cannot leave their sandbox on the Node
    it brings, and the desktop end-to-end tests pass.
@@ -272,9 +302,11 @@ Files are named `fdash-desktop-<desktop>-core-<core>-<os>-<arch>.<ext>`, for exa
 `fdash-desktop-0.1.0-core-0.9.0-linux-x64.AppImage` (`<arch>` in Node's names: `x64`, `arm64`;
 each runner builds its own architecture).
 
-A push to `dev`, or to a branch `ci/<name>`, that touches the core, the app or its packaging is a dry run: the same job on
-both systems, with the files as workflow artifacts and no release. In a dry run a failure on Windows fails the run.
-On Windows it takes the compiled crates of others and `cargo-about` from a cache; what a tag builds is always built from nothing.
+On `dev`, `ci/next` and pull requests the CI job "Desktop packages" does the same on both systems when something changed that can break the packages
+(docs/testing.md "CI"), and a failure on Windows fails it. The packages are artifacts of the run (`desktop-Linux`, `desktop-Windows`) for 7 days.
+
+**A rehearsal without a tag:** start the workflow **Release** by hand (`gh workflow run release.yml --ref dev`). It builds and checks both images and both
+packages from nothing, pushes nothing and drafts nothing.
 
 To build locally, after `pnpm install` and with the Rust toolchain and its target `wasm32-unknown-unknown` (`cargo-about` is built into `.test-tmp/cargo-about` the
 first time):
@@ -298,8 +330,8 @@ images keep it. To read a stack trace of a released app, build the map again fro
 `desktop-v<version>`, `pnpm install --frozen-lockfile`, then `VITE_FDASH_BUILD=<root version> pnpm build`. It belongs to the
 release when the script beside it has the same name (`index-<hash>.js`) as in the app's `resources/core/apps/web/dist/assets`.
 
-The Linux files need glibc 2.34 or newer (Ubuntu 22.04, Debian 12, RHEL 9): the core is linked on Ubuntu 24.04, and Electron
-itself needs 2.25. The staging refuses a core that asks for a newer one (`tooling/release/src/glibc.ts`). So the runner of the workflow is `ubuntu-24.04`, not `ubuntu-latest`.
+The Linux files need glibc 2.34 or newer (Ubuntu 22.04, Debian 12, RHEL 9): the core asks for it ([Files of a release](#files-of-a-release)), and Electron
+itself needs 2.25. The packages are made on `ubuntu-24.04`, not `ubuntu-latest`, in CI and for a tag, so both are made by the same tools.
 
 ### Sizes
 
@@ -361,11 +393,12 @@ decision 2026-12-23); its changelog says so. Move to a stable 46.x when it exist
 settings of `electron-builder.config.cjs` stay. A dmg needs a core that runs
 on macOS, which it does not yet. After that, to bring it back:
 
-- in `release.yml`, a matrix entry of `desktop-build` (`os: macos`, `runner: macos-latest`, `targets: --mac dmg`,
-  `experimental: false`), `fdash-desktop-*.dmg` among its uploaded files and `*.dmg` in the check of `desktop-draft`;
+- in `release.yml`, a matrix entry of `desktop-files` and one of `desktop-build` with `runner: macos-latest`, and `*.dmg` in the check of `desktop-draft`;
+- in `.github/actions/package-desktop`, its targets (`--mac dmg`) and `fdash-desktop-*.dmg` among the uploaded files; in
+  `build-release-files`, the name of its executable;
 - in the README, the download and how to open an app that is not notarised (below).
 
-In two dry runs (the first was 51370655728) no macOS runner picked the job up and it ended as cancelled without a step, which
+In two trial runs (the first was 51370655728) no macOS runner picked the job up and it ended as cancelled without a step, which
 marks the whole run as failed. `timeout-minutes` counts only from the job's start, not its time in the queue. `macos-latest`
 builds for `arm64`. The dmg is signed ad hoc (`identity: "-"` in the electron-builder
 config, no hardened runtime, no notarisation): without any signature, Apple Silicon reports a

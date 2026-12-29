@@ -4,16 +4,13 @@ name: Release
 # checks the image for amd64 and arm64 (image.yml), then creates a DRAFT release with the notes of the changelog.
 # Nothing is pushed to a registry until the owner publishes that release; then both are built and checked
 # again and, once the CI of `main` passed for this commit, joined under their tags on Docker Hub and GHCR, and the
-# Docker Hub overview is synced from the README. A push to dev or to a branch `ci/*` that touches the core or the image is a dry run: it builds and checks both
-# and pushes nothing.
-# Desktop line: a pushed `desktop-v<version>` tag builds the Electron app on Linux (AppImage, deb)
-# and Windows (NSIS, experimental: its failure does not stop the release), unsigned,
+# Docker Hub overview is synced from the README.
+# Desktop line: a pushed `desktop-v<version>` tag builds the files of a release once, packages the Electron app with them on
+# Linux (AppImage, deb) and Windows (NSIS, experimental: its failure does not stop the release), unsigned,
 # then creates a DRAFT pre-release with the files and the notes of its changelog, naming the embedded core.
-# A push to dev or to a branch `ci/*` that touches the core, the desktop app or its packaging (including
-# the shared runtime staging and the release tooling), and a manual run (workflow_dispatch,
-# offered by GitHub only once this file is on the default branch), are dry runs of the desktop
-# builds on both systems: the same job as for a tag, but the files become workflow artifacts, no release
-# is created, and a failure on Windows fails the run, so packaging problems show before a tag is pushed.
+# Started by hand (workflow_dispatch) it is a rehearsal of both: the same jobs, but nothing is pushed or drafted, the packages
+# become workflow artifacts, and a failure on Windows fails the run. On branches ci.yml checks the images and the packages
+# when something changed that can break them.
 #
 # Third-party actions are pinned by commit SHA (version in the comment). No job runs on
 # pull_request, so no secret is ever exposed to code from a fork.
@@ -21,30 +18,6 @@ name: Release
 on:
   push:
     tags: ["v[0-9]*", "desktop-v[0-9]*"]
-    branches: [dev, "ci/**"]
-    paths:
-      - Dockerfile
-      - .dockerignore
-      - rust/**
-      - .github/actions/rust/**
-      - .github/actions/rust-save/**
-      - plugins/**
-      - packages/fdash-plugin-sdk/**
-      - packages/contracts/wit/**
-      - .github/workflows/image.yml
-      - tooling/docker/check-image.sh
-      - tooling/docker/entrypoint.sh
-      - tooling/docker/publish-tags.sh
-      - apps/desktop/**
-      - tooling/desktop/**
-      - tooling/docker/stage-runtime.mjs
-      - tooling/docker/bundle-runtime.mjs
-      - tooling/docker/stage-plugins.mjs
-      - tooling/release/**
-      - tooling/rust/**
-      - tooling/rust-plugins/**
-      - .node-version
-      - .github/workflows/release.yml
   release:
     types: [published]
   workflow_dispatch:
@@ -63,8 +36,9 @@ concurrency:
 
 jobs:
   version:
-    name: The version of the server image
-    if: ${{ !startsWith(github.event.release.tag_name || github.ref_name, 'desktop-v') }}
+    name: The tag and its version
+    # Publishing a desktop release does nothing: its files are in it.
+    if: ${{ !startsWith(github.event.release.tag_name, 'desktop-v') }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -83,7 +57,7 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .node-version
-      - name: The tag names the version in package.json; a dry run is named by its commit
+      - name: The tag names the version in package.json; a rehearsal is named by its commit
         id: version
         env:
           TAG: ${{ github.event.release.tag_name || (github.ref_type == 'tag' && github.ref_name) || '' }}
@@ -95,7 +69,7 @@ jobs:
   check-image:
     name: Image
     needs: version
-    if: github.event_name != 'release'
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && startsWith(github.ref_name, 'v'))
     uses: ./.github/workflows/image.yml
     permissions:
       contents: read
@@ -213,98 +187,65 @@ jobs:
           # Relative links and images in the README point at the repository on GitHub.
           enable-url-completion: true
 
-  desktop-build:
-    name: Build the desktop app (${{ matrix.os }})
-    if: >-
-      github.event_name == 'workflow_dispatch' ||
-      (github.event_name == 'push' && (github.ref_type == 'branch' || startsWith(github.ref_name, 'desktop-v')))
+  desktop-files:
+    name: Files of the desktop app (${{ matrix.name }})
+    # Compiled once: the executable for each system, and what is the same on both (docs/releasing.md "Files of a release").
+    needs: version
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && startsWith(github.ref_name, 'desktop-v'))
     strategy:
       fail-fast: false
       matrix:
         include:
-          # Not `latest`: linked on a newer system the core may need a newer glibc than 2.34
-          # (docs/releasing.md "Desktop line").
-          - os: linux
-            runner: ubuntu-24.04
-            targets: --linux AppImage deb
-            experimental: false
-          # No macOS in the first release; how it comes back: docs/releasing.md "macOS".
-          - os: windows
-            runner: windows-latest
-            targets: --win nsis
-            experimental: true
+          - { name: every system, what: shared, runner: ubuntu-24.04, experimental: false }
+          - { name: Linux, what: core, runner: ubuntu-24.04, experimental: false }
+          - { name: Windows, what: core, runner: windows-latest, experimental: true }
     runs-on: ${{ matrix.runner }}
-    # Only a release goes on without an experimental system; a dry run says that it failed.
+    # Only a release goes on without an experimental system; a rehearsal says that it failed.
     continue-on-error: ${{ matrix.experimental && github.ref_type == 'tag' }}
-    # A release build of the core and of cargo-about, for a tag without a cache.
-    timeout-minutes: 60
+    timeout-minutes: 45
     permissions:
       contents: read
     env:
       RUSTUP_TOOLCHAIN: 1.100.1
-    defaults:
-      run:
-        shell: bash
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          # As above: earlier releases.
-          fetch-depth: 0
           persist-credentials: false
+      - uses: ./.github/actions/build-release-files
+        with:
+          what: ${{ matrix.what }}
+          # What a release holds is built from nothing.
+          fresh: "true"
+
+  desktop-build:
+    name: Build the desktop app (${{ matrix.name }})
+    needs: desktop-files
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Not `latest`, as in ci.yml: the packages are made where they were checked before.
+          - { name: Linux, runner: ubuntu-24.04, experimental: false }
+          # No macOS in the first release; how it comes back: docs/releasing.md "macOS".
+          - { name: Windows, runner: windows-latest, experimental: true }
+    runs-on: ${{ matrix.runner }}
+    # As above. Without its core the package of Windows fails here.
+    continue-on-error: ${{ matrix.experimental && github.ref_type == 'tag' }}
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Not ./.github/actions/setup, which takes the packages of pnpm from a cache.
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .node-version
-      - name: The tag names the version in apps/desktop/package.json
-        if: github.event_name == 'push' && github.ref_type == 'tag'
-        run: node tooling/release/src/cli.ts check-tag "$GITHUB_REF_NAME"
-      # The web bundle gets the core's version as its build id, the version the packaged core
-      # reports, so the app does not offer a reload on every start (M6-1); the staging step checks it.
       - name: Install
         run: pnpm install --frozen-lockfile
-      # Only the dry run on Windows, which takes longest, uses caches; what a tag builds is built from nothing.
-      - id: rust
-        uses: ./.github/actions/rust
-        with:
-          cache: ${{ matrix.os == 'windows' && github.ref_type == 'branch' && 'release' || '' }}
-          folder: rust/target/ship/release
-      - if: matrix.os == 'windows' && github.ref_type == 'branch'
-        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
-        with:
-          path: .test-tmp/cargo-about
-          key: cargo-about-${{ runner.os }}-${{ env.RUSTUP_TOOLCHAIN }}-${{ hashFiles('tooling/rust/cargo-about.mjs') }}
-      - name: Build the plugins in Rust, with a pinned clang where the runner has none
-        run: node tooling/rust-plugins/build-plugins.mjs --fetch-clang
-      # One script for CI and local builds (docs/releasing.md "Desktop line"): `pnpm build` with
-      # VITE_FDASH_BUILD = the root version, the release build of the core, the runtime staged outside
-      # app.asar (tooling/desktop/stage-desktop.mjs), electron-builder (unsigned) and the size budgets.
-      - name: Build, stage and package (unsigned)
-        env:
-          TARGETS: ${{ matrix.targets }}
-        run: node tooling/desktop/package-desktop.mjs $TARGETS
-      # electron-builder leaves the unpacked app beside the packages: what it holds is what they install.
-      - name: The packaged app holds plugins on its own Node, and starts
-        run: |
-          app=apps/desktop/release/linux-unpacked start="xvfb-run -a" name=fdash-desktop
-          if [ "$RUNNER_OS" = Windows ]; then app=apps/desktop/release/win-unpacked start="" name=fdash.exe; fi
-          pnpm test:conformance --packaged "$app/resources" intruder
-          FDASH_DESKTOP_EXECUTABLE="$PWD/$app/$name" $start pnpm test:e2e:desktop
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: desktop-${{ matrix.os }}
-          path: |
-            apps/desktop/release/fdash-desktop-*.AppImage
-            apps/desktop/release/fdash-desktop-*.deb
-            apps/desktop/release/fdash-desktop-*.exe
-          if-no-files-found: error
-          retention-days: 7
-      - if: matrix.os == 'windows' && github.ref_type == 'branch'
-        uses: ./.github/actions/rust-save
-        with:
-          cache: release
-          folder: rust/target/ship/release
-          profile: release
-          hit: ${{ steps.rust.outputs.hit }}
+      - uses: ./.github/actions/package-desktop
 
   desktop-draft:
     name: Create the desktop draft release
