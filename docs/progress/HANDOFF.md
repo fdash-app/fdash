@@ -33,9 +33,9 @@ Plans that begin with **Finished** or **History** are background.
 
 ## Where things stand
 
-- **Released:** the server 0.9.0 to 0.14.1, the desktop app 0.1.0 to 0.5.0 (previews), [CHANGELOG.md](../../CHANGELOG.md).
-- **`dev`** is 0.14.1 and what came after it. 0.14.0 broke two things: the addresses without a login (`/api/v1/public/`), and plugins made for plugin API 0.6.
-- **After the release:** a window of its own has the menu of its tab (built, not released), and CI is made faster (owner, 2026-12-29). Plugin API 0.7.1 is built, not released: words for what things mean, and fewer refusals ([semantic-types-plan.md](semantic-types-plan.md)). All else needs a new yes.
+- **Released:** the server 0.9.0 to 0.15.0, the desktop app 0.1.0 to 0.6.0 (previews), [CHANGELOG.md](../../CHANGELOG.md).
+- **`dev`** is 0.15.0; the next change that ships runs `pnpm release:raise` first. 0.14.0 broke two things: the addresses without a login (`/api/v1/public/`), and plugins made for plugin API 0.6.
+- **0.15.0** brought the menu of a window of its own and plugin API 0.7.1: words for what things mean, and fewer refusals ([semantic-types-plan.md](semantic-types-plan.md)). CI is faster, and moving `main` is the release ([releasing.md](../releasing.md)). All else needs a new yes.
 - **Neither SDK is published**, and this release does not change that (owner, 2026-12-28); [releasing.md](../releasing.md) "SDKs" says what the Rust crate still needs.
 
 ## Branches
