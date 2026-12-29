@@ -166,7 +166,7 @@ export async function startTestedCore(setup: CoreSetup): Promise<TestedCore> {
     } as const;
     return (await launch(spec, config, roots)).instance;
   };
-  const port = await freePort();
+  let port = await freePort();
   let instance: CoreInstance;
   try {
     await writeFiles(webFolder, setup.web ?? {});
@@ -176,7 +176,12 @@ export async function startTestedCore(setup: CoreSetup): Promise<TestedCore> {
     if (setup.shipped === true) await stageApp(app);
     await setup.prepare?.({ app, media: rootFolder("media"), plugins: pluginsFolder, config });
     if (ownPlugins) await recordPlugins(pluginsFolder);
-    instance = await start(port, false);
+    // Another test process may have been given the same port and have started first.
+    instance = await start(port, false).catch(async (error: unknown) => {
+      if (!String(error).includes(`Cannot listen on 127.0.0.1:${port}`)) throw error;
+      port = await freePort();
+      return start(port, false);
+    });
   } catch (error) {
     await removePath(folder);
     throw error;
