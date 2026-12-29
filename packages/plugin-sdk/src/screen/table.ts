@@ -117,6 +117,7 @@ function cellOf(cell: Cell, isFixed: boolean, refused: string | undefined): stri
     ...defined({
       info: said?.info,
       tone: said?.tone,
+      strong: flag(said?.strong),
       was: said?.was,
       error: refused ?? said?.error,
       refused: flag(refused !== undefined),

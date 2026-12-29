@@ -116,6 +116,10 @@ A screen is a **flat list of elements**. One that holds others names them by id,
 that changed, whole, the ids that went, and rows. Nothing says how something looks: the plugin gives a tone, a main button, a wide
 column; colours, sizes and distances are fdash's.
 
+**What things mean** are three words: `tone`, `strong` and `announce`. API 0.7.0 had one field for them, `style` of a text. `textMeaning` (web-core) is the one place that knows both
+(`decisions/texts.json`); the old words go with the next line of the API. A tone is always a colour, a sign and a word for screen readers together: `Tone` of ui-kit
+carries the word, so no component can draw a sign without it (`useTones` in apps/web).
+
 An element fdash does not know is drawn as nothing, so a new one does not break an older drawing; a plugin that needs it asks for the
 version of the plugin API that has it.
 
@@ -271,11 +275,11 @@ heading is as high as the other rows, because lists with one height for all are 
 
 ## Shared cases
 
-| Folder in `packages/contracts/screens/` | What it proves                                                                                                                                                 | Run by                                                    |
-| --------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
-| `sessions/`                             | An SDK: the sample screens (`plugin-sdk/src/screen/samples/`) answer these messages with exactly these updates                                                 | `samples.test.ts`; in Rust `src/screen/tests/sessions.rs` |
-| `user-interface/`                       | An interpreter: after these updates and this input it says these messages and shows these values, cursors and buttons                                          | `tooling/architecture/src/screen-vectors.test.ts`         |
-| `decisions/`                            | Questions with one answer: keys in a table, clicks, shortcuts, what is pasted, which buttons fit, how a row with its splitters and a `byRoom` stand in a width | The same                                                  |
+| Folder in `packages/contracts/screens/` | What it proves                                                                                                                                                                   | Run by                                                    |
+| --------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
+| `sessions/`                             | An SDK: the sample screens (`plugin-sdk/src/screen/samples/`) answer these messages with exactly these updates                                                                   | `samples.test.ts`; in Rust `src/screen/tests/sessions.rs` |
+| `user-interface/`                       | An interpreter: after these updates and this input it says these messages and shows these values, cursors and buttons                                                            | `tooling/architecture/src/screen-vectors.test.ts`         |
+| `decisions/`                            | Questions with one answer: what a text says, keys in a table, clicks, shortcuts, what is pasted, which buttons fit, how a row with its splitters and a `byRoom` stand in a width | The same                                                  |
 
 `sessions/` are also ready screens to draw: every update in them is a real one. After a change on purpose `vitest -u` writes them
 again; read the difference, as it is what plugins will see.

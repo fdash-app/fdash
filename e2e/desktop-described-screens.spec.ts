@@ -6,6 +6,7 @@ import { AccessibilityScan } from "./pages/accessibility-scan.ts";
 import { DescribedScreen } from "./pages/described-screen.ts";
 import { FdashApp } from "./pages/fdash-app.ts";
 import { PluginsPage } from "./pages/plugins-page.ts";
+import { ScreenTones } from "./pages/screen-tones.ts";
 import { SettingsValues } from "./pages/settings-values.ts";
 
 const PLUGIN = "Sample screens";
@@ -49,7 +50,8 @@ test("cells are edited with keys, and one step is taken back", async ({ page }) 
   await library.editor(TRACKS, "Title").fill("First");
   await library.editor(TRACKS, "Title").press("Enter");
   await library.expectText("1 changed, 1 ticked");
-  await expect(library.cell(TRACKS, "First")).toBeVisible();
+  // The sign of a changed row is read out with its text.
+  await expect(library.cell(TRACKS, "Success First")).toBeVisible();
   // The cursor went down.
   await expect(library.details("Track 1")).toBeVisible();
   await library.press(TRACKS, "Control+z");
@@ -320,4 +322,22 @@ test("Back goes from a screen to the list it was opened from, and leaves details
   await app.left.expectFocused();
   await app.left.expectFolder("screens");
   await expect(library.details("Track 1")).toBeVisible();
+});
+
+test("a tone is a sign that is read out, in colours one can read in both themes", async ({ page }, info) => {
+  const app = new FdashApp(page);
+  const health = new DescribedScreen(page, "Health");
+  const tones = new ScreenTones(page, "Health");
+  const scan = new AccessibilityScan(page, info);
+  await app.open();
+  await health.openFromList(app);
+  await tones.expectTitle("Warning", "Two disks need you");
+  await tones.expectOfBar("Lock", "Warning");
+  await tones.expectLevel(12);
+  for (const colorScheme of ["light", "dark"] as const) {
+    await page.emulateMedia({ colorScheme });
+    await scan.expectNoViolations(`every tone, ${colorScheme}`);
+  }
+  await health.button("Locked").click();
+  await tones.expectOfBar("Lock", "Success");
 });

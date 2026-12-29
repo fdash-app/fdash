@@ -29,6 +29,7 @@ mod samples {
     pub mod facts;
     pub mod greeting;
     pub mod hard_cases;
+    pub mod health;
     pub mod importer;
     pub mod picture_size;
     pub mod reader;

@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { ScreenElementIdSchema } from "./screen-element-id.ts";
 import { SCREEN_LIMITS } from "./screen-limits.ts";
+import { ScreenToneSchema } from "./screen-tone.ts";
 
 /**
  * The elements that say how a screen is divided (ADR-0060). Sizes are units: a line of the app's text with its room, the same in both
@@ -16,6 +17,9 @@ const Units = z.number().min(1).max(200);
  * the dots first. Elsewhere it means nothing.
  */
 export const Show = z.enum(["always", "never"]).optional();
+
+/** Of the whole line: its sign stands at the beginning, and the texts in it that have no tone of their own take it. */
+const Tone = ScreenToneSchema.optional();
 
 /** How much room a part takes of what it stands in, along the direction of that. */
 const placed = {
@@ -38,7 +42,7 @@ export const arrangementElements = [
   /** Parts below each other. Bars, lines and panels at its two ends stay in sight, what is between them scrolls. */
   z.object({ type: z.literal("column"), id: ScreenElementIdSchema, children: Ids, ...placed }),
   /** One line of small things, 1 unit high: texts, small buttons, progress. */
-  z.object({ type: z.literal("line"), id: ScreenElementIdSchema, children: Ids }),
+  z.object({ type: z.literal("line"), id: ScreenElementIdSchema, children: Ids, tone: Tone }),
   /**
    * One line of things beside each other, as a part of the screen or as the header of its tab. It only arranges them: where they lack room
    * texts are cut, then a `menu` in it hides what it may, then fields get narrower. `label`: its name for those who do not see it.
@@ -48,6 +52,7 @@ export const arrangementElements = [
     id: ScreenElementIdSchema,
     label: Title.optional(),
     children: Ids,
+    tone: Tone,
   }),
   /**
    * Actions in one line, wherever they stand. Those with an `icon` show as that alone. Which ones are seen says their `show` and the room it

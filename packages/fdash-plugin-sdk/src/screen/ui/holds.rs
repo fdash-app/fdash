@@ -4,7 +4,8 @@ use std::panic::Location;
 use super::arrange::{Closable, NewDetails, Placed, Section};
 use super::button::NewButton;
 use super::choice::Choice;
-use super::content::{Card, Fact, Image, NewCards, ShownText};
+use super::content::{Card, Fact, Image, NewCards, ShownText, ShownTitle};
+use super::ended::Ended;
 use super::field::{Chosen, NewField};
 use super::kinds::{Check, Digits, Pick, Sift, Text};
 use super::menu::{Link, Menu, MenuItems};
@@ -33,7 +34,11 @@ macro_rules! holds {
             /// a finger), else `wide`. fdash picks one by the room there is, not by the device, and the plugin does not hear which. A part
             /// with the same key in both is the same one, and so is one that the same line writes in both: call one method from both.
             #[track_caller]
-            pub fn by_room(&mut self, wide: impl FnOnce(&mut Self), narrow: impl FnOnce(&mut Self)) {
+            pub fn by_room<W: Ended, N: Ended>(
+                &mut self,
+                wide: impl FnOnce(&mut Self) -> W,
+                narrow: impl FnOnce(&mut Self) -> N,
+            ) {
                 let spot = self.0.spot(Location::caller());
                 spot.arrange(Self, |inside| inside.0, wide, narrow);
             }
@@ -65,9 +70,10 @@ macro_rules! holds {
     (@title) => {
         /// A text that is the heading of what follows, such as the name in the header. Where there is no room it is cut, and whole as a tooltip.
         #[track_caller]
-        pub fn title(&mut self, text: impl Into<String>) {
+        pub fn title(&mut self, text: impl Into<String>) -> ShownTitle<S> {
             let mut spot = self.0.spot(Location::caller());
             spot.add("text", vec![("text", text.into().into()), ("style", "title".into())]);
+            ShownTitle(spot)
         }
     };
     (@menu) => {
@@ -145,7 +151,7 @@ macro_rules! holds {
         /// Parts beside each other. Where they lack room fdash puts them below each other, leaves out those with `hides`, and lays details
         /// over.
         #[track_caller]
-        pub fn row(&mut self, parts: impl FnOnce(&mut Row<S>)) -> Placed<S> {
+        pub fn row<E: Ended>(&mut self, parts: impl FnOnce(&mut Row<S>) -> E) -> Placed<S> {
             let spot = self.0.spot(Location::caller());
             let mut inside = Row(spot.parts(""));
             parts(&mut inside);
@@ -154,7 +160,7 @@ macro_rules! holds {
 
         /// Parts below each other.
         #[track_caller]
-        pub fn column(&mut self, parts: impl FnOnce(&mut Area<S>)) -> Placed<S> {
+        pub fn column<E: Ended>(&mut self, parts: impl FnOnce(&mut Area<S>) -> E) -> Placed<S> {
             let spot = self.0.spot(Location::caller());
             let mut inside = Area(spot.parts(""));
             parts(&mut inside);
@@ -170,7 +176,11 @@ macro_rules! holds {
 
         /// Parts that belong together, below a title.
         #[track_caller]
-        pub fn section(&mut self, title: impl Into<String>, parts: impl FnOnce(&mut Area<S>)) -> Section<S> {
+        pub fn section<E: Ended>(
+            &mut self,
+            title: impl Into<String>,
+            parts: impl FnOnce(&mut Area<S>) -> E,
+        ) -> Section<S> {
             let mut spot = self.0.spot(Location::caller());
             let mut inside = Area(spot.parts(""));
             parts(&mut inside);
@@ -239,11 +249,11 @@ macro_rules! holds {
         /// `about` is what the details are about: the key of the row, or [`About::all`] of several. With another one the parts are new ones, so
         /// nothing typed for one record can get into another. Nothing that is edited there belongs into it, such as a name.
         #[track_caller]
-        pub fn details(
+        pub fn details<E: Ended>(
             &mut self,
             title: impl Into<String>,
             about: impl Into<About>,
-            parts: impl FnOnce(&mut Area<S>),
+            parts: impl FnOnce(&mut Area<S>) -> E,
         ) -> NewDetails<S> {
             let spot = self.0.spot(Location::caller());
             let record = record_of(&spot, &about.into());

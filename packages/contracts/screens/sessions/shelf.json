@@ -153,13 +153,13 @@
               "type": "text",
               "id": "3.0.0",
               "text": "Shelves",
-              "style": "strong"
+              "strong": true
             },
             {
               "type": "text",
               "id": "3.0.1",
               "text": "Small covers",
-              "style": "quiet"
+              "tone": "quiet"
             },
             {
               "type": "spacer",
@@ -169,7 +169,7 @@
               "type": "text",
               "id": "3.0.3",
               "text": "Four books in all",
-              "style": "quiet"
+              "tone": "quiet"
             },
             {
               "type": "column",
@@ -232,7 +232,7 @@
               "type": "text",
               "id": "3.2.2.0",
               "text": "What happened",
-              "style": "strong"
+              "strong": true
             },
             {
               "type": "text",
@@ -277,7 +277,7 @@
               "type": "text",
               "id": "4.0",
               "text": "0 of 4 read",
-              "style": "status"
+              "announce": true
             },
             {
               "type": "spacer",
@@ -287,7 +287,7 @@
               "type": "text",
               "id": "4.2",
               "text": "Nothing changed",
-              "style": "quiet"
+              "tone": "quiet"
             },
             {
               "type": "button",
@@ -411,7 +411,7 @@
               "type": "text",
               "id": "4.0",
               "text": "0 of 2 read",
-              "style": "status"
+              "announce": true
             }
           ],
           "rows": [

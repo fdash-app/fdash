@@ -23,6 +23,7 @@ import {
   ScreenText,
 } from "./screen-texts.tsx";
 import { ScrolledParts } from "./scrolled-parts.tsx";
+import { useTones } from "./use-tones.ts";
 
 /** Draws one element by its type; one that this fdash does not know is left out. */
 function Part({
@@ -181,11 +182,13 @@ function ScreenPanel({ element: { id, label, children } }: Drawn<ScreenElementOf
 
 function ScreenSection({ element }: Drawn<ScreenElementOf<"section">>) {
   const { view, typing, width } = useDrawing();
+  const tone = useTones();
   const { id, collapsed, actions = [] } = element;
   const room = { widthInRem: width, folded: view.folded };
   return (
     <FoldSection
       title={element.title}
+      tone={tone(element.tone)}
       folded={collapsed === undefined ? undefined : isFolded(element, room)}
       onFold={(isFolded) => typing()?.fold(id, isFolded)}
       {...(actions.length === 0 ? {} : { actions: <ScreenButtons ids={actions} /> })}

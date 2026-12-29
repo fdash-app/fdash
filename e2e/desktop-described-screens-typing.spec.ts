@@ -105,7 +105,8 @@ for (const [when, hears] of Object.entries(HEARS)) {
       });
       await expect(library.details("Track 1")).toBeVisible();
       await expect(library.field("Title")).toHaveValue("Track 1");
-      await expect(library.cell(TRACKS, "Track 1")).toBeVisible();
+      // With the sign of a changed row, where the plugin has heard of the typing.
+      await expect(library.cell(TRACKS, /^(Success )?Track 1$/)).toBeVisible();
     });
 
     test("the last letters are stored when the tab is closed", async ({ page }) => {

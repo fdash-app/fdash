@@ -153,7 +153,14 @@ const PAIRS: ReadonlyArray<readonly [string, readonly string[], number]> = [
     (tone) =>
       [
         `--fd-tone-${tone}`,
-        ["--fd-surface", "--fd-list-bg", "--fd-header-bg", "--fd-selected-bg", "--fd-cursor-bg"],
+        [
+          "--fd-surface",
+          "--fd-list-bg",
+          "--fd-header-bg",
+          "--fd-statusbar-bg",
+          "--fd-selected-bg",
+          "--fd-cursor-bg",
+        ],
         4.5,
       ] as const,
   ),

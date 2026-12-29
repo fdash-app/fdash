@@ -261,7 +261,7 @@ export const library = screen(({ remembered, startTask }) => {
           ? together(ticked())
           : current
             ? details(current)
-            : ui.column([ui.text("Choose a track to see its details.", { style: "quiet" })], {
+            : ui.column([ui.text("Choose a track to see its details.", { tone: "quiet" })], {
                 atLeast: 16,
                 hides: true,
               }),
@@ -288,7 +288,7 @@ export const library = screen(({ remembered, startTask }) => {
         ),
       ui.bar([
         ui.text(`${changed} changed, ${ticked().length} ticked`),
-        ui.text("Nothing is written before you confirm the plan.", { style: "quiet" }),
+        ui.text("Nothing is written before you confirm the plan.", { tone: "quiet" }),
         ui.spacer(),
         ui.button("Rename the album", () => {
           isAsked = true;

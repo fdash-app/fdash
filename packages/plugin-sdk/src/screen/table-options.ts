@@ -15,6 +15,8 @@ export type Cell =
       /** A second line. */
       readonly info?: string | undefined;
       readonly tone?: ScreenTone | undefined;
+      /** It counts more than the cells around it. */
+      readonly strong?: boolean | undefined;
       /** The value before, where the cell shows a change. */
       readonly was?: string | undefined;
       /** What is wrong with the value. */

@@ -2,6 +2,7 @@ import { Button } from "./button.tsx";
 import { cn } from "./cn.ts";
 import { FOCUS_RING_INSET } from "./focus-ring.ts";
 import { Picture, type PictureShape, type PictureSource } from "./picture.tsx";
+import { type Tone, ToneIcon, toneText } from "./tone-icon.tsx";
 
 export interface CardItem {
   readonly id: string;
@@ -11,7 +12,7 @@ export interface CardItem {
   /** Short ones beside each other. */
   readonly facts?: readonly string[];
   /** A mark: "In the file". */
-  readonly badge?: string;
+  readonly badge?: { readonly text: string; readonly tone?: Tone | undefined };
   readonly picture?: PictureSource;
   readonly selected: boolean;
 }
@@ -77,8 +78,17 @@ function CardText({ title, subtitle, text, facts, badge }: CardItem) {
       <span className="flex min-w-0 items-baseline gap-2">
         <span className="min-w-0 flex-1 font-semibold wrap-anywhere">{title}</span>
         {badge === undefined ? null : (
-          <span className="shrink-0 rounded-sm bg-plugin-badge-bg px-1.5 text-meta text-plugin-badge-fg">
-            {badge}
+          <span
+            className={cn(
+              "shrink-0 rounded-sm border px-1.5 text-meta",
+              badge.tone === undefined
+                ? "border-transparent bg-plugin-badge-bg text-plugin-badge-fg"
+                : "border-current bg-surface",
+              toneText(badge.tone),
+            )}
+          >
+            <ToneIcon tone={badge.tone} inText />
+            {badge.text}
           </span>
         )}
       </span>

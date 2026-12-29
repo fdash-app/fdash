@@ -103,7 +103,7 @@ export const duplicates = screen(async ({ files, kv, remembered, runTask, showFi
       current && details(current),
       // What stands there until a file is chosen; without room for both the list has all of it.
       !current &&
-        ui.column([ui.text("Choose a file to see its copies.", { style: "quiet" })], { hides: true }),
+        ui.column([ui.text("Choose a file to see its copies.", { tone: "quiet" })], { hides: true }),
     ]),
     ui.bar([
       ui.text(`${chosen().length} of ${groups.length} chosen`),

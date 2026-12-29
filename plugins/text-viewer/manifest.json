@@ -2,7 +2,7 @@
   "id": "text-viewer",
   "name": "Text viewer",
   "version": "2.0.0",
-  "api": "^0.7.0",
+  "api": "^0.7.1",
   "description": "Views text files of any size (F3): only the text around what you see is loaded, and the server searches. The encoding is found out and can be chosen where it is in doubt, and binary files never break it.",
   "entry": { "server": "dist/server.wasm", "runtime": "wasm" },
   "capabilities": { "requires": ["screens", "files.read"], "uses": [] },

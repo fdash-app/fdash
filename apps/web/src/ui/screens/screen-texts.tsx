@@ -8,25 +8,28 @@ import {
   Notice,
   Picture,
   ProgressBar,
+  type Tone,
   ToneIcon,
   toneText,
 } from "@fdash-app/ui-kit";
-import { elementOf } from "@fdash-app/web-core";
+import { elementOf, textMeaning } from "@fdash-app/web-core";
 import { useTranslation } from "react-i18next";
 import { type Drawn, useDrawing } from "./drawing.ts";
 import { ScreenButton } from "./screen-buttons.tsx";
 import { insertAtCaret } from "./snippet-fields.ts";
+import { useTones } from "./use-tones.ts";
 
 export function ScreenText({ element }: Drawn<ScreenElementOf<"text">>) {
-  const { text, tone, style } = element;
-  if (style === "title") return <ScreenTitle text={text} />;
+  const { text } = element;
+  const { isTitle, isStrong, isAnnounced, tone: kind } = textMeaning(element);
+  const tone = useTones()(kind);
+  if (isTitle) return <ScreenTitle text={text} tone={tone} />;
   return (
     <p
-      {...(style === "status" ? { role: "status" } : {})}
+      {...(isAnnounced ? { role: "status" } : {})}
       className={cn(
-        "m-0 flex max-w-(--fd-prose-width) min-w-0 items-baseline gap-1.5",
-        style === "quiet" && "text-muted-fg",
-        style === "strong" && "font-semibold",
+        "m-0 flex max-w-(--fd-prose-width) min-w-0 items-start gap-1.5",
+        isStrong && "font-semibold",
         toneText(tone),
       )}
     >
@@ -37,18 +40,20 @@ export function ScreenText({ element }: Drawn<ScreenElementOf<"text">>) {
 }
 
 /** A heading that the plugin writes among its parts, or in a bar. */
-export const ScreenTitle = ({ text }: { readonly text: string }) => (
-  <h3 title={text} className="m-0 min-w-0 truncate text-base font-semibold">
+export const ScreenTitle = ({ text, tone }: { readonly text: string; readonly tone: Tone | undefined }) => (
+  <h3 title={text} className={cn("m-0 min-w-0 truncate text-base font-semibold", toneText(tone))}>
+    <ToneIcon tone={tone} inText />
     {text}
   </h3>
 );
 
 export function ScreenBanner({ element }: Drawn<ScreenElementOf<"banner">>) {
   const { view } = useDrawing();
+  const tone = useTones();
   const buttons = (element.children ?? []).flatMap((id) => elementOf(view.screen, id, "button") ?? []);
   return (
     <Notice
-      tone={element.tone}
+      tone={tone(element.tone)}
       text={element.text}
       {...(buttons.length === 0
         ? {}
@@ -88,13 +93,15 @@ export function ScreenProgress({ element }: Drawn<ScreenElementOf<"progress">>) 
 
 export function ScreenFacts({ element }: Drawn<ScreenElementOf<"facts">>) {
   const { t } = useTranslation();
+  const toneOf = useTones();
   return (
     <FactList
       was={(text) => t("screens.was", { text })}
-      items={element.items.map(({ name, value, info, was }, at) => ({
+      items={element.items.map(({ name, value, info, was, tone }, at) => ({
         id: `${at}`,
         label: name,
         value,
+        tone: toneOf(tone),
         ...(info === undefined ? {} : { info }),
         ...(was === undefined ? {} : { was }),
       }))}
@@ -116,6 +123,7 @@ export function ScreenImage({ element }: Drawn<ScreenElementOf<"image">>) {
 
 export function ScreenCards({ element }: Drawn<ScreenElementOf<"cards">>) {
   const { act, isAway, picture, front } = useDrawing();
+  const tone = useTones();
   return (
     <CardList
       label={element.label}
@@ -130,7 +138,7 @@ export function ScreenCards({ element }: Drawn<ScreenElementOf<"cards">>) {
         ...(item.subtitle === undefined ? {} : { subtitle: item.subtitle }),
         ...(item.text === undefined ? {} : { text: item.text }),
         ...(item.facts === undefined ? {} : { facts: item.facts }),
-        ...(item.badge === undefined ? {} : { badge: item.badge }),
+        ...(item.badge === undefined ? {} : { badge: { text: item.badge, tone: tone(item.badgeTone) } }),
         ...(item.picture === undefined ? {} : { picture: picture(item.picture) }),
       }))}
       onSelect={(row) => act({ type: "open", id: element.id, row })}

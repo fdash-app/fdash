@@ -74,5 +74,6 @@ export {
 export { type ColumnAway, isFitColumn, type TableRoom, tableRoom } from "./table-room.ts";
 export { pastedCells, type RowClick, rowClick } from "./table-selection.ts";
 export type { TableView } from "./table-view.ts";
+export { type TextMeaning, textMeaning } from "./text-meaning.ts";
 export type { TypedAt } from "./typed-ahead.ts";
 export type { UserAction } from "./user-action.ts";

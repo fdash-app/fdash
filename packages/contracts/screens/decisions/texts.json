@@ -1,0 +1,33 @@
+{
+  "about": "What a text says about itself. The words of plugin API 0.7.0 (`style`) mean the same as those of 0.7.1 (`tone`, `strong`, `announce`), which go together freely. Where both say a tone, `tone` counts.",
+  "cases": [
+    { "said": {}, "means": { "isTitle": false, "isStrong": false, "isAnnounced": false } },
+    {
+      "said": { "tone": "warning" },
+      "means": { "isTitle": false, "isStrong": false, "isAnnounced": false, "tone": "warning" }
+    },
+    { "said": { "strong": true }, "means": { "isTitle": false, "isStrong": true, "isAnnounced": false } },
+    { "said": { "announce": true }, "means": { "isTitle": false, "isStrong": false, "isAnnounced": true } },
+    {
+      "said": { "tone": "error", "strong": true, "announce": true },
+      "means": { "isTitle": false, "isStrong": true, "isAnnounced": true, "tone": "error" }
+    },
+    {
+      "said": { "style": "title", "tone": "warning" },
+      "means": { "isTitle": true, "isStrong": false, "isAnnounced": false, "tone": "warning" }
+    },
+    {
+      "said": { "style": "quiet" },
+      "means": { "isTitle": false, "isStrong": false, "isAnnounced": false, "tone": "quiet" }
+    },
+    {
+      "said": { "style": "quiet", "tone": "info" },
+      "means": { "isTitle": false, "isStrong": false, "isAnnounced": false, "tone": "info" }
+    },
+    { "said": { "style": "strong" }, "means": { "isTitle": false, "isStrong": true, "isAnnounced": false } },
+    {
+      "said": { "style": "status", "tone": "success" },
+      "means": { "isTitle": false, "isStrong": false, "isAnnounced": true, "tone": "success" }
+    }
+  ]
+}

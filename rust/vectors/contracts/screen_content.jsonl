@@ -1,0 +1,28 @@
+["ScreenPictureSchema",{"from":"asset","path":"Z /a","dark":" a0/0"}]
+["ScreenPictureSchema",{"from":"kv","key":"Z-a"}]
+["ScreenPictureSchema",{"dark":"Zaa0 ","path":"中😀\n\udcff 😀é"},null,[["from","Invalid discriminator value. Expected 'asset' | 'kv'"]]]
+["ScreenPictureSchema",-1,null,[["","Invalid input: expected object, received number"]]]
+["ScreenPictureSchema",{"path":"中\udcff\"\udc80","from":"asset"},{"from":"asset","path":"中\udcff\"\udc80"}]
+["ScreenPictureSchema",{"from":"asset","path":" Z","dark":{"x":1}},null,[["dark","Invalid input: expected string, received object"]]]
+["ScreenPictureSchema",{"from":"kv","key":"0a   0/aZa-a / -/ aZ  -/-a0ZZaZ-a//a/0 0a//-a-a Z-/ - Z0-Za-a- /- 0  0a0 -Za/// /aZ//aa-- -Z-Z0 0a //a /-0Za-/Z--Z Z/-0aa--Z0Z/-aZ/aaZ ZZZ/a  -Z- -ZZa-----a/a/ZaZ0/Z/-Z0-/Z0-aZ- 0   a 0aaa0 /0ZZ0-Z- a/0a aZ  Z a-a-//-0a0 -0-00-0/-Z0 aZZZ aa/0-/  /0/--Za/-"}]
+["ScreenPictureSchema",{"from":"kv","key":"/ ","other":[]},{"from":"kv","key":"/ "}]
+["ScreenPictureSchema",{"path":"Z","from":"asset"},{"from":"asset","path":"Z"}]
+["ScreenPictureSchema",{"path":"-- Z","dark":" "},null,[["from","Invalid discriminator value. Expected 'asset' | 'kv'"]]]
+["ScreenPictureSchema",{"from":"kv","key":"/\"\ud800\ud800"}]
+["ScreenPictureSchema",{"path":"\\","from":"asset"},{"from":"asset","path":"\\"}]
+["ScreenPictureSchema",{"from":"kv","key":"ZZ  / ---a00/Z/Za -//-0/-Z/-a/0- /Zaa -ZZ-//a0 /0a0/Z 0ZZZ0Zaa0-0000aa/a-0aZ 0ZZ-00-aa a0ZZa-0Z0//000/a00 0Za-/-Z0/a/0--- - /Z0/ a /0aZ/0/-/a-a -aa0a0/aa  -Z0 / -Z-/aa/Z Z0a-Za/Z 0a000  -a0-0/a/aZa0-/ Z0  0 -a/ZZ/Za0- a//ZaZ0-/0Z//aZ/- Z00a//- /a Z0 /Z/aa/"}]
+["ScreenPictureSchema",{"from":"kv","key":"Z- a"}]
+["ScreenPictureSchema",{"from":"kv","key":" -a /Z "}]
+["ScreenPictureSchema",{"é\ud800":"7","path":"\"/é\udc80/中\u0000中a \udc80中\udc80//😀/\udcff﻿😀é\"\\ 😀éZ\\\udcff\udc80\\\ud800 é😀/\" -Z\\- \udcff \udcff\\\n Zé\udc80\udcff\na\udcff😀😀😀\ud800中\ud800\ud800éZZ \u0000/\u0000\"\ud800 😀\ud800\n\n😀\u0000\udc80😀 é\n\udc80𐂀\ud800\n\udc80\ud800Zé😀/0é\n\"éZ \u0000é/é\n\u0000 \udc80Z \n﻿é\ud800﻿中é0﻿中  \"﻿ \n\udcff\udcff\udc80﻿-﻿﻿😀é中\udcff \ud800😀  😀 /\n 0\\\"-/ \u0000﻿😀😀﻿\u0000\udcff😀éé\ud800\"\ud800a\udcff \udc80é\"00\udc80😀 中Z\u0000\n\udcff中﻿0\na-é\"0aaé  \"﻿/ \u0000é/﻿/\"\u0000éZéZa0中\\\ud800\ud800é\u0000😀 \u0000Z\\ \udc80😀﻿﻿/\udcff😀éé中0-\\é\\中 éé ﻿\\中-\ud800Z \udcffa //\u000000😀a\\😀 --﻿/\u0000\udc80\n😀a\"\udcff\udcffé/ ","from":"asset"},null,[["path","Too big: expected string to have <=300 characters"]]]
+["ScreenPictureSchema",{"path":"0/   -","from":"asset"},{"from":"asset","path":"0/   -"}]
+["ScreenPictureSchema",{"from":"asset","path":"\\","dark":"- / 0"}]
+["ScreenPictureSchema",{"from":"kv","key":" \n中\\- 0\udcff\n \udcff😀\u0000\udc80\" \\\udcff-\udc80\u0000中﻿😀0\n-\udc80\"\udcff\"﻿Z\ud800é \n\u0000\ud800/\\éé\" -\u0000/0--\"\udc80 éa \udc80-\"é\ud800\n\\\u0000\"中é\\é\udcffZ \n- ﻿\\-\u0000Z\udc80中 \\é\u0000\udcff﻿0\\\n\"Z\\\u0000aé\udc80 \n \n-\ud800 \\0中 \udc80a😀 \nZ-\"ZZ\n\"\ud800é\udcffé-\ud800éé 😀\ud800/\\a0Z\u0000\u0000-Z \u0000-aa\na\ud800中a \n\n-﻿a0éé\"😀é/😀  \\Za\ud800/Za0\\\"é/-\ud800a\ud800Z﻿\udcff😀\u0000é﻿éé \"\ud800 éé /a😀\ud800\"é/Z/\\--\udc80\ud800😀-\udcff\néZ\u0000 é/\\﻿😀\\\ud800/\udc8000a é0\ud800"},null,[["key","Too big: expected string to have <=256 characters"]]]
+["ScreenPictureSchema",{"path":"// 0","from":"asset"},{"from":"asset","path":"// 0"}]
+["ScreenPictureSchema",{"from":"asset","path":"/a","dark":" aZ0"}]
+["ScreenPictureSchema",{"from":"kv","key":" -"}]
+["ScreenPictureSchema",{"from":"asset","path":"//","é\ud800":{"x":1}},{"from":"asset","path":"//"}]
+["ScreenPictureSchema",{"7":"\udc80","from":"asset","path":"-//a -/","dark":" "},{"from":"asset","path":"-//a -/","dark":" "}]
+["ScreenPictureShapeSchema","landscape"]
+["ScreenPictureShapeSchema","portrait"]
+["ScreenPictureShapeSchema","square"]
+["ScreenPictureShapeSchema",{"x":1},null,[["","Invalid option: expected one of \"portrait\"|\"square\"|\"landscape\""]]]

@@ -21,6 +21,7 @@ import { iconOf } from "./button-icon.ts";
 import { type Drawn, useDrawing } from "./drawing.ts";
 import { shownValue } from "./shown-value.ts";
 import { useAskedFocus } from "./use-asked-focus.ts";
+import { useTones } from "./use-tones.ts";
 import { useTypedAt } from "./use-typed-at.ts";
 
 function useError({ id, error }: { readonly id: string; readonly error?: string | undefined }) {
@@ -229,6 +230,7 @@ export function ScreenSelect({ element, isBare = false }: Drawn<ScreenElementOf<
 
 export function ScreenFilter({ element }: Drawn<ScreenElementOf<"filter">>) {
   const { i18n } = useTranslation();
+  const toneOf = useTones();
   const { view, typing } = useDrawing();
   return (
     <FilterBar
@@ -239,7 +241,7 @@ export function ScreenFilter({ element }: Drawn<ScreenElementOf<"filter">>) {
         id: key,
         label,
         ...(count === undefined ? {} : { count: count.toLocaleString(i18n.language) }),
-        ...(tone === undefined ? {} : { tone }),
+        tone: toneOf(tone),
       }))}
       onSelect={(key) => typing()?.change(element.id, key)}
     />

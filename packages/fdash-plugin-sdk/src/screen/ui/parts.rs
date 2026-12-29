@@ -7,6 +7,7 @@ use std::rc::Rc;
 
 use serde_json::{Map, Value};
 
+use super::ended::Ended;
 use crate::screen::drawing::{At, Drawing, DrawingCell, Listener, Loop, Side, Written};
 use crate::screen::erased::{AnyScreen, Of, typed};
 use crate::screen::limits::DEPTH;
@@ -317,12 +318,12 @@ impl<S: 'static> SpotOf<S> {
     }
 
     /// The two arrangements of one place, each written by its own function.
-    pub fn arrange<Inside>(
+    pub fn arrange<Inside, W: Ended, N: Ended>(
         mut self,
         of: impl Fn(PartsOf<S>) -> Inside,
         into: impl Fn(Inside) -> PartsOf<S>,
-        wide: impl FnOnce(&mut Inside),
-        narrow: impl FnOnce(&mut Inside),
+        wide: impl FnOnce(&mut Inside) -> W,
+        narrow: impl FnOnce(&mut Inside) -> N,
     ) {
         let is_outermost = self.0.to.borrow_mut().begin_arrangements(&self.0.id);
         let mut parts = of(PartsOf::new(self.0.enter(true)));

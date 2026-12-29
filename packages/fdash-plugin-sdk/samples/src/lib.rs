@@ -4,6 +4,7 @@ mod duplicates;
 mod facts;
 mod greeting;
 mod hard_cases;
+mod health;
 mod importer;
 mod picture_size;
 mod reader;
@@ -33,6 +34,7 @@ impl Screens for Samples {
             "facts" => run::<facts::Facts>(call, request).await,
             "greeting" => run::<greeting::Greeting>(call, request).await,
             "hard-cases" => run::<hard_cases::HardCases>(call, request).await,
+            "health" => run::<health::Health>(call, request).await,
             "importer" => run::<importer::Importer>(call, request).await,
             "picture-size" => run::<picture_size::PictureSize>(call, request).await,
             "remarks" => run::<remarks::Remarks>(call, request).await,

@@ -9,11 +9,20 @@
 import { z } from "zod";
 import { SHORTCUT_NAME_PATTERN } from "../plugins/shortcuts.ts";
 import { arrangementElements, Show } from "./screen-arrangement.ts";
+import { contentElements, ScreenPictureSchema, ScreenPictureShapeSchema } from "./screen-content.ts";
 import { ScreenElementIdSchema } from "./screen-element-id.ts";
 import { SCREEN_LIMITS } from "./screen-limits.ts";
 import { ScreenKeyActSchema, screenTextElement, screenTextPlaceElement } from "./screen-text.ts";
+import { ScreenToneSchema } from "./screen-tone.ts";
 
+export {
+  type ScreenPicture,
+  ScreenPictureSchema,
+  type ScreenPictureShape,
+  ScreenPictureShapeSchema,
+} from "./screen-content.ts";
 export { ScreenElementIdSchema } from "./screen-element-id.ts";
+export { type ScreenTone, ScreenToneSchema } from "./screen-tone.ts";
 
 const Label = z.string().max(SCREEN_LIMITS.label);
 const Text = z.string().max(SCREEN_LIMITS.text);
@@ -28,13 +37,6 @@ const Suggestions = z.array(Label).max(SCREEN_LIMITS.items);
 /** The id of the element that holds the whole screen. */
 export const SCREEN_ROOT = "root";
 
-/**
- * What something means. Whoever draws it gives each tone a sign of its own beside the colour, as not everybody sees colours.
- * `quiet`: it needs nobody.
- */
-export const ScreenToneSchema = z.enum(["info", "success", "warning", "error", "quiet"]);
-/** The room pictures get: it is kept while one loads, and a sign stands in it when there is none. */
-export const ScreenPictureShapeSchema = z.enum(["portrait", "square", "landscape"]);
 export const ScreenButtonStyleSchema = z.enum(["primary", "danger"]);
 
 /** What the sign of an action means; whoever draws it chooses the sign. */
@@ -54,17 +56,6 @@ export const ScreenIconSchema = z.enum([
   "download",
   "settings",
   "info",
-]);
-
-/** A picture: a file of the plugin's folder `assets/`, or one a task of the plugin stored for the user as a `data:` URL of pixels, never SVG. */
-export const ScreenPictureSchema = z.discriminatedUnion("from", [
-  z.object({
-    from: z.literal("asset"),
-    path: z.string().min(1).max(300),
-    /** The file for the dark theme, such as a logo in light letters; without it `path` is for both. */
-    dark: z.string().min(1).max(300).optional(),
-  }),
-  z.object({ from: z.literal("kv"), key: z.string().min(1).max(256) }),
 ]);
 
 /** The author named it, so it is the same one with another label; without this another label makes it another field. */
@@ -107,6 +98,8 @@ export const ScreenCellSchema = z.object({
   /** A second line. */
   info: Label.optional(),
   tone: ScreenToneSchema.optional(),
+  /** It counts more than the cells around it. */
+  strong: z.literal(true).optional(),
   error: Label.optional(),
   /** The value before, where the cell shows a change; read out as "was ...". */
   was: Label.optional(),
@@ -191,6 +184,8 @@ export const ScreenElementSchema = z.discriminatedUnion("type", [
     actions: Ids.optional(),
     /** Absent: always open. `auto`: open where there is room for it. */
     collapsed: z.enum(["yes", "no", "auto"]).optional(),
+    /** Of its title. */
+    tone: ScreenToneSchema.optional(),
   }),
   /** In front of the screen as long as it is described. */
   z.object({
@@ -205,9 +200,16 @@ export const ScreenElementSchema = z.discriminatedUnion("type", [
     type: z.literal("text"),
     id: ScreenElementIdSchema,
     text: Text,
-    /** `status` is read out by a screen reader when it changes. `title` is the heading of what follows, such as in the header. */
+    /**
+     * `title` is the heading of what follows, such as in the header. The others are the words of 0.7.0 for what the fields below say:
+     * `quiet` the tone, `strong` and `status` (`announce`). They count as long as fdash implements 0.7.
+     */
     style: z.enum(["quiet", "strong", "status", "title"]).optional(),
     tone: ScreenToneSchema.optional(),
+    /** It counts more than what is around it. */
+    strong: z.literal(true).optional(),
+    /** A screen reader says it when it changes. */
+    announce: z.literal(true).optional(),
   }),
   /** Something the user should not miss; `children` are buttons. */
   z.object({
@@ -348,67 +350,13 @@ export const ScreenElementSchema = z.discriminatedUnion("type", [
     /** The plugin wants to hear which row has the cursor. */
     followsCursor: z.literal(true).optional(),
   }),
-  /** Things to choose one of, each with more to say than a label. */
-  z.object({
-    type: z.literal("cards"),
-    id: ScreenElementIdSchema,
-    label: Label,
-    items: z
-      .array(
-        z.object({
-          key: Key,
-          title: Label,
-          subtitle: Label.optional(),
-          text: Text.optional(),
-          picture: ScreenPictureSchema.optional(),
-          selected: z.literal(true).optional(),
-          /** Short ones, beside each other: "112 min". */
-          facts: z.array(Label).max(12).optional(),
-          /** A mark: "In the file". */
-          badge: Label.optional(),
-        }),
-      )
-      .max(SCREEN_LIMITS.items),
-    pictures: ScreenPictureShapeSchema.optional(),
-    disabled: Off,
-  }),
-  /** Names with values, to read. */
-  z.object({
-    type: z.literal("facts"),
-    id: ScreenElementIdSchema,
-    items: z
-      .array(z.object({ name: Label, value: Text, info: Label.optional(), was: Text.optional() }))
-      .max(SCREEN_LIMITS.items),
-  }),
-  z.object({
-    type: z.literal("image"),
-    id: ScreenElementIdSchema,
-    picture: ScreenPictureSchema,
-    /** What it shows, for who does not see it; empty when a text beside it says it. */
-    alt: Label,
-    /** `line`: as high as a line of text, for a logo beside words. */
-    size: z.enum(["line", "small", "large"]).optional(),
-    shape: ScreenPictureShapeSchema.optional(),
-  }),
-  /** Texts the user can write into a field that takes them, at its cursor. A `label` stands on the button instead of the text. */
-  z.object({
-    type: z.literal("snippets"),
-    id: ScreenElementIdSchema,
-    label: Label,
-    items: z
-      .array(z.object({ text: Label, label: Label.optional(), info: Label.optional() }))
-      .max(SCREEN_LIMITS.items),
-    disabled: Off,
-  }),
+  ...contentElements,
   screenTextElement,
   screenTextPlaceElement,
   ...arrangementElements,
 ]);
 
-export type ScreenTone = z.infer<typeof ScreenToneSchema>;
-export type ScreenPictureShape = z.infer<typeof ScreenPictureShapeSchema>;
 export type ScreenIcon = z.infer<typeof ScreenIconSchema>;
-export type ScreenPicture = z.infer<typeof ScreenPictureSchema>;
 export type ScreenCell = z.infer<typeof ScreenCellSchema>;
 export type ScreenRow = z.infer<typeof ScreenRowSchema>;
 export type ScreenColumn = z.infer<typeof ScreenColumnSchema>;

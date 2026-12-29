@@ -29,9 +29,11 @@ import {
   TableHands,
   type TablePress,
   type TableShape,
+  type TextMeaning,
   type TypedAt,
   tableRoom,
   tableStep,
+  textMeaning,
   type UserAction,
 } from "@fdash-app/web-core";
 import { describe, expect, test } from "vitest";
@@ -344,6 +346,12 @@ test("what is pasted", () => {
     expect(pastedCells(text, { key: "r", cells: [], selected }, columns, column) ?? null, what).toEqual(
       paste && { type: "paste", row: "r", ...paste },
     );
+});
+
+test("what a text says, in the words of every version of its line", () => {
+  type Case = { said: Parameters<typeof textMeaning>[0]; means: TextMeaning };
+  const { cases } = decisions<{ cases: Case[] }>("texts.json");
+  for (const { said, means } of cases) expect(textMeaning(said), JSON.stringify(said)).toEqual(means);
 });
 
 test("which actions of a menu are seen", () => {

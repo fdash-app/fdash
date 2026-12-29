@@ -384,6 +384,8 @@ export const EN = {
     pressFailed: "It did not work: {{message}}",
     progress: "{{done}} of {{total}}",
     was: "was {{text}}",
+    /** What is read out for the sign of a tone. */
+    tone: { info: "Information", success: "Success", warning: "Warning", error: "Error" },
     tick: "Select",
     collapse: "Collapse",
     expand: "Expand",

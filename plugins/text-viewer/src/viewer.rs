@@ -1,7 +1,7 @@
 //! Shows a text file of any size. fdash reads, draws and searches it; this says what stands around it.
 use fdash_plugin_sdk::screen::{
     Area, Bar, Cx, FieldKind, Icon, Menu, OpenScreenFile, Result, Screen, Show, State, TextSearch,
-    TextView, Work, text_view,
+    TextView, Tone, Work, text_view,
 };
 use fdash_plugin_sdk::{ReadAs, Text, encoding_name, encodings, open_text};
 use serde::{Deserialize, Serialize};
@@ -129,7 +129,7 @@ impl Screen for TextViewer {
             .search((row == Some(Row::Find)).then_some(&self.saved.find))
             .match_case(&self.saved.match_case);
         ui.line(|line| {
-            line.text(self.about()).quiet();
+            line.text(self.about()).tone(Tone::Quiet);
             line.text_place(&self.view);
         });
     }
@@ -229,7 +229,7 @@ impl TextViewer {
     fn outcome(&self, bar: &mut Bar<Self>, said: String, goes_on: bool) {
         bar.by_room(
             |bar| {
-                bar.text(said).status();
+                bar.text(said).announce();
                 if goes_on {
                     bar.button("Stop").does(self.view.stop_search());
                 }
@@ -244,7 +244,7 @@ impl TextViewer {
             |_| {},
             |ui| {
                 ui.line(|line| {
-                    line.text(said).status();
+                    line.text(said).announce();
                     if goes_on {
                         line.button("Stop").does(self.view.stop_search());
                     }

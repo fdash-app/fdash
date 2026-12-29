@@ -1,0 +1,7 @@
+["ScreenToneSchema","error"]
+["ScreenToneSchema","warning"]
+["ScreenToneSchema","quiet"]
+["ScreenToneSchema","success"]
+["ScreenToneSchema",null,null,[["","Invalid option: expected one of \"info\"|\"success\"|\"warning\"|\"error\"|\"quiet\""]]]
+["ScreenToneSchema","info"]
+["ScreenToneSchema",{"x":1},null,[["","Invalid option: expected one of \"info\"|\"success\"|\"warning\"|\"error\"|\"quiet\""]]]

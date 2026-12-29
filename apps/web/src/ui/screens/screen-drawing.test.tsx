@@ -994,6 +994,65 @@ describe("a described screen", () => {
     expect(texts).toEqual(["2 of 4 read", "1 is late", "Nothing changed"]);
   });
 
+  it("has the sign of a tone read out wherever a tone may stand", () => {
+    const fact = { name: "Checksum", value: "differs", tone: "error" } as const;
+    show(
+      { type: "text", id: "title", text: "3 files are missing", style: "title", tone: "warning" },
+      { type: "section", id: "section", title: "Last run", tone: "success", children: ["facts"] },
+      { type: "facts", id: "facts", items: [fact, { name: "Size", value: "2 kB" }] },
+      {
+        ...{ type: "cards", id: "cards", label: "Found" },
+        items: [{ key: "a", title: "Alien", badge: "In the file", badgeTone: "info" }],
+      },
+      root("title", "section", "cards"),
+    );
+    expect(screen.getByRole("heading", { name: /Warning\s*3 files are missing/ })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: /Success\s*Last run/ })).toBeTruthy();
+    const values = screen.getAllByRole("definition");
+    expect(values.map((value) => within(value).queryByRole("img")?.getAttribute("aria-label"))).toEqual([
+      "Error",
+      undefined,
+    ]);
+    expect(screen.getByRole("button", { name: /Alien.*Information\s*In the file/ })).toBeTruthy();
+  });
+
+  it("gives the tone of a bar and a line to their texts, one sign for all, and leaves a text its own", () => {
+    show(
+      { type: "bar", id: "bar", label: "State", children: ["state", "own"], tone: "warning" },
+      { type: "line", id: "line", children: ["low"], tone: "quiet" },
+      { type: "text", id: "state", text: "Read only" },
+      { type: "text", id: "own", text: "Saved", tone: "success", strong: true, announce: true },
+      { type: "text", id: "low", text: "Nothing changed" },
+      root("bar", "line"),
+    );
+    const bar = screen.getByRole("group", { name: "State" });
+    expect(
+      within(bar)
+        .getAllByRole("img")
+        .map((sign) => sign.getAttribute("aria-label")),
+    ).toEqual(["Warning", "Success"]);
+    expect(within(bar).getByRole("status").textContent).toBe("Saved");
+    expect(screen.getAllByRole("img")).toHaveLength(2);
+  });
+
+  it("draws a title in a line as heavy as in 0.7.0, whichever word says it", () => {
+    show(
+      { type: "line", id: "line", children: ["title", "strong", "plain"] },
+      { type: "text", id: "title", text: "Books", style: "title", announce: true },
+      { type: "text", id: "strong", text: "Three", strong: true, announce: true },
+      { type: "text", id: "plain", text: "read", announce: true },
+      root("line"),
+    );
+    const isHeavy = screen
+      .getAllByRole("status")
+      .map(({ textContent, classList }) => [textContent, classList.contains("font-semibold")]);
+    expect(isHeavy).toEqual([
+      ["Books", true],
+      ["Three", true],
+      ["read", false],
+    ]);
+  });
+
   it("shows the keys of a shortcut in a menu and behind its dots", () => {
     show(
       { type: "menu", id: "bar", children: ["wrap", "next"] },

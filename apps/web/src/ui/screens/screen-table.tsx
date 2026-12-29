@@ -10,6 +10,7 @@ import { ScreenButton } from "./screen-buttons.tsx";
 import { TableMenu } from "./table-menu.tsx";
 import { problemsOf, recordColumns, recordParts, recordRow } from "./table-rows.ts";
 import { useTableHands } from "./use-table-hands.ts";
+import { useTones } from "./use-tones.ts";
 
 type Table = ScreenElementOf<"table">;
 const NO_PLACES = { get: () => undefined, set: () => undefined };
@@ -29,6 +30,7 @@ export function ScreenTable({
 }) {
   const { t } = useTranslation();
   const { tabId, view, session, act, isActive, isAway, picture } = useDrawing();
+  const toneOf = useTones();
   const { id, rowCount, sort } = element;
   const box = useRef<HTMLDivElement>(null);
   const width = useWidthInRem(box);
@@ -55,6 +57,7 @@ export function ScreenTable({
     table: element,
     drafts: view.drafts,
     picture,
+    toneOf,
     problemText: (problem: Parameters<typeof draftProblemText>[1]) => draftProblemText(t, problem),
   };
   // Another session, after a restart of the plugin, does not know yet which rows are in view.

@@ -161,7 +161,7 @@ export class DescribedScreen {
     await expect(this.table(table).getByRole("row", { name: text })).toHaveCount(count);
   }
 
-  cell(table: string, text: string): Locator {
+  cell(table: string, text: string | RegExp): Locator {
     return this.table(table).getByRole("gridcell", { name: text, exact: true });
   }
 

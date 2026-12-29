@@ -121,7 +121,7 @@ export { MarkedText, type TextRange } from "./marked-text.tsx";
 export { Menu, type MenuAnchor, type MenuItem, type MenuProps, pointAnchor } from "./menu.tsx";
 export { MENU_BOUNDARY_MARK } from "./menu-boundary.tsx";
 export { Modal, type ModalProps } from "./modal.tsx";
-export { Notice, type NoticeProps } from "./notice.tsx";
+export { Notice, type NoticeProps, noticeRole } from "./notice.tsx";
 export { PathBar, type PathBarProps, type PathCrumb } from "./path-bar.tsx";
 export { Picture, type PictureProps, type PictureShape, type PictureSource } from "./picture.tsx";
 export { type FrameRect, PluginFrame, type PluginFrameProps } from "./plugin-frame.tsx";
@@ -184,7 +184,7 @@ export {
 export { Tag, type TagProps } from "./tag.tsx";
 export type { TileAction } from "./tile-action.tsx";
 export { TitleBar, type TitleBarProps } from "./title-bar.tsx";
-export { type Tone, ToneIcon, toneText } from "./tone-icon.tsx";
+export { type Tone, ToneIcon, type ToneKind, toneText } from "./tone-icon.tsx";
 export {
   Toolbar,
   ToolbarButton,

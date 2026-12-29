@@ -23,10 +23,18 @@ import { table } from "./table.ts";
 import { textPlacePart, textViewPart } from "./text-view-part.ts";
 import { defined, flag } from "./wire.ts";
 
-export interface TextOptions extends PartOptions {
-  /** `quiet`: less important. `strong`: more. `status`: read out by a screen reader when it changes. */
-  readonly style?: "quiet" | "strong" | "status" | undefined;
+/** What a part means; fdash gives each tone its look and a sign that is read out. `quiet`, without a sign: it needs nobody. */
+interface Toned {
   readonly tone?: ScreenTone | undefined;
+}
+
+export interface TextOptions extends PartOptions, Toned {
+  /** It counts more than what is around it. */
+  readonly strong?: boolean | undefined;
+  /** A screen reader says it when it changes. */
+  readonly announce?: boolean | undefined;
+  /** @deprecated since 0.7.1: `tone: "quiet"`, `strong: true` and `announce: true` (`status`), which go together. */
+  readonly style?: "quiet" | "strong" | "status" | undefined;
 }
 
 export interface BannerOptions extends PartOptions {
@@ -35,7 +43,8 @@ export interface BannerOptions extends PartOptions {
   readonly actions?: Parts<Part<"button">> | undefined;
 }
 
-export interface SectionOptions extends PartOptions {
+/** The `tone` is that of the title. */
+export interface SectionOptions extends PartOptions, Toned {
   /** Buttons at the title; one with an `icon` is that alone. */
   readonly actions?: Parts<Part<"button">> | undefined;
   /** The user can fold it; `true` begins folded, `"auto"` only where there is little room. */
@@ -54,10 +63,12 @@ export interface Card {
   readonly facts?: readonly string[] | undefined;
   /** A mark: "In the file". */
   readonly badge?: string | undefined;
+  readonly badgeTone?: ScreenTone | undefined;
   readonly onOpen: () => Handled;
 }
 
-export interface Fact {
+/** The `tone` is that of the value. */
+export interface Fact extends Toned {
   readonly name: string;
   readonly value: string;
   /** The value before, where it shows a change. */
@@ -82,11 +93,18 @@ type Disabled = PartOptions & { readonly disabled?: boolean | undefined };
  */
 export const ui = {
   text: (text: string, options: TextOptions = {}): Part<"text"> =>
-    plain("text", options, defined({ text, style: options.style, tone: options.tone })),
+    plain("text", options, {
+      text,
+      ...defined({
+        tone: options.tone ?? (options.style === "quiet" ? options.style : undefined),
+        strong: flag(options.strong ?? options.style === "strong"),
+        announce: flag(options.announce ?? options.style === "status"),
+      }),
+    }),
 
   /** A text that is the heading of what follows, such as the name in `ui.header`. Where there is no room it is cut, and whole as a tooltip. */
-  title: (text: string, options: PartOptions = {}): Part<"text"> =>
-    plain("text", options, { text, style: "title" }),
+  title: (text: string, options: PartOptions & Toned = {}): Part<"text"> =>
+    plain("text", options, { text, style: "title", ...defined({ tone: options.tone }) }),
 
   /** Something the user should not miss. */
   banner: (text: string, options: BannerOptions = {}): Part<"banner"> => ({
@@ -128,12 +146,13 @@ export const ui = {
     type: "section",
     ...keyed(options),
     [describe]: (id, to) => {
-      const { actions, collapsed } = options;
+      const { actions, collapsed, tone } = options;
       const folds = { true: "yes", false: "no", auto: "auto", undefined: undefined } as const;
       const children = to.children(id, parts);
       const own = {
         actions: actions && to.children(`${id}.actions`, actions),
         collapsed: folds[`${collapsed}`],
+        tone,
       };
       to.add({ type: "section", id, title, children, ...defined(own) });
     },
@@ -206,11 +225,14 @@ export const ui = {
     type: "cards",
     ...keyed(options),
     [describe]: (id, to) => {
-      const items = cards.map(({ key, title, subtitle, text, picture, selected, facts, badge }) => ({
-        key: keyOf(key),
-        title,
-        ...defined({ subtitle, text, picture, selected: flag(selected), facts: facts?.slice(), badge }),
-      }));
+      const items = cards.map(
+        ({ key, title, subtitle, text, picture, selected, facts, badge, badgeTone }) => ({
+          key: keyOf(key),
+          title,
+          ...defined({ subtitle, text, picture, selected: flag(selected), facts: facts?.slice() }),
+          ...defined({ badge, badgeTone }),
+        }),
+      );
       to.add({
         type: "cards",
         id,
@@ -229,7 +251,11 @@ export const ui = {
   /** Names with their values, to read. */
   facts: (facts: readonly Fact[], options: PartOptions = {}): Part<"facts"> =>
     plain("facts", options, {
-      items: facts.map(({ name, value, info, was }) => ({ name, value, ...defined({ info, was }) })),
+      items: facts.map(({ name, value, info, was, tone }) => ({
+        name,
+        value,
+        ...defined({ info, was, tone }),
+      })),
     }),
 
   /** `alt` says what it shows to who does not see it; empty when a text beside it says so. */

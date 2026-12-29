@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef } from "react";
 import type { RecordColumn, RecordParts, RecordRow } from "./record-types.ts";
+import { hasSign } from "./tone-icon.tsx";
 
 /** Letters a `fit` column may take before its texts are cut. */
 const MOST_LETTERS = 28;
@@ -28,9 +29,11 @@ export function useFitWidths(
 function lettersOf(row: RecordRow, at: number): number {
   const cell = row.cells[at];
   if (cell === undefined) return 0;
-  const hasSign = cell.error !== undefined || (cell.tone !== undefined && cell.tone !== "quiet");
+  const isSigned = cell.error !== undefined || hasSign(cell.tone);
+  // Heavy letters are wider.
+  const letters = cell.text.length * (cell.strong === true ? 1.1 : 1);
   const before = cell.was === undefined ? 0 : cell.was.length + 1;
-  return Math.max(cell.text.length + before + (hasSign ? 3 : 0), cell.info?.length ?? 0);
+  return Math.max(letters + before + (isSigned ? 3 : 0), cell.info?.length ?? 0);
 }
 
 /** What does not fit is taken from the `fit` columns first, down to their least width; then the app takes columns away. */

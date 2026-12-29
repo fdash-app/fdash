@@ -97,10 +97,10 @@ describe("DetailsPane", () => {
 
 describe("Notice", () => {
   it("is read out at once only when something failed", () => {
-    render(<Notice tone="warning" text="Two files have no year" />);
+    render(<Notice tone={{ kind: "warning", label: "Warning" }} text="Two files have no year" />);
     expect(screen.getByRole("status").textContent).toContain("Two files have no year");
     cleanup();
-    render(<Notice tone="error" text="It did not work" />);
+    render(<Notice tone={{ kind: "error", label: "Error" }} text="It did not work" />);
     expect(screen.getByRole("alert").textContent).toContain("It did not work");
   });
 });

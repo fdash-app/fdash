@@ -3,7 +3,7 @@
 
 use crate::schema::{Bound, Field, LengthCheck, Literal, NumberCheck, OtherFields, Pattern, Schema, TaggedOption, TextCheck};
 use fdash_json::WireText;
-use super::{screen_element_id, screen_text};
+use super::{screen_content, screen_element_id, screen_text, screen_tone};
 
 pub const SCREEN_ROOT: &str = "root";
 
@@ -21,7 +21,8 @@ pub static SCREEN_BUTTON_STYLE_SCHEMA: Schema = Schema::Values(&[Literal::Text("
 pub struct ScreenCell {
     pub text: WireText,
     pub info: Option<WireText>,
-    pub tone: Option<ScreenTone>,
+    pub tone: Option<screen_tone::ScreenTone>,
+    pub strong: bool,
     pub error: Option<WireText>,
     pub was: Option<WireText>,
     pub refused: bool,
@@ -32,6 +33,7 @@ wire_object!(ScreenCell = SCREEN_CELL_SCHEMA, [], {
     required text "text",
     optional info "info",
     optional tone "tone",
+    flag strong "strong" (Literal::Bool(true)),
     optional error "error",
     optional was "was",
     flag refused "refused" (Literal::Bool(true)),
@@ -41,7 +43,8 @@ wire_object!(ScreenCell = SCREEN_CELL_SCHEMA, [], {
 pub static SCREEN_CELL_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
     Field { name: "text", required: true, schema: &Schema::Text { format: None, checks: &[TextCheck::Length(LengthCheck { bound: Bound::Max, limit: 1_000, message: None })] } },
     Field { name: "info", required: false, schema: &Schema::Text { format: None, checks: &[TextCheck::Length(LengthCheck { bound: Bound::Max, limit: 1_000, message: None })] } },
-    Field { name: "tone", required: false, schema: &SCREEN_TONE_SCHEMA },
+    Field { name: "tone", required: false, schema: &screen_tone::SCREEN_TONE_SCHEMA },
+    Field { name: "strong", required: false, schema: &Schema::Values(&[Literal::Bool(true)]) },
     Field { name: "error", required: false, schema: &Schema::Text { format: None, checks: &[TextCheck::Length(LengthCheck { bound: Bound::Max, limit: 1_000, message: None })] } },
     Field { name: "was", required: false, schema: &Schema::Text { format: None, checks: &[TextCheck::Length(LengthCheck { bound: Bound::Max, limit: 1_000, message: None })] } },
     Field { name: "refused", required: false, schema: &Schema::Values(&[Literal::Bool(true)]) },
@@ -219,6 +222,7 @@ pub struct ScreenElementSection {
     pub children: Vec<screen_element_id::ScreenElementId>,
     pub actions: Option<Vec<screen_element_id::ScreenElementId>>,
     pub collapsed: Option<ScreenElementSectionCollapsed>,
+    pub tone: Option<screen_tone::ScreenTone>,
 }
 
 wire_object!(ScreenElementSection = SCREEN_ELEMENT_SECTION_SCHEMA, ["type" = Literal::Text("section")], {
@@ -227,6 +231,7 @@ wire_object!(ScreenElementSection = SCREEN_ELEMENT_SECTION_SCHEMA, ["type" = Lit
     required children "children",
     optional actions "actions",
     optional collapsed "collapsed",
+    optional tone "tone",
 });
 
 pub static SCREEN_ELEMENT_SECTION_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
@@ -236,6 +241,7 @@ pub static SCREEN_ELEMENT_SECTION_SCHEMA: Schema = Schema::Object { others: Othe
     Field { name: "children", required: true, schema: &Schema::List { item: &screen_element_id::SCREEN_ELEMENT_ID_SCHEMA, checks: &[LengthCheck { bound: Bound::Max, limit: 1_000, message: None }] } },
     Field { name: "actions", required: false, schema: &Schema::List { item: &screen_element_id::SCREEN_ELEMENT_ID_SCHEMA, checks: &[LengthCheck { bound: Bound::Max, limit: 1_000, message: None }] } },
     Field { name: "collapsed", required: false, schema: &SCREEN_ELEMENT_SECTION_COLLAPSED_SCHEMA },
+    Field { name: "tone", required: false, schema: &screen_tone::SCREEN_TONE_SCHEMA },
 ] };
 
 wire_values!(
@@ -275,7 +281,9 @@ pub struct ScreenElementText {
     pub id: screen_element_id::ScreenElementId,
     pub text: WireText,
     pub style: Option<ScreenElementTextStyle>,
-    pub tone: Option<ScreenTone>,
+    pub tone: Option<screen_tone::ScreenTone>,
+    pub strong: bool,
+    pub announce: bool,
 }
 
 wire_object!(ScreenElementText = SCREEN_ELEMENT_TEXT_SCHEMA, ["type" = Literal::Text("text")], {
@@ -283,6 +291,8 @@ wire_object!(ScreenElementText = SCREEN_ELEMENT_TEXT_SCHEMA, ["type" = Literal::
     required text "text",
     optional style "style",
     optional tone "tone",
+    flag strong "strong" (Literal::Bool(true)),
+    flag announce "announce" (Literal::Bool(true)),
 });
 
 pub static SCREEN_ELEMENT_TEXT_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
@@ -290,7 +300,9 @@ pub static SCREEN_ELEMENT_TEXT_SCHEMA: Schema = Schema::Object { others: OtherFi
     Field { name: "id", required: true, schema: &screen_element_id::SCREEN_ELEMENT_ID_SCHEMA },
     Field { name: "text", required: true, schema: &Schema::Text { format: None, checks: &[TextCheck::Length(LengthCheck { bound: Bound::Max, limit: 20_000, message: None })] } },
     Field { name: "style", required: false, schema: &SCREEN_ELEMENT_TEXT_STYLE_SCHEMA },
-    Field { name: "tone", required: false, schema: &SCREEN_TONE_SCHEMA },
+    Field { name: "tone", required: false, schema: &screen_tone::SCREEN_TONE_SCHEMA },
+    Field { name: "strong", required: false, schema: &Schema::Values(&[Literal::Bool(true)]) },
+    Field { name: "announce", required: false, schema: &Schema::Values(&[Literal::Bool(true)]) },
 ] };
 
 wire_values!(
@@ -306,7 +318,7 @@ pub static SCREEN_ELEMENT_TEXT_STYLE_SCHEMA: Schema = Schema::Values(&[Literal::
 #[derive(Debug, Clone, PartialEq)]
 pub struct ScreenElementBanner {
     pub id: screen_element_id::ScreenElementId,
-    pub tone: ScreenTone,
+    pub tone: screen_tone::ScreenTone,
     pub text: WireText,
     pub children: Option<Vec<screen_element_id::ScreenElementId>>,
 }
@@ -321,7 +333,7 @@ wire_object!(ScreenElementBanner = SCREEN_ELEMENT_BANNER_SCHEMA, ["type" = Liter
 pub static SCREEN_ELEMENT_BANNER_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
     Field { name: "type", required: true, schema: &Schema::Values(&[Literal::Text("banner")]) },
     Field { name: "id", required: true, schema: &screen_element_id::SCREEN_ELEMENT_ID_SCHEMA },
-    Field { name: "tone", required: true, schema: &SCREEN_TONE_SCHEMA },
+    Field { name: "tone", required: true, schema: &screen_tone::SCREEN_TONE_SCHEMA },
     Field { name: "text", required: true, schema: &Schema::Text { format: None, checks: &[TextCheck::Length(LengthCheck { bound: Bound::Max, limit: 20_000, message: None })] } },
     Field { name: "children", required: false, schema: &Schema::List { item: &screen_element_id::SCREEN_ELEMENT_ID_SCHEMA, checks: &[LengthCheck { bound: Bound::Max, limit: 1_000, message: None }] } },
 ] };
@@ -720,7 +732,7 @@ pub struct ScreenElementFilterOptionsItem {
     pub key: WireText,
     pub label: WireText,
     pub count: Option<u64>,
-    pub tone: Option<ScreenTone>,
+    pub tone: Option<screen_tone::ScreenTone>,
 }
 
 wire_object!(ScreenElementFilterOptionsItem = SCREEN_ELEMENT_FILTER_OPTIONS_ITEM_SCHEMA, [], {
@@ -734,7 +746,7 @@ pub static SCREEN_ELEMENT_FILTER_OPTIONS_ITEM_SCHEMA: Schema = Schema::Object { 
     Field { name: "key", required: true, schema: &Schema::Text { format: None, checks: &[TextCheck::Length(LengthCheck { bound: Bound::Max, limit: 8_000, message: None })] } },
     Field { name: "label", required: true, schema: &Schema::Text { format: None, checks: &[TextCheck::Length(LengthCheck { bound: Bound::Max, limit: 1_000, message: None })] } },
     Field { name: "count", required: false, schema: &Schema::Number { whole: true, checks: &[NumberCheck { bound: Bound::Min, limit: 0.0, inclusive: true }] } },
-    Field { name: "tone", required: false, schema: &SCREEN_TONE_SCHEMA },
+    Field { name: "tone", required: false, schema: &screen_tone::SCREEN_TONE_SCHEMA },
 ] };
 
 #[derive(Debug, Clone, PartialEq)]
@@ -747,7 +759,7 @@ pub struct ScreenElementTable {
     pub menu: Option<Vec<screen_element_id::ScreenElementId>>,
     pub sort: Option<ScreenSort>,
     pub empty: Option<ScreenElementTableEmpty>,
-    pub pictures: Option<ScreenPictureShape>,
+    pub pictures: Option<screen_content::ScreenPictureShape>,
     pub cursor: Option<ScreenElementTableCursor>,
     pub follows_cursor: bool,
 }
@@ -776,7 +788,7 @@ pub static SCREEN_ELEMENT_TABLE_SCHEMA: Schema = Schema::Object { others: OtherF
     Field { name: "menu", required: false, schema: &Schema::List { item: &screen_element_id::SCREEN_ELEMENT_ID_SCHEMA, checks: &[LengthCheck { bound: Bound::Max, limit: 1_000, message: None }] } },
     Field { name: "sort", required: false, schema: &SCREEN_SORT_SCHEMA },
     Field { name: "empty", required: false, schema: &SCREEN_ELEMENT_TABLE_EMPTY_SCHEMA },
-    Field { name: "pictures", required: false, schema: &SCREEN_PICTURE_SHAPE_SCHEMA },
+    Field { name: "pictures", required: false, schema: &screen_content::SCREEN_PICTURE_SHAPE_SCHEMA },
     Field { name: "cursor", required: false, schema: &SCREEN_ELEMENT_TABLE_CURSOR_SCHEMA },
     Field { name: "followsCursor", required: false, schema: &Schema::Values(&[Literal::Bool(true)]) },
 ] };
@@ -834,7 +846,7 @@ pub struct ScreenElementCards {
     pub id: screen_element_id::ScreenElementId,
     pub label: WireText,
     pub items: Vec<ScreenElementCardsItemsItem>,
-    pub pictures: Option<ScreenPictureShape>,
+    pub pictures: Option<screen_content::ScreenPictureShape>,
     pub disabled: bool,
 }
 
@@ -851,7 +863,7 @@ pub static SCREEN_ELEMENT_CARDS_SCHEMA: Schema = Schema::Object { others: OtherF
     Field { name: "id", required: true, schema: &screen_element_id::SCREEN_ELEMENT_ID_SCHEMA },
     Field { name: "label", required: true, schema: &Schema::Text { format: None, checks: &[TextCheck::Length(LengthCheck { bound: Bound::Max, limit: 1_000, message: None })] } },
     Field { name: "items", required: true, schema: &Schema::List { item: &SCREEN_ELEMENT_CARDS_ITEMS_ITEM_SCHEMA, checks: &[LengthCheck { bound: Bound::Max, limit: 1_000, message: None }] } },
-    Field { name: "pictures", required: false, schema: &SCREEN_PICTURE_SHAPE_SCHEMA },
+    Field { name: "pictures", required: false, schema: &screen_content::SCREEN_PICTURE_SHAPE_SCHEMA },
     Field { name: "disabled", required: false, schema: &Schema::Values(&[Literal::Bool(true)]) },
 ] };
 
@@ -861,10 +873,11 @@ pub struct ScreenElementCardsItemsItem {
     pub title: WireText,
     pub subtitle: Option<WireText>,
     pub text: Option<WireText>,
-    pub picture: Option<ScreenPicture>,
+    pub picture: Option<screen_content::ScreenPicture>,
     pub selected: bool,
     pub facts: Option<Vec<WireText>>,
     pub badge: Option<WireText>,
+    pub badge_tone: Option<screen_tone::ScreenTone>,
 }
 
 wire_object!(ScreenElementCardsItemsItem = SCREEN_ELEMENT_CARDS_ITEMS_ITEM_SCHEMA, [], {
@@ -876,6 +889,7 @@ wire_object!(ScreenElementCardsItemsItem = SCREEN_ELEMENT_CARDS_ITEMS_ITEM_SCHEM
     flag selected "selected" (Literal::Bool(true)),
     optional facts "facts",
     optional badge "badge",
+    optional badge_tone "badgeTone",
 });
 
 pub static SCREEN_ELEMENT_CARDS_ITEMS_ITEM_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
@@ -883,10 +897,11 @@ pub static SCREEN_ELEMENT_CARDS_ITEMS_ITEM_SCHEMA: Schema = Schema::Object { oth
     Field { name: "title", required: true, schema: &Schema::Text { format: None, checks: &[TextCheck::Length(LengthCheck { bound: Bound::Max, limit: 1_000, message: None })] } },
     Field { name: "subtitle", required: false, schema: &Schema::Text { format: None, checks: &[TextCheck::Length(LengthCheck { bound: Bound::Max, limit: 1_000, message: None })] } },
     Field { name: "text", required: false, schema: &Schema::Text { format: None, checks: &[TextCheck::Length(LengthCheck { bound: Bound::Max, limit: 20_000, message: None })] } },
-    Field { name: "picture", required: false, schema: &SCREEN_PICTURE_SCHEMA },
+    Field { name: "picture", required: false, schema: &screen_content::SCREEN_PICTURE_SCHEMA },
     Field { name: "selected", required: false, schema: &Schema::Values(&[Literal::Bool(true)]) },
     Field { name: "facts", required: false, schema: &Schema::List { item: &Schema::Text { format: None, checks: &[TextCheck::Length(LengthCheck { bound: Bound::Max, limit: 1_000, message: None })] }, checks: &[LengthCheck { bound: Bound::Max, limit: 12, message: None }] } },
     Field { name: "badge", required: false, schema: &Schema::Text { format: None, checks: &[TextCheck::Length(LengthCheck { bound: Bound::Max, limit: 1_000, message: None })] } },
+    Field { name: "badgeTone", required: false, schema: &screen_tone::SCREEN_TONE_SCHEMA },
 ] };
 
 #[derive(Debug, Clone, PartialEq)]
@@ -912,6 +927,7 @@ pub struct ScreenElementFactsItemsItem {
     pub value: WireText,
     pub info: Option<WireText>,
     pub was: Option<WireText>,
+    pub tone: Option<screen_tone::ScreenTone>,
 }
 
 wire_object!(ScreenElementFactsItemsItem = SCREEN_ELEMENT_FACTS_ITEMS_ITEM_SCHEMA, [], {
@@ -919,6 +935,7 @@ wire_object!(ScreenElementFactsItemsItem = SCREEN_ELEMENT_FACTS_ITEMS_ITEM_SCHEM
     required value "value",
     optional info "info",
     optional was "was",
+    optional tone "tone",
 });
 
 pub static SCREEN_ELEMENT_FACTS_ITEMS_ITEM_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
@@ -926,15 +943,16 @@ pub static SCREEN_ELEMENT_FACTS_ITEMS_ITEM_SCHEMA: Schema = Schema::Object { oth
     Field { name: "value", required: true, schema: &Schema::Text { format: None, checks: &[TextCheck::Length(LengthCheck { bound: Bound::Max, limit: 20_000, message: None })] } },
     Field { name: "info", required: false, schema: &Schema::Text { format: None, checks: &[TextCheck::Length(LengthCheck { bound: Bound::Max, limit: 1_000, message: None })] } },
     Field { name: "was", required: false, schema: &Schema::Text { format: None, checks: &[TextCheck::Length(LengthCheck { bound: Bound::Max, limit: 20_000, message: None })] } },
+    Field { name: "tone", required: false, schema: &screen_tone::SCREEN_TONE_SCHEMA },
 ] };
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct ScreenElementImage {
     pub id: screen_element_id::ScreenElementId,
-    pub picture: ScreenPicture,
+    pub picture: screen_content::ScreenPicture,
     pub alt: WireText,
     pub size: Option<ScreenElementImageSize>,
-    pub shape: Option<ScreenPictureShape>,
+    pub shape: Option<screen_content::ScreenPictureShape>,
 }
 
 wire_object!(ScreenElementImage = SCREEN_ELEMENT_IMAGE_SCHEMA, ["type" = Literal::Text("image")], {
@@ -948,10 +966,10 @@ wire_object!(ScreenElementImage = SCREEN_ELEMENT_IMAGE_SCHEMA, ["type" = Literal
 pub static SCREEN_ELEMENT_IMAGE_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
     Field { name: "type", required: true, schema: &Schema::Values(&[Literal::Text("image")]) },
     Field { name: "id", required: true, schema: &screen_element_id::SCREEN_ELEMENT_ID_SCHEMA },
-    Field { name: "picture", required: true, schema: &SCREEN_PICTURE_SCHEMA },
+    Field { name: "picture", required: true, schema: &screen_content::SCREEN_PICTURE_SCHEMA },
     Field { name: "alt", required: true, schema: &Schema::Text { format: None, checks: &[TextCheck::Length(LengthCheck { bound: Bound::Max, limit: 1_000, message: None })] } },
     Field { name: "size", required: false, schema: &SCREEN_ELEMENT_IMAGE_SIZE_SCHEMA },
-    Field { name: "shape", required: false, schema: &SCREEN_PICTURE_SHAPE_SCHEMA },
+    Field { name: "shape", required: false, schema: &screen_content::SCREEN_PICTURE_SHAPE_SCHEMA },
 ] };
 
 wire_values!(
@@ -1067,17 +1085,20 @@ pub static SCREEN_ELEMENT_COLUMN_SCHEMA: Schema = Schema::Object { others: Other
 pub struct ScreenElementLine {
     pub id: screen_element_id::ScreenElementId,
     pub children: Vec<screen_element_id::ScreenElementId>,
+    pub tone: Option<screen_tone::ScreenTone>,
 }
 
 wire_object!(ScreenElementLine = SCREEN_ELEMENT_LINE_SCHEMA, ["type" = Literal::Text("line")], {
     required id "id",
     required children "children",
+    optional tone "tone",
 });
 
 pub static SCREEN_ELEMENT_LINE_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
     Field { name: "type", required: true, schema: &Schema::Values(&[Literal::Text("line")]) },
     Field { name: "id", required: true, schema: &screen_element_id::SCREEN_ELEMENT_ID_SCHEMA },
     Field { name: "children", required: true, schema: &Schema::List { item: &screen_element_id::SCREEN_ELEMENT_ID_SCHEMA, checks: &[LengthCheck { bound: Bound::Max, limit: 1_000, message: None }] } },
+    Field { name: "tone", required: false, schema: &screen_tone::SCREEN_TONE_SCHEMA },
 ] };
 
 #[derive(Debug, Clone, PartialEq)]
@@ -1085,12 +1106,14 @@ pub struct ScreenElementBar {
     pub id: screen_element_id::ScreenElementId,
     pub label: Option<WireText>,
     pub children: Vec<screen_element_id::ScreenElementId>,
+    pub tone: Option<screen_tone::ScreenTone>,
 }
 
 wire_object!(ScreenElementBar = SCREEN_ELEMENT_BAR_SCHEMA, ["type" = Literal::Text("bar")], {
     required id "id",
     optional label "label",
     required children "children",
+    optional tone "tone",
 });
 
 pub static SCREEN_ELEMENT_BAR_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
@@ -1098,6 +1121,7 @@ pub static SCREEN_ELEMENT_BAR_SCHEMA: Schema = Schema::Object { others: OtherFie
     Field { name: "id", required: true, schema: &screen_element_id::SCREEN_ELEMENT_ID_SCHEMA },
     Field { name: "label", required: false, schema: &Schema::Text { format: None, checks: &[TextCheck::Length(LengthCheck { bound: Bound::Max, limit: 1_000, message: None })] } },
     Field { name: "children", required: true, schema: &Schema::List { item: &screen_element_id::SCREEN_ELEMENT_ID_SCHEMA, checks: &[LengthCheck { bound: Bound::Max, limit: 1_000, message: None }] } },
+    Field { name: "tone", required: false, schema: &screen_tone::SCREEN_TONE_SCHEMA },
 ] };
 
 #[derive(Debug, Clone, PartialEq)]
@@ -1277,67 +1301,12 @@ ScreenIcon = SCREEN_ICON_SCHEMA {
 
 pub static SCREEN_ICON_SCHEMA: Schema = Schema::Values(&[Literal::Text("search"), Literal::Text("goTo"), Literal::Text("previous"), Literal::Text("next"), Literal::Text("add"), Literal::Text("edit"), Literal::Text("delete"), Literal::Text("save"), Literal::Text("refresh"), Literal::Text("undo"), Literal::Text("redo"), Literal::Text("copy"), Literal::Text("download"), Literal::Text("settings"), Literal::Text("info")]);
 
-/// `ScreenPictureSchema`.
-#[derive(Debug, Clone, PartialEq)]
-pub enum ScreenPicture {
-    Asset(ScreenPictureAsset),
-    Kv(ScreenPictureKv),
-}
-
-wire_tagged!(ScreenPicture = SCREEN_PICTURE_SCHEMA, "from", [], [Asset: [Literal::Text("asset")], Kv: [Literal::Text("kv")]]);
-
-pub static SCREEN_PICTURE_SCHEMA: Schema = Schema::Tagged { tag: "from", options: &[
-    TaggedOption { values: &[Literal::Text("asset")], schema: &SCREEN_PICTURE_ASSET_SCHEMA },
-    TaggedOption { values: &[Literal::Text("kv")], schema: &SCREEN_PICTURE_KV_SCHEMA },
-] };
-
-#[derive(Debug, Clone, PartialEq)]
-pub struct ScreenPictureAsset {
-    pub path: WireText,
-    pub dark: Option<WireText>,
-}
-
-wire_object!(ScreenPictureAsset = SCREEN_PICTURE_ASSET_SCHEMA, ["from" = Literal::Text("asset")], {
-    required path "path",
-    optional dark "dark",
-});
-
-pub static SCREEN_PICTURE_ASSET_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
-    Field { name: "from", required: true, schema: &Schema::Values(&[Literal::Text("asset")]) },
-    Field { name: "path", required: true, schema: &Schema::Text { format: None, checks: &[TextCheck::Length(LengthCheck { bound: Bound::Min, limit: 1, message: None }), TextCheck::Length(LengthCheck { bound: Bound::Max, limit: 300, message: None })] } },
-    Field { name: "dark", required: false, schema: &Schema::Text { format: None, checks: &[TextCheck::Length(LengthCheck { bound: Bound::Min, limit: 1, message: None }), TextCheck::Length(LengthCheck { bound: Bound::Max, limit: 300, message: None })] } },
-] };
-
-#[derive(Debug, Clone, PartialEq)]
-pub struct ScreenPictureKv {
-    pub key: WireText,
-}
-
-wire_object!(ScreenPictureKv = SCREEN_PICTURE_KV_SCHEMA, ["from" = Literal::Text("kv")], {
-    required key "key",
-});
-
-pub static SCREEN_PICTURE_KV_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
-    Field { name: "from", required: true, schema: &Schema::Values(&[Literal::Text("kv")]) },
-    Field { name: "key", required: true, schema: &Schema::Text { format: None, checks: &[TextCheck::Length(LengthCheck { bound: Bound::Min, limit: 1, message: None }), TextCheck::Length(LengthCheck { bound: Bound::Max, limit: 256, message: None })] } },
-] };
-
-wire_values!(
-/// `ScreenPictureShapeSchema`.
-ScreenPictureShape = SCREEN_PICTURE_SHAPE_SCHEMA {
-    Portrait = "portrait",
-    Square = "square",
-    Landscape = "landscape",
-});
-
-pub static SCREEN_PICTURE_SHAPE_SCHEMA: Schema = Schema::Values(&[Literal::Text("portrait"), Literal::Text("square"), Literal::Text("landscape")]);
-
 /// `ScreenRowSchema`.
 #[derive(Debug, Clone, PartialEq)]
 pub struct ScreenRow {
     pub key: WireText,
     pub cells: Vec<ScreenRowCellsItem>,
-    pub picture: Option<ScreenPicture>,
+    pub picture: Option<screen_content::ScreenPicture>,
     pub heading: bool,
     pub selected: Option<ScreenRowSelected>,
     pub level: Option<u64>,
@@ -1361,7 +1330,7 @@ wire_object!(ScreenRow = SCREEN_ROW_SCHEMA, [], {
 pub static SCREEN_ROW_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
     Field { name: "key", required: true, schema: &Schema::Text { format: None, checks: &[TextCheck::Length(LengthCheck { bound: Bound::Max, limit: 8_000, message: None })] } },
     Field { name: "cells", required: true, schema: &Schema::List { item: &SCREEN_ROW_CELLS_ITEM_SCHEMA, checks: &[LengthCheck { bound: Bound::Max, limit: 24, message: None }] } },
-    Field { name: "picture", required: false, schema: &SCREEN_PICTURE_SCHEMA },
+    Field { name: "picture", required: false, schema: &screen_content::SCREEN_PICTURE_SCHEMA },
     Field { name: "heading", required: false, schema: &Schema::Values(&[Literal::Bool(true)]) },
     Field { name: "selected", required: false, schema: &SCREEN_ROW_SELECTED_SCHEMA },
     Field { name: "level", required: false, schema: &Schema::Number { whole: true, checks: &[NumberCheck { bound: Bound::Min, limit: 0.0, inclusive: true }, NumberCheck { bound: Bound::Max, limit: 8.0, inclusive: true }] } },
@@ -1453,18 +1422,6 @@ pub static SCREEN_SORT_SCHEMA: Schema = Schema::Object { others: OtherFields::Dr
     Field { name: "column", required: true, schema: &Schema::Text { format: None, checks: &[TextCheck::Length(LengthCheck { bound: Bound::Max, limit: 8_000, message: None })] } },
     Field { name: "descending", required: true, schema: &Schema::Bool },
 ] };
-
-wire_values!(
-/// `ScreenToneSchema`.
-ScreenTone = SCREEN_TONE_SCHEMA {
-    Info = "info",
-    Success = "success",
-    Warning = "warning",
-    Error = "error",
-    Quiet = "quiet",
-});
-
-pub static SCREEN_TONE_SCHEMA: Schema = Schema::Values(&[Literal::Text("info"), Literal::Text("success"), Literal::Text("warning"), Literal::Text("error"), Literal::Text("quiet")]);
 
 static PATTERN_1: Pattern = Pattern::new("^[A-Za-z][A-Za-z0-9]{0,63}$");
 static PATTERN_2: Pattern = Pattern::new(r"^https:\/\/");

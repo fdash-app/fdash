@@ -1,8 +1,9 @@
 //! What stands only in the screen itself, in a column or in what has parts below each other.
 use std::panic::Location;
 
-use super::arrange::{Barred, Closable, NewPanel};
+use super::arrange::{Barred, Closable, Lined, NewPanel};
 use super::content::{Banner, Snippet, Snippets};
+use super::ended::Ended;
 use super::parts::SpotOf;
 use super::{Area, Bar, Line};
 
@@ -20,16 +21,16 @@ impl<S: 'static> Area<S> {
 
     /// One low line of small things, such as a status.
     #[track_caller]
-    pub fn line(&mut self, parts: impl FnOnce(&mut Line<S>)) {
+    pub fn line<E: Ended>(&mut self, parts: impl FnOnce(&mut Line<S>) -> E) -> Lined<S> {
         let spot = self.0.spot(Location::caller());
         let mut inside = Line(spot.parts(""));
         parts(&mut inside);
-        spot.holding("line", inside.0);
+        Lined(spot.holding("line", inside.0))
     }
 
     /// One line of buttons and fields.
     #[track_caller]
-    pub fn bar(&mut self, parts: impl FnOnce(&mut Bar<S>)) -> Barred<S> {
+    pub fn bar<E: Ended>(&mut self, parts: impl FnOnce(&mut Bar<S>) -> E) -> Barred<S> {
         Barred(self.0.spot(Location::caller()).bar(parts))
     }
 
@@ -38,7 +39,7 @@ impl<S: 'static> Area<S> {
     /// wherever in `view`. Without it there is no header, and its room goes to the screen; only a window of its own then has the name of the
     /// file or the page there.
     #[track_caller]
-    pub fn header(&mut self, parts: impl FnOnce(&mut Bar<S>)) -> Barred<S> {
+    pub fn header<E: Ended>(&mut self, parts: impl FnOnce(&mut Bar<S>) -> E) -> Barred<S> {
         let is_inside = self.0.is_inside();
         let spot = self.0.spot(Location::caller());
         spot.to.borrow_mut().take_header(&spot.id, is_inside);
@@ -48,31 +49,31 @@ impl<S: 'static> Area<S> {
     /// Controls for one thing that the user opened, such as a search, with a button that closes them. It stays as long as the view writes
     /// it.
     #[track_caller]
-    pub fn panel(
+    pub fn panel<E: Ended>(
         &mut self,
         label: impl Into<String>,
-        parts: impl FnOnce(&mut Self),
+        parts: impl FnOnce(&mut Self) -> E,
     ) -> NewPanel<S> {
         self.closed_by_user("panel", "label", label.into(), Location::caller(), parts)
     }
 
     /// Stands in front of the screen as long as the view writes it, so `on_close` has to take it away.
     #[track_caller]
-    pub fn dialog(
+    pub fn dialog<E: Ended>(
         &mut self,
         title: impl Into<String>,
-        parts: impl FnOnce(&mut Self),
+        parts: impl FnOnce(&mut Self) -> E,
     ) -> NewPanel<S> {
         self.closed_by_user("dialog", "title", title.into(), Location::caller(), parts)
     }
 
-    fn closed_by_user(
+    fn closed_by_user<E: Ended>(
         &mut self,
         kind: &str,
         called: &str,
         title: String,
         at: &'static Location<'static>,
-        parts: impl FnOnce(&mut Self),
+        parts: impl FnOnce(&mut Self) -> E,
     ) -> NewPanel<S> {
         let spot = self.0.spot(at);
         let mut inside = Self(spot.parts(""));
@@ -100,7 +101,7 @@ impl<S: 'static> Area<S> {
 
     /// The parts of one step of a flow. Another `name` makes all of them new ones, although the same lines write them: a double-click on
     /// "Next" does not press the "Next" of the step after, and no text or error stays behind.
-    pub fn step(&mut self, name: &str, parts: impl FnOnce(&mut Self)) {
+    pub fn step<E: Ended>(&mut self, name: &str, parts: impl FnOnce(&mut Self) -> E) {
         let before = self.0.step.replace(name.to_owned());
         parts(self);
         self.0.step = before;
@@ -108,7 +109,7 @@ impl<S: 'static> Area<S> {
 }
 
 impl<S: 'static> SpotOf<S> {
-    fn bar(self, parts: impl FnOnce(&mut Bar<S>)) -> Self {
+    fn bar<E: Ended>(self, parts: impl FnOnce(&mut Bar<S>) -> E) -> Self {
         let mut inside = Bar(self.parts(""));
         parts(&mut inside);
         self.holding("bar", inside.0)

@@ -27,7 +27,7 @@ async function readToEnd(host, stream) {
 export default {
   create: (host) => ({
     lifecycle: {
-      hello: () => ({ apiVersion: "0.7.0", requires: [], uses: ["screens"] }),
+      hello: () => ({ apiVersion: "0.7.1", requires: [], uses: ["screens"] }),
       activate: () => undefined,
       deactivate: () => undefined,
     },

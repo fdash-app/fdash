@@ -1,5 +1,12 @@
-import type { ScreenCell, ScreenElementOf, ScreenPicture, ScreenRow } from "@fdash-app/contracts";
-import type { PictureSource, RecordCell, RecordColumn, RecordParts, RecordRow } from "@fdash-app/ui-kit";
+import type { ScreenCell, ScreenElementOf, ScreenPicture, ScreenRow, ScreenTone } from "@fdash-app/contracts";
+import type {
+  PictureSource,
+  RecordCell,
+  RecordColumn,
+  RecordParts,
+  RecordRow,
+  Tone,
+} from "@fdash-app/ui-kit";
 import { cellKey, type Draft, type DraftProblem, isFitColumn, type TableRoom } from "@fdash-app/web-core";
 
 type Table = ScreenElementOf<"table">;
@@ -38,6 +45,7 @@ export interface RowDrawing {
   readonly table: Table;
   readonly drafts: ReadonlyMap<string, Draft>;
   readonly picture: (picture: ScreenPicture) => PictureSource;
+  readonly toneOf: (tone: ScreenTone | undefined) => Tone | undefined;
   readonly problemText: (problem: DraftProblem) => string;
 }
 
@@ -57,17 +65,18 @@ export function problemsOf(
 
 /** A row as the table draws it, with what the user typed into its cells. */
 export function recordRow(row: ScreenRow, drawing: RowDrawing): RecordRow {
-  const { table, drafts, picture, problemText } = drawing;
+  const { table, drafts, picture, toneOf, problemText } = drawing;
   const { actions = [], selected, level, collapsed } = row;
   const problem = actions.find(({ error }) => error !== undefined)?.error;
   const cells = table.columns.map(({ key }, at): RecordCell => {
-    const { text, info, tone, was, error } = cellOf(row, at);
+    const { text, info, tone, strong = false, was, error } = cellOf(row, at);
     const draft = drafts.get(cellKey({ table: table.id, row: row.key, column: key }));
     const wrong = draft?.problem === undefined ? error : problemText(draft.problem);
     return {
       text: draft === undefined ? text : String(draft.value),
       ...(info === undefined ? {} : { info }),
-      ...(tone === undefined ? {} : { tone }),
+      tone: toneOf(tone),
+      strong,
       ...(was === undefined ? {} : { was }),
       ...(wrong === undefined ? {} : { error: wrong }),
     };

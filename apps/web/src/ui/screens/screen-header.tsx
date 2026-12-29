@@ -17,6 +17,7 @@ export function ScreenHeader({
       <Bar
         parts={partsOf(element, view.screen)}
         place="header"
+        tone={element.tone}
         {...(element.label === undefined ? {} : { label: element.label })}
       />
     </div>

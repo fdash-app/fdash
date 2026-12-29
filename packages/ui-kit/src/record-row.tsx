@@ -266,7 +266,7 @@ function Cell(props: CellProps) {
 function MenuButton({ row, strings, onMenu }: RecordRowProps) {
   return (
     <span role="gridcell" className="flex h-full items-center justify-end">
-      {row.problem === undefined ? null : <ToneIcon tone="error" label={row.problem} />}
+      {row.problem === undefined ? null : <ToneIcon tone={{ kind: "error", label: row.problem }} />}
       {row.hasActions ? (
         <Button
           variant="ghost"

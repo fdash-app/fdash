@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { cn } from "./cn.ts";
+import { type Tone, ToneIcon, toneText } from "./tone-icon.tsx";
 import { CONTROL_BAR } from "./use-fitting.ts";
 import { NO_DRAG_REGION } from "./window-region.ts";
 
@@ -21,6 +22,8 @@ export interface ControlBarProps {
   /** Its accessible name; in the header it needs none. */
   readonly label?: string;
   readonly items: readonly ControlBarItem[];
+  /** Of the whole bar: its sign stands first, and the texts take its colour unless they have their own. */
+  readonly tone?: Tone | undefined;
   /** `header`: in the header of a tab, always in one line and no higher than what is in it. */
   readonly place?: "bar" | "header";
 }
@@ -57,13 +60,14 @@ const TAKES = {
  * One line of things beside each other, as high as a bar of fdash. It only arranges them: when even their least widths do not fit, it takes a
  * second line.
  */
-export function ControlBar({ label, items, place = "bar" }: ControlBarProps) {
+export function ControlBar({ label, items, tone, place = "bar" }: ControlBarProps) {
   return (
     <div
       {...{ [CONTROL_BAR]: "" }}
       {...(label === undefined ? {} : { role: "group", "aria-label": label })}
       className={PLACES[place]}
     >
+      <ToneIcon tone={tone} />
       {items.map(({ id, content, takes, letters = 0 }, at) => {
         // A tap above or below a field is one on it, as its label is.
         const Holder = takes === "field" || takes === "choice" ? "label" : "span";
@@ -74,6 +78,7 @@ export function ControlBar({ label, items, place = "bar" }: ControlBarProps) {
               // Not the texts and the free room: the header of a window drags it.
               takes !== "text" && takes !== "title" && takes !== "rest" && NO_DRAG_REGION,
               takes === undefined ? "flex max-w-full min-w-0 shrink-0" : TAKES[takes],
+              (takes === "text" || takes === "title") && toneText(tone),
               // At the end of a bar its dots are at the end too, however little is seen.
               takes === "menu" && at > 0 && at === items.length - 1 && "[--menu-justify:flex-end]",
             )}

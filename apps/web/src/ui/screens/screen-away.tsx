@@ -3,6 +3,7 @@ import type { ScreenClient, ScreenPhase } from "@fdash-app/web-core";
 import { type ReactNode, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useHasLasted } from "../../features/use-has-lasted.ts";
+import { useTones } from "./use-tones.ts";
 
 type Ended = Extract<ScreenPhase, { kind: "ended" }>;
 
@@ -45,14 +46,20 @@ export function awayWords(
 
 function AwayWords({ isCut }: { readonly isCut: boolean }) {
   const { t } = useTranslation();
-  return <Notice tone="info" text={t(isCut ? "screens.cut" : "screens.startsAgain")} />;
+  const tone = useTones();
+  return <Notice tone={tone("info")} text={t(isCut ? "screens.cut" : "screens.startsAgain")} />;
 }
 
 function EndedWords({ phase, client }: { readonly phase: Ended; readonly client: ScreenClient }) {
   const { t } = useTranslation();
+  const tone = useTones();
   const lines = [t("screens.ended"), phase.error?.message ?? ""].filter((line) => line !== "");
   return (
-    <Notice tone="error" text={lines.join("\n")} actions={<EndedButtons phase={phase} client={client} />} />
+    <Notice
+      tone={tone("error")}
+      text={lines.join("\n")}
+      actions={<EndedButtons phase={phase} client={client} />}
+    />
   );
 }
 

@@ -141,6 +141,11 @@ fn hard_cases() {
 }
 
 #[test]
+fn health() {
+    replay::<samples::health::Health>("health");
+}
+
+#[test]
 fn shortcuts() {
     replay::<samples::shortcuts::Pages>("shortcuts");
 }

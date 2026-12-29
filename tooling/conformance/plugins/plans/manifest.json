@@ -2,7 +2,7 @@
   "id": "plans",
   "name": "Plans",
   "version": "1.0.0",
-  "api": "^0.7.0",
+  "api": "^0.7.1",
   "entry": { "server": "server.js" },
   "capabilities": { "uses": ["forms"] },
   "permissions": { "fs": "none", "network": [] },

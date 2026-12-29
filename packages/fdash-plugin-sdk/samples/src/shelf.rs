@@ -1,6 +1,6 @@
 //! The parts that arrange a screen: a bar that fits any width, a panel, details beside the list, and another arrangement for little room.
 use fdash_plugin_sdk::screen::{
-    Area, Bar, Cx, Fact, FieldKind, Line, Menu, Result, Screen, Show, State, Work,
+    Area, Bar, Cx, Fact, FieldKind, Line, Menu, Result, Screen, Show, State, Tone, Work,
 };
 use serde::{Deserialize, Serialize};
 
@@ -206,7 +206,7 @@ impl Shelf {
         let book = self.chosen();
         bar.key("lender").text_field("To whom").bind(&self.lender);
         bar.text(book.map_or("Choose a book first", |book| book.title))
-            .status();
+            .announce();
         bar.button("Write down")
             .on_press(Self::say(format!("Lent to {}", self.lender.get())))
             .disabled(book.is_none());
@@ -219,9 +219,9 @@ impl Shelf {
         } else {
             "Small covers"
         })
-        .quiet();
+        .tone(Tone::Quiet);
         ui.spacer();
-        ui.text("Four books in all").quiet();
+        ui.text("Four books in all").tone(Tone::Quiet);
     }
 
     fn list(&self, ui: &mut Area<Self>) {
@@ -267,9 +267,9 @@ impl Shelf {
         let shown = self.shown();
         let read = shown.iter().filter(|book| book.is_read.get()).count();
         line.text(format!("{read} of {} read", shown.len()))
-            .status();
+            .announce();
         line.spacer();
-        line.text(&self.said).quiet();
+        line.text(&self.said).tone(Tone::Quiet);
         line.button("Undo").on_press(Self::say("Nothing to undo"));
     }
 }

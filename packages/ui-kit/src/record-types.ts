@@ -21,9 +21,12 @@ export interface RecordCell {
   readonly text: string;
   /** A second line; at the end of a heading. */
   readonly info?: string;
-  readonly tone?: Tone;
+  readonly tone?: Tone | undefined;
+  /** It counts more than the cells around it. */
+  readonly strong?: boolean;
   /** The value before a change. */
   readonly was?: string;
+  /** Said for the sign in place of the tone's own word. */
   readonly error?: string;
 }
 

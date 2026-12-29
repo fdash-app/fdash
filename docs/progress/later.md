@@ -5,7 +5,7 @@ is said. Questions with options stand in [open-questions.md](open-questions.md),
 
 ## First after the release
 
-**Approved by the owner on 2026-12-28,** not begun, in this order. The menu of the tab in a window of its own, which came first, is built.
+**Approved by the owner on 2026-12-28.** The menu of the tab in a window of its own, which came first, is built. The rest is being built by [semantic-types-plan.md](semantic-types-plan.md).
 
 Components make the recommended look the easy way and do not restrict without a reason.
 

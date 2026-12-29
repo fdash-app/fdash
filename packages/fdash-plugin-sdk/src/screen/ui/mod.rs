@@ -7,6 +7,7 @@ mod button;
 mod choice;
 mod content;
 mod controls;
+mod ended;
 mod field;
 mod holds;
 mod kinds;
@@ -17,12 +18,15 @@ mod parts;
 mod text_view;
 mod words;
 
-pub use arrange::{Barred, Closable, Details, NewDetails, NewPanel, Placed, Section};
+pub use arrange::{Barred, Closable, Details, Lined, NewDetails, NewPanel, Placed, Section};
 pub(crate) use button::OfRow;
 pub use button::{Button, NewButton, NewRowButton, RowButton, RowButtons};
 pub use choice::Choice;
-pub use content::{Banner, Card, Cards, Fact, Image, NewCards, ShownText, Snippet, Snippets};
+pub use content::{
+    Banner, Card, Cards, Fact, Image, NewCards, ShownText, ShownTitle, Snippet, Snippets,
+};
 pub use controls::Controls;
+pub use ended::Ended;
 pub use field::{Bound, Chosen, Decided, Field, IsBound, NewField, NewValue, Submitted};
 pub use menu::{Link, Menu, MenuItems};
 pub use new_fields::Splitter;
@@ -72,10 +76,10 @@ fn record_of(spot: &Spot, about: &About) -> String {
 }
 
 /// The ids of the parts of details about a record.
-fn inside_of<S: 'static>(
+fn inside_of<S: 'static, E: Ended>(
     spot: &SpotOf<S>,
     record: &str,
-    write: impl FnOnce(&mut Area<S>),
+    write: impl FnOnce(&mut Area<S>) -> E,
 ) -> Vec<String> {
     let mut area = Area(spot.parts(&format!("{DETAILS}{record}")));
     write(&mut area);

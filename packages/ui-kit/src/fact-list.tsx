@@ -1,3 +1,6 @@
+import { cn } from "./cn.ts";
+import { type Tone, ToneIcon, toneText } from "./tone-icon.tsx";
+
 export interface Fact {
   /** The place in the list. */
   readonly id: string;
@@ -6,6 +9,8 @@ export interface Fact {
   readonly info?: string;
   /** The value before a change. */
   readonly was?: string;
+  /** Of the value. */
+  readonly tone?: Tone | undefined;
 }
 
 /** Names with their values in two columns, with what a value was before and a line that explains it. */
@@ -32,7 +37,10 @@ export function FactList({
               </s>
             </>
           )}
-          {item.value}
+          <span className={cn(toneText(item.tone))}>
+            <ToneIcon tone={item.tone} inText />
+            {item.value}
+          </span>
           {item.info === undefined ? null : (
             <span className="block text-meta text-muted-fg">{item.info}</span>
           )}

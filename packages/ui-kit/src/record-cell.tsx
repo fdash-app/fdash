@@ -15,13 +15,18 @@ export function RecordValue({
   readonly was: (text: string) => string;
 }) {
   const { error, text } = cell;
-  const tone = error === undefined ? cell.tone : "error";
+  const tone = error === undefined ? cell.tone : ({ kind: "error", label: error } as const);
   return (
     <span
       title={error ?? text}
-      className={cn("flex min-w-0 items-center gap-1", numeric && "justify-end tabular-nums", toneText(tone))}
+      className={cn(
+        "flex min-w-0 items-center gap-1",
+        numeric && "justify-end tabular-nums",
+        cell.strong === true && "font-semibold",
+        toneText(tone),
+      )}
     >
-      <ToneIcon tone={tone} {...(error === undefined ? {} : { label: error })} />
+      <ToneIcon tone={tone} />
       {cell.was === undefined ? null : (
         <>
           <span className="sr-only">{was(cell.was)}</span>

@@ -130,7 +130,7 @@
               "type": "text",
               "id": "2.3.0",
               "text": "Choose a file to see its copies.",
-              "style": "quiet"
+              "tone": "quiet"
             },
             {
               "type": "column",

@@ -11,6 +11,20 @@ The version of the SDK counts its own changes. Each section names the version of
 
 ## Unreleased
 
+Made for plugin API 0.7.1.
+
+A plugin built with SDK 0.7.0 runs on without a change. With this one set `api` in the manifest to `^0.7.1`; an older fdash refuses the plugin then.
+
+### Added
+
+- **What things mean is said with three words that go together:** `ui.text("Saved", { tone: "success", strong: true, announce: true })`. `strong` counts more than what is around it, and `announce` is read out by a screen reader when it changes.
+- `tone` at `ui.title`, `ui.bar`, `ui.header`, `ui.line`, `ui.section` and a fact, `badgeTone` at a card, and `strong` at a cell. A bar or a line shows one sign at its beginning, and its texts take the colour.
+- A screen reader says the sign of every tone, such as "Warning", so a text needs no word for it.
+
+### Changed
+
+- Deprecated: `style` of `ui.text`: write `tone: "quiet"`, `strong: true` or `announce: true` (it was `"status"`). The old words still work.
+
 ## 0.7.0 - 2026-12-28
 
 Made for plugin API 0.7.0.

@@ -12,6 +12,7 @@ pub struct Cell<Shown = String> {
     shown: Shown,
     info: Option<String>,
     tone: Option<Value>,
+    is_strong: bool,
     was: Option<String>,
     error: Option<String>,
 }
@@ -35,6 +36,7 @@ impl<Shown> Cell<Shown> {
             shown,
             info: None,
             tone: None,
+            is_strong: false,
             was: None,
             error: None,
         }
@@ -48,6 +50,12 @@ impl<Shown> Cell<Shown> {
 
     pub fn tone(mut self, tone: Tone) -> Self {
         self.tone = Some(tone.into());
+        self
+    }
+
+    /// It counts more than the cells around it.
+    pub fn strong(mut self) -> Self {
+        self.is_strong = true;
         self
     }
 
@@ -68,6 +76,7 @@ impl<Shown> Cell<Shown> {
             shown: shown(self.shown),
             info: self.info,
             tone: self.tone,
+            is_strong: self.is_strong,
             was: self.was,
             error: self.error,
         }
@@ -85,6 +94,7 @@ impl Cell {
         let mut says = object(vec![
             ("info", self.info.into()),
             ("tone", self.tone.into()),
+            ("strong", flag(self.is_strong)),
             ("was", self.was.into()),
             ("error", refused.or(self.error).into()),
             ("refused", flag(is_refused)),

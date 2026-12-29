@@ -80,7 +80,7 @@ export const shelf = screen(({ focus, remembered }) => {
       [
         table,
         ui.splitter({ label: "Height of the books" }),
-        ui.column([ui.text("What happened", { style: "strong" }), ui.text(said)], { atLeast: 3 }),
+        ui.column([ui.text("What happened", { strong: true }), ui.text(said)], { atLeast: 3 }),
       ],
       { shares: 24 },
     );
@@ -97,7 +97,7 @@ export const shelf = screen(({ focus, remembered }) => {
           [
             ui.bar([
               ui.textField("To whom", { key: "lender" }).bind(lender),
-              ui.text(book?.title ?? "Choose a book first", { style: "status" }),
+              ui.text(book?.title ?? "Choose a book first", { announce: true }),
               ui.button("Write down", say(`Lent to ${lender.get()}`), { disabled: book === undefined }),
             ]),
           ],
@@ -108,10 +108,10 @@ export const shelf = screen(({ focus, remembered }) => {
       ui.row([
         ui.column(
           [
-            ui.text("Shelves", { style: "strong" }),
-            ui.text(look.isLarge.get() ? "Large covers" : "Small covers", { style: "quiet" }),
+            ui.text("Shelves", { strong: true }),
+            ui.text(look.isLarge.get() ? "Large covers" : "Small covers", { tone: "quiet" }),
             ui.spacer(),
-            ui.text("Four books in all", { style: "quiet" }),
+            ui.text("Four books in all", { tone: "quiet" }),
           ],
           { shares: 8, atLeast: 6, hides: true },
         ),
@@ -151,9 +151,9 @@ export const shelf = screen(({ focus, remembered }) => {
           ),
       ]),
       ui.line([
-        ui.text(`${read} of ${shown.length} read`, { style: "status" }),
+        ui.text(`${read} of ${shown.length} read`, { announce: true }),
         ui.spacer(),
-        ui.text(said, { style: "quiet" }),
+        ui.text(said, { tone: "quiet" }),
         ui.button("Undo", say("Nothing to undo")),
       ]),
     ];

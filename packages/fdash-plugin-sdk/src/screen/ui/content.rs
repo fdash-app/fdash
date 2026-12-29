@@ -18,24 +18,38 @@ use crate::screen::work::{AnyWork, Handled, Work};
 pub struct ShownText<S>(pub(crate) SpotOf<S>);
 
 impl<S: 'static> ShownText<S> {
-    /// Less important.
-    pub fn quiet(self) -> Self {
-        self.0.set("style", "quiet");
+    pub fn tone(self, tone: Tone) -> Self {
+        self.0.set("tone", tone);
         self
     }
 
-    /// More important.
+    /// It counts more than what is around it.
     pub fn strong(self) -> Self {
-        self.0.set("style", "strong");
+        self.0.flag("strong", true);
         self
     }
 
-    /// Read out by a screen reader when it changes.
+    /// A screen reader says it when it changes.
+    pub fn announce(self) -> Self {
+        self.0.flag("announce", true);
+        self
+    }
+
+    #[deprecated(since = "0.7.1", note = "say `.tone(Tone::Quiet)`")]
+    pub fn quiet(self) -> Self {
+        self.tone(Tone::Quiet)
+    }
+
+    #[deprecated(since = "0.7.1", note = "say `.announce()`")]
     pub fn status(self) -> Self {
-        self.0.set("style", "status");
-        self
+        self.announce()
     }
+}
 
+/// A heading while its options are given.
+pub struct ShownTitle<S>(pub(crate) SpotOf<S>);
+
+impl<S: 'static> ShownTitle<S> {
     pub fn tone(self, tone: Tone) -> Self {
         self.0.set("tone", tone);
         self
@@ -91,6 +105,11 @@ impl Fact {
         /// A remark on the value, such as where it is from.
         info
     );
+
+    /// Of the value.
+    pub fn tone(self, tone: Tone) -> Self {
+        self.with("tone", tone.into())
+    }
 }
 
 /// A text to pick.
@@ -128,6 +147,11 @@ impl Card {
         /// A mark: "In the file".
         badge
     );
+
+    /// Of the badge.
+    pub fn badge_tone(self, tone: Tone) -> Self {
+        self.with("badgeTone", tone.into())
+    }
 
     pub fn picture(self, picture: Picture) -> Self {
         self.with("picture", picture.into())

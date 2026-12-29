@@ -1,7 +1,7 @@
 //! Parts beside each other, borders that move, and two arrangements of one place.
 use super::page::{Page, refused, shown};
 use crate::screen::testing::{Opened, Room};
-use crate::screen::{Area, Icon, Menu, Screen, Show, State};
+use crate::screen::{Area, Icon, Menu, Screen, Show, State, Tone};
 use serde_json::{Value, json};
 
 #[test]
@@ -246,4 +246,38 @@ fn a_menu_is_made_on_its_own_and_stands_where_it_is_put() {
             .filter(|one| one["label"] == "Find")
             .all(|one| one["open"] == true)
     );
+}
+
+#[test]
+#[expect(deprecated, reason = "authors still have the words of 0.7.0")]
+fn the_words_of_0_7_0_say_the_same_in_those_of_today() {
+    let screen = shown(|_, ui| {
+        ui.text("a").quiet();
+        ui.text("b").status().strong();
+    });
+    let updates = screen.updates();
+    let said = |at: usize| {
+        let mut element = updates[0]["elements"][at].clone();
+        element.as_object_mut().unwrap().remove("id");
+        element
+    };
+    assert_eq!(
+        said(0),
+        json!({ "type": "text", "text": "a", "tone": "quiet" })
+    );
+    assert_eq!(
+        said(1),
+        json!({ "type": "text", "text": "b", "announce": true, "strong": true })
+    );
+}
+
+#[test]
+fn a_closure_may_end_with_a_finished_part() {
+    let screen = shown(|_, ui| {
+        ui.header(|header| header.title("Books").tone(Tone::Info));
+        ui.row(|row| row.column(|ui| ui.line(|line| line.text("low"))));
+    });
+    let updates = screen.updates();
+    let elements = updates[0]["elements"].as_array().unwrap();
+    assert!(elements.iter().any(|one| one["type"] == "line"));
 }

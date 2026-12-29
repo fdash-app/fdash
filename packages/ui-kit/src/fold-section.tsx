@@ -1,10 +1,14 @@
 import { type ReactNode, useId } from "react";
 import { Button } from "./button.tsx";
+import { cn } from "./cn.ts";
 import { Icon } from "./icons.tsx";
+import { type Tone, ToneIcon, toneText } from "./tone-icon.tsx";
 
 export interface FoldSectionProps {
   /** The visible heading and accessible name. */
   readonly title: string;
+  /** Of the title. */
+  readonly tone?: Tone | undefined;
   /** `undefined`: it cannot be folded. */
   readonly folded: boolean | undefined;
   readonly onFold: (folded: boolean) => void;
@@ -14,15 +18,21 @@ export interface FoldSectionProps {
 }
 
 /** Parts that belong together under a heading; one that folds has its heading as the button. */
-export function FoldSection({ title, folded, onFold, actions, children }: FoldSectionProps) {
+export function FoldSection({ title, tone, folded, onFold, actions, children }: FoldSectionProps) {
   const id = useId();
   const isFolded = folded === true;
+  const heading = (
+    <span className={cn(toneText(tone))}>
+      <ToneIcon tone={tone} inText />
+      {title}
+    </span>
+  );
   return (
     <section aria-labelledby={id} className="grid min-w-0 gap-2">
       <div className="flex min-h-control min-w-0 flex-wrap items-center gap-2 border-b border-border">
         <h3 id={id} className="m-0 min-w-0 flex-1 text-base font-semibold wrap-anywhere">
           {folded === undefined ? (
-            title
+            heading
           ) : (
             <Button
               variant="ghost"
@@ -31,7 +41,7 @@ export function FoldSection({ title, folded, onFold, actions, children }: FoldSe
               className="-ml-2 max-w-full justify-start text-left whitespace-normal"
             >
               <Icon name={isFolded ? "submenu" : "expand"} className="size-(--fd-icon-size) shrink-0" />
-              {title}
+              {heading}
             </Button>
           )}
         </h3>

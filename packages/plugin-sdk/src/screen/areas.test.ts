@@ -222,3 +222,23 @@ describe("openScreen", () => {
     expect(opened.element("details", "Emma").open).toBeUndefined();
   });
 });
+
+describe("what a text means", () => {
+  it("says the words of 0.7.0 in those of today, and what is said twice counts once", async () => {
+    const elements = await described(() => [
+      ui.text("a", { style: "quiet" }),
+      ui.text("b", { style: "quiet", tone: "error" }),
+      ui.text("c", { style: "strong" }),
+      ui.text("d", { style: "status", strong: true }),
+      ui.text("e", { strong: false, announce: false }),
+    ]);
+    const texts = elements.filter(({ type }) => type === "text");
+    expect(texts.map(({ id: _id, type: _type, ...said }) => said)).toEqual([
+      { text: "a", tone: "quiet" },
+      { text: "b", tone: "error" },
+      { text: "c", strong: true },
+      { text: "d", strong: true, announce: true },
+      { text: "e" },
+    ]);
+  });
+});

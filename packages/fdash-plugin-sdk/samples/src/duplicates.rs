@@ -107,7 +107,8 @@ impl Screen for Duplicates {
             } else {
                 // What stands there until a file is chosen; without room for both the list has all of it.
                 row.column(|ui| {
-                    ui.text("Choose a file to see its copies.").quiet();
+                    ui.text("Choose a file to see its copies.")
+                        .tone(Tone::Quiet);
                 })
                 .hides();
             }

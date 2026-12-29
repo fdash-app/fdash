@@ -1,4 +1,4 @@
-import type { ScreenElement, ScreenElementOf } from "@fdash-app/contracts";
+import type { ScreenElement, ScreenElementOf, ScreenTone } from "@fdash-app/contracts";
 import {
   ControlBar,
   type ControlBarItem,
@@ -11,7 +11,7 @@ import {
   ToneIcon,
   toneText,
 } from "@fdash-app/ui-kit";
-import { elementOf, type ScreenDescription } from "@fdash-app/web-core";
+import { elementOf, type ScreenDescription, textMeaning } from "@fdash-app/web-core";
 import { useTranslation } from "react-i18next";
 import { type Drawn, useDrawing } from "./drawing.ts";
 import { PartMark } from "./focus-keeper.tsx";
@@ -22,6 +22,7 @@ import { ScreenFilter, ScreenSelect, ScreenSwitch, ScreenTextField } from "./scr
 import { ScreenMenu } from "./screen-menu.tsx";
 import { ScreenTextPlace } from "./screen-text-place.tsx";
 import { ScreenTitle } from "./screen-texts.tsx";
+import { useTones } from "./use-tones.ts";
 
 type Holder<T extends "bar" | "line"> = Drawn<ScreenElementOf<T>>;
 
@@ -31,10 +32,11 @@ export function ScreenBar({ element }: Drawn<ScreenElementOf<"bar"> | ScreenElem
   const { screen } = useDrawing().view;
   const parts = element.type === "menu" ? [element] : partsOf(element, screen);
   // A menu says its own name.
-  const label = element.type === "menu" ? undefined : (element.label ?? t("screens.tools"));
+  const own =
+    element.type === "menu" ? {} : { label: element.label ?? t("screens.tools"), tone: element.tone };
   return (
     <div {...{ [ROW_OF_CONTROLS]: "" }} className="min-w-0 overflow-clip bg-surface px-2">
-      <Bar parts={parts} {...(label === undefined ? {} : { label })} />
+      <Bar parts={parts} {...own} />
       <PartProblems parts={parts} />
     </div>
   );
@@ -47,16 +49,20 @@ export const partsOf = (
 
 /** The parts of a bar, wherever it stands. */
 export function Bar(
-  props: { readonly parts: readonly ScreenElement[] } & Pick<ControlBarProps, "label" | "place">,
+  props: {
+    readonly parts: readonly ScreenElement[];
+    readonly tone?: ScreenTone | undefined;
+  } & Pick<ControlBarProps, "label" | "place">,
 ) {
-  const { parts, place, label } = props;
+  const { parts, tone, place, label } = props;
+  const toneOf = useTones();
   const items = parts.map((part): ControlBarItem => {
-    const takes = part.type === "text" && part.style === "title" ? "title" : TAKES[part.type];
+    const takes = part.type === "text" && textMeaning(part).isTitle ? "title" : TAKES[part.type];
     return {
       id: part.id,
       content: (
         <PartMark id={part.id}>
-          <BarPart element={part} isInHeader={place === "header"} />
+          <BarPart element={part} isInHeader={place === "header"} isInTone={tone !== undefined} />
         </PartMark>
       ),
       ...(takes === undefined ? {} : { takes }),
@@ -66,6 +72,7 @@ export function Bar(
   return (
     <ControlBar
       items={items}
+      tone={toneOf(tone)}
       {...(label === undefined ? {} : { label })}
       {...(place === undefined ? {} : { place })}
     />
@@ -81,7 +88,15 @@ const TAKES: Partial<Record<ScreenElement["type"], ControlBarItem["takes"]>> = {
   spacer: "rest",
 };
 
-function BarPart({ element, isInHeader }: { readonly element: ScreenElement; readonly isInHeader: boolean }) {
+function BarPart({
+  element,
+  isInHeader,
+  isInTone,
+}: {
+  readonly element: ScreenElement;
+  readonly isInHeader: boolean;
+  readonly isInTone: boolean;
+}) {
   if (element.type === "button") return <ScreenButton element={element} isBare />;
   if (element.type === "menu") return <ScreenMenu element={element} />;
   if (element.type === "link") return <ScreenLink element={element} />;
@@ -89,24 +104,30 @@ function BarPart({ element, isInHeader }: { readonly element: ScreenElement; rea
   if (element.type === "checkbox") return <ScreenSwitch element={element} />;
   if (element.type === "select") return <ScreenSelect element={element} isBare />;
   if (element.type === "filter") return <ScreenFilter element={element} />;
-  if (element.type === "text" && element.style === "title")
-    return isInHeader ? <FrameTitle text={element.text} /> : <ScreenTitle text={element.text} />;
-  if (element.type === "text") return <SmallText element={element} />;
-  if (element.type === "textPlace") return <ScreenTextPlace element={element} />;
+  if (element.type === "text") return <BarText element={element} isInHeader={isInHeader} />;
+  if (element.type === "textPlace") return <ScreenTextPlace element={element} isInTone={isInTone} />;
   return null;
 }
 
+function BarText(props: Drawn<ScreenElementOf<"text">> & { readonly isInHeader: boolean }) {
+  const { element, isInHeader } = props;
+  const { isTitle, tone } = textMeaning(element);
+  const toneOf = useTones();
+  if (!isTitle) return <SmallText element={element} />;
+  const Title = isInHeader ? FrameTitle : ScreenTitle;
+  return <Title text={element.text} tone={toneOf(tone)} />;
+}
+
 /** A text of a line or a bar: cut where there is no room, and whole when one rests on it. */
-function SmallText({ element: { text, tone, style } }: Drawn<ScreenElementOf<"text">>) {
+function SmallText({ element }: Drawn<ScreenElementOf<"text">>) {
+  const { text } = element;
+  const { isTitle, isStrong, isAnnounced, tone: kind } = textMeaning(element);
+  const tone = useTones()(kind);
   return (
     <span
-      {...(style === "status" ? { role: "status" } : {})}
+      {...(isAnnounced ? { role: "status" } : {})}
       title={text}
-      className={cn(
-        style === "quiet" && "text-muted-fg",
-        (style === "strong" || style === "title") && "font-semibold",
-        toneText(tone),
-      )}
+      className={cn((isStrong || isTitle) && "font-semibold", toneText(tone))}
     >
       <ToneIcon tone={tone} inText />
       {text}
@@ -117,10 +138,15 @@ function SmallText({ element: { text, tone, style } }: Drawn<ScreenElementOf<"te
 /** A line of small things. */
 export function ScreenLine({ element }: Holder<"line">) {
   const { view } = useDrawing();
+  const tone = useTones();
   const partOf = (id: string): Omit<SmallLineItem, "id"> | undefined => {
     const part = view.screen.elements.get(id);
     if (part?.type === "text") return { content: <SmallText element={part} />, takes: "text" };
-    if (part?.type === "textPlace") return { content: <ScreenTextPlace element={part} />, takes: "text" };
+    if (part?.type === "textPlace")
+      return {
+        content: <ScreenTextPlace element={part} isInTone={element.tone !== undefined} />,
+        takes: "text",
+      };
     if (part?.type === "spacer") return { content: null, takes: "rest" };
     if (part?.type === "button") return { content: <ScreenButton element={part} isBare size="line" /> };
     if (part?.type === "link") return { content: <ScreenLink element={part} isSmall /> };
@@ -135,7 +161,7 @@ export function ScreenLine({ element }: Holder<"line">) {
   const { t } = useTranslation();
   return (
     <>
-      <SmallLine items={items} />
+      <SmallLine items={items} tone={tone(element.tone)} />
       {failed.map(({ id, label, name, error }) =>
         error === undefined ? null : (
           <p key={id} role="alert" className="m-0 px-2 pb-1 text-meta wrap-anywhere text-danger">

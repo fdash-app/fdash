@@ -4,7 +4,7 @@ What a plugin of [fdash](https://github.com/fdash-app/fdash) in Rust is written 
 use any licence. fdash's own plugins `checksum`, `renditions`, `archive-zip` and `text-viewer` use it.
 
 It is not on crates.io yet, and its API may still change. Its version counts its own changes. The version of the
-plugin API it is made for is `PLUGIN_API_VERSION`; the `api` range in a plugin's manifest starts there (`^0.7.0`).
+plugin API it is made for is `PLUGIN_API_VERSION`; the `api` range in a plugin's manifest starts there (`^0.7.1`).
 
 A type implements `Plugin` and the trait of each interface it offers, and `export!` makes a component of it:
 
@@ -330,6 +330,9 @@ fdash_plugin_sdk::export!(Hello: screens);
   ```
 
   All else is as in ["The header"](https://github.com/fdash-app/fdash/blob/main/docs/plugins.md#the-header) and ["Menus"](https://github.com/fdash-app/fdash/blob/main/docs/plugins.md#menus).
+- **What things mean:** `.tone(Tone::Warning)` at a text, a title, a banner, a bar, a header, a line, a section, a `Fact`, a `Cell` and a `Choice`, `.badge_tone(...)` at a `Card`; `.strong()` at a text and a `Cell`, and
+  `.announce()` at a text that a screen reader says when it changes. They go together: `ui.text("Saved").tone(Tone::Success).strong().announce()`. All else is as in
+  ["What things mean"](https://github.com/fdash-app/fdash/blob/main/docs/plugins.md#what-things-mean).
 - **Bars and details:** `ui.bar(...)` is a line of controls, wherever it stands, at the top or at the end of the screen. A list with the details of what was
   chosen in it is `ui.row(...)` with a table and `row.details(...)`.
 - **A method that writes parts** takes `&mut Area<Self>`, `&mut Bar<Self>` or what else holds them. One for an area and a bar takes

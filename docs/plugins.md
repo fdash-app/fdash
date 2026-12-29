@@ -3,7 +3,7 @@
 A plugin adds commands, file types, viewers, archive formats and long-running tasks to fdash
 without changing fdash. It is a folder with a `manifest.json`, optional server code (one ES module
 built with `@fdash-app/plugin-sdk`, or a WebAssembly component) and optional HTML pages. This guide goes from an empty folder to an
-installed plugin and then describes every part. It matches plugin API 0.7.0.
+installed plugin and then describes every part. It matches plugin API 0.7.1.
 
 Plugins run in their own processes and never change files themselves: they return plans that fdash
 previews, checks and runs. Process isolation is not a security sandbox, so fdash installs only
@@ -136,7 +136,7 @@ default; arrays default to empty.
 | `id`                                               | yes      | Plugin id: `^[a-z0-9][a-z0-9-]{0,63}$`. Also the folder name and the prefix of contribution ids. Built-in ids cannot be installed.                                                                                                                 |
 | `name`                                             | yes      | Name shown in fdash.                                                                                                                                                                                                                               |
 | `version`                                          | yes      | Semantic version of the plugin (`1.2.0`). An upgrade needs a different version.                                                                                                                                                                    |
-| `api`                                              | yes      | Versions of the plugin API the plugin works with, as an npm range (`^0.7.0`, `>=0.7.0 <0.9.0`). Checked at install and at every start.                                                                                                             |
+| `api`                                              | yes      | Versions of the plugin API the plugin works with, as an npm range (`^0.7.1`, `>=0.7.1 <0.9.0`). Checked at install and at every start.                                                                                                             |
 | `description`                                      |          | One or two sentences, shown on the plugins page and in the install dialog.                                                                                                                                                                         |
 | `entry`                                            |          | Server code.                                                                                                                                                                                                                                       |
 | `entry.server`                                     |          | The server module, relative (`dist/server.js`); `.js`, `.mjs` or `.wasm`. Without it the plugin is declarative only.                                                                                                                               |
@@ -1170,7 +1170,7 @@ wrap.set(false); // in a handler, as any other change
 
 | Element                                            | For                                                                                                                                                                               |
 | -------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `text`, `banner`, `facts`, `image`, `link`         | Something to read. A banner has a tone and may have buttons; facts are names with values                                                                                          |
+| `text`, `banner`, `facts`, `image`, `link`         | Something to read, with a [tone](#what-things-mean) where it means something. A banner may have buttons; facts are names with values                                              |
 | `button`                                           | `style: "primary"` for the main one, `"danger"`, `confirm` for a question first, `icon`, `open` and `show` in a [menu](#menus), `shortcut` for its keys ([Shortcuts](#shortcuts)) |
 | `textField`, `numberField`, `checkbox`, `select`   | Fields. `multiline`, `suggestions`, `mixed` for several values, `onSubmit` for [Enter](#shortcuts)                                                                                |
 | `snippets`                                         | Texts that go into a field at its cursor, such as `{artist}` of a template                                                                                                        |
@@ -1194,6 +1194,29 @@ Loose parts need no arrangement: fdash makes a bar of buttons and links that fol
 
 **One main button.** Give `style: "primary"` to the one thing the user came for. When there are several, only that of the open dialog, else of the details,
 else of the bars at the end of the screen is drawn as the main one. One that is not drawn now, as in a folded section or in details that are left out, does not count.
+
+### What things mean
+
+You say what something means, and fdash decides how it looks: in both themes, with a mouse and a finger, on every device. Three words, which go together freely:
+
+| Word       | Says                                                                                                                      | At                                                                                                    |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `tone`     | `info`, `success`, `warning`, `error`, or `quiet` for what needs nobody                                                   | `text`, `title`, `banner`, `bar`, `header`, `line`, `section`, a fact, a cell, a choice of a `filter` |
+| `strong`   | It counts more than what is around it                                                                                     | `text`, a cell                                                                                        |
+| `announce` | A screen reader says it when it changes, such as "2 of 7 found". Not for what changes many times in a second or by typing | `text`                                                                                                |
+
+```ts
+ui.text("Saved", { tone: "success", strong: true, announce: true });
+ui.title("3 files are missing", { tone: "warning" });
+ui.bar([ui.text("Read only"), ui.spacer(), ui.button("Unlock", unlock)], { tone: "warning" });
+ui.facts([{ name: "Checksum", value: "differs", tone: "error" }]);
+```
+
+- Each tone but `quiet` has a sign beside its colour, which a screen reader says as "Warning". So write no sign and no "Warning:" of your own into the text.
+- The tone of a bar or a line is one sign at its beginning, and its texts take the colour unless they have a tone of their own.
+- The badge of a card has its own word, `badgeTone`; the tone of a section is that of its title.
+- A button and a field have no tone. A button says what it does (`style: "primary"` or `"danger"`), a field what is wrong with it (what its handler throws).
+- `style: "quiet"`, `"strong"` and `"status"` of a text are the words of SDK 0.7.0 for `tone: "quiet"`, `strong` and `announce`. They still work and are deprecated.
 
 ### Shortcuts
 
@@ -1791,7 +1814,7 @@ with the same handshake, capabilities, calls, limits and crash handling as a Jav
 the rest of fdash cannot tell them apart. Pages stay HTML and JavaScript. fdash's own plugins with server code are
 such components (`plugins/`); the example in JavaScript is `templates/plugin`.
 
-**The interface** is the WIT package `fdash:plugin@0.7.0` in `packages/contracts/wit` of the fdash
+**The interface** is the WIT package `fdash:plugin@0.7.1` in `packages/contracts/wit` of the fdash
 repository, the same definition the SDK's TypeScript types are generated from. A component imports
 any of the host interfaces of the world `base` (`log`, `kv`, `settings`, `files`,
 `outputs`, `job`, `http`, `bytes`, `screen`), exports `lifecycle` and the guest interfaces it contributes:
@@ -1800,9 +1823,9 @@ any of the host interfaces of the world `base` (`log`, `kv`, `settings`, `files`
 package acme:word-count;
 
 world plugin {
-  include fdash:plugin/base@0.7.0;
-  export fdash:plugin/commands@0.7.0;
-  export fdash:plugin/tasks@0.7.0;
+  include fdash:plugin/base@0.7.1;
+  export fdash:plugin/commands@0.7.1;
+  export fdash:plugin/tasks@0.7.1;
 }
 ```
 
@@ -1940,11 +1963,11 @@ is installed already.
   package's name carries it); the template's `package.json` has none, and fdash's built-in plugins
   are checked to have none (`plugin-pages.test.ts`).
 - **The plugin API** is what fdash guarantees to plugins: the server interface (`fdash:plugin`), the messages of
-  pages, the manifest's meaning. It has one version (`PLUGIN_API_VERSION`, 0.7.0) and is experimental
+  pages, the manifest's meaning. It has one version (`PLUGIN_API_VERSION`, 0.7.1) and is experimental
   (`PLUGIN_API_STABILITY`) until 1.0. The version of fdash says nothing about plugins: a change they can notice
   always raises the version of the API.
 - **`api` in the manifest** is the range of API versions your plugin works with. fdash refuses a plugin whose range
-  contains none of the versions it implements (`PLUGIN_API_VERSIONS`: 0.7.0), at install and at start. The range
+  contains none of the versions it implements (`PLUGIN_API_VERSIONS`: 0.7.1), at install and at start. The range
   starts at the API version your SDK names: `^0.7.0`, or `^0.7.1` with an SDK made for 0.7.1. The harness and the
   package script refuse another start and a pre-release, which the API never has. A plugin with pages only is protected by its range alone, as it has no server
   code that could report a version.

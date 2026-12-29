@@ -9,7 +9,7 @@ export interface FilterChoice {
   readonly label: string;
   /** How much there is of it, formatted. */
   readonly count?: string;
-  readonly tone?: Tone;
+  readonly tone?: Tone | undefined;
 }
 
 export interface FilterBarProps {

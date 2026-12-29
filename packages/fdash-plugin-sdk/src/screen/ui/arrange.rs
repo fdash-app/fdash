@@ -2,7 +2,7 @@
 use serde_json::Value;
 
 use super::parts::{Spot, SpotOf};
-use super::words::{Collapsed, number};
+use super::words::{Collapsed, Tone, number};
 use super::{Buttons, buttons_of};
 use crate::screen::wire::flag;
 use crate::screen::work::Handled;
@@ -17,6 +17,23 @@ impl<S: 'static> Barred<S> {
     /// What it is called for those who do not see it, such as "Tools for the shelves"; worth it where a screen has several.
     pub fn label(self, label: impl Into<String>) -> Self {
         self.0.set("label", label.into());
+        self
+    }
+
+    /// What the whole line means: its sign stands at the beginning, and the texts without a tone of their own take it.
+    pub fn tone(self, tone: Tone) -> Self {
+        self.0.set("tone", tone);
+        self
+    }
+}
+
+/// A line of small things, while its options are given.
+pub struct Lined<S>(pub(crate) SpotOf<S>);
+
+impl<S: 'static> Lined<S> {
+    /// As that of a [`Barred`].
+    pub fn tone(self, tone: Tone) -> Self {
+        self.0.set("tone", tone);
         self
     }
 }
@@ -153,6 +170,12 @@ impl<S: 'static> Section<S> {
     /// The user can fold it, and it begins like this.
     pub fn collapsed(self, begins: Collapsed) -> Self {
         self.0.set("collapsed", begins);
+        self
+    }
+
+    /// Of the title.
+    pub fn tone(self, tone: Tone) -> Self {
+        self.0.set("tone", tone);
         self
     }
 }

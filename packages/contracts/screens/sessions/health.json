@@ -1,0 +1,430 @@
+{
+  "opening": {
+    "locale": "en"
+  },
+  "kv": {},
+  "steps": [
+    {
+      "what": "it opens with a tone at every place",
+      "updates": [
+        {
+          "version": 1,
+          "answers": 0,
+          "whole": true,
+          "elements": [
+            {
+              "type": "text",
+              "id": "0.0",
+              "text": "Two disks need you",
+              "style": "title",
+              "tone": "warning"
+            },
+            {
+              "type": "bar",
+              "id": "0",
+              "children": [
+                "0.0"
+              ]
+            },
+            {
+              "type": "text",
+              "id": "1.0",
+              "text": "Read only"
+            },
+            {
+              "type": "spacer",
+              "id": "1.1"
+            },
+            {
+              "type": "checkbox",
+              "id": "1.2",
+              "label": "Locked",
+              "value": true
+            },
+            {
+              "type": "bar",
+              "id": "1",
+              "children": [
+                "1.0",
+                "1.1",
+                "1.2"
+              ],
+              "label": "Lock",
+              "tone": "warning"
+            },
+            {
+              "type": "text",
+              "id": "2",
+              "text": "Archive takes no more files.",
+              "tone": "error",
+              "strong": true
+            },
+            {
+              "type": "text",
+              "id": "3",
+              "text": "Checked at noon.",
+              "tone": "quiet"
+            },
+            {
+              "type": "table",
+              "id": "4",
+              "label": "Disks",
+              "columns": [
+                {
+                  "key": "Disk",
+                  "title": "Disk",
+                  "width": "wide"
+                },
+                {
+                  "key": "Free",
+                  "title": "Free",
+                  "width": "fit"
+                },
+                {
+                  "key": "State",
+                  "title": "State"
+                }
+              ],
+              "rowCount": 5
+            },
+            {
+              "type": "cards",
+              "id": "5",
+              "label": "Which one to look at",
+              "items": [
+                {
+                  "key": "archive",
+                  "title": "Archive",
+                  "selected": true,
+                  "badge": "Full",
+                  "badgeTone": "error"
+                },
+                {
+                  "key": "films",
+                  "title": "Films",
+                  "badge": "Nearly full",
+                  "badgeTone": "warning"
+                },
+                {
+                  "key": "photos",
+                  "title": "Photos",
+                  "badge": "In order",
+                  "badgeTone": "success"
+                },
+                {
+                  "key": "music",
+                  "title": "Music",
+                  "badge": "New here",
+                  "badgeTone": "info"
+                },
+                {
+                  "key": "old",
+                  "title": "Old",
+                  "badge": "Not in use",
+                  "badgeTone": "quiet"
+                }
+              ]
+            },
+            {
+              "type": "facts",
+              "id": "6.0",
+              "items": [
+                {
+                  "name": "Free",
+                  "value": "0 GB",
+                  "tone": "error"
+                },
+                {
+                  "name": "Files",
+                  "value": "Checked"
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "id": "6",
+              "title": "Archive",
+              "children": [
+                "6.0"
+              ],
+              "tone": "error"
+            },
+            {
+              "type": "text",
+              "id": "7.0",
+              "text": "0 checks",
+              "announce": true
+            },
+            {
+              "type": "spacer",
+              "id": "7.1"
+            },
+            {
+              "type": "button",
+              "id": "7.2",
+              "label": "Check again"
+            },
+            {
+              "type": "line",
+              "id": "7",
+              "children": [
+                "7.0",
+                "7.1",
+                "7.2"
+              ],
+              "tone": "info"
+            },
+            {
+              "type": "screen",
+              "id": "root",
+              "children": [
+                "1",
+                "2",
+                "3",
+                "4",
+                "5",
+                "6",
+                "7"
+              ],
+              "header": "0"
+            }
+          ],
+          "rows": [
+            {
+              "table": "4",
+              "from": 0,
+              "rows": [
+                {
+                  "key": "archive",
+                  "cells": [
+                    {
+                      "text": "Archive",
+                      "strong": true
+                    },
+                    "0 GB",
+                    {
+                      "text": "Full",
+                      "tone": "error"
+                    }
+                  ]
+                },
+                {
+                  "key": "films",
+                  "cells": [
+                    {
+                      "text": "Films"
+                    },
+                    "12 GB",
+                    {
+                      "text": "Nearly full",
+                      "tone": "warning"
+                    }
+                  ]
+                },
+                {
+                  "key": "photos",
+                  "cells": [
+                    {
+                      "text": "Photos"
+                    },
+                    "870 GB",
+                    {
+                      "text": "In order",
+                      "tone": "success"
+                    }
+                  ]
+                },
+                {
+                  "key": "music",
+                  "cells": [
+                    {
+                      "text": "Music"
+                    },
+                    "400 GB",
+                    {
+                      "text": "New here",
+                      "tone": "info"
+                    }
+                  ]
+                },
+                {
+                  "key": "old",
+                  "cells": [
+                    {
+                      "text": "Old"
+                    },
+                    "1 GB",
+                    {
+                      "text": "Not in use",
+                      "tone": "quiet"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "what": "a cell counts more than the others",
+      "messages": [
+        {
+          "type": "rows",
+          "id": "4",
+          "from": 0,
+          "count": 5
+        }
+      ],
+      "updates": [
+        {
+          "version": 2,
+          "answers": 1
+        }
+      ]
+    },
+    {
+      "what": "a state changes the tone of its bar",
+      "messages": [
+        {
+          "type": "change",
+          "id": "1.2",
+          "value": false
+        }
+      ],
+      "updates": [
+        {
+          "version": 3,
+          "answers": 2,
+          "elements": [
+            {
+              "type": "text",
+              "id": "1.0",
+              "text": "Open for changes"
+            },
+            {
+              "type": "checkbox",
+              "id": "1.2",
+              "label": "Locked",
+              "value": false
+            },
+            {
+              "type": "bar",
+              "id": "1",
+              "children": [
+                "1.0",
+                "1.1",
+                "1.2"
+              ],
+              "label": "Lock",
+              "tone": "success"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "what": "a card of another tone",
+      "messages": [
+        {
+          "type": "open",
+          "id": "5",
+          "row": "films"
+        }
+      ],
+      "updates": [
+        {
+          "version": 4,
+          "answers": 3,
+          "elements": [
+            {
+              "type": "cards",
+              "id": "5",
+              "label": "Which one to look at",
+              "items": [
+                {
+                  "key": "archive",
+                  "title": "Archive",
+                  "badge": "Full",
+                  "badgeTone": "error"
+                },
+                {
+                  "key": "films",
+                  "title": "Films",
+                  "selected": true,
+                  "badge": "Nearly full",
+                  "badgeTone": "warning"
+                },
+                {
+                  "key": "photos",
+                  "title": "Photos",
+                  "badge": "In order",
+                  "badgeTone": "success"
+                },
+                {
+                  "key": "music",
+                  "title": "Music",
+                  "badge": "New here",
+                  "badgeTone": "info"
+                },
+                {
+                  "key": "old",
+                  "title": "Old",
+                  "badge": "Not in use",
+                  "badgeTone": "quiet"
+                }
+              ]
+            },
+            {
+              "type": "facts",
+              "id": "6.0",
+              "items": [
+                {
+                  "name": "Free",
+                  "value": "12 GB",
+                  "tone": "warning"
+                },
+                {
+                  "name": "Files",
+                  "value": "Checked"
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "id": "6",
+              "title": "Films",
+              "children": [
+                "6.0"
+              ],
+              "tone": "warning"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "what": "a text that is read out",
+      "messages": [
+        {
+          "type": "press",
+          "id": "7.2"
+        }
+      ],
+      "updates": [
+        {
+          "version": 5,
+          "answers": 4,
+          "elements": [
+            {
+              "type": "text",
+              "id": "7.0",
+              "text": "1 checks",
+              "announce": true
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

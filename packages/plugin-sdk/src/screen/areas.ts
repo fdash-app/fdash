@@ -1,3 +1,4 @@
+import type { ScreenTone } from "@fdash-app/contracts";
 import {
   DETAILS,
   describe,
@@ -98,14 +99,20 @@ export const row = area<"row", RowPart>("row");
 /** Parts below each other. Bars, lines and panels at its two ends stay in sight, and what is between them scrolls. */
 export const column = area<"column", Part>("column");
 
+export interface LineOptions extends PartOptions {
+  /** What the whole line means: its sign stands at the beginning, and the texts without a tone of their own take it. */
+  readonly tone?: ScreenTone | undefined;
+}
+
 /** One low line of small things, such as a status: 1 unit high. */
-export const line = (parts: Parts<LinePart>, options: PartOptions = {}): Part<"line"> => ({
+export const line = (parts: Parts<LinePart>, options: LineOptions = {}): Part<"line"> => ({
   type: "line",
   ...keyed(options),
-  [describe]: (id, to) => to.add({ type: "line", id, children: to.children(id, parts) }),
+  [describe]: (id, to) =>
+    to.add({ type: "line", id, children: to.children(id, parts), ...defined({ tone: options.tone }) }),
 });
 
-export interface BarOptions extends PartOptions {
+export interface BarOptions extends LineOptions {
   /** What it is called for those who do not see it, such as "Tools for the shelves"; worth it where a screen has several. */
   readonly label?: string | undefined;
 }
@@ -119,7 +126,12 @@ export const bar = (parts: Parts<BarPart>, options: BarOptions = {}): Part<"bar"
   type: "bar",
   ...keyed(options),
   [describe]: (id, to) =>
-    to.add({ type: "bar", id, children: to.children(id, parts), ...defined({ label: options.label }) }),
+    to.add({
+      type: "bar",
+      id,
+      children: to.children(id, parts),
+      ...defined({ label: options.label, tone: options.tone }),
+    }),
 });
 
 /**
