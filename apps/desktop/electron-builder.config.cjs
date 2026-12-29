@@ -16,6 +16,8 @@ module.exports = {
   appId: app.appId,
   productName: app.productName,
   electronVersion,
+  // The icon of the web app (`pnpm icons`); electron-builder makes the .ico and the sizes of the others from it.
+  icon: "../web/public/icons/icon-512.png",
   directories: { app: "stage/app", output: "release" },
   // `${version}` is the desktop app's version (its release line); the core's is named too.
   // Built on each OS for its own architecture: Node's names (x64, arm64), where electron-builder's

@@ -15,6 +15,10 @@ features and may break things, which "Breaking changes" then names first; a new 
 
 - A right click on the title bar of a window with one tab opens the menu of the tab instead of the window menu of the system. When you open the settings of a plugin from there, the main window comes to the front, also when it was minimised.
 
+### Fixed
+
+- The desktop app has the icon of fdash instead of the icon of Electron.
+
 ## 0.5.0 - 2026-12-29
 
 ### Changed

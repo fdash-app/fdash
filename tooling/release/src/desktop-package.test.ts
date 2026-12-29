@@ -26,6 +26,7 @@ const load = () =>
   createRequire(import.meta.url)(join(checkout, CONFIG)) as {
     readonly appId: string;
     readonly productName: string;
+    readonly icon: string;
     readonly artifactName: string;
     readonly deb: { readonly packageName: string };
     readonly win: { readonly executableName: string };
@@ -62,6 +63,13 @@ describe("the packaging of the desktop app", () => {
     expect(config.artifactName).toMatch(new RegExp(`^${packageName}-\\$\\{version\\}-core-1\\.2\\.3-\\$`));
     expect(config.deb.packageName).toBe(packageName);
     expect(config.win.executableName).toBe(identity.windowsExecutable);
+  });
+
+  it("has the icon of fdash, a PNG large enough for every system", () => {
+    const png = readFileSync(join(REPO, "apps/desktop", load().icon));
+    expect(png.subarray(0, 8).toString("hex")).toBe("89504e470d0a1a0a");
+    // Width and height stand first in the header of a PNG.
+    expect(Math.min(png.readUInt32BE(16), png.readUInt32BE(20))).toBeGreaterThanOrEqual(512);
   });
 
   it("makes an app whose executable is no Node, for it brings one of its own", () => {
