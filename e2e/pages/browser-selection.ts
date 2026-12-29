@@ -33,6 +33,24 @@ export class BrowserSelection {
     return this.#page.evaluate("String(getSelection())");
   }
 
+  /** Presses the mouse at so many pixels below the top of an element and selects up to the next heights; it stays pressed. */
+  async hold(element: Locator, from: number, ...heights: readonly number[]): Promise<void> {
+    await element.hover({ position: { x: 100, y: from } });
+    await this.#page.mouse.down();
+    await this.holdOn(element, ...heights);
+  }
+
+  /** Goes on with the mouse that is pressed. */
+  async holdOn(element: Locator, ...heights: readonly number[]): Promise<void> {
+    const box = await element.boundingBox();
+    if (box === null) throw new Error("There is nothing to select in");
+    for (const height of heights) await this.#page.mouse.move(box.x + 100, box.y + height, { steps: 5 });
+  }
+
+  async release(): Promise<void> {
+    await this.#page.mouse.up();
+  }
+
   /** Selects from the middle of an element to a point, both in parts of its size; the point may lie outside. */
   async drag(element: Locator, to: { readonly x: number; readonly y: number }): Promise<void> {
     const box = await element.boundingBox();

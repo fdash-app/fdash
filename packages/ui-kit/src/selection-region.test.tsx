@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
-import { isEndLost, SELECTION_REGION, selectRange } from "./selection-region.ts";
+import { isEndLost, SELECTION_REGION, selectBetween } from "./selection-region.ts";
 import { UiRoot } from "./ui-root.tsx";
 
 afterEach(() => {
@@ -129,6 +129,14 @@ it("an end out of sight that the browser puts elsewhere comes back once the hand
   expect(ends()).toEqual([3, 40]);
 });
 
+it("the end that comes back is the one that is not dragged, so a handle that is still held moves the other", () => {
+  const { lines, drag } = marked();
+  drag(5, 1);
+  vi.advanceTimersByTime(1000);
+  const { anchorNode, focusNode } = getSelection() as Selection;
+  expect([anchorNode, focusNode]).toEqual([at(lines, 40), at(lines, 1)]);
+});
+
 it("it comes back before the selection is copied, and before another region is selected in", () => {
   const { text, page, drag, ends } = marked();
   drag(0, 3);
@@ -174,13 +182,14 @@ it("a selection set by fdash that changed nothing hides no change by the user", 
   const { text, page, lines, drag } = marked();
   drag(2, 5);
   vi.advanceTimersByTime(1000);
-  const range = page.createRange();
-  range.setStart(at(lines, 2), 0);
-  range.setEnd(at(lines, 5), 0);
   // A browser tells of nothing then.
   const quiet = (event: Event) => event.stopImmediatePropagation();
   page.defaultView?.addEventListener("selectionchange", quiet, true);
-  selectRange(getSelection() as Selection, range);
+  selectBetween(
+    getSelection() as Selection,
+    { node: at(lines, 2), offset: 0 },
+    { node: at(lines, 5), offset: 0 },
+  );
   page.defaultView?.removeEventListener("selectionchange", quiet, true);
   drag(2, 6);
   expect(text.getAttribute("data-selecting")).toBe("enclosed");

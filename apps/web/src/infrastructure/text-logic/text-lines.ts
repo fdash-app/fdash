@@ -176,8 +176,8 @@ export class TextLines {
     if (selection === null || selection.isCollapsed || selection.rangeCount === 0) return undefined;
     const range = selection.getRangeAt(0);
     if (!range.intersectsNode(this.root)) return undefined;
-    const from = this.#spotOf(range.startContainer, range.startOffset);
-    const to = this.#spotOf(range.endContainer, range.endOffset);
+    const from = this.#named(this.#spotOf(range.startContainer, range.startOffset));
+    const to = this.#named(this.#spotOf(range.endContainer, range.endOffset));
     return from === undefined || to === undefined ? undefined : { from, to };
   }
 
@@ -193,6 +193,15 @@ export class TextLines {
     rest.selectNodeContents(this.root);
     rest.setStart(selected.endContainer, selected.endOffset);
     return /^\n*$/.test(before + String(rest));
+  }
+
+  /** A place as the logic names it: the end of a line is the beginning of the next one. */
+  #named(spot: TextSpotDto | undefined): TextSpotDto | undefined {
+    const block = spot === undefined ? undefined : this.#blocks.get(spot.block);
+    const line = block?.children[spot?.line ?? 0];
+    if (spot === undefined || line?.textContent.length !== spot.unit) return spot;
+    const next = line.nextElementSibling ?? block?.nextElementSibling?.firstElementChild;
+    return next ? this.#spot(next, 0) : spot;
   }
 
   #spotOf(node: Node, offset: number): TextSpotDto | undefined {

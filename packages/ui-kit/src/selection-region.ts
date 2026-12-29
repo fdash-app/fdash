@@ -43,19 +43,20 @@ export function isEndLost(page: Document): boolean {
 const isAt = (one: Ends | undefined, other: Ends | undefined) =>
   one?.every(({ node, offset }, end) => node === other?.[end]?.node && offset === other[end].offset) === true;
 
-/** Selects a range as the user would, but for the handles; any selection fdash sets in a region goes through here. */
-export function selectRange(selection: Selection, range: Range): void {
-  const { startContainer, startOffset, endContainer, endOffset } = range;
-  selection.setBaseAndExtent(startContainer, startOffset, endContainer, endOffset);
+/**
+ * Selects from one place to another as the user would, but for the handles; any selection fdash sets in a region goes through here.
+ * A handle or a mouse that is still dragged goes on moving the end `to`, which may be before the other one.
+ */
+export function selectBetween(selection: Selection, from: Place, to: Place): void {
+  selection.setBaseAndExtent(from.node, from.offset, to.node, to.offset);
   // As the browser names them.
-  if (startContainer.ownerDocument !== null)
-    setHere.set(startContainer.ownerDocument, endsOf(selection.getRangeAt(0)));
+  if (from.node.ownerDocument !== null) setHere.set(from.node.ownerDocument, endsOf(selection.getRangeAt(0)));
 }
 
 const isField = (target: EventTarget | null) =>
   target instanceof Element && target.matches("input, textarea");
 
-interface Place {
+export interface Place {
   readonly node: Node;
   readonly offset: number;
 }
@@ -141,7 +142,7 @@ export function useSelectionRegion(root: HTMLElement | null): void {
           selection.removeAllRanges();
           return;
         }
-        selectRange(selection, rangeOf(lost, { node: focusNode, offset: focusOffset }));
+        selectBetween(selection, lost, { node: focusNode, offset: focusOffset });
         ends = endsOf(selection.getRangeAt(0));
       }
       if (isOutOfSight()) enclose(current);

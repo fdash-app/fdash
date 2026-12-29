@@ -5,7 +5,6 @@ import {
   type TextEncodingDto,
   type TextKeyDoneDto,
   type TextOptionsDto,
-  type TextSpanDto,
   type TextToldDto,
   type TextViewDto,
   type VfsPathDto,
@@ -44,7 +43,7 @@ export class TextSession {
   #arrived: ((arrival: TextArrivalDto) => void) | undefined;
   readonly #listeners = new Set<() => void>();
   #owner: TextSessionOwner | undefined;
-  #selectedSince: () => TextSpanDto | null | undefined = () => undefined;
+  #tellSelected: () => void = () => undefined;
   #view: TextViewDto;
   #byte: number;
   #encoding: TextEncodingDto | null;
@@ -127,12 +126,12 @@ export class TextSession {
   readonly block = (id: number): string => this.#guarded("", () => this.#logic.block(id));
 
   /**
-   * Its lines are in the document (again), and seen. `selectedSince` says what the user selected there that was not told yet: the
-   * browser tells of it only later, and what the logic says in between must not undo it.
+   * Its lines are in the document (again), and seen. `tellSelected` tells what the user selected there since: the browser says it
+   * only later, and what the logic says in between must not undo it.
    */
-  resume(owner: TextSessionOwner, selectedSince = this.#selectedSince): void {
+  resume(owner: TextSessionOwner, tellSelected = this.#tellSelected): void {
     this.#owner = owner;
-    this.#selectedSince = selectedSince;
+    this.#tellSelected = tellSelected;
     this.#isResting = false;
     this.#settle();
   }
@@ -165,11 +164,8 @@ export class TextSession {
   }
 
   #run<Answer>(otherwise: Answer, act: () => Answer): Answer {
-    const answer = this.#guarded(otherwise, () => {
-      const span = this.#isResting || this.#isDrawing ? undefined : this.#selectedSince();
-      if (span !== undefined) this.#logic.tell({ tell: "selected", span });
-      return act();
-    });
+    if (!this.#isResting && !this.#isDrawing) this.#tellSelected();
+    const answer = this.#guarded(otherwise, act);
     this.#settle();
     return answer;
   }

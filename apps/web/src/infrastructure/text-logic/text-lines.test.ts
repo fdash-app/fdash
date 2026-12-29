@@ -57,6 +57,24 @@ test("a range of the document is places in the lines, and back", () => {
   expect(lines.selected()).toEqual(places);
 });
 
+test.each([
+  { end: "a line of the file", block: 1, line: 0, unit: 4, next: { block: 1, line: 1, unit: 0 } },
+  { end: "a block", block: 1, line: 1, unit: 4, next: { block: 2, line: 0, unit: 0 } },
+  { end: "a part of a long line", block: 3, line: 0, unit: 4, next: { block: 3, line: 1, unit: 0 } },
+  { end: "a line, before its break", block: 1, line: 1, unit: 3, next: { block: 1, line: 1, unit: 3 } },
+])("the end of $end is named as the logic does", ({ next, end, ...to }) => {
+  const lines = new TextLines();
+  document.body.append(lines.root);
+  const text = new Map([...BLOCKS, [3, "four\u0002\u0003five\u0002"]]);
+  lines.show(
+    [1, 2, 3].map((id) => ({ id, before: null })),
+    (id) => text.get(id) ?? "",
+  );
+  const range = lines.rangeOf({ from: { block: 1, line: 0, unit: 1 }, to });
+  if (range !== undefined) document.getSelection()?.addRange(range);
+  expect(lines.selected()?.to).toEqual(next);
+});
+
 test("a selection of all of the page ends with the text", () => {
   const lines = shown(1, 2);
   document.getSelection()?.selectAllChildren(document.body);

@@ -139,7 +139,7 @@ export { type RowThumbnailImage, thumbnailLeading } from "./row-thumbnail.tsx";
 export { useScrollPlace } from "./scroll-place.ts";
 export { SearchField, type SearchFieldProps } from "./search-field.tsx";
 export { SegmentedChoice, type SegmentedChoiceProps, type SegmentedOption } from "./segmented-choice.tsx";
-export { isEndLost, SELECTION_REGION, selectRange } from "./selection-region.ts";
+export { isEndLost, SELECTION_REGION, selectBetween } from "./selection-region.ts";
 export { SettingNote, type SettingNoteText } from "./setting-note.tsx";
 export {
   type SettingControlProps,

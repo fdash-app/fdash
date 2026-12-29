@@ -127,6 +127,10 @@ describe("the text logic as the web app calls it", () => {
     const span = text.span([0, 1], [1, 6]);
     expect(text.tell({ tell: "selected", span }).selected).toEqual(span);
     expect(text.logic.copied()).toBe("ne\ntwö 😀");
+    // The end of a line is the beginning of the next one (`TextLines.selected`).
+    expect(text.tell({ tell: "selected", span: text.span([0, 1], [0, 4]) }).selected).toEqual(
+      text.span([0, 1], [1, 0]),
+    );
     expect(text.tell({ tell: "selected", span: null }).selected).toBeNull();
     expect(text.logic.copied()).toBe("");
   });

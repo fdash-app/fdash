@@ -13,6 +13,7 @@ break things, which "Breaking changes" then names first; a new patch version (0.
 ### Fixed
 
 - A selection that you extend over many lines of a large text no longer loses a part of itself when more of the text loads meanwhile. What was copied could be shorter than what you had selected, without a word.
+- What you selected in a text is still selected when you come back to its tab.
 
 ## 0.14.0 - 2026-12-28
 

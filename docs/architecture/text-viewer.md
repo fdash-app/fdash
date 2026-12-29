@@ -71,7 +71,8 @@ The logic (`rust/shared/text-model/src/`) has four layers. A layer uses only tho
   "Select all" of the browser (the menu of a phone) is the same: it begins with `selectstart` at the page, and what it selected in the document stays, as a phone takes its handles and its menu
   away from a selection that is set anew (`TextSelected.keep`). It ends with the text, and a handle dragged beyond the edge scrolls line by line, as the text is a selection region ([styling.md](styling.md)).
   The logic is told what the user selected before it is told or does anything else (`TextSession.resume`): the browser says that later, and a block that came in between would put the former selection back
-  and let go of the line with the new end.
+  and let go of the line with the new end. A selection that is set anew because its lines are others is set in the direction the user made it (`selectBetween`), or a drag that goes on would lose the other end.
+  The browser forgets the selection of a text behind another tab; it is set again when the text is shown, and ends if the user writes or selected something elsewhere then.
 - **The match with a number** (`view/search/counts.rs`): the core counts the matches of each part of the file, so only those of one part are asked for. No row of the viewer offers it yet.
 
 The web app:
