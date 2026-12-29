@@ -1,8 +1,5 @@
 import { AppIcon } from "./app-icon.tsx";
-import { AttentionDot } from "./attention-dot.tsx";
-import { Button } from "./button.tsx";
-import { Icon } from "./icons.tsx";
-import { useMenuPopup } from "./menu.tsx";
+import { HeaderMenuButton } from "./header-menu-button.tsx";
 
 export interface AppMenuButtonProps {
   /** URL of the app icon (the favicon). */
@@ -21,9 +18,7 @@ export interface AppMenuButtonProps {
 
 /**
  * The logo at the start of the header that opens the app menu (owner decision 2026-12-21): the app
- * icon, optionally the app's name, and a chevron that says a menu opens. It fills the width its
- * parent gives it. The popup it announces follows the input (`useMenuPopup`: a menu, or the sheet
- * of a coarse input).
+ * icon and optionally the app's name. It fills the width its parent gives it.
  */
 export function AppMenuButton({
   iconSrc,
@@ -33,21 +28,11 @@ export function AppMenuButton({
   onOpen,
   attention,
 }: AppMenuButtonProps) {
-  const popup = useMenuPopup();
   return (
-    <Button
-      variant="ghost"
-      aria-haspopup={popup}
-      aria-expanded={expanded}
-      {...(attention === undefined ? {} : { "aria-description": attention })}
-      onClick={(event) => onOpen(event.currentTarget)}
-      className="w-full min-w-0 justify-start gap-1.5 px-1.5 font-semibold aria-expanded:bg-hover-bg"
-    >
+    <HeaderMenuButton expanded={expanded} onOpen={onOpen} attention={attention} className="w-full">
       {/* Named by its content, so the heading around it is named "fdash" too. */}
       {showName ? <AppIcon src={iconSrc} /> : <AppIcon src={iconSrc} label={label} />}
       {showName ? <span className="min-w-0 truncate text-base">{label}</span> : null}
-      <Icon name="expand" className="size-inline-icon shrink-0 text-muted-fg" />
-      {attention === undefined ? null : <AttentionDot />}
-    </Button>
+    </HeaderMenuButton>
   );
 }

@@ -27,6 +27,7 @@ import { RotatingLogFile } from "./logging/rotating-log-file.ts";
 import { installPermissionPolicy } from "./permissions.ts";
 import { TITLE_BAR_COLORS } from "./title-bar-colors.ts";
 import { isAppFrame, windowControlsColors } from "./window-controls.ts";
+import { bringToFront } from "./window-of-tab.ts";
 
 /**
  * The desktop app's main process (ADR-0006): window management, the `fdash:` scheme and the
@@ -84,10 +85,7 @@ if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {
   app.on("second-instance", () => {
-    const window = mainWindow;
-    if (window === undefined || window.isDestroyed()) return;
-    if (window.isMinimized()) window.restore();
-    window.focus();
+    if (mainWindow !== undefined) bringToFront(mainWindow);
   });
   // Not a top-level await on `whenReady`: `ready` fires only after the entry module finished (spike).
   log.info("fdash desktop starting", {
@@ -137,6 +135,9 @@ async function start(): Promise<void> {
     const checked = windowControlsColors(colors);
     if (checked === undefined || !isAppFrame(event.senderFrame, event.sender)) return;
     BrowserWindow.fromWebContents(event.sender)?.setTitleBarOverlay(checked);
+  });
+  ipcMain.on("fdash:show-main-window", (event) => {
+    if (mainWindow !== undefined && isAppFrame(event.senderFrame, event.sender)) bringToFront(mainWindow);
   });
   nativeTheme.on("updated", () => {
     for (const window of BrowserWindow.getAllWindows()) window.webContents.send("fdash:system-theme");

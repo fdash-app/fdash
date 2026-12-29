@@ -1,7 +1,6 @@
 import type { MenuAnchor, MenuItem } from "@fdash-app/ui-kit";
 import {
   activeFolder,
-  type CommandLook,
   type CommandMenuKind,
   type CommandRegistry,
   type CoreCommandContext,
@@ -9,12 +8,9 @@ import {
   type InputMode,
   inSelectionMode,
   type Keymap,
-  lookTitle,
-  type MenuCommandEntry,
   type MenuScope,
   type MenuState,
   menuAttention,
-  menuEntries,
   type PluginCommandContext,
   pluginMenuCommandIds,
   type StandingMessage,
@@ -26,7 +22,7 @@ import type { TFunction } from "i18next";
 import { failureText } from "../features/errors/error-text.ts";
 import type { PanelView } from "../features/panel/use-panel-view.ts";
 import type { ActionBarState } from "../features/shell/use-action-bar.ts";
-import { iconOf } from "./command-icon.ts";
+import { drawnMenu } from "./drawn-menu.ts";
 
 /** What commands see: what the core's do, and what plugins' need. */
 export type AppContext = CoreCommandContext &
@@ -113,10 +109,7 @@ export function appMenuAttention(
   return key === undefined ? undefined : t(key);
 }
 
-/**
- * The items a menu shows (`menuEntries`, web-core): titles and icons as the state selects them,
- * whether they can run now and the keymap's shortcut hints.
- */
+/** The items of a menu of the app's window. */
 export function menuItems(
   t: TFunction,
   menu: CommandMenuKind,
@@ -126,31 +119,7 @@ export function menuItems(
   keymap: Keymap,
   actionBar: ActionBarState,
 ): readonly MenuItem[] {
-  const item = (entry: MenuCommandEntry): MenuItem => ({
-    id: entry.commandId,
-    label: lookTitle(t, entry.look),
-    icon: iconOf(entry.look),
-    disabled: !entry.enabled,
-    ...(entry.shortcut === null ? {} : { shortcut: entry.shortcut }),
-    ...(entry.separatorBefore === true ? { separatorBefore: true } : {}),
-    ...(entry.attention === undefined ? {} : { attention: t(entry.attention) }),
-  });
-  const state = {
-    ...menuState(registry, context, hasDraft, actionBar),
-    titleOf: (look: CommandLook) => lookTitle(t, look),
-  };
-  return menuEntries(menu, state, keymap.liveChordsOf).map((entry) =>
-    entry.kind === "command"
-      ? item(entry)
-      : {
-          id: `group:${entry.id}`,
-          label: lookTitle(t, entry.look),
-          icon: iconOf(entry.look),
-          disabled: !entry.children.some((child) => child.enabled),
-          children: entry.children.map(item),
-          ...(entry.separatorBefore === true ? { separatorBefore: true } : {}),
-        },
-  );
+  return drawnMenu(t, menu, menuState(registry, context, hasDraft, actionBar), keymap);
 }
 
 /** The count and size of the shown tab's selection for the bar, or null when nothing is selected. */

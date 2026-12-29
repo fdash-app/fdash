@@ -6,6 +6,7 @@ import {
   VfsPathSchema,
   type ViewState,
 } from "@fdash-app/contracts";
+import { pageIconSvg } from "../../plugins/viewers.ts";
 import { isRecord } from "../../workspace/is-record.ts";
 import { pluginOfId } from "../plugin-of-id.ts";
 import { decodePlace } from "../stored-place.ts";
@@ -77,6 +78,7 @@ export const PAGE_KIND: TabKind<PageData> = {
   codec: PAGE_CODEC,
   namePath: ({ title }) => [title],
   icon: () => "plugin",
+  iconSvg: ({ pageId }, plugins) => pageIconSvg(plugins, pageId),
   plugin: ({ pageId }) => pluginOfId(pageId),
   folder: ({ folder }) => folder,
   // A page reads no files, so nothing has to stay open for it.

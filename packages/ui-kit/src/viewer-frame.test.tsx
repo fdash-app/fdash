@@ -54,6 +54,56 @@ describe("ViewerFrame", () => {
     );
   });
 
+  it("opens the menu of the tab by its button, a right click or the menu key, in the header alone", () => {
+    const opened: { left: number; top: number }[] = [];
+    render(
+      <ViewerFrame
+        form="window"
+        active
+        title="notes.txt"
+        menu={{
+          label: "Menu",
+          icon: "file",
+          expanded: false,
+          onOpen: (anchor) => {
+            const { left, top } = anchor.getBoundingClientRect();
+            opened.push({ left, top });
+          },
+        }}
+        tools={
+          <>
+            <input aria-label="Page" />
+            <Button>Attach back</Button>
+          </>
+        }
+      >
+        <p>The page</p>
+      </ViewerFrame>,
+    );
+    const button = screen.getByRole("button", { name: "Menu" });
+    expect(within(screen.getByRole("banner")).getAllByRole("button")[0]).toBe(button);
+    expect(button.getAttribute("class")?.split(/\s+/)).toEqual(
+      expect.arrayContaining(NO_DRAG_REGION.split(" ")),
+    );
+    fireEvent.click(button);
+    // `false`: the menu of the browser does not open.
+    expect(fireEvent.contextMenu(screen.getByRole("banner"), { clientX: 30, clientY: 9 })).toBe(false);
+    expect(fireEvent.keyDown(screen.getByRole("heading"), { key: "ContextMenu" })).toBe(false);
+    expect(
+      fireEvent.keyDown(screen.getByRole("button", { name: "Attach back" }), { key: "F10", shiftKey: true }),
+    ).toBe(false);
+    expect(opened).toEqual([
+      { left: 0, top: 0 },
+      { left: 30, top: 9 },
+      { left: 0, top: 0 },
+      { left: 0, top: 0 },
+    ]);
+    // A field has a menu for its text, and what is below the header is not the frame's.
+    expect(fireEvent.contextMenu(screen.getByRole("textbox"))).toBe(true);
+    expect(fireEvent.contextMenu(screen.getByRole("region"))).toBe(true);
+    expect(opened).toHaveLength(4);
+  });
+
   it("is an ordinary row in a panel, tinted while the panel is the active one", () => {
     const header = (active: boolean) => {
       render(

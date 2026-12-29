@@ -35,6 +35,8 @@ export interface DetachedScreenDeps {
   readonly isAttended: (tabId: string) => boolean;
   readonly startTask: StartPageTask;
   readonly picker: ReturnType<typeof useFolderPicker>;
+  /** Opens them in the app's window. */
+  readonly openPluginSettings: (pluginId: string) => void;
   /** Tells the user that something needs the panels, and answers so. */
   readonly noPanels: () => ErrorBody;
   readonly post: PostMessage;
@@ -67,7 +69,10 @@ export function useDetachedScreen(deps: DetachedScreenDeps): ScreensView {
       locale: i18n.language,
       isAttended: deps.isAttended,
       startTask: deps.startTask,
-      openPluginSettings: noPanels,
+      openPluginSettings: (pluginId) => {
+        deps.openPluginSettings(pluginId);
+        return null;
+      },
       showFile: noPanels,
       viewFile: noPanels,
       pickFolder: (title) =>

@@ -12,5 +12,9 @@ export {
   type DetachFailure,
 } from "./detached-windows.ts";
 export { NO_LUGGAGE, type TabCarrier } from "./tab-carrier.ts";
-export { DETACHED_WINDOW_COMMANDS, type DetachedWindowContext } from "./window-commands.ts";
+export {
+  DETACHED_MENU_STATE,
+  DETACHED_WINDOW_COMMANDS,
+  type DetachedWindowContext,
+} from "./window-commands.ts";
 export { tabForWindow, tabFromWindow, workspaceTabsOwner } from "./workspace-tabs-owner.ts";

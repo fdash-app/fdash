@@ -6,7 +6,8 @@
  * whatever the sort. Cursor moves, ranges and the type-to-filter narrowing work on this view.
  */
 import type { EntryDto, RootDto, VfsPathDto } from "@fdash-app/contracts";
-import { type EntryNameDto, type SortSpec, sameName } from "../workspace/workspace-state.ts";
+import type { SortSpec } from "../tab-kinds/folder/index.ts";
+import { type EntryNameDto, sameName } from "../workspace/tab-location.ts";
 import { PARENT_ROW_NAME } from "./parent-row-name.ts";
 
 /**

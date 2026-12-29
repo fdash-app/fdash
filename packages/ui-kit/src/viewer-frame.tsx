@@ -1,11 +1,25 @@
-import type { FocusEvent, ReactNode, Ref } from "react";
+import type { FocusEvent, KeyboardEvent, MouseEvent, ReactNode, Ref } from "react";
 import { Banner } from "./banner.tsx";
 import { BUTTON_ROW_MARK } from "./button-rows.ts";
 import { cn } from "./cn.ts";
 import { FOCUS_RINGS_INSIDE } from "./focus-ring.ts";
 import { FrameTitle } from "./frame-title.tsx";
+import { Glyph, type IconSource } from "./glyph.tsx";
+import { HeaderMenuButton } from "./header-menu-button.tsx";
+import { type MenuAnchor, pointAnchor } from "./menu.tsx";
+import { isMenuKey } from "./menu-key.ts";
 import { barClass } from "./path-bar.tsx";
 import { DRAG_REGION, HEADER_HEIGHT } from "./window-region.ts";
+
+/** The menu of a tab that has no strip to open it from. */
+export interface FrameMenu {
+  /** The accessible name of its button. */
+  readonly label: string;
+  /** What the tab shows. */
+  readonly icon: IconSource;
+  readonly expanded: boolean;
+  readonly onOpen: (anchor: MenuAnchor) => void;
+}
 
 export interface ViewerFrameProps {
   /** Where it is: in the panel of its tab, or alone in a window of its own. */
@@ -20,6 +34,11 @@ export interface ViewerFrameProps {
     readonly retryLabel: string;
     readonly onRetry: () => void;
   };
+  /**
+   * Opens from a button at the start of the header, whoever writes the rest of it, by a right click on the header and by the
+   * menu key in it. A field keeps the menu of the browser, for its text.
+   */
+  readonly menu?: FrameMenu | undefined;
   /** Controls of the header. It has no Close: the X of the tab or the window closes the page. */
   readonly tools?: ReactNode;
   /** Takes the place of the heading, for a view that draws the header itself, up to the `tools`: a `ControlBar` with a `FrameTitle`. */
@@ -64,7 +83,7 @@ const WINDOW_HEADER = cn(
  */
 export function ViewerFrame(props: ViewerFrameProps) {
   const { form, active, title, tools, titlePlace, isBare = false, failure } = props;
-  const { headerRef, onFocus, onBlur, children } = props;
+  const { headerRef, onFocus, onBlur, children, menu } = props;
   const left = (event: FocusEvent<HTMLElement>) => {
     if (!event.currentTarget.contains(event.relatedTarget)) onBlur?.();
   };
@@ -73,6 +92,7 @@ export function ViewerFrame(props: ViewerFrameProps) {
       aria-label={title}
       onFocus={onFocus}
       onBlur={left}
+      {...(menu === undefined ? {} : menuHandlers(menu))}
       className={cn("flex h-full min-h-0 min-w-0 flex-col text-fg", form === "window" && "bg-list-bg")}
     >
       {isBare && form === "panel" ? null : (
@@ -87,6 +107,16 @@ export function ViewerFrame(props: ViewerFrameProps) {
         >
           {/* As high as with a button, so it lines up with the path row of the other panel. */}
           <div className="flex min-h-control min-w-0 flex-1 items-center gap-2 px-2">
+            {menu === undefined ? null : (
+              <HeaderMenuButton
+                label={menu.label}
+                expanded={menu.expanded}
+                onOpen={menu.onOpen}
+                className="shrink-0"
+              >
+                <Glyph source={menu.icon} className="size-(--fd-icon-size)" />
+              </HeaderMenuButton>
+            )}
             {titlePlace === undefined ? (
               <div className="min-w-0 flex-1">
                 <FrameTitle text={title} />
@@ -103,6 +133,35 @@ export function ViewerFrame(props: ViewerFrameProps) {
       )}
       {children}
     </section>
+  );
+}
+
+/**
+ * On the frame and not on its header: what a plugin writes there is put into it from elsewhere, so its events do not come by the header.
+ * Those of its popups come here too, and are none of the header.
+ */
+function menuHandlers(menu: FrameMenu) {
+  return {
+    onContextMenu: (event: MouseEvent<HTMLElement>) => {
+      if (!isOfHeader(event.currentTarget, event.target)) return;
+      event.preventDefault();
+      menu.onOpen(pointAnchor(event.clientX, event.clientY));
+    },
+    onKeyDown: (event: KeyboardEvent<HTMLElement>) => {
+      const { currentTarget, target } = event;
+      if (!isMenuKey(event) || !(target instanceof HTMLElement) || !isOfHeader(currentTarget, target)) return;
+      event.preventDefault();
+      event.stopPropagation();
+      menu.onOpen(target);
+    },
+  };
+}
+
+function isOfHeader(frame: HTMLElement, target: EventTarget): boolean {
+  return (
+    target instanceof Element &&
+    frame.querySelector(":scope > header")?.contains(target) === true &&
+    target.closest("input, textarea, [contenteditable]") === null
   );
 }
 

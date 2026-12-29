@@ -1,4 +1,4 @@
-import { expect, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 import { FdashApp } from "./fdash-app.ts";
 import { holdAsWithUnsentText, stayWhenAsked } from "./leaving.ts";
 import type { Viewers } from "./viewers.ts";
@@ -13,7 +13,8 @@ const CLOSES_WITH_ITS_TAB = `
 
 /**
  * A viewer or the tab of a plugin in a window of its own (ADR-0038): "Move to a new window" in the tab menu
- * opens it, "Attach back" in its header gives the tab back. Of the shell it has the dialogs, the messages and the tab's jobs.
+ * opens it, "Attach back" in its header gives the tab back,
+ * and the menu of the tab opens from the start of that header. Of the shell it has the dialogs, the messages and the tab's jobs.
  */
 export class DetachedWindow {
   /** The page of the window. */
@@ -58,6 +59,42 @@ export class DetachedWindow {
   static async ask(app: FdashApp, name: string): Promise<void> {
     await app.right.openTabMenu(name);
     await app.menus.choose(`Tab ${name}`, "Move to a new window");
+  }
+
+  /** The button of the window's menu, at the start of its title bar. */
+  menuButton(name: string): Locator {
+    return this.viewers.viewer(name).getByRole("button", { name: "Menu", exact: true });
+  }
+
+  /** The menu of the tab `name`, which a window has too: by its button, by a right click on the title bar, or by the menu key in it. */
+  async openMenu(name: string, how: "button" | "right click" | "key" = "button"): Promise<void> {
+    if (how === "button") await this.menuButton(name).click();
+    else if (how === "key") await this.viewers.pressInHeader(name, "Shift+F10");
+    else
+      await this.viewers.viewer(name).getByRole("heading", { name, exact: true }).click({ button: "right" });
+    await this.app.menus.expectOpen(`Tab ${name}`);
+  }
+
+  async chooseInMenu(name: string, item: string): Promise<void> {
+    await this.openMenu(name);
+    await this.app.menus.choose(`Tab ${name}`, item);
+  }
+
+  /** The menu's button is the first thing in the title bar, and the way back the last. */
+  async expectMenuFirst(name: string): Promise<void> {
+    const boxOf = async (each: Locator) => {
+      const box = await each.boundingBox();
+      if (box === null) throw new Error("Not shown");
+      return box;
+    };
+    const region = this.viewers.viewer(name);
+    const menu = await boxOf(this.menuButton(name));
+    const back = await boxOf(region.getByRole("button", { name: "Attach back", exact: true }));
+    const frame = await boxOf(region);
+    expect(menu.x - frame.x).toBeLessThanOrEqual(16);
+    expect(back.x).toBeGreaterThan(menu.x);
+    for (const button of await region.getByRole("button").all())
+      expect((await boxOf(button)).x).toBeGreaterThanOrEqual(menu.x);
   }
 
   async attachBack(fileName: string): Promise<void> {

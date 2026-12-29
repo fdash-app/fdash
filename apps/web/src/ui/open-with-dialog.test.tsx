@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { ViewerQuestion } from "../features/viewers/use-viewers.ts";
+import type { ViewerQuestion } from "../features/viewers/use-viewer-question.ts";
 import { renderWithApp } from "../test-support/render.tsx";
 import { OpenWithDialog } from "./open-with-dialog.tsx";
 

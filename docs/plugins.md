@@ -1417,7 +1417,7 @@ A screen changes no files. It starts a [task](#tasks), which may propose a plan,
   `onFilesDropped` hears of files dragged onto the screen. `chooseFiles`, `showFile` and `openSettings` take the user elsewhere, so they are refused with an
   error while the user is not in the screen.
 - The user may move the screen to a window of its own and back. You need not do anything: the screen goes on where it was, and previews, questions and
-  progress show in that window. `showFile` and `openSettings` need the main window, so there they are refused with an error, which fdash shows at the button.
+  progress show in that window. `showFile` needs the main window, so there it is refused with an error, which fdash shows at the button. `openSettings` opens the settings in the main window, which comes to the front only right after a press of the user.
 
 ### The header
 
@@ -1439,8 +1439,8 @@ ui.header([ui.title(file.displayName), ui.spacer(), tools()]);
 
   What is wrong with such a field stands below the header.
 - The tab keeps its name in any case: that of the file, or the `title` of the screen in the manifest. So it has one for those who hear it, with or without a header.
-- fdash puts nothing of its own into the header of a tab. "Open with another viewer" (on a tab with a file) and "Move to a new window" are in the menu of the tab, and so is "Plugin settings", which opens the page of your plugin in the settings.
-- **In a window of its own** the header is also the title bar. That strip is always there: without a header of yours it has the name, and at its end "Attach back". The user moves the
+- fdash puts nothing of its own into the header of a tab in a panel. "Open with another viewer" (on a tab with a file) and "Move to a new window" are in the menu of the tab, and so is "Plugin settings", which opens the page of your plugin in the settings.
+- **In a window of its own** the header is also the title bar. That strip is always there: without a header of yours it has the name. Before it fdash puts the button of the tab's menu, and at its end "Attach back". The user moves the
   window by the free places of the header, and never by a button or a field. So keep a title or a spacer in every header, or nothing is left to move it by.
 - A [page in a frame](#pages-in-tabs) cannot fill the header yet: there fdash writes the name.
 

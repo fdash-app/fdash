@@ -7,6 +7,7 @@ import {
 } from "@fdash-app/contracts";
 import { FOCUS_CHORDS } from "../../keymap/chord.ts";
 import { crumbsOf } from "../../navigation/crumbs.ts";
+import { fileTypeTable, resolveFileType } from "../../plugins/file-types.ts";
 import { isRecord } from "../../workspace/is-record.ts";
 import { pluginOfId } from "../plugin-of-id.ts";
 import { decodePlace } from "../stored-place.ts";
@@ -74,6 +75,7 @@ export const VIEWER_KIND: TabKind<ViewerData> = {
       .slice(1)
       .map((crumb) => crumb.label),
   icon: () => "file",
+  iconSvg: (data, plugins) => resolveFileType(viewedName(data), fileTypeTable(plugins))?.iconSvg,
   plugin: ({ viewerId }) => pluginOfId(viewerId),
   folder: ({ path }) => ({ ...path, segments: path.segments.slice(0, -1) }),
   openPaths: ({ path }) => [path],

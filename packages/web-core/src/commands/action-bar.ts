@@ -68,6 +68,7 @@ export interface ActionBarInput {
 export const LISTED_ONLY_WHEN_ENABLED: ReadonlySet<string> = new Set([
   "entry.download",
   "tab.detach",
+  "viewer.attach",
   "viewer.switch",
   "tab.pluginSettings",
   "tab.resetScreen",

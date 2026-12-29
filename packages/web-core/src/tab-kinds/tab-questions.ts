@@ -2,7 +2,7 @@
  * What the app asks a tab, one function per question; the tab's kind answers (ADR-0038). The model,
  * the strips and the shell use these and know neither the kinds nor what a kind keeps in a tab.
  */
-import type { VfsPathDto } from "@fdash-app/contracts";
+import type { PluginDto, VfsPathDto } from "@fdash-app/contracts";
 import { isRecord } from "../workspace/is-record.ts";
 import type { TabLocation } from "../workspace/tab-location.ts";
 import { kindOf, TAB_KINDS } from "./registry.ts";
@@ -19,6 +19,11 @@ export function folderOf(tab: KindTab): TabLocation {
 /** What the tab's icon shows. */
 export function tabIcon(tab: KindTab): TabIcon {
   return kindOf(tab).icon(tab.kindData);
+}
+
+/** The icon that a plugin gives what the tab shows (the type of its file, the plugin's own page), in place of {@link tabIcon}. */
+export function tabIconSvg(tab: KindTab, plugins: readonly PluginDto[]): string | undefined {
+  return kindOf(tab).iconSvg(tab.kindData, plugins);
 }
 
 /** The id of the plugin that draws the tab, or `null`. */

@@ -28,6 +28,13 @@ export interface WindowOwnerLink {
   post(message: DetachedToApp): void;
   /** Only valid messages for this window reach `listener`; returns a function that stops it. */
   onMessage(listener: (message: AppToDetached) => void): () => void;
+  /**
+   * Brings the app's window to the front, as far as the environment lets one window do that with another. Call it while
+   * the press that wants it still counts.
+   */
+  showOwner(): void;
+  /** Whether the user pressed something in this window a moment ago, so that it may still take them elsewhere. */
+  isJustPressed(): boolean;
   /** Closes this window. */
   close(): void;
 }

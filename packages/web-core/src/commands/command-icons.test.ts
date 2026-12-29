@@ -6,6 +6,7 @@ import { ENABLED_MODULES, moduleCommandsForListing } from "../modules/index.ts";
 import { VIEWER_COMMANDS } from "../plugins/viewer-commands.ts";
 import { STATUS_COMMANDS } from "../status/status-commands.ts";
 import { VIEWER_TAB_COMMANDS } from "../tab-kinds/viewer/commands.ts";
+import { DETACHED_WINDOW_COMMANDS } from "../windows/window-commands.ts";
 import { MENU_OPENING_COMMANDS, SELECTION_MENU_COMMAND_IDS, SORT_COMMAND_IDS } from "./action-bar.ts";
 import { ACTION_BAR_MODES, DEFAULT_ACTION_BAR_ORDER } from "./action-bar-order.ts";
 import { FUNCTION_KEY_ENTRIES } from "./bar-items.ts";
@@ -31,6 +32,7 @@ const COMMANDS: readonly Command<never>[] = [
   ...STATUS_COMMANDS,
   ...VIEWER_COMMANDS,
   ...VIEWER_TAB_COMMANDS,
+  ...DETACHED_WINDOW_COMMANDS,
   ...moduleCommandsForListing(),
 ] as readonly Command<never>[];
 const byId = new Map(COMMANDS.map((command) => [command.id, command]));

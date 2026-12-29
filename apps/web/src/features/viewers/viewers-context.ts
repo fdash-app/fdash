@@ -1,4 +1,5 @@
 import type { VfsPathDto } from "@fdash-app/contracts";
+import type { FrameMenu } from "@fdash-app/ui-kit";
 import {
   type BrowseContext,
   type Command,
@@ -31,6 +32,8 @@ export interface ViewersView {
   readonly run: (tabId: string, commandId: string) => void;
   /** The command, for its button, when it could run on the tab, were it the active one. */
   readonly commandOn: (tabId: string, commandId: string) => ButtonCommand | undefined;
+  /** The menu of the tab for its header, in a window that has no strip to open it from. */
+  readonly menu?: FrameMenu;
   /** How numbers and sizes are written. */
   readonly formats: Pick<Formatters, "size" | "count">;
   /** Whether a tab is still open; `onTabs` tells of every change. */

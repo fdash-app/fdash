@@ -315,18 +315,21 @@ export class Viewers {
     expect(area.right - area.x, "the OS buttons take a part of the window's width").toBeLessThan(width);
     const buttons = await this.#headerButtons(fileName);
     expect(buttons.length).toBeGreaterThan(0);
-    const starts: number[] = [];
+    const boxes: { readonly x: number; readonly width: number }[] = [];
     for (const button of buttons) {
       const box = await button.boundingBox();
       if (box === null) throw new Error("A button of the viewer is not shown");
       expect(box.x).toBeGreaterThanOrEqual(area.x);
       expect(box.x + box.width, "clear of the OS buttons").toBeLessThanOrEqual(area.right);
       expect(box.y + box.height).toBeLessThanOrEqual(area.bottom);
-      starts.push(box.x);
+      boxes.push(box);
     }
     const title = await this.viewer(fileName).getByRole("heading", { name: fileName }).boundingBox();
     if (title === null) throw new Error("The viewer's title is not shown");
-    expect(title.x + title.width, "the title before the buttons").toBeLessThanOrEqual(Math.min(...starts));
+    const [menu, ...tools] = boxes;
+    expect((menu?.x ?? 0) + (menu?.width ?? 0), "the title after the menu").toBeLessThanOrEqual(title.x);
+    const end = Math.min(...tools.map(({ x }) => x));
+    expect(title.x + title.width, "the title before the other buttons").toBeLessThanOrEqual(end);
   }
 
   /** The file's name in the viewer's header, outside its page. */

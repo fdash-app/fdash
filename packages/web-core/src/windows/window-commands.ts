@@ -1,4 +1,5 @@
 import type { Command } from "../commands/command-registry.ts";
+import type { MenuState } from "../commands/menus.ts";
 
 /** What the commands of a window with one tab act on. */
 export interface DetachedWindowContext {
@@ -6,6 +7,18 @@ export interface DetachedWindowContext {
   readonly attach: () => void;
   readonly close: () => void;
 }
+
+/** What the menus know of a window with one tab: it lists no files and has no action bar. */
+export const DETACHED_MENU_STATE: Pick<
+  MenuState,
+  "selectionMode" | "selectionCount" | "showsFolder" | "hasDraft" | "actionBar"
+> = {
+  selectionMode: false,
+  selectionCount: 0,
+  showsFolder: false,
+  hasDraft: false,
+  actionBar: { order: { browsing: [], selection: [] }, slots: { browsing: 0, selection: 0 } },
+};
 
 /**
  * The commands of a window with one tab.

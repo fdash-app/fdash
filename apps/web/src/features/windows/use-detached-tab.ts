@@ -25,6 +25,7 @@ import { useTabDefaults } from "../settings/use-tab-defaults-sync.ts";
 import { useShellData } from "../shell/use-shell-data.ts";
 import { useStatusMessages } from "../shell/use-status-messages.ts";
 import { useWorkspace, type WorkspaceStore } from "../workspace/workspace-store.ts";
+import { packTab } from "./pack-tab.ts";
 import { useDetachedJobs } from "./use-detached-jobs.ts";
 import { useDetachedScreen } from "./use-detached-screen.ts";
 import { useQuestionAsked } from "./use-question-asked.ts";
@@ -47,7 +48,7 @@ export interface DetachedTabDeps {
 
 /**
  * What a window with one tab has of the shell (ADR-0038, amendment of 2026-12-26): the plugin's dialogs, the jobs of the tab with
- * their questions, a folder picker and messages. The panels, the menus and the settings stay in the app's window.
+ * their questions, a folder picker and messages. The panels and the settings stay in the app's window.
  */
 export function useDetachedTab({ owner, store, luggage, platform, shape }: DetachedTabDeps) {
   const { t } = useTranslation();
@@ -68,6 +69,16 @@ export function useDetachedTab({ owner, store, luggage, platform, shape }: Detac
     post(message);
     return { code: "UNSUPPORTED", message };
   }, [t, post]);
+  /** They are in the app's window. It may stay behind this one, so the user is told in either case. */
+  const openPluginSettings = useCallback(
+    (pluginId: string, askedBy: "user" | "plugin") =>
+      void owner
+        .openSettings(pluginId, askedBy)
+        .then((areOpen) =>
+          areOpen ? post(t("viewers.settingsOpen")) : post(t("viewers.settingsAlone"), "error"),
+        ),
+    [owner, post, t],
+  );
   const outcomes = usePluginOutcomes({
     t,
     setNotice: post,
@@ -106,6 +117,7 @@ export function useDetachedTab({ owner, store, luggage, platform, shape }: Detac
     isAttended,
     startTask: tasks.start,
     picker,
+    openPluginSettings: (pluginId) => openPluginSettings(pluginId, "plugin"),
     noPanels,
     post,
     close: () => owner.close(),
@@ -130,11 +142,10 @@ export function useDetachedTab({ owner, store, luggage, platform, shape }: Detac
   const attach = useCallback(async () => {
     if (isPacking.current) return;
     isPacking.current = true;
-    const { id } = activeTab(store.getState());
-    const packed = await carrier.pack(id);
+    const packed = await packTab(carrier, store);
     isPacking.current = false;
     if (packed === undefined) post(t("viewers.attachBusy"), "error");
-    else owner.attach(tabForWindow(activeTab(store.getState())), packed);
+    else owner.attach(packed.tab, packed.luggage);
   }, [carrier, owner, store, post, t]);
 
   return {
@@ -151,6 +162,10 @@ export function useDetachedTab({ owner, store, luggage, platform, shape }: Detac
     questions,
     setQuestions,
     noPanels,
+    openPluginSettings: useCallback(
+      (pluginId: string) => openPluginSettings(pluginId, "user"),
+      [openPluginSettings],
+    ),
     outcomes,
     jobs,
     corner,

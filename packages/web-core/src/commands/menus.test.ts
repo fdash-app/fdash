@@ -198,6 +198,7 @@ describe("the tab menu", () => {
       "viewer.switch",
       "tab.pluginSettings",
       "tab.detach",
+      "viewer.attach",
       "tab.move >",
       "tab.duplicate",
       "tab.toggleLock",

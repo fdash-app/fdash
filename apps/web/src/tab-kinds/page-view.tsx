@@ -13,6 +13,7 @@ import { useTranslation } from "react-i18next";
 import { useDropState } from "../features/drag/drop-zones.ts";
 import { useFrameDesk, useFrameStatus } from "../features/frames/frame-desk-context.ts";
 import { FrameSlot } from "../features/frames/frame-slot.tsx";
+import { useViewersView } from "../features/viewers/viewers-context.ts";
 import { HeaderTools } from "./header-tools.tsx";
 
 export interface PageViewPlace {
@@ -44,6 +45,7 @@ export function PageView(props: PageViewProps) {
   const { tab, form, active, focusToken, onFocus, name, icon, takesFiles = false } = props;
   const { t } = useTranslation();
   const { failed, retry } = useFrameStatus(tab.id);
+  const { menu } = useViewersView();
   // Where focus goes when the page hands it back (Tab past its last control).
   const header = useRef<HTMLElement>(null);
   const desk = useFrameDesk();
@@ -97,6 +99,7 @@ export function PageView(props: PageViewProps) {
       {...(failed
         ? { failure: { message: t("viewers.pageFailed"), retryLabel: t("viewers.retry"), onRetry: retry } }
         : {})}
+      menu={menu}
       tools={<HeaderTools tabId={tab.id} />}
     >
       {props.missing !== undefined ? (

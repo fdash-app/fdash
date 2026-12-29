@@ -79,7 +79,10 @@ export function shellDialogOpen(
   );
 }
 
-/** The dialogs and menus of the shell; at most one of them is open at a time. */
+/**
+ * The dialogs and menus of the shell. The user opens one at a time; the settings may come over another when a window with a tab asks
+ * for them. The one that came last then has the focus and Escape, and the other goes on after it.
+ */
 export function ShellDialogs(props: ShellDialogsProps) {
   const { t, menu, commandContext: context, clipboard, dialogs } = props;
   const workspace = context.workspace;
@@ -156,6 +159,7 @@ export function ShellDialogs(props: ShellDialogsProps) {
       )}
       {dialogs.open === "settings" ? (
         <SettingsWindow
+          key={dialogs.timesOpened}
           startsWith={dialogs.settingsOf}
           onClose={dialogs.close}
           commands={commands}

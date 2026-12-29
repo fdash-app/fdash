@@ -35,6 +35,9 @@ export class DetachedTabWindow {
   #shown = false;
   /** Waits for the answer to `ready` or `attach`. */
   #cancelWait: () => void;
+  /** Who waits for the answer to `settings`. */
+  #settings: ((areOpen: boolean) => void)[] = [];
+  #cancelSettings: () => void = () => undefined;
 
   constructor(deps: DetachedTabWindowDeps) {
     this.#deps = deps;
@@ -69,6 +72,20 @@ export class DetachedTabWindow {
     link.post({ type: "attach", windowId: link.windowId, tab, luggage, until: now() + OWNER_LIMIT_MS });
   }
 
+  /**
+   * Opens the settings of a plugin in the app's window, which comes to the front where that is possible. When the plugin asks, only
+   * right after a press: it may ask at any time, and must not take the user out of what they do. `false`: that window does not answer.
+   */
+  openSettings(pluginId: string, askedBy: "user" | "plugin"): Promise<boolean> {
+    const { link, later, now } = this.#deps;
+    // At once: a browser lets a window do it only while the user's press counts.
+    if (askedBy === "user" || link.isJustPressed()) link.showOwner();
+    link.post({ type: "settings", windowId: link.windowId, pluginId, until: now() + OWNER_LIMIT_MS });
+    this.#cancelSettings();
+    this.#cancelSettings = later(() => this.#answerSettings(false), OWNER_LIMIT_MS + TAKEN_LATE_MS);
+    return new Promise((resolve) => this.#settings.push(resolve));
+  }
+
   /** Closes the window, and its tab with it. */
   close(): void {
     this.#deps.link.close();
@@ -78,6 +95,12 @@ export class DetachedTabWindow {
   dispose(): void {
     this.#stop();
     this.#cancelWait();
+    this.#cancelSettings();
+  }
+
+  #answerSettings(areOpen: boolean): void {
+    this.#cancelSettings();
+    for (const answer of this.#settings.splice(0)) answer(areOpen);
   }
 
   #receive(message: AppToDetached): void {
@@ -99,6 +122,9 @@ export class DetachedTabWindow {
       case "full":
         this.#cancelWait();
         notice("full");
+        return;
+      case "settings":
+        this.#answerSettings(true);
         return;
       case "close":
         // Its owner, if it lives, answers with the tab: then the window stays.

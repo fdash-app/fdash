@@ -1,4 +1,4 @@
-import type { useViewers } from "../features/viewers/use-viewers.ts";
+import type { useViewerQuestion } from "../features/viewers/use-viewer-question.ts";
 import { OpenWithDialog } from "./open-with-dialog.tsx";
 
 /** The "Open with…" question while it waits. */
@@ -6,7 +6,7 @@ export function OpenWithQuestion({
   viewers,
 }: {
   readonly viewers: Pick<
-    ReturnType<typeof useViewers>,
+    ReturnType<typeof useViewerQuestion>,
     "question" | "choose" | "download" | "dismissQuestion"
   >;
 }) {

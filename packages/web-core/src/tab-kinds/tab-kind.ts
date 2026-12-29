@@ -3,7 +3,7 @@
  * of a registry (`registry.ts`). The workspace model, the tab strips and the shell ask the kind; no
  * code outside a kind's own folder compares kinds (`tab-kinds.test.ts` in tooling/architecture).
  */
-import type { RootDto, VfsPathDto } from "@fdash-app/contracts";
+import type { PluginDto, RootDto, VfsPathDto } from "@fdash-app/contracts";
 import type { TabLocation } from "../workspace/tab-location.ts";
 import type { TabDefaults } from "./folder/folder-data.ts";
 
@@ -67,6 +67,8 @@ export interface TabKind<Data> {
    */
   namePath(data: Data, names: TabNames): readonly string[];
   icon(data: Data): TabIcon;
+  /** An icon of its own that a plugin gives what the tab shows, as SVG; `undefined`: none does. */
+  iconSvg(data: Data, plugins: readonly PluginDto[]): string | undefined;
   /** The id of the plugin that draws the tab; `null`: fdash draws it itself. */
   plugin(data: Data): string | null;
   /** The folder the tab belongs to (the address, a new tab, copying the path); `null`: the roots. */

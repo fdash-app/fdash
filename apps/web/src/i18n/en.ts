@@ -339,6 +339,10 @@ export const EN = {
     attachAlone: "The main window does not answer. Open fdash again: this tab is among its tabs.",
     attachBusy:
       "The plugin is still working on something, waits for an answer or is not reached. Try again in a moment.",
+    /** The button at the start of its title bar, which opens the menu of the tab. */
+    menu: "Menu",
+    settingsOpen: "The settings of the plugin are open in fdash's main window.",
+    settingsAlone: "The main window does not answer. Open fdash again to change the settings.",
     needsMainWindow: "This does not work in a window of its own. Attach the tab back to use this.",
     missing:
       "The viewer of this file cannot be shown: its plugin is not there or disabled, or it does not work with touch.",

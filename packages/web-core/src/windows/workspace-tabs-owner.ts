@@ -25,6 +25,7 @@ export interface WorkspaceTabsDeps {
   >;
   readonly stayed: (why: DetachFailure) => void;
   readonly carrier: Pick<TabCarrier, "receive">;
+  readonly openSettings: DetachedTabsOwner["openSettings"];
   readonly jobsElsewhere: DetachedTabsOwner["jobsElsewhere"];
 }
 
@@ -33,6 +34,7 @@ export function workspaceTabsOwner({
   context,
   stayed,
   carrier,
+  openSettings,
   jobsElsewhere,
 }: WorkspaceTabsDeps): DetachedTabsOwner {
   const owns = (workspace: WorkspaceState, windowId: string) =>
@@ -63,6 +65,7 @@ export function workspaceTabsOwner({
     },
     closed: (windowId) => context().dispatch({ type: "closeDetached", windowId }),
     returned: () => context().dispatch({ type: "attachAll" }),
+    openSettings,
     jobsElsewhere,
   };
 }

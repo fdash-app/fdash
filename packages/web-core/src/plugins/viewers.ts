@@ -164,6 +164,14 @@ export function pageById(
   });
 }
 
+/** The icon of a page or a screen of a plugin's own: that of the command that opens it, as neither has one itself. */
+export function pageIconSvg(plugins: readonly PluginDto[], id: string): string | undefined {
+  return ofEnabled(
+    plugins,
+    ({ commands }) => commands.find(({ page, iconSvg }) => page === id && iconSvg !== undefined)?.iconSvg,
+  );
+}
+
 /** The first answer of an enabled plugin. */
 function ofEnabled<Option>(
   plugins: readonly PluginDto[],

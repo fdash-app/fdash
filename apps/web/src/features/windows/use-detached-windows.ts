@@ -23,6 +23,8 @@ export interface DetachedWindowsOptions {
   readonly tabDefaults: TabDefaults;
   readonly homeFolder: VfsPathDto | null;
   readonly post: PostMessage;
+  /** Those of the app: a window with a tab asks for the settings of its plugin. */
+  readonly dialogs: { readonly openPluginSettings: (pluginId: string) => void };
   /** What goes with a tab; set once what it stands on is there. */
   readonly carrier: RefObject<TabCarrier | null>;
 }
@@ -75,6 +77,7 @@ export function useDetachedWindows(options: DetachedWindowsOptions): {
             homeFolder: latest.current.homeFolder,
           }),
           carrier: { receive: (tabId, luggage) => carrier()?.receive(tabId, luggage) },
+          openSettings: (pluginId) => latest.current.dialogs.openPluginSettings(pluginId),
           jobsElsewhere: (ids) => setJobsElsewhere((known) => (known.size + ids.size === 0 ? known : ids)),
           stayed: (why) => latest.current.post(latest.current.t(REASONS[why]), "error"),
         }),

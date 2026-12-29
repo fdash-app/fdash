@@ -32,6 +32,12 @@ export interface TabMenuContext extends BrowseContext {
 
 type TabCommand = Command<TabMenuContext>;
 
+/** What the commands about the plugin of a tab need: a window with one tab has them too. */
+export type PluginTabContext = Pick<
+  TabMenuContext,
+  "workspace" | "settingsAvailable" | "openPluginSettings" | "screenReset"
+>;
+
 const folder = (context: TabMenuContext): VfsPathDto | null => folderOf(activeTab(context.workspace));
 
 function onFolder(
@@ -51,6 +57,30 @@ function onFolder(
     },
   } satisfies TabCommand;
 }
+
+/** The commands about the plugin of a tab, in the app's window and in a window of the tab's own. */
+export const PLUGIN_TAB_COMMANDS: readonly Command<PluginTabContext>[] = [
+  {
+    // Listed only on a tab that a plugin draws. Every plugin has a page there, also one without settings.
+    id: "tab.pluginSettings",
+    titleKey: "commands.tab.pluginSettings",
+    icon: "settings",
+    isEnabled: ({ workspace, settingsAvailable }) =>
+      settingsAvailable && pluginOf(activeTab(workspace)) !== null,
+    run: ({ workspace, openPluginSettings }) => {
+      const pluginId = pluginOf(activeTab(workspace));
+      if (pluginId !== null) openPluginSettings(pluginId);
+    },
+  },
+  {
+    // Listed only on a tab with a described screen (ADR-0060): what it remembers and the borders that were moved.
+    id: "tab.resetScreen",
+    titleKey: "commands.tab.resetScreen",
+    icon: "undo",
+    isEnabled: ({ workspace, screenReset }) => screenReset?.(activeTab(workspace).id) !== undefined,
+    run: ({ workspace, screenReset }) => screenReset?.(activeTab(workspace).id)?.(),
+  },
+];
 
 export const TAB_MENU_COMMANDS: readonly TabCommand[] = [
   {
@@ -97,26 +127,7 @@ export const TAB_MENU_COMMANDS: readonly TabCommand[] = [
     run: ({ workspace, dispatch, newTabId }) =>
       dispatch({ type: "duplicateTab", tabId: activeTab(workspace).id, id: newTabId() }),
   },
-  {
-    // Listed only on a tab that a plugin draws. Every plugin has a page there, also one without settings.
-    id: "tab.pluginSettings",
-    titleKey: "commands.tab.pluginSettings",
-    icon: "settings",
-    isEnabled: ({ workspace, settingsAvailable }) =>
-      settingsAvailable && pluginOf(activeTab(workspace)) !== null,
-    run: ({ workspace, openPluginSettings }) => {
-      const pluginId = pluginOf(activeTab(workspace));
-      if (pluginId !== null) openPluginSettings(pluginId);
-    },
-  },
-  {
-    // Listed only on a tab with a described screen (ADR-0060): what it remembers and the borders that were moved.
-    id: "tab.resetScreen",
-    titleKey: "commands.tab.resetScreen",
-    icon: "undo",
-    isEnabled: ({ workspace, screenReset }) => screenReset?.(activeTab(workspace).id) !== undefined,
-    run: ({ workspace, screenReset }) => screenReset?.(activeTab(workspace).id)?.(),
-  },
+  ...PLUGIN_TAB_COMMANDS,
   {
     id: "tab.setHome",
     titleKey: "commands.tab.setHome",
@@ -136,7 +147,10 @@ export const TAB_MENU_COMMANDS: readonly TabCommand[] = [
   },
 ];
 
-/** The tab menu (brief 11.7 item 9): closing, the tab itself, and the folder it shows. */
+/**
+ * The tab menu (brief 11.7 item 9): closing, the tab itself, and the folder it shows. A window of the tab's own draws the
+ * same menu and lists what that window can do (`MenuState.has`).
+ */
 export const TAB_MENU: MenuLayout = [
   [
     "tab.close",
@@ -154,6 +168,7 @@ export const TAB_MENU: MenuLayout = [
     "viewer.switch",
     "tab.pluginSettings",
     "tab.detach",
+    "viewer.attach",
     {
       id: "tab.move",
       titleKey: "tabMenu.move.title",

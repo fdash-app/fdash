@@ -8,7 +8,7 @@ const TAB: DetachedTab = { kind: "viewer", dataVersion: 2, data: "here" };
 function open() {
   const posted: DetachedToApp["type"][] = [];
   const sent: DetachedToApp[] = [];
-  const clock = { now: 0 };
+  const clock = { now: 0, isJustPressed: false };
   const seen: unknown[] = [];
   let hear: ((message: AppToDetached) => void) | undefined;
   let timer: { readonly action: () => void; readonly delayMs: number } | undefined;
@@ -25,6 +25,8 @@ function open() {
           hear = undefined;
         };
       },
+      showOwner: () => seen.push("owner shown"),
+      isJustPressed: () => clock.isJustPressed,
       close: () => seen.push("closed"),
     },
     show: (tab) => seen.push(tab.data),
@@ -102,6 +104,34 @@ describe("DetachedTabWindow", () => {
     clock.now = 10;
     say({ type: "tab", windowId: "w1", tab: TAB, luggage: NO_LUGGAGE, until: 9 });
     expect(seen).toEqual([]);
+  });
+
+  it("asks for the settings of a plugin at once, and knows whether they are open", async () => {
+    const { window, sent, seen, clock, say, pass } = open();
+    say({ type: "tab", windowId: "w1", tab: TAB, luggage: NO_LUGGAGE, until: 9 });
+    clock.now = 500;
+    const [first, second] = [window.openSettings("board", "user"), window.openSettings("board", "user")];
+    expect(seen).toEqual(["here", "owner shown", "owner shown"]);
+    expect(sent.at(-1)).toEqual({
+      type: "settings",
+      windowId: "w1",
+      pluginId: "board",
+      until: 500 + OWNER_LIMIT_MS,
+    });
+    say({ type: "settings", windowId: "w1" });
+    expect(await Promise.all([first, second])).toEqual([true, true]);
+    const unanswered = window.openSettings("board", "user");
+    expect(pass()).toBe(OWNER_LIMIT_MS + TAKEN_LATE_MS);
+    expect(await unanswered).toBe(false);
+  });
+
+  it("brings the app's window forward for a plugin only right after a press, and opens the settings either way", () => {
+    const { window, posted, seen, clock } = open();
+    void window.openSettings("board", "plugin");
+    expect([seen, posted]).toEqual([[], ["ready", "settings"]]);
+    clock.isJustPressed = true;
+    void window.openSettings("board", "plugin");
+    expect([seen, posted]).toEqual([["owner shown"], ["ready", "settings", "settings"]]);
   });
 
   it("goes on with its tab only when the app's window cannot take it any more", () => {

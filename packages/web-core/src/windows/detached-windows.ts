@@ -41,6 +41,8 @@ export interface DetachedTabsOwner {
   closed(windowId: string): void;
   /** The app's window goes and its windows are closed: their tabs are tabs of the strip again. */
   returned(): void;
+  /** Opens the settings on the page of a plugin. */
+  openSettings(pluginId: string): void;
   /** The jobs that belong to the windows now: those ask about them. */
   jobsElsewhere(jobIds: ReadonlySet<string>): void;
 }
@@ -184,6 +186,12 @@ export class DetachedWindows {
       case "jobs":
         entry.jobs = message.jobs;
         this.#jobsChanged();
+        return;
+      case "settings":
+        // The window was told by now that nobody answers.
+        if (now() > message.until) return;
+        owner.openSettings(message.pluginId);
+        host.post({ type: "settings", windowId });
         return;
       case "attach":
         if (shown.in === "app") {

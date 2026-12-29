@@ -2,9 +2,16 @@ import { expect, test } from "@playwright/test";
 import { desktopExecutable, launchDesktopApp, prepareDesktopTree } from "../fixtures/desktop-app.ts";
 import { DetachedWindow } from "../pages/detached-window.ts";
 import { FdashApp } from "../pages/fdash-app.ts";
+import { PluginsPage } from "../pages/plugins-page.ts";
 
 const FILE = "readme.txt";
 const VIEWER = "Text viewer";
+
+/** What the test asks a window of Electron, whose types the repository's tests do not have. */
+interface MinimisableWindow {
+  minimize(): void;
+  isMinimized(): boolean;
+}
 
 /** The app with the viewer of `FILE` open. */
 async function start(dataDir: string) {
@@ -77,4 +84,21 @@ test("the tab is back when the app quits and the viewer's window goes first", as
     await electron.close().catch(() => undefined);
   }
   await expectTabBack(dataDir);
+});
+
+test("the settings of the plugin open in the main window, which comes back when it was minimised", async () => {
+  const { dataDir } = prepareDesktopTree();
+  const { electron, page, app } = await start(dataDir);
+  try {
+    const window = await DetachedWindow.open(app, page, FILE);
+    await window.viewers.expectOpen(FILE, VIEWER);
+    const main = await electron.browserWindow(page);
+    await main.evaluate((each: MinimisableWindow) => each.minimize());
+    await window.chooseInMenu(FILE, "Plugin settings");
+    await new PluginsPage(page).expectSettingsOf(VIEWER);
+    await window.expectMessage("The settings of the plugin are open in fdash's main window");
+    await expect.poll(() => main.evaluate((each: MinimisableWindow) => each.isMinimized())).toBe(false);
+  } finally {
+    await electron.close();
+  }
 });

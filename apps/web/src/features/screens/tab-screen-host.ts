@@ -26,7 +26,7 @@ export interface ScreenShell {
   /** Whether the user is in the screen of this tab: only then may it take them elsewhere (ADR-0045). */
   readonly isAttended: (tabId: string) => boolean;
   readonly startTask: StartPageTask;
-  /** These three answer why they did not, `null` when they did: a window of its own has no panels and no settings. */
+  /** These three answer why they did not, `null` when they did: a window of its own has no panels. */
   readonly openPluginSettings: (pluginId: string) => ErrorBody | null;
   readonly showFile: (tabId: string, path: VfsPathDto) => ErrorBody | null;
   readonly viewFile: (tabId: string, path: VfsPathDto) => ErrorBody | null;

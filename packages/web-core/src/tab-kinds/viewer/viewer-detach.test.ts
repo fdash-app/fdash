@@ -177,6 +177,7 @@ describe("tabs in windows of their own", () => {
         tabDefaults: defaults,
       }),
       stayed: () => undefined,
+      openSettings: () => undefined,
       carrier: { receive: (tabId) => void received.push(tabId) },
       jobsElsewhere: () => undefined,
     });

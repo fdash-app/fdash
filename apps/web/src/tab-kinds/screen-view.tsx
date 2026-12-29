@@ -76,7 +76,8 @@ export function ScreenTab(props: ScreenTabProps) {
   const away = useAway(phase, isReached);
   const keymap = useScreenKeymap();
   const { chordsOf } = keymap;
-  const hasOther = useViewersView().commandOn(tab.id, "panel.focusOther") !== undefined;
+  const { commandOn, menu } = useViewersView();
+  const hasOther = commandOn(tab.id, "panel.focusOther") !== undefined;
   usePlaceOfUser(tab.id, place);
   const keptFocus = useKeptFocus(place);
   const isDropTarget = useDroppedFiles({
@@ -101,6 +102,7 @@ export function ScreenTab(props: ScreenTabProps) {
       headerRef={header}
       titlePlace={hasHeader ? setTitlePlace : undefined}
       isBare={view !== undefined && !hasHeader}
+      menu={menu}
       tools={<HeaderTools tabId={tab.id} />}
       {...(onFocus === undefined ? {} : { onFocus })}
     >

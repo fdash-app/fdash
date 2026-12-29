@@ -49,8 +49,13 @@ function openedWindow(opened: Window): OpenedWindow {
   };
 }
 
-/** `WindowOwnerLink` of the page `window.html`; `undefined` without an id, as when opened by hand. */
-export function browserWindowOwnerLink(): WindowOwnerLink | undefined {
+/**
+ * `WindowOwnerLink` of the page `window.html`; `undefined` without an id, as when opened by hand. `showOwner`: how the desktop app
+ * does it. A browser may leave the other window where it is.
+ */
+export function browserWindowOwnerLink(
+  showOwner: () => void = () => (window.opener as Window | null)?.focus(),
+): WindowOwnerLink | undefined {
   const windowId = fragment();
   if (windowId === "") return undefined;
   const channel = new BroadcastChannel(CHANNEL);
@@ -65,6 +70,9 @@ export function browserWindowOwnerLink(): WindowOwnerLink | undefined {
         const message = AppToDetachedSchema.safeParse(data);
         if (message.success && message.data.windowId === windowId) listener(message.data);
       }),
+    showOwner,
+    // A few seconds from a press on; a browser that cannot tell counts as not pressed. Older ones do not have it.
+    isJustPressed: () => (navigator.userActivation as UserActivation | undefined)?.isActive ?? false,
     close: () => window.close(),
   };
 }

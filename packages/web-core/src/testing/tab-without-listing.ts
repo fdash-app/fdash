@@ -14,6 +14,7 @@ const PAGE_KIND: TabKind<{ readonly folder: VfsPathDto }> = {
   namePath: () => ["Page"],
   plugin: () => null,
   icon: () => "folder",
+  iconSvg: () => undefined,
   folder: ({ folder }) => folder,
   openPaths: ({ folder }) => [folder],
   openedFromTab: false,

@@ -11,15 +11,17 @@ pub enum AppToDetached {
     Soon(AppToDetachedSoon),
     Tab(AppToDetachedTab),
     Full(AppToDetachedFull),
+    Settings(AppToDetachedSettings),
     Close(AppToDetachedClose),
 }
 
-wire_tagged!(AppToDetached = APP_TO_DETACHED_SCHEMA, "type", [], [Soon: [Literal::Text("soon")], Tab: [Literal::Text("tab")], Full: [Literal::Text("full")], Close: [Literal::Text("close")]]);
+wire_tagged!(AppToDetached = APP_TO_DETACHED_SCHEMA, "type", [], [Soon: [Literal::Text("soon")], Tab: [Literal::Text("tab")], Full: [Literal::Text("full")], Settings: [Literal::Text("settings")], Close: [Literal::Text("close")]]);
 
 pub static APP_TO_DETACHED_SCHEMA: Schema = Schema::Tagged { tag: "type", options: &[
     TaggedOption { values: &[Literal::Text("soon")], schema: &APP_TO_DETACHED_SOON_SCHEMA },
     TaggedOption { values: &[Literal::Text("tab")], schema: &APP_TO_DETACHED_TAB_SCHEMA },
     TaggedOption { values: &[Literal::Text("full")], schema: &APP_TO_DETACHED_FULL_SCHEMA },
+    TaggedOption { values: &[Literal::Text("settings")], schema: &APP_TO_DETACHED_SETTINGS_SCHEMA },
     TaggedOption { values: &[Literal::Text("close")], schema: &APP_TO_DETACHED_CLOSE_SCHEMA },
 ] };
 
@@ -75,6 +77,20 @@ pub static APP_TO_DETACHED_FULL_SCHEMA: Schema = Schema::Object { others: OtherF
 ] };
 
 #[derive(Debug, Clone, PartialEq)]
+pub struct AppToDetachedSettings {
+    pub window_id: WireText,
+}
+
+wire_object!(AppToDetachedSettings = APP_TO_DETACHED_SETTINGS_SCHEMA, ["type" = Literal::Text("settings")], {
+    required window_id "windowId",
+});
+
+pub static APP_TO_DETACHED_SETTINGS_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
+    Field { name: "type", required: true, schema: &Schema::Values(&[Literal::Text("settings")]) },
+    Field { name: "windowId", required: true, schema: &Schema::Text { format: None, checks: &[TextCheck::Length(LengthCheck { bound: Bound::Min, limit: 1, message: None }), TextCheck::Length(LengthCheck { bound: Bound::Max, limit: 64, message: None })] } },
+] };
+
+#[derive(Debug, Clone, PartialEq)]
 pub struct AppToDetachedClose {
     pub window_id: WireText,
 }
@@ -116,9 +132,10 @@ pub enum DetachedToApp {
     Changed(DetachedToAppChanged),
     Jobs(DetachedToAppJobs),
     Attach(DetachedToAppAttach),
+    Settings(DetachedToAppSettings),
 }
 
-wire_tagged!(DetachedToApp = DETACHED_TO_APP_SCHEMA, "type", [], [Ready: [Literal::Text("ready")], Shown: [Literal::Text("shown")], Changed: [Literal::Text("changed")], Jobs: [Literal::Text("jobs")], Attach: [Literal::Text("attach")]]);
+wire_tagged!(DetachedToApp = DETACHED_TO_APP_SCHEMA, "type", [], [Ready: [Literal::Text("ready")], Shown: [Literal::Text("shown")], Changed: [Literal::Text("changed")], Jobs: [Literal::Text("jobs")], Attach: [Literal::Text("attach")], Settings: [Literal::Text("settings")]]);
 
 pub static DETACHED_TO_APP_SCHEMA: Schema = Schema::Tagged { tag: "type", options: &[
     TaggedOption { values: &[Literal::Text("ready")], schema: &DETACHED_TO_APP_READY_SCHEMA },
@@ -126,6 +143,7 @@ pub static DETACHED_TO_APP_SCHEMA: Schema = Schema::Tagged { tag: "type", option
     TaggedOption { values: &[Literal::Text("changed")], schema: &DETACHED_TO_APP_CHANGED_SCHEMA },
     TaggedOption { values: &[Literal::Text("jobs")], schema: &DETACHED_TO_APP_JOBS_SCHEMA },
     TaggedOption { values: &[Literal::Text("attach")], schema: &DETACHED_TO_APP_ATTACH_SCHEMA },
+    TaggedOption { values: &[Literal::Text("settings")], schema: &DETACHED_TO_APP_SETTINGS_SCHEMA },
 ] };
 
 #[derive(Debug, Clone, PartialEq)]
@@ -210,5 +228,25 @@ pub static DETACHED_TO_APP_ATTACH_SCHEMA: Schema = Schema::Object { others: Othe
     Field { name: "windowId", required: true, schema: &Schema::Text { format: None, checks: &[TextCheck::Length(LengthCheck { bound: Bound::Min, limit: 1, message: None }), TextCheck::Length(LengthCheck { bound: Bound::Max, limit: 64, message: None })] } },
     Field { name: "tab", required: true, schema: &DETACHED_TAB_SCHEMA },
     Field { name: "luggage", required: true, schema: &tab_luggage::TAB_LUGGAGE_SCHEMA },
+    Field { name: "until", required: true, schema: &Schema::Number { whole: true, checks: &[NumberCheck { bound: Bound::Min, limit: 0.0, inclusive: true }] } },
+] };
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct DetachedToAppSettings {
+    pub window_id: WireText,
+    pub plugin_id: WireText,
+    pub until: u64,
+}
+
+wire_object!(DetachedToAppSettings = DETACHED_TO_APP_SETTINGS_SCHEMA, ["type" = Literal::Text("settings")], {
+    required window_id "windowId",
+    required plugin_id "pluginId",
+    required until "until",
+});
+
+pub static DETACHED_TO_APP_SETTINGS_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
+    Field { name: "type", required: true, schema: &Schema::Values(&[Literal::Text("settings")]) },
+    Field { name: "windowId", required: true, schema: &Schema::Text { format: None, checks: &[TextCheck::Length(LengthCheck { bound: Bound::Min, limit: 1, message: None }), TextCheck::Length(LengthCheck { bound: Bound::Max, limit: 64, message: None })] } },
+    Field { name: "pluginId", required: true, schema: &Schema::Text { format: None, checks: &[TextCheck::Length(LengthCheck { bound: Bound::Min, limit: 1, message: None }), TextCheck::Length(LengthCheck { bound: Bound::Max, limit: 128, message: None })] } },
     Field { name: "until", required: true, schema: &Schema::Number { whole: true, checks: &[NumberCheck { bound: Bound::Min, limit: 0.0, inclusive: true }] } },
 ] };

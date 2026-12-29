@@ -66,6 +66,8 @@ export interface MenuState {
     readonly order: ActionBarOrder;
     readonly slots: Readonly<Record<ActionBarMode, number>>;
   };
+  /** Whether the window has a command at all; one it does not have is not listed. Absent: it has every one. */
+  readonly has?: (commandId: string) => boolean;
   /** Whether a command can run now (the command registry). */
   readonly isEnabled: (commandId: string) => boolean;
   /**
@@ -174,6 +176,7 @@ function menuParts(
         ]
       : FIXED_MENUS[menu];
   const isListed = (id: string) =>
+    state.has?.(id) !== false &&
     (!LISTED_ONLY_WHEN_ENABLED.has(id) || state.isEnabled(id)) &&
     (!LISTED_ONLY_ON_A_FOLDER.has(id) || state.showsFolder);
   return { core: listedLayout(layout, isListed), plugins };

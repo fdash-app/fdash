@@ -5,11 +5,9 @@ is said. Questions with options stand in [open-questions.md](open-questions.md),
 
 ## First after the release
 
-**Approved by the owner on 2026-12-28,** not begun, in this order.
+**Approved by the owner on 2026-12-28,** not begun, in this order. The menu of the tab in a window of its own, which came first, is built.
 
-- **The menu of the tab in a window of its own.** Such a window has no tab, so its viewer cannot be changed there and the settings of its plugin cannot be reached. The same menu (one source, `TAB_MENU`) with what makes sense there: "Open with another viewer", "Plugin settings" (opens in the main window), "Reset the view", "Attach back", "Close". It opens by an icon at the left end of the strip, before the name, as the logo does in the main window, and by a right click on the strip. The icon is fdash's, so it is there without a header of the plugin too: the kind of the file, or the icon of the plugin for a page of its own. "Attach back" stays at the right end.
-
-Then: components make the recommended look the easy way and do not restrict without a reason.
+Components make the recommended look the easy way and do not restrict without a reason.
 
 - **Go through what the SDK and the contract forbid to plugins.** What has a reason (security, readability, it cannot be drawn) stays, and the guide says the reason; the rest goes.
 - **Complete the semantic types.** Only meanings, never concrete sizes, colours or styles:

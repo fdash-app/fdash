@@ -19,6 +19,8 @@ export interface DesktopBridge {
    */
   requestChannel(): void;
   setWindowControls(colors: WindowControlsColors): void;
+  /** Brings the app's main window to the front, from a window with one tab. */
+  showMainWindow(): void;
   /** Calls `listener` whenever the operating system's colour scheme changes. */
   onSystemThemeChange(listener: () => void): void;
 }
@@ -34,6 +36,7 @@ export function desktopBridge(): DesktopBridge | undefined {
   return typeof bridge.desktopVersion === "string" &&
     typeof bridge.requestChannel === "function" &&
     typeof bridge.setWindowControls === "function" &&
+    typeof bridge.showMainWindow === "function" &&
     typeof bridge.onSystemThemeChange === "function"
     ? (bridge as DesktopBridge)
     : undefined;

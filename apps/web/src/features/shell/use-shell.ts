@@ -88,7 +88,7 @@ export function useShell(inputs: ShellInputs) {
   const [tabJobs] = useState(() => new TabJobs());
   const carrier = useRef<TabCarrier | null>(null);
   const screenReset = useRef<NonNullable<BrowseContext["screenReset"]>>(() => undefined);
-  const windowsDeps = { t, windows, store, platform, tabDefaults, homeFolder, post, carrier };
+  const windowsDeps = { t, windows, store, platform, tabDefaults, homeFolder, post, carrier, dialogs };
   const { jobsElsewhere, ...detached } = useDetachedWindows(windowsDeps);
   const corner = useJobCorner(jobs, data.jobsLoaded, platform.now, jobsElsewhere);
   // An upload's question about existing names waits while another dialog is open (R-W2).

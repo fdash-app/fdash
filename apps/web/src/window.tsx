@@ -6,6 +6,7 @@ import { appEnvironment } from "./infrastructure/app-environment.ts";
 import { appRoot } from "./infrastructure/app-root.ts";
 import { browserWindowOwnerLink } from "./infrastructure/browser-windows.ts";
 import { reloadOnMissingChunks } from "./infrastructure/chunk-reload.ts";
+import { desktopBridge } from "./infrastructure/desktop/desktop-bridge.ts";
 import { localDeviceState } from "./infrastructure/local-device-state.ts";
 import { localSettingsCopy } from "./infrastructure/local-settings-copy.ts";
 import { sessionStore } from "./infrastructure/session-storage.ts";
@@ -24,7 +25,7 @@ createRoot(appRoot()).render(
       platform={platform}
       deviceState={localDeviceState()}
       settingsCopy={settingsCopy}
-      link={browserWindowOwnerLink()}
+      link={browserWindowOwnerLink(desktopBridge()?.showMainWindow)}
       i18n={createI18n()}
     />
   </StrictMode>,

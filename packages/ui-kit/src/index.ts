@@ -204,5 +204,11 @@ export { useSharedHeight } from "./use-shared-height.ts";
 export { useUnitInRem } from "./use-unit.ts";
 export { useWidthInRem } from "./use-width.ts";
 export { type ViewTab, ViewTabs, type ViewTabsProps } from "./view-tabs.tsx";
-export { focusFrameHeader, focusFrameHeading, ViewerFrame, type ViewerFrameProps } from "./viewer-frame.tsx";
+export {
+  type FrameMenu,
+  focusFrameHeader,
+  focusFrameHeading,
+  ViewerFrame,
+  type ViewerFrameProps,
+} from "./viewer-frame.tsx";
 export { TITLE_BAR_INSETS } from "./window-region.ts";

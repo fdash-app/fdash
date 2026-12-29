@@ -52,6 +52,7 @@ function app(returned?: readonly string[]) {
         },
         closed: (windowId) => said.push(["closed", windowId]),
         returned: () => said.push(["returned"]),
+        openSettings: (pluginId) => said.push(["settings", pluginId]),
         jobsElsewhere: (jobs) => void elsewhere.splice(0, elsewhere.length, ...jobs),
       },
     },
@@ -295,6 +296,20 @@ describe("DetachedWindows", () => {
     clock.now = 10;
     host.say({ type: "attach", windowId: "w1", tab: tabOf("last"), luggage: NO_LUGGAGE, until: 9 });
     expect([said, host.openWindows]).toEqual([[], ["w1"]]);
+  });
+
+  it("opens the settings of a plugin for a window that still waits, and says so", async () => {
+    const { host, said, clock, shown } = app();
+    await shown();
+    host.say({ type: "settings", windowId: "w1", pluginId: "board", until: 9 });
+    expect([said, host.posted.at(-1)]).toEqual([
+      [["settings", "board"]],
+      { type: "settings", windowId: "w1" },
+    ]);
+    clock.now = 10;
+    host.say({ type: "settings", windowId: "w1", pluginId: "board", until: 9 });
+    host.say({ type: "settings", windowId: "of another", pluginId: "board", until: 99 });
+    expect(said).toHaveLength(1);
   });
 
   it("goes on with a tab that no window shows yet when the browser brings the app's window back", async () => {

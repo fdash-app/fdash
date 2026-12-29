@@ -14,8 +14,10 @@ export function useShellDialogActions(
   const [open, setOpen] = useState<ShellDialog | null>(null);
   /** The plugin whose page the settings start with. */
   const [settingsOf, setSettingsOf] = useState<string | undefined>();
+  const [timesOpened, setTimesOpened] = useState(0);
   const openSettings = (pluginId?: string) => {
     setSettingsOf(pluginId);
+    setTimesOpened((times) => times + 1);
     setOpen("settings");
   };
   return {
@@ -24,6 +26,8 @@ export function useShellDialogActions(
     openSettings: () => openSettings(),
     openPluginSettings: openSettings,
     settingsOf,
+    /** Another number for each time they are opened: a window with a tab may ask for them while they are open. */
+    timesOpened,
     openAbout: () => setOpen("about"),
     close: () => setOpen(null),
     pickFiles: () => platform.pickFiles(),

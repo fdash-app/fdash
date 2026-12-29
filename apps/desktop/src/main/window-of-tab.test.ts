@@ -1,6 +1,6 @@
 import { EventEmitter } from "node:events";
 import { describe, expect, it } from "vitest";
-import { goesWithMain } from "./window-of-tab.ts";
+import { bringToFront, goesWithMain } from "./window-of-tab.ts";
 
 function windows(isDestroyed = false) {
   const main = new EventEmitter();
@@ -9,6 +9,29 @@ function windows(isDestroyed = false) {
   goesWithMain(main, tab, () => done.push("let go"));
   return { main, done };
 }
+
+describe("the main window, asked for by another one", () => {
+  const asked = (state: { readonly isMinimized: boolean; readonly isDestroyed: boolean }) => {
+    const done: string[] = [];
+    bringToFront({
+      isDestroyed: () => state.isDestroyed,
+      isMinimized: () => state.isMinimized,
+      restore: () => void done.push("restore"),
+      show: () => void done.push("show"),
+      focus: () => void done.push("focus"),
+    });
+    return done;
+  };
+
+  it("comes to the front, also when it was minimised", () => {
+    expect(asked({ isMinimized: false, isDestroyed: false })).toEqual(["show", "focus"]);
+    expect(asked({ isMinimized: true, isDestroyed: false })).toEqual(["restore", "show", "focus"]);
+  });
+
+  it("is left alone when it is gone", () => {
+    expect(asked({ isMinimized: true, isDestroyed: true })).toEqual([]);
+  });
+});
 
 describe("a window with a tab", () => {
   it("closes with the main one, whatever its page says", () => {

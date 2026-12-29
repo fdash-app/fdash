@@ -33,6 +33,7 @@ contextBridge.exposeInMainWorld("fdashDesktop", {
       color: String(colors.color),
       symbolColor: String(colors.symbolColor),
     }),
+  showMainWindow: () => ipcRenderer.send("fdash:show-main-window"),
   onSystemThemeChange: (listener: unknown) => {
     if (typeof listener === "function") systemThemeListeners.push(() => listener());
   },

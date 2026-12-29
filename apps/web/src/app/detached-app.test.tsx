@@ -40,6 +40,8 @@ it("says no more that it has no tab once a busy main window sent it", async () =
       send = listener;
       return () => undefined;
     },
+    showOwner: () => undefined,
+    isJustPressed: () => false,
     close: () => undefined,
   };
   render(

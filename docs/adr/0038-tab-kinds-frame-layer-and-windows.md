@@ -249,7 +249,8 @@ screen (ADR-0050) and a page in a frame.
 5. **The window gets those parts of the shell that answer a plugin**, the same components with the same rules (ADR-0045):
    its dialogs, the questions of its jobs, the jobs bar with cards and list, the folder picker, the line for messages. No
    panels, tabs, menus or settings. A plugin that asks for those (`openPath`, a command that opens a page, `showFile`,
-   `openSettings`) is refused with `UNSUPPORTED`, and the user is told to attach the tab back. Viewers get the same window.
+   `openSettings`) is refused with `UNSUPPORTED`, and the user is told to attach the tab back. (Since 2026-12-28 the window has the
+   menu of the tab, and `openSettings` opens the settings in the app's window; decisions-log.) Viewers get the same window.
 6. **Everything else is as for viewers.** The app's window owns the tab. When it is closed or loaded again, its windows close
    and the tabs are back, opened with their saved state. Jobs go on whatever window closes.
 

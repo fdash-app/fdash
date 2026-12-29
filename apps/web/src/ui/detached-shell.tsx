@@ -1,3 +1,4 @@
+import type { PluginDto } from "@fdash-app/contracts";
 import { UiRoot } from "@fdash-app/ui-kit";
 import {
   DEFAULT_INPUT,
@@ -16,6 +17,7 @@ import { useKeyboard } from "../features/keyboard/use-keyboard.ts";
 import { useLayout } from "../features/layout/use-layout.ts";
 import { createFormatters } from "../features/panel/format.ts";
 import { usePluginList } from "../features/plugins/use-plugin-list.ts";
+import { screenReset } from "../features/screens/screen-reset.ts";
 import { ScreensProvider } from "../features/screens/screens-context.ts";
 import { jobContext } from "../features/shell/job-context.ts";
 import type { RunExtra } from "../features/shell/use-shell-context.ts";
@@ -25,12 +27,15 @@ import { type DetachedContext, detachedCommandRegistry } from "../features/windo
 import { DETACHED_NOTICES } from "../features/windows/detached-notices.ts";
 import { runInWindow } from "../features/windows/run-in-window.ts";
 import { type DetachedTabDeps, useDetachedTab } from "../features/windows/use-detached-tab.ts";
+import { useDetachedViewer } from "../features/windows/use-detached-viewer.ts";
 import { contentOf } from "../tab-kinds/tab-contents.ts";
 import { standingMessages } from "./app-shell-parts.ts";
 import { DetachedJobs } from "./detached-jobs.tsx";
+import { useDetachedMenu } from "./detached-menu.tsx";
 import { FolderPicker } from "./folder-picker.tsx";
 import { jobsModel } from "./job-items.ts";
 import { JobQuestions } from "./job-questions.tsx";
+import { OpenWithQuestion } from "./open-with-question.tsx";
 import { PluginDialogs } from "./plugin-dialogs.tsx";
 import { useDocumentTitle } from "./use-document-title.ts";
 
@@ -39,12 +44,13 @@ export interface DetachedShellProps extends Omit<DetachedTabDeps, "shape"> {
   readonly notice: { readonly notice: DetachedNotice } | null;
 }
 
+const NO_PLUGINS: readonly PluginDto[] = [];
 /** Every job this window is told of is its own. */
 const NONE_ELSEWHERE: ReadonlySet<string> = new Set();
 
 /**
  * One tab over a whole window: what its kind draws there, its page, and what its plugin needs of a shell (`useDetachedTab`). No
- * panels, menus or settings; what needs them needs the tab attached back.
+ * panels, and the settings open in the app's window; what needs the panels needs the tab attached back.
  */
 export function DetachedShell(props: DetachedShellProps) {
   const { owner, store, notice, platform } = props;
@@ -55,6 +61,10 @@ export function DetachedShell(props: DetachedShellProps) {
   const { post } = status;
   const { settings, roots } = data;
   const plugins = usePluginList().data;
+  const installed = plugins ?? NO_PLUGINS;
+  const viewer = useDetachedViewer({
+    ...{ t, store, platform, post, plugins: installed, input: shape.input, save: data.save },
+  });
   const formats = useMemo(() => createFormatters(settings), [settings]);
   useDocumentTitle(platform, workspace, []);
   useEffect(() => {
@@ -69,6 +79,11 @@ export function DetachedShell(props: DetachedShellProps) {
   const context = (): DetachedContext => ({
     attach: () => void attach(),
     close: () => owner.close(),
+    workspace,
+    viewers: viewer,
+    settingsAvailable: !data.settingsQuery.isError,
+    openPluginSettings: state.openPluginSettings,
+    screenReset: screenReset(t, state.screens.open, post),
     ...jobContext({ t, jobs, runJobAction, corner, status, setQuestions, plugins: outcomes }),
   });
   const latest = useRef(context);
@@ -88,11 +103,15 @@ export function DetachedShell(props: DetachedShellProps) {
   );
   useKeyboard({ platform, keymap, run, isEnabled, workspace, onType: () => undefined });
 
+  const { button, menu } = useDetachedMenu({
+    ...{ tab, roots, registry, context, keymap, run, plugins: installed },
+  });
   const view: ViewersView = {
+    menu: button,
     loaded: plugins !== undefined,
     // Only a window for a mouse gets here; a page that needs one stays when the pointer changes.
-    viewerOf: useCallback((id: string) => viewerById(plugins ?? [], id, DEFAULT_INPUT), [plugins]),
-    pageOf: useCallback((id: string) => pageById(plugins ?? [], id, DEFAULT_INPUT), [plugins]),
+    viewerOf: useCallback((id: string) => viewerById(installed, id, DEFAULT_INPUT), [installed]),
+    pageOf: useCallback((id: string) => pageById(installed, id, DEFAULT_INPUT), [installed]),
     run: (_tabId, id) => run(id),
     commandOn: (_tabId, id) => registry.get(id),
     formats,
@@ -109,7 +128,7 @@ export function DetachedShell(props: DetachedShellProps) {
     shell: {
       noPanels,
       runOnFile: runInWindow({
-        plugins: plugins ?? [],
+        plugins: installed,
         noPanels,
         invoke: (command, selection, mayOpen) =>
           outcomes.invokeForPage(
@@ -181,6 +200,8 @@ export function DetachedShell(props: DetachedShellProps) {
               onQuestions={setQuestions}
               onNotice={post}
             />
+            {menu}
+            <OpenWithQuestion viewers={viewer} />
             <PluginDialogs plugins={outcomes} platform={platform} formats={formats} onNotice={post} />
             {picker.request === null ? null : (
               <FolderPicker

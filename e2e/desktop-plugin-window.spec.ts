@@ -240,7 +240,7 @@ test("a plugin's own page has its state, its forms and its plans in the window, 
   const inWindow = new BoardPage(window.page);
   await inWindow.expectOpen();
   await inWindow.expectStarted("unknown", 1);
-  await inWindow.expectHeaderButtons(["Attach back"]);
+  await inWindow.expectHeaderButtons(["Menu", "Attach back"]);
   await inWindow.ask();
   await window.app.plugins.fillField("Name the shelf", "Shelf name", "from-window");
   await window.app.plugins.confirmForm("Name the shelf");

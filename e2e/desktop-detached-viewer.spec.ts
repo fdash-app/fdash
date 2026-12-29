@@ -62,7 +62,7 @@ test("the window of a viewer has the way back at the end of its header; neither 
   await app.viewers.expectHeaderButtons(HELLO, ["Find", "Go to", "More"]);
   const window = await DetachedWindow.open(app, page, HELLO);
   await window.viewers.expectOpen(HELLO, TEXT_VIEWER);
-  await window.viewers.expectHeaderButtons(HELLO, ["Find", "Go to", "More", "Attach back"]);
+  await window.viewers.expectHeaderButtons(HELLO, ["Menu", "Find", "Go to", "More", "Attach back"]);
   await window.attachBack(HELLO);
   await window.expectClosed();
   await app.viewers.expectOpen(HELLO, TEXT_VIEWER);

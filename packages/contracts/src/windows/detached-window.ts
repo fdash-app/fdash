@@ -42,6 +42,13 @@ export const DetachedToAppSchema = z.discriminatedUnion("type", [
     luggage: TabLuggageSchema,
     until: UntilSchema,
   }),
+  /** The user wants the settings of a plugin, which only the app's window has; it passes over it after `until`. */
+  z.object({
+    type: z.literal("settings"),
+    windowId: WindowIdSchema,
+    pluginId: z.string().min(1).max(128),
+    until: UntilSchema,
+  }),
 ]);
 export type DetachedToApp = z.infer<typeof DetachedToAppSchema>;
 
@@ -59,6 +66,8 @@ export const AppToDetachedSchema = z.discriminatedUnion("type", [
   }),
   /** The tab cannot come back: its panel is full. The window stays. */
   z.object({ type: z.literal("full"), windowId: WindowIdSchema }),
+  /** The answer to `settings`: they are open. */
+  z.object({ type: z.literal("settings"), windowId: WindowIdSchema }),
   /**
    * An app's window that starts has taken the tab back, as the one before it left it behind (it crashed).
    * Another window of the app may still own this one, so it asks (`ready`) and closes only when nobody

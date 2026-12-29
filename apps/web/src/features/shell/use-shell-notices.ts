@@ -1,10 +1,10 @@
-import type { UserSettingsChange } from "@fdash-app/web-core";
 import type { TFunction } from "i18next";
 import { useCallback, useMemo } from "react";
 import type { ClipboardEvents } from "../clipboard/use-clipboard.ts";
-import { errorText, failureText } from "../errors/error-text.ts";
+import { errorText } from "../errors/error-text.ts";
 import type { FileActionEvents } from "../files/use-file-actions.ts";
 import { jobName } from "../jobs/job-label-text.ts";
+import { saveAndSay } from "../settings/save-and-say.ts";
 import type { SaveSettings } from "../settings/use-settings.ts";
 import type { WorkspaceStore } from "../workspace/workspace-store.ts";
 import { useStatusMessages } from "./use-status-messages.ts";
@@ -64,12 +64,11 @@ export function useShellNotices(options: {
     onFailed: (error) => setNotice(t("clipboard.failed", { message: errorText(t, error) }), "error"),
   };
 
-  /** Saves a settings change and says so (or why not). */
-  const saveSettingsChange = (change: UserSettingsChange, done: string) =>
-    save(change, {
-      onSuccess: () => setNotice(done),
-      onError: (error) => setNotice(t("settings.failed", { message: failureText(t, error) }), "error"),
-    });
-
-  return { status, setNotice, fileEvents, clipboardEvents, saveSettingsChange };
+  return {
+    status,
+    setNotice,
+    fileEvents,
+    clipboardEvents,
+    saveSettingsChange: saveAndSay(t, save, setNotice),
+  };
 }

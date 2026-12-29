@@ -35,6 +35,8 @@ export function createAppWindow(options: AppWindowOptions): BrowserWindow {
   window.webContents.on("did-create-window", (created) => {
     guard(created);
     created.webContents.setWindowOpenHandler(({ url }) => refuse(url));
+    // A right click on the strip is for the menu of its tab. Without this the page does not hear of one where the window is dragged.
+    created.on("system-context-menu", (event) => event.preventDefault());
     goesWithMain(window, created, askBeforeClosing(created, "Close this window?"));
   });
   void window.loadURL(APP_URL);

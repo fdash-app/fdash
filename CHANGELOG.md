@@ -10,6 +10,14 @@ break things, which "Breaking changes" then names first; a new patch version (0.
 
 ## Unreleased
 
+### Added
+
+- A tab in a window of its own has its menu there: "Open with another viewer" changes the viewer in the same window, "Plugin settings" opens the settings of the plugin in the main window, and "Reset the view", "Attach back" and "Close tab" are there too. It opens from the icon at the start of the title bar, or by a right click on the bar.
+
+### Changed
+
+- A button of a plugin that opens its settings works in a window of its own, too: they open in the main window. Until now it only said that the tab has to be attached back.
+
 ## 0.14.1 - 2026-12-29
 
 ### Fixed

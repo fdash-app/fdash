@@ -3,11 +3,19 @@
 Part of the [architecture overview](../architecture.md).
 
 The tab of a viewer or of a plugin can move to a window of its own ("Move to a new window" in the tab menu, `tab.detach`)
-and back ("Attach back", `viewer.attach`, fdash's only button in the window's header). A page is loaded again in the
+and back ("Attach back", `viewer.attach`, the last button in the window's header). A page is loaded again in the
 other window and gets its saved state; a described screen goes on where it was.
 
 - **The strip on top** is the window's title bar, so it is there whatever the plugin does: while the page loads, when it failed, and when a screen has [no header](described-screens.md). It has the plugin's header, or
-  the name when there is none, and "Attach back" last (`ViewerFrame`, form `window`), in the browser and in the desktop app alike. The window is dragged by its free places; buttons and fields are no part of the drag region.
+  the name when there is none, the button of the menu first and "Attach back" last (`ViewerFrame`, form `window`), in the browser and in the desktop app alike. The window is dragged by its free places; buttons and fields are no part of the drag region.
+- **The menu of the tab** (owner decision 2026-12-28) is the one of the strip, `TAB_MENU`, from the same `menuEntries`: a command that the window does not have is not listed (`MenuState.has`), so close, "Open with another viewer",
+  "Plugin settings", "Attach back" and "Reset the view" are left, each where it can run. `detachedCommandRegistry` says which commands the window has; those of the tab are the same objects as in the app's window (`PLUGIN_TAB_COMMANDS`, `VIEWER_SWITCH_COMMAND`).
+  It opens from the button, by a right click on the strip and by the menu key in it (`ViewerFrame.menu`); a field in the strip keeps the browser's menu. The button is fdash's, with the icon of the file's type, or that of the command that opens the plugin's page (`tabIconSvg`), else
+  the icon of the kind. In the desktop app the system would show its own menu for a right click where the window is dragged, and the page would not hear of it; `app-window.ts` prevents that menu for these windows (`system-context-menu`), and the page gets the click.
+- **Another viewer** opens in the same window (`useViewerQuestion`, which the app's window uses too), and `changed` tells the app's window.
+- **The settings are in the app's window.** "Plugin settings", and `openSettings` of a described screen, send `settings`, and that window opens them, also over settings that are open already. It should come to the front (`WindowOwnerLink.showOwner`): in the desktop app the main process
+  shows it, also when it was minimised; in a browser `window.opener.focus()` asks for it, and the browser decides. For a described screen that asks, only while the user's press still counts (`isJustPressed`, `navigator.userActivation`): a plugin may ask at any time and must not take the user out of the window.
+  So the window always says that they are open in the main window, or after 3 s that it does not answer.
 - **Who may.** The kind says whether its tabs can have a window and what the app keeps of what that window reports
   (`TabKind.detached`): `viewer` and `page`. The input decides whether windows are offered at all (`offersWindows`, not on
   touch), and the environment whether it opens any (`BrowseContext.detachTab`).
@@ -16,7 +24,7 @@ other window and gets its saved state; a described screen goes on where it was.
   place in the panel stays reserved (`canOpenTab`), so there is room when it comes back. The list is stored with the
   workspace, at once when a tab leaves or returns.
 - **Messages.** Schemas in `contracts/src/windows/detached-window.ts`. From the window: `ready`, `shown`, `changed`,
-  `jobs`, `attach`; to it: `soon` (the plugin is still asked), `tab`, `full`, `close`. The two that give the tab away, `tab` and
+  `jobs`, `settings`, `attach`; to it: `soon` (the plugin is still asked), `tab`, `full`, `settings` (they are open), `close`. The two that give the tab away, `tab` and
   `attach`, say `until` when they count: a window that was blocked passes over an older one, and the giver goes on only a while after
   that (15 s and 5 s more for `tab`, 2 s and 1 s more for `attach`). A withdrawal would wait behind the offer in the queue of the
   blocked window, and a confirmation could be late in the same way. Both windows read the same computer's clock. A tab travels in the stored form of its kind, with its luggage (below). web-core `DetachedWindows` is the
@@ -79,8 +87,8 @@ The luggage (`TabLuggage`, contracts `windows/tab-luggage.ts`) is what the windo
 A plan is decided once. An open preview closes with a message when its plan was started or discarded in another window or on another device
 (`usePlanAnswered`). Should two still press Run, the core starts the plan once: the same choices get the same job, others are refused (ADR-0017).
 
-What needs the panels, the menus or the settings is refused with `UNSUPPORTED`, and the user is told to attach the tab back (`noPanels`): `openPath`,
-a command that opens a tab, and of a described screen `showFile` and `openSettings`. Feature modules do not run there, so Retry and "Clear finished"
+What needs the panels is refused with `UNSUPPORTED`, and the user is told to attach the tab back (`noPanels`): `openPath`,
+a command that opens a tab, and of a described screen `showFile`. Feature modules do not run there, so Retry and "Clear finished"
 are in the app's window; the job of a Retry belongs to the tab again. Nothing can be dragged from a list into the window.
 
 | What happens                                  | The plugin's tab and its jobs                                                                                                                                                                                                                      |

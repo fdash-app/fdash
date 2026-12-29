@@ -5,6 +5,7 @@ import { usePlanAnswered } from "../plugins/use-plan-answered.ts";
 import type { useShell } from "../shell/use-shell.ts";
 import { useTabCarrier } from "../windows/use-tab-carrier.ts";
 import { newsText } from "./news-text.ts";
+import { screenReset } from "./screen-reset.ts";
 import type { ScreensView } from "./screens-context.ts";
 import type { ScreenShell } from "./tab-screen-host.ts";
 import { type ScreensDeps, useScreens } from "./use-screens.ts";
@@ -62,19 +63,7 @@ export function useShellScreens(deps: ShellScreensDeps): {
     keymap: shellState.keymap,
     shell: screenShell({ shellState, startTask, isAttended }),
   });
-  shellState.screenReset.current = (tabId) => {
-    const reset = screens.open.resetOf(tabId);
-    if (reset === undefined) return undefined;
-    return () => {
-      void reset().then((problem) => {
-        if (problem !== null)
-          shellState.notices.setNotice(
-            shellState.t("screens.resetFailed", { message: problem.message }),
-            "error",
-          );
-      });
-    };
-  };
+  shellState.screenReset.current = screenReset(shellState.t, screens.open, shellState.notices.setNotice);
   shellState.carrier.current = useTabCarrier({ open: screens.open, tabJobs, openDialogs, desk: deps.desk });
   return { screens, startTask };
 }

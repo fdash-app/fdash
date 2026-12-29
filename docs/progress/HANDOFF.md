@@ -33,9 +33,9 @@ Plans that begin with **Finished** or **History** are background.
 
 ## Where things stand
 
-- **Released:** the server 0.9.0 to 0.14.1, the desktop app 0.1.0 to 0.4.0 (previews); 0.5.0 is a draft until the owner has tried it, [CHANGELOG.md](../../CHANGELOG.md).
+- **Released:** the server 0.9.0 to 0.14.1, the desktop app 0.1.0 to 0.5.0 (previews), [CHANGELOG.md](../../CHANGELOG.md).
 - **`dev`** is 0.14.1 and what came after it. 0.14.0 broke two things: the addresses without a login (`/api/v1/public/`), and plugins made for plugin API 0.6.
-- **First after the release:** a window of its own gets the menu of its tab, then what the SDK and the contract forbid to plugins is gone through (owner, 2026-12-28; [later.md](later.md)). All else needs a new yes.
+- **After the release:** a window of its own has the menu of its tab (built, not released), and CI is made faster (owner, 2026-12-29). The semantic types and what the SDK forbids to plugins are approved, but wait for the owner's word to start ([later.md](later.md)). All else needs a new yes.
 - **Neither SDK is published**, and this release does not change that (owner, 2026-12-28); [releasing.md](../releasing.md) "SDKs" says what the Rust crate still needs.
 
 ## Branches

@@ -1,11 +1,11 @@
 import { Checkbox, ChoiceList, Modal } from "@fdash-app/ui-kit";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import type { useViewers, ViewerQuestion } from "../features/viewers/use-viewers.ts";
+import type { useViewerQuestion, ViewerQuestion } from "../features/viewers/use-viewer-question.ts";
 
 export interface OpenWithDialogProps {
   readonly question: ViewerQuestion;
-  readonly onChoose: ReturnType<typeof useViewers>["choose"];
+  readonly onChoose: ReturnType<typeof useViewerQuestion>["choose"];
   readonly onDownload: () => void;
   readonly onClose: () => void;
 }
