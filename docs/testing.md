@@ -121,6 +121,8 @@ record, and for a job that `gated-jobs.ts` does not know. `workflow.test.ts` com
 **The core is built once** for each system (`tooling/conformance/src/build-core.ts`): the debug build, the worker with bad
 disks, the plugins in Rust and the text logic for the web app. The others take the files (`.github/actions/core`), and with `FDASH_BUILT=1` the scripts that
 otherwise build them only check that they are there. The same content on the same image is not built again.
+The WebAssembly modules among them (the plugins and the text logic) take longer than the core and change less often, so they are also kept alone (`modules-*`):
+their builds compare the hash of their sources and of the toolchain, and make only anew what differs.
 
 To add a job: a row in `gated-jobs.ts`, the job in `ci.yml` with `record-pass` as its last step, and its name in the list of the job `ci`.
 
@@ -148,6 +150,7 @@ GitHub keeps 10 GB for the repository and deletes what was not used for the long
 | `crates-core`, `-lints`, `-tests` (each system) | 0.29, 0.15 and 0.34 GB (measured on Windows, 2026-12-25) | with `rust/Cargo.lock`, `Cargo.toml` or the toolchain |
 | `crates-timing` (Linux), `-release` (Windows)   | 0.33 GB (as above), not measured yet                     | the same                                              |
 | `core-<system>`, `release-core-Linux`           | about 0.03 GB each                                       | with every content of the core, and each image        |
+| `modules-<system>`                              | about 0.005 GB                                           | with their sources or the toolchain                   |
 | BuildKit's layers of the image                  | about 1.2 GB, written by `dev` only                      | parts of it with every change of the image            |
 | pnpm's store, Chromium                          | 0.15 GB for each system, 0.12 GB                         | with their lock file or version                       |
 | `passed-*`                                      | under 1 kB                                               | with every pass                                       |
