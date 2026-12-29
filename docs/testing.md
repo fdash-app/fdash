@@ -805,7 +805,8 @@ rules (AGENTS.md "Styling") concern the app, not these test helpers.
 - **One hold is real.** `TextHandles.selectWord` holds a finger for a second: the long press that selects a word is the browser's own and knows no clock of the page.
 - **Waits are for a state.** Page objects wait with web-first assertions, `expect.poll` or
   `page.waitForFunction`; `waitFrames(page, n)` (`e2e/pages/frames.ts`) waits for real rendered
-  frames where the browser does something on its own (resize observers, its scrolling). No
+  frames where the browser does something on its own (resize observers, its scrolling), and `waitScrollEnd(page)` until its
+  scrolling after a finger is at rest: only then does a place read from the screen stay where it was. No
   `waitForTimeout`, no `setTimeout`/`setInterval`, also not in a script for the page: ESLint
   forbids them in `e2e/**/*.ts` (`noRealTime` in `eslint.config.mjs`, proven by
   `tooling/architecture/src/e2e-real-time.test.ts`).

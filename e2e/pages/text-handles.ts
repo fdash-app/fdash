@@ -1,5 +1,5 @@
 import { expect, type Locator, type Page } from "@playwright/test";
-import { waitFrames } from "./frames.ts";
+import { waitFrames, waitScrollEnd } from "./frames.ts";
 
 /** For `test.use`: lets the browser show its own handles at a selection, and take real fingers from the page (`TextHandles`). */
 export const WITH_HANDLES = {
@@ -77,7 +77,8 @@ export class TextHandles {
     const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
     const moves = [10, 40, 80].map((by): Move => ({ name: "pointerMove", x, y: y + by }));
     await this.#finger([{ name: "pointerDown", x, y }, ...moves, { name: "pointerUp" }]);
-    // The browser scrolls on by itself after the finger.
+    // The browser scrolls on by itself after the finger, also past the middle.
+    await waitScrollEnd(this.#page);
     await expect(async () => {
       const ends = await this.#page.evaluate<Record<"first" | "last", { y: number }>>(ENDS);
       const off = ends[end].y - y;

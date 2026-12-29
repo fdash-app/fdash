@@ -1,5 +1,6 @@
 import type { CDPSession, Locator, Page } from "@playwright/test";
 import { LONG_PRESS_MS, PAGE_SETTLE_MAX_MS } from "../../packages/web-core/src/gestures/gesture-constants.ts";
+import { waitScrollEnd } from "./frames.ts";
 
 export interface Point {
   readonly x: number;
@@ -14,21 +15,6 @@ interface FrameElement {
     readonly defaultView: { requestAnimationFrame(callback: () => void): number } | null;
   };
 }
-
-/** What `#settle` keeps in the page between its checks (the e2e code has no DOM types). */
-interface QuietWindow {
-  __e2eQuiet?: { scrolls: number; seen: number; still: number };
-  readonly document: {
-    addEventListener(
-      type: "scroll",
-      listener: () => void,
-      options: { capture: boolean; passive: boolean },
-    ): void;
-  };
-}
-
-/** Consecutive frames without a scroll event after which the page's own scrolling is at rest. */
-const QUIET_FRAMES = 6;
 
 /**
  * Real touch input through the Chrome DevTools Protocol (`Input.dispatchTouchEvent`): the browser
@@ -89,39 +75,12 @@ export class Touch {
 
   /**
    * After a finger lifted: lets the pages' glide run its course on the page's clock, then waits
-   * until the browser's own scrolling (a fling, which runs on real frames) is at rest: no scroll
-   * event for {@link QUIET_FRAMES} frames.
+   * until the browser's own scrolling (a fling, which runs on real frames) is at rest: see
+   * {@link waitScrollEnd}.
    */
   async #settle(): Promise<void> {
     await this.rest(PAGE_SETTLE_MAX_MS);
-    await this.#page.waitForFunction(
-      (frames: number) => {
-        const view = globalThis as unknown as QuietWindow;
-        if (view.__e2eQuiet === undefined) {
-          const quiet = { scrolls: 0, seen: 0, still: 0 };
-          view.__e2eQuiet = quiet;
-          view.document.addEventListener(
-            "scroll",
-            () => {
-              quiet.scrolls += 1;
-            },
-            { capture: true, passive: true },
-          );
-        }
-        const quiet = view.__e2eQuiet;
-        if (quiet.scrolls !== quiet.seen) {
-          quiet.seen = quiet.scrolls;
-          quiet.still = 0;
-          return false;
-        }
-        quiet.still += 1;
-        if (quiet.still < frames) return false;
-        quiet.still = 0;
-        return true;
-      },
-      QUIET_FRAMES,
-      { polling: "raf" },
-    );
+    await waitScrollEnd(this.#page);
   }
 
   /**
