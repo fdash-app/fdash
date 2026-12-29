@@ -1,5 +1,5 @@
 import { execFile } from "node:child_process";
-import { copyFile, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { copyFile, mkdtemp, readFile, rm, stat, utimes, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
@@ -145,7 +145,10 @@ export async function snapshot(root = REPOSITORY_ROOT): Promise<string> {
   try {
     const index = join(folder, "index");
     const own = (await git(["rev-parse", "--path-format=absolute", "--git-path", "index"], root)).trim();
+    // With its time: git reads a file again that changed in the second of the index, and else goes by time and length.
+    const second = Math.floor((await stat(own)).mtimeMs / 1000);
     await copyFile(own, index);
+    await utimes(index, second, second);
     await git(["add", "--all"], root, { GIT_INDEX_FILE: index });
     return (await git(["write-tree"], root, { GIT_INDEX_FILE: index })).trim();
   } finally {

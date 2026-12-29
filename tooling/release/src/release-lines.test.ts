@@ -1,11 +1,11 @@
 import { execFile } from "node:child_process";
-import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, utimes, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { promisify } from "node:util";
 import { afterEach, beforeEach, expect, it } from "vitest";
 import { withoutRepository } from "./own-repository.ts";
 import { lineProblem, raisedChangelog, readLines } from "./release-lines.ts";
-import { packagedVersions } from "./repository.ts";
+import { packagedVersions, snapshot } from "./repository.ts";
 
 const TEST_TMP = join(import.meta.dirname, "../../../.test-tmp");
 let root: string;
@@ -128,6 +128,21 @@ it("finds a version that only one of the files has, and a released section that 
   const text = await read("CHANGELOG.md");
   await write({ "CHANGELOG.md": text.replace("- A line.", "- Another line.") });
   expect((await state()).problems[0]).toContain("is not the one that v0.14.1 has");
+}, 30_000);
+
+// Fails without the care of `snapshot` only where a copied file gets a new time, as on Linux.
+it("sees a change of the same length in the second in which the file was committed", async () => {
+  const second = new Date("2026-12-29T12:00:00Z");
+  const at = (file: string) => utimes(join(root, file), second, second);
+  await git("config", "core.trustctime", "false");
+  await write({ "package.json": '{ "version": "0.14.1", "a": 1 }' });
+  await at("package.json");
+  await commit();
+  await at(".git/index");
+  const before = await snapshot(root);
+  await write({ "package.json": '{ "version": "0.14.2", "a": 1 }' });
+  await at("package.json");
+  expect(await snapshot(root)).not.toBe(before);
 }, 30_000);
 
 it("numbers the betas of a line from the commit that set its version, along the first parents", async () => {
