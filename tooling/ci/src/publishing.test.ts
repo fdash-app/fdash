@@ -74,9 +74,9 @@ describe("what publishes", () => {
     ]);
   });
 
-  it("makes a beta public only after CI passed and every part of it is there", () => {
+  it("makes a beta public only after CI passed and both platforms are there", () => {
     const publish = workflowJobs(ci).get("beta") ?? "";
-    expect(publish).toContain("    needs: [packages, packages-image, packages-desktop, ci]\n");
+    expect(publish).toContain("    needs: [packages, packages-image, ci]\n");
     expect(publish).toContain("needs.ci.result == 'success'");
     inOrder(publish, ["docker/login-action", "publish-image.sh", "move-dev-tag.sh"]);
   });

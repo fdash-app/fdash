@@ -721,7 +721,8 @@ jobs:
 
   beta:
     name: Publish the image of the beta
-    needs: [packages, packages-image, packages-desktop, ci]
+    # Not for the desktop app, which takes longer and is an artifact of its own.
+    needs: [packages, packages-image, ci]
     if: ${{ !failure() && !cancelled() && needs.ci.result == 'success' && needs.packages.outputs.beta }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
