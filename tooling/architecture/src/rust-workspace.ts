@@ -29,6 +29,8 @@ export const RUST_CRATES: readonly CrateRule[] = [
     development: ["proptest"],
   }),
   crate("encodings", { thirdParty: ["encoding_rs"], development: ["proptest"] }),
+  // Outside `shared/` as the core uses it; logic in `shared/` may, too (ADR-0061, decision 9).
+  crate("file-changes", { thirdParty: ["sha2", "thiserror"], development: ["proptest"] }),
   crate("contracts", { workspace: ["json"], thirdParty: ["regress", "url"] }),
   crate("application", {
     workspace: ["domain", "encodings", "json"],

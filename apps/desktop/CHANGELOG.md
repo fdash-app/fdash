@@ -5,7 +5,9 @@ What changes for people who use the desktop app. It has fdash itself inside, who
 style is that of [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Until 1.0, a new minor version (0.2.0) has new
 features and may break things, which "Breaking changes" then names first; a new patch version (0.1.1) only fixes.
 
-## 0.6.0
+## 0.6.1
+
+## 0.6.0 - 2026-12-29
 
 ### Added
 

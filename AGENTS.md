@@ -145,6 +145,7 @@ rust/              The core, one crate per layer in `rust/crates/`, one per remo
   domain/          Entities, value objects, domain services, domain errors. No I/O.
   encodings/       Which encoding a text file has and how its bytes are read; the only crate that knows the
                    libraries for it
+  file-changes/    A changed file as its original and numbered steps: undo, pieces and places in bytes. No I/O.
   contracts/       Wire types and schema tables (generated), their checks, the frames of process links
   application/     Use cases, ports, JobCoordinator. No I/O.
   core-api/        Transport-neutral core API: routes, validation, identity, DTO mapping, error bodies, stream

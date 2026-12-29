@@ -112,8 +112,9 @@ It decides **only** about 8b, and can be prepared at any time.
 **What:** `rust/crates/file-changes`, bytes only, no I/O, no dependency on another crate of ours. It has:
 
 - `Step { number, at, went: length, came: bytes, kind: Typed | Undo | Redo, group }`, checked against the length before it;
-- `Changes`: apply a step, the stacks of undo and redo rebuilt from the list alone, the step that undoes or redoes a group (it gets the bytes that went from the original and earlier steps);
-- the pieces of the result (ranges of the original, new bytes), and joining them to at most N with the bytes between; the ranges of the original that go or are joined over, for `expected.parts`;
+- `Changes`: apply a step, the stacks of undo and redo rebuilt from the list alone, the steps that undo or redo a group, one for each of its steps (they get the bytes that went from the original and earlier steps); one step over all of a group would hold everything between its first and last place;
+- the pieces of the result (ranges of the original, new bytes), and joining them to at most N with the bytes between; the ranges of the original that go or are joined over, with their SHA-256, for `expected.parts` (at most N of them, too);
+- an undo or a redo that is not the one the list gives (one that reaches back over a save) is a change like any other and empties its own stack;
 - a place before to a place after and back; rebasing on a save at step N: the pieces up to N are the new original, the later steps stay.
 
 `tooling/architecture/src/rust-workspace.ts`: a line in `RUST_CRATES`, and `RUST_SHARED` may use it, as `encodings`.

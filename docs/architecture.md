@@ -55,6 +55,7 @@ category.
 | ---------------------- | ------------------------------------------------------------------------------------------------------- |
 | `fdash-json`           | JSON values, read and written as JavaScript does.                                                       |
 | `fdash-domain`         | Entities, value objects, domain services and errors; pure.                                              |
+| `fdash-file-changes`   | A changed file as its original and numbered steps (ADR-0061); pure.                                     |
 | `fdash-contracts`      | Wire types and schema tables generated from the zod schemas, their checks, the frames of process links. |
 | `fdash-application`    | Use cases, ports (traits), `JobCoordinator`; no I/O.                                                    |
 | `fdash-core-api`       | Transport-neutral core API: routes, validation, identity, DTOs, errors, events, stream routes; `wire`.  |

@@ -716,6 +716,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "fdash-file-changes"
+version = "0.0.0"
+dependencies = [
+ "proptest",
+ "sha2 0.11.3",
+ "thiserror",
+]
+
+[[package]]
 name = "fdash-job-runtime"
 version = "0.0.0"
 dependencies = [

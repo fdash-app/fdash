@@ -8,7 +8,9 @@ authors notice has stood in the changelogs of the SDKs since 0.13.0, for
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Until 1.0, a new minor version (0.10.0) has new features and may
 break things, which "Breaking changes" then names first; a new patch version (0.9.1) only fixes.
 
-## 0.15.0
+## 0.15.1
+
+## 0.15.0 - 2026-12-29
 
 ### Added
 

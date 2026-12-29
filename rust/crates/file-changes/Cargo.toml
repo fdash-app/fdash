@@ -1,0 +1,19 @@
+[package]
+name = "fdash-file-changes"
+description = "A changed file as its original and numbered steps: undo, the pieces of the result and places, in bytes."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+sha2.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+proptest.workspace = true
+
+[lints]
+workspace = true

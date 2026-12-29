@@ -38,6 +38,10 @@ The calls of the operating system, with the same types for Linux and Windows and
 
 `worker_runtime/` (over `MessageTransport`: ready, validation, heartbeat, exit on disconnect, steps in batches, questions and answers, cancel; one thread reads the link, one runs the job, one sends heartbeats), `executor/` (a plan on the `RootRegistry` and VFS ports: scan phase, free-space check, copy and move with partial files, merge into folders, one rename on one device, copy-sync-verify-delete across devices, delete, mkdir, rename, writeFile, conflict policies, resume by recorded steps; [File jobs](file-jobs.md)), `plugin_task/` and `plugin_sandbox/` (plugin tasks, plugin operations and downloads in plugin sandboxes); a `cleanup` job removes partial files of interrupted jobs
 
+## `fdash-file-changes`
+
+A changed file for the editors (ADR-0061), in bytes and without I/O: `Changes` holds the original and the numbered steps and gives the text, both stacks of undo and redo (from the list alone, so also after a restart), the state after a save, places before and after, and the pieces of an `editFile` with the digests of what goes. It depends on no crate of fdash, so that `rust/shared/` can use it beside the core. Nothing uses it yet.
+
 ## `fdash-wasm-host`
 
 WebAssembly plugins in wasmtime: the process of one plugin and the compiler ([WebAssembly plugins](wasm-plugins.md))

@@ -18,4 +18,5 @@ await runCargo("rust-timing", [
     ...["--", ...ALONE, "timing::"],
   ],
   ["test", ...PROFILE, "--package", "fdash-server", "--test", "timing", "--", ...ALONE],
+  ["test", ...PROFILE, "--package", "fdash-file-changes", "--test", "timing", "--", ...ALONE],
 ]);
