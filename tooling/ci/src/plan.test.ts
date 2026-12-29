@@ -10,6 +10,9 @@ const TREE: readonly TreeFile[] = [
   "package.json",
   "docs/testing.md",
   "apps/web/src/main.tsx",
+  "apps/web/src/infrastructure/text-logic/text-lines.ts",
+  "apps/web/src/infrastructure/text-logic/text-logic.ts",
+  "apps/web/vite.config.ts",
   "apps/desktop/src/main.ts",
   "packages/contracts/src/index.ts",
   "rust/Cargo.lock",
@@ -35,6 +38,8 @@ async function planAfter(tree: readonly TreeFile[], event = DEV, images = IMAGES
 }
 
 const EVERYTHING = gatedJobs.map(([id]) => id);
+/** What a change of the web app alone runs. */
+const WEB = ["startup", "e2e", "desktop", "docker"];
 
 describe("the plan of a run", () => {
   it("runs everything where nothing passed before", async () => {
@@ -53,7 +58,13 @@ describe("the plan of a run", () => {
   });
 
   it.each([
-    ["apps/web/src/main.tsx", ["startup", "e2e", "desktop", "docker"]],
+    ["apps/web/src/main.tsx", WEB],
+    ["apps/web/src/infrastructure/text-logic/text-lines.ts", WEB],
+    ["apps/web/src/infrastructure/text-logic/text-logic.ts", ["conformance", ...WEB]],
+    ["packages/ui-kit/src/button.tsx", WEB],
+    ["packages/web-core/src/index.ts", WEB],
+    ["apps/web/vite.config.ts", WEB],
+    ["apps/web/a-new-folder/file.ts", WEB],
     ["e2e/smoke.spec.ts", ["e2e", "desktop"]],
     ["tooling/conformance/src/cli.ts", ["conformance", "faults", "docker"]],
     ["apps/desktop/src/main.ts", ["rust", "rust-timing", "conformance", "desktop", "docker"]],
@@ -61,7 +72,8 @@ describe("the plan of a run", () => {
     ["packages/contracts/src/index.ts", EVERYTHING],
     ["package.json", EVERYTHING],
     ["rust/shared/text-model/src/lib.rs", EVERYTHING],
-    ["apps/web/src/infrastructure/text-logic/text-logic.ts", EVERYTHING],
+    ["Dockerfile", EVERYTHING],
+    ["tooling/docker/entrypoint.sh", EVERYTHING],
     ["a-new-folder/file.ts", EVERYTHING],
   ])("after a change of %s runs %j", async (path, jobs) => {
     expect(running(await planAfter(changed(path)))).toEqual(jobs);
@@ -73,6 +85,24 @@ describe("the plan of a run", () => {
     );
     expect(web?.coreContent).toBe(before?.coreContent);
     expect(core?.coreContent).not.toBe(before?.coreContent);
+  });
+
+  it("runs the process suite, and not all of its job, when the calls of the text logic changed", async () => {
+    const plan = await planAfter(changed("apps/web/src/infrastructure/text-logic/text-logic.ts"));
+    expect(plan.jobs.conformance?.map(({ id }) => id)).toEqual(["conformance-linux", "conformance-windows"]);
+  });
+
+  it("gives every shard of a project the same shares, one for each", async () => {
+    const { jobs } = await makePlan(TREE, IMAGES, DEV, never);
+    for (const [project, shards] of Object.entries(Object.groupBy(jobs.e2e ?? [], (e) => e.project ?? ""))) {
+      const count = shards?.length ?? 0;
+      expect(shards?.map(({ shard }) => shard)).toEqual(
+        Array.from({ length: count }, (_, index) => `${index + 1}/${count}`),
+      );
+      const [shares = "", ...others] = new Set(shards?.map((entry) => entry.shares));
+      expect(others, project).toEqual([]);
+      expect(shares).toMatch(new RegExp(`^[1-9]\\d*(:[1-9]\\d*){${count - 1}}$`));
+    }
   });
 
   it("runs again only the parts of a system whose image is new", async () => {

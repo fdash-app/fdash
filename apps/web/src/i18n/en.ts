@@ -1,3 +1,5 @@
+import { SAID_IN_TEXTS } from "./said-in-texts.ts";
+
 /** English strings (brief 11.10: the only locale in v1). Keys are grouped by feature. */
 export const EN = {
   app: {
@@ -361,24 +363,7 @@ export const EN = {
       automatic: "Automatic",
       automaticAs: "Automatic ({{encoding}})",
     },
-    said: {
-      position: "{{percent}} %, {{size}}",
-      line: "Line {{line}}",
-      changed: "The file has changed.",
-      readFailed: "The file could not be read: {{why}}",
-      readTooShort: "The file could not be read: less of it came than it has.",
-      changesTooFast: "The file changes faster than it can be read.",
-      binary: "This looks like a binary file: shown as text, control characters as symbols.",
-      notUtf8: "This file is not valid UTF-8: shown as {{encoding}}.",
-      broken: "Some bytes are no valid text: shown as \u{fffd}.",
-      startedAnew: "The file was started anew.",
-      cannotRead: "The file cannot be read at the moment.",
-      tooMuchToCopy: "This is too much to copy at once: up to {{most}} can be copied.",
-      copyAgain: "Not all of the selected text was read yet: copy it again in a moment.",
-      countingLines: "Counting lines…",
-      countingLinesAt: "Counting lines, {{percent}} %",
-      linesNotCounted: "Lines not counted",
-    },
+    said: SAID_IN_TEXTS,
   },
   /** What fdash says itself in a screen that a plugin describes. */
   screens: {

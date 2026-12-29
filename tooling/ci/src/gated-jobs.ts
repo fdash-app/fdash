@@ -11,6 +11,8 @@ export interface Part {
   readonly system: System;
   /** What the steps of the job read as `matrix.<name>`. */
   readonly settings?: Readonly<Record<string, string>>;
+  /** The files it reads inside an area that its job ignores. */
+  readonly reads?: readonly string[];
 }
 
 export interface GatedJob {
@@ -21,19 +23,37 @@ export interface GatedJob {
   readonly parts: readonly Part[];
 }
 
-const linux = (id: string, name: string, settings?: Part["settings"]): Part => ({
+type Details = Pick<Part, "settings" | "reads">;
+const linux = (id: string, name: string, settings?: Part["settings"], more?: Details): Part => ({
   id,
   name,
   system: "Linux",
   ...(settings && { settings }),
+  ...more,
 });
-const windows = (id: string, name: string, settings?: Part["settings"]): Part => ({
-  ...linux(id, name, settings),
-  system: "Windows",
-});
+const windows = (...of: Parameters<typeof linux>): Part => ({ ...linux(...of), system: "Windows" });
 
-/** Each one starts a server and builds the web app, which takes less than half a minute. */
-const E2E_SHARDS = 3;
+/**
+ * How many tests each shard of a project takes, so that all take equally long: Playwright cuts its list of tests into
+ * pieces with these shares. They need not follow every new test, because a share only moves the cuts and each test is in
+ * exactly one shard whatever the numbers are. How to measure them anew, and why there are not more shards:
+ * docs/testing.md "Browser tests in CI".
+ */
+const E2E_SHARES = {
+  "desktop-chromium": [91, 148, 136, 119, 135],
+  "android-chromium": [101, 105, 53],
+} as const;
+
+/** What the process suite reads of the web app: it drives the built text logic through the calls of the app. */
+export const TEXT_LOGIC_IN_APP = [
+  "apps/web/package.json",
+  "apps/web/tsconfig.json",
+  "apps/web/src/i18n/said-in-texts.ts",
+  ...["own-text-source.ts", "text-logic.process.test.ts", "text-logic.ts"].map(
+    (name) => `apps/web/src/infrastructure/text-logic/${name}`,
+  ),
+];
+const PROCESS_SUITE = [{ suite: "process" }, { reads: TEXT_LOGIC_IN_APP }] as const;
 
 /** The jobs of `ci.yml` that a run may skip, by their id. */
 const GATED_JOBS = {
@@ -63,9 +83,9 @@ const GATED_JOBS = {
     ignores: ["docs", "web", "browserTests"],
     usesCore: true,
     parts: [
-      linux("conformance-linux", "Linux", { suite: "process" }),
+      linux("conformance-linux", "Linux", ...PROCESS_SUITE),
       linux("conformance-oldest-node", "oldest Node", { node: "oldest" }),
-      windows("conformance-windows", "Windows", { suite: "process" }),
+      windows("conformance-windows", "Windows", ...PROCESS_SUITE),
     ],
   },
   faults: {
@@ -81,10 +101,11 @@ const GATED_JOBS = {
   e2e: {
     ignores: ["docs", "desktop", "conformance"],
     usesCore: true,
-    parts: ["desktop-chromium", "android-chromium"].flatMap((project) =>
-      Array.from({ length: E2E_SHARDS }, (_, index) => {
-        const shard = `${index + 1}/${E2E_SHARDS}`;
-        return linux(`e2e-${project}-${index + 1}`, `${project} ${shard}`, { project, shard });
+    parts: Object.entries(E2E_SHARES).flatMap(([project, shares]) =>
+      shares.map((_, index) => {
+        const shard = `${index + 1}/${shares.length}`;
+        const settings = { project, shard, shares: shares.join(":") };
+        return linux(`e2e-${project}-${index + 1}`, `${project} ${shard}`, settings);
       }),
     ),
   },

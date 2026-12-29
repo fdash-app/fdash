@@ -13,13 +13,13 @@ import {
   TextViewSchema,
 } from "@fdash-app/contracts";
 import { beforeAll, describe, expect, it, vi } from "vitest";
-import { EN } from "../../i18n/en.ts";
+import { SAID_IN_TEXTS } from "../../i18n/said-in-texts.ts";
 import { OwnTextSource } from "./own-text-source.ts";
 import type { TextLogic } from "./text-logic.ts";
 
 const REPOSITORY = fileURLToPath(new URL("../../../../../", import.meta.url));
 const NUMBERED = Array.from({ length: 30_000 }, (_, line) => `line ${line + 1}\n`).join("");
-const WORDS: Readonly<Record<string, string>> = EN.textViewer.said;
+const WORDS: Readonly<Record<string, string>> = SAID_IN_TEXTS;
 
 let start: () => TextLogic;
 

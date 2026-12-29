@@ -381,6 +381,9 @@ jobs:
       - uses: ./.github/actions/core
       # The web server command of playwright.config.ts builds the web bundle and the plugins.
       - run: pnpm exec playwright test --project=${{ matrix.project }} --shard=${{ matrix.shard }}
+        env:
+          # The same in every shard of a project (E2E_SHARES in tooling/ci/src/gated-jobs.ts), so no test is left out.
+          PWTEST_SHARD_WEIGHTS: ${{ matrix.shares }}
       # Also when the job was cancelled (a timeout): that is when traces matter most.
       - name: Keep traces of failed tests
         if: ${{ !success() }}

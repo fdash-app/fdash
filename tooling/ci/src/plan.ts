@@ -48,9 +48,8 @@ export async function makePlan(
   const passed: Record<string, string> = {};
   const core = { Linux: false, Windows: false };
   const planned = gatedJobs.map(async ([id, { ignores, parts, usesCore }]) => {
-    const hash = contentHash(tree, ignores);
     const entries = parts.map(async (part): Promise<readonly MatrixEntry[]> => {
-      const pass = recordName(part.id, hash);
+      const pass = recordName(part.id, contentHash(tree, ignores, part.reads));
       const key = recordKey(pass, images[part.system]);
       if (!full && (await hasPassed(key))) {
         passed[part.id] = key;

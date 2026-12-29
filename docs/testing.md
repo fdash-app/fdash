@@ -74,7 +74,7 @@ drives the real text logic and builds it first, which needs cargo with `wasm32-u
 `*.process.test.ts`, when a test runs a short command that ends within the call (`execFileSync`,
 `spawnSync`) outside the node and process suites, or when a unit test of a pure package imports I/O. A
 new package adds its folder to the right suite. End-to-end tests are independent of each other, so
-CI shards them per test (`--shard`); locally they run with one worker because they share a server.
+CI shards them per test ("Browser tests in CI"); locally they run with one worker because they share a server.
 
 The number of Vitest workers follows the machine (`tooling/architecture/src/test-workers.ts`): three
 quarters of its hardware threads, at least 3 and at most 8. Set `FDASH_TEST_WORKERS` to run fewer
@@ -96,7 +96,9 @@ is the single required check. What a run does is decided in `tooling/ci`, with t
 "The same content" is a hash over **every file of the commit** except the areas that the job is known not to depend on
 (`areas.ts`: documents, the web app, the browser tests, the desktop app, the conformance suite). So the toolchain, the lock files,
 the workflows, the tooling and also a new folder that nobody thought of count for every job, and lead to a full run. The
-image of the runner with its version counts too. A path goes into an area only when nothing that ignores the area reads it; what is read inside one is in `READ_BY_ALL`.
+image of the runner with its version counts too. A path goes into an area only when nothing that ignores the area reads it. Files that one part reads all the same are
+in its `reads`: the `process` suite drives the text logic through three modules of the web app and needs its words, so a change of these runs that suite, and
+none of the other jobs of the core. `reads.test.ts` compares that list with what the test imports.
 
 **Records.** The last step of a job writes a record, an entry of GitHub's cache named `passed-<part>-<hash>-<image>`; it runs
 only when every step before it passed. A record of any branch of the repository counts on every other, because the name holds the content. One
@@ -115,6 +117,20 @@ disks, the plugins in Rust and the text logic for the web app. The others take t
 otherwise build them only check that they are there. The same content on the same image is not built again.
 
 To add a job: a row in `gated-jobs.ts`, the job in `ci.yml` with `record-pass` as its last step, and its name in the list of the job `ci`.
+
+### Browser tests in CI
+
+Each project runs in shards (`E2E_SHARES` in `gated-jobs.ts`): 5 for `desktop-chromium`, 3 for `android-chromium`. Playwright cuts the list
+of tests, in the order of the files, into as many pieces. With equal numbers of tests the slowest piece took up to twice as long as the quickest,
+so each shard has a share, given as `PWTEST_SHARD_WEIGHTS` ("91:148:136:119:135"). All shards of a project get the same numbers, so
+every test is in exactly one, and should Playwright ever ignore the variable, the pieces have equal numbers again.
+
+The shares are the numbers of tests that made the times equal in six runs of 2026-12-28 and 2026-12-29. New tests only move the cuts. When one
+shard of a project takes a minute more than the others in several runs, give it a smaller share and the others more.
+
+There are not more shards because each needs 40 to 60 seconds before its first test, and GitHub runs
+[at most 20 jobs at once](https://docs.github.com/en/actions/reference/limits) for this organisation, over all workflows. A run in which the core
+changed has about 10 others beside them, and in a release those of the tags come on top; more shards would wait in the queue.
 
 ### Caches of CI
 

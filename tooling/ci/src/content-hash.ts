@@ -20,9 +20,13 @@ export function parseTree(output: string): readonly TreeFile[] {
     });
 }
 
-/** The hash of every file but those in the ignored areas, with their paths. */
-export function contentHash(tree: readonly TreeFile[], ignores: readonly Area[]): string {
-  const counted = tree.filter(({ path }) => !isIn(ignores, path));
+/** The hash of every file but those in the ignored areas, with their paths. `reads` are files that count all the same. */
+export function contentHash(
+  tree: readonly TreeFile[],
+  ignores: readonly Area[],
+  reads: readonly string[] = [],
+): string {
+  const counted = tree.filter(({ path }) => !isIn(ignores, path) || reads.includes(path));
   if (counted.length === 0) throw new Error("No file counts, so the hash would be that of anything");
   const hash = createHash("sha256");
   for (const { path, content } of counted) hash.update(`${content}\0${path}\0`);

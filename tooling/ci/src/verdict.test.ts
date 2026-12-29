@@ -48,7 +48,7 @@ describe("the verdict on a run", () => {
     const [, ...rest] = everything.jobs.e2e ?? [];
     const lost = { ...everything, jobs: { ...everything.jobs, e2e: rest } };
     expect(verdictProblems(resultsOf(everything), lost)).toEqual([
-      "e2e: desktop-chromium 1/3 was left out without a record of a pass",
+      "e2e: desktop-chromium 1/5 was left out without a record of a pass",
     ]);
     const { docker: _record, ...passed } = nothing.passed;
     expect(verdictProblems(resultsOf(nothing), { ...nothing, passed })).toHaveLength(1);

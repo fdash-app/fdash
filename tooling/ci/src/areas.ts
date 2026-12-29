@@ -16,12 +16,6 @@ export const AREAS = {
   conformance: ["tooling/conformance/"],
 } as const satisfies Record<string, readonly string[]>;
 
-/**
- * Inside an area, but read by jobs that ignore it: the `process` suite drives the WebAssembly module of the text logic
- * through the calls of the web app.
- */
-const READ_BY_ALL = ["apps/web/src/infrastructure/text-logic/"];
-
 export type Area = keyof typeof AREAS;
 
 const holds = (place: string, path: string) =>
@@ -29,5 +23,4 @@ const holds = (place: string, path: string) =>
 
 /** Whether the file belongs to one of `areas`. */
 export const isIn = (areas: readonly Area[], path: string): boolean =>
-  !READ_BY_ALL.some((place) => holds(place, path)) &&
   areas.some((area) => AREAS[area].some((place) => holds(place, path)));
