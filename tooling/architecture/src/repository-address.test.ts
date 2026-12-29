@@ -25,7 +25,7 @@ describe("the repository address", () => {
     expect(files).toEqual(
       expect.arrayContaining([
         "README.md",
-        ".github/workflows/release.yml",
+        ".github/workflows/ci.yml",
         "apps/web/src/features/about/use-about.ts",
         "packages/plugin-sdk/package.json",
         "tooling/release/src/release-notes.test.ts",

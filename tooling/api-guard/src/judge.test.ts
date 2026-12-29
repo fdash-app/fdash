@@ -253,12 +253,6 @@ describe("the update", () => {
     expect(() => updateOf(api("0.6.1", addition), files)).toThrow("from 0.6.1 to 0.6.2");
     expect(updateOf(api("0.6.0"), RELEASED)).toEqual({ remove: [] });
   });
-
-  it("marks a release once", () => {
-    const marked = updateOf(api("0.6.0"), [stored("0.6.0")], "v0.9.0");
-    expect(marked.write?.released).toBe("v0.9.0");
-    expect(updateOf(api("0.6.0"), RELEASED, "v0.9.1")).toEqual({ remove: [] });
-  });
 });
 
 it("versions rise by their rules, before 1.0 and after", () => {

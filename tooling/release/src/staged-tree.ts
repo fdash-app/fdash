@@ -40,7 +40,7 @@ export const REQUIRED_TEXTS: readonly RequiredText[] = [
 
 /**
  * The problems of a staged tree, empty when it may ship. `coreVersion` is the build id the core
- * reports: `FDASH_VERSION` of the image build, the root `package.json` version in the desktop app.
+ * reports: `FDASH_VERSION` of the image build; the desktop app reads it from the tree's own `package.json`.
  */
 export async function stagedTreeProblems(read: TreeReader, coreVersion: string): Promise<readonly string[]> {
   const problems: string[] = [];
@@ -49,6 +49,9 @@ export async function stagedTreeProblems(read: TreeReader, coreVersion: string):
     if (text === undefined) problems.push(`${path} is missing`);
     else if (!text.includes(contains)) problems.push(`${path} does not contain "${contains}"`);
   }
+  const named = textField(await read("package.json"), "version");
+  if (named !== coreVersion)
+    problems.push(`package.json names the version "${named}", but the core is "${coreVersion}"`);
   const build = webBuildId(await read(WEB_BUILD_ID_FILE));
   if (build === undefined) problems.push(`${WEB_BUILD_ID_FILE} is missing or has no build id`);
   else if (build !== coreVersion) {
@@ -61,11 +64,17 @@ export async function stagedTreeProblems(read: TreeReader, coreVersion: string):
 
 /** The build id of `build.json`'s text. */
 export function webBuildId(text: string | undefined): string | undefined {
+  return textField(text, "build");
+}
+
+/** A field of a JSON file that holds a text which is not empty. */
+function textField(text: string | undefined, field: string): string | undefined {
   if (text === undefined) return undefined;
   try {
     const parsed: unknown = JSON.parse(text);
-    if (typeof parsed !== "object" || parsed === null || !("build" in parsed)) return undefined;
-    return typeof parsed.build === "string" && parsed.build !== "" ? parsed.build : undefined;
+    if (typeof parsed !== "object" || parsed === null) return undefined;
+    const value: unknown = Object.entries(parsed).find(([name]) => name === field)?.[1];
+    return typeof value === "string" && value !== "" ? value : undefined;
   } catch {
     return undefined;
   }

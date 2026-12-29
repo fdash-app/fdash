@@ -14,8 +14,7 @@ describe("fingerprints of earlier releases", () => {
   });
 
   it("stay with their mark, or go with their whole folder", () => {
-    // One that the release did not mark was free to go.
-    expect(problems({ [first]: "v0.9.0" })).toEqual([]);
+    expect(problems({ [first]: "v0.9.0", [second]: "v0.9.0" })).toEqual([]);
     expect(problems({ "api/plugin/0.7/0.7.0.json": null })).toEqual([]);
   });
 
@@ -33,8 +32,18 @@ describe("fingerprints of earlier releases", () => {
   });
 
   it("are missed when they were deleted or written again", () => {
-    expect(problems({ [second]: null })).toEqual([expect.stringContaining("and now it is gone")]);
-    expect(problems({ [first]: null })).toEqual([expect.stringContaining("it says that none has it")]);
-    expect(problems({ [first]: "v0.9.1" })).toEqual([expect.stringContaining("it says v0.9.1: take the")]);
+    const rest = { [second]: "v0.9.0" };
+    expect(problems(rest)).toEqual([expect.stringContaining("and now it is gone")]);
+    expect(problems({ ...rest, [first]: null })).toEqual([
+      expect.stringContaining("it says that none has it"),
+    ]);
+    expect(problems({ ...rest, [first]: "v0.9.1" })).toEqual([
+      expect.stringContaining("it says v0.9.1: take the"),
+    ]);
+  });
+
+  it("have to be marked when the release came out with them", () => {
+    for (const now of [{ [first]: "v0.9.0" }, { [first]: "v0.9.0", [second]: null }])
+      expect(problems(now)).toEqual([expect.stringContaining(`${second} came out with v0.9.0, but`)]);
   });
 });

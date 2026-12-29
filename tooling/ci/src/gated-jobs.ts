@@ -3,7 +3,7 @@ import type { Area } from "./areas.ts";
 /** The runners of the parts, by the label that `runs-on` takes. */
 export const RUNNERS = {
   linux: "ubuntu-latest",
-  /** Not `latest`: the desktop app is packaged where a release packages it (docs/releasing.md "Desktop line"). */
+  /** Not `latest`: the tools that package the desktop app change only on purpose (docs/releasing.md "Desktop line"). */
   "linux-desktop": "ubuntu-24.04",
   /** Free for public repositories; there is no `latest` label for it. */
   "linux-arm64": "ubuntu-24.04-arm",
@@ -43,8 +43,6 @@ export interface Part {
   readonly settings?: Readonly<Record<string, string>>;
   /** The files, and folders with "/" at their end, that it reads inside an area that its job ignores. */
   readonly reads?: readonly string[];
-  /** The build of a tag checks exactly this, from nothing, so the run of `main` beside it does not. */
-  readonly leftToTags?: true;
 }
 
 export interface GatedJob {
@@ -52,6 +50,8 @@ export interface GatedJob {
   readonly ignores: readonly Area[];
   /** What it takes from the jobs that build: the debug build of the core, or the files of a release. */
   readonly takes: "nothing" | "core" | "release";
+  /** It makes what a run of `dev` makes for good in the jobs `packages-*`, beside the verdict. */
+  readonly makesPackages?: true;
   readonly parts: readonly Part[];
 }
 
@@ -64,7 +64,7 @@ export function buildsFor({ takes }: Pick<GatedJob, "takes">, { runner }: Part):
   return [job];
 }
 
-type Details = Pick<Part, "settings" | "reads" | "leftToTags">;
+type Details = Pick<Part, "settings" | "reads">;
 const linux = (id: string, name: string, settings?: Part["settings"], more?: Details): Part => ({
   id,
   name,
@@ -97,10 +97,7 @@ export const TEXT_LOGIC_IN_APP = [
 const PROCESS_SUITE = [{ suite: "process" }, { reads: TEXT_LOGIC_IN_APP }] as const;
 
 /** What tests an unpacked app. */
-const PACKAGED_APP = {
-  reads: ["e2e/electron/", "e2e/fixtures/", "playwright.electron.config.ts"],
-  leftToTags: true,
-} as const;
+const PACKAGED_APP = { reads: ["e2e/electron/", "e2e/fixtures/", "playwright.electron.config.ts"] } as const;
 
 /** The jobs of `ci.yml` that a run may skip, by their id. */
 const GATED_JOBS = {
@@ -167,9 +164,10 @@ const GATED_JOBS = {
   docker: {
     ignores: ["docs", "browserTests", "webSources", "desktop", "conformance"],
     takes: "release",
+    makesPackages: true,
     parts: [
       linux("docker", "amd64", { arch: "amd64" }),
-      { ...linux("docker-arm64", "arm64", { arch: "arm64" }, { leftToTags: true }), runner: "linux-arm64" },
+      { ...linux("docker-arm64", "arm64", { arch: "arm64" }), runner: "linux-arm64" },
     ],
   },
   // What it alone checks is how the packages are put together, and that the unpacked app starts. The job `desktop` runs the
@@ -178,6 +176,7 @@ const GATED_JOBS = {
   "desktop-package": {
     ignores: ["docs", "webSources", "browserTests"],
     takes: "release",
+    makesPackages: true,
     parts: [
       {
         ...linux("desktop-package-linux", "Linux", undefined, PACKAGED_APP),

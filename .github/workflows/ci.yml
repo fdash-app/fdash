@@ -4,11 +4,14 @@ name: CI
 # left out. The core is built once for all others: `core-*` for the tests, `release-*` as it ships. The job `ci` at the end is the
 # single required check. A job, or an entry of a matrix, is added in tooling/ci/src/gated-jobs.ts too.
 #
-# On `main`, and when started by hand, everything runs and is built from nothing.
+# Started by hand, everything runs and is built from nothing.
+#
+# A run of `dev` also packages what the commit ships, beside the verdict (the jobs at the end): as the coming release, which a push of
+# the same commit to `main` publishes (release.yml), and as a beta (docs/releasing.md).
 
 on:
   push:
-    branches: [dev, main, "ci/**"]
+    branches: [dev, "ci/**"]
   pull_request:
   workflow_dispatch:
 
@@ -16,7 +19,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.event_name }}-${{ github.ref }}
+  # On `dev` a later push cancels nothing: a release needs the run of its own commit.
+  group: ci-${{ github.event_name }}-${{ github.event_name == 'push' && github.ref == 'refs/heads/dev' && github.sha || github.ref }}
   cancel-in-progress: true
 
 env:
@@ -64,18 +68,27 @@ jobs:
       actions: read
     outputs:
       plan: ${{ steps.plan.outputs.plan }}
+      # The versions that are not released yet, empty without one.
+      server: ${{ steps.release.outputs.server }}
+      desktop: ${{ steps.release.outputs.desktop }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          # The tags say what is released, and hold what may not change since.
+          fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .node-version
           package-manager-cache: false
+      - name: The versions and the changelogs say what changed
+        id: release
+        run: node tooling/release/src/cli.ts check
       - id: plan
         env:
           GH_TOKEN: ${{ github.token }}
           IMAGES: ${{ toJSON(needs.images.outputs) }}
+          UNRELEASED: ${{ steps.release.outputs.server }}${{ steps.release.outputs.desktop }}
         run: node tooling/ci/src/cli.ts plan
 
   # ---- In every run: quick, or with an answer that changes without a change of the content ----
@@ -539,7 +552,8 @@ jobs:
 
   docker:
     name: Docker image (${{ matrix.name }})
-    # With the files that the jobs above made by the first stages of the same Dockerfile. A release builds the whole of it.
+    # With the files that the jobs above made by the first stages of the same Dockerfile. On `dev` the jobs
+    # `packages-*` do the same with the versions that are published.
     needs: [plan, release-shared, release-linux-x64, release-linux-arm64]
     if: ${{ !failure() && !cancelled() && fromJSON(needs.plan.outputs.plan).jobs['docker'][0].id }}
     runs-on: ${{ matrix.runner }}
@@ -552,40 +566,16 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      - uses: ./.github/actions/build-image
         with:
-          node-version-file: .node-version
-          package-manager-cache: false
-      - uses: ./.github/actions/release-files
-        with:
-          into: .test-tmp/release
-      - name: Build image
-        run: >-
-          docker build --build-context release-files=.test-tmp/release --build-arg FDASH_VERSION="$GITHUB_SHA"
-          --tag fdash:ci .
-      - name: Start without a config volume; server and web bundle report this build
-        run: |
-          mkdir -p "$RUNNER_TEMP/media"
-          docker run -d --name fdash -p 8080:8080 \
-            -e FDASH_ROOTS=media=/data/media \
-            -v "$RUNNER_TEMP/media:/data/media" fdash:ci
-          for attempt in $(seq 1 30); do
-            if curl -fsS http://127.0.0.1:8080/api/v1/health > "$RUNNER_TEMP/health.json"; then break; fi
-            sleep 1
-          done
-          cat "$RUNNER_TEMP/health.json" || { docker logs fdash; exit 1; }
-          grep -q '"version":"${{ github.sha }}"' "$RUNNER_TEMP/health.json"
-          node tooling/release/src/check-served-build.ts http://127.0.0.1:8080/ '${{ github.sha }}'
-      # Size budget, healthy start with a read-only root and PUID/PGID, --user, clean docker stop.
-      - name: Image size, hardening and stop
-        run: tooling/docker/check-image.sh fdash:ci "$GITHUB_STEP_SUMMARY"
+          version: ${{ github.sha }}
       - uses: ./.github/actions/record-pass
         with:
           pass: ${{ matrix.pass }}
 
   desktop-package:
     name: Desktop packages (${{ matrix.name }})
-    # Packaged and tested as for a tag; the packages are artifacts of the run, for whoever wants to try them.
+    # The app as a release has it. Nothing is kept: nobody shall install it over the released app.
     needs: [plan, release-shared, release-linux-x64, release-windows-x64]
     if: ${{ !failure() && !cancelled() && fromJSON(needs.plan.outputs.plan).jobs['desktop-package'][0].id }}
     runs-on: ${{ matrix.runner }}
@@ -599,7 +589,11 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
+        with:
+          fresh: ${{ fromJSON(needs.plan.outputs.plan).full }}
       - uses: ./.github/actions/package-desktop
+        with:
+          channel: stable
       - uses: ./.github/actions/record-pass
         with:
           pass: ${{ matrix.pass }}
@@ -648,3 +642,111 @@ jobs:
           NEEDS: ${{ toJSON(needs) }}
           PLAN: ${{ needs.plan.outputs.plan }}
         run: node tooling/ci/src/cli.ts verdict
+
+  # ---- Only for a push to `dev`, beside the verdict: what is published ----
+
+  packages:
+    name: What to package
+    # After the files of a release, so of several pushes in a row only the newest gets a beta.
+    needs: [plan, release-shared, release-linux-x64, release-linux-arm64, release-windows-x64]
+    if: >-
+      ${{ !failure() && !cancelled() && github.event_name == 'push' && github.ref == 'refs/heads/dev'
+      && (needs.plan.outputs.server || needs.plan.outputs.desktop) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      images: ${{ steps.packages.outputs.images }}
+      desktops: ${{ steps.packages.outputs.desktops }}
+      # The version of the image that is published as a beta, empty without one.
+      beta: ${{ steps.packages.outputs.beta }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The number of a beta follows from the history, and what is new from the commit of the last one.
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - id: packages
+        # Fails when a part of a pipe does.
+        shell: bash
+        run: |
+          source tooling/docker/image-revision.sh
+          last="$(image_revision ghcr.io/fdash-app/fdash:dev)"
+          newest="$(git ls-remote origin refs/heads/dev | cut -f1)"
+          node tooling/release/src/cli.ts packages --last-beta "$last" --newest "$newest" | tee -a "$GITHUB_STEP_SUMMARY"
+
+  packages-image:
+    name: Image ${{ matrix.name }}
+    needs: packages
+    if: ${{ !failure() && !cancelled() && needs.packages.outputs.images != '[]' && needs.packages.result == 'success' }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.packages.outputs.images) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/build-image
+        with:
+          version: ${{ matrix.version }}
+          artifact: ${{ matrix.artifact }}
+
+  packages-desktop:
+    name: Desktop app ${{ matrix.name }}
+    needs: packages
+    if: ${{ !failure() && !cancelled() && needs.packages.outputs.desktops != '[]' && needs.packages.result == 'success' }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.packages.outputs.desktops) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The packaging computes the versions of a beta, too.
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - uses: ./.github/actions/package-desktop
+        with:
+          channel: ${{ matrix.channel }}
+          artifact: ${{ matrix.artifact }}
+
+  beta:
+    name: Publish the image of the beta
+    needs: [packages, packages-image, packages-desktop, ci]
+    if: ${{ !failure() && !cancelled() && needs.ci.result == 'success' && needs.packages.outputs.beta }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      packages: write
+    # A tag is made in one step at the end, and `dev` never goes back, whoever comes last.
+    env:
+      VERSION: ${{ needs.packages.outputs.beta }}
+      IMAGE: ghcr.io/fdash-app/fdash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The history says which of two commits is the newer one.
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: image-${{ env.VERSION }}-*
+          path: ${{ runner.temp }}/images
+          merge-multiple: true
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - run: tooling/docker/publish-image.sh "$VERSION" "$GITHUB_SHA" "$RUNNER_TEMP/images" "$IMAGE"
+      - run: tooling/docker/move-dev-tag.sh "$VERSION" "$GITHUB_SHA" "$IMAGE"

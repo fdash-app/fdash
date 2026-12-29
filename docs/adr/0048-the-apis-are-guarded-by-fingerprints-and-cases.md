@@ -29,9 +29,10 @@ a version must be easy to drop.
    both, so it may gain optional fields only. An answer of a plugin's function that comes or goes breaks, as older plugins answer as before; what a function of fdash answers newly is an addition. Every type of the interface `bytes`, which is linked with types of the host, may not change at all, so `error-code` cannot grow within a line. A message from fdash to a page is judged on its own, as a page drops one it does not know. Whatever the
    comparison does not know to be safe is breaking, also a difference that none of its rules names: the two shapes are
    compared as a whole too. A test changes the committed files in many places and expects each change to be reported.
-4. **"Released" is written in the file** (`released: "v0.9.0"`), set by `pnpm api:update --release <tag>`. The update
+4. **"Released" is written in the file** (`released: "v0.9.0"`), set by `pnpm release:raise`, which the
+   first change after a release runs (owner decision 2026-12-29: no commit is made for a release). It takes the files from the tag. The update
    never changes such a file, except with `--notation`, which writes it as a new zod or TypeScript would and only when no
-   rule finds a change. The release refuses a tag while the current versions are not marked, so the mark cannot be
+   rule finds a change. CI refuses a raised version while something that came out has no mark, so the mark cannot be
    forgotten, and it refuses one when a file that the last releases marked is gone or names another release, or a component they kept (decision 8) is gone or another build. Until then the file of a version may be rewritten, but it is still compared with the last released one.
 5. **To drop a version** of the plugin API, delete its folder and its entry in `PLUGIN_API_VERSIONS`. A test fails while
    the two disagree. What exists for one version only belongs into its folder, as the component of decision 8.
@@ -49,14 +50,14 @@ a version must be easy to drop.
    entry for every call and message is checked by its type, so `pnpm check` fails without a case for a new one,
    although the cases run only with the end-to-end tests.
 8. **A component built for each released version is kept** beside its fingerprint (`api/plugin/0.6/0.6.0.wasm`), put there by
-   `api:update --release`: the WebAssembly test plugin as it was. `plugin-versions.conformance.ts` runs those of all
+   `release:raise` from the tag: the WebAssembly test plugin as it was. `plugin-versions.conformance.ts` runs those of all
    supported versions, which shows that a supported version works, not only that its shape is unchanged: the handshake, commands, tasks, plans, questions,
    logging, stored data and every function that fdash offered then. Not shown for components of older versions, as the
    test plugin does not have it or the case does not run it: mounts (`vfs`), columns, operations, renditions, and with
    them `outputs` and `source` beyond their refusal in a task. The
    component of a version without a release is the current test plugin, so nothing is committed twice. A test fails when a
    component is missing, left over or built for another version, and when the current one was not built from its sources
-   as they are: `build.sh` writes the hashes of its inputs beside it (`plugin.wasm.json`), and `api:update --release` keeps no outdated one.
+   as they are: `build.sh` writes the hashes of its inputs beside it (`plugin.wasm.json`).
    The sample screens are kept in the same way as the JavaScript SDK of each release built them (`0.6.1.js`), as the rules for keys, focus and
    typed texts are in the web app: `desktop-released-screens.spec.ts` uses them in a browser.
 

@@ -1,3 +1,4 @@
+import { createRequire } from "node:module";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -21,6 +22,7 @@ import { nativeCoreLauncher } from "./core/native-core.ts";
 import { readPackagedVersion } from "./core/packaged-version.ts";
 import { pluginNode } from "./core/plugin-node.ts";
 import type { LaunchCore } from "./core/running-core.ts";
+import { dataFolderOf } from "./data-folder.ts";
 import { DesktopLog, errorFields } from "./logging/desktop-log.ts";
 import { failureDetail } from "./logging/failure-report.ts";
 import { RotatingLogFile } from "./logging/rotating-log-file.ts";
@@ -50,14 +52,19 @@ const DESKTOP_VERSION = app.getVersion();
 const appDir = app.isPackaged
   ? join(process.resourcesPath, "core")
   : fileURLToPath(new URL("../../../../", import.meta.url));
+// What the staging wrote for this app (`tooling/desktop/stage-desktop.mjs`). Without an await: the packaged entry imports this
+// module, so `ready` would not wait for it, and Chromium would open its files in a folder of its own choice.
+const dataFolder = app.isPackaged
+  ? dataFolderOf(createRequire(import.meta.url)(join(app.getAppPath(), "package.json")))
+  : "fdash";
 const DATA_DIR_ARGUMENT = "--fdash-data-dir=";
-// The user's data: `fdash` in the OS's application data folder (also in development), or the
+// The user's data: a folder in the OS's one for application data, `fdash` in development, or the
 // folder given with `--fdash-data-dir=<folder>` (tests, a portable setup). The single instance lock
 // belongs to this folder.
 app.setPath(
   "userData",
   process.argv.find((argument) => argument.startsWith(DATA_DIR_ARGUMENT))?.slice(DATA_DIR_ARGUMENT.length) ??
-    join(app.getPath("appData"), "fdash"),
+    join(app.getPath("appData"), dataFolder),
 );
 // Logs in `<userData>/logs` on every OS (also macOS, whose default is ~/Library/Logs): a test's or
 // a portable data folder keeps its own. One file holds the main process's entries and the core's

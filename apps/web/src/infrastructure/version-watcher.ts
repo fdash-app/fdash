@@ -4,6 +4,9 @@ import { type CoreClient, checkServerVersions, type ServerVersions } from "@fdas
 /** Build this bundle was made from (`FDASH_VERSION` at build time, `dev` otherwise). */
 export const CLIENT_BUILD: string = import.meta.env.VITE_FDASH_BUILD ?? "dev";
 
+/** The short form of the commit it was made from; empty where nobody told the build. */
+export const CLIENT_COMMIT: string = (import.meta.env.VITE_FDASH_COMMIT ?? "").slice(0, 7);
+
 export interface VersionWatcherOptions {
   readonly reload: () => void;
   /** Remembers per session which server build already caused a reload (no reload loops). */

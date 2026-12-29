@@ -71,10 +71,10 @@ function copyFile(path) {
 
 for (const file of ROOT_NOTICES) copyFile(file);
 // The core's version (read by `apps/desktop` packaged-version.ts), and `"type": "module"` for the bundles below it.
-const { name, version, license } = JSON.parse(readFileSync(join(repo, "package.json"), "utf8"));
+const { name, license } = JSON.parse(readFileSync(join(repo, "package.json"), "utf8"));
 writeFileSync(
   join(target, "package.json"),
-  `${JSON.stringify({ name, version, license, private: true, type: "module" }, null, 2)}\n`,
+  `${JSON.stringify({ name, version: coreVersion, license, private: true, type: "module" }, null, 2)}\n`,
 );
 
 const entries = desktop ? [DESKTOP_MAIN, PLUGIN_HOST_ENTRY] : [PLUGIN_HOST_ENTRY];

@@ -16,6 +16,8 @@ export const AREAS = {
   browserTests: ["e2e/", "playwright.config.ts"],
   desktop: ["apps/desktop/", "e2e/electron/", "playwright.electron.config.ts", "tooling/desktop/"],
   conformance: ["tooling/conformance/"],
+  /** How CI runs, apart from what it runs. No check may ignore it. */
+  ci: [".github/", "tooling/ci/"],
 } as const satisfies Record<string, readonly string[]>;
 
 export type Area = keyof typeof AREAS;

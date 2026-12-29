@@ -2,21 +2,15 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { BUILD_JOBS, buildsFor, CONSTANT_JOBS, gatedJobs, RUNNERS } from "./gated-jobs.ts";
+import { workflowJobs } from "./workflow-jobs.ts";
 
 /** The workflow does what the tables of this folder say: a job that only one of them has would never fail a run. */
 const text = readFileSync(join(import.meta.dirname, "../../../.github/workflows/ci.yml"), "utf8");
 const VERDICT = "ci";
+/** What only a run of `dev` does, beside the verdict. */
+const BESIDE = ["packages", "packages-image", "packages-desktop", "beta"];
 
-/** The text of each job. */
-const jobs = new Map(
-  text
-    .slice(text.indexOf("\njobs:\n") + "\njobs:\n".length)
-    .split(/^(?= {2}[a-z0-9-]+:$)/m)
-    .flatMap((block) => {
-      const id = /^ {2}([a-z0-9-]+):$/m.exec(block)?.[1];
-      return id === undefined ? [] : [[id, block] as const];
-    }),
-);
+const jobs = workflowJobs(text);
 const job = (id: string) => jobs.get(id) ?? "";
 const needsOf = (id: string) => {
   const block = job(id);
@@ -28,11 +22,17 @@ const needsOf = (id: string) => {
 const KNOWN = [...CONSTANT_JOBS, ...BUILD_JOBS, ...gatedJobs.map(([id]) => id)];
 
 describe("the workflow ci.yml", () => {
-  it("has the jobs of the tables, and its last job waits for every one", () => {
-    expect([...jobs.keys()].sort()).toEqual([...KNOWN, VERDICT].sort());
+  it("has the jobs of the tables, and the verdict waits for these alone", () => {
+    expect([...jobs.keys()].sort()).toEqual([...KNOWN, VERDICT, ...BESIDE].sort());
     expect(needsOf(VERDICT).sort()).toEqual([...KNOWN].sort());
     expect(job(VERDICT)).toContain("    if: always()\n");
     expect(job(VERDICT)).toMatch(/NEEDS: \$\{\{ toJSON\(needs\) \}\}\n/);
+  });
+
+  it("cancels no run of dev, since each may be released", () => {
+    expect(text).toContain(
+      "github.event_name == 'push' && github.ref == 'refs/heads/dev' && github.sha || github.ref }}\n",
+    );
   });
 
   it("goes on after no failure", () => {
@@ -70,7 +70,7 @@ describe("the workflow ci.yml", () => {
       const builds = new Set(parts.flatMap((part) => buildsFor({ takes }, part)));
       expect(needsOf(id)).toEqual(["plan", ...builds]);
       expect(job(id).includes("uses: ./.github/actions/core\n")).toBe(takes === "core");
-      expect(/uses: \.\/\.github\/actions\/(release-files|package-desktop)\n/.test(job(id))).toBe(
+      expect(/uses: \.\/\.github\/actions\/(release-files|build-image|package-desktop)\n/.test(job(id))).toBe(
         takes === "release",
       );
       // One of two needed jobs may be left out: then only a failure keeps this one from running.

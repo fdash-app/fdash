@@ -31,7 +31,7 @@ describe("the Rust toolchain", () => {
       new Set([
         "Dockerfile",
         "tooling/bench/Dockerfile",
-        ...["advisories", "ci", "release"].map((name) => `${WORKFLOWS}/${name}.yml`),
+        ...["advisories", "ci"].map((name) => `${WORKFLOWS}/${name}.yml`),
       ]),
     );
   });

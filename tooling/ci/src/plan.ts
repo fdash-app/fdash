@@ -23,21 +23,23 @@ export interface Plan {
   readonly coreContent: string;
   /** The records because of which other parts are left out, by the part. */
   readonly passed: Readonly<Record<string, string>>;
-  /** The parts left out because the build of a tag checks them. */
-  readonly leftToTags: readonly string[];
+  /** The parts left out because this run packages the same for good, beside its verdict. */
+  readonly leftToPackages: readonly string[];
 }
 
 export interface RunEvent {
   readonly name: string;
   readonly ref: string;
+  /** Whether the commit has a version that is not released yet (`check` in tooling/release). */
+  readonly hasPackages: boolean;
 }
 
-/** Before a release nothing that ran earlier counts: on `main`, and when somebody starts the workflow by hand. */
-export const isFull = ({ name, ref }: RunEvent): boolean =>
-  name === "workflow_dispatch" || ref === "refs/heads/main" || ref.startsWith("refs/tags/");
+/** Nothing that ran earlier counts when somebody starts the workflow by hand. */
+export const isFull = ({ name }: RunEvent): boolean => name === "workflow_dispatch";
 
-/** Whether what the build of a tag checks from nothing is left to it. Started by hand, a run checks everything. */
-const leavesToTags = ({ name, ref }: RunEvent): boolean => name === "push" && ref === "refs/heads/main";
+/** Whether the run makes the packages of the commit to keep them, which the verdict does not wait for. */
+const makesPackages = ({ name, ref, hasPackages }: RunEvent): boolean =>
+  name === "push" && ref === "refs/heads/dev" && hasPackages;
 
 /** Plans a run. `hasPassed` answers whether somebody trusted left the record; a full run never asks. */
 export async function makePlan(
@@ -49,11 +51,12 @@ export async function makePlan(
   const full = isFull(event);
   const passed: Record<string, string> = {};
   const builds = new Set<BuildJob>();
-  const leftToTags: string[] = [];
+  const leftToPackages: string[] = [];
   const planned = gatedJobs.map(async ([id, job]) => {
     const entries = job.parts.map(async (part): Promise<readonly MatrixEntry[]> => {
-      if (part.leftToTags === true && leavesToTags(event)) {
-        leftToTags.push(part.id);
+      if (job.makesPackages === true && makesPackages(event)) {
+        leftToPackages.push(part.id);
+        for (const build of buildsFor(job, part)) builds.add(build);
         return [];
       }
       const pass = recordName(part.id, contentHash(tree, job.ignores, part.reads));
@@ -69,13 +72,15 @@ export async function makePlan(
   });
   const jobs = Object.fromEntries(await Promise.all(planned));
   const coreContent = contentHash(tree, CORE_IGNORES);
-  return { full, jobs, builds: [...builds].sort(), coreContent, passed, leftToTags };
+  return { full, jobs, builds: [...builds].sort(), coreContent, passed, leftToPackages };
 }
 
 /** The plan as the page of the run shows it. */
-export function planSummary({ full, jobs, builds, passed, leftToTags }: Plan): string {
+export function planSummary({ full, jobs, builds, passed, leftToPackages }: Plan): string {
   const leftOut = (part: string) =>
-    leftToTags.includes(part) ? "checked by the build of a tag" : `passed before: \`${passed[part] ?? ""}\``;
+    leftToPackages.includes(part)
+      ? "packaged beside the verdict"
+      : `passed before: \`${passed[part] ?? ""}\``;
   const rows = gatedJobs.flatMap(([id, { parts }]) =>
     parts.map((part) => {
       const runs = jobs[id]?.some((entry) => entry.id === part.id);

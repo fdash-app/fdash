@@ -33,12 +33,12 @@ brief disagree, the brief wins and this file must be fixed.
    tests; never delete them.
 9. Everything in the repository is written in English. Never use an em dash. (The owner prefers to be
    addressed in Czech in conversation.)
-10. Work on branch `dev`. `main` holds what is released: it moves only at a release, only with the owner's yes and only
-    forward to a commit of `dev` (docs/releasing.md "Branches"). Never force-push.
-11. Every change that users notice adds a line under "Unreleased" in the same change: in `CHANGELOG.md`, or in
-    `apps/desktop/CHANGELOG.md` when only the desktop app has it. What only plugin authors notice goes into
-    `packages/plugin-sdk/CHANGELOG.md` (TypeScript, pages, contracts), `packages/fdash-plugin-sdk/CHANGELOG.md` (Rust) or
-    both (docs/releasing.md "Changelog" and "SDKs").
+10. Work on branch `dev`. Moving `main` to a commit of `dev` publishes its version at once: only with the owner's yes and only
+    forward (docs/releasing.md). Never force-push.
+11. Every change that users notice adds a line to the first section, that of the coming version, in the same commit: in
+    `CHANGELOG.md`, or in `apps/desktop/CHANGELOG.md` when only the desktop app has it. When the version has to rise, run
+    `pnpm release:raise` (docs/releasing.md "Version numbers"). What only plugin authors notice goes under "Unreleased" in
+    `packages/plugin-sdk/CHANGELOG.md` (TypeScript, pages, contracts), `packages/fdash-plugin-sdk/CHANGELOG.md` (Rust) or both.
 
 ## Where things go
 
@@ -235,12 +235,11 @@ Additional rules:
 - `pnpm test:e2e:desktop`: Playwright driving the Electron app (`xvfb-run -a` on Linux; with
   `FDASH_DESKTOP_EXECUTABLE` a packaged app; docs/testing.md "Desktop app").
 - `pnpm --filter @fdash-app/desktop package:local <targets>`: build, stage and package the desktop
-  app exactly as the release workflow does (`tooling/desktop/package-desktop.mjs`, with the
+  app exactly as CI does (`tooling/desktop/package-desktop.mjs`, with the
   AppImage size budget); `stage`, `package` and `start` are its single steps and the start from
   source (docs/releasing.md "Desktop line").
-- `pnpm release:prepare <tag>`, `pnpm release:check-tag <tag>`, `pnpm release:notes <tag>`: turn "Unreleased" into a
-  version, check a release tag against its version and changelog, preview the release notes (`tooling/release`,
-  docs/releasing.md).
+- `pnpm release:raise`, `pnpm release:check`, `pnpm release:notes <tag>`: raise the version and open its changelog section,
+  check version and changelog as CI does, preview the release notes (`tooling/release`, docs/releasing.md).
 - `pnpm preview:screens`: draws the described screens of a plugin without fdash (docs/plugins.md "Looking at a screen").
 - `pnpm icons`: regenerate the app and PWA icons from the logo (`tooling/icon`).
 - `pnpm measure:plugin-memory`: resident memory of plugin host processes (needs `tsc -b`;
@@ -263,14 +262,15 @@ Additional rules:
   `pnpm check` fails while they are stale.
 - `pnpm format`: apply Biome formatting.
 - `pnpm api:update`: rewrites the fingerprints of the current API versions (`packages/contracts/api/`), refuses
-  released ones; `--release <tag>` marks them as released and keeps the WebAssembly test plugin of that version beside them, `--notation` rewrites released files of which only the
+  released ones; `--notation` rewrites released files of which only the
   notation changed (docs/releasing.md, ADR-0048).
 - `pnpm gen:plugin-runtime`: regenerate the plugin runtime types and schemas from `packages/contracts/wit`
   (ADR-0023); `pnpm check` fails while they are stale, or while a source names another version of the
   interface than `PLUGIN_API_VERSION` (`plugin-interface-version.test.ts`).
 
-CI (docs/testing.md "CI") leaves out what passed before with the same content; on `main` everything runs from nothing. A push to
-`dev`, `main` or `ci/<name>` starts it.
+CI (docs/testing.md "CI") leaves out what passed before with the same content; started by hand it runs everything from nothing.
+A push to `dev` or `ci/<name>` starts it, and one to `dev` also packages the coming release and a beta beside the verdict. A push
+to `main` only publishes.
 
 - A new job needs a row in `tooling/ci/src/gated-jobs.ts`, `record-pass` as its last step and its name in `needs` of the job `ci`.
 - A path goes into `tooling/ci/src/areas.ts` only when nothing that ignores that area reads it.

@@ -1,6 +1,6 @@
 /**
- * Draft release notes (docs/releasing.md): the section of the version in the changelog of its line, then the API
- * version and the image names. The owner reads the draft before publishing it.
+ * Release notes (docs/releasing.md): the section of the version in the changelog of its line, then the API version and
+ * the image names.
  */
 export interface NotesInput {
   readonly title: string;
@@ -12,6 +12,9 @@ export interface NotesInput {
   /** The core version a desktop release embeds (absent for a server release). */
   readonly coreVersion?: string;
 }
+
+/** Of a version without a line, as when only what fdash is made with changed. */
+const NOTHING = "Nothing that you would notice changed.";
 
 /** The code blocks of a text, also those in a list. */
 const EXAMPLE = /(^ *```[\s\S]*?^ *```$)/m;
@@ -33,7 +36,7 @@ export function renderReleaseNotes(input: NotesInput): string {
     `# ${input.title}`,
     "",
     // The groups stand right below the title here, not below a version.
-    unwrapped(input.changes).replace(/^### /gm, "## "),
+    unwrapped(input.changes === "" ? NOTHING : input.changes).replace(/^### /gm, "## "),
     "",
     "## Versions and images",
     "",

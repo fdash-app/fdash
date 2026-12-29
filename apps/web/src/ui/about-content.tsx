@@ -20,8 +20,7 @@ export function AboutContent({ desktopVersion }: AboutContentProps) {
   // In the desktop app both release lines are named (decisions-log 2026-12-21): the app's and the core's it embeds.
   if (desktopVersion === undefined) rows.push([t("about.core"), core]);
   else rows.push([t("about.desktop"), desktopVersion], [t("about.embeddedCore"), core]);
-  if (versions.core !== undefined && versions.web !== versions.core)
-    rows.push([t("about.web"), versions.web]);
+  if (versions.core !== undefined && versions.web !== undefined) rows.push([t("about.web"), versions.web]);
   rows.push([t("about.api"), versions.api], [t("about.license"), "AGPL-3.0-or-later"]);
   return (
     <>

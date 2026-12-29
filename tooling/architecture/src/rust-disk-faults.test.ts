@@ -58,7 +58,7 @@ describe("the feature disk-faults of the Rust worker", () => {
   it("is turned on by no manifest, build or release command", () => {
     const all = PLACES.flatMap(files);
     expect(all).toEqual(
-      expect.arrayContaining([...DECLARED, CHECKED, BUILT_BY, "Dockerfile", ".github/workflows/release.yml"]),
+      expect.arrayContaining([...DECLARED, CHECKED, BUILT_BY, "Dockerfile", ".github/workflows/ci.yml"]),
     );
     expect(all.flatMap((path) => violations(path, readFileSync(join(root, path), "utf8")))).toEqual([]);
   });

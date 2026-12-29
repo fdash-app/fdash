@@ -216,13 +216,10 @@ touch input over CDP.
   through the contracts (HTTP, WebSocket), by default the release build, and samples the
   memory and CPU of every process of its tree (Linux `/proc`, Windows a job object), so a different core implementation (ADR-0021) is measured unchanged; not a CI
   job, its smoke mode runs in the process suite.
-- Releases (`.github/workflows/release.yml`, `docs/releasing.md`): a pushed `v<version>` tag builds
-  and checks the image, then creates a draft release with notes from `tooling/release` (Node
-  built-ins only: the tag against the root `package.json` version, the section of the version in
-  `CHANGELOG.md`, the API version, the image names). Publishing the draft puts the images checked for the tag (amd64
-  and arm64) under their tags on Docker Hub `damson/fdash` and GHCR `ghcr.io/fdash-app/fdash`, and builds nothing. The root
-  `package.json` `version` is the server line's release version; the image gets it as
-  `FDASH_VERSION`. A pushed `desktop-v<version>` tag builds the desktop app (docs/releasing.md "Desktop line").
+- Releases (`docs/releasing.md`): the version in a `package.json` is that of the coming release. A run of CI on `dev` packages each commit beside its
+  verdict, as that release and as a beta, whose image goes to GHCR. A push to `main` starts `.github/workflows/release.yml`, which builds nothing and publishes what
+  that run made of the same commit: the image on Docker Hub `damson/fdash` and GHCR `ghcr.io/fdash-app/fdash`, the desktop app as a release on GitHub. The logic
+  is in `tooling/release` (Node built-ins only). The image gets its version as `FDASH_VERSION`.
 
 ## Topics
 

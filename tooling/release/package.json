@@ -3,13 +3,13 @@
   "license": "AGPL-3.0-or-later",
   "version": "0.0.0",
   "private": true,
-  "description": "Release tooling: checks a release tag against the version and writes the draft release notes (docs/releasing.md).",
+  "description": "Release tooling: tells what a commit releases, checks it, writes the release notes and publishes them (docs/releasing.md).",
   "type": "module",
   "exports": {
     ".": {
       "@fdash-app/source": "./src/index.ts",
       "types": "./dist/index.d.ts",
-      "default": "./dist/index.js"
+      "default": "./src/index.ts"
     }
   },
   "devDependencies": {

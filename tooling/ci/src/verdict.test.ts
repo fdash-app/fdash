@@ -3,16 +3,16 @@ import { BUILD_JOBS, CONSTANT_JOBS, gatedJobs } from "./gated-jobs.ts";
 import { makePlan, type Plan } from "./plan.ts";
 import { type JobResults, verdictProblems } from "./verdict.ts";
 
-const plan = (passes: (key: string) => boolean, ref = "refs/heads/dev"): Promise<Plan> =>
+const plan = (passes: (key: string) => boolean, ref = "refs/heads/ci/next"): Promise<Plan> =>
   makePlan(
     [{ path: "package.json", content: "1" }],
     { linux: "ubuntu24-1", "linux-desktop": "ubuntu24-1", "linux-arm64": "ubuntu24-1", windows: "win25-1" },
-    { name: "push", ref },
+    { name: "push", ref, hasPackages: true },
     (key) => Promise.resolve(passes(key)),
   );
 const everything = await plan(() => false);
 const nothing = await plan(() => true);
-const main = await plan(() => false, "refs/heads/main");
+const dev = await plan(() => true, "refs/heads/dev");
 
 /** What GitHub says when the jobs do what the plan tells them. */
 function resultsOf({ jobs, builds }: Plan): JobResults {
@@ -28,7 +28,7 @@ describe("the verdict on a run", () => {
   it("is good when everything ran, when all of it passed before, and in between", async () => {
     const onlyWindows = await plan((key) => !key.includes("windows"));
     expect(onlyWindows.builds).toEqual(["core-windows", "release-shared", "release-windows-x64"]);
-    for (const each of [everything, nothing, onlyWindows, main])
+    for (const each of [everything, nothing, onlyWindows, dev])
       expect(verdictProblems(resultsOf(each), each)).toEqual([]);
   });
 
@@ -56,15 +56,13 @@ describe("the verdict on a run", () => {
     expect(verdictProblems(resultsOf(nothing), { ...nothing, passed: other })).toHaveLength(1);
   });
 
-  it("lets only a full run leave to the build of a tag what that build checks", () => {
-    expect(main.leftToTags).toEqual(["docker-arm64", "desktop-package-linux", "desktop-package-windows"]);
-    expect(verdictProblems(resultsOf(main), { ...main, leftToTags: [] })).toHaveLength(3);
-    expect(verdictProblems(resultsOf(main), { ...main, full: false })).toHaveLength(3);
-    const lost = {
-      ...main,
-      jobs: { ...main.jobs, startup: [] },
-      leftToTags: [...main.leftToTags, "startup"],
-    };
+  it("lets only a run that packages for good leave them out, and nothing else", () => {
+    expect(dev.leftToPackages).toHaveLength(4);
+    // Each part, and each job that built for it.
+    expect(verdictProblems(resultsOf(dev), { ...dev, leftToPackages: [] })).toHaveLength(8);
+    expect(verdictProblems(resultsOf(dev), { ...dev, full: true }).length).toBeGreaterThan(4);
+    const { startup: _record, ...passed } = dev.passed;
+    const lost = { ...dev, passed, leftToPackages: [...dev.leftToPackages, "startup"] };
     expect(verdictProblems(resultsOf(lost), lost)).toEqual([
       "startup: Linux was left out without a record of a pass",
     ]);

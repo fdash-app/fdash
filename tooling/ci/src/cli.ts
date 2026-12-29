@@ -1,7 +1,7 @@
 import { execFile } from "node:child_process";
 import { appendFile } from "node:fs/promises";
 import { promisify } from "node:util";
-import { parseTree } from "./content-hash.ts";
+import { parseTree, type TreeFile } from "./content-hash.ts";
 import { RUNNERS } from "./gated-jobs.ts";
 import { makePlan, type Plan, planSummary } from "./plan.ts";
 import { type Images, parseEntries, provesPass } from "./records.ts";
@@ -40,13 +40,21 @@ function images(): Images {
   return found as Images;
 }
 
+/** The commit and not the folder: this is what every job checks out. */
+async function treeOfCommit(): Promise<readonly TreeFile[]> {
+  const args = ["ls-tree", "-r", "-z", "HEAD"];
+  return parseTree((await promisify(execFile)("git", args, { maxBuffer: 1 << 26 })).stdout);
+}
+
 async function plan(): Promise<void> {
-  // The commit and not the folder: this is what every job checks out.
-  const listed = await promisify(execFile)("git", ["ls-tree", "-r", "-z", "HEAD"], { maxBuffer: 1 << 26 });
   const made = await makePlan(
-    parseTree(listed.stdout),
+    await treeOfCommit(),
     images(),
-    { name: variable("GITHUB_EVENT_NAME"), ref: variable("GITHUB_REF") },
+    {
+      name: variable("GITHUB_EVENT_NAME"),
+      ref: variable("GITHUB_REF"),
+      hasPackages: (process.env.UNRELEASED ?? "") !== "",
+    },
     hasPassed,
   );
   await appendFile(variable("GITHUB_OUTPUT"), `plan=${JSON.stringify(made)}\n`);

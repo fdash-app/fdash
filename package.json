@@ -1,6 +1,6 @@
 {
   "name": "fdash",
-  "version": "0.14.1",
+  "version": "0.15.0",
   "license": "AGPL-3.0-or-later",
   "private": true,
   "type": "module",
@@ -36,8 +36,8 @@
     "gen:plugin-runtime": "node tooling/wit-codegen/src/cli.ts",
     "gen:rust-contracts": "node --conditions=@fdash-app/source tooling/rust-codegen/src/cli.ts",
     "api:update": "node --conditions=@fdash-app/source tooling/api-guard/src/cli.ts",
-    "release:check-tag": "node tooling/release/src/cli.ts check-tag",
-    "release:prepare": "node tooling/release/src/cli.ts prepare",
+    "release:check": "node tooling/release/src/cli.ts check",
+    "release:raise": "node tooling/release/src/cli.ts raise",
     "release:prepare-sdk": "node tooling/release/src/cli.ts prepare-sdk",
     "release:notes": "node tooling/release/src/cli.ts notes",
     "build:processes": "tsc -b apps/plugin-host apps/desktop packages/plugin-sdk tooling/dev",

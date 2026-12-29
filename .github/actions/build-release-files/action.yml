@@ -75,7 +75,7 @@ runs:
         # As in ./.github/actions/build-core.
         retention-days: 3
         overwrite: true
-    # A run from nothing keeps nothing: the entry of a tag or of `main` would be read by nobody or by every branch.
+    # A run from nothing keeps nothing: what is released does not go by a cache.
     - if: steps.finished.outputs.cache-hit != 'true' && inputs.fresh != 'true' && github.event_name != 'pull_request'
       uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
       with:

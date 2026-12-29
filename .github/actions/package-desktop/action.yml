@@ -1,37 +1,52 @@
 name: Package the desktop app
 description: >-
   The packages for the system of this runner, from the files of a release that other jobs of this run built
-  (./.github/actions/release-files), and the tests of the unpacked app. Needs the installed workspace. The packages become the
-  artifact `desktop-<system>`.
+  (./.github/actions/release-files), and the tests of the unpacked app. Needs the installed workspace, and for a beta the
+  whole history of the repository.
+inputs:
+  channel:
+    description: '"stable" is the app of a release, "beta" one of its own beside it (tooling/release/src/app-identity.ts)'
+    required: true
+  artifact:
+    description: The name of the artifact with the packages; without one nothing is kept
+    default: ""
 runs:
   using: composite
   steps:
     - uses: ./.github/actions/release-files
     # One script for CI and local builds (docs/releasing.md "Desktop line"): `pnpm build` with
-    # VITE_FDASH_BUILD = the root version (the version the packaged core reports, so the app does not offer a reload on
+    # VITE_FDASH_BUILD = the version of the core (which the packaged core reports, so the app does not offer a reload on
     # every start; the staging checks it), the runtime staged outside app.asar (tooling/desktop/stage-desktop.mjs),
     # electron-builder (unsigned) and the size budgets.
     - name: Build, stage and package (unsigned)
       shell: bash
+      env:
+        CHANNEL: ${{ inputs.channel }}
       run: |
         targets="--linux AppImage deb"
         if [ "$RUNNER_OS" = Windows ]; then targets="--win nsis"; fi
+        if [ "$CHANNEL" = beta ]; then targets="--beta $targets"; fi
         node tooling/desktop/package-desktop.mjs $targets
     # electron-builder leaves the unpacked app beside the packages: what it holds is what they install.
     - name: The packaged app holds plugins on its own Node, and starts
       shell: bash
       run: |
-        app=apps/desktop/release/linux-unpacked start="xvfb-run -a" name=fdash-desktop
-        if [ "$RUNNER_OS" = Windows ]; then app=apps/desktop/release/win-unpacked start="" name=fdash.exe; fi
+        staged() { node -p "require('./apps/desktop/stage/app/package.json').$1"; }
+        app=apps/desktop/release/linux-unpacked start="xvfb-run -a" name="$(staged name)"
+        if [ "$RUNNER_OS" = Windows ]; then
+          app=apps/desktop/release/win-unpacked start="" name="$(staged windowsExecutable).exe"
+        fi
         pnpm test:conformance --packaged "$app/resources" intruder
         FDASH_DESKTOP_EXECUTABLE="$PWD/$app/$name" $start pnpm test:e2e:desktop
-    - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+    - if: inputs.artifact != ''
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
       with:
-        name: desktop-${{ runner.os }}
+        name: ${{ inputs.artifact }}
         path: |
-          apps/desktop/release/fdash-desktop-*.AppImage
-          apps/desktop/release/fdash-desktop-*.deb
-          apps/desktop/release/fdash-desktop-*.exe
+          apps/desktop/release/*.AppImage
+          apps/desktop/release/*.deb
+          apps/desktop/release/*.exe
         if-no-files-found: error
-        retention-days: 7
+        # As long as GitHub offers: a release may wait, and a beta is the last one while nothing that ships changes.
+        retention-days: 90
         overwrite: true

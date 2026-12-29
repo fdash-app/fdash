@@ -10,6 +10,7 @@ function completeTree(build: string): Map<string, string> {
     files.set(path, `${files.get(path) ?? ""}text with ${contains} in it\n`);
   }
   files.set(WEB_BUILD_ID_FILE, JSON.stringify({ build }));
+  files.set("package.json", JSON.stringify({ version: build }));
   return files;
 }
 
@@ -21,8 +22,18 @@ describe("staged runtime tree", () => {
   });
 
   it("refuses a web bundle built as another version than the core (a reload offer on every start)", async () => {
-    const problems = await stagedTreeProblems(reader(completeTree("dev")), "0.9.0");
+    const problems = await stagedTreeProblems(
+      reader(completeTree("dev").set("package.json", '{"version":"0.9.0"}')),
+      "0.9.0",
+    );
     expect(problems).toEqual([expect.stringContaining('built as "dev" but the core reports "0.9.0"')]);
+  });
+
+  it("refuses a package.json of another version: the desktop app would report it (a beta as its release)", async () => {
+    const files = completeTree("0.9.0-beta.1").set("package.json", '{"version":"0.9.0"}');
+    expect(await stagedTreeProblems(reader(files), "0.9.0-beta.1")).toEqual([
+      'package.json names the version "0.9.0", but the core is "0.9.0-beta.1"',
+    ]);
   });
 
   it("refuses a tree without the build id file", async () => {

@@ -33,10 +33,10 @@ export function renotedOf(api: CurrentApi, stored: readonly StoredFingerprint[])
 }
 
 /**
- * What makes the fingerprints those of the sources. `release` marks the current version as part of that release.
+ * What makes the fingerprints those of the sources.
  * Throws when a released version would change or the version has to rise first: a release is a promise.
  */
-export function updateOf(api: CurrentApi, stored: readonly StoredFingerprint[], release?: string): Update {
+export function updateOf(api: CurrentApi, stored: readonly StoredFingerprint[]): Update {
   const problem = versionProblem(api, stored);
   if (problem !== undefined) throw new Error(problem);
   const recorded = stored.find(({ fingerprint }) => fingerprint.version === api.version)?.fingerprint;
@@ -48,5 +48,5 @@ export function updateOf(api: CurrentApi, stored: readonly StoredFingerprint[], 
       );
     return { remove };
   }
-  return { write: { version: api.version, released: release ?? null, shape: api.shape }, remove };
+  return { write: { version: api.version, released: null, shape: api.shape }, remove };
 }

@@ -14,6 +14,8 @@ export const HIGHEST_MAJOR_VERSION: number = 0;
 
 const TAG_PREFIX: Readonly<Record<ReleaseLine, string>> = { server: "v", desktop: "desktop-v" };
 
+export const releaseTag = (line: ReleaseLine, version: string): string => `${TAG_PREFIX[line]}${version}`;
+
 /** Semantic version without build metadata: `1.2.3` or `1.2.3-rc.1`. */
 const SEMVER = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-([0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*))?$/;
 
@@ -79,19 +81,6 @@ export function compareVersions(a: Version, b: Version): number {
     if (difference !== 0) return difference;
   }
   return 0;
-}
-
-/**
- * Checks that the fingerprints of the APIs are marked as released before a tag makes them so (ADR-0048): from then on
- * they never change. `releases` has the mark of each API's current version.
- */
-export function unmarkedApiProblem(
-  tag: string,
-  releases: Readonly<Record<string, string | null>>,
-): string | undefined {
-  const unmarked = Object.keys(releases).filter((name) => releases[name] === null);
-  if (unmarked.length === 0) return undefined;
-  return `${tag} would release versions that may still change (${unmarked.join(", ")}): run pnpm api:update --release ${tag} and commit first`;
 }
 
 /** Where each line's version is set, the one place per line (docs/releasing.md). */

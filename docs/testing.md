@@ -85,7 +85,7 @@ while another heavy run shares the machine. Timing tests always run one file at 
 
 ## CI
 
-`.github/workflows/ci.yml` runs on every push to `dev`, `main` and `ci/<name>`, for pull requests, and by hand. Its last job, `CI`,
+`.github/workflows/ci.yml` runs on every push to `dev` and `ci/<name>`, for pull requests, and by hand. Its job `CI`
 is the single required check. What a run does is decided in `tooling/ci`, with tests, not in the workflow.
 
 **What runs.** The job `Plan` compares the content of the commit with what passed before:
@@ -107,8 +107,11 @@ none of the other jobs of the core. `reads.test.ts` compares that list with what
 **The image** is built when something changed that can break it: the Dockerfile, the staging, the core, the plugin host, the plugins, the
 packages they are made from, how the web app is built, lock files, the toolchain, the workflow, and every path that nobody thought of. The sources of the
 web app and of the desktop app, and the conformance suite, leave it out: other jobs build and run them. What only the image could show of them (a
-source that imports a file outside of the build context, a build id that the web app does not report, too large a bundle) shows on `main`, where the image is
-always built, and in a release. The desktop packages leave the sources of the web app and the browser tests out in the same way, but not the tests of Electron, which
+source that imports a file outside of the build context, a build id that the web app does not report, too large a bundle) shows on `dev`, where the image is
+always built. **On `dev`** the image and the desktop packages are made for every commit with a version that is not out yet, beside the verdict, which does not wait for them:
+the jobs `packages-*` (docs/releasing.md "What a push does"). A failure there shows as a failed job, and `main` cannot release the commit. No later push cancels a run of `dev`.
+
+Elsewhere the desktop packages leave the sources of the web app and the browser tests out in the same way, but not the tests of Electron, which
 run against the unpacked app.
 
 **What is released is compiled once** in a run (docs/releasing.md "Files of a release"): the startup measurement, the image and the desktop packages take
@@ -119,13 +122,12 @@ only when every step before it passed. A record of any branch of the repository 
 of a pull request never does: its workflow could have been changed. When GitHub does not answer, everything runs. GitHub
 deletes entries that nobody restored for seven days, and records are only listed, so each part runs again at least once a week.
 
-**Full runs.** On `main` and when started by hand (`gh workflow run ci.yml --ref dev`) no record counts and the core, the
-plugins and the image are built from nothing. On `main` the arm64 image and the desktop packages are left to the tags, which build and
-check exactly these, also from nothing; a run started by hand has them. The plan lists them, and the verdict accepts it for no other part. Only tools and packages with a fixed version come from caches there (pnpm's store,
+**Full runs.** When started by hand (`gh workflow run ci.yml --ref dev`) no record counts and the core, the
+plugins and the image are built from nothing. Only tools and packages with a fixed version come from caches there (pnpm's store,
 Chromium, cargo-deny).
 
 **The verdict.** `verdict.ts` fails the run when a needed job failed, was cancelled or skipped, when a part was left out without a
-record or left to the tags without being one of these, and for a job that `gated-jobs.ts` does not know. `workflow.test.ts` compares the workflow with these tables.
+record or beside the verdict without being one of the packages, and for a job that `gated-jobs.ts` does not know. `workflow.test.ts` compares the workflow with these tables.
 
 **The core is built once** for each system (`tooling/conformance/src/build-core.ts`): the debug build, the worker with bad
 disks, the plugins in Rust and the text logic for the web app. The others take the files (`.github/actions/core`), and with `FDASH_BUILT=1` the scripts that
@@ -147,12 +149,12 @@ shard of a project takes a minute more than the others in several runs, give it 
 
 There are not more shards because each needs 40 to 60 seconds before its first test, and GitHub runs
 [at most 20 jobs at once](https://docs.github.com/en/actions/reference/limits) for this organisation, over all workflows. A run in which the core
-changed has about 10 others beside them, and in a release those of the tags come on top; more shards would wait in the queue.
+changed has about 10 others beside them, and on `dev` up to 8 that package; more shards would wait in the queue.
 
 ### Caches of CI
 
 GitHub keeps 10 GB for the repository and deletes what was not used for the longest time. A branch reads its own entries and those of
-`main`; a pull request also those of its base, and what it writes nobody else can read.
+`main`, where no run writes any; a pull request also those of its base, and what it writes nobody else can read.
 
 | Entry                                           | Size                                                     | New one                                               |
 | ----------------------------------------------- | -------------------------------------------------------- | ----------------------------------------------------- |
@@ -167,7 +169,7 @@ GitHub keeps 10 GB for the repository and deletes what was not used for the long
 
 Of cargo's folder only the crates of others are kept (`.github/actions/rust-save`). Ours would compile again anyway, because cargo goes by the times of
 files and a checkout makes all of them new, and with their test programs they made the former cache 3.2 GB, which took up to two minutes to
-unpack in every job. A lost entry costs time and never a wrong answer. `dev` and `main` together need about 5 GB for the crates at most, so the rest
+unpack in every job. A lost entry costs time and never a wrong answer. `dev` needs about 2.5 GB for the crates, so the rest
 stays for what is built from each content; of those the oldest go first. The image has no cache of its layers: with the files of a release handed over,
 only the installation and the web build are left of it, about a minute.
 
@@ -256,8 +258,8 @@ the test with what changed, whether it is breaking or an addition, the version i
   own: `screen update` with the elements and calls, `screen opening`, each message, and the limits no schema has. Both SDKs
   speak the same, so one shape stands for both.
 - **Released versions.** `released` in a file names the first release that has the version; the update refuses to
-  change it from then on, and compares with the last released file. `pnpm api:update --release <tag>` sets it before a
-  tag (docs/releasing.md) and keeps the WebAssembly test plugin beside the file (`0.7.0.wasm`), and the sample screens
+  change it from then on, and compares with the last released file. `pnpm release:raise` sets it after the release
+  (docs/releasing.md "Version numbers") and keeps the WebAssembly test plugin beside the file (`0.7.0.wasm`), and the sample screens
   as the SDK of that version built them (`0.7.0.js`).
 - **Components of supported versions.** `plugin-versions.conformance.ts` runs every kept component, and for a version
   without a release the current one. After a change of the WIT or of the test plugin, build it again

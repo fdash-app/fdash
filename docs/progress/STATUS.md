@@ -26,7 +26,7 @@ State of 2026-12-28. A new session begins with [HANDOFF.md](HANDOFF.md).
 | Selected text              | "Select all" of the browser and the handles of a phone stay in the text; selected text has colours of its own                                                                        |
 | Shared files               | A share that was cancelled or uploaded is not asked for again                                                                                                                        |
 
-In work: CI is made faster (owner, 2026-12-29). Waits to be released: the menu of a window with one tab, and plugin API 0.7.1 with the words for what things mean ([semantic-types-plan.md](semantic-types-plan.md)). Each release needs the owner's yes ([releasing.md](../releasing.md)).
+From now on `dev` has the version of the coming release and publishes betas, and moving `main` is the release (owner, 2026-12-29; [releasing.md](../releasing.md)). Waits to be released: the menu of a window with one tab, and plugin API 0.7.1 with the words for what things mean ([semantic-types-plan.md](semantic-types-plan.md)). Each release needs the owner's yes ([releasing.md](../releasing.md)).
 
 ## Next work
 

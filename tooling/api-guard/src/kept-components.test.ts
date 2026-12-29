@@ -37,7 +37,7 @@ describe("the test plugin of each version of the plugin API", () => {
   it("is not kept without a release", async () => {
     const files = { [kept("0.6.0")]: component("0.6.0"), [CURRENT]: component("0.6.0") };
     expect(await problems(files, stored("0.6.0", null))).toEqual([
-      `${kept("0.6.0")} is there, but no release has 0.6.0: run pnpm api:update.`,
+      `${kept("0.6.0")} is there, but no release has 0.6.0: delete it.`,
     ]);
   });
 

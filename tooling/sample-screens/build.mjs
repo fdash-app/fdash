@@ -1,5 +1,5 @@
 // Builds the plugin of the described screens into a folder: `node tooling/sample-screens/build.mjs <folder>`,
-// or its code alone into a file, as `pnpm api:update --release` keeps it: `... build.mjs --code <file>`.
+// or its code alone into a file, as `pnpm release:raise` keeps it: `... build.mjs --code <file>`.
 import { copyFile, mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";

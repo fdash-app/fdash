@@ -1,8 +1,14 @@
 # Releasing fdash
 
-How the owner releases fdash. The rules come from the owner's decisions of 2026-12-21
-(`docs/decisions-log.md`, brief section 13 "Releases and versions"); the automation is
-`.github/workflows/release.yml` and `tooling/release/`.
+Moving `main` to a commit of `dev` with a new version **is** the release (owner decision 2026-12-29): no tag by hand, no draft and
+no click at the end. A fault is to be found before, by trying it locally or by the tests.
+
+```sh
+git push origin <commit of dev>:main   # only with the owner's yes, and only forward
+```
+
+Before a larger release start CI by hand on that commit, which builds and checks everything from nothing: `gh workflow run ci.yml --ref dev`. Also run
+`pnpm check:module-removal --all`, which takes about an hour and is not part of CI.
 
 ## Release lines
 
@@ -11,56 +17,71 @@ How the owner releases fdash. The rules come from the owner's decisions of 2026-
 | Server  | The core with the web UI: one Docker image, no web image | `v<version>`         | `version` in the root `package.json`     |
 | Desktop | The Electron app, naming the core version it embeds      | `desktop-v<version>` | `version` in `apps/desktop/package.json` |
 
-The first releases are `v0.9.0` and `desktop-v0.1.0`; the next versions follow [Version numbers](#version-numbers). Until 1.0, stored formats may still change
-without migrations (AGENTS.md). Compatibility between the core and any client is the API version
-(`API_VERSION` in `packages/contracts/src/versioning.ts`, ADR-0015), not the release version.
-
-The release version is set in one place, the root `package.json` (`pnpm release:prepare` does it). The workflow refuses a tag that
-does not name it (`pnpm release:check-tag v<version>` runs the same check locally) and builds the
-image with `FDASH_VERSION=<version>`, which the server reports in `/api/v1/health` and in its
-headers and the web bundle carries as its build id; About shows it as the core version. Builds
-outside a release keep their own ids (CI the commit SHA, the preview `git describe`, a plain
-`docker build` `dev`).
+Compatibility between the core and any client is the API version (`API_VERSION`, ADR-0015), not the release version. Until 1.0, stored
+formats may still change without migrations (AGENTS.md).
 
 Both lines ship the release build of the core in `rust/`. The plugin host and the desktop app's main process are the `tsc` output bundled into one file per
-process (docs/architecture.md "Runtime bundles"), not minified; the web bundle is minified by
-Vite; nothing is obfuscated.
+process (docs/architecture.md "Runtime bundles"), not minified; the web bundle is minified by Vite; nothing is obfuscated.
 
-## Branches
+## What a push does
 
-Development happens on `dev`. A release goes through `main`: when `dev` is ready and its CI is green, `main` moves forward to
-that commit, and the tags are pushed with it. Nothing is committed to `main` directly, so it never holds anything that `dev`
-does not, and it always shows the README and the changelog of the last release.
+**A push to `dev`** runs CI. Beside its verdict, which waits for none of it, the run packages the commit twice from the same compiled files:
 
-```sh
-git push origin <commit of dev>:main   # refused unless main only moves forward
-```
+| Made             | Image                                                                          | Desktop app                                              |
+| ---------------- | ------------------------------------------------------------------------------ | -------------------------------------------------------- |
+| a beta           | on GHCR as `0.15.0-beta.3` and `dev`, once CI passed                           | "fdash beta", an artifact of the run                     |
+| the next release | kept as an artifact, `unreleased-image-0.15.0-<platform>`, and nowhere visible | kept as an artifact, `unreleased-desktop-0.6.0-<system>` |
+
+GitHub keeps artifacts for 90 days. There is no beta when nothing that ships changed since the last one (`tooling/ci/src/ships.ts`), nor when a newer commit came
+before the files were compiled. A beta has no tag in git and no release on GitHub. One that fails shows as a failed job of the run, while the job `CI` stays green.
+
+**A push to `main`** (`release.yml`) builds and checks nothing. For each line whose version has no tag yet it takes the packages of the run of `dev` for exactly
+this commit and publishes them; it waits while that run goes on and refuses when there is none, it failed, or its files are gone. Without a new version it does nothing.
 
 ## Version numbers
 
-Owner decision of 2026-12-25, for both lines from their first release on:
+**The version on `dev` is always that of the coming release.** It is the last released version raised once, by the highest level that any change since that release
+needs, and never counted from the version that `dev` has now: two features after 0.14.1 give 0.15.0. Each line counts for itself; the desktop app has fdash
+inside, so what raises fdash raises it by the same level.
 
-| The release has                           | Raise     | Example             |
-| ----------------------------------------- | --------- | ------------------- |
-| only fixes                                | the patch | `0.9.0` to `0.9.1`  |
-| anything else: features, breaking changes | the minor | `0.9.1` to `0.10.0` |
+| The change                            | Raises, while the major is 0 | From 1.0 on |
+| ------------------------------------- | ---------------------------- | ----------- |
+| a fix, or nothing that a user notices | the patch                    | the patch   |
+| a feature                             | the minor                    | the minor   |
+| a breaking change                     | the minor                    | the major   |
 
-`release:prepare` and `release:check-tag` refuse a patch version whose changelog section has another group than "Fixed".
+The change that needs it raises the version in its own commit, with one command:
 
-**1.0 comes only when the owner says so.** Both commands refuse 1.0.0 and above, release candidates included, until
-`HIGHEST_MAJOR_VERSION` in `tooling/release/src/release-tag.ts` is raised on purpose, with a line in
-`docs/decisions-log.md` that names the owner's decision. From 1.0 on stored data is migrated (AGENTS.md).
+```sh
+pnpm release:raise
+```
+
+It reads the level from the groups of the changelog, so write the line first. Usually the first change after a release calls it: it opens the section of the next version in
+the changelog, writes the version into the README and the deployment example, gives that of the released one its date (that of the tag) and marks the versions of the APIs that came out (docs/testing.md "Fingerprints of the
+APIs"). When a later change needs a higher level, it raises the version and the section takes the new number. It may run at any time and changes nothing when all is right.
+
+`pnpm release:check`, the first step of CI, fails and names the command when something that ships changed but the version is a released one, when it is lower or
+higher than the rule says, when a released section got a new line, or when the changelog and `package.json` name different versions.
+
+**1.0 comes only when the owner says so.** The command never makes it, and the check refuses 1.0.0 and above until `HIGHEST_MAJOR_VERSION` in
+`tooling/release/src/release-tag.ts` is raised on purpose, with a line in `docs/decisions-log.md` that names the owner's decision. From 1.0 on stored data is
+migrated (AGENTS.md).
+
+**The number of a beta** counts the commits from the one that set the version, which is 1, and starts again with each version. It follows from the history alone, a merge
+counting as one commit, so a commit always has the same number. Everywhere `0.14.1 < 0.15.0-beta.5 < 0.15.0-beta.12 < 0.15.0`.
+
+The server reports the version in `/api/v1/health` and in its headers, and the web bundle carries it as its build id; About shows it with the commit. Other
+builds keep ids of their own (CI the commit, the preview `git describe`, a plain `docker build` `dev`).
 
 The versions of the plugin API and of the HTTP API are separate from these and follow their own rules (ADR-0048), and so are
 those of the [SDKs](#sdks).
 
 ## Changelog
 
-`CHANGELOG.md` is that of the server line, `apps/desktop/CHANGELOG.md` that of the desktop line, which has a version and
-users of its own. They are written by hand for the people who run and use fdash, in the style of
-[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the release notes are the section of the version.
+`CHANGELOG.md` is that of the server line, `apps/desktop/CHANGELOG.md` that of the desktop line. They are written by hand for the people who run and use fdash, in the
+style of [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the release notes are the section of the version.
 
-- A change that users notice adds its line under "Unreleased" in the same change: to the server's file when it is in the
+- The first section is that of the coming version and has no date yet. A change that users notice adds its line there in the same commit: to the server's file when it is in the
   core, the web app or a built-in plugin (the desktop app has them inside), to the desktop's when only that app has it.
 - A line says what is different for the user, in one sentence, without names of code, commits or internal history.
 - The groups are "Breaking changes", "Added", "Changed", "Fixed" and "Removed", in this order. A breaking change says
@@ -68,10 +89,8 @@ users of its own. They are written by hand for the people who run and use fdash,
 - Links are full addresses, since the text also stands on the release page.
 - What only plugin authors notice goes to the changelog of the SDK it concerns, or to both ([SDKs](#sdks)). What a user
   notices too has a line in each.
-- A released section never changes.
-- When a desktop release only brings a newer core, its section says so and links to the server's changelog.
-
-`tooling/release/src/changelog.test.ts` checks the form of both files, and that the version of each line has a section.
+- A released section never changes. The date is missing in the file of the released commit itself, because no commit is made for a release.
+- A section may be empty when users notice nothing; the release notes say so, and those of the desktop app always name the core inside.
 
 ## SDKs
 
@@ -103,46 +122,57 @@ folder. Before the crate can be published, `src/bindings.rs` has to find the int
 
 ## Images
 
-Published only when the owner publishes a release, never when the draft is created:
+| Tag              | Registries                                                | Moves                                             |
+| ---------------- | --------------------------------------------------------- | ------------------------------------------------- |
+| `0.15.0`         | Docker Hub `damson/fdash`, GHCR `ghcr.io/fdash-app/fdash` | never                                             |
+| `0.15`, `latest` | both                                                      | to the newest release                             |
+| `0.15.0-beta.3`  | GHCR                                                      | never                                             |
+| `dev`            | GHCR                                                      | to the newest beta, or to a release newer than it |
 
-- Docker Hub `damson/fdash`
-- GHCR `ghcr.io/fdash-app/fdash`
+Each is for `linux/amd64` and `linux/arm64`, with SBOM and provenance attestations, and is what `docker build .` makes. The Node in it, that of the base image,
+runs plugins in JavaScript and the health check.
 
-Each for `linux/amd64` and `linux/arm64`, with SBOM and provenance attestations. It is what
-`docker build .` makes. The Node in it, that of the base image, runs plugins in JavaScript and the health check.
+**The published image is the checked one.** Each platform is built on a runner of its kind, nothing under emulation, into an archive (`.github/actions/build-image`).
+`tooling/docker/check-image.sh` checks the image taken from that archive, and `tooling/docker/publish-image.sh` sends the archive byte for byte to the registries by
+its digest and joins both platforms under the tag last. So a tag that is there is whole. A tag of the same commit stays as it is when a run is repeated, and one of
+another commit is an error. `tooling/docker/move-dev-tag.sh` never moves `dev` back to an older commit.
 
-**The published image is the checked one.** For a tag, `.github/workflows/image.yml` builds each platform on a GitHub runner of that
-kind (`ubuntu-24.04-arm` for arm64,
-[free for public repositories](https://docs.github.com/en/actions/reference/runners/github-hosted-runners)), with the whole
-Dockerfile and from nothing, so the provenance tells how everything in it was made. Nothing is compiled or checked under
-emulation. It pushes the image to GHCR by its digest, without a tag, takes it back from there and runs
-`tooling/docker/check-image.sh` on it. The digests of the two checked images go into the draft release as `image-digests.txt`.
-Publishing builds nothing: `tooling/docker/publish-tags.sh` joins exactly these two, with their attestations, under the tags and copies them to
-Docker Hub. It refuses an image whose labels name another version or commit.
-
-What others can see before the release is published: the draft and its file, nobody without the right to push. The images without a tag,
-whoever looks for them: GHCR lists them as "untagged" on the page of the package, the log of the run names their digests, and
-with a digest anybody can pull one. Nothing calls them a release: they are under no tag, `latest` does not move, and Docker Hub does not have them.
-
-They stay until somebody deletes them, so a draft may wait for weeks. What is published then is what was checked: Debian and Node in
-it are of the day of the tag. For newer ones release a new version. The images of a draft that is thrown away stay in GHCR as untagged; delete them on the page of the package
-when they bother, but never the untagged images of a published release, because its tags are made of them.
-
-On `dev`, `ci/next` and pull requests the CI builds and checks both platforms when something changed that can break them (docs/testing.md "CI").
+An upload that fails before its tag leaves an image without one on GHCR. Nothing deletes these: every multi-platform tag is made of images that GHCR lists as "untagged",
+so a clean-up that takes the wrong one breaks a release.
 
 The size budgets stand in `check-image.sh`, one per platform, for the unpacked size (the bytes of `docker export`). Docker's
 own figure is the compressed size on some versions. When a new base image exceeds one, set it anew from the
 size that the check prints for both platforms.
 
-Tags:
+## When a release fails
 
-| Release                     | Image tags               |
-| --------------------------- | ------------------------ |
-| `v0.9.0` (final)            | `0.9.0`, `0.9`, `latest` |
-| `v0.9.1-rc.1` (pre-release) | `0.9.1-rc.1` only        |
+**"Re-run failed jobs"** in the run of **Release** goes on after any failure: each step first looks what an earlier try did. Do it before `main` moves again. The two lines are
+independent, so one may be out while the other waits.
 
-The Docker Hub overview is replaced by `README.md` (relative links pointing at GitHub) on every
-publish.
+| It fails                                  | What others see until it is repeated                            | What to do                                                                                |
+| ----------------------------------------- | --------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| the check of the version                  | nothing                                                         | `dev` was red for the same reason: mend it there                                          |
+| no run of `dev` for the commit            | nothing                                                         | push the commit to `dev` first                                                            |
+| CI on `dev` or its packages failed        | nothing                                                         | re-run the failed jobs of that run, then those of **Release**; or mend it on `dev`        |
+| the files are older than 90 days          | nothing                                                         | push any commit to `dev` and move `main` to it (GitHub repeats a run only within 30 days) |
+| sending the image                         | nothing: images without a tag                                   | re-run                                                                                    |
+| between the registries                    | `0.15.0` on GHCR alone, which no document names yet             | re-run                                                                                    |
+| the release on GitHub                     | the image under its version; `latest` is still the last release | re-run; it makes tag and release together, or finishes with the tag that is there         |
+| uploading the packages of the desktop app | nothing: the release is a draft until all are there             | re-run, then delete the draft that is left                                                |
+| `latest`, `0.15`, `dev` or the overview   | the release, while `latest` is still the last one               | re-run                                                                                    |
+
+A tag or a release is never moved or replaced. What is out and wrong is mended by the next version.
+
+When `dev` was already ahead of the released commit, its next push fails until somebody runs `pnpm release:raise`, which moves the lines that did not come out into the next
+section. The betas made in between keep the number of the released version.
+
+## One-time setup (owner)
+
+1. Repository secrets (Settings, Secrets and variables, Actions): `DOCKERHUB_USERNAME` and
+   `DOCKERHUB_TOKEN`, a Docker Hub personal access token with **Read, Write, Delete** scope (the
+   overview update needs more than Read and Write). Only the job that publishes a release reads them.
+2. GHCR needs no secret (the workflow's `GITHUB_TOKEN` with `packages: write`).
+3. Recommended: a ruleset that lets nobody move or delete the tags `v*` and `desktop-v*`, and one that allows only the owner to push `main`, without force.
 
 ## Files of a release
 
@@ -157,9 +187,8 @@ They lie in a tar at the places of the repository where the scripts look for the
 (`.github/actions/build-release-files` makes them, `.github/actions/release-files` takes them, from the same run only). The core for Windows is built
 on Windows (`pnpm build:rust`).
 
-- **CI**: the startup measurement, the image and the desktop packages take the same files.
-- **A desktop tag**: both packages take the same files.
-- **A server tag**: each platform is one build of the whole Dockerfile. Its core has no other user, and handed over files would leave a gap in the provenance.
+The startup measurement, the image and the desktop packages of a run take the same files, for the coming release and for the beta. So the
+provenance of an image names its run and commit, and the steps that compiled its files stand in the log of that run.
 
 One executable serves the image and the desktop app on every supported Linux. It is linked on Debian 13 (glibc 2.41), but what it takes from glibc
 is all in 2.34; built on Debian 12 and on Ubuntu 24.04 it asks for the same. The staging refuses one that asks for more
@@ -174,86 +203,7 @@ docker build --target release-files --output type=local,dest=.test-tmp/release .
 docker build --build-context release-files=.test-tmp/release -t fdash:local .
 ```
 
-## One-time setup (owner)
-
-1. Repository secrets (Settings, Secrets and variables, Actions): `DOCKERHUB_USERNAME` and
-   `DOCKERHUB_TOKEN`, a Docker Hub personal access token with **Read, Write, Delete** scope (the
-   overview update needs more than Read and Write).
-2. The Docker Hub repository `damson/fdash` exists (public).
-3. GHCR needs no secret (the workflow's `GITHUB_TOKEN` with `packages: write`). After the first
-   publish, the package `fdash` is private: make it public in the package settings and check that
-   it is linked to the repository.
-
-## Releasing a server version
-
-1. Finish the steps 2 to 4 on `dev` and wait until the CI run of the commit is green. Also run
-   `pnpm check:module-removal --all` there: it proves that every feature module can still be removed, takes about an hour and is not part of CI.
-2. Update the README where it describes the state of the project (it becomes the Docker Hub
-   overview).
-3. Run `pnpm release:prepare v0.9.0`. It turns "Unreleased" of `CHANGELOG.md` into the section of the version with
-   today's date (UTC) and sets `version` in the root `package.json`. For a version that has its section already and no tag it
-   only renews the date. A pre-release such as `v0.10.0-rc.1` gets a section of its own; the final version then needs one
-   too, for those who skipped the pre-release. Read the section once more.
-   Then run `pnpm api:update --release v0.9.0` and commit both: `chore: release 0.9.0`. The second command marks the
-   versions of the plugin API and the HTTP API as released, after which their fingerprints never change
-   (docs/testing.md "Fingerprints of the APIs"), and keeps the WebAssembly test plugin beside that of the plugin API
-   (`0.7.0.wasm`), and the sample screens (`0.7.0.js`): commit both too. The workflow refuses a tag without its section in the
-   changelog or with lines left under "Unreleased", one without the mark, and one when a file that
-   an earlier release marked is gone or marked anew. To take a mark back, see "Taking a mark back".
-4. Preview the notes if you like: `pnpm release:notes v0.9.0`.
-5. Tag the commit and push `main` ([Branches](#branches)) together with the tag, and with that of the desktop app when it is released too:
-
-   ```sh
-   git fetch origin
-   git tag -a v0.9.0 -m "fdash 0.9.0" origin/dev
-   git push --atomic origin origin/dev:main v0.9.0   # both or nothing
-   ```
-
-   The CI of `main`, where everything runs and is built from nothing, also what the run on `dev` left out (docs/testing.md "CI"), and the
-   build of the tag run side by side. Nothing is published before that CI is green ([CI of main](#ci-of-main)).
-
-6. The **Release** workflow builds the image for amd64 and arm64, pushes both to GHCR without a tag ([Images](#images)), runs `tooling/docker/check-image.sh` on both
-   (size budget, licence texts, hardened start, jobs, a plugin, PUID/PGID, `--user`, clean stop; the image's
-   staging already checked the build id and the licence texts with `release check-stage`) and then creates a **draft**
-   release `fdash 0.9.0` (marked pre-release when the version has a `-`) with their digests. If the image check
-   fails, no draft appears: fix, delete the tag (`git push origin :v0.9.0`, `git tag -d v0.9.0`)
-   and tag again.
-7. Review the draft on GitHub (Releases). Its notes are the section of the version in `CHANGELOG.md`,
-   then the API version and the image names.
-8. When the CI run of the commit on `main` is green, **publish** the release. That checks the tag against
-   `package.json` again, asks for that CI run, publishes the images checked in step 6 in both registries with the
-   tags above and syncs the Docker Hub overview, in about two minutes. Leave `image-digests.txt` in the release: publishing reads it, and
-   everybody can compare what they pulled with it. Without it nothing is published.
-
-### CI of main
-
-The jobs `publish-image` and `desktop-draft` ask GitHub for the newest run of `ci.yml` that a push to `main` started for exactly the
-tagged commit (`tooling/release/src/main-ci.ts`). Without one that passed they end before anything is published or drafted, and say
-why. Runs of `dev`, of a pull request or started by hand do not count, and no answer of GitHub is a no.
-
-| CI of `main`        | What to do                                                                                                   |
-| ------------------- | ------------------------------------------------------------------------------------------------------------ |
-| still runs          | wait until it is green, then "Re-run failed jobs" in the run of **Release**; nothing is built again          |
-| cancelled, a hiccup | "Re-run failed jobs" in the CI run, then the same in the run of **Release**                                  |
-| really failed       | do not publish: delete the tag (and the draft), fix on `dev`, and begin again with step 5 for the new commit |
-
-The jobs refuse and do not wait: one that waits holds a runner that CI needs, and running it again takes a minute. GitHub shows
-a published release at once, also when its image is refused, so look at the CI run before step 8.
-
-Pushing `main` again before its run has ended cancels that run (`concurrency` in `ci.yml`).
-
-### Taking a mark back
-
-The mark is the promise of a **published** final release. While nothing is published it may go: a release that failed before
-step 8, or a release candidate, which promises nothing. Only when the API has to change once more:
-
-1. In the files of `packages/contracts/api/` that name this tag, write `"released": null` (or revert the commit when it
-   did nothing else). A file that names an earlier release stays as it is.
-2. Change the API, `pnpm api:update` (it also takes the kept component away), and mark again with `--release` and the tag of the next try.
-
-After publishing a final release a mark never goes; the check of the next tag finds it out.
-
-### Building the image by hand
+### Trying it before the image by hand
 
 `docker build -t fdash:local .` builds the image for this machine, `tooling/docker/check-image.sh fdash:local` checks it.
 The arm64 image on an amd64 machine, slow because everything runs under emulation:
@@ -284,41 +234,18 @@ the image of the platform that Docker pulled; with emulation set up, also one of
 
 ## Desktop line
 
-The desktop app (`apps/desktop`, ADR-0006) has its own version, set in one place:
-`version` in `apps/desktop/package.json`; it embeds the core of the root `package.json`.
-`pnpm release:check-tag desktop-v<version>` checks a tag against it.
+The desktop app (`apps/desktop`, ADR-0006) embeds the core of the root `package.json`. Its release is marked as a preview on GitHub. A release has the packages of
+both systems or does not appear.
 
-1. Run `pnpm release:prepare desktop-v0.1.0`: as for the server, with `apps/desktop/CHANGELOG.md` and
-   `apps/desktop/package.json`. When a version of the plugin API or the HTTP API is in no release yet, the
-   desktop release is the first with it: run `pnpm api:update --release desktop-v0.1.0`, which writes nothing otherwise.
-   Commit, push, wait for CI.
-2. Tag the commit and push `main` ([Branches](#branches)) together with the tag, as for the server:
-   `git tag -a desktop-v0.1.0 -m "fdash desktop 0.1.0" origin/dev && git push --atomic origin origin/dev:main desktop-v0.1.0`.
-   For a release of both lines, name both tags in one push.
-3. The workflow checks the tag, makes the [files of a release](#files-of-a-release) from nothing (`desktop-files`) and packages the app with them
-   on two runners (`desktop-build`), unsigned:
-   Linux (AppImage and deb) and Windows (NSIS, **experimental**: for a tag `continue-on-error`,
-   a failed Windows build is left out of the draft). Each installs the workspace and runs
-   `tooling/desktop/package-desktop.mjs`: it builds the web app, stages the core and the bundled runtime
-   (`tooling/desktop/stage-desktop.mjs`, as the Docker image does) and runs electron-builder (`apps/desktop/electron-builder.config.cjs`,
-   app id `io.github.fdash-app.fdash`). Then it tests the unpacked app: plugins cannot leave their sandbox on the Node
-   it brings, and the desktop end-to-end tests pass.
-4. `desktop-draft` asks for the CI of `main` ([CI of main](#ci-of-main)), because nothing runs when the owner publishes. When it is still running,
-   run the failed job again once it is green; the built files are kept for 7 days. Then it creates a **draft pre-release** "fdash desktop <version> (preview)" with the
-   files and the notes: the section of its changelog and the embedded core version
-   (`pnpm release:notes desktop-v<version>` previews them).
-5. The owner downloads the files, tries them, reads the notes and publishes. Nothing else happens
-   on publishing (no image, no auto-update feed).
+CI packages it on two runners, unsigned: Linux (AppImage and deb) and Windows (NSIS). Each runs `tooling/desktop/package-desktop.mjs`: it builds the web app, stages the core
+and the bundled runtime (`tooling/desktop/stage-desktop.mjs`) and runs electron-builder (`apps/desktop/electron-builder.config.cjs`). Then it tests the unpacked app: plugins
+cannot leave their sandbox on the Node it brings, and the desktop end-to-end tests pass.
+
+**The beta is an app of its own**, "fdash beta", with another id, executable, package and data folder (`fdash-beta`), so it runs beside the released app and
+never touches its data. `tooling/release/src/app-identity.ts` decides that. Install it from the artifacts of the newest run of CI on `dev`.
 
 Files are named `fdash-desktop-<desktop>-core-<core>-<os>-<arch>.<ext>`, for example
-`fdash-desktop-0.1.0-core-0.9.0-linux-x64.AppImage` (`<arch>` in Node's names: `x64`, `arm64`;
-each runner builds its own architecture).
-
-On `dev`, `ci/next` and pull requests the CI job "Desktop packages" does the same on both systems when something changed that can break the packages
-(docs/testing.md "CI"), and a failure on Windows fails it. The packages are artifacts of the run (`desktop-Linux`, `desktop-Windows`) for 7 days.
-
-**A rehearsal without a tag:** start the workflow **Release** by hand (`gh workflow run release.yml --ref dev`). It builds and checks both images and both
-packages from nothing, pushes nothing and drafts nothing.
+`fdash-desktop-0.1.0-core-0.9.0-linux-x64.AppImage` (`<arch>` in Node's names: `x64`, `arm64`); those of the beta begin with `fdash-beta`.
 
 To build locally, after `pnpm install` and with the Rust toolchain and its target `wasm32-unknown-unknown` (`cargo-about` is built into `.test-tmp/cargo-about` the
 first time):
@@ -327,10 +254,10 @@ first time):
 pnpm --filter @fdash-app/desktop package:local --linux AppImage deb
 ```
 
-It runs `tooling/desktop/package-desktop.mjs`, the same script as the workflow: `pnpm build` with
+It runs `tooling/desktop/package-desktop.mjs`, the same script as CI: `pnpm build` with
 `VITE_FDASH_BUILD` set to the root version (otherwise the app suggests a reload on every start, and
 the staging's `check-stage` refuses the tree), the release build of the core, the staging, electron-builder, and the
-size budgets below. On Windows, `--win dir` makes
+size budgets below. `--beta` makes the app of the beta. On Windows, `--win dir` makes
 only the unpacked app (`win-unpacked/fdash.exe`), no installer. Output in
 `apps/desktop/release/`; `FDASH_DESKTOP_EXECUTABLE=apps/desktop/release/linux-unpacked/fdash-desktop
 xvfb-run -a pnpm test:e2e:desktop` tests the packaged app.
@@ -343,7 +270,7 @@ images keep it. To read a stack trace of a released app, build the map again fro
 release when the script beside it has the same name (`index-<hash>.js`) as in the app's `resources/core/apps/web/dist/assets`.
 
 The Linux files need glibc 2.34 or newer (Ubuntu 22.04, Debian 12, RHEL 9): the core asks for it ([Files of a release](#files-of-a-release)), and Electron
-itself needs 2.25. The packages are made on `ubuntu-24.04`, not `ubuntu-latest`, in CI and for a tag, so both are made by the same tools.
+itself needs 2.25. The packages are made on `ubuntu-24.04`, not `ubuntu-latest`, so the tools change only on purpose.
 
 ### Sizes
 

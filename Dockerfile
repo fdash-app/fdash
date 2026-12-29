@@ -75,6 +75,9 @@ FROM node:26-slim AS build
 # One build id for the web bundle and the server, so clients can tell a new version (ADR-0015).
 ARG FDASH_VERSION=dev
 ENV VITE_FDASH_BUILD=$FDASH_VERSION
+# Shown beside the version (About).
+ARG FDASH_COMMIT=
+ENV VITE_FDASH_COMMIT=$FDASH_COMMIT
 WORKDIR /app
 RUN npm install --global pnpm@12.29.0
 COPY pnpm-lock.yaml pnpm-workspace.yaml package.json .npmrc ./

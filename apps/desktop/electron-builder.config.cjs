@@ -5,25 +5,26 @@
 const { cpSync, existsSync, readFileSync } = require("node:fs");
 const { join } = require("node:path");
 
-const root = join(__dirname, "..", "..");
-const coreVersion = JSON.parse(readFileSync(join(root, "package.json"), "utf8")).version;
+// What the staging wrote for the app says who it is, too: that of a release, or a beta beside it.
+const staged = join(__dirname, "stage", "app", "package.json");
+const app = existsSync(staged) ? JSON.parse(readFileSync(staged, "utf8")) : {};
 const electronVersion = JSON.parse(readFileSync(join(__dirname, "package.json"), "utf8")).devDependencies
   .electron;
 
 /** @type {import("electron-builder").Configuration} */
 module.exports = {
-  appId: "io.github.fdash-app.fdash",
-  productName: "fdash",
+  appId: app.appId,
+  productName: app.productName,
   electronVersion,
   directories: { app: "stage/app", output: "release" },
   // `${version}` is the desktop app's version (its release line); the core's is named too.
   // Built on each OS for its own architecture: Node's names (x64, arm64), where electron-builder's
   // `${arch}` would say x86_64 or amd64 depending on the target.
-  artifactName: `fdash-desktop-\${version}-core-${coreVersion}-\${os}-${process.arch}.\${ext}`,
+  artifactName: `${app.name}-\${version}-core-${app.coreVersion}-\${os}-${process.arch}.\${ext}`,
   // app.asar holds the bootstrap alone: no dependencies are collected into it.
   files: ["bootstrap.cjs", "package.json", "!**/node_modules/**"],
   beforePack: () => {
-    if (!existsSync(join(__dirname, "stage", "core", "package.json"))) {
+    if (!existsSync(staged)) {
       throw new Error("Nothing is staged: run tooling/desktop/stage-desktop.mjs first");
     }
   },
@@ -52,7 +53,7 @@ module.exports = {
     synopsis: "Web based dual-panel file manager",
     syncDesktopName: true,
   },
-  deb: { packageName: "fdash-desktop" },
+  deb: { packageName: app.name },
   // No macOS package in the first release (docs/releasing.md "macOS").
   // Ad-hoc signed (`identity: "-"`, no certificate): an unsigned arm64 app is reported as
   // "damaged" by Gatekeeper, an ad-hoc signed one as from an unidentified developer, which the user
@@ -65,6 +66,6 @@ module.exports = {
     identity: "-",
     hardenedRuntime: false,
   },
-  win: { target: ["nsis"] },
+  win: { target: ["nsis"], executableName: app.windowsExecutable },
   nsis: { oneClick: false, perMachine: false, allowToChangeInstallationDirectory: true },
 };

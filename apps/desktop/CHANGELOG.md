@@ -5,7 +5,11 @@ What changes for people who use the desktop app. It has fdash itself inside, who
 style is that of [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Until 1.0, a new minor version (0.2.0) has new
 features and may break things, which "Breaking changes" then names first; a new patch version (0.1.1) only fixes.
 
-## Unreleased
+## 0.6.0
+
+### Added
+
+- There is a beta of the app, "fdash beta", which you can install beside fdash. It has its own data and touches nothing of yours. [The README](https://github.com/fdash-app/fdash/blob/main/README.md#betas) says where to get it.
 
 ### Changed
 

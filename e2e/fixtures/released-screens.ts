@@ -1,7 +1,7 @@
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 
-/** Where `pnpm api:update --release` keeps the sample screens as each released SDK built them (ADR-0048). */
+/** Where `pnpm release:raise` keeps the sample screens as each released SDK built them (ADR-0048). */
 const KEPT = resolve(import.meta.dirname, "../../packages/contracts/api/plugin");
 
 interface ReleasedScreens {

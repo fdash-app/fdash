@@ -1,0 +1,85 @@
+name: Build and check the image
+description: >-
+  The image for the platform of this runner, from the files of a release that other jobs of this run built
+  (./.github/actions/release-files), with its attestations in an OCI archive, and the checks of exactly that image. With the input
+  `artifact` the archive becomes an artifact, which tooling/docker/publish-image.sh publishes as it is.
+inputs:
+  version:
+    description: What the server reports as its version (FDASH_VERSION)
+    required: true
+  artifact:
+    description: The name of the artifact; without one nothing is kept
+    default: ""
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      with:
+        node-version-file: .node-version
+        package-manager-cache: false
+    - uses: ./.github/actions/release-files
+      with:
+        into: .test-tmp/release
+    # Docker's own builder writes no attestations.
+    - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+    - name: Build image
+      shell: bash
+      env:
+        VERSION: ${{ inputs.version }}
+      run: |
+        arch="$(docker version --format '{{.Server.Arch}}')"
+        echo "IMAGE=.test-tmp/image/$arch.tar" >> "$GITHUB_ENV"
+        mkdir -p .test-tmp/image
+        label=org.opencontainers.image
+        repository="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
+        docker buildx build . --platform "linux/$arch" \
+          --build-context release-files=.test-tmp/release \
+          --build-arg "FDASH_VERSION=$VERSION" --build-arg "FDASH_COMMIT=$GITHUB_SHA" \
+          --label "$label.title=fdash" --label "$label.description=Self-hosted web file manager" \
+          --label "$label.licenses=AGPL-3.0-or-later" --label "$label.url=$repository" --label "$label.source=$repository" \
+          --label "$label.version=$VERSION" --label "$label.revision=$GITHUB_SHA" \
+          --label "$label.created=$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+          --provenance "mode=max,builder-id=$repository/actions/runs/$GITHUB_RUN_ID" --sbom true \
+          --output "type=oci,dest=.test-tmp/image/$arch.tar"
+    # Docker reads such an archive only in this form. With the same layers and settings it is the same image.
+    - name: Take the image from its archive
+      shell: bash
+      run: |
+        skopeo copy "oci-archive:$IMAGE" "docker-archive:$RUNNER_TEMP/image.tar:fdash:ci"
+        docker load --input "$RUNNER_TEMP/image.tar"
+        rm "$RUNNER_TEMP/image.tar"
+        # Not by the id, which is that of the configuration in one image store of Docker and that of the manifest in the other.
+        built="$(skopeo inspect --config "oci-archive:$IMAGE" | jq -cS '[.rootfs.diff_ids, .config.Labels, .config.Env]')"
+        loaded="$(docker image inspect fdash:ci | jq -cS '.[0] | [.RootFS.Layers, .Config.Labels, .Config.Env]')"
+        [ "$loaded" = "$built" ] || { echo "::error::Docker loaded $loaded, not $built"; exit 1; }
+    - name: Start without a config volume; server and web bundle report this build
+      shell: bash
+      env:
+        VERSION: ${{ inputs.version }}
+      run: |
+        mkdir -p "$RUNNER_TEMP/media"
+        docker run -d --name fdash -p 8080:8080 \
+          -e FDASH_ROOTS=media=/data/media \
+          -v "$RUNNER_TEMP/media:/data/media" fdash:ci
+        for attempt in $(seq 1 30); do
+          if curl -fsS http://127.0.0.1:8080/api/v1/health > "$RUNNER_TEMP/health.json"; then break; fi
+          sleep 1
+        done
+        cat "$RUNNER_TEMP/health.json" || { docker logs fdash; exit 1; }
+        grep -qF "\"version\":\"$VERSION\"" "$RUNNER_TEMP/health.json"
+        node tooling/release/src/check-served-build.ts http://127.0.0.1:8080/ "$VERSION"
+    # Size budget, healthy start with a read-only root and PUID/PGID, --user, clean docker stop.
+    - name: Image size, hardening and stop
+      shell: bash
+      run: tooling/docker/check-image.sh fdash:ci "$GITHUB_STEP_SUMMARY"
+    - if: inputs.artifact != ''
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      with:
+        name: ${{ inputs.artifact }}
+        path: ${{ env.IMAGE }}
+        if-no-files-found: error
+        # Its layers are compressed.
+        compression-level: 0
+        # As long as GitHub offers: a release may wait, and a beta is the last one while nothing that ships changes.
+        retention-days: 90
+        overwrite: true

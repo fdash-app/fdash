@@ -69,7 +69,7 @@ export function sdkChangelogProblems(text: string, apiVersion: string): string[]
         ? []
         : [`"${heading}" names plugin API ${named}, but the SDK is made for ${apiVersion}`];
     });
-  return [...changelogProblems(text), ...unnamed];
+  return [...changelogProblems(text, UNRELEASED), ...unnamed];
 }
 
 /** The changelog of an SDK with "Unreleased" turned into the section of `version`; throws when it may not be. */

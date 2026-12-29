@@ -8,12 +8,14 @@ authors notice has stood in the changelogs of the SDKs since 0.13.0, for
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Until 1.0, a new minor version (0.10.0) has new features and may
 break things, which "Breaking changes" then names first; a new patch version (0.9.1) only fixes.
 
-## Unreleased
+## 0.15.0
 
 ### Added
 
 - A tab in a window of its own has its menu there: "Open with another viewer" changes the viewer in the same window, "Plugin settings" opens the settings of the plugin in the main window, and "Reset the view", "Attach back" and "Close tab" are there too. It opens from the icon at the start of the title bar, or by a right click on the bar.
 - Plugins can say what more of a screen means, such as a title, a bar or a value with a warning. It shows as a sign and a colour, and screen readers read the sign out; until now they did so only for what is wrong in a table.
+- You can try the next version before it is out: `ghcr.io/fdash-app/fdash:dev` is always the newest beta. Give it a data folder of its own, as no way leads back to an older version.
+- About shows the commit beside the version.
 
 ### Changed
 

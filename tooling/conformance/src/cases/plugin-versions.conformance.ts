@@ -14,7 +14,7 @@ import { change, inMedia, jobIn, succeeded } from "../harness/requests.ts";
 import { REPOSITORY } from "../harness/target.ts";
 import { until } from "../harness/until.ts";
 
-/** A file for each supported version, in the folder of its line; `pnpm api:update --release` puts the component beside. */
+/** A file for each supported version, in the folder of its line; `pnpm release:raise` puts the component beside. */
 const VERSIONS = "packages/contracts/api/plugin";
 
 async function supportedVersions() {

@@ -25,8 +25,9 @@ export type KeptComponents = Readonly<Record<string, string>>;
 const folderOf = (path: string) => path.slice(0, path.lastIndexOf("/"));
 
 /**
- * Fingerprints that `release` had as released and that are gone now or name another release: deleted and written
- * again, they no longer say what others built on. A whole folder may go, which drops the version line.
+ * Fingerprints that are gone now or name another release than when `release` had them: deleted and written
+ * again, they no longer say what others built on. One that named none came out with `release`, so it has to name one now. A whole
+ * folder may go, which drops the version line.
  */
 export function lostFingerprintProblems(
   release: string,
@@ -35,8 +36,13 @@ export function lostFingerprintProblems(
 ): readonly string[] {
   const folders = new Set(Object.keys(now).map(folderOf));
   return Object.entries(then)
-    .filter(([path, mark]) => mark !== null && folders.has(folderOf(path)) && now[path] !== mark)
+    .filter(
+      ([path, mark]) =>
+        folders.has(folderOf(path)) && (mark === null ? (now[path] ?? null) === null : now[path] !== mark),
+    )
     .map(([path, mark]) => {
+      if (mark === null)
+        return `${path} came out with ${release}, but does not say so: run pnpm release:raise`;
       const is = now[path] === undefined ? "it is gone" : `it says ${now[path] ?? "that none has it"}`;
       return `${path} was released with ${mark ?? ""}, as ${release} has it, and now ${is}: take the file of ${release} back (git checkout ${release} -- ${path})`;
     });

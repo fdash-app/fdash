@@ -4,7 +4,8 @@ import { type BuildJob, gatedJobs, RUNNERS, type Runner } from "./gated-jobs.ts"
 import { isFull, makePlan, type Plan, planSummary, type RunEvent } from "./plan.ts";
 import { type CacheEntry, type Images, parseEntries, provesPass, recordKey } from "./records.ts";
 
-const DEV: RunEvent = { name: "push", ref: "refs/heads/dev" };
+const BRANCH: RunEvent = { name: "push", ref: "refs/heads/ci/next", hasPackages: true };
+const DEV: RunEvent = { ...BRANCH, ref: "refs/heads/dev" };
 const IMAGES: Images = {
   linux: "ubuntu24-1",
   "linux-desktop": "ubuntu24-1",
@@ -35,12 +36,12 @@ const runnerOf = (label: string) =>
 
 /** The records that a run of everything leaves. */
 async function recordsOf(tree: readonly TreeFile[], images = IMAGES): Promise<ReadonlySet<string>> {
-  const { jobs } = await makePlan(tree, images, DEV, never);
+  const { jobs } = await makePlan(tree, images, BRANCH, never);
   const entries = Object.values(jobs).flat();
   return new Set(entries.map(({ pass, runner }) => recordKey(pass, images[runnerOf(runner)])));
 }
 
-async function planAfter(tree: readonly TreeFile[], event = DEV, images = IMAGES): Promise<Plan> {
+async function planAfter(tree: readonly TreeFile[], event = BRANCH, images = IMAGES): Promise<Plan> {
   const records = await recordsOf(TREE);
   return makePlan(tree, images, event, (key) => Promise.resolve(records.has(key)));
 }
@@ -55,9 +56,9 @@ const WEB = ["startup", "e2e", "desktop"];
 
 describe("the plan of a run", () => {
   it("runs everything where nothing passed before", async () => {
-    const plan = await makePlan(TREE, IMAGES, DEV, never);
+    const plan = await makePlan(TREE, IMAGES, BRANCH, never);
     expect(running(plan)).toEqual(EVERYTHING);
-    expect(plan).toMatchObject({ full: false, passed: {}, leftToTags: [] });
+    expect(plan).toMatchObject({ full: false, passed: {}, leftToPackages: [] });
     expect(plan.builds).toEqual(ALL_BUILDS);
     const ids = Object.values(plan.jobs).flatMap((entries) => entries.map(({ id }) => id));
     expect(new Set(ids).size).toBe(ids.length);
@@ -107,7 +108,7 @@ describe("the plan of a run", () => {
   });
 
   it("gives every shard of a project the same shares, one for each", async () => {
-    const { jobs } = await makePlan(TREE, IMAGES, DEV, never);
+    const { jobs } = await makePlan(TREE, IMAGES, BRANCH, never);
     for (const [project, shards] of Object.entries(Object.groupBy(jobs.e2e ?? [], (e) => e.project ?? ""))) {
       const count = shards?.length ?? 0;
       expect(shards?.map(({ shard }) => shard)).toEqual(
@@ -120,7 +121,7 @@ describe("the plan of a run", () => {
   });
 
   it("runs again only the parts of a system whose image is new", async () => {
-    const plan = await planAfter(TREE, DEV, { ...IMAGES, windows: "win25-2" });
+    const plan = await planAfter(TREE, BRANCH, { ...IMAGES, windows: "win25-2" });
     const runners = Object.values(plan.jobs).flatMap((entries) => entries.map(({ runner }) => runner));
     expect(new Set(runners)).toEqual(new Set(["windows-latest"]));
     expect(plan.builds).toEqual(["core-windows", "release-shared", "release-windows-x64"]);
@@ -128,7 +129,7 @@ describe("the plan of a run", () => {
 
   it("runs only the part that did not pass", async () => {
     const records = await recordsOf(TREE);
-    const plan = await makePlan(TREE, IMAGES, DEV, (key) =>
+    const plan = await makePlan(TREE, IMAGES, BRANCH, (key) =>
       Promise.resolve(records.has(key) && !key.startsWith("passed-e2e-android-chromium-2-")),
     );
     expect(running(plan)).toEqual(["e2e"]);
@@ -143,28 +144,44 @@ describe("the plan of a run", () => {
     expect(plan.builds).toEqual(["core-linux", "core-windows", "release-linux-x64", "release-shared"]);
   });
 
-  const LEFT = ["docker-arm64", "desktop-package-linux", "desktop-package-windows"];
   it.each([
-    { name: "push", ref: "refs/heads/main", left: LEFT },
-    { name: "workflow_dispatch", ref: "refs/heads/main", left: [] },
-    { name: "workflow_dispatch", ref: "refs/heads/dev", left: [] },
-  ])("runs everything on $ref after $name but $left, and asks for no record", async ({ left, ...event }) => {
+    { name: "workflow_dispatch", ref: "refs/heads/dev", hasPackages: true },
+    { name: "workflow_dispatch", ref: "refs/heads/ci/next", hasPackages: true },
+  ])("runs everything when started by hand ($ref), and asks for no record", async (event) => {
     const asked: string[] = [];
     const plan = await makePlan(TREE, IMAGES, event, (key) => {
       asked.push(key);
       return Promise.resolve(true);
     });
     expect(asked).toEqual([]);
-    expect(plan.full).toBe(true);
-    expect(plan.leftToTags).toEqual(left);
+    expect(plan).toMatchObject({ full: true, leftToPackages: [] });
     const ran = Object.values(plan.jobs).flatMap((entries) => entries.map(({ id }) => id));
-    const parts = gatedJobs.flatMap(([, job]) => job.parts.map(({ id }) => id));
-    expect(ran).toEqual(parts.filter((id) => !left.includes(id)));
+    expect(ran).toEqual(gatedJobs.flatMap(([, job]) => job.parts.map(({ id }) => id)));
   });
 
-  it("does not take a pull request or a branch named like main for main", () => {
-    expect(isFull({ name: "pull_request", ref: "refs/pull/1/merge" })).toBe(false);
-    expect(isFull({ name: "push", ref: "refs/heads/ci/main" })).toBe(false);
+  it("leaves the image and the desktop packages of dev to the jobs that make them for good", async () => {
+    const plan = await planAfter(changed("rust/Cargo.lock"), DEV);
+    expect(running(plan)).toEqual(EVERYTHING.filter((id) => !["docker", "desktop-package"].includes(id)));
+    expect(plan.leftToPackages).toEqual([
+      "docker",
+      "docker-arm64",
+      "desktop-package-linux",
+      "desktop-package-windows",
+    ]);
+    // Those jobs take what this run compiles.
+    expect(plan.builds).toEqual(ALL_BUILDS);
+    expect(planSummary(plan)).toContain("| docker (arm64) | packaged beside the verdict |");
+    expect((await planAfter(TREE, DEV)).builds).toEqual(ALL_BUILDS.filter((id) => id.startsWith("release-")));
+  });
+
+  it("checks them as any other part while dev is what is released, and on every other branch", async () => {
+    for (const event of [
+      { ...DEV, hasPackages: false },
+      { name: "pull_request", ref: "refs/pull/1/merge", hasPackages: true },
+    ]) {
+      expect(running(await planAfter(changed("rust/Cargo.lock"), event))).toEqual(EVERYTHING);
+      expect(isFull(event)).toBe(false);
+    }
   });
 });
 
