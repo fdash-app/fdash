@@ -8,6 +8,7 @@ import { cursorState, type RowCursor } from "./cursor-state.ts";
 import { Icon } from "./icons.tsx";
 import { Picture } from "./picture.tsx";
 import { belowOf, RecordBelow, RecordValue } from "./record-cell.tsx";
+import { indentOf, PICTURE_ASPECT } from "./record-lead.ts";
 import type { RecordCell, RecordColumn, RecordParts, RecordRow, RecordStrings } from "./record-types.ts";
 import { ToneIcon } from "./tone-icon.tsx";
 
@@ -168,8 +169,6 @@ function Heading({ row, strings, columns, resting, onFold }: RecordRowProps) {
   );
 }
 
-const ASPECT = { portrait: 2 / 3, square: 1, landscape: 16 / 9 } as const;
-
 /** The columns without a place: over all columns from the first one with texts, under the line of the values. */
 function Below({
   row,
@@ -178,7 +177,7 @@ function Below({
   belowFrom,
   cells,
 }: RecordRowProps & { readonly cells: ReturnType<typeof belowOf> }) {
-  const level = row.level ?? 0;
+  const level = indentOf(row);
   const folds = row.collapsed === undefined ? 0 : 1;
   const hasPicture = row.picture !== undefined || parts.pictures !== undefined;
   const gaps = (level > 0 ? 1 : 0) + folds + (hasPicture ? 1 : 0);
@@ -190,7 +189,7 @@ function Below({
         "--below-start": belowFrom + (parts.ticks ? 2 : 1),
         "--below-end": parts.actions ? -2 : -1,
         "--lead-icons": belowFrom > 0 ? 0 : level + folds,
-        "--lead-picture": belowFrom > 0 || !hasPicture ? 0 : ASPECT[parts.pictures ?? "square"],
+        "--lead-picture": belowFrom > 0 || !hasPicture ? 0 : PICTURE_ASPECT[parts.pictures ?? "square"],
         "--lead-gaps": belowFrom > 0 ? 0 : gaps,
       }}
     >
@@ -229,7 +228,7 @@ function Cell(props: CellProps) {
           {row.level === undefined || row.level === 0 ? null : (
             <span
               className="w-[calc(var(--level)*var(--fd-row-icon-size))] shrink-0"
-              style={{ "--level": row.level }}
+              style={{ "--level": indentOf(row) }}
             />
           )}
           <Fold {...props} />

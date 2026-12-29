@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { cn } from "./cn.ts";
+import { FIELDS_IN_LINE } from "./line.ts";
 import { type Tone, ToneIcon, toneText } from "./tone-icon.tsx";
 import { CONTROL_BAR } from "./use-fitting.ts";
 import { NO_DRAG_REGION } from "./window-region.ts";
@@ -31,13 +32,7 @@ export interface ControlBarProps {
 const PLACES = {
   // A second line is as far from the first one as in a bar of its own.
   bar: "flex min-h-bar min-w-0 flex-wrap items-center gap-x-2 gap-y-[calc(2*var(--fd-bar-pad-y))] py-bar-pad",
-  // A field is as high as a button there, though a line of its text wants more. A native drop-down list cuts the letters that go below the line
-  // at that height, whatever its line height is, so with a mouse it is the kind that centres them, or has
-  // smaller letters where the browser does not know that kind.
-  header: cn(
-    "flex min-w-0 flex-1 items-center gap-2 [--menu-wrap:nowrap]",
-    "[&_:is(input,select)]:h-control [&_:is(input,select)]:leading-(--fd-tool-text-height) fine:[&_select]:[appearance:base-select] fine:not-supports-[appearance:base-select]:[&_select]:text-sm",
-  ),
+  header: cn("flex min-w-0 flex-1 items-center gap-2 [--menu-wrap:nowrap]", FIELDS_IN_LINE),
 };
 
 const FULL_HEIGHT = "-my-bar-pad block py-bar-pad";

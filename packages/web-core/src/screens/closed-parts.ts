@@ -91,7 +91,7 @@ function uncovered(element: ScreenElement, records: Closed): ScreenElement {
   return details;
 }
 
-/** A panel may stand in any part, a dialog in the screen itself. */
+/** Both may be written in any part. */
 function withoutClosed(element: ScreenElement, closed: Closed): ScreenElement {
   const isOpen = (id: string) => !closed.has(id);
   if (element.type === "byRoom")

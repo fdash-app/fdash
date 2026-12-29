@@ -715,7 +715,7 @@ pub static SCREEN_ELEMENT_FILTER_SCHEMA: Schema = Schema::Object { others: Other
     Field { name: "key", required: false, schema: &Schema::Text { format: None, checks: &[TextCheck::Length(LengthCheck { bound: Bound::Max, limit: 8_000, message: None })] } },
     Field { name: "show", required: false, schema: &SCREEN_ELEMENT_FILTER_SHOW_SCHEMA },
     Field { name: "value", required: true, schema: &Schema::Text { format: None, checks: &[TextCheck::Length(LengthCheck { bound: Bound::Max, limit: 8_000, message: None })] } },
-    Field { name: "options", required: true, schema: &Schema::List { item: &SCREEN_ELEMENT_FILTER_OPTIONS_ITEM_SCHEMA, checks: &[LengthCheck { bound: Bound::Min, limit: 1, message: None }, LengthCheck { bound: Bound::Max, limit: 7, message: None }] } },
+    Field { name: "options", required: true, schema: &Schema::List { item: &SCREEN_ELEMENT_FILTER_OPTIONS_ITEM_SCHEMA, checks: &[LengthCheck { bound: Bound::Min, limit: 1, message: None }, LengthCheck { bound: Bound::Max, limit: 1_000, message: None }] } },
     Field { name: "disabled", required: false, schema: &Schema::Values(&[Literal::Bool(true)]) },
 ] };
 
@@ -899,7 +899,7 @@ pub static SCREEN_ELEMENT_CARDS_ITEMS_ITEM_SCHEMA: Schema = Schema::Object { oth
     Field { name: "text", required: false, schema: &Schema::Text { format: None, checks: &[TextCheck::Length(LengthCheck { bound: Bound::Max, limit: 20_000, message: None })] } },
     Field { name: "picture", required: false, schema: &screen_content::SCREEN_PICTURE_SCHEMA },
     Field { name: "selected", required: false, schema: &Schema::Values(&[Literal::Bool(true)]) },
-    Field { name: "facts", required: false, schema: &Schema::List { item: &Schema::Text { format: None, checks: &[TextCheck::Length(LengthCheck { bound: Bound::Max, limit: 1_000, message: None })] }, checks: &[LengthCheck { bound: Bound::Max, limit: 12, message: None }] } },
+    Field { name: "facts", required: false, schema: &Schema::List { item: &Schema::Text { format: None, checks: &[TextCheck::Length(LengthCheck { bound: Bound::Max, limit: 1_000, message: None })] }, checks: &[LengthCheck { bound: Bound::Max, limit: 1_000, message: None }] } },
     Field { name: "badge", required: false, schema: &Schema::Text { format: None, checks: &[TextCheck::Length(LengthCheck { bound: Bound::Max, limit: 1_000, message: None })] } },
     Field { name: "badgeTone", required: false, schema: &screen_tone::SCREEN_TONE_SCHEMA },
 ] };
@@ -1333,10 +1333,10 @@ pub static SCREEN_ROW_SCHEMA: Schema = Schema::Object { others: OtherFields::Dro
     Field { name: "picture", required: false, schema: &screen_content::SCREEN_PICTURE_SCHEMA },
     Field { name: "heading", required: false, schema: &Schema::Values(&[Literal::Bool(true)]) },
     Field { name: "selected", required: false, schema: &SCREEN_ROW_SELECTED_SCHEMA },
-    Field { name: "level", required: false, schema: &Schema::Number { whole: true, checks: &[NumberCheck { bound: Bound::Min, limit: 0.0, inclusive: true }, NumberCheck { bound: Bound::Max, limit: 8.0, inclusive: true }] } },
+    Field { name: "level", required: false, schema: &Schema::Number { whole: true, checks: &[NumberCheck { bound: Bound::Min, limit: 0.0, inclusive: true }] } },
     Field { name: "collapsed", required: false, schema: &Schema::Bool },
     Field { name: "opens", required: false, schema: &Schema::Values(&[Literal::Bool(true)]) },
-    Field { name: "actions", required: false, schema: &Schema::List { item: &SCREEN_ROW_ACTIONS_ITEM_SCHEMA, checks: &[LengthCheck { bound: Bound::Max, limit: 12, message: None }] } },
+    Field { name: "actions", required: false, schema: &Schema::List { item: &SCREEN_ROW_ACTIONS_ITEM_SCHEMA, checks: &[LengthCheck { bound: Bound::Max, limit: 1_000, message: None }] } },
 ] };
 
 #[derive(Debug, Clone, PartialEq)]

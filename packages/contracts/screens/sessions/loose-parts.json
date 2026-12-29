@@ -1,0 +1,196 @@
+{
+  "opening": {
+    "locale": "en"
+  },
+  "kv": {},
+  "steps": [
+    {
+      "what": "it opens without the filter, which has no choice yet",
+      "updates": [
+        {
+          "version": 1,
+          "answers": 0,
+          "whole": true,
+          "elements": [
+            {
+              "type": "textField",
+              "id": "0.0.0",
+              "label": "Name",
+              "value": ""
+            },
+            {
+              "type": "column",
+              "id": "0.0",
+              "atLeast": 10,
+              "children": [
+                "0.0.0"
+              ]
+            },
+            {
+              "type": "checkbox",
+              "id": "0.1",
+              "label": "Only new ones",
+              "value": false
+            },
+            {
+              "type": "button",
+              "id": "0.2",
+              "label": "Look for topics"
+            },
+            {
+              "type": "row",
+              "id": "0",
+              "children": [
+                "0.0",
+                "0.1",
+                "0.2"
+              ]
+            },
+            {
+              "type": "image",
+              "id": "2.0",
+              "picture": {
+                "from": "asset",
+                "path": "logo.svg",
+                "dark": "logo-dark.svg"
+              },
+              "alt": "",
+              "size": "line"
+            },
+            {
+              "type": "text",
+              "id": "2.1",
+              "text": "Nothing looked for yet"
+            },
+            {
+              "type": "spacer",
+              "id": "2.2"
+            },
+            {
+              "type": "button",
+              "id": "2.3.0",
+              "label": "Forget them"
+            },
+            {
+              "type": "link",
+              "id": "2.3.1",
+              "label": "What a topic is",
+              "url": "https://example.org/topics",
+              "show": "never"
+            },
+            {
+              "type": "menu",
+              "id": "2.3",
+              "children": [
+                "2.3.0",
+                "2.3.1"
+              ]
+            },
+            {
+              "type": "line",
+              "id": "2",
+              "children": [
+                "2.0",
+                "2.1",
+                "2.2",
+                "2.3"
+              ]
+            },
+            {
+              "type": "screen",
+              "id": "root",
+              "children": [
+                "0",
+                "2"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "what": "the filter is there with its first choices",
+      "messages": [
+        {
+          "type": "press",
+          "id": "0.2"
+        }
+      ],
+      "updates": [
+        {
+          "version": 2,
+          "answers": 1,
+          "elements": [
+            {
+              "type": "filter",
+              "id": "1",
+              "label": "Topic",
+              "value": "all",
+              "options": [
+                {
+                  "key": "all",
+                  "label": "All"
+                },
+                {
+                  "key": "space",
+                  "label": "Space"
+                },
+                {
+                  "key": "sea",
+                  "label": "The sea"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "id": "2.1",
+              "text": "2 topics"
+            },
+            {
+              "type": "screen",
+              "id": "root",
+              "children": [
+                "0",
+                "1",
+                "2"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "what": "and goes again with the last one",
+      "messages": [
+        {
+          "type": "press",
+          "id": "2.3.0"
+        }
+      ],
+      "updates": [
+        {
+          "version": 3,
+          "answers": 2,
+          "elements": [
+            {
+              "type": "text",
+              "id": "2.1",
+              "text": "Forgotten"
+            },
+            {
+              "type": "screen",
+              "id": "root",
+              "children": [
+                "0",
+                "2"
+              ]
+            }
+          ],
+          "removed": [
+            "1"
+          ]
+        }
+      ]
+    }
+  ]
+}

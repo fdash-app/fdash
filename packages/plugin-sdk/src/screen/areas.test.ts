@@ -72,14 +72,41 @@ describe("ui.byRoom", () => {
   });
 });
 
-it("refuses a filter that has no choice left", async () => {
-  const none = () => [ui.filter("Topic", { space: undefined }).value("space").onChange(nothing)];
-  await expect(described(none)).rejects.toThrow("The filter 'Topic' has no choices");
+it("leaves out a filter that has no choice left", async () => {
+  const none = () => [
+    ui.text("a"),
+    ui.bar([ui.filter("Topic", { space: undefined }).value("space").onChange(nothing), ui.text("b")]),
+  ];
+  const elements = await described(none);
+  expect(elements.map(({ type }) => type)).not.toContain("filter");
+  expect(one(elements, "1")).toMatchObject({ children: ["1.1"] });
+});
+
+it("tells the author once what works but is better otherwise", async () => {
+  const many = Object.fromEntries(Array.from({ length: 8 }, (_, at) => [`c${at}`, `Choice ${at}`]));
+  const test = await openScreen(
+    screen(() => {
+      const topic = state("c1");
+      const count = state(0);
+      return () => [
+        ui.filter("Topic", many).bind(topic),
+        ui.button("Again", () => count.set(count.get() + 1)),
+        ui.column([ui.text(`${count.get()} times`)], { units: 1.3, atLeast: 2.25 }),
+      ];
+    }),
+  );
+  await test.press("Again");
+  expect(test.log).toEqual([
+    expect.stringContaining("The filter 'Topic' has more than 7 choices"),
+    expect.stringContaining("`units` is 1.3, and units go in halves, so it counts as 1.5"),
+    expect.stringContaining("`atLeast` is 2.25, and units go in halves, so it counts as 2.5"),
+  ]);
 });
 
 it("refuses sizes that no user interface could draw", async () => {
   await expect(described(() => [ui.column([], { units: 0.5 })])).rejects.toThrow("`units` is 0.5");
-  await expect(described(() => [ui.row([], { atLeast: 1.3 })])).rejects.toThrow("`atLeast` is 1.3");
+  await expect(described(() => [ui.row([], { atLeast: 200.2 })])).rejects.toThrow("`atLeast` is 200.2");
+  await expect(described(() => [ui.row([], { units: Number.NaN })])).rejects.toThrow("`units` is NaN");
   await expect(described(() => [ui.column([], { shares: 0 })])).rejects.toThrow("`shares` is 0,");
 });
 

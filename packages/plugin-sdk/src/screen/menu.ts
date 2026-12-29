@@ -1,8 +1,9 @@
+import type { SCREEN_MENU_PARTS } from "@fdash-app/contracts";
 import { describe, keyed, type Part, type PartOptions, type Parts } from "./part.ts";
 import { defined } from "./wire.ts";
 
 /** What may stand in a menu. */
-export type MenuPart = Part<"button" | "checkbox" | "select" | "filter" | "link" | "separator">;
+export type MenuPart = Part<(typeof SCREEN_MENU_PARTS)[number]>;
 
 export interface MenuOptions extends PartOptions {
   /** What it is called for those who do not see it; worth it where a screen has several. */

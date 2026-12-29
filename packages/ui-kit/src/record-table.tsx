@@ -14,7 +14,7 @@ import { type MenuAnchor, pointAnchor } from "./menu.tsx";
 import { type RecordEditor, useRecordEditor } from "./record-editor.tsx";
 import { RecordTableRow } from "./record-row.tsx";
 import type { RecordColumn, RecordParts, RecordRow, RecordStrings } from "./record-types.ts";
-import { recordTemplate, useFitWidths } from "./record-widths.ts";
+import { recordTemplate, useColumnNeeds } from "./record-widths.ts";
 import { useRowWindow } from "./row-window.ts";
 import { useDensity, useInputDensity } from "./ui-root.tsx";
 
@@ -120,7 +120,7 @@ export function RecordTable(props: RecordTableProps) {
 
   const shown = columns.filter(({ away }) => away === undefined);
   const rows = list.rendered.map((index) => [index, rowAt(index)] as const);
-  const widths = useFitWidths(shown, columns, rows);
+  const needs = useColumnNeeds(shown, columns, rows);
   const field = useRecordEditor(editor, viewport);
   const isTree = rows.some(([, row]) => row?.level !== undefined || row?.collapsed !== undefined);
   const keyed = useKeyedFocus();
@@ -154,7 +154,7 @@ export function RecordTable(props: RecordTableProps) {
         // Half a row more says that there are others.
         "--most-height": `${((props.mostRows ?? 0) + 1.5) * rowHeight}px`,
         "--list-height": `${list.listHeight}px`,
-        "--record-columns": recordTemplate(shown, parts, widths),
+        "--record-columns": recordTemplate(shown, parts, needs),
         "--record-count": shown.length,
       }}
       {...keyed.props}

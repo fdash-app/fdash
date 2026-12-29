@@ -19,6 +19,12 @@ break things, which "Breaking changes" then names first; a new patch version (0.
 
 - A button of a plugin that opens its settings works in a window of its own, too: they open in the main window. Until now it only said that the tab has to be attached back.
 
+### Fixed
+
+- In the tables of plugins a text is no longer cut while the column beside it has room to spare, as on a phone.
+- A dialog of a plugin shows wherever the plugin wrote it. Inside a row, a column or a section it was left out until now.
+- When a task of a plugin fails or is cancelled whose progress shows in the line at the edge of its screen, the reason stands there. It was left out until now.
+
 ## 0.14.1 - 2026-12-29
 
 ### Fixed

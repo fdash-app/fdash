@@ -1,6 +1,7 @@
-import type { ScreenTone } from "@fdash-app/contracts";
+import type { SCREEN_BAR_PARTS, SCREEN_LINE_PARTS, ScreenTone } from "@fdash-app/contracts";
 import {
   DETAILS,
+  type Describer,
   describe,
   type Handled,
   inHeader,
@@ -14,7 +15,7 @@ import { defined, flag } from "./wire.ts";
 
 /**
  * How much room a part of a row or a column takes: `shares` of what the others leave, or a number of `units`. A unit is a line of the
- * app's text with its room, the same in both directions; units go in halves, and 1 is the least. fdash says how large one is.
+ * app's text with its room, the same in both directions; units go in halves, and from 1 to 200. fdash says how large one is.
  */
 type Size =
   | {
@@ -54,32 +55,30 @@ export type DetailsOptions = AreaOptions & {
   readonly open?: boolean | undefined;
 };
 
-/** What may stand in a row: parts that have a width to fill. Buttons, fields and bars go into a `ui.column`. */
-export type RowPart = Part<
-  "row" | "column" | "details" | "spacer" | "splitter" | "table" | "cards" | "image" | "section" | "facts"
->;
+/** What may stand in a row: all that may stand in a column, and each gets its share of the width. Controls beside each other are a `ui.bar`. */
+export type RowPart = Part;
 
-/** What may stand in a line. */
-export type LinePart = Part<"text" | "textPlace" | "button" | "link" | "progress" | "spacer">;
+/** What may stand in a line. A field with its frame is higher than one, so fields go into a `ui.bar`. */
+export type LinePart = Part<(typeof SCREEN_LINE_PARTS)[number]>;
 
 /** What may stand in a bar. */
-export type BarPart = Part<
-  | "button"
-  | "menu"
-  | "filter"
-  | "textField"
-  | "select"
-  | "checkbox"
-  | "text"
-  | "textPlace"
-  | "link"
-  | "spacer"
->;
+export type BarPart = Part<(typeof SCREEN_BAR_PARTS)[number]>;
 
-function sizeOf({ shares, units, atLeast, hides }: AreaOptions) {
-  for (const [name, value] of Object.entries({ units, atLeast }))
-    if (value !== undefined && !(value >= 1 && value <= 200 && Number.isInteger(value * 2)))
-      throw new Error(`\`${name}\` is ${value}, and it has to be from 1 to 200, in halves`);
+/** Units go in halves, as half of one is a whole number of pixels. */
+function halves(name: string, value: number | undefined, id: string, to: Describer): number | undefined {
+  if (value === undefined) return undefined;
+  if (!(value >= 1 && value <= 200))
+    throw new Error(`\`${name}\` is ${value}, and it has to be from 1 to 200`);
+  const rounded = Math.round(value * 2) / 2;
+  if (rounded !== value)
+    to.advise(`${id} ${name}`, `\`${name}\` is ${value}, and units go in halves, so it counts as ${rounded}`);
+  return rounded;
+}
+
+function sizeOf(options: AreaOptions, id: string, to: Describer) {
+  const { shares, hides } = options;
+  const units = halves("units", options.units, id, to);
+  const atLeast = halves("atLeast", options.atLeast, id, to);
   if (shares !== undefined && !(shares >= 0.01 && shares <= 1000))
     throw new Error(`\`shares\` is ${shares}, and it has to be from 0.01 to 1000`);
   return defined({ shares, units, atLeast, littleRoom: hides === true ? ("hide" as const) : undefined });
@@ -90,7 +89,8 @@ const area =
   (parts: Parts<P>, options: AreaOptions = {}): Part<Type> => ({
     type,
     ...keyed(options),
-    [describe]: (id, to) => to.add({ type, id, ...sizeOf(options), children: to.children(id, parts) }),
+    [describe]: (id, to) =>
+      to.add({ type, id, ...sizeOf(options, id, to), children: to.children(id, parts) }),
   });
 
 /** Parts beside each other. Where they lack room fdash puts them below each other, leaves out those with `hides`, and lays details over. */
@@ -232,7 +232,7 @@ export const details = (
       actions: actions && to.children(`${id}.actions`, actions, record),
       open: flag(open),
     };
-    to.add({ type: "details", id, record, title, children, ...sizeOf(options), ...defined(more) });
+    to.add({ type: "details", id, record, title, children, ...sizeOf(options, id, to), ...defined(more) });
     to.listen(id, "dismiss", onClose);
   },
 });

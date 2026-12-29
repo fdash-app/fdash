@@ -37,6 +37,13 @@ impl Advice {
         is_first
     }
 
+    /// What the parts of a drawing say, where it was not said before.
+    pub fn drawn(&mut self, drawing: &Drawing) -> Vec<String> {
+        let says = drawing.advice.iter();
+        let new = says.filter(|(about, _)| self.is_first(about));
+        new.map(|(_, advice)| advice.clone()).collect()
+    }
+
     pub fn done(&mut self, message: &Value) {
         if !matches!(text(message, "type"), "change" | "edit") {
             let n = message.get("n").and_then(Value::as_u64);

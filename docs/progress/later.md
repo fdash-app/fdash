@@ -16,6 +16,11 @@ Components make the recommended look the easy way and do not restrict without a 
   - A text has one `style`, so `strong`, `quiet` and `status` exclude each other. `status` says that a screen reader reads a change out, not how the text looks, and should stand apart.
   - Whether `units`, the widths of parts as numbers, could be semantic widths.
 
+## Described screens
+
+- **More than 24 columns in a table,** for example for a table read from a file. It needs a table that scrolls sideways: today a column without room goes to the second line of its row, and with 100 columns that line cannot be read
+  and a page of scrolling is six times slower (measured on 2026-12-29, [semantic-types-plan.md](semantic-types-plan.md), section 5).
+
 ## Text viewer
 
 - **One row for one line of the file.** A line over 2 KiB is cut into pieces that show as rows of their own, also without word wrap ([text-viewer.md](../architecture/text-viewer.md)). The

@@ -1,5 +1,5 @@
 import type { ScreenElement } from "@fdash-app/contracts";
-import { elementOf, type ScreenDescription } from "./description.ts";
+import { childrenOf, elementOf, type ScreenDescription } from "./description.ts";
 import { type BorderPlace, bordersAmong } from "./movable-borders.ts";
 import { type SizedPart, sizeOf } from "./row-room.ts";
 
@@ -150,7 +150,7 @@ const isLong = (element: ScreenElement) => element.type === "textField" && eleme
 export interface ArrangedScreen extends Area {
   /** The bar in the header of the tab. Without one the tab has no header; one with nothing in it is none. */
   readonly header: string | undefined;
-  /** The dialog in front of everything: the last one described. */
+  /** The dialog in front of everything: the last one described, in whatever part. */
   readonly dialog: string | undefined;
   /** The details that lie over the screen, the last one in front. */
   readonly covering: readonly string[];
@@ -159,13 +159,22 @@ export interface ArrangedScreen extends Area {
 const headerOf = (screen: ScreenDescription, id = "") =>
   elementOf(screen, id, "bar")?.children.length ? id : undefined;
 
+/** In the order they are read, one before those written in it. */
+const dialogsIn = (screen: ScreenDescription, ids: readonly string[]): readonly string[] =>
+  ids.flatMap((id) => {
+    const element = screen.elements.get(id);
+    if (element === undefined) return [];
+    const inside = dialogsIn(screen, childrenOf(element));
+    return element.type === "dialog" ? [id, ...inside] : inside;
+  });
+
 export function arranged(screen: ScreenDescription): ArrangedScreen {
   const root = elementOf(screen, "root", "screen");
   const ids = root?.children ?? [];
   return {
     ...areaOf(screen, ids, "screen"),
     header: headerOf(screen, root?.header),
-    dialog: ids.findLast((id) => screen.elements.get(id)?.type === "dialog"),
+    dialog: dialogsIn(screen, ids).at(-1),
     covering: ids.filter((id) => screen.elements.get(id)?.type === "details"),
   };
 }

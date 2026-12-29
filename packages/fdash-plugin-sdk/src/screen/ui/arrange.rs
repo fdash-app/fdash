@@ -52,12 +52,21 @@ fn shares(spot: &Spot, shares: f64) {
     spot.set("shares", number(shares));
 }
 
+/// Units go in halves, as half of one is a whole number of pixels.
 fn units(spot: &Spot, name: &str, wire: &str, units: f64) {
-    if !(1.0..=200.0).contains(&units) || (units * 2.0).fract() != 0.0 {
-        let why = "and it has to be from 1 to 200, in halves";
+    if !(1.0..=200.0).contains(&units) {
+        let why = "and it has to be from 1 to 200";
         spot.fail(format!("`{name}` is {units}, {why}"));
+        return;
     }
-    spot.set(wire, number(units));
+    let halves = (units * 2.0).round() / 2.0;
+    if halves.to_bits() != units.to_bits() {
+        spot.advise(
+            name,
+            format!("`{name}` is {units}, and units go in halves, so it counts as {halves}"),
+        );
+    }
+    spot.set(wire, number(halves));
 }
 
 macro_rules! takes_room {

@@ -20,9 +20,15 @@ A plugin built with SDK 0.7.0 runs on without a change. With this one set `api` 
 - **What things mean is said with three words that go together:** `ui.text("Saved", { tone: "success", strong: true, announce: true })`. `strong` counts more than what is around it, and `announce` is read out by a screen reader when it changes.
 - `tone` at `ui.title`, `ui.bar`, `ui.header`, `ui.line`, `ui.section` and a fact, `badgeTone` at a card, and `strong` at a cell. A bar or a line shows one sign at its beginning, and its texts take the colour.
 - A screen reader says the sign of every tone, such as "Warning", so a text needs no word for it.
+- `ui.menu` and `ui.image` stand in a `ui.line`, `ui.progress` and `ui.image` in a `ui.bar`. A picture there is as high as a line of text.
 
 ### Changed
 
+- A `ui.row` takes any part, without a `ui.column` around it.
+- A `ui.filter` without choices is left out of the screen, where the drawing failed before. More than seven choices are taken, too, and the log advises `ui.select`.
+- `units` and `atLeast` are rounded to halves, and the log says so; 1.3 failed the drawing before. Below 1 and above 200 it still fails.
+- A card may have more than 12 facts, a row of a table more than 12 `actions`, and `level` in a tree may go deeper than 8; the indent ends at 8.
+- A `ui.dialog` may stand in any part: fdash shows it in front of the screen from there, where it was left out before.
 - Deprecated: `style` of `ui.text`: write `tone: "quiet"`, `strong: true` or `announce: true` (it was `"status"`). The old words still work.
 
 ## 0.7.0 - 2026-12-28

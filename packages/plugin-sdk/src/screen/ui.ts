@@ -263,7 +263,7 @@ export const ui = {
     picture: ScreenPicture,
     alt: string,
     options: PartOptions & {
-      /** `line`: as high as a line of text, for a logo beside words. */
+      /** `line`: as high as a line of text, for a logo beside words; the only one in a `ui.line` or a `ui.bar`. */
       readonly size?: "line" | "small" | "large" | undefined;
       readonly shape?: ScreenPictureShape | undefined;
     } = {},

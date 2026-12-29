@@ -105,6 +105,16 @@ macro_rules! holds {
             content::progress(self.0.spot(Location::caller()).into_any(), task);
         }
     };
+    (@image) => {
+        /// `alt` says what it shows to who does not see it; empty when a text beside it says so. In a line or a bar it is as high as a line of
+        /// text.
+        #[track_caller]
+        pub fn image(&mut self, picture: Picture, alt: impl Into<String>) -> Image<S> {
+            let mut spot = self.0.spot(Location::caller());
+            spot.add("image", vec![("picture", picture.into()), ("alt", alt.into().into())]);
+            Image(spot)
+        }
+    };
     (@fields) => {
         #[track_caller]
         pub fn text_field(&mut self, label: impl Into<String>) -> NewField<S, Text> {
@@ -137,7 +147,8 @@ macro_rules! holds {
             new_fields::select(self.0.spot(Location::caller()), &label.into(), choices)
         }
 
-        /// A few choices that all show, with how much there is of each ([`Choice::count`]). For more than seven take `select`.
+        /// A few choices that all show, with how much there is of each ([`Choice::count`]). With more than seven `select` is easier to read.
+        /// Without any it is left out.
         #[track_caller]
         pub fn filter<T: Chosen>(
             &mut self,
@@ -209,14 +220,6 @@ macro_rules! holds {
             spot.add("facts", vec![("items", items.into())]);
         }
 
-        /// `alt` says what it shows to who does not see it; empty when a text beside it says so.
-        #[track_caller]
-        pub fn image(&mut self, picture: Picture, alt: impl Into<String>) -> Image<S> {
-            let mut spot = self.0.spot(Location::caller());
-            spot.add("image", vec![("picture", picture.into()), ("alt", alt.into().into())]);
-            Image(spot)
-        }
-
         /// Rows of any type. Only those in view are asked for their cells, so there may be many thousands. `key` says which row is which and
         /// never changes for a row: an id, the `key` of a file, not its place.
         #[track_caller]
@@ -269,8 +272,8 @@ macro_rules! holds {
     };
 }
 
-holds!(Area: text title text_place button menu link spacer progress fields choices areas);
-holds!(Row: spacer areas details);
-holds!(Line: text text_place button link spacer progress);
-holds!(Bar: text title text_place button menu link spacer fields choices);
+holds!(Area: text title text_place button menu link spacer progress image fields choices areas);
+holds!(Row: text title text_place button menu link spacer progress image fields choices areas details);
+holds!(Line: text text_place button menu link spacer progress image);
+holds!(Bar: text title text_place button menu link spacer progress image fields choices);
 holds!(MenuItems: button link choices);

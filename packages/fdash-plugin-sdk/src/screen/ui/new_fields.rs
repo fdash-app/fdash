@@ -10,6 +10,9 @@ use super::words::number;
 use crate::screen::state::State;
 use crate::screen::wire::{flag, object};
 
+/// With more choices than this a list is easier to read.
+const MANY: usize = 7;
+
 pub(crate) fn number_field<S: 'static, N: Number>(
     spot: SpotOf<S>,
     label: &str,
@@ -42,10 +45,11 @@ pub(crate) fn filter<S: 'static, T: Chosen>(
     choices: impl IntoIterator<Item = impl Into<Choice<T>>>,
 ) -> NewField<S, Sift<T>> {
     let choices = all(choices);
-    if choices.is_empty() {
-        spot.fail(format!(
-            "The filter '{label}' has no choices; leave it out while there are none"
-        ));
+    if choices.len() > MANY {
+        spot.advise(
+            "choices",
+            format!("The filter '{label}' has more than {MANY} choices, which hardly fit in one line. `select` is easier to read"),
+        );
     }
     let says = says_of(&choices);
     NewField::new(spot, Sift(choices), label, "filter").saying(says)

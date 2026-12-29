@@ -57,12 +57,48 @@ fn a_part_that_is_not_alike_in_both_is_refused() {
 }
 
 #[test]
-fn a_filter_that_has_no_choice_left_is_refused() {
-    let why = refused(|_, ui| {
-        let none: [(String, &str); 0] = [];
-        ui.filter("Topic", none).bind(&State::new(String::new()));
+fn a_filter_that_has_no_choice_left_is_left_out() {
+    let screen = shown(|page, ui| {
+        ui.bar(|bar| {
+            let none: [(String, &str); 0] = [];
+            bar.key("none")
+                .filter("Topic", none)
+                .bind(&page.text)
+                .disabled(true);
+            bar.key("text").text("b");
+        });
     });
-    assert!(why.contains("The filter 'Topic' has no choices"), "{why}");
+    let updates = screen.updates();
+    let elements = updates[0]["elements"].as_array().unwrap();
+    let of = |kind: &str| elements.iter().find(|one| one["type"] == kind);
+    assert!(of("filter").is_none());
+    assert_eq!(
+        of("bar").unwrap()["children"],
+        json!([of("text").unwrap()["id"]])
+    );
+}
+
+#[test]
+fn the_author_is_told_once_what_works_but_is_better_otherwise() {
+    let mut screen = shown(|page, ui| {
+        let many = (0..8).map(|at| (at.to_string(), format!("Choice {at}")));
+        ui.filter("Topic", many).bind(&page.text);
+        ui.button("Again").on_press(|page| page.at += 1);
+        ui.column(|ui| ui.text(format!("{} times", page.at)))
+            .units(1.3)
+            .at_least(2.25);
+    });
+    screen.press("Again");
+    let log = screen.log();
+    let says = [
+        "The filter 'Topic' has more than 7 choices",
+        "`units` is 1.3, and units go in halves, so it counts as 1.5",
+        "`at_least` is 2.25, and units go in halves, so it counts as 2.5",
+    ];
+    assert_eq!(log.len(), says.len(), "{log:?}");
+    for (line, said) in log.iter().zip(says) {
+        assert!(line.contains(said), "{line}");
+    }
 }
 
 #[test]
@@ -72,9 +108,13 @@ fn a_size_that_nobody_could_draw_is_refused() {
     });
     assert!(why.contains("`units` is 0.5"), "{why}");
     let why = refused(|_, ui| {
-        ui.row(|_| ()).at_least(1.3);
+        ui.row(|_| ()).at_least(200.2);
     });
-    assert!(why.contains("`at_least` is 1.3"), "{why}");
+    assert!(why.contains("`at_least` is 200.2"), "{why}");
+    let why = refused(|_, ui| {
+        ui.row(|_| ()).units(f64::NAN);
+    });
+    assert!(why.contains("`units` is NaN"), "{why}");
     let why = refused(|_, ui| {
         ui.column(|_| ()).shares(0);
     });

@@ -10,10 +10,8 @@ export const SCREEN_LIMITS = {
   elements: 2_000,
   /** Elements inside each other. */
   depth: 12,
-  /** Children of one element, options of a select, items of cards, facts and snippets. */
+  /** Children of one element, options of a select or a filter, items of cards, facts and snippets, buttons of a row. */
   items: 1_000,
-  /** Choices of a filter, which all show. */
-  choices: 7,
   /** Rows of a table that are described at a time; the table itself may have {@link SCREEN_LIMITS.rowCount}. */
   rowsAtOnce: 400,
   rowCount: 1_000_000,

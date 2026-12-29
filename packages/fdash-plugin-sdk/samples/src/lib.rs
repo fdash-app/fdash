@@ -6,6 +6,7 @@ mod greeting;
 mod hard_cases;
 mod health;
 mod importer;
+mod loose_parts;
 mod picture_size;
 mod reader;
 mod remarks;
@@ -35,6 +36,7 @@ impl Screens for Samples {
             "greeting" => run::<greeting::Greeting>(call, request).await,
             "hard-cases" => run::<hard_cases::HardCases>(call, request).await,
             "health" => run::<health::Health>(call, request).await,
+            "loose-parts" => run::<loose_parts::LooseParts>(call, request).await,
             "importer" => run::<importer::Importer>(call, request).await,
             "picture-size" => run::<picture_size::PictureSize>(call, request).await,
             "remarks" => run::<remarks::Remarks>(call, request).await,

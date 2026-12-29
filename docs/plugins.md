@@ -1176,7 +1176,7 @@ wrap.set(false); // in a handler, as any other change
 | `snippets`                                         | Texts that go into a field at its cursor, such as `{artist}` of a template                                                                                                        |
 | `textView`                                         | A text of any size to scroll, search and follow ([Texts in a screen](#texts-in-a-screen))                                                                                         |
 | `textPlace`                                        | Where the user is in a `textView`, in a line, a bar or anywhere else                                                                                                              |
-| `filter`                                           | Up to seven choices that all show, each with a count                                                                                                                              |
+| `filter`                                           | A few choices that all show, each with a count; above seven a `select` is easier to read. Without any choice it is left out                                                       |
 | `table`                                            | Rows and columns; measured with 100,000 rows, more may be slow                                                                                                                    |
 | `cards`                                            | Things to choose from with a picture and more to say; the keys 1 to 9 choose                                                                                                      |
 | `progress`                                         | A task, with Cancel                                                                                                                                                               |
@@ -1320,13 +1320,13 @@ return () => [
 ];
 ```
 
-- **`row`** puts parts beside each other and **`column`** below each other, one inside the other as you like. Buttons and fields in a row go into a
-  `column` or a `bar` first.
+- **`row`** puts parts beside each other and **`column`** below each other, one inside the other as you like. Any part may stand in both. In a row each gets its
+  share of the width, also a button; controls that follow each other closely are a `bar`.
 - **`shares` or `units`** say how much room a part takes: so many shares of what the others leave (1 without a word), or a fixed number. A unit is a
-  line of text with the room around it: 22 px with a mouse, 30 px with a finger, 34 px in the comfortable density. Units go in halves, and 1 is the least. Down
+  line of text with the room around it: 22 px with a mouse, 30 px with a finger, 34 px in the comfortable density. They are from 1 to 200 and go in halves: 10.2 counts as 10, and the log says so. Down
   they are the least height, as a part grows with what is in it.
-- **`line`** is 1 unit high, for a status, small buttons and progress. **`bar`** is 1.5 units high, for buttons and fields. You write no height for them.
-  A line does not wrap and has no menu, so put few things into it: what has no room there is cut off.
+- **`line`** is 1 unit high, for a status, small buttons, progress, a picture and a [menu](#menus). **`bar`** is 1.5 units high, for all that and for fields, whose frame is too high
+  for a line. You write no height for them, and a picture in them is as high as a line of text. A line does not wrap: its texts are cut first, then its menu hides what it may.
   Bars, lines and panels at the top and the end of a screen or a column stay in sight, and what is between them scrolls.
 - **`spacer`** takes the room that is left, so what follows it goes to the other end: across in a row, a bar and a line, down in a column. Several share
   the room.
@@ -1407,8 +1407,8 @@ ui.table("Contacts", contacts, {
   `editable(row)` leaves cells out. `onEdited(rows)` runs once after each step of the user: the place to save, or to keep a step to undo.
 - **Select** with `selected(row)` and `onSelect(rows, isSelected)`. Rows have boxes to tick; `selection: "rows"` selects as in a file list, and
   `menu` has the buttons for the selected rows. There a plain click selects its row alone, Ctrl and Shift take more, and a finger ticks boxes. `selected` answers `undefined` for a row that cannot be selected.
-- **Widths**: `width: "wide"` for the column that matters most, `"fit"` for short ones. Every column keeps a width it can be read in. When they do not fit, texts in
-  `fit` columns are cut first, then columns go: those with `narrow: "hide"`, then those with `narrow: "below"` (they stand on a second line), then the others, which stand
+- **Widths**: `width: "wide"` for the column that matters most, `"fit"` for short ones. Every column keeps a width it can be read in. Nothing is cut while there is room for all that the columns show. When there is not, texts are
+  cut in the columns that share the room, then in `fit` columns, then columns go: those with `narrow: "hide"`, then those with `narrow: "below"` (they stand on a second line), then the others, which stand
   below too. The last one goes first, and the first column always stays, so put what names the row there.
 - **Groups**: `{ groups: [{ key, title, info, rows, collapsed, onCollapse, actions }] }` in place of the rows. A heading selects its whole group. Sorting stays
   within a group.
@@ -1705,7 +1705,7 @@ return () => [
 | What changes on the screen in one step, and the input of a task (as JSON in UTF-8) | 512 KiB                    |
 | Changes within a second                                                            | 200 (the SDK gathers them) |
 | Elements of a screen, inside each other                                            | 2,000, 12 deep             |
-| Items of cards, facts, snippets, options of a `select`; choices of a `filter`      | 1,000; 7                   |
+| Items of cards, facts, snippets, buttons of a row, options of a `select`, `filter` | 1,000                      |
 | Rows and columns of a table                                                        | 1,000,000 and 24           |
 | Rows of one paste                                                                  | 2,000                      |
 | Letters of a label, a title or a cell; of a field or a long text; of a key         | 1,000; 20,000; 8,000       |
@@ -1720,7 +1720,8 @@ and the log of the plugin has the size and the limit.
 
 ### Dialogs
 
-`ui.dialog` stands in front of the screen. fdash writes the name of the plugin below it and closes it itself as soon as the user wants that; take it out of
+`ui.dialog` stands in front of the screen, in whatever part you write it, also when that part is folded or left out where there is little room. Of several the last one is in
+front. fdash writes the name of the plugin below it and closes it itself as soon as the user wants that; take it out of
 the view in `onClose`, or it comes back with the next button they press. One that appears without a press of the user does not get the focus on its main
 button.
 

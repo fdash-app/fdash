@@ -20,10 +20,16 @@ A plugin built with 0.7.0 of this crate runs on without a change or a build. Wit
 - **What things mean is said with three words that go together:** `ui.text("Saved").tone(Tone::Success).strong().announce()`. `strong` counts more than what is around it, and `announce` is read out by a screen reader when it changes.
 - `.tone(...)` at `title`, `bar`, `header`, `line`, `section` and a `Fact`, `.badge_tone(...)` at a `Card`, and `.strong()` at a `Cell`. A bar or a line shows one sign at its beginning, and its texts take the colour.
 - A screen reader says the sign of every tone, such as "Warning", so a text needs no word for it.
+- `menu` and `image` stand in a `line`, `progress` and `image` in a `bar`. A picture there is as high as a line of text.
 
 ### Changed
 
 - `title` and `line` answer a value that takes the tone. A closure with parts may still end with them as before (`ui.header(|header| header.title("Books"))`), but a function of yours without a result that ends with one, such as `view`, needs a `;` after it.
+- A `row` takes any part, without a `column` around it.
+- A `filter` without choices is left out of the screen, where the drawing failed before. More than seven choices are taken, too, and the log advises `select`.
+- `units` and `at_least` are rounded to halves, and the log says so; 1.3 failed the drawing before. Below 1 and above 200 it still fails.
+- A card may have more than 12 facts, a row of a table more than 12 actions, and `level` in a tree may go deeper than 8; the indent ends at 8.
+- A `dialog` may stand in any part: fdash shows it in front of the screen from there, where it was left out before.
 - Deprecated: `.quiet()` and `.status()` of a text: write `.tone(Tone::Quiet)` and `.announce()`. The old ones still work.
 
 ## 0.7.0 - 2026-12-28

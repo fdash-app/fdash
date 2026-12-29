@@ -146,6 +146,11 @@ fn health() {
 }
 
 #[test]
+fn loose_parts() {
+    replay::<samples::loose_parts::LooseParts>("loose-parts");
+}
+
+#[test]
 fn shortcuts() {
     replay::<samples::shortcuts::Pages>("shortcuts");
 }

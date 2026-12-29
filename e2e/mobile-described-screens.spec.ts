@@ -4,6 +4,7 @@ import { AccessibilityScan } from "./pages/accessibility-scan.ts";
 import { DescribedScreen } from "./pages/described-screen.ts";
 import { FdashApp } from "./pages/fdash-app.ts";
 import { PluginsPage } from "./pages/plugins-page.ts";
+import { ScreenTones } from "./pages/screen-tones.ts";
 import { SettingsValues } from "./pages/settings-values.ts";
 
 /** The same screens on a phone: the details cover the list, and nothing is wider than the screen. */
@@ -23,6 +24,21 @@ test("a tap opens the details over the list, and Back gives the list again", asy
   await library.goBackFrom("First");
   await expect(library.details("First")).toBeHidden();
   await library.expectText("1 changed, 0 ticked");
+});
+
+test("signs are level with their texts on a phone, and no value is cut beside a column with room", async ({
+  page,
+}) => {
+  writeScreensFile();
+  const app = new FdashApp(page);
+  const tones = new ScreenTones(page, "Health");
+  await app.openSingle();
+  await new DescribedScreen(page, "Health").openOnPhone(app);
+  await tones.expectLevel(12);
+  await tones.expectNothingCut("Disks");
+  // So narrow that a text takes two lines.
+  await app.resizeTo(200);
+  await tones.expectLevel(12);
 });
 
 test("a screen on a phone has the phone's settings", async ({ page }) => {

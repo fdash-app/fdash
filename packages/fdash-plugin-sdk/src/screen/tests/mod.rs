@@ -6,6 +6,7 @@ mod events;
 mod files;
 mod harness;
 mod held_keys;
+mod holders;
 mod limits;
 mod lines;
 mod notes;
@@ -31,6 +32,7 @@ mod samples {
     pub mod hard_cases;
     pub mod health;
     pub mod importer;
+    pub mod loose_parts;
     pub mod picture_size;
     pub mod reader;
     pub mod remarks;

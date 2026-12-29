@@ -900,17 +900,49 @@
     {
       "what": "a splitter with a value counts in place of the sizes of the parts beside it",
       "elements": [
-        { "type": "screen", "id": "root", "children": ["row"] },
-        { "type": "row", "id": "row", "children": ["a", "s", "b"] },
-        { "type": "column", "id": "a", "children": [], "shares": 3 },
-        { "type": "splitter", "id": "s", "value": 25 },
-        { "type": "column", "id": "b", "children": [] }
+        {
+          "type": "screen",
+          "id": "root",
+          "children": ["row"]
+        },
+        {
+          "type": "row",
+          "id": "row",
+          "children": ["a", "s", "b"]
+        },
+        {
+          "type": "column",
+          "id": "a",
+          "children": [],
+          "shares": 3
+        },
+        {
+          "type": "splitter",
+          "id": "s",
+          "value": 25
+        },
+        {
+          "type": "column",
+          "id": "b",
+          "children": []
+        }
       ],
       "width": 80,
       "rows": {
         "row": {
-          "widths": { "a": 20, "b": 60 },
-          "borders": [{ "id": "s", "at": 1, "ratio": 25, "min": 15, "max": 85 }]
+          "widths": {
+            "a": 20,
+            "b": 60
+          },
+          "borders": [
+            {
+              "id": "s",
+              "at": 1,
+              "ratio": 25,
+              "min": 15,
+              "max": 85
+            }
+          ]
         }
       }
     },
@@ -1239,6 +1271,366 @@
       "children": {
         "a": ["n"]
       }
+    },
+    {
+      "what": "a part without a column has its share as any other, and a dialog written in the row takes no room",
+      "elements": [
+        {
+          "type": "screen",
+          "id": "root",
+          "children": ["row"]
+        },
+        {
+          "type": "row",
+          "id": "row",
+          "children": ["text", "ask", "go", "list"]
+        },
+        {
+          "type": "text",
+          "id": "text",
+          "text": "text"
+        },
+        {
+          "type": "dialog",
+          "id": "ask",
+          "title": "ask",
+          "children": []
+        },
+        {
+          "type": "button",
+          "id": "go",
+          "label": "go"
+        },
+        {
+          "type": "column",
+          "id": "list",
+          "children": [],
+          "shares": 2
+        }
+      ],
+      "width": 60,
+      "rows": {
+        "row": {
+          "widths": {
+            "text": 15,
+            "go": 15,
+            "list": 30
+          }
+        }
+      },
+      "children": {
+        "root": ["row", "ask"],
+        "row": ["text", "go", "list"]
+      },
+      "dialog": "ask"
+    },
+    {
+      "what": "a dialog stands in front wherever it is written, in a column, a row or a folded section, the last one before the others",
+      "elements": [
+        {
+          "type": "screen",
+          "id": "root",
+          "children": ["column", "row", "section"]
+        },
+        {
+          "type": "column",
+          "id": "column",
+          "children": ["a", "one"]
+        },
+        {
+          "type": "text",
+          "id": "a",
+          "text": "a"
+        },
+        {
+          "type": "dialog",
+          "id": "one",
+          "title": "one",
+          "children": []
+        },
+        {
+          "type": "row",
+          "id": "row",
+          "children": ["two", "b"]
+        },
+        {
+          "type": "dialog",
+          "id": "two",
+          "title": "two",
+          "children": []
+        },
+        {
+          "type": "text",
+          "id": "b",
+          "text": "b"
+        },
+        {
+          "type": "section",
+          "id": "section",
+          "title": "section",
+          "collapsed": "yes",
+          "children": ["three"]
+        },
+        {
+          "type": "dialog",
+          "id": "three",
+          "title": "three",
+          "children": ["c"]
+        },
+        {
+          "type": "text",
+          "id": "c",
+          "text": "c"
+        }
+      ],
+      "width": 60,
+      "rows": {
+        "row": {
+          "widths": {
+            "b": 60
+          }
+        }
+      },
+      "children": {
+        "root": ["column", "row", "section", "one", "two", "three"],
+        "column": ["a"],
+        "row": ["b"],
+        "section": [],
+        "three": ["c"]
+      },
+      "dialog": "three"
+    },
+    {
+      "what": "a dialog that is written in another stands before it",
+      "elements": [
+        {
+          "type": "screen",
+          "id": "root",
+          "children": ["outer"]
+        },
+        {
+          "type": "dialog",
+          "id": "outer",
+          "title": "outer",
+          "children": ["a", "inner"]
+        },
+        {
+          "type": "text",
+          "id": "a",
+          "text": "a"
+        },
+        {
+          "type": "dialog",
+          "id": "inner",
+          "title": "inner",
+          "children": ["b"]
+        },
+        {
+          "type": "text",
+          "id": "b",
+          "text": "b"
+        }
+      ],
+      "width": 60,
+      "rows": {},
+      "children": {
+        "root": ["outer", "inner"],
+        "outer": ["a"],
+        "inner": ["b"]
+      },
+      "dialog": "inner"
+    },
+    {
+      "what": "one that is written in details shows also while they are left out",
+      "elements": [
+        {
+          "type": "screen",
+          "id": "root",
+          "children": ["a", "details"]
+        },
+        {
+          "type": "text",
+          "id": "a",
+          "text": "a"
+        },
+        {
+          "type": "details",
+          "id": "details",
+          "record": "r",
+          "title": "details",
+          "children": ["column"]
+        },
+        {
+          "type": "column",
+          "id": "column",
+          "children": ["ask"]
+        },
+        {
+          "type": "dialog",
+          "id": "ask",
+          "title": "ask",
+          "children": ["b"]
+        },
+        {
+          "type": "text",
+          "id": "b",
+          "text": "b"
+        }
+      ],
+      "width": 60,
+      "rows": {},
+      "children": {
+        "root": ["a", "ask"],
+        "ask": ["b"]
+      },
+      "covering": [],
+      "dialog": "ask"
+    },
+    {
+      "what": "and before them while they lie over the screen",
+      "elements": [
+        {
+          "type": "screen",
+          "id": "root",
+          "children": ["a", "details"]
+        },
+        {
+          "type": "text",
+          "id": "a",
+          "text": "a"
+        },
+        {
+          "type": "details",
+          "id": "details",
+          "record": "r",
+          "title": "details",
+          "children": ["ask", "b"],
+          "open": true
+        },
+        {
+          "type": "dialog",
+          "id": "ask",
+          "title": "ask",
+          "children": []
+        },
+        {
+          "type": "text",
+          "id": "b",
+          "text": "b"
+        }
+      ],
+      "width": 60,
+      "rows": {},
+      "children": {
+        "root": ["a", "details", "ask"],
+        "details": ["b"]
+      },
+      "covering": ["details"],
+      "dialog": "ask"
+    },
+    {
+      "what": "one in a part that a row leaves out shows, and stands where it is read among the others",
+      "elements": [
+        {
+          "type": "screen",
+          "id": "root",
+          "children": ["row"]
+        },
+        {
+          "type": "row",
+          "id": "row",
+          "children": ["list", "side", "details", "last"]
+        },
+        {
+          "type": "column",
+          "id": "list",
+          "children": ["a"]
+        },
+        {
+          "type": "text",
+          "id": "a",
+          "text": "a"
+        },
+        {
+          "type": "column",
+          "id": "side",
+          "children": ["one"],
+          "units": 20,
+          "littleRoom": "hide"
+        },
+        {
+          "type": "dialog",
+          "id": "one",
+          "title": "one",
+          "children": []
+        },
+        {
+          "type": "details",
+          "id": "details",
+          "record": "r",
+          "title": "details",
+          "children": ["two"]
+        },
+        {
+          "type": "dialog",
+          "id": "two",
+          "title": "two",
+          "children": []
+        },
+        {
+          "type": "dialog",
+          "id": "last",
+          "title": "last",
+          "children": []
+        }
+      ],
+      "width": 20,
+      "rows": {
+        "row": {
+          "widths": {
+            "list": 20
+          }
+        }
+      },
+      "children": {
+        "root": ["row", "one", "two", "last"],
+        "row": ["list"]
+      },
+      "dialog": "last"
+    },
+    {
+      "what": "of a byRoom only the arrangement that is used has its dialog",
+      "elements": [
+        {
+          "type": "screen",
+          "id": "root",
+          "children": ["both"]
+        },
+        {
+          "type": "byRoom",
+          "id": "both",
+          "wide": ["one"],
+          "narrow": ["two"]
+        },
+        {
+          "type": "dialog",
+          "id": "one",
+          "title": "one",
+          "children": []
+        },
+        {
+          "type": "dialog",
+          "id": "two",
+          "title": "two",
+          "children": []
+        }
+      ],
+      "width": 60,
+      "rows": {},
+      "children": {
+        "root": ["one"]
+      },
+      "dialog": "one"
     }
   ]
 }

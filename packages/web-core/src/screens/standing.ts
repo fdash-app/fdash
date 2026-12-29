@@ -17,7 +17,8 @@ export interface ScreenRoom {
 export interface StandingScreen {
   /**
    * What is drawn, arranged by what is left to arrange: of a `byRoom` the arrangement that is used stands in its place, a row that
-   * lacks room is a column, what is left out is gone, and details that lie over the screen are its last children.
+   * lacks room is a column, what is left out is gone, and what lies over the screen, wherever it is written, are its last children:
+   * details, and then dialogs.
    */
   readonly screen: ScreenDescription;
   /** Every row whose parts stand beside each other, by its id. */
@@ -31,7 +32,7 @@ const LITTLE_ROOM = 24;
 /** A dialog is no wider than this, whatever the tab is. */
 const DIALOG_UNITS = 22;
 
-const ARRANGES: ReadonlySet<ScreenElement["type"]> = new Set(["row", "byRoom", "details"]);
+const ARRANGES: ReadonlySet<ScreenElement["type"]> = new Set(["row", "byRoom", "details", "dialog"]);
 
 /** Decides for every user interface how a screen uses its room; the plugin hears nothing of it. */
 export function standing(screen: ScreenDescription, room: ScreenRoom): StandingScreen {
@@ -48,6 +49,7 @@ class Placing {
   readonly #elements = new Map<string, ScreenElement>();
   readonly #rows = new Map<string, Sizes>();
   readonly #covering: string[] = [];
+  readonly #dialogs: string[] = [];
   readonly #used: string[] = [];
 
   constructor(from: ScreenDescription, room: ScreenRoom) {
@@ -61,7 +63,10 @@ class Placing {
     if (root?.type === "screen") {
       const children = this.#children(root.children, this.#tab);
       if (root.header !== undefined) this.#children([root.header], this.#tab);
-      this.#elements.set(SCREEN_ROOT, { ...root, children: [...children, ...this.#covering] });
+      this.#elements.set(SCREEN_ROOT, {
+        ...root,
+        children: [...children, ...this.#covering, ...this.#dialogs],
+      });
     }
     return {
       screen: { ...this.#from, elements: this.#elements },
@@ -74,7 +79,10 @@ class Placing {
   #children(ids: readonly string[], width: number): string[] {
     return this.#chosen(ids, width).flatMap((element) => {
       // Only a row has something they could stand beside.
-      if (element.type === "details") return this.#cover(element);
+      if (element.type === "details" || element.type === "dialog") {
+        this.#lift(element, width);
+        return [];
+      }
       this.#place(element, width);
       return [element.id];
     });
@@ -91,12 +99,24 @@ class Placing {
     });
   }
 
-  #cover(details: ScreenElement & { readonly type: "details" }): string[] {
-    if (details.open !== true) return [];
-    this.#used.push(`${details.id}:over`);
-    this.#place(details, this.#tab);
-    this.#covering.push(details.id);
-    return [];
+  /** What does not stand where it is written: details and dialogs lie over the screen, and the rest is left out. */
+  #lift(element: ScreenElement, width: number): void {
+    if (element.type === "dialog") {
+      // Before those that are written in it, which lie over it.
+      this.#dialogs.push(element.id);
+      this.#place(element, width);
+    } else if (element.type === "details" && element.open === true) {
+      this.#used.push(`${element.id}:over`);
+      this.#place(element, this.#tab);
+      this.#covering.push(element.id);
+    } else this.#leaveOut(childrenOf(element), width);
+  }
+
+  /** A dialog is a question, so it is asked also where the part it is written in does not show. */
+  #leaveOut(ids: readonly string[], width: number): void {
+    for (const element of this.#chosen(ids, width))
+      if (element.type === "dialog") this.#lift(element, width);
+      else this.#leaveOut(childrenOf(element), width);
   }
 
   #place(element: ScreenElement, width: number): void {
@@ -122,19 +142,22 @@ class Placing {
     const parts = this.#chosen(row.children, width);
     const room = rowRoom(parts, width);
     const stay = new Set(room.stands === "beside" ? room.parts.map(({ id }) => id) : room.ids);
-    for (const part of parts) if (part.type === "details" && !stay.has(part.id)) this.#cover(part);
     this.#used.push(`${row.id}:${room.stands}`);
     const { type: _, ...own } = row;
     if (room.stands === "below") {
       this.#elements.set(row.id, { ...own, type: "column", children: [...stay] });
-      for (const part of parts) if (stay.has(part.id)) this.#place(withoutWidth(part), width);
+      for (const part of parts)
+        if (stay.has(part.id)) this.#place(withoutWidth(part), width);
+        else this.#lift(part, width);
       return;
     }
     const places = bordersAmong(parts, room.parts);
     const sizes = sizesWith(room.parts, places, width, this.#room.borders ?? {});
     this.#rows.set(row.id, sizes);
     this.#elements.set(row.id, { ...row, children: [...stay] });
-    for (const part of parts) if (stay.has(part.id)) this.#place(part, sizes.sizes.get(part.id) ?? width);
+    for (const part of parts)
+      if (stay.has(part.id)) this.#place(part, sizes.sizes.get(part.id) ?? width);
+      else this.#lift(part, width);
   }
 }
 

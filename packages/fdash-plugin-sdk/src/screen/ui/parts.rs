@@ -186,6 +186,12 @@ impl Spot {
         self.to.borrow_mut().fail(why);
     }
 
+    /// For the log: it works, but another way is better. `about`: what of the part it is about; said once.
+    pub fn advise(&self, about: &str, advice: String) {
+        let about = format!("{} {about}", self.id);
+        self.to.borrow_mut().advice.push((about, advice));
+    }
+
     /// Its handler for the user closing it works still.
     pub fn is_closing(&self) -> bool {
         let to = self.to.borrow();

@@ -51,6 +51,8 @@ export class Description implements Describer {
   readonly tables = new Map<string, RowsInView>();
   /** The views of texts, by the elements that show them. */
   readonly views = new Map<TextView, string>();
+  /** What the log tells the author, by what it is about. */
+  readonly advice = new Map<string, string>();
   readonly #listeners = new Map<string, Listener>();
   readonly #known: Known;
   /** The keys that the author gave, by the ids of their parts. */
@@ -163,9 +165,11 @@ export class Description implements Describer {
       if (isNamed) this.#named.set(child, part[ownKey] ?? part.key ?? "");
       if (about !== undefined) this.#about.set(child, about);
       part[describe](child, this);
+      // One that has nothing to show left itself out.
+      const isThere = this.elements.has(child);
       this.#isAgain = before;
       if (part[inHeader]) this.#takeHeader(id, child);
-      else ids.push(child);
+      else if (isThere) ids.push(child);
     };
     for (const [index, part] of parts.entries()) {
       if (!part) continue;
@@ -185,6 +189,10 @@ export class Description implements Describer {
   listen<T extends ScreenMessageType>(id: string, type: T, listener: Listener<T>): void {
     // The key says the type, so it only ever gets messages of it.
     this.#listeners.set(`${type} ${id}`, listener as unknown as Listener);
+  }
+
+  advise(about: string, advice: string): void {
+    this.advice.set(about, advice);
   }
 
   ofUser(id: string): void {

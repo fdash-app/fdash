@@ -4,6 +4,8 @@ import { isPromise } from "./handler-runs.ts";
 import { relabelled, renamedRecord } from "./message-places.ts";
 import type { Handled } from "./part.ts";
 
+const SLOW_VIEW_MS = 100;
+
 interface Look {
   /** The drawing that the user interface has. */
   readonly told: Description | undefined;
@@ -25,6 +27,16 @@ export class AuthorAdvice {
   /** The user did something. */
   done({ type, n }: ScreenMessage): void {
     if (type !== "change" && type !== "edit") this.#step = n;
+  }
+
+  /** What the parts of a drawing say, and that it took long, each time. */
+  drawn({ advice }: Description, ms: number): void {
+    if (ms > SLOW_VIEW_MS) this.#warn(`The view of the screen took ${ms} ms`);
+    for (const [about, text] of advice) {
+      if (this.#told.has(about)) continue;
+      this.#told.add(about);
+      this.#warn(text);
+    }
   }
 
   /** The label of an element changes, so it wants a name. */

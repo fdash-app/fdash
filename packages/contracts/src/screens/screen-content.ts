@@ -41,7 +41,7 @@ export const contentElements = [
           picture: ScreenPictureSchema.optional(),
           selected: z.literal(true).optional(),
           /** Short ones, beside each other: "112 min". */
-          facts: z.array(Label).max(12).optional(),
+          facts: z.array(Label).max(SCREEN_LIMITS.items).optional(),
           /** A mark: "In the file". */
           badge: Label.optional(),
           badgeTone: ScreenToneSchema.optional(),

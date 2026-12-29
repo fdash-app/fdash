@@ -122,14 +122,14 @@ export const ScreenRowSchema = z.object({
   /** Absent: this row cannot be selected. `some`: of a group, some of its rows are. */
   selected: z.union([z.boolean(), z.literal("some")]).optional(),
   /** Below a row of a smaller level, as in a tree. */
-  level: z.int().min(0).max(8).optional(),
+  level: z.int().nonnegative().optional(),
   /** Absent: nothing can be folded into this row. */
   collapsed: z.boolean().optional(),
   /** The row opens (Enter, a double-click, a tap). */
   opens: z.literal(true).optional(),
   actions: z
     .array(z.object({ ...button, id: Key }))
-    .max(12)
+    .max(SCREEN_LIMITS.items)
     .optional(),
 });
 
@@ -321,7 +321,7 @@ export const ScreenElementSchema = z.discriminatedUnion("type", [
         }),
       )
       .min(1)
-      .max(SCREEN_LIMITS.choices),
+      .max(SCREEN_LIMITS.items),
     disabled: Off,
   }),
   z.object({

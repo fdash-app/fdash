@@ -4,6 +4,7 @@ import { greeting } from "../../../packages/plugin-sdk/src/screen/samples/greeti
 import { hardCases } from "../../../packages/plugin-sdk/src/screen/samples/hard-cases.ts";
 import { health } from "../../../packages/plugin-sdk/src/screen/samples/health.ts";
 import { importer } from "../../../packages/plugin-sdk/src/screen/samples/importer.ts";
+import { looseParts } from "../../../packages/plugin-sdk/src/screen/samples/loose-parts.ts";
 import { reader } from "../../../packages/plugin-sdk/src/screen/samples/reader.ts";
 import { rename } from "../../../packages/plugin-sdk/src/screen/samples/rename.ts";
 import { shelf } from "../../../packages/plugin-sdk/src/screen/samples/shelf.ts";
@@ -31,6 +32,7 @@ export const SCREENS: Readonly<Record<string, ScreenDefinition>> = {
   "sample-screens.rename": rename,
   "sample-screens.hard-cases": hardCases,
   "sample-screens.health": health,
+  "sample-screens.loose-parts": looseParts,
   "sample-screens.covers": covers,
   "sample-screens.notes": notes,
   "sample-screens.albums": albumList,

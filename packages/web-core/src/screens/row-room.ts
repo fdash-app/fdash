@@ -29,7 +29,8 @@ const LEAST_UNITS = 12;
  */
 export function rowRoom(parts: readonly ScreenElement[], room: number): RowRoom {
   let left = parts.flatMap((part) =>
-    part.type === "splitter" ? [] : [{ part, ...sizeOf(part, LEAST_UNITS) }],
+    // A dialog stands in front of the screen, wherever it is written.
+    part.type === "splitter" || part.type === "dialog" ? [] : [{ part, ...sizeOf(part, LEAST_UNITS) }],
   );
   const lacksRoom = () => left.reduce((sum, { size }) => sum + leastOf(size), 0) > room;
   const mayGo = [

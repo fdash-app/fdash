@@ -54,6 +54,14 @@ fn show(spot: &mut Spot, element: &str, label: String, mut says: Map<String, Val
     if !(element == "splitter" && label.is_empty()) {
         says.insert("label".to_owned(), label.into());
     }
+    // Without a choice there is nothing to show; what is written of it later finds no element.
+    let has_none = says
+        .get("options")
+        .and_then(Value::as_array)
+        .is_some_and(Vec::is_empty);
+    if element == "filter" && has_none {
+        return;
+    }
     says.insert("value".to_owned(), value);
     if let Some(refused) = refused {
         says.insert("error".to_owned(), refused.into());

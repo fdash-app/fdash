@@ -64,6 +64,8 @@ pub(crate) struct Drawing {
     pub known: KnownCell,
     /// The first reason why it cannot be shown.
     pub failed: Option<String>,
+    /// What the log tells the author, each with what it is about.
+    pub advice: Vec<(String, String)>,
     /// What parts say that stand in the other arrangement too: they have to be alike.
     again: Vec<(String, Rc<Value>)>,
     pub arrangements: Option<Arrangements>,
@@ -92,6 +94,7 @@ impl Drawing {
             order: vec![],
             known: Rc::clone(known),
             failed: None,
+            advice: vec![],
             again: vec![],
             arrangements: None,
             depth: 0,

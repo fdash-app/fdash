@@ -15,6 +15,7 @@ const SCREENS = {
   rename: "Rename",
   "hard-cases": "Hard cases",
   health: "Health",
+  "loose-parts": "Loose parts",
   covers: "Covers",
   notes: "Notes",
   albums: "Albums",

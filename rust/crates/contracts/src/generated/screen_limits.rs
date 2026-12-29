@@ -7,7 +7,6 @@ pub const SCREEN_LIMITS: &[(&str, i64)] = &[
     ("elements", 2_000),
     ("depth", 12),
     ("items", 1_000),
-    ("choices", 7),
     ("rowsAtOnce", 400),
     ("rowCount", 1_000_000),
     ("columns", 24),

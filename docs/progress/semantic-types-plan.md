@@ -170,12 +170,13 @@ All three as recommended: numbers stay, a bar with a warning gets the sign and c
 | Step                                            | State     |
 | ----------------------------------------------- | --------- |
 | 1. `tone`, `strong`, `announce`                 | Built     |
-| 2. The refusals that are dropped or loosened    | Not begun |
+| 2. The refusals that are dropped or loosened    | Built     |
 | 3. `shortcut` for a select, a filter and a link | Not begun |
 | 4. The guide with the reasons of what stays     | Not begun |
 
 Where it differs from the plan above:
 
+- **A table keeps 24 columns.** Measured with 5,000 rows in headless Chromium, development build: a window of 1,280 px has room for 17 columns. With 100 the other 83 are single letters on the second line, and a page of scrolling takes 0.6 to 0.75 s instead of 0.1 s (24 columns). More columns help only in a table that scrolls sideways, which is in [later.md](later.md).
 - **Every built-in plugin says `^0.7.1`,** not only the text viewer: a test holds them all to the version of the SDK they are built with.
 - **The badge of a card has `badgeTone`** beside it, as `badge` is a text alone and stays one.
 - **The sign of a tone is read out everywhere** in a described screen. Until now only the sign at what is wrong in a cell was.

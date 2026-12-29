@@ -412,36 +412,41 @@ describe("how a screen stands in its room", () => {
       children?: Record<string, string[]>;
       types?: Record<string, string>;
       covering?: string[];
+      dialog?: string;
     }[];
   }>("standing.json");
   const rounded = (number: number) => Math.round(number * 10) / 10;
-  test.each(cases)("$what", ({ elements, width, borders, rows, children = {}, types = {}, covering }) => {
-    const described = {
-      version: 1,
-      elements: new Map(elements.map((one) => [one.id, one])),
-      rows: new Map(),
-    };
-    const stands = standing(described, {
-      rem: width,
-      unit: 1,
-      ...(borders === undefined ? {} : { borders }),
-    });
-    const drawn = [...stands.rows].map(([id, { parts, sizes, borders: movable }]) => {
-      const widths = Object.fromEntries(parts.map((part) => [part.id, rounded(sizes.get(part.id) ?? 0)]));
-      const all = movable.map(({ id: name, at, ratio, min, max }) => ({
-        id: name,
-        at,
-        ratio: rounded(ratio),
-        min: rounded(min),
-        max: rounded(max),
-      }));
-      return [id, { widths, ...(all.length === 0 ? {} : { borders: all }) }];
-    });
-    expect(Object.fromEntries(drawn)).toEqual(rows);
-    for (const [id, inside] of Object.entries(children))
-      expect(stands.screen.elements.get(id), id).toMatchObject({ children: inside });
-    for (const [id, type] of Object.entries(types))
-      expect(stands.screen.elements.get(id)?.type, id).toBe(type);
-    if (covering !== undefined) expect(arranged(stands.screen).covering).toEqual(covering);
-  });
+  test.each(cases)(
+    "$what",
+    ({ elements, width, borders, rows, children = {}, types = {}, covering, dialog }) => {
+      const described = {
+        version: 1,
+        elements: new Map(elements.map((one) => [one.id, one])),
+        rows: new Map(),
+      };
+      const stands = standing(described, {
+        rem: width,
+        unit: 1,
+        ...(borders === undefined ? {} : { borders }),
+      });
+      const drawn = [...stands.rows].map(([id, { parts, sizes, borders: movable }]) => {
+        const widths = Object.fromEntries(parts.map((part) => [part.id, rounded(sizes.get(part.id) ?? 0)]));
+        const all = movable.map(({ id: name, at, ratio, min, max }) => ({
+          id: name,
+          at,
+          ratio: rounded(ratio),
+          min: rounded(min),
+          max: rounded(max),
+        }));
+        return [id, { widths, ...(all.length === 0 ? {} : { borders: all }) }];
+      });
+      expect(Object.fromEntries(drawn)).toEqual(rows);
+      for (const [id, inside] of Object.entries(children))
+        expect(stands.screen.elements.get(id), id).toMatchObject({ children: inside });
+      for (const [id, type] of Object.entries(types))
+        expect(stands.screen.elements.get(id)?.type, id).toBe(type);
+      if (covering !== undefined) expect(arranged(stands.screen).covering).toEqual(covering);
+      if (dialog !== undefined) expect(arranged(stands.screen).dialog).toBe(dialog);
+    },
+  );
 });

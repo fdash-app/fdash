@@ -23,7 +23,6 @@ import { topBanners } from "./top-banners.ts";
 import { UiCalls } from "./ui-calls.ts";
 import { openDefinition, ViewedFile } from "./viewed-file.ts";
 
-const SLOW_VIEW_MS = 100;
 /** What a plugin tells by itself (progress) is gathered for so long; an answer to the user never waits. */
 const GATHER_MS = 30;
 const SAVE_AFTER_MS = 300;
@@ -260,8 +259,7 @@ export class ScreenSession {
       this.#drawn = new Description(this.#parts(this.#view), this.#known(), this.#shortcuts);
       this.#isStale = false;
       this.#isViewBroken = false;
-      const ms = Math.round(this.#host.now() - began);
-      if (ms > SLOW_VIEW_MS) this.#host.log.write("warn", `The view of the screen took ${ms} ms`);
+      this.#advice.drawn(this.#drawn, Math.round(this.#host.now() - began));
       return this.#drawn;
     } catch (error) {
       this.#isViewBroken = true;

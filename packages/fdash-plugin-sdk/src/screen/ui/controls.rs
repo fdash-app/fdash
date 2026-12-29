@@ -1,11 +1,13 @@
 //! What an area and a bar both hold, for a method that writes into either.
 use super::button::NewButton;
 use super::choice::Choice;
-use super::content::ShownText;
+use super::content::{Image, ShownText};
 use super::field::{Chosen, NewField};
 use super::kinds::{Check, Digits, Pick, Sift, Text};
 use super::numbers::Number;
+use super::words::Picture;
 use super::{Area, Bar, Link, Menu};
+use crate::screen::session::Task;
 use crate::screen::text_view::TextView;
 
 mod sealed {
@@ -30,6 +32,10 @@ pub trait Controls<S: 'static>: sealed::Sealed {
     fn link(&mut self, label: impl Into<String>, url: impl Into<String>) -> Link<S>;
     #[track_caller]
     fn spacer(&mut self);
+    #[track_caller]
+    fn progress(&mut self, task: &Task);
+    #[track_caller]
+    fn image(&mut self, picture: Picture, alt: impl Into<String>) -> Image<S>;
     #[track_caller]
     fn text_field(&mut self, label: impl Into<String>) -> NewField<S, Text>;
     #[track_caller]
@@ -85,6 +91,16 @@ macro_rules! controls {
             #[track_caller]
             fn spacer(&mut self) {
                 self.spacer();
+            }
+
+            #[track_caller]
+            fn progress(&mut self, task: &Task) {
+                self.progress(task);
+            }
+
+            #[track_caller]
+            fn image(&mut self, picture: Picture, alt: impl Into<String>) -> Image<S> {
+                self.image(picture, alt)
             }
 
             #[track_caller]

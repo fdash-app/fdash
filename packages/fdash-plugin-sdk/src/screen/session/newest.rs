@@ -50,6 +50,9 @@ impl Session {
         self.is_stale = false;
         self.is_view_broken = next.failed.is_some();
         let Some(why) = next.failed else {
+            for advice in self.advice.drawn(&next) {
+                self.advise(Some(advice));
+            }
             self.drawn = Some(Rc::new(next));
             return self.drawn.clone();
         };

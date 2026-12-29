@@ -4,6 +4,9 @@ import type { ShowOptions } from "./show.ts";
 import { type NeedsValue, needsValue } from "./state.ts";
 import { defined, flag } from "./wire.ts";
 
+/** With more choices than this a list is easier to read. */
+const MANY = 7;
+
 /** One of the choices of a filter. */
 export interface FilterChoice {
   readonly label: string;
@@ -16,9 +19,9 @@ export interface FilterOptions extends PartOptions, ShowOptions {
 }
 
 /**
- * A few choices that all show, with how much there is of each: `{ all: "All", late: { label: "Late", count: 3 } }`. For more than
- * seven take `ui.select`. A choice that is `undefined` is not there now; a state that has it, or one that is not named here, shows
- * nothing chosen.
+ * A few choices that all show, with how much there is of each: `{ all: "All", late: { label: "Late", count: 3 } }`. With more than
+ * seven `ui.select` is easier to read. A choice that is `undefined` is not there now; a state that has it, or one that is not named
+ * here, shows nothing chosen. Without any choice the filter is left out.
  */
 export const filter = <const Choice extends string>(
   label: string,
@@ -39,8 +42,12 @@ export const filter = <const Choice extends string>(
             return { key, label: choice.label, ...defined({ count: choice.count, tone: choice.tone }) };
           },
         );
-        if (offered.length === 0)
-          throw new Error(`The filter '${label}' has no choices; leave it out while there are none`);
+        if (offered.length === 0) return;
+        if (offered.length > MANY)
+          to.advise(
+            `${id} choices`,
+            `The filter '${label}' has more than ${MANY} choices, which hardly fit in one line. \`ui.select\` is easier to read`,
+          );
         to.add({
           type: "filter",
           id,

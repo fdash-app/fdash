@@ -4432,7 +4432,7 @@
               },
               "options": {
                 "minItems": 1,
-                "maxItems": 7,
+                "maxItems": 1000,
                 "type": "array",
                 "items": {
                   "type": "object",
@@ -4603,7 +4603,7 @@
                       "const": true
                     },
                     "facts": {
-                      "maxItems": 12,
+                      "maxItems": 1000,
                       "type": "array",
                       "items": {
                         "type": "string",
@@ -5385,7 +5385,7 @@
           "level": {
             "type": "integer",
             "minimum": 0,
-            "maximum": 8
+            "maximum": 9007199254740991
           },
           "collapsed": {
             "type": "boolean"
@@ -5395,7 +5395,7 @@
             "const": true
           },
           "actions": {
-            "maxItems": 12,
+            "maxItems": 1000,
             "type": "array",
             "items": {
               "type": "object",

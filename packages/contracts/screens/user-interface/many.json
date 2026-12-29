@@ -1,0 +1,168 @@
+{
+  "about": "How many small things one part may show: as many as any list, whatever is wise.",
+  "steps": [
+    {
+      "what": "more facts of a card, buttons of a row, choices of a filter and levels of a tree than anybody needs",
+      "update": {
+        "version": 1,
+        "answers": 0,
+        "whole": true,
+        "elements": [
+          {
+            "type": "cards",
+            "id": "cards",
+            "label": "Films",
+            "items": [
+              {
+                "key": "a",
+                "title": "Alien",
+                "facts": [
+                  "Fact 1",
+                  "Fact 2",
+                  "Fact 3",
+                  "Fact 4",
+                  "Fact 5",
+                  "Fact 6",
+                  "Fact 7",
+                  "Fact 8",
+                  "Fact 9",
+                  "Fact 10",
+                  "Fact 11",
+                  "Fact 12",
+                  "Fact 13"
+                ]
+              }
+            ]
+          },
+          {
+            "type": "filter",
+            "id": "filter",
+            "label": "Kind",
+            "value": "1",
+            "options": [
+              {
+                "key": "1",
+                "label": "Kind 1"
+              },
+              {
+                "key": "2",
+                "label": "Kind 2"
+              },
+              {
+                "key": "3",
+                "label": "Kind 3"
+              },
+              {
+                "key": "4",
+                "label": "Kind 4"
+              },
+              {
+                "key": "5",
+                "label": "Kind 5"
+              },
+              {
+                "key": "6",
+                "label": "Kind 6"
+              },
+              {
+                "key": "7",
+                "label": "Kind 7"
+              },
+              {
+                "key": "8",
+                "label": "Kind 8"
+              }
+            ]
+          },
+          {
+            "type": "table",
+            "id": "table",
+            "label": "Tree",
+            "columns": [
+              {
+                "key": "name",
+                "title": "Name"
+              }
+            ],
+            "rowCount": 1
+          },
+          {
+            "type": "screen",
+            "id": "root",
+            "children": ["cards", "filter", "table"]
+          }
+        ],
+        "rows": [
+          {
+            "table": "table",
+            "from": 0,
+            "rows": [
+              {
+                "key": "a",
+                "cells": ["a"],
+                "level": 40,
+                "actions": [
+                  {
+                    "id": "1",
+                    "label": "Do 1"
+                  },
+                  {
+                    "id": "2",
+                    "label": "Do 2"
+                  },
+                  {
+                    "id": "3",
+                    "label": "Do 3"
+                  },
+                  {
+                    "id": "4",
+                    "label": "Do 4"
+                  },
+                  {
+                    "id": "5",
+                    "label": "Do 5"
+                  },
+                  {
+                    "id": "6",
+                    "label": "Do 6"
+                  },
+                  {
+                    "id": "7",
+                    "label": "Do 7"
+                  },
+                  {
+                    "id": "8",
+                    "label": "Do 8"
+                  },
+                  {
+                    "id": "9",
+                    "label": "Do 9"
+                  },
+                  {
+                    "id": "10",
+                    "label": "Do 10"
+                  },
+                  {
+                    "id": "11",
+                    "label": "Do 11"
+                  },
+                  {
+                    "id": "12",
+                    "label": "Do 12"
+                  },
+                  {
+                    "id": "13",
+                    "label": "Do 13"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "known": {
+        "table": [0, 1]
+      }
+    }
+  ]
+}

@@ -16,6 +16,7 @@ import { greeting } from "./samples/greeting.ts";
 import { hardCases } from "./samples/hard-cases.ts";
 import { health } from "./samples/health.ts";
 import { importer } from "./samples/importer.ts";
+import { looseParts } from "./samples/loose-parts.ts";
 import { reader } from "./samples/reader.ts";
 import { remarks } from "./samples/remarks.ts";
 import { rename } from "./samples/rename.ts";
@@ -56,6 +57,7 @@ describe.each([
   ["contacts", contacts],
   ["hard-cases", hardCases],
   ["health", health],
+  ["loose-parts", looseParts],
   ["shortcuts", shortcuts],
   ["shelf", shelf],
   ["remarks", remarks],

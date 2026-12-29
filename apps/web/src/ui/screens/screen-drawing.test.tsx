@@ -1,5 +1,14 @@
 // @vitest-environment happy-dom
-import type { ScreenElement, ScreenMessage, ScreenRow } from "@fdash-app/contracts";
+import {
+  SCREEN_BAR_PARTS,
+  SCREEN_LINE_PARTS,
+  SCREEN_MENU_PARTS,
+  type ScreenElement,
+  type ScreenElementOf,
+  type ScreenElementType,
+  type ScreenMessage,
+  type ScreenRow,
+} from "@fdash-app/contracts";
 import {
   buildKeymap,
   type InputMode,
@@ -105,7 +114,9 @@ function showOn(input: InputMode, ...elements: ScreenElement[]) {
       <Drawn client={client} subscribe={subscribe} view={() => session.view} width={width} isAway={isAway} />
     </ScreensProvider>
   );
-  const { rerender } = renderWithApp(drawing(60));
+  const { rerender } = renderWithApp(drawing(60), {
+    pluginAssetUrl: (_plugin, _version, path) => `https://shelf.test/${path}`,
+  });
   return {
     /** Gives the tab another width, in rem. */
     inWidth: (width: number) => rerender(drawing(width)),
@@ -1035,6 +1046,125 @@ describe("a described screen", () => {
     expect(screen.getAllByRole("img")).toHaveLength(2);
   });
 
+  it.each(["bar", "line"] as const)("draws a menu, a picture, a task and what came of it in a %s", (type) => {
+    const { said, update } = show(
+      { type: "image", id: "logo", picture: { from: "asset", path: "logo.svg" }, alt: "Logo", size: "large" },
+      { type: "progress", id: "task", label: "Copying", done: 1, total: 2, cancellable: true },
+      { type: "button", id: "again", label: "Again" },
+      { type: "menu", id: "menu", label: "Copies", children: ["again"] },
+      { type, id: "holder", children: ["logo", "task", "menu"] },
+      root("holder"),
+    );
+    expect(screen.getByRole("img", { name: "Logo" })).toBeDefined();
+    expect(screen.getByRole("progressbar", { name: "Copying" })).toBeDefined();
+    const tools = within(screen.getByRole("group", { name: "Copies" }));
+    fireEvent.click(tools.getByRole("button", { name: "Again" }));
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(said).toMatchObject([
+      { type: "press", id: "again" },
+      { type: "press", id: "task" },
+    ]);
+    update([{ type: "banner", id: "task", tone: "error", text: "Copying: the disk is full" }]);
+    expect(screen.getByRole("alert").textContent).toBe("Copying: the disk is full");
+    expect(within(screen.getByRole("alert")).getByRole("img", { name: "Error" })).toBeDefined();
+    expect(screen.queryByRole("status")).toBeNull();
+    update([{ type: "banner", id: "task", tone: "info", text: "Copying was cancelled" }]);
+    expect(screen.getByRole("status").textContent).toBe("Copying was cancelled");
+  });
+
+  describe("every part that may stand somewhere is drawn there", () => {
+    const options = [{ key: "a", label: "All" }];
+    /** Parts of every kind that show something by themselves, all with the same word; a text and its place are drawn in `screen-text-view.test.tsx`. */
+    const PARTS: {
+      readonly [T in Exclude<
+        ScreenElementType,
+        "screen" | "separator" | "spacer" | "splitter" | "textView" | "textPlace"
+      >]: ScreenElementOf<T>;
+    } = {
+      text: { type: "text", id: "part", text: "Here", announce: true },
+      banner: { type: "banner", id: "part", tone: "info", text: "Here" },
+      facts: { type: "facts", id: "part", items: [{ name: "Here", value: "1979" }] },
+      image: { type: "image", id: "part", picture: { from: "asset", path: "logo.svg" }, alt: "Here" },
+      link: { type: "link", id: "part", label: "Here", url: "https://example.org" },
+      button: { type: "button", id: "part", label: "Here" },
+      textField: { type: "textField", id: "part", label: "Here", value: "" },
+      checkbox: { type: "checkbox", id: "part", label: "Here", value: true },
+      select: { type: "select", id: "part", label: "Here", value: "a", options },
+      filter: { type: "filter", id: "part", label: "Here", value: "a", options },
+      snippets: {
+        type: "snippets",
+        id: "part",
+        label: "Here",
+        items: [{ label: "Artist", text: "{artist}" }],
+      },
+      table: { type: "table", id: "part", label: "Here", columns: [{ key: "a", title: "A" }], rowCount: 0 },
+      cards: { type: "cards", id: "part", label: "Here", items: [{ key: "a", title: "Alien" }] },
+      progress: { type: "progress", id: "part", label: "Here" },
+      row: { type: "row", id: "part", children: ["inner"] },
+      column: { type: "column", id: "part", children: ["inner"] },
+      bar: { type: "bar", id: "part", children: ["inner"] },
+      line: { type: "line", id: "part", children: ["inner"] },
+      menu: { type: "menu", id: "part", children: ["inner"] },
+      panel: { type: "panel", id: "part", label: "Here", children: ["inner"] },
+      section: { type: "section", id: "part", title: "Here", children: ["inner"] },
+      details: { type: "details", id: "part", title: "Here", record: "a", open: true, children: ["inner"] },
+      dialog: { type: "dialog", id: "part", title: "Here", children: ["inner"] },
+      byRoom: { type: "byRoom", id: "part", wide: ["inner"], narrow: ["inner"] },
+    };
+    const inner: ScreenElement = { type: "button", id: "inner", label: "Here" };
+    const ALL = Object.values(PARTS);
+    const withOnly = (types: readonly string[]) => ALL.filter(({ type }) => types.includes(type));
+    const HOLDERS: Readonly<Record<string, readonly [(children: string[]) => ScreenElement, typeof ALL]>> = {
+      line: [(children) => ({ type: "line", id: "holder", children }), withOnly(SCREEN_LINE_PARTS)],
+      bar: [(children) => ({ type: "bar", id: "holder", children }), withOnly(SCREEN_BAR_PARTS)],
+      menu: [(children) => ({ type: "menu", id: "holder", children }), withOnly(SCREEN_MENU_PARTS)],
+      row: [(children) => ({ type: "row", id: "holder", children }), ALL],
+      column: [(children) => ({ type: "column", id: "holder", children }), ALL],
+      panel: [(children) => ({ type: "panel", id: "holder", label: "Panel", children }), ALL],
+      section: [(children) => ({ type: "section", id: "holder", title: "Section", children }), ALL],
+      dialog: [(children) => ({ type: "dialog", id: "holder", title: "Dialog", children }), ALL],
+      details: [
+        (children) => ({
+          type: "details",
+          id: "holder",
+          title: "Details",
+          record: "b",
+          open: true,
+          children,
+        }),
+        ALL,
+      ],
+    };
+    const cases = Object.entries(HOLDERS).flatMap(([holder, [around, parts]]) =>
+      parts.map((part) => ({ holder, part, type: part.type, around })),
+    );
+    /** What the parts are to a screen reader. `hidden`: details that a dialog holds lie over the screen, under that dialog. */
+    const NAMED = [
+      "button",
+      "checkbox",
+      "combobox",
+      "grid",
+      "radiogroup",
+      "group",
+      "img",
+      "link",
+      "list",
+      "progressbar",
+      "region",
+      "table",
+      "textbox",
+    ];
+    it.each(cases)("a $type in a $holder", ({ around, part }) => {
+      show(inner, part, around(["part"]), root("holder"));
+      const isHere = ({ textContent }: HTMLElement) => textContent?.includes("Here") === true;
+      const found = [
+        ...NAMED.flatMap((role) => screen.queryAllByRole(role, { name: "Here", hidden: true })),
+        ...["status", "term"].flatMap((role) => screen.queryAllByRole(role).filter(isHere)),
+      ];
+      expect(found).not.toEqual([]);
+    });
+  });
+
   it("draws a title in a line as heavy as in 0.7.0, whichever word says it", () => {
     show(
       { type: "line", id: "line", children: ["title", "strong", "plain"] },
@@ -1051,6 +1181,22 @@ describe("a described screen", () => {
       ["Three", true],
       ["read", false],
     ]);
+  });
+
+  it("puts the focus into a field of a dialog that is written in a column", () => {
+    const { session } = show(
+      { type: "column", id: "column", children: ["ask", "Name"] },
+      { type: "dialog", id: "ask", title: "Who?", children: ["Person"] },
+      { ...field("Person"), key: "name" } as ScreenElement,
+      field("Name"),
+      root("column"),
+    );
+    act(() => void session.focus("name"));
+    expect(
+      within(screen.getByRole("dialog", { name: "Who?" }))
+        .getByRole("textbox")
+        .matches(":focus"),
+    ).toBe(true);
   });
 
   it("shows the keys of a shortcut in a menu and behind its dots", () => {
