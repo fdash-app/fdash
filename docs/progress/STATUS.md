@@ -6,13 +6,13 @@ State of 2026-12-28. A new session begins with [HANDOFF.md](HANDOFF.md).
 
 | What            | State                                                                                                                                                      |
 | --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Released server | 0.9.0 (2026-12-25), 0.10.0, 0.11.0, 0.12.0, 0.12.1, 0.13.0, 0.13.1, 0.14.0 (2026-12-28), [CHANGELOG.md](../../CHANGELOG.md)                                |
-| Released app    | desktop 0.1.0 to 0.4.0, previews; 0.5.0 with fdash 0.14.0 inside is a draft until the owner has tried it, [its changelog](../../apps/desktop/CHANGELOG.md) |
+| Released server | 0.9.0 (2026-12-25), 0.10.0, 0.11.0, 0.12.0, 0.12.1, 0.13.0, 0.13.1, 0.14.0, 0.14.1 (2026-12-29), [CHANGELOG.md](../../CHANGELOG.md)                        |
+| Released app    | desktop 0.1.0 to 0.4.0, previews; 0.5.0 with fdash 0.14.1 inside is a draft until the owner has tried it, [its changelog](../../apps/desktop/CHANGELOG.md) |
 | APIs            | HTTP 7.0.0 and plugin API 0.7.0, both released with 0.14.0. fdash loads plugins for 0.7 alone, those for 0.6 no longer                                     |
 | SDKs            | TypeScript and Rust 0.7.0, not published                                                                                                                   |
 | Milestones      | M0 to M5 are done, M6 is built and reviewed. One point of its acceptance is open: a person follows the README on a clean machine                           |
 
-**The last release is 0.14.0,** with the desktop app 0.5.0. The SDKs are not published yet (owner, 2026-12-28). It has the steps 0 to 12 but 9a, and 14 but the image viewer, of [viewers-as-plugins-plan.md](viewers-as-plugins-plan.md).
+**The last release is 0.14.1,** with the desktop app 0.5.0. The SDKs are not published yet (owner, 2026-12-28). It has the steps 0 to 12 but 9a, and 14 but the image viewer, of [viewers-as-plugins-plan.md](viewers-as-plugins-plan.md).
 
 | Part                       | What it brought                                                                                                                                                                      |
 | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |

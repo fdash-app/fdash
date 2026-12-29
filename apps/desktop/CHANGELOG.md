@@ -7,7 +7,7 @@ features and may break things, which "Breaking changes" then names first; a new 
 
 ## Unreleased
 
-## 0.5.0 - 2026-12-28
+## 0.5.0 - 2026-12-29
 
 ### Changed
 

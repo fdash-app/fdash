@@ -5,7 +5,7 @@ from a browser on desktop and on mobile: two keyboard-driven panels with tabs on
 swipeable panel on phones, background jobs (copy, move, delete, upload) in isolated processes, and
 plugins installed without rebuilding the application.
 
-**Status:** early releases, **fdash 0.14.0** (server and web app) and **fdash desktop 0.5.0**
+**Status:** early releases, **fdash 0.14.1** (server and web app) and **fdash desktop 0.5.0**
 (preview). Versions before 1.0 may still change stored formats (see [Upgrades](#upgrades)). The
 approved plan is [`docs/brief.md`](docs/brief.md), the progress
 [`docs/progress/STATUS.md`](docs/progress/STATUS.md).
@@ -33,10 +33,10 @@ approved plan is [`docs/brief.md`](docs/brief.md), the progress
 
 | Registry   | Image                     | Tags                                         |
 | ---------- | ------------------------- | -------------------------------------------- |
-| Docker Hub | `damson/fdash`            | `0.14.0`, `0.14`, `latest` (amd64 and arm64) |
+| Docker Hub | `damson/fdash`            | `0.14.1`, `0.14`, `latest` (amd64 and arm64) |
 | GHCR       | `ghcr.io/fdash-app/fdash` | the same tags                                |
 
-Pin `damson/fdash:0.14` (patch releases) or `damson/fdash:0.14.0` (exactly this release). To build
+Pin `damson/fdash:0.14` (patch releases) or `damson/fdash:0.14.1` (exactly this release). To build
 the image yourself, see [Building the image yourself](#building-the-image-yourself).
 
 ## Desktop app (preview)
@@ -158,10 +158,10 @@ sits only on the internal network. It removes everything it created (`--keep` ke
 
 ### Building the image yourself
 
-From a clone of this repository (any commit, for example the tag `v0.14.0`):
+From a clone of this repository (any commit, for example the tag `v0.14.1`):
 
 ```sh
-docker build --build-arg FDASH_VERSION=0.14.0 -t fdash:0.14.0 .
+docker build --build-arg FDASH_VERSION=0.14.1 -t fdash:0.14.1 .
 ```
 
 `FDASH_VERSION` is the version the server and the web app report (About, `/api/v1/health`); a
