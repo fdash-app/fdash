@@ -94,11 +94,17 @@ is the single required check. What a run does is decided in `tooling/ci`, with t
 | Build the core (Linux, Windows)                                                                                             | when a job that uses the core runs on that system                       |
 
 "The same content" is a hash over **every file of the commit** except the areas that the job is known not to depend on
-(`areas.ts`: documents, the web app, the browser tests, the desktop app, the conformance suite). So the toolchain, the lock files,
+(`areas.ts`: documents, the web app or only its sources, the browser tests, the desktop app, the conformance suite). So the toolchain, the lock files,
 the workflows, the tooling and also a new folder that nobody thought of count for every job, and lead to a full run. The
 image of the runner with its version counts too. A path goes into an area only when nothing that ignores the area reads it. Files that one part reads all the same are
 in its `reads`: the `process` suite drives the text logic through three modules of the web app and needs its words, so a change of these runs that suite, and
 none of the other jobs of the core. `reads.test.ts` compares that list with what the test imports.
+
+**The image** is built when something changed that can break it: the Dockerfile, the staging, the core, the plugin host, the plugins, the
+packages they are made from, how the web app is built, lock files, the toolchain, the workflow, and every path that nobody thought of. The sources of the
+web app and of the desktop app, and the conformance suite, leave it out: other jobs build and run them. What only the image could show of them (a
+source that imports a file outside of the build context, a build id that the web app does not report, too large a bundle) shows on `main`, where the image is
+always built, and in a release.
 
 **Records.** The last step of a job writes a record, an entry of GitHub's cache named `passed-<part>-<hash>-<image>`; it runs
 only when every step before it passed. A record of any branch of the repository counts on every other, because the name holds the content. One

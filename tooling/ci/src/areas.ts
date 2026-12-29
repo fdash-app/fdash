@@ -11,6 +11,8 @@ export const AREAS = {
     ...["deploy/", "spikes/", "tooling/preview/"],
   ],
   web: ["apps/web/", "packages/ui-kit/", "packages/web-core/"],
+  /** Of these the part that says what the web app is and not how it is built: only code that Vite bundles. */
+  webSources: ["apps/web/src/", "packages/ui-kit/src/", "packages/web-core/src/"],
   browserTests: ["e2e/", "playwright.config.ts"],
   desktop: ["apps/desktop/", "e2e/electron/", "playwright.electron.config.ts", "tooling/desktop/"],
   conformance: ["tooling/conformance/"],

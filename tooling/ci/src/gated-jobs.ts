@@ -114,8 +114,14 @@ const GATED_JOBS = {
     usesCore: true,
     parts: [windows("desktop-windows", "Windows")],
   },
-  // Its build context has all of `apps` and `tooling`.
-  docker: { ignores: ["docs", "browserTests"], usesCore: false, parts: [linux("docker", "Linux")] },
+  // What it alone checks is how the image is put together. Its build context has all of `apps` and `tooling`, but of the
+  // desktop app and the conformance suite it reads only the manifests, which every installation checks, and the code of the web
+  // app goes through Vite as in the browser tests. How the web app is built counts.
+  docker: {
+    ignores: ["docs", "browserTests", "webSources", "desktop", "conformance"],
+    usesCore: false,
+    parts: [linux("docker", "Linux")],
+  },
 } as const satisfies Record<string, GatedJob>;
 
 type GatedJobId = keyof typeof GATED_JOBS;

@@ -39,7 +39,7 @@ async function planAfter(tree: readonly TreeFile[], event = DEV, images = IMAGES
 
 const EVERYTHING = gatedJobs.map(([id]) => id);
 /** What a change of the web app alone runs. */
-const WEB = ["startup", "e2e", "desktop", "docker"];
+const WEB = ["startup", "e2e", "desktop"];
 
 describe("the plan of a run", () => {
   it("runs everything where nothing passed before", async () => {
@@ -63,11 +63,11 @@ describe("the plan of a run", () => {
     ["apps/web/src/infrastructure/text-logic/text-logic.ts", ["conformance", ...WEB]],
     ["packages/ui-kit/src/button.tsx", WEB],
     ["packages/web-core/src/index.ts", WEB],
-    ["apps/web/vite.config.ts", WEB],
-    ["apps/web/a-new-folder/file.ts", WEB],
+    ["apps/web/vite.config.ts", [...WEB, "docker"]],
+    ["apps/web/a-new-folder/file.ts", [...WEB, "docker"]],
     ["e2e/smoke.spec.ts", ["e2e", "desktop"]],
-    ["tooling/conformance/src/cli.ts", ["conformance", "faults", "docker"]],
-    ["apps/desktop/src/main.ts", ["rust", "rust-timing", "conformance", "desktop", "docker"]],
+    ["tooling/conformance/src/cli.ts", ["conformance", "faults"]],
+    ["apps/desktop/src/main.ts", ["rust", "rust-timing", "conformance", "desktop"]],
     ["rust/Cargo.lock", EVERYTHING],
     ["packages/contracts/src/index.ts", EVERYTHING],
     ["package.json", EVERYTHING],
