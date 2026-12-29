@@ -58,6 +58,8 @@ export {
   planRows,
 } from "./plan-outline.ts";
 export {
+  allowedTexts,
+  changesDirectly,
   newlyAutoDisabled,
   orderedPlugins,
   type PluginActions,

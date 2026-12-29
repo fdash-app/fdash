@@ -5,7 +5,9 @@ use std::sync::Arc;
 use fdash_domain::{DomainError, DomainErrorCode, UserIdentity};
 
 use super::UseCaseDeps;
-use crate::plugins::{PluginShutdownDeps, PluginView, not_running, stop_plugin_work};
+use crate::plugins::{
+    PluginChanges, PluginShutdownDeps, PluginView, not_running, stop_plugin_work,
+};
 use crate::ports::{AccessAction, AccessResource};
 
 #[derive(Debug, Clone, PartialEq)]
@@ -138,5 +140,25 @@ impl DisablePlugin {
         let disabled = deps.plugins.disable(plugin_id).await?;
         deps.stop_plugin(plugin_id).await?;
         Ok(disabled)
+    }
+}
+
+use_case! {
+    /// Takes back that a plugin runs plans without the preview, or allows it again (ADR-0061, 4). It holds from the
+    /// next plan on, also of a task that runs already. `CONFLICT` for a plugin whose manifest does not ask for it.
+    SetPluginChanges
+}
+
+impl SetPluginChanges {
+    pub async fn execute(
+        &self,
+        identity: &UserIdentity,
+        plugin_id: &str,
+        changes: PluginChanges,
+    ) -> Result<Arc<PluginView>, DomainError> {
+        let deps = &self.deps;
+        deps.check_plugin(identity, AccessAction::Manage, plugin_id)
+            .await?;
+        deps.plugins.set_changes(plugin_id, changes).await
     }
 }

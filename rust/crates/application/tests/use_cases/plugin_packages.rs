@@ -5,7 +5,7 @@ use std::sync::Arc;
 
 use fdash_application::CoreEvent;
 use fdash_application::plugins::{
-    PluginFileAccess, PluginManifestInfo, PluginPendingChange, PluginPermissions,
+    PluginChanges, PluginFileAccess, PluginManifestInfo, PluginPendingChange, PluginPermissions,
 };
 use fdash_application::ports::{
     PluginChangeEffect, PluginPackageUpload, StagedPluginPackage, byte_source,
@@ -23,6 +23,7 @@ fn movies() -> PluginManifestInfo {
         permissions: PluginPermissions {
             fs: PluginFileAccess::Read,
             network: vec!["api.example.org".to_owned()],
+            changes: PluginChanges::Preview,
         },
         ..test_manifest("movies")
     }

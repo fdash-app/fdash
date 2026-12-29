@@ -120,6 +120,7 @@ fn unpack_plan(
             .into_iter()
             .map(|(path, name)| operation("unpack", vec![path], into(&name)))
             .collect(),
+        direct: None,
     })
 }
 
@@ -246,5 +247,6 @@ fn pack(request: CommandRequest) -> Action {
         title: "Pack into a zip archive".to_owned(),
         conflict_policy: ConflictPolicy::Ask,
         operations: vec![operation("pack", items, child(&cwd, name))],
+        direct: None,
     })
 }

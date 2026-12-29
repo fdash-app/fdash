@@ -29,6 +29,7 @@ import {
   PluginTaskParams,
   RemovePluginQuery,
   SendScreenMessagesRequestSchema,
+  SetPluginChangesRequestSchema,
   SetPluginDataRequestSchema,
   StagedPluginParams,
   StagedPluginSchema,
@@ -60,6 +61,19 @@ export const pluginRoutes = {
     method: "POST",
     path: "/plugins/:id/disable",
     params: PluginIdParams,
+    response: PluginSchema,
+    mutating: true,
+  },
+  /**
+   * Takes back that a plugin runs plans without the preview, or allows it again (API 7.1, ADR-0061): for a plugin
+   * whose manifest has `permissions.changes: "direct"` (`CONFLICT` otherwise). It holds at once and stays over
+   * updates; idempotent by nature.
+   */
+  setPluginChanges: {
+    method: "PUT",
+    path: "/plugins/:id/changes",
+    params: PluginIdParams,
+    body: SetPluginChangesRequestSchema,
     response: PluginSchema,
     mutating: true,
   },
@@ -142,8 +156,8 @@ export const pluginRoutes = {
   },
   /**
    * Runs a plugin command (brief 9) and resolves its action: a task starts a job, a plan is
-   * validated and stored for the preview. Not idempotent by nature: a repeat with the same
-   * `Idempotency-Key` returns the first outcome (ADR-0017).
+   * validated and stored for the preview, or run as a job when it may go without. Not idempotent by nature: a repeat
+   * with the same `Idempotency-Key` returns the first outcome (ADR-0017).
    */
   invokePluginCommand: {
     method: "POST",

@@ -125,11 +125,18 @@ async fn note_source(
     records.put(record).await
 }
 
-/// The data of a removed plugin stays: also remembers whose it is when nothing was written down about the plugin.
+/// The data of a removed plugin stays: also remembers whose it is when nothing was written down about the plugin. What
+/// the owner allowed the plugin does not stay: a new installation asks again (ADR-0061, 4).
 async fn keep_source(records: &StateRecords, plugin_id: &str) -> Result<(), DomainError> {
     match records.of(plugin_id) {
-        Some(_) => Ok(()),
-        None => records.put(uploaded(plugin_id)).await,
+        Some(known) if !known.previews_all => Ok(()),
+        known => {
+            let record = PluginStateRecord {
+                previews_all: false,
+                ..known.unwrap_or_else(|| uploaded(plugin_id))
+            };
+            records.put(record).await
+        }
     }
 }
 
@@ -143,6 +150,7 @@ fn uploaded(plugin_id: &str) -> PluginStateRecord {
         crash_count: 0,
         installed_version: None,
         repository: None,
+        previews_all: false,
     }
 }
 

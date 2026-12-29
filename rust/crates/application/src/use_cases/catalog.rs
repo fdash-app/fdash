@@ -14,8 +14,8 @@ use super::{
     PreparePlan, ReadContent, ReadContentByCapability, ReadPluginAsset, ReadRendition,
     ReadTextLines, ReadTextMatches, RememberOnScreen, RemovePlugin, RequestRestart, ResumeJob,
     RetryJob, SaveUserDataItem, SaveUserDocument, SendScreenMessages, SendUploadFile,
-    StagePluginInstall, StartDraft, StartPluginTask, StatEntry, SubmitPlan, SubmitPluginForm,
-    UpdatePluginSettings, UpdateSettings, UploadFile, UseCaseDeps, UsePluginData,
+    SetPluginChanges, StagePluginInstall, StartDraft, StartPluginTask, StatEntry, SubmitPlan,
+    SubmitPluginForm, UpdatePluginSettings, UpdateSettings, UploadFile, UseCaseDeps, UsePluginData,
 };
 use crate::plugins::PendingForms;
 use crate::renditions::RenditionRenderer;
@@ -64,6 +64,7 @@ pub struct UseCases {
     pub list_plugins: ListPlugins,
     pub enable_plugin: EnablePlugin,
     pub disable_plugin: DisablePlugin,
+    pub set_plugin_changes: SetPluginChanges,
     pub stage_plugin_install: StagePluginInstall,
     pub confirm_plugin_install: ConfirmPluginInstall,
     pub remove_plugin: RemovePlugin,
@@ -150,6 +151,7 @@ impl UseCases {
             list_plugins: ListPlugins::new(&deps),
             enable_plugin: EnablePlugin::new(&deps),
             disable_plugin: DisablePlugin::new(&deps),
+            set_plugin_changes: SetPluginChanges::new(&deps),
             stage_plugin_install: StagePluginInstall::new(&deps),
             confirm_plugin_install: ConfirmPluginInstall::new(&deps),
             remove_plugin: RemovePlugin::new(&deps),

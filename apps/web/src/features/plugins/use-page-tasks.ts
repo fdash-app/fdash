@@ -34,8 +34,8 @@ export function usePageTasks(options: {
   readonly plugins: Pick<PluginOutcomes, "preview" | "reviewPlan" | "openDialogs">;
   /** The job's card has nothing more to say: its preview is open. */
   readonly dismissCard: (jobId: string) => void;
-  /** The plan of such a task does not show by itself: it waits on its job's card. */
-  readonly onPlanWaits: (planId: string) => void;
+  /** The plan of such a task does not show: it waits on its job's card, or the core runs it without the preview. */
+  readonly onPlan: (planId: string, state: "waiting" | "started") => void;
 }): { readonly start: StartPageTask } {
   const { tabJobs, jobs, workspace, plugins } = options;
   const client = useCoreClient();
@@ -58,8 +58,12 @@ export function usePageTasks(options: {
     if (step.settled.length === 0) return;
     tabJobs.settled(step.settled);
     for (const id of step.settled) {
-      const waiting = jobs.find((job) => job.id === id)?.result?.planId;
-      if (waiting !== undefined && id !== step.preview?.jobId) latest.current.onPlanWaits(waiting);
+      const { planId, startedPlanId } = jobs.find((job) => job.id === id)?.result ?? {};
+      if (planId !== undefined && id !== step.preview?.jobId) latest.current.onPlan(planId, "waiting");
+      if (startedPlanId === undefined) continue;
+      // The job of a plan has the plan's id.
+      tabJobs.jobStarted(startedPlanId, id);
+      latest.current.onPlan(startedPlanId, "started");
     }
     if (step.preview === undefined) return;
     const { jobId, planId } = step.preview;
@@ -69,7 +73,7 @@ export function usePageTasks(options: {
     const mayOpen = () => tabId !== undefined && latest.current.isAttended(tabId);
     const shown = reviewPlan(planId, jobId, mayOpen).then((isShown) => {
       if (isShown) latest.current.dismissCard(jobId);
-      else latest.current.onPlanWaits(planId);
+      else latest.current.onPlan(planId, "waiting");
     });
     void openDialogs.during(shown).finally(() => {
       opening.current = false;

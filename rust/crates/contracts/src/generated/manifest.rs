@@ -19,6 +19,15 @@ pub type PluginApiRange = WireText;
 
 pub static PLUGIN_API_RANGE_SCHEMA: Schema = Schema::Text { format: None, checks: &[TextCheck::Pattern { pattern: &PATTERN_2, message: Some("Expected a version range such as '^0.1.0'") }] };
 
+wire_values!(
+/// `PluginChangesSchema`.
+PluginChanges = PLUGIN_CHANGES_SCHEMA {
+    Preview = "preview",
+    Direct = "direct",
+});
+
+pub static PLUGIN_CHANGES_SCHEMA: Schema = Schema::Values(&[Literal::Text("preview"), Literal::Text("direct")]);
+
 /// `PluginManifestSchema`.
 #[derive(Debug, Clone, PartialEq)]
 pub struct PluginManifest {
@@ -105,16 +114,19 @@ pub static PLUGIN_MANIFEST_CAPABILITIES_SCHEMA: Schema = Schema::Object { others
 pub struct PluginManifestPermissions {
     pub fs: PluginManifestPermissionsFs,
     pub network: Vec<String>,
+    pub changes: Option<PluginChanges>,
 }
 
 wire_object!(PluginManifestPermissions = PLUGIN_MANIFEST_PERMISSIONS_SCHEMA, [], {
     or_default fs "fs" (r#""none""#),
     or_default network "network" ("[]"),
+    optional changes "changes",
 });
 
 pub static PLUGIN_MANIFEST_PERMISSIONS_SCHEMA: Schema = Schema::Object { others: OtherFields::Refused, fields: &[
     Field { name: "fs", required: false, schema: &PLUGIN_MANIFEST_PERMISSIONS_FS_SCHEMA },
     Field { name: "network", required: false, schema: &Schema::List { item: &Schema::Text { format: None, checks: &[TextCheck::Pattern { pattern: &PATTERN_6, message: None }] }, checks: &[] } },
+    Field { name: "changes", required: false, schema: &PLUGIN_CHANGES_SCHEMA },
 ] };
 
 wire_values!(

@@ -20,6 +20,7 @@ fn record(id: &str) -> PluginStateRecord {
         crash_count: 0,
         installed_version: None,
         repository: None,
+        previews_all: false,
     }
 }
 
@@ -41,6 +42,7 @@ fn it_starts_empty_and_stores_records_with_the_version_and_the_next_revision() {
             crash_count: 3,
             installed_version: Some("1.2.0".to_owned()),
             repository: Some("fdash".to_owned()),
+            previews_all: true,
             ..record("zip")
         },
     ];
@@ -52,7 +54,7 @@ fn it_starts_empty_and_stores_records_with_the_version_and_the_next_revision() {
             r#"{"schemaVersion":2,"revision":1,"plugins":["#,
             r#"{"id":"checksum","enabled":false,"crashCount":0,"disabledBy":"owner"},"#,
             r#"{"id":"zip","enabled":false,"crashCount":3,"disabledBy":"crashes","reason":"3 crashes","#,
-            r#""installedVersion":"1.2.0","repository":"fdash"}]}"#
+            r#""installedVersion":"1.2.0","repository":"fdash","previewsAll":true}]}"#
         )
     );
     let reread = run(JsonPluginStateRepository::new(folder.path()).load()).unwrap();

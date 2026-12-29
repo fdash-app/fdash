@@ -51,7 +51,9 @@ impl PluginCore {
             remembered: None,
         }));
         run(plugins.load()).unwrap();
+        // One manager for both, as in the server.
         deps.plugins = plugins.clone();
+        deps.job_plugins = plugins.clone();
         change(&mut deps);
         Self {
             use_cases: UseCases::new(deps),

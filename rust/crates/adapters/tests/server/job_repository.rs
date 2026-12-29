@@ -11,8 +11,8 @@ use fdash_application::ports::{
 use fdash_domain::{
     ClipboardMode, DomainError, DomainErrorCode, EditMarks, Entry, EntryKind, IntendedStep,
     ItemMark, Job, JobDraft, JobPhase, JobProgress, JobResult, JobStatus, JobStep, JobStepStatus,
-    PlanChoices, Proof, RecordedOutcome, RecordedStep, RootId, StepIntent, StepRef, TransferDraft,
-    UserId,
+    PlanChoices, PlanId, Proof, RecordedOutcome, RecordedStep, RootId, StepIntent, StepRef,
+    TransferDraft, UserId,
 };
 
 use crate::folder::code;
@@ -99,6 +99,7 @@ fn a_job_is_read_back_equal_after_a_reopen_names_that_are_not_utf_8_included() {
             error: Some(error.with_details([("needed", 10.into())])),
             result: Some(JobResult {
                 plan_id: None,
+                started_plan_id: Some(PlanId::parse("job-1-plan").unwrap()),
                 report: None,
                 items_skipped: Some(2),
                 warnings: Some(vec!["a link was skipped".into()]),

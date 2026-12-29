@@ -20,19 +20,23 @@ use super::setup::Plugins;
 use super::tasks::{Setup, mkdir, report, setup, task};
 
 /// A core whose coordinator runs the tasks of `checksum` 2.0.0.
-struct TaskJobs {
-    core: TestCore,
-    plugins: Plugins,
-    coordinator: JobCoordinator,
+pub(crate) struct TaskJobs {
+    pub(crate) core: TestCore,
+    pub(crate) plugins: Plugins,
+    pub(crate) coordinator: JobCoordinator,
 }
 
 impl TaskJobs {
     fn new() -> Self {
+        Self::with(setup(PluginFileAccess::Read))
+    }
+
+    pub(crate) fn with(setup: Setup) -> Self {
         let Setup {
             core,
             plugins,
             tasks,
-        } = setup(PluginFileAccess::Read);
+        } = setup;
         let coordinator = JobCoordinator::new(JobCoordinatorDeps {
             jobs: core.jobs.clone(),
             pool: core.workers.clone(),
@@ -55,28 +59,34 @@ impl TaskJobs {
         }
     }
 
-    fn submit(&self, job: Job) {
+    pub(crate) fn submit(&self, job: Job) {
         self.core.run(self.coordinator.submit(job)).unwrap();
         self.core.tasks.settle();
     }
 
-    fn stored(&self, id: &JobId) -> Job {
+    pub(crate) fn stored(&self, id: &JobId) -> Job {
         self.core.run(self.core.jobs.get(id)).unwrap()
     }
 
     /// The job of a task whose plugin answered `output`.
-    fn ended_with(&self, output: PluginTaskOutput) -> Job {
+    pub(crate) fn ended_with(&self, output: PluginTaskOutput) -> Job {
         let job = task("checksum");
         let id = job.id.clone();
         self.submit(job);
-        let worker = self.core.workers.worker_for(&id).unwrap();
+        self.end(&id, output)
+    }
+
+    /// Ends the worker of a task that runs.
+    pub(crate) fn end(&self, id: &JobId, output: PluginTaskOutput) -> Job {
+        let mut workers = self.core.workers.workers.all().into_iter().rev();
+        let worker = workers.find(|worker| worker.request.job.id == *id).unwrap();
         worker.emit(WorkerEvent::Result(WorkerResult::Succeeded {
             result: None,
             plugin_output: Some(output),
         }));
         worker.exit(WorkerExitReason::Completed, ExitStatus::Code(0));
         self.core.tasks.settle();
-        self.stored(&id)
+        self.stored(id)
     }
 }
 

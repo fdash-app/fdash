@@ -5,7 +5,9 @@ use std::sync::Arc;
 use fdash_domain::{DomainError, DomainErrorCode, DownloadRun, Job, JobKind, JobResult, JobTask};
 
 use super::coordination::Coordination;
+use super::job_disks::disks_of;
 use super::job_rules::job_error;
+use crate::plugins::CompletedTask;
 use crate::ports::{DownloadLaunch, PlanPluginsLaunch, PluginTaskLaunch, StepOutput};
 
 impl Coordination {
@@ -56,6 +58,19 @@ impl Coordination {
         }
     }
 
+    /// Submits the plan that a task brought and that runs without the preview (ADR-0061, 4), in the turn that ends the
+    /// task and before it: a stop of the server in between makes the task run again and find this job.
+    pub(super) async fn start_direct(
+        self: &Arc<Self>,
+        completed: CompletedTask,
+    ) -> Result<JobResult, DomainError> {
+        if let Some(mut job) = completed.direct {
+            job.disks = disks_of(&*self.deps.roots, job.plan.as_deref()).await;
+            self.submit(*job).await?;
+        }
+        Ok(completed.result)
+    }
+
     /// What a download job's worker runs (ADR-0033): the plugins of its plan (`planned`: the job with
     /// its one plugin operation as plan), its operation marked as the download output kind.
     pub(super) async fn prepare_download(
@@ -83,6 +98,7 @@ pub(super) fn with_output(reported: Option<JobResult>, output: JobResult) -> Job
     let reported = reported.unwrap_or_default();
     JobResult {
         plan_id: output.plan_id.or(reported.plan_id),
+        started_plan_id: output.started_plan_id.or(reported.started_plan_id),
         report: output.report.or(reported.report),
         items_skipped: output.items_skipped.or(reported.items_skipped),
         warnings: output.warnings.or(reported.warnings),

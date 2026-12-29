@@ -241,8 +241,16 @@ export function writeViewerFiles(): void {
 /** Enables every plugin a test disabled (Settings, Plugins), so each test starts with all enabled. */
 export async function enablePlugins(request: APIRequestContext): Promise<void> {
   const plugins = (await (await request.get("/api/v1/plugins")).json()) as {
-    plugins: { id: string; status: string }[];
+    plugins: { id: string; status: string; previewsAll?: boolean }[];
   };
+  for (const { id } of plugins.plugins.filter((each) => each.previewsAll === true)) {
+    const headers = { "x-fdash": "1" };
+    const response = await request.put(`/api/v1/plugins/${id}/changes`, {
+      headers,
+      data: { changes: "direct" },
+    });
+    if (response.status() !== 200) throw new Error(`Changes of ${id} not allowed: ${response.status()}`);
+  }
   for (const plugin of plugins.plugins.filter((each) => each.status === "disabled")) {
     const response = await request.post(`/api/v1/plugins/${plugin.id}/enable`, {
       headers: { "x-fdash": "1" },

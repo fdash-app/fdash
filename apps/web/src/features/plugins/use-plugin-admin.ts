@@ -104,6 +104,9 @@ export function usePluginAdmin(t: TFunction, notify: PostMessage) {
     uploading,
     enable: (id: string) => void change(client.enablePlugin({ params: { id } })),
     disable: (id: string) => void change(client.disablePlugin({ params: { id } })),
+    /** Lets a plugin that asks for it change files without the preview, or takes that back. */
+    setChanges: (id: string, changes: "preview" | "direct") =>
+      void change(client.setPluginChanges({ params: { id }, body: { changes } })),
     remove: (plugin: PluginDto, deleteData: boolean) =>
       void change(
         client.removePlugin({

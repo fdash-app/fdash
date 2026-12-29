@@ -146,7 +146,7 @@ describe("plugin test harness", () => {
   });
 
   it("refuses an API range that does not begin at the version of the SDK", () => {
-    for (const api of ["^0.6.0", "^0.8.0", "^0.7.0", "^0.7.3"])
+    for (const api of ["^0.6.0", "^0.8.0", "^0.7.0", "^0.7.1", "^0.7.3"])
       expect(() => createPluginHarness(plugin, { manifest: { ...manifest, api } })).toThrow(
         "The manifest does not fit this SDK",
       );

@@ -16,7 +16,7 @@ of 0.15.0 and corrected on 2026-12-29. Steps 1 to 3 are being built.
 | Turn | #   | Step                                                                                                                      | Size | Needs          | The user notices                                                     | Smaller model |
 | ---- | --- | ------------------------------------------------------------------------------------------------------------------------- | ---- | -------------- | -------------------------------------------------------------------- | ------------- |
 | 1    | 1   | **Category "New"** (being built)                                                                                          | S    | nothing        | nothing until step 3, as one command is no submenu                   |               |
-| 1    | 2   | **Changes without the preview** (being built)                                                                             | M    | nothing        | a line at the install, a switch                                      |               |
+| 1    | 2   | **Changes without the preview**                                                                                           | M    | nothing        | a line at the install, a switch                                      |               |
 | 2    | 3   | **New text file,** the plugin `text-editor` with only this command (being built)                                          | S    | 1, 2           | New: Folder, Text file; the cursor on what was made, for folders too |               |
 | 3    | 5   | **Edit (F4)**                                                                                                             | M    | nothing        | F4 and its key in the bar once an editor is there                    | yes           |
 | 3    | 7a  | **The crate `file-changes`**                                                                                              | S    | nothing        | nothing                                                              | yes           |
@@ -58,9 +58,9 @@ The owner said to begin and not to wait for answers, so the recommendations hold
 
 ## What steps 1 to 3 have to leave for the later ones
 
-- **2:** "check this plan and submit it directly, or keep it for the preview" is one function of the application that another use case can call (step 7b does), with the permission, the switch and the reasons for a preview decided inside it.
+- **2:** "check this plan and submit it directly, or keep it for the preview" is one function of the application that another use case can call (step 7b does): `take_plan` in `plugins/direct_plans.rs`, with the permission, the switch and the reasons for a preview decided inside it.
   `Plan::requires_confirmation` is also true for an `editFile` of any origin, not only for plans of plugins and deletes: a direct plan has to get past that for edits and not for deletes.
-- **2:** a direct plan with the conflict policy `overwrite` replaces a file and is no delete, so nobody is asked. That is meant; the words at the install have to cover it.
+- **2:** a direct plan that replaces files unasked (policy `overwrite` or `overwriteIfNewer`) is previewed like one that deletes. An editor needs neither: its save is an `editFile`, or a `writeFile` never over a file that came back.
 - **1:** `MenuSubmenu.items[].titleKey` (`packages/web-core/src/commands/menu-layout.ts`) already gives items of a submenu short titles.
 - **3:** with `skip` a file made in between ends the job as succeeded with a skipped step; the cursor then goes to that file.
 

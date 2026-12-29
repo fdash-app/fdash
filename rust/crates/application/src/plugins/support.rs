@@ -32,6 +32,15 @@ pub trait JobPluginDirectory: PluginRegistry + PluginDirectory {}
 
 impl<T: PluginRegistry + PluginDirectory> JobPluginDirectory for T {}
 
+/// What became of the output of a task that succeeded.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct CompletedTask {
+    pub result: JobResult,
+    /// The job of a plan that runs without the preview (`JobResult::started_plan_id`): the coordinator submits it
+    /// before the task ends. Boxed: most tasks have none.
+    pub direct: Option<Box<Job>>,
+}
+
 /// What the `JobCoordinator` needs to run plugin tasks; implemented by `PluginTasks`.
 #[async_trait]
 pub trait PluginTaskSupport: fmt::Debug + Send + Sync {
@@ -39,10 +48,13 @@ pub trait PluginTaskSupport: fmt::Debug + Send + Sync {
     async fn prepare(&self, job: &Job) -> Result<PluginTaskLaunch, DomainError>;
 
     /// Checks and stores what a succeeded task returned: the plan as a pending plan for the preview
-    /// (`JobResult::plan_id`), the report with the job (`JobResult::report`). A plan that fails the
-    /// core's checks fails the job.
-    async fn complete(&self, job: &Job, output: PluginTaskOutput)
-    -> Result<JobResult, DomainError>;
+    /// (`JobResult::plan_id`) or as a job to submit (`CompletedTask::direct`), the report with the job
+    /// (`JobResult::report`). A plan that fails the core's checks fails the job.
+    async fn complete(
+        &self,
+        job: &Job,
+        output: PluginTaskOutput,
+    ) -> Result<CompletedTask, DomainError>;
 
     /// Why a plugin that the job needs does not run now (fdash refused it, it is switched off or removed), for a task, a
     /// plan or a draft. Such a job waits and does not fail: with the plugin back it can go on.

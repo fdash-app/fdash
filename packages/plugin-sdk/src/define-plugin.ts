@@ -5,6 +5,7 @@ import { pluginError } from "./plugin-error.ts";
 import { type RenditionHandler, renditionsExport } from "./rendition-support.ts";
 import type { ScreenDefinition } from "./screen/define-screen.ts";
 import { screensExport } from "./screen-support.ts";
+import { SubmittedPlan } from "./submitted-plan.ts";
 import { httpOf, type TaskHttp } from "./task-http.ts";
 import { PLUGIN_API_VERSION } from "./version.ts";
 import { type VfsProviderDefinition, vfsExport } from "./vfs-support.ts";
@@ -41,10 +42,10 @@ export type ColumnHandler = (
   ctx: CallContext,
 ) => readonly JsonValue[] | Promise<readonly JsonValue[]>;
 
-export type TaskHandler = (
-  input: JsonValue,
-  t: TaskContext,
-) => pluginRuntime.TaskResult | Promise<pluginRuntime.TaskResult>;
+export type TaskHandler = (input: JsonValue, t: TaskContext) => TaskAnswer | Promise<TaskAnswer>;
+
+/** What a task ends with: a plan alone (`actions.submitPlan`), or a plan, a report or both. */
+export type TaskAnswer = pluginRuntime.TaskResult | SubmittedPlan;
 
 /** A plugin's server code, as authors write it (brief 8.5). */
 export interface PluginDefinition {
@@ -85,7 +86,11 @@ export const actions = {
     tag: "startTask",
     val: label === undefined ? { taskId, input } : { taskId, input, label },
   }),
-  submitPlan: (plan: pluginRuntime.Plan): pluginRuntime.Action => ({ tag: "submitPlan", val: plan }),
+  /**
+   * Hands a plan to fdash, which shows its preview and runs it when the user confirms; `.directly()` runs it without.
+   * A task returns the same.
+   */
+  submitPlan: (plan: pluginRuntime.Plan): SubmittedPlan => new SubmittedPlan(plan),
   openPath: (path: VfsPath): pluginRuntime.Action => ({ tag: "openPath", val: path }),
   /**
    * Shows a form (capability `forms`): fdash draws it from `schema` (the form schema
@@ -148,17 +153,18 @@ export function definePlugin(definition: PluginDefinition): PluginModule {
           },
         },
         tasks: {
-          run: (call, request) => {
+          run: async (call, request) => {
             const handler = own(definition.tasks, request.taskId);
             if (handler === undefined) throw pluginError("unsupported", `Unknown task '${request.taskId}'`);
             const base = context(call);
-            return handler(request.input, {
+            const answer = await handler(request.input, {
               ...base,
               files: filesOf(host, call.id),
               http: httpOf(host, call.id),
               progress: (update) => host.job.progress(call.id, update),
               ask: (question) => host.job.ask(call.id, question),
             });
+            return answer instanceof SubmittedPlan ? { plan: answer.val } : answer;
           },
         },
         ...(definition.columns === undefined

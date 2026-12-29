@@ -62,6 +62,7 @@ probes! {
     list_plugins,
     enable_plugin,
     disable_plugin,
+    set_plugin_changes,
     stage_plugin_install,
     confirm_plugin_install,
     remove_plugin,

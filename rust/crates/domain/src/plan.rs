@@ -39,6 +39,26 @@ impl Plan {
             })
     }
 
+    /// Whether the plan is safe to run without its preview when the plugin that made it may do so (ADR-0061, 4). Not
+    /// when it deletes, nor when it has a file with several names, which only the preview lets separate, nor when its
+    /// conflict policy replaces files that nobody was asked about. That policy decides, not whether a target is there
+    /// now: one can appear until the job comes to it.
+    pub fn may_skip_preview(&self) -> bool {
+        use ConflictPolicy::{Overwrite, OverwriteIfNewer};
+        let replaces = matches!(self.conflict_policy, Overwrite | OverwriteIfNewer);
+        self.undo.is_none()
+            && self.operations.iter().all(|operation| match operation {
+                Operation::Delete { .. } => false,
+                Operation::EditFile(edit) => edit.links.is_none_or(|links| links <= 1),
+                Operation::Mkdir { .. } => true,
+                Operation::Copy { .. }
+                | Operation::Move { .. }
+                | Operation::Rename { .. }
+                | Operation::WriteFile { .. }
+                | Operation::Plugin(_) => !replaces,
+            })
+    }
+
     /// The operations that change a file, with their indexes.
     pub fn edits(&self) -> impl Iterator<Item = (usize, &FileEdit)> {
         let operations = self.operations.iter().enumerate();

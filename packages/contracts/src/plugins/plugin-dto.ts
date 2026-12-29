@@ -3,6 +3,7 @@ import { ErrorBodySchema, IdSchema, TimestampSchema, VfsPathSchema, VfsPathTextS
 import { JobSchema } from "../jobs.ts";
 import { MAX_PLAN_SOURCES, PlanSchema } from "../plans.ts";
 import { ScreenMessageSchema, ScreenOpeningSchema } from "../screens/screen-message.ts";
+import { PluginChangesSchema } from "./manifest.ts";
 import { PLUGIN_ID_PATTERN } from "./manifest-contributions.ts";
 import { FormSchemaSchema } from "./manifest-forms.ts";
 import { PageDataKeySchema } from "./page-data.ts";
@@ -187,7 +188,14 @@ export const PluginSchema = z.object({
   /** Why the plugin is not enabled, for the owner. */
   reason: z.string().optional(),
   /** What the plugin may do (brief 8.8), shown before it is installed and in the list. */
-  permissions: z.object({ fs: z.enum(["none", "read"]), network: z.array(z.string()) }),
+  permissions: z.object({
+    fs: z.enum(["none", "read"]),
+    network: z.array(z.string()),
+    /** It may run a plan without the preview (API 7.1, ADR-0061); absent for a plugin whose plans are all previewed. */
+    changes: z.literal("direct").optional(),
+  }),
+  /** The owner took `permissions.changes` back (API 7.1): every plan of the plugin is previewed. */
+  previewsAll: z.literal(true).optional(),
   /** The plugin repository it was installed from (API 6.2, ADR-0047); absent for an uploaded package. */
   repository: z.string().min(1).optional(),
   pending: PluginPendingChangeSchema.optional(),
@@ -410,10 +418,13 @@ export const InvokePluginCommandRequestSchema = z.object({
   pointer: z.string().min(1).max(32),
 });
 
+/** Whether the plugin may run a plan without the preview (API 7.1): for one whose manifest asks for it. */
+export const SetPluginChangesRequestSchema = z.object({ changes: PluginChangesSchema });
+
 /**
  * What the client does after a plugin command (brief 8.5 actions, resolved by the core): nothing,
- * show a message, follow a started task job, preview a plugin plan (always confirmed by the user,
- * then submitted with `POST /jobs`), or open a folder.
+ * show a message, follow a started job (`task`: a task, or since API 7.1 a plan that the core ran without the
+ * preview), preview a plugin plan (confirmed by the user, then submitted with `POST /jobs`), or open a folder.
  */
 export const PluginCommandResultSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("none") }),

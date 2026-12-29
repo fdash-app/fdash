@@ -1,6 +1,8 @@
 import type { PluginDto, StagedPluginDto } from "@fdash-app/contracts";
 import { describe, expect, it } from "vitest";
 import {
+  allowedTexts,
+  changesDirectly,
   newlyAutoDisabled,
   orderedPlugins,
   pendingChangeText,
@@ -71,6 +73,38 @@ describe("plugin administration (brief 8.8, 11.11)", () => {
     ];
     expect(shown(staged(["a.org"], "1.0.0"), same)).toEqual(unmarked);
     expect(shown(staged(["a.org"]))).toEqual(unmarked);
+  });
+
+  it("names changes without the preview, as new when an update adds them", () => {
+    const direct: PluginDto["permissions"] = { fs: "read", network: [], changes: "direct" };
+    const line = { key: "plugins.permissions.changesDirect" };
+    expect(permissionTexts(direct)).toEqual([{ key: "plugins.permissions.fsRead" }, line]);
+    const update: StagedPluginDto = {
+      token: "t".repeat(32),
+      plugin: { id: "movies", name: "Movies", version: "2.0.0", permissions: direct },
+      expiresAt: 0,
+      upgradeFrom: "1.0.0",
+    };
+    const installed = plugin({ permissions: { fs: "read", network: [] } });
+    expect(stagedPermissions(update, installed)).toEqual([
+      { text: line, added: true },
+      { text: { key: "plugins.permissions.fsRead" }, added: false },
+    ]);
+    const kept = stagedPermissions(update, plugin({ permissions: direct }));
+    expect(kept.map(({ added }) => added)).toEqual([false, false]);
+    expect(kept.map(({ text }) => text)).toContainEqual(line);
+  });
+
+  it("has a switch for changes without the preview only where the plugin asks for them", () => {
+    const permissions: PluginDto["permissions"] = { fs: "none", network: [], changes: "direct" };
+    expect(changesDirectly(plugin())).toBeUndefined();
+    expect(changesDirectly(plugin({ permissions }))).toBe(true);
+    const takenBack = plugin({ permissions, previewsAll: true });
+    expect(changesDirectly(takenBack)).toBe(false);
+    expect(allowedTexts(takenBack)).toEqual([{ key: "plugins.permissions.none" }]);
+    expect(allowedTexts(plugin({ permissions }))).toEqual([{ key: "plugins.permissions.changesDirect" }]);
+    const staged = plugin({ permissions, pending: { kind: "install", version: "1.0.0" } });
+    expect(changesDirectly(staged)).toBeUndefined();
   });
 
   it("lists plugins with an update first, then the user's own, then the built-in ones", () => {

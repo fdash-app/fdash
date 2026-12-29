@@ -13,10 +13,17 @@ The version of the crate counts its own changes. Each section names the version 
 
 Made for plugin API 0.7.2.
 
+A plugin built with an earlier version 0.7 of this crate runs on without a change or a build. With this one set `api` in the manifest to `^0.7.2`; an older fdash refuses the plugin then.
+
 ### Added
 
+- **Changes without the preview**, when the owner allows it: `"permissions": { "changes": "direct" }` in the manifest and `submit_plan(plan).directly()` for each plan, from commands, tasks and screens. A plan that deletes files or replaces them unasked is always previewed. See "Changes without the preview" in the [guide](https://github.com/fdash-app/fdash/blob/main/docs/plugins.md).
 - A command of your manifest can have a `shortTitle`, shown inside the submenu of its category ("New" and then "Text file"); everywhere else the whole `title` shows.
 - The category `new` is one of fdash's own, for commands that make something new. "New folder" is in it.
+
+### Changed
+
+- `Plan` has the field `direct`. Where you write one out, add `direct: None`.
 
 ## 0.7.1 - 2026-12-29
 

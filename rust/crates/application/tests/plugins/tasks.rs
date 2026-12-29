@@ -5,7 +5,7 @@ use std::sync::Arc;
 use async_trait::async_trait;
 use fdash_application::plugins::{
     ColumnType, MAX_REPORT_ROWS, ManifestOperation, ManifestVfsProvider, PluginAdmin as _,
-    PluginDirectory as _, PluginFileAccess, PluginPlanDraft, PluginTaskOutput,
+    PluginChanges, PluginDirectory as _, PluginFileAccess, PluginPlanDraft, PluginTaskOutput,
     PluginTaskSupport as _, PluginTasks, PluginTasksDeps, ReportCell, ReportColumn, ReportTable,
 };
 use fdash_application::ports::{
@@ -48,10 +48,15 @@ pub(crate) struct Setup {
 }
 
 pub(crate) fn setup(fs: PluginFileAccess) -> Setup {
+    setup_with(fs, PluginChanges::Preview)
+}
+
+pub(crate) fn setup_with(fs: PluginFileAccess, changes: PluginChanges) -> Setup {
     let core = TestCore::new(FixedAccessPolicy::allow());
     let mut manifest = test_manifest("checksum");
     "2.0.0".clone_into(&mut manifest.version);
     manifest.permissions.fs = fs;
+    manifest.permissions.changes = changes;
     manifest.permissions.network = vec!["example.org".to_owned()];
     manifest.contributes.vfs_providers = vec![ManifestVfsProvider {
         id: "sums".to_owned(),
@@ -75,7 +80,7 @@ pub(crate) fn setup(fs: PluginFileAccess) -> Setup {
         jobs: deps.jobs,
         plans: deps.plans,
         access: Arc::new(NoBackup),
-        ids: deps.ids,
+        clock: core.clock.clone(),
         max_write_file_bytes: 1024,
     });
     Setup {
@@ -132,6 +137,7 @@ pub(crate) fn mkdir(path: &str) -> PluginTaskOutput {
             title: "Make".into(),
             operations: vec![Operation::Mkdir { path: p(path) }],
             conflict_policy: ConflictPolicy::Skip,
+            is_direct: false,
         }),
         report: None,
     }
@@ -176,7 +182,7 @@ fn stores_the_report_with_the_job_and_keeps_its_summary() {
         plan: None,
         report: Some(report(2)),
     };
-    let result = run(tasks.complete(&job, output)).unwrap();
+    let result = run(tasks.complete(&job, output)).unwrap().result;
     let summary = JobReport {
         title: Some("Sizes".into()),
         rows: 2,
@@ -210,7 +216,7 @@ fn refuses_a_report_that_is_too_large_or_has_no_columns() {
 fn checks_a_plan_like_a_core_plan_and_stores_it_for_the_preview() {
     let Setup { core, tasks, .. } = setup(PluginFileAccess::Read);
     let made = run(tasks.complete(&task("checksum"), mkdir("/media/new")));
-    let id = made.unwrap().plan_id.unwrap();
+    let id = made.unwrap().result.plan_id.unwrap();
     let owner = UserIdentity::owner().id;
     let stored = run(core.plans.get(&id, &owner)).unwrap();
     assert_eq!(stored.plan.title, "Make");

@@ -33,13 +33,16 @@ impl UseCaseDeps {
         identity: &UserIdentity,
         plan: Plan,
     ) -> Result<Arc<Plan>, DomainError> {
-        let checks = PlanChecks {
+        check_plan(self.plan_checks(), identity, plan).await
+    }
+
+    pub(crate) fn plan_checks(&self) -> PlanChecks<'_> {
+        PlanChecks {
             access: &*self.access,
             resolver: &self.resolver,
             plugins: &*self.job_plugins,
             max_write_file_bytes: self.limits.max_write_file_bytes,
-        };
-        check_plan(checks, identity, plan).await
+        }
     }
 
     /// Asks for everything the plan reads and changes, without a look at any of it.

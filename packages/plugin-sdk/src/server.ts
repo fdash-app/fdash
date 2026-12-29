@@ -24,6 +24,7 @@ export {
   type CommandHandler,
   definePlugin,
   type PluginDefinition,
+  type TaskAnswer,
   type TaskContext,
   type TaskFiles,
   type TaskHandler,
@@ -34,6 +35,7 @@ export type { FileReader, GivenFile, OpenFile } from "./open-file.ts";
 export type { OperationContext, OperationHandler, OperationOutputs } from "./operation-support.ts";
 export { errorCodeOf, pluginError } from "./plugin-error.ts";
 export type { RenditionAsk, RenditionHandler, RenditionImage } from "./rendition-support.ts";
+export type { SubmittedPlan } from "./submitted-plan.ts";
 export type { TaskHttp, TaskHttpRequest, TaskHttpResponse } from "./task-http.ts";
 export { type NumberedLine, type OwnText, openText, type Text } from "./text.ts";
 export type { TextEncoding } from "./text-scans.ts";

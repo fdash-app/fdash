@@ -239,7 +239,7 @@ fn commands_and_tasks_answer_as_in_node() {
     assert_eq!(
         core.answer("commands.invoke", &command("plan")),
         result(
-            r#"{"tag":"submitPlan","val":{"title":"Create from-plugin","operations":[{"tag":"mkdir","val":{"path":{"rootId":"a","mounts":[],"segments":[{"tag":"text","val":"from-plugin"}]}}}],"conflictPolicy":"skip"}}"#
+            r#"{"tag":"submitPlan","val":{"title":"Create from-plugin","operations":[{"tag":"mkdir","val":{"path":{"rootId":"a","mounts":[],"segments":[{"tag":"text","val":"from-plugin"}]}}}],"conflictPolicy":"skip","direct":true}}"#
         )
     );
     // `input` is JSON text inside the component and a value outside.

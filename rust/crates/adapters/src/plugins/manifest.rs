@@ -7,8 +7,8 @@ use fdash_application::plugins::{
     ManifestCommandVariant, ManifestContentRule, ManifestFileType, ManifestForm, ManifestIcon,
     ManifestMagic, ManifestOperation, ManifestPage, ManifestRendition, ManifestReport,
     ManifestScreen, ManifestShortcut, ManifestVfsProvider, ManifestViewer, PluginCapabilities,
-    PluginCommandPlacement, PluginContributions, PluginDownloadRole, PluginEntry, PluginFileAccess,
-    PluginManifestInfo, PluginPermissions, PluginRuntime, ViewerReads,
+    PluginChanges, PluginCommandPlacement, PluginContributions, PluginDownloadRole, PluginEntry,
+    PluginFileAccess, PluginManifestInfo, PluginPermissions, PluginRuntime, ViewerReads,
 };
 use fdash_contracts::{
     self as dto, PLUGIN_MANIFEST_VERSION, PluginManifest, Wire as _, WireText, check_when,
@@ -142,6 +142,10 @@ fn to_info(manifest: PluginManifest) -> Result<PluginManifestInfo, DomainError> 
                 dto::PluginManifestPermissionsFs::Read => PluginFileAccess::Read,
             },
             network: manifest.permissions.network,
+            changes: match manifest.permissions.changes {
+                Some(dto::PluginChanges::Direct) => PluginChanges::Direct,
+                Some(dto::PluginChanges::Preview) | None => PluginChanges::Preview,
+            },
         },
         contributes: contributions(manifest.contributes),
     })

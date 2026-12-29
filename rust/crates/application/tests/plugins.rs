@@ -7,6 +7,8 @@
 mod plugins {
     pub(crate) mod check_manifest;
     pub(crate) mod crash_policy;
+    pub(crate) mod direct_switch;
+    pub(crate) mod direct_tasks;
     pub(crate) mod host_coordinator;
     pub(crate) mod manager;
     pub(crate) mod memory_recycling;

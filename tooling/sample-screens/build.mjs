@@ -65,7 +65,7 @@ const manifestOf = (when) => ({
   id: "sample-screens",
   name: "Sample screens",
   version: "1.0.0",
-  api: "^0.7.1",
+  api: "^0.7.2",
   entry: { server: "server.js" },
   capabilities: { requires: ["tasks", "commands", "screens"], uses: [] },
   permissions: { fs: "read", network: [] },
@@ -131,7 +131,7 @@ export async function buildRustViewerPlugin(folder) {
   const id = "sample-screens-rust";
   const { screen, ...contributed } = factsOf(id, "rsfacts");
   const manifest = {
-    ...{ id, name: "Sample screens in Rust", version: "1.0.0", api: "^0.7.1" },
+    ...{ id, name: "Sample screens in Rust", version: "1.0.0", api: "^0.7.2" },
     entry: { server: "server.wasm", runtime: "wasm" },
     capabilities: { requires: ["screens"], uses: [] },
     permissions: { fs: "read", network: [] },

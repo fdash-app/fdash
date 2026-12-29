@@ -267,6 +267,7 @@ fn plugin_probe(name: RouteName) -> Probe {
         | RouteName::GetPluginSettings
         | RouteName::ListRemembered
         | RouteName::ForgetRemembered => probe.params(&plugin),
+        RouteName::SetPluginChanges => probe.params(&plugin).body(r#"{"changes":"preview"}"#),
         RouteName::InstallPlugin => probe
             .query(&format!(r#"{{"name":"{NEW_PACKAGE}"}}"#))
             .bytes("p"),

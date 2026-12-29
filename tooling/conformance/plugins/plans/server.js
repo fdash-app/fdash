@@ -15,7 +15,7 @@ const FORM = {
 export default {
   create: () => ({
     lifecycle: {
-      hello: () => ({ apiVersion: "0.7.1", requires: [], uses: ["forms"] }),
+      hello: () => ({ apiVersion: "0.7.2", requires: [], uses: ["forms"] }),
       activate: () => undefined,
       deactivate: () => undefined,
     },

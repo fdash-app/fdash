@@ -141,6 +141,7 @@ pub(crate) fn task(json: &Json) -> JobTask {
 fn result(json: &Json) -> JobResult {
     JobResult {
         plan_id: option(json, "planId").map(|id| plan_id(&text(id))),
+        started_plan_id: None,
         report: option(json, "report").map(|report| JobReport {
             title: option(report, "title").map(wire_text),
             rows: count(field(report, "rows")),

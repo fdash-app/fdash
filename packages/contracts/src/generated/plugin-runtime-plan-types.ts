@@ -149,9 +149,15 @@ export type Operation =
   /** Capability `plan.edit`. */
   | { tag: "editFile"; val: EditFileOp };
 
-/** A plan proposed by a plugin. The core validates it and always shows the preview. */
+/** A plan proposed by a plugin. The core validates it and shows the preview, except for a direct one. */
 export interface Plan {
   title: string;
   operations: Operation[];
   conflictPolicy: ConflictPolicy;
+  /**
+   * Run it at once, without the preview. That needs `permissions.changes: "direct"` in the manifest, and the user may
+   * take it back. The preview is shown all the same, without an error, when it is not allowed, and for a plan that
+   * deletes, that overwrites without a question or that changes a file with several hard links.
+   */
+  direct?: boolean | undefined;
 }

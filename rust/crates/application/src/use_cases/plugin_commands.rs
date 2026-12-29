@@ -13,9 +13,9 @@ use super::template_drafts::{TemplateOrigin, create_template_draft};
 use super::{PluginFormView, UseCaseDeps};
 use crate::JobView;
 use crate::plugins::{
-    MessageLevel, PendingForms, PluginAction, PluginCaller, PluginCommandContext,
+    ArrivedPlan, MessageLevel, PendingForms, PluginAction, PluginCaller, PluginCommandContext,
     PluginCommandDeclaration, PluginPlanDraft, PluginPlanTemplate, PluginView, ReportTable,
-    plugin_plan,
+    TakenPlan, plugin_plan, take_plan,
 };
 use crate::ports::{AccessAction, AccessResource, InvokeCommand, StoredPlan};
 
@@ -30,7 +30,7 @@ pub enum PluginCommandOutcome {
         level: MessageLevel,
         text: WireText,
     },
-    /// The task was started as a job.
+    /// A job was started: the task's, or that of a plan that runs without the preview.
     Task(Box<JobView>),
     /// The plan was validated and stored; the client shows the preview and submits it.
     Plan(StoredPlan),
@@ -43,7 +43,7 @@ pub enum PluginCommandOutcome {
 
 /// Runs a command a plugin contributes (brief 8.5, 9 `POST /plugins/:id/commands/:commandId`) and does
 /// the core's part of its action: a task becomes a queued plugin task job, a plan is checked and stored
-/// for the preview (never run without the user's confirmation), a plan template becomes a job waiting
+/// for the preview or run at once where that may be (ADR-0061, 4), a plan template becomes a job waiting
 /// for Start (only for a plugin declaring `jobs.drafts`), a path to open must be readable, a form waits
 /// for its answer (`SubmitPluginForm`). Only enabled plugins and commands their manifest declares can
 /// run.
@@ -128,9 +128,7 @@ impl InvokePluginCommand {
                 let form = open_plugin_form(&self.forms, identity, plugin, request, context)?;
                 PluginCommandOutcome::Form(form)
             }
-            PluginAction::SubmitPlan(draft) => {
-                PluginCommandOutcome::Plan(self.store_plan(invoked, draft).await?)
-            }
+            PluginAction::SubmitPlan(draft) => self.take_plan(invoked, draft).await?,
             PluginAction::CreateDraft(template) => {
                 let draft = self.create_draft(invoked, template).await?;
                 PluginCommandOutcome::Draft(Box::new(draft))
@@ -146,17 +144,30 @@ impl InvokePluginCommand {
         })
     }
 
-    /// Makes the plugin's plan a pending plan of the user, after the checks of a core plan.
-    async fn store_plan(
+    /// Makes the plugin's plan a pending plan of the user, or starts its job where it runs without the preview.
+    async fn take_plan(
         &self,
         invoked: &Invoked<'_>,
         draft: PluginPlanDraft,
-    ) -> Result<StoredPlan, DomainError> {
+    ) -> Result<PluginCommandOutcome, DomainError> {
         let (deps, identity) = (&self.deps, invoked.identity());
         let id = PlanId::parse(&deps.ids.next())?;
-        let plan = plugin_plan(id, invoked.plugin_id().to_owned(), draft);
-        let plan = deps.checked_plan(identity, plan).await?;
-        Ok(deps.plans.put(plan, &identity.id).await)
+        let taken = take_plan(ArrivedPlan {
+            checks: deps.plan_checks(),
+            plans: &*deps.plans,
+            identity,
+            is_direct: draft.is_direct,
+            plan: plugin_plan(id, invoked.plugin_id().to_owned(), draft),
+            command_id: Some(invoked.command.id.clone()),
+            now: deps.clock.now(),
+        });
+        Ok(match taken.await? {
+            TakenPlan::Pending(stored) => PluginCommandOutcome::Plan(stored),
+            TakenPlan::Direct(job) => {
+                let job = deps.scheduler.submit(*job).await?;
+                PluginCommandOutcome::Task(Box::new(job.into()))
+            }
+        })
     }
 
     async fn create_draft(

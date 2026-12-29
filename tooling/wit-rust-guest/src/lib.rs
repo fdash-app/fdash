@@ -85,6 +85,7 @@ impl tasks::Guest for Plugin {
             title: "Create one folder".into(),
             operations: vec![Operation::Mkdir(MkdirOp { path })],
             conflict_policy: ConflictPolicy::Skip,
+            direct: None,
         };
         Ok(TaskResult { plan: Some(plan), report: None })
     }

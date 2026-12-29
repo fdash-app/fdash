@@ -1,6 +1,6 @@
 import type { PluginDto } from "@fdash-app/contracts";
-import { Button, DetailList } from "@fdash-app/ui-kit";
-import { permissionTexts, pluginActions, pluginStatusText } from "@fdash-app/web-core";
+import { Button, DetailList, SettingRow, Switch } from "@fdash-app/ui-kit";
+import { allowedTexts, changesDirectly, pluginActions, pluginStatusText } from "@fdash-app/web-core";
 import { useTranslation } from "react-i18next";
 import type { InstalledPluginParts } from "../../modules/index.ts";
 import { pluginState, pluginText } from "./plugin-entry.tsx";
@@ -31,7 +31,8 @@ export function PluginPage({ plugin, page, parts, scope, saver }: PluginPageProp
     plugin.source === "builtin"
       ? t("plugins.builtin")
       : (page.offers.sources[plugin.id] ?? t("plugins.fromFile"));
-  const permissions = permissionTexts(plugin.permissions).map((text) => pluginText(t, text));
+  const direct = changesDirectly(plugin);
+  const permissions = allowedTexts(plugin).map((text) => pluginText(t, text));
   return (
     <div className="grid gap-3 pt-4">
       <DetailList
@@ -64,6 +65,22 @@ export function PluginPage({ plugin, page, parts, scope, saver }: PluginPageProp
         ) : null}
       </div>
       {parts.details}
+      {direct === undefined ? null : (
+        <SettingRow
+          label={t("plugins.changesDirectly")}
+          description={t("plugins.changesDirectlyHelp")}
+          controls="switch"
+        >
+          {({ id, "aria-describedby": about }) => (
+            <Switch
+              id={id}
+              aria-describedby={about}
+              checked={direct}
+              onCheckedChange={(on) => page.admin.setChanges(plugin.id, on ? "direct" : "preview")}
+            />
+          )}
+        </SettingRow>
+      )}
       {actions.settings ? (
         <div>
           <PluginSettings plugin={plugin} scope={scope} saver={saver} />

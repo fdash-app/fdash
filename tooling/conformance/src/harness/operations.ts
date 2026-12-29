@@ -132,6 +132,12 @@ function operationOfPlugin(operation: TestOperation) {
   }
 }
 
+/** The plan as a plugin gives it. */
+export const planOfPlugin = (
+  operations: readonly TestOperation[],
+  conflictPolicy: ConflictPolicyDto = "ask",
+): object => ({ title: "Proposed", operations: operations.map(operationOfPlugin), conflictPolicy });
+
 /** Answers the form of the plugin `plans` with the plan, whatever the core makes of it. */
 export async function sendPlan(
   core: TestedCore,
@@ -139,8 +145,7 @@ export async function sendPlan(
   conflictPolicy: ConflictPolicyDto = "ask",
 ): Promise<Response> {
   const { form } = await runCommand(core, "form", "plans.propose");
-  const plan = { title: "Proposed", operations: operations.map(operationOfPlugin), conflictPolicy };
-  const values = { plan: JSON.stringify(plan) };
+  const values = { plan: JSON.stringify(planOfPlugin(operations, conflictPolicy)) };
   return change(core, "POST", `/plugins/plans/forms/${form.id}`, { values });
 }
 

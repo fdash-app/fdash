@@ -144,6 +144,8 @@ pub struct JobTask {
 pub struct JobResult {
     /// A plan produced by a plugin task, kept in the plan store until it expires.
     pub plan_id: Option<PlanId>,
+    /// The plan of a plugin task that ran without the preview (ADR-0061, 4): the id of its job.
+    pub started_plan_id: Option<PlanId>,
     /// A report produced by a plugin task (stored with the job).
     pub report: Option<JobReport>,
     pub items_skipped: Option<u64>,

@@ -3,6 +3,7 @@
 import { mkdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { join, resolve, sep } from "node:path";
 import { buildRustViewerPlugin, buildScreensPlugin } from "../../tooling/sample-screens/build.mjs";
+import { writeNotesPlugin } from "./direct-plugin.ts";
 import { writeNewCommandPlugin } from "./new-command-plugin.ts";
 import { writePageApiPlugin } from "./page-api-plugin.ts";
 import { writeReleasedScreens } from "./released-screens.ts";
@@ -425,3 +426,6 @@ writeTagPlugin(config);
 
 // An installed plugin with a command in the category "New" (`<config>/plugins/e2e-new/1.0.0`).
 writeNewCommandPlugin(config);
+
+// Changes files without the preview (`desktop-direct-changes.spec.ts`).
+writeNotesPlugin(config);

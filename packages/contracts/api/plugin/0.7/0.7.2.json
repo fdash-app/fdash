@@ -2602,6 +2602,9 @@
           },
           "conflict-policy": {
             "$ref": "#/types/wit conflict-policy"
+          },
+          "direct": {
+            "type": "bool"
           }
         },
         "required": ["title", "operations", "conflict-policy"]
@@ -5957,6 +5960,9 @@
                   "type": "string",
                   "pattern": "^(?:\\*\\.)?[a-z0-9-]+(?:\\.[a-z0-9-]+)*(?::\\d{1,5})?$"
                 }
+              },
+              "changes": {
+                "$ref": "#/types/PluginChanges"
               }
             },
             "additionalProperties": false
@@ -6509,6 +6515,10 @@
       "CapabilityName": {
         "type": "string",
         "pattern": "^[a-z][a-z0-9]*(?:\\.[a-z][a-z0-9]*)*$"
+      },
+      "PluginChanges": {
+        "type": "string",
+        "enum": ["preview", "direct"]
       },
       "KeyChord": {
         "type": "string",

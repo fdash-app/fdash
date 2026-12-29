@@ -11,10 +11,11 @@ use super::catalog::{CatalogEntry, build_catalog};
 use super::contributions;
 use super::not_running::not_running;
 use super::pending_changes::with_pending_changes;
-use super::state_records::StateRecords;
+use super::state_records::{StateRecords, disabled_by};
 use super::{
-    PluginAdmin, PluginDirectory, PluginFileAccess, PluginHostOffer, PluginManifestInfo,
-    PluginOperationDeclaration, PluginPages, PluginSourceKnown, PluginView, VfsProviderDeclaration,
+    PluginAdmin, PluginChanges, PluginDirectory, PluginFileAccess, PluginHostOffer,
+    PluginManifestInfo, PluginOperationDeclaration, PluginPages, PluginSourceKnown, PluginView,
+    VfsProviderDeclaration,
 };
 use crate::CoreEvent;
 use crate::ports::{
@@ -46,11 +47,11 @@ pub struct PluginManagerDeps {
 /// is the `PluginHostCoordinator`'s job.
 #[derive(Debug)]
 pub struct PluginManager {
-    deps: PluginManagerDeps,
-    records: StateRecords,
+    pub(super) deps: PluginManagerDeps,
+    pub(super) records: StateRecords,
     known: Mutex<Known>,
     /// Held by the change that runs.
-    changing: tokio::sync::Mutex<()>,
+    pub(super) changing: tokio::sync::Mutex<()>,
 }
 
 #[derive(Debug, Default)]
@@ -152,34 +153,42 @@ impl PluginManager {
         if let Some(record) = record {
             let is_installed = plugin.source == PluginSource::Installed;
             let installed_version = is_installed.then(|| plugin.version.clone());
+            let known = self.records.of(id);
             self.records
                 .put(PluginStateRecord {
                     installed_version,
-                    // A choice about a plugin does not change where it came from.
-                    repository: self.records.of(id).and_then(|known| known.repository),
+                    // Neither where a plugin came from nor what the owner took back changes with its status.
+                    previews_all: known.as_ref().is_some_and(|known| known.previews_all),
+                    repository: known.and_then(|known| known.repository),
                     ..record
                 })
                 .await?;
         }
         let status = plugin.status.as_str();
-        let view = Arc::new(PluginView {
+        let view = self.show(PluginView {
             plugin,
             ..PluginView::clone(&view)
         });
-        {
-            let mut known = self.known();
-            let entry = known.entries.iter_mut().find(|entry| entry.id() == id);
-            if let Some(entry) = entry {
-                entry.view = Arc::clone(&view);
-            }
-        }
-        self.deps.events.publish(CoreEvent::PluginsChanged);
         let fields = [("pluginId", id.into()), ("status", status.into())];
         self.deps.logger.info("Plugin status changed", fields);
         Ok(view)
     }
 
-    fn entry(&self, id: &str) -> Result<CatalogEntry, DomainError> {
+    /// Lists a changed plugin from now on and announces it.
+    pub(super) fn show(&self, view: PluginView) -> Arc<PluginView> {
+        let view = Arc::new(view);
+        {
+            let mut known = self.known();
+            let mut entries = known.entries.iter_mut();
+            if let Some(entry) = entries.find(|entry| entry.id() == view.plugin.id.as_str()) {
+                entry.view = Arc::clone(&view);
+            }
+        }
+        self.deps.events.publish(CoreEvent::PluginsChanged);
+        view
+    }
+
+    pub(super) fn entry(&self, id: &str) -> Result<CatalogEntry, DomainError> {
         let known = self.known();
         let found = known.entries.iter().find(|entry| entry.id() == id);
         found.cloned().ok_or_else(|| {
@@ -231,8 +240,7 @@ impl PluginAdmin for PluginManager {
     /// next start, is refused with `CONFLICT`.
     async fn enable(&self, id: &str) -> Result<Arc<PluginView>, DomainError> {
         if self.entry(id).is_ok_and(|entry| entry.staged) {
-            let message = format!("Plugin '{id}' is installed at the next start");
-            return Err(about(DomainErrorCode::Conflict, message, id));
+            return Err(not_installed_yet(id));
         }
         let record = PluginStateRecord {
             enabled: true,
@@ -246,6 +254,14 @@ impl PluginAdmin for PluginManager {
         let record = disabled_by(DisabledBy::Owner, id);
         let disable = |plugin: Plugin| Ok(plugin.disable());
         self.change(id, disable, Some(record)).await
+    }
+
+    async fn set_changes(
+        &self,
+        id: &str,
+        changes: PluginChanges,
+    ) -> Result<Arc<PluginView>, DomainError> {
+        self.switch_changes(id, changes).await
     }
 
     /// Where an enabled plugin's pages are served from (brief 8.7): the folder of each page and
@@ -335,18 +351,11 @@ impl PluginDirectory for PluginManager {
     }
 }
 
-fn disabled_by(by: DisabledBy, id: &str) -> PluginStateRecord {
-    PluginStateRecord {
-        id: id.to_owned(),
-        enabled: false,
-        disabled_by: Some(by),
-        reason: None,
-        crash_count: 0,
-        installed_version: None,
-        repository: None,
-    }
+pub(super) fn not_installed_yet(id: &str) -> DomainError {
+    let message = format!("Plugin '{id}' is installed at the next start");
+    about(DomainErrorCode::Conflict, message, id)
 }
 
-fn about(code: DomainErrorCode, message: String, plugin_id: &str) -> DomainError {
+pub(super) fn about(code: DomainErrorCode, message: String, plugin_id: &str) -> DomainError {
     DomainError::new(code, message).with_details([("pluginId", plugin_id.into())])
 }

@@ -10,8 +10,8 @@ use fdash_json::{Json, WireText};
 use super::recording::lock;
 use super::settings::{SettingsMap, changed_elsewhere};
 use crate::plugins::{
-    PluginCapabilities, PluginContributions, PluginEntry, PluginFileAccess, PluginManifestInfo,
-    PluginPermissions, PluginRuntime,
+    PluginCapabilities, PluginChanges, PluginContributions, PluginEntry, PluginFileAccess,
+    PluginManifestInfo, PluginPermissions, PluginRuntime,
 };
 use crate::ports::{
     DiscoveredPlugin, PluginDiscovery, PluginKvScope, PluginKvStore, PluginSettingsRepository,
@@ -39,6 +39,7 @@ pub fn test_manifest(id: &str) -> PluginManifestInfo {
         permissions: PluginPermissions {
             fs: PluginFileAccess::None,
             network: Vec::new(),
+            changes: PluginChanges::Preview,
         },
         contributes: PluginContributions::default(),
     }

@@ -8,7 +8,11 @@ authors notice has stood in the changelogs of the SDKs since 0.13.0, for
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Until 1.0, a new minor version (0.10.0) has new features and may
 break things, which "Breaking changes" then names first; a new patch version (0.9.1) only fixes.
 
-## 0.15.1
+## 0.16.0
+
+### Added
+
+- A plugin can ask to change files without showing you the list of changes first. The question before the install names it ("Change your files without asking first"), an update that adds it marks it as new, and a switch on the page of the plugin in the settings takes it back at any time: then every change is shown before it runs, as before. Deleting, overwriting without a question and changing a file with several names (hard links) are always shown first.
 
 ## 0.15.0 - 2026-12-29
 

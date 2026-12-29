@@ -101,7 +101,7 @@ interface commands {
     show-message(message),
     open-form(form-request),
     start-task(task-start),
-    /// Always previewed before it runs.
+    /// Previewed before it runs, unless it is a direct one.
     submit-plan(plan),
     open-path(vfs-path),
     /// A job that waits for Start (the plugin requires or uses `jobs.drafts`).
@@ -135,7 +135,7 @@ interface tasks {
     input: json,
   }
 
-  /// The plan is always previewed; the report is shown as a table.
+  /// The plan is previewed, unless it is a direct one; the report is shown as a table.
   record task-result {
     plan: option<plan>,
     report: option<report>,

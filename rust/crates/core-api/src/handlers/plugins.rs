@@ -1,13 +1,14 @@
 //! Plugin management (brief 8.4, 9), plugin commands, and capability tokens for the files plugin pages show
 //! (brief 8.7). The upload of a package is a stream route.
 
-use fdash_application::plugins::PluginCommandContext;
+use fdash_application::plugins::{PluginChanges, PluginCommandContext};
 use fdash_application::use_cases::FileUrlGrant;
 use fdash_contracts::{
     ConfirmPluginInstallQuery, ConfirmPluginInstallQueryKeepData, InvokePluginCommandRequestDto,
-    ListPluginsResponse, PluginCommandParams, PluginFileUrlQuery, PluginFileUrlResponse,
-    PluginIdParams, PluginTaskParams, RemovePluginQuery, RemovePluginQueryDeleteData,
-    StagedPluginParams, StartPluginTaskRequest,
+    ListPluginsResponse, PluginChanges as PluginChangesDto, PluginCommandParams,
+    PluginFileUrlQuery, PluginFileUrlResponse, PluginIdParams, PluginTaskParams, RemovePluginQuery,
+    RemovePluginQueryDeleteData, SetPluginChangesRequest, StagedPluginParams,
+    StartPluginTaskRequest,
 };
 
 use super::{Handled, name};
@@ -38,6 +39,19 @@ pub(super) async fn disable(api: &Context, mut input: Input) -> Handled {
     let id = input.params::<PluginIdParams>()?.id;
     let disabled = api.use_cases.disable_plugin.execute(input.caller()?, &id);
     let plugin = plugin_to_dto(&*disabled.await?, &api.errors.os_paths);
+    Ok(Reply::new(plugin))
+}
+
+pub(super) async fn set_changes(api: &Context, mut input: Input) -> Handled {
+    let SetPluginChangesRequest { changes } = input.body()?;
+    let id = input.params::<PluginIdParams>()?.id;
+    let changes = match changes {
+        PluginChangesDto::Preview => PluginChanges::Preview,
+        PluginChangesDto::Direct => PluginChanges::Direct,
+    };
+    let switch = &api.use_cases.set_plugin_changes;
+    let set = switch.execute(input.caller()?, &id, changes);
+    let plugin = plugin_to_dto(&*set.await?, &api.errors.os_paths);
     Ok(Reply::new(plugin))
 }
 

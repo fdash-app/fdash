@@ -31,7 +31,8 @@ test("installs a plugin package after a restart and removes it after another", a
   await plugins.install(POSTERS_PACKAGE);
   await plugins.expectListed(POSTERS_PACKAGE.name, ["Installs after restart"]);
   await plugins.expectFacts(POSTERS_PACKAGE.name, {
-    "Allowed to": "Read your files; Connect to posters.example.org from the server",
+    "Allowed to":
+      "Read your files; Change your files without asking first; Connect to posters.example.org from the server",
     State: "Installs after restart",
   });
   await plugins.expectRestartNotice(true);

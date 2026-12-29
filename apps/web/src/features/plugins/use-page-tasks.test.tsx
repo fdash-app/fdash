@@ -25,15 +25,17 @@ function setup() {
   const startPluginTask = vi.fn(async () => ({ ok: true as const, value: job("j1", "queued") }));
   const reviewPlan = vi.fn<Options["plugins"]["reviewPlan"]>(async () => true);
   const dismissCard = vi.fn();
+  const onPlan = vi.fn();
+  const tabJobs = new TabJobs();
   const openDialogs = new OpenDialogs(() => () => undefined);
   const base: Options = {
     workspace: WORKSPACE,
-    tabJobs: new TabJobs(),
+    tabJobs,
     jobs: [],
     isAttended: (tabId) => tabId === "tab",
     plugins: { preview: null, reviewPlan, openDialogs },
     dismissCard,
-    onPlanWaits: () => undefined,
+    onPlan,
   };
   let options = base;
   const { result, rerender } = renderHookWithApp(() => usePageTasks(options), {
@@ -47,7 +49,7 @@ function setup() {
     act(async () => {
       await result.current.start("tab", "board", { taskId: "scan", input: { deep: true } });
     });
-  return { openDialogs, show, start, startPluginTask, reviewPlan, dismissCard };
+  return { openDialogs, show, start, startPluginTask, reviewPlan, dismissCard, onPlan, tabJobs };
 }
 
 describe("usePageTasks (ADR-0045)", () => {
@@ -90,6 +92,16 @@ describe("usePageTasks (ADR-0045)", () => {
     await act(async () => answer(false));
     expect(dismissCard).not.toHaveBeenCalled();
     expect(openDialogs.isNone).toBe(true);
+  });
+
+  it("opens nothing for a plan that runs already: the page hears of it, and its job belongs to the tab", async () => {
+    const { show, start, reviewPlan, onPlan, tabJobs } = setup();
+    await start();
+    const done = { ...job("j1", "succeeded"), result: { startedPlanId: "j1-plan" } };
+    show({ jobs: [done, job("j1-plan", "running")] });
+    expect(reviewPlan).not.toHaveBeenCalled();
+    expect(onPlan.mock.calls).toEqual([["j1-plan", "started"]]);
+    expect(tabJobs.all().get("j1-plan")).toMatchObject({ tabId: "tab", isAwaited: false });
   });
 
   it("opens nothing in the place of a preview: a plan that comes meanwhile stays on its card", async () => {

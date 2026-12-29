@@ -21,7 +21,7 @@ use fdash_json::{Json, WireText};
 
 use super::plugin_core::{PluginCore, builtin, code, guest, plugin_error};
 
-const COMMAND: &str = "checksum.sha256";
+pub(crate) const COMMAND: &str = "checksum.sha256";
 
 /// The plugin `checksum`, whose command answers `action`.
 fn setup(action: PluginAction, capabilities: &[&str]) -> PluginCore {
@@ -55,7 +55,7 @@ fn setup(action: PluginAction, capabilities: &[&str]) -> PluginCore {
     test
 }
 
-fn context() -> PluginCommandContext {
+pub(crate) fn context() -> PluginCommandContext {
     PluginCommandContext {
         selection: vec![p("/media/docs/a.txt")],
         cwd: Some(p("/media/docs")),
@@ -66,7 +66,7 @@ fn context() -> PluginCommandContext {
 }
 
 impl PluginCore {
-    fn invoke(&self, command_id: &str) -> Result<PluginCommandOutcome, DomainError> {
+    pub(crate) fn invoke(&self, command_id: &str) -> Result<PluginCommandOutcome, DomainError> {
         let invoke = &self.use_cases.invoke_plugin_command;
         self.run(invoke.execute(&(&self.owner).into(), "checksum", command_id, context()))
     }
@@ -170,6 +170,7 @@ fn make_folder(path: &str) -> PluginAction {
         title: "Make".into(),
         operations: vec![Operation::Mkdir { path: p(path) }],
         conflict_policy: ConflictPolicy::Skip,
+        is_direct: false,
     })
 }
 
@@ -188,7 +189,7 @@ fn stores_a_proposed_plan_for_the_preview_and_never_runs_it() {
     assert!(test.core.scheduler.submitted.is_empty());
 }
 
-fn retag(path: &str) -> Operation {
+pub(crate) fn retag(path: &str) -> Operation {
     let expected = ExpectedFile {
         size: 1,
         mtime_ms: 1,
@@ -209,6 +210,7 @@ fn change_files(paths: &[&str]) -> PluginAction {
         title: "Change".into(),
         operations: paths.iter().map(|path| retag(path)).collect(),
         conflict_policy: ConflictPolicy::Skip,
+        is_direct: false,
     })
 }
 

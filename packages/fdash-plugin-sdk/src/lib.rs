@@ -13,6 +13,7 @@ mod errors;
 mod export;
 mod open_file;
 mod paging;
+mod plan;
 mod plugin;
 mod streams;
 mod text;
@@ -28,6 +29,7 @@ pub use bindings::host::fdash::plugin::{http, job, kv, log, settings, types};
 pub use errors::failure;
 pub use open_file::OpenFile;
 pub use paging::page;
+pub use plan::{SubmittedPlan, submit_plan};
 pub use plugin::{PLUGIN_API_VERSION, Plugin, offered};
 pub use streams::{Incoming, Outgoing};
 pub use text::{

@@ -47,6 +47,17 @@ pub struct PluginPermissions {
     pub fs: PluginFileAccess,
     /// Hosts the plugin may reach.
     pub network: Vec<String>,
+    pub changes: PluginChanges,
+}
+
+text_enum! {
+    /// What becomes of the plans of a plugin (ADR-0061, 4).
+    PluginChanges {
+        /// Each waits for the user in its preview.
+        Preview = "preview",
+        /// One runs without the preview where the plugin asks for that and the rules allow it.
+        Direct = "direct",
+    }
 }
 
 text_enum! {

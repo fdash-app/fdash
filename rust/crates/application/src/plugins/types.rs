@@ -48,6 +48,8 @@ pub struct PluginView {
     pub name: WireText,
     pub description: Option<WireText>,
     pub permissions: PluginPermissions,
+    /// The owner took back that it runs plans without the preview (ADR-0061, 4). Only of a plugin that may ask for it.
+    pub previews_all: bool,
     /// The plugin repository it was installed from; absent for a built-in plugin and an uploaded package.
     pub repository: Option<String>,
     pub pending: Option<PluginPendingChange>,
@@ -195,6 +197,8 @@ pub struct PluginPlanDraft {
     pub title: WireText,
     pub operations: Vec<Operation>,
     pub conflict_policy: ConflictPolicy,
+    /// The plugin asks to run it without the preview (ADR-0061, 4). Only `take_plan` decides whether it does.
+    pub is_direct: bool,
 }
 
 /// A job a plugin's command creates to wait for Start (ADR-0027): its operations' outputs are names

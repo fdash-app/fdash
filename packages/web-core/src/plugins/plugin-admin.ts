@@ -29,16 +29,32 @@ export function pendingChangeText(plugin: PluginDto): PluginText | null {
 }
 
 /**
- * What a plugin may do (brief 8.8), one line each: reading files, and the hosts its server code
- * may reach; a plugin that asks for nothing says so.
+ * What a plugin may do (brief 8.8), one line each: reading files, changing them without the preview, and the hosts
+ * its server code may reach; a plugin that asks for nothing says so.
  */
 export function permissionTexts(permissions: PluginDto["permissions"]): readonly PluginText[] {
   const texts: PluginText[] = [];
   if (permissions.fs === "read") texts.push({ key: "plugins.permissions.fsRead" });
+  if (permissions.changes === "direct") texts.push({ key: "plugins.permissions.changesDirect" });
   if (permissions.network.length > 0) {
     texts.push({ key: "plugins.permissions.network", values: { hosts: permissions.network.join(", ") } });
   }
   return texts.length === 0 ? [{ key: "plugins.permissions.none" }] : texts;
+}
+
+/** What an installed plugin may do now: without what the owner took back. */
+export function allowedTexts({ permissions, previewsAll }: PluginDto): readonly PluginText[] {
+  const { changes: _, ...others } = permissions;
+  return permissionTexts(previewsAll === true ? others : permissions);
+}
+
+/**
+ * Whether a listed plugin runs changes without the preview (ADR-0061, 4), for its switch; `undefined` for one that has
+ * no switch: it does not ask for it, or it waits to be installed.
+ */
+export function changesDirectly(plugin: PluginDto): boolean | undefined {
+  if (plugin.permissions.changes !== "direct" || plugin.pending?.kind === "install") return undefined;
+  return plugin.previewsAll !== true;
 }
 
 /** A permission the install confirmation names. */
@@ -56,22 +72,28 @@ export function stagedPermissions(
   staged: StagedPluginDto,
   installed: PluginDto | undefined,
 ): readonly StagedPermission[] {
-  const { fs, network } = staged.plugin.permissions;
+  const { permissions } = staged.plugin;
+  const { fs, network, changes } = permissions;
   const all = (texts: readonly PluginText[], added: boolean) => texts.map((text) => ({ text, added }));
   if (staged.upgradeFrom === undefined || installed === undefined) {
-    return all(permissionTexts({ fs, network }), false);
+    return all(permissionTexts(permissions), false);
   }
   const before = installed.permissions;
   const isNewRead = fs === "read" && before.fs !== "read";
+  const direct = changes === undefined ? {} : { changes };
+  const isNewDirect = changes !== before.changes;
   const added = {
     fs: isNewRead ? fs : "none",
     network: network.filter((host) => !before.network.includes(host)),
+    ...(isNewDirect ? direct : {}),
   } as const;
   const kept = {
     fs: isNewRead ? "none" : fs,
     network: network.filter((host) => before.network.includes(host)),
+    ...(isNewDirect ? {} : direct),
   } as const;
-  const asks = (some: PluginDto["permissions"]) => some.fs !== "none" || some.network.length > 0;
+  const asks = (some: PluginDto["permissions"]) =>
+    some.fs !== "none" || some.network.length > 0 || some.changes !== undefined;
   if (!asks(added)) return all(permissionTexts(kept), false);
   return [...all(permissionTexts(added), true), ...(asks(kept) ? all(permissionTexts(kept), false) : [])];
 }

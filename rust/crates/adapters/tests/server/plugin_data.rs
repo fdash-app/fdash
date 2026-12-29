@@ -123,6 +123,7 @@ fn the_report_of_a_task_is_stored_and_removed_with_its_job() {
         status: JobStatus::Succeeded,
         result: Some(JobResult {
             plan_id: None,
+            started_plan_id: None,
             report: Some(JobReport {
                 title: Some("SHA-256".into()),
                 rows: 2,

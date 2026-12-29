@@ -29,7 +29,7 @@ export interface ScreenKv {
 
 /**
  * `shown`: its preview is open. `waiting`: it waits at its job until the user looks. `closed`: the user put the preview away.
- * `started`: they agreed, and a job of its own runs it (`onJob`).
+ * `started`: they agreed, or it needs no preview, and a job of its own runs it (`onJob`).
  */
 export type PlanState = Extract<ScreenMessage, { type: "plan" }>["state"];
 

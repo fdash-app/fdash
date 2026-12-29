@@ -94,6 +94,7 @@ handlers! {
     ListPlugins => plugins::list,
     EnablePlugin => plugins::enable,
     DisablePlugin => plugins::disable,
+    SetPluginChanges => plugins::set_changes,
     InvokePluginCommand => plugins::invoke_command,
     StartPluginTask => plugins::start_task,
     OpenPluginScreen => plugin_screens::open,

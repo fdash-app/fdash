@@ -4,9 +4,9 @@ use std::sync::{Arc, Mutex};
 
 use fdash_application::plugins::{
     ColumnType, ManifestColumn, ManifestCommand, ManifestOperation, ManifestRendition,
-    ManifestScreen, ManifestViewer, PluginAction, PluginCommandContext, PluginCommandPlacement,
-    PluginContributions, PluginDownloadRole, PluginFileAccess, PluginFormRequest,
-    PluginManifestInfo, ReportCell, ReportColumn, ReportTable,
+    ManifestScreen, ManifestViewer, PluginAction, PluginChanges, PluginCommandContext,
+    PluginCommandPlacement, PluginContributions, PluginDownloadRole, PluginFileAccess,
+    PluginFormRequest, PluginManifestInfo, ReportCell, ReportColumn, ReportTable,
 };
 use fdash_application::ports::{
     DownloadScheduler as _, GuestBytes, JobRepository as _, NewUserDataItem, PlanStore as _,
@@ -82,6 +82,7 @@ pub(crate) fn seeded(access: FixedAccessPolicy) -> PluginCore {
 fn plugin() -> PluginManifestInfo {
     let mut manifest = test_manifest(PLUGIN);
     manifest.permissions.fs = PluginFileAccess::Read;
+    manifest.permissions.changes = PluginChanges::Direct;
     manifest.capabilities.uses = [
         "operation.download",
         "renditions",

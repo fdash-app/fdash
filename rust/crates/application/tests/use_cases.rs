@@ -11,6 +11,7 @@ mod use_cases {
     pub(crate) mod access_probes;
     pub(crate) mod access_seeds;
     pub(crate) mod clear_finished_jobs;
+    pub(crate) mod direct_plans;
     pub(crate) mod download_jobs;
     pub(crate) mod draft_races;
     pub(crate) mod drafts;

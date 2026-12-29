@@ -480,6 +480,7 @@ pub static JOB_REPORT_SCHEMA: Schema = Schema::Object { others: OtherFields::Dro
 #[derive(Debug, Clone, PartialEq)]
 pub struct JobResult {
     pub plan_id: Option<common::Id>,
+    pub started_plan_id: Option<common::Id>,
     pub report: Option<JobResultReport>,
     pub items_skipped: Option<u64>,
     pub warnings: Option<Vec<WireText>>,
@@ -487,6 +488,7 @@ pub struct JobResult {
 
 wire_object!(JobResult = JOB_RESULT_SCHEMA, [], {
     optional plan_id "planId",
+    optional started_plan_id "startedPlanId",
     optional report "report",
     optional items_skipped "itemsSkipped",
     optional warnings "warnings",
@@ -494,6 +496,7 @@ wire_object!(JobResult = JOB_RESULT_SCHEMA, [], {
 
 pub static JOB_RESULT_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
     Field { name: "planId", required: false, schema: &common::ID_SCHEMA },
+    Field { name: "startedPlanId", required: false, schema: &common::ID_SCHEMA },
     Field { name: "report", required: false, schema: &JOB_RESULT_REPORT_SCHEMA },
     Field { name: "itemsSkipped", required: false, schema: &Schema::Number { whole: true, checks: &[NumberCheck { bound: Bound::Min, limit: 0.0, inclusive: true }] } },
     Field { name: "warnings", required: false, schema: &Schema::List { item: &Schema::Text { format: None, checks: &[] }, checks: &[] } },

@@ -6,7 +6,7 @@ let asked = 0;
 export default {
   create: () => ({
     lifecycle: {
-      hello: () => ({ apiVersion: "0.7.1", requires: [], uses: ["columns"] }),
+      hello: () => ({ apiVersion: "0.7.2", requires: [], uses: ["columns"] }),
       activate: () => undefined,
       deactivate: () => undefined,
     },

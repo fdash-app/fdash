@@ -40,7 +40,7 @@ export function useShellScreens(deps: ShellScreensDeps): {
     isAttended,
     plugins: shell.plugins,
     dismissCard: shellState.corner.dismiss,
-    onPlanWaits: (planId) => screens.open.planChanged(planId, "waiting"),
+    onPlan: (planId, state) => screens.open.planChanged(planId, state),
   });
   usePlanAnswered({
     t: shellState.t,

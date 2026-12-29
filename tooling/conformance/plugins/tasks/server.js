@@ -138,7 +138,8 @@ export default {
       plan(_call, { selection }) {
         const path = { ...selection[0], segments: [text("from-task")] };
         const operations = [{ tag: "mkdir", val: { path } }];
-        return { plan: { title: "Create from-task", operations, conflictPolicy: "skip" } };
+        // It has its preview all the same unless its manifest asks to go without.
+        return { plan: { title: "Create from-task", operations, conflictPolicy: "skip", direct: true } };
       },
       /** Puts another title between the first `<` and `>` of each file, and keeps every other byte. */
       async retag(call, { selection }) {
@@ -203,7 +204,7 @@ export default {
 
     return {
       lifecycle: {
-        hello: () => ({ apiVersion: "0.7.1", requires: [], uses: [] }),
+        hello: () => ({ apiVersion: "0.7.2", requires: [], uses: [] }),
         activate: () => undefined,
         deactivate: () => undefined,
       },

@@ -48,10 +48,13 @@ describe("frameJobs", () => {
     const jobs = [
       taskJob("a", "shelf", { status: "succeeded", result: { planId: "p" } }),
       taskJob("b", "shelf", { status: "failed", error }),
+      taskJob("c", "shelf", { status: "succeeded", result: { startedPlanId: "c-plan" } }),
     ];
     expect(frameJobs(jobs, "shelf")).toMatchObject([
       { planId: "p" },
       { error: { code: "PLUGIN_ERROR", message: "No" } },
+      // It ran without the preview.
+      { planId: "c-plan" },
     ]);
     expect(frameJobs(jobs, "shelf")[1]?.error).not.toHaveProperty("details");
   });

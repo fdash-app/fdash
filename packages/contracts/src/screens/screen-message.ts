@@ -173,7 +173,8 @@ export const ScreenMessageSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("job"), n, job: FrameJobSchema }),
   /**
    * What became of the plan a task of the screen proposed. `waiting`: its preview does not show, it waits at its job.
-   * `closed`: the user put the preview away. `started`: they agreed, and a job of its own runs it.
+   * `closed`: the user put the preview away. `started`: they agreed, or it needed no preview, and a
+   * job of its own runs it.
    */
   z.object({
     type: z.literal("plan"),

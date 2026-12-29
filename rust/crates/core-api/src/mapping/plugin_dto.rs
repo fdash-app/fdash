@@ -2,10 +2,10 @@
 
 use fdash_application::plugins::{
     ColumnType, ManifestContentRule, ManifestPage, ManifestRendition, ManifestScreen,
-    ManifestShortcut, ManifestViewer, PluginCategoryDeclaration, PluginColumnDeclaration,
-    PluginCommandDeclaration, PluginCommandPlacement, PluginCommandVariant, PluginDownloadFormat,
-    PluginFileAccess, PluginFileTypeDeclaration, PluginPendingChange, PluginVfsProviderSummary,
-    PluginView, ViewerReads,
+    ManifestShortcut, ManifestViewer, PluginCategoryDeclaration, PluginChanges,
+    PluginColumnDeclaration, PluginCommandDeclaration, PluginCommandPlacement,
+    PluginCommandVariant, PluginDownloadFormat, PluginFileAccess, PluginFileTypeDeclaration,
+    PluginPendingChange, PluginVfsProviderSummary, PluginView, ViewerReads,
 };
 use fdash_application::ports::{PluginChangeEffect, StagedPluginPackage};
 use fdash_application::use_cases::PluginChange;
@@ -65,7 +65,9 @@ pub(crate) fn plugin_to_dto(view: &PluginView, os_paths: &OsPaths) -> PluginDto 
         permissions: PluginPermissions {
             fs: access_to_dto(view.permissions.fs),
             network: texts(&view.permissions.network),
+            changes: view.permissions.changes == PluginChanges::Direct,
         },
+        previews_all: view.previews_all,
         pending: view.pending.as_ref().map(pending_to_dto),
         pending_error: pending_error.map(|error| to_api_error(error, os_paths).error),
         commands: view.commands.iter().map(command_to_dto).collect(),
@@ -254,6 +256,7 @@ pub fn staged_to_dto(staged: &StagedPluginPackage) -> StagedPluginDto {
             permissions: StagedPluginPluginPermissions {
                 fs: staged_access_to_dto(staged.permissions.fs),
                 network: texts(&staged.permissions.network),
+                changes: staged.permissions.changes == PluginChanges::Direct,
             },
         },
         upgrade_from: text(staged.upgrade_from.as_ref()),

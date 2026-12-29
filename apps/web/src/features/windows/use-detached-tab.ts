@@ -95,7 +95,7 @@ export function useDetachedTab({ owner, store, luggage, platform, shape }: Detac
     isAttended,
     plugins: outcomes,
     dismissCard: corner.dismiss,
-    onPlanWaits: (planId) => screens.open.planChanged(planId, "waiting"),
+    onPlan: (planId, state) => screens.open.planChanged(planId, state),
   });
   const everyKey = useKeymap(data.settings.keymap, EVERY_COMMAND);
   // The lists are in the app's window, so a viewer steps through its folder as a new tab would show it.

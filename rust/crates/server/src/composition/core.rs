@@ -111,7 +111,7 @@ impl Core {
                 jobs: Arc::clone(&deps.jobs),
                 plans: Arc::clone(&deps.plans),
                 access: Arc::clone(&deps.access),
-                ids: Arc::clone(&deps.ids),
+                clock: Arc::clone(&deps.clock),
                 max_write_file_bytes: config.jobs.max_write_file_bytes,
             }))),
         }));

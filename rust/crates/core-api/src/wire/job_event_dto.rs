@@ -171,6 +171,7 @@ pub fn error_from_dto(error: &dto::ErrorBody) -> DomainError {
 pub fn result_to_dto(result: &JobResult) -> dto::JobResult {
     dto::JobResult {
         plan_id: result.plan_id.as_ref().map(ToString::to_string),
+        started_plan_id: result.started_plan_id.as_ref().map(ToString::to_string),
         report: result.report.as_ref().map(|report| dto::JobResultReport {
             title: report.title.clone(),
             rows: report.rows,
@@ -283,7 +284,7 @@ mod tests {
 
     #[test]
     fn a_worker_cannot_point_its_job_at_a_plan_or_a_report() {
-        let text = r#"{"planId":"p1","report":{"rows":2},"itemsSkipped":1,"warnings":["w"]}"#;
+        let text = r#"{"planId":"p1","startedPlanId":"p2","report":{"rows":2},"itemsSkipped":1,"warnings":["w"]}"#;
         let result = worker_result_from_dto(&JobResultDto::parse(json(text)).unwrap());
         assert_eq!(
             result_to_dto(&result).to_json_text(),

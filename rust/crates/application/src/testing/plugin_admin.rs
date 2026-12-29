@@ -12,9 +12,9 @@ use super::recording::lock;
 use super::tasks::others_first;
 use crate::plugins::not_running;
 use crate::plugins::{
-    PluginAdmin, PluginCaller, PluginDirectory, PluginHosts, PluginLease, PluginManifestInfo,
-    PluginOperationDeclaration, PluginPages, PluginRuntime, PluginSourceKnown, PluginView,
-    VfsProviderDeclaration,
+    PluginAdmin, PluginCaller, PluginChanges, PluginDirectory, PluginHosts, PluginLease,
+    PluginManifestInfo, PluginOperationDeclaration, PluginPages, PluginRuntime, PluginSourceKnown,
+    PluginView, VfsProviderDeclaration,
 };
 use crate::ports::{PluginGuestAnswer, PluginGuestCall, PluginHostSpec, PluginRegistry};
 
@@ -35,6 +35,7 @@ pub fn test_plugin(manifest: PluginManifestInfo) -> PluginView {
         name: manifest.name,
         description: manifest.description,
         permissions: manifest.permissions,
+        previews_all: false,
         repository: None,
         pending: None,
         pending_error: None,
@@ -106,6 +107,19 @@ impl PluginAdmin for FakePluginAdmin {
 
     async fn disable(&self, id: &str) -> Result<Arc<PluginView>, DomainError> {
         self.change(id, |plugin| Ok(plugin.disable()))
+    }
+
+    async fn set_changes(
+        &self,
+        id: &str,
+        changes: PluginChanges,
+    ) -> Result<Arc<PluginView>, DomainError> {
+        let mut plugins = lock(&self.plugins);
+        let mut views = plugins.iter_mut();
+        let found = views.find(|view| view.plugin.id.as_str() == id);
+        let view = found.ok_or_else(|| error(DomainErrorCode::NotFound, "Unknown plugin", id))?;
+        view.previews_all = changes == PluginChanges::Preview;
+        Ok(Arc::new(view.clone()))
     }
 
     async fn pages(&self, id: &str) -> Result<PluginPages, DomainError> {

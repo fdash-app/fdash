@@ -213,7 +213,7 @@ impl Coordination {
 
     /// Settles a job whose worker exited: the outcome follows from its result and the exit, and a
     /// plugin task's output is completed by its plugin first.
-    async fn finish(&self, id: &JobId, exit: &WorkerExit) {
+    async fn finish(self: &Arc<Self>, id: &JobId, exit: &WorkerExit) {
         let running = {
             let mut state = self.state();
             let at = state
@@ -244,7 +244,11 @@ impl Coordination {
         if let (JobStatus::Succeeded, Some(output), Some(plugins)) =
             (to, output, &self.deps.plugin_tasks)
         {
-            match plugins.complete(&finished, output).await {
+            let completed = match plugins.complete(&finished, output).await {
+                Ok(completed) => self.start_direct(completed).await,
+                Err(problem) => Err(problem),
+            };
+            match completed {
                 Ok(completed) => finished.result = Some(with_output(finished.result, completed)),
                 Err(problem) => (to, error) = (JobStatus::Failed, Some(problem)),
             }

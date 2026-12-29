@@ -1,6 +1,7 @@
 //! One request to each use case of plugins, for `access.rs`.
 
 use fdash_application::SettingsChange;
+use fdash_application::plugins::PluginChanges;
 use fdash_application::ports::{Clock as _, PluginPackageUpload, RememberedChange, UrlSigner as _};
 use fdash_application::screens::{NewScreen, SaidOnScreen};
 use fdash_application::testing::{FakeClock, FakeUrlSigner, test_path};
@@ -27,6 +28,9 @@ probe!(EnablePlugin, |it, owner| Seen::of(
 ));
 probe!(DisablePlugin, |it, owner| Seen::of(
     it.execute(owner, PLUGIN).await
+));
+probe!(SetPluginChanges, |it, owner| Seen::of(
+    it.execute(owner, PLUGIN, PluginChanges::Preview).await
 ));
 probe!(StagePluginInstall, |it, owner| {
     let upload = PluginPackageUpload {

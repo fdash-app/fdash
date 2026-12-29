@@ -20,7 +20,8 @@ export function frameJob(job: JobDto, pluginId: string): FrameJob | undefined {
     ...(job.error === undefined ? {} : { error: { code: job.error.code, message: job.error.message } }),
   };
   if (job.task?.pluginId === pluginId) {
-    const planId = job.result?.planId;
+    // The job of a plan that ran without the preview has the plan's id too.
+    const planId = job.result?.planId ?? job.result?.startedPlanId;
     return {
       ...state,
       kind: "task",

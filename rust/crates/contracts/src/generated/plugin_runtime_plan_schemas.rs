@@ -488,18 +488,21 @@ pub struct Plan {
     pub title: WireText,
     pub operations: Vec<Operation>,
     pub conflict_policy: ConflictPolicy,
+    pub direct: Option<bool>,
 }
 
 wire_object!(Plan = PLAN_SCHEMA, [], {
     required title "title",
     required operations "operations",
     required conflict_policy "conflictPolicy",
+    optional direct "direct",
 });
 
 pub static PLAN_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
     Field { name: "title", required: true, schema: &Schema::Text { format: None, checks: &[] } },
     Field { name: "operations", required: true, schema: &Schema::List { item: &OPERATION_SCHEMA, checks: &[] } },
     Field { name: "conflictPolicy", required: true, schema: &CONFLICT_POLICY_SCHEMA },
+    Field { name: "direct", required: false, schema: &Schema::Bool },
 ] };
 
 /// `PluginOperationOpSchema`.

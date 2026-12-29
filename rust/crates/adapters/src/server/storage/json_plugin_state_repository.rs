@@ -24,6 +24,8 @@ stored_object! {
         optional reason "reason": String = &TEXT,
         optional installed_version "installedVersion": String = &NOT_EMPTY,
         optional repository "repository": String = &NOT_EMPTY,
+        // Added within version 2: absent is no.
+        optional previews_all "previewsAll": bool = &Schema::Bool,
     }
 }
 
@@ -136,6 +138,7 @@ fn from_stored(stored: StoredPlugin) -> PluginStateRecord {
         crash_count: u32::try_from(stored.crash_count).unwrap_or(u32::MAX),
         installed_version: stored.installed_version,
         repository: stored.repository,
+        previews_all: stored.previews_all.unwrap_or(false),
     }
 }
 
@@ -148,5 +151,6 @@ fn to_stored(record: &PluginStateRecord) -> StoredPlugin {
         crash_count: record.crash_count.into(),
         installed_version: record.installed_version.clone(),
         repository: record.repository.clone(),
+        previews_all: record.previews_all.then_some(true),
     }
 }

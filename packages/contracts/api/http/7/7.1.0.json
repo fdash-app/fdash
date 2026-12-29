@@ -55,6 +55,7 @@
       "GET /plugins": "a question, answers JSON",
       "POST /plugins/:id/enable": "a change, answers JSON",
       "POST /plugins/:id/disable": "a change, answers JSON",
+      "PUT /plugins/:id/changes": "a change, answers JSON",
       "POST /plugins": "a change, takes bytes, answers JSON",
       "POST /plugins/staged/:token/confirm": "a change, answers JSON",
       "DELETE /plugins/:id": "a change, answers JSON",
@@ -376,6 +377,12 @@
       },
       "POST /plugins/:id/disable, params": {
         "$ref": "#/types/PluginIdParams"
+      },
+      "PUT /plugins/:id/changes, params": {
+        "$ref": "#/types/PluginIdParams"
+      },
+      "PUT /plugins/:id/changes, body": {
+        "$ref": "#/types/SetPluginChangesRequest"
       },
       "POST /plugins, query": {
         "$ref": "#/types/InstallPluginQuery"
@@ -955,6 +962,9 @@
         "$ref": "#/types/Plugin"
       },
       "POST /plugins/:id/disable, answer": {
+        "$ref": "#/types/Plugin"
+      },
+      "PUT /plugins/:id/changes, answer": {
         "$ref": "#/types/Plugin"
       },
       "POST /plugins, answer": {
@@ -3213,6 +3223,9 @@
           "planId": {
             "$ref": "#/types/Id"
           },
+          "startedPlanId": {
+            "$ref": "#/types/Id"
+          },
           "report": {
             "type": "object",
             "properties": {
@@ -3696,9 +3709,17 @@
                 "items": {
                   "type": "string"
                 }
+              },
+              "changes": {
+                "type": "string",
+                "const": "direct"
               }
             },
             "required": ["fs", "network"]
+          },
+          "previewsAll": {
+            "type": "boolean",
+            "const": true
           },
           "repository": {
             "type": "string",
@@ -4213,6 +4234,19 @@
         },
         "required": ["id"]
       },
+      "SetPluginChangesRequest": {
+        "type": "object",
+        "properties": {
+          "changes": {
+            "$ref": "#/types/PluginChanges"
+          }
+        },
+        "required": ["changes"]
+      },
+      "PluginChanges": {
+        "type": "string",
+        "enum": ["preview", "direct"]
+      },
       "InstallPluginQuery": {
         "type": "object",
         "properties": {
@@ -4261,6 +4295,10 @@
                     "items": {
                       "type": "string"
                     }
+                  },
+                  "changes": {
+                    "type": "string",
+                    "const": "direct"
                   }
                 },
                 "required": ["fs", "network"]

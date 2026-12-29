@@ -91,8 +91,8 @@ export const FrameRenditionSchema = z.strictObject({
 });
 
 /**
- * A job as the page of its plugin sees it: a `task`, or the `plan` a task or command of the plugin proposed and
- * the user confirmed. Both carry the same `planId`, a task from its success on.
+ * A job as the page of its plugin sees it: a `task`, or the `plan` a task or command of the plugin proposed, once
+ * the user confirmed it or fdash ran it without the preview. Both carry the same `planId`, a task from its success on.
  */
 export const FrameJobSchema = z.object({
   jobId: IdSchema,

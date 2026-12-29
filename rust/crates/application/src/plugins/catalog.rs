@@ -7,7 +7,7 @@ use fdash_domain::{Plugin, PluginId, PluginSource, PluginStatus};
 
 use super::{
     ManifestCategory, ManifestColumn, ManifestCommand, ManifestCommandVariant, ManifestFileType,
-    ManifestIcon, ManifestOperation, ManifestVfsProvider, PluginCategoryDeclaration,
+    ManifestIcon, ManifestOperation, ManifestVfsProvider, PluginCategoryDeclaration, PluginChanges,
     PluginColumnDeclaration, PluginCommandDeclaration, PluginCommandPlacement,
     PluginCommandVariant, PluginDownloadFormat, PluginFileAccess, PluginFileTypeDeclaration,
     PluginHostOffer, PluginManifestInfo, PluginPermissions, PluginVfsProviderSummary, PluginView,
@@ -65,6 +65,7 @@ pub(super) fn build_catalog(
         };
         let record = records.get(id.as_str()).copied();
         let (status, reason) = stored_status(record);
+        let previews_all = record.is_some_and(|record| record.previews_all);
         let repository = record
             .filter(|_| source == PluginSource::Installed)
             .and_then(|record| record.repository.clone());
@@ -82,6 +83,7 @@ pub(super) fn build_catalog(
         };
         CatalogEntry {
             view: Arc::new(PluginView {
+                previews_all: previews_all && manifest.permissions.changes == PluginChanges::Direct,
                 repository,
                 ..full_view(plugin, &manifest)
             }),
@@ -158,6 +160,7 @@ fn unreadable(
     let permissions = PluginPermissions {
         fs: PluginFileAccess::None,
         network: Vec::new(),
+        changes: PluginChanges::Preview,
     };
     let plugin = Plugin {
         id,
@@ -184,6 +187,7 @@ pub(super) fn bare_view(plugin: Plugin, permissions: PluginPermissions) -> Plugi
         plugin,
         description: None,
         permissions,
+        previews_all: false,
         repository: None,
         pending: None,
         pending_error: None,
@@ -338,6 +342,7 @@ mod tests {
             crash_count,
             installed_version: None,
             repository: None,
+            previews_all: false,
         }
     }
 

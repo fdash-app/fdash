@@ -64,7 +64,7 @@ fn status_of(manager: &PluginManager, id: &str) -> PluginStatus {
     run(manager.get(id)).unwrap().plugin.status
 }
 
-fn enabled(id: &str) -> PluginStateRecord {
+pub(crate) fn enabled(id: &str) -> PluginStateRecord {
     PluginStateRecord {
         id: id.to_owned(),
         enabled: true,
@@ -73,6 +73,7 @@ fn enabled(id: &str) -> PluginStateRecord {
         crash_count: 0,
         installed_version: None,
         repository: None,
+        previews_all: false,
     }
 }
 
@@ -418,10 +419,10 @@ fn lists_pending_changes_and_applies_them_at_the_next_start() {
 }
 
 /// Installs `tidy` 1.0.0 from `repository` and starts again.
-struct Sources {
-    packages: Arc<InMemoryPluginPackageManager>,
+pub(crate) struct Sources {
+    pub(crate) packages: Arc<InMemoryPluginPackageManager>,
     kv: Arc<InMemoryPluginKvStore>,
-    state: Arc<InMemoryPluginStateRepository>,
+    pub(crate) state: Arc<InMemoryPluginStateRepository>,
 }
 
 /// Finds what is installed.
@@ -440,7 +441,7 @@ impl PluginDiscovery for InstalledPackages {
 }
 
 impl Sources {
-    fn new() -> Self {
+    pub(crate) fn new() -> Self {
         let mut packages = InMemoryPluginPackageManager::default();
         let manifest = test_manifest("tidy");
         packages.packages.insert("tidy".to_owned(), manifest);
@@ -451,7 +452,7 @@ impl Sources {
         }
     }
 
-    fn start(&self) -> PluginManager {
+    pub(crate) fn start(&self) -> PluginManager {
         let manager = PluginManager::new(PluginManagerDeps {
             packages: Some(self.packages.clone()),
             kv: Some(self.kv.clone()),
@@ -463,7 +464,11 @@ impl Sources {
     }
 
     /// The manager after the installation, and whether the plugin still finds what it stored before.
-    fn install(&self, repository: Option<&str>, keep_data: bool) -> (PluginManager, bool) {
+    pub(crate) fn install(
+        &self,
+        repository: Option<&str>,
+        keep_data: bool,
+    ) -> (PluginManager, bool) {
         let (scope, key) = (PluginKvScope::Global, "k".into());
         run(self.kv.set("tidy", &scope, &key, Json::Null, 100)).unwrap();
         let origin = repository.map(|repository| PackageOrigin {

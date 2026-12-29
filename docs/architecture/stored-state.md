@@ -20,8 +20,8 @@ feature starts empty, a file of an undeclared key is reported at startup and kep
 reapplies a document change after a `CONFLICT`; `ModuleHost.userData` gives a module its document or
 collection (`UserDocument`, `UserCollection`, query key `["userData", key]`).
 
-What is known about plugins is in `/config/plugins/state.json` (version 2: the status of each plugin and the repository it came from; version 1
-is read) and `/config/plugins/repositories.json` (the last index of each plugin repository with its `ETag` and age, ADR-0047). The second is
+What is known about plugins is in `/config/plugins/state.json` (version 2: the status of each plugin, the repository it came from, and
+`previewsAll` when its changes without a preview were taken back; version 1 is read) and `/config/plugins/repositories.json` (the last index of each plugin repository with its `ETag` and age, ADR-0047). The second is
 only a copy: when it cannot be read, fdash logs a warning and goes on without it.
 
 Clipboard drafts are jobs with status `draft` in SQLite (at most 50,000 sources, a cut

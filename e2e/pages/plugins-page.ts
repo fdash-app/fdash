@@ -2,7 +2,7 @@ import { expect, type Locator, type Page } from "@playwright/test";
 import { zipBytes } from "../fixtures/zip-file.ts";
 import { SettingsDialog } from "./settings-dialog.ts";
 
-/** A plugin package for the install flow: a manifest only, asking to read files and one host. */
+/** A plugin package for the install flow: a manifest only, asking to read files, to change them without a preview, and one host. */
 export const POSTERS_PACKAGE = {
   fileName: "posters-1.0.0.fdplug",
   name: "E2E posters",
@@ -11,9 +11,9 @@ export const POSTERS_PACKAGE = {
     id: "e2e-posters",
     name: "E2E posters",
     version: "1.0.0",
-    api: "^0.7.0",
+    api: "^0.7.2",
     description: "Installed and removed by the plugin administration spec.",
-    permissions: { fs: "read", network: ["posters.example.org"] },
+    permissions: { fs: "read", changes: "direct", network: ["posters.example.org"] },
   },
 } as const;
 
@@ -88,6 +88,7 @@ export class PluginsPage {
     });
     const confirm = this.#page.getByRole("dialog", { name: `Install ${pkg.name} ${pkg.version}?` });
     await expect(confirm).toContainText("Read your files");
+    await expect(confirm).toContainText("Change your files without asking first");
     await expect(confirm).toContainText(`Connect to ${pkg.manifest.permissions.network[0]} from the server`);
     await expect(confirm).toContainText("Install only plugins you trust");
     await confirm.getByRole("button", { name: "Install", exact: true }).click();
@@ -100,6 +101,16 @@ export class PluginsPage {
     const button = this.#switch(name);
     if ((await button.isChecked()) !== enabled) await button.click();
     await this.expectEnabled(name, enabled);
+  }
+
+  /** Lets a plugin change files without the preview, or takes that back, on its page; then the list comes back. */
+  async setChangesDirectly(name: string, allowed: boolean): Promise<void> {
+    await this.openSettings(name);
+    const button = this.settingsOf(name).getByRole("switch", { name: "Change files without asking" });
+    await expect(button).toBeChecked({ checked: !allowed });
+    await button.click();
+    await expect(button).toBeChecked({ checked: allowed });
+    await this.leaveSettings(name);
   }
 
   /** Stages the plugin's removal on its page, keeping or deleting its data, and goes back to the list. */

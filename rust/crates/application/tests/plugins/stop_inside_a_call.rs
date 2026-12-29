@@ -149,7 +149,7 @@ fn setup() -> Setup {
         jobs: deps.jobs.clone(),
         plans: deps.plans.clone(),
         access: deps.access.clone(),
-        ids: deps.ids.clone(),
+        clock: core.clock.clone(),
         max_write_file_bytes: 1024,
     });
     let coordinator = Arc::new(JobCoordinator::new(JobCoordinatorDeps {
@@ -260,6 +260,7 @@ impl Setup {
             title: "Copy".into(),
             operations: vec![copy_out_of_the_mount()],
             conflict_policy: ConflictPolicy::Skip,
+            is_direct: false,
         };
         let output = PluginTaskOutput {
             plan: Some(plan),

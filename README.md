@@ -5,7 +5,7 @@ from a browser on desktop and on mobile: two keyboard-driven panels with tabs on
 swipeable panel on phones, background jobs (copy, move, delete, upload) in isolated processes, and
 plugins installed without rebuilding the application.
 
-**Status:** early releases, **fdash 0.15.1** (server and web app) and **fdash desktop 0.6.1**
+**Status:** early releases, **fdash 0.16.0** (server and web app) and **fdash desktop 0.7.0**
 (preview). Versions before 1.0 may still change stored formats (see [Upgrades](#upgrades)). The
 approved plan is [`docs/brief.md`](docs/brief.md), the progress
 [`docs/progress/STATUS.md`](docs/progress/STATUS.md).
@@ -33,10 +33,10 @@ approved plan is [`docs/brief.md`](docs/brief.md), the progress
 
 | Registry   | Image                     | Tags                                         |
 | ---------- | ------------------------- | -------------------------------------------- |
-| Docker Hub | `damson/fdash`            | `0.15.1`, `0.15`, `latest` (amd64 and arm64) |
+| Docker Hub | `damson/fdash`            | `0.16.0`, `0.16`, `latest` (amd64 and arm64) |
 | GHCR       | `ghcr.io/fdash-app/fdash` | the same tags, and the [betas](#betas)       |
 
-Pin `damson/fdash:0.15` (patch releases) or `damson/fdash:0.15.1` (exactly this release). To build
+Pin `damson/fdash:0.16` (patch releases) or `damson/fdash:0.16.0` (exactly this release). To build
 the image yourself, see [Building the image yourself](#building-the-image-yourself).
 
 ### Betas
@@ -51,8 +51,8 @@ asks you to log in for the download.
 
 ## Desktop app (preview)
 
-**fdash desktop 0.6.1** runs the same core on your own computer, without Docker, a port or a
-proxy: download it from the GitHub release `desktop-v0.6.1` (Linux AppImage and deb,
+**fdash desktop 0.7.0** runs the same core on your own computer, without Docker, a port or a
+proxy: download it from the GitHub release `desktop-v0.7.0` (Linux AppImage and deb,
 Windows installer marked experimental; on macOS use the web app). The Linux files need glibc 2.34 or
 newer (Ubuntu 22.04, Debian 12). It keeps its data in the OS's application
 data folder (`fdash`) and starts with your home folder and every drive of the machine as roots; more roots go into
@@ -113,10 +113,10 @@ certificates.
    `compose.yml` to the tag you built):
 
    ```sh
-   docker pull damson/fdash:0.15
+   docker pull damson/fdash:0.16
    ```
 
-   GHCR has the same image: `ghcr.io/fdash-app/fdash:0.15`.
+   GHCR has the same image: `ghcr.io/fdash-app/fdash:0.16`.
 
 2. Copy `deploy/` to where the stack should live and edit it:
    - replace `example.com` with your domain in `compose.yml`, `Caddyfile` and
@@ -143,7 +143,7 @@ certificates.
 
    You are sent to the Authelia login page; after logging in you see fdash with your roots.
 
-The image tags in `compose.yml` (`damson/fdash:0.15`, `caddy:2.11`, `authelia/authelia:4.39`) were
+The image tags in `compose.yml` (`damson/fdash:0.16`, `caddy:2.11`, `authelia/authelia:4.39`) were
 current when the example was written and the example was verified with them. **Pin the versions you have tested**
 and upgrade them deliberately; read each project's release notes first, Authelia's configuration in
 particular changes between minor versions.
@@ -158,7 +158,7 @@ the files of these pages, which hold no user data, need none). Without it the pa
 ### Verifying the example
 
 `deploy/verify.sh` runs the example end to end on a machine with Docker and needs no DNS or hosts
-file: it builds the image from the repository (in place of `damson/fdash:0.15`), starts a copy of
+file: it builds the image from the repository (in place of `damson/fdash:0.16`), starts a copy of
 `deploy/` under a test domain on `127.0.0.1:18086` (set
 `FDASH_VERIFY_PORT` to change it) with Caddy's local certificate authority, and checks that an
 unauthenticated request is redirected to Authelia, that a wrong password is refused, that after
@@ -168,10 +168,10 @@ sits only on the internal network. It removes everything it created (`--keep` ke
 
 ### Building the image yourself
 
-From a clone of this repository (any commit, for example the tag `v0.15.1`):
+From a clone of this repository (any commit, for example the tag `v0.16.0`):
 
 ```sh
-docker build --build-arg FDASH_VERSION=0.15.1 -t fdash:0.15.1 .
+docker build --build-arg FDASH_VERSION=0.16.0 -t fdash:0.16.0 .
 ```
 
 `FDASH_VERSION` is the version the server and the web app report (About, `/api/v1/health`); a

@@ -78,10 +78,12 @@ again and no changed file needs it. Small texts do not need it; a hex editor tha
 
 - **The manifest asks:** `permissions.changes: "direct"`. Without it, it is `"preview"`, as today.
 - **The install names it** as a line of its own, and an update that adds it marks it as new.
-- **The user takes it back** with a switch on the plugin's page in the settings. Then every plan is previewed again; the plugin need not know. An update does not give it back. A plugin that comes with fdash has what its manifest says, and the same switch.
+- **The user takes it back** with a switch on the plugin's page in the settings. Then every plan is previewed again; the plugin need not know. An update does not give it back; a removal and a new install start afresh. It holds for the instance, as the permissions of an install do. A plugin that comes with fdash has what its manifest says, and the same switch.
 - **The plugin chooses for each action:** `submit_plan(plan)` is previewed, `submit_plan(plan).directly()` is not. The same for the plan of a task and for a save.
 - **Only the confirmation is left out.** Access, validation, conflicts and their questions, the job, crash recovery and undo hold. The core decides and submits the plan itself, in the call that brought it; a client cannot leave out a preview.
 - **A plan with something only the user can decide is previewed:** a file with several hard links, and **a delete**. The brief says each delete is confirmed, whoever asks for it, and a deleted file does not come back.
+- **A plan that replaces files unasked is previewed, too:** the conflict policy `overwrite` or `overwriteIfNewer` with any operation but `mkdir` and `editFile`. It loses data as a delete does. The policy decides, not whether something is in the way now, as
+  it may come later. `ask` asks, `skip` and `rename` lose nothing, and `editFile` replaces no content that was not read and leaves a file alone that changed since.
 - There is no rule for empty or harmless operations.
 - The job is listed as any other, a save too. A success shows no card, as the screen or the list shows the result.
 
@@ -174,7 +176,7 @@ A letter that the encoding lacks is said at once, with "Change to UTF-8". Enter 
 - The first editor is useful for configuration files, notes and scripts, on a phone too, before anything is known of phones and editable regions. A log of 5 MiB is for the viewer until later.
 - For a while there are two elements for typing, and the smaller one may stay for phones. They share everything but the drawing.
 - fdash keeps contents of the user's files in its data folder: unsaved ones until the save, the discard or 30 days, and the pieces of saves in the rows of jobs until those go. The documents have to say so.
-- A plugin with direct changes can change and overwrite any file the user can, whenever its code runs. Until now the user saw each plan; now the install is the only question.
+- A plugin with direct changes can change any file the user can, whenever its code runs; what it wants to delete or overwrite unasked is still shown. Until now the user saw each plan; now the install is the only question.
 
 ## Sources
 

@@ -213,6 +213,7 @@ fn operation_plan(request: CommandRequest) -> Result<Plan, PluginError> {
         title: "Make".into(),
         operations: vec![Operation::PluginOperation(operation)],
         conflict_policy: ConflictPolicy::Ask,
+        direct: None,
     })
 }
 
@@ -221,6 +222,8 @@ fn mkdir_plan(title: &str, path: VfsPath) -> Plan {
         title: title.to_string(),
         operations: vec![Operation::Mkdir(MkdirOp { path })],
         conflict_policy: ConflictPolicy::Skip,
+        // Previewed all the same: the manifest does not ask for it.
+        direct: Some(true),
     }
 }
 
@@ -235,6 +238,7 @@ fn large_plan(depth: usize) -> Plan {
         title: "Move everything".into(),
         operations: vec![Operation::Move(TransferOp { from: path("a"), to: path("b") }); 50_000],
         conflict_policy: ConflictPolicy::Skip,
+        direct: None,
     }
 }
 
@@ -384,7 +388,7 @@ async fn retag(call: &CallInfo, selection: &[VfsPath]) -> Result<TaskResult, Plu
         operations.push(Operation::EditFile(edit));
     }
     let title = "Change titles".to_string();
-    let plan = Plan { title, operations, conflict_policy: ConflictPolicy::Skip };
+    let plan = Plan { title, operations, conflict_policy: ConflictPolicy::Skip, direct: None };
     Ok(TaskResult { plan: Some(plan), report: None })
 }
 

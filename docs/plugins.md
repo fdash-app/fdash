@@ -136,7 +136,7 @@ default; arrays default to empty.
 | `id`                                               | yes      | Plugin id: `^[a-z0-9][a-z0-9-]{0,63}$`. Also the folder name and the prefix of contribution ids. Built-in ids cannot be installed.                                                                                                                 |
 | `name`                                             | yes      | Name shown in fdash.                                                                                                                                                                                                                               |
 | `version`                                          | yes      | Semantic version of the plugin (`1.2.0`). An upgrade needs a different version.                                                                                                                                                                    |
-| `api`                                              | yes      | Versions of the plugin API the plugin works with, as an npm range (`^0.7.1`, `>=0.7.1 <0.9.0`). Checked at install and at every start.                                                                                                             |
+| `api`                                              | yes      | Versions of the plugin API the plugin works with, as an npm range (`^0.7.2`, `>=0.7.2 <0.9.0`). Checked at install and at every start.                                                                                                             |
 | `description`                                      |          | One or two sentences, shown on the plugins page and in the install dialog.                                                                                                                                                                         |
 | `entry`                                            |          | Server code.                                                                                                                                                                                                                                       |
 | `entry.server`                                     |          | The server module, relative (`dist/server.js`); `.js`, `.mjs` or `.wasm`. Without it the plugin is declarative only.                                                                                                                               |
@@ -148,6 +148,7 @@ default; arrays default to empty.
 | `permissions`                                      |          | What the owner grants; shown before installing.                                                                                                                                                                                                    |
 | `permissions.fs`                                   |          | `none` (default) or `read`: whether tasks and pages may read files.                                                                                                                                                                                |
 | `permissions.network`                              |          | Hosts tasks may reach: `api.example.org`, `api.example.org:8443`, `*.example.org` (subdomains only).                                                                                                                                               |
+| `permissions.changes`                              |          | `preview` (default) or `direct`: whether the plugin may change files without the preview ([how](#changes-without-the-preview)). The owner can take it back.                                                                                        |
 | `contributes`                                      |          | What the plugin adds to fdash.                                                                                                                                                                                                                     |
 | `contributes.commands`                             |          | Commands in menus, the palette and the action bar.                                                                                                                                                                                                 |
 | `contributes.commands[].id`                        | yes      | `<plugin id>.<name>` (`word-count.count`).                                                                                                                                                                                                         |
@@ -467,15 +468,15 @@ no unknown code, because one built with another list does not load.
 A command handler gets `{ commandId, selection, cwd?, layout, pointer, formValues?, formContext? }`
 (`selection` are the targets as `VfsPath`s) and returns an action within the call budget:
 
-| Action                                 | Effect                                                                       |
-| -------------------------------------- | ---------------------------------------------------------------------------- |
-| `actions.none()`                       | nothing                                                                      |
-| `actions.message(level, text)`         | a notice (`info`, `warning`, `error`)                                        |
-| `actions.startTask(id, input, label?)` | starts the task as a job; `input` is plain JSON                              |
-| `actions.submitPlan(plan)`             | shows the plan's preview; nothing runs until the user confirms               |
-| `actions.openPath(path)`               | opens the path in fdash (the caller must be able to read it)                 |
-| `actions.createDraft(template)`        | a job that waits on the jobs bar until Start; needs `jobs.drafts` (ADR-0027) |
-| `actions.openForm(form)`               | asks the user with a form, then runs `form.submitCommand`; uses `forms`      |
+| Action                                 | Effect                                                                                                  |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `actions.none()`                       | nothing                                                                                                 |
+| `actions.message(level, text)`         | a notice (`info`, `warning`, `error`)                                                                   |
+| `actions.startTask(id, input, label?)` | starts the task as a job; `input` is plain JSON                                                         |
+| `actions.submitPlan(plan)`             | shows the plan's preview; nothing runs until the user confirms ([or not](#changes-without-the-preview)) |
+| `actions.openPath(path)`               | opens the path in fdash (the caller must be able to read it)                                            |
+| `actions.createDraft(template)`        | a job that waits on the jobs bar until Start; needs `jobs.drafts` (ADR-0027)                            |
+| `actions.openForm(form)`               | asks the user with a form, then runs `form.submitCommand`; uses `forms`                                 |
 
 `actions.openForm({ title, schema, initialValues?, submitCommand, context? })` shows a form drawn
 from `schema` (a [form schema](#form-schemas)): a dialog with a mouse, a bottom sheet on a phone.
@@ -618,8 +619,30 @@ A plan is `{ title, operations, conflictPolicy }`; `conflictPolicy` is `ask`, `o
 | `pluginOperation` | `{ operationId, input, inputs, declaredOutputs }` |
 
 A command returns a plan with `actions.submitPlan(plan)`, a task as `{ plan }`. fdash validates
-every operation (roots, permissions, targets), always shows the preview for a plugin's plan (each
-operation can be deselected) and runs it as a job.
+every operation (roots, permissions, targets), shows the preview (each operation can be deselected) and runs it as a job.
+
+### Changes without the preview
+
+Some changes need no question: the user asked for exactly this one, such as saving what they wrote. Two things together leave the preview out:
+
+1. The manifest asks for it, so the owner sees it before installing: `"permissions": { "changes": "direct" }` and `"api": "^0.7.2"`.
+2. The plan says so, each time: `actions.submitPlan(plan).directly()`. The answer of a task says it in the same way.
+
+```ts
+handler: (request) => actions.submitPlan(notePlan(request)).directly(),
+// The answer of a task, alone or with a report.
+run: (input) => actions.submitPlan(savePlan(input)).directly(),
+run: (input) => ({ report, plan: actions.submitPlan(savePlan(input)).directly().val }),
+```
+
+In Rust it is `submit_plan(plan).directly()`, with `.into()` where a command or a task answers it.
+
+- **Only the question is left out.** Rights, checks, conflicts and their questions, limits, recovery and undo are the same, and the job is in the list as any other.
+- **The plan may be previewed all the same, and that is no error:** the owner can take the permission back at any time. Your plugin is not told, so never
+  say that something was changed before its job ended.
+- A plan is always previewed when it has a `delete`, when it replaces files unasked (`overwrite` or `overwriteIfNewer` with anything but `mkdir` and
+  `editFile`), and when it changes a file that has several names (hard links). Use `ask`, `skip` or `rename`.
+- Keep the preview for a change that is large or that your plugin guessed.
 
 ### Changing a file
 
@@ -1049,7 +1072,7 @@ await page.cancelTask(jobId);
 - A job that ended while fdash had no connection (the computer slept) may be forgotten before the page could hear
   of it. Then it comes as `failed` with the error code `NOT_FOUND`: it may have done its work, so look at what it
   stored before you start it again.
-- When the task answers a plan, its preview opens at once if the user is still in the page (its tab is active and
+- When the task answers a plan that is previewed, its preview opens at once if the user is still in the page (its tab is active and
   nothing else in fdash has the focus) and no other preview is open; else the plan waits on the job's card. Run takes
   nothing in the first second. Closing the preview sends the page nothing, so do not wait for a job of kind `"plan"`.
 - Such a job shows on the jobs bar while it runs. It leaves the list when it ended well and has no plan or report
@@ -1436,13 +1459,13 @@ ui.table("Contacts", contacts, {
 
 ### Tasks, plans and files
 
-A screen changes no files. It starts a [task](#tasks), which may propose a plan, and fdash asks the user.
+A screen changes no files. It starts a [task](#tasks), which may propose a plan, and fdash asks the user ([or not](#changes-without-the-preview)).
 
 - `await runTask(id, input, title)` starts one and waits for its end, so the button is busy; it throws when the task failed.
 - `task = await startTask(id, input, title)` answers at once, for `ui.progress(task)`; wait with `await task.done`. A task has no result: let it write to `kv` and read
   that after it.
 - `cancelTask(jobId)` cancels a task of your plugin. The job of a plan belongs to the user and is refused with `NOT_FOUND`: what the user interface refuses has the codes of the core, not [those of the functions](#errors).
-- `onPlan((planId, state) => ...)` says what became of the preview: `shown`, `waiting`, `closed` or `started`. `onJob` hears of all jobs of the plugin.
+- `onPlan((planId, state) => ...)` says what became of the plan: its preview is `shown`, it is `waiting` or `closed`, or its job is `started`, also [without a preview](#changes-without-the-preview). `onJob` hears of all jobs of the plugin.
 - `files` are the marked ones, as for a page; `openFile` [reads one](#files-in-a-screen). `chooseFiles()` lets the user choose a folder, `showFile(path)` puts the cursor on a file in the other panel, and
   `onFilesDropped` hears of files dragged onto the screen. `chooseFiles`, `showFile` and `openSettings` take the user elsewhere, so they are refused with an
   error while the user is not in the screen.
@@ -1996,7 +2019,7 @@ is installed already.
   always raises the version of the API.
 - **`api` in the manifest** is the range of API versions your plugin works with. fdash refuses a plugin whose range
   contains none of the versions it implements (`PLUGIN_API_VERSIONS`: 0.7.2), at install and at start. The range
-  starts at the API version your SDK names: `^0.7.0`, or `^0.7.1` with an SDK made for 0.7.1. The harness and the
+  starts at the API version your SDK names: `^0.7.1`, or `^0.7.2` with an SDK made for 0.7.2. The harness and the
   package script refuse another start and a pre-release, which the API never has. A plugin with pages only is protected by its range alone, as it has no server
   code that could report a version.
 - **An SDK** only helps to develop against one version of the API, which it names (`PLUGIN_API_VERSION` in
@@ -2025,7 +2048,7 @@ is installed already.
 
 An addition raises only the patch before 1.0, because a new minor version is another line: every plugin with
 `^0.7.0` would be refused and every component would have to be built again for something it does not use. A plugin
-that needs the addition says so in its range (`^0.7.1`), and an fdash without it refuses the plugin at install.
+that needs the addition says so in its range (`^0.7.2`), and an fdash without it refuses the plugin at install.
 fdash may send a page a message of a new type at any time; that is an addition. The page part of the SDK drops what it does not
 know. A page without the SDK must do the same: look at `type` and ignore every message it has no use for.
 For the types of the WIT it counts who sends them. What only your plugin sends (`plan`, `operation`, `task-result`) may

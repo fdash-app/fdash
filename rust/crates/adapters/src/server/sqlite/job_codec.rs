@@ -160,6 +160,8 @@ stored_object! {
 stored_object! {
     struct StoredResult {
         optional plan_id "planId": String = &TEXT,
+        // Added within version 2.
+        optional started_plan_id "startedPlanId": String = &TEXT,
         optional items_skipped "itemsSkipped": u64 = &WHOLE,
         optional warnings "warnings": Vec<WireText> = &list(&TEXT),
         // Version 2.
@@ -182,6 +184,7 @@ pub(super) fn result_to_column(result: &JobResult) -> String {
     let report = result.report.as_ref();
     RESULT_FORMAT.encode_text(&StoredResult {
         plan_id: result.plan_id.as_ref().map(ToString::to_string),
+        started_plan_id: result.started_plan_id.as_ref().map(ToString::to_string),
         items_skipped: result.items_skipped,
         warnings: result.warnings.clone(),
         report: report.map(|report| StoredReportSummary {
@@ -196,6 +199,9 @@ pub(super) fn result_from_column(text: &str) -> Option<JobResult> {
     let stored: StoredResult = RESULT_FORMAT.decode_text(text).ok()?;
     Some(JobResult {
         plan_id: stored.plan_id.and_then(|id| PlanId::parse(&id).ok()),
+        started_plan_id: stored
+            .started_plan_id
+            .and_then(|id| PlanId::parse(&id).ok()),
         report: stored.report.map(|report| JobReport {
             title: report.title,
             rows: report.rows,

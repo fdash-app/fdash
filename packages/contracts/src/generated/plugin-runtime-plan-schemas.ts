@@ -145,4 +145,5 @@ export const PlanSchema = z.object({
   title: z.string(),
   operations: z.array(OperationSchema),
   conflictPolicy: ConflictPolicySchema,
+  direct: z.boolean().optional(),
 });

@@ -4,23 +4,23 @@ use std::sync::Arc;
 
 use async_trait::async_trait;
 use fdash_domain::{
-    DomainError, DomainErrorCode, Job, JobReport, JobResult, JobStatus, JobTask, Plan, PlanId,
-    PlanOrigin, UserIdentity,
+    DomainError, DomainErrorCode, Job, JobId, JobLabel, JobReport, JobResult, JobStatus, JobTask,
+    Plan, PlanId, PlanOrigin,
 };
 use fdash_json::{Json, from_integer};
 
 use super::not_running::{first_not_running, not_running_for, not_running_for_draft};
 use super::plan_plugins::{owner_of, plan_plugins_launch};
 use super::{
-    JobPluginDirectory, PluginFileAccess, PluginPlanDraft, PluginTaskOutput, PluginTaskSupport,
-    ReportTable,
+    ArrivedPlan, CompletedTask, JobPluginDirectory, PluginFileAccess, PluginPlanDraft,
+    PluginTaskOutput, PluginTaskSupport, ReportTable, TakenPlan, take_plan,
 };
 use crate::mounts::RootResolver;
 use crate::ports::{
-    AccessAction, AccessPolicy, AccessResource, IdGenerator, JobRepository, PlanPluginsLaunch,
-    PlanStore, PluginTaskLaunch, RootRegistry, StoredPlan,
+    AccessAction, AccessPolicy, AccessResource, Clock, JobRepository, PlanPluginsLaunch, PlanStore,
+    PluginTaskLaunch, RootRegistry,
 };
-use crate::use_cases::{PlanChecks, check_plan};
+use crate::use_cases::PlanChecks;
 
 /// Most rows and columns of a plugin report (brief 8.6; the contract enforces the same).
 pub const MAX_REPORT_ROWS: usize = 10_000;
@@ -34,14 +34,14 @@ pub struct PluginTasksDeps {
     pub jobs: Arc<dyn JobRepository>,
     pub plans: Arc<dyn PlanStore>,
     pub access: Arc<dyn AccessPolicy>,
-    pub ids: Arc<dyn IdGenerator>,
+    pub clock: Arc<dyn Clock>,
     /// Largest content a `writeFile` step may carry (`jobs.maxWriteFileBytes`).
     pub max_write_file_bytes: u64,
 }
 
 /// Plugin tasks as jobs (brief 8.1, 8.5, ADR-0024): which plugin code a task runs and what it may read,
 /// and what becomes of its result. The plugin never changes files: its plan is stored as a pending plan
-/// that the user previews and confirms (a plugin's plan always needs confirmation), and only then the
+/// that the user previews and confirms, or run at once where that may be (`direct_plans.rs`), and the
 /// core runs it as an ordinary plan job.
 #[derive(Debug, Clone)]
 pub struct PluginTasks {
@@ -80,6 +80,55 @@ impl PluginTasks {
             caller,
         })
     }
+
+    /// The plan of a task gets its id from the task. A task that ran again, because fdash stopped before its end was
+    /// stored, finds the job that its first run started and starts no other.
+    async fn settle_plan(
+        &self,
+        job: &Job,
+        draft: PluginPlanDraft,
+    ) -> Result<(JobResult, Option<Box<Job>>), DomainError> {
+        let deps = &self.deps;
+        let id = PlanId::parse(&format!("{}-plan", job.id))?;
+        let is_started = JobResult {
+            started_plan_id: Some(id.clone()),
+            ..JobResult::default()
+        };
+        let started = deps.jobs.get(&JobId::parse(id.as_str())?).await;
+        if started.is_ok_and(|started| started.owner_id == job.owner_id) {
+            return Ok((is_started, None));
+        }
+        let plugin_id = job.task.as_ref().map(|task| task.plugin_id.clone());
+        let command_id = match &job.label {
+            JobLabel::Plugin { command_id, .. } => command_id.clone(),
+            _ => None,
+        };
+        let owner = owner_of(job);
+        let taken = take_plan(ArrivedPlan {
+            checks: PlanChecks {
+                access: &*deps.access,
+                resolver: &deps.resolver,
+                plugins: &*deps.plugins,
+                max_write_file_bytes: deps.max_write_file_bytes,
+            },
+            plans: &*deps.plans,
+            identity: &owner,
+            is_direct: draft.is_direct,
+            plan: plugin_plan(id.clone(), plugin_id.unwrap_or_default(), draft),
+            command_id,
+            now: deps.clock.now(),
+        });
+        Ok(match taken.await? {
+            TakenPlan::Pending(_) => {
+                let waits = JobResult {
+                    plan_id: Some(id),
+                    ..JobResult::default()
+                };
+                (waits, None)
+            }
+            TakenPlan::Direct(direct) => (is_started, Some(direct)),
+        })
+    }
 }
 
 #[async_trait]
@@ -97,9 +146,10 @@ impl PluginTaskSupport for PluginTasks {
         &self,
         job: &Job,
         output: PluginTaskOutput,
-    ) -> Result<JobResult, DomainError> {
+    ) -> Result<CompletedTask, DomainError> {
         let deps = &self.deps;
         let mut result = JobResult::default();
+        let mut direct = None;
         if let Some(report) = output.report {
             check_report(&report)?;
             deps.jobs.save_report(&job.id, &report).await?;
@@ -109,20 +159,12 @@ impl PluginTaskSupport for PluginTasks {
             });
         }
         if let Some(draft) = output.plan {
-            let checks = PlanChecks {
-                access: &*deps.access,
-                resolver: &deps.resolver,
-                plugins: &*deps.plugins,
-                max_write_file_bytes: deps.max_write_file_bytes,
-            };
-            let plugin_id = job.task.as_ref().map(|task| task.plugin_id.clone());
-            let id = PlanId::parse(&deps.ids.next())?;
-            let plan = plugin_plan(id, plugin_id.unwrap_or_default(), draft);
-            let owner = owner_of(job);
-            let stored = store_plan(checks, &*deps.plans, &owner, plan).await?;
-            result.plan_id = Some(stored.plan.id.clone());
+            let (of_plan, started) = self.settle_plan(job, draft).await?;
+            result.plan_id = of_plan.plan_id;
+            result.started_plan_id = of_plan.started_plan_id;
+            direct = started;
         }
-        Ok(result)
+        Ok(CompletedTask { result, direct })
     }
 
     fn not_running(&self, job: &Job) -> Option<DomainError> {
@@ -141,7 +183,7 @@ impl PluginTaskSupport for PluginTasks {
     }
 }
 
-/// The plan a plugin proposed (brief 9), with the origin `Plugin`, so it always needs confirmation.
+/// The plan a plugin proposed (brief 9), with the origin `Plugin`, so a client cannot leave out its confirmation.
 pub(crate) fn plugin_plan(id: PlanId, plugin_id: String, draft: PluginPlanDraft) -> Plan {
     Plan {
         id,
@@ -151,18 +193,6 @@ pub(crate) fn plugin_plan(id: PlanId, plugin_id: String, draft: PluginPlanDraft)
         conflict_policy: draft.conflict_policy,
         undo: None,
     }
-}
-
-/// Makes a plan a pending plan of the user, after the same access, validation and path checks as a core
-/// plan.
-async fn store_plan(
-    checks: PlanChecks<'_>,
-    plans: &dyn PlanStore,
-    owner: &UserIdentity,
-    plan: Plan,
-) -> Result<StoredPlan, DomainError> {
-    let plan = check_plan(checks, owner, plan).await?;
-    Ok(plans.put(plan, &owner.id).await)
 }
 
 fn check_report(report: &ReportTable) -> Result<(), DomainError> {

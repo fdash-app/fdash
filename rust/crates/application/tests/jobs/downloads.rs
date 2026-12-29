@@ -7,7 +7,9 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use async_trait::async_trait;
 use bytes::Bytes;
 use fdash_application::jobs::DOWNLOAD_CLAIM_MS;
-use fdash_application::plugins::{PluginRuntime, PluginTaskOutput, PluginTaskSupport};
+use fdash_application::plugins::{
+    CompletedTask, PluginRuntime, PluginTaskOutput, PluginTaskSupport,
+};
 use fdash_application::ports::{
     ByteSource, Clock as _, DownloadScheduler, ExitStatus, IncomingStream, JobScheduler,
     PlanPlugin, PlanPluginsLaunch, PluginHostSpec, PluginTaskLaunch, StepOutput, StreamError,
@@ -15,8 +17,8 @@ use fdash_application::ports::{
 };
 use fdash_application::testing::test_path;
 use fdash_domain::{
-    DomainError, DomainErrorCode, DownloadRun, EntryName, Job, JobResult, JobStatus, UserId,
-    UserIdentity, create_download_job,
+    DomainError, DomainErrorCode, DownloadRun, EntryName, Job, JobStatus, UserId, UserIdentity,
+    create_download_job,
 };
 use futures_util::StreamExt as _;
 
@@ -46,7 +48,7 @@ impl PluginTaskSupport for ZipPlugin {
         Err(no_task())
     }
 
-    async fn complete(&self, _: &Job, _: PluginTaskOutput) -> Result<JobResult, DomainError> {
+    async fn complete(&self, _: &Job, _: PluginTaskOutput) -> Result<CompletedTask, DomainError> {
         Err(no_task())
     }
 

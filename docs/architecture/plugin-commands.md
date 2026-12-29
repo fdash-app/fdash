@@ -48,9 +48,15 @@ Part of the [architecture overview](../architecture.md).
   application and the plugin folder only), calls `tasks.run`, serves files over binary streams,
   throttles progress and turns `job.ask` into a `choice` question. `$/cancel` tells the plugin a
   job was cancelled; the supervisor's escalation kills worker and sandbox together. The result
-  goes back to the server, which stores a plan for the preview and the report (`job_reports`,
+  goes back to the server, which stores a plan for the preview, or starts it (next point), and the report (`job_reports`,
   `GET /jobs/:id/report`). Disabling a
   plugin cancels its active jobs.
+- **Plans without the preview** (ADR-0061 decision 4). `take_plan` (`plugins/direct_plans.rs`) checks the plan of a command, a form or a task and makes it a job or keeps it for its preview; it is the one
+  place that decides, also for what fdash plans for a plugin. A plan runs without the preview when it says
+  `direct`, the plugin may (`PluginView::may_change_directly`: enabled, `permissions.changes` of its manifest, not taken back) and the plan is one that may
+  (`Plan::may_skip_preview`, not `requires_confirmation`, which is what clients hear: no delete, nothing replaced unasked, no file of several hard links). Else it is previewed and nobody is told. The checks are those of every
+  plan; the core submits it itself and it is never in the plan store, so no client can look at it or change it, and one that submits its id gets the job that is there. A command answers with the job; a task's result names it
+  (`startedPlanId`), and its id comes from the task's (`<task>-plan`), so a task that runs again after a stop starts it once.
 - **A plugin that does not run** (refused for its plugin API, disabled, removed) loses no job that waits for it.
   `plugins/not_running.rs` tells which plugins a task, a draft or a plan needs (its operations, and the providers of the
   archives its paths lie in) and why the first of them does not run: `PLUGIN_ERROR` with `details` `pluginId`, `status`,

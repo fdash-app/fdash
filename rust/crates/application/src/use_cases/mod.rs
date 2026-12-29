@@ -102,7 +102,7 @@ pub use plugin_settings::{
     GetPluginSettings, ListPluginSettings, PluginSettingsView, UpdatePluginSettings,
 };
 pub use plugin_tasks::{MAX_TASK_INPUT_BYTES, MAX_TASK_INPUT_LEVELS, StartPluginTask};
-pub use plugins::{DisablePlugin, EnablePlugin, ListPlugins, PluginList};
+pub use plugins::{DisablePlugin, EnablePlugin, ListPlugins, PluginList, SetPluginChanges};
 pub use prepare_plan::{PlanRequest, PreparePlan};
 pub use read_content::{ChooseRange, ContentRange, FileContent, ReadContent};
 pub use read_rendition::{ReadRendition, RenditionContent};

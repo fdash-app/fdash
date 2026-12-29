@@ -30,6 +30,8 @@ const TWIN_COMMANDS = [
 interface AddedPlugin {
   readonly commands?: readonly string[];
   readonly fs?: "none" | "read";
+  /** Whether it asks to change files without a preview. */
+  readonly changes?: "direct";
   readonly network?: readonly string[];
   /** The fields of its settings, as a form's schema has them. */
   readonly settings?: Readonly<Record<string, object>>;
@@ -56,6 +58,7 @@ export async function addPlugin(
   {
     commands = TWIN_COMMANDS,
     fs = "read",
+    changes,
     network = [],
     uses = [],
     screens = [],
@@ -78,7 +81,7 @@ export async function addPlugin(
   const manifest = {
     ...{ id, name: id, version: "1.0.0", api: `^${made.api ?? PLUGIN_API_VERSION}`, entry },
     capabilities: { requires: [], uses: makes ? [...uses, "operation.streams"] : uses },
-    permissions: { fs, network },
+    permissions: { fs, network, ...(changes === undefined ? {} : { changes }) },
     contributes: {
       ...{ commands: commands.map(command), operations },
       ...(screens.length === 0

@@ -25,6 +25,7 @@ pub fn from_runtime_plan(
         title: plan.title,
         operations: operations.collect::<Result<_, _>>()?,
         conflict_policy: from_runtime_policy(plan.conflict_policy),
+        is_direct: plan.direct.unwrap_or(false),
     })
 }
 
@@ -196,6 +197,7 @@ mod tests {
         let draft = from_runtime_plan(plan, "organizer").unwrap();
         assert_eq!(draft.title, "Organize");
         assert_eq!(draft.conflict_policy, ConflictPolicy::Rename);
+        assert!(!draft.is_direct);
         let expected = [
             Operation::Mkdir {
                 path: VfsPath::parse_text("/media/new").unwrap(),

@@ -3,7 +3,7 @@
 
 use crate::schema::{Bound, Field, LengthCheck, Literal, NumberCheck, OtherFields, Pattern, Schema, TaggedOption, TextCheck};
 use fdash_json::{Json, WireText};
-use super::{common, jobs, manifest_forms, page_data, plans, plugin_settings_dto, screen_message};
+use super::{common, jobs, manifest, manifest_forms, page_data, plans, plugin_settings_dto, screen_message};
 
 pub const MAX_FILE_URL_SECONDS: u64 = 3_600;
 
@@ -853,6 +853,7 @@ pub struct PluginDto {
     pub status: PluginStatus,
     pub reason: Option<WireText>,
     pub permissions: PluginPermissions,
+    pub previews_all: bool,
     pub repository: Option<WireText>,
     pub pending: Option<PluginPendingChangeDto>,
     pub pending_error: Option<common::ErrorBody>,
@@ -879,6 +880,7 @@ wire_object!(PluginDto = PLUGIN_SCHEMA, [], {
     required status "status",
     optional reason "reason",
     required permissions "permissions",
+    flag previews_all "previewsAll" (Literal::Bool(true)),
     optional repository "repository",
     optional pending "pending",
     optional pending_error "pendingError",
@@ -905,6 +907,7 @@ pub static PLUGIN_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped
     Field { name: "status", required: true, schema: &PLUGIN_STATUS_SCHEMA },
     Field { name: "reason", required: false, schema: &Schema::Text { format: None, checks: &[] } },
     Field { name: "permissions", required: true, schema: &PLUGIN_PERMISSIONS_SCHEMA },
+    Field { name: "previewsAll", required: false, schema: &Schema::Values(&[Literal::Bool(true)]) },
     Field { name: "repository", required: false, schema: &Schema::Text { format: None, checks: &[TextCheck::Length(LengthCheck { bound: Bound::Min, limit: 1, message: None })] } },
     Field { name: "pending", required: false, schema: &PLUGIN_PENDING_CHANGE_SCHEMA },
     Field { name: "pendingError", required: false, schema: &common::ERROR_BODY_SCHEMA },
@@ -934,16 +937,19 @@ pub static PLUGIN_SOURCE_SCHEMA: Schema = Schema::Values(&[Literal::Text("builti
 pub struct PluginPermissions {
     pub fs: PluginPermissionsFs,
     pub network: Vec<WireText>,
+    pub changes: bool,
 }
 
 wire_object!(PluginPermissions = PLUGIN_PERMISSIONS_SCHEMA, [], {
     required fs "fs",
     required network "network",
+    flag changes "changes" (Literal::Text("direct")),
 });
 
 pub static PLUGIN_PERMISSIONS_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
     Field { name: "fs", required: true, schema: &PLUGIN_PERMISSIONS_FS_SCHEMA },
     Field { name: "network", required: true, schema: &Schema::List { item: &Schema::Text { format: None, checks: &[] }, checks: &[] } },
+    Field { name: "changes", required: false, schema: &Schema::Values(&[Literal::Text("direct")]) },
 ] };
 
 wire_values!(
@@ -1145,6 +1151,20 @@ pub static SEND_SCREEN_MESSAGES_REQUEST_SCHEMA: Schema = Schema::Object { others
     Field { name: "seen", required: false, schema: &Schema::Bool },
 ] };
 
+/// `SetPluginChangesRequestSchema`.
+#[derive(Debug, Clone, PartialEq)]
+pub struct SetPluginChangesRequest {
+    pub changes: manifest::PluginChanges,
+}
+
+wire_object!(SetPluginChangesRequest = SET_PLUGIN_CHANGES_REQUEST_SCHEMA, [], {
+    required changes "changes",
+});
+
+pub static SET_PLUGIN_CHANGES_REQUEST_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
+    Field { name: "changes", required: true, schema: &manifest::PLUGIN_CHANGES_SCHEMA },
+] };
+
 /// `SetPluginDataRequestSchema`.
 #[derive(Debug, Clone, PartialEq)]
 pub struct SetPluginDataRequest {
@@ -1234,16 +1254,19 @@ pub static STAGED_PLUGIN_PLUGIN_SCHEMA: Schema = Schema::Object { others: OtherF
 pub struct StagedPluginPluginPermissions {
     pub fs: StagedPluginPluginPermissionsFs,
     pub network: Vec<WireText>,
+    pub changes: bool,
 }
 
 wire_object!(StagedPluginPluginPermissions = STAGED_PLUGIN_PLUGIN_PERMISSIONS_SCHEMA, [], {
     required fs "fs",
     required network "network",
+    flag changes "changes" (Literal::Text("direct")),
 });
 
 pub static STAGED_PLUGIN_PLUGIN_PERMISSIONS_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
     Field { name: "fs", required: true, schema: &STAGED_PLUGIN_PLUGIN_PERMISSIONS_FS_SCHEMA },
     Field { name: "network", required: true, schema: &Schema::List { item: &Schema::Text { format: None, checks: &[] }, checks: &[] } },
+    Field { name: "changes", required: false, schema: &Schema::Values(&[Literal::Text("direct")]) },
 ] };
 
 wire_values!(

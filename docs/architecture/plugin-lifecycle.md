@@ -28,6 +28,9 @@ next start; enabling and disabling are immediate (ADR-0012).
   for at most 1 MiB more, then its connection is closed (M5-25).
 - **Listing.** Each pending change is added to its plugin; a new plugin whose
   install is staged is listed `disabled` with `staged: true` (no contributions, cannot be enabled).
+- **Changes without the preview taken back.** `PUT /plugins/:id/changes` (`setPluginChanges`) is stored first, then holds, also for what runs already. It is of the
+  instance like the status and the permissions of an install: one owner grants both. Every change of the status and every update keeps it, a removal drops it, and
+  a plugin that does not ask for direct changes has no such switch (`CONFLICT`).
   `ListPlugins` answers `restartRequired` while any change is pending.
 
 A restart follows the pure state model

@@ -338,6 +338,45 @@ describe("the plugins page (brief 8.8, 11.11)", () => {
     expect(notices).toEqual(["Posters installs after a restart"]);
   });
 
+  it("says that a package changes files without asking, and takes that back on the plugin's page", async () => {
+    const permissions: PluginDto["permissions"] = { fs: "read", network: [], changes: "direct" };
+    const editor: PluginDto = { ...enabled, id: "editor", name: "Editor", permissions };
+    const plugins = [enabled, editor];
+    const { client } = core(plugins);
+    const asked: unknown[] = [];
+    client.installPlugin = async () => ({
+      ok: true,
+      value: { ...staged, plugin: { ...staged.plugin, permissions } },
+    });
+    client.setPluginChanges = async ({ params: { id }, body: { changes } }) => {
+      asked.push([id, changes]);
+      const value = changes === "preview" ? { ...editor, previewsAll: true as const } : editor;
+      plugins[1] = value;
+      return { ok: true, value };
+    };
+    const { dialog } = show(client, [{ name: "posters.fdplug", size: 10 }]);
+    fireEvent.click(await within(dialog()).findByRole("button", { name: "Install from file…" }));
+    const confirm = await screen.findByRole("dialog", { name: "Install Posters 2.0.0?" });
+    expect(confirm.textContent).toContain("Change your files without asking first");
+    fireEvent.click(within(confirm).getByRole("button", { name: "Cancel" }));
+
+    await openPlugin("Editor");
+    const button = await screen.findByRole("switch", { name: "Change files without asking" });
+    expect(button.getAttribute("aria-checked")).toBe("true");
+    expect(describedBy(button)).toContain("Off, you see each change first.");
+    fireEvent.click(button);
+    await waitFor(() => expect(button.getAttribute("aria-checked")).toBe("false"));
+    fireEvent.click(button);
+    await waitFor(() => expect(button.getAttribute("aria-checked")).toBe("true"));
+    expect(asked).toEqual([
+      ["editor", "preview"],
+      ["editor", "direct"],
+    ]);
+    fireEvent.click(screen.getByRole("button", { name: "Back to the plugins" }));
+    await openPlugin(enabled.name);
+    expect(screen.queryByRole("switch", { name: "Change files without asking" })).toBeNull();
+  });
+
   it("keeps the question of an install that failed, says why, and tries again", async () => {
     const { calls, client } = core([enabled]);
     const answers = [

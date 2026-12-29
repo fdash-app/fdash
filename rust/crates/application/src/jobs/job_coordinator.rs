@@ -177,7 +177,7 @@ impl JobScheduler for JobCoordinator {
 
 impl Coordination {
     /// The check and the insert run in one turn, so two submissions of one plan never both save.
-    async fn submit(self: &Arc<Self>, job: Job) -> Result<Job, DomainError> {
+    pub(super) async fn submit(self: &Arc<Self>, job: Job) -> Result<Job, DomainError> {
         match self.latest(&job.id).await {
             Err(error) if error.code == DomainErrorCode::NotFound => {}
             known => return known,

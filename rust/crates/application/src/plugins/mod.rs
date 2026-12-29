@@ -5,10 +5,12 @@ mod api_version;
 mod applied_changes;
 mod caller;
 mod catalog;
+mod changes_switch;
 mod check_manifest;
 mod compatibility;
 mod contributions;
 mod crash_policy;
+mod direct_plans;
 mod host_coordinator;
 mod manager;
 mod manifest;
@@ -31,6 +33,7 @@ pub use caller::PluginCaller;
 pub use check_manifest::{check_manifest, missing_capability_names};
 pub use compatibility::incompatibility;
 pub use crash_policy::{CrashPolicy, CrashVerdict, record_failure};
+pub(crate) use direct_plans::{ArrivedPlan, TakenPlan, take_plan};
 pub use host_coordinator::{PluginHostCoordinator, PluginHostCoordinatorDeps, PluginHostLimits};
 pub use manager::{PluginManager, PluginManagerDeps};
 pub use manifest::{
@@ -38,8 +41,9 @@ pub use manifest::{
     ManifestCommandVariant, ManifestContentRule, ManifestFileType, ManifestForm, ManifestIcon,
     ManifestMagic, ManifestOperation, ManifestPage, ManifestRendition, ManifestReport,
     ManifestScreen, ManifestShortcut, ManifestVfsProvider, ManifestViewer, PluginCapabilities,
-    PluginCommandPlacement, PluginContributions, PluginDownloadRole, PluginEntry, PluginFileAccess,
-    PluginHostOffer, PluginManifestInfo, PluginPermissions, PluginRuntime, ViewerReads,
+    PluginChanges, PluginCommandPlacement, PluginContributions, PluginDownloadRole, PluginEntry,
+    PluginFileAccess, PluginHostOffer, PluginManifestInfo, PluginPermissions, PluginRuntime,
+    ViewerReads,
 };
 pub(crate) use not_running::{not_running, not_running_for};
 pub use pending_forms::{NewForm, PendingForm, PendingForms};
@@ -52,8 +56,8 @@ pub use store::{
     PluginStoreSettings,
 };
 pub use support::{
-    JobPluginDirectory, PluginDirectory, PluginStoreAccess, PluginStoreCaller, PluginStoreRequest,
-    PluginTaskSupport, StoreScope,
+    CompletedTask, JobPluginDirectory, PluginDirectory, PluginStoreAccess, PluginStoreCaller,
+    PluginStoreRequest, PluginTaskSupport, StoreScope,
 };
 pub(crate) use tasks::plugin_plan;
 pub use tasks::{MAX_REPORT_ROWS, PluginTasks, PluginTasksDeps};

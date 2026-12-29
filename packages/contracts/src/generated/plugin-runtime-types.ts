@@ -305,7 +305,7 @@ export type Action =
   | { tag: "showMessage"; val: Message }
   | { tag: "openForm"; val: FormRequest }
   | { tag: "startTask"; val: TaskStart }
-  /** Always previewed before it runs. */
+  /** Previewed before it runs, unless it is a direct one. */
   | { tag: "submitPlan"; val: Plan }
   | { tag: "openPath"; val: VfsPath }
   /** A job that waits for Start (the plugin requires or uses `jobs.drafts`). */
@@ -323,7 +323,7 @@ export interface TaskRequest {
   input: JsonValue;
 }
 
-/** The plan is always previewed; the report is shown as a table. */
+/** The plan is previewed, unless it is a direct one; the report is shown as a table. */
 export interface TaskResult {
   plan?: Plan | undefined;
   report?: Report | undefined;

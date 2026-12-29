@@ -6,7 +6,7 @@ use std::sync::Arc;
 use async_trait::async_trait;
 use fdash_domain::DomainError;
 
-use super::{PluginCaller, PluginPages, PluginSourceKnown, PluginView};
+use super::{PluginCaller, PluginChanges, PluginPages, PluginSourceKnown, PluginView};
 use crate::ports::{GuestExport, PluginGuestAnswer, PluginGuestCall, PluginRegistry};
 
 /// Changes plugins; implemented by `PluginManager`. Errors: `NOT_FOUND` for an unknown plugin.
@@ -16,6 +16,14 @@ pub trait PluginAdmin: PluginRegistry {
     async fn enable(&self, id: &str) -> Result<Arc<PluginView>, DomainError>;
 
     async fn disable(&self, id: &str) -> Result<Arc<PluginView>, DomainError>;
+
+    /// Takes back that a plugin runs plans without the preview, or allows it again (ADR-0061, 4); `CONFLICT` for one
+    /// whose manifest does not ask for it.
+    async fn set_changes(
+        &self,
+        id: &str,
+        changes: PluginChanges,
+    ) -> Result<Arc<PluginView>, DomainError>;
 
     /// Where an enabled plugin's pages are (brief 8.7); `NOT_FOUND` when it has none or is not enabled.
     async fn pages(&self, id: &str) -> Result<PluginPages, DomainError>;

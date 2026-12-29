@@ -50,6 +50,9 @@ const ActivationEventSchema = z
     "Expected an event such as 'onCommand:<id>'",
   );
 
+/** Whether each plan of a plugin is previewed, or a plan may run at once when the plugin says so (ADR-0061, 4). */
+export const PluginChangesSchema = z.enum(["preview", "direct"]);
+
 /** Prefix of extension fields a manifest may carry; fdash ignores them. */
 export const MANIFEST_EXTENSION_PREFIX = "x-";
 
@@ -93,6 +96,11 @@ export const PluginManifestSchema = z
         fs: z.enum(["none", "read"]).default("none"),
         /** Host names server code may reach through `t.http` (brief 8.8). */
         network: z.array(z.string().regex(/^(?:\*\.)?[a-z0-9-]+(?:\.[a-z0-9-]+)*(?::\d{1,5})?$/)).default([]),
+        /**
+         * `direct`: the plugin may run a plan without the preview where it asks for that (`direct` of the plan). The
+         * owner can take it back. Absent is `preview`.
+         */
+        changes: PluginChangesSchema.optional(),
       })
       .default({ fs: "none", network: [] }),
     contributes: ContributionsSchema,

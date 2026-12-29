@@ -2,10 +2,10 @@
 
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
-use fdash_domain::DomainError;
+use fdash_domain::{DomainError, Plugin, PluginSource};
 
 use crate::Revisioned;
-use crate::ports::{PluginStateRecord, PluginStateRepository};
+use crate::ports::{DisabledBy, PluginStateRecord, PluginStateRepository};
 
 /// The stored choices about plugins, as they were read or written last. Only one change at a time may
 /// run: each is based on the revision before it.
@@ -65,5 +65,29 @@ impl StateRecords {
 
     fn stored(&self) -> MutexGuard<'_, Revisioned<Vec<PluginStateRecord>>> {
         self.stored.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+}
+
+pub(super) fn disabled_by(by: DisabledBy, id: &str) -> PluginStateRecord {
+    PluginStateRecord {
+        id: id.to_owned(),
+        enabled: false,
+        disabled_by: Some(by),
+        reason: None,
+        crash_count: 0,
+        installed_version: None,
+        repository: None,
+        previews_all: false,
+    }
+}
+
+/// The record of a plugin that runs and of which nothing was written down.
+pub(super) fn enabled_record(plugin: &Plugin) -> PluginStateRecord {
+    let is_installed = plugin.source == PluginSource::Installed;
+    PluginStateRecord {
+        enabled: true,
+        disabled_by: None,
+        installed_version: is_installed.then(|| plugin.version.clone()),
+        ..disabled_by(DisabledBy::Owner, plugin.id.as_str())
     }
 }

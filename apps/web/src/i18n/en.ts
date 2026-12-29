@@ -499,9 +499,13 @@ export const EN = {
     permissions: {
       title: "Allowed to",
       fsRead: "Read your files",
+      changesDirect: "Change your files without asking first",
       network: "Connect to {{hosts}} from the server",
       none: "Nothing",
     },
+    changesDirectly: "Change files without asking",
+    changesDirectlyHelp:
+      "Off, you see each change first. A change that deletes or overwrites files is always shown.",
     restart: {
       notice: "Changes take effect after a restart",
       now: "Restart now",

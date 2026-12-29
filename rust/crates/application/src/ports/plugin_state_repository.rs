@@ -30,6 +30,9 @@ pub struct PluginStateRecord {
     pub installed_version: Option<String>,
     /// The plugin repository it was installed from; absent for an uploaded package (ADR-0047, 4).
     pub repository: Option<String>,
+    /// The owner took back that the plugin runs plans without the preview (ADR-0061, 4). It stays over updates, also
+    /// over one that no longer asks for it, and goes with the removal.
+    pub previews_all: bool,
 }
 
 /// Global plugin state, one document with one revision (`plugins/state.json`, ADR-0018, ADR-0019).

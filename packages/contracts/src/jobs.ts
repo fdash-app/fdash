@@ -119,7 +119,10 @@ export const JobReportSchema = z.object({
 });
 
 export const JobResultSchema = z.object({
+  /** The plan a plugin task proposed: it waits for its preview. */
   planId: IdSchema.optional(),
+  /** The plan of a plugin task that the core ran without the preview (API 7.1): also the id of its job. */
+  startedPlanId: IdSchema.optional(),
   /** A plugin task produced a report; its rows come from `GET /jobs/:id/report`. */
   report: z.object({ title: z.string().optional(), rows: z.int().nonnegative() }).optional(),
   itemsSkipped: z.int().nonnegative().optional(),

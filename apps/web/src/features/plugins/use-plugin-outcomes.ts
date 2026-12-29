@@ -42,7 +42,8 @@ const BY_USER: AskedBy = { unasked: false };
 
 /**
  * What the plugins' commands and tasks lead to, in every window (M5, brief 8.5 and 8.6): running a command in the core, and the
- * form, the plan preview and the report the outcome may bring. A plan is never run before the user confirms it.
+ * form, the plan preview and the report the outcome may bring. A plan that comes here waits for the user; one that needs no
+ * preview the core has started, and its job comes instead.
  */
 export function usePluginOutcomes(deps: PluginOutcomeDeps) {
   const { t, setNotice, openFolder, pointer, onJobStarted } = deps;
