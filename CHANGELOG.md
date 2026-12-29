@@ -10,6 +10,10 @@ break things, which "Breaking changes" then names first; a new patch version (0.
 
 ## Unreleased
 
+### Fixed
+
+- A selection that you extend over many lines of a large text no longer loses a part of itself when more of the text loads meanwhile. What was copied could be shorter than what you had selected, without a word.
+
 ## 0.14.0 - 2026-12-28
 
 ### Breaking changes

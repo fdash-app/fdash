@@ -51,6 +51,7 @@ export class FakeTextLogic {
     this.#checked();
     this.told.push(told);
     if (told.tell === "open") this.view = { ...this.view, byte: told.byte };
+    if (told.tell === "selected") this.view = { ...this.view, selected: told.span };
   }
 
   key(chord: string): TextKeyDoneDto {

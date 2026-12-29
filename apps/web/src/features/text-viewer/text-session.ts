@@ -5,6 +5,7 @@ import {
   type TextEncodingDto,
   type TextKeyDoneDto,
   type TextOptionsDto,
+  type TextSpanDto,
   type TextToldDto,
   type TextViewDto,
   type VfsPathDto,
@@ -43,6 +44,7 @@ export class TextSession {
   #arrived: ((arrival: TextArrivalDto) => void) | undefined;
   readonly #listeners = new Set<() => void>();
   #owner: TextSessionOwner | undefined;
+  #selectedSince: () => TextSpanDto | null | undefined = () => undefined;
   #view: TextViewDto;
   #byte: number;
   #encoding: TextEncodingDto | null;
@@ -124,9 +126,13 @@ export class TextSession {
   /** The lines of a block, for a drawing that has them not yet. */
   readonly block = (id: number): string => this.#guarded("", () => this.#logic.block(id));
 
-  /** Its lines are in the document (again), and seen. */
-  resume(owner: TextSessionOwner): void {
+  /**
+   * Its lines are in the document (again), and seen. `selectedSince` says what the user selected there that was not told yet: the
+   * browser tells of it only later, and what the logic says in between must not undo it.
+   */
+  resume(owner: TextSessionOwner, selectedSince = this.#selectedSince): void {
     this.#owner = owner;
+    this.#selectedSince = selectedSince;
     this.#isResting = false;
     this.#settle();
   }
@@ -159,7 +165,11 @@ export class TextSession {
   }
 
   #run<Answer>(otherwise: Answer, act: () => Answer): Answer {
-    const answer = this.#guarded(otherwise, act);
+    const answer = this.#guarded(otherwise, () => {
+      const span = this.#isResting || this.#isDrawing ? undefined : this.#selectedSince();
+      if (span !== undefined) this.#logic.tell({ tell: "selected", span });
+      return act();
+    });
     this.#settle();
     return answer;
   }
@@ -214,7 +224,7 @@ export class TextSession {
   /** What there is to do at once is done piece by piece, and each is painted before the next. */
   #goOn(milliseconds: number): void {
     this.#stop();
-    const act = () => this.#settle();
+    const act = () => this.#run(undefined, () => undefined);
     if (milliseconds <= 0) this.#stop = afterPaint(act);
     else {
       const timer = setTimeout(act, milliseconds);

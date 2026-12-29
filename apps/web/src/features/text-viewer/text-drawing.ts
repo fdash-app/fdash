@@ -48,7 +48,8 @@ export class TextDrawing {
     scroller.scrollLeft = this.#left;
     const rested = () => this.#session.rest();
     const unsubscribe = this.#session.subscribe(() => this.#draw(this.#session.view()));
-    this.#session.resume(owner);
+    const selectedSince = () => this.#selected.news();
+    this.#session.resume(owner, selectedSince);
     // In a window nobody sees nothing goes on, nor is a file followed.
     const unwatch = onWindowSignal((signal) => {
       if (signal === "hidden") this.#session.rest();
