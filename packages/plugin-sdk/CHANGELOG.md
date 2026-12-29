@@ -11,6 +11,8 @@ The version of the SDK counts its own changes. Each section names the version of
 
 ## Unreleased
 
+## 0.7.1 - 2026-12-29
+
 Made for plugin API 0.7.1.
 
 A plugin built with SDK 0.7.0 runs on without a change. With this one set `api` in the manifest to `^0.7.1`; an older fdash refuses the plugin then.

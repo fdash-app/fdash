@@ -35,7 +35,7 @@ Plans that begin with **Finished** or **History** are background.
 
 - **Released:** the server 0.9.0 to 0.14.1, the desktop app 0.1.0 to 0.5.0 (previews), [CHANGELOG.md](../../CHANGELOG.md).
 - **`dev`** is 0.14.1 and what came after it. 0.14.0 broke two things: the addresses without a login (`/api/v1/public/`), and plugins made for plugin API 0.6.
-- **After the release:** a window of its own has the menu of its tab (built, not released), and CI is made faster (owner, 2026-12-29). The semantic types and what the SDK forbids to plugins are approved, but wait for the owner's word to start ([later.md](later.md)). All else needs a new yes.
+- **After the release:** a window of its own has the menu of its tab (built, not released), and CI is made faster (owner, 2026-12-29). Plugin API 0.7.1 is built, not released: words for what things mean, and fewer refusals ([semantic-types-plan.md](semantic-types-plan.md)). All else needs a new yes.
 - **Neither SDK is published**, and this release does not change that (owner, 2026-12-28); [releasing.md](../releasing.md) "SDKs" says what the Rust crate still needs.
 
 ## Branches
@@ -120,6 +120,6 @@ Say so when you report, and do not take a green CI for it:
 ## Traps
 
 - After a rebase or a merge run `pnpm gen:rust-contracts` and `pnpm api:update`, also without a conflict: git joins the generated vectors without a word, and wrongly. Never merge them by hand.
-- A released fingerprint in `packages/contracts/api/` never changes. Plugin API 0.7.0 and HTTP API 7.0.0 can still change until the release marks them (`pnpm api:update --release`).
+- A released fingerprint in `packages/contracts/api/` never changes. Plugin API 0.7.1 can still change until a release marks it (`pnpm api:update --release`).
 - `pnpm check` leaves out the plugins in Rust and the end-to-end tests: `pnpm test:rust-plugins`, `pnpm test:e2e`.
 - Several heavy runs at once make timing tests fail: run them one after another before you look for a fault.

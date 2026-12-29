@@ -167,12 +167,12 @@ All three as recommended: numbers stay, a bar with a warning gets the sign and c
 
 ## 5. As built
 
-| Step                                            | State     |
-| ----------------------------------------------- | --------- |
-| 1. `tone`, `strong`, `announce`                 | Built     |
-| 2. The refusals that are dropped or loosened    | Built     |
-| 3. `shortcut` for a select, a filter and a link | Built     |
-| 4. The guide with the reasons of what stays     | Not begun |
+| Step                                            | State |
+| ----------------------------------------------- | ----- |
+| 1. `tone`, `strong`, `announce`                 | Built |
+| 2. The refusals that are dropped or loosened    | Built |
+| 3. `shortcut` for a select, a filter and a link | Built |
+| 4. The guide with the reasons of what stays     | Built |
 
 Where it differs from the plan above:
 

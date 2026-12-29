@@ -1,23 +1,12 @@
 # Later: ideas and known gaps
 
-Nothing here is decided or begun, unless a line says so. **Each needs the owner's yes,** but the first section. Take a line out when it is done, or when the owner drops it. Written on 2026-12-28; what was measured or only read in the code
+Nothing here is decided or begun, unless a line says so. **Each needs the owner's yes.** Take a line out when it is done, or when the owner drops it. Written on 2026-12-28; what was measured or only read in the code
 is said. Questions with options stand in [open-questions.md](open-questions.md), the steps in work in [viewers-as-plugins-plan.md](viewers-as-plugins-plan.md).
-
-## First after the release
-
-**Approved by the owner on 2026-12-28.** The menu of the tab in a window of its own, which came first, is built. The rest is being built by [semantic-types-plan.md](semantic-types-plan.md).
-
-Components make the recommended look the easy way and do not restrict without a reason.
-
-- **Go through what the SDK and the contract forbid to plugins.** What has a reason (security, readability, it cannot be drawn) stays, and the guide says the reason; the rest goes.
-- **Complete the semantic types.** Only meanings, never concrete sizes, colours or styles:
-  - `bar` and `title` have no tone.
-  - `quiet` of a text is a style and a tone.
-  - A text has one `style`, so `strong`, `quiet` and `status` exclude each other. `status` says that a screen reader reads a change out, not how the text looks, and should stand apart.
-  - Whether `units`, the widths of parts as numbers, could be semantic widths.
 
 ## Described screens
 
+- **The icon of a button in a row of a table** has no effect; the button shows its label.
+- **A whole strip coloured by its tone,** for a bar with a warning. It needs four new backgrounds in both themes. The owner chose the sign with coloured text on 2026-12-29.
 - **More than 24 columns in a table,** for example for a table read from a file. It needs a table that scrolls sideways: today a column without room goes to the second line of its row, and with 100 columns that line cannot be read
   and a page of scrolling is six times slower (measured on 2026-12-29, [semantic-types-plan.md](semantic-types-plan.md), section 5).
 

@@ -38,7 +38,7 @@ plugins its owner trusts (brief 8.8).
 1. Copy `templates/plugin` from the fdash repository to a folder of your own. It holds a working
    plugin, "Word count": a command, a task that returns a report and a viewer page.
 2. In its `package.json`, set the SDK dependency to the version you build against:
-   `"@fdash-app/plugin-sdk": "^0.7.0"` (inside the fdash repository it reads `workspace:^`).
+   `"@fdash-app/plugin-sdk": "^0.7.1"` (inside the fdash repository it reads `workspace:^`).
 3. Choose a plugin id (lower case letters, digits and `-`, at most 64 characters) and replace
    `word-count` with it in `manifest.json`, in the command and viewer ids and in `src/`.
 4. Install and check: `npm install`, `npm test` (the contract test), `npm run typecheck`.
@@ -1140,7 +1140,7 @@ if (wrap.get()) {
 wrap.set(false); // in a handler, as any other change
 ```
 
-- `bind` fits `textField`, `numberField`, `checkbox`, `select`, `filter` and `splitter`. A filter may offer only some of what the state can be: leave a choice out, or give it as `undefined`. One without any choice is refused: leave the filter out then. `onChange` after it is for what happens besides, and
+- `bind` fits `textField`, `numberField`, `checkbox`, `select`, `filter` and `splitter`. A filter may offer only some of what the state can be: leave a choice out, or give it as `undefined`. One without any choice is left out. `onChange` after it is for what happens besides, and
   runs once the state has the new value.
 - **`value` with `onChange`** is for a value that you decide about: one that is computed, asked about first, put right before it counts, or
   belongs to a record. Your handler gets what the user made of it, and what it does not take over does not count:
@@ -1193,7 +1193,8 @@ Loose parts need no arrangement: fdash makes a bar of buttons and links that fol
 [arrange the screen yourself](#arranging-a-screen).
 
 **One main button.** Give `style: "primary"` to the one thing the user came for. When there are several, only that of the open dialog, else of the details,
-else of the bars at the end of the screen is drawn as the main one. One that is not drawn now, as in a folded section or in details that are left out, does not count.
+else of the bars at the end of the screen is drawn as the main one. One that is not drawn now, as in a folded section or in details that are left out, does not count. The others are there and work: two highlighted buttons would tell the user
+nothing.
 
 ### What things mean
 
@@ -1326,7 +1327,8 @@ return () => [
 
 - **`row`** puts parts beside each other and **`column`** below each other, one inside the other as you like. Any part may stand in both. In a row each gets its
   share of the width, also a button; controls that follow each other closely are a `bar`.
-- **`shares` or `units`** say how much room a part takes: so many shares of what the others leave (1 without a word), or a fixed number. A unit is a
+- **`shares` or `units`** say how much room a part takes: so many shares of what the others leave (1 without a word), or a fixed number. Begin with `shares`, which fit every
+  window; `units` are for a part whose content has a width you know, such as a list of short names. A unit is a
   line of text with the room around it: 22 px with a mouse, 30 px with a finger, 34 px in the comfortable density. They are from 1 to 200 and go in halves: 10.2 counts as 10, and the log says so. Down
   they are the least height, as a part grows with what is in it.
 - **`line`** is 1 unit high, for a status, small buttons, progress, a picture and a [menu](#menus). **`bar`** is 1.5 units high, for all that and for fields, whose frame is too high
@@ -1348,7 +1350,7 @@ ui.row([ui.column([shelves], { units: 10 }), ui.splitter(), ui.column([books], {
 - The sizes in the view are where the border begins, and `atLeast` is how small a part gets: 12 units across and 6 down without it. A double click or Enter puts the border back.
 - fdash keeps its place as a share as long as the tab is open, so it holds in a window of another width, and your plugin does not hear of it. Nothing is stored:
   the next tab, or the page loaded again, begins with your sizes.
-- In a column the splitter stands between two of `row`, `column` and `table`. Beside anything else it is not there, and neither where the parts of a row stand below each other
+- In a column the splitter stands between two of `row`, `column`, `table` and `textView`: the others are as high as what is in them, so there is nothing to share. Beside those it is not there, and neither where the parts of a row stand below each other
   or one of the two is left out. What was kept waits for it.
 - **To have it remembered** or to change it yourself, bind it to a `state`, as a field: `ui.splitter().bind(look.width)`. Only a state of `remembered` keeps it for good. The value is what the part before the border has of the two, in percent (1 to 99), and
   counts in place of their own sizes. It changes once, when the user lets go or stops pressing the arrow keys. Set it to offer widths of your own. A double click or Enter
@@ -1493,7 +1495,7 @@ const tools = () =>
 - **`show`** says where an action stands: `"always"` in sight, `"never"` only behind "…". Without it, it is seen while there is room, and the last ones go behind the dots first.
   The main button is no exception: give it `show: "always"`.
 - Buttons, check boxes, selects, filters and links may stand in it. Behind the dots a check box has a tick, and a select or a filter is an entry that opens its choices.
-- **`icon`** shows a button or a check box in a menu, and a button at the title of a section or of details, as that icon alone, with its label as the tooltip and for those who hear the screen. Behind the dots, and for a button anywhere else, the icon stands before the label. You name what it means and fdash draws it: `search`, `goTo`, `previous`, `next`,
+- **`icon`** shows a button or a check box in a menu, and a button at the title of a section or of details, as that icon alone, with its label as the tooltip and for those who hear the screen. Behind the dots, and for a button anywhere else, the icon stands before the label. In a row of a table the button shows its label alone. You name what it means and fdash draws it: `search`, `goTo`, `previous`, `next`,
   `add`, `edit`, `delete`, `save`, `refresh`, `undo`, `redo`, `copy`, `download`, `settings`, `info`.
 - **`open`** is for a button that opens something on the screen, such as a `ui.panel`, and closes it when it is pressed again: say whether that is open now. The button looks pressed meanwhile. When its shortcut
   is also that of a field in what it opened, the keys go to the field while it is open.
@@ -1635,7 +1637,7 @@ ui.textField("Find", { onSubmit: () => goTo(nextMatch), repeats: true }).bind(wa
 ```
 
 Say it for steps through files, records or pages, which do no harm when there are ten of them. Leave it out where each press changes something, such as "Mark and go on". A
-button with `confirm` or the style `danger` cannot have it: the types and `ui.button` refuse it. In tests `view.shortcut("next", { held: 5 })` and `view.submit("Find", { held: 5 })` hold a key.
+button with `confirm` or the style `danger` cannot have it: the types and `ui.button` refuse it, as a key held a moment too long would delete many things. In tests `view.shortcut("next", { held: 5 })` and `view.submit("Find", { held: 5 })` hold a key.
 
 ### Texts in a screen
 
@@ -1721,6 +1723,26 @@ return () => [
 Only the rows in view are sent, so a long table is no matter; a long list of texts is, and so is a task that gets thousands of paths. Let the task find them itself, or
 put them into `kv` and give it the key. When a step shows too much, the screen stays as it was with the reason above it, a button whose task got too much says so,
 and the log of the plugin has the size and the limit.
+
+### What is refused, and why
+
+**What is only unwise is advised, what is unsafe or cannot be drawn is refused.** Advice stands in the log of the plugin, once for each part, and the screen works: a filter with more
+than seven choices, `units` that are no halves, a view that takes long. A refusal has one of these reasons:
+
+| Refused                                                                               | Why, and what to do                                                                                                                                                                                                       |
+| ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Colours, sizes in pixels, fonts, CSS                                                  | The screen has to be readable in both themes, with a mouse and a finger, and in a renderer that is no browser. Say [what it means](#what-things-mean). What needs a look of its own is a [page](#pages-in-tabs)           |
+| A link to anything but `https://`                                                     | Other addresses could run code or open a file of the computer                                                                                                                                                             |
+| A picture from an address; an SVG in the store                                        | fdash asks no foreign server on behalf of a plugin, and an SVG can be made to stop the browser. Put it into `assets/`, or let a task store it as a PNG or the like ([Pictures](#pictures))                                |
+| `chooseFiles`, `showFile`, `openSettings` while the user is elsewhere                 | They take the user to another place, which only the user may ask for. Call them in the handler of a button                                                                                                                |
+| Escape, Tab, Enter, Space and the keys of the context menu as [shortcuts](#shortcuts) | Without them nobody at a keyboard gets out of the screen or presses a button                                                                                                                                              |
+| `repeats` with `confirm` or `danger`                                                  | A held key would do many times what cannot be undone                                                                                                                                                                      |
+| A field, a check box, a `select` or a `filter` in a `line`                            | Its frame is higher than a line. A `bar` takes it                                                                                                                                                                         |
+| A second `header`, or one inside another part                                         | The tab has one strip for it. A `bar` stands anywhere                                                                                                                                                                     |
+| Two parts, rows or columns with the same `key`; a `textView` in two places            | A press, a text or a place could reach the wrong one                                                                                                                                                                      |
+| More than the [limits](#limits)                                                       | A plugin may be broken or hostile, and must not stop fdash. The step of 512 KiB is what really protects, so the lists have wide limits. A table has 24 columns, as more would stand on a second line that nobody can read |
+
+Is something refused that you need, without a reason here? Then it is not built yet, so ask for it.
 
 ### Dialogs
 
