@@ -219,8 +219,8 @@ touch input over CDP.
 - Releases (`.github/workflows/release.yml`, `docs/releasing.md`): a pushed `v<version>` tag builds
   and checks the image, then creates a draft release with notes from `tooling/release` (Node
   built-ins only: the tag against the root `package.json` version, the section of the version in
-  `CHANGELOG.md`, the API version, the image names). Publishing the draft builds amd64
-  and arm64 and pushes Docker Hub `damson/fdash` and GHCR `ghcr.io/fdash-app/fdash`. The root
+  `CHANGELOG.md`, the API version, the image names). Publishing the draft puts the images checked for the tag (amd64
+  and arm64) under their tags on Docker Hub `damson/fdash` and GHCR `ghcr.io/fdash-app/fdash`, and builds nothing. The root
   `package.json` `version` is the server line's release version; the image gets it as
   `FDASH_VERSION`. A pushed `desktop-v<version>` tag builds the desktop app (docs/releasing.md "Desktop line").
 

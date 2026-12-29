@@ -1,9 +1,9 @@
 name: Image
 
 # The server image for each platform (docs/releasing.md "Images"), called by release.yml. Each platform
-# is built and checked on a runner of its own kind: nothing is compiled or tested under emulation. Without
-# `push-to` nothing leaves the runner. With it, the layers that passed the check are pushed without a tag,
-# so nobody sees them until the caller joins the platforms under one.
+# is built and checked on a runner of its own kind: nothing is compiled or tested under emulation. The whole Dockerfile runs, so
+# the provenance tells how everything in the image was made. Without `push-to` nothing leaves the runner. With it, the image is
+# pushed by its digest, without a tag, and checked as it comes back from the registry: the caller publishes exactly that one.
 #
 # No `permissions` here: the jobs get those of the calling job, `packages: write` only to push.
 
@@ -24,10 +24,10 @@ on:
         default: ""
     outputs:
       amd64:
-        description: The digest pushed for amd64
+        description: The digest of the pushed and checked image for amd64
         value: ${{ jobs.platform.outputs.amd64 }}
       arm64:
-        description: The digest pushed for arm64
+        description: The digest of the pushed and checked image for arm64
         value: ${{ jobs.platform.outputs.arm64 }}
 
 jobs:
@@ -59,17 +59,6 @@ jobs:
         with:
           images: fdash
           tags: type=raw,value=${{ inputs.version }}
-      - name: Build
-        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
-        with:
-          context: .
-          platforms: linux/${{ matrix.arch }}
-          load: true
-          tags: fdash:checked
-          labels: ${{ steps.meta.outputs.labels }}
-          build-args: FDASH_VERSION=${{ inputs.version }}
-      - name: Check size, hardened start, jobs, plugins and stop
-        run: tooling/docker/check-image.sh fdash:checked "$GITHUB_STEP_SUMMARY"
       - name: Log in to GHCR
         if: inputs.push-to != ''
         uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
@@ -77,22 +66,28 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ github.token }}
-      # Every step of the Dockerfile comes from the builder's cache, so these are the checked layers.
-      - name: Push without a tag
-        id: push
-        if: inputs.push-to != ''
+      - name: Build
+        id: build
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
           platforms: linux/${{ matrix.arch }}
           labels: ${{ steps.meta.outputs.labels }}
           build-args: FDASH_VERSION=${{ inputs.version }}
-          outputs: type=image,name=${{ inputs.push-to }},push-by-digest=true,name-canonical=true,push=true
-          provenance: mode=max
-          sbom: true
-      - name: Tell the digest
+          outputs: ${{ inputs.push-to != '' && format('type=image,name={0},push-by-digest=true,name-canonical=true,push=true', inputs.push-to) || 'type=docker,name=fdash:checked' }}
+          # Only a registry keeps them.
+          provenance: ${{ inputs.push-to != '' && 'mode=max' || 'false' }}
+          sbom: ${{ inputs.push-to != '' }}
+      - name: Take the pushed image from the registry
+        if: inputs.push-to != ''
+        env:
+          PUSHED: ${{ inputs.push-to }}@${{ steps.build.outputs.digest }}
+        run: docker pull "$PUSHED" && docker tag "$PUSHED" fdash:checked
+      - name: Check size, hardened start, jobs, plugins and stop
+        run: tooling/docker/check-image.sh fdash:checked "$GITHUB_STEP_SUMMARY"
+      - name: Tell the digest of the checked image
         id: digest
         if: inputs.push-to != ''
         env:
-          DIGEST: ${{ steps.push.outputs.digest }}
+          DIGEST: ${{ steps.build.outputs.digest }}
         run: echo "${{ matrix.arch }}=$DIGEST" >> "$GITHUB_OUTPUT"

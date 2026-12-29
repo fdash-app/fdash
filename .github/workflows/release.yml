@@ -1,10 +1,10 @@
 name: Release
 
-# Server line (docs/releasing.md, owner decisions 2026-12-21): a pushed `v<version>` tag builds and
-# checks the image for amd64 and arm64 (image.yml), then creates a DRAFT release with the notes of the changelog.
-# Nothing is pushed to a registry until the owner publishes that release; then both are built and checked
-# again and, once the CI of `main` passed for this commit, joined under their tags on Docker Hub and GHCR, and the
-# Docker Hub overview is synced from the README.
+# Server line (docs/releasing.md, owner decisions 2026-12-21): a pushed `v<version>` tag builds the image for amd64 and
+# arm64, pushes both to GHCR without a tag, checks them as they come back (image.yml), and creates a DRAFT release with the
+# notes of the changelog and the digests of the two. When the owner publishes that release nothing is built: once the CI of
+# `main` passed for this commit, exactly these images are joined under their tags on Docker Hub and GHCR, and the Docker Hub
+# overview is synced from the README.
 # Desktop line: a pushed `desktop-v<version>` tag builds the files of a release once, packages the Electron app with them on
 # Linux (AppImage, deb) and Windows (NSIS, experimental: its failure does not stop the release), unsigned,
 # then creates a DRAFT pre-release with the files and the notes of its changelog, naming the embedded core.
@@ -66,21 +66,23 @@ jobs:
           version="${TAG#v}"
           echo "version=${version:-$GITHUB_SHA}" >> "$GITHUB_OUTPUT"
 
-  check-image:
+  image:
     name: Image
     needs: version
     if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && startsWith(github.ref_name, 'v'))
     uses: ./.github/workflows/image.yml
     permissions:
       contents: read
+      packages: write
     with:
       version: ${{ needs.version.outputs.version }}
       ref: ${{ github.sha }}
+      push-to: ${{ github.event_name == 'push' && needs.version.outputs.image || '' }}
 
   draft:
     name: Create the draft release
-    needs: check-image
-    if: github.event_name == 'push' && github.ref_type == 'tag' && startsWith(github.ref_name, 'v')
+    needs: image
+    if: github.event_name == 'push' && startsWith(github.ref_name, 'v')
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -96,6 +98,14 @@ jobs:
         run: |
           node tooling/release/src/cli.ts notes "$GITHUB_REF_NAME" \
             --image "$DOCKERHUB_IMAGE" --image "$GHCR_IMAGE" > "$RUNNER_TEMP/notes.md"
+      # Who may push to the repository sees a draft, nobody else. It keeps the digests as long as it is there.
+      - name: Write down the checked images
+        env:
+          AMD64: ${{ needs.image.outputs.amd64 }}
+          ARM64: ${{ needs.image.outputs.arm64 }}
+        run: |
+          printf 'linux/amd64 %s\nlinux/arm64 %s\n' "$GHCR_IMAGE@${AMD64:?}" "$GHCR_IMAGE@${ARM64:?}" \
+            | tee "$RUNNER_TEMP/image-digests.txt"
       - name: Create the draft (the owner reviews and publishes it)
         env:
           GH_TOKEN: ${{ github.token }}
@@ -104,27 +114,14 @@ jobs:
           prerelease=()
           if [[ "$version" == *-* ]]; then prerelease=(--prerelease); fi
           gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --draft --verify-tag \
-            "${prerelease[@]}" --title "fdash $version" --notes-file "$RUNNER_TEMP/notes.md"
-
-  push-platforms:
-    name: Image to publish
-    needs: version
-    # Only server releases: a desktop release carries its own artifacts, no image.
-    if: github.event_name == 'release' && startsWith(github.event.release.tag_name, 'v')
-    uses: ./.github/workflows/image.yml
-    permissions:
-      contents: read
-      packages: write
-    with:
-      version: ${{ needs.version.outputs.version }}
-      # The tagged commit of the event and not the tag, which could name another one when jobs run again: `publish-image`
-      # asks for the CI of this commit.
-      ref: ${{ github.sha }}
-      push-to: ${{ needs.version.outputs.image }}
+            "${prerelease[@]}" --title "fdash $version" --notes-file "$RUNNER_TEMP/notes.md" \
+            "$RUNNER_TEMP/image-digests.txt"
 
   publish-image:
     name: Publish the image (amd64, arm64)
-    needs: push-platforms
+    needs: version
+    # Only server releases: a desktop release carries its own artifacts, no image.
+    if: github.event_name == 'release'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -139,11 +136,21 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .node-version
-      # Here and not before the build, so that CI may still run while the image is built (docs/releasing.md).
+      # Here and not for the tag, so that both run at the same time (docs/releasing.md).
       - name: The CI of main passed for this commit
         env:
           GH_TOKEN: ${{ github.token }}
         run: node tooling/release/src/cli.ts check-ci "$GITHUB_SHA"
+      - name: The images that were checked for the tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern image-digests.txt --dir "$RUNNER_TEMP" || {
+            echo "::error::The release has no image-digests.txt, so nobody knows which images were checked (docs/releasing.md)"
+            exit 1
+          }
+          cat "$RUNNER_TEMP/image-digests.txt"
       - name: Image tags
         id: meta
         uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
@@ -169,13 +176,13 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ github.token }}
-      # Until here nobody could see the image. Attestations of both platforms come along.
+      # Until here no tag named them. Attestations of both platforms come along.
       - name: Join the platforms under the tags
         env:
           TAGS: ${{ steps.meta.outputs.tags }}
-          AMD64: ${{ needs.push-platforms.outputs.amd64 }}
-          ARM64: ${{ needs.push-platforms.outputs.arm64 }}
-        run: tooling/docker/publish-tags.sh "$GHCR_IMAGE@$AMD64" "$GHCR_IMAGE@$ARM64" <<< "$TAGS"
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          tooling/docker/publish-tags.sh "$VERSION" "$GITHUB_SHA" "$RUNNER_TEMP/image-digests.txt" <<< "$TAGS"
       - name: Docker Hub overview from the README
         uses: peter-evans/dockerhub-description@1b9a80c056b620d92cedb9d9b5a223409c68ddfa # v5.0.0
         with:

@@ -89,8 +89,11 @@ describe("the answer of GitHub", () => {
   });
 });
 
+const workflow = (name: string) =>
+  readFileSync(join(import.meta.dirname, "../../../.github/workflows", name), "utf8");
+
 describe("the workflow release.yml", () => {
-  const text = readFileSync(join(import.meta.dirname, "../../../.github/workflows/release.yml"), "utf8");
+  const text = workflow("release.yml");
   const job = (id: string) =>
     text.split(/^(?= {2}[a-z-]+:$)/m).find((block) => block.startsWith(`  ${id}:\n`)) ?? "";
   const CHECK = 'node tooling/release/src/cli.ts check-ci "$GITHUB_SHA"';
@@ -110,7 +113,27 @@ describe("the workflow release.yml", () => {
   });
 
   it("publishes the commit it asked for, not what the tag names by then", () => {
-    expect(job("push-platforms")).toContain(`      ref: \${{ github.sha }}\n`);
+    expect(job("image")).toContain(`      ref: \${{ github.sha }}\n`);
+    expect(job("publish-image")).toContain(' "$GITHUB_SHA" "$RUNNER_TEMP/image-digests.txt" <<< "$TAGS"');
     expect(job("publish-image")).not.toMatch(/ref: \$\{\{ github\.event\.release/);
+  });
+
+  it("publishes the images that were checked for the tag, and builds none", () => {
+    expect(job("publish-image")).not.toMatch(/build-push-action|docker build |image\.yml/);
+    expect(job("image")).toContain(
+      "if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push'",
+    );
+    const steps = workflow("image.yml").split(/^ {6}- /m);
+    const at = (part: string) => steps.findIndex((step) => step.includes(part));
+    // Checked is what the registry gives back, and nobody hears its digest before.
+    const order = [
+      "build-push-action",
+      'docker pull "$PUSHED"',
+      "check-image.sh fdash:checked",
+      "id: digest",
+    ];
+    expect(order.map(at)).toEqual(order.map(at).toSorted((a, b) => a - b));
+    expect(order.map(at)).not.toContain(-1);
+    expect(steps.filter((step) => step.includes("build-push-action"))).toHaveLength(1);
   });
 });

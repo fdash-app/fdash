@@ -111,11 +111,22 @@ Published only when the owner publishes a release, never when the draft is creat
 Each for `linux/amd64` and `linux/arm64`, with SBOM and provenance attestations. It is what
 `docker build .` makes. The Node in it, that of the base image, runs plugins in JavaScript and the health check.
 
-`.github/workflows/image.yml` builds each platform on a GitHub runner of that kind (`ubuntu-24.04-arm` for arm64,
-[free for public repositories](https://docs.github.com/en/actions/reference/runners/github-hosted-runners)) and
-runs `tooling/docker/check-image.sh` there. Nothing is compiled or checked under emulation. To publish, the
-checked layers are pushed to GHCR by digest, without a tag; only when both platforms are there,
-`tooling/docker/publish-tags.sh` joins them under the tags and copies them to Docker Hub.
+**The published image is the checked one.** For a tag, `.github/workflows/image.yml` builds each platform on a GitHub runner of that
+kind (`ubuntu-24.04-arm` for arm64,
+[free for public repositories](https://docs.github.com/en/actions/reference/runners/github-hosted-runners)), with the whole
+Dockerfile and from nothing, so the provenance tells how everything in it was made. Nothing is compiled or checked under
+emulation. It pushes the image to GHCR by its digest, without a tag, takes it back from there and runs
+`tooling/docker/check-image.sh` on it. The digests of the two checked images go into the draft release as `image-digests.txt`.
+Publishing builds nothing: `tooling/docker/publish-tags.sh` joins exactly these two, with their attestations, under the tags and copies them to
+Docker Hub. It refuses an image whose labels name another version or commit.
+
+What others can see before the release is published: the draft and its file, nobody without the right to push. The images without a tag,
+whoever looks for them: GHCR lists them as "untagged" on the page of the package, the log of the run names their digests, and
+with a digest anybody can pull one. Nothing calls them a release: they are under no tag, `latest` does not move, and Docker Hub does not have them.
+
+They stay until somebody deletes them, so a draft may wait for weeks. What is published then is what was checked: Debian and Node in
+it are of the day of the tag. For newer ones release a new version. The images of a draft that is thrown away stay in GHCR as untagged; delete them on the page of the package
+when they bother, but never the untagged images of a published release, because its tags are made of them.
 
 On `dev`, `ci/next` and pull requests the CI builds and checks both platforms when something changed that can break them (docs/testing.md "CI").
 
@@ -201,17 +212,18 @@ docker build --build-context release-files=.test-tmp/release -t fdash:local .
    The CI of `main`, where everything runs and is built from nothing, also what the run on `dev` left out (docs/testing.md "CI"), and the
    build of the tag run side by side. Nothing is published before that CI is green ([CI of main](#ci-of-main)).
 
-6. The **Release** workflow builds the image for amd64 and arm64, runs `tooling/docker/check-image.sh` on both
+6. The **Release** workflow builds the image for amd64 and arm64, pushes both to GHCR without a tag ([Images](#images)), runs `tooling/docker/check-image.sh` on both
    (size budget, licence texts, hardened start, jobs, a plugin, PUID/PGID, `--user`, clean stop; the image's
    staging already checked the build id and the licence texts with `release check-stage`) and then creates a **draft**
-   release `fdash 0.9.0` (marked pre-release when the version has a `-`). If the image check
+   release `fdash 0.9.0` (marked pre-release when the version has a `-`) with their digests. If the image check
    fails, no draft appears: fix, delete the tag (`git push origin :v0.9.0`, `git tag -d v0.9.0`)
    and tag again.
 7. Review the draft on GitHub (Releases). Its notes are the section of the version in `CHANGELOG.md`,
    then the API version and the image names.
 8. When the CI run of the commit on `main` is green, **publish** the release. That checks the tag against
-   `package.json` again, builds and checks amd64 and arm64 again, asks for that CI run, publishes them in both registries with the
-   tags above and syncs the Docker Hub overview. When one platform fails, no tag appears: run the failed jobs again.
+   `package.json` again, asks for that CI run, publishes the images checked in step 6 in both registries with the
+   tags above and syncs the Docker Hub overview, in about two minutes. Leave `image-digests.txt` in the release: publishing reads it, and
+   everybody can compare what they pulled with it. Without it nothing is published.
 
 ### CI of main
 
@@ -221,7 +233,7 @@ why. Runs of `dev`, of a pull request or started by hand do not count, and no an
 
 | CI of `main`        | What to do                                                                                                   |
 | ------------------- | ------------------------------------------------------------------------------------------------------------ |
-| still runs          | wait until it is green, then "Re-run failed jobs" in the run of **Release**; what was built stays            |
+| still runs          | wait until it is green, then "Re-run failed jobs" in the run of **Release**; nothing is built again          |
 | cancelled, a hiccup | "Re-run failed jobs" in the CI run, then the same in the run of **Release**                                  |
 | really failed       | do not publish: delete the tag (and the draft), fix on `dev`, and begin again with step 5 for the new commit |
 
