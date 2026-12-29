@@ -34,18 +34,20 @@ State of 2026-12-28. A new session begins with [HANDOFF.md](HANDOFF.md).
 
 **First after the release, approved by the owner on 2026-12-28, is built and not released:** a window of its own has the menu of its tab; what the SDK and the contract forbid to plugins was gone through, and the semantic types are complete ([semantic-types-plan.md](semantic-types-plan.md)).
 
+**In work since 2026-12-29:** editors for texts and bytes, and the category "New" (owner: begin, do not wait for answers), [editors-plan.md](editors-plan.md), [ADR-0061](../adr/0061-editors-are-plugins-over-a-changed-file.md). Steps 1 to 3 (New, changes without the preview, New text file) are being built. Next are F4 (5) with the crate of steps (7a), then 7b, 8a and the text editor (9).
+The trial of typing on real phones needs the owner; only step 8b waits for it.
+
 **All else needs the owner's yes.** The order is a proposal.
 
 1. Step 13: the image viewer as a screen, with one placeholder component. The trial is done. The image viewer's row of step 14 goes with it.
-2. Editors for texts and bytes ([editors-plan.md](editors-plan.md)): correct [ADR-0061](../adr/0061-editors-are-plugins-over-a-changed-file.md) first, then the trial of typing on real phones.
-3. The core divided by domain, steps 3 to 8 of [core-modules-plan.md](core-modules-plan.md).
-4. Undo of copies and a call for plugins, steps 6 and 7 of [undo-jobs-plan.md](undo-jobs-plan.md).
-5. The native app, a prototype on branches of its own ([HANDOFF.md](HANDOFF.md#the-native-app)).
-6. Anything of [later.md](later.md).
+2. The core divided by domain, steps 3 to 8 of [core-modules-plan.md](core-modules-plan.md).
+3. Undo of copies and a call for plugins, steps 6 and 7 of [undo-jobs-plan.md](undo-jobs-plan.md).
+4. The native app, a prototype on branches of its own ([HANDOFF.md](HANDOFF.md#the-native-app)).
+5. Anything of [later.md](later.md).
 
 The state of the plugin outside this repository (step 9a of the plan) cannot be seen here.
 
-Before 1.0, which only the owner calls: "Before 1.0" of [ADR-0048](../adr/0048-the-apis-are-guarded-by-fingerprints-and-cases.md). ADRs still `Proposed`: 0040, 0044, 0048, 0061. OQ-18 is open.
+Before 1.0, which only the owner calls: "Before 1.0" of [ADR-0048](../adr/0048-the-apis-are-guarded-by-fingerprints-and-cases.md). ADRs still `Proposed`: 0040, 0044, 0048. OQ-18 is open.
 
 ## History
 
@@ -106,6 +108,7 @@ All rows up to C-136 were decided (the owner's delegation of 2026-12-22, applied
 | C-181 | A described screen as the viewer of a file (plan step 8, AGENTS rule 5): HTTP API 7.0.0, as `viewers[].page` may be missing and `screen` and `reads` are new; plugin API 0.6.3 with `contributes.viewers[].screen`, the file in the opening of a screen, the calls `around` and `showing` and the message `around`. `mobile` of a viewer is needed with a page only. Decided for the owner in it: Tab leads to the other panel except in a dialog or a row with a field; words on starting and on a lost connection only after a second; 50 known files on each side, also in the opening; `viewer.show` goes on to a file that cannot be opened, with its `problem`; a held key counts once in described screens unless `repeats` is said; quick presses of Next add up.                                                                                                                 |
 | C-182 | The old ways of described screens and of reading files are gone (plan step 12, AGENTS rule 5): plugin API 0.7.0, the only version listed, without `split`, `toolbar`, `footer`, `rare`, `autoFocus`, the WIT interface `source` and `files.read`; `Platform.screenSplits` is gone from the web app. An installed plugin for 0.6 is refused until it is updated. Every plugin but the image viewer was gone through (step 14); `every-plugin.test.ts` holds it.                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | C-183 | Plugin API 0.7.1, an addition (AGENTS rule 5, [semantic-types-plan.md](semantic-types-plan.md)): `tone`, `strong` and `announce` of what is read, fewer refusals, `shortcut` for a select, a filter and a link. The plan is the owner's. Decided for the owner in it: a table keeps 24 columns after the measurement, the sign of every tone is read out, and the shortcut of a select behind the dots of a menu puts the focus on the dots                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| C-184 | ADR-0061 is `Accepted` (owner, 2026-12-29: begin, do not wait). Decided for the owner in it: the first text editor uses the browser's text area and edits up to 256 KiB, larger texts are read-only until step 8b; the core keeps a copy of the original; "Keep my text" instead of overwriting and merging; Save as, line numbers and replace come after the first editor; closing asks Save, Keep for later or Discard                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | The owner gets a useful editor before the trial of typing on phones, and unsaved text survives a change of the file                 | See ADR-0061                                                                                                                                         | Confirm with the look of step 9                                            | high       | low: the text area is inside one element        |
 
 ## Confirmed decisions
 

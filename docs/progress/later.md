@@ -41,11 +41,7 @@ is said. Questions with options stand in [open-questions.md](open-questions.md),
 
 ## Plugins
 
-- **Editors for texts and bytes.** [ADR-0061](../adr/0061-editors-are-plugins-over-a-changed-file.md) and [editors-plan.md](editors-plan.md), `Proposed`. Before anything is built:
-  - Correct the ADR: it is older than most of the viewers' plan. Its decision 9 (`resizable()`) and step 11 are overtaken by `ui.splitter()` and what a screen remembers. What it says of opened files, texts as elements,
-    encodings and changes without the preview has to be held against what is built now.
-  - Then the trial of typing on real phones, step 6 there: tests in a browser without a window do not show how keyboards of phones behave, and its result decides about the element.
-  - The questions under "Open for the owner" in that plan.
+- **Editors for texts and bytes** are in work ([editors-plan.md](editors-plan.md)); what comes after them stands there under "Later".
 - **A page in a frame fills its header too** (PDF, SVG, pages of other plugins). Proposed, not decided: it hands over the same description of a header as a screen. Until then fdash writes the name above it. What it takes stands in
   [viewers-as-plugins-plan.md](viewers-as-plugins-plan.md), "What has to be settled in a step".
 - **Encodings in the SDK,** found by the plugin outside this repository: there is no way to decode bytes, `openText` does not say that its encoding was guessed (only a view does), and the test harness lacks other encodings.

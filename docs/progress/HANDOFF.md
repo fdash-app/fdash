@@ -3,14 +3,14 @@
 Written on 2026-12-28 for a new coding session, or a person, that knows only this repository. It says what to read, how the owner wants the work done, where things
 stand and what must not be lost. What is done and what is next stands in [STATUS.md](STATUS.md); correct both when they are no longer true.
 
-**Nothing new starts before the owner's yes.** What was begun is finished and released first (owner, 2026-12-28).
+**Nothing new starts before the owner's yes.** What was begun is finished and released first (owner, 2026-12-28). The yes to the editors and the category "New" came on 2026-12-29.
 
 ## Read in this order
 
 1. `AGENTS.md`: the hard rules. [brief.md](../brief.md) goes before it.
 2. [STATUS.md](STATUS.md): what is released, what is in work, what waits for a yes.
 3. [architecture.md](../architecture.md), then the topic file of the part you touch.
-4. [ADR-0060](../adr/0060-viewers-are-plugins-composed-of-elements.md) and [viewers-as-plugins-plan.md](viewers-as-plugins-plan.md): the work of the last days. The plan says for each step whether it is done.
+4. [ADR-0060](../adr/0060-viewers-are-plugins-composed-of-elements.md) and [viewers-as-plugins-plan.md](viewers-as-plugins-plan.md): the work of the last days. The plan says for each step whether it is done. Then [ADR-0061](../adr/0061-editors-are-plugins-over-a-changed-file.md) and [editors-plan.md](editors-plan.md): the work of now.
 5. [later.md](later.md): ideas and known gaps. [open-questions.md](open-questions.md): what only the owner decides.
 6. When needed: [testing.md](../testing.md), [releasing.md](../releasing.md), [plugins.md](../plugins.md), the end of [decisions-log.md](../decisions-log.md).
 
@@ -35,7 +35,8 @@ Plans that begin with **Finished** or **History** are background.
 
 - **Released:** the server 0.9.0 to 0.15.0, the desktop app 0.1.0 to 0.6.0 (previews), [CHANGELOG.md](../../CHANGELOG.md).
 - **`dev`** is 0.15.0; the next change that ships runs `pnpm release:raise` first. 0.14.0 broke two things: the addresses without a login (`/api/v1/public/`), and plugins made for plugin API 0.6.
-- **0.15.0** brought the menu of a window of its own and plugin API 0.7.1: words for what things mean, and fewer refusals ([semantic-types-plan.md](semantic-types-plan.md)). CI is faster, and moving `main` is the release ([releasing.md](../releasing.md)). All else needs a new yes.
+- **0.15.0** brought the menu of a window of its own and plugin API 0.7.1: words for what things mean, and fewer refusals ([semantic-types-plan.md](semantic-types-plan.md)). CI is faster, and moving `main` is the release ([releasing.md](../releasing.md)).
+- **In work:** the editors, by [editors-plan.md](editors-plan.md) in its order. Its trial of typing (step 6) needs the owner's phones; only step 8b waits for it. All else needs a new yes.
 - **Neither SDK is published**, and this release does not change that (owner, 2026-12-28); [releasing.md](../releasing.md) "SDKs" says what the Rust crate still needs.
 
 ## Branches

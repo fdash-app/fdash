@@ -1,87 +1,229 @@
 # Editors: plan
 
-Plan of 2026-12-28 for [ADR-0061](../adr/0061-editors-are-plugins-over-a-changed-file.md) (Proposed). It starts after the
-[viewers](viewers-as-plugins-plan.md); steps 1 to 5 need little or nothing of them and may come earlier. Nothing is built.
-
-> **To be corrected before anyone builds it.** Written on 2026-12-28, before most of the [viewers' plan](viewers-as-plugins-plan.md) was built, and not compared with the result since.
->
-> - Step 11 is overtaken by `ui.splitter()`, and "before step 12 of the viewers" with it.
-> - What the steps need of the viewers, and the sizes named under "Risks", have to be looked up again.
-> - [ADR-0061](../adr/0061-editors-are-plugins-over-a-changed-file.md) says what to correct there. Nothing starts before the owner's yes.
+The plan we build from, for [ADR-0061](../adr/0061-editors-are-plugins-over-a-changed-file.md) (Accepted, owner 2026-12-29). Written on 2026-12-28, held against the code
+of 0.15.0 and corrected on 2026-12-29. Steps 1 to 3 are being built.
 
 ## Rules
 
 - Each step is merged alone and leaves `dev` working. New parts of an API are additions with a fingerprint and a behaviour case (ADR-0048), in both SDKs or in neither.
 - **Gate** marks a step that does not go on before its figures are there.
-- The app never knows a plugin by its id.
-- Sizes are only relative: S is a part of one layer, M goes through several layers, L is a new mechanism with its own tests, as step 7 of the viewers. No hours, as nothing of this was tried.
+- The app never knows a plugin by its id. Until step 9 a test plugin stands for the editor.
+- Sizes are only relative: S is a part of one layer, M goes through several layers, L is a new mechanism with its own tests. No hours, as nothing of this was tried.
+- The numbers are names, given on 2026-12-28; the order is the next section. 11 (borders that move) is gone, as `ui.splitter` does it.
 
-## Steps
+## Order
 
-| #   | Step                                                                                                                                                                                                                  | Size | Needs                    | The user notices                                                     | Tests                                                                                         |
-| --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---- | ------------------------ | -------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| 1   | **Category "New".** The core's commands may have a category and a short title; "New" in the phone's action bar                                                                                                        | S    | nothing                  | nothing until step 3, as one command is no submenu                   | web-core, menus, phone                                                                        |
-| 2   | **Changes without the preview.** `permissions.changes`, the switch in the settings, `directly()` for commands, tasks and screens; the core submits                                                                    | M    | nothing                  | a line at the install, a switch                                      | use cases (asked, not asked, taken back, not allowed), hard links, conformance                |
-| 3   | **New text file.** The plugin `text-editor` with only this command, the form field for a new name, `shows`                                                                                                            | S    | 1, 2                     | New: Folder, Text file; the cursor on what was made, for folders too | names (taken, not allowed, without an extension), a file made in between, e2e on both layouts |
-| 4   | **Kept content.** The store, plans that name it, streams to the worker, pieces in `writeFile`, `permissions.content`; the row of a job keeps its plan once. **Gate:** memory of core and worker does not grow with it | L    | nothing                  | a line at the install                                                | a kill at each point, full disk, retry of a job, cleaning up, 1 GiB of new content            |
-| 5   | **Edit (F4).** `editors`, defaults, "Open with" in two groups, the place handed on. A test plugin stands for the editor                                                                                               | M    | viewers 8                | F4 and its key in the bar once an editor is there                    | matching, a tab from viewer to editor and back, phone                                         |
-| 6   | **Trial of typing.** Throwaway: an editable region over `text-lines.ts`, on real phones. **Gate:** see below                                                                                                          | M    | viewers 7                | nothing                                                              | a list of what was tried with which keyboard                                                  |
-| 7   | **Changed files.** The shared crate, the store of steps, one view that edits, the mark, the closing question, a file changed meanwhile                                                                                | L    | 4; viewers 5             | nothing                                                              | property: steps and pieces give the same bytes; kill of page, plugin and server; two windows  |
-| 8   | **The editable text,** web app and both SDKs                                                                                                                                                                          | L    | 6, 7; viewers 7, 11      | nothing                                                              | shared cases, composed letters, paste, each encoding, a network with a delay of 2 s           |
-| 9   | **The text editor as a plugin in Rust.** Needs the owner's yes to the look                                                                                                                                            | M    | 3, 5, 8; viewers 9, 10   | F4 edits texts                                                       | e2e: edit, save, restart with unsaved changes, foreign change, phone                          |
-| 10  | **Writing in place** (step 2 of ADR-0049, with the tests it names)                                                                                                                                                    | L    | nothing                  | small changes of large files are saved at once                       | those of ADR-0049: a disk that loses writes, a kill at each call                              |
-| 11  | **Borders the user moves** (`resizable()`), before step 12 of the viewers                                                                                                                                             | S    | viewers 2                | nothing                                                              | shared cases, keys, a double click                                                            |
-| 12  | **The element for bytes,** web app and both SDKs, with the keys 0 to F for a finger                                                                                                                                   | L    | 7                        | nothing                                                              | shared cases, places over 4 GiB, 16, 8 and 4 in a row, phone                                  |
-| 13  | **The hex editor as a plugin in Rust.** Needs the owner's yes to the look                                                                                                                                             | M    | 5, 10, 11, 12; viewers 9 | F4 on any file                                                       | e2e: overwrite, insert, undo, find, a file of 50 GB (sparse)                                  |
-| 14  | **The native app** draws both elements and passes the shared cases                                                                                                                                                    | M    | 8, 12, its own branch    | the same editors there                                               | shared cases                                                                                  |
+| Turn | #   | Step                                                                                                                      | Size | Needs          | The user notices                                                     | Smaller model |
+| ---- | --- | ------------------------------------------------------------------------------------------------------------------------- | ---- | -------------- | -------------------------------------------------------------------- | ------------- |
+| 1    | 1   | **Category "New"** (being built)                                                                                          | S    | nothing        | nothing until step 3, as one command is no submenu                   |               |
+| 1    | 2   | **Changes without the preview** (being built)                                                                             | M    | nothing        | a line at the install, a switch                                      |               |
+| 2    | 3   | **New text file,** the plugin `text-editor` with only this command (being built)                                          | S    | 1, 2           | New: Folder, Text file; the cursor on what was made, for folders too |               |
+| 3    | 5   | **Edit (F4)**                                                                                                             | M    | nothing        | F4 and its key in the bar once an editor is there                    | yes           |
+| 3    | 7a  | **The crate `file-changes`**                                                                                              | S    | nothing        | nothing                                                              | yes           |
+| 4    | 7b  | **Changed files in the core** and the save                                                                                | L    | 2, 7a          | nothing                                                              | no            |
+| 5    | 8a  | **The editable text,** a text area, web app and both SDKs                                                                 | L    | 7b             | nothing                                                              | no            |
+| 6    | 9   | **The text editor** as a plugin in Rust. **Gate:** the owner's yes to the look, on a computer and on a phone              | M    | 3, 5, 8a       | F4 edits texts up to 256 KiB                                         | with a review |
+| 7    | 9b  | **Replace**                                                                                                               | S    | 9              | replace, replace all                                                 | yes           |
+| any  | 6   | **Trial of typing** into an editable region on the owner's phones. **Gate** for 8b alone                                  | S    | nothing        | nothing                                                              | the page, yes |
+| 8    | 8b  | **The editable region:** up to 2 MiB and 20,000 lines, line numbers, all marks                                            | L    | **6**, 9       | larger texts, line numbers                                           | no            |
+| 8    | 4   | **Kept content,** `permissions.content`, pieces in `writeFile`, Save as. **Gate:** memory                                 | L    | nothing        | a line at the install; Save as                                       | no            |
+| 9    | 10  | **Writing in place** (step 2 of ADR-0049, with the tests it names)                                                        | L    | nothing        | small changes of large files are saved at once                       | no            |
+| 10   | 12  | **The element for bytes,** web app and both SDKs, with the keys 0 to F for a finger; reading and searching a changed file | L    | 4, 7b          | nothing                                                              | no            |
+| 11   | 13  | **The hex editor** as a plugin in Rust, editors for `*/*`. Needs the owner's yes to the look                              | M    | 5, 10, 12      | F4 on any file                                                       | with a review |
+| last | 14  | **The native app** draws the elements and passes the shared cases                                                         | M    | 8a, its branch | the same editors there                                               | no            |
 
-**Order:** 1, 2, 3 give the owner the empty text file early. Then 6, as its result decides about 8, with 4, 5 and 10 beside it. Then 7, 8, 9, and 11, 12, 13.
 One can stop after 3, after 9 and after 13.
 
-## What has to be shown at the gates
+**Why this order.** The owner gets a text editor that is really useful after step 9, and nothing before it waits for a phone in somebody's hand. What moved behind it:
 
-**Step 4.** Resident memory of the core and the worker while 1 GiB of new content is saved, against 1 MiB.
+| Later                                             | Why the first editor does not need it                                                                 |
+| ------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| Kept content (4)                                  | the core makes the plan of a save itself, so 256 KiB never meet the limits of a plugin's message      |
+| The editable region (8b)                          | the browser's text area does it up to 256 KiB, and does the hard part, keyboards of phones, by itself |
+| The changed file read by plugin code and searched | find looks through the text in the page (`own-text-source.ts`); the plugin gets facts, not text       |
+| Save as                                           | "Keep my text" answers a foreign change; a copy of the file can be made in the list                   |
 
-**Step 6,** on a real Android phone with at least two keyboards, on a desktop in Chromium, and on an iPhone if there is one:
+**What waits for the phones:** only 8b, and with it larger texts, line numbers and all marks. 4, 5, 7, 8a, 9, 9b, 10, 12, 13 do not.
 
-- letters with diacritics, a word the keyboard finishes or corrects, dictation, emoji, a language with composed letters
-- the cursor and the selection with a finger, over the edge of what is loaded; cut, copy and paste, also a paste of 1 MiB
-- the open keyboard does not cover the line of the cursor
-- a key is on the screen in the next frame on the desktop, and within 50 ms on the phone, whatever the network does
+## Decided on 2026-12-29
 
-If letters get lost or doubled and it cannot be mended, the element is made with CodeMirror for files that fit in memory, and larger ones stay read-only in the web app. That is a decision for the owner, as the text then has two implementations.
+The owner said to begin and not to wait for answers, so the recommendations hold:
 
-**Step 9.** Ctrl+S to "Saved" for a small file, on a real server and a real phone. A save starts a process of its own; what that costs in an editor was not measured. If it is felt, first
-look at a worker that is ready before the key, not at a way around the job.
+1. A direct plan that deletes is still confirmed.
+2. Unsaved changes are kept for 30 days, configurable.
+3. Each save is a job in the list. To look at again after a week of use.
+4. F3 on a file no viewer knows may offer the hex editor in its question; F3 keeps asking.
+5. Replace is not in step 9 but the first thing after it (9b).
+6. Built-in plugins have what their manifest says, and the same switch.
+
+## What steps 1 to 3 have to leave for the later ones
+
+- **2:** "check this plan and submit it directly, or keep it for the preview" is one function of the application that another use case can call (step 7b does), with the permission, the switch and the reasons for a preview decided inside it.
+  `Plan::requires_confirmation` is also true for an `editFile` of any origin, not only for plans of plugins and deletes: a direct plan has to get past that for edits and not for deletes.
+- **2:** a direct plan with the conflict policy `overwrite` replaces a file and is no delete, so nobody is asked. That is meant; the words at the install have to cover it.
+- **1:** `MenuSubmenu.items[].titleKey` (`packages/web-core/src/commands/menu-layout.ts`) already gives items of a submenu short titles.
+- **3:** with `skip` a file made in between ends the job as succeeded with a skipped step; the cursor then goes to that file.
+
+## Measurements
+
+On 2026-12-29 with throwaway pages in headless Chromium, invented lines like a configuration file, other builds running beside. "Phone" is the same computer with a small window and its processor slowed four times, **not a phone**.
+Opening, and the median time from a key to the painted letter, in ms:
+
+| Size                          | 64 KiB   | 256 KiB  | 512 KiB    | 1 MiB        | 2 MiB        |
+| ----------------------------- | -------- | -------- | ---------- | ------------ | ------------ |
+| Text area with wrap, computer | 58 / 16  | 178 / 19 | 607 / 21   | 2,267 / 23   | 7,982 / 39   |
+| Text area with wrap, "phone"  | 186 / 24 | 989 / 41 | 2,937 / 74 | 11,880 / 143 | 45,564 / 297 |
+| Editable region, computer     | 34 / 16  | 20 / 17  | 22 / 16    | 27 / 17      | 42 / 12      |
+| Editable region, "phone"      | 28 / 13  | 68 / 16  | 124 / 17   | 153 / 15     | 180 / 15     |
+
+- Without wrap a text area is about as slow. Hence 256 KiB.
+- The region was a `contenteditable="plaintext-only"` with a `div` for a line, in blocks of 1,000 lines with `content-visibility`.
+- Finding the difference after a key took 3 ms (median) for 256 KiB on the "phone".
+- A hidden copy of the text with the same width gives the exact place of a character in a text area: 24 ms on the computer, 95 ms on the "phone" for 250 KB. Chromium does not scroll to a selection that a script sets.
+- Not measured: what a save costs from the key to "Saved", Safari, Firefox, a real phone.
+
+## Step 5: Edit (F4)
+
+**What:** editors are found, chosen and opened as viewers are.
+
+- **Contracts:** `contributes.editors` in `plugins/manifest-contributions.ts`, the shape of a viewer with a `screen` (an editor in a page is not offered: it has no changed file). Shortcuts and `reads` as for viewers. In the settings a map
+  `defaultEditors` beside `defaultViewers`. Plugin API patch, HTTP minor, both SDKs, `docs/plugins.md`.
+- **web-core:** `plugins/viewers.ts` and `viewer-commands.ts` work on a list and a map given to them, viewers or editors; no second copy of the ranking. `entry.edit` with F4, "Edit", in `FUNCTION_KEY_ENTRIES` between F3 and F5, hidden while no
+  editor is there; in the action bar after Rename. "Open with" has the two groups. In `tab-kinds/viewer/`: `switchViewer` keeps the place of the file (`fileLeftIn`) also between different screens, where it drops `texts` today; F3 and F4 in `VIEWER_KIND.keys` as decision 6 says.
+- **Must not happen:** a new tab kind; a list of editors with rules of its own; `*/*` (step 13); a component that asks whether something is an editor.
+- **Tests:** `viewers.test.ts` run for both lists; F4 without an editor does nothing and is not in the bar; list to editor, viewer to editor to viewer at the same line, "Always use" for one does not change the other, a plugin switched off, a window of its own, the phone's bar. e2e with the test plugin on both layouts, registry in `docs/testing.md`.
+- **Smaller model:** yes; everything has a pattern beside it.
+
+## Step 6: the trial of typing
+
+It decides **only** about 8b, and can be prepared at any time.
+
+- **Built for it:** one throwaway page under `spikes/`, not in the app: the region of the measurements with invented texts of 64 KiB and 2 MiB, which keeps a second copy of the text by the same comparison of before and after that step 8a uses, shows at once when
+  the two differ, and writes a log of the input events that can be copied. The page never opens files of the user.
+- **Who:** only the owner has phones. The page and a list to tick go to the owner with the preview of step 9, so that it is one sitting: first the real editor (text area), then the page.
+- **The list,** on an Android phone with at least two keyboards, on a computer, and on an iPhone if there is one: letters with diacritics; a word the keyboard finishes or corrects; dictation; emoji; a language with composed letters;
+  the cursor and the selection with a finger over the edge of the window; cut, copy and paste, also 1 MiB; the keyboard does not cover the line of the cursor; Enter and Backspace held down.
+- **Passed** when the two copies never differ and a key is on the screen within 50 ms.
+- **Failed:** 8b is built for computers only, or not at all; the owner decides. A fault of the **text area** found there is a fault of 8a and mended before the release.
+- Meanwhile 9b, 4 and 10 go on.
+
+## Step 7a: the crate `file-changes`
+
+**What:** `rust/crates/file-changes`, bytes only, no I/O, no dependency on another crate of ours. It has:
+
+- `Step { number, at, went: length, came: bytes, kind: Typed | Undo | Redo, group }`, checked against the length before it;
+- `Changes`: apply a step, the stacks of undo and redo rebuilt from the list alone, the step that undoes or redoes a group (it gets the bytes that went from the original and earlier steps);
+- the pieces of the result (ranges of the original, new bytes), and joining them to at most N with the bytes between; the ranges of the original that go or are joined over, for `expected.parts`;
+- a place before to a place after and back; rebasing on a save at step N: the pieces up to N are the new original, the later steps stay.
+
+`tooling/architecture/src/rust-workspace.ts`: a line in `RUST_CRATES`, and `RUST_SHARED` may use it, as `encodings`.
+
+- **Tests:** property tests against a plain `Vec<u8>`: any steps give the same bytes; pieces, joined to any N, give the same bytes; undo of everything gives the original, redo the result; the stacks rebuilt from the list equal those kept while typing; a save at any step and more typing equal typing without the save. 100,000 steps of one byte in under a second.
+- **Must not happen:** letters, encodings, a clock, a panic on any input from outside.
+- **Smaller model:** yes, with exactly these properties.
+
+## Step 7b: changed files in the core
+
+**What:** the core keeps the copy and the steps, says who edits, and saves.
+
+- **Where:** the core's layers, in files named `changed_files` in each. Not a module of ADR-0056: it needs SQLite, events, the end of a job, the maintenance pass and the submission of plans, and a module gets none of these today. It moves with the domains later.
+- **Contracts,** `http/changed-file-routes.ts` (HTTP minor), all checked by `AccessPolicy` and by owner:
+
+| Route                              | Body                                                                           | Answer                                                                                                                                                      |
+| ---------------------------------- | ------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /changed-files`               |                                                                                | those of the user: id, path, plugin, since when, last step, who has the claim                                                                               |
+| `POST /changed-files`              | path, view, SHA-256 of the original the page has, encoding, steps, `replaces?` | id, claim. The core reads the original once and refuses when it is another (`CHANGED`) or over the limit. `replaces` does "Keep my text" in one transaction |
+| `GET /changed-files/{id}`          |                                                                                | version of the original, encoding, all steps, a save in progress                                                                                            |
+| `GET /changed-files/{id}/original` |                                                                                | the bytes, as a stream route                                                                                                                                |
+| `POST /changed-files/{id}/claim`   | view                                                                           | a new claim; the one before is refused from then on                                                                                                         |
+| `POST /changed-files/{id}/steps`   | claim, steps with their numbers                                                | the last number. A number that is there already is passed over, a gap is refused                                                                            |
+| `POST /changed-files/{id}/save`    | claim, last step, plugin, `directly`                                           | a job, or a plan to preview                                                                                                                                 |
+| `DELETE /changed-files/{id}`       | claim, or none from the list                                                   |                                                                                                                                                             |
+
+An event `changedFile` (id, last step, claim, saved up to, why not) for the other window and the end of a save. `[changes] keepDays = 30` in `fdash.toml`.
+
+- **Port** `ChangedFileStore` (asynchronous, in-memory fake), adapter `sqlite/changed_files.rs`: tables `changed_files` (with the copy as a blob) and `changed_file_steps`; schema version 15. Creating, replacing and dropping are one transaction each.
+- **The save:** use case `save_changed_file.rs` makes the `editFile` (or `writeFile` when the file is gone) with `file-changes` and hands it to the function of step 2 with the plugin as origin. It stores `saving { jobId, upTo }` first. When the job ends, the
+  coordinator's end tells the use case: the **step** `done` rebases or drops, anything else clears the mark and sends the reason. At the start of the core, marks are resolved from the stored jobs.
+- **Limits:** the original 256 KiB, the text after a step 512 KiB, 4 MiB of steps; over that the page replaces the list by one step.
+- **Secrets on the disk:** nothing in the code sets the mode of `fdash.db` today, only of the JSON state files (0600). Set it for the database and its `-wal` and `-shm`, and try `secure_delete`; if `pnpm bench:core` shows a cost for jobs, leave it off. `docs/architecture/stored-state.md` then says what stays where, the new pieces in `plan_json` for `jobs.retentionDays` included.
+- **Tests:** use cases with fakes; conformance: steps, a repeated and a missing number, two claims, foreign change before and during a save, a read-only file, hard links, a file gone, a kill of the server before, during and after the save's job, expiry, a deny-all policy. The bytes in the file are always the old or the new ones, and after every kill the text is either saved or still kept.
+- **Gate:** the time from the request to the event of the save for 4 and 256 KiB, on Linux and Windows. The start of a worker was 5 ms and a small move 19 ms (`docs/benchmarks/`); an edit also syncs and reads back. Over 200 ms look first at a worker that is ready, never at a way around the job.
+- **Must not happen:** bytes of the text in a log, an event or an error; a save judged by the job's status; a write to the user's file outside a job; an operation "overwrite".
+- **Smaller model:** no.
+
+## Step 8a: the editable text
+
+**What:** `ui.textEdit` / `text_edit(&file)`, an element that edits an opened file; read-only it is the text view of today.
+
+- **Contracts:** `screens/screen-text.ts`: the element (file, wrap, read-only); its facts for the plugin (changed, can undo, can redo, encoding, line ends, line and column, too large, elsewhere), sent as those of the text view and never with text; acts as data beside those of find: `save` (with `directly`), `undo`, `redo`, `goToLine`. Plugin API patch, both SDKs and their test harness.
+- **`rust/shared/text-edit`:** before and after to steps, letters to bytes over the line table of `text-model` (a text area turns CR LF and a lone CR into LF, the bytes keep them), encoding back for each `Charset` of the page, line end by majority, groups of undo (a word, a paste). A wasm module of its own, built as `text-web` with a size limit in `tooling/rust/`, set at the first build an eighth over its size.
+- **ui-kit:** a primitive `TextEditArea` around `<textarea>`: value, selection, input, the mirror that says where a character stands. Raw text areas elsewhere are not added.
+- **web-core** `screens/changed-text.ts`: the state of one changed file (steps not sent, sent, saving, elsewhere, the original changed), over the port `CoreClient`; no React, no DOM. Sends after a second and at once from 16 KiB on; at the end of the page with a request that outlives it (browsers allow 64 KiB there); without a connection it waits and `Platform.onLeaving` asks.
+- **Keys:** `key-press.ts` passes only Escape on from a text field, so F3, F4 and Alt+F10 would not work in the editor. Focus in an editable text becomes a kind of its own, where function keys, Escape and chords with Alt alone reach fdash; Ctrl+C, Ctrl+A and the like stay the browser's, although the list binds them. The screen's own shortcuts keep their way.
+  Tab types a tab. So a keyboard can leave by Alt+F10, which has to be said in the element's description for screen readers.
+- **Closing:** tabs, "close others", a window of its own and Escape go through one function that asks for unsaved changes (Save, Keep for later, Discard); the mark at the tab is a fact of the tab.
+- **Tests:** shared cases (before, after, encoding → steps, bytes) run by the crate and by the page; each encoding with a letter it lacks; mixed line ends; bytes no encoding explains stay; composed letters through the browser's protocol in Chromium; paste of 200 KB; a line with 2 s of delay and one that breaks; undo after a save; two windows; the reload in the middle of a word. The time of a key against the table above, in `test:perf`.
+- **Must not happen:** the value set by a script while a letter is composed; a round trip before a letter is seen; the typed text in a message to the plugin; an edit without a step.
+- **Smaller model:** no.
+
+## Step 9: the text editor
+
+**What:** `plugins/text-editor` (Rust) gets its screen, beside the command of step 3. It is modelled on `plugins/text-viewer`.
+
+- Header: Save, undo, redo, find; in the menu wrap, go to line, encoding ("Change to UTF-8"). Below: line and column, encoding, line ends, "Saved". Shortcuts in the manifest: `save` Ctrl+S, `find` Ctrl+F, `goToLine` Ctrl+G; undo and redo have fixed names.
+- `editors` for the text types of the text viewer; `permissions.changes: "direct"` (from step 3).
+- Lines over the text, drawn by fdash for every editor: changed by another, unsaved from another time, edited elsewhere, too large (with "View"), not saved and why.
+- A command "Unsaved changes" of fdash, shown while there are some, lists them with Open and Discard.
+- The owner sees pictures of both layouts and themes, and tries it on a phone, before it is merged. Documents: `docs/plugins.md`, the changelog, what fdash keeps on the disk.
+- **Tests:** harness of the SDK; e2e on both layouts: edit and save, close with each answer, restart of page and server with unsaved changes, foreign change with both answers, a file gone, read-only, 256 KiB and one byte more, the plugin's process killed while typing and saving; `pnpm test:rust-plugins`.
+- **Measured:** Ctrl+S to "Saved" in the browser; opening and typing at 256 KiB.
+- **Must not happen:** the plugin reads the text to save it; words in the plugin that fdash says already.
+- **Smaller model:** the plugin and its tests yes, the lines and the list with a review.
+
+**9b, replace:** a second field beside find, Replace and Replace all as acts of the page; Replace all is one group of undo and one message. Tests: a replacement that contains what is searched, an encoding that lacks a letter, 20,000 places saved within 1,000 pieces. Smaller model: yes.
+
+## Step 8b: the editable region
+
+After step 6. The element of 8a chooses by size what it draws with; nothing else knows. The region is `text-lines.ts` made editable: while a letter is composed the line is not touched, afterwards the lines that changed are read back and compared as in 8a, and drawn from the state. Selection over the edge of what is drawn is that of the viewer.
+The limits of 7b rise to 2 MiB for the original. Tests: all cases of 8a again on the region, and the log of the trial played back. Texts over 2 MiB stay read-only; they are a step of their own, with steps without a copy (ADR-0061, decision 1).
+If the region proves itself on phones for a while, the text area goes, so that one element is left.
+
+## Step 4: kept content
+
+**What:** new content is a file in the core's data folder that a plan names.
+
+- **Contracts:** the content of a `writeFile` and the new pieces of an `editFile` are `{ content: id, from, length }` beside today's inline form, which the core turns into the former when it takes a plan; `writeFile` takes pieces; `permissions.content` (a size or `"unlimited"`), shown at the install as `changes` is; a task writes content as a stream through the SDK (`content.write()`); an upload route for the page; the worker's protocol raised.
+- **Port** `ContentStore`: write as a stream with a digest, open a range, name who needs it, sweep. Adapter: files under `<data>/content/`, mode 0600, written under a partial name, synced before the plan is accepted; the references in SQLite. Sweep at the start and in the maintenance pass.
+- **The row of a job** keeps size and digest instead of base64 and is written with the plan once; progress and state are saved without it. Undo of a `writeFile` takes the digest from there (`steps_back.rs` makes it from the content today). Content goes with the last job that may need it: a succeeded one needs none, a failed one until its retry is impossible.
+- **Files touched:** `domain` plan and `file_edit_rules.rs`, `sqlite/plan_codec.rs`, `file_edit_codec.rs`, `job_row.rs`, `memory_plan_store.rs`, `job-runtime` writeFile and `edit_file.rs`, `rust/modules/undo`, both SDKs. ADR-0049 gets an amendment.
+- **Save as** in the text editor: a name, then a `writeFile` made by the core.
+- **Tests:** a kill at each point between the first byte and the end of the job; a full disk; a retry; two plans with one content; the sweep never takes one in use; a plan of 0.15 is still read or set aside as the rules for stored data say.
+- **Gate:** resident memory of core and worker while 1 GiB of new content is saved, against 1 MiB: no growth with the size. `pnpm bench:core` before and after.
+- **Must not happen:** the worker learns a path outside the roots; content in a log; a plugin that names content of another plugin or user.
+- **Smaller model:** no.
+
+## Steps 10, 12, 13, 14
+
+To be written out when their turn comes, against the code of that day. **10** is step 2 of ADR-0049 and its tests: a disk that loses writes, a kill at each call. **12** needs the `read`, `stream` and search over a changed file, steps without a copy, places over 4 GiB.
+**13** needs `*/*` in `MimeTypeSchema`, which refuses it today, and is tried on a sparse file of 50 GB. **14** draws the same elements over the same crates; its branch has to catch up first ([HANDOFF.md](HANDOFF.md#the-native-app)).
 
 ## Risks
 
-| Risk                                                                                  | How it is held                                                                                                            |
-| ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| **Typing on phones.** Keyboards behave differently, and headless tests do not show it | the trial before the element is built (6), the way out above                                                              |
-| **Losing what was typed.** The worst fault of an editor                               | steps are numbered and kept in the core; the tests kill each part; the most that can go is about a second                 |
-| **Writing in place** destroys old bytes before the new ones are complete              | the journal and the tests of ADR-0049; without step 10 the hex editor waits, the text editor does not                     |
-| **A plugin with direct changes does harm**                                            | the line at the install, the switch, checks, recovery. It is trust in a plugin, and the text at the install has to say so |
-| **Contents of files in the data folder** (passwords in a `.env`)                      | mode 0600, gone with the save or the discard, a time limit, a sentence in the documents                                   |
-| **Many saves fill the list of jobs and the history**                                  | no card after a success; if it disturbs, see the open question 3                                                          |
-| **The web module for texts grows** (112 of 125 KB)                                    | the crate of steps is loaded with the first edit, as a module of its own; encoding of new text is in the core             |
-| **An edit of a very large range** (delete 10 GB) has to be read for its digest        | the core reads it in the background as a search does; the save waits for it and says so                                   |
-| **Screen readers.** An editable text of which only a part is loaded                   | a small file is loaded whole; for a large one the limit is said, as in the viewer                                         |
-
-## Open for the owner
-
-| #   | Question                                                                                                                                                                                                                                  | Recommendation                                                                                                       |
-| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| 1   | **May a direct plan delete?** The brief (5.3, 7.5) says each delete is confirmed, whoever asks for it. A deleted file does not come back. (A) the rule for deleting stays, also here. (B) the permission leaves out this confirmation too | A. It is no new exception but the rule that holds today, and neither editor deletes. With a trash one day B is right |
-| 2   | **How long are unsaved changes kept** when nobody comes back to them?                                                                                                                                                                     | 30 days, as finished jobs, named in the settings of the instance                                                     |
-| 3   | **Each save is a job in the list.** Is it all right to see "Save notes.txt" several times?                                                                                                                                                | Yes at first: it changed a file, and that is what the list is for. To look at again after a week of use              |
-| 4   | **F3 on a file no viewer knows** asks today how to open it. May the hex editor be offered there, as it opens read-only?                                                                                                                   | Yes, in the question only; F3 keeps asking                                                                           |
-| 5   | **Is replace part of the first text editor?** The task names find only                                                                                                                                                                    | Not in step 9. It is the first thing after it, small once the changed file is there                                  |
-| 6   | **Do built-in plugins ask for direct changes?** They have no install                                                                                                                                                                      | They have what their manifest says, and the same switch in the settings                                              |
-
-What follows from the task and is decided in the ADR without a question: one place edits at a time, nothing is merged with a foreign change, saving keeps encoding and line ends, a file with several hard links is previewed.
+| Risk                                                                                  | How it is held                                                                                                                              |
+| ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Losing what was typed.** The worst fault of an editor                               | numbered steps and a copy in the core, tests that kill each part; the most that can go is about a second                                    |
+| **A text area behaves otherwise in Safari and Firefox,** or is slower on a real phone | comparing before and after needs no event to be right; the owner tries it before step 9 is merged; the limit is one number                  |
+| **The region fails on phones**                                                        | the text area stays; only 8b is lost                                                                                                        |
+| **256 KiB is too small** for what the owner edits                                     | the line says so and offers the viewer; 8b comes next. Up to 512 KiB would open in about 3 s on a slow phone                                |
+| **A save feels slow,** as it starts a process                                         | the gate of 7b                                                                                                                              |
+| **A plugin with direct changes does harm,** also by overwriting                       | the line at the install, the switch, checks, recovery. It is trust in a plugin, and the text at the install has to say so                   |
+| **Contents of files in the data folder** (passwords in a `.env`)                      | mode 0600, gone with the save or the discard, 30 days, a sentence in the documents. The pieces of a save stay in the job's row until step 4 |
+| **Many saves fill the list of jobs**                                                  | no card after a success; to look at after a week of use                                                                                     |
+| **The second wasm module is large**                                                   | it is loaded with the first edit only, and has a limit from the first build                                                                 |
+| **Writing in place** destroys old bytes before the new ones are complete              | the journal and the tests of ADR-0049; only the hex editor waits for it                                                                     |
 
 ## Later, each on its own
 
-Replace, colours for languages, several cursors, a change of the encoding or of all line ends (a plan as "converting a file"), undo of a finished job for changes inside files (step 4 of ADR-0049).
+Texts over 2 MiB, colours for languages, several cursors, a change of the encoding or of all line ends beyond "Change to UTF-8" (a plan as "converting a file"), undo of a finished job for changes inside files (step 4 of ADR-0049).
 Templates for binary formats, comparing files and checksums are not planned for the hex editor.
