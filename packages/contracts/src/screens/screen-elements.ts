@@ -256,6 +256,8 @@ export const ScreenElementSchema = z.discriminatedUnion("type", [
       .regex(/^https:\/\//)
       .max(2_000),
     show: Show,
+    /** The keys of this name open it from anywhere in the screen. */
+    shortcut: ShortcutName.optional(),
   }),
   z.object({
     type: z.literal("textField"),
@@ -301,6 +303,8 @@ export const ScreenElementSchema = z.discriminatedUnion("type", [
     /** The key of an option; one that no option has shows nothing chosen. */
     value: Key,
     options: z.array(z.object({ key: Key, label: Label })).max(SCREEN_LIMITS.items),
+    /** The keys of this name put the focus into it from anywhere in the screen. */
+    shortcut: ShortcutName.optional(),
   }),
   /** One of a few choices that all show, with how much there is of each. */
   z.object({
@@ -323,6 +327,8 @@ export const ScreenElementSchema = z.discriminatedUnion("type", [
       .min(1)
       .max(SCREEN_LIMITS.items),
     disabled: Off,
+    /** As of a select. */
+    shortcut: ShortcutName.optional(),
   }),
   z.object({
     type: z.literal("table"),

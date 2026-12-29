@@ -1,8 +1,8 @@
-import { type ReactNode, useRef } from "react";
+import { type ReactNode, useEffect, useRef } from "react";
 import { cn } from "./cn.ts";
 import type { MenuItem } from "./menu.tsx";
 import { MenuButton } from "./menu-button.tsx";
-import { BAR_ITEM, useBarFocus } from "./use-bar-focus.ts";
+import { BAR_ITEM, BAR_MENU, useBarFocus } from "./use-bar-focus.ts";
 import { type DecideFitting, useFitting } from "./use-fitting.ts";
 import { NO_DRAG_REGION } from "./window-region.ts";
 
@@ -27,6 +27,8 @@ export interface FittedMenuProps {
   /** An item behind the dots, or one of its options. */
   readonly onMenuSelect: (id: string) => void;
   readonly fits: DecideFitting;
+  /** Whether an item behind the dots wants the focus now; the dots get it, as the item stands behind them. */
+  readonly takesFocus?: (id: string) => boolean;
 }
 
 /**
@@ -42,11 +44,17 @@ const LINE_OF_ITEMS =
  * its room before the texts in the bar, so those are cut first, down to their least width, and never more than what is seen
  * of it. When even those that are always seen do not fit, they take a second line.
  */
-export function FittedMenu({ label, moreLabel, items, onMenuSelect, fits }: FittedMenuProps) {
+export function FittedMenu(props: FittedMenuProps) {
+  const { label, moreLabel, items, onMenuSelect, fits, takesFocus } = props;
   const line = useRef<HTMLDivElement>(null);
   const { shown, whole, least, taken } = useFitting(line, items, fits);
   const focus = useBarFocus(line);
   const behind = items.filter((_, at) => !shown.has(at));
+  // After every drawing, as a wish draws again.
+  useEffect(() => {
+    if (behind.some(({ id }) => takesFocus?.(id) === true))
+      line.current?.querySelector<HTMLElement>(`[${BAR_MENU}]`)?.focus();
+  });
   return (
     <div
       ref={line}

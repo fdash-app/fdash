@@ -11,7 +11,8 @@ import { ScreenFilter, ScreenSelect, ScreenSwitch } from "./screen-fields.tsx";
 /** The menu of a plugin, wherever it stands: actions in one line, and those that are not seen behind its dots. */
 export function ScreenMenu({ element: { label, children } }: Drawn<ScreenElementOf<"menu">>) {
   const { t } = useTranslation();
-  const { screen } = useDrawing().view;
+  const { view, typing } = useDrawing();
+  const { screen } = view;
   const { inMenu, choose } = usePartsInMenu();
   const items: FittedMenuItem[] = [];
   let group = 0;
@@ -41,6 +42,7 @@ export function ScreenMenu({ element: { label, children } }: Drawn<ScreenElement
       items={items}
       fits={fitting}
       onMenuSelect={choose}
+      takesFocus={(id) => typing()?.askedFocus.take(id) === true}
     />
   );
 }

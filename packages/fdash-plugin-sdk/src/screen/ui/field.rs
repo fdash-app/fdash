@@ -289,7 +289,7 @@ macro_rules! goes_to_field {
         }
     )+};
 }
-goes_to_field!(<> Text, <N> Digits<N>);
+goes_to_field!(<> Text, <N> Digits<N>, <T> Pick<T>, <T> Sift<T>);
 
 impl<S: 'static, How> Field<S, Text, How> {
     pub fn kind(self, kind: FieldKind) -> Self {

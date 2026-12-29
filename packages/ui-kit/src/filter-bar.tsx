@@ -1,5 +1,7 @@
 // biome-ignore-all lint/a11y/useSemanticElements: buttons that choose one of a few; a fieldset would add a legend, and native radios look different.
 import * as RovingFocus from "@radix-ui/react-roving-focus";
+import type { Ref } from "react";
+import { ariaKeys } from "./aria-keys.ts";
 import { Button } from "./button.tsx";
 import { cn } from "./cn.ts";
 import { type Tone, ToneIcon } from "./tone-icon.tsx";
@@ -18,14 +20,27 @@ export interface FilterBarProps {
   readonly choices: readonly FilterChoice[];
   readonly chosen: string;
   readonly disabled?: boolean;
+  /** The keys that put the focus into it, in its tooltip and for screen readers. */
+  readonly keyShortcuts?: readonly string[];
+  /** The group; the focus it gets goes on to the chosen one. */
+  readonly ref?: Ref<HTMLDivElement>;
   readonly onSelect: (id: string) => void;
 }
 
 /** One of a few choices that all show, as buttons joined to each other; the arrow keys move between them. */
-export function FilterBar({ label, choices, chosen, disabled = false, onSelect }: FilterBarProps) {
+export function FilterBar(props: FilterBarProps) {
+  const { label, choices, chosen, disabled = false, keyShortcuts = [], ref, onSelect } = props;
+  const [shortcut] = keyShortcuts;
   return (
     <RovingFocus.Root asChild orientation="horizontal" loop>
-      <div role="radiogroup" aria-label={label} className="flex max-w-full min-w-0 overflow-x-auto">
+      <div
+        ref={ref}
+        role="radiogroup"
+        aria-label={label}
+        aria-keyshortcuts={ariaKeys(keyShortcuts)}
+        {...(shortcut === undefined ? {} : { title: `${label} (${shortcut})` })}
+        className="flex max-w-full min-w-0 overflow-x-auto"
+      >
         {choices.map(({ id, label: text, count, tone }, at) => {
           const isChosen = id === chosen;
           return (

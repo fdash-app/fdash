@@ -101,14 +101,15 @@ export class ShownScreen {
 
   /**
    * What the keys of a shortcut do now: what an element with its name does, else what the screen does itself. `undefined`: they put the
-   * focus into a field, of which the plugin hears nothing.
+   * focus into a field or open a link, of which the plugin hears nothing.
    */
   shortcut(name: string): Said | undefined {
     const { dialog, inFront, element } = this.#withShortcut(name);
     if (element?.type === "button" && element.busy !== true) return this.press(element.label);
     if (element?.type === "checkbox" && element.disabled !== true)
       return { type: "change", id: element.id, value: !element.value };
-    if (element?.type === "textField" && element.disabled !== true) return undefined;
+    if (element?.type === "link") return undefined;
+    if (element !== undefined && FIELDS.has(element.type) && !isOff(element)) return undefined;
     if (element !== undefined) throw new Error(`The shortcut '${name}' does nothing now`);
     if (dialog === undefined && this.#ownShortcuts.includes(name))
       return { type: "shortcut", id: SCREEN_ROOT, name };
@@ -138,10 +139,15 @@ export class ShownScreen {
     return isAgain ? { type: "submit", id: field.id, held: true } : undefined;
   }
 
+  /** The open dialog, and what stands in front: without one that is everything. */
+  get #front() {
+    const dialog = this.#inOrder.findLast(({ type }) => type === "dialog");
+    return { dialog, inFront: dialog === undefined ? this.#inOrder : this.#below(dialog.id) };
+  }
+
   /** The open dialog, what stands in front, and what there has the shortcut. */
   #withShortcut(name: string) {
-    const dialog = this.#inOrder.findLast(({ type }) => type === "dialog");
-    const inFront = dialog === undefined ? this.#inOrder : this.#below(dialog.id);
+    const { dialog, inFront } = this.#front;
     const own = inFront.filter((one) => shortcutOf(one) === name);
     // A button whose part is open steps back for what is in it.
     const closed = own.find((one) => one.type !== "button" || one.open !== true);
@@ -155,16 +161,14 @@ export class ShownScreen {
     return used.filter((name) => name !== undefined).filter((name) => !known.includes(name));
   }
 
-  /** Throws when `focus` finds no field or text with the key. */
+  /** Throws when `focus` finds no field or text with the key: in the open dialog, if there is one. */
   focus(key: string): void {
-    const canHave = (one: ScreenElement) =>
-      one.type === "textView" || (one.type !== "filter" && FIELDS.has(one.type));
-    const found = this.#inOrder.some(
-      (one) => canHave(one) && fieldKey(one) === key && !("disabled" in one && one.disabled === true),
-    );
+    const canHave = (one: ScreenElement) => one.type === "textView" || FIELDS.has(one.type);
+    const { inFront } = this.#front;
+    const found = inFront.some((one) => canHave(one) && fieldKey(one) === key && !isOff(one));
     if (!found)
       throw new Error(
-        `The screen has no field or text with the key '${key}', but ${list(this.#inOrder.flatMap((one) => (canHave(one) ? (fieldKey(one) ?? []) : [])))}`,
+        `The screen has no field or text with the key '${key}', but ${list(inFront.flatMap((one) => (canHave(one) ? (fieldKey(one) ?? []) : [])))}`,
       );
   }
 
@@ -273,6 +277,7 @@ export class ShownScreen {
 const list = (names: readonly string[]) =>
   names.length === 0 ? "nothing of the kind" : names.map((name) => `'${name}'`).join(", ");
 
+const isOff = (element: ScreenElement) => "disabled" in element && element.disabled === true;
 const shortcutOf = (element: ScreenElement) => ("shortcut" in element ? element.shortcut : undefined);
 
 const nameOf = (element: ScreenElement): string =>

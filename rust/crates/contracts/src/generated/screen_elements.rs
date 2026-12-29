@@ -431,6 +431,7 @@ pub struct ScreenElementLink {
     pub label: WireText,
     pub url: WireText,
     pub show: Option<ScreenElementLinkShow>,
+    pub shortcut: Option<String>,
 }
 
 wire_object!(ScreenElementLink = SCREEN_ELEMENT_LINK_SCHEMA, ["type" = Literal::Text("link")], {
@@ -438,6 +439,7 @@ wire_object!(ScreenElementLink = SCREEN_ELEMENT_LINK_SCHEMA, ["type" = Literal::
     required label "label",
     required url "url",
     optional show "show",
+    optional shortcut "shortcut",
 });
 
 pub static SCREEN_ELEMENT_LINK_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
@@ -446,6 +448,7 @@ pub static SCREEN_ELEMENT_LINK_SCHEMA: Schema = Schema::Object { others: OtherFi
     Field { name: "label", required: true, schema: &Schema::Text { format: None, checks: &[TextCheck::Length(LengthCheck { bound: Bound::Max, limit: 1_000, message: None })] } },
     Field { name: "url", required: true, schema: &Schema::Text { format: None, checks: &[TextCheck::Pattern { pattern: &PATTERN_2, message: None }, TextCheck::Length(LengthCheck { bound: Bound::Max, limit: 2_000, message: None })] } },
     Field { name: "show", required: false, schema: &SCREEN_ELEMENT_LINK_SHOW_SCHEMA },
+    Field { name: "shortcut", required: false, schema: &Schema::Text { format: None, checks: &[TextCheck::Pattern { pattern: &PATTERN_1, message: None }] } },
 ] };
 
 wire_values!(
@@ -629,6 +632,7 @@ pub struct ScreenElementSelect {
     pub show: Option<ScreenElementSelectShow>,
     pub value: WireText,
     pub options: Vec<ScreenElementSelectOptionsItem>,
+    pub shortcut: Option<String>,
 }
 
 wire_object!(ScreenElementSelect = SCREEN_ELEMENT_SELECT_SCHEMA, ["type" = Literal::Text("select")], {
@@ -643,6 +647,7 @@ wire_object!(ScreenElementSelect = SCREEN_ELEMENT_SELECT_SCHEMA, ["type" = Liter
     optional show "show",
     required value "value",
     required options "options",
+    optional shortcut "shortcut",
 });
 
 pub static SCREEN_ELEMENT_SELECT_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
@@ -658,6 +663,7 @@ pub static SCREEN_ELEMENT_SELECT_SCHEMA: Schema = Schema::Object { others: Other
     Field { name: "show", required: false, schema: &SCREEN_ELEMENT_SELECT_SHOW_SCHEMA },
     Field { name: "value", required: true, schema: &Schema::Text { format: None, checks: &[TextCheck::Length(LengthCheck { bound: Bound::Max, limit: 8_000, message: None })] } },
     Field { name: "options", required: true, schema: &Schema::List { item: &SCREEN_ELEMENT_SELECT_OPTIONS_ITEM_SCHEMA, checks: &[LengthCheck { bound: Bound::Max, limit: 1_000, message: None }] } },
+    Field { name: "shortcut", required: false, schema: &Schema::Text { format: None, checks: &[TextCheck::Pattern { pattern: &PATTERN_1, message: None }] } },
 ] };
 
 wire_values!(
@@ -694,6 +700,7 @@ pub struct ScreenElementFilter {
     pub value: WireText,
     pub options: Vec<ScreenElementFilterOptionsItem>,
     pub disabled: bool,
+    pub shortcut: Option<String>,
 }
 
 wire_object!(ScreenElementFilter = SCREEN_ELEMENT_FILTER_SCHEMA, ["type" = Literal::Text("filter")], {
@@ -705,6 +712,7 @@ wire_object!(ScreenElementFilter = SCREEN_ELEMENT_FILTER_SCHEMA, ["type" = Liter
     required value "value",
     required options "options",
     flag disabled "disabled" (Literal::Bool(true)),
+    optional shortcut "shortcut",
 });
 
 pub static SCREEN_ELEMENT_FILTER_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
@@ -717,6 +725,7 @@ pub static SCREEN_ELEMENT_FILTER_SCHEMA: Schema = Schema::Object { others: Other
     Field { name: "value", required: true, schema: &Schema::Text { format: None, checks: &[TextCheck::Length(LengthCheck { bound: Bound::Max, limit: 8_000, message: None })] } },
     Field { name: "options", required: true, schema: &Schema::List { item: &SCREEN_ELEMENT_FILTER_OPTIONS_ITEM_SCHEMA, checks: &[LengthCheck { bound: Bound::Min, limit: 1, message: None }, LengthCheck { bound: Bound::Max, limit: 1_000, message: None }] } },
     Field { name: "disabled", required: false, schema: &Schema::Values(&[Literal::Bool(true)]) },
+    Field { name: "shortcut", required: false, schema: &Schema::Text { format: None, checks: &[TextCheck::Pattern { pattern: &PATTERN_1, message: None }] } },
 ] };
 
 wire_values!(

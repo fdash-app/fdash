@@ -3,7 +3,7 @@ import { state } from "../state.ts";
 import { ui } from "../ui.ts";
 
 /**
- * Shortcuts by name: at a button, at a check box, and at a field, whose keys put the focus into it. While the field is not there, the
+ * Shortcuts by name: at a button, at a check box, at a link, and at a field, a select or a filter, whose keys put the focus into it. While the field is not there, the
  * handler of the same name shows it first. In the field Enter goes on and Shift+Enter, which the manifest gives to `previous`, goes back,
  * also while they are held.
  */
@@ -11,6 +11,8 @@ export const shortcuts = screen(({ focus }) => {
   let isFinding = false;
   const wanted = state("");
   const isWrapped = state(false);
+  const order = state<"name" | "size">("name");
+  const kind = state<"all" | "new">("all");
   let place = 1;
   const goBy = (step: number) => () => {
     place = Math.min(Math.max(place + step, 1), 3);
@@ -34,6 +36,11 @@ export const shortcuts = screen(({ focus }) => {
           { shortcut: "forget", confirm: "Forget everything?" },
         ),
         ui.checkbox("Wrap", { shortcut: "wrap" }).bind(isWrapped),
+      ]),
+      ui.bar([
+        ui.select("Order", { name: "By name", size: "By size" }, { shortcut: "order" }).bind(order),
+        ui.filter("Kind", { all: "All", new: "New" }, { shortcut: "kind" }).bind(kind),
+        ui.link("Help", "https://example.org/help", { shortcut: "help" }),
       ]),
       ui.text(`Page ${place} of 3, ${isWrapped.get() ? "wrapped" : "not wrapped"}`),
     ],

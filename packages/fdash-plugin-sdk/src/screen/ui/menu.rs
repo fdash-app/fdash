@@ -79,4 +79,10 @@ impl<S: 'static> Link<S> {
         self.0.set("show", show);
         self
     }
+
+    /// The name of a shortcut, as at a [`Button`](super::Button): its keys open the page.
+    pub fn shortcut(self, name: &str) -> Self {
+        self.0.set("shortcut", name);
+        self
+    }
 }

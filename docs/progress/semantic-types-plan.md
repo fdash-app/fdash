@@ -171,7 +171,7 @@ All three as recommended: numbers stay, a bar with a warning gets the sign and c
 | ----------------------------------------------- | --------- |
 | 1. `tone`, `strong`, `announce`                 | Built     |
 | 2. The refusals that are dropped or loosened    | Built     |
-| 3. `shortcut` for a select, a filter and a link | Not begun |
+| 3. `shortcut` for a select, a filter and a link | Built     |
 | 4. The guide with the reasons of what stays     | Not begun |
 
 Where it differs from the plan above:
@@ -182,3 +182,4 @@ Where it differs from the plan above:
 - **The sign of a tone is read out everywhere** in a described screen. Until now only the sign at what is wrong in a cell was.
 - **The old words end in the SDKs.** `style: "quiet"` and `.quiet()` send `tone` now; the field `style` comes only from plugins built with SDK 0.7.0.
 - **A closure with parts in Rust may end with a finished part,** because `title` and `line` answer a value that takes the tone. A function without a result that ends with one needs a `;`.
+- **The shortcut of a select or a filter behind the dots of a menu** puts the focus on the dots, and `focus(key)` finds a filter as it does a select.

@@ -90,6 +90,26 @@ describe("FittedMenu", () => {
     fireEvent.click(screen.getByRole("menuitemradio", { name: "en" }));
     expect(onMenuSelect).toHaveBeenCalledExactlyOnceWith("en");
   });
+
+  it("puts the focus on the dots for an item behind them, and never for one that shows", () => {
+    const wanted = new Set(["Order"]);
+    const draw = (shown: readonly number[]) => (
+      <UiRoot theme="dark" input="fine">
+        <FittedMenu
+          items={[item("Scan"), item("Order")]}
+          moreLabel="More"
+          onMenuSelect={vi.fn()}
+          fits={() => new Set(shown)}
+          takesFocus={(id) => wanted.delete(id)}
+        />
+      </UiRoot>
+    );
+    const { rerender } = render(draw([0, 1]));
+    expect(wanted.has("Order")).toBe(true);
+    rerender(draw([0]));
+    const dots = screen.getByRole("button", { name: "More" });
+    expect(dots.ownerDocument.activeElement).toBe(dots);
+  });
 });
 
 describe("ClosablePanel", () => {

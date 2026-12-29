@@ -106,14 +106,17 @@ export function ScreenButton({
   );
 }
 
-export const ScreenLink = ({
+export function ScreenLink({
   element,
   isSmall = false,
-}: Drawn<ScreenElementOf<"link">> & { readonly isSmall?: boolean }) => (
-  <span className={cn("inline-flex items-center", !isSmall && "min-h-control")}>
-    <ExternalLink href={element.url} text={element.label} />
-  </span>
-);
+}: Drawn<ScreenElementOf<"link">> & { readonly isSmall?: boolean }) {
+  const { keysOf } = useDrawing();
+  return (
+    <span className={cn("inline-flex items-center", !isSmall && "min-h-control")}>
+      <ExternalLink href={element.url} text={element.label} keyShortcuts={keysOf(element.shortcut)} />
+    </span>
+  );
+}
 
 /** The question before a press that wants one. */
 export function ConfirmPress(props: {

@@ -5,6 +5,7 @@ import { WORK_ROOT, writeScreensFile } from "./fixtures/work-root.ts";
 import { AccessibilityScan } from "./pages/accessibility-scan.ts";
 import { DescribedScreen } from "./pages/described-screen.ts";
 import { FdashApp } from "./pages/fdash-app.ts";
+import { ScreenHeader } from "./pages/screen-header.ts";
 
 /** Shortcuts that a plugin names in its manifest for a described screen (ADR-0060). */
 const SECTION = "Sample screens › Shortcuts";
@@ -32,6 +33,12 @@ test("keys do what their elements do, or what the screen does itself, and a fiel
   await screen.pressKeys("n");
   await expect(screen.field("Find")).toHaveValue("n");
   await screen.expectText("Page 2 of 3, wrapped");
+  // A select gets the focus by its keys, and leaves the letters that are shortcuts to the screen.
+  const order = new ScreenHeader(page, "Shortcuts").select("Order");
+  await screen.expectKeys(order, "O");
+  await screen.button("Next").focus();
+  await screen.pressKeys("o");
+  await expect(order).toBeFocused();
   await screen.pressKeys("Alt+z");
   await screen.expectText("Page 2 of 3, not wrapped");
   await new AccessibilityScan(page, info).expectNoViolations("a screen with shortcuts");

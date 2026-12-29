@@ -728,6 +728,53 @@ describe("a described screen", () => {
     expect(screen.getByRole("textbox", { name: "Find" }).matches(":focus")).toBe(true);
   });
 
+  it("goes into a select and a filter by their shortcuts, says their keys, and opens the page of a link", () => {
+    const opened = vi.spyOn(globalThis, "open").mockReturnValue(null);
+    const options = [
+      { key: "a", label: "All" },
+      { key: "b", label: "Best" },
+    ];
+    const { said } = show(
+      { type: "select", id: "order", label: "Order", value: "a", options, shortcut: "find" },
+      { type: "filter", id: "kind", label: "Kind", value: "b", options, shortcut: "wrap" },
+      { type: "link", id: "help", label: "Help", url: "https://example.org/help", shortcut: "next" },
+      root("order", "kind", "help"),
+    );
+    const order = screen.getByRole("combobox", { name: "Order" });
+    expect([order.title, order.getAttribute("aria-keyshortcuts")]).toEqual(["Order (Ctrl+F)", "Control+F"]);
+    const kind = screen.getByRole("radiogroup", { name: "Kind" });
+    expect([kind.title, kind.getAttribute("aria-keyshortcuts")]).toEqual(["Kind (Alt+Z)", "Alt+Z"]);
+    const help = screen.getByRole("link", { name: "Help" });
+    expect([help.title, help.getAttribute("aria-keyshortcuts")]).toEqual(["Help (N)", "N"]);
+    fireEvent.keyDown(help, { code: "KeyF", key: "f", ctrlKey: true });
+    expect(order.ownerDocument.activeElement).toBe(order);
+    // The focus of a group is that of what is chosen in it.
+    fireEvent.keyDown(order, { code: "KeyZ", key: "z", altKey: true });
+    expect(screen.getByRole("radio", { name: "Best" }).matches(":focus")).toBe(true);
+    fireEvent.keyDown(kind, { code: "KeyN", key: "n" });
+    fireEvent.keyDown(kind, { code: "KeyN", key: "n", repeat: true });
+    expect(opened.mock.calls).toEqual([["https://example.org/help", "_blank", "noopener,noreferrer"]]);
+    expect(said).toEqual([]);
+  });
+
+  it("gives the focus of a select behind the dots of a menu to the dots, which say its keys", () => {
+    show(
+      { type: "menu", id: "menu", children: ["order"] },
+      {
+        ...{ type: "select", id: "order", label: "Order", value: "a", options: [{ key: "a", label: "All" }] },
+        ...{ show: "never", shortcut: "find" },
+      },
+      { type: "button", id: "go", label: "Go" },
+      root("menu", "go"),
+    );
+    fireEvent.keyDown(screen.getByRole("button", { name: "Go" }), { code: "KeyF", key: "f", ctrlKey: true });
+    const dots = screen.getByRole("button", { name: "More" });
+    expect(dots.matches(":focus")).toBe(true);
+    fireEvent.click(dots);
+    const item = screen.getByRole("menuitem", { name: /^Order/ });
+    expect(item.getAttribute("aria-keyshortcuts")).toBe("Control+F");
+  });
+
   it("takes Ctrl+Enter in several lines that submit nothing for the button that is done", () => {
     const { said } = show(
       { ...field("Text"), multiline: true } as ScreenElement,

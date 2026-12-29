@@ -1,5 +1,5 @@
 {
-  "about": "The shortcut of a text field puts the focus into it, and the plugin hears nothing. A folded section around it opens; where the field does not show otherwise, the plugin's own handler of that name runs, and under what covers it nothing happens.",
+  "about": "The shortcut of a text field, a select or a filter puts the focus into it, and that of a link opens its page; the plugin hears nothing. A folded section around a field opens; where the field does not show otherwise, the plugin's own handler of that name runs, and under what covers it nothing happens.",
   "steps": [
     {
       "what": "fields in front, one that is disabled, one in a folded section and one in details",
@@ -278,6 +278,131 @@
         "outer": false,
         "inner": false,
         "small": false
+      }
+    },
+    {
+      "what": "a select, a filter and a link, one that is disabled and those in a folded section",
+      "update": {
+        "version": 5,
+        "answers": 0,
+        "elements": [
+          {
+            "type": "select",
+            "id": "order",
+            "label": "order",
+            "value": "a",
+            "options": [
+              {
+                "key": "a",
+                "label": "A"
+              },
+              {
+                "key": "b",
+                "label": "B"
+              }
+            ],
+            "shortcut": "order",
+            "keyed": true,
+            "key": "order"
+          },
+          {
+            "type": "select",
+            "id": "still",
+            "label": "still",
+            "value": "a",
+            "options": [
+              {
+                "key": "a",
+                "label": "A"
+              },
+              {
+                "key": "b",
+                "label": "B"
+              }
+            ],
+            "shortcut": "still",
+            "disabled": true
+          },
+          {
+            "type": "link",
+            "id": "help",
+            "label": "help",
+            "url": "https://example.org/help",
+            "shortcut": "help"
+          },
+          {
+            "type": "filter",
+            "id": "kind",
+            "label": "kind",
+            "value": "a",
+            "options": [
+              {
+                "key": "a",
+                "label": "A"
+              },
+              {
+                "key": "b",
+                "label": "B"
+              }
+            ],
+            "shortcut": "kind",
+            "keyed": true,
+            "key": "kind"
+          },
+          {
+            "type": "link",
+            "id": "far",
+            "label": "far",
+            "url": "https://example.org/far",
+            "shortcut": "far"
+          },
+          {
+            "type": "section",
+            "id": "more",
+            "title": "More",
+            "collapsed": "yes",
+            "children": ["kind", "far"]
+          },
+          {
+            "type": "screen",
+            "id": "root",
+            "children": ["order", "still", "help", "more"]
+          }
+        ]
+      },
+      "shortcuts": {
+        "order": {
+          "do": "goTo",
+          "id": "order"
+        },
+        "still": {
+          "do": "nothing"
+        },
+        "help": {
+          "do": "open",
+          "id": "help"
+        },
+        "kind": {
+          "do": "goTo",
+          "id": "kind"
+        },
+        "far": {
+          "do": "nothing"
+        }
+      }
+    },
+    {
+      "what": "the user goes into the filter, whose section opens",
+      "user": {
+        "do": "goTo",
+        "field": "kind"
+      },
+      "focus": "kind",
+      "folded": {
+        "outer": false,
+        "inner": false,
+        "small": false,
+        "more": false
       }
     }
   ]

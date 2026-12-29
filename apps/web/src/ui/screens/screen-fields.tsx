@@ -194,8 +194,10 @@ export function ScreenSwitch({
 }
 
 export function ScreenSelect({ element, isBare = false }: Drawn<ScreenElementOf<"select">> & Bare) {
-  const { view, typing } = useDrawing();
+  const { view, typing, keysOf } = useDrawing();
   const value = shownValue(view, element);
+  const keys = keysOf(element.shortcut);
+  const tip = keys[0] === undefined ? (isBare ? element.label : undefined) : `${element.label} (${keys[0]})`;
   const isKnown = element.options.some(({ key }) => key === value);
   const control = useRef<HTMLSelectElement>(null);
   useAskedFocus(element.id, control);
@@ -211,7 +213,9 @@ export function ScreenSelect({ element, isBare = false }: Drawn<ScreenElementOf<
         <Select
           {...described}
           ref={control}
-          {...(isBare ? { title: element.label, className: BESIDE_BUTTONS } : {})}
+          aria-keyshortcuts={ariaKeys(keys)}
+          {...(tip === undefined ? {} : { title: tip })}
+          {...(isBare ? { className: BESIDE_BUTTONS } : {})}
           value={value}
           disabled={element.disabled === true}
           onChange={(event) => typing()?.change(element.id, event.target.value)}
@@ -231,9 +235,13 @@ export function ScreenSelect({ element, isBare = false }: Drawn<ScreenElementOf<
 export function ScreenFilter({ element }: Drawn<ScreenElementOf<"filter">>) {
   const { i18n } = useTranslation();
   const toneOf = useTones();
-  const { view, typing } = useDrawing();
+  const { view, typing, keysOf } = useDrawing();
+  const control = useRef<HTMLDivElement>(null);
+  useAskedFocus(element.id, control);
   return (
     <FilterBar
+      ref={control}
+      keyShortcuts={keysOf(element.shortcut)}
       label={element.label}
       chosen={shownValue(view, element)}
       disabled={element.disabled === true}

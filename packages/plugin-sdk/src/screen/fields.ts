@@ -163,13 +163,14 @@ export const checkbox = (
 export const select = <const Choice extends string>(
   label: string,
   choices: Readonly<Record<Choice, string>>,
-  options: ChoiceOptions = {},
+  options: ChoiceOptions & ShortcutOptions = {},
 ): NeedsValue<Part<"select">, Choice, Choice | undefined> =>
   needsValue(
     (value, onChange) => ({
       type: "select",
       ...keyed(options),
       [describe]: (id, to) => {
+        const { show, shortcut } = options;
         const offered = Object.entries<string>(choices).map(([key, name]) => ({ key, label: name }));
         to.add({
           type: "select",
@@ -177,7 +178,7 @@ export const select = <const Choice extends string>(
           label,
           value: value ?? "",
           options: offered,
-          ...defined({ ...common(id, to, label, value ?? "", options), show: options.show }),
+          ...defined({ ...common(id, to, label, value ?? "", options), show, shortcut }),
         });
         to.listen(id, "change", ({ value: chosen }) => {
           const isOffered = typeof chosen === "string" && Object.hasOwn(choices, chosen);

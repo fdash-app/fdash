@@ -1,4 +1,4 @@
-//! Shortcuts by name: at a button, at a check box, and at a field, whose keys put the focus into it.
+//! Shortcuts by name: at a button, at a check box, at a link, and at a field, a select or a filter, whose keys put the focus into it.
 //! While the field is not there, the handler of the same name shows it first.
 //! In the field Enter goes on and Shift+Enter, which the manifest gives to `previous`, goes back, also while they are held.
 use fdash_plugin_sdk::screen::{Area, Cx, Result, Screen, Shortcuts, State, Work};
@@ -7,6 +7,8 @@ pub struct Pages {
     is_finding: bool,
     wanted: State<String>,
     is_wrapped: State<bool>,
+    order: State<String>,
+    kind: State<String>,
     place: u32,
 }
 
@@ -16,6 +18,8 @@ impl Screen for Pages {
             is_finding: false,
             wanted: State::default(),
             is_wrapped: State::default(),
+            order: State::new("name".into()),
+            kind: State::new("all".into()),
             place: 1,
         })
     }
@@ -47,6 +51,16 @@ impl Screen for Pages {
                 .shortcut("forget")
                 .confirm("Forget everything?");
             bar.checkbox("Wrap").bind(&self.is_wrapped).shortcut("wrap");
+        });
+        ui.bar(|bar| {
+            bar.select("Order", [("name", "By name"), ("size", "By size")])
+                .bind(&self.order)
+                .shortcut("order");
+            bar.filter("Kind", [("all", "All"), ("new", "New")])
+                .bind(&self.kind)
+                .shortcut("kind");
+            bar.link("Help", "https://example.org/help")
+                .shortcut("help");
         });
         let wrapped = if self.is_wrapped.get() {
             "wrapped"

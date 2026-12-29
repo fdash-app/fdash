@@ -44,7 +44,7 @@ function itemOf(
   }
   if (part.type === "link") {
     does.set(part.id, () => openExternalPage(part.url));
-    return { label: part.label };
+    return { label: part.label, ...keysIn(part.shortcut) };
   }
   if (part.type === "select" || part.type === "filter") {
     const chosen = view.drafts.get(part.id)?.value ?? part.value;
@@ -55,7 +55,12 @@ function itemOf(
       return { id, label, checked: key === chosen, oneOfSeveral: true, disabled: isOff };
     });
     const value = part.options.find(({ key }) => key === chosen)?.label;
-    return { label: part.label, children, ...(value === undefined ? {} : { value }) };
+    return {
+      label: part.label,
+      children,
+      ...(value === undefined ? {} : { value }),
+      ...keysIn(part.shortcut),
+    };
   }
   return undefined;
 }

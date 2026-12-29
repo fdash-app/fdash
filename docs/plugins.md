@@ -1257,9 +1257,13 @@ const notes = screen(({ focus }) => {
 });
 ```
 
-- `shortcut` is for `button`, `checkbox`, `textField` and `numberField`. At a field its keys put the focus into it and select its text; fdash does that itself, at once, also
-  while your plugin is busy or away, and opens a folded section around the field. So give a field that shows its `shortcut`, and keep a handler of that name with `focus(key)` only for
-  a field that is not there yet, as above: until your answer comes, the next letter would still go to a shortcut of the screen. Your code hears nothing of the keys of a field.
+- `shortcut` is for everything the user can press, change or go into: `button`, `checkbox`, `link`, `textField`, `numberField`, `select` and `filter`.
+  - A button is pressed, a check box changes, and a link opens its page.
+  - At a field, a `select` and a `filter` its keys put the focus there: into a text, which is selected, or on what is chosen now. There the arrow
+    keys choose another in a `select`; in a `filter` they go from choice to choice, and Enter or Space chooses. Behind the "…" of a `menu` the dots get the focus.
+  - fdash does all but pressing a button and changing a check box itself, at once, also while your plugin is busy or away, and opens a folded section around a field. Your code
+    hears nothing of these keys. So give a field that shows its `shortcut`, and keep a handler of that name with `focus(key)` only for a field that is not there yet, as above:
+    until your answer comes, the next letter would still go to a shortcut of the screen.
 - fdash writes the keys into the tooltip or the menu and tells them to screen readers; never write them into a label.
 - Give something dangerous a button with `style: "danger"` or `confirm`, not only a handler: fdash can recognise only those, and does not repeat them for a held key
   or press a `danger` one for a key from before the screen was drawn.

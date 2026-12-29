@@ -142,7 +142,7 @@ impl Shown {
     }
 
     /// What the keys of a shortcut do now: what an element with its name does, else what the screen does itself. `None`: they put the
-    /// focus into a field, of which the plugin hears nothing.
+    /// focus into a field or open a link, of which the plugin hears nothing.
     #[track_caller]
     pub fn shortcut(&self, name: &str) -> Option<Value> {
         let (has_dialog, in_front) = self.for_keys();
@@ -151,7 +151,7 @@ impl Shown {
             let id = element.get("id");
             return match text(element, "type") {
                 _ if is_off => panic!("The shortcut '{name}' does nothing now"),
-                "textField" => None,
+                "textField" | "select" | "filter" | "link" => None,
                 "checkbox" => {
                     let value = !is_on(element, "value");
                     Some(json!({ "type": "change", "id": id, "value": value }))
@@ -222,11 +222,11 @@ impl Shown {
         })
     }
 
-    /// Whether `focus` finds a field or a text with the key.
+    /// Whether `focus` finds a field or a text with the key: in the open dialog, if there is one.
     pub fn has_field(&self, key: &str) -> bool {
-        self.all().into_iter().any(|one| {
+        self.for_keys().1.into_iter().any(|one| {
             let kind = text(one, "type");
-            let can_have = FIELDS.contains(&kind) && kind != "filter" && is_on(one, "keyed");
+            let can_have = FIELDS.contains(&kind) && is_on(one, "keyed");
             let is_free = kind == "textView" || can_have && !is_on(one, "disabled");
             is_free && text(one, "key") == key
         })

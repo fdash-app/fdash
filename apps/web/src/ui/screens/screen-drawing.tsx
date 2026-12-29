@@ -34,6 +34,7 @@ import {
 import { createPortal } from "react-dom";
 import { useScreenKeymap } from "../../features/screens/screens-context.ts";
 import { useScreenPictures } from "../../features/screens/use-screen-pictures.ts";
+import { openExternalPage } from "../../infrastructure/external-page.ts";
 import { type Drawing, DrawingProvider, type Press } from "./drawing.ts";
 import { FocusKeeper } from "./focus-keeper.tsx";
 import { PartProblems } from "./part-problems.tsx";
@@ -200,6 +201,7 @@ export function ScreenDrawing(props: {
       drawing.act({ type: "shortcut", id: "root", name: act.name, ...(held ? { held } : {}) });
     // At once, whatever the plugin is doing: the next letter is for the field already.
     if (act.do === "goTo" && !held) client.typing?.goTo(act.id);
+    if (act.do === "open" && !held) openExternalPage(elementOf(view.screen, act.id, "link")?.url ?? "");
     if (act.do !== "press" && act.do !== "toggle") return;
     const button = elementOf(view.screen, act.id, "button");
     if (button !== undefined) drawing.press({ id: button.id, button, held });

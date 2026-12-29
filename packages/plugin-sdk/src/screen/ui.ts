@@ -16,6 +16,7 @@ import {
   type Part,
   type PartOptions,
   type Parts,
+  type ShortcutOptions,
 } from "./part.ts";
 import type { ScreenTask } from "./screen-tasks.ts";
 import type { ShowOptions } from "./show.ts";
@@ -121,8 +122,16 @@ export const ui = {
   separator,
 
   /** A page of the web (`https:`), opened outside of fdash. */
-  link: (label: string, url: string, options: PartOptions & ShowOptions = {}): Part<"link"> =>
-    plain("link", options, { label, url, ...defined({ show: options.show }) }),
+  link: (
+    label: string,
+    url: string,
+    options: PartOptions & ShowOptions & ShortcutOptions = {},
+  ): Part<"link"> =>
+    plain("link", options, {
+      label,
+      url,
+      ...defined({ show: options.show, shortcut: options.shortcut }),
+    }),
 
   row,
   column,

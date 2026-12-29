@@ -2,6 +2,7 @@
 use serde_json::{Value, json};
 
 use super::notes::Notes;
+use super::page::{Page, shown};
 use super::samples::contacts::Contacts;
 use super::samples::duplicates::Duplicates;
 use super::samples::importer::Importer;
@@ -9,7 +10,7 @@ use super::samples::shelf::Shelf;
 use super::samples::shortcuts::Pages;
 use super::samples::tags::Tags;
 use crate::screen::testing::{Options, Room, file, open_screen};
-use crate::screen::{Error, Job, TaskStatus};
+use crate::screen::{Error, Job, Screen, TaskStatus};
 
 fn tracks() -> Value {
     json!([
@@ -191,16 +192,56 @@ fn both_arrangements_have_the_same_field() {
 
 #[test]
 fn a_shortcut_shows_a_field_and_goes_there() {
-    let names = ["find", "wrap", "next", "previous", "forget"];
+    let names = [
+        "find", "wrap", "next", "previous", "forget", "order", "kind", "help",
+    ];
     let mut screen = open_screen::<Pages>(Options::default().shortcuts(names));
     screen.shortcut("find");
     assert_eq!(screen.calls()[0]["field"], "find");
     // The field is there now, so its keys are the user interface's alone, however long they are held.
     screen.hold_shortcut("find", 2);
+    // Nor does the plugin hear of those of a select, a filter and a link.
+    for name in ["order", "kind", "help"] {
+        screen.shortcut(name);
+    }
     assert_eq!(screen.calls().len(), 1);
     screen.shortcut("wrap");
     screen.shortcut("next");
     assert!(screen.texts().contains(&"Page 2 of 3, wrapped".to_owned()));
+}
+
+#[test]
+fn focus_finds_what_fdash_finds_a_filter_too_and_with_an_open_dialog_only_what_is_in_it() {
+    let mut screen = shown(|page, ui| {
+        ui.key("kind")
+            .filter("Kind", [("", "All"), ("new", "New")])
+            .bind(&page.text);
+        ui.button("Kind first").on_press(|_| Page::focus("kind"));
+        ui.button("Ask").on_press(|page| page.is_on = true);
+        if page.is_on {
+            ui.column(|ui| {
+                ui.dialog("Sure?", |ui| {
+                    ui.button("Behind").on_press(|_| Page::focus("kind"));
+                })
+                .on_close(|page| page.is_on = false);
+            });
+        }
+    });
+    screen.press("Kind first");
+    assert_eq!(screen.calls()[0]["field"], "kind");
+    assert!(
+        screen
+            .element("button", "Kind first")
+            .get("error")
+            .is_none()
+    );
+    screen.press("Ask");
+    screen.press("Behind");
+    let why = screen.element("button", "Behind")["error"].to_string();
+    assert!(
+        why.contains("no field or text with the key 'kind'"),
+        "{why}"
+    );
 }
 
 #[test]

@@ -63,8 +63,58 @@
               ]
             },
             {
-              "type": "text",
+              "type": "select",
+              "id": "3.0",
+              "label": "Order",
+              "value": "name",
+              "options": [
+                {
+                  "key": "name",
+                  "label": "By name"
+                },
+                {
+                  "key": "size",
+                  "label": "By size"
+                }
+              ],
+              "shortcut": "order"
+            },
+            {
+              "type": "filter",
+              "id": "3.1",
+              "label": "Kind",
+              "value": "all",
+              "options": [
+                {
+                  "key": "all",
+                  "label": "All"
+                },
+                {
+                  "key": "new",
+                  "label": "New"
+                }
+              ],
+              "shortcut": "kind"
+            },
+            {
+              "type": "link",
+              "id": "3.2",
+              "label": "Help",
+              "url": "https://example.org/help",
+              "shortcut": "help"
+            },
+            {
+              "type": "bar",
               "id": "3",
+              "children": [
+                "3.0",
+                "3.1",
+                "3.2"
+              ]
+            },
+            {
+              "type": "text",
+              "id": "4",
               "text": "Page 1 of 3, not wrapped"
             },
             {
@@ -72,7 +122,8 @@
               "id": "root",
               "children": [
                 "2",
-                "3"
+                "3",
+                "4"
               ],
               "header": "0",
               "shortcuts": [
@@ -118,7 +169,8 @@
               "children": [
                 ":find",
                 "2",
-                "3"
+                "3",
+                "4"
               ],
               "header": "0",
               "shortcuts": [
@@ -220,7 +272,7 @@
             },
             {
               "type": "text",
-              "id": "3",
+              "id": "4",
               "text": "Page 3 of 3, not wrapped"
             }
           ]
@@ -262,7 +314,7 @@
             },
             {
               "type": "text",
-              "id": "3",
+              "id": "4",
               "text": "Page 1 of 3, not wrapped"
             }
           ]
@@ -302,7 +354,7 @@
             },
             {
               "type": "text",
-              "id": "3",
+              "id": "4",
               "text": "Page 3 of 3, not wrapped"
             }
           ]
@@ -363,7 +415,8 @@
                 "failure",
                 ":find",
                 "2",
-                "3"
+                "3",
+                "4"
               ],
               "header": "0",
               "shortcuts": [

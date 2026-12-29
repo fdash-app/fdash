@@ -123,11 +123,14 @@ describe("openScreen", () => {
     // The field is there now, so its keys are the user interface's alone, however long they are held.
     const { length } = test.calls;
     await test.shortcut("find", { held: 2 });
+    // Nor does the plugin hear of those of a select, a filter and a link.
+    for (const name of ["order", "kind", "help"]) await test.shortcut(name);
     expect(test.calls).toHaveLength(length);
+    expect(test.texts).toContain("Page 2 of 3, wrapped");
     await test.shortcut("next");
     await expect(async () => test.shortcut("next")).rejects.toThrow("disabled");
     await expect(async () => test.shortcut("last")).rejects.toThrow(
-      "The screen has no shortcut 'last', but 'find', 'next', 'undo', 'forget', 'wrap', 'find', 'previous'",
+      "The screen has no shortcut 'last', but 'find', 'next', 'undo', 'forget', 'wrap', 'order', 'kind', 'help', 'find', 'previous'",
     );
   });
 
@@ -140,6 +143,33 @@ describe("openScreen", () => {
     expect(test.element("button", "Go")).toMatchObject({
       error: "The screen has no field or text with the key 'nowhere', but nothing of the kind",
     });
+  });
+
+  it("finds with focus what fdash finds: a filter too, and with an open dialog only what is in it", async () => {
+    let isAsking = false;
+    const choices = { a: "All", b: "Best" };
+    const page = screen(({ focus }) => () => [
+      ui
+        .filter("Kind", choices, { key: "kind" })
+        .value("a")
+        .onChange(() => undefined),
+      ui.button("Kind first", () => focus("kind")),
+      ui.button("Ask", () => {
+        isAsking = true;
+      }),
+      isAsking &&
+        ui.column([
+          ui.dialog("Sure?", [ui.button("Behind", () => focus("kind"))], () => {
+            isAsking = false;
+          }),
+        ]),
+    ]);
+    const test = await openScreen(page);
+    await test.press("Kind first");
+    expect(test.calls.at(-1)).toMatchObject({ name: "focus", field: "kind" });
+    await test.press("Ask");
+    await test.press("Behind");
+    expect(test.element("button", "Behind").error).toContain("no field or text with the key 'kind'");
   });
 
   it("gives the error of a screen that does not open", async () => {

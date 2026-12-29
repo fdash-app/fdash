@@ -1,5 +1,5 @@
 import type { ScreenTone } from "@fdash-app/contracts";
-import { describe, keyed, type Part, type PartOptions } from "./part.ts";
+import { describe, keyed, type Part, type PartOptions, type ShortcutOptions } from "./part.ts";
 import type { ShowOptions } from "./show.ts";
 import { type NeedsValue, needsValue } from "./state.ts";
 import { defined, flag } from "./wire.ts";
@@ -14,7 +14,7 @@ export interface FilterChoice {
   readonly tone?: ScreenTone | undefined;
 }
 
-export interface FilterOptions extends PartOptions, ShowOptions {
+export interface FilterOptions extends PartOptions, ShowOptions, ShortcutOptions {
   readonly disabled?: boolean | undefined;
 }
 
@@ -54,7 +54,7 @@ export const filter = <const Choice extends string>(
           label,
           value,
           options: offered,
-          ...defined({ disabled: flag(options.disabled), show: options.show }),
+          ...defined({ disabled: flag(options.disabled), show: options.show, shortcut: options.shortcut }),
         });
         to.listen(id, "change", ({ value: chosen }) => (isOffered(chosen) ? onChange(chosen) : undefined));
       },

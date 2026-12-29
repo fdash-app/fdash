@@ -21,6 +21,7 @@ A plugin built with 0.7.0 of this crate runs on without a change or a build. Wit
 - `.tone(...)` at `title`, `bar`, `header`, `line`, `section` and a `Fact`, `.badge_tone(...)` at a `Card`, and `.strong()` at a `Cell`. A bar or a line shows one sign at its beginning, and its texts take the colour.
 - A screen reader says the sign of every tone, such as "Warning", so a text needs no word for it.
 - `menu` and `image` stand in a `line`, `progress` and `image` in a `bar`. A picture there is as high as a line of text.
+- `.shortcut(name)` at a `select`, a `filter` and a `link`: the keys put the focus there, or open the page of the link. `Self::focus(key)` finds a filter, too.
 
 ### Changed
 
@@ -30,6 +31,7 @@ A plugin built with 0.7.0 of this crate runs on without a change or a build. Wit
 - `units` and `at_least` are rounded to halves, and the log says so; 1.3 failed the drawing before. Below 1 and above 200 it still fails.
 - A card may have more than 12 facts, a row of a table more than 12 actions, and `level` in a tree may go deeper than 8; the indent ends at 8.
 - A `dialog` may stand in any part: fdash shows it in front of the screen from there, where it was left out before.
+- In tests `focus(key)` finds what fdash finds: a filter, too, and with an open dialog only what is in it.
 - Deprecated: `.quiet()` and `.status()` of a text: write `.tone(Tone::Quiet)` and `.announce()`. The old ones still work.
 
 ## 0.7.0 - 2026-12-28

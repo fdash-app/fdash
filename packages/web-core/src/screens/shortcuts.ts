@@ -71,9 +71,12 @@ export const namesOfPress = (
 const hasShortcut = (place: ShortcutPlace, name: string): boolean =>
   elementFor(place, name) !== undefined || hears(place, name);
 
+/** What the user goes into to type or to choose: the keys only put the focus there. */
+const ENTERED: ReadonlySet<string | undefined> = new Set(["textField", "select", "filter"]);
+
 /** The element in front that has it, else a field in a folded section, which opens for it. */
 function elementFor({ screen, front }: ShortcutPlace, name: string): string | undefined {
-  const fields = [...front.foldedAway].filter((id) => elementOf(screen, id, "textField") !== undefined);
+  const fields = [...front.foldedAway].filter((id) => ENTERED.has(screen.elements.get(id)?.type));
   return withShortcut(screen, front.ids, name) ?? withShortcut(screen, fields, name);
 }
 
@@ -99,8 +102,10 @@ export type ShortcutAct =
   | { readonly do: "press"; readonly id: string }
   /** Changes a check box. */
   | { readonly do: "toggle"; readonly id: string }
-  /** The user goes into a text field (`ScreenSession.goTo`). */
+  /** The user goes into a field, a select or a filter (`ScreenSession.goTo`). */
   | { readonly do: "goTo"; readonly id: string }
+  /** Opens the page of a link, outside of fdash. */
+  | { readonly do: "open"; readonly id: string }
   /** The plugin hears the name. */
   | { readonly do: "tell"; readonly name: string; readonly repeats?: true }
   /** The keys are the screen's, but what they are for cannot be used now. */
@@ -114,10 +119,12 @@ export function shortcutAct(place: ShortcutPlace, name: string): ShortcutAct | u
   const { screen, front } = place;
   const id = elementFor(place, name) ?? (name === "done" ? front.primary : undefined);
   if (id !== undefined) {
-    const field = elementOf(screen, id, "textField");
-    if (field !== undefined) return field.disabled === true ? { do: "nothing" } : { do: "goTo", id };
-    const checkbox = elementOf(screen, id, "checkbox");
-    if (checkbox !== undefined) return checkbox.disabled === true ? { do: "nothing" } : { do: "toggle", id };
+    const element = screen.elements.get(id);
+    if (element?.type === "link") return { do: "open", id };
+    if (element?.type === "checkbox" || ENTERED.has(element?.type)) {
+      const isOff = element !== undefined && "disabled" in element && element.disabled === true;
+      return isOff ? { do: "nothing" } : { do: element?.type === "checkbox" ? "toggle" : "goTo", id };
+    }
     return isPressable(screen, id) ? { do: "press", id } : { do: "nothing" };
   }
   if (hears(place, name)) {
